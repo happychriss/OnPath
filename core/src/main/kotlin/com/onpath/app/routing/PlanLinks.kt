@@ -10,6 +10,12 @@ object PlanLinks {
     /** The web planner's host – also the App Link host (`/.well-known/assetlinks.json` lives there). */
     const val HOST = "plan.onpath.earth"
     const val BASE = "https://$HOST/"
+    /**
+     * Where the app's plan and pairing links point (owner 2026-11-28 14:44): `/p/` – only this path opens OnPath
+     * (AndroidManifest), the planner page „/“ stays in the browser. Old links (`/#p=`, `/#pair=`) are read the same.
+     * [BASE] stays the host's root (the sync mailbox's server).
+     */
+    const val LINK_BASE = "https://$HOST/p/"
     /** What marks a plan link anywhere (any host: a planner copy, a test page, a link shortener's target). */
     private const val MARK = "#p="
     /** What marks a pairing link (plan sync, docs/design/web-sync.md §4) – never a plan, and a plan link is never one. */
@@ -30,7 +36,7 @@ object PlanLinks {
     }
 
     /** The link for [plan] (Share plan). */
-    fun link(plan: SharedPlan): String = PlanCode.link(BASE, plan)
+    fun link(plan: SharedPlan): String = PlanCode.link(LINK_BASE, plan)
 
     /**
      * A link opened in OnPath (VIEW): a pairing link (`#pair=`) → [Found.Pairing]; a planner link or any link with

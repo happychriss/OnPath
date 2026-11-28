@@ -91,7 +91,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
-            <!-- Plan links of the web planner (https://plan.onpath.earth/#p=<code>, QR code via the phone's camera,
+            <!-- Plan links of the web planner (https://plan.onpath.earth/p/#p=<code>, QR code via the phone's camera,
                  routing/PlanLinks, A-005). App Link: verified once the planner host serves
                  /.well-known/assetlinks.json with the signing key's SHA-256; until then Android opens these links in
                  the browser unless the user allows them (Settings → Apps → OnPath → Open by default). -->
@@ -101,8 +101,10 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
                 <data android:host="plan.onpath.earth" />
-                <!-- only the planner page itself (plan links are "/#p=…"); other pages of the host stay in the browser -->
-                <data android:path="/" />
+                <!-- only the app's own path (plan / pairing links "/p/#p=…", owner 2026-11-28 14:44): the planner page „/“
+                     and every other page of the host stay in the browser; old "/#p=" links open the planner, which hands
+                     them on („In der App öffnen“) -->
+                <data android:pathPrefix="/p/" />
             </intent-filter>
             <!-- geo: links ("open in a map app") -->
             <intent-filter>
