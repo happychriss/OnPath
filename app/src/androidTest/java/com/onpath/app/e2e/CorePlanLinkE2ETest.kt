@@ -26,7 +26,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class CorePlanLinkE2ETest : E2EBase() {
     /** The frozen version-1 code (PlanCodeTest.formatVersion1IsFrozen): Hike T3, 2 points, point 2 "Vellau", pinned. */
-    private val frozenLink = "https://plan.onpath.earth/#p=AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU"
+    private val frozenLink = "https://plan.onpath.earth/p/#p=AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU" // the app's path /p/ (2026-11-28)
 
     @Before fun setUp() = launch()
 
@@ -81,8 +81,14 @@ class CorePlanLinkE2ETest : E2EBase() {
         startPlanWithTwoPoints()
         val before = points()
         open(frozenLink.dropLast(9))
-        open("https://plan.onpath.earth/")
+        open("https://plan.onpath.earth/p/")
         pause(1_500, "nothing may appear")
+        // the planner page „/“ and old „/#p=“ links are not OnPath's any more (owner 2026-11-28 14:44): the browser's
+        scenario.onActivity { a ->
+            for (u in listOf("https://plan.onpath.earth/", "https://plan.onpath.earth/#p=" + frozenLink.substringAfter("#p=")))
+                assertNull(u, Intent(Intent.ACTION_VIEW, Uri.parse(u)).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(a.packageName)
+                    .resolveActivity(a.packageManager))
+        }
         scenario.onActivity { assertNull("no error card", vm(it).errorCard) }
         assertEquals(before, points())
     }
