@@ -45,7 +45,35 @@ for (const lang of ['de', 'en']) {
     check(text.includes(want.path), `${lang}: card names the in-app way "${want.path}"`);
     const href = await P.locator('dialog.pairapp a.openapp').getAttribute('href').catch(() => null);
     check(!!href && href.startsWith(`intent://plan.onpath.earth/#pair=${PAIR}#Intent;scheme=https;package=com.onpath.app;S.browser_fallback_url=`) && href.endsWith(';end'), `${lang}: intent link ${href}`);
-    check(!!href && decodeURIComponent(href.split('S.browser_fallback_url=')[1].split(';end')[0]).includes(`#pair=${PAIR}`), `${lang}: fallback url is the current link`);
+    const fb = (h) => decodeURIComponent((h ?? '').split('S.browser_fallback_url=')[1]?.split(';end')[0] ?? '');
+    check(!!href && fb(href).includes(`#pair=${PAIR}`) && /[?&]openapp=p\b/.test(fb(href)),
+      `${lang}: step 1 – the app filter of 0.18.12 („/“) first, its fallback tries the new filter next (${fb(href)})`);
+    await ctx.close();
+  }
+  // step 2 (the „/“ intent found no app – a new app takes only /p): the same card, its intent on /p/ (owner 2026-11-28)
+  {
+    const ctx = await browser.newContext({ userAgent: ANDROID, viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
+    const P = await ctx.newPage();
+    P.on('pageerror', (e) => errors.push(e.message));
+    await P.goto(`${url}index.html?lang=${lang}&openapp=p&x=${Math.random()}#pair=${PAIR}`);
+    await P.waitForSelector('dialog.pairapp[open]', { timeout: 60000 }).catch(() => {});
+    const href = await P.locator('dialog.pairapp a.openapp').getAttribute('href').catch(() => null);
+    const fb = decodeURIComponent((href ?? '').split('S.browser_fallback_url=')[1]?.split(';end')[0] ?? '');
+    check(!!href && href.startsWith(`intent://plan.onpath.earth/p/#pair=${PAIR}#Intent;scheme=https;package=com.onpath.app;`) && /[?&]openapp=none\b/.test(fb) && fb.includes(`#pair=${PAIR}`),
+      `${lang}: step 2 – the intent on /p/, its fallback ends the tries (${href})`);
+    await ctx.close();
+  }
+  // step 3 (neither filter took it – no app): no button that does nothing, the calm in-app way stays
+  {
+    const ctx = await browser.newContext({ userAgent: ANDROID, viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
+    const P = await ctx.newPage();
+    P.on('pageerror', (e) => errors.push(e.message));
+    await P.goto(`${url}index.html?lang=${lang}&openapp=none&x=${Math.random()}#pair=${PAIR}`);
+    await P.waitForSelector('dialog.pairapp[open]', { timeout: 60000 }).catch(() => {});
+    const text = await P.locator('dialog.pairapp').innerText().catch(() => '');
+    check(await P.locator('dialog.pairapp a.openapp').count() === 0 && text.includes(want.path),
+      `${lang}: step 3 – no app: no open button, the in-app way "${want.path}" stays`);
+    check(await P.locator('dialog.join').count() === 0, `${lang}: step 3 – still no browser join on the phone`);
     await ctx.close();
   }
   // desktop: unchanged
