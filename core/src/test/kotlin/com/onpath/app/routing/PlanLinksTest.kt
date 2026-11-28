@@ -69,7 +69,10 @@ class PlanLinksTest {
         val names = mapOf(meran to "Meran", vellau to "Gasthaus Vellau")
         val shared = PlanLinks.share(pts, Activity.HIKE, 4, setOf(2, 7), { names[it] }, "Waalweg")
         val link = PlanLinks.link(shared)
-        assertTrue(link, link.startsWith("https://plan.onpath.earth/#p="))
+        // the app's own path /p/ (owner 2026-11-28 14:44): only it opens the app, the planner page „/“ stays in the browser
+        assertTrue(link, link.startsWith("https://plan.onpath.earth/p/#p="))
+        assertEquals("an old link (/#p=) still reads the same", planOf(PlanLinks.fromLink(link)),
+            planOf(PlanLinks.fromLink(link.replace("/p/#p=", "/#p="))))
         val back = planOf(PlanLinks.fromLink(link))
         assertEquals(pts, back.points) // 1e-5° steps: these points are on the grid
         assertEquals(Activity.HIKE, back.activity)
@@ -132,9 +135,11 @@ class PlanLinksTest {
         val filter = Regex("""<intent-filter android:autoVerify="true">(.*?)</intent-filter>""", RegexOption.DOT_MATCHES_ALL)
             .find(manifest)?.groupValues?.get(1) ?: error("no autoVerify intent filter")
         for (part in listOf("android.intent.action.VIEW", "android.intent.category.BROWSABLE", "android.intent.category.DEFAULT",
-            """android:scheme="https"""", """android:host="${PlanLinks.HOST}"""", """android:path="/""""))
+            """android:scheme="https"""", """android:host="${PlanLinks.HOST}"""", """android:pathPrefix="/p/""""))
             assertTrue(part, part in filter)
-        assertTrue(PlanLinks.BASE == "https://${PlanLinks.HOST}/")
+        assertTrue("the planner page „/“ is no longer the app's (owner 2026-11-28 14:44)", """android:path="/"""" !in filter)
+        assertTrue(PlanLinks.BASE == "https://${PlanLinks.HOST}/") // the sync mailbox's server stays the host's root
+        assertTrue(PlanLinks.LINK_BASE == "https://${PlanLinks.HOST}/p/")
     }
 
     /**
