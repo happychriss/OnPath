@@ -263,6 +263,53 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await ctx2.close();
 }
 
+// The star on a favourite row of the empty search (owner 2026-11-28 15:10; 04370a75c, c1f9d8813 – the shared
+// SearchState.favouriteTapped): a click lets the place go, the row stays with an empty star, a second click keeps it
+// again, the star never picks the row; a search opened again no longer lists the let-go place. Here in edit-smoke
+// because CI has no map cells (kept-smoke needs them). What this does NOT cover: places from real cells – POI and
+// offline-index search hits, „★ Gemerkt“ on a POI pin, a favourite picked from cell data (kept-smoke, local only).
+{
+  const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  const p3 = await ctx3.newPage();
+  p3.on('pageerror', (e) => errors.push(String(e)));
+  await p3.goto(url + 'index.html');
+  await p3.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  // one favourite in the page's own store (the shape keptplaces.ts writes), then the page as a returning visitor sees it
+  const code = await p3.evaluate(() => window.__engine.call('routePointCode', 'Vellau', 46.6912, 11.1268));
+  await p3.evaluate((c) => localStorage.setItem('onpath.keptPlaces', JSON.stringify({ v: 1, home: null, favourites: [c] })), code);
+  await p3.reload();
+  await p3.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const openSearch = async () => {
+    await p3.keyboard.press('Escape');
+    await p3.fill('#q', 'x'); await p3.fill('#q', '');
+    await p3.focus('#q');
+    await p3.waitForSelector('#results:not([hidden]) .searchchips', { timeout: 15_000 }).catch(() => {});
+    await p3.waitForTimeout(400);
+  };
+  const keptN = () => p3.evaluate(() => JSON.parse(localStorage.getItem('onpath.keptPlaces') ?? '{"favourites":[]}').favourites.length);
+  await openSearch();
+  const rowsN = () => p3.locator('#results .favrow').count();
+  const star = p3.locator('#results .favrow .favstar').first();
+  check(await rowsN() === 1 && await star.getAttribute('aria-pressed') === 'true', `search: the favourite row has a pressed star (${await rowsN()} row)`);
+  await star.click(); await p3.waitForTimeout(400);
+  check(await keptN() === 0 && await star.getAttribute('aria-pressed') === 'false' && await rowsN() === 1 && !(await p3.$('.pointmenu')),
+    'star clicked: no favourite any more, the row stays with an empty star, nothing picked');
+  await star.click(); await p3.waitForTimeout(400);
+  check(await keptN() === 1 && await star.getAttribute('aria-pressed') === 'true', 'a second click keeps it again');
+  await star.click(); await p3.waitForTimeout(400);
+  // the search closed (a click on the map) and opened again – the app's driver clears SearchUi.unstarred then
+  await p3.keyboard.press('Escape');
+  await p3.evaluate(() => document.activeElement?.blur());
+  await p3.mouse.click(900, 500);
+  await p3.waitForFunction(() => document.getElementById('results').hidden, null, { timeout: 10_000 }).catch(() => {});
+  await p3.keyboard.press('Escape');
+  await p3.focus('#q');
+  await p3.waitForSelector('#results:not([hidden]) .searchchips', { timeout: 15_000 }).catch(() => {});
+  await p3.waitForTimeout(400);
+  check(await rowsN() === 0, `let go, then the search opened again: the row is gone (${await rowsN()} rows)`);
+  await ctx3.close();
+}
+
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
 if (real.length) { console.log('errors:', real); fails.push('page errors'); }
