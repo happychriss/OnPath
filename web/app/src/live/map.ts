@@ -47,7 +47,11 @@ export class LiveMap {
     this.marker = new maplibregl.Marker({ element: this.dot });
     if (cells) { followCover(this.map, cells.found); cells.attach(this.map); followPackages(this.map, cells.packages); }
     this.map.on('error', () => { /* expected: a place without map data answers 404 – the way is drawn all the same */ });
-    this.map.on('load', () => {
+    // the tour's own lines need only the style, not its sprite, glyphs or tiles: they go on at 'style.load', not 'load'
+    // ('load' waits for every resource – a stalled sprite request kept the relatives' page without plan and way, CI
+    // 46157651532; live-smoke „a stalled sprite“)
+    this.map.on('style.load', () => {
+      if (this.ready) return;
       const m = this.map;
       for (const id of ['live-route', 'live-way']) m.addSource(id, { type: 'geojson', data: lines([]) });
       const round = { 'line-join': 'round', 'line-cap': 'round' } as const;

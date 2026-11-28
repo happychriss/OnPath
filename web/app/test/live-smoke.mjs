@@ -179,6 +179,27 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     await S.context().close();
   }
 
+  // ---- 2c. a stalled sprite request (CI 46157651532: plan and way never drawn, all text right): the tour's lines need
+  //      only the style – a sprite (or glyph / tile) that never answers must not keep the relatives' map empty ----
+  {
+    const ph4 = await phone(idle, live, url, clock);
+    await ph4.claim();
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 760 }, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+    await ctx.route('**/sprites/**', () => {}); // never answered
+    const W = await ctx.newPage();
+    await W.goto(`${url}live/?lang=de#${ph4.link.split('#')[1]}`);
+    await W.waitForFunction(() => window.__live?.engine, null, { timeout: 60_000 });
+    const near = pts.slice(0, 12);
+    await ph4.push({ route: near.map((p) => [p[0], p[1]]), points: near.map((p, i) => [...p, T0 + i * 60_000]),
+      head: { state: 'recording', distanceM: 900, ascentM: 50, movingS: 600, startedMs: T0, activity: 'HIKE', nextS: 120 } });
+    await ask(W);
+    await W.waitForFunction(() => window.__live.drawn?.route > 0, null, { timeout: 15_000 }).catch(() => {});
+    const dw = await drawn(W);
+    check(dw?.route === near.length && dw.way.length === 1 && dw.way[0] === near.length,
+      `a stalled sprite: plan and way are drawn all the same (${dw?.route} points, ${JSON.stringify(dw?.way)})`);
+    await ctx.close();
+  }
+
   // ---- 3. on the way: plan, way so far, numbers ----
   check(await ph.claim() === 201, 'the phone claims the box');
   const route = pts.map((p) => [p[0], p[1]]);
