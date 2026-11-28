@@ -323,7 +323,7 @@ class ReleaseRundgang : E2EBase() {
             launch { demoAt(THEATRE) }
             // the phone's camera reads the browser's QR code: a pairing link opened in OnPath
             scenario.onActivity { a ->
-                a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PairCode.link(PlanSync.SERVER, secret))).setPackage(a.packageName)
+                a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PairCode.link(com.onpath.app.routing.PlanLinks.LINK_BASE, secret))).setPackage(a.packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             assertNotNull("check digits ${keys.check} shown", findFresh(By.textContains(keys.check.take(3)), 10_000))
@@ -517,7 +517,7 @@ class ReleaseRundgang : E2EBase() {
             browser.hello(web, "Chrome on Linux", System.currentTimeMillis(), com.onpath.app.sync.SyncItem.ROLE_BROWSER)
             assertTrue("browser waits", browserRound(browser) is SyncRound.Outcome.Done)
             scenario.onActivity { a ->
-                a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PairCode.link(PlanSync.SERVER, secret))).setPackage(a.packageName)
+                a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PairCode.link(com.onpath.app.routing.PlanLinks.LINK_BASE, secret))).setPackage(a.packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             assertNotNull("check digits ${keys.check} shown", findFresh(By.textContains(keys.check.take(3)), 10_000))
