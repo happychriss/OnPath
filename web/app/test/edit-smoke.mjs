@@ -287,10 +287,12 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
     await p3.waitForTimeout(400);
   };
   const keptN = () => p3.evaluate(() => JSON.parse(localStorage.getItem('onpath.keptPlaces') ?? '{"favourites":[]}').favourites.length);
-  await openSearch();
   const rowsN = () => p3.locator('#results .favrow').count();
+  // the kept store is read after the engine is ready: open the search until its start lists carry the favourite (≤ 20 s)
+  for (let t0 = Date.now(); Date.now() - t0 < 20_000; ) { await openSearch(); if (await rowsN() > 0) break; await p3.waitForTimeout(500); }
   const star = p3.locator('#results .favrow .favstar').first();
   check(await rowsN() === 1 && await star.getAttribute('aria-pressed') === 'true', `search: the favourite row has a pressed star (${await rowsN()} row)`);
+  if (await rowsN() === 0) console.log('search lists:', await p3.evaluate(() => document.getElementById('results').innerText.slice(0, 300)));
   await star.click(); await p3.waitForTimeout(400);
   check(await keptN() === 0 && await star.getAttribute('aria-pressed') === 'false' && await rowsN() === 1 && !(await p3.$('.pointmenu')),
     'star clicked: no favourite any more, the row stays with an empty star, nothing picked');
@@ -305,7 +307,7 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await p3.keyboard.press('Escape');
   await p3.focus('#q');
   await p3.waitForSelector('#results:not([hidden]) .searchchips', { timeout: 15_000 }).catch(() => {});
-  await p3.waitForTimeout(400);
+  await p3.waitForSelector('#results:not([aria-busy]) .startlists, #results:not([aria-busy]) .pad', { timeout: 20_000 }).catch(() => {});
   check(await rowsN() === 0, `let go, then the search opened again: the row is gone (${await rowsN()} rows)`);
   await ctx3.close();
 }
