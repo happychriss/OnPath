@@ -50,6 +50,18 @@ for (const lang of ['de', 'en']) {
       `${lang}: step 1 – the app filter of 0.18.12 („/“) first, its fallback tries the new filter next (${fb(href)})`);
     await ctx.close();
   }
+  // a /p/#pair= link (the new link path): the host sends /p/ to the page, the hash stays – the same step 1
+  {
+    const ctx = await browser.newContext({ userAgent: ANDROID, viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
+    const P = await ctx.newPage();
+    P.on('pageerror', (e) => errors.push(e.message));
+    await P.goto(`${url}p/?lang=${lang}&x=${Math.random()}#pair=${PAIR}`);
+    await P.waitForSelector('dialog.pairapp[open]', { timeout: 60000 }).catch(() => {});
+    const href = await P.locator('dialog.pairapp a.openapp').getAttribute('href').catch(() => null);
+    check(!!href && href.startsWith(`intent://plan.onpath.earth/#pair=${PAIR}#Intent;`) && /openapp%3Dp\b/.test(href),
+      `${lang}: a /p/#pair= link – the same chain, step 1 on „/“ (${href})`);
+    await ctx.close();
+  }
   // step 2 (the „/“ intent found no app – a new app takes only /p): the same card, its intent on /p/ (owner 2026-11-28)
   {
     const ctx = await browser.newContext({ userAgent: ANDROID, viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
