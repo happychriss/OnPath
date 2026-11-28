@@ -275,8 +275,12 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
 //      the worker blocked like BRouter on a long plan, before it routes and at each section) ----
 {
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  // slow routing data, so the window comes up with the map's step first
-  await c.route('**/segments/**', async (r) => { await new Promise((res) => setTimeout(res, 1500)); return r.continue(); });
+  // slow routing data, so the window comes up with the map's step first – and the parts one after the other: the map
+  // part says its time left only from the measured download rate (WebWait.measureRate: two readings with bytes still
+  // to come). All parts held the same 1.5 s arrived in one burst – no rate, no number, the check below failed by chance
+  // on a fast runner (CI 2026-11-28 12:04, 15:04); each further part now 0.8 s later
+  let segN = 0;
+  await c.route('**/segments/**', async (r) => { const n = segN++; await new Promise((res) => setTimeout(res, 1500 + 800 * n)); return r.continue(); });
   // no map area being prepared (the route's areas, T4): its sign beside the map is no wait, but keep the run plain
   await c.route('**/maps/v1/**', (r) => r.fulfill({ status: 503, body: '' }));
   await c.addInitScript(() => {
