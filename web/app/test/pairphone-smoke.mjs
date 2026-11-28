@@ -88,6 +88,40 @@ for (const lang of ['de', 'en']) {
     check(await P.locator('dialog.join').count() === 0, `${lang}: step 3 – still no browser join on the phone`);
     await ctx.close();
   }
+  // a PLAN link (#p=, old / or new /p/) on a phone: the same card and chain ① „/“ → ② „/p/“ → ③ (owner/captain 2026-11-28);
+  // at ③ (no app) no card – the plan simply stays open in the browser
+  {
+    const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU';
+    const phoneCtx = () => browser.newContext({ userAgent: ANDROID, viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true });
+    const fbOf = (h) => decodeURIComponent((h ?? '').split('S.browser_fallback_url=')[1]?.split(';end')[0] ?? '');
+    for (const [where, q, path, next] of [['index.html', '', '/', 'p'], ['p/', '', '/', 'p'], ['index.html', 'openapp=p&', '/p/', 'none']]) {
+      const ctx = await phoneCtx(); const P = await ctx.newPage();
+      P.on('pageerror', (e) => errors.push(e.message));
+      await P.goto(`${url}${where}?${q}lang=${lang}&x=${Math.random()}#p=${CODE}`);
+      await P.waitForSelector('dialog.planapp[open]', { timeout: 60000 }).catch(() => {});
+      const href = await P.locator('dialog.planapp a.openapp').getAttribute('href').catch(() => null);
+      const text = await P.locator('dialog.planapp').innerText().catch(() => '');
+      check(!!href && href.startsWith(`intent://plan.onpath.earth${path}#p=${CODE}#Intent;scheme=https;package=com.onpath.app;`) && new RegExp(`[?&]openapp=${next}\\b`).test(fbOf(href)) && fbOf(href).includes(`#p=${CODE}`)
+        && text.includes(want.title),
+        `${lang}: plan link ${where} ${q || '(first)'} – the card, intent on „${path}“, fallback openapp=${next} (${href})`);
+      await P.waitForFunction(() => (window.__state?.points?.length ?? 0) >= 2, null, { timeout: 60000 }).catch(() => {});
+      check(await P.evaluate(() => window.__state.points.length) >= 2, `${lang}: plan link ${where} – the plan is open behind the card`);
+      await ctx.close();
+    }
+    const ctx = await phoneCtx(); const P = await ctx.newPage();
+    await P.goto(`${url}index.html?openapp=none&lang=${lang}&x=${Math.random()}#p=${CODE}`);
+    await P.waitForFunction(() => (window.__state?.points?.length ?? 0) >= 2, null, { timeout: 60000 }).catch(() => {});
+    await P.waitForTimeout(800);
+    check(await P.locator('dialog.planapp[open]').count() === 0 && await P.evaluate(() => window.__state.points.length) >= 2,
+      `${lang}: plan link ③ (no app) – no card, the plan stays open in the browser`);
+    await ctx.close();
+    const D = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+    await D.goto(`${url}index.html?lang=${lang}&x=${Math.random()}#p=${CODE}`);
+    await D.waitForFunction(() => (window.__state?.points?.length ?? 0) >= 2, null, { timeout: 60000 }).catch(() => {});
+    await D.waitForTimeout(800);
+    check(await D.locator('dialog.planapp').count() === 0, `${lang}: plan link on a desktop – no card`);
+    await D.context().close();
+  }
   // desktop: unchanged
   {
     const { ctx, P } = await open({ viewport: { width: 1280, height: 800 } }, lang);

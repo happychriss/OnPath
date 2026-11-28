@@ -1069,14 +1069,22 @@ export function openInAppIntent(link: string): string {
   return openAppStep(link).intent!;
 }
 
-/** A pairing link opened in a PHONE browser: do not join the browser – "Open in OnPath" and the way inside the app. */
-export function openInAppDialog(link: string) {
+/**
+ * A pairing link opened in a PHONE browser: do not join the browser – "Open in OnPath" and the way inside the app.
+ * [plan]: a plan link (#p=) on a phone (owner/captain 2026-11-28) – the same card and chain, the plan stays open behind it;
+ * at step 3 (no app) there is no card at all (the plan is simply shown in the browser) – returns null then.
+ */
+export function openInAppDialog(link: string, plan = false): HTMLDialogElement | null {
   const { intent } = openAppStep(link);
-  const button = intent ? `<div class="row end"><a class="openapp primary" role="button" href="${esc(intent)}">${esc(t('web_openapp_title'))}</a></div>` : '';
-  const d = dialog('pairapp', `<h2>${esc(t('web_openapp_title'))}</h2>
+  if (plan && !intent) return null;
+  const button = intent ? `<a class="openapp primary" role="button" href="${esc(intent)}">${esc(t('web_openapp_title'))}</a>` : '';
+  const close = plan ? `<button class="planappclose">${esc(t('common_close'))}</button>` : '';
+  const way = plan ? '' : `<p class="muted small">${t('web_openapp_way', `<b>${esc(t('web_pair_menu_path'))}</b>`)}</p>`;
+  const d = dialog(plan ? 'planapp' : 'pairapp', `<h2>${esc(t('web_openapp_title'))}</h2>
     <p>${esc(t('web_openapp_text'))}</p>
-    <p class="muted small">${t('web_openapp_way', `<b>${esc(t('web_pair_menu_path'))}</b>`)}</p>
-    ${button}`);
+    ${way}
+    ${button || close ? `<div class="row end">${close}${button}</div>` : ''}`);
+  d.querySelector<HTMLButtonElement>('.planappclose')?.addEventListener('click', () => d.close());
   return d;
 }
 

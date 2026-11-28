@@ -8,7 +8,12 @@ Technique (web/app/src/plans.ts `openAppStep`): a chain of Android intents, each
 3. `openapp=none`: no button (it would do nothing), the existing in-app way line stays („Oder in der App: ☰ → Mit
    Browser verbinden, dann den Code scannen.“). No new wording.
 
-Cost: a new app (filter `/p` only) needs a second tap on the same card. Swap the order once 0.18.12 is gone.
+Cost: a new app (filter `/p` only) needs a second tap on the same card. **Once 0.18.12 is replaced, swap the chain
+order (/p/ first, „/“ second)** in `openAppStep` and in `pairphone-smoke.mjs`.
+
+Plan links (#p=, old `/` or new `/p/`) opened on a phone get the same card and chain (captain 2026-11-28): the plan
+stays open behind the card, „Schließen“ keeps it in the browser, and at step 3 (no app) no card shows – the plan is
+simply open in the browser. Existing texts only (web_openapp_title / _text, common_close).
 Automated: `web/app/test/pairphone-smoke.mjs` checks the URL sequence (steps 1–3, DE/EN).
 
 Manual check (Android phone, Chrome):

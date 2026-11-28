@@ -1541,6 +1541,8 @@ async function openLink() {
   if (!/[#&?]p=/.test(location.href)) { overlay.remove('link'); if (!draftsOn) restoreDraft(); return; }
   const shared = await engine.parse(location.href);
   if (!shared) { overlay.remove('link'); status(t('msg_plan_link_unreadable'), 'error'); return; }
+  // a plan link on a phone: „In OnPath öffnen“ with the same chain as a pairing link (owner/captain 2026-11-28)
+  if (first && isAndroidPhone()) openInAppDialog(location.href, true);
   if (shared.points.length < 2) overlay.remove('link'); // nothing to route: no routing data to wait for
   if (shared.points.map(key).join(';') === state.points.map(key).join(';') && shared.activity === state.activity && shared.sac === state.sac && await sameAnchors(shared)) { overlay.remove('link'); return; } // our own address update
   if (state.points.length) await keepAsRecent('plan link opened', true);
