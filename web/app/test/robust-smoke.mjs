@@ -325,7 +325,11 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
     return until - x.t > 10_000 && !log.slice(i, j).some((y) => /longer/.test(y.line ?? ''));
   });
   check(held.length === 0, `long plan: the number never stands (${held.map((x) => x.num + ' ' + x.title).join(' | ')})`);
-  check(open.some((x) => /seconds? left|minutes? left|longer/.test(x.line)), `long plan: the time left once it can be estimated (${[...new Set(open.map((x) => x.line))].join(' · ')})`);
+  // honest waiting (VISION 2026-11-27, the app's WaitRules line): the route's step says how long it has been running
+  // („running for 0:08“, „· about …“ only for a long estimate); the map's „about N seconds left“ comes only when its download
+  // is slow enough to be estimated – a fast runner never shows it, so it is no condition here (red 46157651532)
+  check(open.some((x) => /Calculating the route/.test(x.title) && /running for \d+:\d\d/.test(x.line ?? '')),
+    `long plan: the route's step says how long it has been running (${[...new Set(open.map((x) => x.line))].join(' · ')})`);
   check(open.every((x) => !x.other), 'long plan: one wait – no wait box, no busy strip beside the window');
   // Cancel still stops the calculation (the worker is stopped – client.ts dropPlans)
   await p.click('#waitwin .wwcancel').catch(() => {});
