@@ -278,18 +278,24 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   const code = await p3.evaluate(() => window.__engine.call('routePointCode', 'Vellau', 46.6912, 11.1268));
   await p3.evaluate((c) => localStorage.setItem('onpath.keptPlaces', JSON.stringify({ v: 1, home: null, favourites: [c] })), code);
   await p3.reload();
-  await p3.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
-  const openSearch = async () => {
-    await p3.keyboard.press('Escape');
-    await p3.fill('#q', 'x'); await p3.fill('#q', '');
-    await p3.focus('#q');
-    await p3.waitForSelector('#results:not([hidden]) .searchchips', { timeout: 15_000 }).catch(() => {});
-    await p3.waitForTimeout(400);
-  };
+  // the search opened ONCE, at once – before the routing engine is ready (the empty search's lists come from the engine's
+  // keptStart): the favourite must come in by itself once the engine is ready (owner's glitch 2026-11-28: it came only
+  // when the search was opened again)
+  // a slow machine (CPU ×4), a letter typed and deleted at once as a person does – while the page still starts. (The CI
+  // failure of 2026-11-28 17:3x was the test's own fill('x') + fill(''): under load Playwright's second fill sent no input
+  // event, so the „x“ run stayed the last one and drew its empty-text hint – no person can do that, a deleted letter
+  // always fires input. Checked on hp: real keys bring the favourite every time.)
+  const cdp3 = await ctx3.newCDPSession(p3);
+  await cdp3.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await p3.waitForSelector('#q', { timeout: 30_000 });
+  const engineReadyAtOpen = await p3.evaluate(() => document.body.dataset.engine === 'ready');
+  await p3.focus('#q'); await p3.keyboard.type('x'); await p3.keyboard.press('Backspace');
   const keptN = () => p3.evaluate(() => JSON.parse(localStorage.getItem('onpath.keptPlaces') ?? '{"favourites":[]}').favourites.length);
   const rowsN = () => p3.locator('#results .favrow').count();
-  // the kept store is read after the engine is ready: open the search until its start lists carry the favourite (≤ 20 s)
-  for (let t0 = Date.now(); Date.now() - t0 < 20_000; ) { await openSearch(); if (await rowsN() > 0) break; await p3.waitForTimeout(500); }
+  await p3.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const cameIn = await p3.waitForSelector('#results:not([hidden]) .favrow', { timeout: 20_000 }).then(() => true, () => false);
+  check(cameIn, `the search opened at once (engine ready then: ${engineReadyAtOpen}), a letter typed and deleted: the favourite row comes in by itself (${await rowsN()} row)`);
+  await cdp3.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   const star = p3.locator('#results .favrow .favstar').first();
   check(await rowsN() === 1 && await star.getAttribute('aria-pressed') === 'true', `search: the favourite row has a pressed star (${await rowsN()} row)`);
   if (await rowsN() === 0) console.log('search lists:', await p3.evaluate(() => document.getElementById('results').innerText.slice(0, 300)));
