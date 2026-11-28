@@ -57,15 +57,33 @@ class CorePlanLinkE2ETest : E2EBase() {
         }
     }
 
+    /** A broken link shared as text (no browser to hand it to): said with the light error card, the plan unchanged. */
     @Test fun brokenLinkIsSaidAndChangesNothing() {
         startPlanWithTwoPoints()
         val before = points()
-        open(frozenLink.dropLast(9))
+        scenario.onActivity { a ->
+            a.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, frozenLink.dropLast(9))
+                .setPackage(a.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         waitUntil("error card") { var m: String? = null; scenario.onActivity { m = vm(it).errorCard }; m != null }
         scenario.onActivity { a ->
             // no place for it (the link came from outside): the light error card
             assertEquals(Txt.s(Res.string.msg_plan_link_unreadable), vm(a).errorCard)
         }
+        assertEquals(before, points())
+    }
+
+    /**
+     * Owner's Pixel 2026-11-28: a planner link OnPath can't use, OPENED (camera / tap) – the planner page, a cut-off code –
+     * goes on to the browser (PlanLinks.toBrowser, PlannerInBrowser): no error card, the plan unchanged.
+     */
+    @Test fun anOpenedLinkWithoutAPlanGoesToTheBrowserNotAnError() {
+        startPlanWithTwoPoints()
+        val before = points()
+        open(frozenLink.dropLast(9))
+        open("https://plan.onpath.earth/")
+        pause(1_500, "nothing may appear")
+        scenario.onActivity { assertNull("no error card", vm(it).errorCard) }
         assertEquals(before, points())
     }
 
