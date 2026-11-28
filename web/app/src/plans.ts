@@ -1044,20 +1044,39 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
 export const isAndroidPhone = (ua = navigator.userAgent) => /Android/i.test(ua);
 
 /**
- * The pairing link as an Android intent for OnPath. Host and path are the app's App Link (AndroidManifest: https,
- * plan.onpath.earth, path "/"), whatever host this page runs on; without the app the browser keeps the link.
+ * „In OnPath öffnen“ for a link opened in an Android browser – a chain of tries so it opens BOTH the app 0.18.12 (its App
+ * Link filter: plan.onpath.earth, path „/“ only) and newer apps (path „/p“ only, owner 2026-11-28 plan links under /p/):
+ *   1. no `openapp` in the address: the intent on „/“ (0.18.12 – never worse for it); no app takes it → Chrome opens
+ *      the fallback, this page with `openapp=p`;
+ *   2. `openapp=p`: the same card, its intent on „/p/“; no app takes it → the fallback with `openapp=none`;
+ *   3. `openapp=none`: neither filter took it – no button (it would do nothing), the in-app way stays.
+ * An intent with a package that no activity of it resolves makes Chrome open S.browser_fallback_url (no Play Store).
  */
+export type OpenAppStep = { intent: string | null };
+
+export function openAppStep(href: string): OpenAppStep {
+  const u = new URL(href);
+  const step = u.searchParams.get('openapp');
+  if (step === 'none') return { intent: null };
+  const next = new URL(href);
+  next.searchParams.set('openapp', step === 'p' ? 'none' : 'p');
+  const path = step === 'p' ? '/p/' : '/';
+  return { intent: `intent://plan.onpath.earth${path}${u.hash}#Intent;scheme=https;package=com.onpath.app;S.browser_fallback_url=${encodeURIComponent(next.href)};end` };
+}
+
+/** The pairing link as an Android intent for OnPath – step 1 of [openAppStep] (kept for its callers). */
 export function openInAppIntent(link: string): string {
-  const hash = new URL(link).hash;
-  return `intent://plan.onpath.earth/${hash}#Intent;scheme=https;package=com.onpath.app;S.browser_fallback_url=${encodeURIComponent(link)};end`;
+  return openAppStep(link).intent!;
 }
 
 /** A pairing link opened in a PHONE browser: do not join the browser – "Open in OnPath" and the way inside the app. */
 export function openInAppDialog(link: string) {
+  const { intent } = openAppStep(link);
+  const button = intent ? `<div class="row end"><a class="openapp primary" role="button" href="${esc(intent)}">${esc(t('web_openapp_title'))}</a></div>` : '';
   const d = dialog('pairapp', `<h2>${esc(t('web_openapp_title'))}</h2>
     <p>${esc(t('web_openapp_text'))}</p>
     <p class="muted small">${t('web_openapp_way', `<b>${esc(t('web_pair_menu_path'))}</b>`)}</p>
-    <div class="row end"><a class="openapp primary" role="button" href="${esc(openInAppIntent(link))}">${esc(t('web_openapp_title'))}</a></div>`);
+    ${button}`);
   return d;
 }
 
