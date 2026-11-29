@@ -57,7 +57,7 @@ object WebSync {
                 ",\"updatedAt\":" + it.updatedAt + ",\"device\":" + str(it.device) + ",\"mine\":" + (it.device == device) +
                 ",\"dirty\":" + (e?.dirty ?: false) + ",\"onPhone\":" + ((e?.rev ?: 0L) > 0L) +
                 ",\"routing\":" + (it.routing?.let(::str) ?: "null") + ",\"routingData\":" + (it.routingData?.let(::str) ?: "null") +
-                ",\"otherRouting\":" + otherRouting(it, device) + ",\"favourite\":" + (it.favourite ?: false) + "," + factsFields(it) + "}"
+                ",\"favourite\":" + (it.favourite ?: false) + "," + factsFields(it) + "}"
         }
     }
 
@@ -158,16 +158,6 @@ object WebSync {
         val fp = Engine.routingFingerprint().takeIf { com.onpath.app.routing.RoutingFingerprint.isComparable(it) }
         val pts = com.onpath.app.routing.PlanCode.parse(plan)?.points.orEmpty()
         return SyncLedger.read(ledger).also { it.save(id, plan, title.ifBlank { null }, now.toLong(), device, fp, Engine.routingData(pts)) }.write()
-    }
-
-    /**
-     * A plan from another device (the phone) planned with other routing: its field 7 and this engine's fingerprint are
-     * both comparable and differ – the page shows one grey line when it opens it (web-sync.md §5.2).
-     */
-    internal fun otherRouting(item: SyncItem, device: String): Boolean {
-        val own = Engine.routingFingerprint()
-        return item.kind == SyncItem.PLAN && item.device != device && com.onpath.app.routing.RoutingFingerprint.isComparable(item.routing) &&
-            com.onpath.app.routing.RoutingFingerprint.isComparable(own) && item.routing != own
     }
 
     fun rename(ledger: String, id: String, title: String, now: Double, device: String): String =

@@ -26,7 +26,6 @@ export interface SavedPlan {
   /** Sync fields 7 / 8 (web-sync.md §5.2): who saved it routed with this fingerprint / these rd5 days; null = unknown. */
   routing?: string | null; routingData?: string | null;
   /** A plan from the phone routed with another fingerprint than this page's: the sheet's grey line when opened. */
-  otherRouting?: boolean;
   /** Starred in Meine Touren (sync field 9, web-sync.md §5.3; not said = false) – the same star as on the phone. */
   favourite?: boolean;
   /** The row's activity line (WebSync.factsFields): the activity (the app's enum name, null = unreadable), its T level. */

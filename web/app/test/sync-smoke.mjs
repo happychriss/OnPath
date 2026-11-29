@@ -433,9 +433,9 @@ row = await listRow(A, 'Vom Handy');
 lv = await liveRow(A);
 check(lv?.name === 'Vom Handy' && JSON.stringify(lv.tags) === '["In progress","Saved"]' && row && !row.tag, `a click on a row opens it: the open route is the Recent row „In progress“ + „Saved“ (the app's LivePlanRows), its New / Changed tag gone (${JSON.stringify({ lv, row })})`);
 await A.click('#closePlans');
-const note = await A.evaluate(() => { const n = document.getElementById('routingNote'); return n && !n.hidden ? n.textContent : ''; });
-check(note === 'Planned on the phone with other routing – the route may differ slightly',
-  `a plan from the phone with another fingerprint: one grey line ("${note}")`);
+const note = await A.evaluate(() => [...document.querySelectorAll('#sheet *')].some((n) => /other routing|anderer Routenberechnung|may differ slightly/i.test(n.textContent ?? '')));
+check(!note && !(await A.evaluate(() => document.getElementById('routingNote'))),
+  'a plan from the phone with another fingerprint: no line (owner 2026-11-29: „da habe ich ja auch nichts von“) – the page routes it with its own engine as always');
 
 // ---- 6. conflict: both kept – the version that reached the mailbox first keeps the route, the other is a "(copy)" ----
 const wid = await phone.idOf('Waalweg');

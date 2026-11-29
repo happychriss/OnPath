@@ -206,7 +206,7 @@ body.undo-crowded .undopill { display: none; }
 #sheet > * { flex: none; }
 /* the three steps (the app's PlanSize): small = summary row + route lines, profile = + profile, points = + Points */
 /* the steps (sheetstep.ts, owner 2026-11-07 proposal A): wide = everything, phone = small or points */
-#sheet[data-step="small"] > #profile, #sheet[data-step="small"] > #savedLine, #sheet[data-step="small"] > #breakdown, #sheet[data-step="small"] > #routingNote,
+#sheet[data-step="small"] > #profile, #sheet[data-step="small"] > #savedLine, #sheet[data-step="small"] > #breakdown,
 #sheet[data-step="small"] > #planActions, #sheet:not([data-step="points"]) > #pointsSection { display: none; }
 @media (min-width: 701px) {
   /* the side panel collapses with the chevron (owner 2026-11-07: „einfach zuklappen“); the handle is the phone's */

@@ -106,7 +106,6 @@ const state = {
   sac: Number(localStorageGet('sac') ?? 2),
   plan: null as PlanResult | null,
   /** The open plan came from the phone, routed with another fingerprint (sync field 7, web-sync.md §5.2): one grey line. */
-  otherRouting: false,
   planning: false,
   latest: 0,
   roundTrip: false,
@@ -246,7 +245,6 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <button id="roundTrip" class="textbtn">${icon('loop', 18)}${escapeHtml(t('plan_round_trip'))}</button>
     </div>
     <div id="savedLine" class="savedline muted small" hidden></div>
-    <div id="routingNote" class="muted small" hidden></div>
     <div id="notice" class="notice" hidden></div>
     <div id="offmap" class="offmap" hidden></div>
     <button id="warning" class="notice warnline" aria-expanded="false" hidden></button>
@@ -646,7 +644,6 @@ async function commit(points: LatLon[], meta?: Meta[]) {
   // the add of a found place (TakenPin): the first commit after it is that add's plan; any later commit drops it
   if (pinTaken) { if (pinTaken.plan == null) pinTaken.plan = enc(points); else pinTaken = null; }
   runCause = nextCause ?? 'edit'; nextCause = null;
-  if (runCause === 'edit') state.otherRouting = false; // edited here: the route is the page's own now
   editBefore = runCause === 'edit' ? { points: state.points, names: state.meta.map((m) => m.name) } : null;
   // sent now with the points as they are (the worker keeps the order), not waited for: a long plan still running in the
   // one engine worker must not hold the page (Clear / Delete while planning answers at once, as in the app)
@@ -741,7 +738,6 @@ function step(op: 'undo' | 'redo') {
  */
 function stepTo(op: 'undo' | 'redo', t: string): { planned: Promise<void> } | null {
   runCause = op;
-  state.otherRouting = false;
   if (t === 'null') return null;
   // the tour of that step (kept beside the history in commit)
   const from = op === 'undo' ? tourUndo : tourRedo, to = op === 'undo' ? tourRedo : tourUndo;
@@ -1582,12 +1578,9 @@ let fitNextRoute = false, fitAskedAt = 0, lastMapTouch = 0;
 let linkTitle: { title: string; at: string } | null = null;
 
 /** Shows [shared] as the plan (from a link or from My plans). */
-/** Set by My routes just before a plan from the phone opens (its otherRouting); any other load clears the grey line. */
-let openedOtherRouting = false;
 async function loadShared(shared: SharedPlan) {
   engine.dropPlans(); // another plan replaces the shown one – a long plan still routing must not hold it
   state.title = shared.title;
-  state.otherRouting = openedOtherRouting; openedOtherRouting = false;
   setActivity(shared.activity, shared.sac, false);
   if (shared.points.length) {
     const b = new maplibregl.LngLatBounds();
@@ -2341,9 +2334,6 @@ function render() {
   $('sheet').classList.toggle('busy', state.planning);
   renderOffMap();
   renderSaved();
-  const rn = $('routingNote');
-  rn.hidden = !state.otherRouting || state.points.length < 2;
-  rn.textContent = rn.hidden ? '' : t('web_routing_other_phone');
   renderChip();
   renderFabs();
   multiDay?.render(); // a multi-day tour: the guide, the overview, the day ends on the map
@@ -3056,9 +3046,8 @@ const plansHost = {
     state.savedId = p.id; state.savedTitle = p.title; state.savedCode = p.plan; state.savedFolder = folder; state.storedCode = p.plan;
     // the same points with other anchors are another route: opened, not only renamed
     if (!restoring && state.points.length && shared.points.map(key).join(';') === state.points.map(key).join(';') && await sameAnchors(shared)) {
-      state.title = p.title; state.otherRouting = !!p.otherRouting; render(); rememberInAddress(); keepPlanStats(p.plan); return;
+      state.title = p.title; render(); rememberInAddress(); keepPlanStats(p.plan); return;
     }
-    openedOtherRouting = !!p.otherRouting;
     // restored: the old plan's own profile (a saved route may have been switched after loading), as the app's openTour(restoring)
     await loadShared({ ...shared, title: p.title, ...(restoring ? { activity: restoring.activity, sac: restoring.sac } : {}) });
     rememberInAddress();
