@@ -42,7 +42,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 @Composable
 fun RouteDialogs(vm: AppViewModel) {
     vm.save.ask?.let { ask -> SaveNameDialog(ask.kind, ask.name, onSave = vm.save::confirm, onCancel = vm.save::cancel) }
-    if (vm.tourSession.straightAsk) StraightLegsDialog(onNavigate = vm.tourSession::straightConfirmed, onCancel = { vm.tourSession.straightAsk = false })
+    if (vm.tourSession.straightOpen) StraightLegsDialog(onNavigate = vm.tourSession::straightConfirmed, onCancel = { vm.tourSession.straightAsk = false })
     vm.save.problem?.let { msg ->
         AlertDialog(
             onDismissRequest = { vm.save.problem = null },

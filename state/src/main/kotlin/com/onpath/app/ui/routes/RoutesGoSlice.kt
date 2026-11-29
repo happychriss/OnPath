@@ -102,7 +102,8 @@ class RoutesGoSlice(
             goJob = scope.launchSafe("app", "goFromRoutes") {
                 val step = withTimeoutOrNull(com.onpath.app.domain.routes.RoutesGo.MAX_WAIT_MS) {
                     androidx.compose.runtime.snapshotFlow {
-                        com.onpath.app.domain.routes.RoutesGo.step(loaded, plan.points.toList(), host.routing, host.route != null, host.touring)
+                        com.onpath.app.domain.routes.RoutesGo.step(loaded, plan.points.toList(), host.routing, host.route != null, host.touring,
+                            unfinished = host.routingDataLoading && host.route?.legs?.any { it.straight } == true)
                     }.first { it != com.onpath.app.domain.routes.RoutesGo.Step.WAIT }
                 } ?: com.onpath.app.domain.routes.RoutesGo.Step.DROP
                 if (step == com.onpath.app.domain.routes.RoutesGo.Step.START) {

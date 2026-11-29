@@ -818,7 +818,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun refreshRoutingTiles(tiles: List<String>, why: String) = this@AppViewModel.refreshRoutingTiles(tiles, why)
             override fun refreshTours() = this@AppViewModel.routesFlow.refreshTours()
             override fun setSaved(name: String?, id: Long, points: List<GeoPoint>?) = this@AppViewModel.tourFollow.setSaved(name, id, points)
-            override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)
+            override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id); override fun loadRoutingData(points: List<GeoPoint>) = SyncedPlanData.load(points, cells, mapData.routingData, mapData.mapsLocked)
         }, viewModelScope, Dispatchers.IO)
 
     internal val multiDay = com.onpath.app.ui.plan.MultiDaySlice(plan, planRoute, toursStore, com.onpath.app.ui.plan.PrefsMultiDay(prefs),
@@ -855,7 +855,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * the rest of the app behind [routesHost]; screens read it as `vm.<slice>` (piece 21).
      */
     private val routesHost = object : com.onpath.app.ui.routes.RoutesHost {
-        override val touring: Boolean get() = recState.value != null
+        override val touring: Boolean get() = recState.value != null; override val routingDataLoading get() = mapData.routingLoading
         override val recordingTourId: Long? get() = recState.value?.tourId
         override val mode: AppMode get() = this@AppViewModel.tourSession.mode
         override fun enterMode(m: AppMode) = tourSession.enter(m)

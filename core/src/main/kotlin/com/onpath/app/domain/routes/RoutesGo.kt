@@ -16,11 +16,15 @@ object RoutesGo {
     /** At most this long the start waits for the line; after it the plan sheet's own Los geht's is the way. */
     const val MAX_WAIT_MS = 60_000L
 
-    /** [loaded] = the route's points as loaded; [now] = the plan's points now; [hasRoute] = the plan has a line. */
-    fun step(loaded: List<GeoPoint>, now: List<GeoPoint>, routing: Boolean, hasRoute: Boolean, recording: Boolean): Step = when {
+    /**
+     * [loaded] = the route's points as loaded; [now] = the plan's points now; [hasRoute] = the plan has a line; [unfinished] = it
+     * has straight parts whose routing data is loading (owner's Pixel 2026-11-29): the line with the data is waited for.
+     */
+    fun step(loaded: List<GeoPoint>, now: List<GeoPoint>, routing: Boolean, hasRoute: Boolean, recording: Boolean,
+             unfinished: Boolean = false): Step = when {
         recording -> Step.DROP
         now != loaded -> Step.DROP
-        routing -> Step.WAIT
+        routing || unfinished -> Step.WAIT
         hasRoute -> Step.START
         else -> Step.DROP
     }

@@ -212,6 +212,7 @@ class SyncedRoutingFlowTest {
                 log += "$where: saved $name $id ${points?.size}"; plan.setSaved(name, id, points)
             }
             override fun tourChanged(id: Long) { log += "$where: backup $id" }
+            override fun loadRoutingData(points: List<GeoPoint>) { log += "$where: routing data for ${points.size}" }
         }
         val slice = SyncedRoutingSlice(plan, planRoute, store, host, scope, io)
 
@@ -373,14 +374,14 @@ class SyncedRoutingFlowTest {
         app.slice.routeSyncedPlans(listOf(t.id))
         app.settle()
         // straight legs are no route: nothing stored, nothing backed up, the list is read again
-        assertEquals(listOf("io: store.getTour 1", "main: refreshTours"), app.calls())
+        assertEquals(listOf("io: store.getTour 1", "main: routing data for 3", "main: refreshTours"), app.calls())
         assertEquals(3, db.loadSegments(t.id).single().size)
         assertEquals(0.0, db.getTour(t.id)!!.distanceM, 0.0)
         assertTrue(problems.traced("sync").any { it.contains("no routing data there yet") })
         // data arrives, but not for this region: it waits again (never lost)
         app.log.clear()
         app.slice.routeWaiting(); app.settle()
-        assertEquals(listOf("io: store.getTour 1", "main: refreshTours"), app.calls())
+        assertEquals(listOf("io: store.getTour 1", "main: routing data for 3", "main: refreshTours"), app.calls())
         // the data is there now: routed and stored, once
         app.engine.fail = { null }
         app.log.clear()
@@ -392,6 +393,26 @@ class SyncedRoutingFlowTest {
         app.log.clear()
         app.slice.routeWaiting(); app.settle()
         assertTrue(app.log.isEmpty())
+    }
+
+    /**
+     * Owner's Pixel 8, 2026-11-29 19:37: München → Hilden came from the browser, its routing data was not there – the row showed
+     * a straight line until it was opened, nothing asked for the data. Now it is asked for along the plan's points when the
+     * plan comes; a plan that could be routed asks for nothing.
+     */
+    @Test fun aPlanThatCannotBeRoutedYetAsksForItsRoutingData() {
+        val t = fromBrowser()
+        val app = rig { engine.fail = { "No detailed map here yet." } }
+        app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
+        assertEquals(listOf("main: routing data for 3"), app.said("routing data"))
+        app.engine.fail = { null }
+        app.log.clear()
+        app.slice.routeWaiting(); app.settle()
+        assertEquals("routed: nothing more is asked", emptyList<String>(), app.said("routing data"))
+        val other = rig()
+        val u = fromBrowser("second")
+        other.slice.routeSyncedPlans(listOf(u.id)); other.settle()
+        assertEquals(emptyList<String>(), other.said("routing data"))
     }
 
     @Test fun aRouteThatWaitsIsKeptOnlyOnceNoMatterHowOftenItCame() {

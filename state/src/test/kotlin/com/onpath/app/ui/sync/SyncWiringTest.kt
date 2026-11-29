@@ -38,8 +38,9 @@ class SyncWiringTest {
             "override fun refreshTours() = this@AppViewModel.routesFlow.refreshTours()",
             "override fun setSaved(name: String?, id: Long, points: List<GeoPoint>?) = this@AppViewModel.tourFollow.setSaved(name, id, points)",
             "override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)",
+            "override fun loadRoutingData(points: List<GeoPoint>) = SyncedPlanData.load(points, cells, mapData.routingData, mapData.mapsLocked)",
         )) assertTrue("routing host: $line", routingHost.contains(line))
-        assertEquals("nothing else is handed over", 5, Regex("override fun ").findAll(routingHost).count())
+        assertEquals("nothing else is handed over", 6, Regex("override fun ").findAll(routingHost).count())
     }
 
     @Test fun theForwardersTheScreensAndTheOtherSlicesCallStayAndTheArrivedDataRoutesWhatWaited() {

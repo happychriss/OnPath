@@ -38,6 +38,8 @@ import kotlinx.coroutines.withContext
 interface RoutesHost : Say {
     /** A tour is being recorded. */
     val touring: Boolean
+    /** Routing data is loading now. */
+    val routingDataLoading: Boolean get() = false
     /** The id of the tour being recorded, null = none. */
     val recordingTourId: Long?
     val mode: AppMode
