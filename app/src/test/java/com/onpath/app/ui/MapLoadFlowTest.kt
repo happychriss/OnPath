@@ -151,7 +151,7 @@ class MapLoadFlowTest {
     /** The sign and the notification feed the same action: the same number (owner 2026-11-19). */
     @Test fun theNotificationSaysTheSameNumber() {
         val svc = java.io.File("src/main/java/com/onpath/app/cells/MapLoadService.kt").readText()
-        assertTrue(svc.contains("BackgroundAction.shared.update(items)"))
+        assertTrue(svc.contains("BackgroundAction.shared.update(items, "))
         assertTrue(java.io.File("src/main/java/com/onpath/app/ui/BackgroundDownloads.kt").readText()
             .contains("class BackgroundProgress(private val action: ActionPercent = BackgroundAction.shared)"))
     }

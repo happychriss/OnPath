@@ -195,7 +195,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
                 else if (kind != MapLoadUi.Kind.FAILED) null else if (!map) RoutingLoads.FAILED_TEXT
                 else if (failed.any { it.retryable }) Txt.s(Res.string.maps_load_failed_retry) else failed.firstOrNull()?.message,
             retryable = kind == MapLoadUi.Kind.FAILED && (!map || failed.any { it.retryable }),
-            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.size - open.size,
+            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.size - open.size, failed = busy.count { it is CellState.Failed },
             at = step.takeIf { !running }, late = running && countdown.expired && !many, done = done,
             // both numbers are sizes the server named – never a guess
             gotBytes = (mapGot + rGot).takeIf { sized && map && (!routingSeen || rTotal > 0) },

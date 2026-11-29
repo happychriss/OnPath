@@ -50,6 +50,8 @@ data class MapLoadUi(
     val multiDay: Boolean = false,
     /** Of [bytes]: on the phone already; null = a size is not known (no MB shown, never a guess). */
     val gotBytes: Long? = null,
+    /** Of [regions]: could not be loaded – neither done nor counted ([count]). */
+    val failed: Int = 0,
     /** With several areas: the steps finished for all of them (a batch is joined while more load); null = those before [step]. */
     val done: Set<LoadStep>? = null,
     /** The areas lie along a route („Karten entlang der Route“, Chriss 2026-11-29). */
@@ -114,7 +116,7 @@ data class MapLoadUi(
     /** „28 von 45 Kartenbereichen · 290 von 470 MB“ (Chriss 2026-11-29, option 2): one area only its MB, MB only when known. */
     val count: String? get() {
         if (kind == Kind.FAILED) return null
-        val areas = if (regions > 1) Txt.s(Res.string.maps_bg_areas_count, regionsDone.coerceIn(0, regions), regions) else null
+        val areas = if (regions > 1) Txt.s(Res.string.maps_bg_areas_count, regionsDone.coerceIn(0, regions), (regions - failed).coerceAtLeast(0)) else null
         val all = bytes
         val got = gotBytes
         val mb = if (all == null || got == null || all <= 0 || kind == Kind.PREPARING && regions <= 1) null

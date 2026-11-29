@@ -113,7 +113,7 @@ class MapLoadService : Service() {
         val items = BackgroundProgress.cellItems(cells.states.value, emptySet(), installed, shares, cells.joining.value,
             BackgroundAction.prepare, android.os.SystemClock.uptimeMillis(), cells::knownSize) +
             listOfNotNull(routing?.let { BackgroundProgress.routingItem(it, shares) })
-        BackgroundAction.shared.update(items)
+        BackgroundAction.shared.update(items, BackgroundProgress.fate(cells.states.value, installed))
     } catch (e: Exception) {
         Problems.warn("cells", "Loading notification's number unknown; the bar runs", e); null
     }

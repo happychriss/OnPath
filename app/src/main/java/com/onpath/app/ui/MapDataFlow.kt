@@ -353,7 +353,7 @@ class MapDataFlow(
         val first = loadModalFor.isEmpty() && !routingModal && job != null &&
             FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable)
         firstMapWait = first
-        val focus = if (first) job!!.cells.toSet() else if (cells.downloadsAvailable) loadModalFor else emptySet()
+        val focus = if (first) job!!.cells.toSet() else if (cells.downloadsAvailable) loadModalFor.filter { it in sizes || cells.state(it) != com.onpath.app.cells.CellState.None } else emptyList()
         // routing data in the same window: its bytes in the loading step, its rewrite in the join step
         val r = if (routingModal) routingData.status.also { if (it == null) routingModal = false } else null
         // one wait per job: the first map's job, or what the modal waits for; none = the window is away (the wait kept)
@@ -797,7 +797,7 @@ class MapDataFlow(
         }
         val eta = (MapUpdates.of(states, installed) as? MapUpdateUi.Preparing)?.minutes
         val groups = loadGroups(states, cellItems, installed, r)
-        bgProgress.update(items, cellItems.size, r?.names?.size ?: 0, newer, eta, groups)
+        bgProgress.update(items, cellItems.size, r?.names?.size ?: 0, newer, eta, groups, fate = BackgroundProgress.fate(states, installed))
     } catch (e: Exception) {
         Problems.warn("cells", "Background download status unknown; strip hidden", e); null
     }
