@@ -28,7 +28,7 @@ data class ScreenPolicy(
 ) {
     companion object {
         fun of(s: AppSettings, activity: Activity): ScreenPolicy =
-            if (activity == Activity.HIKE) ScreenPolicy(keepOn = s.keepScreenOn, pocketAfterMs = 0L, rest = false)
+            if (activity == Activity.HIKE) ScreenPolicy(keepOn = s.keepScreenOn, pocketAfterMs = PocketLogic.HIKE_ARM_MS, rest = false)
             else ScreenPolicy(keepOn = s.bikeScreen.keepsOn, pocketAfterMs = PocketLogic.BIKE_ARM_MS.takeIf { s.bikeScreen.keepsOn },
                 rest = s.bikeScreen == BikeScreen.SMART)
     }

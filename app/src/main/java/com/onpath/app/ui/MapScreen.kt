@@ -210,7 +210,7 @@ fun MapScreen(
         MapSync(vm, controller, rec, location, fitPadding)
         // hike: keep-on + pocket logic; bike: "Screen while cycling", pocket after 5 s covered (ScreenPolicy, NavigateMode)
         val screen = ScreenPolicy.of(vm.settingsSlice.settings, rec?.nav?.session?.activity ?: vm.planRoute.activity)
-        KeepScreenOn(screen.keepOn && rec != null && vm.tourFollow.followLine != null && vm.tourSession.mode == AppMode.NAVIGATE, pocketAfterMs = screen.pocketAfterMs)
+        KeepScreenOn(screen.keepOn && rec != null && vm.tourFollow.followLine != null && vm.tourSession.mode == AppMode.NAVIGATE, pocketAfterMs = screen.pocketAfterMs, page = vm.settingsSlice.showSettings || vm.routes.open || vm.setup.setupOpen)
         // Quiet update check (once a day, only when online; F-OFF-06).
         LaunchedEffect(Unit) { vm.updates.check(manual = false) }
 

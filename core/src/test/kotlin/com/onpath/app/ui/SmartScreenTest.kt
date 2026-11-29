@@ -30,9 +30,9 @@ class SmartScreenTest {
 
     @Test fun hikeIsUnchangedWhateverTheCyclingChoice() {
         for (b in BikeScreen.entries) {
-            assertEquals(ScreenPolicy(keepOn = true, pocketAfterMs = 0L, rest = false),
+            assertEquals(ScreenPolicy(keepOn = true, pocketAfterMs = PocketLogic.HIKE_ARM_MS, rest = false),
                 ScreenPolicy.of(AppSettings(keepScreenOn = true, bikeScreen = b), Activity.HIKE))
-            assertEquals(ScreenPolicy(keepOn = false, pocketAfterMs = 0L, rest = false),
+            assertEquals(ScreenPolicy(keepOn = false, pocketAfterMs = PocketLogic.HIKE_ARM_MS, rest = false),
                 ScreenPolicy.of(AppSettings(keepScreenOn = false, bikeScreen = b), Activity.HIKE))
         }
     }

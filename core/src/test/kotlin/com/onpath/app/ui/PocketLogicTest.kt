@@ -97,6 +97,35 @@ class PocketLogicTest {
     }
 
     /**
+     * Chriss 2026-11-29 20:20 (C), measured on the Pixel 8 that evening: seven hands covered the sensor for 0.1–0.8 s each – on foot
+     * 2 s count, like a phone put into the pocket.
+     */
+    @Test fun onFootAHandNearTheSensorIsNotThePocketTwoSecondsAre() {
+        assertEquals(2_000L, PocketLogic.HIKE_ARM_MS)
+        val p = PocketLogic(PocketLogic.HIKE_ARM_MS)
+        assertEquals("uncovered in the hand: no lock", on, p.at(0))
+        var t = 10_000L
+        for (hand in listOf(430L, 420L, 780L, 680L, 130L, 430L, 220L)) {
+            assertEquals(on, p.sensor(true, t)); assertEquals(on, p.at(t + hand)); assertEquals(on, p.sensor(false, t + hand))
+            t += 1_000 + hand
+        }
+        // into the pocket
+        assertEquals(on, p.sensor(true, t)); assertEquals(2_000L, p.nextChangeInMs(t))
+        assertEquals(on, p.at(t + 1_999)); assertEquals(off, p.at(t + 2_000))
+        org.junit.Assert.assertTrue(p.inPocket(t + 2_000))
+        assertEquals("asleep after a minute", asleep, p.at(t + 60_000))
+        assertEquals("taken out", on, p.sensor(false, t + 70_000))
+    }
+
+    /** C: the guard is for Navigate's map only – a page of OnPath over it (Standort teilen, Einstellungen, Meine Touren, Einrichtung) has none. */
+    @Test fun aPageOverNavigateHasNoGuard() {
+        assertFalse(PocketLogic.guards(on = true, resumed = true, page = true))
+        assertFalse(PocketLogic.guards(on = true, resumed = false, page = true))
+        assertTrue("in the pocket already: it stays", PocketLogic.guards(on = true, resumed = true, inPocket = true, page = true))
+        assertTrue(PocketLogic.guards(on = true, resumed = true, page = false))
+    }
+
+    /**
      * Owner's Pixel 2026-11-28 (a tour running, the phone in the hand, „Link teilen“): the screen went black – the share sheet
      * is another activity in front, OnPath stays started, and the proximity lock (on foot held at once) turned the screen off
      * at a finger near the sensor. The pocket guard holds only while OnPath itself is in front (resumed); in the pocket with
