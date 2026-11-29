@@ -5,6 +5,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.OfflineCorridor
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -34,6 +35,8 @@ class CellTriggersTest {
             return added
         }
         override fun installedAmong(cells: List<CellId>) = cells.filter { it in installed }
+        var size: Long? = null
+        override fun knownSize(c: CellId): Long? = size
         override fun noMapYet() = installed.isEmpty() && region == null
         override fun markUsed(cells: Collection<CellId>) { used += cells.filter { it in installed } }
         val kept = ArrayList<Set<CellId>>()
@@ -336,15 +339,67 @@ class CellTriggersTest {
         assertEquals(before, f.requests.size)
     }
 
-    /** A huge corridor never asks for hundreds of regions: the first stretch only. */
-    @Test fun t4CorridorIsCappedToItsFirstStretch() {
+    /** Meran → Hamburg, ~900 km straight: far more corridor cells than 300 MB. */
+    private val far = (0..90).map { GeoPoint(46.67 + it * 0.0894, 11.16 - it * 0.0127) }
+
+    /** Chriss 2026-11-29 22:18 / 22:28 (a1, 300 MB): the 30-region cap falls; a large route asks once, then loads ALL of its corridor. */
+    @Test fun aLargeRouteAsksOnceAndThenLoadsEverything() {
         val f = FakeCells()
-        // Meran → Hamburg, ~900 km straight: far more corridor cells than the cap
-        val line = (0..90).map { GeoPoint(46.67 + it * 0.0894, 11.16 - it * 0.0127) }
-        assertTrue(CellId.alongLine(line, OfflineCorridor.MAX_M).size > CellTriggers.CORRIDOR_MAX_CELLS)
-        val job = CellTriggers(f).routeComputed(line)!!
-        assertEquals(CellTriggers.CORRIDOR_MAX_CELLS, (job.cells + job.margin).size)
-        assertTrue("the stretch at the start loads first", CellId.at(line.first()) in job.cells)
+        val t = CellTriggers(f)
+        val corridor = CellId.alongLine(far, OfflineCorridor.MAX_M, max = CellTriggers.CORRIDOR_LIMIT)
+        assertNull("nothing loads before the answer", t.routeComputed(far, corridor))
+        assertTrue(f.requests.isEmpty())
+        val ask = t.routeAsk!!
+        assertEquals(corridor.size * TourCorridor.CELL_BYTES, ask.bytes)
+        val job = t.answerRouteAsk(load = true)!!
+        assertEquals(corridor.toSet(), (job.cells + job.margin).toSet())
+        assertNull(t.routeAsk)
+        f.queued.clear() // the same route, a little changed: not asked again
+        assertNotNull(t.routeComputed(far.dropLast(1), activity = null))
+        assertNull(t.routeAsk)
+    }
+
+    @Test fun laterLoadsNothingAndIsNotAskedAgainForThisRoute() {
+        val f = FakeCells()
+        val t = CellTriggers(f)
+        t.routeComputed(far)
+        assertNull(t.answerRouteAsk(load = false))
+        assertNull(t.routeComputed(far.dropLast(1)))
+        assertNull("once", t.routeAsk)
+        assertTrue(f.requests.isEmpty())
+        assertTrue("a tour on it keeps the answer", t.tourStarted(far).isEmpty())
+        val other = far.map { GeoPoint(it.lat, it.lon - 8.0) }
+        t.routeComputed(other)
+        assertNotNull("another route asks again", t.routeAsk)
+        t.planRoute(null)
+        assertNull("the plan was cleared: no question", t.routeAsk)
+    }
+
+    /** Below 300 MB everything loads without a word; known sizes count, an area on its way or on the phone does not. */
+    @Test fun aNormalRouteNeverAsks() {
+        val line = (0..40).map { GeoPoint(46.67 + it * 0.02, 11.16) } // ~90 km
+        val f = FakeCells()
+        assertNotNull(CellTriggers(f).routeComputed(line))
+        val small = FakeCells().apply { size = 1_000_000L }
+        val t = CellTriggers(small)
+        t.routeComputed(far.take(60))
+        assertNull("many small areas stay below", t.routeAsk)
+    }
+
+    /** MD-11: a day of a multi-day trip is never asked about. */
+    @Test fun aTripsDayIsNeverAsked() {
+        val f = FakeCells()
+        val t = CellTriggers(f)
+        assertNotNull(t.routeComputed(far, ask = false))
+        assertNull(t.routeAsk)
+    }
+
+    /** A tour followed without ever being asked (a GPX, a recording): its margin loads, at most 300 MB of it unasked. */
+    @Test fun aFollowedTrackLoadsItsMarginUpToTheLimit() {
+        val f = FakeCells()
+        val got = CellTriggers(f).tourStarted(far)
+        assertTrue(got.isNotEmpty())
+        assertTrue(got.size * TourCorridor.CELL_BYTES <= CellTriggers.ASK_BYTES)
     }
 
     /**

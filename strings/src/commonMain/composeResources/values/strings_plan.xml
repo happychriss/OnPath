@@ -73,6 +73,9 @@
     <string name="plan_offline_loading">Map and ways for this route are loading.</string>
     <string name="plan_offline_missing_map">The map is missing for %1$s of this route – it loads when there is a network.</string>
     <string name="plan_offline_missing_ways">Ways for this route are not all on the phone yet – they load when there is a network.</string>
+    <string name="plan_maps_not_all">Not all maps for this route are loaded yet.</string>
+    <string name="plan_maps_ask_title">Load the maps for the tour?</string>
+    <string name="plan_maps_ask_text">Without maps the tour does not work offline on the way. About %1$s.</string>
     <string name="plan_offline_pill_loading">Offline: loading …</string>
     <string name="plan_offline_pill_missing">Offline: incomplete</string>
     <string name="map_tip_locate">My location</string>

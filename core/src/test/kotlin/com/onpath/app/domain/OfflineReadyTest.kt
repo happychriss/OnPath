@@ -68,6 +68,22 @@ class OfflineReadyTest {
         assertEquals(0.0, OfflineReady.lengthOver(line, emptySet()), 0.0)
     }
 
+    /** Chriss 2026-11-29 22:14: the whole margin counts – a missing area beside the route is „unvollständig“, with its own words. */
+    @Test fun aMissingAreaOfTheMarginIsNotReady() {
+        val beside = CellId(cellA.x + 1, cellA.y)
+        val r = OfflineReady.of(line, here + (beside to OfflineReady.Cell.MISSING), emptyList(), { true }, emptySet())!!
+        assertEquals(OfflineReady.State.MISSING, r.state)
+        assertEquals("nothing of the line itself", 0.0, r.missingMapM, 0.0)
+        assertEquals("Not all maps for this route are loaded yet.", OfflineReady.explain(r))
+        val ways = OfflineReady.of(line, here, listOf("p"), { false }, emptySet())!!
+        assertTrue("only ways missing: today's words", OfflineReady.explain(ways) != OfflineReady.explain(r))
+    }
+
+    /** A corridor cut off at its largest size is never „all there“ (captain 2026-11-29 22:20). */
+    @Test fun aCutOffCorridorIsNeverReady() {
+        assertEquals(OfflineReady.State.MISSING, OfflineReady.of(line, here, emptyList(), { true }, emptySet(), cutOff = true)!!.state)
+    }
+
     @Test fun theTapExplainsInPlainWords() {
         assertEquals("Available offline: map, navigation, re-planning and a new route when you stray – around this route.",
             OfflineReady.explain(OfflineReady.Result(OfflineReady.State.READY, 0.0, false, 0)))

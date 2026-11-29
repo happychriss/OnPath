@@ -27,7 +27,7 @@ class TourCorridorTest {
     @Test fun neverCutAtTheNormalCorridorLimit() {
         val long = (0..1500).map { GeoPoint(52.0 - it * 0.006, 8.0 + it * 0.004) }
         val m = TourCorridor.of(long, along, { it })
-        assertTrue("${m.all.size} areas", m.all.size > CellTriggers.CORRIDOR_MAX_CELLS)
+        assertTrue("${m.all.size} areas", m.all.size > 30)
         assertEquals(m.all.size, m.missing.size)
     }
 
