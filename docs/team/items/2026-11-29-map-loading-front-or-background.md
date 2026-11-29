@@ -26,8 +26,13 @@ map-information block (offline state, credit, scale).
 | Place data rebuilt after an app update | old map works | background |
 | Backup restored on a new phone: all saved tours | each tour as "opened" above when opened | background |
 
-Open, not shown yet: (1) does the first loading start as soon as the position is allowed, during the rest of the setup;
-(2) indoors without GPS – is an approximate position enough for the first map; (3) app closed while it loads – does it
-go on, and how does the user learn the map is there (no "map is ready" notification today); (4) how much a restored
-backup loads at once. In front for 12 min (area must be built): the window has "Cancel" today (hides it, loading goes
-on) – whether that is enough is the owner's choice at a picture. New words are proposals.
+**Owner 22:10:** an area that must be built first shows the window with its own text (exists: „Für diese Gegend gibt
+es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.“, „… wird vorbereitet – etwa N min“). "Abbrechen"
+hides the window, loading goes on in the background; the same window may come again at another place – fine. As soon as
+the app has the position it may load the map in the background; indoors the approximate position is enough, no GPS
+needed. What loads in the background needs no notice ("man macht das Handy auf und die Karte ist da").
+
+Open, questions to donald (no building): (1) does the first loading start as soon as the position is allowed, during the
+rest of the setup – and is the approximate position used today; (2) what does a restored backup load today – all saved
+tours at once (40 tours ≈ 2 GB) or a tour's area when it is opened; the owner chooses a / b after the answer. New words
+are proposals.
