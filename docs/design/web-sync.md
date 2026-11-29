@@ -173,7 +173,8 @@ whose field-8 day is newer than the phone's file is fetched again at once (`refr
 without field 8 the plan's tiles older than 7 days are checked when it is opened.
 
 **Browser:** writes its engine's fingerprint and the dates of the rd5 it routed with; a plan from the phone whose field
-7 differs gets the same kind of grey line ("Auf dem Handy mit anderer Routenberechnung geplant – …"). The browser
+7 differs shows no line (owner 2026-11-29: „da habe ich ja auch nichts von“) – the page routes it with its own engine
+from the points, as every plan. The browser
 always reads current rd5 files (proxy, cached ≤ 1 day), so it has no refresh to do.
 
 ### 5.3 Favourite – the star (owner 2026-11-13) – format fixed, built on the app side
