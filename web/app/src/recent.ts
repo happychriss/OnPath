@@ -134,27 +134,9 @@ function apply<R>(a: RoutesAnswer<R>, list = read()): RecentPlan[] {
  * meanwhile). Returns the draft's id when one was written, else null (the place went to an existing plan). Without the
  * slice the plan is still kept as a draft (never lost), nothing else changes.
  */
-let keptNow: string | null = null;
-/**
- * The entry that holds the plan the last [keepPlan] kept (RoutesState.keptAs: "d:<id>" a Zuletzt draft, "s:<id>" the saved
- * route it was as it is), once; null = nothing was kept (no plan, no slice). "Restore your old plan?" asks about it.
- */
-export function takeKept(): string | null { const k = keptNow; keptNow = null; return k; }
-
-/**
- * "Restore your old plan?" ([RestoreAsk.box] of the app, run on the page): the box's facts while [entry] (a [takeKept] key)
- * is still in My routes – [saved] = the saved route it is ("s:" entries: its name now, [deletedAt] when in the bin; null = gone) –
- * else null: no box. Without the slice also null (nothing is asked, nothing lost).
- */
-export function restoreBox(entry: string, saved: { title: string; deletedAt?: number | null } | null, touring = false): { name: string; underRecent: boolean } | null {
-  const savedLines: SavedLine[] = entry.startsWith('s:') && saved ? [{ id: entry.slice(2), title: saved.title, deletedAt: saved.deletedAt }] : [];
-  return slice<{ name: string; underRecent: boolean } | null>('routesRestoreBox', lines(read(), savedLines), numOf(entry), touring);
-}
-
 export function keepPlan(p: { code: string; title: string; points: string; replaces?: string | null; savedId?: string | null;
   saved?: 'there' | 'binned' | 'gone'; twin?: string | null }, now = Date.now()): string | null {
   const list = read();
-  keptNow = null;
   const id = p.replaces && list.some((r) => r.id === p.replaces) ? p.replaces : newId();
   const savedLines: SavedLine[] = [];
   if (p.savedId && p.saved === 'there') savedLines.push({ id: p.savedId });
@@ -169,7 +151,6 @@ export function keepPlan(p: { code: string; title: string; points: string; repla
     return id;
   }
   const out = apply(a, list);
-  keptNow = keyOf(a.kept ?? -1);
   if (a.result === numOf(draftKey(id))) {
     write([entry(), ...out.filter((r) => r.id !== id)]);
     return id;

@@ -4000,8 +4000,6 @@
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanEditState.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRecalcSlice.kt": "baseline 2026-11-27: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRunSlice.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
-      "state/src/main/kotlin/com/onpath/app/ui/routes/RestoreAsk.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
-      "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesOpenState.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesState.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/routes/TrackToPlanState.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
     },
@@ -4068,8 +4066,7 @@
       "core/src/main/kotlin/com/onpath/app/domain/routes/RouteSort.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/LongRouteCancelCamera.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
-      "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
-      "state/src/main/kotlin/com/onpath/app/ui/routes/RestoreAsk.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
+      "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
     },
     "web/app/src/sortable.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
