@@ -54,6 +54,11 @@ body { font-family: Manrope, system-ui, sans-serif; color: var(--fg); background
 .avatar svg { width: 26px; height: 26px; }
 .avatar .badge { position: absolute; right: -1px; bottom: -1px; width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid var(--paper); background: var(--go); }
 .whotext { min-width: 0; }
+/* the OnPath logo on the phone (owner 2026-11-29, variant A): small, at the right end of the name row; from 900 px the
+   panel's logo with the name takes its place */
+.mark { flex: none; margin-left: auto; display: flex; align-self: flex-start; }
+.mark svg { width: 28px; height: 28px; }
+body[data-dead="1"] .mark { display: none; }
 #title { font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status { margin-top: 2px; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--go); }
 .status[data-tone="calm"], .status[data-tone="grey"], .status[data-tone="plain"] { color: var(--muted); } /* the app: a paused sign is grey */
@@ -108,6 +113,7 @@ body[data-dead="1"] #title { font-size: 14px; color: var(--muted); margin-bottom
   #mapbox { min-height: 0; }
   #sheet { flex: 0 0 380px; display: flex; flex-direction: column; margin: 0; border-radius: 0; overflow: auto; box-sizing: border-box;
     padding: 18px 24px 16px; box-shadow: -2px 0 16px var(--shadow); }
+  .mark { display: none; }
   .brand { display: inline-flex; align-self: flex-end; align-items: center; gap: 8px; margin-bottom: 22px;
     color: var(--fg); text-decoration: none; font-size: 20px; font-weight: 700; letter-spacing: -.03em; }
   .brand svg { flex: none; width: 30px; height: 30px; }
