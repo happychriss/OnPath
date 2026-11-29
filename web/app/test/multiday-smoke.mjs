@@ -291,12 +291,12 @@ async function run(lang, viewport, shotPrefix) {
   const dv = await page.evaluate(() => { const a = document.getElementById('toAll')?.getBoundingClientRect(); const box = document.getElementById('tourOverview')?.getBoundingClientRect();
     const title = document.querySelector('#tourOverview .dvtitle')?.getBoundingClientRect();
     return { all: a?.height ?? 0, full: !!(a && box && a.width >= box.width - 2), above: !!(a && title && a.bottom <= title.top + 1),
-    pos: (document.querySelector('#tourOverview .dvtitle')?.textContent ?? '').replace(/\D+/g, '/').replace(/^\/|\/$/g, ''), add: document.getElementById('toAdd')?.textContent ?? '',
+    pos: (document.querySelector('#tourOverview .dvtitle')?.textContent ?? '').replace(/\D+/g, '/').replace(/^\/|\/$/g, ''), add: document.getElementById('q')?.placeholder ?? '', button: !!document.getElementById('toAdd'),
     pts: document.querySelectorAll('#points > li').length, shown: [...document.querySelectorAll('#points > li')].filter((li) => getComputedStyle(li).display !== 'none').length,
     list: getComputedStyle(document.getElementById('pointsSection')).display !== 'none' }; });
   // owner 2026-11-28: „‹ Alle Tage“ full width, 44 px, on top where the eye goes; under it „Tag 2 von 3“ with ‹ ›
-  check(dv.all >= 44 && dv.full && dv.above && dv.pos === '2/3' && new RegExp(lang === 'de' ? 'Ort zu Tag 2 hinzufügen' : 'day 2').test(dv.add),
-    `the day view: a full-width 44 px „‹ ${lang === 'de' ? 'Alle Tage' : 'All days'}“ on top, „${lang === 'de' ? 'Tag 2 von 3' : 'Day 2 of 3'}“, „add a place to day 2“ (${JSON.stringify(dv)})`);
+  check(dv.all >= 44 && dv.full && dv.above && dv.pos === '2/3' && new RegExp(lang === 'de' ? 'Ort zu Tag 2 hinzufügen' : 'day 2').test(dv.add) && !dv.button,
+    `the day view: a full-width 44 px „‹ ${lang === 'de' ? 'Alle Tage' : 'All days'}“ on top, „${lang === 'de' ? 'Tag 2 von 3' : 'Day 2 of 3'}“; one search field (owner 2026-11-29): the top field reads „add a place to day 2“, no second one in the day (${JSON.stringify(dv)})`);
   check(dv.list && dv.shown >= 1 && dv.shown <= dv.pts, `the day's own points in the list (${dv.shown} of ${dv.pts})`);
   const dprof = await page.evaluate(() => ({ title: document.getElementById('profTitle')?.textContent ?? '', day: !!document.querySelector('#profile[data-day]'),
     axis: document.querySelector('#profile .axis span:last-child')?.textContent ?? '', borders: document.querySelectorAll('#profile .dayborder').length,
@@ -335,6 +335,8 @@ async function run(lang, viewport, shotPrefix) {
   await page.click('#toAll'); // „‹ Alle Tage“: the table again
   check(await page.evaluate(() => window.__map.getPaintProperty('planned-route', 'line-opacity')) === 1 &&
     await page.locator('#tourOverview .today').count() === 3, '„Alle Tage“: the table again, the whole route full');
+  const qAll = await page.evaluate(() => document.getElementById('q')?.placeholder ?? '');
+  check(!/Tag \d|day \d/i.test(qAll), `„Alle Tage“: the search field its own words again (${qAll})`);
   // map → day (owner 2026-11-27): a click on day 3's stretch of the route opens day 3
   const d3 = await page.evaluate(() => { const v = window.__days.lastView, r = v.rows[2], ends = v.ends;
     return { from: r.fromM, to: r.toM, last: ends[ends.length - 1] }; });

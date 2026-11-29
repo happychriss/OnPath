@@ -336,15 +336,6 @@ export class MultiDay {
       x.onmousedown = (e) => e.preventDefault();
     };
     step('toPrev', -1); step('toNext', 1);
-    const add = b('toAdd');
-    if (add) add.onclick = () => {
-      // the page's search, worded for this day: a place found there goes where it fits on the route (into this day
-      // when it lies along it)
-      const q = document.getElementById('q') as HTMLInputElement | null;
-      if (!q) return;
-      q.placeholder = t('days_add_to_day', this.selected ?? 1);
-      q.focus();
-    };
     // the rows may have new distances: the selected day marks its part again
     this.remark();
     this.pointsForDay();
@@ -426,8 +417,7 @@ export class MultiDay {
         <button class="iconbtn" id="toNext" ${r.n >= n ? 'disabled' : ''} aria-label="${esc(t('multiday_day_n', Math.min(n, r.n + 1)))}">${icon('chevronRight', 20)}</button></span></div>
       <div class="dayview" data-day="${r.n}">${r.places ? `<span class="dpl muted small">${esc(r.places)}</span>` : ''}
         <div class="dvstats"><b>${esc(r.km)} · ${esc(r.time)}</b><span class="dvsep"></span><span>${esc(r.up)} · ${esc(r.down)}</span></div>
-        ${r.overLine ? `<div class="dvover" id="toOver">${icon('clock', 16)}<span>${esc(r.time)} · ${esc(r.overLine)}</span></div>` : ''}
-        <button class="dvadd" id="toAdd">${icon('search', 18)}<span>${esc(t('days_add_to_day', r.n))}</span></button></div>`;
+        ${r.overLine ? `<div class="dvover" id="toOver">${icon('clock', 16)}<span>${esc(r.time)} · ${esc(r.overLine)}</span></div>` : ''}</div>`;
   }
 
   /** Day [n] open (null = the table again): its part marked, the box shows the day, the Points list only its points. */
@@ -435,7 +425,6 @@ export class MultiDay {
     const max = this.view?.rows.length ?? 0;
     const k = n == null || max === 0 ? null : Math.max(1, Math.min(max, n));
     this.select(k, fit);
-    if (k == null) { const q = document.getElementById('q') as HTMLInputElement | null; if (q) q.placeholder = t('search_placeholder'); }
     this.overview();
   }
 
@@ -447,6 +436,11 @@ export class MultiDay {
     const v = this.view, tour = this.h.tour();
     const day = v && tour && this.selected != null ? v.rows[this.selected - 1] : null;
     document.body.classList.toggle('tourtable', !!(v && tour) && !day);
+    // one search field (owner 2026-11-29 „eines reicht“): while a day is open the page's search is worded for it – a place
+    // found there goes where it fits on the route (into this day when it lies along it)
+    const q = document.getElementById('q') as HTMLInputElement | null;
+    // (without a tour the page words it itself – main.ts: „Ziel suchen“ with only a start)
+    if (q && v && tour) { const w = day && this.selected != null ? t('days_add_to_day', this.selected) : t('search_placeholder'); q.placeholder = w; q.setAttribute('aria-label', w); }
     const keep = new Set(day?.points ?? []);
     document.querySelectorAll<HTMLElement>('#points > li').forEach((li) => li.classList.toggle('offday', !!day && !keep.has(Number(li.dataset.i))));
   }
