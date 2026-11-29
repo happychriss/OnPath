@@ -41,12 +41,17 @@ class SavePathsTest {
      */
     @Test fun thePlanIsHandedToZuletztBeforeItLeavesTheMap() {
         val slice = com.onpath.app.testkit.sourceFile("ui/routes/SaveState.kt").readText() // keepAsDraft moved there (piece 3)
-        val keep = slice.substringAfter("fun keepAsDraft(why: String, own: OwnProfile? = null, asks: Boolean = false) {").substringBefore("\n    }\n")
+        val keep = slice.substringAfter("fun keepAsDraft(why: String, own: OwnProfile? = null) {").substringBefore("\n    }\n")
         assertTrue(keep, keep.contains("recent.keep("))
         assertFalse("handed over at once, no background work before it", keep.contains("launch"))
         // SaveState has no coroutines: deferring is `background.` (a write off the thread) or `names.` (a wait for the name)
         assertFalse("handed over at once, nothing deferred (background)", keep.contains("background."))
         assertFalse("handed over at once, no wait for a name (names)", keep.contains("names."))
+    }
+
+    /** A replaced plan asks nothing (Chriss 2026-11-29): no "Restore your old plan?" box on the Plan map (ReplacedPlanFlowTest: nothing is lost). */
+    @Test fun aReplacedPlanAsksNothing() {
+        assertFalse(File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText().contains("restoreAsk", ignoreCase = true))
     }
 
     /** Way 2: the ride summary has no plan part – nor does any end sheet now. */
