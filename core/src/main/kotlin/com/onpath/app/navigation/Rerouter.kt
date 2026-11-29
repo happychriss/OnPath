@@ -10,6 +10,7 @@ import com.onpath.app.routing.RouteCost
 import com.onpath.app.routing.RouteLimits
 import com.onpath.app.routing.RouteResult
 import com.onpath.app.routing.RoutingEngine
+import com.onpath.app.routing.withTrails
 import com.onpath.app.routing.RoutingException
 import com.onpath.app.routing.StraightLineEngine
 import com.onpath.app.time.RouteTimes
@@ -52,6 +53,8 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
          * just walked is tried on the way one is going too ([Onward], field tour 221). Empty = no direction known.
          */
         val recent: List<GeoPoint> = emptyList(),
+        /** The followed plan's marked-trails level ([com.onpath.app.routing.MarkedTrails]); null = the engine's own. */
+        val trails: Int? = null,
     )
 
     enum class Reason { NO_DATA, NO_WAY, TIMEOUT, CANCELLED, UNAVAILABLE }
@@ -367,6 +370,9 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
     private fun skipsRoute(legM: Double, sectionM: Double) = legM + SKIP_SLACK_M < SKIP_RATIO * sectionM
 
     companion object {
+        /** The re-router for [request]: [engine] routing with the followed plan's own marked-trails level. */
+        fun of(engine: RoutingEngine, request: Request): Rerouter = Rerouter(engine.withTrails(request.trails))
+
         const val PER_REQUEST_MS = 8_000L
         const val TOTAL_MS = 12_000L
         private const val MIN_LEFT_MS = 300L

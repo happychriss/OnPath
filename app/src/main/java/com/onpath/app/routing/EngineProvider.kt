@@ -33,7 +33,10 @@ object EngineProvider {
      * The routing fingerprint the engines from [create] route with: the shipped profiles ([RoutingFingerprint]) and the
      * stored „Markierten Wegen folgen“ level – the same reader as the engines ([markedTrails]). Read once per level.
      */
-    fun fingerprint(context: Context): String = markedTrails(context)().let { t ->
+    fun fingerprint(context: Context): String = fingerprint(context, markedTrails(context)())
+
+    /** The fingerprint of legs routed with the marked-trails level [trails] (a plan's own). */
+    fun fingerprint(context: Context, trails: Int): String = trails.let { t ->
         fingerprints.getOrPut(t) {
             RoutingFingerprint.of(read = { n -> context.applicationContext.assets.open("brouter/$n").use { it.readBytes() } }, trails = t)
         }

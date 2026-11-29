@@ -469,8 +469,8 @@ class TourWiringTest {
             val b = body(editsSlice, fn)
             for (bad in listOf("launch", "withContext(", "delay(")) assertFalse("`$bad` inside $fn", b.contains(bad))
         }
-        assertTrue("the position → ahead route is asked of the engine the plan's route slice makes, with the shared leg cache",
-            editsSlice.contains("Planner(planRoute.routingEngine(), cancel, legs = planRoute.legCache)"))
+        assertTrue("the position → ahead route is asked of the engine the plan's route slice makes, with the shared leg cache, both of the plan's level",
+            editsSlice.contains("Planner(planRoute.routingEngine(trails), cancel, legs = planRoute.legCacheOf(trails))"))
     }
 
     /** Rule 1 stays the follow slice's: the edits slice never writes the follow files nor sends a command itself. */

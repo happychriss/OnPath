@@ -9,9 +9,10 @@ object TourSchema {
      * (Zuletzt); 6 = the table `tour_plan` (the plan a recorded tour followed, [TourPlan]); 7 = `tours.difficulty`
      * ([Tour.difficulty]); 8 = `tours.favourite` ([Tour.favourite]); 9 = `tours.days` ([Tour.days], multi-day tours); 10 = `tours.anchors` and `tour_plan.anchors` (a plan's hidden
      * via points, [Tour.anchors] / [TourPlan.anchors]; existing rows NULL = none); 11 = `tour_plan.day` (the day of a
-     * multi-day route a recorded tour rode, [TourPlan.day] → [Tour.planDay]; existing rows NULL = none).
+     * multi-day route a recorded tour rode, [TourPlan.day] → [Tour.planDay]; existing rows NULL = none); 12 = `tours.trails` and
+     * `tour_plan.trails` (a plan's marked-trails level, [Tour.trails]; existing planned routes get the device's, [TourDb.onUpgrade]).
      */
-    const val VERSION = 11
+    const val VERSION = 12
 
     val CREATE = listOf(
         """CREATE TABLE tours(
@@ -22,7 +23,7 @@ object TourSchema {
             descent REAL NOT NULL DEFAULT 0, duration REAL NOT NULL DEFAULT 0,
             state TEXT NOT NULL DEFAULT 'done', waypoints TEXT,
             uuid TEXT, pinned TEXT, deleted_at INTEGER, rides TEXT, draft INTEGER NOT NULL DEFAULT 0, difficulty TEXT,
-            favourite INTEGER NOT NULL DEFAULT 0, days TEXT, anchors TEXT)""",
+            favourite INTEGER NOT NULL DEFAULT 0, days TEXT, anchors TEXT, trails INTEGER)""",
         "CREATE INDEX tours_uuid ON tours(uuid)",
         """CREATE TABLE points(
             tour_id INTEGER NOT NULL, seq INTEGER NOT NULL, seg INTEGER NOT NULL,
@@ -64,11 +65,11 @@ object TourSchema {
             tour_id INTEGER PRIMARY KEY, name TEXT, activity TEXT NOT NULL, sac INTEGER NOT NULL,
             waypoints TEXT NOT NULL, pinned TEXT, line TEXT,
             distance REAL NOT NULL DEFAULT 0, ascent REAL NOT NULL DEFAULT 0, descent REAL NOT NULL DEFAULT 0,
-            duration REAL NOT NULL DEFAULT 0, source_uuid TEXT, updated INTEGER NOT NULL, anchors TEXT, day INTEGER)"""
+            duration REAL NOT NULL DEFAULT 0, source_uuid TEXT, updated INTEGER NOT NULL, anchors TEXT, day INTEGER, trails INTEGER)"""
 
     /** The newest version of a tour's plan replaces the one before. Arguments: [planArgs]. */
     const val PLAN_UPSERT = """INSERT OR REPLACE INTO tour_plan(tour_id, name, activity, sac, waypoints, pinned, line,
-            distance, ascent, descent, duration, source_uuid, updated, anchors, day) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"""
+            distance, ascent, descent, duration, source_uuid, updated, anchors, day, trails) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"""
 
     /** A tour removed for good: its plan copy goes too. Argument: the tour id. */
     const val PLAN_DELETE = "DELETE FROM tour_plan WHERE tour_id=?"
@@ -86,10 +87,18 @@ object TourSchema {
     /** 10 → 11 (owner 2026-11-27): the day of a multi-day route the plan copy was ([TourPlan.day]); existing copies NULL. */
     const val ADD_PLAN_DAY = "ALTER TABLE tour_plan ADD COLUMN day INTEGER"
 
+    /** 11 → 12 (Chriss 2026-11-29): a planned route's marked-trails level ([Tour.trails]), and of a plan copy. */
+    const val ADD_TRAILS = "ALTER TABLE tours ADD COLUMN trails INTEGER"
+    const val ADD_PLAN_TRAILS = "ALTER TABLE tour_plan ADD COLUMN trails INTEGER"
+
+    /** 11 → 12: the planned routes and plan copies from before get the device's level (argument), as they were routed here. */
+    const val FILL_TRAILS = "UPDATE tours SET trails=? WHERE trails IS NULL AND kind='PLANNED'"
+    const val FILL_PLAN_TRAILS = "UPDATE tour_plan SET trails=? WHERE trails IS NULL"
+
     fun planArgs(tourId: Long, p: TourPlan): Array<Any?> = arrayOf(tourId, p.name, p.activity, p.sac,
         TourJson.waypointsToJson(p.waypoints), TourJson.pinnedToJson(p.pinned), TourPlan.lineToJson(p.line),
         p.distanceM, p.ascentM, p.descentM, p.durationS, p.sourceUuid, p.updatedMs,
-        AnchorsJson.writeRow(p.waypoints.map { GeoPoint(it.lat, it.lon) }, p.anchors, p.activity, p.sac), p.day?.takeIf { p.sourceUuid != null })
+        AnchorsJson.writeRow(p.waypoints.map { GeoPoint(it.lat, it.lon) }, p.anchors, p.activity, p.sac), p.day?.takeIf { p.sourceUuid != null }, p.trails)
 
     /** Tables to add for an upgrade from [old] (each `IF NOT EXISTS`). */
     fun tablesFrom(old: Int): List<String> = buildList { if (old < 6) add(CREATE_PLAN) }
@@ -113,5 +122,6 @@ object TourSchema {
         // its `tour_plan` (a downgrade does) and one that just got it both end with the column
         if (old < 10) add(Step("tour_plan", "anchors", ADD_PLAN_ANCHORS))
         if (old < 11) add(Step("tour_plan", "day", ADD_PLAN_DAY))
+        if (old < 12) { add(Step("tours", "trails", ADD_TRAILS)); add(Step("tour_plan", "trails", ADD_PLAN_TRAILS)) }
     }
 }

@@ -28,7 +28,9 @@ data class PlanContent(val points: List<GeoPoint>, val activity: Activity, val s
                        /** The hidden via points by index (tag 7 of the plan code, docs/design/detour-stitch.md §3). */
                        val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
                        /** The planner's open day ends (tag 9), kept and passed on as they are. */
-                       val openEnds: List<com.onpath.app.routing.OpenEnd>? = null) {
+                       val openEnds: List<com.onpath.app.routing.OpenEnd>? = null,
+                       /** The plan's marked-trails level (tag 8); null = not known. */
+                       val trails: Int? = null) {
     /** The route's stops as saved (GpxWaypoint with the names, like AppViewModel.savedStops). */
     val stops: List<GpxWaypoint> get() = points.mapIndexed { i, p -> GpxWaypoint(p.lat, p.lon, names[i]) }
 
@@ -60,7 +62,7 @@ object RouteItems {
             t.waypoints.mapIndexedNotNull { i, w -> w.name?.let { i to it } }.toMap(), title = null,
             // an unknown activity is a hike here: anchors that lie on another profile do not go into the code
             anchors = com.onpath.app.routing.AnchorSet.of(t.anchors.filterKeys { it in pts.indices },
-                t.activity?.let { a -> Activity.entries.firstOrNull { it.name == a } }, t.sac).forProfile(activityOf(t), t.sac.coerceIn(1, 5)))
+                t.activity?.let { a -> Activity.entries.firstOrNull { it.name == a } }, t.sac).forProfile(activityOf(t), t.sac.coerceIn(1, 5)), trails = t.trails)
         // a multi-day tour travels with its days (stage 4): N, limits, night marks, description
         return PlanCode.encode(t.days?.into(plan) ?: plan)
     }
@@ -86,7 +88,7 @@ object RouteItems {
 
     fun planContent(item: SyncItem): PlanContent? {
         val p = item.plan?.let(PlanCode::decode)?.takeIf { it.points.size >= 2 } ?: return null
-        return PlanContent(p.points, p.activity, p.sac, p.pinned, p.names, p.days, p.limits, p.nights, p.description, p.anchors, p.openEnds)
+        return PlanContent(p.points, p.activity, p.sac, p.pinned, p.names, p.days, p.limits, p.nights, p.description, p.anchors, p.openEnds, p.trails)
     }
 
     /** The track item text of an imported tour (thinned to fit when long); null without points. */

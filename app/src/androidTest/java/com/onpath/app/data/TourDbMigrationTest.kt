@@ -64,7 +64,7 @@ class TourDbMigrationTest {
             assertEquals(12.5, acc[1]!!, 0.01)
             assertNull(acc[2])
             assertEquals(TourSchema.VERSION, tdb.readableDatabase.version)
-            assertEquals(11, TourSchema.VERSION) // a new schema version gets its own case here
+            assertEquals(12, TourSchema.VERSION) // a new schema version gets its own case here
             val t = tdb.getTour(1)!!
             assertEquals("u1", t.uuid)
             assertNull(t.rides)
@@ -256,6 +256,26 @@ class TourDbMigrationTest {
             assertNull("an old copy rode no day", t.planDay); assertNull(t.planUuid)
             val plan = tdb.getTourPlan(3)!!
             assertEquals("Plan", plan.name); assertEquals("u2", plan.sourceUuid); assertEquals(2, plan.waypoints.size); assertNull(plan.day)
+        } finally { tdb.close() }
+    }
+
+    /** 11 → 12 (Chriss 2026-11-29): the saved plans and plan copies get the device's marked-trails level, nothing else changes. */
+    @Test fun version11DatabaseGetsTheDevicesMarkedTrailsLevel() {
+        writeOld(10)
+        val wps = """[{"lat":46.7,"lon":11.22,"name":"Hütte"},{"lat":46.71,"lon":11.23}]"""
+        SQLiteDatabase.openDatabase(ctx.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("ALTER TABLE tour_plan ADD COLUMN day INTEGER")
+            db.execSQL("INSERT INTO tour_plan(tour_id, name, activity, sac, waypoints, source_uuid, updated, day) VALUES (1, 'Plan', 'HIKE', 2, ?, 'u2', 5, 3)", arrayOf(wps))
+            db.version = 11
+        }
+        val level = Prefs(ctx).markedTrails
+        val tdb = TourDb(ctx, name)
+        try {
+            assertEquals(TourSchema.VERSION, tdb.readableDatabase.version)
+            assertEquals(level, tdb.getTour(2)!!.trails)
+            assertNull("a recorded tour has none of its own", tdb.getTour(1)!!.trails)
+            val plan = tdb.getTourPlan(1)!!
+            assertEquals(level, plan.trails); assertEquals(3, plan.day); assertEquals(2, plan.waypoints.size)
         } finally { tdb.close() }
     }
 }

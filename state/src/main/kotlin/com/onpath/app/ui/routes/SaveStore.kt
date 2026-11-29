@@ -18,6 +18,8 @@ class PlannedRow(
     val days: MultiDay? = null,
     /** The hidden via points by index of [stops] ([Tour.anchors]); written as they are, empty = none. */
     val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
+    /** The marked-trails level ([Tour.trails]); null = not known (insert) / keep the stored one (replace). */
+    val trails: Int? = null,
 )
 
 /**

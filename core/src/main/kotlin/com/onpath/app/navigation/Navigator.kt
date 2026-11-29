@@ -481,7 +481,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         val jid = ++jobId
         runningJob = jid; refreshing = false; vibrateOnResult = false; jobFrom = f.point
         return Job(jid, Rerouter.Request(f.point, original, 0.0, session.stops, session.visited, session.activity,
-            session.sac, perRequestMs = LEAD_REQUEST_MS, totalMs = LEAD_TOTAL_MS, toStart = true))
+            session.sac, perRequestMs = LEAD_REQUEST_MS, totalMs = LEAD_TOTAL_MS, toStart = true, trails = session.trails))
     }
 
     /**
@@ -632,7 +632,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         jobFrom = f.point
         // a stop passed by is behind the rider (never a target), though not "reached"
         return Job(id, Rerouter.Request(f.point, original, leftAtM, session.stops, session.visited + session.passedBy,
-            session.activity, session.sac, recent = recent.toList()))
+            session.activity, session.sac, recent = recent.toList(), trails = session.trails))
     }
 
     /** A new question: remember its way back and the cost from where it was asked; then catch up with the rider. */

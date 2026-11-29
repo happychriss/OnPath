@@ -124,6 +124,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = LastActivity.sac(intPref("lastSac"), intPref("defaultSac"), intPref("sac"))
         set(v) = sp.edit().putInt("lastSac", v.coerceIn(1, 5)).apply()
 
+    /** The open plan's own marked-trails level; null = none (the setting counts). */
+    var planTrails: Int?
+        get() = com.onpath.app.routing.MarkedTrails.known(intPref("planTrails"))
+        set(v) = sp.edit().apply { if (v == null) remove("planTrails") else putInt("planTrails", v) }.apply()
+
     private fun intPref(key: String): Int? = try { if (sp.contains(key)) sp.getInt(key, 0) else null } catch (e: Exception) {
         Problems.warn("settings", "Setting $key unreadable, using the default", e); null
     }

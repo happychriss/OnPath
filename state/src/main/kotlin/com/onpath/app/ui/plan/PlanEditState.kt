@@ -49,6 +49,10 @@ interface PlanEditPorts {
     fun loadMapsForNewPoints(before: List<GeoPoint>)
     /** The plan is saved as it is for Zuletzt before it leaves the map (Clear). */
     fun keepAsDraft(why: String)
+    /** The plan [before] leaves the map for a new one (Clear): its own marked-trails level goes with it. */
+    fun newPlan(before: List<GeoPoint>) = Unit
+    /** Undo / Redo went from [before] to [now] (before the route is calculated). */
+    fun planStepped(before: List<GeoPoint>, now: List<GeoPoint>) = Unit
     /** The route line of the plan now, null = none. */
     fun routeLine(): List<GeoPoint>?
     /** The map's route calculation: the plan is planned again. */
@@ -305,6 +309,7 @@ open class PlanEditState(
         host.setRoutingSpot(RoutingSpot.of(before, prev))
         val split = host.splitOf(before, prev)
         plan.replace(prev)
+        host.planStepped(before, prev)
         // the plan an open question was about is gone; one point left where I stand asks nothing (standing on it counts it
         // as passed, so the split says NothingAhead – GitHub run 2026-11-07, as for edits in change())
         routeBackAsk = split == TourSplit.Outcome.NothingAhead && !plan.leftIsHere(host.myPosition())
@@ -327,6 +332,7 @@ open class PlanEditState(
         host.keepAsDraft("cleared")
         Problems.trace("plan", "Clear route: plan ${waypoints.size} → 0 points" + if (host.touring()) " (tour running)" else "")
         val planLine = host.routeLine()
+        host.newPlan(waypoints.toList())
         if (waypoints.isNotEmpty()) change { clear() } else host.recalc()
         host.closePointMenu("plan cleared"); host.clearFirstPointMenu(); host.clearHoldAddMenu(); host.clearHighlight()
         host.removePin("plan cleared")

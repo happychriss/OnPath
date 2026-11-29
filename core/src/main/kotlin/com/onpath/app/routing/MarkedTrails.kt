@@ -22,6 +22,9 @@ object MarkedTrails {
     /** A stored value outside 0..2 (a newer or broken store) counts as [STANDARD]. */
     fun of(level: Int): Int = if (level in LESS..MORE) level else STANDARD
 
+    /** A plan's own [level]; anything outside 0..2 = not known (null, the device's counts). */
+    fun known(level: Int?): Int? = level?.takeIf { it in LESS..MORE }
+
     /** The BRouter profile parameters of [level] for [activity]. */
     fun keyValues(activity: Activity, level: Int): Map<String, String> {
         val l = of(level)

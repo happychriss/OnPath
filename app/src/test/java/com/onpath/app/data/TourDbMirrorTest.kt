@@ -29,7 +29,7 @@ class TourDbMirrorTest {
     @Test fun replacePlannedWritesTheSameColumnsUnderTheSameGuard() {
         val app = columns(body("    fun replacePlanned(", "    fun replaceImported(")) - "tour_id"
         val set = jdbc.substringAfter("fun replacePlanned(").substringAfter("UPDATE tours SET ").substringBefore("\" +").split(",").map { it.substringBefore("=").trim() }.toSet()
-        val withDays = set + "days" // appended by the days / clearDays branch
+        val withDays = set + "days" + "trails" // appended by the days / clearDays and the trails branch
         assertEquals(app, withDays)
         assertTrue(tourDb.contains("\"id=? AND kind=? AND deleted_at IS NULL\", arrayOf(id.toString(), TourKind.PLANNED.name)"))
         assertTrue(jdbc.contains("\" WHERE id=? AND kind=? AND deleted_at IS NULL\""))
@@ -40,10 +40,10 @@ class TourDbMirrorTest {
         val vm = sourceFile("ui/AppViewModel.kt").readText().replace(Regex("\\s+"), " ")
         assertTrue(vm.contains("db.insertTour(kind = TourKind.PLANNED, name = name, activity = row.activity, sac = row.sac, " +
             "distance = row.distanceM, ascent = row.ascentM, descent = row.descentM, duration = row.durationS, " +
-            "segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors)"))
+            "segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails)"))
         assertTrue(vm.contains("db.replacePlanned(id = id, activity = row.activity, sac = row.sac, " +
             "distance = row.distanceM, ascent = row.ascentM, descent = row.descentM, duration = row.durationS, " +
-            "segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors)"))
+            "segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails)"))
     }
 
     /**
