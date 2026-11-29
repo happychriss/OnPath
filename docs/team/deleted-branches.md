@@ -214,3 +214,16 @@ Written by `tools/dev/prune_branches.sh` (owner said yes in the chat). Bring one
 | 2026-11-21 | `ci/umbau-recalc-state` | `100b77d9d0ffd6e073555a292f7d9a761d165303` | main |
 | 2026-11-21 | `ci/umbau-search-state` | `56fb0b826ac67dd2606bb8266aa34f603a8a01fe` | main |
 | 2026-11-28 | `feat/wait-step-bar` | `d1b6e53c0ee648a4e7decaeaaeeff9d966432324` | checked by hand: Stufe 6 umgeschrieben als 9b0a247ce gelandet, Inhalt geprüft (Chriss' Ja 2026-11-28 09:12) |
+| 2026-11-29 | `ci/donald-e2e-planlink` | `18bb6847f9eda60ad3787d1a441c530c8a5f3182` | main |
+| 2026-11-29 | `ci/donald-keptplaces` | `e3356d66239c7bd88406f1ae69d1977227807033` | main |
+| 2026-11-29 | `ci/donald-keptplaces2` | `392c3963a69f05ae17bfb5d37ed7b094f641052b` | main |
+| 2026-11-29 | `ci/donald-livename` | `677ca528a9bf7143ad68a9514c741a19944e9ef6` | main |
+| 2026-11-29 | `ci/donald-main-1128` | `43519bf4c039e46f5cc7b2427065e40bbd895b35` | main |
+| 2026-11-29 | `ci/donald-plinks` | `57c55a3c0f549ee440de027577782ad8d2b8d216` | main |
+| 2026-11-29 | `ci/donald-plinks2` | `e4e4ebc4bb6aa62b085703c006da07ce833bfe93` | main |
+| 2026-11-29 | `ci/donald-plinks3` | `9b97e9cd64a6a08a2cd67c316ce8aae61c17a012` | main |
+| 2026-11-29 | `ci/donald-release-01812` | `d9d2aebc3eeb0f37f8dfe29eb3afb20993174042` | main |
+| 2026-11-29 | `ci/donald-release-01813` | `f2ad66d441bffb6da8fc5b9c1ea7d51943db3d34` | main |
+| 2026-11-29 | `ci/donald-release-01813-rundgang` | `f2ad66d441bffb6da8fc5b9c1ea7d51943db3d34` | main |
+| 2026-11-29 | `ci/donald-release-01813b` | `e4f5679b2013cbe25b69c4334d2dd6b4452cabf4` | main |
+| 2026-11-29 | `ci/donald-release-01813b-rundgang` | `e4f5679b2013cbe25b69c4334d2dd6b4452cabf4` | main |
