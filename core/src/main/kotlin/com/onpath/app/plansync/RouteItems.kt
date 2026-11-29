@@ -26,12 +26,14 @@ data class PlanContent(val points: List<GeoPoint>, val activity: Activity, val s
                        val names: Map<Int, String>, val days: Int? = null, val limits: DayLimits = DayLimits.NONE,
                        val nights: Map<Int, NightMark> = emptyMap(), val description: String? = null,
                        /** The hidden via points by index (tag 7 of the plan code, docs/design/detour-stitch.md §3). */
-                       val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap()) {
+                       val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
+                       /** The planner's open day ends (tag 9), kept and passed on as they are. */
+                       val openEnds: List<com.onpath.app.routing.OpenEnd>? = null) {
     /** The route's stops as saved (GpxWaypoint with the names, like AppViewModel.savedStops). */
     val stops: List<GpxWaypoint> get() = points.mapIndexed { i, p -> GpxWaypoint(p.lat, p.lon, names[i]) }
 
     /** The days as the phone stores them ([Tour.days]); null for a normal plan. */
-    val multiDay: com.onpath.app.data.MultiDay? get() = days?.let { com.onpath.app.data.MultiDay(it, limits, nights, description) }
+    val multiDay: com.onpath.app.data.MultiDay? get() = days?.let { com.onpath.app.data.MultiDay(it, limits, nights, description, openEnds) }
 }
 
 /** What a synced track puts into an imported tour. */
@@ -79,12 +81,12 @@ object RouteItems {
     fun samePlan(a: String?, b: String?, days: Boolean = true): Boolean = normal(a, days) == normal(b, days)
 
     private fun normal(code: String?, days: Boolean): String? = code?.let(PlanCode::decode)?.copy(title = null)
-        ?.let { if (days) it else it.copy(days = null, limits = DayLimits.NONE, nights = emptyMap(), description = null) }
+        ?.let { if (days) it else it.copy(days = null, limits = DayLimits.NONE, nights = emptyMap(), description = null, openEnds = null) }
         ?.let(PlanCode::encode)
 
     fun planContent(item: SyncItem): PlanContent? {
         val p = item.plan?.let(PlanCode::decode)?.takeIf { it.points.size >= 2 } ?: return null
-        return PlanContent(p.points, p.activity, p.sac, p.pinned, p.names, p.days, p.limits, p.nights, p.description, p.anchors)
+        return PlanContent(p.points, p.activity, p.sac, p.pinned, p.names, p.days, p.limits, p.nights, p.description, p.anchors, p.openEnds)
     }
 
     /** The track item text of an imported tour (thinned to fit when long); null without points. */

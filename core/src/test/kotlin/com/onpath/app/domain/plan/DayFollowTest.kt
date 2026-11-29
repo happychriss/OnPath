@@ -111,4 +111,48 @@ class DayFollowTest {
         assertEquals(102, end)
         assertEquals(pts, DayFollow.splice(pts, p, emptyList()).first)
     }
+
+    // ---- open day ends that travel (Chriss 2026-11-29)
+
+    private val ends = PlanDays.openEnds(days, WaypointInsertion.routeIndices(tour.points, pts))
+
+    @Test fun theGivenEndsAreTheDayEndsAlsoWhenTheDeviceWouldSplitElsewhere() {
+        assertEquals(listOf(com.onpath.app.routing.OpenEnd(3, pts[160].lat, pts[160].lon)), ends)
+        // slower ground after km 150: this device alone would end the day elsewhere
+        val slow = DayLine(pts, line.distM, line.upM, line.downM, DoubleArray(n + 1) { if (it < 150) it * 180.0 else 150 * 180.0 + (it - 150) * 600.0 })
+        val at = WaypointInsertion.routeIndices(tour.points, pts)
+        assertTrue(PlanDays.of(slow, at, 4, tour.limits, tour.nights).days[1].end!!.lineIndex != 160)
+        assertEquals(listOf(100, 160, 220), PlanDays.of(slow, at, 4, tour.limits, tour.nights, ends).days.mapNotNull { it.end?.lineIndex })
+    }
+
+    @Test fun endsThatDoNotFitAreNotGuessed() {
+        val at = WaypointInsertion.routeIndices(tour.points, pts)
+        val own = PlanDays.of(line, at, 4, tour.limits, tour.nights).days
+        val off = listOf(ends[0].copy(lon = 11.2))
+        assertEquals("15 km beside the line: worked out here", own, PlanDays.of(line, at, 4, tour.limits, tour.nights, off).days)
+        assertEquals("another number of ends", own, PlanDays.of(line, at, 4, tour.limits, tour.nights, ends + ends).days)
+    }
+
+    @Test fun anEndOnALegThatPassesItsPlaceTwiceIsNotGuessed() {
+        val loop = pts.subList(0, 151) + pts.subList(100, 150).reversed() + pts.subList(101, 301)
+        val dl = DayLine(loop, DoubleArray(loop.size) { it * 1000.0 }, DoubleArray(loop.size), DoubleArray(loop.size), DoubleArray(loop.size) { it * 180.0 })
+        val at = intArrayOf(0, loop.lastIndex)
+        val mine = PlanDays.of(dl, at, 2, tour.limits, emptyMap())
+        val twice = listOf(com.onpath.app.routing.OpenEnd(0, pts[120].lat, pts[120].lon))
+        assertEquals(mine.days, PlanDays.of(dl, at, 2, tour.limits, emptyMap(), twice).days)
+    }
+
+    @Test fun anEditOfTheDayKeepsTheOpenEnds() {
+        val whole = tour.copy(openEnds = ends)
+        val p = DayFollow.part(whole, days, WaypointInsertion.routeIndices(tour.points, pts), pts, 2, 2)!!
+        // a point added between the last plan point of day 2 and its open end: the end now lies after it
+        val (w, _) = DayFollow.writeBack(whole, p, listOf(pts[100], pts[150], pts[155], pts[160]), emptySet(), { null }, { whole.nights[whole.points.indexOf(it)] })
+        assertEquals(listOf(com.onpath.app.routing.OpenEnd(4, pts[160].lat, pts[160].lon)), w.openEnds)
+        val at = WaypointInsertion.routeIndices(w.points, pts)
+        assertEquals(listOf(100, 160, 220), PlanDays.of(line, at, 4, w.limits, w.nights, w.openEnds).days.mapNotNull { it.end?.lineIndex })
+        // an edit of the day before it leaves the end on its leg
+        val one = DayFollow.part(whole, days, WaypointInsertion.routeIndices(tour.points, pts), pts, 1, 1)!!
+        val (w1, _) = DayFollow.writeBack(whole, one, listOf(pts[0], pts[20], pts[50], pts[100]), emptySet(), { null }, { whole.nights[whole.points.indexOf(it)] })
+        assertEquals(4, w1.openEnds!!.single().after)
+    }
 }

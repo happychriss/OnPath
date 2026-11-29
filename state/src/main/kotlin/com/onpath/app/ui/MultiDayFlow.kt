@@ -201,7 +201,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
     fun compute(plan: SharedPlan, line: List<GeoPoint>, factors: com.onpath.app.time.Factors, key: Any): DaysView? = try {
         val dl = DayLine.of(line, plan.activity, factors)
         val at = WaypointInsertion.routeIndices(plan.points, line)
-        DaysView(PlanDays.of(dl, at, plan.days ?: 1, plan.limits, plan.nights), at, line, key)
+        DaysView(PlanDays.of(dl, at, plan.days ?: 1, plan.limits, plan.nights, plan.openEnds), at, line, key)
     } catch (e: Exception) {
         Problems.warn("plan", "Days of the multi-day tour not worked out", e); null
     }
