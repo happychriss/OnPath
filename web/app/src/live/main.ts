@@ -44,7 +44,8 @@ root.innerHTML = `
   <section id="sheet">
     <a id="brand" class="brand" href="https://onpath.earth/" target="_blank" rel="noopener" aria-label="OnPath">${BRAND}<span>OnPath</span></a>
     <div id="who" class="who"><div id="avatar" class="avatar"><span id="initial"></span><i class="badge"></i></div>
-      <div class="whotext"><div id="title"></div><div id="status" class="status" role="status"><span id="line"></span></div></div></div>
+      <div class="whotext"><div id="title"></div><div id="status" class="status" role="status"><span id="line"></span></div></div>
+      <a id="mark" class="mark" href="https://onpath.earth/" target="_blank" rel="noopener" aria-label="OnPath">${BRAND}</a></div>
     <div id="note" class="note" hidden></div>
     <div id="facts" class="list" hidden>
       <div id="togo" class="li" hidden><span class="ic go">${ICON.flag}</span><span id="togoLabel" class="lbl"></span><span id="togoText" class="val"></span></div>
