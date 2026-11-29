@@ -90,13 +90,9 @@ because its own routing differs (`RouteItems.samePlan`) – the item keeps the b
 
 ## 3. What the app does with them (built)
 
-**Grey line when a synced plan is opened** (My routes → a planned route; `AppViewModel.syncRoutingCheck` →
-`PlanSync.opened` → `SyncRouting.opened`): when the linked plan item was saved by another device and its field 7
-differs from the phone's fingerprint (both `isComparable`), the plan sheet shows one grey INFO line, no box, no tap:
-EN "Planned in the browser with other routing – the route may differ slightly", DE „Im Browser mit anderer
-Routenberechnung geplant – Route kann leicht abweichen“ (`sync_routing_other`). Nothing when either side is unknown,
-for a plan this phone saved itself (with an older app version), or for an unsynced route. It goes with the next edit of
-the plan (`planChanged`) or another plan.
+**A synced plan routed with another fingerprint** (My routes → a planned route; `syncRoutingCheck` → `PlanSync.opened` →
+`SyncRouting.opened`): only a line in the problem log when both fingerprints are comparable and differ. The grey line in the
+plan sheet is gone (Chriss 2026-11-29: nothing to do with it).
 
 **Newer routing data at once** (instead of the 35-day rule of `checkRoutingData`):
 - A pass brings a new or changed plan (`PlanSyncPass.import`) whose field 8 names a tile with a **newer** day than the

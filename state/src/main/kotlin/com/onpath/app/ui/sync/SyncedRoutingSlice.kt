@@ -14,9 +14,6 @@ import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.app.ui.plan.PlanRouteSlice
 import com.onpath.app.ui.routes.PlannedRow
 import com.onpath.app.ui.routes.SaveStore
-import com.onpath.strings.Res
-import com.onpath.strings.Txt
-import com.onpath.strings.sync_routing_other
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
@@ -39,7 +36,7 @@ interface SyncedRoutingHost {
  * Routes that come from the browser, on the phone (cut out of `AppViewModel`, rebuild phase 2 piece 15; the rule about what
  * may be stored is [SyncedRouting.storable], when a pass runs is [SyncDriver]): the routing of the plans that came
  * ([routeSyncedPlans], on the background routing dispatcher; the ones without routing data wait for the data and are routed
- * by [routeWaiting]), what opening a synced plan says ([syncRoutingCheck]: the grey line, tiles to check) and the open plan
+ * by [routeWaiting]), what opening a synced plan says ([syncRoutingCheck]: the log, tiles to check) and the open plan
  * following its saved route when the browser renamed or deleted it ([followSyncedSavedPlan]).
  */
 class SyncedRoutingSlice(
@@ -51,12 +48,11 @@ class SyncedRoutingSlice(
     private val io: CoroutineDispatcher,
 ) {
     /**
-     * A saved route opened as the plan: when it is a synced plan, the grey line if the browser routed it with another
-     * fingerprint, and its tiles checked for newer routing data (field 8 newer than the phone's, or without field 8
+     * A saved route opened as the plan: when it is a synced plan, a log line if the browser routed it with another
+     * fingerprint (no line on screen, Chriss 2026-11-29), and its tiles checked for newer routing data (field 8 newer than the phone's, or without field 8
      * older than 7 days – plansync/SyncRouting.opened).
      */
     fun syncRoutingCheck(t: Tour, pts: List<GeoPoint>) {
-        planRoute.syncRoutingNote = null
         if (t.uuid.isEmpty()) return
         scope.launchSafe("app", "syncRoutingCheck") {
             val o = withContext(io) {
@@ -65,10 +61,7 @@ class SyncedRoutingSlice(
                 }
             } ?: return@launchSafe
             if (plan.linkId != t.id || plan.points.toList() != pts) return@launchSafe // another plan or edited meanwhile
-            if (o.otherRouting) {
-                Problems.info("sync", "Opened plan was routed in the browser with another routing fingerprint – grey line shown")
-                planRoute.syncRoutingNote = Txt.s(Res.string.sync_routing_other)
-            }
+            if (o.otherRouting) Problems.info("sync", "Opened plan was routed in the browser with another routing fingerprint")
             if (o.refresh.isNotEmpty()) host.refreshRoutingTiles(o.refresh, "opened a synced plan")
         }
     }
