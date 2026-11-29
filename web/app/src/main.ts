@@ -36,7 +36,7 @@ import { keepPlan, afterSaved, renameRecentIf, startUp as zuletztStartUp, takeKe
 import { fitsFirstRoute, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
-import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, type Before, type Head } from './longroute';
+import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseTooLong, type Before, type Head } from './longroute';
 import { post, dismiss, onShown } from './msgcard';
 import { OneWait } from './onewait';
 import { setupGpxImport } from './gpximport';
@@ -440,12 +440,21 @@ const planGaps = new PlanGapsLayer(map); // points the route does not reach (pla
 (window as unknown as { __engine: EngineClient }).__engine = engine; // for the browser tests (timings)
 (window as unknown as { __state: typeof state }).__state = state; // for the browser tests (pace: the plan the sheet shows)
 status(t('web_engine_loading'), 'busy');
+/**
+ * This browser's JS heap limit in MiB – Chromium only (performance.memory.jsHeapSizeLimit; the engine worker gets the same
+ * limit): a plan whose routing data needs more is refused before its download (heapfit.ts – out of memory takes the whole
+ * Chromium tab down). 0 = not told (Firefox, Safari).
+ */
+function heapLimitMb(): number {
+  const m = (performance as unknown as { memory?: { jsHeapSizeLimit?: number } }).memory;
+  return m?.jsHeapSizeLimit && m.jsHeapSizeLimit > 0 ? Math.floor(m.jsHeapSizeLimit / 1048576) : 0;
+}
 /** The engine, loaded with two more tries on a failed download (a network blip at start must not need a reload). */
 async function configureEngine() {
   for (let i = 0; ; i++) {
     // ?slowRoute=ms: the tests' slow router (worker.ts hold – robust-smoke 9)
     const r = await engine.configure(base, params.get('segments') ?? base + 'segments/', PACKED, lang, Number(params.get('slowRoute') ?? 0) || 0,
-      Number(params.get('slowDetour') ?? 0) || 0);
+      Number(params.get('slowDetour') ?? 0) || 0, heapLimitMb());
     if (r.ok || r.unsupported || i >= 2) return r;
     problem('engine', 'routing engine not loaded – trying again', r.error);
     await new Promise((res) => setTimeout(res, 3000 * (i + 1)));
@@ -483,15 +492,15 @@ const paceReady: Promise<void> = ready.then(async (ok) => {
 });
 
 /**
- * The browser's routing memory for the long-leg question (RouteCost.capKm in the phone's MB, owner 2026-11-27): measured on
- * a 32 GB laptop München (629 km) took 2 GB for the page. navigator.deviceMemory (Chrome, at most 8): about 85 km a GB,
- * 300 km at least (a phone's), 700 km at most; without it (Firefox, Safari) as a 4 GB device, 340 km.
+ * The browser's routing memory (RouteCost.capKm in the phone's MB) – owner 2026-11-29 12:32 „anfangen zu planen, wenn das
+ * technisch möglich ist“: 0 = the engine's fixed upper limit (WebApi.BROWSER_CAP_KM) – Chromium checks the real need
+ * against its heap before each plan (heapfit.ts), Firefox catches a crashed worker (client.ts failAll) and keeps the plan.
+ * SAFARI (WebKit – every browser on iOS too) tells neither its heap nor deviceMemory and was not measured: it keeps the
+ * cautious limit of before, a 4 GB device = 340 km straight a leg (290 phone MB). navigator.deviceMemory is not read any
+ * more – Firefox has none either, and the page counted it as 4 GB = 340 km (Hilden → München refused, owner 2026-11-29).
  */
-const routeMemoryMb = (() => {
-  const gb = (navigator as unknown as { deviceMemory?: number }).deviceMemory ?? 4;
-  const km = Math.min(700, Math.max(300, gb * 85));
-  return Math.round(km * 256 / 300);
-})();
+const SAFARI_MEMORY_MB = 290;
+const routeMemoryMb = navigator.vendor === 'Apple Computer, Inc.' ? SAFARI_MEMORY_MB : 0;
 let routeFactor = 0;
 /** Tells the engine the browser's factor ([f] ≤ 0 = the engine's start value) and memory; keeps what it uses. */
 async function costTell(f: number) {
@@ -1922,6 +1931,31 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   setPlanning(false, r.ok && !!r.plan && !r.plan.failed && !r.plan.slow);
   void costKeep(); // what the legs taught about this browser's speed (RouteCost)
   if (r.ok && r.plan?.slow) { askSlowPlan(r.plan.slow); render(); return; }
+  if (!r.ok && r.memory) {
+    // Chromium: the routing data needs more than this browser's JS heap (heapfit.ts) – refused before its download with
+    // the app's „Zu lange Route für die Berechnung“ / only OK, which takes the point back like a leg beyond the limit
+    // (out of memory would take the whole tab down – never started)
+    problem('routing', `plan refused: its routing data does not fit this browser's memory – ${routed.length} points ${enc(routed)}`, undefined, 'warn');
+    await refuseTooLong({ title: t('nav_too_long_title'), text: t('nav_too_long_text'), cancel: t('common_ok') });
+    if (id !== state.latest) return;
+    await cancelLongRoute('LONG');
+    cancelLongRouteCamera();
+    return;
+  }
+  if (!r.ok && !r.cancelled) {
+    // the worker crashed (out of memory in Firefox) or gave no answer: a fresh worker runs already (client.ts failAll) –
+    // the plan stays, the legs finished before stay routed, only the rest is dashed (owner 2026-11-29 12:52, „so he can go
+    // on with a stop from there“), with the not-routed line and „Berechnen“
+    problem('routing', 'plan request failed – the worker stopped', `${r.error} – ${routed.length} points ${enc(routed)}, ${state.activity} T${state.sac}, rounds ${rounds}`, 'error');
+    setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate'));
+    state.notRouted = true; state.plan = null;
+    status(t('web_plan_failed'), 'error'); render();
+    const kept = engine.takeKeptGiven() ? await keptPlan(routed) : null;
+    if (kept && id === state.latest && state.notRouted) {
+      state.plan = kept; planFor = enc(routed); planProfile = routedProfile; planGaps.clear(); render();
+    }
+    return;
+  }
   if (!r.ok || !r.plan || r.plan.failed) {
     // with what was asked (points, activity, rounds): the next failure tells which plan it was
     problem('routing', 'plan request failed', `${r.error ?? r.plan?.detail} – ${routed.length} points ${enc(routed)}, ${state.activity} T${state.sac}, rounds ${rounds}`, 'error'); // plain words for the user, the detail for the diagnostics
@@ -1951,6 +1985,18 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   areas?.wantLine(r.plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon))); // T4: the map areas along the route
   // after the route is on the map: it never waits for this – but Save does (settledForSave)
   settling = checkDetours(id).then(() => settleLine(id)).catch((e) => problem('routing', 'Settling the plan\'s line failed – saved as shown', e, 'warn'));
+}
+
+/**
+ * The plan of [points] from the legs routed already – the rest straight dashed (WebApi.planKept): after Abbrechen or a
+ * crashed run the finished legs stay (owner 2026-11-29 12:52). Null when no leg is routed (then only the points stay).
+ */
+async function keptPlan(points: LatLon[]): Promise<PlanResult | null> {
+  try {
+    const r = await engine.planKept(points, state.activity, state.sac, sharedPlan().pinned, namesText());
+    if (!r.ok || !r.plan || r.plan.failed || !r.plan.legs?.some((l) => !l.straight)) return null;
+    return r.plan;
+  } catch (e) { problem('routing', 'the legs routed so far not shown – only the points stay', e); return null; }
 }
 
 /** The settling of the plan shown (checkDetours → settleLine) – Save waits for it (owner 2026-11-28 „saved = shown“). */
@@ -2192,6 +2238,14 @@ async function cancelLongRoute(why: 'STOPPED' | 'LONG' = 'STOPPED') {
       if (what === 'RESTORE_ACTIVITY' && before) { restore = before; return null; }
       state.notRouted = true;
       render();
+      // Abbrechen keeps what is done (owner 2026-11-29 12:52): the legs routed before the stop stay, the rest dashed –
+      // only when the stopped run had finished a leg (nothing else is asked of the fresh worker, no download)
+      if (why === 'STOPPED' && engine.takeKeptGiven()) {
+        const at = state.latest, kept = await keptPlan(state.points);
+        if (kept && at === state.latest && enc(state.points) === clicked && state.notRouted) {
+          state.plan = kept; planFor = clicked; planGaps.clear(); render();
+        }
+      }
       return null;
     });
   } catch (e) { // never left calculating
@@ -2261,9 +2315,16 @@ function render() {
     const ch = $<HTMLButtonElement>('changedLine');
     ch.hidden = !p.changed || changedSeen === p;
     ch.textContent = p.changed ?? '';
-    const red = planGaps.last.text ?? (p.notice ? null : p.error);
+    // the legs routed before a stop / crash (keptPlan): the not-routed line and its „Berechnen“ in place of the router's text
+    const red = state.notRouted ? notRoutedTexts.line : planGaps.last.text ?? (p.notice ? null : p.error);
     notice.hidden = !red;
     notice.innerHTML = red ? `⚠ ${escapeHtml(red)}` : '';
+    if (state.notRouted) {
+      const b = document.createElement('button');
+      b.className = 'textbtn'; b.id = 'planAnyway'; b.textContent = notRoutedTexts.button;
+      b.onclick = async () => { await planAnyway(engine, state.points); changed(); };
+      notice.append(' ', b);
+    }
     if (planGaps.last.text) {
       const b = document.createElement('button');
       b.className = 'textbtn'; b.id = 'showGap'; b.textContent = t('common_show');

@@ -33,8 +33,8 @@ try {
   const short = await code([[46.6700, 11.1600], [46.6850, 11.1900]]); // a few km in Meran
 
   await page.goto(url + 'index.html#p=' + long);
-  await page.waitForSelector('dialog.longroute', { timeout: 30_000 });
-  await page.click('#lrPlan'); // Plan anyway
+  // no long-route question in the planner since 2026-11-29 (owner: it just starts) – a question, if any, is answered yes
+  await page.waitForSelector('dialog.longroute', { timeout: 5_000 }).then(() => page.click('#lrPlan'), () => {});
   // the plan downloads its routing data, then routes – wait until BRouter really works (the worker is blocked then)
   // (client.ts marks a plan's start of routing – its private map, read here for the test only)
   const routing = await page.waitForFunction(() => [...window.__engine.plans.values()].some((v) => v > 0),

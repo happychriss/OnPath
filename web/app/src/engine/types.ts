@@ -2,8 +2,13 @@ import type { Tour } from '../tourtext';
 export type Activity = 'BIKE_TOURING' | 'BIKE_TREKKING' | 'EBIKE' | 'MTB' | 'EMTB' | 'HIKE';
 
 export type EngineRequest =
-  | { id: number; type: 'config'; base: string; segments: string; packed?: boolean; lang?: string; slowMs?: number; slowDetourMs?: number }
-  | { id: number; type: 'route' | 'plan'; points: string; activity: Activity; sac: number; pinned?: string; names?: string; rounds?: number }
+  | { id: number; type: 'config'; base: string; segments: string; packed?: boolean; lang?: string; slowMs?: number; slowDetourMs?: number;
+      /** The browser's JS heap limit in MB (Chromium's performance.memory.jsHeapSizeLimit); 0 = not told (Firefox, Safari). */
+      heapMb?: number }
+  // [kept] = only the legs routed already, the rest straight (Abbrechen / a crashed run – WebApi.planKept): nothing downloaded
+  | { id: number; type: 'route' | 'plan'; points: string; activity: Activity; sac: number; pinned?: string; names?: string; rounds?: number; kept?: boolean }
+  /** Legs a stopped worker had routed (its progress replies): into the browser's leg store of the fresh worker. */
+  | { id: number; type: 'legsGive'; legs: [string, string][] }
   | { id: number; type: 'encode'; plan: SharedPlan }
   | { id: number; type: 'parse'; text: string }
   | { id: number; type: 'edit'; op: string; points: string; index: number; to: number }
@@ -90,6 +95,11 @@ export interface EngineReply { id: number; ok: boolean; result?: RouteResult; pl
   unsupported?: boolean;
   /** A plan the page dropped (superseded): never routed, or its worker was stopped (client.ts restart). */
   cancelled?: boolean;
+  /**
+   * A plan refused before anything was downloaded: its routing data needs more memory than this browser's JS heap has
+   * (Chromium – an engine out of memory there takes the whole tab down, the page cannot catch it).
+   */
+  memory?: boolean;
   /** After a call that changed the undo / redo history: the history as text (Engine.historyExport), for a fresh worker. */
   history?: string;
   /** With [history]: the open plan's anchors as the engine keeps them now ("" = none). */
@@ -100,7 +110,10 @@ export interface EngineReply { id: number; ok: boolean; result?: RouteResult; pl
  * received so far – sizes from the rd5 files' index), then the router. */
 export type Progress = { phase: 'download'; bytes: number; done: number } | { phase: 'route' }
   /** A plan: [done] of [total] legs to route (the wait window's steps); a GPX track's fit: [text] "37 %". */
-  | { phase: 'legs'; text: string; done?: number; total?: number };
+  | { phase: 'legs'; text: string; done?: number; total?: number;
+      /** The legs finished since the last report (leg store name, text): kept by the page – a stopped or crashed worker's
+       *  finished legs stay (owner 2026-11-29 12:52) */
+      legs?: [string, string][] };
 
 /** One row of the Points list (the app's PlanPoints.rows). */
 export interface PointRow { i: number; role: 'START' | 'STOP' | 'GOAL'; name: string; legM: number | null; approx: boolean; loop: boolean;

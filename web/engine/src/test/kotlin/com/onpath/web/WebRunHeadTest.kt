@@ -13,8 +13,10 @@ import org.junit.Test
  * survives a fresh worker (historyExport → historyImport).
  */
 class WebRunHeadTest {
-    /** 598 km straight: beyond a 4 GB browser (340 km), asked on an 8 GB one (700 km). */
+    /** 598 km straight: within the measured limit (WebApi.BROWSER_CAP_KM) – the engine's head asks, the page just starts it. */
     private val long = "46.67,11.16;52.05,11.16"
+    /** 1549 km straight: beyond the fixed upper limit (1500 km) – refused, only „OK“. */
+    private val tooLong = "46.67,11.16;60.60,11.16"
     /** 250 km straight: about 47 s at the browser's start factor – asked, never beyond. */
     private val mid = "46.67,11.16;48.92,11.16"
     private val day = "46.67,11.16;46.69,11.15"
@@ -56,29 +58,37 @@ class WebRunHeadTest {
     /** Beyond the browser's memory (owner 2026-11-28): only „OK“, which takes the point back – no „Zwischenziel“, no wait. */
     @Test fun aLegBeyondTheBrowsersMemoryOnlyOffersOk() {
         Engine.historyImport("")
-        val beyond = Engine.runHead(long, "HIKE", 2, true)
+        val beyond = Engine.runHead(tooLong, "HIKE", 2, true)
         assertEquals("ASK", what(beyond))
         assertTrue(beyond, beyond.contains("\"beyond\":true") && !beyond.contains("\"plan\"") && beyond.contains("\"cancel\":\"OK\""))
         assertFalse(beyond, beyond.contains("stop"))
         // the app's words through the shared RouteCost (owner 2026-11-28 11:09) – one source for app and planner
         assertTrue(beyond, beyond.contains("\"title\":\"Route too long to calculate\"") &&
             beyond.contains("\"text\":\"Pick a closer destination. Then plan on from there.\""))
-        Engine.costSet(Engine.BROWSER_FACTOR, 600) // an 8 GB browser: 700 km
+        Engine.historyImport("")
         val asked = Engine.runHead(long, "HIKE", 2, true)
         assertTrue(asked, asked.contains("\"beyond\":false") && asked.contains("\"plan\":\"Calculate\""))
     }
 
     /**
-     * RED on purpose (owner 2026-11-29 12:00, „Hilden nach München … im Planer ist zu lang“): a normal tour Hilden → München
-     * (two points, hike, 474 km straight) in a browser without navigator.deviceMemory (Firefox, Safari → the page's 4 GB =
-     * [Engine.BROWSER_MEMORY_MB], cap 340 km) is refused today with „Zu lange Route für die Berechnung“ / only [OK] – although
-     * the browser routes it (measured 2026-11-27: 629 km route in 2:25, ~2 GB). Expectation: not refused.
+     * Owner 2026-11-29 12:00 / 12:32 („Hilden nach München … im Planer ist zu lang“ – „dann soll er anfangen zu planen, wenn
+     * das technisch möglich ist“): a normal tour Hilden → München (two points, hike, 474 km straight) in a browser without
+     * navigator.deviceMemory (Firefox, Safari) was refused with „Zu lange Route für die Berechnung“ / only [OK] – the page
+     * counted it as 4 GB = 340 km. The page now sends 0 = the fixed upper limit ([Engine.BROWSER_CAP_KM], 1500 km straight).
      */
     @Test fun aNormalTourHildenMuenchenWithoutDeviceMemoryIsNotRefused() {
         Engine.historyImport("")
-        Engine.costSet(Engine.BROWSER_FACTOR, Engine.BROWSER_MEMORY_MB) // the page without navigator.deviceMemory
+        Engine.costSet(Engine.BROWSER_FACTOR, 0) // what the page sends – deviceMemory is not read any more
         val head = Engine.runHead("51.168,6.935;48.137,11.575", "HIKE", 2, true, "", "0\tHilden\n1\tMünchen")
         assertFalse("Hilden → München must not be refused: $head", head.contains("\"beyond\":true"))
+        Engine.historyImport("")
+        Engine.costSet(Engine.BROWSER_FACTOR, 0)
+        val budapest = Engine.runHead("51.168,6.935;47.50,19.04", "HIKE", 2, true)
+        assertFalse("Budapest (966 km straight, measured) is not refused: $budapest", budapest.contains("\"beyond\":true"))
+        Engine.historyImport("")
+        Engine.costSet(Engine.BROWSER_FACTOR, 290) // Safari: the cautious 340 km of before (main.ts SAFARI_MEMORY_MB)
+        val safari = Engine.runHead("51.168,6.935;48.137,11.575", "HIKE", 2, true)
+        assertTrue("Safari keeps 340 km: $safari", safari.contains("\"beyond\":true"))
     }
 
     @Test fun aFasterBrowserIsNotAsked() {

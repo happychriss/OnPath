@@ -146,8 +146,8 @@ for (const [W, H] of SIZES) {
   }, measureFn.toString());
   judge(`${size} trackbusy`, busy, null);
   await P.waitForTimeout(500);
-  // the long-route question (a plan ~600 km long, asked before anything is fetched)
-  const far = await P.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [52.0500, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
+  // the long-route refusal (a leg beyond the fixed 1500 km straight; a plan ~600 km long just starts since 2026-11-29)
+  const far = await P.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [60.6000, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
   await P.goto(url + 'index.html?lang=en&x=1#p=' + far);
   await opened('dialog.longroute[open]', null, 'longroute');
   await P.click('#lrCancel');

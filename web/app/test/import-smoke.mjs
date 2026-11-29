@@ -1,8 +1,6 @@
 // The app's long-route question and GPX import in the browser (docs/design/web-planner.md §15):
-// 1. a leg ~600 km long is asked about first with the browser's estimate („Long route: about 3–6 minutes“, the app's
-//    words, RouteCost – owner 2026-11-27) – no routing data is fetched until it is answered; „Add a stop“ on a link's
-//    plan keeps the points unrouted („Calculate“ asks again, „Wait“ routes), on a clicked point it takes that point
-//    back (PlanStatus.onCancel);
+// 1. a leg ~600 km long just starts (owner 2026-11-29 12:32 – no „Long route: about …“ question in the planner); a leg
+//    beyond the fixed upper limit (1500 km straight) is refused with only OK – no routing data fetched while it is open;
 //    the far question (web, variant C 2026-11-27 – was "Far from your route"): an empty plan + a far search result as start is never asked; a single point left in
 //    Algund + Hilden "As start" → the question names the point, "Start a new route here" (undo brings it back) /
 //    "Add to the route" (= Plan anyway); "1 point · Algund" in the small step; "Your route is outside the map · Show";
@@ -51,29 +49,31 @@ const clickAt = async (lon, lat) => {
 await page.goto(url + 'index.html');
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 
-// 1a. a link with two points ~600 km apart: asked first, nothing fetched meanwhile
+// 1a. a link with two points ~600 km apart (owner 2026-11-29 12:32, „dann soll er anfangen zu planen“): no question – it
+// starts at once (the wait window's estimate and Abbrechen; no routing data up north here: its plain error)
 const far = await page.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [52.0500, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
 await page.goto(url + 'index.html#p=' + far);
+await page.waitForFunction(() => document.querySelector('dialog.longroute') || document.querySelector('#waitwin') || document.body.dataset.planning === '1'
+  || /failed|could not/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big'), null, { timeout: 60_000 });
+await page.waitForTimeout(1000);
+check(!(await page.$('dialog.longroute')), 'a 598 km link: no long-route question – it starts');
+check(await pins() === 2, 'both points there');
+// 1b. the far-away limit stays: a leg beyond the fixed 1500 km straight is refused with only OK
+const tooFar = await page.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [60.6000, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
+await page.goto(url + 'index.html#p=' + tooFar);
 await page.waitForSelector('dialog.longroute', { timeout: 30_000 });
-rd5Requests = 0; // only requests started while the question is open count (not the start view's prefetch)
+rd5Requests = 0; // only requests started while the refusal is open count (not the start view's prefetch)
 const q = await page.textContent('dialog.longroute');
-// like the app (owner 2026-11-28): Cancel · Calculate, no stop; beyond the browser's memory only OK with the hint
-check(((/Long route: about \d+–\d+ (minutes|seconds)/.test(q) && /598 km in one go/.test(q) && /Cancel/.test(q) && /Calculate/.test(q))
-  || (/Route too long to calculate/.test(q) && /Pick a closer destination\. Then plan on from there\./.test(q) && /OK/.test(q)))
-  && !/Add a stop|stop on the way|Wait|Keep waiting|Plan anyway/.test(q), `long leg asked first with its estimate: "${q.replace(/\s+/g, ' ').trim()}"`);
+check(/Route too long to calculate/.test(q) && /Pick a closer destination\. Then plan on from there\./.test(q) && /OK/.test(q) && !(await page.$('#lrPlan'))
+  && !/Add a stop|stop on the way|Wait|Keep waiting|Plan anyway/.test(q), `1549 km straight: refused, only OK: "${q.replace(/\s+/g, ' ').trim()}"`);
 await page.waitForTimeout(1500);
-check(rd5Requests === 0, `no routing data fetched while the question is open (${rd5Requests} requests)`);
+check(rd5Requests === 0, `no routing data fetched while the refusal is open (${rd5Requests} requests)`);
 await page.click('#lrCancel');
-await page.waitForSelector('#planAnyway');
-check((await page.textContent('#summary .subline')).includes('Route not calculated – very long plan.') && (await page.textContent('#planAnyway')).includes('Calculate'),
-  '„Cancel“ (a loaded plan): points kept, "Route not calculated – very long plan." + Calculate');
-check(await pins() === 2, 'both points still there');
-// 1b. Calculate: asked again (never a blind yes), „Wait“ – the planner runs (no routing data up north here: its plain error)
-await page.click('#planAnyway');
-check(await page.waitForSelector('dialog.longroute #lrPlan', { timeout: 30_000 }).then(() => true, () => false), '„Calculate“ asks again (Cancel · Calculate)');
-await page.click('#lrPlan');
-await page.waitForFunction(() => !document.querySelector('dialog.longroute') && (/failed|could not|Planning/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big')), null, { timeout: 120_000 });
-check(!(await page.$('dialog.longroute')), '„Wait“: routed without asking again');
+await page.waitForFunction(() => !document.querySelector('dialog.longroute'), null, { timeout: 10_000 }).catch(() => {});
+// the long plan again, to clear it while it may still run
+await page.goto(url + 'index.html#p=' + far);
+await page.waitForFunction(() => document.querySelector('#waitwin') || document.body.dataset.planning === '1'
+  || /failed|could not/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big'), null, { timeout: 60_000 }).catch(() => {});
 // 1b'. Clear route while that long plan may still run in the engine's one worker: the page answers at once (as the app
 // cancels its plan) and the plan's late end brings no route back
 const clearAt = Date.now();

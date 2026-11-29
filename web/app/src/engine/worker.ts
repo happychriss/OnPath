@@ -6,6 +6,7 @@ import type { EngineRequest, EngineReply, RouteStats } from './types';
 import { fetchPacked } from '../b64';
 import { tourText } from '../tourtext';
 import { LegStoreIdb } from './legstore';
+import { dataFits, heapNeedMb } from './heapfit';
 
 declare const __BUILD_ID__: string;
 const BUILD = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
@@ -20,6 +21,7 @@ interface WasmEngine {
   writeParts(): void;
   route(points: string, activity: string, sac: number): string;
   plan(points: string, activity: string, sac: number, pinned: string, names: string, rounds: number): string;
+  planKept(points: string, activity: string, sac: number, pinned: string, names: string): string;
   historySnap(routed: string, snapped: string): void;
   planCode(points: string, activity: string, sac: number, pinned: string, names: string, title: string, anchors: string): string;
   anchorsNow(): string;
@@ -144,6 +146,10 @@ let packed = false; // preview host: rd5 published as <name>.b64.txt (see packed
 let slowMs = 0;
 /** Tests only (?slowDetour=ms): each step of the detour check held this long – a check that runs long (stop-smoke). */
 let slowDetourMs = 0;
+/** The browser's JS heap limit in MB (config heapMb – Chromium's jsHeapSizeLimit); 0 = not known (Firefox, Safari). */
+let heapMb = 0;
+/** Routing data bytes put into the engine by this worker (they stay in its memory): the memory check counts them too. */
+let loadedBytes = 0;
 const hold = () => { if (!slowMs) return; const end = performance.now() + slowMs; while (performance.now() < end) { /* expected: a test's slow router */ } };
 const loadMs = { engine: 0 };
 
@@ -289,6 +295,22 @@ function layout(e: WasmEngine, tile: string, signal?: AbortSignal): Promise<numb
 }
 
 /**
+ * The routing data bytes [points] still need (parts not in the engine yet – sizes from the files' own index; the small
+ * layouts are fetched for it). For the memory check before a plan (heapfit.ts).
+ */
+async function newDataBytes(e: WasmEngine, points: string, activity: string, signal?: AbortSignal): Promise<number> {
+  const need: [string, number][] = JSON.parse(e.partsNeeded(points, activity));
+  const ends = await Promise.all(need.map(([tile]) => layout(e, tile, signal).catch(() => null)));
+  let sum = 0;
+  need.forEach(([tile, i], k) => {
+    const en = ends[k];
+    if (!en || partSettled.has(tile + '#' + i)) return;
+    sum += Math.max(0, en[i] - (i === 0 ? 200 : en[i - 1]));
+  });
+  return sum;
+}
+
+/**
  * Fetches the parts [points] need that the engine does not have yet (each part once, also when a prefetch and a plan
  * ask at the same time). Returns bytes downloaded by this call.
  */
@@ -338,6 +360,7 @@ async function ensureParts(e: WasmEngine, points: string, activity: string, onNe
             partLoads.delete(k); // a later plan may try again
             throw new Error(`${tile} part ${i} does not fit its index (${part.bytes.length} bytes, expected ${ends[i] - start})`);
           }
+          loadedBytes += part.bytes.length;
           return part.bytes.length;
         } finally { partSettled.add(k); partGot.delete(k); heard(); }
       })();
@@ -434,6 +457,7 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
   try {
     if (req.type === 'config') {
       base = req.base; segments = req.segments; packed = !!req.packed; lang = req.lang ?? 'en'; slowMs = req.slowMs ?? 0; slowDetourMs = req.slowDetourMs ?? 0;
+      heapMb = req.heapMb ?? 0;
       let e: WasmEngine;
       try { e = await getEngine(); } catch (err) {
         // the browser cannot compile the engine (Safari < 18.2 has no WasmGC): no reload helps – the page says so
@@ -446,6 +470,13 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       return;
     }
     const e = await getEngine();
+    if (req.type === 'legsGive') {
+      // a stopped / crashed worker's finished legs (the page kept them from its progress replies): into the browser's leg
+      // store, so the next plan (planKept, or a new run) reads them instead of routing them again
+      try { await legStore.write(req.legs); } catch (err) { note('routing', 'Leg store: a stopped run\'s legs not kept – routed again', err); }
+      reply({ id: req.id, ok: true });
+      return;
+    }
     if (req.type === 'encode') {
       const p = req.plan;
       const names = Object.entries(p.names).map(([i, n]) => `${i}\t${n.replace(/[\t\n]/g, ' ')}`).join('\n');
@@ -510,11 +541,31 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
         problems: JSON.parse(e.problems()) });
       return;
     }
+    if (req.type === 'plan' && req.kept) {
+      // only the legs routed already (the leg store – a stopped run's legs were given to it), the rest straight: nothing
+      // downloaded, nothing routed (Abbrechen / a crashed run, owner 2026-11-29 12:52). Only the files' small layouts: a
+      // stored leg is used only while its data has the version it had (WebLegStore – the layout says the tile's date)
+      try { await newDataBytes(e, req.points, req.activity); } catch (err) { note('routing', 'Kept legs: the routing data\'s dates not read', err); }
+      await legsIn(e, req.points, req.activity, req.sac);
+      reply({ id: req.id, ok: true, plan: JSON.parse(e.planKept(req.points, req.activity, req.sac, req.pinned ?? '', req.names ?? '')),
+        problems: JSON.parse(e.problems()) });
+      return;
+    }
     const t0 = performance.now();
     const ctl = new AbortController();
     loads.set(req.id, ctl);
     let fetched = 0;
     try {
+      if (req.type === 'plan' && heapMb > 0) {
+        // Chromium: the routing data must fit the JS heap – out of memory there takes the whole tab down (heapfit.ts)
+        const more = await newDataBytes(e, req.points, req.activity ?? '', ctl.signal);
+        if (!dataFits(loadedBytes + more, heapMb)) {
+          note('routing', `Plan refused before its download: ${Math.round((loadedBytes + more) / 1e6)} MB routing data need ` +
+            `~${Math.round(heapNeedMb(loadedBytes + more))} MB of a ${heapMb} MB heap`);
+          reply({ id: req.id, ok: false, error: 'memory', memory: true });
+          return;
+        }
+      }
       fetched = await ensureParts(e, req.points, req.activity ?? '', (bytes, done) => reply({ id: req.id, ok: true, progress: { phase: 'download', bytes, done } }), undefined, ctl.signal);
     } finally { loads.delete(req.id); }
     if (dropped.delete(req.id)) { reply({ id: req.id, ok: false, error: 'dropped', cancelled: true }); return; } // superseded while downloading
@@ -548,7 +599,17 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
     const g = globalThis as unknown as { onpathPlanProgress?: (text: string) => void };
     g.onpathPlanProgress = req.type === 'plan' ? (text) => {
       const j = JSON.parse(text) as { done: number; total: number };
-      reply({ id: req.id, ok: true, progress: { phase: 'legs', text: '', done: j.done, total: j.total } });
+      // the legs finished so far go to the page with the report (a message leaves even while the router goes on): a run
+      // stopped (Abbrechen) or crashed later keeps them (owner 2026-11-29 12:52); queued for the store as after the run
+      let legs: [string, string][] | undefined;
+      if (j.done > 0) {
+        try {
+          const names: string[] = JSON.parse(e.legsTaken());
+          legs = names.map((n) => [n, e.legText(n)] as [string, string]).filter(([, t]) => t);
+          if (legs.length) { const l = legs; legsWriting = legsWriting.then(() => legStore.write(l)); } else legs = undefined;
+        } catch (err) { note('routing', 'Leg store: a finished leg not taken – routed again next time', err); }
+      }
+      reply({ id: req.id, ok: true, progress: { phase: 'legs', text: '', done: j.done, total: j.total, legs } });
       hold();
     } : undefined;
     let json: string;

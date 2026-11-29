@@ -80,7 +80,11 @@ export async function longRouteOk(engine: EngineClient, a: Ask, points: LatLon[]
   notRoutedLong = true;
   void activity;
   const far = before ? farPoint(a, points, before, names) : null;
-  const answer: LongAnswer = far ? await farQuestion(far) : (await question(a)) ? 'plan' : 'cancel';
+  // the planner just starts what it can route (owner 2026-11-29 12:32, „dann soll er anfangen zu planen … Zeit abschätzen,
+  // Abbrechenbalken, Punkt“): no „Lange Strecke: etwa …“ question – the wait window shows the estimate and [Abbrechen].
+  // Asked only: one far new point (the far question, kept) and a leg beyond the measured limit (only OK). The app still
+  // asks (parity: deliberate, web/parity.json).
+  const answer: LongAnswer = far ? await farQuestion(far) : !a.beyond ? 'plan' : (await question(a)) ? 'plan' : 'cancel';
   if (answer !== 'cancel' && answer !== 'plan') return answer;
   if (answer === 'plan') allowed.add(keyOf(points));
   // a newer question was raised meanwhile (another run of the page): this answer must not close that one in the run
@@ -141,6 +145,14 @@ function farQuestion(far: Far): Promise<LongAnswer> {
     d.addEventListener('cancel', (e) => e.preventDefault());
     d.showModal();
   });
+}
+
+/**
+ * The refusal alone – „Zu lange Route für die Berechnung“ with only OK (the app's words, [a] title / text / cancel): for a
+ * plan whose routing data does not fit this browser's memory (Chromium's heap, heapfit.ts) – the run already ended.
+ */
+export async function refuseTooLong(a: { title: string; text: string; cancel: string }): Promise<void> {
+  await question({ ask: true, beyond: true, ...a });
 }
 
 /** The dialog stays until a button is clicked: Escape or a click outside must not undo anything (as in the app). */

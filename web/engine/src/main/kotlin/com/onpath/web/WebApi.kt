@@ -253,13 +253,29 @@ object Engine {
      * 21 s -> 2.4, 474 km 67 s -> 1.3; 3 asks from about 190 km straight - a slower computer learns its own after the first legs.
      */
     const val BROWSER_FACTOR = 3.0
-    /** Default memory: a 4 GB device's 340 km ([costSet] gets the page's own from navigator.deviceMemory). */
-    const val BROWSER_MEMORY_MB = 290
+    /**
+     * The planner's fixed upper limit for one leg, in STRAIGHT km – only for absurd lengths (owner 2026-11-29 12:32 „anfangen
+     * zu planen, wenn das technisch möglich ist“, 12:41 „feste Obergrenze nur weit über dem gemessenen Maximum“); above it the
+     * refusal „Zu lange Route für die Berechnung“ (only OK). What really limits is checked per plan: Chromium its JS heap
+     * against the routing data (web/app/src/engine/heapfit.ts), Firefox a crashed worker is caught (client.ts failAll) – the
+     * plan and its finished legs stay. Safari keeps the cautious 340 km (main.ts routeMemoryMb).
+     * MEASURED on hp (Ryzen 7 5850U, 32 GB), 2026-11-29, hike T2 from Hilden, both browsers, no crash, ~2–2.9 GB for the
+     * whole browser: München 474 km straight (Firefox 118 s / Chromium 71 s), Bozen 611 km (152 / 93 s), Wien 753 km
+     * (110 / 65 s), Budapest 966 km (128 / 76 s), Rom 1114 km (Chromium 106 s, 1571 km route). 1500 = ~1.35 × the longest
+     * measured leg; beyond it the search estimate passes the page's 20-minute watchdog. navigator.deviceMemory is no limit
+     * any more (Firefox and Safari have none). The app keeps its own 300 km a leg (RouteCost, parity: deliberate).
+     */
+    const val BROWSER_CAP_KM = 1500
+    /** [BROWSER_CAP_KM] in the phone's MB (RouteCost.capKm: 300 km per 256 MB), rounded up. */
+    const val BROWSER_MEMORY_MB = (BROWSER_CAP_KM * 256 + 299) / 300
 
-    /** The page's stored factor and memory ([routeFactor], [routeMemoryMb]); returns the factor in use. */
+    /**
+     * The page's stored factor and memory ([routeFactor], [routeMemoryMb]); returns the factor in use. [memoryMb] ≤ 0 = the
+     * measured [BROWSER_MEMORY_MB] (what the page sends since 2026-11-29).
+     */
     fun costSet(factor: Double, memoryMb: Int): Double {
         routeFactor = com.onpath.app.routing.RouteCost.bounded(if (factor > 0) factor else BROWSER_FACTOR)
-        routeMemoryMb = memoryMb.coerceAtLeast(com.onpath.app.routing.RouteCost.PHONE_MEMORY_MB)
+        routeMemoryMb = if (memoryMb <= 0) BROWSER_MEMORY_MB else memoryMb.coerceAtLeast(com.onpath.app.routing.RouteCost.PHONE_MEMORY_MB)
         return routeFactor
     }
 
@@ -500,7 +516,24 @@ object Engine {
      * onpath.private#21 B): ≥ 1 = a plan the user started – at the limit the JSON is {"slow":rounds} and the page asks
      * "Weiter warten?" (the app's AppViewModel.answerSlowPlan); 0 = no question, straight lines as before (compare page).
      */
-    fun plan(points: String, activity: String, sac: Int, pinned: String = "", names: String = "", rounds: Int = 0): String {
+    fun plan(points: String, activity: String, sac: Int, pinned: String = "", names: String = "", rounds: Int = 0): String =
+        plan(points, activity, sac, pinned, names, rounds, kept = false)
+
+    /**
+     * The plan from the legs this engine has already (its leg cache, the browser's leg store) – nothing is routed, every
+     * other leg a straight dashed line (owner 2026-11-29 12:52: after Abbrechen or a crashed / stopped run the finished legs
+     * stay, only the failed one is dashed, „so he can continue with a stop from there“).
+     */
+    fun planKept(points: String, activity: String, sac: Int, pinned: String = "", names: String = ""): String =
+        plan(points, activity, sac, pinned, names, 1, kept = true)
+
+    /** No router: every leg not in the cache is "took too long" – the Planner draws it straight (the rest straight at once). */
+    private object KeptOnly : com.onpath.app.routing.RoutingEngine {
+        override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): com.onpath.app.routing.RouteResult =
+            throw com.onpath.app.routing.RoutingException(Txt.s(Res.string.plan_not_routed_stopped), timedOut = true)
+    }
+
+    private fun plan(points: String, activity: String, sac: Int, pinned: String, names: String, rounds: Int, kept: Boolean): String {
         val t0 = System.currentTimeMillis()
         return try {
             val wps = parsePoints(points)
@@ -523,7 +556,7 @@ object Engine {
                 changeBefore = null, standBefore = null, anchors = anchorsOf(wps, act, sac))
             var planner: Planner? = null
             val res = try {
-                PlanRecalcState.route(run, engine(), legCache, RouteCancel(),
+                PlanRecalcState.route(run, if (kept) KeptOnly else engine(), legCache, RouteCancel(),
                     progress = { done, total -> progressSink?.invoke("{\"done\":$done,\"total\":$total}") },
                     onPlanner = { planner = it }).result
                     // the named stops keep their place (the app reads them when the result is taken: PlanResult.withNamed)
@@ -539,7 +572,7 @@ object Engine {
             lastLegs = "{\"routed\":${n - cached},\"cached\":$cached,\"stored\":${legStore.hits}}"
             // a stop the route does not reach: what does reach it ("② erst ab T2 erreichbar", the app's PlanReach, owner
             // 2026-11-07) – only the missing piece is routed (~40 ms a try): the app's PlanRecalcState.findReach
-            val reach = res.gaps.firstOrNull()?.takeIf { !it.skipped }?.let { g ->
+            val reach = if (kept) null else res.gaps.firstOrNull()?.takeIf { !it.skipped }?.let { g ->
                 PlanRecalcState.findReach(g, act, sac, RouteCancel(), ::engine, System::currentTimeMillis)
             }
             val changed = before?.route?.takeIf { b ->
@@ -1286,6 +1319,10 @@ external fun planProgress(text: String)
     Engine.progressSink = ::planProgress
     return try { Engine.plan(points, activity, sac, pinned, names, rounds) } finally { Engine.progressSink = null }
 }
+
+/** The plan from the legs routed already, the rest straight (Abbrechen / a crashed run – Engine.planKept). */
+@JSExport fun planKept(points: String, activity: String, sac: Int, pinned: String, names: String): String =
+    Engine.planKept(points, activity, sac, pinned, names)
 
 @JSExport fun historySnap(routed: String, snapped: String) = Engine.historySnap(routed, snapped)
 
