@@ -100,3 +100,7 @@ several refs run in parallel) and meanwhile installs the test APK on the Pixel; 
 green and removes the `ci/` branch with `tools/dev/prune_branches.sh` (no owner question needed for `ci/` branches the
 session created itself – they are in `main` by then). The Release-Rundgang itself is **optional**
 (`.claude/rules/release.md`: only on the owner's request or for navigation / recording core changes).
+
+**A change to what a button or a page opens** (lesson of 0.18.13, 2026-11-29: the share page left a stale E2E that
+only the release run found): search the button's and the page's texts in `app/src/androidTest`, adapt the hits and run
+each hit on GitHub before the merge – `gate.sh` runs no E2E.
