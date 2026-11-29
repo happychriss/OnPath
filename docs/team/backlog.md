@@ -95,6 +95,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **Round-trip cards: „⌄ mehr“ stays open while swiping** (owner 2026-11-29 11:15, low priority, „kann man einfach irgendwann mitbauen“): once a card is opened with „⌄ mehr“, the next cards show opened too, until „⌃ weniger“ or the list closes. App: `ui/suggest/SuggestSheet.kt` (donald), test first. Parity: the planner does the same (`web/app/src/sgexpand.ts`, `suggest.ts`, HP) – same situation in both.
 - **[donald] App: a multi-day trip is guided one day at a time – start/end rule, ✓ on arrival, whole-trip planning out of the app (owner 2026-11-28 „kristallklar“, after 0.18.12)…** → [detail](items/2026-11-28-app-multiday-one-day.md)
 - ~~[donald] Parity: multi-day panel like the planner~~ – **dropped** (owner 2026-11-28: the phone does not plan the whole trip, no multi-day panel in the app's plan sheet; see items/2026-11-28-app-multiday-one-day.md).
 - ~~[donald] Parity: „Berechnen“~~ – **done** 066b46175. ~~„Berechnen“ on a not-routed plan is now a filled plan-blue button in the planner (owner 2026-11-27 „muss dicker“) – the app shows it as a blue text link after „Route nicht berechnet …“; make it the same filled PlanGo button.**
