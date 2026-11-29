@@ -41,6 +41,14 @@ class WaitFormTest {
         assertEquals(WaitForm.NOTHING, WaitForm.of(60_000, background = true))
     }
 
+    @Test fun aPauseOpensTheBoxAfterASecond() {
+        assertEquals(1_000L, WaitForm.PAUSE_MS)
+        assertEquals("the loop first", WaitForm.LOOP, WaitForm.of(999, paused = true))
+        assertEquals("offline, Wi-Fi only, the server: said after a second", WaitForm.BOX, WaitForm.of(1_000, paused = true))
+        assertEquals("not beside a question", WaitForm.NOTHING, WaitForm.of(2_000, paused = true, question = true))
+        assertEquals("not for background work", WaitForm.NOTHING, WaitForm.of(2_000, paused = true, background = true))
+    }
+
     // ---- where the pill stands: a map of 1080 px, y 300..1300, pill 480 × 120
 
     private fun top(dot: Pair<Float, Float>?, from: Int = 300, to: Int = 1300) = WaitPillPlace.topPx(from, to, 1080, 480, 120, dot, 40)
