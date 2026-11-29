@@ -36,3 +36,10 @@ Open, questions to donald (no building): (1) does the first loading start as soo
 rest of the setup – and is the approximate position used today; (2) what does a restored backup load today – all saved
 tours at once (40 tours ≈ 2 GB) or a tour's area when it is opened; the owner chooses a / b after the answer. New words
 are proposals.
+
+**Owner 22:12:** option b – after a restored backup a tour's area loads when the tour is opened, and the plan shows
+clearly that maps are missing. And: before Plan → Navigate a box must come when not all maps are loaded. Today (main):
+only the small state top right in Plan („Offline: unvollständig“, explained on a tap); at the tour start the missing
+regions are asked again quietly (`CellTriggers.tourStarted`), no box. Not ordered yet. Captain's notes for an order:
+only when map or ways are missing on the route itself, not the margin; with network a FRAGE (load first / start
+anyway), without network a HINWEIS; never holds up recording; app only (the planner has no start); words are proposals.
