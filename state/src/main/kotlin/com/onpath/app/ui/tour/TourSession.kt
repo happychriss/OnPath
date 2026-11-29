@@ -61,8 +61,13 @@ interface TourSessionHost {
     fun closeMenusForNavigate()
     /** The tour's corridor of map areas and routing parts is asked for again, quietly ([line] is the plan's route, [last] its last point). */
     fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity)
-    /** Is a map or way of [line]'s whole margin missing on the phone? [done] on the main thread, also when it cannot tell (false). */
-    fun mapsMissing(line: List<GeoPoint>, activity: Activity, done: (Boolean) -> Unit) = done(false)
+    /**
+     * Is a map or way of [line]'s whole margin missing on the phone? [done] on the main thread; cannot tell = true (the box, never a
+     * silent start). What Plan's word top right already knows of this line answers at once, unless [fresh].
+     */
+    fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) = done(false)
+    /** A followed track's margin loads (a route's does since it was computed); from 300 MB the same question first. */
+    fun loadTrackMaps(line: List<GeoPoint>, activity: Activity) = Unit
 }
 
 /** The maps in the box before the start: some are missing, or all came while it was open. */
@@ -161,12 +166,13 @@ class TourSession(
         if (of == null || line == null || line.size < 2) { if (straight) straightAsk = true else startNavigation(force = true); return }
         if (mapsChecking === of) return
         mapsChecking = of
-        host.mapsMissing(line, activity) { missing ->
+        host.mapsMissing(line, activity, fresh = false) { missing ->
             if (mapsChecking !== of) return@mapsMissing
             mapsChecking = null
             if (recState.value != null) return@mapsMissing
             if (of !== (shown ?: route)) { checkStart(); return@mapsMissing } // the plan changed meanwhile: look again
             straightAsk = straight; mapsAsk = if (missing) StartMaps.MISSING else null; mapsFor = of
+            if (missing && shown != null) host.loadTrackMaps(line, activity)
             if (!straight && !missing) startNavigation(force = true)
         }
     }
@@ -176,7 +182,7 @@ class TourSession(
         val of = mapsFor
         val line = shown?.points ?: route?.points ?: return
         if (startBox?.maps != StartMaps.MISSING) return
-        host.mapsMissing(line, activity) { missing -> if (!missing && mapsFor === of && mapsAsk == StartMaps.MISSING) mapsAsk = StartMaps.READY }
+        host.mapsMissing(line, activity, fresh = true) { missing -> if (!missing && mapsFor === of && mapsAsk == StartMaps.MISSING) mapsAsk = StartMaps.READY }
     }
 
     /** „Los geht's“ in the box. */

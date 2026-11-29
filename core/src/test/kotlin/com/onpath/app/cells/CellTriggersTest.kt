@@ -394,12 +394,18 @@ class CellTriggersTest {
         assertNull(t.routeAsk)
     }
 
-    /** A tour followed without ever being asked (a GPX, a recording): its margin loads, at most 300 MB of it unasked. */
-    @Test fun aFollowedTrackLoadsItsMarginUpToTheLimit() {
+    /** A followed track (GPX, recording) is asked like a route – one rule, never silently a part (captain 2026-11-29 22:50). */
+    @Test fun aLargeFollowedTrackIsAskedLikeARouteAndLoadsAllOfIt() {
         val f = FakeCells()
-        val got = CellTriggers(f).tourStarted(far)
-        assertTrue(got.isNotEmpty())
-        assertTrue(got.size * TourCorridor.CELL_BYTES <= CellTriggers.ASK_BYTES)
+        val t = CellTriggers(f)
+        assertTrue("never a silent part", t.tourStarted(far).isEmpty())
+        assertTrue(f.requests.isEmpty())
+        t.routeComputed(far)
+        assertNotNull(t.routeAsk)
+        t.answerRouteAsk(load = true)
+        f.queued.clear()
+        assertEquals(CellId.alongLine(far, OfflineCorridor.MAX_M).toSet(), t.tourStarted(far).toSet())
+        assertEquals("its requests belong to what is followed now", CellId.alongLine(far, OfflineCorridor.MAX_M).toSet(), f.kept.last())
     }
 
     /**

@@ -161,10 +161,19 @@ class MapDataFlow(
      * [OfflineReady]): the map regions along it and the corridor's routing parts on the phone, loading, or missing.
      * Blocking (file checks) – call off the main thread. Null for no route or when it cannot tell (reported).
      */
-    fun offlineReady(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity?): OfflineReady.Result? = RouteOffline.of(cells, routingData, line, activity)
+    fun offlineReady(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity?): OfflineReady.Result? =
+        RouteOffline.of(cells, routingData, line, activity).also { lastOffline = Triple(line, activity, it) }
+    /** The last answer and what it was for (Plan asks every 3–20 s for its route). */
+    @Volatile private var lastOffline: Triple<List<GeoPoint>, com.onpath.app.routing.Activity?, OfflineReady.Result?>? = null
     /** Before a tour starts ([com.onpath.app.ui.tour.TourSession]): is a map or way of [line]'s margin missing? Never asked in a build that cannot load maps. */
-    fun mapsMissing(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity, done: (Boolean) -> Unit) =
-        if (!cells.downloadsAvailable) done(false) else RouteOffline.missing(scope, { offlineReady(line, activity) }, done)
+    fun mapsMissing(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity, fresh: Boolean, done: (Boolean) -> Unit) =
+        if (!cells.downloadsAvailable) done(false) else RouteOffline.missing(scope,
+            lastOffline?.takeIf { !fresh && it.first === line && it.second == activity }?.third, { offlineReady(line, activity) }, done)
+    /** A followed track: its margin loads like a computed route's. */
+    fun loadTrackMaps(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity) {
+        routeComputed(line, null, line.lastOrNull(), activity)
+        safeRouting("track") { routingForLine(com.onpath.app.data.RoutingTiles.forLine(line, activity)) }
+    }
 
     /** A large route's question is open (from 300 MB, Chriss 2026-11-29): Laden = all of its corridor, Später = nothing now. */
     var routeAsk by mutableStateOf<com.onpath.app.cells.CellTriggers.RouteAsk?>(null); private set

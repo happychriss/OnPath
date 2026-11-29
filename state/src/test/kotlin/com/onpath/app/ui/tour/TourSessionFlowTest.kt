@@ -273,6 +273,7 @@ class TourSessionFlowTest {
     private var mapsHold = false
     private var mapsDone: ((Boolean) -> Unit)? = null
     private val mapsAsked = ArrayList<String>()
+    private val mapsFresh = ArrayList<Boolean>()
     private val sessionHost = object : TourSessionHost {
         override val errorCard: String? get() = board.errorCard
         override val route: PlannedRoute? get() = routeNow
@@ -290,8 +291,9 @@ class TourSessionFlowTest {
             assertMain("closeMenusForNavigate")
             log += "closeMenus [followMe=${map.followMe} zoom=${session.navStartZoom}]"
         }
-        override fun mapsMissing(line: List<GeoPoint>, activity: Activity, done: (Boolean) -> Unit) {
-            mapsAsked += ids(line)
+        override fun loadTrackMaps(line: List<GeoPoint>, activity: Activity) { assertMain("loadTrackMaps"); log += "loadTrackMaps(${ids(line)})" }
+        override fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) {
+            mapsAsked += ids(line); mapsFresh += fresh
             if (mapsHold) mapsDone = done else done(mapsMissingNow)
         }
         override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) {
@@ -693,6 +695,7 @@ class TourSessionFlowTest {
         create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
         ui { session.startNavigation() }
         ui { session.recheckMaps() }
+        assertEquals("the start takes what Plan knows, the open box looks again", listOf(false, true), mapsFresh)
         assertEquals(StartMaps.MISSING, session.startBox?.maps)
         mapsMissingNow = false
         ui { session.recheckMaps() }
@@ -724,6 +727,7 @@ class TourSessionFlowTest {
         ui { session.startNavigation() }
         assertEquals(listOf("fab"), mapsAsked)
         assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertTrue("its maps load while the box is open – Abbrechen leaves them loading", log.any { it.startsWith("loadTrackMaps(") })
         ui { session.startConfirmed() }
         assertTrue(log.any { it.startsWith("secureTourCorridor(3 points, last=b") })
         assertEquals(listOf("START"), actions())

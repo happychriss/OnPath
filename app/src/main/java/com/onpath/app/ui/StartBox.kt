@@ -41,7 +41,9 @@ fun StartBoxHost(vm: AppViewModel) {
     BackHandler { vm.tourSession.startCancelled() }
     LaunchedEffect(box.maps) { while (box.maps == StartMaps.MISSING) { delay(2_000); vm.tourSession.recheckMaps() } }
     Box(Modifier.fillMaxSize()) {
-        MessageSlot(startMessage(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled),
+        // a large track's question comes first, in the same place ([MapDataFlow.routeAsk]); a route's was asked when it was planned
+        val ask = vm.mapData.routeAsk
+        MessageSlot(if (ask != null) routeAskMessage(ask.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) else startMessage(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled),
             MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp()), Modifier.modeEdge(ModeEdge.TOP))
     }
 }

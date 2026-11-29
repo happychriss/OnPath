@@ -262,8 +262,9 @@ Notes:
   then loads all; Später = nothing now (T5 loads ahead on the tour). A multi-day trip is never asked (MD-11). A corridor is looked
   at up to 200 regions (`CORRIDOR_LIMIT`); a longer one is never "all there". Before a tour starts (route or followed track) the
   app looks whether map and ways of the whole margin are on the phone (`RouteOffline`); something missing → the one box
-  (`StartBox`, with the straight parts), „Los geht's“ yellow with ⚠ goes anyway. Never in a running tour, never longer than 2 s,
-  not in a build without a map key.
+  (`StartBox`, with the straight parts), „Los geht's“ yellow with ⚠ goes anyway. What Plan's word top right
+  knows of the line answers at once; unknown or over 2 s = the box too. A followed track's margin loads then, asked from 300 MB like a
+  route. Never in a running tour, not in a build without a map key.
 - T3/T5 are "own point" requests, so the same data rule applies as for T1 (own cell automatic, more asks with size on
   mobile data, Q2). A cell already on the phone or queued is never requested again.
 - T3 runs once per app start / return to the app, only with a usable fix (accuracy ≤ ~500 m; a network fix is enough

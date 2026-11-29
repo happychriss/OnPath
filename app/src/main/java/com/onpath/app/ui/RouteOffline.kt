@@ -21,7 +21,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  * bike; Chriss 2026-11-29 22:14) – the word top right in Plan and the check before a tour starts are this one answer.
  */
 object RouteOffline {
-    /** A start never waits longer for the check than this; then it starts. */
+    /** A start never waits longer for the check than this; then the box asks. */
     const val CHECK_MS = 2_000L
 
     /** Blocking (file checks): call off the main thread. Null for no route or when it cannot tell (reported). */
@@ -39,18 +39,22 @@ object RouteOffline {
             OfflineReady.of(line, map, parts, routing::exists, st?.names?.toSet() ?: emptySet(), cellBytes + routingBytes,
                 cutOff = along.size >= CellTriggers.CORRIDOR_LIMIT)
         } catch (e: Exception) {
-            Problems.warn("cells", "Offline state of the route unknown; the plan's label shows none, a tour starts without the check", e)
+            Problems.warn("cells", "Offline state of the route unknown; the plan's label shows none, the box asks before a tour", e)
             null
         }
     }
 
-    /** [check] off the main thread; [done] on it: true = something is missing. Cannot tell or too slow = false: a tour is never held up. */
-    fun missing(scope: CoroutineScope, check: () -> OfflineReady.Result?, done: (Boolean) -> Unit) {
+    /**
+     * [known]: what Plan already says of this line – answers at once. Else [check] off the main thread. [done] on the main thread:
+     * true = something is missing or it cannot be told in time („Wenn ich loslaufe, muss ich sicher sein“): the box, one tap more.
+     */
+    fun missing(scope: CoroutineScope, known: OfflineReady.Result?, check: () -> OfflineReady.Result?, done: (Boolean) -> Unit, limitMs: Long = CHECK_MS) {
+        if (known != null) { done(known.state != OfflineReady.State.READY); return }
         scope.launch {
             val answer = scope.async(Dispatchers.IO) { check() }
-            val r = withTimeoutOrNull(CHECK_MS) { answer.await() }
-            if (r == null && !answer.isCompleted) Problems.warn("cells", "Map check before the start took more than $CHECK_MS ms; the tour starts")
-            done(r != null && r.state != OfflineReady.State.READY)
+            val r = withTimeoutOrNull(limitMs) { answer.await() }
+            if (r == null) Problems.warn("cells", "Map check before the start without an answer (${if (answer.isCompleted) "it cannot tell" else "over $limitMs ms"}); the box asks")
+            done(r == null || r.state != OfflineReady.State.READY)
         }
     }
 }

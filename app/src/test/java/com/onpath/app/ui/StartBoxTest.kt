@@ -66,10 +66,27 @@ class StartBoxTest {
         assertEquals(listOf("Später", "Laden"), m.buttons.map { it.label })
     }
 
+    private fun answer(known: com.onpath.app.domain.OfflineReady.Result?, limitMs: Long = 2_000, check: () -> com.onpath.app.domain.OfflineReady.Result?): Boolean {
+        var out: Boolean? = null
+        kotlinx.coroutines.runBlocking { RouteOffline.missing(this, known, check, { out = it }, limitMs) }
+        return out!!
+    }
+    private fun result(s: com.onpath.app.domain.OfflineReady.State) = com.onpath.app.domain.OfflineReady.Result(s, 0.0, false, 0)
+    private val ready = result(com.onpath.app.domain.OfflineReady.State.READY)
+
+    /** Captain 2026-11-29 22:50: what Plan knows answers at once; unknown, failed or too slow = the box, never a silent start. */
+    @Test fun anUnknownStateShowsTheBoxAndAKnownOneCostsNothing() {
+        assertFalse(answer(ready) { error("never asked") })
+        assertTrue(answer(result(com.onpath.app.domain.OfflineReady.State.LOADING)) { error("never asked") })
+        assertFalse(answer(null) { ready })
+        assertTrue("it cannot tell", answer(null) { null })
+        assertTrue("too slow", answer(null, limitMs = 50) { Thread.sleep(400); ready })
+    }
+
     @Test fun wiring() {
         val ui = "src/main/java/com/onpath/app/ui"
         assertTrue(File("$ui/RouteDialogs.kt").readText().contains("StartBoxHost(vm)"))
-        assertTrue(File("$ui/MapScreen.kt").readText().contains("vm.mapData.routeAsk?.let { routeAskMessage(it.bytes"))
+        assertTrue(File("$ui/MapScreen.kt").readText().contains("vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes"))
         val flow = File("$ui/MapDataFlow.kt").readText()
         assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))
         assertTrue("MD-11: a trip's day is never asked", flow.contains("ask = cells.tourCells.isEmpty()"))

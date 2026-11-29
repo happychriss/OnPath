@@ -157,20 +157,16 @@ class CellTriggers(
      * A tour starts on the planned route [line] (F-OFF-02 "started route", owner: "new route – even without signal"):
      * what of its corridor is still missing – the loading was cancelled, the server failed, a part waited – is asked for
      * again (quiet; the background-download chip shows it, the mobile-data rule applies as for T4). A large
-     * corridor ([ASK_BYTES]) as answered; never asked (a followed track): its first 300 MB, beyond them T5 loads ahead on the
-     * way – a starting tour asks nothing here. Returns the cells asked for.
+     * corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself. Returns the
+     * cells asked for.
      */
     fun tourStarted(line: List<GeoPoint>, corridorCells: List<CellId>? = null, activity: Activity? = null): List<CellId> {
         if (!cells.downloadsAvailable || line.size < 2) return emptyList()
         val corridor = corridorCells ?: corridorOf(line, activity)
         cells.markUsed(corridor)
-        var bytes = 0L
+        cells.keepCorridor(corridor) // a followed track's requests are the ones kept now, not an older plan's
         val all = needed(corridor)
-        val want = when (if (bytesOf(all) < ASK_BYTES) true else answerFor(corridor)) {
-            true -> all
-            false -> emptyList()
-            null -> all.takeWhile { c -> bytes += bytesOf(listOf(c)); bytes <= ASK_BYTES }
-        }
+        val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()
         routeAsk = null
         return if (want.isEmpty()) emptyList() else cells.request(want, CellReason.CORRIDOR, ownPoint = false)
     }
