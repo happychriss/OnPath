@@ -406,7 +406,7 @@ class ScreenshotTest {
         }
     }
 
-    /** A leg beyond the device's memory: no waiting offered – „Zu lange Route für die Berechnung“, OK (owner 2026-11-28). */
+    /** A leg beyond the device's memory: no waiting offered – „Route ist zu lang“, OK (owner 2026-11-29). */
     @Test fun longRouteTooLongForThePhone() = paparazzi.snapshot {
         val ask = com.onpath.app.routing.LongAsk(Double.POSITIVE_INFINITY, 0, 475.0)
         OnPathTheme {

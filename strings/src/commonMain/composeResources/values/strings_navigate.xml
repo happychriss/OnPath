@@ -191,6 +191,8 @@
     <string name="nav_long_leg_points">Point %1$d → %2$d</string>
     <string name="nav_too_long_title">Route too long to calculate</string>
     <string name="nav_too_long_text">Pick a closer destination. Then plan on from there.</string>
+    <string name="nav_phone_too_long_title">Route is too long</string>
+    <string name="nav_phone_too_long_text">Plan on in the browser, or add stops along the route.</string>
     <string name="nav_add_stop">Add a stop</string>
     <string name="nav_wait">Wait</string>
 

@@ -75,6 +75,13 @@ class RouteCostTest {
         assertEquals("Pick a closer destination. Then plan on from there.", RouteCost.askText(beyond, "Hilden", "München"))
     }
 
+    /** Owner 2026-11-29 19:00: on the phone the way out is the browser, or stops on the way; the planner keeps its own words. */
+    @Test fun onThePhoneALegThatDoesNotFitPointsToTheBrowserAndStops() {
+        val beyond = LongAsk(Double.POSITIVE_INFINITY, 0, 475.0)
+        assertEquals("Route is too long", RouteCost.askTitle(beyond, phone = true))
+        assertEquals("Plan on in the browser, or add stops along the route.", RouteCost.askText(beyond, "Hilden", "München", stopHint = false, phone = true))
+    }
+
     @Test fun desktopTimeGrowsWithDistance() {
         var last = -1.0
         for (km in 0..600 step 5) { val t = RouteCost.desktopMs(km.toDouble()); assertTrue(t > last || km == 0); last = t }

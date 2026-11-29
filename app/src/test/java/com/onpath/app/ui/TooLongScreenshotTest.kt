@@ -12,7 +12,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.Locale
 
-/** „Zu lange Route für die Berechnung“ (owner 2026-11-28 11:09, his words): German at the normal and the largest font. */
+/** „Route ist zu lang“ (owner 2026-11-29 19:00, his words): German at the normal and the largest font. */
 abstract class TooLongShots(fontScale: Float) {
     @get:Rule
     val paparazzi = Paparazzi(

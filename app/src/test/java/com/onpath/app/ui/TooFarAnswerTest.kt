@@ -17,6 +17,7 @@ class TooFarAnswerTest {
         val vm = File("src/main/java/com/onpath/app/ui/AppViewModel.kt").readText()
         assertTrue(vm.contains("touring = recState.value != null, placeMenus::removePin)) return"))
         val dialog = File("src/main/java/com/onpath/app/ui/TourBar.kt").readText()
+        assertTrue("the phone's own words", dialog.contains("askTitle(shown.ask, phone = true)") && dialog.contains("stopHint = false, phone = true)"))
         assertTrue("one OK, no stop button", dialog.contains("if (shown.ask.beyond) TextButton(onClick = onCancel) { Text(str(Res.string.common_ok)) }"))
     }
 }

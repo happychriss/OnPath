@@ -410,8 +410,8 @@ fun LongRouteDialog(seconds: Double, activity: com.onpath.app.routing.Activity, 
         AlertDialog(
             onDismissRequest = {},
             icon = { Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Warn) },
-            title = { Text(com.onpath.app.routing.RouteCost.askTitle(shown.ask)) },
-            text = { DialogText(com.onpath.app.routing.RouteCost.askText(shown.ask, shown.from, shown.to, stopHint = false)) },
+            title = { Text(com.onpath.app.routing.RouteCost.askTitle(shown.ask, phone = true)) },
+            text = { DialogText(com.onpath.app.routing.RouteCost.askText(shown.ask, shown.from, shown.to, stopHint = false, phone = true)) },
             confirmButton = {
                 if (shown.ask.beyond) TextButton(onClick = onCancel) { Text(str(Res.string.common_ok)) }
                 else TextButton(onClick = onPlan) { Text(str(Res.string.plan_calculate)) }
