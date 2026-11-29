@@ -90,7 +90,7 @@ class MultiDayWiringTest {
             "override fun tourChanged(id: Long) = Backups.tourChanged(vm.getApplication(), id)",
             "override fun syncChanged(why: String) = vm.sync.changed(why)",
             "mapData().tourMaps(line)",
-            "mapData().loadTourMaps(want, line)",
+            "mapData().loadTourMaps(day, rest, dayLine, line)",
         )) assertTrue("the host says: $line", h.contains(line))
     }
 

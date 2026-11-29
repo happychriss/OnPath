@@ -27,5 +27,5 @@ class AppMultiDayHost(private val vm: AppViewModel, private val mapData: () -> M
     override fun tourChanged(id: Long) = Backups.tourChanged(vm.getApplication(), id)
     override fun syncChanged(why: String) = vm.sync.changed(why)
     override fun tourMaps(line: List<GeoPoint>): TourMapAreas? = mapData().tourMaps(line)
-    override fun loadTourMaps(want: List<CellId>, line: List<GeoPoint>) { mapData().loadTourMaps(want, line) }
+    override fun loadTourMaps(day: List<CellId>, rest: List<CellId>, dayLine: List<GeoPoint>, line: List<GeoPoint>) { mapData().loadTourMaps(day, rest, dayLine, line) }
 }

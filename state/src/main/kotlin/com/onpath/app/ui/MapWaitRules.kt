@@ -46,7 +46,7 @@ data class MapLoadUi(
     val here: Boolean = true,
     /** The server builds the map for this place first (queued / building): the window says so (owner 2026-11-27, Hinweistext 12). */
     val building: Boolean = false,
-    /** The window loads the maps of all days of a multi-day trip (MD-11, owner 2026-11-28): its own line says so. */
+    /** A day of a multi-day trip: the other days' maps follow in the background (MD-11, Chriss 2026-11-29) – its own line says so. */
     val multiDay: Boolean = false,
     /** Of [bytes]: on the phone already; null = a size is not known (no MB shown, never a guess). */
     val gotBytes: Long? = null,
@@ -137,8 +137,8 @@ data class MapLoadUi(
         val WIFI_TEXT: String get() = Txt.s(Res.string.maps_wifi_text)
         /** „Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.“ */
         val BUILD_TEXT: String get() = Txt.s(Res.string.maps_here_ask_detail)
-        /** „Es werden alle Karten der Mehrtagestour geladen, damit du jederzeit offline loslegen kannst. Das kann einen Moment dauern.“ (MD-11) */
-        val MULTIDAY_TEXT: String get() = Txt.s(Res.string.multiday_maps_all)
+        /** „Weitere Kartendaten lade ich im Hintergrund.“ (MD-11, Chriss 2026-11-29) */
+        val MULTIDAY_TEXT: String get() = Txt.s(Res.string.multiday_maps_rest)
         /** One-time load over mobile data while "Maps only on Wi-Fi" waits (window and question box; setting unchanged). */
         val LOAD_ON_MOBILE: String get() = Txt.s(Res.string.maps_load_on_mobile)
     }

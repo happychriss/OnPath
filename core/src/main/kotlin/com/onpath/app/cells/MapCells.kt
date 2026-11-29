@@ -179,10 +179,7 @@ class MapCells(
     @Volatile var wifiOnly: Boolean = false
         set(v) { field = v; wake() }
 
-    /**
-     * Multi-day tours (docs/design/multi-day-tours.md §7): the corridor cells of the tours the user said "load" to – kept
-     * beside the current plan's corridor ([keepCorridor] never drops their requests, also while a single day is planned).
-     */
+    /** Multi-day tours (docs/design/multi-day-tours.md §7): the corridor cells of the opened trips – kept beside the current plan's corridor ([keepCorridor]). */
     @Volatile var tourCells: Set<CellId> = emptySet()
         set(v) { field = v; wake() }
 
@@ -229,10 +226,7 @@ class MapCells(
     }
     @Volatile var relevance: Relevance? = null
 
-    /**
-     * A screen's state is gone: [r] is removed only when it is still the current one. Two screens (each its own
-     * ViewModel) can overlap at start – the older one, cleared last, must not remove the newer one's.
-     */
+    /** A screen's state is gone: [r] is removed only when it is still the current one (two screens can overlap at start: the older one, cleared last). */
     @Synchronized fun releaseRelevance(r: Relevance) { if (relevance === r) relevance = null }
 
     fun state(id: CellId): CellState = (if (id.isPackage) _packageStates.value[id] else _states.value[id]) ?: CellState.None
@@ -311,6 +305,12 @@ class MapCells(
      * Asks for [cells]. Already installed (except for [CellReason.REFRESH]) or already queued cells are skipped.
      * [ownPoint]: the mobile-data rule's "own cell" (loads on mobile data without asking). Returns the cells added.
      */
+    /** Waiting [cells] load next, in their order (the opened day of a trip, then the days after it). */
+    fun prefer(cells: List<CellId>) = synchronized(queue) {
+        val t = (queue.values.minOfOrNull { it.at } ?: now()) - cells.size
+        cells.forEachIndexed { i, c -> queue[c]?.let { queue[c] = it.copy(at = t + i) } }; saveQueue()
+    }
+
     override fun request(cells: List<CellId>, reason: CellReason, ownPoint: Boolean): List<CellId> {
         // storage not ready: the request waits in memory and is asked again once the store is read ([start])
         synchronized(held) { if (closed) { held += Held(cells, reason, ownPoint); return emptyList() } }

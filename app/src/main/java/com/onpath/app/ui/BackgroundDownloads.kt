@@ -81,9 +81,9 @@ class BackgroundProgress(private val action: ActionPercent = BackgroundAction.sh
         const val ESTIMATE_BYTES = ActionPercent.UNKNOWN_WEIGHT
 
         /** What became of a load that left the action, by the areas' [states] and what is [installed]. */
-        fun fate(states: Map<CellId, CellState>, installed: Set<CellId>): (String) -> ActionPercent.Fate = { key ->
+        fun fate(states: Map<CellId, CellState>, installed: Set<CellId>, quiet: Set<CellId> = emptySet()): (String) -> ActionPercent.Fate = { key ->
             val c = if (key.startsWith(ActionPercent.AREA_KEY)) CellId.parse(key.removePrefix(ActionPercent.AREA_KEY)) else null
-            when (val s = c?.let { states[it] }) {
+            if (c != null && c in quiet) ActionPercent.Fate.DROPPED else when (val s = c?.let { states[it] }) {
                 null -> if (c == null || c in installed) ActionPercent.Fate.IN else ActionPercent.Fate.DROPPED
                 is CellState.Ready -> ActionPercent.Fate.IN
                 CellState.None, is CellState.Failed -> if (c in installed) ActionPercent.Fate.IN else ActionPercent.Fate.DROPPED
