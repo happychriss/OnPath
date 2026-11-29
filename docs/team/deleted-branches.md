@@ -227,3 +227,21 @@ Written by `tools/dev/prune_branches.sh` (owner said yes in the chat). Bring one
 | 2026-11-29 | `ci/donald-release-01813-rundgang` | `f2ad66d441bffb6da8fc5b9c1ea7d51943db3d34` | main |
 | 2026-11-29 | `ci/donald-release-01813b` | `e4f5679b2013cbe25b69c4334d2dd6b4452cabf4` | main |
 | 2026-11-29 | `ci/donald-release-01813b-rundgang` | `e4f5679b2013cbe25b69c4334d2dd6b4452cabf4` | main |
+| 2026-11-29 | `ci/donald-2026-11-20-rc-0184` | `90ed6dad7987bb913edb22244c1344ab4184aa3c` | main |
+| 2026-11-29 | `ci/donald-2026-11-25-e2e-hold-fix` | `555431139cc98d1a1c7ef40bcc4ca481051194b6` | main |
+| 2026-11-29 | `ci/donald-2026-11-25-release-0.18.10b` | `29a844f677df22fa23debe2cd8e565b8e86da250` | main |
+| 2026-11-29 | `ci/donald-2026-11-25-rundgang-0.18.10b` | `29a844f677df22fa23debe2cd8e565b8e86da250` | main |
+| 2026-11-29 | `ci/donald-2026-11-26-points-over-dot` | `629d51c102ea630d83efa88e3472b2c377132dc4` | main |
+| 2026-11-29 | `ci/donald-bisect-07fbe331d` | `07fbe331d93cdb9a55ea6fb7be58a0758563d7eb` | main |
+| 2026-11-29 | `ci/donald-bisect-2e754723f` | `2e754723f655071d96f22bb0a2272b4a1f1f2388` | main |
+| 2026-11-29 | `ci/donald-bisect-92ba7b65a` | `92ba7b65a8c5f106e7a7a085317c7daadaa804ac` | main |
+| 2026-11-29 | `ci/donald-bisect-b1df0f478` | `b1df0f478fcd9e0ff20e3104edaad78b6fbb5cc8` | main |
+| 2026-11-29 | `ci/donald-bisect-fb38e0ec4` | `fb38e0ec417ccce04407755ec8f523d33f8333b2` | main |
+| 2026-11-29 | `ci/donald-merge-1113-fix` | `77315004ec65211ac73ccd4f5f49b8b4d250fdd4` | main |
+| 2026-11-29 | `ci/donald-poi-diag` | `e0603c68f59beca95c6a1cfa9d4f7ed289fa0a4e` | main |
+| 2026-11-29 | `ci/donald-poi-wait` | `6e0308905ad5435c74551d1fb3baf094eb5df0ce` | main |
+| 2026-11-29 | `ci/donald-readers-all-web` | `ac64075d36b49d86bcfce2531e19c9b6b77c414b` | main |
+| 2026-11-29 | `ci/donald-settings-hints` | `5f23f2d5398a04cb59e1f65247fa717ed1cce322` | main |
+| 2026-11-29 | `ci/donald-stitch-readers` | `e12c39dff69acfc40a0144fb41e11bfd4cc59285` | main |
+| 2026-11-29 | `ci/donald-stitch-readers-all` | `0b8ee8064a4fd524db8372ed9eba0dadcabca1ef` | main |
+| 2026-11-29 | `notes/0.18.13` | `5b3d78b92e59423a496146346ca836189182e3e7` | checked by hand: draft of the 0.18.13 notes, every line is in e4f5679b2 (owner's card 2026-11-29 19:28) |
