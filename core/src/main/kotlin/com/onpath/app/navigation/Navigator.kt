@@ -111,8 +111,7 @@ data class NavState(
     val shownAlongM: Double? = null,
     /** Where to turn round: the U-turn sign on the map (asked turn-round question, or taken until turned). */
     val uTurnAt: GeoPoint? = null,
-    /** "Ohne Route weiter" was answered before the route was ever reached: no far-start question. */
-    val quiet: Boolean = false,
+    val quiet: Boolean = false, // "Ohne Route weiter" answered, the route never reached: no far-start question
 )
 
 /**
@@ -497,8 +496,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     private fun onOriginal(f: OffRouteDetector.Fix): Boolean =
         original.match(f.point, 0.0, original.lengthM)?.let { it.distanceM <= detector.offDistance(f.accuracyM) } == true
 
-    /** "Just record" for far-start question [id]: quiet until the route is first reached, then the usual flow.
-     *  [FarLead.PROVISIONAL_ID] = answered on the Wi-Fi position, before (or just as) GPS asks. */
+    /** "Just record" for far-start question [id]: quiet until the route is first reached ([FarLead.PROVISIONAL_ID]: on the Wi-Fi position). */
     fun justRecord(id: Int): Step {
         val pr = prompt as? NavPrompt.FarStart
         if (id == FarLead.PROVISIONAL_ID) { if (session.reached || (pr == null && prompt != null)) return Step() }
