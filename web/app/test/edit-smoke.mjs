@@ -165,6 +165,11 @@ const chips = await page.$$eval('#results .searchchips .chip', (b) => b.map((x) 
 check(chips.join('|') === 'Places|Sights|Food|Water|Transit|Parking|Sleep', `search chips as in the app: ${chips.join(' · ')}`);
 const discs = await page.$$eval('#results .searchchips .chip .disc', (d) => d.map((x) => getComputedStyle(x).backgroundColor));
 check(discs.length === 7 && new Set(discs).size >= 5, `the app's round coloured signs, one per category (${discs.join(' ')})`);
+// all seven side by side, none cut (owner 2026-11-29 „in eine Zeile … ohne abschneiden“, the app's CategoryRow)
+const row = await page.evaluate(() => { const r = document.querySelector('#results .searchchips'); const b = r.getBoundingClientRect();
+  return { scroll: r.scrollWidth, client: r.clientWidth, inside: [...r.querySelectorAll('.chip')].every((c) => { const x = c.getBoundingClientRect(); return x.left >= b.left - 0.5 && x.right <= b.right + 0.5; }),
+    words: [...r.querySelectorAll('.word')].every((w) => w.scrollWidth <= w.clientWidth + 0.5) }; });
+check(row.scroll <= row.client && row.inside && row.words, `the seven signs in one row, none cut (${JSON.stringify(row)})`);
 await page.click('#results .chip[data-cat="PARKING"]');
 await page.waitForFunction(() => document.querySelector('#results .chip[data-cat="PARKING"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10_000 }).catch(() => {});
 const on = await page.getAttribute('#results .chip[data-cat="PARKING"]', 'aria-pressed');
