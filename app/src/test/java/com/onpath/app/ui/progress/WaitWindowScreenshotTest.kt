@@ -76,6 +76,10 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
     @Test fun mapLoading() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 34, 20, regions = 2, bytes = 27 * mb, routing = true))
 
     /** Joined into the map: „fast fertig“, the bar on at 91 % – never standing. */
+    /** Maps along a route (Chriss 2026-11-29, option 2): the count and the MB, the time left gone. */
+    @Test fun mapRouteCount() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 62, null, regions = 45, bytes = 470 * mb, regionsDone = 28,
+        gotBytes = 290 * mb, here = false, route = true, done = setOf(com.onpath.app.domain.LoadStep.PREPARE)))
+
     @Test fun mapFinishing() = map(MapLoadUi(MapLoadUi.Kind.FINISHING, 91, 8, regions = 2, bytes = 27 * mb, routing = true))
 
     /** A route of 4 legs: the 3rd runs – the last done, the running one, the next; „prüfen“ comes as the last window. */

@@ -84,6 +84,8 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
             if (ui.steps.isNotEmpty()) Column(Modifier.padding(top = 12.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 WaitSteps.shown(ui.steps).forEach { StepRow(it, large) }
             }
+            ui.count?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink,
+                modifier = Modifier.padding(top = 10.dp, end = 8.dp)) }
             // one button: the line beside it; at a large font or with more buttons the line on its own row and the
             // buttons right-aligned under it, wrapping (never squeezed, never a word broken)
             val btns: @Composable () -> Unit = {

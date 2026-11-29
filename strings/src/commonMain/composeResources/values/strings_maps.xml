@@ -143,6 +143,7 @@
     <string name="maps_phase_waiting">waiting</string>
     <string name="wait_title_map">Map for your area</string>
     <string name="wait_title_map_place">Map for this place</string>
+    <string name="wait_title_map_route">Maps along the route</string>
     <string name="wait_step_prepare">prepare</string>
     <string name="wait_step_prepared">prepared</string>
     <string name="wait_step_load">load</string>

@@ -141,6 +141,7 @@
     <string name="maps_phase_waiting">wartet</string>
     <string name="wait_title_map">Karte für deine Gegend</string>
     <string name="wait_title_map_place">Karte für diesen Ort</string>
+    <string name="wait_title_map_route">Karten entlang der Route</string>
     <string name="wait_step_prepare">vorbereiten</string>
     <string name="wait_step_prepared">vorbereitet</string>
     <string name="wait_step_load">laden</string>

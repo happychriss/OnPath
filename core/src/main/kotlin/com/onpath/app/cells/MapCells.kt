@@ -89,9 +89,8 @@ interface NetworkStatus {
 /**
  * The app side of map cells (docs/design/map-cells.md §9, §19): requests cells from the doorman, polls their status
  * while the app is in the foreground, downloads ready cells (`.part` + Range resume + sha256), joins them into the
- * [CellStore] and tells the map to reload ([generation]). Requests are kept in `cells/requests.json` and continue on
- * the next app start. Polling runs in the foreground, and in the background only while a tour ([tourInBackground]) or
- * MapLoadService ([loadInBackground]) runs.
+ * [CellStore] and tells the map to reload ([generation]). Requests are kept in `cells/requests.json` and continue on the next app
+ * start. Polling runs in the foreground, and in the background only while a tour ([tourInBackground]) or MapLoadService ([loadInBackground]) runs.
  *
  * Mobile data rule (owner): everything loads on mobile data by default; Settings → "Maps only on Wi-Fi"
  * ([wifiOnly]) makes cells wait as [CellState.WaitingForWifi] (or until [approveMobile]). Newer versions of installed
@@ -617,7 +616,7 @@ class MapCells(
     private val work = Mutex()
     private var worker: Job? = null
     @Volatile private var foreground = true
-    private var backoff = 0
+    private var backoff = 0; private var askedAheadAt = -30_000L // the last failed [askAhead]; worker only
     /** Cells whose download was damaged once in this run (second time → failed). */
     private val damaged = HashSet<CellId>()
     /** Areas whose next download takes nothing from the installed version (a reuse failed, [applyDownloads]); worker only. */
@@ -885,11 +884,10 @@ class MapCells(
     }
 
     /**
-     * Finished downloads are joined into the map together: when nothing more is about to download and either nothing is
-     * still being built or [batchMs] passed since the last one finished (at most [maxBatchMs] after the first), never
-     * while [userBusy]. Region packages ready on the server (or not asked yet, briefly) are waited for too: every
-     * generation rewrites the whole store (map-cells.md §19.9). Null = nothing waits to be joined; else ms until it
-     * should be checked again.
+     * Finished downloads are joined into the map together: when nothing more is about to download and either nothing is still being
+     * built or [batchMs] passed since the last one finished (at most [maxBatchMs] after the first), never while [userBusy]. Region
+     * packages ready on the server (or not asked yet, briefly) are waited for too: every generation rewrites the whole store
+     * (map-cells.md §19.9). Null = nothing waits to be joined; else ms until it should be checked again.
      */
     private fun joinIfDue(): Long? {
         val done = synchronized(finished) { finished.values.toList() }
@@ -953,9 +951,8 @@ class MapCells(
         try {
             // 1. ready cells we may download: own point first
             val ready = pending.filter { state(it.id).let { s -> s is CellState.WaitingForWifi || s is CellState.Downloading || s == READY_ON_SERVER } }
-            val inst = _installed.value.map { it.id }.toSet()
             val next = ready.filter { allowed(it) }.sortedWith(compareByDescending<Pending> { it.ownPoint }.thenBy { it.reason.ordinal }.thenBy { it.at }).firstOrNull()
-            if (next != null) { downloadAndInstall(next); backoff = 0; return 0 }
+            if (next != null) { askAhead(api, pending.filter { it.id !in sent && !it.id.isPackage }); downloadAndInstall(next); backoff = 0; return 0 }
             if (!foreground && !tourInBackground && !loadInBackground) return IDLE_MS
             // 2. send requests not sent in this run (grouped by reason), else poll status – region packages in calls of
             // their own: a failure there (e.g. a server without packages) never holds up the cells
@@ -979,6 +976,11 @@ class MapCells(
         }
     }
 
+    /** Areas asked for while others download: sent before the next download (builds start, sizes known); failed: not again for 30 s. */
+    private fun askAhead(api: CellApi, new: List<Pending>) {
+        if (new.isEmpty() || now() - askedAheadAt < 30_000L || (!foreground && !tourInBackground && !loadInBackground)) return
+        try { apply(exchange(api, new), new) } catch (e: CellApi.ApiException) { askedAheadAt = now(); Problems.info("cells", "Not asked ahead", e) }
+    }
     /** Sends the requests of [pending] not sent in this run (grouped by reason), else polls their status. */
     private fun exchange(api: CellApi, pending: List<Pending>): CellApi.StatusAnswer {
         val unsent = pending.filter { it.id !in sent }
@@ -989,9 +991,7 @@ class MapCells(
                 sent += chunk.map { it.id }
             }
             last!!
-        } else {
-            pending.chunked(MAX_PER_CALL).map { api.status(it.map { p -> p.id.id }) }.reduce { a, b -> merge(a, b) }
-        }
+        } else pending.chunked(MAX_PER_CALL).map { api.status(it.map { p -> p.id.id }) }.reduce { a, b -> merge(a, b) }
     }
 
     /**

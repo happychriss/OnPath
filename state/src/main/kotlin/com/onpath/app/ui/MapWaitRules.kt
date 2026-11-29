@@ -5,6 +5,7 @@ import com.onpath.app.cells.CellState
 import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.TimeLeft
 import com.onpath.app.domain.WaitStep
+import com.onpath.app.domain.WaitStepState
 import com.onpath.app.domain.WaitSteps
 import com.onpath.app.ui.progress.WaitSign
 import com.onpath.app.ui.progress.WaitWindowUi
@@ -47,6 +48,12 @@ data class MapLoadUi(
     val building: Boolean = false,
     /** The window loads the maps of all days of a multi-day trip (MD-11, owner 2026-11-28): its own line says so. */
     val multiDay: Boolean = false,
+    /** Of [bytes]: on the phone already; null = a size is not known (no MB shown, never a guess). */
+    val gotBytes: Long? = null,
+    /** With several areas: the steps finished for all of them (a batch is joined while more load); null = those before [step]. */
+    val done: Set<LoadStep>? = null,
+    /** The areas lie along a route („Karten entlang der Route“, Chriss 2026-11-29). */
+    val route: Boolean = false,
 ) {
     /**
      * FINISHING: everything is downloaded and is joined into the map / written into the routing file. SERVER: online, the
@@ -56,6 +63,7 @@ data class MapLoadUi(
 
     val title: String get() = when {
         kind == Kind.FAILED -> Txt.s(if (here) Res.string.maps_load_failed else Res.string.maps_load_failed_place)
+        route && regions > 1 -> Txt.s(Res.string.wait_title_map_route)
         else -> Txt.s(if (here) Res.string.wait_title_map else Res.string.wait_title_map_place)
     }
 
@@ -89,15 +97,29 @@ data class MapLoadUi(
             else -> Txt.s(Res.string.wait_step_loading_map)
         }
         val now = step
+        fun past(s: LoadStep) = done?.contains(s) ?: (now > s)
         fun label(s: LoadStep): Pair<String, String?> = when (s) {
-            LoadStep.PREPARE -> (if (now == s) LoadPhase.PREPARING.text else if (now > s) Txt.s(Res.string.wait_step_prepared)
+            LoadStep.PREPARE -> (if (now == s) LoadPhase.PREPARING.text else if (past(s)) Txt.s(Res.string.wait_step_prepared)
                 else Txt.s(Res.string.wait_step_prepare)) to null
             LoadStep.DOWNLOAD -> if (now == s) load to LoadPhase.LOADING.text
-                else (if (now > s) Txt.s(Res.string.wait_step_loaded) else Txt.s(Res.string.wait_step_load)) to null
+                else (if (past(s)) Txt.s(Res.string.wait_step_loaded) else Txt.s(Res.string.wait_step_load)) to null
             LoadStep.JOIN -> (if (now == s) LoadPhase.FINISHING.text else Txt.s(Res.string.wait_step_join)) to null
         }
         val all = if (regions == 0) listOf(LoadStep.DOWNLOAD, LoadStep.JOIN) else LoadStep.entries
-        return WaitSteps.of(all.map(::label), all.indexOf(now))
+        val rows = WaitSteps.of(all.map(::label), all.indexOf(now))
+        return if (done == null) rows else rows.mapIndexed { i, r ->
+            if (all[i] == now) r else r.copy(state = if (past(all[i])) WaitStepState.DONE else WaitStepState.LATER) }
+    }
+
+    /** „28 von 45 Kartenbereichen · 290 von 470 MB“ (Chriss 2026-11-29, option 2): one area only its MB, MB only when known. */
+    val count: String? get() {
+        if (kind == Kind.FAILED) return null
+        val areas = if (regions > 1) Txt.s(Res.string.maps_bg_areas_count, regionsDone.coerceIn(0, regions), regions) else null
+        val all = bytes
+        val got = gotBytes
+        val mb = if (all == null || got == null || all <= 0 || kind == Kind.PREPARING && regions <= 1) null
+            else Txt.s(Res.string.maps_bytes_count, (got.coerceIn(0, all) / MB).toInt(), ((all + MB - 1) / MB).toInt())
+        return listOfNotNull(areas, mb).joinToString(" · ").ifEmpty { null }
     }
 
     /** The window's look ([WaitWindowView]). */
@@ -105,9 +127,10 @@ data class MapLoadUi(
         when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
         title, percent, if (kind == Kind.FAILED) emptyList() else steps, line, paused = paused, bar = kind != Kind.FAILED,
         note = listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, if (building && kind == Kind.PREPARING) BUILD_TEXT else null)
-            .joinToString(" ").ifEmpty { null })
+            .joinToString(" ").ifEmpty { null }, count = count)
 
     companion object {
+        private const val MB = 1_048_576L
         val OFFLINE_TEXT: String get() = Txt.s(Res.string.maps_offline_text)
         val WIFI_TEXT: String get() = Txt.s(Res.string.maps_wifi_text)
         /** „Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.“ */
