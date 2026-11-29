@@ -43,3 +43,16 @@ only the small state top right in Plan („Offline: unvollständig“, explained
 regions are asked again quietly (`CellTriggers.tourStarted`), no box. Not ordered yet. Captain's notes for an order:
 only when map or ways are missing on the route itself, not the margin; with network a FRAGE (load first / start
 anyway), without network a HINWEIS; never holds up recording; app only (the planner has no start); words are proposals.
+
+**Owner 22:14 – ordered, picture first (donald):** the check before Plan → Navigate counts the whole margin
+(`OfflineCorridor`, 10 km hike / 20 km bike each side), not only the route: "Wenn ich loslaufe, muss ich sicher sein."
+Missing → a box with two buttons: „Abbrechen“ (stay in Plan) and „Dennoch loslaufen“ (striking, perhaps red with an
+exclamation mark). No "wait" button, loading goes on by itself. To be shown at the picture: long tours and
+`CORRIDOR_MAX_CELLS` = 30 (the box would come at every start), red against `ui-style.md` (red = error only), loading
+finishes while the box is open (the tour never starts by itself), no network.
+
+**donald's findings 22:13:** the first map loads during the setup when the area is built; an area that must be built
+asks „Detailkarte für hier?“ only after the setup (owner asked: drop the question for the own position?); the
+approximate position (±2 km) does not count today (`T3_MAX_ACCURACY_M` = 500 m) – ordered: test first, then accept it
+for the first map only; a restored backup loads nothing, a tour's area loads when opened = option b, F-OFF-02's text
+to be adjusted.
