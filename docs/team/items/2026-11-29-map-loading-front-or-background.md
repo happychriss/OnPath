@@ -74,3 +74,15 @@ start without the question.
 **Owner 22:18: a.** The 30-region cap for one route falls; above a certain size the app asks once with the MB, as for a
 multi-day trip – one rule for both. The size from which it asks is a proposal by donald, the owner chooses. Still
 waiting: the first start without the question „Detailkarte für hier?“.
+
+**Owner 22:23–22:25 (donald's thread):** the box's sentence is „Es sind noch nicht alle Karten für die Route geladen.“,
+no second line, no "5 of 9"; the yellow button reads „Los geht's“ ("Trotzdem" is not a nice word). The three small points
+(far-start box with Wi-Fi position, „Gleich zweimal leicht links.“, first map with the approximate position) may go to
+main – after their device tests. Still open with the owner: a1 (a normal route asks once from a size) or a2 (loads
+all without asking), the size, the first start without „Detailkarte für hier?“. A hidden second cap: 200 regions in
+`CellId.alongLine` – may stay, but never silently "all there".
+
+**Owner 22:28 – all decided:** a1 with 300 MB (a normal route asks once with the size from 300 MB of missing maps, then
+loads all; the 30-region cap falls; MD-11 stays without a question). The very first place always builds and loads the
+detailed map without „Detailkarte für hier?“, with the loading window in front ("mit overlay"); at every later foreign
+place the question stays. Button word „Los geht's“.
