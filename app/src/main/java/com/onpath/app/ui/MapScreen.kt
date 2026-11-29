@@ -226,7 +226,7 @@ fun MapScreen(
             navigate = { LiveSignLayer(vm) { NavigateMode(vm, rec, location, { cam.bearing }, onCover = { t, b -> navCover[0] = t; navCover[1] = b }) { footer(AppMode.NAVIGATE) } } },
         )
         // Plan: the credit over the scale, top right (the top left holds the boxes, the recording pill, the download chip)
-        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, vm.offlineReady?.state, vm::toggleOfflineInfo, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, end = 12.dp))
+        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, vm.offlineReady?.state, vm::toggleOfflineInfo, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, end = 12.dp), vm.multiDay.tripMaps) { loadTripOnMobile(vm) }
         // hints go below the background-download strip while it shows (measured: a box is taller than the chip)
         val hintTop = if (vm.mapData.backgroundStripShown && vm.tourSession.mode == AppMode.PLAN)
             (vm.mapData.backgroundStripBottomDp + MessagePlacement.GAP_DP).coerceAtLeast(124).dp else creditBlockDp().dp
@@ -386,8 +386,8 @@ private fun PlanMode(
             vm.offlineInfo = false
             while (true) {
                 val r = offlineLine?.let { l -> withContext(Dispatchers.IO) { vm.computeOfflineReady(l) } }
-                vm.offlineReady = r
-                delay(if (r?.state == OfflineReady.State.LOADING) 3_000 else 20_000)
+                vm.offlineReady = r; vm.multiDay.tripMaps = withContext(Dispatchers.IO) { tripMapsUi(vm) }
+                delay(if (r?.state == OfflineReady.State.LOADING || vm.multiDay.tripMaps != null) 3_000 else 20_000)
             }
         }
         // The sheet's height changes every frame while it moves; the map only hears the height once it rests (a state

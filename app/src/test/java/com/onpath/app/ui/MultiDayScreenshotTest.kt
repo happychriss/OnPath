@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -67,6 +68,19 @@ abstract class MultiDayScreenshotTest(private val locale: Locale, fontScale: Flo
         dayHead = DayHeadUi(label, leavesTrip = true, leaveNote = com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_activity))))
 
     /** MD-11: the normal map loading window while the maps of all days load, with its multi-day line. */
+    /** Top right at the place of „Offline verfügbar“ (Chriss 2026-11-29, orange A): loading, waiting for Wi-Fi, all there. */
+    @Test fun tripMapsLabel() = paparazzi.snapshot {
+        OnPathTheme {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFE8EEDC)).padding(12.dp)) {
+                val cam = androidx.compose.runtime.remember { MapCameraState().apply { scale = "500 m" to 64.dp } }
+                for (t in listOf(com.onpath.app.ui.plan.TripMaps.Ui("Tag 1 bis 3 Karten geladen", true, false),
+                    com.onpath.app.ui.plan.TripMaps.Ui("Tag 1 bis 3 Karten geladen · wartet auf WLAN", false, true), null))
+                    MapCreditTop(cam, demo = false, onCredits = {}, offline = com.onpath.app.domain.OfflineReady.State.READY,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 40.dp), trip = t)
+            }
+        }
+    }
+
     @Test fun allMapsLoading() = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {

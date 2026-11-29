@@ -7,4 +7,5 @@ class MemoryMultiDayPrefs : MultiDayPrefs {
     override var planMultiDay: String? = null
     override var planDayFollow: String? = null
     override var multiDayMapCells: Set<String> = emptySet()
+    override var multiDayTripMaps: String? = null
 }

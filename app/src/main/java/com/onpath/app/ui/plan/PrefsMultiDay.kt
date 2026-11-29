@@ -14,4 +14,7 @@ class PrefsMultiDay(private val prefs: Prefs) : MultiDayPrefs {
     override var multiDayMapCells: Set<String>
         get() = prefs.multiDayMapCells
         set(v) { prefs.multiDayMapCells = v }
+    override var multiDayTripMaps: String?
+        get() = prefs.multiDayTripMaps
+        set(v) { prefs.multiDayTripMaps = v }
 }

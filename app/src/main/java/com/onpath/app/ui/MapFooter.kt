@@ -434,10 +434,10 @@ private fun LocateControl(status: GpsStatus, following: Boolean, onClick: () -> 
 internal fun MapCreditTop(cam: MapCameraState, demo: Boolean, onCredits: () -> Unit,
                           /** The route's offline state (owner 2026-11-27: map information, top right); null = no route. */
                           offline: com.onpath.app.domain.OfflineReady.State? = null, onOffline: () -> Unit = {},
-                          modifier: Modifier = Modifier) {
+                          modifier: Modifier = Modifier, trip: com.onpath.app.ui.plan.TripMaps.Ui? = null, onTripMobile: () -> Unit = {}) {
     Column(modifier, horizontalAlignment = Alignment.End) {
         // quiet while all is there (Apple: the normal state quiet, the exception visible) – amber when incomplete
-        offline?.let { st ->
+        if (trip != null) TripMapsLabel(trip, onTripMobile, onOffline) else offline?.let { st ->
             val warn = st == com.onpath.app.domain.OfflineReady.State.MISSING
             val ink = if (warn) OnPathColors.Warn else Color(0xFF333333)
             Row(Modifier.padding(bottom = 4.dp).clip(OnPathShapes.Small).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOffline)

@@ -1,5 +1,8 @@
 package com.onpath.app.ui.plan
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import com.onpath.app.cells.CellId
 import com.onpath.app.data.Geo
@@ -240,6 +243,9 @@ class MultiDaySlice(
         val line = s.view.line
         scope.launchSafe("app", "multiDayMaps") {
             val m = withContext(default) { host.tourMaps(line) } ?: return@launchSafe
+            val perDay = withContext(default) { (1..s.view.days.days.size).map { n -> host.tourMaps(DayFollow.part(s.whole, s.view.days, s.view.pointAt, line, n, n)
+                ?.let { p -> line.subList(p.startLine.coerceIn(0, line.lastIndex), p.endLine.coerceIn(p.startLine.coerceIn(0, line.lastIndex), line.lastIndex) + 1) }.orEmpty())?.all.orEmpty() } }
+            if (perDay.all { it.isNotEmpty() }) { prefs.multiDayTripMaps = TripMaps.encode(s.tour.uuid, perDay); tripKept = s.tour.uuid to perDay }
             if (m.missing.isEmpty()) return@launchSafe
             val (day, after) = withContext(default) {
                 val end = s.part.endLine.coerceIn(0, line.lastIndex)
@@ -251,6 +257,12 @@ class MultiDaySlice(
             prefs.multiDayMapCells = prefs.multiDayMapCells + m.missing.map { it.id }
         }
     }
+
+    /** The followed trip's map areas per day ([TripMaps], kept for a restart); null = no day of a trip is the plan, or not known. */
+    val tripDays: List<List<CellId>>? get() = tripKept?.takeIf { flow.following && it.first == flow.day?.tour?.uuid }?.second
+    private var tripKept by mutableStateOf(TripMaps.decode(prefs.multiDayTripMaps))
+    /** The label top right for the trip ([TripMaps.of]); null = the route's own (MapScreen fills it now and then). */
+    var tripMaps by mutableStateOf<TripMaps.Ui?>(null)
 
     fun dayLabel(): String? = flow.dayLabel()
 

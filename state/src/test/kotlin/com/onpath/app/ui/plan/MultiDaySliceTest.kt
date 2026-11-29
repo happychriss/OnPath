@@ -533,6 +533,10 @@ class MultiDaySliceTest {
         assertEquals("worked out on default, loaded on main", listOf("day ${cellsDay.joinToString { it.id }} rest ${(cellsAll - cellsDay.toSet()).joinToString { it.id }} line=${line.size}"), app.loads)
         assertTrue(app.log.contains("tourMaps(${line.size})@default")); assertTrue(app.log.contains("loadTourMaps@main"))
         assertEquals(cellsAll.map { it.id }.toSet(), prefs.multiDayMapCells)
+        // the label top right knows every day's areas, also after a restart (Chriss 2026-11-29)
+        assertEquals(app.multiDay.flow.day!!.tour.days.days, app.multiDay.tripDays!!.size)
+        assertTrue(app.multiDay.tripDays!!.all { it == cellsDay })
+        assertEquals(app.multiDay.tripDays, App().multiDay.tripDays)
         // all there: nothing loads
         val there = App(); there.rideDay2()
         assertTrue(there.loads.isEmpty())
