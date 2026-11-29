@@ -135,7 +135,7 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
     /**
      * The tour that holds the plan the last [keepDraft] kept – a new or updated draft, or the saved route / draft that took the
      * Zuletzt place as it is; -1 = nothing kept (one point, a saved route in the recycle bin, a failure). Read right after
-     * [keepDraft] on the same thread: "Restore your old plan?" asks about it ([RestoreAsk]).
+     * [keepDraft] on the same thread (the planner's page keeps its name by it, WebState "kept").
      */
     var keptAs: Long = -1L
         internal set
