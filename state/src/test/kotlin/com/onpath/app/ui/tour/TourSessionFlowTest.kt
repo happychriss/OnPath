@@ -269,6 +269,10 @@ class TourSessionFlowTest {
         override fun resumeNavigation() { session.continueNavigation() }
     }
 
+    private var mapsMissingNow = false
+    private var mapsHold = false
+    private var mapsDone: ((Boolean) -> Unit)? = null
+    private val mapsAsked = ArrayList<String>()
     private val sessionHost = object : TourSessionHost {
         override val errorCard: String? get() = board.errorCard
         override val route: PlannedRoute? get() = routeNow
@@ -285,6 +289,10 @@ class TourSessionFlowTest {
         override fun closeMenusForNavigate() {
             assertMain("closeMenusForNavigate")
             log += "closeMenus [followMe=${map.followMe} zoom=${session.navStartZoom}]"
+        }
+        override fun mapsMissing(line: List<GeoPoint>, activity: Activity, done: (Boolean) -> Unit) {
+            mapsAsked += ids(line)
+            if (mapsHold) mapsDone = done else done(mapsMissingNow)
         }
         override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) {
             assertMain("secureTourCorridor")
@@ -643,6 +651,90 @@ class TourSessionFlowTest {
         assertEquals("nothing is followed (cleared before START)", "-", last.files.follow?.let { ids(it.second) } ?: "-")
         assertNull("the shown track closed before START", last.shown)
         assertEquals(listOf("START"), actions())
+    }
+
+    /** Chriss 2026-11-29 22:14 / 22:25: maps of the route or its margin missing → one box; „Los geht's“ in it starts, Abbrechen stays in Plan. */
+    @Test fun missingMapsAskBeforeTheStartAndLosGehtsStarts() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        ui { session.startNavigation() }
+        assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertEquals(listOf("a.b.c.d.e"), mapsAsked)
+        assertEquals("nothing sent", emptyList<String>(), actions())
+        assertEquals(AppMode.PLAN, session.mode)
+        ui { session.startCancelled() }
+        assertNull(session.startBox)
+        assertEquals(emptyList<String>(), actions())
+        ui { session.startNavigation() }
+        ui { session.startConfirmed() }
+        assertNull(session.startBox)
+        assertEquals(listOf("START"), actions())
+        assertEquals("abcde", filesNow())
+    }
+
+    @Test fun allMapsThereStartsAtOnceWithoutABox() {
+        create(); routeNow = routeFor(plan.points.toList())
+        ui { session.startNavigation() }
+        assertNull(session.startBox)
+        assertEquals(listOf("START"), actions())
+    }
+
+    /** Straight parts and missing maps: one box, not two. */
+    @Test fun straightPartsAndMissingMapsAreOneBox() {
+        create(); routeNow = routeFor(plan.points.toList(), straight = true); mapsMissingNow = true
+        ui { session.startNavigation() }
+        assertEquals(StartBox(straight = true, maps = StartMaps.MISSING), session.startBox)
+        ui { session.startConfirmed() }
+        assertNull("no second box", session.startBox)
+        assertEquals(listOf("START"), actions())
+    }
+
+    /** Loading finishes while the box is open: it says so; the tour never starts by itself. */
+    @Test fun loadedWhileTheBoxIsOpenNeverStartsByItself() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        ui { session.startNavigation() }
+        ui { session.recheckMaps() }
+        assertEquals(StartMaps.MISSING, session.startBox?.maps)
+        mapsMissingNow = false
+        ui { session.recheckMaps() }
+        assertEquals(StartMaps.READY, session.startBox?.maps)
+        assertEquals(emptyList<String>(), actions())
+        ui { session.startConfirmed() }
+        assertEquals(listOf("START"), actions())
+    }
+
+    /** The plan changed under the open box, or while the maps were looked up: the old answer never counts. */
+    @Test fun anotherRouteClosesTheBoxAndTheOldAnswerDoesNotCount() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        ui { session.startNavigation() }
+        routeNow = routeFor(plan.points.toList())
+        assertNull("another route: the box is gone", session.startBox)
+        mapsHold = true
+        ui { session.startNavigation() }
+        ui { session.startNavigation() } // a second tap while it is looked up
+        assertEquals("looked up once more only", 2, mapsAsked.size)
+        assertEquals(emptyList<String>(), actions())
+        ui { mapsDone!!(false) }
+        assertEquals(listOf("START"), actions())
+    }
+
+    /** A followed track is looked up too, and its margin is asked for (a tour on a GPX goes without a network as well). */
+    @Test fun aFollowedTrackIsCheckedAndSecuresItsCorridor() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        shownNow = ShownTrack(null, "Shown track", listOf(listOf(far, a, b)), emptyList(), 1.0, 0.0, 0.0, 1.0)
+        ui { session.startNavigation() }
+        assertEquals(listOf("fab"), mapsAsked)
+        assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        ui { session.startConfirmed() }
+        assertTrue(log.any { it.startsWith("secureTourCorridor(3 points, last=b") })
+        assertEquals(listOf("START"), actions())
+    }
+
+    /** A tour is never refused: record only and a running tour never look maps up. */
+    @Test fun recordOnlyAndARunningTourNeverAskAboutMaps() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        ui { session.startNavigation(recordOnly = true) }
+        assertEquals(listOf("START"), actions())
+        assertTrue(mapsAsked.isEmpty())
     }
 
     /** Rule 2: with a track shown the start follows that track (not the plan), closes it as "shown", then START. */
