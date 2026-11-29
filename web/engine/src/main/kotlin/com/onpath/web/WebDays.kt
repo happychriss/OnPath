@@ -355,5 +355,18 @@ object WebDays {
 
     /** The plan code of the page's plan with its tour (Save, the link, Zuletzt – the app's [PlanCode]). */
     fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String = ""): String =
-        PlanCode.encode(Engine.withAnchors(plan(points, activity, sac, pinned, names, title, tour), anchors))
+        PlanCode.encode(Engine.withAnchors(withOpenEnds(plan(points, activity, sac, pinned, names, title, tour)), anchors))
+
+    /**
+     * [p] with the open day ends the page shows (PlanCode tag 9, owner 2026-11-29 21:43: the trip's days are the planner's
+     * days, the phone takes them as they are – it sets none of its own). Only for a trip of 2+ days whose line is routed;
+     * before that the receiver works the days out itself. The planner never reads them back: it always works them out.
+     */
+    internal fun withOpenEnds(p: SharedPlan): SharedPlan {
+        val n = p.days ?: return p
+        if (n < 2) return p
+        val l = line(p) ?: return p
+        val at = pointAt(p, l)
+        return p.copy(openEnds = PlanDays.openEnds(PlanDays.of(l, at, n, p.limits, p.nights), at))
+    }
 }
