@@ -501,8 +501,9 @@ beside the daily one (until then a finished tour can stay up to ~36 h instead of
 ### 14.5 Viewer page (`web/app`)
 
 - `live/index.html` – a second Vite entry; `src/live/main.ts` (boot: read `#t=`, strip it from the address, keep the
-  code in memory only – a reload needs the link again; to be shown to the owner with the pictures, the alternative is
-  keeping it in the tab's session storage), `src/live/box.ts` (the `GET` loop paced by the head's `nextS`, §5.1 –
+  code in memory and in the tab's session storage – a reload keeps the tour, another tab never sees it, closing the tab
+  forgets it; owner 2026-11-29 after a pull-to-refresh said „Dieser Link funktioniert nicht.“; no pull-to-refresh, no
+  sheet handle), `src/live/box.ts` (the `GET` loop paced by the head's `nextS`, §5.1 –
   the wait is one tested Kotlin function `LivePolicy.viewerNext`; at once on `visibilitychange` / `online`, stops for
   good on 410 or after the end), `src/live/view.ts` (status line, numbers,
   last place with copy / `geo:`), `src/live/map.ts` (MapLibre with the planner's map-area loader and style; the way, the

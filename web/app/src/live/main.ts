@@ -13,9 +13,16 @@ import { LiveBox, type BoxState } from './box';
 import { LiveMap } from './map';
 
 const base = new URL('../', location.href.split('#')[0].split('?')[0]).href;
-// the key: read, then out of the address bar (history, a screenshot of the bar, "share this page")
-const link = location.hash;
-if (link) history.replaceState(null, '', location.pathname + location.search);
+// the key: read, then out of the address bar (history, a screenshot of the bar, "share this page"). It stays in this
+// tab's session storage (docs/design/live-tracking.md §14.5's alternative, owner 2026-11-29: a pull-down on the phone
+// reloaded the page and it said „Dieser Link funktioniert nicht.“) – a reload keeps the tour, closing the tab forgets it,
+// another tab never sees it. Blocked storage (private mode): as before, a reload needs the link again.
+const KEY = 'onpath-live-link';
+const link = location.hash || (() => { try { return sessionStorage.getItem(KEY) ?? ''; } catch { return ''; /* expected: storage blocked */ } })();
+if (location.hash) {
+  try { sessionStorage.setItem(KEY, link); } catch { /* expected: storage blocked – the key stays in memory only */ }
+  history.replaceState(null, '', location.pathname + location.search);
+}
 
 const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICON = {
@@ -36,9 +43,9 @@ root.innerHTML = `
     <div id="count" hidden><span class="pdot"></span><span id="countText"></span></div></div>
   <section id="sheet">
     <a id="brand" class="brand" href="https://onpath.earth/" target="_blank" rel="noopener" aria-label="OnPath">${BRAND}<span>OnPath</span></a>
-    <div class="grab"></div>
     <div id="who" class="who"><div id="avatar" class="avatar"><span id="initial"></span><i class="badge"></i></div>
-      <div class="whotext"><div id="title"></div><div id="status" class="status" role="status"><span id="line"></span></div></div></div>
+      <div class="whotext"><div id="title"></div><div id="status" class="status" role="status"><span id="line"></span></div></div>
+      <a id="mark" class="mark" href="https://onpath.earth/" target="_blank" rel="noopener" aria-label="OnPath">${BRAND}</a></div>
     <div id="note" class="note" hidden></div>
     <div id="facts" class="list" hidden>
       <div id="togo" class="li" hidden><span class="ic go">${ICON.flag}</span><span id="togoLabel" class="lbl"></span><span id="togoText" class="val"></span></div>

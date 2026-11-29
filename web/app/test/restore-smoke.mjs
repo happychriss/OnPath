@@ -1,8 +1,8 @@
-// "Deinen alten Plan wiederherstellen?" on the page (owner 2026-11-24, the app's RestoreAsk + answerRestore; spec
-// docs/team/items/2026-11-24-restore-replaced-plan.md): a plan REPLACED outside Neu planen (a Zuletzt / saved plan opened, a
-// plan link, a track's plan) asks – FRAGE, the app's words, Keep · Restore, until answered; Restore puts the old plan back
-// (the plan on the map goes under Zuletzt, no second question), Keep leaves everything; the box goes when the old entry
-// leaves My routes (the app's RestoreAsk.box on the page's list). Neu planen / the first plan on an empty map ask nothing.
+// A plan replaced on the page asks nothing (owner 2026-11-29: „Ja, die Meldung kann weg.“ – the question „Deinen alten
+// Plan wiederherstellen?“ is gone, in the app and here). What stays is the keeping (the app's RoutesState.keepDraft, run
+// on the page – recent.ts keepPlan / main.ts keepAsRecent): (1) a saved route as it is, replaced by another plan, stays
+// as it is in My routes – no Zuletzt draft of it; (2) a changed saved route, replaced, lands under Zuletzt by itself, the
+// saved route unchanged; (3) a new plan never saved, replaced, lands under Zuletzt. In none of them a question shows.
 // Usage: node test/restore-smoke.mjs [segmentsDir]
 import path from 'node:path';
 import fs from 'node:fs';
@@ -11,8 +11,9 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau
+const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
 const C = 'AQACAujkuQSU6YcBi2X0MAMCBwBBbGd1bmQCBQFMYW5h'; // Algund → Lana
-const C_PTS = 'AujkuQSU6YcB', A_PTS = 'B1dhYWx3ZWcC'; // where the plans' points sit in the page's address
+const C_PTS = 'AujkuQSU6YcB', B_PTS = 'AvCBugSuzocB'; // where the plans' points sit in the page's address
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fails = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
@@ -23,133 +24,120 @@ const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segme
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const errors = [];
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, locale: 'en-GB' });
-await ctx.addInitScript(({ C }) => {
-  if (sessionStorage.getItem('seeded')) return;
-  sessionStorage.setItem('seeded', '1');
-  localStorage.setItem('onpath.recent', JSON.stringify([{ id: 'old', code: C, title: 'Old Lana', points: '46.66,11.13;46.6,11.14', at: Date.now() - 3600_000 }]));
-  localStorage.setItem('onpath.zuletztTrimmed', '1');
-}, { C });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const ready = () => page.waitForFunction(() => document.body.dataset.engine === 'ready' && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 120_000 });
 const planned = () => page.waitForFunction(() => !!document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
-const SEL = '.msgcard.frage[data-id="restore"]';
-const box = () => page.evaluate((sel) => { const c = document.querySelector(sel);
-  return c ? { title: c.querySelector('.msgtitle').textContent, detail: c.querySelector('.msgdetail')?.textContent, buttons: [...c.querySelectorAll('button')].map((b) => b.textContent), edit: !!c.querySelector('button.primary.edit') } : null; }, SEL);
-const waitBox = (on) => page.waitForFunction(([sel, on]) => !!document.querySelector(sel) === on, [SEL, on], { timeout: 15_000 }).then(() => true, () => false);
-const hash = () => page.evaluate(() => location.hash);
-const store = () => page.evaluate(() => { const l = JSON.parse(localStorage.getItem('onpath.recent') ?? '[]');
-  return { drafts: l.filter((r) => r.deletedAt == null).map((r) => r.title), bin: l.filter((r) => r.deletedAt != null).map((r) => r.title) }; });
-const openList = async () => { await page.click('#menuPlans'); await page.waitForSelector('dialog.plans[open] #planList'); await page.waitForTimeout(150); };
+const openLink = async (code, pts) => {
+  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  if (pts) await page.waitForFunction((p) => location.hash.includes(p), pts, { timeout: 60_000 });
+  await planned();
+};
+
+// every message the page shows while the replacement settles – the old question was posted a moment after the keep
+let asked = [];
+await page.exposeFunction('__sawCard', (t) => { asked.push(t); });
+await page.addInitScript(() => {
+  new MutationObserver(() => {
+    for (const c of document.querySelectorAll('.msgcard')) {
+      const t = c.querySelector('.msgtitle')?.textContent ?? '';
+      if (c.dataset.id === 'restore' || /Restore your old plan|alten Plan wiederherstellen/.test(t)) window.__sawCard(`${c.dataset.id}: ${t}`);
+    }
+  }).observe(document, { childList: true, subtree: true });
+});
+const noQuestion = async (what) => {
+  await page.waitForTimeout(3_500); // longer than the old question's first draw and one of its 2.5 s polls
+  const shown = await page.evaluate(() => [...document.querySelectorAll('.msgcard')].map((c) => `${c.dataset.id}: ${c.querySelector('.msgtitle')?.textContent ?? ''}`));
+  const hit = [...new Set([...asked, ...shown.filter((s) => /^restore:|Restore your old plan/.test(s))])];
+  check(hit.length === 0, `${what}: no question „Restore your old plan?“ (${JSON.stringify(hit)})`);
+  asked = [];
+};
+const drafts = () => page.evaluate(async () => {
+  const l = JSON.parse(localStorage.getItem('onpath.recent') ?? '[]').filter((r) => r.deletedAt == null);
+  return Promise.all(l.map(async (r) => ({ title: r.title, points: (await window.__engine.parse('p=' + r.code))?.points.map((p) => p.join(',')).join(';') })));
+});
+const pointsOf = (code) => page.evaluate(async (c) => (await window.__engine.parse('p=' + c)).points.map((p) => p.join(',')).join(';'), code);
+const savedOne = () => page.evaluate(async () => (await window.__sync.list()).filter((p) => p.title === 'Saved One').map((p) => ({ id: p.id, plan: p.plan })));
+/** The names of the rows under Zuletzt (between the RECENT head and the next head) – the list opened and closed again. */
+const recentNames = async () => {
+  await page.click('#menuPlans');
+  await page.waitForSelector('dialog.plans[open] #planList');
+  await page.waitForTimeout(150);
+  const names = await page.evaluate(() => {
+    const out = []; let heads = 0, cur = null;
+    for (const li of document.querySelectorAll('#planList > li')) {
+      if (li.classList.contains('sectionhead')) { heads++; cur = heads === 1 && li.textContent === 'RECENT' ? 'recent' : 'saved'; continue; }
+      if (cur === 'recent' && li.classList.contains('tourrow')) out.push(li.querySelector('.name')?.textContent);
+    }
+    return out;
+  });
+  await page.click('#closePlans');
+  return names;
+};
 
 await page.goto(url + 'index.html?lang=en');
 await ready();
-// the first plan on an empty map replaces nothing: no question
-await openList();
-await page.click('#planList li.draft .open');
-await planned();
-check(!(await box()), 'a plan opened on an empty map: no question');
 
-// a plan link replaces "Old Lana" (opened from Zuletzt, unchanged): the question, the app's words
-await page.evaluate((c) => { location.hash = 'p=' + c; }, A);
-await planned();
-check(await waitBox(true), 'a plan link over a plan: the box shows');
-const b = await box();
-check(b?.title === 'Restore your old plan?' && b.detail === '“Old Lana” is kept safe.' && b.buttons.join() === 'Keep,Restore' && b.edit,
-  `the app's words: title, “name” is kept safe, Keep · Restore (blue) (${JSON.stringify(b)})`);
-check((await hash()).includes(A_PTS), 'the link plan is on the map');
-// Restore: the old plan comes back, the link plan goes under Zuletzt, nothing asks again
-await page.click(`${SEL} button.primary`);
-await page.waitForFunction((p) => location.hash.includes(p), C_PTS, { timeout: 60_000 });
-await planned();
-await page.waitForTimeout(500);
-check(!(await box()), 'Restore: the box is gone and asks nothing again (the way back is no replacement)');
-const s = await store();
-check(s.drafts.length === 1 && s.drafts[0] !== 'Old Lana', `Restore: the link plan is the Zuletzt plan, nothing lost (${JSON.stringify(s)})`);
-
-// replaced again, Keep: nothing changes, the box goes
-await page.evaluate((c) => { location.hash = 'p=' + c; }, A);
-await planned();
-check(await waitBox(true), 'replaced again: the box shows');
-// the poll must not redraw the box every tick (a click spanning a redraw is lost): it is drawn once for the same facts
-await page.evaluate(() => { window.__redraws = 0; new MutationObserver(() => { window.__redraws++; }).observe(document.getElementById('msgcards'), { childList: true, subtree: true }); });
-await page.waitForTimeout(6_500);
-const redraws = await page.evaluate(() => window.__redraws);
-check(redraws === 0, `the box is not redrawn by the poll while nothing changed (${redraws} redraws in 6.5 s)`);
-const before = await store();
-await page.click(`${SEL} button:first-child`);
-await page.waitForTimeout(300);
-await page.waitForFunction((p) => location.hash.includes(p), A_PTS, { timeout: 10_000 }).catch(() => {});
-check(!(await box()) && (await hash()).includes(A_PTS), 'Keep: the box goes, the new plan stays on the map');
-check(JSON.stringify(await store()) === JSON.stringify(before), 'Keep: My routes is as the replacement left it');
-
-// the old entry leaves My routes: the question goes with it
-await page.evaluate((c) => { location.hash = 'p=' + c; }, C);
-await planned();
-check(await waitBox(true), 'replaced once more: the box shows');
-// Neu planen keeps the plan on the map as the one Zuletzt plan, the old entry goes to the bin (the app's one-plan rule):
-// the question goes with it, and Neu planen asks nothing itself
-await page.click('#newPlan');
-await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 });
-check(await waitBox(false), 'Neu planen: the old entry left My routes (bin) – the question is gone with it, none asked');
-
-const importHike = async () => {
-  let btn = '#menuImportGpx';
-  if (await page.isVisible('#menuBtn')) await page.click('#menuBtn'); else { await page.click('#menuPlans'); btn = '#plansImportGpx'; }
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(btn)]);
-  await chooser.setFiles(path.join(here, 'fixtures/komoot-hike.gpx'));
-  await page.waitForSelector('#trackPanel', { timeout: 30_000 });
-};
-const activity = () => page.evaluate(() => window.__state.activity + ' T' + window.__state.sac);
-
-// a track's plan replaces a Bike plan: the GPX import switched the profile to Hike T2 – Restore brings the Bike plan back
-// with ITS profile, not the track's (the app's TrackToPlanState: leavingProfile)
-const BIKE = await page.evaluate(() => window.__engine.encode({ points: [[46.6773, 11.1302], [46.66, 11.14]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-await page.evaluate((c) => { location.hash = 'p=' + c; }, BIKE);
-await planned();
-check((await activity()) === 'BIKE_TOURING T2', `a Bike plan on the map (${await activity()})`);
-await importHike();
-check((await activity()) === 'HIKE T2', `the Komoot track switched the profile to Hike T2 (${await activity()})`);
-await page.click('#planFromTrack');
-const disc = await page.waitForSelector('dialog.discard[open]', { timeout: 1_500 }).catch(() => null);
-if (disc) await page.click('dialog.discard #discardOk');
-await page.waitForFunction(() => !document.getElementById('trackPanel'), null, { timeout: 120_000 });
-await planned();
-check(await waitBox(true), "a track's plan over the Bike plan: the box shows");
-await page.click(`${SEL} button.primary`);
-const bikeBack = await page.waitForFunction(() => window.__state.activity === 'BIKE_TOURING', null, { timeout: 60_000 }).then(() => true, () => false);
-check(bikeBack, `Restore after a track's plan: the old plan's own profile, Bike (${await activity()})`);
-await planned();
-const dr = await page.evaluate(() => JSON.parse(localStorage.getItem('onpath.recent')).filter((r) => r.deletedAt == null).map((r) => r.code));
-const kept = dr.length ? await page.evaluate((c) => window.__engine.parse('p=' + c), dr[0]) : null;
-check(kept?.activity === 'HIKE', `the track's plan went under Zuletzt with its own profile, Hike (${kept?.activity})`);
-
-// a saved route whose points are the plan on the map when it is restored: still applies its profile and keeps the plan
-await page.click('#newPlan');
-await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 });
-const REV = await page.evaluate(async (a) => { const sh = await window.__engine.parse('p=' + a);
-  return window.__engine.encode({ ...sh, points: [...sh.points].reverse(), activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }); }, A);
-await page.evaluate((c) => { location.hash = 'p=' + c; }, REV);
-await planned();
+// a plan on the empty map, saved as "Saved One"
+await openLink(A);
 await page.click('#menuSavePlan');
 await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
-await page.fill('#saveTitle', 'Reversed');
+await page.fill('#saveTitle', 'Saved One');
 await page.click('#saveOk');
-await page.waitForFunction(async () => (await window.__sync.list()).some((p) => p.title === 'Reversed'), null, { timeout: 10_000 });
+await page.waitForFunction(async () => (await window.__sync.list()).some((p) => p.title === 'Saved One'), null, { timeout: 10_000 });
 await page.waitForFunction(() => !document.getElementById('savedLine').hidden, null, { timeout: 10_000 });
-await page.evaluate((c) => { location.hash = 'p=' + c; }, A);
+const saved = await savedOne();
+check(saved.length === 1, `"Saved One" is saved (${JSON.stringify(saved)})`);
+const aPts = await pointsOf(saved[0].plan), bPts = await pointsOf(B), cPts = await pointsOf(C);
+
+// (1) the saved route as it is, replaced by a plan link: it stays as it is in My routes, no Zuletzt draft of it
+await openLink(C, C_PTS);
+await noQuestion('(1) a saved route as it is, replaced');
+check(JSON.stringify(await savedOne()) === JSON.stringify(saved), '(1) "Saved One" stays as it is in My routes (same id, same plan)');
+const d1 = await drafts();
+check(d1.length === 0, `(1) no draft of it under Zuletzt (${JSON.stringify(d1)})`);
+const r1 = await recentNames();
+check(!r1.includes('Saved One'), `(1) "Saved One" is not under Zuletzt (${JSON.stringify(r1)})`);
+
+// (3) a new plan never saved (the link plan C), replaced by another plan link: it lands under Zuletzt by itself – under
+// ITS name (the one Save proposes for C), never the name of the plan that replaced it (field bug 2026-11-29: C's points
+// were kept under B's name – the place name was asked after B was on the map)
+await page.click('#menuSavePlan');
+await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
+await page.waitForFunction(() => !/\d/.test(document.getElementById('saveTitle').value), null, { timeout: 10_000 }).catch(() => {}); // expected: the proposal may be the dated name
+const cName = await page.inputValue('#saveTitle');
+await page.click('#saveCancel');
+await openLink(B, B_PTS);
+await noQuestion('(3) a new plan, replaced');
+// the place name follows the dated name as a rename (at most 5 s)
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('onpath.recent') ?? '[]').some((r) => r.deletedAt == null && !/\d/.test(r.title)), null, { timeout: 10_000 }).catch(() => {}); // expected: checked below
+const d3 = await drafts();
+check(d3.length === 1 && d3[0].points === cPts, `(3) the new plan is the Zuletzt plan (${JSON.stringify(d3)})`);
+const bName = await page.evaluate(() => window.__state.title || document.querySelector('#summary .title, #planTitle')?.textContent || '');
+check(d3[0]?.title === cName, `(3) it keeps its own name "${cName}", not the replacing plan's (${JSON.stringify(d3[0]?.title)}; on the map now: ${JSON.stringify(bName)})`);
+check(JSON.stringify(await savedOne()) === JSON.stringify(saved), '(3) "Saved One" unchanged');
+
+// (2) the saved route opened from My routes, changed (reversed), replaced by a plan link: the changed plan lands under
+// Zuletzt by itself, the saved route stays unchanged
+await page.click('#menuPlans');
+await page.waitForSelector('dialog.plans[open] #planList');
+await page.waitForTimeout(150);
+await page.locator('#planList li.tourrow:has(.name:text-is("Saved One")) .open').last().click();
+await page.waitForFunction((id) => window.__state.savedId === id, saved[0].id, { timeout: 60_000 });
 await planned();
-check(await waitBox(true), 'a saved route as it is, replaced by a link: the box shows');
-check((await box())?.detail === '“Reversed” is saved.', `… “name” is saved (${(await box())?.detail})`);
-await page.click('#reverse'); // the plan on the map now has exactly the saved route's points
+await noQuestion('(2) a saved route opened over a new plan');
+const before = await page.evaluate(() => JSON.stringify(window.__state.points));
+await page.click('#reverse');
+await page.waitForFunction((b) => JSON.stringify(window.__state.points) !== b, before, { timeout: 10_000 }); // the reverse is on the map before the next link
 await planned();
-await page.click(`${SEL} button.primary`);
-const sameBack = await page.waitForFunction(() => window.__state.activity === 'BIKE_TOURING', null, { timeout: 60_000 }).then(() => true, () => false);
-check(sameBack, `Restore with the same points on the map: the saved route's profile applies (${await activity()})`);
-await planned();
-const sid = await page.evaluate(() => window.__state.savedId);
-check(!!sid, 'Restore with the same points: the saved route is the plan on the map again');
+await openLink(C, C_PTS);
+await noQuestion('(2) a changed saved route, replaced');
+const d2 = await drafts();
+const reversed = aPts.split(';').reverse().join(';');
+check(d2.length === 1 && d2[0].points === reversed && d2[0].points !== aPts, `(2) the changed plan is the Zuletzt plan (${JSON.stringify(d2)})`);
+check(JSON.stringify(await savedOne()) === JSON.stringify(saved), '(2) "Saved One" stays unchanged in My routes (same id, same plan)');
+check(!d2.some((d) => d.points === bPts), '(2) only one plan under Zuletzt (the one worked on last)');
 
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));

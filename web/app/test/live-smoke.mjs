@@ -132,6 +132,20 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   l = await lineOf(V);
   check(l.state === 'no_data' && /Noch keine Daten/.test(l.text) && !l.facts, `before the first upload: "${l.text}"`);
   check(!(await V.evaluate(() => location.href)).includes('t='), 'the key is taken out of the address bar');
+  // ---- 2a. a reload in the same tab keeps the tour (owner 2026-11-29: a pull-down on the phone reloaded the page and it
+  // said „Dieser Link funktioniert nicht.“): the key stays in the tab's session storage, never in the address bar ----
+  await V.reload();
+  await V.waitForFunction(() => window.__live?.engine, null, { timeout: 60_000 });
+  await ask(V);
+  l = await lineOf(V);
+  check(l.state === 'no_data' && !(await V.evaluate(() => location.href)).includes('t='), `a reload keeps the tour: "${l.text}", the key still not in the address bar`);
+  {
+    const other = await V.context().newPage(); // a new tab of the same browser: its own session storage, no key
+    await other.goto(V.url());
+    await other.waitForFunction(() => window.__live?.engine, null, { timeout: 60_000 });
+    check((await lineOf(other)).state === 'broken', 'the bare address in a new tab: no tour (the key lives only in that one tab)');
+    await other.close();
+  }
   // ---- 2b. a busy server is said as busy, not as "not reachable" (owner 2026-11-27: one true statement) ----
   {
     let busyAnswers = 0;
@@ -366,6 +380,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   // ---- 11. the first page: phone width, nothing cut, no errors ----
   const over = await V.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
   check(!over, 'phone width (390 px): nothing wider than the screen');
+  // owner 2026-11-29: the sheet's handle invited a pull, and a pull reloaded the page – no handle, no pull-to-refresh
+  const pull = await V.evaluate(() => ({ html: getComputedStyle(document.documentElement).overscrollBehaviorY, body: getComputedStyle(document.body).overscrollBehaviorY,
+    grab: !!document.querySelector('.grab') }));
+  check(pull.html === 'none' && pull.body === 'none' && !pull.grab, `no pull-to-refresh, no handle on the sheet (${JSON.stringify(pull)})`);
   check(V.errors.length === 0 && idle.errors.length === 0, 'no page errors' + (V.errors.length ? ': ' + V.errors.join(' | ') : ''));
 
   await browser.close(); server.close();
