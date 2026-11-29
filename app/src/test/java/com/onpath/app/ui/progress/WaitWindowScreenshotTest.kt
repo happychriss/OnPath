@@ -80,6 +80,14 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
     @Test fun mapRouteCount() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 62, null, regions = 45, bytes = 470 * mb, regionsDone = 28,
         gotBytes = 290 * mb, here = false, route = true, done = setOf(com.onpath.app.domain.LoadStep.PREPARE)))
 
+    /** On mobile data, one area failed: both lines under the count (Chriss 2026-11-29 20:31). */
+    @Test fun mapMobileAndFailed() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 62, null, regions = 45, bytes = 470 * mb, regionsDone = 28,
+        gotBytes = 290 * mb, here = false, route = true, failed = 1, mobile = true, done = setOf(com.onpath.app.domain.LoadStep.PREPARE)))
+
+    /** The end with one of 45 missing. */
+    @Test fun mapSomeFailed() = map(MapLoadUi(MapLoadUi.Kind.FAILED, 99, null, Txt.s(Res.string.maps_load_failed_retry), retryable = true, regions = 45,
+        regionsDone = 44, failed = 1, here = false, route = true))
+
     @Test fun mapFinishing() = map(MapLoadUi(MapLoadUi.Kind.FINISHING, 91, 8, regions = 2, bytes = 27 * mb, routing = true))
 
     /** A route of 4 legs: the 3rd runs – the last done, the running one, the next; „prüfen“ comes as the last window. */

@@ -54,6 +54,8 @@ data class MapLoadUi(
     val failed: Int = 0,
     /** With several areas: the steps finished for all of them (a batch is joined while more load); null = those before [step]. */
     val done: Set<LoadStep>? = null,
+    /** Loads over mobile data now: the window says so and leads to the setting (Chriss 2026-11-29). */
+    val mobile: Boolean = false,
     /** The areas lie along a route („Karten entlang der Route“, Chriss 2026-11-29). */
     val route: Boolean = false,
 ) {
@@ -64,6 +66,7 @@ data class MapLoadUi(
     enum class Kind { PREPARING, LOADING, FINISHING, OFFLINE, SERVER, WIFI, FAILED }
 
     val title: String get() = when {
+        kind == Kind.FAILED && regionsDone > 0 && failed > 0 -> Txt.p(Res.plurals.maps_areas_failed_of, failed, failed, regions)
         kind == Kind.FAILED -> Txt.s(if (here) Res.string.maps_load_failed else Res.string.maps_load_failed_place)
         route && regions > 1 -> Txt.s(Res.string.wait_title_map_route)
         else -> Txt.s(if (here) Res.string.wait_title_map else Res.string.wait_title_map_place)
@@ -129,7 +132,9 @@ data class MapLoadUi(
         when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
         title, percent, if (kind == Kind.FAILED) emptyList() else steps, line, paused = paused, bar = kind != Kind.FAILED,
         note = listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, if (building && kind == Kind.PREPARING) BUILD_TEXT else null)
-            .joinToString(" ").ifEmpty { null }, count = count)
+            .joinToString(" ").ifEmpty { null }, count = count,
+        hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
+        mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null)
 
     companion object {
         private const val MB = 1_048_576L

@@ -106,4 +106,31 @@ class MapWaitCountTest {
         assertEquals(28, ended)
         for ((t, l) in left) if (l != null) assertTrue("second $t said $l s, it took ${ended - t}", l >= ended - t)
     }
+
+    /** Chriss 2026-11-29 20:31: an area that could not be loaded is named, while the rest loads and at the end. */
+    @Test fun aFailedAreaIsNamed() {
+        val run = ui(done = 28).copy(failed = 1, route = true)
+        assertEquals("28 of 44 map areas · 290 of 470 MB", run.window.count)
+        assertEquals("1 map area could not be loaded", run.window.hint)
+        assertEquals("2 map areas could not be loaded", run.copy(failed = 2).window.hint)
+        assertNull("none failed: nothing", ui().window.hint)
+        val end = ui(done = 44, kind = MapLoadUi.Kind.FAILED).copy(failed = 1)
+        assertEquals("1 of 45 map areas could not be loaded", end.title)
+        assertNull("the title says it", end.window.hint)
+        assertEquals("all of them: the old words", "The map for this place could not be loaded", ui(done = 0, kind = MapLoadUi.Kind.FAILED).copy(failed = 45).title)
+        assertEquals("one area: the old words", "The map for this place could not be loaded", ui(1, 0, kind = MapLoadUi.Kind.FAILED).copy(failed = 1).title)
+    }
+
+    /** Chriss 2026-11-29 20:31 („2“): on mobile data the window says so and leads to the setting. */
+    @Test fun onMobileDataTheWindowLeadsToTheSetting() {
+        val on = ui().copy(mobile = true)
+        assertEquals("Loading over mobile data.", on.window.mobileLine)
+        assertNull("on Wi-Fi: nothing", ui().window.mobileLine)
+        for (k in listOf(MapLoadUi.Kind.WIFI, MapLoadUi.Kind.OFFLINE, MapLoadUi.Kind.FAILED)) assertNull("$k", ui(kind = k).copy(mobile = true).window.mobileLine)
+        val flow = java.io.File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
+        assertTrue(flow.contains("mobile = !cells.unmetered()"))
+        val screen = java.io.File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
+        assertTrue(screen.contains("onSetting = { vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }"))
+        assertTrue("the window makes room for the settings page", screen.contains("MapLoadWait.shown(loadUi, vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
+    }
 }

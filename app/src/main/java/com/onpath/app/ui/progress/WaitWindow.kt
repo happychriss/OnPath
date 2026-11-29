@@ -1,5 +1,6 @@
 package com.onpath.app.ui.progress
 
+import com.onpath.strings.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -54,7 +55,7 @@ const val WAIT_WINDOW_LARGE_FONT = 1.5f
 /** The window's content (also drawn by the screenshot tests, which cannot show a Dialog window). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifier = Modifier) {
+fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifier = Modifier, onSetting: () -> Unit = {}) {
     val large = LocalDensity.current.fontScale >= WAIT_WINDOW_LARGE_FONT
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper,
         modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card)) {
@@ -86,6 +87,16 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
             }
             ui.count?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink,
                 modifier = Modifier.padding(top = 10.dp, end = 8.dp)) }
+            ui.hint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.padding(top = 4.dp, end = 8.dp)) }
+            // „Lädt über Mobilfunk. Einstellung ändern“ (Chriss 2026-11-29): only on mobile data
+            ui.mobileLine?.let { l ->
+                FlowRow(Modifier.padding(top = 4.dp, end = 8.dp)) {
+                    Text(l, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Ink, modifier = Modifier.align(Alignment.CenterVertically))
+                    TextButton(onClick = onSetting, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(str(Res.string.maps_change_setting), color = OnPathColors.ActionEdit)
+                    }
+                }
+            }
             // one button: the line beside it; at a large font or with more buttons the line on its own row and the
             // buttons right-aligned under it, wrapping (never squeezed, never a word broken)
             val btns: @Composable () -> Unit = {
@@ -161,11 +172,11 @@ private fun StepRow(step: WaitStep, large: Boolean) {
 
 /** The window over the map (a Dialog: back and a tap outside do nothing – Cancel is the way out). */
 @Composable
-fun WaitWindowDialog(ui: WaitWindowUi, buttons: List<WaitButton>) {
+fun WaitWindowDialog(ui: WaitWindowUi, buttons: List<WaitButton>, onSetting: () -> Unit = {}) {
     // the one thing that moves while it is up (WaitMotion): every other busy sign stands still meanwhile
     androidx.compose.runtime.DisposableEffect(Unit) { WaitMotion.opened(); onDispose { WaitMotion.closed() } }
     androidx.compose.ui.window.Dialog(onDismissRequest = {},
         properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
-        WaitWindowView(ui, buttons)
+        WaitWindowView(ui, buttons, onSetting = onSetting)
     }
 }

@@ -200,6 +200,10 @@ data class WaitWindowUi(
     val pieceFill: Float = 1f,
     /** What is counted: „28 von 45 Kartenbereichen · 290 von 470 MB“; null = nothing. Its own row under the steps. */
     val count: String? = null,
+    /** Under [count]: „1 Kartenbereich konnte nicht geladen werden“; null = none. */
+    val hint: String? = null,
+    /** „Lädt über Mobilfunk.“ – with the link „Einstellung ändern“ beside it; null = none. */
+    val mobileLine: String? = null,
 ) {
     /** The router reports real progress for the running piece. */
     val measured: Boolean get() = pieceFill >= 0f

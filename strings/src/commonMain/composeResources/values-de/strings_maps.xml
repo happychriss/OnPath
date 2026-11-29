@@ -171,6 +171,16 @@
     <string name="maps_time_lt_minute">Noch weniger als eine Minute</string>
     <string name="maps_time_one_minute">Noch etwa 1 Minute</string>
     <string name="maps_time_minutes">Noch etwa %1$d Minuten</string>
+    <plurals name="maps_areas_failed">
+        <item quantity="one">%1$d Kartenbereich konnte nicht geladen werden</item>
+        <item quantity="other">%1$d Kartenbereiche konnten nicht geladen werden</item>
+    </plurals>
+    <plurals name="maps_areas_failed_of">
+        <item quantity="one">%1$d von %2$d Kartenbereichen konnte nicht geladen werden</item>
+        <item quantity="other">%1$d von %2$d Kartenbereichen konnten nicht geladen werden</item>
+    </plurals>
+    <string name="maps_on_mobile_now">Lädt über Mobilfunk.</string>
+    <string name="maps_change_setting">Einstellung ändern</string>
     <string name="maps_load_failed_retry">Beim Vorbereiten ist etwas schiefgegangen. Bitte versuche es noch einmal.</string>
     <plurals name="maps_ask_text">
         <item quantity="one">%1$d Kartengebiet · ≈ %2$d MB</item>

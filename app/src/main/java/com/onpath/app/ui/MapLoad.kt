@@ -286,6 +286,8 @@ class MapLoadCallbacks(
     val onCancel: () -> Unit = {}, val onRetry: () -> Unit = {}, val onClose: () -> Unit = {},
     /** "Load now over mobile data" while it waits for Wi-Fi (once; the setting stays). */
     val onLoadOnMobile: () -> Unit = {},
+    /** „Einstellung ändern“: Settings → Offline maps (the window makes room and comes back). */
+    val onSetting: () -> Unit = {},
     /** The window shows / went (after its no-flash gate): the other map notices stay away meanwhile (owner 2026-11-27). */
     val onShown: (Boolean) -> Unit = {},
 )
@@ -305,13 +307,13 @@ fun MapLoadModal(ui: MapLoadUi?, cb: MapLoadCallbacks) {
     val kind = gated ?: return
     val shown = (ui ?: lastRef[0])?.copy(kind = kind) ?: return
     fun acted(f: () -> Unit): () -> Unit = { gate.userActed(android.os.SystemClock.uptimeMillis()); f() }
-    val c = MapLoadCallbacks(acted(cb.onCancel), acted(cb.onRetry), acted(cb.onClose), acted(cb.onLoadOnMobile))
-    WaitWindowDialog(shown.window, mapLoadButtons(shown, c))
+    val c = MapLoadCallbacks(acted(cb.onCancel), acted(cb.onRetry), acted(cb.onClose), acted(cb.onLoadOnMobile), acted(cb.onSetting))
+    WaitWindowDialog(shown.window, mapLoadButtons(shown, c), c.onSetting)
 }
 
 /** The window's content (also used by the screenshot tests, which cannot show a Dialog window). */
 @Composable
-fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window, mapLoadButtons(ui, cb))
+fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window, mapLoadButtons(ui, cb), onSetting = cb.onSetting)
 
 /** Cancel (+ "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
 @Composable

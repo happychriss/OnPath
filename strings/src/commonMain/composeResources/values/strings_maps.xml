@@ -173,6 +173,16 @@
     <string name="maps_time_lt_minute">Less than a minute left</string>
     <string name="maps_time_one_minute">About 1 minute left</string>
     <string name="maps_time_minutes">About %1$d minutes left</string>
+    <plurals name="maps_areas_failed">
+        <item quantity="one">%1$d map area could not be loaded</item>
+        <item quantity="other">%1$d map areas could not be loaded</item>
+    </plurals>
+    <plurals name="maps_areas_failed_of">
+        <item quantity="one">%1$d of %2$d map areas could not be loaded</item>
+        <item quantity="other">%1$d of %2$d map areas could not be loaded</item>
+    </plurals>
+    <string name="maps_on_mobile_now">Loading over mobile data.</string>
+    <string name="maps_change_setting">Change setting</string>
     <string name="maps_load_failed_retry">Something went wrong while preparing it. Please try again.</string>
     <plurals name="maps_ask_text">
         <item quantity="one">%1$d map area · ≈ %2$d MB</item>
