@@ -83,7 +83,7 @@ export class LoadOverlay {
 
   /**
    * [faces]: when the window comes – the three faces of waiting (waitfaces.ts, the app's WaitForm: nothing, the pill in
-   * the window's words, the window from 5 s; a pause with the pill's time); [testBoxMs]: the browser tests' `?waitMs=` –
+   * the window's words, the window from 5 s; a paused wait after WaitForm.PAUSE_MS); [testBoxMs]: the browser tests' `?waitMs=` –
    * the window after exactly this long, no pill (null = the faces); [onVisible]: the page's other waits step back; [at]:
    * where the window's centre goes (the free map's middle); [onHandover]: Cancel while map areas load on – they go on
    * loading quietly (the app shows no sign for background loads on the Plan map, Chriss 2026-11-29).

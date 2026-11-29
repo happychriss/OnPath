@@ -1585,8 +1585,8 @@ fun main() {}
 @JSExport fun signTick(now: Double, areas: String): Int = WebSign.tick(now, areas)
 @JSExport fun signSeed(percent: Int) = WebSign.seed(percent)
 /** The three faces of waiting (the app's WaitForm): "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began. */
-@JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean): String =
-    WebWaitFaces.form(waitedMs, background, menu, question)
+@JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean): String =
+    WebWaitFaces.form(waitedMs, background, menu, question, paused)
 /** "LOOP_MS,BOX_MS" (WaitForm) – the page's timers. */
 @JSExport fun waitLimits(): String = WebWaitFaces.limits()
 /** The pill's top (WaitPillPlace): the middle of the visible map, never over the own position. */

@@ -303,6 +303,15 @@ class WebWaitTest {
         assertEquals("NOTHING", WebWaitFaces.form(60_000.0, true, false, false))
     }
 
+    @Test fun aPausedWaitOpensTheBoxAfterPauseMsNotBefore() {
+        // offline / the server busy: the user can do something about it – the box after WaitForm.PAUSE_MS (1 s), the pill before
+        assertEquals("NOTHING", WebWaitFaces.form(399.0, false, false, false, true))
+        assertEquals("LOOP", WebWaitFaces.form(999.0, false, false, false, true))
+        assertEquals("BOX", WebWaitFaces.form(1_000.0, false, false, false, true))
+        assertEquals("LOOP", WebWaitFaces.form(1_000.0, false, false, false, false))
+        assertEquals("NOTHING", WebWaitFaces.form(3_000.0, false, false, true, true)) // a question goes first
+    }
+
     @Test fun theLimitsAreTheAppsNotThePagesOwn() {
         assertEquals("${com.onpath.app.ui.progress.WaitForm.LOOP_MS},${com.onpath.app.ui.progress.WaitForm.BOX_MS}", WebWaitFaces.limits())
         assertEquals("400,5000", WebWaitFaces.limits())

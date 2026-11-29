@@ -84,6 +84,21 @@ try {
     check(s.every((x) => x.old.length === 0), `${lang}: none of the old signs (run bar, ring, sign beside, wait line, spinners) – ${[...new Set(s.flatMap((x) => x.old))].join(', ') || 'none'}`);
     await p.waitForFunction(() => !document.getElementById('waitwin') && (() => { const e = document.getElementById('waitpill'); return e && !e.hidden && e.getClientRects().length ? e.textContent : ''; })() === '', null, { timeout: 10_000 }).catch(() => {});
     check(await p.evaluate(() => !document.getElementById('waitwin') && (() => { const e = document.getElementById('waitpill'); return e && !e.hidden && e.getClientRects().length ? e.textContent : ''; })() === ''), `${lang}: the wait over – no sign left`);
+
+    // 4. a paused wait (a map area the server cannot be reached for – offline): the box after WaitForm.PAUSE_MS (1 s), the
+    // pill before it (WaitForm.of(…, paused = true) through the engine, captain 2026-11-30)
+    await p.evaluate(sampler);
+    await p.evaluate(() => window.__wait.overlay().areas([{ id: 'paused-area', state: 'offline', progress: 0, message: 'offline' }]));
+    await p.waitForFunction(() => !!document.getElementById('waitwin'), null, { timeout: 8_000 }).catch(() => {});
+    await p.waitForTimeout(500);
+    s = await p.evaluate(() => { clearInterval(window.__facesTimer); return window.__faces; });
+    await p.evaluate(() => window.__wait.overlay().areas([]));
+    const pBox = s.find((x) => x.box)?.ms ?? -1, pPill = s.find((x) => x.pill)?.ms ?? -1;
+    check(s.filter((x) => x.ms < 350).every((x) => !x.pill && !x.box), `${lang}: paused – under 0.4 s nothing`);
+    check(pPill >= 350 && pPill < 1_000, `${lang}: paused – the pill first (at ${pPill} ms)`);
+    check(pBox >= 950 && pBox <= 1_500, `${lang}: paused – the box after WaitForm.PAUSE_MS (at ${pBox} ms)`);
+    check(s.every((x) => !(x.box && x.pill)), `${lang}: paused – never the pill and the box at once`);
+    await p.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 10_000 }).catch(() => {});
     await ctx.close();
   }
 } finally {

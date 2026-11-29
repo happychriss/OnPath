@@ -448,8 +448,8 @@ object WebSign {
  */
 object WebWaitFaces {
     /** "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began – WaitForm.of. */
-    fun form(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean): String =
-        com.onpath.app.ui.progress.WaitForm.of(waitedMs.toLong(), background = background, menu = menu, question = question).name
+    fun form(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean = false): String =
+        com.onpath.app.ui.progress.WaitForm.of(waitedMs.toLong(), background = background, menu = menu, question = question, paused = paused).name
 
     /** "LOOP_MS,BOX_MS" – when the page looks again (its timers), never its own values. */
     fun limits(): String = "${com.onpath.app.ui.progress.WaitForm.LOOP_MS},${com.onpath.app.ui.progress.WaitForm.BOX_MS}"

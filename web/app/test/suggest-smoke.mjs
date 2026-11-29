@@ -97,22 +97,30 @@ try {
     check(await page.textContent('#sgTimeVal') === '2–4 h', 'wish: the upper time handle moves the range');
     await page.$eval('#sgTime .hi', (el) => { el.value = '3'; el.dispatchEvent(new Event('input')); });
     // the three faces of waiting (Chriss 2026-11-29): the map takes no press while it computes, the pill „Rundtouren werden
-    // gesucht“ from 0.4 s, the box with Cancel from 5 s – never both, no spinner line in the panel (was .sgwait)
-    await page.evaluate(() => { window.__sg = []; const t0 = performance.now(); window.__sgTimer = setInterval(() => {
-      const pill = document.getElementById('waitpill'), box = document.getElementById('suggestwait');
-      window.__sg.push({ ms: performance.now() - t0, block: !!document.querySelector('.suggestblock'), pill: pill && !pill.hidden ? pill.textContent : '',
-        box: !!box, old: !!document.querySelector('#suggestPanel .sgwait') }); }, 50); });
+    // gesucht“ from 0.4 s, the box with Cancel from 5 s – never both, no spinner line in the panel (was .sgwait). The real
+    // search runs; its answer is held back by the test until 6.5 s after the call (the search here takes ~1 s), so every
+    // face is seen. The clock starts with the engine call, every look until the answer counts.
+    await page.evaluate(() => {
+      const e = window.__engine, real = e.suggest.bind(e);
+      e.suggest = async (...a) => { window.__sgFrom = performance.now(); const [r] = await Promise.all([real(...a), new Promise((f) => setTimeout(f, 6500))]); window.__sgTo = performance.now(); return r; };
+      window.__sg = []; window.__sgTimer = setInterval(() => {
+        if (window.__sgFrom == null || window.__sgTo != null) return;
+        const pill = document.getElementById('waitpill'), box = document.getElementById('suggestwait');
+        window.__sg.push({ ms: performance.now() - window.__sgFrom, block: !!document.querySelector('.suggestblock'), pill: pill && !pill.hidden ? pill.textContent : '',
+          box: !!box, old: !!document.querySelector('#suggestPanel .sgwait') }); }, 50);
+    });
     const t0 = Date.now();
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 120_000 });
     const ms = Date.now() - t0;
     const sg = await page.evaluate(() => { clearInterval(window.__sgTimer); return window.__sg; });
-    const during = sg.filter((x) => x.ms < ms - 300);
-    check(during.length > 0 && during.every((x) => x.block && !x.old), `while it computes: the map takes no press, no spinner line in the panel (${during.length} looks)`);
+    const span = await page.evaluate(() => window.__sgTo - window.__sgFrom);
+    check(span >= 6_400 && sg.length > 100 && sg.every((x) => x.block && !x.old), `while it computes (${Math.round(span)} ms): the map takes no press, no spinner line in the panel (${sg.length} looks)`);
     check(sg.every((x) => !(x.pill && x.box)), 'never the pill and the box at once');
     check(sg.filter((x) => x.ms < 350).every((x) => !x.pill && !x.box), 'under 0.4 s nothing');
-    check(sg.filter((x) => x.ms > 600 && x.ms < 4_800 && x.ms < ms - 300).every((x) => x.pill === (lang === 'de' ? 'Rundtouren werden gesucht' : 'Looking for round trips') && !x.box), `0.4–5 s: the pill in the box's words (${[...new Set(sg.map((x) => x.pill + '|' + x.box))].join(', ')})`);
-    check(sg.filter((x) => x.ms > 5_300 && x.ms < ms - 300).every((x) => x.box && !x.pill), 'from 5 s: the box');
+    const mid = sg.filter((x) => x.ms > 600 && x.ms < 4_800), late = sg.filter((x) => x.ms > 5_300);
+    check(mid.length > 50 && mid.every((x) => x.pill === 'Rundtouren werden gesucht' && !x.box), `0.4–5 s: the pill in the box's words (${[...new Set(mid.map((x) => x.pill + '|' + x.box))].join(', ')})`);
+    check(late.length > 10 && late.every((x) => x.box && !x.pill), `from 5 s: the box (${[...new Set(late.map((x) => x.pill + '|' + x.box))].join(', ')})`);
     check(await page.evaluate(() => !document.querySelector('.suggestblock') && !document.getElementById('suggestwait') && !(document.getElementById('waitpill') && !document.getElementById('waitpill').hidden)), 'the cards came: no block, no box, no pill left');
     const cards = await page.$$eval('#suggestStrip .sgcard', (cs) => cs.map((c) => ({
       badge: c.querySelector('.sgbadge')?.textContent, name: c.querySelector('.sgname')?.textContent,
@@ -186,7 +194,9 @@ try {
   {
     const { ctx, page, errors } = await open('de', true, { width: 390, height: 844 });
     await firstMenu(page);
-    await page.click('.pointmenu button:nth-of-type(2)');
+    // the row by its words: the phone's menu is the same as the desktop's („Als Start · Als Ziel · Rundtouren vorschlagen“) –
+    // nth-of-type(2) clicked „Als Ziel“, so the wish never opened (the #sgOk timeout, on main too)
+    await page.locator('.pointmenu button', { hasText: 'Rundtouren vorschlagen' }).click();
     await page.waitForSelector('#suggestPanel #sgOk');
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 120_000 });

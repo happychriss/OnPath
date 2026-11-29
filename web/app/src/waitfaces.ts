@@ -15,7 +15,7 @@ export interface WaitSource {
   box?: () => void;
   /** The box is up (then nothing else shows). */
   boxShown?: () => boolean;
-  /** The wait stands (offline, the server): its box comes with the loop's time (the app's MapLoadModal: a pause opens it early). */
+  /** The wait stands (offline, the server busy): its box comes after WaitForm.PAUSE_MS (WaitForm.of(…, paused = true) – the app's MapLoadModal). */
   paused?: () => boolean;
 }
 
@@ -67,10 +67,10 @@ export class WaitFaces {
     for (const id of this.order) {
       const w = this.waits.get(id)!;
       const ms = now - w.since;
-      // the box: from the app's BOX_MS (also over a menu – WaitForm.of), a pause with the loop's time
+      // the box: from the app's BOX_MS (also over a menu – WaitForm.of), a paused wait (offline, the server busy) after PAUSE_MS
       if (!w.boxed && w.src.box) {
-        const f = waitForm(ms);
-        if (f === 'BOX' || (f === 'LOOP' && w.src.paused?.())) { w.boxed = true; w.src.box(); }
+        const f = waitForm(ms, false, false, false, !!w.src.paused?.());
+        if (f === 'BOX') { w.boxed = true; w.src.box(); }
       }
       if (w.src.boxShown?.()) anyBox = true;
     }
