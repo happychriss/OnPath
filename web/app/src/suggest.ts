@@ -16,6 +16,7 @@ import type { MenuItem } from './menus';
 import { t, tp, number } from './i18n';
 import { problem } from './diag';
 import { expander } from './sgexpand';
+import { SuggestWaitBox, type WaitFaces } from './waitfaces';
 import './suggest.css';
 
 type LatLon = [number, number];
@@ -56,6 +57,10 @@ export interface SuggestHost {
   closeMenus(): void;
   /** a loop appeared on the map or went (the eye follows it – it can hide the loop, owner 2026-11-20) */
   loopChanged?(): void;
+  /** The page's three faces of waiting (waitfaces.ts): the search's pill and box. */
+  faces?: WaitFaces;
+  /** The middle of the free map (the box's centre). */
+  waitAt?(): { x: number; y: number };
 }
 /** The suggestion's map drawings – what the eye hides while held (main.ts peek). */
 export const SUGGEST_LAYERS = ['suggest-loop-casing', 'suggest-loop', 'suggest-start'] as const;
@@ -139,8 +144,21 @@ export function setupSuggest(host: SuggestHost) {
     stripSize?.disconnect(); stripSize = null;
   }
 
+  /** The search's wait: the map takes no press; the faces bring the pill, then the box (Cancel = close). */
+  const box = new SuggestWaitBox(() => map.getContainer(), () => host.waitAt?.() ?? { x: innerWidth / 2, y: innerHeight / 2 });
+  function waiting(mine: number) {
+    box.begin();
+    host.faces?.start('suggest', {
+      text: () => t('wait_title_suggest'),
+      box: () => { if (mine === run) box.open(t('wait_title_suggest'), t('common_cancel'), () => close()); },
+      boxShown: () => box.shown,
+    });
+  }
+  function waited() { host.faces?.stop('suggest'); box.end(); }
+
   function close() {
     run++;
+    waited();
     unmount();
     cards = []; chosen = -1;
     (map.getSource('suggest-loop') as GeoJSONSource | undefined)?.setData(empty());
@@ -232,10 +250,12 @@ export function setupSuggest(host: SuggestHost) {
     if (!wish) return;
     const w = wish;
     const mine = ++run;
-    const p = mount(`<div class="sgwait"><span class="msgspin" aria-hidden="true"></span><span id="sgWaitText">${esc(t('suggest_ui_wait'))}</span></div>
-      <div class="sgsum muted small">${esc(summary())}</div>
+    // the wait (the three faces, Chriss 2026-11-29 – the app's SuggestWaitWindow): the pill „Rundtouren werden gesucht“ after
+    // 0.4 s, the box with Cancel from 5 s; the panel keeps the wish's summary – no spinner line of its own any more
+    const p = mount(`<div class="sgsum muted small">${esc(summary())}</div>
       <div class="sgfoot"><button type="button" class="sgtext" id="sgCancel">${esc(t('common_cancel'))}</button></div>`);
     p.querySelector<HTMLButtonElement>('#sgCancel')!.onclick = () => { close(); };
+    waiting(mine);
     const body = {
       lat: w.at[0], lon: w.at[1], activity: w.activity, sac: w.sac, hours: w.h,
       ascent: w.up[0] <= 0 && w.up[1] >= UP_MAX ? null : [w.up[0] <= 0 ? null : w.up[0], w.up[1] >= UP_MAX ? null : w.up[1]],
@@ -245,11 +265,11 @@ export function setupSuggest(host: SuggestHost) {
     try {
       r = JSON.parse(await host.engine.suggest(body, host.cells, (pr) => {
         if (mine !== run || pr.phase !== 'download') return;
-        const el = document.getElementById('sgWaitText');
-        if (el && pr.bytes > 0) el.textContent = t('suggest_ui_loading', Math.round((100 * pr.done) / pr.bytes));
+        if (pr.bytes > 0) box.progress(pr.done / pr.bytes, t('suggest_ui_loading_routing'));
       }));
     } catch (e) { problem('suggest', 'suggestions failed', e); r = { error: String(e) }; }
     if (mine !== run) return; // cancelled or a newer wish
+    waited();
     if (r.error) { showError(); return; }
     cards = r.cards ?? [];
     chosen = cards.length ? 0 : -1;

@@ -25,8 +25,12 @@ interface Exports {
     routeDone: number, routeTotal: number, checking: boolean, names: string, points: number, paused: boolean): string;
   waitEnd(now: number, finished: boolean): string;
   waitEstimate(seconds: number): void;
-  signTick(now: number, areas: string): number;
-  signSeed(percent: number): void;
+  /** The three faces of waiting (the app's WaitForm via WebWaitFaces): "NOTHING" / "LOOP" / "BOX". */
+  waitForm(waitedMs: number, background: boolean, menu: boolean, question: boolean): string;
+  /** "LOOP_MS,BOX_MS" (WaitForm). */
+  waitLimits(): string;
+  /** The pill's top (WaitPillPlace). */
+  waitPillTop(top: number, bottom: number, width: number, pillW: number, pillH: number, hasDot: boolean, dotX: number, dotY: number, gap: number): number;
   /** The app's screen-state slices (WebState.kt) – slices.ts drives them. */
   WebStateApi: unknown;
 }
@@ -84,6 +88,24 @@ export function waitTick(...a: Parameters<Exports['waitTick']>): WaitUi | null {
 export function waitEnd(now: number, finished: boolean): WaitEnd {
   return guard('end', (e) => JSON.parse(e.waitEnd(now, finished)) as WaitEnd, { full: null });
 }
-/** The sign's percent over the whole action; −1 = nothing loads (or no engine: the sign shows no number then). */
-export const signTick = (now: number, areas: string): number => guard('sign', (e) => e.signTick(now, areas), -2);
-export const signSeed = (percent: number) => guard('seed', (e) => e.signSeed(percent), undefined);
+
+export type WaitFace = 'NOTHING' | 'LOOP' | 'BOX';
+/**
+ * What shows [waitedMs] after a wait began – the app's WaitForm, never a number of the page's own. Robust first: until the
+ * instance loaded nothing (the clock runs on: once it is there a long wait gets its box at once); when it cannot load the
+ * box (its plain bar), as before the three faces.
+ */
+export function waitForm(waitedMs: number, background = false, menu = false, question = false): WaitFace {
+  if (!ex) return failed && !background && !question ? 'BOX' : 'NOTHING';
+  const f = guard('form', (e) => e.waitForm(waitedMs, background, menu, question), 'BOX');
+  return f === 'LOOP' || f === 'BOX' ? f : 'NOTHING';
+}
+/** [LOOP_MS, BOX_MS] of the app's WaitForm; null until the instance loaded. */
+export function waitLimits(): [number, number] | null {
+  const s = guard('limits', (e) => e.waitLimits(), '');
+  const [a, b] = s.split(',').map(Number);
+  return Number.isFinite(a) && Number.isFinite(b) && b > 0 ? [a, b] : null;
+}
+/** The pill's top in CSS px (the app's WaitPillPlace); −1 = no engine (no pill then). */
+export const waitPillTop = (top: number, bottom: number, width: number, pillW: number, pillH: number, dot: { x: number; y: number } | null, gap: number): number =>
+  guard('pill', (e) => e.waitPillTop(Math.round(top), Math.round(bottom), Math.round(width), Math.round(pillW), Math.round(pillH), !!dot, dot?.x ?? 0, dot?.y ?? 0, Math.round(gap)), -1);

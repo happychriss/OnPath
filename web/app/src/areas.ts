@@ -222,8 +222,8 @@ export class MapAreas {
   /**
    * The strip (mirror of CellCards.build) for what is said in place (failed, offline, quota, overview only); areas the
    * server prepares are a wait (the app's MapLoadWait.waits: the user's own point / search / position, or a job while
-   * the view has no detailed map – form A, the wait window, loadoverlay.ts) or a load beside the map (along the route:
-   * form B, the sign, besidesign.ts).
+   * the view has no detailed map – the pill, then the wait window, loadoverlay.ts) or a quiet load in the background
+   * (along the route: no sign, Chriss 2026-11-29).
    */
   private show() {
     const n = this.build();
@@ -239,14 +239,13 @@ export class MapAreas {
     this.onWait?.(wait ? lines.map((l) => { const [id, state, progress, eta] = l.split('\t'); const x = this.states.get(id);
       return { id, state, progress: Number(progress), eta: Number(eta) >= 0 ? Number(eta) : undefined, message: x?.s === 'offline' ? x.message : undefined }; }) : [],
       job?.why !== 'searched' && job?.why !== 'planned');
-    this.onBackground?.(busy && !wait ? { lines: lines.join('\n'), rows: [n!.title, ...(n!.lines ?? [])], cancel: () => { this.hidden = true; this.show(); } } : null);
+    // areas loading in the background (along the route, after the window's Cancel) show no sign on the map: nobody waits
+    // for them (Chriss 2026-11-29, as on the Plan map in the app – the three faces of waiting)
   }
 
-  /** The wait window (form A) takes the areas the user waits for; [] = none. */
+  /** The wait (the pill, then the window – loadoverlay.ts) takes the areas the user waits for; [] = none. */
   onWait: ((areas: { id: string; state: string; progress: number; eta?: number; message?: string }[], here: boolean) => void) | null = null;
-  /** The sign beside the map (form B) takes the areas loading in the background; null = none. */
-  onBackground: ((b: { lines: string; rows: string[]; cancel: () => void } | null) => void) | null = null;
-  /** The window's Cancel: the job's areas load on beside the map (form B) until they are there. */
+  /** The window's Cancel: the job's areas load on quietly until they are there. */
   private handedOver = false;
   handOver() { this.handedOver = true; this.show(); }
 

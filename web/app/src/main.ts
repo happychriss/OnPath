@@ -44,7 +44,7 @@ import { overviewStyle, followCover, followPackages } from './overview';
 import { PlanGapsLayer } from './plangaps';
 import { MapNotices } from './mapnotice';
 import { LoadOverlay, watchTiles, ENGINE_UNITS, LINK_UNITS, type PlanIn } from './loadoverlay';
-import { BesideSign } from './besidesign';
+import { WaitFaces } from './waitfaces';
 import { loadWaitEngine, waitEngineReady, waitEstimate, loadMs as waitLoadMs } from './waitengine';
 import { MapAreas, type MapTexts } from './areas';
 import { t, tp, lang, languages, switchLanguage, number, distance, locale } from './i18n';
@@ -196,7 +196,6 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <div id="stage">
   <div id="map"></div>
   <div id="topbar" class="topbar">
-  <div id="runbar" class="runbar" role="progressbar" aria-label="${escapeHtml(t('plan_calculating'))}" hidden><i></i></div>
   <div id="searchbox"></div>
   <span class="barsep" aria-hidden="true"></span>
   <div id="toolbar" class="toolbar" role="toolbar" aria-label="${escapeHtml(t('web_map_tools'))}">
@@ -569,18 +568,32 @@ if (useCells) { cells.onChange = showCellTrouble; map.on('moveend', showCellTrou
 // The wait window (form A, loadoverlay.ts – owner 2026-11-13 / 2026-11-19 „ich muss warten“): while the map of a new
 // place loads – its tiles, a map area the server prepares for the user's point, a link's or a plan's routing data – and
 // while a route is calculated: ONE window over the map, one bar over all steps, at most 3 rows, Cancel. It is then the
-// only wait: the strip's other spinners, the sheet's wait line and the engine's status line step back (onewait.ts).
-// Background loads (map areas along the route) are the sign beside the map instead (form B, besidesign.ts).
-/** A route alone brings the wait window only after this long (a fast route shows nothing – the app's slow route). */
-const WAIT_CARD_MS = Number(params.get('waitMs') ?? 1000); // ?waitMs=0: the browser tests see every wait
-const beside = new BesideSign($('stage'));
-const overlay = new LoadOverlay(400, WAIT_CARD_MS, (on) => {
+// only wait: the strip's notes and the engine's status line step back (onewait.ts).
+// When it comes: the three faces of waiting (waitfaces.ts, the app's WaitForm, Chriss 2026-11-29 – F-PLAN-32): nothing
+// under 0.4 s, the white pill in the box's words up to 5 s, then the box; never two signs at once. Background loads (map
+// areas along the route) show no sign on the map (nobody waits for them).
+const faces = new WaitFaces(() => { const m = mapMiddle(), st = $('stage').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect(), sh = $('sheet').getBoundingClientRect();
+  return { x: m.x, top: bar.bottom, bottom: phoneWidth() ? Math.min(sh.top, st.bottom) : st.bottom }; },
+() => { // the own position on screen (the pill never covers it – the app's WaitPillPlace)
+  let fix: [number, number] | null | undefined;
+  try { fix = position.fix as [number, number] | null; } catch { return null; } // expected: a wait of the page's first moments, before the position exists
+  if (!fix) return null;
+  const p = map.project([fix[1], fix[0]]), r = map.getContainer().getBoundingClientRect();
+  return { x: r.left + p.x, y: r.top + p.y };
+},
+// a menu on the map: no pill over it (the app's PlaceMenusState.mapOverlayOpen; the search list: its searchOpen)
+() => !!document.querySelector('.pointmenu') || !!(document.getElementById('results') && !document.getElementById('results')!.hidden),
+// a question or a box is open: it goes first, nothing beside it (the app's topBoxShown / loadAsk / slowPlanAsk / longRouteAsk)
+() => !!document.querySelector('#msgcards .msgcard, dialog[open]'));
+/** The browser tests' `?waitMs=`: the wait window after exactly this long, no pill (waitMs=0: every wait at once); none = the faces. */
+const TEST_BOX_MS = params.has('waitMs') ? Number(params.get('waitMs')) : null;
+const overlay = new LoadOverlay(faces, TEST_BOX_MS, (on) => {
   document.body.dataset.loadover = on ? '1' : '';
   notices.cover(on);
   waits.set('load', on);
 }, () => { const m = mapMiddle(), st = $('stage').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect(), sh = $('sheet').getBoundingClientRect();
   return { ...m, top: bar.bottom, bottom: phoneWidth() ? Math.min(sh.top, st.bottom) : st.bottom }; },
-(pct) => { beside.seed(pct); areas?.handOver(); });
+() => { areas?.handOver(); });
 // the window is due (its delay runs) while two other waits want to show: it comes at once and carries them
 waits.loadDue = () => overlay.due;
 waits.loadNow = () => overlay.showNow();
@@ -596,12 +609,11 @@ ready.then(() => overlay.finish('engine'), () => overlay.remove('engine'));
 // the window's own engine (waitengine.ts): a second instance of the Wasm engine on this thread, from the start – the
 // page's first map waits for it (the browser's HTTP cache serves the one download to both)
 void loadWaitEngine(base, lang);
-(window as unknown as { __wait: unknown }).__wait = { loadMs: () => waitLoadMs, ready: waitEngineReady, now: () => overlay.now, overlay: () => overlay, beside: () => beside.shown }; // for the browser tests
+(window as unknown as { __wait: unknown }).__wait = { loadMs: () => waitLoadMs, ready: waitEngineReady, now: () => overlay.now, overlay: () => overlay, faces: () => faces, pill: () => faces.pill }; // for the browser tests
 // a shared link: its routing data is not known before the engine read the link – a share of the bar until then
 if (/[#&?]p=/.test(location.href)) overlay.job('link', 0, LINK_UNITS, 'routing');
 if (areas) {
   areas.onWait = (list, here) => overlay.areas(list, here);
-  areas.onBackground = (b) => beside.set(b);
 }
 map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) lastMapTouch = performance.now(); }); // a pan / zoom by the user
 // any press on the map counts as touched (the app's lastMapTouchMs): a point being set stops the first route's fit
@@ -1158,27 +1170,20 @@ function lineSnapAt(lat: number): number {
 }
 
 /**
- * The turning ring on a held spot while the engine measures its paths (the app's RoutingRing for vm.holdMeasuring,
- * MapOverlays); returns its remover. Shown only after the app's RoutingSpot.DELAY_MS – a quick measure shows nothing.
+ * A held spot measured on the paths is a wait (the app's WaitPill text for vm.placeAdd.holdMeasuring: the route's words):
+ * the pill after the faces' 0.4 s, no box (the ring at the spot is gone – Chriss 2026-11-29); returns its end.
  */
-const MEASURE_RING_DELAY_MS = 400;
-function measuringRing(at: maplibregl.LngLat): () => void {
-  let marker: maplibregl.Marker | null = null;
-  const timer = window.setTimeout(() => {
-    // the turning ring inside a still box: MapLibre places a marker by its element's own transform
-    const box = document.createElement('div'), ring = document.createElement('div');
-    box.style.pointerEvents = 'none';
-    ring.className = 'measurering';
-    box.appendChild(ring);
-    marker = new maplibregl.Marker({ element: box }).setLngLat(at).addTo(map);
-  }, MEASURE_RING_DELAY_MS);
-  return () => { clearTimeout(timer); marker?.remove(); };
+let holdMeasures = 0;
+function measuringWait(): () => void {
+  const id = `hold${++holdMeasures}`;
+  faces.start(id, { text: () => t('wait_title_route') });
+  return () => faces.stop(id);
 }
 
 /**
  * A click (the app's hold) on the empty map or the line – the app's holdOnMap (F-PLAN-15, owner 2026-11-17 21:40: „die
  * echte Routendifferenz … die kürzere gewinnt; nur fast gleich → fragen“): fewer than 2 points or on the line → where
- * WaypointInsertion puts it; else appending and inserting measured on the real paths (a turning ring meanwhile): the
+ * WaypointInsertion puts it; else appending and inserting measured on the real paths (the pill meanwhile): the
  * clearly shorter at once (the new goal / a stop), within 20 % of each other the small menu „Als Stopp“ / „Als Ziel“
  * beside a ring at the spot (holdAddMenu). The next click waits for this one's answer (pressInOrder).
  */
@@ -1186,7 +1191,7 @@ function addPoint(at: maplibregl.LngLat) {
   // ~24 px on screen = "clicked on the line" (the phone uses 24 dp)
   const snap = lineSnapAt(at.lat);
   return queueEdit(async () => {
-    const done = state.points.length >= 2 && !state.roundTrip ? measuringRing(at) : () => {};
+    const done = state.points.length >= 2 && !state.roundTrip ? measuringWait() : () => {};
     let a: HoldAnswer;
     try { a = await holdAnswerNow(at, snap); } finally { done(); }
     if (a.action === 'ASK') { holdAddMenu(at, a, snap); return null; }
@@ -1720,28 +1725,9 @@ async function restoreDraft() {
 function setPlanning(on: boolean, routed = false) {
   state.planning = on;
   document.body.dataset.planning = on ? '1' : '';
-  planBar(on);
+  // a run is a wait: the pill after 0.4 s, the box from 5 s (the faces, through the wait window's plan – loadoverlay.ts);
+  // the run bar under the tool row and the faded route are gone (Chriss 2026-11-29, one sign)
   if (!on) { linkOpened(); overlay.finish('route'); overlay.plan(null, undefined, routed); } // [routed]: only a route that came ends the wait at 100 %
-  sheetWait();
-}
-/**
- * „Der Planer rechnet“ even for a short run (owner 2026-11-27, variant A – the usual Google Maps / Komoot sign): a thin
- * running bar under the search / tool row and the route faded, both only after [PLAN_BAR_MS] so a quick run does not
- * flicker; the long run's wait box shows alone (one wait at a time: style.css hides the bar (.runbar) under body[data-wait="box"]).
- */
-const PLAN_BAR_MS = Number(params.get('barMs') ?? 300); // ?barMs=0: the browser tests' quick runs show it too
-let planBarTimer = 0;
-function planBar(on: boolean) {
-  clearTimeout(planBarTimer); planBarTimer = 0;
-  // the bar is one of the page's waits (onewait.ts): it steps back for the load card, the box and the strip, and the
-  // sheet's wait line steps back for it – one statement per run (owner 2026-11-27)
-  const show = (yes: boolean) => { $('runbar').hidden = !yes; waits.set('bar', yes); routeProfile.setBusy(yes); };
-  if (!on) { show(false); return; }
-  planBarTimer = window.setTimeout(() => { planBarTimer = 0; if (state.planning) show(true); }, PLAN_BAR_MS);
-}
-/** The sheet's wait line („Calculating the route…“) wants to show while a plan runs (onewait.ts decides whether it does). */
-function sheetWait() {
-  waits.set('sheet', state.planning && !!document.querySelector('#summary .subline.waitline'));
 }
 function mapMiddle() {
   const st = $('stage').getBoundingClientRect(), sh = $('sheet').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect();
@@ -2262,18 +2248,13 @@ function render() {
   const sub = document.querySelector<HTMLDivElement>('#summary .subline')!;
   const notice = $('notice');
   sub.classList.toggle('muted', !p);
-  sub.classList.remove('waitline');
-  sheetWait();
   if (!p) {
     const n = state.points.length;
     const waiting = linkOpening && n >= 2 && !state.notRouted;
     head.innerHTML = `<span class="title">${escapeHtml(waiting && state.title ? state.title : t('plan_plan_a_route'))}</span>`;
-    // no hint on an empty plan or with one point (owner 2026-11-27, hint list 1); while a plan the user started runs only
-    // the run bar shows (hint list 10b) – a link the page opens by itself keeps its short line
-    sub.textContent = n < 2 ? '' : state.notRouted ? notRoutedTexts.line : waiting ? t('plan_calculating') : '';
-    // the sheet's wait line steps back while another wait shows (onewait.ts, body[data-wait], style.css)
-    sub.classList.toggle('waitline', waiting);
-    sheetWait();
+    // no hint on an empty plan or with one point (owner 2026-11-27, hint list 1); while a plan runs the wait is the pill,
+    // then the box on the map – no wait line in the sheet (Chriss 2026-11-29: one sign; the link's title stays above)
+    sub.textContent = n < 2 ? '' : state.notRouted ? notRoutedTexts.line : '';
     // one point: which one, also in the small step where the Points list is hidden (owner 2026-10-30)
     if (n === 1) sub.prepend(Object.assign(document.createElement('span'), { className: 'onepoint',
       textContent: t('web_one_point', state.meta[0]?.name || t('plan_point_start')) }));
@@ -2301,7 +2282,8 @@ function render() {
     // missing routing data is no error: the app's plain grey line (RoutingDataNotice) instead of the router's text
     const info = $('infoline');
     info.hidden = !p.notice;
-    info.innerHTML = p.notice ? `${p.notice === 'LOADING' ? '<span class="spin" aria-hidden="true"></span>' : ''}${escapeHtml(p.noticeText ?? '')}` : '';
+    // grey text without a spinner (the app's InfoLine since the three faces of waiting, Chriss 2026-11-29)
+    info.textContent = p.notice ? p.noticeText ?? '' : '';
     renderBreakdown(p.breakdown);
     // "New route for MTB – check it" (the app's routeChangedNotice): until tapped – then the whole route shows – or the
     // next plan (an edit, another activity)
@@ -3334,12 +3316,14 @@ if (suggestOn()) {
       fitPadding,
       closeMenus: () => { closeMenu(); closeMenus(); },
       loopChanged: () => renderFabs(),
+      faces,
+      waitAt: () => mapMiddle(),
     });
     document.body.dataset.suggest = 'on';
   } catch (e) { problem('suggest', 'round-trip suggestions not set up', e); }
 }
 
-/** The sheet's status line; 'busy' = a wait the user started (spinner, CLAUDE.md "Messages"). */
+/** The sheet's status line; 'busy' = a wait the user started (its words only – no spinner since the three faces of waiting, 2026-11-29). */
 function status(t: string, kind: 'info' | 'error' | 'busy' = 'info') {
   const s = $('status');
   s.textContent = t;
