@@ -303,7 +303,7 @@ fun MapLoadModal(ui: MapLoadUi?, cb: MapLoadCallbacks) {
     val box = com.onpath.app.ui.progress.rememberWaited(ui != null) >= com.onpath.app.ui.progress.WaitForm.BOX_MS
     // [urgent]: a failure, and everything once the wait is long enough for the box (a step's change must not start the time anew)
     val urgent = androidx.compose.runtime.rememberUpdatedState(box)
-    val gate = remember { NoFlash<MapLoadUi.Kind>(urgent = { it == MapLoadUi.Kind.FAILED || urgent.value }) }
+    val gate = remember { NoFlash<MapLoadUi.Kind>(showDelayMs = com.onpath.app.ui.progress.WaitForm.PAUSE_MS, urgent = { it == MapLoadUi.Kind.FAILED || urgent.value }) }
     val lastRef = remember { arrayOfNulls<MapLoadUi>(1) }
     val opened = remember { booleanArrayOf(false) } // once open it stays through its steps
     if (ui != null) lastRef[0] = ui
