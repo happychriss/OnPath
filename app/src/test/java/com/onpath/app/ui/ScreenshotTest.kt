@@ -1120,20 +1120,13 @@ class ScreenshotTest {
         }
     }
 
-    /**
-     * Bug 02: a point just held far away – while its route is computed a ring turns around it on the map (the sheet
-     * shows its thin progress line as before).
-     */
-    @Test fun planRoutingSpinnerAtNewPoint() = paparazzi.snapshot {
+    /** The loop of a short wait (Chriss 2026-11-29, warten-vorschlag-3.png): the white pill in the middle of the map, nothing else moves. */
+    @Test fun planWaitPill() = paparazzi.snapshot {
         OnPathTheme {
             Frame { PlanPanel(planUi(n = 4, routing = true), PlanCallbacks()) }
-            val d = androidx.compose.ui.platform.LocalDensity.current
-            val a = with(d) { androidx.compose.ui.geometry.Offset(150.dp.toPx(), 420.dp.toPx()) }
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                drawCircle(androidx.compose.ui.graphics.Color.White, 13.dp.toPx(), a)
-                drawCircle(OnPathColors.Bad, 11.dp.toPx(), a)
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                com.onpath.app.ui.progress.WaitPill(str(Res.string.wait_title_route), Modifier.padding(bottom = 200.dp), still = 0.3f)
             }
-            RoutingRing(a, stillProgress = 0.3f)
         }
     }
 

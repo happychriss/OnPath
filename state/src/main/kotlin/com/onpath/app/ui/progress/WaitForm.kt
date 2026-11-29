@@ -19,6 +19,30 @@ enum class WaitForm {
          * loop over it; [question]: a box or a question is open – it goes first, nothing beside it.
          */
         fun of(waitedMs: Long, background: Boolean = false, menu: Boolean = false, question: Boolean = false): WaitForm =
-            NOTHING // not built yet: waits for the map-loading branches
+            when {
+                background || question -> NOTHING
+                waitedMs >= BOX_MS -> BOX
+                waitedMs >= LOOP_MS && !menu -> LOOP
+                else -> NOTHING
+            }
+    }
+}
+
+/**
+ * Where the loop's white pill stands (Chriss 2026-11-29, picture pille-lage.png): the middle of the visible map. It never covers the
+ * own position: with the dot under it (the map was just centred on it) it goes above the dot, or below it when there is no
+ * room. Pure; all in pixels.
+ */
+object WaitPillPlace {
+    /** The pill's top: [topPx]..[bottomPx] = the visible map, [pillH] / [pillW] its size, [dot] = the own position on screen (null = none). */
+    fun topPx(topPx: Int, bottomPx: Int, widthPx: Int, pillW: Int, pillH: Int, dot: Pair<Float, Float>?, gapPx: Int): Int {
+        val mid = topPx + ((bottomPx - topPx - pillH) / 2).coerceAtLeast(0)
+        val (x, y) = dot ?: return mid
+        val left = (widthPx - pillW) / 2
+        val clear = x < left - gapPx || x > left + pillW + gapPx || y < mid - gapPx || y > mid + pillH + gapPx
+        if (clear) return mid
+        val above = (y - gapPx).toInt() - pillH
+        if (above >= topPx) return above
+        return (y + gapPx).toInt()
     }
 }

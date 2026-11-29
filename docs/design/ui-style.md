@@ -194,7 +194,7 @@ MessageSlot(Messages.pick(listOf(question, m)), MessagePlacement.topDp(MessageSc
 - **No double question:** while the app is on screen, the off-route / re-route question is not posted as a heads-up
   notification – it goes on the quiet navigation channel (lock screen keeps it); heads-up only when the app is not on
   screen (`TourChannels.forQuestion`, `AppVisibility`).
-- Progress = a spinner where the user started it, never a message.
+- Progress: a pressed button keeps its spinner; on the Plan map the three faces of `WaitForm` (F-PLAN-32): nothing, the loop, the box.
 - **One progress design, two forms** (owner 2026-11-19: „A, aber nie mehr als 3 Häkchen; B: einfach nur Prozent, muss
   aber passen für die gesamte Aktion“). **In doubt A.** The same three texts everywhere: „wird vorbereitet“, „lädt 34 %“,
   „fast fertig“.

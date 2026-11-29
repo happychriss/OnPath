@@ -19,13 +19,10 @@ class OneMotionRuleTest {
 
     @Test fun everyDecorativeBusySignAsks() {
         val asks = mapOf(
-            "PlanPanel.kt" to listOf("if (ui.routing && com.onpath.app.ui.progress.WaitMotion.othersMove()) RoutingBar(",
-                "if (spinner && com.onpath.app.ui.progress.WaitMotion.othersMove()) CircularProgressIndicator("),
-            "MapOverlays.kt" to listOf("if (!com.onpath.app.ui.progress.WaitMotion.othersMove()) return"),
+            "progress/WaitPill.kt" to listOf("if (text == null || !WaitMotion.othersMove()) return"),
             "Panels.kt" to listOf("if (planBusy && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
             "NotRoutedBar.kt" to listOf("if (busy && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
-            "suggest/SuggestSheet.kt" to listOf("if (com.onpath.app.ui.progress.WaitMotion.othersMove()) CircularProgressIndicator(",
-                "if (taking && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
+            "suggest/SuggestSheet.kt" to listOf("if (taking && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
             "MessageCard.kt" to listOf("if (b.busy && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
             "progress/BesideSign.kt" to listOf("if (!WaitMotion.othersMove()) return"),
         )

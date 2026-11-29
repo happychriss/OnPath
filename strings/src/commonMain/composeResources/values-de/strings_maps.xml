@@ -142,6 +142,8 @@
     <string name="wait_title_map">Karte für deine Gegend</string>
     <string name="wait_title_map_place">Karte für diesen Ort</string>
     <string name="wait_title_map_route">Karten entlang der Route</string>
+    <string name="wait_why_map_route">Für die neue Route fehlen noch Karten.</string>
+    <string name="wait_why_map_route_long">Die Route hat sich geändert. Dafür fehlen noch Karten.</string>
     <string name="wait_step_prepare">vorbereiten</string>
     <string name="wait_step_prepared">vorbereitet</string>
     <string name="wait_step_load">laden</string>

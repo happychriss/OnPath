@@ -318,12 +318,6 @@ fun SuggestPanel(ui: SuggestPanelUi, cb: SuggestPanelCallbacks, modifier: Modifi
             when (ui.phase) {
                 SuggestPhase.WAIT, SuggestPhase.LOADING -> Column(Modifier.padding(horizontal = 16.dp)) {
                     Summary(ui.summary)
-                    Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (com.onpath.app.ui.progress.WaitMotion.othersMove()) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 3.dp, color = OnPathColors.ActionEdit)
-                        Spacer(Modifier.width(12.dp))
-                        Text(str(if (ui.phase == SuggestPhase.LOADING) Res.string.suggest_ui_loading_routing else Res.string.suggest_ui_wait),
-                            style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                    }
                 }
                 SuggestPhase.FAILED -> Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Summary(ui.summary)
