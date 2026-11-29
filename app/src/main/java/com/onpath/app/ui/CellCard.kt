@@ -32,9 +32,9 @@ class CellCardCallbacks(
 
 /**
  * "Nur Übersichtskarte · Detailkarte laden" (owner 2026-11-06, Pixel review: the old white bar "… die Karte gedrückt
- * halten" did not fit the style and covered the activity button): a paper pill as high as the round activity button,
- * beside it ([OverviewPillPlace]) – Walnuss text, the blue action. The whole pill is the button (48 dp target); it opens
- * the usual "load the map here?" question for the map centre ([onLoad]). Persistent while the view is overview only.
+ * halten" did not fit the style and covered the activity button): a paper pill, top centre at a fixed place
+ * ([OverviewPillPlace]) – Walnuss text, the blue action. The whole pill is the button (48 dp target); it loads the map
+ * centre's area at once ([onLoad]; Chriss 2026-11-29, 2b). Persistent while the view is overview only.
  */
 @Composable
 fun OverviewPill(onLoad: () -> Unit, modifier: Modifier = Modifier) {

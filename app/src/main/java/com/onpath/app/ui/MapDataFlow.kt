@@ -527,24 +527,24 @@ class MapDataFlow(
 
     /** A tap on the world map where there is no detailed map: "Load the map for this area? N regions · ≈ X MB". */
     data class LoadAsk(val at: GeoPoint, val regions: Int, val bytes: Long)
-    var loadAsk by mutableStateOf<LoadAsk?>(null)
-        private set
+    var loadAsk by mutableStateOf<LoadAsk?>(null); private set
 
     /** Short tap on the map (nothing else under the finger): asks before loading – never a silent download from a tap. */
     fun mapTapped(p: GeoPoint) {
         if (mode != AppMode.PLAN || !cells.downloadsAvailable) return
         safeCells("tap") {
             val want = cellTriggers.preview(p)
-            if (want.isNotEmpty()) loadAsk = LoadAsk(p, want.size,
-                MapLoads.estimate(want, cells.states.value, cells.installed.value.associate { it.id to it.totalBytes }))
+            if (want.isNotEmpty()) loadAsk = LoadAsk(p, want.size, MapLoads.estimate(want, cells.states.value, cells.installed.value.associate { it.id to it.totalBytes }))
         }
     }
 
     /** The tap question answered: Load → the regions load (modal), Not now → nothing. */
     fun answerLoadAsk(load: Boolean) {
-        val a = loadAsk ?: return
-        loadAsk = null
-        if (load) safeCells("tap") { showCellJob(cellTriggers.pointSet(a.at, com.onpath.app.cells.CellWhy.TAPPED).tagged(LoadTag(LoadWhy.POINT, a.at))) }
+        val a = loadAsk ?: return; loadAsk = null; if (load) loadArea(a.at)
+    }
+    /** The overview pill tapped (Chriss 2026-11-29, 2b): loads at once; the loading window says the size, Abbrechen stops it. */
+    fun loadArea(p: GeoPoint) {
+        if (mode == AppMode.PLAN && cells.downloadsAvailable) safeCells("tap") { showCellJob(cellTriggers.pointSet(p, com.onpath.app.cells.CellWhy.TAPPED).tagged(LoadTag(LoadWhy.POINT, p))) }
     }
 
     /**
@@ -774,7 +774,7 @@ class MapDataFlow(
     /** The strip / chip was tapped: what loads in the background, with "Cancel all". */
     var downloadDetailsOpen by mutableStateOf(false)
     /** Plan: a message box, the quiet pill or the download chip is on screen (hints below the search bar move down). */
-    var backgroundStripShown by mutableStateOf(false)
+    var backgroundStripShown by mutableStateOf(false); var topBoxShown by mutableStateOf(false) // a message box / notice pill stands there (not only the sign)
     /** Bottom of that box / pill / chip below the status bar in dp (measured); hints go below it. */
     var backgroundStripBottomDp by mutableStateOf(0)
 
