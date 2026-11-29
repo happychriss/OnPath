@@ -16,3 +16,16 @@ The planner-only far-away dialog („start a new route there“) stays.
 Title **„Zu lange Route für die Berechnung“**, line **„Wähle ein näheres Ziel. Danach planst du von dort weiter.“**, button [OK]
 (takes the point back). Planner and app („Zu weit für das Handy“ is replaced by it) alike. EN proposal, not yet approved:
 „Route too long to calculate“ / „Pick a closer destination. Then plan on from there.“
+
+## Owner 2026-11-29 12:32 UTC – the planner just starts
+
+Hilden → München (~480 km straight) was refused in his browser as a normal tour. His word: „wenn ich eine Tour nach
+München plane und die dauert länger, dann soll er anfangen zu planen, wenn das technisch möglich ist. Vielleicht die Zeit
+abschätzen, hat es einen Abbrechenbalken und Punkt.“
+
+- Cause (HP): Firefox reports no `navigator.deviceMemory`, so the planner assumed 4 GB = 340 km a leg (`web/app/src/main.ts:486`).
+- Measured (HP, 2026-11-29): Firefox and Chromium route up to 1261 km with about 2 GB, no crash.
+- Planner from now: no refusal and no question for what is technically possible – it starts, the wait window shows the
+  estimate and Cancel. A real out-of-memory ends in a clean line, never a dead tab.
+- App unchanged: 300 km a leg, the question above ~30 s (owner 2026-11-27). Parity: a deliberate difference – planning
+  ahead at a computer vs the phone's memory and battery on the day.
