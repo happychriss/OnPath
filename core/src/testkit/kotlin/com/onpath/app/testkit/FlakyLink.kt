@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class FlakyLink(private val targetPort: Int) : AutoCloseable {
     enum class Cut { HALF, DROP }
 
-    private class Rule(val match: (String) -> Boolean, val nth: Int, val how: Cut, val thenDown: Boolean) {
+    private class Rule(val match: (String) -> Boolean, val nth: Int, val how: Cut, val thenDown: Boolean, val stays: Boolean) {
         val seen = AtomicInteger()
     }
 
@@ -46,11 +46,17 @@ class FlakyLink(private val targetPort: Int) : AutoCloseable {
 
     init { serve(listener) }
 
-    /** Cuts the [nth] answer (1 = the next) whose request line matches [match]; [thenDown] = the link goes with it. */
-    fun breakNext(how: Cut, nth: Int = 1, thenDown: Boolean = true, match: (String) -> Boolean) {
+    /**
+     * Cuts the [nth] answer (1 = the next) whose request line matches [match]; [thenDown] = the link goes with it; [stays] =
+     * and every later one that matches, until [heal].
+     */
+    fun breakNext(how: Cut, nth: Int = 1, thenDown: Boolean = true, stays: Boolean = false, match: (String) -> Boolean) {
         halfSent = CountDownLatch(1)
-        rule = Rule(match, nth, how, thenDown)
+        rule = Rule(match, nth, how, thenDown, stays)
     }
+
+    /** Nothing is cut any more. */
+    fun heal() { rule = null }
 
     /** Nothing listens any more: the next connection is refused. Connections already open go on. */
     fun down() {
@@ -91,9 +97,9 @@ class FlakyLink(private val targetPort: Int) : AutoCloseable {
                 // the rest of the request (headers, body) as it comes; ends when either side closes
                 Thread { pump(c.getInputStream(), out) }.apply { isDaemon = true }.start()
                 val answer = server.getInputStream().readBytes() // the test servers close after answering
-                val r = rule?.takeIf { it.match(line) && it.seen.incrementAndGet() == it.nth }
+                val r = rule?.takeIf { it.match(line) && it.seen.incrementAndGet().let { n -> n == it.nth || (it.stays && n > it.nth) } }
                 if (r == null) { c.getOutputStream().apply { write(answer); flush() }; return }
-                rule = null
+                if (!r.stays) rule = null
                 cuts.incrementAndGet()
                 if (r.thenDown) down()
                 if (r.how == Cut.HALF) {
