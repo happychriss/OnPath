@@ -51,6 +51,11 @@ abstract class SetupScreenshotTest {
         shot(SetupGuide.single(CheckId.VIBRATION).vibrationPlayed().vibrationAnswer(Felt.NO), phone = located)
     // the brand page comes at the first „Los geht's“, not at the first start
     @Test fun samsungSteps() = shot(SetupGuide.of(Purpose.BEFORE_TOUR, samsung), phone = samsung)
+    /** „Später“ at the notifications: one sentence, once, OK goes on (Chriss 2026-11-29). */
+    @Test fun notificationsPutOff() {
+        val off = located.copy(notificationsOn = false)
+        shot(SetupGuide.of(Purpose.BEFORE_TOUR, off)!!.putOff(), phone = off)
+    }
     @Test fun endSomeLater() {
         val restricted = located.copy(backgroundRestricted = true)
         shot(SetupGuide.of(Purpose.BEFORE_TOUR, restricted)!!.putOff(), phone = restricted)

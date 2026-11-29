@@ -72,7 +72,7 @@ Only in Navigate while a tour follows a route. `ui/SmartScreen.kt` (`ScreenPolic
 | Off-route question | Channel `offroute-question` (importance HIGH, no channel vibration – the service vibrates itself): "You're 120 m off the route" · "Back on the route after 600 m · 350 m longer" with *New route* / *Keep original*, answerable on the lock screen, stays until answered or back on the route |
 | Far start (route never reached yet) | Always the quiet `navigation` channel, **silent** (no sound, no vibration, no popup – also when the app is not on screen): "Route starts 31 km away" · "south-west (direct) · recording" with *Guide me* / *Just record*; "No way to the route found – recording continues" with *OK*. Status word stays "Recording", never "Off route" |
 | Navigate over the lock screen | While a tour runs and the app is in Navigate, a short press of the power button shows Navigate without unlocking (`ui/LockScreenNav`, `MainActivity.showOverLockScreen`). Plan, My routes and Settings ask to unlock first |
-| Notifications off | the setup guide and a chip in Navigate say what is missing: "No turns and no “New route?” on the lock screen" |
+| Notifications off | asked once in the setup guide before „Los geht’s“ (Chriss 2026-11-29); „Später“ says one sentence there, once; nothing on a tour |
 
 ## Consistency notes
 

@@ -30,8 +30,6 @@ class PhoneSetupState(private val prefs: Prefs, private val settingsNow: () -> A
         private set
     private var setupThen: (() -> Unit)? = null
     val setupOpen: Boolean get() = setupWelcome || setupGuide != null
-    /** The tour whose "Notifications off" chip was confirmed with OK (in memory: the next tour shows it again). */
-    var notificationsOkTour by mutableStateOf<Long?>(null)
 
     /** Navigation vibrations in use: the vibration step applies only then. */
     val vibrationUsed: Boolean get() = settings.junctionGuide == com.onpath.app.data.JunctionGuide.VIBRATION ||
@@ -59,13 +57,19 @@ class PhoneSetupState(private val prefs: Prefs, private val settingsNow: () -> A
 
     /** The once-only steps the user already answered ([com.onpath.app.setup.PhoneCheck.ONCE_BEFORE_TOUR]). */
     private fun answeredOnce(): Set<com.onpath.app.setup.CheckId> =
-        if (prefs.brandAnswered) setOf(com.onpath.app.setup.CheckId.BRAND) else emptySet()
+        setOfNotNull(com.onpath.app.setup.CheckId.BRAND.takeIf { prefs.brandAnswered },
+            // asked by Android's own dialog (also by an older version) or put off: once is once (Chriss 2026-11-29)
+            com.onpath.app.setup.CheckId.NOTIFICATIONS.takeIf { prefs.notificationsAnswered || prefs.asks("notifications") > 0 })
 
     /** A once-only step answered with „Erledigt“ or „Später“, in any guide: never again before a tour. */
     private fun answered(id: com.onpath.app.setup.CheckId?) {
         if (id == com.onpath.app.setup.CheckId.BRAND && !prefs.brandAnswered) {
             prefs.brandAnswered = true
             Problems.trace("setup", "Brand page answered – not asked before tours any more")
+        }
+        if (id == com.onpath.app.setup.CheckId.NOTIFICATIONS && !prefs.notificationsAnswered) {
+            prefs.notificationsAnswered = true
+            Problems.trace("setup", "Notifications put off – not asked before tours any more")
         }
     }
 

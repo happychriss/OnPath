@@ -555,20 +555,8 @@ class ScreenshotTest {
             approx = approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WIFI, 80))))
     }
 
-    /** Notifications off during a tour: the question „Abzweigungen auf dem Sperrbildschirm?“ · Später / Einschalten (owner 2026-11-27). */
     /** „Akku reicht wohl nicht bis zum Ziel“ (Chriss 2026-11-28, picture akku-varianten, R-10): [Nein danke] [Sparen]. */
     fun navigateBatteryQuestion() = paparazzi.snapshot { NavFrame(navUi.copy(arriveAt = "16:40", battery = BatteryAskUi("2:54 h", 31, "1:50 h"))) }
-
-    fun navigateNotificationsOff() = paparazzi.snapshot {
-        NavFrame(navUi.copy(arriveAt = "16:40", notificationsOff = true))
-    }
-
-    /** Started indoors with notifications off: the approximate-position line and the chip at once, both readable. */
-    fun navigateNotificationsOffApproximate() = paparazzi.snapshot {
-        NavFrame(navUi.copy(recordedM = 0.0, elapsedS = 40, arriveAt = "16:40", notificationsOff = true,
-            approx = approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WIFI, 80)),
-            turn = TurnHint(com.onpath.app.routing.TurnKind.LEFT, 180.0)))
-    }
 
     /** The question: stays until answered or back on the route; big buttons in thumb reach above the map controls. */
     fun navigateRerouteQuestion() = paparazzi.snapshot {

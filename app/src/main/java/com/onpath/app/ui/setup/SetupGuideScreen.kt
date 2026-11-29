@@ -223,7 +223,9 @@ fun SetupGuideScreen(guide: SetupGuide?, welcome: Boolean, phone: PhoneState, ta
                         guide.justDone?.let { DoneLine(checkTitle(it, phone)) }
                         taken[id]?.let { NoteBox(str(if (it == Taken.BY_PHONE) Res.string.setup_taken_phone else Res.string.setup_taken_off)) }
                         val counter = if (guide.shownCount > 1) str(Res.string.setup_step_of, guide.shownNumber, guide.shownCount) else null
-                        Page(checkIcon(id), counter, checkTitle(id, phone), checkWhy(id, phone),
+                        // put off: the same page says once what that means (Chriss 2026-11-29), then OK goes on
+                        if (guide.note == id) Page(checkIcon(id), counter, checkTitle(id, phone), str(Res.string.setup_notif_none), null)
+                        else Page(checkIcon(id), counter, checkTitle(id, phone), checkWhy(id, phone),
                             checkDo(id, phone, id in guide.denied).takeIf { it.isNotEmpty() && (id != CheckId.VIBRATION || phone.hasVibrator) })
                         if (id == CheckId.VIBRATION && guide.vibrationPlayed && guide.vibrationAnswer == Felt.NO) {
                             NoteBox(str(Res.string.setup_vib_not_felt))
@@ -295,6 +297,7 @@ private fun Buttons(guide: SetupGuide?, welcome: Boolean, phone: PhoneState, cb:
             }
             guide == null -> Unit
             guide.finished -> Button(onClick = cb.onClose, modifier = big) { Text(str(Res.string.setup_close)) }
+            guide.note != null -> Button(onClick = cb.onLater, modifier = big) { Text(str(Res.string.common_ok)) }
             else -> when (val id = guide.current!!) {
                 CheckId.VIBRATION -> when {
                     !phone.hasVibrator -> Button(onClick = cb.onLater, modifier = big) { Text(str(Res.string.setup_continue)) }

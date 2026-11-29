@@ -261,10 +261,6 @@
     <string name="nav_time_moving">Bewegungszeit</string>
     <string name="nav_time_with_breaks">Mit Pausen</string>
     <string name="nav_time_pace_level">Tempo</string>
-    <string name="nav_notif_off">Abzweigungen auf dem Sperrbildschirm?</string>
-    <string name="nav_notif_off_line">Mit Benachrichtigungen siehst du sie, ohne das Handy zu entsperren.</string>
-    <string name="nav_notif_later">Später</string>
-    <string name="nav_notif_turn_on">Einschalten</string>
     <string name="nav_battery_title">Akku reicht wohl nicht bis zum Ziel</string>
     <string name="nav_battery_line">Noch etwa %1$s – der Akku (%2$d %) reicht nach bisherigem Verbrauch für etwa %3$s. Sparen: GPS seltener, Live-Teilen langsamer, es bleibt an.</string>
     <string name="nav_battery_no">Nein danke</string>

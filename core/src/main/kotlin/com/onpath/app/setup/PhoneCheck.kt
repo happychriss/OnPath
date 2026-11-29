@@ -202,9 +202,9 @@ object PhoneCheck {
     /**
      * Steps asked before a tour only until the user answered them once (owner 2026-11-08, father's feedback: the
      * Samsung page popped up at „Los geht's“): after „Erledigt“ or „Später“ the brand page never comes before a tour
-     * again – the reminder stays only in Settings → Phone setup.
+     * again – the reminder stays only in Settings → Phone setup. Notifications alike (Chriss 2026-11-29: „genau einmal“).
      */
-    val ONCE_BEFORE_TOUR = setOf(CheckId.BRAND)
+    val ONCE_BEFORE_TOUR = setOf(CheckId.BRAND, CheckId.NOTIFICATIONS)
 
     /** What a guide before a tour leaves out: the recently snoozed steps plus the once-only steps already answered. */
     fun quietBeforeTour(snoozed: Set<CheckId>, answered: Set<CheckId>): Set<CheckId> =

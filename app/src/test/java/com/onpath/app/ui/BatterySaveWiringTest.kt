@@ -46,7 +46,7 @@ class BatterySaveWiringTest {
     @Test fun theQuestionOnNavigate() {
         val n = src("ui/NavigateScreen.kt")
         assertTrue(n.contains("battery = batteryAsk(vm, rec?.tourId?.takeIf { nav != null }, toGoS)"))
-        assertTrue("after the notifications question, never over an error", n.contains("else if (ui.notificationsOff) notificationsOffMessage(onNotifications, onNotificationsOk) else ui.battery?.let { batteryMessage(it, onBattery) }"))
+        assertTrue("never over an error; no notifications card on a tour (Chriss 2026-11-29)", n.contains("null else ui.battery?.let { batteryMessage(it, onBattery) }"))
         assertTrue(n.contains("onBattery = { answerBattery(vm, rec?.tourId, it) }"))
         assertTrue("the estimate follows a navigated tour", src("OnPathApp.kt").contains("BatteryWatch.attach(this)"))
     }

@@ -164,7 +164,7 @@ MessageSlot(Messages.pick(listOf(question, m)), MessagePlacement.topDp(MessageSc
 | App opened where no detailed map is | FRAGE | "Detailed map for here? · 21 MB" – Not now / Load |
 | Areas wait for Wi-Fi, Settings says Wi-Fi only | FRAGE | "3 map areas wait for Wi-Fi" – Not now / Load over mobile data |
 | A new app version | FRAGE | "OnPath 0.4.1 is available" – Later / Install |
-| Notifications off during a tour | FRAGE (Navigate) | "Abzweigungen auf dem Sperrbildschirm?" + "Mit Benachrichtigungen siehst du sie, ohne das Handy zu entsperren." – Später / Einschalten (= the setup step; owner 2026-11-27, was a HINWEIS_WARN) |
+| Notifications off | – | no card on a tour (Chriss 2026-11-29): asked once in the setup before „Los geht’s“; „Später“ says one sentence there, once |
 | Off route, a way back found | FRAGE (56 dp) | "Off route – new route found" – Keep original / Take new route |
 | Activity switched during a tour | FRAGE (56 dp) | "New route for MTB" – Keep original / Take new route |
 | First ☰ → Pair with browser | FRAGE | "On your computer open plan.onpath.earth …" – Cancel / Open camera |

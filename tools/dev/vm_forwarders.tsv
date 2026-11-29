@@ -162,7 +162,6 @@ newPlanNote	tour	newPlanNote	val	0
 noPositionForEdit	map	noPositionForEdit	fun	0
 northTick	map	northTick	val	0
 notRouted	planRun	notRouted	val	0
-notificationsOkTour	setup	notificationsOkTour	var	1
 offlineMapsUi	mapData	offlineMapsUi	fun	0
 offlineResult	mapData	offlineResult	var	1
 onAppStart	map	onAppStart	fun	0

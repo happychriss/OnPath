@@ -28,7 +28,7 @@ import java.util.Locale
 /**
  * Every message box (docs/design/ui-style.md – the picture there): FRAGE (pairing step, map for here?, mobile data,
  * Wi-Fi wait, new version, the Navigate question with 56 dp buttons), HINWEIS (paired, end the tour first, no downloads,
- * allow location), ⚠ HINWEIS amber (notifications off, map failed) and ⚠ HINWEIS red (an error).
+ * allow location), ⚠ HINWEIS amber (map failed) and ⚠ HINWEIS red (an error).
  */
 /** English frames dropped (test audit 2026-11-07: the German twin at the same font size is the check); the subclasses draw. */
 abstract class MessageCardScreenshotTest {
@@ -55,7 +55,6 @@ abstract class MessageCardScreenshotTest {
                 MessageCard(syncNoteMessage(SyncNote.PAIRED, onOk = {}))
                 mapNoticeMessage(CellCardUi.NotAvailable, CellCardCallbacks())?.let { MessageCard(it) }
                 mapNoticeMessage(CellCardUi.NeedPosition(permission = false), CellCardCallbacks())?.let { MessageCard(it) }
-                MessageCard(notificationsOffMessage(onSetUp = {}, onLater = {}))
                 mapNoticeMessage(CellCardUi.Failed(Txt.s(Res.string.maps_err_area_failed), null, retryable = true), CellCardCallbacks())
                     ?.let { MessageCard(it) }
                 MessageCard(errorMessage(Txt.s(Res.string.msg_shared_place_not_found)) {})

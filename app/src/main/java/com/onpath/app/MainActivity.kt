@@ -807,7 +807,7 @@ class MainActivity : ComponentActivity() {
                 } catch (e: Exception) {
                     com.onpath.app.debug.Problems.warn("ui", "Notification permission request could not be shown", e)
                     openNotificationSettings()
-                } else openNotificationSettings()
+                } else { vm.prefs.countAsk("notifications"); openNotificationSettings() }
             com.onpath.app.setup.CheckId.BATTERY, com.onpath.app.setup.CheckId.BRAND -> openAppSettings()
             com.onpath.app.setup.CheckId.BATTERY_SAVER -> open(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), "battery saver settings")
             com.onpath.app.setup.CheckId.UNUSED_RESET -> try {

@@ -1300,20 +1300,6 @@
     "confidence": "sicher",
     "max": 24
   },
-  "nav_notif_later": {
-    "area": "Navigate",
-    "context": "Notifications-off question (owner 2026-11-27): the answer that asks again on the next tour",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 16
-  },
-  "nav_notif_turn_on": {
-    "area": "Navigate",
-    "context": "Notifications-off question (owner 2026-11-27): opens the phone setup step for notifications",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 16
-  },
   "nav_long_leg_title": {
     "area": "Plan (long route question)",
     "context": "Title of the question before a long leg is routed; %1$s = plan_est_* range ('about 3–6 minutes').",

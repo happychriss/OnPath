@@ -350,6 +350,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getBoolean("brandAnswered", false)
         set(v) = sp.edit().putBoolean("brandAnswered", v).apply()
 
+    /** Notifications were put off once („Später“, Chriss 2026-11-29): never asked before a tour again – Settings keeps it. */
+    var notificationsAnswered: Boolean
+        get() = sp.getBoolean("notificationsAnswered", false)
+        set(v) = sp.edit().putBoolean("notificationsAnswered", v).apply()
+
     /** The welcome ("Set up now / Later") was answered – it is shown once. */
     var setupWelcomeSeen: Boolean
         get() = sp.getBoolean("setupWelcomeSeen", false)

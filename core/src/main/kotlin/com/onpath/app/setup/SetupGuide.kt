@@ -18,15 +18,20 @@ data class SetupGuide(
     /** The step's test (vibration, or the voice's test sentence): played, and the user's answer. */
     val vibrationPlayed: Boolean = false,
     val vibrationAnswer: Felt = Felt.UNKNOWN,
+    /** Put off: its page says once what that means, with one OK ([putOff]); null = none. */
+    val note: CheckId? = null,
 ) {
     val current: CheckId? get() = steps.getOrNull(index)
     val finished: Boolean get() = index >= steps.size
 
     fun next(done: CheckId? = current): SetupGuide = copy(index = index + 1, justDone = done, vibrationPlayed = false,
-        vibrationAnswer = Felt.UNKNOWN)
+        vibrationAnswer = Felt.UNKNOWN, note = null)
 
-    /** "Later": go on without it. */
-    fun putOff(): SetupGuide = current?.let { copy(later = later + it).next(done = null) } ?: this
+    /** "Later": go on without it – the notifications before a tour say one sentence first ([note], Chriss 2026-11-29). */
+    fun putOff(): SetupGuide = current?.let {
+        if (purpose == Purpose.BEFORE_TOUR && it == CheckId.NOTIFICATIONS && note == null) copy(later = later + it, note = it)
+        else copy(later = later + it).next(done = null)
+    } ?: this
 
     fun denied(id: CheckId): SetupGuide = copy(denied = denied + id)
 
