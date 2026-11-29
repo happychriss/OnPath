@@ -55,9 +55,12 @@ object VoiceText {
     private fun junction(p: Phrase.Junction): String {
         var action = action(p.turn, p.exit)
         p.onto?.let { action = Txt.s(Res.string.voice_onto, action, way(it)) }
+        // two equal turns close together are one sentence (Chriss 2026-11-29): "Gleich zweimal leicht links."
+        val twice = p.then == p.turn && p.onto == null && p.thenOnto == null && p.turn != Turn.ROUNDABOUT && p.turn != Turn.U_TURN
+        if (twice) action = Txt.s(Res.string.voice_twice, action)
         var s = if (p.inM < VoiceGuide.SOON_M) Txt.s(Res.string.voice_soon, action)
             else Txt.s(Res.string.voice_in, inDistance(p.inM), action)
-        p.then?.let { t ->
+        p.then?.takeUnless { twice }?.let { t ->
             var then = action(t, p.thenExit)
             p.thenOnto?.let { then = Txt.s(Res.string.voice_onto, then, way(it)) }
             s = Txt.s(Res.string.voice_then, s, then)

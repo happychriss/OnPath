@@ -37,6 +37,7 @@
     <string name="voice_way_cycleway">onto the cycle path</string>
     <string name="voice_way_way">onto the footpath</string>
     <string name="voice_then">%1$s, then %2$s</string>
+    <string name="voice_twice">%1$s twice</string>
     <string name="voice_then_straight">%1$s, then %2$s straight on</string>
     <string name="voice_sentence">%1$s.</string>
     <string name="voice_off_route">Off the route. Please look at your phone.</string>
