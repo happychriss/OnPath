@@ -582,11 +582,11 @@ the blue dot and no word why. "When there are waits, the user must know why … 
 | Locate | map strip, spinner | Finding your position… (after 20 s: Still finding your position – …); denied: red "Location is not allowed for this page. To allow it, click the icon left of the address, turn on Location, then click Locate again." (the next click asks again); off: red "Your position is not available – …" |
 | The page's first map: tiles still loading 400 ms after the map stopped | **wait window (§27, form A)**, one bar + percent, until loaded | Map for your area (`wait_title_map`), row „loading map“ |
 | Routing data for a plan | **wait window (§27, form A)**, the bytes as its load step | Map for your area, rows „loading map + routing data · add to the map · Section 1“ |
-| Routing | **wait window (§27, form A)** after a second (at once after the routing data), the legs + „check“ as steps; the sheet subline while no window | Calculating the route (`wait_title_route`), „Section 2“ / „Algund → Meran“, „checking“ |
+| Routing | **the three faces (§27)**: nothing under 0.4 s, the white pill „Calculating the route“ up to 5 s, then the wait window with the legs + „check“ as steps; no run bar, no sheet line | Calculating the route (`wait_title_route`), „Section 2“ / „Algund → Meran“, „checking“ |
 | "Go here" waiting for the position | status line, spinner | Finding your position… |
 | Spot without detailed map, zoom ≥ 10 | map strip, grey | Overview only – the detailed map for this area is asked for when the map rests here. |
-| Map area being built for the user's point / search / position, or while the view has no detailed map | **wait window (§27, form A)**, its prepare step by the doorman's progress and time left | Map for your area, rows „being prepared · load“, „about 5 minutes left“ |
-| Map areas along a route while the view has its map | **the sign beside the map (§27, form B)**: a ring + one percent; tap → details | details: „Loading in the background“, the bar, the strip's lines ("Preparing map for this area – about 5 min", "Map area 1 · being prepared – 40 %"), Cancel all · Close |
+| Map area being built for the user's point / search / position, or while the view has no detailed map | **the pill in the window's title, then the wait window (§27)** from 5 s, its prepare step by the doorman's progress and time left | Map for your area, rows „being prepared · load“, „about 5 minutes left“ |
+| Map areas along a route while the view has its map | **nothing** (Chriss 2026-11-29: nobody waits for them; was the sign beside the map, form B) | – |
 | Map server down / offline | map strip, grey | "Map server not reachable – trying again." / "No detailed map – loads when online" |
 | Build failed | map strip, red | the doorman's reason, or "Map for this area failed" |
 | No key on the host | map strip, grey | The detailed map for this area is not available on the web yet – the overview map is shown. |
@@ -1064,12 +1064,9 @@ ones before it; a map area by the server's estimate (none before it comes), rout
 alone bring the window only for the page's first map; later they only join a window that is up. A plan brings it after
 a second (`?waitMs`), at once once routing data comes; a map area the user waits for (own point / search / position, or
 the view without detailed map – the app's MapLoadWait) after 400 ms. Cancel stops a route (the app's cancelRouting);
-map areas that load on go on beside the map (form B). The interim pieces are gone: the running stripe without a number,
-the calm line after 10 s, the km line „210 of 564 km · 0:42“ (WebPlanProgress), the route's wait box. **Form B, the sign
-beside the map** (`besidesign.ts`, the app's `BesideSign.kt`): map areas along a route while the view has its map – a
-small pill under the top bar at the right, a ring + ONE percent over all of them (`WebSign`: ActionPercent), tap → the
-details (title, the bar, the strip's lines, Cancel all · Close). The routing data fetched around the view ahead of a
-first plan stays silent (nobody waits for it). The rest of this section is the history of the interim form.
+map areas that load on go on loading quietly. **The three faces of waiting** (Chriss 2026-11-29, F-PLAN-32, `waitfaces.ts` on the app's `WaitForm` through the engine – `WebWaitFaces`: waitForm / waitLimits / waitPillTop, no number of the page's own): under 0.4 s nothing, up to 5 s ONE white pill with a spinner in the middle of the visible map in the words of the box that follows (never over a menu, beside a question or over the own position – `WaitPillPlace`), from 5 s the box; a pause brings the box with the pill's time. The same for the round-trip search (`SuggestWaitBox`, the map takes no press meanwhile) and a held spot measured on the paths (the pill only). `?waitMs=N` (tests): the window after exactly N ms, no pill. Gone 2026-11-30: the run bar under the tool row, the faded route, the sheet's wait line, the ring at a held spot, the sign beside the map (form B, `besidesign.ts`), the spinners of the INFO line, the strip and the status line. The interim pieces before were gone already: the running stripe without a number,
+the calm line after 10 s, the km line „210 of 564 km · 0:42“ (WebPlanProgress), the route's wait box. The routing data
+fetched around the view ahead of a first plan stays silent (nobody waits for it). The rest of this section is the history of the interim form.
 
 Owner 2026-11-13: „Das wird der Normalfall sein: man ist im Urlaub und plant für einen neuen Ort, sucht ihn – oder bekommt
 einen Link von einem Freund und war da noch nie. Die Meldung, dass die Karte noch geladen wird, sollte als Overlay
@@ -1345,8 +1342,8 @@ e72fb540 / c543cd5a, 21c0eac1, 725b68e9 / 6ba34792, 21dcc5f5 / de1afd21, 870bff0
   `Engine.measurePaths`. At most ~1.5 s in all: the worker has one thread, so every router request gets only the time
   left (a wrapping RoutingEngine with a `RouteCancel`); a timeout, no routing data or any error → the straight lines
   decide (never an error). The why („paths: insert +X m, append Y m (Z ms)“ / „paths failed: …“) goes to the engine's
-  trace. The page passes the plan's activity and T level; while the engine measures, the app's turning RoutingRing shows
-  on the spot after 400 ms (`main.ts measuringRing`, `.measurering`). A click during the measure waits in `pressInOrder`
+  trace. The page passes the plan's activity and T level; while the engine measures, the pill „Calculating the route“
+  after 0.4 s (`main.ts measuringWait` – the ring on the spot is gone, 2026-11-30). A click during the measure waits in `pressInOrder`
   and is decided after it, on the plan it left. Measured in Meran: 70–420 ms a hold.
 - **A held place's menu while planning** (owner „wenn ich da nicht einfügen muss, dann braucht das auch im Menü nicht
   angezeigt zu werden“): `WebApi.placeMenu` → `PlaceAddMenu.planningPlaceMenu(lineDp, d)` on the same paths (the app's

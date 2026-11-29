@@ -96,12 +96,24 @@ try {
     await page.$eval('#sgTime .hi', (el) => { el.value = '4'; el.dispatchEvent(new Event('input')); });
     check(await page.textContent('#sgTimeVal') === '2–4 h', 'wish: the upper time handle moves the range');
     await page.$eval('#sgTime .hi', (el) => { el.value = '3'; el.dispatchEvent(new Event('input')); });
+    // the three faces of waiting (Chriss 2026-11-29): the map takes no press while it computes, the pill „Rundtouren werden
+    // gesucht“ from 0.4 s, the box with Cancel from 5 s – never both, no spinner line in the panel (was .sgwait)
+    await page.evaluate(() => { window.__sg = []; const t0 = performance.now(); window.__sgTimer = setInterval(() => {
+      const pill = document.getElementById('waitpill'), box = document.getElementById('suggestwait');
+      window.__sg.push({ ms: performance.now() - t0, block: !!document.querySelector('.suggestblock'), pill: pill && !pill.hidden ? pill.textContent : '',
+        box: !!box, old: !!document.querySelector('#suggestPanel .sgwait') }); }, 50); });
     const t0 = Date.now();
     await page.click('#sgOk');
-    const waited = await page.waitForSelector('#suggestPanel .sgwait', { timeout: 5000 }).then(() => true, () => false);
-    check(waited, 'the wait card while it computes');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 120_000 });
     const ms = Date.now() - t0;
+    const sg = await page.evaluate(() => { clearInterval(window.__sgTimer); return window.__sg; });
+    const during = sg.filter((x) => x.ms < ms - 300);
+    check(during.length > 0 && during.every((x) => x.block && !x.old), `while it computes: the map takes no press, no spinner line in the panel (${during.length} looks)`);
+    check(sg.every((x) => !(x.pill && x.box)), 'never the pill and the box at once');
+    check(sg.filter((x) => x.ms < 350).every((x) => !x.pill && !x.box), 'under 0.4 s nothing');
+    check(sg.filter((x) => x.ms > 600 && x.ms < 4_800 && x.ms < ms - 300).every((x) => x.pill === (lang === 'de' ? 'Rundtouren werden gesucht' : 'Looking for round trips') && !x.box), `0.4–5 s: the pill in the box's words (${[...new Set(sg.map((x) => x.pill + '|' + x.box))].join(', ')})`);
+    check(sg.filter((x) => x.ms > 5_300 && x.ms < ms - 300).every((x) => x.box && !x.pill), 'from 5 s: the box');
+    check(await page.evaluate(() => !document.querySelector('.suggestblock') && !document.getElementById('suggestwait') && !(document.getElementById('waitpill') && !document.getElementById('waitpill').hidden)), 'the cards came: no block, no box, no pill left');
     const cards = await page.$$eval('#suggestStrip .sgcard', (cs) => cs.map((c) => ({
       badge: c.querySelector('.sgbadge')?.textContent, name: c.querySelector('.sgname')?.textContent,
       stats: c.querySelector('.sgstats')?.textContent, green: c.querySelectorAll('.sgpill[class*=" g"]').length,

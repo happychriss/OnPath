@@ -438,8 +438,9 @@ const planFromLink = async (c) => {
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await c.addInitScript(winTracker);
   const p = await planFromLink(c);
-  await p.evaluate(() => { window.__pcts = []; // the plan is asked, the window comes, the plan then fails
-    window.__engine.plan = (pts, a, s, pin, onProgress) => new Promise((res) => { onProgress({ phase: 'download', done: 10, bytes: 1000 }); setTimeout(() => res({ ok: false, error: 'boom' }), 3000); }); });
+  // the plan is asked, the window comes (the three faces: from 5 s – the run lasts 6.5 s, was 3 s with the window at 400 ms), the plan then fails
+  await p.evaluate(() => { window.__pcts = [];
+    window.__engine.plan = (pts, a, s, pin, onProgress) => new Promise((res) => { onProgress({ phase: 'download', done: 10, bytes: 1000 }); setTimeout(() => res({ ok: false, error: 'boom' }), 6500); }); });
   // every end of a wait from here on: finished or not, and what it wrote (a map wait of its own that starts later – tiles
   // on a slow runner – rightly teaches the map's shares; CI 2026-11-21 twice: mapSteps learned beside the failed plan)
   // [plan]: the route run was part of that wait (overlay.plan with a run while it was open) – CI 2026-11-21: a map wait
