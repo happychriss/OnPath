@@ -56,3 +56,17 @@ asks „Detailkarte für hier?“ only after the setup (owner asked: drop the qu
 approximate position (±2 km) does not count today (`T3_MAX_ACCURACY_M` = 500 m) – ordered: test first, then accept it
 for the first map only; a restored backup loads nothing, a tour's area loads when opened = option b, F-OFF-02's text
 to be adjusted.
+
+**donald's findings 22:16 (nothing built, picture in his thread):** `OfflineReady` READY counts the whole margin for
+the ways (`RoutingTiles.forLine`, 10 / 20 km) but for the map only regions within 1 km of the line (`ROUTE_M`) – „Offline
+verfügbar … rund um diese Route“ promises more than is checked; the check and the word top right must take the corridor.
+30 regions (random positions at 49° N, not real tours): on foot never up to ~250 km; bike never up to 150 km, straight
+200 km 7 %, 250 km 93 %; every recalculation and start asks for the next 30 missing, so the box would come at the first
+starts, not for ever. Multi-day: the opened day asks for its full corridor, the other days 10 km also by bike – proposal:
+check the opened day only. "Follow a tour" (recording / GPX) starts no corridor at the start (`TourSession.kt:324`). The
+straight-parts question („Trotzdem navigieren“) can come before – two boxes in a row. No text for "only the margin is
+missing"; "5 of 9" is new. "A tour is never refused" holds: one tap more, a running tour never asks. Owner 22:16:
+yellow with a warning sign, not red. „Detailkarte für hier?“ exists so that opening the app at a foreign place does not
+start a server build and download unasked (`MapDataFlow.cellsForFix`); the first start is not excepted.
+Waiting for the owner: cap a (falls, ask once with MB like a multi-day trip) or b (stays, the check names the km); first
+start without the question.
