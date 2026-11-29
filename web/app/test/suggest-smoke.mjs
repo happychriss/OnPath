@@ -194,8 +194,8 @@ try {
   {
     const { ctx, page, errors } = await open('de', true, { width: 390, height: 844 });
     await firstMenu(page);
-    // the row by its words: the phone's menu is the same as the desktop's („Als Start · Als Ziel · Rundtouren vorschlagen“) –
-    // nth-of-type(2) clicked „Als Ziel“, so the wish never opened (the #sgOk timeout, on main too)
+    // by its words, not its place: „Rundtouren vorschlagen“ is the third row since 2026-11-27 (after „Als Ziel“) – the
+    // second row set a goal and no panel came (the smoke stopped here on main, 2026-11-30)
     await page.locator('.pointmenu button', { hasText: 'Rundtouren vorschlagen' }).click();
     await page.waitForSelector('#suggestPanel #sgOk');
     await page.click('#sgOk');

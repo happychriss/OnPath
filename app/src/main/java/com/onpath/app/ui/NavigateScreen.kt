@@ -1068,7 +1068,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         quietGps = rec?.gpsQuiet == true,
         stillGps = rec?.gpsStill == true,
         offRoute = rec?.nav?.let { n ->
-            n.prompt?.let { p -> OffRouteUi(p, n.toRoute, n.toRoute?.let { (it.bearingDeg - mapBearing()).toFloat() }) }
+            (n.prompt ?: com.onpath.app.navigation.FarLead.onProvisional(n, here, prov))?.let { p -> OffRouteUi(p, n.toRoute, n.toRoute?.let { (it.bearingDeg - mapBearing()).toFloat() }) }
         },
         // a new route that starts behind: "Umdrehen" first (owner 2026-11-01: after a re-route one saw nothing and did
         // not know where to go) – until the Navigator clears the U sign (walked the new way)

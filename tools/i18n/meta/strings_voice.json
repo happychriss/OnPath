@@ -179,6 +179,12 @@
     "priority": 2,
     "confidence": "bitte prüfen"
   },
+  "voice_twice": {
+    "area": "Spoken directions (text-to-speech)",
+    "context": "Spoken, not shown – whole phrases with placeholders (docs/design/voice-guidance.md §3); German dative after 'In' (Metern / Kilometern)",
+    "priority": 2,
+    "confidence": "bitte prüfen"
+  },
   "voice_then_straight": {
     "area": "Spoken directions (text-to-speech)",
     "context": "Spoken, not shown – whole phrases with placeholders (docs/design/voice-guidance.md §3); German dative after 'In' (Metern / Kilometern)",

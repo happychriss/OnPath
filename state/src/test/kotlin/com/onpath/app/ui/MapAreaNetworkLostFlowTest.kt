@@ -201,20 +201,23 @@ class MapAreaNetworkLostFlowTest {
 
         doorman.publish(home, "v2")
         link.hold = CountDownLatch(1) // never let go: silent until the client gives up
-        link.breakNext(FlakyLink.Cut.HALF, thenDown = false) { it.contains("/${home.path}/v2/base.pmtiles") }
+        link.breakNext(FlakyLink.Cut.HALF, thenDown = false, stays = true) { it.contains("/${home.path}/v2/base.pmtiles") }
         mc.request(listOf(home), CellReason.REFRESH, ownPoint = false)
         assertTrue(link.halfSent.await(15, TimeUnit.SECONDS))
         val silentAt = System.currentTimeMillis()
+        // a wake-up left over from the request itself (red on GitHub and in a gate by timing, 2026-11-29): the first try is
+        // followed by a second one at once – the link is still silent then, and the user is told after that
+        mc.networkChanged()
 
         // told after the read timeout, not left "downloading"; the installed version untouched meanwhile
-        waitFor("told", 10_000) { mc.state(home) is CellState.Offline }
+        waitFor("told", 10_000) { mc.state(home) is CellState.Offline && link.cuts.get() >= 2 }
         val waited = System.currentTimeMillis() - silentAt
         assertTrue("gave up after ${waited} ms", waited in 1_500..8_000)
         assertEquals("Map server not reachable – trying again.", (mc.state(home) as CellState.Offline).message)
         assertEquals("v1", mc.installed.value.single().version)
         assertEquals(gen, mc.generation.value)
         assertTileOnTheMap(mc, home, "v1")
-        link.hold!!.countDown()
+        link.heal(); link.hold!!.countDown()
 
         // the network is fine again: the next try (the phone's network callback) finishes v2 from where it stopped
         mc.networkChanged()

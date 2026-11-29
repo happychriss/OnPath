@@ -728,7 +728,7 @@ class MapDataFlow(
         val p = GeoPoint(loc.latitude, loc.longitude)
         val acc = if (loc.hasAccuracy()) loc.accuracy else null
         val onTour = recState.value != null || mode == AppMode.NAVIGATE
-        if (t3Pending && startModeKnown && !onTour && (acc == null || acc <= com.onpath.app.cells.CellTriggers.T3_MAX_ACCURACY_M)) {
+        if (t3Pending && startModeKnown && !onTour && (acc == null || acc <= cellTriggers.hereLimitM())) {
             t3Pending = false
             // owner (e.g. in a car): opening the app loads the map for here silently only when the server
             // has it ready (seconds); when it must be built first (minutes) the question box asks. No loading window.

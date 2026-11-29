@@ -33,6 +33,7 @@ class CellTriggersTest {
             return added
         }
         override fun installedAmong(cells: List<CellId>) = cells.filter { it in installed }
+        override fun noMapYet() = installed.isEmpty() && region == null
         override fun markUsed(cells: Collection<CellId>) { used += cells.filter { it in installed } }
         val kept = ArrayList<Set<CellId>>()
         override fun keepCorridor(keep: Collection<CellId>): List<CellId> {
@@ -120,13 +121,46 @@ class CellTriggersTest {
     @Test fun t3NeedsAUsableFix() {
         val f = FakeCells()
         val t = CellTriggers(f)
-        assertNull(t.appOpened(middle, 2000f))
+        assertNull(t.appOpened(middle, 5000f))
         val job = t.appOpened(middle, 40f)!!
         assertEquals(CellWhy.HERE, job.why)
         assertEquals(listOf(meran), job.cells)
         assertEquals(CellReason.POINT, f.requests.single().second)
         // no accuracy known (some network fixes): still enough to pick the cell
         assertEquals(CellWhy.HERE, CellTriggers(FakeCells()).appOpened(middle, null)!!.why)
+    }
+
+    /**
+     * The first map (Chriss 2026-11-29 22:10: „drinnen reicht auch der ungefähre Standort“): nothing on the phone yet and only
+     * Android's approximate position (±2 km) → the own area and its neighbours are asked for.
+     */
+    @Test fun theFirstMapComesOnAnApproximatePosition() {
+        val f = FakeCells()
+        val job = CellTriggers(f).appOpened(nearEdge, 2000f)!!
+        assertEquals(listOf(meran, east), job.cells)
+        assertEquals(CellWhy.HERE, job.why)
+        assertNull("beyond the limit the neighbours are not sure to cover the place",
+            CellTriggers(FakeCells()).appOpened(nearEdge, CellTriggers.FIRST_MAP_MAX_ACCURACY_M + 1))
+    }
+
+    /** With a map on the phone the usual limit holds: only the FIRST map may come on an approximate position. */
+    @Test fun laterMapsStillNeedAUsableFix() =
+        assertNull(CellTriggers(FakeCells(installed = mutableSetOf(CellId(540, 350)))).appOpened(nearEdge, 2000f))
+
+    /**
+     * The limit covers the place: an accuracy is the 68 % radius (Android), twice it about 95 % – from the limit on, that
+     * circle would reach past the neighbours the app asks for ([CellTriggers.NEAR_M]).
+     */
+    @Test fun withinTheLimitTheAreasCoverTheWholeCircle() {
+        val r = 2 * CellTriggers.FIRST_MAP_MAX_ACCURACY_M.toDouble()
+        for (p in listOf(nearEdge, middle, GeoPoint(meran.bbox[1] + 0.001, meran.bbox[0] + 0.001))) {
+            val got = CellTriggers(FakeCells()).appOpened(p, CellTriggers.FIRST_MAP_MAX_ACCURACY_M)!!.cells
+            for (deg in 0 until 360 step 5) {
+                val a = Math.toRadians(deg.toDouble())
+                val at = GeoPoint(p.lat + r * 0.99 * Math.cos(a) / 111_320, p.lon + r * 0.99 * Math.sin(a) / (111_320 * Math.cos(Math.toRadians(p.lat))))
+                assertTrue("$deg°", CellId.at(at) in got)
+            }
+        }
     }
 
     @Test fun t4AsksTheMissingCorridorAndMarksUsed() {

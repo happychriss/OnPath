@@ -111,6 +111,7 @@ data class NavState(
     val shownAlongM: Double? = null,
     /** Where to turn round: the U-turn sign on the map (asked turn-round question, or taken until turned). */
     val uTurnAt: GeoPoint? = null,
+    val quiet: Boolean = false, // "Ohne Route weiter" answered, the route never reached: no far-start question
 )
 
 /**
@@ -211,7 +212,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     val state: NavState
         get() = NavState(session.active, session.version, if (session.rerouted) session.original else null, prompt, toRoute,
             detector.lastDistanceM, session, detector.progressM, detector.shownAlongM,
-            (prompt as? NavPrompt.Question)?.takeIf { it.turnRound && it.switch == null }?.line?.firstOrNull() ?: turnRoundAt)
+            (prompt as? NavPrompt.Question)?.takeIf { it.turnRound && it.switch == null }?.line?.firstOrNull() ?: turnRoundAt, quiet)
 
     /** An activity switch is being asked (check sheet → chosen activity). */
     private val switchAsked: Boolean get() = (prompt as? NavPrompt.Question)?.switch != null
@@ -495,10 +496,11 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     private fun onOriginal(f: OffRouteDetector.Fix): Boolean =
         original.match(f.point, 0.0, original.lengthM)?.let { it.distanceM <= detector.offDistance(f.accuracyM) } == true
 
-    /** "Just record" for far-start question [id]: quiet until the route is first reached, then the usual flow. */
+    /** "Just record" for far-start question [id]: quiet until the route is first reached ([FarLead.PROVISIONAL_ID]: on the Wi-Fi position). */
     fun justRecord(id: Int): Step {
-        val pr = prompt as? NavPrompt.FarStart ?: return Step()
-        if (pr.id != id) return Step()
+        val pr = prompt as? NavPrompt.FarStart
+        if (id == FarLead.PROVISIONAL_ID) { if (session.reached || (pr == null && prompt != null)) return Step() }
+        else if (pr?.id != id) return Step()
         quiet = true
         return clearPrompt() + withdrawLead()
     }

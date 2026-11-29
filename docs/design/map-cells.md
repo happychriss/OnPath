@@ -262,7 +262,7 @@ Notes:
 - T3/T5 are "own point" requests, so the same data rule applies as for T1 (own cell automatic, more asks with size on
   mobile data, Q2). A cell already on the phone or queued is never requested again.
 - T3 runs once per app start / return to the app, only with a usable fix (accuracy ≤ ~500 m; a network fix is enough
-  to pick the cell). No fix → nothing, and the overview map stays.
+  to pick the cell; the phone's first map: ≤ 2.5 km, Android's approximate position, Chriss 2026-11-29). No fix → nothing, and the overview map stays.
 - The card says *why*: "Because you planned here" (T1/T4), "Because you are here" (T3/T5), "Because you searched
   here" (T2), "you asked for" (T2b).
 

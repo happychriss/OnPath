@@ -28,6 +28,7 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
    `Speaker`) and the word before the turn word are counted. On foot one sentence "Gleich links." heard ~10 m before
    (8–15 m). The voice plans with at most 50 km/h (a GPS speed spike). Either voice or vibration (owner 2026-11-01).
 3. **Close turns in one sentence:** "In 100 Metern links, danach gleich rechts." (the merge rule of `JunctionCues`).
+   Two equal turns without a way word are said as one: "Gleich zweimal leicht links." / "Now bear left twice." (Chriss 2026-11-29).
 4. **Say what you turn onto when it changes** – from the route's way types (owner 2026-11-01, Hilden: every park path
    was a "Feldweg"), read 20 m before / after the junction so a crossing is not "the way": "auf den Feldweg" only on a
    track, "auf den Radweg" (cycleway), "auf den Weg" (footway; a path on the bike), "auf den Pfad" (a path on foot),
