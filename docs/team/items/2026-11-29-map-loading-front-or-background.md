@@ -70,3 +70,7 @@ yellow with a warning sign, not red. „Detailkarte für hier?“ exists so that
 start a server build and download unasked (`MapDataFlow.cellsForFix`); the first start is not excepted.
 Waiting for the owner: cap a (falls, ask once with MB like a multi-day trip) or b (stays, the check names the km); first
 start without the question.
+
+**Owner 22:18: a.** The 30-region cap for one route falls; above a certain size the app asks once with the MB, as for a
+multi-day trip – one rule for both. The size from which it asks is a proposal by donald, the owner chooses. Still
+waiting: the first start without the question „Detailkarte für hier?“.
