@@ -17,7 +17,7 @@ package com.onpath.app.cells
  */
 object PoiDensity {
     /** Limited kinds → the zoom the style starts drawing them (tools/make_style.py POI_TIERS; PoiTilesStyleTest). */
-    val KINDS: Map<String, Int> = mapOf("restaurant" to 12, "cafe" to 12, "bar" to 14, "fast_food" to 14, "shop" to 15)
+    val KINDS: Map<String, Int> = listOf("restaurant", "cafe", "bar", "fast_food", "shop").associateWith { PoiTiles.ALL_KINDS_ZOOM }
 
     /** Most limited POIs drawn per 512 px tile of the zoom shown. */
     const val CAP = 24

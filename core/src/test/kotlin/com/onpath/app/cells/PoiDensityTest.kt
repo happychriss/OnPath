@@ -23,9 +23,9 @@ class PoiDensityTest {
     @Test fun bigCityShowsTheMostNotableFirstAndEverythingFromZ17() {
         val pts = cluster(200, "restaurant")
         val z = PoiDensity.firstZooms(pts)
-        // one tile at every zoom up to z16: the 24 with the highest priority from z12, the rest only from z17
+        // one tile at every zoom up to z16: the 24 with the highest priority from z13, the rest only from z17
         val top = pts.indices.sortedByDescending { pts[it].pr }.take(PoiDensity.CAP).toSet()
-        pts.indices.forEach { i -> assertEquals("poi $i", if (i in top) 12 else PoiDensity.ALL_FROM, z[i]) }
+        pts.indices.forEach { i -> assertEquals("poi $i", if (i in top) 13 else PoiDensity.ALL_FROM, z[i]) }
     }
 
     @Test fun namedBeforeUnnamedAndOtherKindsNeverLimited() {
@@ -35,20 +35,18 @@ class PoiDensityTest {
         val pts = unnamed + named + others
         val z = PoiDensity.firstZooms(pts)
         // 24 of the 30 named win although every unnamed one has a higher "pr"
-        assertEquals(PoiDensity.CAP, pts.indices.count { pts[it].named && pts[it].kind == "cafe" && z[it] == 12 })
+        assertEquals(PoiDensity.CAP, pts.indices.count { pts[it].named && pts[it].kind == "cafe" && z[it] == 13 })
         assertTrue(unnamed.indices.all { z[it] == PoiDensity.ALL_FROM })
         (unnamed.size + named.size until pts.size).forEach { assertEquals(0, z[it]) }
     }
 
-    @Test fun kindsCountOnlyFromTheZoomTheyAreDrawn() {
-        // 30 shops (drawn from z15) do not push restaurants out at z12–14; from z15 all compete for the 24 places
+    @Test fun allKindsCompeteFromTheSameZoom() {
+        // every kind from z13 (Chriss 2026-11-29): 20 restaurants of higher priority and 30 shops share the 24 places
         val rest = cluster(20, "restaurant", prBase = 10_000)
         val shops = cluster(30, "shop")
         val z = PoiDensity.firstZooms(rest + shops)
-        // restaurants (higher pr) keep z12: at z15/z16 they are still among the top 24
-        rest.indices.forEach { assertEquals(12, z[it]) }
-        // 4 shops fit beside the 20 restaurants, the other 26 wait for z17
-        assertEquals(4, shops.indices.count { z[rest.size + it] == 15 })
+        rest.indices.forEach { assertEquals(13, z[it]) }
+        assertEquals(4, shops.indices.count { z[rest.size + it] == 13 })
         assertEquals(26, shops.indices.count { z[rest.size + it] == PoiDensity.ALL_FROM })
     }
 
@@ -60,12 +58,12 @@ class PoiDensityTest {
                 (i * 7919L) % 1000)
         }
         val z = PoiDensity.firstZooms(pts)
-        for (zoom in 12..16) {
+        for (zoom in 13..16) {
             val n = (1L shl zoom).toDouble()
             val perTile = pts.indices.filter { z[it] <= zoom }.groupBy { (pts[it].mx * n).toLong() to (pts[it].my * n).toLong() }
             perTile.values.forEach { assertTrue("z$zoom: ${it.size} in one tile", it.size <= PoiDensity.CAP) }
         }
         assertTrue("some limited", z.any { it == PoiDensity.ALL_FROM })
-        assertTrue("some early", z.any { it == 12 })
+        assertTrue("some early", z.any { it == 13 })
     }
 }

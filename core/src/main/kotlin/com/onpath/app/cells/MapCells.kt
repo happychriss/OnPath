@@ -197,20 +197,15 @@ class MapCells(
         return cells.filter { it !in inst && !hasDetailedMap(it.center) }
     }
 
-    /**
-     * True while a tour runs (Navigate / recording service): cells still download, but are joined into the map only
-     * when this goes false (after the tour / back in Plan) – the map never switches under the user's feet (owner).
-     */
+    /** True while a tour runs (Navigate / recording service): cells still download, but are joined into the map only when this
+     *  goes false (after the tour / back in Plan) – the map never switches under the user's feet (owner). */
     @Volatile var holdUpdates: Boolean = false
         set(v) {
             val was = field; field = v
             if (was && !v) { scope.launch { work.withLock { joinHeld() } }; wake() }
         }
 
-    /**
-     * The recording service runs a tour: requests are sent and polled also while the app is not on screen (T5 in the
-     * background) – at most every [BACKGROUND_POLL_MS].
-     */
+    /** The recording service runs a tour: requests are sent and polled also while the app is not on screen (T5 in the background) – at most every [BACKGROUND_POLL_MS]. */
     @Volatile var tourInBackground: Boolean = false
         set(v) { field = v; if (v) wake() }
 
@@ -218,10 +213,7 @@ class MapCells(
     @Volatile var loadInBackground: Boolean = false
         set(v) { field = v; if (v) wake() }
 
-    /**
-     * The user drags the map or the sheet: finished cells are not joined now (a generation switch reloads the style);
-     * they are joined as soon as this goes false.
-     */
+    /** The user drags the map or the sheet: finished cells are not joined now (a generation switch reloads the style), only when this goes false. */
     @Volatile var userBusy: Boolean = false
         set(v) { val was = field; field = v; if (was && !v) wake() }
 
@@ -616,7 +608,7 @@ class MapCells(
     private val work = Mutex()
     private var worker: Job? = null
     @Volatile private var foreground = true
-    private var backoff = 0; private var askedAheadAt = -30_000L // the last failed [askAhead]; worker only
+    @Volatile private var poiTilesChecked = false; private var heldGeneration: CellStore.Generation? = null; private var backoff = 0; private var askedAheadAt = -30_000L // the last failed [askAhead]; worker only
     /** Cells whose download was damaged once in this run (second time → failed). */
     private val damaged = HashSet<CellId>()
     /** Areas whose next download takes nothing from the installed version (a reuse failed, [applyDownloads]); worker only. */
@@ -691,21 +683,28 @@ class MapCells(
         } catch (e: Exception) {
             Problems.error("cells", "Downloaded map areas could not be joined after a restart; they load again", e)
         }
-        // a store written before POI tiles (PoiTiles) or with tiles of an older PoiTiles.VERSION: rewritten once, so
-        // MapLibre reads the POIs as tiles, not GeoJSON, with the density limit (PoiDensity)
-        try {
-            if (!holdUpdates && store.needsPoiTiles()) {
-                Problems.info("cells", "Map store rewritten with POI tiles (once after the app update)")
-                publish(store.apply())
-            }
-        } catch (e: Exception) {
-            Problems.warn("cells", "Map store could not get POI tiles now (POIs drawn the old way); tried again at the next start", e)
-        }
     }
+
+    /**
+     * A store with no POI tiles or tiles of an older [PoiTiles.VERSION] is rewritten once – when nothing loads and no tour runs (a
+     * join brings them by itself); the old map stays until the new one is complete, a tour that starts meanwhile keeps it ([joinHeld]).
+     */
+    private fun poiTilesIfDue(): Long? {
+        if (poiTilesChecked || holdUpdates || synchronized(finished) { finished.isNotEmpty() } || synchronized(queue) { queue.keys.any { loads(it) } }) return null
+        if (userBusy) return BUSY_RECHECK_MS
+        poiTilesChecked = true
+        try { if (store.needsPoiTiles()) {
+            Problems.info("cells", "Map store rewritten with POI tiles (once after the app update)")
+            store.apply().let { if (holdUpdates) heldGeneration = it else publish(it) }
+        } } catch (e: Exception) { Problems.warn("cells", "Map store could not get POI tiles now (POIs drawn the old way); tried again at the next start", e) }
+        return null
+    }
+    private fun loads(c: CellId) = state(c).let { it is CellState.Downloading || it is CellState.Queued || it is CellState.Building || it == CellState.Requested || it == CellState.Installing }
 
     /** Joins the cells downloaded during a tour ([CellState.Downloaded]) – called when [holdUpdates] goes false. */
     private fun joinHeld() {
         try {
+            heldGeneration?.let { heldGeneration = null; publish(it) } // rewritten while the tour ran ([poiTilesIfDue])
             val cur = store.current()
             val pending = store.pendingDownloads()
             val toJoin = pending.filter { d -> cur?.cell(d.manifest.cell)?.version != d.manifest.version }
@@ -809,7 +808,7 @@ class MapCells(
         val removeWait = removeIfDue()
         val joinWait = joinIfDue()
         val w = stepQueue()
-        return listOfNotNull(w, joinWait, removeWait).min()
+        return listOfNotNull(w, joinWait, removeWait, poiTilesIfDue()).min()
     }
 
     /**
@@ -976,7 +975,7 @@ class MapCells(
         }
     }
 
-    /** Areas asked for while others download: sent before the next download (builds start, sizes known); failed: not again for 30 s. */
+    /** Areas asked for meanwhile are sent before the next download (builds start, sizes known); failed: not again for 30 s. */
     private fun askAhead(api: CellApi, new: List<Pending>) {
         if (new.isEmpty() || now() - askedAheadAt < 30_000L || (!foreground && !tourInBackground && !loadInBackground)) return
         try { apply(exchange(api, new), new) } catch (e: CellApi.ApiException) { askedAheadAt = now(); Problems.info("cells", "Not asked ahead", e) }

@@ -52,7 +52,7 @@ class FileSizeRuleTest {
             "com/onpath/app/ui/AppViewModel.kt" to 1_898,
             "com/onpath/app/recording/RecordingService.kt" to 1_769,
             "com/onpath/app/ui/NavigateScreen.kt" to 1_299,
-            "com/onpath/app/cells/MapCells.kt" to 1_291,
+            "com/onpath/app/cells/MapCells.kt" to 1_290,
             "com/onpath/app/map/MapController.kt" to 1_157,
             "com/onpath/app/ui/Screens.kt" to 958,
             "com/onpath/app/ui/MapDataFlow.kt" to 987,

@@ -9647,7 +9647,7 @@
    "id": "poi-bus",
    "type": "symbol",
    "source": "pois",
-   "minzoom": 14,
+   "minzoom": 13,
    "maxzoom": 16,
    "filter": [
     "all",
@@ -9839,7 +9839,7 @@
    "id": "poi-tier3",
    "type": "symbol",
    "source": "pois",
-   "minzoom": 15,
+   "minzoom": 13,
    "maxzoom": 17,
    "filter": [
     "all",
@@ -10315,7 +10315,7 @@
    "id": "poi-tier2",
    "type": "symbol",
    "source": "pois",
-   "minzoom": 14,
+   "minzoom": 13,
    "maxzoom": 17,
    "filter": [
     "all",
@@ -10801,7 +10801,7 @@
    "id": "poi-tier1",
    "type": "symbol",
    "source": "pois",
-   "minzoom": 12,
+   "minzoom": 13,
    "maxzoom": 17,
    "filter": [
     "all",
@@ -10844,27 +10844,11 @@
    ],
    "layout": {
     "icon-image": [
-     "step",
+     "concat",
+     "poi-",
      [
-      "zoom"
-     ],
-     [
-      "concat",
-      "poi-",
-      [
-       "get",
-       "kind"
-      ],
-      "-small"
-     ],
-     13,
-     [
-      "concat",
-      "poi-",
-      [
-       "get",
-       "kind"
-      ]
+      "get",
+      "kind"
      ]
     ],
     "icon-size": [
@@ -11072,27 +11056,11 @@
    ],
    "layout": {
     "icon-image": [
-     "step",
+     "concat",
+     "poi-",
      [
-      "zoom"
-     ],
-     [
-      "concat",
-      "poi-",
-      [
-       "get",
-       "kind"
-      ],
-      "-small"
-     ],
-     13,
-     [
-      "concat",
-      "poi-",
-      [
-       "get",
-       "kind"
-      ]
+      "get",
+      "kind"
      ]
     ],
     "icon-size": [
