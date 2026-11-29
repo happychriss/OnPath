@@ -162,7 +162,8 @@ object PlanDays {
         val minDays = segs.map { (s, e) -> minDays(line, s, e, limits) }
         val share = share(line, segs, minDays, n - 1 - marks.size, limits)
         val proposals = ArrayList<DayEnd>()
-        val given = openEnds?.let { placeOpenEnds(line, pointAt, n, marks.size, it) }
+        // a line of only the plan points is a stand-in until it is routed (a trip just opened): nothing to check the ends on yet
+        val given = openEnds?.takeIf { line.points.size > pointAt.size }?.let { placeOpenEnds(line, pointAt, n, marks.size, it) }
         if (given != null) given.mapTo(proposals) { c -> DayEnd(DayEndKind.PROPOSAL, line.distM[c], c, line.points[c]) }
         else for ((k, seg) in segs.withIndex()) {
             for (c in cuts(line, seg.first, seg.second, share[k], minDays[k], limits))

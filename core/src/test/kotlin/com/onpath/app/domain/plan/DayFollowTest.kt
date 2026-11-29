@@ -155,4 +155,19 @@ class DayFollowTest {
         val (w1, _) = DayFollow.writeBack(whole, one, listOf(pts[0], pts[20], pts[50], pts[100]), emptySet(), { null }, { whole.nights[whole.points.indexOf(it)] })
         assertEquals(4, w1.openEnds!!.single().after)
     }
+
+    /** Pixel 7, 2026-11-29: a trip just opened has only its points as the line until it is routed – no warning about its ends then. */
+    @Test fun theEndsAreNotCheckedOnAStandInOfOnlyThePlanPoints() {
+        val stand = DayLine.of(tour.points, Activity.BIKE_TOURING)
+        fun warned() = com.onpath.app.debug.Problems.snapshot().filter { it.message.contains("open day ends do not fit") }.sumOf { it.count }
+        val before = warned()
+        val at = tour.points.indices.toList().toIntArray()
+        val d = PlanDays.of(stand, at, 4, tour.limits, tour.nights, ends.map { it.copy(lat = it.lat + 0.3) })
+        assertEquals("worked out, not from the ends", PlanDays.of(stand, at, 4, tour.limits, tour.nights).days, d.days)
+        assertEquals("nothing reported", before, warned())
+        // on the routed line the same ends are reported
+        val full = WaypointInsertion.routeIndices(tour.points, pts)
+        PlanDays.of(line, full, 4, tour.limits, tour.nights, ends.map { it.copy(lat = it.lat + 0.3) })
+        assertTrue(warned() > before)
+    }
 }
