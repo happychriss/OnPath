@@ -64,7 +64,11 @@ sealed interface NavPrompt {
      * [distanceM] / [bearingDeg] = straight line to the route's first point (follow the rider in steps).
      * [searching]: "Guide me" was tapped, the way there is being computed.
      */
-    data class FarStart(val id: Int, val distanceM: Double, val bearingDeg: Double, val searching: Boolean = false) : NavPrompt
+    data class FarStart(val id: Int, val distanceM: Double, val bearingDeg: Double, val searching: Boolean = false,
+                        val maxM: Double = FarLead.BIKE_M) : NavPrompt {
+        /** „Hinführen“ is not offered: further than [maxM], the activity's ([FarLead], Chriss 2026-11-29). */
+        val tooFar: Boolean get() = distanceM > maxM
+    }
 
     /** "Guide me" found no way: "No way to the route found – recording continues" · OK (the red note). */
     data class LeadFailed(val id: Int) : NavPrompt
@@ -414,7 +418,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     fun leadThere(id: Int): Step {
         val f = lastFix ?: return Step()
         when (val pr = prompt) {
-            is NavPrompt.FarStart -> { if (pr.id != id || pr.searching) return Step(); prompt = pr.copy(searching = true) }
+            is NavPrompt.FarStart -> { if (pr.id != id || pr.searching || pr.tooFar) return Step(); prompt = pr.copy(searching = true) }
             // "Zu ① führen" (owner 2026-11-03): the same way there as "Guide me" – to point 1, then the whole plan
             is NavPrompt.MidStart -> { if (pr.id != id || pr.searching) return Step(); prompt = pr.copy(searching = true) }
             else -> return Step()
@@ -464,7 +468,8 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         val start = original.points.first()
         val d = Geo.distance(f.point, start)
         val b = Geo.bearing(f.point, start)
-        prompt = NavPrompt.FarStart(++questionId, d, b, searching = true)
+        if (d > FarLead.maxM(session.activity)) return Step() // too far to lead: the question says so on the next fix
+        prompt = NavPrompt.FarStart(++questionId, d, b, searching = true, maxM = FarLead.maxM(session.activity))
         toRoute = RouteHint(d, b, start)
         return Step(job = leadJob(f))
     }
@@ -536,7 +541,8 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
             is NavPrompt.FarStart -> {
                 toRoute = RouteHint(d, b, start)
                 // the numbers follow the rider in steps (no flicker from GPS noise); same question, nothing said again
-                if (abs(d - pr.distanceM) >= LIVE_STEP_M || sector(b) != sector(pr.bearingDeg)) prompt = pr.copy(distanceM = d, bearingDeg = b)
+                val max = FarLead.maxM(session.activity) // the activity may have been switched
+                if (abs(d - pr.distanceM) >= LIVE_STEP_M || sector(b) != sector(pr.bearingDeg) || max != pr.maxM) prompt = pr.copy(distanceM = d, bearingDeg = b, maxM = max)
             }
             is NavPrompt.LeadFailed -> toRoute = RouteHint(d, b, start)
             null -> if (away && !quiet && navigating && (now || farFixes >= OffRouteDetector.REJOIN_FIXES)) showFarStart(f.point)
@@ -549,7 +555,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         val start = original.points.first()
         val d = Geo.distance(p, start)
         val b = Geo.bearing(p, start)
-        prompt = NavPrompt.FarStart(++questionId, d, b)
+        prompt = NavPrompt.FarStart(++questionId, d, b, maxM = FarLead.maxM(session.activity))
         toRoute = RouteHint(d, b, start)
     }
 

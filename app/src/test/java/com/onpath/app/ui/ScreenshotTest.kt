@@ -613,6 +613,11 @@ class ScreenshotTest {
         NavFrame(farUi.copy(offRoute = OffRouteUi(com.onpath.app.navigation.NavPrompt.FarStart(1, 30_600.0, 225.0), farHint, arrowDeg = -135f)))
     }
 
+    /** Beyond the phone's limit (Chriss 2026-11-29, picture b): why, and only "Go on without a route". */
+    @Test fun navigateFarStartTooFar() = paparazzi.snapshot {
+        NavFrame(farUi.copy(offRoute = OffRouteUi(com.onpath.app.navigation.NavPrompt.FarStart(1, 828_000.0, 180.0), farHint, arrowDeg = -135f)))
+    }
+
     /** "Guide me" tapped: the way to the start is being computed (spinner, "Guide me" waits). */
     @Test fun navigateFarStartSearching() = paparazzi.snapshot {
         NavFrame(farUi.copy(offRoute = OffRouteUi(com.onpath.app.navigation.NavPrompt.FarStart(1, 30_600.0, 225.0, searching = true), farHint, arrowDeg = -135f)))

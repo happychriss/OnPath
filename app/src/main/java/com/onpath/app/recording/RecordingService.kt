@@ -1024,7 +1024,7 @@ class RecordingService : Service() {
         val key = when (p) {
             null -> null
             is NavPrompt.Question -> "q${p.id}"
-            is NavPrompt.FarStart -> "f${p.id}${p.searching}"
+            is NavPrompt.FarStart -> "f${p.id}${p.searching}${p.tooFar}"
             is NavPrompt.MidStart -> "m${p.id}${p.searching}"
             is NavPrompt.LeadFailed -> "e${p.id}"
             NavPrompt.Searching -> "searching"
@@ -1256,7 +1256,7 @@ class RecordingService : Service() {
         val channel = if (pr.offRoute) TourChannels.forQuestion(AppVisibility.visible) else TourChannels.NAVIGATION
         val key = when (pr) {
             is NavPrompt.Question -> "q${pr.id}"
-            is NavPrompt.FarStart -> "f${pr.id}${if (pr.searching) "s" else ""}"
+            is NavPrompt.FarStart -> "f${pr.id}${if (pr.searching) "s" else ""}${if (pr.tooFar) "x" else ""}"
             is NavPrompt.LeadFailed -> "e${pr.id}"
             is NavPrompt.MidStart -> "m${pr.id}${if (pr.searching) "s" else ""}"
             else -> pr.javaClass.simpleName
@@ -1286,7 +1286,7 @@ class RecordingService : Service() {
             // never on the route yet (owner 2026-10-31): a calm question – no sound, no vibration, no popup
             if (!pr.offRoute) b.setSilent(true).setPriority(NotificationCompat.PRIORITY_DEFAULT)
             if (pr is NavPrompt.FarStart && !pr.searching) {
-                b.addAction(0, NavText.LEAD, actionIntent(RecordingCommand.leadThere(pr.id), 13))
+                if (!pr.tooFar) b.addAction(0, NavText.LEAD, actionIntent(RecordingCommand.leadThere(pr.id), 13))
                 b.addAction(0, NavText.JUST_RECORD, actionIntent(RecordingCommand.justRecord(pr.id), 14))
             } else if (pr is NavPrompt.MidStart && !pr.searching) {
                 // "Zu ① führen" / "Hier einsteigen" (owner 2026-11-03), answerable on the lock screen like the far start

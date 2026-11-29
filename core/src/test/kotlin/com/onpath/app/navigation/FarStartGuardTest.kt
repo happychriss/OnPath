@@ -9,6 +9,9 @@ import com.onpath.app.routing.RouteCost
 import com.onpath.app.routing.RouteLimits
 import com.onpath.app.routing.RouteResult
 import com.onpath.app.routing.RoutingEngine
+import com.onpath.strings.Res
+import com.onpath.strings.Txt
+import com.onpath.strings.nav_far_too_far
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -65,5 +68,30 @@ class FarStartGuardTest {
             assertTrue("$m m: not searched", e.asked.isNotEmpty())
             assertTrue("$m m: $out", out is Rerouter.Found)
         }
+    }
+
+    /** Chriss 2026-11-29 14:18: „Hinführen“ up to 30 km on foot and 80 km by bike (straight line), then „Zu weit …“. */
+    @Test fun guideMeUpTo30KmOnFootAnd80KmByBike() {
+        val bikes = listOf(Activity.BIKE_TOURING, Activity.BIKE_TREKKING, Activity.EBIKE, Activity.MTB, Activity.EMTB)
+        for ((a, km) in listOf(Activity.HIKE to 30.0) + bikes.map { it to 80.0 }) for ((d, offered) in listOf(km - 0.5 to true, km + 0.5 to false)) {
+            val nav = Navigator(NavSession.start(NavKind.PLAN, "Monaco", a, 2, line(0.0 to 0.0, 2_700.0 to 0.0), listOf(pt(0.0, 0.0), pt(2_700.0, 0.0))))
+            repeat(40) { i -> nav.onFix(Trace.fix(-d * 1000.0, 0.0, i * 1000L)) }
+            val p = nav.prompt as NavPrompt.FarStart
+            assertEquals("$a ${p.distanceM.toInt()} m", offered, !p.tooFar)
+            assertEquals("a tap on „Hinführen“ ($a, ${p.distanceM.toInt()} m)", offered, nav.leadThere(p.id).job != null)
+        }
+    }
+
+    /** Chriss 2026-11-29 12:45, picture b: beyond the limit the question says why and offers only „Ohne Route weiter“. */
+    @Test fun beyondTheLimitGuideMeIsNotOffered() {
+        val far = NavPrompt.FarStart(1, 828_000.0, 180.0)
+        assertTrue(far.tooFar)
+        assertTrue(NavText.state(far), NavText.state(far).endsWith("\n" + Txt.s(Res.string.nav_far_too_far)))
+        val near = NavPrompt.FarStart(1, 20_000.0, 180.0)
+        assertTrue(!near.tooFar && !NavText.state(near).contains("\n"))
+        val ui = java.io.File("../app/src/main/java/com/onpath/app/ui/NavStartMessages.kt").readText()
+        assertTrue("the box", ui.contains("MessageButton(NavText.LEAD, onLead).takeUnless { p.tooFar }"))
+        val svc = java.io.File("../app/src/main/java/com/onpath/app/recording/RecordingService.kt").readText()
+        assertTrue("the lock screen", svc.contains("if (!pr.tooFar) b.addAction(0, NavText.LEAD"))
     }
 }

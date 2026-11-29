@@ -112,6 +112,7 @@
     <string name="nav_far_detail">%1$s (direct) · on the way</string>
     <string name="nav_far_searching">Finding a way to the start…</string>
     <string name="nav_far_lead">Guide me</string>
+    <string name="nav_far_too_far">Too far to guide you there</string>
     <string name="nav_far_record">Go on without a route</string>
     <string name="nav_mid_title">You are in the middle of the route.</string>
     <string name="nav_mid_text">The tour starts at ①.</string>

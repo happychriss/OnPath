@@ -91,7 +91,7 @@ object NavText {
         NavPrompt.Kept -> Txt.s(Res.string.nav_state_kept)
         // "south-west (direct) · recording" – a bearing, not a path
         is NavPrompt.FarStart -> if (p.searching) Txt.s(Res.string.nav_far_searching)
-            else Txt.s(Res.string.nav_far_detail, compass(p.bearingDeg))
+            else Txt.s(Res.string.nav_far_detail, compass(p.bearingDeg)) + if (p.tooFar) "\n" + Txt.s(Res.string.nav_far_too_far) else ""
         is NavPrompt.LeadFailed -> Txt.s(Res.string.nav_lead_failed)
         is NavPrompt.MidStart -> Txt.s(if (p.searching) Res.string.nav_far_searching else Res.string.nav_mid_text)
     }
