@@ -328,16 +328,16 @@ class MapDataFlow(
         Problems.trace("cells", "Wait window done: " + d.entries.joinToString { (s, ms) -> "${s.name.lowercase()} $ms ms" } +
             " → shares ${progressMemory.shares.encode()}")
     })
-    /** The window waits for the first map of the user's area ([FirstMapCard.waits]): Cancel stops that job. */
-    private var firstMapWait by mutableStateOf(false)
+    /** The window waits for the first map of the user's area ([FirstMapCard.waits]): Abbrechen hides it ([firstMapHidden]). */
+    private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>())
     /** The learned shares of time of the wait window's steps – also the sign's and the notification's ([ProgressMemory]). */
     val progressMemory: com.onpath.app.data.ProgressMemory by lazy { com.onpath.app.data.progressMemoryOf(app) }
     /** A search / shared place opened (or joined) the modal: Cancel also removes its ring ([MapLoadCancel]). */
     private var loadBySearch = false
     /**
      * A large part of the visible map has no detailed map (MapScreen, any zoom) – a route computed now is waited for; the
-     * first-map card ([FirstMapCard]) shows while it holds. Compose state: the card follows it.
-     */
+     * first-map card ([FirstMapCard]) shows while it holds. Compose state: the card follows it. */
+    val firstMapJob get() = cellJob?.takeIf { !firstMapHidden.containsAll(it.cells) }
     var viewWithoutDetail by mutableStateOf(false)
 
     /**
@@ -351,7 +351,7 @@ class MapDataFlow(
         val sizes = cells.installed.value.associate { it.id to it.totalBytes }
         val job = cellJob
         val first = loadModalFor.isEmpty() && !routingModal && job != null &&
-            FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable)
+            FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden)
         firstMapWait = first
         val focus = if (first) job!!.cells.toSet() else if (cells.downloadsAvailable) loadModalFor.filter { it in sizes || cells.state(it) != com.onpath.app.cells.CellState.None } else emptyList()
         // routing data in the same window: its bytes in the loading step, its rewrite in the join step
@@ -511,8 +511,8 @@ class MapDataFlow(
      */
     fun cancelLoadModal() {
         mapWaits.drop()
-        // the first map of the area (owner 2026-11-19: the first-map card is this window now): Cancel stops that job
-        if (firstMapWait) { firstMapWait = false; Problems.trace("cells", "First map cancelled in the wait window"); cancelCellLoading(); return }
+        // the first map of the area: Abbrechen hides the window, the loading goes on in the background (Chriss 2026-11-29 22:10)
+        if (firstMapWait) { firstMapWait = false; firstMapHidden = cellJob?.cells.orEmpty().toSet(); Problems.trace("cells", "First map: window hidden, loading goes on"); return }
         val job = cellJob
         val o = MapLoadCancel.decide(loadModalFor, job, jobWaited, cells.installed.value.map { it.id }.toSet(), loadBySearch)
         Problems.trace("cells", "Map loading cancelled: ${o.stop.size} region(s) stopped" +
@@ -731,7 +731,7 @@ class MapDataFlow(
         if (t3Pending && startModeKnown && !onTour && (acc == null || acc <= cellTriggers.hereLimitM())) {
             t3Pending = false
             // owner (e.g. in a car): opening the app loads the map for here silently only when the server
-            // has it ready (seconds); when it must be built first (minutes) the question box asks. No loading window.
+            // has it ready (seconds) or it is the phone's first; when it must be built first (minutes) the question box asks.
             safeCells("position") {
                 val want = cellTriggers.preview(p)
                 val own = want.firstOrNull()
@@ -739,8 +739,8 @@ class MapDataFlow(
                 if (!cells.downloadsAvailable || own in hereDeclined) return@safeCells
                 scope.launch {
                     val built = withContext(Dispatchers.IO) { cells.builtOnServer(want) }
-                    if (built != null && built.containsAll(want)) {
-                        Problems.trace("cells", "Map for here ready on the server (${want.size} area(s)) – loading it quietly")
+                    if (cellTriggers.hereUnasked(want, built)) {
+                        Problems.trace("cells", "Map for here comes unasked (${want.size} area(s), ${built?.size ?: "?"} ready on the server)")
                         loadHere(p, acc)
                     } else {
                         hereAsk = HereAsk(p, acc, own, want.size,

@@ -67,8 +67,9 @@ object FirstMapCard {
     }
 
     /** The wait window waits for [job] – the first map of the area loads ([of] = [Ui.Loading]; the setup is the window's caller's). */
-    fun waits(job: CellJob, states: Map<CellId, CellState>, sizes: Map<CellId, Long>, viewWithoutDetail: Boolean, available: Boolean): Boolean =
-        of(job, states, sizes, viewWithoutDetail, setupOpen = false, plan = true, available = available) == Ui.Loading
+    fun waits(job: CellJob, states: Map<CellId, CellState>, sizes: Map<CellId, Long>, viewWithoutDetail: Boolean, available: Boolean,
+              hidden: Set<CellId> = emptySet()): Boolean =
+        !hidden.containsAll(job.cells) && of(job, states, sizes, viewWithoutDetail, setupOpen = false, plan = true, available = available) == Ui.Loading
 }
 
 /** At this font scale and above the card may be wider (no map controls beside it then). */

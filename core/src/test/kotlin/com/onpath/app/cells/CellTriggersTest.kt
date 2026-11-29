@@ -4,6 +4,7 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.OfflineCorridor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -161,6 +162,20 @@ class CellTriggersTest {
                 assertTrue("$deg°", CellId.at(at) in got)
             }
         }
+    }
+
+    /**
+     * The very first place (Chriss 2026-11-29 22:28: „allererster Ort baut immer die Detailkarte“): no detailed map on the phone
+     * → built and loaded at once, whatever the server says; at a later foreign place only what is ready comes unasked.
+     */
+    @Test fun theVeryFirstPlaceIsNeverAsked() {
+        val first = CellTriggers(FakeCells())
+        assertTrue("must be built", first.hereUnasked(listOf(meran, east), emptySet()))
+        assertTrue("server status unknown", first.hereUnasked(listOf(meran), null))
+        val later = CellTriggers(FakeCells(installed = mutableSetOf(CellId(540, 350))))
+        assertFalse(later.hereUnasked(listOf(meran, east), setOf(meran)))
+        assertFalse(later.hereUnasked(listOf(meran), null))
+        assertTrue(later.hereUnasked(listOf(meran), setOf(meran)))
     }
 
     @Test fun t4AsksTheMissingCorridorAndMarksUsed() {

@@ -78,8 +78,8 @@ class FirstMapDownloadE2ETest : E2EBase() {
             var s: Sample? = null
             scenario.onActivity { a ->
                 val v = vm(a)
-                // the server must build it first: the question box asks – Load, as the user would
-                if (v.mapData.hereAsk != null) { asked = true; v.mapData.answerHereAsk(true) }
+                // the very first place is never asked, also when the server must build it first (Chriss 2026-11-29 22:28)
+                if (v.mapData.hereAsk != null) asked = true
                 val now = SystemClock.uptimeMillis()
                 val states = v.cells.states.value
                 val st = states[own] ?: if (v.cells.installed.value.any { it.id == own }) CellState.Ready("") else CellState.None
@@ -103,6 +103,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
         val readyMs = samples.last().atMs
         shot("map-ready")
 
+        assertTrue("the very first place was asked about", !asked)
         // the wait window (form A) showed, its ONE bar never went back and never stood longer than 15 s
         val shown = samples.filter { it.ui != null }
         assertTrue("the first-map wait window never showed (sign beside: ${samples.any { it.sign }}) – ${trail(samples)}", shown.isNotEmpty())

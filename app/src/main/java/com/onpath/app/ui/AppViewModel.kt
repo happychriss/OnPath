@@ -452,7 +452,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** The first-map card on the map (owner 2026-11-08): the map for here still loading / offline after the setup. */
     fun firstMapCard(states: Map<com.onpath.app.cells.CellId, com.onpath.app.cells.CellState>,
                      installed: List<com.onpath.app.cells.CellStore.InstalledCell>): FirstMapCard.Ui? =
-        FirstMapCard.of(mapData.cellJob, states, installed.associate { it.id to it.totalBytes }, mapData.viewWithoutDetail, setup.setupOpen,
+        FirstMapCard.of(mapData.firstMapJob, states, installed.associate { it.id to it.totalBytes }, mapData.viewWithoutDetail, setup.setupOpen,
             plan = tourSession.mode == AppMode.PLAN, available = cells.downloadsAvailable)
 
     /**

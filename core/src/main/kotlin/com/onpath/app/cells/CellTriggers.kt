@@ -105,6 +105,12 @@ class CellTriggers(
     fun hereLimitM(): Float = if (cells.noMapYet()) FIRST_MAP_MAX_ACCURACY_M else T3_MAX_ACCURACY_M
 
     /**
+     * The map for here ([want]) comes without the question: the server has it ready ([built], null = unknown) – or it is the
+     * phone's very first (Chriss 2026-11-29 22:28): nothing works without it, so it is always built and loaded.
+     */
+    fun hereUnasked(want: List<CellId>, built: Set<CellId>?): Boolean = cells.noMapYet() || built != null && built.containsAll(want)
+
+    /**
      * T3: the app opened (or came back) in Plan with a fix of [accuracyM]. A network fix is enough to pick the cell;
      * worse than [hereLimitM] → nothing (the overview stays).
      */
