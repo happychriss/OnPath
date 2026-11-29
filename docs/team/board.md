@@ -47,6 +47,8 @@ question like the app ea91a29bb…0258aa157, deploy after the parity acks (HP ow
 
 **2026-11-29 21:58 UTC – two owner words (donald's thread), not built yet.** (1) The box „Zu weit zum Hinführen“ also comes with an approximate (Wi-Fi) position when the start is too far for sure; recording stays GPS only. (2) Two equal turns close together are spoken as „Gleich zweimal leicht links.“ (variant 1). Both: test first; app only (the planner neither leads to a start nor speaks). Also 21:56: picture ordered – one map-information block (offline state, credit, scale) in Plan, Navigate and the planner, backlog "Next".
 
+**2026-11-29 22:03 UTC – owner: map-information block.** Same block (offline state, map credit, scale – always this order) at different places, where it fits: Plan top right, Navigate bottom left; the planner where it has room. Picture first, backlog "Next". Thinking only, nothing ordered: when map loading stays in front and when it goes to the background (in front only while the user waits for it and it is short, ~3 min; on a tour always background); a fresh install is the hard case – nothing else can be done there while the first area is built.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
