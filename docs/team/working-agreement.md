@@ -104,3 +104,7 @@ session created itself – they are in `main` by then). The Release-Rundgang its
 **A change to what a button or a page opens** (lesson of 0.18.13, 2026-11-29: the share page left a stale E2E that
 only the release run found): search the button's and the page's texts in `app/src/androidTest`, adapt the hits and run
 each hit on GitHub before the merge – `gate.sh` runs no E2E.
+
+**A new shared file under `core/` or `state/`** (lesson of 0.18.14, 2026-11-29: the release commit was red only for
+`web/parity.json`): name it to the laptop role in the done report of the merge, so parity is entered before the release
+commit, not at it.
