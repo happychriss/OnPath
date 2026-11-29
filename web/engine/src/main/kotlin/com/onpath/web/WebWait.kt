@@ -440,3 +440,21 @@ object WebSign {
     /** The window handed over at [percent] (a wait turned into a background load). */
     fun seed(percent: Int) = action.seed(percent)
 }
+
+/**
+ * The three faces of waiting (Chriss 2026-11-29, docs/team/items/2026-11-29-three-ways-of-waiting.md) for the page: the app's
+ * own rule and limits ([com.onpath.app.ui.progress.WaitForm], web-ready) – nothing, the loop (the white pill), the box. The
+ * page holds no number of its own: it asks here what shows and where the pill stands ([com.onpath.app.ui.progress.WaitPillPlace]).
+ */
+object WebWaitFaces {
+    /** "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began – WaitForm.of. */
+    fun form(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean): String =
+        com.onpath.app.ui.progress.WaitForm.of(waitedMs.toLong(), background = background, menu = menu, question = question).name
+
+    /** "LOOP_MS,BOX_MS" – when the page looks again (its timers), never its own values. */
+    fun limits(): String = "${com.onpath.app.ui.progress.WaitForm.LOOP_MS},${com.onpath.app.ui.progress.WaitForm.BOX_MS}"
+
+    /** The pill's top in CSS px: the middle of the visible map [top]..[bottom], clear of the own position ([hasDot] at [dotX], [dotY]). */
+    fun pillTop(top: Int, bottom: Int, width: Int, pillW: Int, pillH: Int, hasDot: Boolean, dotX: Double, dotY: Double, gap: Int): Int =
+        com.onpath.app.ui.progress.WaitPillPlace.topPx(top, bottom, width, pillW, pillH, if (hasDot) dotX.toFloat() to dotY.toFloat() else null, gap)
+}

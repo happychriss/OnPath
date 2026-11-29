@@ -278,4 +278,40 @@ class WebWaitTest {
         assertTrue(seen.last() in 1..99)
         assertFalse(WebSign.tick(61_000.0, "a\tready\t1\t-1\nb\tready\t1\t-1") >= 0)
     }
+
+    // ---- the three faces of waiting (Chriss 2026-11-29, the app's WaitForm – one rule, one place for the limits) ----
+
+    @Test fun aWaitUnderPoint4SecondsShowsNothing() {
+        assertEquals("NOTHING", WebWaitFaces.form(0.0, false, false, false))
+        assertEquals("NOTHING", WebWaitFaces.form(399.0, false, false, false))
+    }
+
+    @Test fun aWaitBetweenPoint4And5SecondsShowsOnlyThePill() {
+        assertEquals("LOOP", WebWaitFaces.form(400.0, false, false, false))
+        assertEquals("LOOP", WebWaitFaces.form(4_999.0, false, false, false))
+    }
+
+    @Test fun aLongerWaitShowsOnlyTheBox() {
+        assertEquals("BOX", WebWaitFaces.form(5_000.0, false, false, false))
+        assertEquals("BOX", WebWaitFaces.form(64_394.0, false, false, false))
+    }
+
+    @Test fun noPillOverAMenuOrBesideAQuestionNothingForBackgroundLoads() {
+        assertEquals("NOTHING", WebWaitFaces.form(2_000.0, false, true, false))
+        assertEquals("BOX", WebWaitFaces.form(6_000.0, false, true, false))
+        assertEquals("NOTHING", WebWaitFaces.form(2_000.0, false, false, true))
+        assertEquals("NOTHING", WebWaitFaces.form(60_000.0, true, false, false))
+    }
+
+    @Test fun theLimitsAreTheAppsNotThePagesOwn() {
+        assertEquals("${com.onpath.app.ui.progress.WaitForm.LOOP_MS},${com.onpath.app.ui.progress.WaitForm.BOX_MS}", WebWaitFaces.limits())
+        assertEquals("400,5000", WebWaitFaces.limits())
+    }
+
+    @Test fun thePillStandsInTheMiddleAndNeverOnTheOwnPosition() {
+        // a map of 1080 px, y 300..1300, pill 480 x 120 (the app's WaitFormTest)
+        assertEquals(740, WebWaitFaces.pillTop(300, 1300, 1080, 480, 120, false, 0.0, 0.0, 40))
+        assertEquals(800 - 40 - 120, WebWaitFaces.pillTop(300, 1300, 1080, 480, 120, true, 540.0, 800.0, 40))
+        assertEquals(340 + 40, WebWaitFaces.pillTop(300, 400, 1080, 480, 120, true, 540.0, 340.0, 40))
+    }
 }

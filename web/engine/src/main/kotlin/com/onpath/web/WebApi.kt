@@ -1584,6 +1584,14 @@ fun main() {}
 @JSExport fun waitEnd(now: Double, finished: Boolean): String = WebWait.end(now, finished)
 @JSExport fun signTick(now: Double, areas: String): Int = WebSign.tick(now, areas)
 @JSExport fun signSeed(percent: Int) = WebSign.seed(percent)
+/** The three faces of waiting (the app's WaitForm): "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began. */
+@JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean): String =
+    WebWaitFaces.form(waitedMs, background, menu, question)
+/** "LOOP_MS,BOX_MS" (WaitForm) – the page's timers. */
+@JSExport fun waitLimits(): String = WebWaitFaces.limits()
+/** The pill's top (WaitPillPlace): the middle of the visible map, never over the own position. */
+@JSExport fun waitPillTop(top: Int, bottom: Int, width: Int, pillW: Int, pillH: Int, hasDot: Boolean, dotX: Double, dotY: Double, gap: Int): Int =
+    WebWaitFaces.pillTop(top, bottom, width, pillW, pillH, hasDot, dotX, dotY, gap)
 
 // ---- live tracking, the viewer page (WebLive.kt, docs/design/live-tracking.md §14.5) ----
 @JSExport fun liveKeys(link: String): String = WebLive.keys(link)
