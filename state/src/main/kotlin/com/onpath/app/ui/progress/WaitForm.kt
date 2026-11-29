@@ -13,15 +13,18 @@ enum class WaitForm {
         const val LOOP_MS = 400L
         /** From here the box takes over (his yes 21:13; 3 s was too short). */
         const val BOX_MS = 5_000L
+        /** A paused wait (offline, waiting for Wi-Fi, the server busy) opens the box after this: the user can do something about it. */
+        const val PAUSE_MS = 1_000L
 
         /**
          * What shows [waitedMs] after the wait began. [background]: nobody waits for it. [menu]: a menu stands on the map – no
-         * loop over it; [question]: a box or a question is open – it goes first, nothing beside it.
+         * loop over it; [paused]: it cannot go on by itself ([PAUSE_MS]); [question]: a box or a question is open – it goes first, nothing beside it.
          */
-        fun of(waitedMs: Long, background: Boolean = false, menu: Boolean = false, question: Boolean = false): WaitForm =
+        fun of(waitedMs: Long, background: Boolean = false, menu: Boolean = false, question: Boolean = false,
+               paused: Boolean = false): WaitForm =
             when {
                 background || question -> NOTHING
-                waitedMs >= BOX_MS -> BOX
+                waitedMs >= (if (paused) PAUSE_MS else BOX_MS) -> BOX
                 waitedMs >= LOOP_MS && !menu -> LOOP
                 else -> NOTHING
             }
