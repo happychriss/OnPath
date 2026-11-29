@@ -187,7 +187,7 @@ class MapDataFlow(
      * chip; [corridor] from [postRoute], else computed here for [activity]).
      */
     fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: com.onpath.app.routing.Activity?) =
-        safeCells("route") { showCellJob(cellTriggers.routeComputed(line, corridor, activity).tagged(LoadTag(LoadWhy.ROUTE, dest))) }
+        safeCells("route") { leaveRoute(corridor.orEmpty().toSet() + cells.tourCells); showCellJob(cellTriggers.routeComputed(line, corridor, activity).tagged(LoadTag(LoadWhy.ROUTE, dest))) }
 
     /** A searched / shared place flown to in Plan: without a detailed map there its regions and routing data load in the modal. */
     fun placeSearched(at: GeoPoint, name: String) {
@@ -347,7 +347,7 @@ class MapDataFlow(
      * (and the wait is over when everything is there: the learned shares take its step times, [StepShares.learn]).
      */
     fun mapLoadUi(states: Map<com.onpath.app.cells.CellId, com.onpath.app.cells.CellState>, now: Long): MapLoadUi? {
-        if (mode != AppMode.PLAN) { firstMapWait = false; return mapWaits.tick(null, now) { null } }
+        if (mode != AppMode.PLAN) { firstMapWait = false; leaveRoute(emptySet()); return mapWaits.tick(null, now) { null } }
         val sizes = cells.installed.value.associate { it.id to it.totalBytes }
         val job = cellJob
         val first = loadModalFor.isEmpty() && !routingModal && job != null &&
@@ -372,7 +372,8 @@ class MapDataFlow(
 
     /** Modal (failed) → Close: the modal goes; the card shows the failure with Retry. */
     fun hideLoadModal() { loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop() }
-    private var multiDayModal by mutableStateOf(false); private var tripRest by mutableStateOf<Set<com.onpath.app.cells.CellId>>(emptySet()) // a trip's other days load behind the window ([loadTourMaps], MD-11)
+    private fun leaveRoute(keep: Set<com.onpath.app.cells.CellId>) { if (loadModalFor.isNotEmpty()) { loadModalFor = RouteWaitRule.left(loadModalFor, { loadTags[it]?.why == LoadWhy.ROUTE }, keep); if (loadModalFor.isEmpty()) { multiDayModal = false; mapWaits.drop() } } }
+    private var multiDayModal by mutableStateOf(false) // a trip's other days load behind the window ([loadTourMaps], MD-11)
 
     // ---------------- routing data (loaded by the app itself, also on a fresh install) ----------------
 
@@ -412,14 +413,13 @@ class MapDataFlow(
 
     /**
      * The map areas of a multi-day trip along [line] load with their routing data (MD-11: a day was opened; Chriss 2026-11-29): the
-     * window waits for the [day]'s, the [rest] follows in the background without a sign over the map ([tripRest]). The areas asked for.
+     * window waits for the [day]'s, the [rest] follows in the background without a sign over the map. The areas asked for.
      */
     fun loadTourMaps(day: List<com.onpath.app.cells.CellId>, rest: List<com.onpath.app.cells.CellId>, dayLine: List<GeoPoint>, line: List<GeoPoint>): List<com.onpath.app.cells.CellId> { var asked = emptyList<com.onpath.app.cells.CellId>()
         safeCells("multi-day") {
             cells.tourCells = cells.tourCells + day + rest
             asked = cells.request(day + rest, com.onpath.app.cells.CellReason.CORRIDOR, ownPoint = false)
             cells.prefer(day + rest)
-            tripRest = rest.toSet()
             tagLoads(day + rest, LoadTag(LoadWhy.ROUTE, line.lastOrNull()))
             if (day.isNotEmpty() && mode == AppMode.PLAN) { // the normal window (its Wi-Fi / mobile data handling as always)
                 if (loadModalFor.isEmpty()) { mapWaits.drop(); loadBySearch = false }
@@ -463,7 +463,7 @@ class MapDataFlow(
      * failed): corridor map regions and routing parts of older routes are dropped, nothing new loads. A computed route does this through T4 ([routingForLine], CellTriggers.routeComputed).
      */
     fun corridorFollowsPlan(line: List<GeoPoint>?, activity: com.onpath.app.routing.Activity? = null) {
-        safeCells("corridor") { cellTriggers.planRoute(line, activity) }
+        safeCells("corridor") { if (line == null) leaveRoute(emptySet()); cellTriggers.planRoute(line, activity) }
         safeRouting("corridor") {
             routingData.keepCorridor(if (line == null || line.size < 2) emptyList() else com.onpath.app.data.RoutingTiles.forLine(line, activity))
         }
@@ -517,7 +517,7 @@ class MapDataFlow(
         val o = MapLoadCancel.decide(loadModalFor, job, jobWaited, cells.installed.value.map { it.id }.toSet(), loadBySearch)
         Problems.trace("cells", "Map loading cancelled: ${o.stop.size} region(s) stopped" +
             (job?.let { ", job ${it.why.name.lowercase()}" } ?: "") + (if (o.clearSearchMark) ", search ring removed" else ""))
-        if (o.stop.isNotEmpty()) safeCells("cancel") { cells.cancel(o.stop + if (multiDayModal) tripRest else emptySet()) }
+        if (o.stop.isNotEmpty()) safeCells("cancel") { cells.cancel(o.stop + if (multiDayModal) cells.tourCells else emptySet()) }
         loadModalFor = emptySet(); loadBySearch = false; multiDayModal = false
         // routing data waited for in the same modal: one Cancel stops it too (the partial download stays for resuming)
         if (routingModal) { routingModal = false; safeRouting("cancel") { routingData.cancel() } }
@@ -788,7 +788,7 @@ class MapDataFlow(
         // newer versions of installed areas: told in the sign's details (no second indicator on the map)
         val installed = cells.installed.value.map { it.id }.toSet()
         val shares = progressMemory.shares
-        val cellItems = BackgroundProgress.cellItems(states, tripRest, installed, shares, cells.joining.value,
+        val cellItems = BackgroundProgress.cellItems(states, cells.tourCells, installed, shares, cells.joining.value,
             BackgroundAction.prepare, android.os.SystemClock.uptimeMillis(), cells::knownSize)
         val r = routingData.status?.takeIf { it.phase == com.onpath.app.data.RoutingDataLoader.Phase.LOADING }
         val items = cellItems + listOfNotNull(r?.let { BackgroundProgress.routingItem(it, shares) })
@@ -797,7 +797,7 @@ class MapDataFlow(
         }
         val eta = (MapUpdates.of(states, installed) as? MapUpdateUi.Preparing)?.minutes
         val groups = loadGroups(states, cellItems, installed, r)
-        bgProgress.update(items, cellItems.size, r?.names?.size ?: 0, newer, eta, groups, fate = BackgroundProgress.fate(states, installed, tripRest))
+        bgProgress.update(items, cellItems.size, r?.names?.size ?: 0, newer, eta, groups, fate = BackgroundProgress.fate(states, installed, cells.tourCells))
     } catch (e: Exception) {
         Problems.warn("cells", "Background download status unknown; strip hidden", e); null
     }

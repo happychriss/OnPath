@@ -25,14 +25,14 @@ class TripMapsWiringTest {
     }
 
     @Test fun theOtherDaysShowNoSignOverTheMap() {
-        assertTrue(flow.contains("BackgroundProgress.cellItems(states, tripRest,"))
-        assertTrue(flow.contains("BackgroundProgress.fate(states, installed, tripRest)"))
+        assertTrue(flow.contains("BackgroundProgress.cellItems(states, cells.tourCells,"))
+        assertTrue(flow.contains("BackgroundProgress.fate(states, installed, cells.tourCells)"))
         val c = CellId(543, 361)
         val fate = BackgroundProgress.fate(mapOf(c to CellState.Downloading(1, 10)), emptySet(), setOf(c))
         assertEquals("not counted in the sign", ActionPercent.Fate.DROPPED, fate("${ActionPercent.AREA_KEY}${c.id}"))
     }
 
-    @Test fun cancelStopsTheWholeTrip() = assertTrue(flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n").contains("o.stop + if (multiDayModal) tripRest else emptySet()"))
+    @Test fun cancelStopsTheWholeTrip() = assertTrue(flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n").contains("o.stop + if (multiDayModal) cells.tourCells else emptySet()"))
 
     @Test fun theWindowSaysTheRestComesInTheBackground() {
         val ui = MapLoadUi(MapLoadUi.Kind.LOADING, 30, null, regions = 6, multiDay = true, route = true)

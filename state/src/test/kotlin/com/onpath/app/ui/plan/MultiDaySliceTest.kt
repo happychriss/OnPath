@@ -545,6 +545,21 @@ class MultiDaySliceTest {
         assertEquals(listOf("day  rest ${(cellsAll - cellsDay.toSet()).joinToString { it.id }} line=${line.size}"), later.loads)
     }
 
+    /** Chriss 2026-11-29 20:15 (A): the rest goes on after the day's tour; another route stops it, a day opened again goes on. */
+    @Test fun anotherRouteStopsTheTripsMapsAndADayOfItDoesNot() {
+        val app = App(); app.wholeMissing = cellsAll; app.dayMissing = cellsDay
+        app.rideDay2(); app.cells.tourCells = cellsAll.toSet()
+        ui { app.multiDay.otherRoute() }
+        assertEquals("a day of it is the plan: goes on", cellsAll.toSet(), app.cells.tourCells)
+        ui { app.plan.replace(emptyList()) }; app.settle()
+        assertEquals("the plan cleared after the day: goes on", cellsAll.map { it.id }.toSet(), prefs.multiDayMapCells)
+        ui { app.plan.replace(listOf(A, B)); app.plan.setSaved("Other", 99L, listOf(A, B)) }; app.settle()
+        ui { app.multiDay.otherRoute() }
+        assertEquals(emptySet<CellId>(), app.cells.tourCells); assertEquals(emptySet<String>(), prefs.multiDayMapCells)
+        app.rideDay2()
+        assertEquals("opened again: asked for again", cellsAll.map { it.id }.toSet(), prefs.multiDayMapCells)
+    }
+
     @Test fun aDayThatEndsBetweenPlanPointsIsItsTwoAddedEnds() {
         // a tour with two plan points only, three days of about 30 km: every day end is a proposal on the line, none is a plan point
         val id = db.insertTour(TourKind.PLANNED, "Ohne Nacht", Activity.BIKE_TOURING.name, 2,

@@ -169,6 +169,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         // a number only from facts: every size said, every area's build time said by the server
         val told = when {
             many && step != LoadStep.PREPARE && unprepared -> false
+            step == LoadStep.DOWNLOAD && map && !sized -> false
             step == LoadStep.PREPARE -> busy.filter { it.preparing }.all { (it as? CellState.Queued)?.etaS != null || (it as? CellState.Building)?.etaS != null }
             else -> true
         }
@@ -188,7 +189,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         val pct = bar.next(raw, stepEnd, stepLeftS?.let { it * 1000L }, now, paused = !running,
             stepStart = steps.takeWhile { it != step }.sumOf { share(it) })
         val left = countdown.next(if (running && told) TimeLeft.seconds(bar.share, clock.elapsed, stepLeftS) else null, now, paused = !running)
-            ?.takeIf { running }
+            ?.takeIf { running && told }
         val failed = openStates.filterIsInstance<CellState.Failed>()
         return MapLoadUi(kind, pct, left,
             reason = if (kind == MapLoadUi.Kind.SERVER) openStates.firstNotNullOfOrNull { (it as? CellState.Offline)?.message }
@@ -260,6 +261,12 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         private const val MIN_JOIN_BPS = 1.0 * 1_048_576
         private const val MAX_JOIN_BPS = 500.0 * 1_048_576
     }
+}
+
+/** Which areas the window still waits for when the plan's route changes (Chriss 2026-11-29 20:13). Pure. */
+object RouteWaitRule {
+    /** Of [waited]: the areas no route asked for (a searched place, a point), and those of the route that [keep] still needs. */
+    fun left(waited: Set<CellId>, route: (CellId) -> Boolean, keep: Set<CellId>): Set<CellId> = waited.filterTo(HashSet()) { !route(it) || it in keep }
 }
 
 /** What loads beside a wait on the same line and so costs its time (Chriss 2026-11-29: „alles Laufende zählt“). Pure. */

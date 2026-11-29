@@ -1105,8 +1105,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun routingForLine(keys: List<String>) { mapData.routingForLine(keys) }
             override val routingLoading: Boolean get() = mapData.routingLoading
             override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) = mapData.corridorFollowsPlan(line, activity)
-            override fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: Activity?) =
-                mapData.routeComputed(line, corridor, dest, activity)
+            override fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: Activity?)
+                { multiDay.otherRoute(); mapData.routeComputed(line, corridor, dest, activity) }
             override fun freshenAlong(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, activity: Activity?) =
                 mapData.freshenAlong(line, corridor, activity)
         },

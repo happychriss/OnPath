@@ -38,7 +38,7 @@ class MapCountHonestTest {
 
     @Test fun bothPlacesAskWhatBecameOfThem() {
         val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
-        assertTrue(flow.contains("fate = BackgroundProgress.fate(states, installed, tripRest)"))
+        assertTrue(flow.contains("fate = BackgroundProgress.fate(states, installed, cells.tourCells)"))
         val service = File("src/main/java/com/onpath/app/cells/MapLoadService.kt").readText()
         assertTrue(service.contains("BackgroundAction.shared.update(items, BackgroundProgress.fate("))
     }

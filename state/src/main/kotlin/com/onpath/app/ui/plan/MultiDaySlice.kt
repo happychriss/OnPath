@@ -264,6 +264,14 @@ class MultiDaySlice(
     /** The label top right for the trip ([TripMaps.of]); null = the route's own (MapScreen fills it now and then). */
     var tripMaps by mutableStateOf<TripMaps.Ui?>(null)
 
+    /** A route that is no day of a trip was computed: the kept trip's other days stop loading (Chriss 2026-11-29, A). */
+    fun otherRoute() {
+        if (flow.following || prefs.multiDayMapCells.isEmpty()) return
+        Problems.info("cells", "Another route is the plan: the trip's ${prefs.multiDayMapCells.size} map area(s) are no longer asked for")
+        prefs.multiDayMapCells = emptySet()
+        runCatching { host.cells.tourCells = emptySet() }.onFailure { Problems.warn("cells", "The trip's map areas stay asked for", it) }
+    }
+
     fun dayLabel(): String? = flow.dayLabel()
 
     /**
