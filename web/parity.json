@@ -3,14 +3,14 @@
   "mirrors": [
     {
       "app": "app/src/main/java/com/onpath/app/ui/Screens.kt",
-      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-11-27 checked: the activity picker variant C moved to ActivityPicker.kt (own mirror → activity.ts, a883f5683) · 2026-11-27 c3fb65034: My routes „8 Tage“ badge + day sheet (load a day) – next planner task (backlog parity line, captain 4fe615177); ridden ✓ / „Tag 3 von …“ app only (owner: done tours only on the phone) · ce41e7ca1 checked: cleanup only (unused SacScale.line), nothing visible · cb4102b8f checked: cleanup only (SacChips + routes_sac_row gone, unused since variant C), nothing visible",
+      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-11-27 checked: the activity picker variant C moved to ActivityPicker.kt (own mirror → activity.ts, a883f5683) · 2026-11-27 c3fb65034: My routes „8 Tage“ badge + day sheet (load a day) – next planner task (backlog parity line, captain 4fe615177); ridden ✓ / „Tag 3 von …“ app only (owner: done tours only on the phone) · ce41e7ca1 checked: cleanup only (unused SacScale.line), nothing visible · cb4102b8f checked: cleanup only (SacChips + routes_sac_row gone, unused since variant C), nothing visible · 79723fce8 checked: the restore row „OnPath-Sicherung gefunden“ in the empty My routes – app only (phone backup)",
       "web": [
         "web/app/src/activity.ts",
         "web/app/src/plans.ts",
         "web/app/src/routefilter.ts",
         "web/app/src/style.css"
       ],
-      "blob": "a0e5630773c932174cb43d51f3c0b8ce7840fae5"
+      "blob": "da40850b50c351241e479898d87a243fb37a316d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
@@ -142,11 +142,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
-      "what": "DELIBERATELY DIFFERENT since 2026-11-29 (owner 12:32, „dann soll er anfangen zu planen, wenn das technisch möglich ist … Zeit abschätzen, Abbrechenbalken, Punkt“): the planner asks no „Lange Strecke: etwa …“ – it starts, the wait window shows the estimate and [Abbrechen]; no navigator.deviceMemory any more: Chromium checks the routing data against its JS heap (heapfit.ts, measured), Firefox's crashed worker is replaced and the plan with its finished legs stays, Safari keeps 340 km; a fixed 1500 km straight for absurd legs (WebApi.BROWSER_CAP_KM); a refusal is the app's [OK]. The app keeps 300 km a leg and the question from ~30 s (planning ahead at a computer vs the phone's memory and battery on the day). Before: LongRouteDialog (with a leg, RouteCost): app and planner alike since 2026-11-28 (owner) – asked only above the range's low end (lowEnd), title/text RouteCost.askTitle/askText (no stop sentence), [Abbrechen] [Berechnen], beyond the device's memory only [OK] which takes the point back, no „Trotzdem planen“; no outside dismiss. Web-only: a far new point (owner 2026-11-27 variant C) – one question „… ist ca. N km weit weg“ · Berechnung etwa … · [Von hier starten] [Route berechnen] in its place (longroute.ts farQuestion)",
+      "what": "DELIBERATELY DIFFERENT since 2026-11-29 (owner 12:32, „dann soll er anfangen zu planen, wenn das technisch möglich ist … Zeit abschätzen, Abbrechenbalken, Punkt“): the planner asks no „Lange Strecke: etwa …“ – it starts, the wait window shows the estimate and [Abbrechen]; no navigator.deviceMemory any more: Chromium checks the routing data against its JS heap (heapfit.ts, measured), Firefox's crashed worker is replaced and the plan with its finished legs stays, Safari keeps 340 km; a fixed 1500 km straight for absurd legs (WebApi.BROWSER_CAP_KM); a refusal is the app's [OK]. The app keeps 300 km a leg and the question from ~30 s (planning ahead at a computer vs the phone's memory and battery on the day). Before: LongRouteDialog (with a leg, RouteCost): app and planner alike since 2026-11-28 (owner) – asked only above the range's low end (lowEnd), title/text RouteCost.askTitle/askText (no stop sentence), [Abbrechen] [Berechnen], beyond the device's memory only [OK] which takes the point back, no „Trotzdem planen“; no outside dismiss. Web-only: a far new point (owner 2026-11-27 variant C) – one question „… ist ca. N km weit weg“ · Berechnung etwa … · [Von hier starten] [Route berechnen] in its place (longroute.ts farQuestion) · 79723fce8 checked: the phone's own words („Route ist zu lang“, RouteCost phone = true) – the planner keeps its texts (donald)",
       "web": [
         "web/app/src/longroute.ts"
       ],
-      "blob": "52c80db3cb91f73e2b67a220e675c6863cbbd62a"
+      "blob": "ea557505b727473ce16b57a1466f22b3af293b1d"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt",
@@ -169,7 +169,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/AppViewModel.kt",
-      "what": "recalc's long-route ask moved to PlanRecalcSlice (rebuild phase 2 piece 9b); answerLongRoute stays here; the done tours' Ø speed is not in the planner (no recorded tours) – pinnedPoiKinds / refreshPinnedKinds, placeMenu and keepPlaces / placesChanged moved to PlaceMenusSlice / KeptPlacesSlice (rebuild phase 2 piece 12) · 2026-11-27 checked: the long-leg question weighs the legs as routed (support points) – the planner does so since cdf78f4a0 (run head) · 2026-11-27 c3fb65034: loading one day of a multi-day route as the plan – with the planner's My routes day sheet (next task) · 318272deb/2c5c034fe checked: wiring of the phone's one-day multi-day flow (openDays → day sheet, leavesTrip) – app only (owner 2026-11-28: exactly one day on the phone; the planner plans the whole trip) · 2026-11-28 a7b1688e6 a plan link with days lands as the whole tour in Meine Touren (MD-2) – app only: the planner opens such a link as the plan with its tour (it plans the whole trip, owner 2026-11-27); MD-12 followedDay / leave reasons app only",
+      "what": "recalc's long-route ask moved to PlanRecalcSlice (rebuild phase 2 piece 9b); answerLongRoute stays here; the done tours' Ø speed is not in the planner (no recorded tours) – pinnedPoiKinds / refreshPinnedKinds, placeMenu and keepPlaces / placesChanged moved to PlaceMenusSlice / KeptPlacesSlice (rebuild phase 2 piece 12) · 2026-11-27 checked: the long-leg question weighs the legs as routed (support points) – the planner does so since cdf78f4a0 (run head) · 2026-11-27 c3fb65034: loading one day of a multi-day route as the plan – with the planner's My routes day sheet (next task) · 318272deb/2c5c034fe checked: wiring of the phone's one-day multi-day flow (openDays → day sheet, leavesTrip) – app only (owner 2026-11-28: exactly one day on the phone; the planner plans the whole trip) · 2026-11-28 a7b1688e6 a plan link with days lands as the whole tour in Meine Touren (MD-2) – app only: the planner opens such a link as the plan with its tour (it plans the whole trip, owner 2026-11-27); MD-12 followedDay / leave reasons app only · 79723fce8 checked: a synced plan loads its routing data on the phone (SyncedPlanData) and the restore row – app only; the grey line for other routing is gone on both sides (owner 2026-11-29, planner ce227eebd)",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/longroute.ts",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "81c1b1699b5b6a9cc119a0b91910191d5ca4563c"
+      "blob": "5a022da1d3ab08caef0a03f188013dcd1189009f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -353,11 +353,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/BackupScreens.kt",
-      "what": "RecycleBinScreen / BinCard – the planner's Papierkorb for its drafts: keep line, „Plan · date · km“, „Gelöscht am … · noch N Tage“, Wiederherstellen (no „Jetzt löschen“: its question speaks of the phone) · 2026-11-27 checked: „OnPath-Sicherung gefunden“ restore question is app only (phone backup); the planner's bin unchanged",
+      "what": "RecycleBinScreen / BinCard – the planner's Papierkorb for its drafts: keep line, „Plan · date · km“, „Gelöscht am … · noch N Tage“, Wiederherstellen (no „Jetzt löschen“: its question speaks of the phone) · 2026-11-27 checked: „OnPath-Sicherung gefunden“ restore question is app only (phone backup); the planner's bin unchanged · 79723fce8 checked: restore offer dialog → a row in My routes (RestoreRow) – app only; the planner's bin unchanged",
       "web": [
         "web/app/src/plans.ts"
       ],
-      "blob": "0706d4611d4c1065297b75576eaff43593d96d6c"
+      "blob": "4f468857dee36f157d06ee7664ea2075406b8851"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt",
