@@ -120,8 +120,11 @@ fun SuggestWaitWindow(memory: ProgressMemory, s: SuggestSlice) {
             kotlinx.coroutines.delay(TICK_MS)
         }
     }
+    val waited = rememberWaited(searching)
     val shown = ui ?: return
     if (!searching) return
+    // the loop first, the box after a few seconds ([WaitForm]); the map takes no press either way
+    if (WaitForm.of(waited) != WaitForm.BOX) { PressBlocker(); return }
     WaitWindowDialog(shown.window, listOf(WaitButton(str(Res.string.common_cancel), s::cancel)))
 }
 

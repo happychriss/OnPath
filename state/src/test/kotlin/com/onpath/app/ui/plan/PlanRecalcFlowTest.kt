@@ -739,7 +739,7 @@ class PlanRecalcFlowTest {
         plan(a, b); create()
         recalcNow(); advance(150)
         val seen = ArrayList<Boolean>()
-        engine.onRoute = { advance(2_499); seen += planRun.routingSlow; advance(1); seen += planRun.routingSlow }
+        engine.onRoute = { advance(4_999); seen += planRun.routingSlow; advance(1); seen += planRun.routingSlow }
         stepRouting()
         assertEquals("not before the limit, then offered", listOf(false, true), seen)
         stepDefault(); stepIo()

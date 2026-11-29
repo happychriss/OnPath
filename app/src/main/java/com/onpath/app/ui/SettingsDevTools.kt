@@ -154,6 +154,8 @@ internal fun DeveloperTools(
                 SwitchRow("Day table: all columns in one row",
                     "Multi-day days: km · Σ km · ↑ m · time side by side (planner layout); off = Σ km under km",
                     DayTableLayout.oneRow(), onChange = { DayTableLayout.set(ctx, it) })
+                SwitchRow("Wait box: longer sentence", "Maps along the route: „Die Route hat sich geändert. Dafür fehlen noch Karten.“",
+                    com.onpath.app.ui.progress.RouteWhy.long(), onChange = { com.onpath.app.ui.progress.RouteWhy.set(ctx, it) })
                 LanguageRow(language)
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 Text("Map data", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)

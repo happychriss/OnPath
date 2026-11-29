@@ -141,8 +141,8 @@ class RoundTripSuggestE2ETest : E2EBase() {
         waitUntil("the wish sheet", 5_000) { read { it.suggest.wishOpen } }
         val start = read { it.suggest.wish!!.at }
         clickText(Txt.s(Res.string.common_ok))
-        assertNotNull("the wait window", findFresh(By.text(Txt.s(Res.string.wait_title_suggest)), 5_000))
-        assertNotNull("its steps", findFresh(By.text(Txt.s(Res.string.wait_step_suggest_read)), 2_000))
+        assertNotNull("the wait window", findFresh(By.text(Txt.s(Res.string.wait_title_suggest)), 5_000)) // the pill, then (5 s) the box
+        assertNotNull("its steps", findFresh(By.text(Txt.s(Res.string.wait_step_suggest_read)), 8_000))
         shot("suggest-wait")
 
         // a tap and a hold on the map: nothing happens – no menu, no point, the same search for the same start

@@ -1004,6 +1004,18 @@
     "priority": 2,
     "confidence": "sicher"
   },
+  "wait_why_map_route": {
+    "area": "Wait window / background loads",
+    "context": "Sentence under the wait window's title while the maps along a route load (night answer 2026-11-30, the owner chooses; DE/EN proposals)",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "wait_why_map_route_long": {
+    "area": "Wait window / background loads",
+    "context": "Second version of the sentence under the title (Developer tools switch), the owner chooses",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
   "wait_title_map": {
     "area": "Wait window / background loads",
     "context": "Wait window (form A) title while the user waits for the map of a place (first map, a new place, routing data)",

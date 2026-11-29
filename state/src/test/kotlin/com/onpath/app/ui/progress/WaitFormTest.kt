@@ -40,4 +40,18 @@ class WaitFormTest {
         assertEquals(WaitForm.NOTHING, WaitForm.of(2_000, background = true))
         assertEquals(WaitForm.NOTHING, WaitForm.of(60_000, background = true))
     }
+
+    // ---- where the pill stands: a map of 1080 px, y 300..1300, pill 480 × 120
+
+    private fun top(dot: Pair<Float, Float>?, from: Int = 300, to: Int = 1300) = WaitPillPlace.topPx(from, to, 1080, 480, 120, dot, 40)
+
+    @Test fun thePillStandsInTheMiddleOfTheVisibleMap() {
+        assertEquals(740, top(null))
+        assertEquals("a dot far away moves nothing", 740, top(200f to 320f))
+    }
+
+    @Test fun thePillNeverCoversTheOwnPosition() {
+        assertEquals("above the dot in the middle, clear of it", 800 - 40 - 120, top(540f to 800f))
+        assertEquals("no room above: below the dot", 340 + 40, top(540f to 340f, from = 300, to = 400))
+    }
 }
