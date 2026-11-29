@@ -275,6 +275,8 @@ data class MapCellsDebug(
     val store: String,
     val onRequestAtCentre: () -> Unit,
     val onDelete: (String) -> Unit,
+    /** The list is folded when the page opens (Chriss 2026-11-29); true only in a screenshot test. */
+    val unfolded: Boolean = false,
 )
 
 @Composable
@@ -282,15 +284,20 @@ private fun MapCellsDebugList(d: MapCellsDebug) {
     Text("Map areas (debug)", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
     Text("Map files: ${d.store}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (d.installed.isEmpty()) Text("No areas installed.", style = MaterialTheme.typography.bodySmall)
-    d.installed.forEach { (id, version, bytes) ->
+    var open by remember { mutableStateOf(d.unfolded) }
+    if (d.installed.isNotEmpty()) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { open = !open },
+        verticalAlignment = Alignment.CenterVertically) {
+        Text("${d.installed.size} · Total ${"%.1f".format(java.util.Locale.ROOT, d.installed.sumOf { it.third } / 1_048_576.0)} MB",
+            style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+        Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, if (open) "Close" else "Open")
+    }
+    if (open) d.installed.forEach { (id, version, bytes) ->
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("$id · $version · ${"%.1f".format(java.util.Locale.ROOT, bytes / 1_048_576.0)} MB", style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
             TextButton(onClick = { d.onDelete(id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Delete") }
         }
     }
-    if (d.installed.isNotEmpty()) Text("Total ${"%.1f".format(java.util.Locale.ROOT, d.installed.sumOf { it.third } / 1_048_576.0)} MB",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     d.active.forEach { (id, s) -> Text("$id: $s", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
     OutlinedButton(onClick = d.onRequestAtCentre, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Text("Request map area at map centre")

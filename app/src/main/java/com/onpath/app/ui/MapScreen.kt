@@ -210,7 +210,7 @@ fun MapScreen(
         MapSync(vm, controller, rec, location, fitPadding)
         // hike: keep-on + pocket logic; bike: "Screen while cycling", pocket after 5 s covered (ScreenPolicy, NavigateMode)
         val screen = ScreenPolicy.of(vm.settingsSlice.settings, rec?.nav?.session?.activity ?: vm.planRoute.activity)
-        KeepScreenOn(screen.keepOn && rec != null && vm.tourFollow.followLine != null && vm.tourSession.mode == AppMode.NAVIGATE, pocketAfterMs = screen.pocketAfterMs)
+        KeepScreenOn(screen.keepOn && rec != null && vm.tourFollow.followLine != null && vm.tourSession.mode == AppMode.NAVIGATE, pocketAfterMs = screen.pocketAfterMs, page = vm.settingsSlice.showSettings || vm.routes.open || vm.setup.setupOpen)
         // Quiet update check (once a day, only when online; F-OFF-06).
         LaunchedEffect(Unit) { vm.updates.check(manual = false) }
 
@@ -226,7 +226,7 @@ fun MapScreen(
             navigate = { LiveSignLayer(vm) { NavigateMode(vm, rec, location, { cam.bearing }, onCover = { t, b -> navCover[0] = t; navCover[1] = b }) { footer(AppMode.NAVIGATE) } } },
         )
         // Plan: the credit over the scale, top right (the top left holds the boxes, the recording pill, the download chip)
-        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, vm.offlineReady?.state, vm::toggleOfflineInfo, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, end = 12.dp))
+        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, vm.offlineReady?.state, vm::toggleOfflineInfo, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, end = 12.dp), vm.multiDay.tripMaps) { loadTripOnMobile(vm) }
         // hints go below the background-download strip while it shows (measured: a box is taller than the chip)
         val hintTop = if (vm.mapData.backgroundStripShown && vm.tourSession.mode == AppMode.PLAN)
             (vm.mapData.backgroundStripBottomDp + MessagePlacement.GAP_DP).coerceAtLeast(124).dp else creditBlockDp().dp
@@ -271,15 +271,13 @@ fun MapScreen(
                 end = OverviewPillPlace.EDGE_DP.dp))
         }
         // not while the strip asks "Detailed map for here?" or the load question is open – they say the same.
-        // On the activity button's row, beside it (OverviewPillPlace) – covers nothing (owner 2026-11-06).
+        // Top centre, a fixed place (Chriss 2026-11-29): the loading sign stands left of it and never moves it.
         if (overviewOnly && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
             vm.mapData.hereAsk == null && vm.mapData.loadAsk == null) {
             val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
-            OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::mapTapped) },
-                Modifier.align(Alignment.TopStart).statusBarsPadding().padding(
-                    top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.backgroundStripShown) vm.mapData.backgroundStripBottomDp else null).dp,
-                    start = OverviewPillPlace.startDp(activityButtonShown = false).dp,
-                    end = OverviewPillPlace.EDGE_DP.dp))
+            OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) },
+                Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
+                    top = OverviewPillPlace.topDp(rowTop, if (vm.mapData.topBoxShown) vm.mapData.backgroundStripBottomDp else null).dp))
         }
         // Plan's only GPS words: a short neutral note after the user's own tap (owner 2026-11-06 23:35, PlanGps)
         vm.map.planGpsNote?.takeIf { vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen }?.let { note ->
@@ -388,8 +386,8 @@ private fun PlanMode(
             vm.offlineInfo = false
             while (true) {
                 val r = offlineLine?.let { l -> withContext(Dispatchers.IO) { vm.computeOfflineReady(l) } }
-                vm.offlineReady = r
-                delay(if (r?.state == OfflineReady.State.LOADING) 3_000 else 20_000)
+                vm.offlineReady = r; vm.multiDay.tripMaps = withContext(Dispatchers.IO) { tripMapsUi(vm) }
+                delay(if (r?.state == OfflineReady.State.LOADING || vm.multiDay.tripMaps != null) 3_000 else 20_000)
             }
         }
         // The sheet's height changes every frame while it moves; the map only hears the height once it rests (a state
@@ -516,7 +514,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     val pill = notice?.takeIf { message == null && !vm.searchFlow.searchOpen && mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }
     val chipOn = bg != null && !vm.searchFlow.searchOpen && message == null && notice == null && firstCard == null
     // the recording shows on Plan's tab (owner 2026-11-27, „● PLANEN · 0:42 ■“), no pill at the top any more
-    LaunchedEffect(chipOn, message != null, pill != null) { vm.mapData.backgroundStripShown = chipOn || message != null || pill != null }
+    LaunchedEffect(chipOn, message != null, pill != null) { vm.mapData.backgroundStripShown = chipOn || message != null || pill != null; vm.mapData.topBoxShown = message != null || pill != null }
     val density = LocalDensity.current
     fun Modifier.measured(topDp: Int) = // the bottom below the status bar: top + measured height (hints under the search bar go below it)
         onSizeChanged { vm.mapData.backgroundStripBottomDp = topDp + with(density) { it.height.toDp().value.toInt() } }
@@ -579,8 +577,8 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
     }
     val lastRows = remember { arrayOfNulls<List<com.onpath.app.routing.PlanPointRow>>(1) }
     val rows = lastRows[0]?.takeIf { !legsReady } ?: vm.planPointRows().also { lastRows[0] = it }
-    MapLoadModal(MapLoadWait.shown(loadUi, vm.setup.setupOpen), MapLoadCallbacks(onCancel = vm.mapData::cancelLoadModal, onRetry = vm.mapData::cellCardRetry, onClose = vm.mapData::hideLoadModal,
-        onLoadOnMobile = vm.mapData::loadModalOnMobile, onShown = { vm.mapData.loadWindowShown = it }))
+    MapLoadModal(MapLoadWait.shown(loadUi, vm.setup.setupOpen || vm.settingsSlice.showSettings), MapLoadCallbacks(onCancel = vm.mapData::cancelLoadModal, onRetry = vm.mapData::cellCardRetry, onClose = vm.mapData::hideLoadModal,
+        onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = { vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }, onShown = { vm.mapData.loadWindowShown = it }))
     vm.mapData.loadAsk?.let { LoadAskDialog(it.regions, it.bytes, onLoad = { vm.mapData.answerLoadAsk(true) }, onNotNow = { vm.mapData.answerLoadAsk(false) }) }
     // a route that takes a while: the wait window (form A, owner 2026-11-19) – the legs as steps, Cancel; not over a question
     com.onpath.app.ui.progress.RouteWaitWindow(com.onpath.app.data.progressMemoryOf(androidx.compose.ui.platform.LocalContext.current),

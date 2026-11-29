@@ -284,6 +284,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getStringSet("multiDayMapCells", null)?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet("multiDayMapCells", v).apply()
 
+    /** The opened trip's map areas per day (the label top right, TripMaps). */
+    var multiDayTripMaps: String?
+        get() = sp.getString("multiDayTripMaps", null)
+        set(v) = sp.edit().putString("multiDayTripMaps", v).apply()
+
     /** The plan's points as the last plan link brought them (snapped by the router); null = none (core feature C15). */
     var planLinkPoints: List<GeoPoint>?
         get() = sp.getString("planLinkPoints", null)?.let { s -> TourDb.jsonToWaypoints(s).map { GeoPoint(it.lat, it.lon) } }
@@ -354,6 +359,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
     var brandAnswered: Boolean
         get() = sp.getBoolean("brandAnswered", false)
         set(v) = sp.edit().putBoolean("brandAnswered", v).apply()
+
+    /** Notifications were put off once („Später“, Chriss 2026-11-29): never asked before a tour again – Settings keeps it. */
+    var notificationsAnswered: Boolean
+        get() = sp.getBoolean("notificationsAnswered", false)
+        set(v) = sp.edit().putBoolean("notificationsAnswered", v).apply()
 
     /** The welcome ("Set up now / Later") was answered – it is shown once. */
     var setupWelcomeSeen: Boolean

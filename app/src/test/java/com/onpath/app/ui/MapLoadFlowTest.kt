@@ -151,7 +151,7 @@ class MapLoadFlowTest {
     /** The sign and the notification feed the same action: the same number (owner 2026-11-19). */
     @Test fun theNotificationSaysTheSameNumber() {
         val svc = java.io.File("src/main/java/com/onpath/app/cells/MapLoadService.kt").readText()
-        assertTrue(svc.contains("BackgroundAction.shared.update(items)"))
+        assertTrue(svc.contains("BackgroundAction.shared.update(items, "))
         assertTrue(java.io.File("src/main/java/com/onpath/app/ui/BackgroundDownloads.kt").readText()
             .contains("class BackgroundProgress(private val action: ActionPercent = BackgroundAction.shared)"))
     }
@@ -452,7 +452,7 @@ class MapLoadFlowTest {
         assertTrue(here, here.contains("?.copy(own = null)"))
         assertTrue(here, here.contains("routingFor(listOf(at), wait = false)"))
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue(map.contains("MapLoadModal(MapLoadWait.shown(loadUi, vm.setup.setupOpen),"))
+        assertTrue(map.contains("MapLoadModal(MapLoadWait.shown(loadUi, vm.setup.setupOpen || vm.settingsSlice.showSettings),"))
         // one notice (owner 2026-11-27): while the window shows, the quiet pill, the failure box and the overview pill stay away
         assertTrue(map.contains("onShown = { vm.mapData.loadWindowShown = it }"))
         assertTrue(map.contains("firstCard == null && !vm.mapData.loadWindowShown }"))

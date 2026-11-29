@@ -21068,7 +21068,7 @@
    "type": "symbol",
    "source": "pois",
    "source-layer": "pois",
-   "minzoom": 14,
+   "minzoom": 13,
    "maxzoom": 16,
    "filter": [
     "all",
@@ -21261,7 +21261,7 @@
    "type": "symbol",
    "source": "pois",
    "source-layer": "pois",
-   "minzoom": 15,
+   "minzoom": 13,
    "maxzoom": 17,
    "filter": [
     "all",
@@ -21739,7 +21739,7 @@
    "type": "symbol",
    "source": "pois",
    "source-layer": "pois",
-   "minzoom": 14,
+   "minzoom": 13,
    "maxzoom": 17,
    "filter": [
     "all",
@@ -22227,7 +22227,7 @@
    "type": "symbol",
    "source": "pois",
    "source-layer": "pois",
-   "minzoom": 12,
+   "minzoom": 13,
    "maxzoom": 17,
    "filter": [
     "all",
@@ -22270,27 +22270,11 @@
    ],
    "layout": {
     "icon-image": [
-     "step",
+     "concat",
+     "poi-",
      [
-      "zoom"
-     ],
-     [
-      "concat",
-      "poi-",
-      [
-       "get",
-       "kind"
-      ],
-      "-small"
-     ],
-     13,
-     [
-      "concat",
-      "poi-",
-      [
-       "get",
-       "kind"
-      ]
+      "get",
+      "kind"
      ]
     ],
     "icon-size": [
@@ -22499,27 +22483,11 @@
    ],
    "layout": {
     "icon-image": [
-     "step",
+     "concat",
+     "poi-",
      [
-      "zoom"
-     ],
-     [
-      "concat",
-      "poi-",
-      [
-       "get",
-       "kind"
-      ],
-      "-small"
-     ],
-     13,
-     [
-      "concat",
-      "poi-",
-      [
-       "get",
-       "kind"
-      ]
+      "get",
+      "kind"
      ]
     ],
     "icon-size": [

@@ -38,6 +38,20 @@ class PoiTilesStyleTest {
         }
     }
 
+    /** Chriss 2026-11-29 („Beide ab 13“): every kind appears at the same zoom, 13; train stations stay at 10. */
+    @Test fun everyKindAppearsAtZoom13AndTrainStationsAt10() {
+        for (style in listOf("onpath.json", "f2/onpath.json")) {
+            val layers = JSONObject(File("../app/src/main/assets/style/$style").readText()).getJSONArray("layers").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+                .filter { it.optString("id").startsWith(POI_LAYER_PREFIX) }
+            for (k in kinds) {
+                val from = layers.filter { k in strings(it.opt("filter")) }.minOfOrNull { it.optDouble("minzoom", 0.0) } ?: continue
+                assertEquals("$style: $k", if (k == "train") 10.0 else 13.0, from, 0.0)
+            }
+        }
+        for (k in kinds) assertEquals(k, if (k == "train") 10 else 13, PoiTiles.minZoom(k))
+        assertEquals("tiles of an older version are written again once", 3, PoiTiles.VERSION)
+    }
+
     /**
      * The density limit ([PoiDensity]) knows the zoom each limited kind is drawn from, and every POI layer drawing a
      * limited kind hides a feature below its "dz".

@@ -57,11 +57,28 @@ class OverviewHintRuleTest {
         assertEquals(null, OverviewHintRule.centre(listOf(51.0, 6.0)))
     }
 
-    // the pill covers nothing: right of the 48 dp activity button (at 12 dp), on its row, below the download strip
-    @Test fun pillSitsBesideTheActivityButton() {
-        assertTrue(OverviewPillPlace.startDp(activityButtonShown = true) >= 12 + 48 + 8)
-        assertEquals(OverviewPillPlace.EDGE_DP, OverviewPillPlace.startDp(activityButtonShown = false))
-        assertEquals(OverviewPillPlace.HEIGHT_DP, 48) // as high as the activity button: one row
+    // the pill covers nothing: beside the loading sign (at 12 dp), the same gap right, so it stays in the middle
+    @Test fun pillSitsBesideTheLoadingSign() {
+        assertTrue(OverviewPillPlace.SIDE_DP >= OverviewPillPlace.EDGE_DP + OverviewPillPlace.SIGN_DP)
+        assertEquals(OverviewPillPlace.HEIGHT_DP, 48)
+    }
+
+    /** Chriss 2026-11-29: „oben, mittig fester Platz“ – the sign that starts and stops moved the pill up and down. */
+    @Test fun pillStaysWhereItIsWhenTheLoadingSignComes() {
+        val screen = java.io.File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
+        val pill = screen.substringAfter("            OverviewPill(").substringBefore("\n        }")
+        assertTrue(pill, pill.contains("Alignment.TopCenter"))
+        assertTrue("only a box in its place moves it", pill.contains("vm.mapData.topBoxShown") && !pill.contains("backgroundStripShown"))
+        assertTrue(screen.contains("vm.mapData.topBoxShown = message != null || pill != null"))
+    }
+
+    /** Chriss 2026-11-29 „2b“: a tap on the pill loads at once, the size stands in the loading window – no question. */
+    @Test fun aTapOnThePillLoadsWithoutAQuestion() {
+        val screen = java.io.File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
+        assertTrue(screen.contains("OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) }"))
+        val flow = java.io.File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
+        assertTrue(flow.substringAfter("fun loadArea(").substringBefore("\n    }").contains("CellWhy.TAPPED"))
+        assertTrue("a tap on the map still asks", flow.substringAfter("fun mapTapped(").substringBefore("\n    }").contains("loadAsk = LoadAsk("))
     }
 
     @Test fun pillGoesBelowTheDownloadStrip() {

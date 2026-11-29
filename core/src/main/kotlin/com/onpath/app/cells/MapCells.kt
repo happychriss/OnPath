@@ -89,9 +89,8 @@ interface NetworkStatus {
 /**
  * The app side of map cells (docs/design/map-cells.md §9, §19): requests cells from the doorman, polls their status
  * while the app is in the foreground, downloads ready cells (`.part` + Range resume + sha256), joins them into the
- * [CellStore] and tells the map to reload ([generation]). Requests are kept in `cells/requests.json` and continue on
- * the next app start. Polling runs in the foreground, and in the background only while a tour ([tourInBackground]) or
- * MapLoadService ([loadInBackground]) runs.
+ * [CellStore] and tells the map to reload ([generation]). Requests are kept in `cells/requests.json` and continue on the next app
+ * start. Polling runs in the foreground, and in the background only while a tour ([tourInBackground]) or MapLoadService ([loadInBackground]) runs.
  *
  * Mobile data rule (owner): everything loads on mobile data by default; Settings → "Maps only on Wi-Fi"
  * ([wifiOnly]) makes cells wait as [CellState.WaitingForWifi] (or until [approveMobile]). Newer versions of installed
@@ -180,10 +179,7 @@ class MapCells(
     @Volatile var wifiOnly: Boolean = false
         set(v) { field = v; wake() }
 
-    /**
-     * Multi-day tours (docs/design/multi-day-tours.md §7): the corridor cells of the tours the user said "load" to – kept
-     * beside the current plan's corridor ([keepCorridor] never drops their requests, also while a single day is planned).
-     */
+    /** Multi-day tours (docs/design/multi-day-tours.md §7): the corridor cells of the opened trips – kept beside the current plan's corridor ([keepCorridor]). */
     @Volatile var tourCells: Set<CellId> = emptySet()
         set(v) { field = v; wake() }
 
@@ -198,20 +194,15 @@ class MapCells(
         return cells.filter { it !in inst && !hasDetailedMap(it.center) }
     }
 
-    /**
-     * True while a tour runs (Navigate / recording service): cells still download, but are joined into the map only
-     * when this goes false (after the tour / back in Plan) – the map never switches under the user's feet (owner).
-     */
+    /** True while a tour runs (Navigate / recording service): cells still download, but are joined into the map only when this
+     *  goes false (after the tour / back in Plan) – the map never switches under the user's feet (owner). */
     @Volatile var holdUpdates: Boolean = false
         set(v) {
             val was = field; field = v
             if (was && !v) { scope.launch { work.withLock { joinHeld() } }; wake() }
         }
 
-    /**
-     * The recording service runs a tour: requests are sent and polled also while the app is not on screen (T5 in the
-     * background) – at most every [BACKGROUND_POLL_MS].
-     */
+    /** The recording service runs a tour: requests are sent and polled also while the app is not on screen (T5 in the background) – at most every [BACKGROUND_POLL_MS]. */
     @Volatile var tourInBackground: Boolean = false
         set(v) { field = v; if (v) wake() }
 
@@ -219,10 +210,7 @@ class MapCells(
     @Volatile var loadInBackground: Boolean = false
         set(v) { field = v; if (v) wake() }
 
-    /**
-     * The user drags the map or the sheet: finished cells are not joined now (a generation switch reloads the style);
-     * they are joined as soon as this goes false.
-     */
+    /** The user drags the map or the sheet: finished cells are not joined now (a generation switch reloads the style), only when this goes false. */
     @Volatile var userBusy: Boolean = false
         set(v) { val was = field; field = v; if (was && !v) wake() }
 
@@ -238,10 +226,7 @@ class MapCells(
     }
     @Volatile var relevance: Relevance? = null
 
-    /**
-     * A screen's state is gone: [r] is removed only when it is still the current one. Two screens (each its own
-     * ViewModel) can overlap at start – the older one, cleared last, must not remove the newer one's.
-     */
+    /** A screen's state is gone: [r] is removed only when it is still the current one (two screens can overlap at start: the older one, cleared last). */
     @Synchronized fun releaseRelevance(r: Relevance) { if (relevance === r) relevance = null }
 
     fun state(id: CellId): CellState = (if (id.isPackage) _packageStates.value[id] else _states.value[id]) ?: CellState.None
@@ -320,6 +305,12 @@ class MapCells(
      * Asks for [cells]. Already installed (except for [CellReason.REFRESH]) or already queued cells are skipped.
      * [ownPoint]: the mobile-data rule's "own cell" (loads on mobile data without asking). Returns the cells added.
      */
+    /** Waiting [cells] load next, in their order (the opened day of a trip, then the days after it). */
+    fun prefer(cells: List<CellId>) = synchronized(queue) {
+        val t = (queue.values.minOfOrNull { it.at } ?: now()) - cells.size
+        cells.forEachIndexed { i, c -> queue[c]?.let { queue[c] = it.copy(at = t + i) } }; saveQueue()
+    }
+
     override fun request(cells: List<CellId>, reason: CellReason, ownPoint: Boolean): List<CellId> {
         // storage not ready: the request waits in memory and is asked again once the store is read ([start])
         synchronized(held) { if (closed) { held += Held(cells, reason, ownPoint); return emptyList() } }
@@ -617,7 +608,7 @@ class MapCells(
     private val work = Mutex()
     private var worker: Job? = null
     @Volatile private var foreground = true
-    private var backoff = 0
+    @Volatile private var poiTilesChecked = false; private var heldGeneration: CellStore.Generation? = null; private var backoff = 0; private var askedAheadAt = -30_000L // the last failed [askAhead]; worker only
     /** Cells whose download was damaged once in this run (second time → failed). */
     private val damaged = HashSet<CellId>()
     /** Areas whose next download takes nothing from the installed version (a reuse failed, [applyDownloads]); worker only. */
@@ -692,21 +683,28 @@ class MapCells(
         } catch (e: Exception) {
             Problems.error("cells", "Downloaded map areas could not be joined after a restart; they load again", e)
         }
-        // a store written before POI tiles (PoiTiles) or with tiles of an older PoiTiles.VERSION: rewritten once, so
-        // MapLibre reads the POIs as tiles, not GeoJSON, with the density limit (PoiDensity)
-        try {
-            if (!holdUpdates && store.needsPoiTiles()) {
-                Problems.info("cells", "Map store rewritten with POI tiles (once after the app update)")
-                publish(store.apply())
-            }
-        } catch (e: Exception) {
-            Problems.warn("cells", "Map store could not get POI tiles now (POIs drawn the old way); tried again at the next start", e)
-        }
     }
+
+    /**
+     * A store with no POI tiles or tiles of an older [PoiTiles.VERSION] is rewritten once – when nothing loads and no tour runs (a
+     * join brings them by itself); the old map stays until the new one is complete, a tour that starts meanwhile keeps it ([joinHeld]).
+     */
+    private fun poiTilesIfDue(): Long? {
+        if (poiTilesChecked || holdUpdates || synchronized(finished) { finished.isNotEmpty() } || synchronized(queue) { queue.keys.any { loads(it) } }) return null
+        if (userBusy) return BUSY_RECHECK_MS
+        poiTilesChecked = true
+        try { if (store.needsPoiTiles()) {
+            Problems.info("cells", "Map store rewritten with POI tiles (once after the app update)")
+            store.apply().let { if (holdUpdates) heldGeneration = it else publish(it) }
+        } } catch (e: Exception) { Problems.warn("cells", "Map store could not get POI tiles now (POIs drawn the old way); tried again at the next start", e) }
+        return null
+    }
+    private fun loads(c: CellId) = state(c).let { it is CellState.Downloading || it is CellState.Queued || it is CellState.Building || it == CellState.Requested || it == CellState.Installing }
 
     /** Joins the cells downloaded during a tour ([CellState.Downloaded]) – called when [holdUpdates] goes false. */
     private fun joinHeld() {
         try {
+            heldGeneration?.let { heldGeneration = null; publish(it) } // rewritten while the tour ran ([poiTilesIfDue])
             val cur = store.current()
             val pending = store.pendingDownloads()
             val toJoin = pending.filter { d -> cur?.cell(d.manifest.cell)?.version != d.manifest.version }
@@ -810,7 +808,7 @@ class MapCells(
         val removeWait = removeIfDue()
         val joinWait = joinIfDue()
         val w = stepQueue()
-        return listOfNotNull(w, joinWait, removeWait).min()
+        return listOfNotNull(w, joinWait, removeWait, poiTilesIfDue()).min()
     }
 
     /**
@@ -885,11 +883,10 @@ class MapCells(
     }
 
     /**
-     * Finished downloads are joined into the map together: when nothing more is about to download and either nothing is
-     * still being built or [batchMs] passed since the last one finished (at most [maxBatchMs] after the first), never
-     * while [userBusy]. Region packages ready on the server (or not asked yet, briefly) are waited for too: every
-     * generation rewrites the whole store (map-cells.md §19.9). Null = nothing waits to be joined; else ms until it
-     * should be checked again.
+     * Finished downloads are joined into the map together: when nothing more is about to download and either nothing is still being
+     * built or [batchMs] passed since the last one finished (at most [maxBatchMs] after the first), never while [userBusy]. Region
+     * packages ready on the server (or not asked yet, briefly) are waited for too: every generation rewrites the whole store
+     * (map-cells.md §19.9). Null = nothing waits to be joined; else ms until it should be checked again.
      */
     private fun joinIfDue(): Long? {
         val done = synchronized(finished) { finished.values.toList() }
@@ -953,9 +950,8 @@ class MapCells(
         try {
             // 1. ready cells we may download: own point first
             val ready = pending.filter { state(it.id).let { s -> s is CellState.WaitingForWifi || s is CellState.Downloading || s == READY_ON_SERVER } }
-            val inst = _installed.value.map { it.id }.toSet()
             val next = ready.filter { allowed(it) }.sortedWith(compareByDescending<Pending> { it.ownPoint }.thenBy { it.reason.ordinal }.thenBy { it.at }).firstOrNull()
-            if (next != null) { downloadAndInstall(next); backoff = 0; return 0 }
+            if (next != null) { askAhead(api, pending.filter { it.id !in sent && !it.id.isPackage }); downloadAndInstall(next); backoff = 0; return 0 }
             if (!foreground && !tourInBackground && !loadInBackground) return IDLE_MS
             // 2. send requests not sent in this run (grouped by reason), else poll status – region packages in calls of
             // their own: a failure there (e.g. a server without packages) never holds up the cells
@@ -979,6 +975,11 @@ class MapCells(
         }
     }
 
+    /** Areas asked for meanwhile are sent before the next download (builds start, sizes known); failed: not again for 30 s. */
+    private fun askAhead(api: CellApi, new: List<Pending>) {
+        if (new.isEmpty() || now() - askedAheadAt < 30_000L || (!foreground && !tourInBackground && !loadInBackground)) return
+        try { apply(exchange(api, new), new) } catch (e: CellApi.ApiException) { askedAheadAt = now(); Problems.info("cells", "Not asked ahead", e) }
+    }
     /** Sends the requests of [pending] not sent in this run (grouped by reason), else polls their status. */
     private fun exchange(api: CellApi, pending: List<Pending>): CellApi.StatusAnswer {
         val unsent = pending.filter { it.id !in sent }
@@ -989,9 +990,7 @@ class MapCells(
                 sent += chunk.map { it.id }
             }
             last!!
-        } else {
-            pending.chunked(MAX_PER_CALL).map { api.status(it.map { p -> p.id.id }) }.reduce { a, b -> merge(a, b) }
-        }
+        } else pending.chunked(MAX_PER_CALL).map { api.status(it.map { p -> p.id.id }) }.reduce { a, b -> merge(a, b) }
     }
 
     /**

@@ -998,6 +998,12 @@
     "confidence": "sicher",
     "max": 30
   },
+  "wait_title_map_route": {
+    "area": "Wait window / background loads",
+    "context": "Wait window title while several map areas along a route load (owner's words 2026-11-29, DE; EN a proposal)",
+    "priority": 2,
+    "confidence": "sicher"
+  },
   "wait_title_map": {
     "area": "Wait window / background loads",
     "context": "Wait window (form A) title while the user waits for the map of a place (first map, a new place, routing data)",

@@ -24,7 +24,7 @@ aligned to it; where they still describe how it was built, they point to the reb
 | MD-8 | A changed day with the same start / goal (MD-3) goes back to the browser by sync like any saved route. |
 | MD-9 | A day stopped before its goal is **not done**; the recording stays tied to the day as „angefangen“. |
 | MD-10 | A day ridden twice keeps its ✓; the newest finished recording counts, older ones stay in Meine Touren. |
-| MD-11 | Opening a day of a multi-day trip loads the maps of **all days of the trip automatically** („sonst übernachte ich auf einer Hütte im Nirvana und mir fehlt der nächste Tag“) – no separate question; the normal map loading window shows the line „Es werden alle Karten der Mehrtagestour geladen, damit du jederzeit offline loslegen kannst. Das kann einen Moment dauern.“ |
+| MD-11 | Opening a day of a multi-day trip loads the maps of **all days of the trip automatically** („sonst übernachte ich auf einer Hütte im Nirvana und mir fehlt der nächste Tag“) – no separate question. Since 2026-11-29 (Chriss 19:50 / 19:54: „der erste Tag muss fertig sein und der Rest wird im Hintergrund gemacht“, „dann brauche ich auch kein Overlay-Fenster 9 von 23“): the window waits only for the **opened day's** maps, with the line „Weitere Kartendaten lade ich im Hintergrund.“; the other days load in the background (next day first, no sign over the map); opening the next day checks its maps and shows the same window if something is missing. |
 | MD-12 | In an opened day the **activity or difficulty (T level) is changed** → like a changed start or goal (MD-4): the notice „Aktivität geändert – wird als eigene Tour gespeichert“ („Schwierigkeit geändert – …“ for the T level alone; with start / goal also changed, MD-4's line) and Save makes the day a **standalone tour** with the new activity / T level; the trip stays unchanged in points, activity and T level – **the phone never changes the whole trip's activity**. The recording of that day no longer counts for the trip's day (as MD-4). Source: Chriss, decision card 2026-11-28 09:37 (via captain). It replaces the 10:13 reading („the day stays part of the trip; only start / goal makes its own tour“). |
 
 Several days in a row („Tag 3–4“, scenario O) on the phone: „Genau ein Tag, mehrere Tage am Stück gibt es nicht (Chriss 2026-11-28)“ – the phone takes exactly one day out of the trip
@@ -41,7 +41,7 @@ release 0.18.12).
 | 2 | The route **leads to the hotel**; the detour counts. | "Punkt 1 stimme ich dir zu" |
 | 3 | On the phone the user **always picks the day** himself, in the trip's day list in Meine Touren (MD-2). No guessing from the position – a break, a day by train, a skipped day need no rule. | "Einen Tag werden wir immer auswählen" |
 | 4 | **Planned in the browser planner first**, then sent to the phone. No multi-day planning on the phone in the first version. | "erstmal nur auf dem Planer im Netz" |
-| 5 | The phone loads **all maps of the tour** automatically as soon as a day is opened, in the normal map loading window with its own line – no question (MD-11, §7). | 2026-11-28 08:09 / 08:11: „sonst … fehlt mir der nächste Tag“. Earlier (2026-11-17): ask once at the first opening („Beim ersten Öffnen fragen“), replaced 2026-11-28 |
+| 5 | The phone loads **all maps of the tour** automatically as soon as a day is opened – the window waits for that day, the rest loads in the background (Chriss 2026-11-29) – no question (MD-11, §7). | 2026-11-28 08:09 / 08:11: „sonst … fehlt mir der nächste Tag“. Earlier (2026-11-17): ask once at the first opening („Beim ersten Öffnen fragen“), replaced 2026-11-28 |
 | 6 | Multi-day tours often start from a **downloaded GPX track**: trim start and end, make a route from it, glue several together. | "GPX zuschneiden macht Sinn … Zusammensetzen finde ich auch gut" (2026-11-17) |
 | 7 | Gluing is only gluing – **the joint is nothing special**; the days are set afterwards. | "warum die Nahtstelle ein Tagesende werden soll, verstehe ich nicht" |
 | 8 | **The number of days is set once in the browser planner** (and can be changed there); after that the user only adds and removes overnight stops – no "split into days" tool, no "split / join day", no fine-tuning page. The phone never changes the number of days (MD-1). | "im Prinzip muss ich nur ein einziges Mal die Anzahl der Tage festlegen" |
@@ -302,8 +302,9 @@ Not silently on arrival: the whole tour is about 0.3–0.5 GB (stage 0: München
 - The tour arrives → its row in My routes says "Maps missing" (no dialog out of nowhere).
 - As soon as a day of the trip is opened, the maps of **all days** load automatically – on the way a night in a hut
   must not leave the next day without maps (owner: „sonst übernachte ich auf einer Hütte im Nirvana und mir fehlt der
-  nächste Tag“). No separate question: the normal map loading window shows it, with the line
-  „Es werden alle Karten der Mehrtagestour geladen, damit du jederzeit offline loslegen kannst. Das kann einen Moment dauern.“ Earlier (2026-11-17): a question at the first opening with *Whole tour* / *Only day n* / *Later*, replaced
+  nächste Tag“). No separate question: the normal map loading window waits for the opened day only, with the line
+  „Weitere Kartendaten lade ich im Hintergrund.“; the other days follow in the background, the next day first, also while a tour
+  runs (joined after it), on after the service's 45 minutes and after a restart (Chriss 2026-11-29; before: the window waited for all days). Earlier (2026-11-17): a question at the first opening with *Whole tour* / *Only day n* / *Later*, replaced
   2026-11-28.
 - Picking a day always checks that day's maps and says so before the start if something is missing – the robust
   net under everything else.

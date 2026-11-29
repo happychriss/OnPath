@@ -214,3 +214,34 @@ Written by `tools/dev/prune_branches.sh` (owner said yes in the chat). Bring one
 | 2026-11-21 | `ci/umbau-recalc-state` | `100b77d9d0ffd6e073555a292f7d9a761d165303` | main |
 | 2026-11-21 | `ci/umbau-search-state` | `56fb0b826ac67dd2606bb8266aa34f603a8a01fe` | main |
 | 2026-11-28 | `feat/wait-step-bar` | `d1b6e53c0ee648a4e7decaeaaeeff9d966432324` | checked by hand: Stufe 6 umgeschrieben als 9b0a247ce gelandet, Inhalt geprüft (Chriss' Ja 2026-11-28 09:12) |
+| 2026-11-29 | `ci/donald-e2e-planlink` | `18bb6847f9eda60ad3787d1a441c530c8a5f3182` | main |
+| 2026-11-29 | `ci/donald-keptplaces` | `e3356d66239c7bd88406f1ae69d1977227807033` | main |
+| 2026-11-29 | `ci/donald-keptplaces2` | `392c3963a69f05ae17bfb5d37ed7b094f641052b` | main |
+| 2026-11-29 | `ci/donald-livename` | `677ca528a9bf7143ad68a9514c741a19944e9ef6` | main |
+| 2026-11-29 | `ci/donald-main-1128` | `43519bf4c039e46f5cc7b2427065e40bbd895b35` | main |
+| 2026-11-29 | `ci/donald-plinks` | `57c55a3c0f549ee440de027577782ad8d2b8d216` | main |
+| 2026-11-29 | `ci/donald-plinks2` | `e4e4ebc4bb6aa62b085703c006da07ce833bfe93` | main |
+| 2026-11-29 | `ci/donald-plinks3` | `9b97e9cd64a6a08a2cd67c316ce8aae61c17a012` | main |
+| 2026-11-29 | `ci/donald-release-01812` | `d9d2aebc3eeb0f37f8dfe29eb3afb20993174042` | main |
+| 2026-11-29 | `ci/donald-release-01813` | `f2ad66d441bffb6da8fc5b9c1ea7d51943db3d34` | main |
+| 2026-11-29 | `ci/donald-release-01813-rundgang` | `f2ad66d441bffb6da8fc5b9c1ea7d51943db3d34` | main |
+| 2026-11-29 | `ci/donald-release-01813b` | `e4f5679b2013cbe25b69c4334d2dd6b4452cabf4` | main |
+| 2026-11-29 | `ci/donald-release-01813b-rundgang` | `e4f5679b2013cbe25b69c4334d2dd6b4452cabf4` | main |
+| 2026-11-29 | `ci/donald-2026-11-20-rc-0184` | `90ed6dad7987bb913edb22244c1344ab4184aa3c` | main |
+| 2026-11-29 | `ci/donald-2026-11-25-e2e-hold-fix` | `555431139cc98d1a1c7ef40bcc4ca481051194b6` | main |
+| 2026-11-29 | `ci/donald-2026-11-25-release-0.18.10b` | `29a844f677df22fa23debe2cd8e565b8e86da250` | main |
+| 2026-11-29 | `ci/donald-2026-11-25-rundgang-0.18.10b` | `29a844f677df22fa23debe2cd8e565b8e86da250` | main |
+| 2026-11-29 | `ci/donald-2026-11-26-points-over-dot` | `629d51c102ea630d83efa88e3472b2c377132dc4` | main |
+| 2026-11-29 | `ci/donald-bisect-07fbe331d` | `07fbe331d93cdb9a55ea6fb7be58a0758563d7eb` | main |
+| 2026-11-29 | `ci/donald-bisect-2e754723f` | `2e754723f655071d96f22bb0a2272b4a1f1f2388` | main |
+| 2026-11-29 | `ci/donald-bisect-92ba7b65a` | `92ba7b65a8c5f106e7a7a085317c7daadaa804ac` | main |
+| 2026-11-29 | `ci/donald-bisect-b1df0f478` | `b1df0f478fcd9e0ff20e3104edaad78b6fbb5cc8` | main |
+| 2026-11-29 | `ci/donald-bisect-fb38e0ec4` | `fb38e0ec417ccce04407755ec8f523d33f8333b2` | main |
+| 2026-11-29 | `ci/donald-merge-1113-fix` | `77315004ec65211ac73ccd4f5f49b8b4d250fdd4` | main |
+| 2026-11-29 | `ci/donald-poi-diag` | `e0603c68f59beca95c6a1cfa9d4f7ed289fa0a4e` | main |
+| 2026-11-29 | `ci/donald-poi-wait` | `6e0308905ad5435c74551d1fb3baf094eb5df0ce` | main |
+| 2026-11-29 | `ci/donald-readers-all-web` | `ac64075d36b49d86bcfce2531e19c9b6b77c414b` | main |
+| 2026-11-29 | `ci/donald-settings-hints` | `5f23f2d5398a04cb59e1f65247fa717ed1cce322` | main |
+| 2026-11-29 | `ci/donald-stitch-readers` | `e12c39dff69acfc40a0144fb41e11bfd4cc59285` | main |
+| 2026-11-29 | `ci/donald-stitch-readers-all` | `0b8ee8064a4fd524db8372ed9eba0dadcabca1ef` | main |
+| 2026-11-29 | `notes/0.18.13` | `5b3d78b92e59423a496146346ca836189182e3e7` | checked by hand: draft of the 0.18.13 notes, every line is in e4f5679b2 (owner's card 2026-11-29 19:28) |

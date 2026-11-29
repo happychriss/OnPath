@@ -187,6 +187,8 @@ object OnPathColors {
     val TagInk = OnEditTonal
     /** Attention: amber text / icons on white (route spots, off route, no GPS, a download that failed, HINWEIS_WARN edge). */
     val Warn = Color(0xFF9A5B00)
+    /** The trip's label while other days' maps are missing (Chriss 2026-11-29, orange A; ink on it, 6.7 : 1). */
+    val TripLoading = Color(0xFFFF9800)
     val WarnContainer = Color(0xFFFFF0D2)
     val OnWarnContainer = Color(0xFF2C1A00)
     /** ERROR: something the user asked for did not work (HINWEIS_ERROR edge, red lines, delete buttons). */

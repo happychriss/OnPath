@@ -144,6 +144,31 @@ class NoStaleDownloadsTest {
     }
 
     /**
+     * München → Hilden on the Pixel 8 (2026-11-29): 16 corridor areas asked for at 19:44:33 were sent to the server only when
+     * the 29 before them were down (19:49) – no build started, no size known, the window said „wird vorbereitet“ meanwhile.
+     */
+    @Test fun newRequestsAreSentBeforeTheNextDownloadNotAfterTheWholeQueue() {
+        listOf(a, b, c, d).forEach { server.publish(it, "v1") }; server.buildPolls = 0
+        lateinit var mc: MapCells
+        val added = java.util.concurrent.atomic.AtomicBoolean(false)
+        val net = object : NetworkStatus {
+            override fun connected(): Boolean { // the worker's round after the first download began
+                if (fetched(a) && added.compareAndSet(false, true)) mc.request(listOf(d), CellReason.CORRIDOR, ownPoint = false)
+                return true
+            }
+            override fun unmetered() = true
+        }
+        mc = cells(net, start = false)
+        mc.start()
+        mc.keepCorridor(listOf(a, b, c, d))
+        mc.request(listOf(a, b, c), CellReason.CORRIDOR, ownPoint = false)
+        waitFor("all loaded") { listOf(a, b, c, d).all { mc.state(it) == CellState.Ready("v1") } }
+        val asked = server.log.withIndex().filter { it.value == "POST /v1/cells/request" }.getOrNull(1)?.index ?: -1 // the log has no ids
+        val last = server.log.indexOfFirst { it.contains("/cells/${c.path}/manifest") }
+        assertTrue("asked at $asked, the third download began at $last: ${server.log}", asked in 0 until last)
+    }
+
+    /**
      * App start: corridor requests from an old plan wait for the restored plan's route – not sent, not
      * downloaded; dropped when the plan has no route. Point requests older than a day go; fresh ones and refreshes of
      * installed areas stay.

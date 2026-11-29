@@ -340,8 +340,9 @@ class MultiDaySliceTest {
                 return if (line.size == this@MultiDaySliceTest.line.size) TourMapAreas(cellsAll, wholeMissing, wholeMissing.size * 10_000_000L)
                 else TourMapAreas(cellsDay, dayMissing, dayMissing.size * 10_000_000L)
             }
-            override fun loadTourMaps(want: List<CellId>, line: List<GeoPoint>) {
-                loads += "${want.joinToString { it.id }} line=${line.size}"
+            override fun loadTourMaps(day: List<CellId>, rest: List<CellId>, dayLine: List<GeoPoint>, line: List<GeoPoint>) {
+                loads += "day ${day.joinToString { it.id }} rest ${rest.joinToString { it.id }} line=${line.size}"
+                assertTrue(dayLine.size in 2 until line.size)
                 log += "loadTourMaps@${lanes.at}"
             }
         }
@@ -522,16 +523,41 @@ class MultiDaySliceTest {
         assertTrue(problems.said("plan", Problems.Level.WARN).any { it.contains("the plan is another one now – not followed") })
     }
 
-    /** MD-11 (owner 2026-11-28): opening a day loads the maps of ALL days by itself – no question – and keeps them asked after a restart. */
-    @Test fun openingADayLoadsTheMapsOfAllDaysWithoutAQuestion() {
-        val app = App(); app.wholeMissing = cellsAll
+    /**
+     * MD-11 (owner 2026-11-28; Chriss 2026-11-29 19:50 / 19:54): opening a day loads the maps of ALL days without a question – the
+     * window waits only for the opened day, the rest loads in the background – and keeps them asked after a restart.
+     */
+    @Test fun openingADayWaitsForItsMapsAndLoadsTheOtherDaysInTheBackground() {
+        val app = App(); app.wholeMissing = cellsAll; app.dayMissing = cellsDay
         app.rideDay2()
-        assertEquals("the whole trip's line, worked out on default, loaded on main", listOf("${cellsAll.joinToString { it.id }} line=${line.size}"), app.loads)
+        assertEquals("worked out on default, loaded on main", listOf("day ${cellsDay.joinToString { it.id }} rest ${(cellsAll - cellsDay.toSet()).joinToString { it.id }} line=${line.size}"), app.loads)
         assertTrue(app.log.contains("tourMaps(${line.size})@default")); assertTrue(app.log.contains("loadTourMaps@main"))
         assertEquals(cellsAll.map { it.id }.toSet(), prefs.multiDayMapCells)
+        // the label top right knows every day's areas, also after a restart (Chriss 2026-11-29)
+        assertEquals(app.multiDay.flow.day!!.tour.days.days, app.multiDay.tripDays!!.size)
+        assertTrue(app.multiDay.tripDays!!.all { it == cellsDay })
+        assertEquals(app.multiDay.tripDays, App().multiDay.tripDays)
         // all there: nothing loads
         val there = App(); there.rideDay2()
         assertTrue(there.loads.isEmpty())
+        // the day is there, later ones are not: no day to wait for, the rest goes on in the background
+        val later = App(); later.wholeMissing = cellsAll - cellsDay.toSet(); later.rideDay2()
+        assertEquals(listOf("day  rest ${(cellsAll - cellsDay.toSet()).joinToString { it.id }} line=${line.size}"), later.loads)
+    }
+
+    /** Chriss 2026-11-29 20:15 (A): the rest goes on after the day's tour; another route stops it, a day opened again goes on. */
+    @Test fun anotherRouteStopsTheTripsMapsAndADayOfItDoesNot() {
+        val app = App(); app.wholeMissing = cellsAll; app.dayMissing = cellsDay
+        app.rideDay2(); app.cells.tourCells = cellsAll.toSet()
+        ui { app.multiDay.otherRoute() }
+        assertEquals("a day of it is the plan: goes on", cellsAll.toSet(), app.cells.tourCells)
+        ui { app.plan.replace(emptyList()) }; app.settle()
+        assertEquals("the plan cleared after the day: goes on", cellsAll.map { it.id }.toSet(), prefs.multiDayMapCells)
+        ui { app.plan.replace(listOf(A, B)); app.plan.setSaved("Other", 99L, listOf(A, B)) }; app.settle()
+        ui { app.multiDay.otherRoute() }
+        assertEquals(emptySet<CellId>(), app.cells.tourCells); assertEquals(emptySet<String>(), prefs.multiDayMapCells)
+        app.rideDay2()
+        assertEquals("opened again: asked for again", cellsAll.map { it.id }.toSet(), prefs.multiDayMapCells)
     }
 
     @Test fun aDayThatEndsBetweenPlanPointsIsItsTwoAddedEnds() {

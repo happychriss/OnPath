@@ -30,13 +30,13 @@ class PhoneSetupE2ETest : E2EBase() {
         var started = false
         scenario.onActivity { a -> vm(a).setup.openSetup(Purpose.BEFORE_TOUR) { started = true } }
         val seen = ArrayList<CheckId?>()
-        repeat(6) {
+        repeat(7) {
             var step: CheckId? = null
             scenario.onActivity { step = vm(it).setup.setupGuide?.current }
             if (step == null) return@repeat
             seen += step
-            // "Continue" where nothing can be done
-            val later = device.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("Later|Continue"))), 5_000)
+            // "Continue" where nothing can be done; OK under the one sentence after Later at the notifications (Chriss 2026-11-29)
+            val later = device.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("Later|Continue|OK"))), 5_000)
             assertNotNull("the step $step offers Later", later)
             later.click()
             device.waitForIdle()
@@ -45,7 +45,7 @@ class PhoneSetupE2ETest : E2EBase() {
         var open = true
         scenario.onActivity { open = vm(it).setup.setupGuide != null }
         assertTrue("the tour starts after Later ($seen)", started && !open)
-        // a week of quiet for those steps: the next start goes straight on
+        // a week of quiet for those steps (notifications and brand: for good): the next start goes straight on
         var again = false
         scenario.onActivity { vm(it).setup.openSetup(Purpose.BEFORE_TOUR) { again = true } }
         assertTrue(again)

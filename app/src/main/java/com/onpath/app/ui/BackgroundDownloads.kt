@@ -66,8 +66,8 @@ class BackgroundProgress(private val action: ActionPercent = BackgroundAction.sh
     private val seen = LinkedHashMap<String, BesideRow>()
 
     fun update(active: List<ActionPercent.Item>, regions: Int, routingParts: Int, newer: Int = 0, newerEtaMin: Int? = null,
-               groups: List<LoadGroup> = emptyList()): BackgroundDownloadUi? {
-        val pct = action.update(active)
+               groups: List<LoadGroup> = emptyList(), fate: ((String) -> ActionPercent.Fate)? = null): BackgroundDownloadUi? {
+        val pct = action.update(active, fate)
         if (pct == null) { seen.clear(); return null }
         val now = groups.associateBy { it.name }
         for (k in seen.keys.toList()) if (k !in now) seen[k] = BesideRow(k, Txt.s(Res.string.maps_phase_done))
@@ -79,6 +79,17 @@ class BackgroundProgress(private val action: ActionPercent = BackgroundAction.sh
     companion object {
         /** A region or part of unknown size (server not asked yet). */
         const val ESTIMATE_BYTES = ActionPercent.UNKNOWN_WEIGHT
+
+        /** What became of a load that left the action, by the areas' [states] and what is [installed]. */
+        fun fate(states: Map<CellId, CellState>, installed: Set<CellId>, quiet: Set<CellId> = emptySet()): (String) -> ActionPercent.Fate = { key ->
+            val c = if (key.startsWith(ActionPercent.AREA_KEY)) CellId.parse(key.removePrefix(ActionPercent.AREA_KEY)) else null
+            if (c != null && c in quiet) ActionPercent.Fate.DROPPED else when (val s = c?.let { states[it] }) {
+                null -> if (c == null || c in installed) ActionPercent.Fate.IN else ActionPercent.Fate.DROPPED
+                is CellState.Ready -> ActionPercent.Fate.IN
+                CellState.None, is CellState.Failed -> if (c in installed) ActionPercent.Fate.IN else ActionPercent.Fate.DROPPED
+                else -> if (s == CellState.Requested && c in installed) ActionPercent.Fate.IN else ActionPercent.Fate.WAITING
+            }
+        }
 
         /** A map region in one of these states is loading (asked, built, downloaded or joined right now). */
         fun loading(s: CellState): Boolean = s == CellState.Requested || s is CellState.Queued || s is CellState.Building ||

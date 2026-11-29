@@ -1,5 +1,8 @@
 package com.onpath.app.ui.plan
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import com.onpath.app.cells.CellId
 import com.onpath.app.data.Geo
@@ -60,10 +63,10 @@ interface MultiDayHost {
     /** The map areas along [line] ([MapDataFlow.tourMaps], blocking geometry – off the main thread); null = not worked out (reported). */
     fun tourMaps(line: List<GeoPoint>): TourMapAreas?
     /**
-     * Loads [want] along [line] ([MapDataFlow.loadTourMaps]) in the normal map loading window with its multi-day line (MD-11) and
-     * its usual Wi-Fi / mobile data handling.
+     * MD-11 ([MapDataFlow.loadTourMaps]): the opened [day]'s areas along [dayLine] load in the normal map loading window, the
+     * [rest] of the trip along [line] in the background after them – with the usual Wi-Fi / mobile data handling.
      */
-    fun loadTourMaps(want: List<CellId>, line: List<GeoPoint>)
+    fun loadTourMaps(day: List<CellId>, rest: List<CellId>, dayLine: List<GeoPoint>, line: List<GeoPoint>)
 }
 
 /**
@@ -229,18 +232,44 @@ class MultiDaySlice(
             Problems.warn("plan", "Day ${s.part.first} of \"${s.tour.name}\" opened, but the plan is another one now – not followed"); return
         }
         flow.follow(s.tour, s.whole, s.view, s.part, s.whole.points, s.anchorProfile)
-        loadAllMaps(s.view.line)
+        loadAllMaps(s)
     }
 
-    /** MD-11: the map areas along the whole trip's [line] that are not on the phone load (kept after a restart). */
-    private fun loadAllMaps(line: List<GeoPoint>) {
+    /**
+     * MD-11 (Chriss 2026-11-29 19:50): the day's areas that are not on the phone load in the window, the rest of the trip in the
+     * background – the days after it in their order, then those before it (kept after a restart).
+     */
+    private fun loadAllMaps(s: DayStart) {
+        val line = s.view.line
         scope.launchSafe("app", "multiDayMaps") {
             val m = withContext(default) { host.tourMaps(line) } ?: return@launchSafe
+            val perDay = withContext(default) { (1..s.view.days.days.size).map { n -> host.tourMaps(DayFollow.part(s.whole, s.view.days, s.view.pointAt, line, n, n)
+                ?.let { p -> line.subList(p.startLine.coerceIn(0, line.lastIndex), p.endLine.coerceIn(p.startLine.coerceIn(0, line.lastIndex), line.lastIndex) + 1) }.orEmpty())?.all.orEmpty() } }
+            if (perDay.all { it.isNotEmpty() }) { prefs.multiDayTripMaps = TripMaps.encode(s.tour.uuid, perDay); tripKept = s.tour.uuid to perDay }
             if (m.missing.isEmpty()) return@launchSafe
-            Problems.info("cells", "Multi-day tour: a day opened – the maps of all days load (${m.missing.size} area(s), ≈ ${m.bytes / 1_000_000} MB)")
-            host.loadTourMaps(m.missing, line)
+            val (day, after) = withContext(default) {
+                val end = s.part.endLine.coerceIn(0, line.lastIndex)
+                host.tourMaps(s.dayLine)?.missing.orEmpty() to host.tourMaps(line.subList(end, line.size))?.missing.orEmpty()
+            }
+            val rest = (after + m.missing).distinct() - day.toSet()
+            Problems.info("cells", "Multi-day tour: day ${s.part.first} opened – ${day.size} area(s) waited for, ${rest.size} in the background (≈ ${m.bytes / 1_000_000} MB)")
+            host.loadTourMaps(day, rest, s.dayLine, line)
             prefs.multiDayMapCells = prefs.multiDayMapCells + m.missing.map { it.id }
         }
+    }
+
+    /** The followed trip's map areas per day ([TripMaps], kept for a restart); null = no day of a trip is the plan, or not known. */
+    val tripDays: List<List<CellId>>? get() = tripKept?.takeIf { flow.following && it.first == flow.day?.tour?.uuid }?.second
+    private var tripKept by mutableStateOf(TripMaps.decode(prefs.multiDayTripMaps))
+    /** The label top right for the trip ([TripMaps.of]); null = the route's own (MapScreen fills it now and then). */
+    var tripMaps by mutableStateOf<TripMaps.Ui?>(null)
+
+    /** A route that is no day of a trip was computed: the kept trip's other days stop loading (Chriss 2026-11-29, A). */
+    fun otherRoute() {
+        if (flow.following || prefs.multiDayMapCells.isEmpty()) return
+        Problems.info("cells", "Another route is the plan: the trip's ${prefs.multiDayMapCells.size} map area(s) are no longer asked for")
+        prefs.multiDayMapCells = emptySet()
+        runCatching { host.cells.tourCells = emptySet() }.onFailure { Problems.warn("cells", "The trip's map areas stay asked for", it) }
     }
 
     fun dayLabel(): String? = flow.dayLabel()

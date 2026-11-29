@@ -90,16 +90,16 @@ class MultiDayWiringTest {
             "override fun tourChanged(id: Long) = Backups.tourChanged(vm.getApplication(), id)",
             "override fun syncChanged(why: String) = vm.sync.changed(why)",
             "mapData().tourMaps(line)",
-            "mapData().loadTourMaps(want, line)",
+            "mapData().loadTourMaps(day, rest, dayLine, line)",
         )) assertTrue("the host says: $line", h.contains(line))
     }
 
     /** The three preferences are the old keys: one property each, no key renamed, no value changed on the way. */
     @Test fun thePrefsAdapterPassesEachPropertyThroughToTheOldPref() {
         val p = prefsAdapter.replace(Regex("\\s+"), " ")
-        for (name in listOf("planMultiDay", "planDayFollow", "multiDayMapCells"))
+        for (name in listOf("planMultiDay", "planDayFollow", "multiDayMapCells", "multiDayTripMaps"))
             assertTrue("$name", p.contains("get() = prefs.$name set(v) { prefs.$name = v }"))
-        assertEquals(3, count(p, "get() = prefs."))
+        assertEquals(4, count(p, "get() = prefs."))
     }
 
 

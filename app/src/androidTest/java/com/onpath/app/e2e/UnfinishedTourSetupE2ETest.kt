@@ -15,6 +15,7 @@ import com.onpath.strings.Txt
 import com.onpath.strings.routes_unfinished_continue
 import com.onpath.strings.routes_unfinished_title
 import com.onpath.strings.setup_continue
+import com.onpath.strings.common_ok
 import com.onpath.strings.setup_later
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -90,6 +91,8 @@ class UnfinishedTourSetupE2ETest : E2EBase() {
             val b = findFresh(By.text(later), 5_000)
             assertNotNull("the step $step offers Later", b)
             b!!.click()
+            // the notifications say one sentence after Later, OK goes on (Chriss 2026-11-29)
+            if (step == CheckId.NOTIFICATIONS) findFresh(By.text(Txt.s(Res.string.common_ok)), 5_000)?.click()
             waitUntil("the step $step is answered", 10_000) { guideStep() != step }
         }
         waitUntil("the recording continues in the interrupted tour", 20_000) {

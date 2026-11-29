@@ -9,6 +9,8 @@ interface MultiDayPrefs {
     var planMultiDay: String?
     var planDayFollow: String?
     var multiDayMapCells: Set<String>
+    /** The opened trip's map areas per day ([com.onpath.app.ui.plan.TripMaps.encode]). */
+    var multiDayTripMaps: String?
 }
 
 /** What the corridor of a line needs in map areas ([all] along it, those [missing] on the phone, about how many [bytes]) – `MapDataFlow.TourMaps` for the slice. */

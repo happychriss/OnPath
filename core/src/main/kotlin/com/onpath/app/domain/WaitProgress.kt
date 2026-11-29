@@ -382,7 +382,13 @@ class ActionPercent {
     /** One load: [key] (stable), its weight (bytes; 0 = unknown, [UNKNOWN_WEIGHT]) and where it stands 0..1. */
     data class Item(val key: String, val weight: Long, val fraction: Double)
 
+    /** What became of a load that left the action ([update]). */
+    enum class Fate { /** Loaded and in the map. */ IN, /** Cancelled, failed, no longer needed. */ DROPPED, /** Still to come (offline, Wi-Fi). */ WAITING }
+
     private val items = LinkedHashMap<String, DoubleArray>() // key → [weight, fraction]
+    /** Of [items] (they stay there for the percent, which never goes back): never coming / still to come. */
+    private val dropped = HashSet<String>()
+    private val waiting = HashSet<String>()
     private var held = 0
     /** The wait window handed over at this percent ([seed]); the rest of the action moves on from there. */
     private var floor = 0
@@ -402,20 +408,31 @@ class ActionPercent {
     /**
      * The action's map areas counted – (done, all seen) – facts, no estimate (VISION 2026-11-27 „facts, not guesses“; the
      * sign, its details and the notification show these, never the percent). Keys starting with [AREA_KEY] count; an area
-     * that left the action is done. (0, 0) = none.
+     * that left the action is done when it is in the map, gone when it was dropped, open while it waits ([Fate]). (0, 0) = none.
      */
     @Synchronized
     fun areas(): Pair<Int, Int> {
-        val a = items.filterKeys { it.startsWith(AREA_KEY) }.values
-        return a.count { it[1] >= 1.0 } to a.size
+        val a = items.filterKeys { it.startsWith(AREA_KEY) && it !in dropped }
+        return a.count { (k, v) -> v[1] >= 1.0 && k !in waiting } to a.size
     }
 
-    /** The action's percent now; null when nothing loads (the action is over and forgotten). */
+    /**
+     * The action's percent now; null when nothing loads (the action is over and forgotten). [fate] says what became of a
+     * load that left (null: every one that left is there) – Chriss 2026-11-29: „7 von 7“ counted areas that never came.
+     */
     @Synchronized
-    fun update(active: List<Item>): Int? {
-        if (active.isEmpty()) { items.clear(); held = 0; floor = 0; floorRaw = -1.0; lastRaw = -1.0; return null }
+    fun update(active: List<Item>, fate: ((String) -> Fate)? = null): Int? {
+        if (active.isEmpty()) { items.clear(); dropped.clear(); waiting.clear(); held = 0; floor = 0; floorRaw = -1.0; lastRaw = -1.0; return null }
         val now = active.associateBy { it.key }
-        for ((k, v) in items) if (k !in now) v[1] = 1.0
+        for ((k, v) in items) if (k !in now) when (fate?.invoke(k) ?: Fate.IN) {
+            Fate.IN -> { v[1] = 1.0; dropped -= k; waiting -= k }
+            Fate.DROPPED -> { v[1] = 1.0; dropped += k; waiting -= k } // nothing more comes of it: the percent goes on
+            Fate.WAITING -> { waiting += k; dropped -= k }
+        } else {
+            // asked for again after it was dropped: its own 0 again (the percent itself never goes back)
+            if (dropped.remove(k)) v[1] = 0.0
+            waiting -= k
+        }
         for (i in active) {
             val v = items.getOrPut(i.key) { DoubleArray(2) }
             v[0] = (if (i.weight > 0) i.weight else UNKNOWN_WEIGHT).toDouble()

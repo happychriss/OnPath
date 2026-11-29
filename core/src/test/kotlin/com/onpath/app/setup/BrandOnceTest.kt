@@ -33,9 +33,9 @@ class BrandOnceTest {
         assertTrue(PhoneCheck.all(samsung.copy(brandDone = true)).first { it.id == CheckId.BRAND }.ok)
     }
 
-    @Test fun onlyTheBrandPageIsOnceOnly() {
+    @Test fun onlyTheBrandPageAndTheNotificationsAreOnceOnly() {
         // an answered required or other recommended step is not made quiet by this rule (only the 7-day snooze does that)
-        val quiet = PhoneCheck.quietBeforeTour(emptySet(), setOf(CheckId.LOCATION, CheckId.NOTIFICATIONS, CheckId.BRAND))
+        val quiet = PhoneCheck.quietBeforeTour(emptySet(), setOf(CheckId.LOCATION, CheckId.BATTERY, CheckId.BRAND))
         assertEquals(setOf(CheckId.BRAND), quiet)
         val noNotif = samsung.copy(notificationsOn = false)
         assertEquals(listOf(CheckId.NOTIFICATIONS), PhoneCheck.steps(Purpose.BEFORE_TOUR, noNotif, snoozed = quiet))

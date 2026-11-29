@@ -88,7 +88,7 @@ class MapWaitTest {
             emptyMap(), null, null, 0)!!
         assertEquals(2, ui.regions)
         assertEquals(12 * mb + MapLoads.ESTIMATED_REGION_BYTES, ui.bytes)
-        assertEquals("one region still prepared: that is the running step", MapLoadUi.Kind.PREPARING, ui.kind)
+        assertEquals("one region loads while the other is prepared: loading runs (Chriss 2026-11-29)", MapLoadUi.Kind.LOADING, ui.kind)
         assertEquals("1 map area · ≈ 9 MB", MapLoads.askText(1, MapLoads.ESTIMATED_REGION_BYTES))
         assertEquals(100, w.update(listOf(a, b), mapOf(a to CellState.Ready("v"), b to CellState.Ready("v")), emptyMap(), null, null, 1000)!!.percent)
         assertNull(w.update(listOf(a, b), mapOf(a to CellState.Ready("v"), b to CellState.Ready("v")), emptyMap(), null, null, 2000))

@@ -15,7 +15,6 @@ class PauseQuietTest {
         toGo = ToGo(58_000.0, 0.0, 0.0, 58_000.0, state = com.onpath.app.time.EstimateState.NOT_ON_ROUTE),
         recordedM = 1_200.0, elapsedS = 600, waitingGps = true, offRoute = far,
         turn = TurnHint(com.onpath.app.routing.TurnKind.LEFT, 120.0), approx = "Ungefähre Position (WLAN, ±80 m)",
-        notificationsOff = true,
     )
 
     @Test fun pausedHidesQuestionsTurnsAndGpsWarnings() {
@@ -25,7 +24,6 @@ class PauseQuietTest {
         assertFalse("no 'Kein GPS' line", calm.waitingGps)
         assertNull("no Wi-Fi position line", calm.approx)
         assertTrue("the card says no 'not on the route yet'", calm.calm)
-        assertTrue("the notifications-off box is no navigation question: it stays", calm.notificationsOff)
         assertEquals("the recording itself is still shown", 1_200.0, calm.recordedM)
     }
 

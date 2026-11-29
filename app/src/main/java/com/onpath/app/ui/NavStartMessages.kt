@@ -3,7 +3,6 @@ package com.onpath.app.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AltRoute
 import androidx.compose.material.icons.outlined.Flag
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.runtime.Composable
 import com.onpath.app.navigation.NavPrompt
 import com.onpath.app.navigation.NavText
@@ -51,15 +50,3 @@ internal fun searchingMessage(o: OffRouteUi, onKeep: () -> Unit): Message =
     Message(MessageKind.FRAGE, Txt.s(Res.string.nav_off_route), NavText.toRoute(o.toRoute),
         listOf(MessageButton(NavText.KEEP, onKeep), MessageButton(NavText.TAKE) {}.apply { busy = true }),
         icon = Icons.Outlined.AltRoute, navigate = true)
-
-/**
- * A tour runs with OnPath's notifications off ([com.onpath.app.navigation.NotificationsOff]) – a question, not a warning
- * (owner 2026-11-27): „Abzweigungen auf dem Sperrbildschirm?“ / „Mit Benachrichtigungen siehst du sie, ohne das Handy zu
- * entsperren.“ · [Später] [Einschalten]. Einschalten → the phone setup step; Später → gone for this tour. Never goes by
- * itself (owner: no self-dismissing messages).
- */
-@Composable
-internal fun notificationsOffMessage(onSetUp: () -> Unit, onLater: () -> Unit): Message =
-    Message(MessageKind.FRAGE, str(Res.string.nav_notif_off), str(Res.string.nav_notif_off_line),
-        listOf(MessageButton(str(Res.string.nav_notif_later), onLater), MessageButton(str(Res.string.nav_notif_turn_on), onSetUp)),
-        icon = Icons.Outlined.Notifications, navigate = true)

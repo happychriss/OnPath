@@ -57,7 +57,7 @@ Only in Navigate while a tour follows a route. `ui/SmartScreen.kt` (`ScreenPolic
 | --- | --- | --- |
 | Setting | Settings → Navigation → *Keep screen on while hiking* (default on) | Settings → Navigation → *Screen while cycling*: Always on / Smart (default) / Like the phone |
 | Keep-on | on (switch on) / the phone's timeout (switch off) | Always on and Smart: on. Like the phone: the phone's timeout |
-| Pocket (proximity sensor) | covered → screen off at once, uncovered → on again | only after **5 s covered without a break** (a hand reaching for the handlebar phone is ignored), then like the hike; uncovered → on, and the next cover waits 5 s again. Always on and Smart; not with Like the phone (nothing kept on) |
+| Pocket (proximity sensor) | Navigate’s map only, after **2 s covered without a break** (Chriss 2026-11-29, C; a hand of 0.7 s no longer counts) → screen off; uncovered → on; no guard on a page over it (Standort teilen, Settings, My routes, setup) | only after **5 s covered without a break** (a hand reaching for the handlebar phone is ignored), then like the hike; uncovered → on, and the next cover waits 5 s again. Always on and Smart; not with Like the phone (nothing kept on) |
 | Long in the pocket | covered 60 s: keep-on dropped, the phone sleeps normally (screen stays off until taken out; recording goes on) | same (60 s from the start of the cover) |
 | No proximity sensor | plain keep-screen-on | same |
 | Rest view | never | Smart only: far from the next event a dim black screen with the next turn's sign, distance, time left and arrival; the map draws nothing under it |
@@ -72,7 +72,7 @@ Only in Navigate while a tour follows a route. `ui/SmartScreen.kt` (`ScreenPolic
 | Off-route question | Channel `offroute-question` (importance HIGH, no channel vibration – the service vibrates itself): "You're 120 m off the route" · "Back on the route after 600 m · 350 m longer" with *New route* / *Keep original*, answerable on the lock screen, stays until answered or back on the route |
 | Far start (route never reached yet) | Always the quiet `navigation` channel, **silent** (no sound, no vibration, no popup – also when the app is not on screen): "Route starts 31 km away" · "south-west (direct) · recording" with *Guide me* / *Just record*; "No way to the route found – recording continues" with *OK*. Status word stays "Recording", never "Off route" |
 | Navigate over the lock screen | While a tour runs and the app is in Navigate, a short press of the power button shows Navigate without unlocking (`ui/LockScreenNav`, `MainActivity.showOverLockScreen`). Plan, My routes and Settings ask to unlock first |
-| Notifications off | the setup guide and a chip in Navigate say what is missing: "No turns and no “New route?” on the lock screen" |
+| Notifications off | asked once in the setup guide before „Los geht’s“ (Chriss 2026-11-29); „Später“ says one sentence there, once; nothing on a tour |
 
 ## Consistency notes
 

@@ -33,6 +33,7 @@
     <string name="setup_notif_why">With them your lock screen shows the next turn (“Left in 300 m · arrive 13:00”) – and you know at once when you leave the route. Recording and buzzes work without them too.</string>
     <string name="setup_notif_do">Allow notifications for OnPath.</string>
     <string name="setup_notif_blocked">Tap Continue and switch notifications for OnPath on.</string>
+    <string name="setup_notif_none">No notifications on the lock screen. Change it under Settings → Navigation → Phone setup.</string>
     <string name="setup_vib_title">Vibration</string>
     <string name="setup_vib_why">With the phone in your pocket OnPath buzzes before junctions: one = left, two = right, three long = off the route. The test shows whether you feel it.</string>
     <string name="setup_vib_do">Hold the phone in your hand and tap Test.</string>
