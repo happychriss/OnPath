@@ -6,6 +6,7 @@ import com.onpath.app.debug.UserText
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.RouteCancel
+import com.onpath.app.routing.RouteCost
 import com.onpath.app.routing.RouteLimits
 import com.onpath.app.routing.RouteResult
 import com.onpath.app.routing.RoutingEngine
@@ -86,6 +87,12 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
         val t0 = clock()
         if (engine is StraightLineEngine) return Failed(Reason.UNAVAILABLE, "Offline router not available", 0)
         if (!req.original.isUsable) return Failed(Reason.NO_WAY, "Nothing to rejoin", 0)
+        // the same limit as in Plan ([RouteCost.beyond]; owner 2026-11-29: „Hinführen“ from 828 km away): a leg no phone holds
+        // is never searched – the first leg here is the way to the start / to the stops still ahead
+        if (tooFar(req)) {
+            Problems.info("routing", "Re-route leg beyond the phone's capacity – not searched")
+            return Failed(Reason.NO_WAY, "Too far to calculate on the phone", clock() - t0)
+        }
         if (req.toStart) return leadThere(req, t0, cancel)
         // never past a stop not reached yet: abeam of the line beyond it is no reason to leave it out (bug G02)
         val base = RerouteTargets.base(req.original, req.position, req.progressM, req.stops, req.visited)
@@ -230,6 +237,17 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
             // never left out unasked (owner 2026-11-03): the way via the stop goes with it – "Über ③" / "③ auslassen"
             StopSkip.Decision.SKIP, StopSkip.Decision.ASK -> found(past, n, ask = found(r, null))
         }
+    }
+
+    /**
+     * Every way this request could start with is beyond the phone's memory ([RouteCost.beyond], straight km): to the start
+     * for [Request.toStart], else to the nearest point of the line. Off the route a nearer way back may still be there.
+     */
+    private fun tooFar(req: Request): Boolean {
+        val start = req.original.points.first()
+        val m = if (req.toStart) Geo.distance(req.position, start)
+            else req.original.match(req.position, 0.0, req.original.lengthM)?.distanceM ?: Geo.distance(req.position, start)
+        return RouteCost.beyond(m / 1000.0)
     }
 
     /**
