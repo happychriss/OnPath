@@ -39,7 +39,8 @@ class PoiTilesRebuildTest {
         while (!cond()) { if (System.currentTimeMillis() > end) fail("timeout waiting for $what"); Thread.sleep(20) }
     }
 
-    private fun cells() = MapCells(CellStore(data, freeSpace = { onWrite(); it.usableSpace }), CellApi(server.url, server.key, "0.8.0", 2000, 2000),
+    @Volatile private var free: Long? = null
+    private fun cells() = MapCells(CellStore(data, freeSpace = { onWrite(); free ?: it.usableSpace }), CellApi(server.url, server.key, "0.8.0", 2000, 2000),
         object : NetworkStatus { override fun connected() = true; override fun unmetered() = true }, scope, "0.8.0",
         batchMs = 50L, pollDelayMs = { 30L }, backgroundPollMs = 30L, regionPackages = false)
 
@@ -140,5 +141,25 @@ class PoiTilesRebuildTest {
         scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val next = cells().also { it.start() }
         waitFor("rebuilt at the next start") { next.generation.value == old + 1 }
+    }
+
+    /** Captain 2026-11-29: the rebuild needs room for a second store – too little: the old map stays, nothing half written, said, tried again. */
+    @Test fun tooLittleSpaceKeepsTheOldMapSaysSoAndTriesAgainAtTheNextStart() {
+        val old = oldStore()
+        com.onpath.app.debug.Problems.init(tmp.newFolder("problems")); com.onpath.app.debug.Problems.clear()
+        free = 1_000_000L
+        val mc = cells().also { it.start() }
+        waitFor("tried and said") { com.onpath.app.debug.Problems.snapshot().any { it.area == "cells" && it.message.contains("could not get POI tiles now") } }
+        assertEquals("the old map", old, mc.generation.value)
+        assertEquals(CellState.Ready("v1"), mc.state(a))
+        val store = File(File(data, "cells"), "store")
+        assertTrue("nothing half written: ${store.list()?.toList()}", store.list().orEmpty().none { it.endsWith(".tmp") })
+        PmTiles.verify(File(CellStore(data).current()!!.dir, PoiTiles.FILE))
+        // the app goes on: another area is refused for the same reason, the old map still there – and with room again at the next start
+        scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        free = null
+        val next = cells().also { it.start() }
+        waitFor("rebuilt at the next start") { next.generation.value == old + 1 }
+        assertFalse(needs())
     }
 }
