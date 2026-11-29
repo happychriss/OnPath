@@ -385,6 +385,15 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
   await page.evaluate(() => window.__map.getSource('pois').setData({ type: 'FeatureCollection', features: [] }));
 }
 
+// 6c. every kind of place from one zoom (Chriss 2026-11-29: „die müssen schon alle in der gleichen Zoom-Stufe gezeigt
+// werden“; the app's style, tools/make_style.py): huts, hotels, parking and bus stops all from 13, train stations from 10
+{
+  const poiZooms = await page.evaluate(() => Object.fromEntries(['poi-tier1', 'poi-tier2', 'poi-tier3', 'poi-bus', 'poi-station']
+    .map((id) => [id, window.__map.getLayer(id)?.minzoom])));
+  check(['poi-tier1', 'poi-tier2', 'poi-tier3', 'poi-bus'].every((id) => poiZooms[id] === 13) && poiZooms['poi-station'] === 10,
+    `every kind of place from zoom 13, stations from 10 (${JSON.stringify(poiZooms)})`);
+}
+
 // 7. Go here from my position (browser location)
 // + New: no question any more (the app, owner 2026-11-06) – an unsaved plan goes under Meine Touren → Zuletzt.
 // The plan bar's + New (owner 2026-11-06) is the one way – the plan row has no ✕ any more
