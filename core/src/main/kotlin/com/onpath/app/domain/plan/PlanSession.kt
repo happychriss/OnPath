@@ -78,7 +78,7 @@ class PlanSession(
     fun pinnedIndices(): Set<Int> = points.indices.filter { points[it] in pinned }.toSet()
 
     /** Every point reachable by Undo or Redo. */
-    fun historyPoints(): Set<GeoPoint> = history.allPoints()
+    fun historyPoints(): Set<GeoPoint> = history.allPoints() + (kept?.steps?.first?.flatten() ?: emptyList())
 
     /** One undoable change: records the step, applies [block]; returns the points before it. */
     fun edit(block: MutableList<GeoPoint>.() -> Unit): List<GeoPoint> {
@@ -117,10 +117,31 @@ class PlanSession(
     }
 
     /**
-     * Undo / Redo start afresh (a multi-day tour's day becomes the plan, or the whole tour again: an Undo across that would
-     * put the other plan's points into this one).
+     * Opening a route is no edit (Chriss 2026-11-29, as the planner): Undo / Redo start afresh, an Undo never puts the other
+     * plan's points into this one – the replaced plan is under Zuletzt. [keep]: "Rückgängig" on Navigate's "Neuer Plan" line
+     * may still bring it back ([recallHistory]).
      */
-    fun forgetHistory() = history.restore(emptyList(), emptyList())
+    fun forgetHistory(keep: Boolean = false) {
+        kept = if (keep) Kept(history.snapshot(), history.anchorSnapshot()) else null
+        history.restore(emptyList(), emptyList())
+    }
+
+    private class Kept(val steps: Pair<List<List<GeoPoint>>, List<List<GeoPoint>>>, val anchors: Pair<List<AnchorSet>, List<AnchorSet>>)
+    private var kept: Kept? = null
+
+    /** The plan replaced by the last [forgetHistory] with `keep` is the next Undo step again; false = none kept. */
+    fun recallHistory(): Boolean {
+        val k = kept ?: return false
+        kept = null
+        history.restore(k.steps.first, emptyList(), k.anchors.first)
+        return true
+    }
+
+    /** No [recallHistory] any more (another track or plan took over). */
+    fun dropKeptHistory() { kept = null }
+
+    /** Redo has nothing to bring back (after [recallHistory]'s Undo it would cross to the other plan). */
+    fun forgetRedo() = history.restore(history.snapshot().first, emptyList(), history.anchorSnapshot().first)
 
     /** The router snapped points onto the way ([moves] old → new): Undo / Redo show the snapped points too. */
     fun snapped(moves: Map<GeoPoint, GeoPoint>, runProfile: AnchorProfile? = null) = history.replacePoints(moves, runProfile)
@@ -150,7 +171,7 @@ class PlanSession(
     /** Forget pinned marks of points neither planned nor reachable by Undo / Redo; true when some went (store them). */
     fun prunePinned(): Boolean {
         if (pinned.isEmpty()) return false
-        val alive = HashSet(points).apply { addAll(history.allPoints()) }
+        val alive = HashSet(points).apply { addAll(historyPoints()) }
         return pinned.retainAll(alive)
     }
 

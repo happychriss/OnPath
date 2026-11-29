@@ -131,11 +131,17 @@ class PlanDocument(
     /** Multi-day tours: the plan belongs to another saved route now ([setSaved]; -1 = none). */
     var onLinked: ((Long) -> Unit)? = null
 
-    /**
-     * Undo / Redo start afresh – a multi-day tour's day becomes the plan, or the whole tour again: an Undo across that
-     * would put the other plan's points into this one.
-     */
-    fun forgetHistory() { session.forgetHistory(); history() }
+    /** Opening a route is no edit: Undo / Redo start afresh ([PlanSession.forgetHistory]). */
+    fun forgetHistory(keep: Boolean = false) { session.forgetHistory(keep); history() }
+
+    /** "Rückgängig" on the "Neuer Plan" line: the replaced plan is the next Undo step again ([PlanSession.recallHistory]). */
+    fun recallHistory(): Boolean = session.recallHistory().also { history() }
+
+    /** No [recallHistory] any more. */
+    fun dropKeptHistory() = session.dropKeptHistory()
+
+    /** Redo starts empty ([PlanSession.forgetRedo]). */
+    fun forgetRedo() { session.forgetRedo(); history() }
 
     /** Every point reachable by Undo or Redo. */
     fun historyPoints(): Set<GeoPoint> = session.historyPoints()

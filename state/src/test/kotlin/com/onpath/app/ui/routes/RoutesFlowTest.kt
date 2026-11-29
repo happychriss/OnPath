@@ -791,6 +791,61 @@ class RoutesFlowTest : RoutesFlowBase() {
         assertEquals(1, app.log.size); assertTrue(app.log.single().contains("undoStep"))
     }
 
+    // ---- opening is no edit: no Undo to the plan before (Chriss 2026-11-29, owner's Pixel 19:57: an Undo of the 652 km plan
+    // put the plan before it, 800 km away, on the map)
+
+    @Test fun anOpenedRouteIsNoUndoStepTheOldPlanIsUnderZuletztNotBehindUndo() {
+        val app = App()
+        app.draw(c, b)
+        app.go.requestOpen(planned("Alm")); app.settle()
+        assertEquals(listOf(a, b, c), app.plan.points.toList())
+        assertFalse("no Undo across the opened route", app.plan.canUndo)
+        assertFalse(app.plan.canRedo)
+        assertEquals("the plan before is under Zuletzt", 1, app.drafts().size)
+        app.plan.edit { removeAt(1) }
+        assertEquals("an edit of the opened route is taken back", listOf(a, b, c), app.plan.undo()?.also { app.plan.replace(it) })
+        assertFalse("and nothing behind it", app.plan.canUndo)
+    }
+
+    @Test fun aDayOfAMultiDayTripIsNoUndoStepEither() {
+        val app = App()
+        app.draw(c, b)
+        // a day opens as a stand-in of the trip without days (MultiDaySlice.DayStart.standIn)
+        app.slice.openTour(planned("Drei Tage", via = arrayOf(a, b)).copy(days = null, uuid = "")); app.settle()
+        assertEquals(listOf(a, b), app.plan.points.toList())
+        assertFalse("an Undo must not write another plan's points back into the day", app.plan.canUndo)
+    }
+
+    @Test fun anOpenedPlanLinkIsNoUndoStep() {
+        val app = App()
+        app.draw(c, b)
+        app.go.openSharedPlan(sharedPlan(), "a test"); app.settle()
+        assertFalse(app.plan.canUndo)
+        assertFalse(app.plan.canRedo)
+    }
+
+    @Test fun aRouteOpenedDuringATourIsNoUndoStepButRueckgaengigOnTheLineBringsTheOldPlanBackWithItsPins() {
+        val app = App().also { it.touring = true; it.recordingId = 99; it.mode = AppMode.NAVIGATE }
+        app.draw(c, b); app.plan.pin(c)
+        app.go.requestOpen(planned("Alm")); app.settle()
+        assertFalse("Undo in Plan never swaps the running tour's plan", app.plan.canUndo)
+        app.plan.prunePinned()
+        assertTrue("the old plan's pin stays while Rückgängig can bring it back", c in app.plan.pinned)
+        app.go.undoNewPlan()
+        assertEquals(listOf(c, b), app.plan.points.toList())
+        assertFalse("Redo does not cross to the other plan", app.plan.canRedo)
+    }
+
+    @Test fun rueckgaengigOfAFollowedTrackDoesNotReachAnEarlierOpenedRoute() {
+        val app = App().also { it.touring = true; it.recordingId = 99; it.mode = AppMode.NAVIGATE }
+        app.draw(c, b)
+        app.go.requestOpen(planned("Alm")); app.settle()
+        app.go.requestOpen(recorded("Ride")); app.settle()
+        app.plan.edit { clear() } // the host follows the track: the plan leaves the map in one step
+        app.go.undoNewPlan()
+        assertEquals("the plan from right before the track", listOf(a, b, c), app.plan.points.toList())
+    }
+
     // ---- "Los geht's" in My routes
 
     @Test fun losGehtsDuringATourIsFolgenAndStartsNothing() {

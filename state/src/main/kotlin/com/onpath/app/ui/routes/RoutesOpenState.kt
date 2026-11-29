@@ -94,6 +94,7 @@ class RoutesOpenState(
                 unlessUnsaved("Load \"${t.name}\" during the tour") { ports.openTour(t, duringTour = true) }
             }
             OpenAsk.FOLLOW_DURING_TOUR -> {
+                plan.dropKeptHistory() // its Rückgängig is the step that clears the plan
                 Problems.trace("tour", "Track \"${t.name}\" tapped during the tour: followed at once (no question), the recording goes on")
                 ports.noteNewPlan(undo = hadPlan)
                 unlessUnsaved("Follow \"${t.name}\" during the tour") { ports.openTour(t, trackThen = TrackThen.FOLLOW) }
@@ -111,7 +112,9 @@ class RoutesOpenState(
         ports.dropNewPlanNote()
         if (!undo) return
         Problems.trace("plan", "Rückgängig on \"Neuer Plan\": the plan from before comes back, the tour follows it")
+        val recalled = plan.recallHistory() // a route opened during the tour started Undo afresh
         ports.undoStep()
+        if (recalled) plan.forgetRedo() // a Redo never crosses to the other plan either
         if (ports.followIsTrack && ports.touring) ports.continueNavigation()
     }
 
@@ -145,6 +148,7 @@ class RoutesOpenState(
         if (load.pinned.isNotEmpty()) this.plan.pin(load.pinned)
         this.plan.arriving(load.points, com.onpath.app.routing.AnchorSet.of(load.anchors, plan.activity, plan.sac.coerceIn(1, 5))) // with the points: the first route passes them
         ports.change { clear(); addAll(load.points) }
+        this.plan.forgetHistory() // opening a plan is no edit: no Undo to the plan before (it is under Zuletzt)
         load.names.forEach { (p, n) -> ports.rememberPlaceName(p, n) }
         ports.saved(null, -1, null) // not in My routes yet: Save asks for a name
         ports.linkOpened(plan.title, load.points)
