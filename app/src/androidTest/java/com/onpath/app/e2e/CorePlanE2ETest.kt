@@ -25,7 +25,6 @@ import com.onpath.strings.routes_overview_enlarge
 import com.onpath.strings.routes_overview_loading
 import com.onpath.strings.common_cancel
 import com.onpath.strings.plan_bar_go
-import com.onpath.strings.plan_navigate_anyway
 import com.onpath.strings.plan_reach_level
 import org.maplibre.android.geometry.LatLng
 
@@ -316,14 +315,16 @@ class CorePlanE2ETest : E2EBase() {
             assertNotNull("… beside \"Planen\"", overviewPlan(3_000))
             shot("1-overview-three-actions")
             go!!.click()
-            // the normal start: the phone check may ask (Later goes on), the tiny map's straight lines ask "Navigate anyway?"
+            // the normal start: the phone check may ask (Later goes on), the tiny map's straight lines ask in the one box
             val deadline = System.currentTimeMillis() + 40_000
             while (System.currentTimeMillis() < deadline) {
                 var rec = false; var guide = false
                 scenario.onActivity { a -> rec = vm(a).recState.value != null; guide = vm(a).setup.setupGuide != null }
                 if (rec) break
                 if (guide) device.findObject(By.text(java.util.regex.Pattern.compile("Later|Continue|Später|Weiter")))?.click()
-                device.findObject(By.text(Txt.s(Res.string.plan_navigate_anyway)))?.click()
+                // the box stands above the plan sheet's own "Los geht's": the topmost one
+                var box = false; scenario.onActivity { a -> box = vm(a).tourSession.startBox != null }
+                if (box) device.findObjects(By.text(Txt.s(Res.string.plan_bar_go))).minByOrNull { it.visibleBounds.top }?.click()
                 pause(500, "the Navigate click goes through")
             }
             waitUntil("a tour records – ${state()}", 5_000) { var r = false; scenario.onActivity { a -> r = vm(a).recState.value != null }; r }

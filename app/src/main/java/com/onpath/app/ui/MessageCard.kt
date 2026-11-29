@@ -63,6 +63,8 @@ enum class MessageKind {
 class MessageButton(val label: String, val onClick: () -> Unit) {
     /** Not ready yet: a small spinner beside the label, not pressable (the new route being computed). */
     var busy: Boolean = false
+    /** A sign before the label (⚠ on a yellow „Los geht’s“). */
+    var icon: ImageVector? = null
 }
 
 /**
@@ -86,8 +88,8 @@ data class Message(
     val tone: ButtonTone = if (navigate) ButtonTone.GO else ButtonTone.NEUTRAL,
 )
 
-/** What a box's primary button does: to the navigation (green), plan (blue) or neither (walnut). */
-enum class ButtonTone { GO, EDIT, NEUTRAL }
+/** What a box's primary button does: to the navigation (green), plan (blue), neither (walnut) – or goes on although something is missing (yellow, Chriss 2026-11-29). */
+enum class ButtonTone { GO, EDIT, NEUTRAL, WARN }
 
 /** Pure rules of the message boxes, unit-tested (MessagesTest). */
 object Messages {
@@ -233,8 +235,8 @@ private fun MessageButtonRow(buttons: List<MessageButton>, navigate: Boolean, la
 @Composable
 private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, tone: ButtonTone, modifier: Modifier = Modifier) {
     // colour rule 1 (owner 2026-11-27): neutral is the app's green too; a plan box keeps its blue
-    val fill = when (tone) { ButtonTone.GO -> OnPathColors.ActionGo; ButtonTone.EDIT -> OnPathColors.ActionEdit; ButtonTone.NEUTRAL -> OnPathColors.Green }
-    val ink = if (tone == ButtonTone.EDIT) OnPathColors.ActionEdit else OnPathColors.Green
+    val fill = when (tone) { ButtonTone.GO -> OnPathColors.ActionGo; ButtonTone.EDIT -> OnPathColors.ActionEdit; ButtonTone.NEUTRAL -> OnPathColors.Green; ButtonTone.WARN -> OnPathColors.WarnGo }
+    val ink = if (tone == ButtonTone.EDIT || tone == ButtonTone.WARN) OnPathColors.ActionEdit else OnPathColors.Green
     val size = modifier.heightIn(min = heightDp.dp).widthIn(min = 64.dp)
     val shape = OnPathShapes.Card
     val content: @Composable () -> Unit = {
@@ -242,13 +244,14 @@ private fun MessageButtonView(b: MessageButton, main: Boolean, heightDp: Int, to
             androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = OnPathColors.InkMuted)
             Spacer(Modifier.width(10.dp))
         }
+        b.icon?.let { Icon(it, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
         // "Über ③" – a stop token is the map's numbered circle (StopText, owner 2026-11-03)
         StopText(b.label, style = MaterialTheme.typography.labelLarge, color = LocalContentColor.current,
             fontWeight = if (main) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2)
     }
     if (main) Button(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
         enabled = !b.busy,
-        colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = OnPathColors.CardWhite)) { content() }
+        colors = ButtonDefaults.buttonColors(containerColor = fill, contentColor = if (tone == ButtonTone.WARN) OnPathColors.OnWarnContainer else OnPathColors.CardWhite)) { content() }
     else TextButton(onClick = b.onClick, modifier = size, shape = shape, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         colors = ButtonDefaults.textButtonColors(contentColor = ink)) { content() }
 }

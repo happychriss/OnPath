@@ -161,25 +161,16 @@ class MapDataFlow(
      * [OfflineReady]): the map regions along it and the corridor's routing parts on the phone, loading, or missing.
      * Blocking (file checks) – call off the main thread. Null for no route or when it cannot tell (reported).
      */
-    fun offlineReady(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity?): OfflineReady.Result? {
-        if (line.size < 2) return null
-        return try {
-            val m = cells
-            val states = m.states.value
-            val installed = m.installed.value.map { it.id }.toSet()
-            val along = m.cellsAlong(line, OfflineReady.ROUTE_M)
-            val map = along.associateWith { c -> OfflineReady.cell(states[c], c in installed || m.hasDetailedMap(c.center)) }
-            val parts = com.onpath.app.data.RoutingTiles.forLine(line, activity)
-            val st = routingData.status?.takeIf { it.phase == com.onpath.app.data.RoutingDataLoader.Phase.LOADING }
-            val cellBytes = along.sumOf { c ->
-                (states[c] as? com.onpath.app.cells.CellState.Downloading)?.let { (it.totalBytes - it.doneBytes).coerceAtLeast(0) } ?: 0L
-            }
-            val routingBytes = st?.let { (it.totalBytes - it.doneBytes).coerceAtLeast(0) } ?: 0L
-            OfflineReady.of(line, map, parts, routingData::exists, st?.names?.toSet() ?: emptySet(), cellBytes + routingBytes)
-        } catch (e: Exception) {
-            Problems.warn("cells", "Offline state of the route unknown; the plan's label shows none", e)
-            null
-        }
+    fun offlineReady(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity?): OfflineReady.Result? = RouteOffline.of(cells, routingData, line, activity)
+    /** Before a tour starts ([com.onpath.app.ui.tour.TourSession]): is a map or way of [line]'s margin missing? Never asked in a build that cannot load maps. */
+    fun mapsMissing(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity, done: (Boolean) -> Unit) =
+        if (!cells.downloadsAvailable) done(false) else RouteOffline.missing(scope, { offlineReady(line, activity) }, done)
+
+    /** A large route's question is open (from 300 MB, Chriss 2026-11-29): Laden = all of its corridor, Später = nothing now. */
+    var routeAsk by mutableStateOf<com.onpath.app.cells.CellTriggers.RouteAsk?>(null); private set
+    fun answerRouteAsk(load: Boolean) = safeCells("route") {
+        val dest = routeAsk?.line?.lastOrNull()
+        showCellJob(cellTriggers.answerRouteAsk(load).tagged(LoadTag(LoadWhy.ROUTE, dest))); routeAsk = cellTriggers.routeAsk
     }
 
     /**
@@ -187,7 +178,7 @@ class MapDataFlow(
      * chip; [corridor] from [postRoute], else computed here for [activity]).
      */
     fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: com.onpath.app.routing.Activity?) =
-        safeCells("route") { leaveRoute(corridor.orEmpty().toSet() + cells.tourCells); showCellJob(cellTriggers.routeComputed(line, corridor, activity).tagged(LoadTag(LoadWhy.ROUTE, dest))) }
+        safeCells("route") { leaveRoute(corridor.orEmpty().toSet() + cells.tourCells); showCellJob(cellTriggers.routeComputed(line, corridor, activity, ask = cells.tourCells.isEmpty()).tagged(LoadTag(LoadWhy.ROUTE, dest))); routeAsk = cellTriggers.routeAsk }
 
     /** A searched / shared place flown to in Plan: without a detailed map there its regions and routing data load in the modal. */
     fun placeSearched(at: GeoPoint, name: String) {
@@ -216,7 +207,7 @@ class MapDataFlow(
             }
             safeCells("tour") {
                 val asked = cellTriggers.tourStarted(line, corridor, activity)
-                tagLoads(asked, LoadTag(LoadWhy.ROUTE, dest))
+                tagLoads(asked, LoadTag(LoadWhy.ROUTE, dest)); routeAsk = null
                 if (asked.isNotEmpty()) Problems.info("cells", "Tour started: ${asked.size} map area(s) of its corridor were missing; loading them")
             }
             routingForLine(keys)
@@ -463,7 +454,7 @@ class MapDataFlow(
      * failed): corridor map regions and routing parts of older routes are dropped, nothing new loads. A computed route does this through T4 ([routingForLine], CellTriggers.routeComputed).
      */
     fun corridorFollowsPlan(line: List<GeoPoint>?, activity: com.onpath.app.routing.Activity? = null) {
-        safeCells("corridor") { if (line == null) leaveRoute(emptySet()); cellTriggers.planRoute(line, activity) }
+        safeCells("corridor") { if (line == null) leaveRoute(emptySet()); cellTriggers.planRoute(line, activity); routeAsk = null }
         safeRouting("corridor") {
             routingData.keepCorridor(if (line == null || line.size < 2) emptyList() else com.onpath.app.data.RoutingTiles.forLine(line, activity))
         }

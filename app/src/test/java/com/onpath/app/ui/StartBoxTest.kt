@@ -1,0 +1,111 @@
+package com.onpath.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import com.android.resources.Density
+import com.onpath.app.ui.tour.StartBox
+import com.onpath.app.ui.tour.StartMaps
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.util.Locale
+
+/** The one box before a tour starts and a large route's question (Chriss 2026-11-29 22:14 / 22:25 / 22:28): words, buttons, where they hang. */
+class StartBoxTest {
+    private val before = Locale.getDefault()
+    @Before fun german() = Locale.setDefault(Locale.GERMANY)
+    @After fun back() = Locale.setDefault(before)
+
+    private fun of(straight: Boolean, maps: StartMaps?) = startMessage(StartBox(straight, maps), {}, {})
+
+    @Test fun missingMapsAreOneSentenceWithAYellowLosGehts() {
+        val m = of(false, StartMaps.MISSING)
+        assertEquals("Es sind noch nicht alle Karten für die Route geladen.", m.title)
+        assertNull("no second line, no „5 von 9“", m.detail)
+        assertEquals(listOf("Abbrechen", "Los geht’s"), m.buttons.map { it.label })
+        assertEquals(ButtonTone.WARN, m.tone)
+        assertNotNull("with a warning sign", m.buttons.last().icon)
+    }
+
+    @Test fun straightPartsAndMapsAreOneBox() {
+        val m = of(true, StartMaps.MISSING)
+        assertEquals("Teile dieser Route wurden nicht gefunden", m.title)
+        assertEquals("Die gestrichelten Teile sind gerade Linien, keine Wege.\nEs sind noch nicht alle Karten für die Route geladen.", m.detail)
+        assertEquals(listOf("Abbrechen", "Los geht’s"), m.buttons.map { it.label })
+        assertEquals("the maps came meanwhile: only the straight parts are left",
+            "Die gestrichelten Teile sind gerade Linien, keine Wege.", of(true, StartMaps.READY).detail)
+    }
+
+    @Test fun allThereIsThePlansOwnBlueButton() {
+        val m = of(false, StartMaps.READY)
+        assertEquals("Offline verfügbar", m.title)
+        assertEquals(listOf("Los geht’s"), m.buttons.map { it.label })
+        assertEquals(ButtonTone.EDIT, m.tone)
+        assertNull(m.buttons.single().icon)
+    }
+
+    @Test fun theLargeRoutesQuestionNamesTheSize() {
+        val m = routeAskMessage(420L * 1_048_576, {}, {})
+        assertEquals("Karten für die Tour laden?", m.title)
+        assertEquals("Ohne Karten geht die Tour unterwegs nicht offline. Etwa 420 MB.", m.detail)
+        assertEquals(listOf("Später", "Laden"), m.buttons.map { it.label })
+    }
+
+    @Test fun wiring() {
+        val ui = "src/main/java/com/onpath/app/ui"
+        assertTrue(File("$ui/RouteDialogs.kt").readText().contains("StartBoxHost(vm)"))
+        assertTrue(File("$ui/MapScreen.kt").readText().contains("vm.mapData.routeAsk?.let { routeAskMessage(it.bytes"))
+        val flow = File("$ui/MapDataFlow.kt").readText()
+        assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))
+        assertTrue("MD-11: a trip's day is never asked", flow.contains("ask = cells.tourCells.isEmpty()"))
+        val check = File("$ui/RouteOffline.kt").readText()
+        assertTrue("the whole margin", check.contains("cells.cellsAlong(line, OfflineCorridor.marginM(activity))"))
+        assertTrue("a cut-off corridor is said", check.contains("cutOff = along.size >= CellTriggers.CORRIDOR_LIMIT"))
+        assertFalse("one check, not two", flow.contains("OfflineReady.of("))
+    }
+}
+
+/** The boxes drawn; the large font is the subclass. */
+open class StartBoxScreenshotTest {
+    private val before = Locale.getDefault()
+    @Before fun german() = Locale.setDefault(Locale.GERMANY)
+    @After fun back() = Locale.setDefault(before)
+    open val scale = 1f
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2800, xdpi = 428, ydpi = 428, density = Density.create(420)),
+        showSystemUi = false,
+    )
+
+    @Test fun boxes() {
+        paparazzi.unsafeUpdateConfig(paparazzi.let { DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2800, xdpi = 428, ydpi = 428,
+            density = Density.create(420), fontScale = scale) })
+        paparazzi.snapshot {
+            OnPathTheme {
+                Column(Modifier.background(Color(0xFFE8EEDC)).fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for (b in listOf(StartBox(false, StartMaps.MISSING), StartBox(true, StartMaps.MISSING), StartBox(false, StartMaps.READY)))
+                        MessageCard(startMessage(b, {}, {}))
+                    MessageCard(routeAskMessage(420L * 1_048_576, {}, {}))
+                }
+            }
+        }
+    }
+}
+
+class StartBoxLargeFontScreenshotTest : StartBoxScreenshotTest() { override val scale = 2f }

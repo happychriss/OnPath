@@ -257,8 +257,13 @@ Notes:
   ~7.5 km of the east border, T4 asked for 10-544-361 and the card said "No detailed map – loads when you're online"
   although the route had it. Since 0.13.4 margin cells never make that card. Typical size (map regions ≈ 10 MB, routing
   parts ≈ 10 MB, Monte Carlo over the Alps / Germany): a 10 km hike ≈ 4 regions + 2 parts ≈ 55 MB (p90 ≈ 60 MB); a
-  50 km bike tour ≈ 6 regions + 2 parts ≈ 80 MB (p90 ≈ 115 MB). A 5 km margin would be ≈ 40 / 60 MB. Cap: 30 regions
-  (`CORRIDOR_MAX_CELLS`), the rest loads ahead on the tour (T5).
+  50 km bike tour ≈ 6 regions + 2 parts ≈ 80 MB (p90 ≈ 115 MB). A 5 km margin would be ≈ 40 / 60 MB. No cap since 2026-11-29
+  (Chriss 22:18 / 22:28, a1): a route from 300 MB of missing maps asks once („Karten für die Tour laden?“, `CellTriggers.routeAsk`),
+  then loads all; Später = nothing now (T5 loads ahead on the tour). A multi-day trip is never asked (MD-11). A corridor is looked
+  at up to 200 regions (`CORRIDOR_LIMIT`); a longer one is never "all there". Before a tour starts (route or followed track) the
+  app looks whether map and ways of the whole margin are on the phone (`RouteOffline`); something missing → the one box
+  (`StartBox`, with the straight parts), „Los geht's“ yellow with ⚠ goes anyway. Never in a running tour, never longer than 2 s,
+  not in a build without a map key.
 - T3/T5 are "own point" requests, so the same data rule applies as for T1 (own cell automatic, more asks with size on
   mobile data, Q2). A cell already on the phone or queued is never requested again.
 - T3 runs once per app start / return to the app, only with a usable fix (accuracy ≤ ~500 m; a network fix is enough

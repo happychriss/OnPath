@@ -1,0 +1,47 @@
+package com.onpath.app.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
+import com.onpath.app.ui.tour.StartBox
+import com.onpath.app.ui.tour.StartMaps
+import com.onpath.strings.*
+import kotlinx.coroutines.delay
+
+/**
+ * The ONE box before a tour starts (Chriss 2026-11-29 22:14 / 22:25): maps of the route or its margin missing, straight parts in
+ * it, or both. „Los geht’s“ yellow with ⚠ goes anyway, „Abbrechen“ stays in Plan; the loading goes on by itself. Everything came
+ * while it was open: it says so, with the plan's blue „Los geht’s“ – the tour never starts by itself.
+ */
+fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit): Message {
+    val go = Txt.s(Res.string.plan_bar_go)
+    if (!box.straight && box.maps == StartMaps.READY) return Message(MessageKind.FRAGE, Txt.s(Res.string.plan_offline_pill),
+        buttons = listOf(MessageButton(go, onGo)), tone = ButtonTone.EDIT)
+    val maps = if (box.maps == StartMaps.MISSING) Txt.s(Res.string.plan_maps_not_all) else null
+    val buttons = listOf(MessageButton(Txt.s(Res.string.common_cancel), onCancel), MessageButton(go, onGo).apply { icon = Icons.Filled.Warning })
+    return if (!box.straight) Message(MessageKind.FRAGE, maps ?: "", buttons = buttons, tone = ButtonTone.WARN)
+    else Message(MessageKind.FRAGE, Txt.s(Res.string.plan_straight_title), listOfNotNull(Txt.s(Res.string.plan_straight_text), maps).joinToString("\n"),
+        buttons, tone = ButtonTone.WARN)
+}
+
+/** From 300 MB of missing maps (Chriss 2026-11-29 22:28): asked once per route. */
+fun routeAskMessage(bytes: Long, onLoad: () -> Unit, onLater: () -> Unit): Message =
+    Message(MessageKind.FRAGE, Txt.s(Res.string.plan_maps_ask_title), Txt.s(Res.string.plan_maps_ask_text, "${(bytes + 524_288) / 1_048_576} MB"),
+        listOf(MessageButton(Txt.s(Res.string.setup_later), onLater), MessageButton(Txt.s(Res.string.maps_btn_load), onLoad)), tone = ButtonTone.EDIT)
+
+/** The box where every Plan box stands, above whatever page „Los geht’s“ was tapped on. */
+@Composable
+fun StartBoxHost(vm: AppViewModel) {
+    val box = vm.tourSession.startBox ?: return
+    BackHandler { vm.tourSession.startCancelled() }
+    LaunchedEffect(box.maps) { while (box.maps == StartMaps.MISSING) { delay(2_000); vm.tourSession.recheckMaps() } }
+    Box(Modifier.fillMaxSize()) {
+        MessageSlot(startMessage(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled),
+            MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp()), Modifier.modeEdge(ModeEdge.TOP))
+    }
+}

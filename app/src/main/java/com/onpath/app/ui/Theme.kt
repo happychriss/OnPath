@@ -189,6 +189,8 @@ object OnPathColors {
     val Warn = Color(0xFF9A5B00)
     /** The trip's label while other days' maps are missing (Chriss 2026-11-29, orange A; ink on it, 6.7 : 1). */
     val TripLoading = Color(0xFFFF9800)
+    /** A button that goes on although something is missing („Los geht’s“ without all maps, Chriss 2026-11-29): yellow, [OnWarnContainer] on it. */
+    val WarnGo = Color(0xFFFFD54F)
     val WarnContainer = Color(0xFFFFF0D2)
     val OnWarnContainer = Color(0xFF2C1A00)
     /** ERROR: something the user asked for did not work (HINWEIS_ERROR edge, red lines, delete buttons). */
