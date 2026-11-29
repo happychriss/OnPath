@@ -189,8 +189,6 @@ data class PlanUi(
     val warnCount: Int = 0,
     /** "New route for … – check it" after an activity change: one grey INFO line (not a warning). */
     val changedText: String? = null,
-    /** "Planned in the browser with other routing – …" (a synced plan, another routing fingerprint): grey INFO, no tap. */
-    val syncRoutingText: String? = null,
     /** A tap on the open map: "Gedrückt halten, um hier einen Punkt zu setzen." in the summary step (owner 2026-11-03). */
     val tapHint: Boolean = false,
     /** A tap on the plan's mode pill: the offline state explained in one line ([OfflineReady.explain]); null = none. */
@@ -386,7 +384,6 @@ private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks, calcAsked: NotRouted? = 
     ui.warnText?.let { Box(Modifier.calculating(ui.routing)) { WarnLine(it, cb.onWarnings) } }
     if (loadingNotice) InfoLine(ui.error!!, spinner = ui.error == RoutingDataNotice.LOADING)
     ui.changedText?.let { Box(Modifier.calculating(ui.routing)) { InfoLine(it, onTap = cb.onRouteChanged) } }
-    ui.syncRoutingText?.let { Box(Modifier.calculating(ui.routing)) { InfoLine(it) } }
 }
 
 /**

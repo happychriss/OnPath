@@ -349,7 +349,6 @@ syncNoteOk	pairing	syncNoteOk	fun	0
 syncPulling	syncDriver	pulling	val	0
 syncReport	syncDriver	onReport	fun	0
 syncRoutingCheck	syncedRouting	syncRoutingCheck	fun	0
-syncRoutingNote	planRoute	syncRoutingNote	var	1
 takeNewRoute	tourSession	takeNewRoute	fun	0
 takeViaRoute	tourSession	takeViaRoute	fun	0
 tapRouteChangedLine	planRoute	tapRouteChangedLine	fun	0

@@ -336,12 +336,6 @@ class PlanRouteSlice(
      * dismissed by time.
      */
     var routeChangedNotice by mutableStateOf<String?>(null)
-    /**
-     * Grey INFO line in the plan sheet: the open plan came from the browser, routed there with another routing
-     * fingerprint ("Planned in the browser with other routing – the route may differ slightly"). Nothing to do; it goes
-     * with the next edit of the plan or another plan (docs/design/routing-fingerprint.md).
-     */
-    var syncRoutingNote by mutableStateOf<String?>(null)
     /** The route before the activity / T level change whose result is still pending (null = none). */
     var activityBefore: PlannedRoute? = null
     /** The list of spots (tap on the amber line) is open. */
@@ -366,7 +360,6 @@ class PlanRouteSlice(
     /** A plan edit (points changed): the "route changed" notice and its pending comparison go. */
     fun planChanged() {
         routeChangedNotice = null; activityBefore = null; host.routeEvent(RouteRun.Event.CompareActivity(false))
-        syncRoutingNote = null // edited here: the route is the phone's own now
     }
 
     /** Spots worth knowing on the current route ([RouteWarnings.detect]); none while it is being calculated. */

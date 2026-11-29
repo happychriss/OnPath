@@ -36,7 +36,6 @@ import com.onpath.app.ui.routes.PlannedRow
 import com.onpath.app.ui.routes.SaveStore
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
-import com.onpath.strings.sync_routing_other
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
@@ -510,14 +509,12 @@ class SyncedRoutingFlowTest {
 
     // ---------------- opening a synced plan ----------------
 
-    @Test fun openingASyncedPlanRoutedElsewhereShowsTheGreyLineAndChecksItsTiles() {
+    @Test fun openingASyncedPlanRoutedElsewhereIsLoggedAndItsTilesChecked() {
         val t = fromBrowser()
-        val app = rig { open(t); openedAnswer = SyncRouting.Opened(otherRouting = true, refresh = listOf("E10_N45")); planRoute.syncRoutingNote = "old" }
+        val app = rig { open(t); openedAnswer = SyncRouting.Opened(otherRouting = true, refresh = listOf("E10_N45")) }
         app.slice.syncRoutingCheck(t, app.plan.points.toList())
-        assertNull("the old note goes at once, before the check runs", app.planRoute.syncRoutingNote)
         app.settle()
         assertEquals(listOf("io: opened uuid-Alm 3", "main: tiles [E10_N45] (opened a synced plan)"), app.log)
-        assertEquals(Txt.s(Res.string.sync_routing_other), app.planRoute.syncRoutingNote)
         assertTrue(problems.said("sync").any { it.contains("another routing fingerprint") })
     }
 
@@ -525,7 +522,6 @@ class SyncedRoutingFlowTest {
         val t = fromBrowser()
         val app = rig { open(t); openedAnswer = SyncRouting.Opened(otherRouting = false, refresh = listOf("E10_N45")) }
         app.slice.syncRoutingCheck(t, app.plan.points.toList()); app.settle()
-        assertNull(app.planRoute.syncRoutingNote)
         assertEquals(1, app.said("tiles").size)
     }
 
@@ -534,7 +530,6 @@ class SyncedRoutingFlowTest {
         val app = rig { open(t); openedAnswer = SyncRouting.Opened(otherRouting = false, refresh = emptyList()) }
         app.slice.syncRoutingCheck(t, app.plan.points.toList()); app.settle()
         assertEquals(listOf("io: opened uuid-Alm 3"), app.log)
-        assertNull(app.planRoute.syncRoutingNote)
     }
 
     @Test fun aPlanThatIsNoSyncedPlanAsksNothing() {
@@ -542,7 +537,6 @@ class SyncedRoutingFlowTest {
         val app = rig { open(t); openedAnswer = null }
         app.slice.syncRoutingCheck(t, app.plan.points.toList()); app.settle()
         assertEquals(listOf("io: opened uuid-Alm 3"), app.log)
-        assertNull(app.planRoute.syncRoutingNote)
         // a route without a uuid never reaches the sync files
         val own = fromBrowser("own", uuid = "")
         app.log.clear()
@@ -558,21 +552,20 @@ class SyncedRoutingFlowTest {
         app.slice.syncRoutingCheck(t, pts)
         app.plan.edit { add(GeoPoint(46.72, 11.08)) }
         app.settle()
-        assertNull(app.planRoute.syncRoutingNote); assertTrue(app.said("tiles").isEmpty())
+        assertTrue(app.said("tiles").isEmpty())
         // another saved route is the plan by then
         app.plan.edit { removeAt(lastIndex) }
         app.slice.syncRoutingCheck(t, pts)
         app.plan.setSaved("Other", 77, pts)
         app.settle()
-        assertNull(app.planRoute.syncRoutingNote); assertTrue(app.said("tiles").isEmpty())
+        assertTrue(app.said("tiles").isEmpty())
     }
 
-    @Test fun anUnreadableSyncFolderIsAWarningAndNoNote() {
+    @Test fun anUnreadableSyncFolderIsAWarning() {
         val t = fromBrowser()
         val app = rig { open(t); openedFails = true }
         app.slice.syncRoutingCheck(t, app.plan.points.toList()); app.settle()
         assertTrue(problems.said("sync").any { it.contains("Routing of the opened synced plan not compared") })
-        assertNull(app.planRoute.syncRoutingNote)
         assertTrue(app.said("tiles").isEmpty())
     }
 
