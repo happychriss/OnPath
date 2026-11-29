@@ -78,8 +78,8 @@ dialog.daysbox .row.end button.primary { background: var(--plan); color: #fff; }
 /* the table of days (owner 2026-11-27, mehrtage-tabelle.png): „Tag N“ + grey „von – nach“, then km · Σ km · ↑ m · time in
    aligned columns (units behind the numbers, tabular figures, right-aligned), the night's symbol, ›; a total row */
 .touroverview .today, .touroverview .todtotal { width: 100%; display: grid; align-items: center; column-gap: 4px; text-align: left; box-sizing: border-box;
-  grid-template-columns: minmax(56px, 1fr) 50px 56px 58px 46px 22px 14px; font-variant-numeric: tabular-nums; }
-.touroverview .today { padding: 6px 4px 6px 10px; border-radius: var(--r-small); border: 1px solid transparent; background: var(--paper);
+  grid-template-columns: minmax(44px, 1fr) 50px 56px 58px 46px 22px; font-variant-numeric: tabular-nums; }
+.touroverview .today { padding: 6px 4px 6px 48px; border-radius: var(--r-small); border: 1px solid transparent; background: var(--paper);
   font: inherit; color: inherit; cursor: pointer; min-height: 48px; }
 .touroverview .today .txt { display: flex; flex-direction: column; min-width: 0; }
 .touroverview .dn { font-weight: 700; white-space: nowrap; }
@@ -87,14 +87,24 @@ dialog.daysbox .row.end button.primary { background: var(--plan); color: #fff; }
 .touroverview .ck, .touroverview .cs, .touroverview .cu, .touroverview .ct { text-align: right; white-space: nowrap; font-size: 12px; }
 .touroverview .ck { font-weight: 600; }
 .touroverview .cs, .touroverview .cu, .touroverview .ct { color: var(--muted); }
-.touroverview .today .chev { display: flex; color: var(--muted); } .touroverview .today .chev svg { fill: currentColor; }
+/* the pencil in front of each day (owner 2026-11-29, variant a): a round filled plan-blue button with a white pencil,
+   40 px to hit like the planner's other icon buttons; its own button beside the row (a tap on the row only shows the day) */
+.touroverview .todays > li { position: relative; }
+.touroverview .dayedit { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); z-index: 1; width: 40px; height: 40px;
+  padding: 4px; border: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; }
+.touroverview .dayedit::before { content: ''; position: absolute; inset: 4px; border-radius: 50%; background: var(--plan); }
+.touroverview .dayedit .ic { position: relative; fill: #fff; }
+.touroverview .dayedit:hover::before { filter: brightness(1.12); }
+.touroverview .dayedit:focus-visible { outline: 2px solid var(--plan); outline-offset: 1px; }
+/* the shown day: the planner's selected look (green light, green edge) */
+.touroverview .today.sel { background: var(--green-light); border-color: var(--green); }
 .touroverview .today.over { background: var(--warn-bg); }
 .touroverview .today.over .over { color: var(--warn); font-weight: 700; }
-.touroverview .todtotal { padding: 10px 4px 2px 10px; margin-top: 4px; border: 1px solid transparent; border-top-color: var(--line); }
+.touroverview .todtotal { padding: 10px 4px 2px 48px; margin-top: 4px; border: 1px solid transparent; border-top-color: var(--line); }
 .touroverview .todtotal .ck, .touroverview .todtotal .cu, .touroverview .todtotal .ct { color: inherit; font-weight: 700; }
 /* a phone: the running total steps back so the other columns never cut */
 @media (max-width: 700px) {
-  .touroverview .today, .touroverview .todtotal { grid-template-columns: minmax(52px, 1fr) 54px 58px 48px 22px 14px; column-gap: 6px; }
+  .touroverview .today, .touroverview .todtotal { grid-template-columns: minmax(44px, 1fr) 54px 58px 48px 22px; column-gap: 6px; }
   .touroverview .cs { display: none; }
 }
 /* the Points list: none under the table, only the open day's rows in the day view */

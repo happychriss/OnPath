@@ -63,6 +63,8 @@ export interface DaysHost {
   suggestName(): Promise<string>;
   searchAreas(): Promise<void>;
   markRange(r: [number, number] | null): void;
+  /** The map shows the whole route again (a shown day let go). */
+  fitAll?(): void;
   fitPadding(): maplibregl.PaddingOptions;
   openMenu(at: maplibregl.LngLat, items: MenuItem[], head: string): void;
   /** „Als Stopp“ at a spot on the route – the page's normal add. */
@@ -109,6 +111,8 @@ export class MultiDay {
   private proposals: maplibregl.Marker[] = [];
   /** The day row picked: that day highlighted on the map and in the profiles. */
   private selected: number | null = null;
+  /** The selected day is open for editing (the day view), not only shown on the map (owner 2026-11-29: tap shows, pencil opens). */
+  private opened = false;
   private box: HTMLElement;
   private guide: HTMLElement;
   /** The panel's head with a tour (owner's sketch 2026-11-27): title + Speichern, the save state, „Gesamte Reise“. */
@@ -316,18 +320,24 @@ export class MultiDay {
         lim.timeMin ? chip('toHours', esc(t('days_chip_hours', num(lim.timeMin / 60)))) : ''}${
         lim.ascentM ? chip('toAscent', esc(t('days_chip_ascent', num(lim.ascentM)))) : ''}${
         !lim.timeMin && !lim.ascentM ? chip('toLimit', esc(t('web_days_chip_add_limit')), ' add') : ''}</div>
-      ${this.selected != null && v.rows[this.selected - 1] ? this.dayHtml(v, v.rows[this.selected - 1]) : this.tableHtml(v)}`;
+      ${this.opened && this.selected != null && v.rows[this.selected - 1] ? this.dayHtml(v, v.rows[this.selected - 1]) : this.tableHtml(v)}`;
     const b = (id: string) => this.box.querySelector<HTMLButtonElement>('#' + id);
     b('toDays')!.onclick = () => { void this.daysBox('days'); };
     for (const [id, f] of [['toHours', 'hours'], ['toAscent', 'ascent'], ['toLimit', 'hours']] as const) {
       const c = b(id); if (c) c.onclick = () => { void this.daysBox(f); };
     }
     this.box.querySelectorAll<HTMLButtonElement>('.today').forEach((row) => {
-      // a day row opens that day (owner 2026-11-27, the day view): its part marked on the map and in the profile
-      row.onclick = () => { this.openDay(Number(row.dataset.day), true); };
+      // a tap on a day row SHOWS that day (owner 2026-11-29): its part marked on the map and in the profile, the list stays;
+      // the same row again shows the whole trip
+      row.onclick = () => { this.showDay(Number(row.dataset.day)); };
       // a mouse click does not leave the focus on the row: the space bar (the map's keys) must not click it again and
       // drop the day (owner 2026-11-27 – the day stays marked); the keyboard still reaches the rows with Tab
       row.onmousedown = (e) => e.preventDefault();
+    });
+    // the pencil in front of a day OPENS it for editing (the day view)
+    this.box.querySelectorAll<HTMLButtonElement>('.dayedit').forEach((pen) => {
+      pen.onclick = () => { this.openDay(Number(pen.dataset.day), true); };
+      pen.onmousedown = (e) => e.preventDefault();
     });
     const all = b('toAll'); if (all) { all.onclick = () => this.openDay(null); all.onmousedown = (e) => e.preventDefault(); }
     const step = (id: string, d: number) => {
@@ -391,16 +401,16 @@ export class MultiDay {
   /**
    * The table of days (owner 2026-11-27, `docs/design/img/profilauswahl/mehrtage-tabelle.png`): per day „Tag N“ with the
    * grey „von → nach“ under it, then km · Σ km · ↑ m · time in aligned columns (units behind the numbers), the night's
-   * symbol and ›; a day over its limits in warn yellow with only the exceeded values bold; a total row. No points here.
+   * symbol (owner 2026-11-29: a pencil in front opens the day, no › – a tap on the row only shows it); a day over its limits in warn yellow with only the exceeded values bold; a total row. No points here.
    */
   private tableHtml(v: DaysView): string {
     const cells = (c: Cells) => `<span class="ck">${esc(c.km)}</span><span class="cs">${esc(c.sum ?? '')}</span>` +
       `<span class="cu${c.overAscent ? ' over' : ''}">${esc(c.up)}</span><span class="ct${c.overTime ? ' over' : ''}">${esc(c.time)}</span>`;
-    return `<ol class="todays">${v.rows.map((r) => `<li><button class="today${r.over ? ' over' : ''}" data-day="${r.n}" aria-label="${esc(r.day)}${r.places ? ' · ' + esc(r.places) : ''}">
+    return `<ol class="todays">${v.rows.map((r) => `<li><button class="dayedit" data-day="${r.n}" aria-label="${esc(t('routes_open_row', r.day))}" title="${esc(t('routes_open_row', r.day))}">${icon('edit', 18)}</button><button class="today${r.over ? ' over' : ''}${r.n === this.selected ? ' sel' : ''}" data-day="${r.n}" aria-pressed="${r.n === this.selected}" aria-label="${esc(r.day)}${r.places ? ' · ' + esc(r.places) : ''}">
           <span class="txt"><b class="dn">${esc(r.day)}</b>${r.places ? `<span class="dpl muted small">${esc(r.places)}</span>` : ''}</span>
           ${cells(r.cells)}
-          ${r.kind ? endSymbol(r.kind, 22) : `<span class="daysym goal">${icon('flag', 14)}</span>`}<span class="chev">${icon('chevronRight', 14)}</span></button></li>`).join('')}</ol>
-      <div class="todtotal"><b class="dn">${esc(v.totalLabel)}</b>${cells(v.total)}<span></span><span></span></div>`;
+          ${r.kind ? endSymbol(r.kind, 22) : `<span class="daysym goal">${icon('flag', 14)}</span>`}</button></li>`).join('')}</ol>
+      <div class="todtotal"><b class="dn">${esc(v.totalLabel)}</b>${cells(v.total)}<span></span></div>`;
   }
 
   /**
@@ -424,8 +434,28 @@ export class MultiDay {
   openDay(n: number | null, fit = false) {
     const max = this.view?.rows.length ?? 0;
     const k = n == null || max === 0 ? null : Math.max(1, Math.min(max, n));
+    this.opened = k != null;
     this.select(k, fit);
     this.overview();
+  }
+
+  /**
+   * Day [n] shown in the list (owner 2026-11-29 „auf den Tag draufklicke … den Streckenausschnitt sehen, aber noch nicht in
+   * den Tag“): the map shows its stretch, the other days pale, the row marked; the plan does not change. The shown day
+   * again (or Escape, [unshow]) = the whole trip.
+   */
+  showDay(n: number) {
+    if (this.opened) { this.openDay(n, true); return; }
+    if (n === this.selected) { this.unshow(); return; }
+    this.select(n, true);
+  }
+
+  /** The whole trip again in the list (a second tap, Escape); false = nothing was shown. */
+  unshow(): boolean {
+    if (this.opened || this.selected == null) return false;
+    this.select(null);
+    this.h.fitAll?.();
+    return true;
   }
 
   /**
@@ -434,7 +464,7 @@ export class MultiDay {
    */
   private pointsForDay() {
     const v = this.view, tour = this.h.tour();
-    const day = v && tour && this.selected != null ? v.rows[this.selected - 1] : null;
+    const day = v && tour && this.opened && this.selected != null ? v.rows[this.selected - 1] : null;
     document.body.classList.toggle('tourtable', !!(v && tour) && !day);
     // one search field (owner 2026-11-29 „eines reicht“): while a day is open the page's search is worded for it – a place
     // found there goes where it fits on the route (into this day when it lies along it)
@@ -457,7 +487,8 @@ export class MultiDay {
       if (d < best) { best = d; at = along; }
     }
     const r = v.rows.find((x) => at >= x.fromM - 1 && at <= x.toM + 1);
-    if (r && r.n !== this.selected) this.openDay(r.n);
+    // owner 2026-11-29: showing, not opening – an open day follows the click to the other day
+    if (r && r.n !== this.selected) { if (this.opened) this.openDay(r.n); else this.select(r.n); }
   }
 
   /** A selected day marks its part again (a new profile starts unmarked – main.ts after routeProfile.update). */
@@ -466,6 +497,7 @@ export class MultiDay {
   /** Day [n] highlighted on the map and in the profiles ([fit]: the map shows it), or none. */
   select(n: number | null, fit = false) {
     this.selected = n;
+    if (n == null) this.opened = false;
     const r = n != null ? this.view?.rows[n - 1] : null;
     this.h.markRange(r ? [r.fromM, r.toM] : null);
     // the sheet's profile: the whole trip with the day borders, an open day only its own part (owner's sketch 2026-11-27)

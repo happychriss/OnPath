@@ -194,9 +194,10 @@ async function run(lang, viewport, shotPrefix) {
   await waitView(() => window.__days.lastView?.ends.some((e) => e.kind === 'OVERNIGHT'), 'a blue moon');
   await settled();
   let v = await view();
-  // map → day (owner 2026-11-27): the click on the route opened the day of that stretch; „‹ Alle Tage“ goes back
-  check(await page.locator('#tourOverview .dayview').count() === 1, 'a click on the route opens the day of that stretch');
-  await page.evaluate(() => document.getElementById('toAll')?.click()); // (a phone: the small sheet hides the overview)
+  // map → day (owner 2026-11-29: showing, not opening): the click on the route marks the day of that stretch, the list stays
+  check(await page.locator('#tourOverview .dayview').count() === 0 && await page.evaluate(() => window.__days.selected != null),
+    'a click on the route shows the day of that stretch (the list stays)');
+  await page.evaluate(() => window.__days.unshow()); // the whole trip again (Escape / a second tap)
   check(v.days === 3 && v.ends.filter((k) => k === 'PROPOSAL').length === 1, `Übernachtung hier: N stays 3, one grey left (${v.ends})`);
   check(await page.locator('.pin.night .daypill.blue').count() === 1, 'the night point is drawn as a blue pill');
   await page.waitForFunction(() => /\d/.test(document.querySelector('.pin.night')?.getAttribute('aria-label') ?? ''), null, { timeout: 10_000 }).catch(() => {});
@@ -283,8 +284,35 @@ async function run(lang, viewport, shotPrefix) {
   check(!pbar.lineToo, `while the bar shows, the sheet's wait line does not (one statement) (${pbar.lineToo ?? 0}×)`);
   check(pbar.shown > 0 && pbar.faded === 0.45 && pbar.hidden && (pbar.now ?? 1) === 1,
     `while the planner computes: the thin bar under the tool row and the route faded, then both gone (${JSON.stringify(pbar)})`);
-  // 9 · a day row opens that day (owner 2026-11-27, the day view): marked on the map and in the profile
+  // 9 · a tap on a day row only SHOWS that day, the pencil in front OPENS it (owner 2026-11-29 „option a“): the list stays,
+  // the row is marked, the plan does not change; a second tap or Escape shows the whole trip again
+  const ptsBefore = await page.evaluate(() => JSON.stringify(window.__state.points));
+  const pens = await page.$$eval('#tourOverview .todays > li', (ls) => ls.map((li) => { const pen = li.querySelector('button.dayedit'), row = li.querySelector('button.today');
+    const a = pen?.getBoundingClientRect(), d = row?.querySelector('.dn')?.getBoundingClientRect();
+    return { w: Math.round(a?.width ?? 0), h: Math.round(a?.height ?? 0), front: !!(a && d && a.right <= d.left), outside: !!pen && !row?.contains(pen),
+      label: pen?.getAttribute('aria-label') ?? '' }; }));
+  check(pens.length === 3 && pens.every((x) => x.w >= 40 && x.h >= 40 && x.front && x.outside && /2|1|3/.test(x.label)),
+    `a pencil in front of every day, 40 px, its own button (${JSON.stringify(pens)})`);
+  const shownRow = async () => page.evaluate(() => ({ rows: document.querySelectorAll('#tourOverview .today').length, open: !!document.getElementById('toAll'),
+    pressed: [...document.querySelectorAll('#tourOverview .today')].map((r) => r.getAttribute('aria-pressed')).join(','),
+    pts: JSON.stringify(window.__state.points), range: window.__days.selected ?? null }));
   await page.click('#tourOverview .today[data-day="2"]');
+  let sh = await shownRow();
+  check(sh.rows === 3 && !sh.open && sh.pressed === 'false,true,false' && sh.pts === ptsBefore && sh.range === 2,
+    `a tap on Tag 2 shows it: the list stays, the row is marked, the plan unchanged (${JSON.stringify({ ...sh, pts: sh.pts === ptsBefore })})`);
+  await page.click('#tourOverview .today[data-day="2"]');
+  sh = await shownRow();
+  check(sh.rows === 3 && sh.pressed === 'false,false,false' && sh.range === null, `a second tap: the whole trip again (${JSON.stringify({ ...sh, pts: undefined })})`);
+  await page.click('#tourOverview .today[data-day="3"]');
+  await page.keyboard.press('Escape');
+  sh = await shownRow();
+  check(sh.pressed === 'false,false,false' && sh.range === null && !sh.open, `Escape: the whole trip again (${JSON.stringify({ ...sh, pts: undefined })})`);
+  // keyboard: the pencil and the row are two stops
+  await page.focus('#tourOverview .todays > li:nth-child(2) button.dayedit');
+  await page.keyboard.press('Tab');
+  check(await page.evaluate(() => document.activeElement?.matches('#tourOverview .today[data-day="2"]')), 'Tab: from the pencil to its row (two stops)');
+  // the pencil opens the day (the day view): marked on the map and in the profile
+  await page.click('#tourOverview .todays > li:nth-child(2) button.dayedit');
   const range = await page.evaluate(() => window.__profileRange ?? null);
   check(await page.locator('#tourOverview .dayview[data-day="2"]').count() === 1, 'a day row opens that day (its part marked on the map and in the profile)');
   void range;
@@ -343,8 +371,9 @@ async function run(lang, viewport, shotPrefix) {
   void d3;
   await page.evaluate(() => { const p = window.__map.getSource('planned-route').serialize().data.features.flatMap((f) => f.geometry.coordinates);
     const [lo, la] = p[Math.floor(p.length * 0.92)]; window.__days.openDayAt(la, lo); });
-  check(await page.locator('#tourOverview .dayview[data-day="3"]').count() === 1, 'a click on the last day\'s stretch opens that day');
-  await page.click('#toAll');
+  sh = await shownRow();
+  check(sh.rows === 3 && !sh.open && sh.pressed === 'false,false,true', `a click on the last day's stretch shows that day (owner 2026-11-29: showing, not opening) (${JSON.stringify({ ...sh, pts: undefined })})`);
+  await page.click('#tourOverview .today[data-day="3"]');
 
   // 10 · Speichern as every plan: the saved code carries the days and the night
   await page.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 30_000 }).catch(() => {});

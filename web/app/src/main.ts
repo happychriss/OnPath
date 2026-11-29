@@ -2680,7 +2680,7 @@ window.addEventListener('blur', () => peek(false));
 if (matchMedia('(pointer: fine)').matches) eye.title = t('web_eye_hotkey');
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   const typing = (e.target as HTMLElement).closest('input, textarea');
-  if (e.key === 'Escape') { closeMenu(); closeMenus(); picker.close(); placeCard.close(); }
+  if (e.key === 'Escape') { closeMenu(); closeMenus(); picker.close(); placeCard.close(); if (!typing && !document.querySelector('dialog[open]')) multiDay?.unshow(); }
   // single keys (owner 2026-11-01): / = search, F = whole route, ? = the list – not while typing or in a dialog
   if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]')) {
     if (e.key === '/') { e.preventDefault(); const q = document.getElementById('q') as HTMLInputElement | null; q?.focus(); q?.select(); return; }
@@ -3210,6 +3210,7 @@ multiDay = new MultiDay({
   suggestName,
   searchAreas: async () => { await engine.searchAreas(await (useCells ? cells.searchAreas(map) : Promise.resolve([{ key: 'map', dir: mapFolder }]))); },
   markRange: (r) => routeProfile.markRange(r),
+  fitAll: () => fitRouteNow(),
   fitPadding,
   openMenu,
   addPoint: (at) => { void addPoint(at); },
