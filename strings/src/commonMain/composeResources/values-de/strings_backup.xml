@@ -19,9 +19,9 @@
     <string name="backup_use_documents">Wieder Documents/OnPath verwenden</string>
     <string name="backup_restore_button">Touren und Pläne wiederherstellen</string>
     <string name="backup_offer_title">OnPath-Sicherung gefunden</string>
-    <string name="backup_offer_text">In Documents/OnPath liegt eine Sicherung. Zum Wiederherstellen zeigt Android gleich den Ordner – dort „Diesen Ordner verwenden“ und „Zulassen“ tippen.</string>
-    <string name="backup_offer_new">Neu anfangen</string>
     <string name="backup_offer_restore">Wiederherstellen</string>
+    <string name="backup_row_line">Zum Wiederherstellen „Ordner verwenden“ und „Zulassen“ tippen.</string>
+    <string name="backup_row_hide">Ausblenden</string>
     <string name="backup_restoring_title">Touren und Pläne werden wiederhergestellt</string>
     <string name="backup_progress_reading">Sicherungsdateien werden gelesen: %1$d / %2$d</string>
     <string name="backup_progress_restoring">Wiederherstellen: %1$d / %2$d</string>

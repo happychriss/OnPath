@@ -20,9 +20,9 @@
     <string name="backup_use_documents">Use Documents/OnPath again</string>
     <string name="backup_restore_button">Restore tours and plans</string>
     <string name="backup_offer_title">OnPath backup found</string>
-    <string name="backup_offer_text">There is a backup in Documents/OnPath. To restore it, Android shows the folder next – tap “Use this folder” and “Allow”.</string>
-    <string name="backup_offer_new">Start fresh</string>
     <string name="backup_offer_restore">Restore</string>
+    <string name="backup_row_line">To restore, tap “Use this folder” and “Allow”.</string>
+    <string name="backup_row_hide">Hide</string>
     <string name="backup_restoring_title">Restoring tours and plans</string>
     <string name="backup_progress_reading">Reading backup files %1$d / %2$d</string>
     <string name="backup_progress_restoring">Restoring %1$d / %2$d</string>

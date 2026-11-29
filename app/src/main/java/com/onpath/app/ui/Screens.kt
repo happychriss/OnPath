@@ -422,7 +422,7 @@ fun RoutesScreen(
             }
             if (busy == Busy.EXPORT) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically) { BusyContent(Busy.EXPORT.text) }
-            note?.let { NoticeLine(it, Modifier.padding(horizontal = 20.dp)) }
+            note?.let { NoticeLine(it, Modifier.padding(horizontal = 20.dp)) }; if (tours.isEmpty()) LocalRestoreRow.current?.invoke()
             // "Zuletzt" = exactly one row (owner 2026-11-12, [LivePlanRows]): the plan on the map ("In Bearbeitung"), else
             // the draft or saved route worked on last – a saved one with the "Gespeichert" tag, and under Gespeichert too
             val tabbed = remember(tours, tab) { RoutesTab.filter(tours, tab) }

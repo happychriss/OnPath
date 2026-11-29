@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import com.onpath.app.ui.LocalRestoreRow
+import com.onpath.app.ui.RestoreRow
 import com.onpath.app.ui.AppViewModel
 import com.onpath.app.ui.diagnosticsState
 import com.onpath.app.ui.MapScreen
@@ -61,7 +63,6 @@ class MainActivity : ComponentActivity() {
 
     /** Location (fine + coarse together) – asked from the phone setup guide only, after its explanation. */
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        vm.locationAsking = false
         vm.tracker.start()
         refreshPhone()
         val id = vm.setup.setupGuide?.current
@@ -182,7 +183,8 @@ class MainActivity : ComponentActivity() {
                         PageFade(vm.routes.open) {
                             val recNow = vm.recState.collectAsState().value
                             val snap = com.onpath.app.ui.routes.rememberOverviewSnapshot(vm)
-                            RoutesScreen(
+                            androidx.compose.runtime.CompositionLocalProvider(LocalRestoreRow provides RestoreRow.of(vm.restoreOffer,
+                                onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() })) { RoutesScreen(
                                 tours = vm.routes.tours,
                                 recordingId = recNow?.tourId ?: -1L,
                                 onBack = { vm.routes.open = false },
@@ -239,7 +241,7 @@ class MainActivity : ComponentActivity() {
                                 // the activity filter: the planning activity each time My routes opens (owner 2026-11-13)
                                 initialActivity = vm.planRoute.activity,
                                 onDays = { vm.dayPick.open(it) },
-                            )
+                            ) }
                             com.onpath.app.ui.routes.DayPickLayer(vm, snap) // a multi-day route's day sheet (owner 2026-11-27)
                         }
                         vm.tourEnd.editRides?.let { (t, s) ->
@@ -250,13 +252,6 @@ class MainActivity : ComponentActivity() {
                         PageFadeOf(vm.recent.bin) { bin ->
                             com.onpath.app.ui.RecycleBinScreen(bin, onBack = { vm.recent.bin = null },
                                 onRestore = { vm.recent.restore(it) }, onDeleteForever = { vm.recent.deleteForever(it) })
-                        }
-                        // one dialog after the other on a first start: location first, then the map, then this
-                        if (com.onpath.app.ui.RestoreOfferRule.show(vm.restoreOffer, vm.recState.collectAsState().value != null,
-                                vm.locationAsking || vm.setup.setupOpen, vm.mapData.loadModalOpen)) {
-                            com.onpath.app.ui.RestoreOfferDialog(
-                                onRestore = { vm.restoreOfferAnswered(); launchTreePicker(pickRestoreFolder) },
-                                onNotNow = { vm.restoreOfferAnswered() })
                         }
                     }
                     val detailsRoute = vm.route?.takeIf { vm.planEdit.routeDetailsOpen }
@@ -799,10 +794,8 @@ class MainActivity : ComponentActivity() {
             com.onpath.app.setup.CheckId.LOCATION, com.onpath.app.setup.CheckId.PRECISE ->
                 if (p.locationAskBlocked) openAppSettings() else try {
                     vm.prefs.countAsk("location")
-                    vm.locationAsking = true
                     permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 } catch (e: Exception) {
-                    vm.locationAsking = false
                     com.onpath.app.debug.Problems.error("gps", "Location permission request could not be shown", e)
                     openAppSettings()
                 }

@@ -1716,10 +1716,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------------- recycle bin + backup (docs/core-features/C11-backup.md) ----------------
 
-    /** First start with an empty database: "Earlier tours found? Restore from Documents/OnPath" (asked once). */
+    /** The row „OnPath-Sicherung gefunden“ in the empty My routes ([RestoreOfferRule], [RestoreRow]). */
     var restoreOffer by mutableStateOf(false)
-    /** The system's location permission request is open (MainActivity); the restore offer waits ([RestoreOfferRule]). */
-    var locationAsking by mutableStateOf(false)
     // ---------------- Phone setup (docs/design/onboarding-phone-check.md) ----------------
     /** Phone setup (docs/design/onboarding-phone-check.md): [PhoneSetupState], forwarded member by member. */
     val setup: PhoneSetupState = PhoneSetupState(prefs) { settingsSlice.settings }

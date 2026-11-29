@@ -1556,9 +1556,10 @@ class ScreenshotTest {
         }
     }
 
-    /** First start on an empty phone: restore offer. */
-    @Test fun restoreOffer() = paparazzi.snapshot {
-        OnPathTheme { Frame(route = false) { PlanPanel(planUi(n = 0, r = null), PlanCallbacks()) }; RestoreOfferDialog({}, {}) }
+    /** „OnPath-Sicherung gefunden“ in the empty My routes (Chriss 2026-11-29). */
+    fun restoreRow() = paparazzi.snapshot {
+        OnPathTheme { androidx.compose.runtime.CompositionLocalProvider(LocalRestoreRow provides RestoreRow.of(true, {}, {})) {
+            RoutesScreen(emptyList(), {}, {}, {}, {}, {}) } }
     }
 
     /**
