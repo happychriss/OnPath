@@ -15,6 +15,8 @@ interface CellSource {
     fun request(cells: List<CellId>, reason: CellReason, ownPoint: Boolean = reason == CellReason.POINT): List<CellId>
     /** Of [cells]: those installed on the phone – default none (test fakes). */
     fun installedAmong(cells: List<CellId>): List<CellId> = emptyList()
+    /** No detailed map area on the phone yet (first start) – default false (test fakes). */
+    fun noMapYet(): Boolean = false
     /** Installed cells built for an older style (content schema) – default none (test fakes). */
     fun outdated(): List<CellId> = emptyList()
     fun markUsed(cells: Collection<CellId>)
@@ -96,11 +98,18 @@ class CellTriggers(
     }
 
     /**
+     * How inaccurate a position may be for T3. The FIRST map of the phone may come on Android's approximate position (±2 km,
+     * Chriss 2026-11-29 22:10: indoors no GPS needed): the own area and its neighbours within [NEAR_M] cover the place up to
+     * [FIRST_MAP_MAX_ACCURACY_M] = half of [NEAR_M] (an accuracy is the 68 % radius, twice it about 95 %).
+     */
+    fun hereLimitM(): Float = if (cells.noMapYet()) FIRST_MAP_MAX_ACCURACY_M else T3_MAX_ACCURACY_M
+
+    /**
      * T3: the app opened (or came back) in Plan with a fix of [accuracyM]. A network fix is enough to pick the cell;
-     * worse than [T3_MAX_ACCURACY_M] → nothing (the overview stays).
+     * worse than [hereLimitM] → nothing (the overview stays).
      */
     fun appOpened(p: GeoPoint, accuracyM: Float?): CellJob? {
-        if (accuracyM != null && accuracyM > T3_MAX_ACCURACY_M) return null
+        if (accuracyM != null && accuracyM > hereLimitM()) return null
         return pointSet(p, CellWhy.HERE)
     }
 
@@ -221,6 +230,7 @@ class CellTriggers(
         const val CORRIDOR_MAX_CELLS = 30
         const val AHEAD_M = 5_000.0
         const val T3_MAX_ACCURACY_M = 500f
+        val FIRST_MAP_MAX_ACCURACY_M = (NEAR_M / 2).toFloat()
         const val AHEAD_RETRY_MS = 30 * 60_000L
         const val FRESH_CHECK_MS = 3600_000L
     }

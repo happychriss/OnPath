@@ -268,10 +268,10 @@ class MapCells(
     fun packageAreas(): List<DoubleArray> = _packages.value.map { it.id.bbox }
 
     /** Of [cells]: those installed on the phone (after-routing check for newer versions). */
-    override fun installedAmong(cells: List<CellId>): List<CellId> {
-        val inst = _installed.value.map { it.id }.toSet()
-        return cells.filter { it in inst }
-    }
+    override fun installedAmong(cells: List<CellId>): List<CellId> = _installed.value.map { it.id }.toSet().let { inst -> cells.filter { it in inst } }
+
+    /** No detailed map area on the phone yet: its first map may come on an approximate position ([CellTriggers.hereLimitM]). */
+    override fun noMapYet(): Boolean = _installed.value.none { !it.id.isPackage } && regionBounds() == null
 
     /** Of [cells]: those neither installed nor already asked for (what a trigger should request). */
     override fun missing(cells: List<CellId>): List<CellId> {
