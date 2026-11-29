@@ -632,6 +632,16 @@ class TourSessionFlowTest {
         assertEquals("abcde", filesNow())
     }
 
+    /** Owner's Pixel 2026-11-29 19:55: the question stayed open after the route was complete – it no longer holds then. */
+    @Test fun theQuestionAboutStraightPartsIsNotShownOnceTheRouteIsComplete() {
+        create(); routeNow = routeFor(plan.points.toList(), straight = true)
+        ui { session.startNavigation() }
+        assertTrue(session.straightOpen)
+        routeNow = routeFor(plan.points.toList(), straight = false)
+        assertFalse("the route has no straight part any more", session.straightOpen)
+        assertEquals("and nothing starts by itself", emptyList<String>(), actions())
+    }
+
     @Test fun recordOnlyNeverAsksAboutStraightLegsAndFollowsNothing() {
         create(); routeNow = routeFor(plan.points.toList(), straight = true)
         ui { follow.followPlanned() } // something was followed before: it goes

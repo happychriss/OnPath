@@ -187,6 +187,7 @@ abstract class RoutesFlowBase {
         var followMeNow = true
         var freeLook: GeoPoint? = GeoPoint(1.0, 1.0)
         var touring by androidx.compose.runtime.mutableStateOf(false)
+        var dataLoading by androidx.compose.runtime.mutableStateOf(false)
         var recordingId: Long? = null
         var mode = AppMode.PLAN
         var missingParts = emptyList<String>()
@@ -318,6 +319,7 @@ abstract class RoutesFlowBase {
         lateinit var slice: RoutesSlice
         val host = object : RoutesHost {
             override val touring get() = this@App.touring
+            override val routingDataLoading: Boolean get() = dataLoading
             override val recordingTourId get() = recordingId
             override val mode get() = this@App.mode
             override fun enterMode(m: AppMode) { log += "$where: enter $m"; this@App.mode = m }

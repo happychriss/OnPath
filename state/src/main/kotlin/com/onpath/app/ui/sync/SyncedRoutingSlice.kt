@@ -33,6 +33,8 @@ interface SyncedRoutingHost {
     fun setSaved(name: String?, id: Long, points: List<GeoPoint>?)
     /** The route changed in the database: the backup of it. */
     fun tourChanged(id: Long)
+    /** Routing data along [points] is wanted (a plan from the browser could not be routed yet). */
+    fun loadRoutingData(points: List<GeoPoint>) = Unit
 }
 
 /**
@@ -95,7 +97,8 @@ class SyncedRoutingSlice(
 
     /**
      * Routes from the browser are saved with their points as the line; here they get the real route (the router, the
-     * pace) like a route saved on the phone. No routing data there yet: the points stay – opening the route routes it.
+     * pace) like a route saved on the phone. No routing data there yet: the points stay, the data is asked for
+     * ([SyncedRoutingHost.loadRoutingData]) and the route is routed when it arrives ([routeWaiting]) or when it is opened.
      * [routed] hears each route whose line was stored (a trip from a plan link: its open day sheet follows).
      */
     fun routeSyncedPlans(ids: List<Long>, routed: (Long) -> Unit = {}) {
@@ -124,6 +127,7 @@ class SyncedRoutingSlice(
                 if (!SyncedRouting.storable(r)) {
                     Problems.trace("sync", "Route \"${t.name}\" from the browser: no routing data there yet – points kept, routed later")
                     syncRoutingLater += id
+                    host.loadRoutingData(com.onpath.app.routing.PlanAnchors.expand(pts, anchors, t.pinned).points)
                     continue
                 }
                 val ok = withContext(io) {

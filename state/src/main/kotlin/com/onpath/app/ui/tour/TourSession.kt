@@ -127,8 +127,10 @@ class TourSession(
      * [AppMode.locateZoom]); null once taken (then the user's zoom stays).
      */
     var navStartZoom by mutableStateOf<Double?>(null)
-    /** A plan with legs the router could not find (drawn dashed): "Navigate anyway?" is open. */
+    /** A plan with legs the router could not find (drawn dashed): "Navigate anyway?" is open – while that is still so ([straightOpen]). */
     var straightAsk by mutableStateOf(false)
+    /** The question still holds: the plan has straight parts now (its data may have come while it was open, Pixel 2026-11-29). */
+    val straightOpen: Boolean get() = straightAsk && planHasStraightLegs()
 
     private var startJob: Job? = null
     /** The start's reads of the active tour both failed: not known whether an interrupted tour waits ([readBeforeNewTour]). */
