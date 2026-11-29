@@ -96,7 +96,6 @@ import com.onpath.app.time.EstimateState
 import com.onpath.app.rides.RideApply
 import com.onpath.app.data.AppSettings
 import com.onpath.app.navigation.Phrase
-import com.onpath.app.setup.Felt
 import com.onpath.app.time.Factors
 import com.onpath.app.navigation.OffRouteSteps
 import com.onpath.app.data.TerrainHeights
@@ -1145,26 +1144,22 @@ class RecordingService : Service() {
         if (vib) {
             val ok = vibrate(JunctionCues.pattern(cue.side), "junction")
             Problems.trace("navigation", "Junction cue: ${cue.name} – vibrated=$ok (turn hints $guide)")
-        } else Problems.trace("navigation", "Junction cue: ${cue.name} – not vibrated (turn hints $guide)")
+        } else { if (guide == JunctionGuide.VOICE) voiceOutage.turn(JunctionCues.pattern(cue.side), nowEl)
+            Problems.trace("navigation", "Junction cue: ${cue.name} – not vibrated (turn hints $guide)") }
     }
 
-    /**
-     * Spoken directions on for this tour's activity, the setup's test sentence was heard, and the phone's voice can speak
-     * (no voice found, or an online voice without a network → the turns are vibrated instead: never a silent tour).
-     */
-    private fun voiceOn(): Boolean {
-        val cfg = settings ?: Prefs(this).settings
-        return cfg.junctionGuide == JunctionGuide.VOICE && Prefs(this).voiceHeard == Felt.YES &&
-            speaker?.canSpeak != false
-    }
+    /** The voice speaks now ([VoiceReady], Chriss 2026-11-29: as soon as it is ready) – else the turns are vibrated: never a silent tour. */
+    private fun voiceOn(): Boolean = voiceOutage.speaks(settings ?: Prefs(this).settings, speaker)
+    private val voiceOutage by lazy { VoiceOutage(this) { vibrate(it, "junction, voice failed") } }
 
     /** The speaker, started on first use (then the first sentence comes without delay); what it finds goes to the phone check. */
     private fun voiceSpeaker(): Speaker? = speaker ?: Speaker(this).also { s ->
         speaker = s
         s.onState = { st ->
             Speaker.remember(Prefs(this), s)
-            if (st != Speaker.State.READY) Problems.warn("voice", "No voice for this tour ($st): turns are vibrated instead")
+            if (st != Speaker.State.READY) { Problems.warn("voice", "No voice for this tour ($st): turns are vibrated instead"); voiceOutage.failed(SystemClock.elapsedRealtime()) }
         }
+        s.onFailed = { voiceOutage.failed(SystemClock.elapsedRealtime()) }
         s.start()
     }
 

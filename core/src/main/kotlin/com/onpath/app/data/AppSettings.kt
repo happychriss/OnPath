@@ -70,8 +70,8 @@ data class AppSettings(
     /** Screen while cycling: always on / smart rest view (default) / like the phone. */
     val bikeScreen: BikeScreen = BikeScreen.SMART,
     /**
-     * How the turns are told ([JunctionGuide], default the voice). The voice speaks only once the phone setup's test
-     * sentence was heard (Prefs.voiceHeard); until then it vibrates.
+     * How the turns are told ([JunctionGuide], default the voice). The voice speaks as soon as it is ready (Chriss 2026-11-29;
+     * recording/VoiceReady); trouble with it or the media volume at 0 → it vibrates.
      */
     val junctionGuide: JunctionGuide = JunctionGuide.VOICE,
     /** Navigate: the dot sits on the followed route while within ~25 m of it (owner, like Komoot; default on). */

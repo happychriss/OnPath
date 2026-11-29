@@ -57,7 +57,7 @@ class PhoneCheckTest {
         assertTrue("no vibrator: nothing to test", PhoneCheck.isOk(CheckId.VIBRATION, s.copy(hasVibrator = false)))
     }
 
-    @Test fun voiceStepOnlyWithSpokenDirectionsOn_okOnceHeard() {
+    @Test fun voiceStepOnlyWithSpokenDirectionsOn_okOnceReady() {
         // off: no step, no row
         assertEquals(emptyList<CheckId>(), PhoneCheck.steps(Purpose.FIRST_SETUP, good))
         // on (owner 2026-11-27): asked at the first start only when the offline voice is missing – never before a tour
@@ -71,8 +71,10 @@ class PhoneCheckTest {
         val g = SetupGuide.of(Purpose.FIRST_SETUP, good.copy(voice = VoiceStatus.MISSING), voiceOn = true)!!
         assertTrue(g.refresh(good.copy(voice = VoiceStatus.READY), voiceOn = true).finished)
         assertEquals(SetupGuide.End.ALL_SET, g.refresh(good.copy(voice = VoiceStatus.READY), voiceOn = true).end(good.copy(voice = VoiceStatus.READY)))
-        // Settings still asks for the test sentence
-        assertTrue(CheckId.VOICE in PhoneCheck.steps(Purpose.SETTINGS, good.copy(voice = VoiceStatus.READY), voiceOn = true))
+        // a voice that is ready needs no confirmed test sentence, in Settings neither (Chriss 2026-11-29); „nicht gehört“ stays open
+        assertFalse(CheckId.VOICE in PhoneCheck.steps(Purpose.SETTINGS, good.copy(voice = VoiceStatus.READY), voiceOn = true))
+        assertTrue(CheckId.VOICE in PhoneCheck.steps(Purpose.SETTINGS, good.copy(voice = VoiceStatus.READY, voiceHeard = Felt.NO), voiceOn = true))
+        assertTrue(CheckId.VOICE in PhoneCheck.steps(Purpose.SETTINGS, good.copy(voice = VoiceStatus.MISSING), voiceOn = true))
         assertEquals(Need.RECOMMENDED, PhoneCheck.need(CheckId.VOICE))
         assertEquals(emptyList<CheckId>(), PhoneCheck.steps(Purpose.BEFORE_TOUR, good, snoozed = setOf(CheckId.VOICE), voiceOn = true))
         val heard = good.copy(voice = VoiceStatus.READY, voiceHeard = Felt.YES)

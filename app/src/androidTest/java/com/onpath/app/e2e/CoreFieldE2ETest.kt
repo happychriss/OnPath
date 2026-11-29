@@ -1471,7 +1471,8 @@ class CoreFieldE2ETest : E2EBase() {
         walking = false
         pause(800, "the walker thread stops feeding")
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        com.onpath.app.data.Prefs(ctx).voiceHeard = com.onpath.app.setup.Felt.YES
+        // as on a fresh phone: the test sentence was never confirmed (Chriss 2026-11-29, VoiceReady)
+        com.onpath.app.data.Prefs(ctx).voiceHeard = com.onpath.app.setup.Felt.UNKNOWN
         scenario.onActivity {
             vm(it).settingsSlice.updateSettings(vm(it).settingsSlice.settings.copy(junctionGuide = com.onpath.app.data.JunctionGuide.VOICE,
                 offRouteWarning = true, offRouteM = 40))

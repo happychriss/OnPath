@@ -133,7 +133,7 @@ object PhoneCheck {
         CheckId.LOCATION_ON -> s.locationOn
         CheckId.NOTIFICATIONS -> s.notificationsOn && !s.channelOff
         CheckId.VIBRATION -> !s.hasVibrator || s.vibrationFelt == Felt.YES
-        CheckId.VOICE -> s.voiceHeard == Felt.YES &&
+        CheckId.VOICE -> s.voiceHeard != Felt.NO && (s.voiceHeard == Felt.YES || s.voice == VoiceStatus.READY) &&
             s.voice != VoiceStatus.MISSING && s.voice != VoiceStatus.NO_LANGUAGE && s.voice != VoiceStatus.ONLINE
         CheckId.BATTERY -> !s.backgroundRestricted && s.standbyBucket != BUCKET_RESTRICTED
         CheckId.BRAND -> s.brand == null || s.brandDone
