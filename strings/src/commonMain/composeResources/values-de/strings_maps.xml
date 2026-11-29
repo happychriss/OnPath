@@ -13,9 +13,7 @@
         <item quantity="one">%1$d weiteres Gebiet wird geladen.</item>
         <item quantity="other">%1$d weitere Gebiete werden geladen.</item>
     </plurals>
-    <string name="maps_wifi_only">Karten nur über WLAN laden</string>
-    <string name="maps_wifi_only_on">Über mobile Daten wird nichts geladen, auch nicht dort, wo du bist</string>
-    <string name="maps_wifi_only_off">Wo du bist, wird über mobile Daten geladen; bei anderen Gebieten wird erst gefragt</string>
+    <string name="maps_on_mobile">Karten auch über Mobilfunk laden</string>
     <string name="maps_update_now">Karten jetzt aktualisieren</string>
     <string name="maps_update_now_note">Monatlich von selbst; hiermit sofort.</string>
     <string name="maps_clean_up">Aufräumen</string>
@@ -62,12 +60,12 @@
         <item quantity="other">Karte offline bereit ✓ (%1$d Gebiete, %2$d MB)</item>
     </plurals>
     <plurals name="maps_mobile_question">
-        <item quantity="one">Mobile Daten nutzen? · %1$d Kartengebiet</item>
-        <item quantity="other">Mobile Daten nutzen? · %1$d Kartengebiete</item>
+        <item quantity="one">Über Mobilfunk laden? · %1$d Kartengebiet</item>
+        <item quantity="other">Über Mobilfunk laden? · %1$d Kartengebiete</item>
     </plurals>
     <plurals name="maps_mobile_question_mb">
-        <item quantity="one">Mobile Daten nutzen? · %1$d Kartengebiet, %2$d MB</item>
-        <item quantity="other">Mobile Daten nutzen? · %1$d Kartengebiete, %2$d MB</item>
+        <item quantity="one">Über Mobilfunk laden? · %1$d Kartengebiet, %2$d MB</item>
+        <item quantity="other">Über Mobilfunk laden? · %1$d Kartengebiete, %2$d MB</item>
     </plurals>
     <string name="maps_card_offline">Keine Detailkarte – lädt, sobald du online bist</string>
     <string name="maps_card_failed_many">%1$d Kartengebiete nicht geladen: %2$s</string>
@@ -167,8 +165,8 @@
     <string name="maps_load_loading">Karte für deine Gegend wird geladen</string>
     <string name="maps_about_mb">etwa %1$d MB</string>
     <string name="maps_offline_text">Keine Internetverbindung – die Karte wird geladen, sobald du online bist.</string>
-    <string name="maps_wifi_text">Die Karte wird geladen, sobald du im WLAN bist (Einstellung „Karten nur über WLAN laden“).</string>
-    <string name="maps_load_on_mobile">Jetzt über mobile Daten laden</string>
+    <string name="maps_wifi_text">Die Karte wird geladen, sobald du im WLAN bist.</string>
+    <string name="maps_load_on_mobile">Jetzt über Mobilfunk laden</string>
     <string name="maps_time_lt_minute">Noch weniger als eine Minute</string>
     <string name="maps_time_one_minute">Noch etwa 1 Minute</string>
     <string name="maps_time_minutes">Noch etwa %1$d Minuten</string>

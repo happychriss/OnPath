@@ -474,13 +474,6 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "msg_maps_checking_wifi": {
-    "area": "Offline maps",
-    "context": "Result line on Settings → Offline maps: after 'Update maps now' when maps load only on Wi-Fi. %1$d = number of map areas.",
-    "priority": 2,
-    "confidence": "bitte prüfen",
-    "doubt": "The quoted setting must match its German label in Settings → Offline maps"
-  },
   "msg_route_changed_elsewhere": {
     "area": "Plan · Save",
     "context": "Line after Save: the saved route was changed in the browser since it was opened, so this one is a copy. %1$s = copy name",
