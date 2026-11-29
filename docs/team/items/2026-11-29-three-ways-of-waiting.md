@@ -14,8 +14,8 @@ The rule, for app and planner alike:
 Never two signs at once („one motion while waiting“, 2026-11-27). Everything else that shows waiting today – the blue ring,
 the small spinner in the sheet, the planner's run bar and pale route – is replaced by one of the three or goes.
 
-**Limits, owner 20:52 „ja“ (HP's thread, to „Drei Stufen, Grenze zur Box 3 Sekunden“): under about 0.4 s nothing, up to
-3 s the pill with the spinner, from 3 s the box** – the same in app and planner, one value in one place. Still open: the
+**Limits, owner 21:13 „ja, die 5 sec sind ok“ (replaces his 3 s of 20:52 – on his Pixel's log of the day 3 s meant 7 boxes
+in 40 routes, 5 s meant 5): under about 0.4 s nothing, up to 5 s the pill with the spinner, from 5 s the box** – the same in app and planner, one value in one place. Still open: the
 sentence in the box. Background work that the user does not wait for (surroundings loading, the rest of a
 multi-day trip) is not waiting and keeps its own quiet state.
 
