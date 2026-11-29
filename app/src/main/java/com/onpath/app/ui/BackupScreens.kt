@@ -171,38 +171,15 @@ fun BackupSection(b: BackupUi, cb: BackupCallbacks) {
     }
 }
 
-// ------------------------------------------------------------------ restore offer + progress
+// ------------------------------------------------------------------ restore row + progress
 
-/**
- * First start: the location request, "Restore your tours?" and the loading modal must not cover each other – the
- * restore offer waits for the location answer and for the loading modal to close (and never during a tour).
- */
+/** The row „OnPath-Sicherung gefunden“ in the empty My routes ([RestoreRow]). */
 object RestoreOfferRule {
     /**
-     * Whether to ask at all (owner 2026-11-27: „da kriegt man ja einen Schreck“): once, with no tours in the app, and only
-     * when Documents/OnPath is on the phone – OnPath ran here before or the folder was copied over; a new user never sees it.
+     * Whether to show it at all: until it was put away, with no tours in the app, and only when Documents/OnPath is on the
+     * phone – OnPath ran here before or the folder was copied over; a new user never sees it (owner 2026-11-27).
      */
     fun offer(offeredBefore: Boolean, toursInApp: Int, folderThere: Boolean): Boolean = !offeredBefore && toursInApp == 0 && folderThere
-
-    fun show(offer: Boolean, recording: Boolean, locationAsking: Boolean, loadModalOpen: Boolean): Boolean =
-        offer && !recording && !locationAsking && !loadModalOpen
-}
-
-/**
- * First start with no tours and a Documents/OnPath folder on the phone ([RestoreOfferRule.offer]): offer the restore
- * once (a reinstalled app may read the old folder only after the picker). „Neu anfangen“ stays the main answer.
- */
-@Composable
-fun RestoreOfferDialog(onRestore: () -> Unit, onNotNow: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onNotNow,
-        properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false),
-        icon = { Icon(Icons.Filled.Restore, null) },
-        title = { Text(str(Res.string.backup_offer_title)) },
-        text = { DialogText(str(Res.string.backup_offer_text)) },
-        confirmButton = { TextButton(onClick = onNotNow, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.backup_offer_new)) } },
-        dismissButton = { TextButton(onClick = onRestore, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.backup_offer_restore)) } },
-    )
 }
 
 /** Restore running: stays until done (then the result message, until OK). */

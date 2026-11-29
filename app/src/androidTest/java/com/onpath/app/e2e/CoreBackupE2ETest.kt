@@ -85,7 +85,7 @@ class CoreBackupE2ETest : E2EBase() {
         scenario.onActivity { vm(it).routesFlow.refreshTours() }
 
         // 4. restore through the folder picker
-        scenario.onActivity { vm(it).restoreOffer = true }
+        scenario.onActivity { vm(it).restoreOffer = true; vm(it).routes.open = true } // the row in the empty My routes
         clickText(Txt.s(Res.string.backup_offer_restore))
         val use = device.wait(Until.findObject(By.text(Pattern.compile("(?i)use this folder|diesen ordner verwenden")) /* or a German phone */), 15_000)
         if (use == null) { shot("picker"); fail("folder picker did not show \"Use this folder\" – ${state()}") }
