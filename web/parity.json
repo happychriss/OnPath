@@ -3881,6 +3881,14 @@
       "perf": [
         "val slowS = (if (bike) BatterySave.BIKE_MS else BatterySave.HIKE_MS) / 1000.0"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/FarLead.kt": {
+      "blob": "77d129fa1be63f5ff324bdf01bc8e292700cfc76",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/recording/VoiceReady.kt": {
+      "blob": "9b62c95fd7859faee1f25bbb0df1fc9cc1cdd55d",
+      "perf": []
     }
   },
   "refs": {
