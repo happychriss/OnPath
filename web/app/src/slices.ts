@@ -11,8 +11,6 @@ interface Slices {
   routesKeep(tours: string, recent: number, now: number, points: string, unsaved: boolean, savedId: number, newId: number): string;
   routesAfterSaved(tours: string, recent: number, now: number, savedId: number, fromId: number, points: string): string;
   routesTakePlace(tours: string, recent: number, now: number, id: number): string;
-  /** The app's RestoreAsk.box (WebState.restoreBox): `{ name, underRecent }` or null = no box. */
-  routesRestoreBox(tours: string, entry: number, touring: boolean): string;
   routesToBin(tours: string, recent: number, now: number, id: number): string;
   routesRestore(tours: string, recent: number, now: number, id: number): string;
   routesTrim(tours: string, recent: number, now: number): string;
