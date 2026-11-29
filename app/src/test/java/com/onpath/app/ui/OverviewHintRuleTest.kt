@@ -57,9 +57,9 @@ class OverviewHintRuleTest {
         assertEquals(null, OverviewHintRule.centre(listOf(51.0, 6.0)))
     }
 
-    // the pill covers nothing: beside the 48 dp loading sign (at 12 dp), the same gap right, so it stays in the middle
+    // the pill covers nothing: beside the loading sign (at 12 dp), the same gap right, so it stays in the middle
     @Test fun pillSitsBesideTheLoadingSign() {
-        assertTrue(OverviewPillPlace.SIDE_DP >= 12 + 48 + 8)
+        assertTrue(OverviewPillPlace.SIDE_DP >= OverviewPillPlace.EDGE_DP + OverviewPillPlace.SIGN_DP)
         assertEquals(OverviewPillPlace.HEIGHT_DP, 48)
     }
 

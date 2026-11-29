@@ -45,11 +45,11 @@ fun OverviewPill(onLoad: () -> Unit, modifier: Modifier = Modifier) {
         modifier = modifier.heightIn(min = OverviewPillPlace.HEIGHT_DP.dp)
             .semantics(mergeDescendants = true) { contentDescription = "$text. $action" }.warmShadow(OnPathShadow.LOW, OnPathShapes.Pill)) {
         // no map sign: text + action fit on one line at normal font on a 390 dp phone (both lines wrap at large font)
-        Row(Modifier.padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+        Row(Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text(text, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Walnut,
                 modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             Text(action, style = MaterialTheme.typography.labelLarge, color = OnPathColors.ActionEdit)
         }
     }
