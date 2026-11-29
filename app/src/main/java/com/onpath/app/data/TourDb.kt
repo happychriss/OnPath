@@ -25,8 +25,6 @@ import java.util.Locale
 class TourDb internal constructor(context: Context, name: String = "onpath.db") :
     SQLiteOpenHelper(context.applicationContext, name, null, VERSION, KeepCorruptFile()) {
 
-    private val app = context.applicationContext
-
     init { setWriteAheadLoggingEnabled(true) }
 
     /**
@@ -75,7 +73,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
      * null (a normal route).
      * 9 → 10 (detour stitch): `tours.anchors` and `tour_plan.anchors` – a plan's hidden via points; every existing row null.
      * 10 → 11 (owner 2026-11-27): `tour_plan.day` – the day of a multi-day route a recorded tour rode; every existing row null.
-     * 11 → 12 (Chriss 2026-11-29): `tours.trails` / `tour_plan.trails` – a plan's marked-trails level; what is saved gets the device's.
+     * 11 → 12 (Chriss 2026-11-29): `tours.trails` / `tour_plan.trails` – a plan's marked-trails level; every existing row null (the device's counts; filling it in would edit every synced plan).
      */
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
@@ -91,16 +89,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
             try { db.execSQL(sql) } catch (e: Exception) { Problems.error("db", "Table could not be added: ${sql.take(40)}", e) }
         }
         for (step in TourSchema.stepsFrom(oldVersion)) addColumn(db, step)
-        if (oldVersion < 12) fillTrails(db)
         assignMissingUuids(db)
-    }
-
-    /** 11 → 12: what was planned here was routed with the device's marked-trails level; failed = it stays unknown (the device's counts). */
-    private fun fillTrails(db: SQLiteDatabase) {
-        try {
-            val level = arrayOf<Any>(Prefs(app).markedTrails)
-            db.execSQL(TourSchema.FILL_TRAILS, level); db.execSQL(TourSchema.FILL_PLAN_TRAILS, level)
-        } catch (e: Exception) { Problems.error("db", "Marked-trails level of the saved plans not filled in – the device's counts", e) }
     }
 
     /** Adds [step]'s column unless it is there; a failure is reported, never thrown. [quiet]: no info line when it is there (every open checks). */

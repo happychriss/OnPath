@@ -259,8 +259,8 @@ class TourDbMigrationTest {
         } finally { tdb.close() }
     }
 
-    /** 11 → 12 (Chriss 2026-11-29): the saved plans and plan copies get the device's marked-trails level, nothing else changes. */
-    @Test fun version11DatabaseGetsTheDevicesMarkedTrailsLevel() {
+    /** 11 → 12 (Chriss 2026-11-29): the level of the saved plans and plan copies stays unknown (null), nothing else changes. */
+    @Test fun version11DatabaseGetsTheMarkedTrailsColumnEmpty() {
         writeOld(10)
         val wps = """[{"lat":46.7,"lon":11.22,"name":"Hütte"},{"lat":46.71,"lon":11.23}]"""
         SQLiteDatabase.openDatabase(ctx.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
@@ -268,14 +268,13 @@ class TourDbMigrationTest {
             db.execSQL("INSERT INTO tour_plan(tour_id, name, activity, sac, waypoints, source_uuid, updated, day) VALUES (1, 'Plan', 'HIKE', 2, ?, 'u2', 5, 3)", arrayOf(wps))
             db.version = 11
         }
-        val level = Prefs(ctx).markedTrails
         val tdb = TourDb(ctx, name)
         try {
             assertEquals(TourSchema.VERSION, tdb.readableDatabase.version)
-            assertEquals(level, tdb.getTour(2)!!.trails)
+            assertNull(tdb.getTour(2)!!.trails)
             assertNull("a recorded tour has none of its own", tdb.getTour(1)!!.trails)
             val plan = tdb.getTourPlan(1)!!
-            assertEquals(level, plan.trails); assertEquals(3, plan.day); assertEquals(2, plan.waypoints.size)
+            assertNull(plan.trails); assertEquals(3, plan.day); assertEquals(2, plan.waypoints.size)
         } finally { tdb.close() }
     }
 }

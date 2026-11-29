@@ -10,7 +10,7 @@ object TourSchema {
      * ([Tour.difficulty]); 8 = `tours.favourite` ([Tour.favourite]); 9 = `tours.days` ([Tour.days], multi-day tours); 10 = `tours.anchors` and `tour_plan.anchors` (a plan's hidden
      * via points, [Tour.anchors] / [TourPlan.anchors]; existing rows NULL = none); 11 = `tour_plan.day` (the day of a
      * multi-day route a recorded tour rode, [TourPlan.day] → [Tour.planDay]; existing rows NULL = none); 12 = `tours.trails` and
-     * `tour_plan.trails` (a plan's marked-trails level, [Tour.trails]; existing planned routes get the device's, [TourDb.onUpgrade]).
+     * `tour_plan.trails` (a plan's marked-trails level, [Tour.trails]; existing rows NULL = not known, the device's counts; never filled in: that would go out with the sync as an edit of every plan).
      */
     const val VERSION = 12
 
@@ -90,10 +90,6 @@ object TourSchema {
     /** 11 → 12 (Chriss 2026-11-29): a planned route's marked-trails level ([Tour.trails]), and of a plan copy. */
     const val ADD_TRAILS = "ALTER TABLE tours ADD COLUMN trails INTEGER"
     const val ADD_PLAN_TRAILS = "ALTER TABLE tour_plan ADD COLUMN trails INTEGER"
-
-    /** 11 → 12: the planned routes and plan copies from before get the device's level (argument), as they were routed here. */
-    const val FILL_TRAILS = "UPDATE tours SET trails=? WHERE trails IS NULL AND kind='PLANNED'"
-    const val FILL_PLAN_TRAILS = "UPDATE tour_plan SET trails=? WHERE trails IS NULL"
 
     fun planArgs(tourId: Long, p: TourPlan): Array<Any?> = arrayOf(tourId, p.name, p.activity, p.sac,
         TourJson.waypointsToJson(p.waypoints), TourJson.pinnedToJson(p.pinned), TourPlan.lineToJson(p.line),

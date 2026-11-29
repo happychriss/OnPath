@@ -346,18 +346,16 @@ class TourSchemaTest {
         assertTrue(svc.substringAfter("private fun finish(").substringBefore("\n    }\n").contains("saveStats(\"done\")"))
     }
 
-    /** 11 → 12: the planned routes and plan copies get the device's marked-trails level; a recorded tour none; twice is the same. */
-    @Test fun upgradeFrom11FillsTheMarkedTrailsLevelOfThePlans() {
+    /** 11 → 12: the level of plans from before stays unknown – a filled value would go out with the sync as an edit of every plan. */
+    @Test fun upgradeFrom11LeavesTheMarkedTrailsLevelOfThePlansUnknown() {
         db().use { c ->
             c.oldSchema(acc = true, rides = true)
             c.upgrade(4); c.setPlan(1, plan)
             for (t in listOf("tours", "tour_plan")) c.exec("ALTER TABLE $t DROP COLUMN trails")
             c.exec("INSERT INTO tours(kind, name, created) VALUES ('PLANNED', 'Alt', 2)")
-            c.upgrade(11)
-            repeat(2) { for (sql in listOf(TourSchema.FILL_TRAILS, TourSchema.FILL_PLAN_TRAILS)) c.prepareStatement(sql).use { it.setInt(1, 2); it.executeUpdate() } }
-            assertEquals(1, c.count("SELECT COUNT(*) FROM tours WHERE name='Alt' AND trails=2"))
-            assertEquals(1, c.count("SELECT COUNT(*) FROM tours WHERE kind='RECORDED' AND trails IS NULL AND distance=5230.5"))
-            assertEquals(1, c.count("SELECT COUNT(*) FROM tour_plan WHERE trails=2 AND name='Waalweg'"))
+            c.upgrade(11); c.upgrade(11)
+            assertEquals(1, c.count("SELECT COUNT(*) FROM tours WHERE name='Alt' AND trails IS NULL"))
+            assertEquals(1, c.count("SELECT COUNT(*) FROM tour_plan WHERE trails IS NULL AND name='Waalweg'"))
             assertEquals(50, c.count("SELECT COUNT(*) FROM points WHERE tour_id=1"))
         }
     }

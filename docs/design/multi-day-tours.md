@@ -108,7 +108,7 @@ older app skips both):
   It is stored with the plan (`tours.trails` / `tour_plan.trails`, schema 12; backup key "trails"; the open plan in the prefs),
   every request of the plan uses it (`TrailsRouter` / `withTrails`, `LegCache.withTrails`, the fingerprint of its stored legs)
   – planning, browser plans, the tour's re-routes (`NavSession.trails`). On opening the plan's level counts; a new plan, a
-  track's plan and a changed setting use the device's. The upgrade gives the saved plans the device's level.
+  track's plan and a changed setting use the device's. Plans saved before stay without one (the device's counts): a filled value would go out with the sync as an edit of every plan.
 - **Tag 9** = the open (grey) day ends as the planner showed them, only with tag 3: varint format (1), varint point count
   (another format or count ignores the tag), then per end in tour order: varint index of the plan point its leg starts at,
   lat and lon in 1e-5° as zigzag deltas to the end before. A place, never a distance or a time. A damaged tag is ignored and

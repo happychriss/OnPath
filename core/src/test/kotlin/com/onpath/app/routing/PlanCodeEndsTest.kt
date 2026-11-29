@@ -57,4 +57,12 @@ class PlanCodeEndsTest {
         assertTrue(RouteItems.samePlan(PlanCode.encode(plan), PlanCode.encode(days.into(plan.copy(days = null, openEnds = null)))))
         assertNull("older stored days", MultiDay.fromJson("{\"days\":4,\"nights\":[]}")!!.openEnds)
     }
+
+    /** A plan saved before the level existed sends exactly what it sent before: an update of the app is no edit for the sync. */
+    @Test fun aPlanWithoutALevelIsNoChangeForTheSync() {
+        val t = com.onpath.app.data.Tour(1, com.onpath.app.data.TourKind.PLANNED, "Alt", 0L, "BIKE_TOURING", 2, 1.0, 0.0, 0.0, 0.0, "done",
+            pts.map { com.onpath.app.gpx.GpxWaypoint(it.lat, it.lon, null) }, uuid = "u")
+        assertTrue(RouteItems.samePlan(RouteItems.planOf(t), PlanCode.encode(SharedPlan(pts, Activity.BIKE_TOURING, 2))))
+        assertEquals(false, RouteItems.samePlan(RouteItems.planOf(t.copy(trails = 1)), RouteItems.planOf(t)))
+    }
 }
