@@ -22,7 +22,7 @@ import com.onpath.strings.*
 internal fun farStartMessage(p: NavPrompt.FarStart, onLead: () -> Unit, onJustRecord: () -> Unit, onCancel: () -> Unit = {}): Message {
     val buttons = if (p.searching) listOf(MessageButton(Txt.s(Res.string.common_cancel), onCancel),
             MessageButton(NavText.LEAD) {}.apply { busy = true })
-        else listOf(MessageButton(NavText.JUST_RECORD, onJustRecord), MessageButton(NavText.LEAD, onLead))
+        else listOfNotNull(MessageButton(NavText.JUST_RECORD, onJustRecord), MessageButton(NavText.LEAD, onLead).takeUnless { p.tooFar })
     return Message(MessageKind.FRAGE, NavText.title(p), NavText.state(p.copy(searching = false)), buttons, icon = Icons.Outlined.Flag,
         navigate = true)
 }
