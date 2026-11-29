@@ -232,6 +232,11 @@ check(await bigTime() === avgTime, 'back to Average: the first time again');
 await page.keyboard.press('Escape');
 await planned();
 
+// 6b2. every kind of place from one zoom (owner 2026-11-29: „die müssen schon alle in der gleichen Zoom-Stufe gezeigt
+// werden“; the planner its own level – bigger screen): huts, hotels, parking and bus stops all from 13
+const poiZooms = await page.evaluate(() => Object.fromEntries(['poi-tier1', 'poi-tier2', 'poi-tier3', 'poi-bus'].map((id) => [id, window.__map.getLayer(id)?.minzoom])));
+check(Object.values(poiZooms).every((z) => z === 13), `every kind of place from zoom 13 (${JSON.stringify(poiZooms)})`);
+
 // 6c. Map content: the app's POI kinds by group, applied live to the poi- layers (PoiFilter), remembered
 await page.click('#mapContent');
 await page.waitForSelector('dialog.mapcontent[open] [data-kind=hut]');

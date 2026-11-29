@@ -15,6 +15,8 @@ import { problem } from './diag';
 import { applyDensity } from './poidensity';
 
 const CELL_Z = 10;
+/** The zoom every kind of place shows from in the planner (owner 2026-11-29). */
+const POI_ZOOM = 13;
 /** Region packages: z7 tiles, the map z7–9 (map-cells.md §20; the app's Overview.PACKAGE_ZOOM). */
 export const PACKAGE_Z = 7;
 const LAYERS = ['base', 'overlays', 'terrain', 'contours'] as const;
@@ -342,6 +344,9 @@ export class Cells {
       for (const l of s.layers) if ('source' in l && l.source === 'pois') delete (l as { 'source-layer'?: string })['source-layer'];
     }
     if (s.sources.pois) (s.sources.pois as { data: unknown }).data = { type: 'FeatureCollection', features: [] };
+    // every kind of place from one zoom (owner 2026-11-29 „alle in der gleichen Zoom-Stufe“; the planner its own level –
+    // a bigger screen than the phone): the style's tiers (12 / 14 / 15, bus 14) all from POI_ZOOM; train stations stay
+    for (const l of s.layers) if (/^poi-(tier[123]|bus)$/.test(l.id)) l.minzoom = POI_ZOOM;
     // the region packages' relief (map-cells.md §20): their hillshade.pmtiles, z7–9 – used by the style merged for
     // packages (Overview.merge with packages: region-relief over the overview's fills); the plain style drops it below
     const shade = s.sources['region-shade'] as unknown as Record<string, unknown> | undefined;
