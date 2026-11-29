@@ -9,8 +9,10 @@ import { Cells } from '../cells';
 import { overviewStyle, followCover, followPackages } from '../overview';
 import type { Chunk } from './engine';
 
-const ROUTE = '#1E3FAE'; // the app's route blue (ui/Theme OnPathColors.Route) – the plan, thin and light
-const WAY = '#1E3FAE';   // the same blue, strong – the way really walked (green would vanish among the map's hiking trails)
+// The app's map colours 1:1 (owner 2026-11-29: „wie aus einem Guss“ – ui/Theme OnPathColors, map/MapController):
+const ROUTE = '#1E3FAE'; // the planned route (OnPathColors.Route, ROUTE_COLOR)
+const WAY = '#EF6C00';   // the way really walked = the app's recording orange (OnPathColors.Rec, REC_COLOR)
+const FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M7 21V4h9l-1.6 3.5L16 11H9v10z"/></svg>';
 type Line = [number, number][]; // [lon, lat]
 
 const lines = (segs: Line[]) => ({ type: 'Feature' as const, properties: {},
@@ -33,6 +35,9 @@ export class LiveMap {
   private pending: (() => void) | null = null;
   private marker: maplibregl.Marker;
   private dot = document.createElement('div');
+  /** The plan's start and goal as in the app (PointStart green circle, PointGoal dark red with a flag). */
+  private start = new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'livept start' }) });
+  private goal = new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'livept goal', innerHTML: FLAG }) });
   private following = true;
   private last: [number, number] | null = null;
   /** What the first view was fitted to: nothing yet (the map stays hidden, the box says "waiting for the first place"),
@@ -56,7 +61,7 @@ export class LiveMap {
       for (const id of ['live-route', 'live-way']) m.addSource(id, { type: 'geojson', data: lines([]) });
       const round = { 'line-join': 'round', 'line-cap': 'round' } as const;
       m.addLayer({ id: 'live-route-casing', type: 'line', source: 'live-route', layout: round, paint: { 'line-color': '#fff', 'line-width': 6, 'line-opacity': 0.8 } });
-      m.addLayer({ id: 'live-route', type: 'line', source: 'live-route', layout: round, paint: { 'line-color': ROUTE, 'line-width': 3, 'line-opacity': 0.45 } });
+      m.addLayer({ id: 'live-route', type: 'line', source: 'live-route', layout: round, paint: { 'line-color': ROUTE, 'line-width': 4, 'line-opacity': 0.85 } });
       m.addLayer({ id: 'live-way-casing', type: 'line', source: 'live-way', layout: round, paint: { 'line-color': '#fff', 'line-width': 9 } });
       m.addLayer({ id: 'live-way', type: 'line', source: 'live-way', layout: round, paint: { 'line-color': WAY, 'line-width': 5 } });
       this.ready = true;
@@ -92,6 +97,10 @@ export class LiveMap {
       (this.map.getSource('live-route') as GeoJSONSource).setData(lines([route.map(([la, lo]) => [lo, la] as [number, number])]));
       (this.map.getSource('live-way') as GeoJSONSource).setData(lines(way));
       this.dot.dataset.look = look;
+      if (route.length >= 2) {
+        this.start.setLngLat([route[0][1], route[0][0]]).addTo(this.map);
+        this.goal.setLngLat([route[route.length - 1][1], route[route.length - 1][0]]).addTo(this.map);
+      } else { this.start.remove(); this.goal.remove(); }
       const end = way.length ? way[way.length - 1][way[way.length - 1].length - 1] : null;
       const at: [number, number] | null = last ? [last.lon, last.lat] : end;
       if (at) this.marker.setLngLat(at).addTo(this.map); else this.marker.remove();

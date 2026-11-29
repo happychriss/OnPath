@@ -251,6 +251,8 @@ class RoutesSlice(
                 }
                 plan.arriving(pts, anchors)
                 host.change { clear(); addAll(pts) }
+                // opening is no edit (Chriss 2026-11-29): no Undo to the plan before; during a tour the "Neuer Plan" line still can
+                plan.forgetHistory(keep = duringTour)
                 t.waypoints.forEachIndexed { i, w -> w.name?.let { host.rememberPlaceName(pts[i], it) } }
                 // a stand-in (no stored route behind it): an unsaved plan – Los geht's saves it like every new plan
                 if (t.id >= 0) host.saved(t.name, t.id, pts) else host.saved(null, -1L, null); host.opened(t, pts)
