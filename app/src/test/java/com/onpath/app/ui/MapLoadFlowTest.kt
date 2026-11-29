@@ -107,7 +107,7 @@ class MapLoadFlowTest {
         gate.update(ui, 0)
         assertNotNull(gate.update(ui.copy(rows = emptyList()), 10_000).shown)
         val src = java.io.File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue("Plan shows the sign under ☰", "BackgroundDownloadChip(" in src)
+        assertFalse("no sign over the Plan map for a background load (Chriss 2026-11-29)", "BackgroundDownloadChip(" in src)
     }
 
     /** Owner: appears only after a background download ran > 10 s (2 s is too hectic), stays until all is done. */

@@ -230,19 +230,7 @@ fun MapScreen(
         // hints go below the background-download strip while it shows (measured: a box is taller than the chip)
         val hintTop = if (vm.mapData.backgroundStripShown && vm.tourSession.mode == AppMode.PLAN)
             (vm.mapData.backgroundStripBottomDp + MessagePlacement.GAP_DP).coerceAtLeast(124).dp else creditBlockDp().dp
-        // A shared place is being looked up (link + address search take a moment): say so at once.
-        val sharedLookup = rememberNoFlash(if (vm.searchFlow.sharedLookup) Unit else null, remember { NoFlash<Unit>() }) != null
-        androidx.compose.animation.AnimatedVisibility(sharedLookup,
-            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = hintTop),
-            enter = androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.fadeOut()) {
-            androidx.compose.material3.Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper, modifier = Modifier.warmShadow(OnPathShadow.LOW, OnPathShapes.Card)) { // over the map: paper (owner 2026-11-06)
-                androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    if (com.onpath.app.ui.progress.WaitMotion.othersMove()) { androidx.compose.material3.CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp); androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp)) } // a wait window: the one thing that moves
-                    androidx.compose.material3.Text(str(Res.string.plan_finding_shared_place))
-                }
-            }
-        }
+        val sharedLookup = vm.searchFlow.sharedLookup // the wait pill says it (WaitPillHost)
         // "Overview only – set a point and the detailed map follows" (Plan, z ≥ 10, a large part of the view without
         // detailed map – OverviewHintRule); persistent while true, no flash while panning (NoFlash)
         val generation by vm.cells.generation.collectAsState()
@@ -306,6 +294,10 @@ fun MapScreen(
         MapOverlayHost(vm, controller, { cam.tick },
             topPx = topInsetPx + with(density) { (hintTop + 4.dp).roundToPx() }, // below the search pill + ☰ row (+ strip)
             bottomPx = panelHeightPx + with(density) { 8.dp.roundToPx() }, gps = gps)
+        // the loop of a short wait (WaitForm), in the middle of the visible map; a box or a question goes first
+        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) com.onpath.app.ui.progress.WaitPillHost(vm, controller, { cam.tick },
+            topPx = topInsetPx + with(density) { hintTop.roundToPx() }, bottomPx = panelHeightPx,
+            question = vm.mapData.topBoxShown || vm.mapData.loadAsk != null || vm.planRun.slowPlanAsk != null || vm.planRun.longRouteAsk != null)
         // Plan during a tour: the activity check-and-switch sheet over the plan sheet (Navigate draws its own)
         if (vm.tourSession.mode == AppMode.PLAN) vm.activityCheckSlice.activityCheck?.let {
             androidx.activity.compose.BackHandler { vm.activityCheckSlice.closeActivityCheck() }
@@ -512,9 +504,8 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     // while the first-map card says it on the map (owner 2026-11-08)
     val firstCard by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.firstMapCard(s, i) }
     val pill = notice?.takeIf { message == null && !vm.searchFlow.searchOpen && mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }
-    val chipOn = bg != null && !vm.searchFlow.searchOpen && message == null && notice == null && firstCard == null
     // the recording shows on Plan's tab (owner 2026-11-27, „● PLANEN · 0:42 ■“), no pill at the top any more
-    LaunchedEffect(chipOn, message != null, pill != null) { vm.mapData.backgroundStripShown = chipOn || message != null || pill != null; vm.mapData.topBoxShown = message != null || pill != null }
+    LaunchedEffect(message != null, pill != null) { vm.mapData.backgroundStripShown = message != null || pill != null; vm.mapData.topBoxShown = message != null || pill != null }
     val density = LocalDensity.current
     fun Modifier.measured(topDp: Int) = // the bottom below the status bar: top + measured height (hints under the search bar go below it)
         onSizeChanged { vm.mapData.backgroundStripBottomDp = topDp + with(density) { it.height.toDp().value.toInt() } }
@@ -523,11 +514,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     if (pill != null) {
         MapNoticePill(pill, Modifier.align(Alignment.TopCenter).modeEdge(ModeEdge.TOP).statusBarsPadding()
             .padding(top = top.dp, start = 16.dp, end = 16.dp).measured(top))
-    } else if (chipOn) { // top left, 12 dp under the status bar (Daumen-Karte, owner 2026-11-26: the place under ☰ is gone)
-        BackgroundDownloadChip(bg!!, onClick = { vm.mapData.downloadDetailsOpen = true },
-            modifier = Modifier.align(Alignment.TopStart).modeEdge(ModeEdge.TOP).statusBarsPadding()
-                .padding(top = top.dp, start = 12.dp).measured(top))
-    }
+    } // background loads show no sign on the Plan map (Chriss 2026-11-29: nobody waits for them) – Settings → Offline maps lists them
     BackgroundDownloadDetails(vm, bg)
 }
 

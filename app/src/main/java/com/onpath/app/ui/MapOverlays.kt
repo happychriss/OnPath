@@ -81,7 +81,6 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.search.Place
 import com.onpath.app.search.SearchKinds
 import com.onpath.app.domain.MapGestures.PointAction
-import com.onpath.app.domain.plan.RoutingSpot
 
 /** "Meraner Hütte", else "Start" / "Stop 2" / "Destination". */
 fun stopLabel(i: Int, count: Int, name: String?): String = name?.takeIf { it.isNotBlank() } ?: when {
@@ -107,25 +106,6 @@ fun MapOverlayHost(
     val ctx = LocalContext.current
     // during a tour a held spot is never a new start ("Hier starten"), only where to go (field 2026-11-07)
     val startHere = MapGestures.offersStartHere(touring = vm.recState.collectAsState().value != null)
-    // the route for the point just added / moved is computed: a spinner around it (Bug 02), after a short delay
-    RoutingSpot.shown(vm.planRun.routing, vm.routingSpot, vm.plan.points)?.let { p ->
-        var late by remember(p) { mutableStateOf(false) }
-        LaunchedEffect(p) { kotlinx.coroutines.delay(RoutingSpot.DELAY_MS); late = true }
-        if (late) {
-            cameraTick() // re-read the projection on every camera move
-            c.toScreen(p)?.let { s -> RoutingRing(Offset(s.x, s.y)) }
-        }
-    }
-    // a hold beside the plan measured on the paths (owner 2026-11-17, HoldPaths): the same ring on the held spot, no menu
-    // yet – after the same short delay (a quick measure shows nothing)
-    vm.placeAdd.holdMeasuring?.let { p ->
-        var late by remember(p) { mutableStateOf(false) }
-        LaunchedEffect(p) { kotlinx.coroutines.delay(RoutingSpot.DELAY_MS); late = true }
-        if (late) {
-            cameraTick() // re-read the projection on every camera move
-            c.toScreen(p)?.let { s -> RoutingRing(Offset(s.x, s.y)) }
-        }
-    }
     vm.placeAdd.firstPointMenu?.let { p ->
         Anchored(c, p, cameraTick, topPx, bottomPx, onGone = { com.onpath.app.debug.Problems.trace("plan", "First-point menu closed: held spot left the visible map (onGone)"); vm.placeAdd.firstPointMenu = null }) {
             FirstPointMenu(MapGestures.fromMeBlocked(gps, vm.tracker.location.value != null),
@@ -190,30 +170,6 @@ fun MapOverlayHost(
                 }
             }
         }
-    }
-}
-
-/**
- * The spinner of [RoutingSpot]: a ring turning around the route point at [center] (pixels in this box) while its route
- * is computed. Not a touch target: map gestures pass through.
- */
-@Composable
-fun RoutingRing(center: Offset, stillProgress: Float? = null) {
-    if (!com.onpath.app.ui.progress.WaitMotion.othersMove()) return // the wait window is the one thing that moves
-    val d = LocalDensity.current
-    val r = with(d) { 21.dp.roundToPx() }
-    val label = com.onpath.app.domain.PlanStatus.CALCULATING
-    val m = Modifier
-        .offset { androidx.compose.ui.unit.IntOffset(center.x.toInt() - r, center.y.toInt() - r) }
-        .size(42.dp)
-        .semantics { contentDescription = label }
-    val color = com.onpath.app.ui.OnPathColors.PlanAccent // computing a route is planning: blue
-    val track = Color.White.copy(alpha = 0.85f)
-    Box(Modifier.fillMaxSize()) {
-        // [stillProgress]: a fixed arc for screenshots (the turning ring has no arc in its first frame)
-        if (stillProgress != null) androidx.compose.material3.CircularProgressIndicator(progress = { stillProgress }, modifier = m,
-            color = color, trackColor = track, strokeWidth = 4.dp)
-        else androidx.compose.material3.CircularProgressIndicator(modifier = m, color = color, trackColor = track, strokeWidth = 4.dp)
     }
 }
 

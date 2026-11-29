@@ -382,7 +382,7 @@ private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks, calcAsked: NotRouted? = 
         routeError != null -> ErrorLine(routeError)
     }
     ui.warnText?.let { Box(Modifier.calculating(ui.routing)) { WarnLine(it, cb.onWarnings) } }
-    if (loadingNotice) InfoLine(ui.error!!, spinner = ui.error == RoutingDataNotice.LOADING)
+    if (loadingNotice) InfoLine(ui.error!!)
     ui.changedText?.let { Box(Modifier.calculating(ui.routing)) { InfoLine(it, onTap = cb.onRouteChanged) } }
 }
 
@@ -425,11 +425,9 @@ private fun PlanHead(ui: PlanUi, cb: PlanCallbacks) {
             }
         }
     }
-    // the hairline under the plan row; while a route is calculated the bar runs in its place (same 7 dp – nothing moves);
-    // its number is the wait window's when it takes a while (progress/RouteWait.kt)
+    // the hairline under the plan row (a route being calculated: the pill on the map, then the box – WaitForm)
     if (ui.pointCount >= 1) Box(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 1.dp).height(3.dp), contentAlignment = Alignment.Center) {
-        if (ui.routing && com.onpath.app.ui.progress.WaitMotion.othersMove()) RoutingBar(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape))
-        else HorizontalDivider(thickness = 1.dp, color = OnPathColors.PlanAccent.copy(alpha = 0.18f))
+        HorizontalDivider(thickness = 1.dp, color = OnPathColors.PlanAccent.copy(alpha = 0.18f))
     }
 }
 
@@ -556,13 +554,6 @@ private fun GoButton(ui: PlanUi, cb: PlanCallbacks) {
     }
 }
 
-/** The bar in the plan row's hairline while a route is calculated: it runs (the number is the wait window's). */
-@Composable
-private fun RoutingBar(modifier: Modifier) {
-    // planning is blue (owner's colour rule 2026-11-06) – not the walnut base colour
-    LinearProgressIndicator(modifier, color = OnPathColors.ActionEdit, trackColor = OnPathColors.ActionEdit.copy(alpha = 0.18f))
-}
-
 /** The large profile of the profile step. */
 private val PROFILE_HEIGHT = 120.dp
 
@@ -619,17 +610,16 @@ private fun ErrorLine(text: String, onShow: (() -> Unit)? = null) {
 }
 
 /**
- * INFO line: good to know, nothing to do – grey text, no box, a small spinner while something loads. Tappable when
+ * INFO line: good to know, nothing to do – grey text, no box. Tappable when
  * [onTap] is set (then a ›).
  */
 @Composable
-internal fun InfoLine(text: String, spinner: Boolean = false, onTap: (() -> Unit)? = null, maxLines: Int = 2) {
+internal fun InfoLine(text: String, onTap: (() -> Unit)? = null, maxLines: Int = 2) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).clip(MaterialTheme.shapes.small)
         .then(if (onTap != null) Modifier.clickable(role = Role.Button) { onTap() } else Modifier)
         .padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (spinner && com.onpath.app.ui.progress.WaitMotion.othersMove()) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = grey)
-        else Icon(Icons.Outlined.Info, null, tint = grey, modifier = Modifier.size(18.dp))
+        Icon(Icons.Outlined.Info, null, tint = grey, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = grey,
             maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
