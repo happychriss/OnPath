@@ -265,12 +265,12 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
-      "what": "T1 point set (more than 3 new = loaded plan → T4 only), T2 search result, T3 position, T4 route corridor – web triggers (the map resting orders nothing, A-011)",
+      "what": "T1 point set (more than 3 new = loaded plan → T4 only), T2 search result, T3 position, T4 route corridor – web triggers (the map resting orders nothing, A-011) · 2026-11-29 45ffaf6ef checked: the phone's FIRST map on an approximate position (±2.5 km, only while no detailed map is on the phone) – app only: the planner keeps no map areas on a device; its areas follow what it shows",
       "web": [
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "0a7aafad67ff648db456e427b66584733514f4dd"
+      "blob": "89b47ce779041177f5b75acf2aa885bce0379a1c"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -690,7 +690,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "0a7aafad67ff648db456e427b66584733514f4dd",
+      "blob": "89b47ce779041177f5b75acf2aa885bce0379a1c",
       "perf": [
         "* rule: they load on mobile data – the user is out there). Quiet: no card. Each cell at most every [AHEAD_RETRY_MS].",
         "val want = needed(around).filter { c -> lastAhead[c]?.let { t - it >= AHEAD_RETRY_MS } ?: true }",
