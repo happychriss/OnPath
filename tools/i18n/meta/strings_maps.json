@@ -35,24 +35,12 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "maps_wifi_only": {
+  "maps_on_mobile": {
     "area": "Settings → Offline maps",
     "context": "Switch title",
     "priority": 2,
     "confidence": "sicher",
     "max": 36
-  },
-  "maps_wifi_only_on": {
-    "area": "Settings → Offline maps",
-    "context": "Line under the switch when it is on",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "maps_wifi_only_off": {
-    "area": "Settings → Offline maps",
-    "context": "Line under the switch when it is off",
-    "priority": 2,
-    "confidence": "sicher"
   },
   "maps_update_now": {
     "area": "Settings → Offline maps",
@@ -592,7 +580,7 @@
   },
   "maps_wifi_text": {
     "area": "Map loading window",
-    "context": "Line when it waits for Wi-Fi; quotes the Settings switch \"Download maps only on Wi-Fi\" (keep in step with maps_wifi_only)",
+    "context": "Line when it waits for Wi-Fi",
     "priority": 2,
     "confidence": "sicher"
   },

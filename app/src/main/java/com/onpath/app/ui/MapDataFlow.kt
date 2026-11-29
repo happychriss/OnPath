@@ -940,7 +940,7 @@ class MapDataFlow(
         val asked = cells.request(all, com.onpath.app.cells.CellReason.REFRESH, ownPoint = false)
         // the page's own result line (like a removal), not a message
         offlineResult = if (asked.isEmpty()) Txt.s(Res.string.msg_maps_already_checking)
-            else Txt.p(if (settings.mapsWifiOnly) Res.plurals.msg_maps_checking_wifi else Res.plurals.msg_maps_checking, asked.size, asked.size)
+            else Txt.p(Res.plurals.msg_maps_checking, asked.size, asked.size)
     }
 
     fun deleteMapArea(id: String) {

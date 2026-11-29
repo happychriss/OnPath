@@ -179,14 +179,10 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
                 style = small, color = variant)
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .toggleable(value = ui.wifiOnly, role = Role.Switch, onValueChange = cb.onWifiOnly).padding(horizontal = 16.dp),
+            .toggleable(value = MobileDataSwitch.shown(ui.wifiOnly), role = Role.Switch, onValueChange = { cb.onWifiOnly(MobileDataSwitch.stored(it)) }).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(str(Res.string.maps_wifi_only), style = body)
-                Text(if (ui.wifiOnly) str(Res.string.maps_wifi_only_on)
-                    else str(Res.string.maps_wifi_only_off), style = small, color = variant)
-            }
-            SettingsSwitch(ui.wifiOnly)
+            Text(str(Res.string.maps_on_mobile), style = body, modifier = Modifier.weight(1f))
+            SettingsSwitch(MobileDataSwitch.shown(ui.wifiOnly))
         }
         if (ui.available && ui.areas.isNotEmpty()) Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             OutlinedButton(onClick = cb.onUpdateNow, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.maps_update_now)) }
