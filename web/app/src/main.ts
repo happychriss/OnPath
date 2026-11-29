@@ -2838,6 +2838,9 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   const anchorsKept = engine.anchors ? engine.call('anchorsCounting', pts, plan.activity, plan.sac).catch((e) => {
     problem('routes', 'Zuletzt: the detour points could not be read – the plan is kept without them', e); return ''; }) : Promise.resolve('');
   const own = state.title || plansHost.linkTitle();
+  // no name of its own: the place name is asked for THIS plan, read now – the next plan is on the map by the time the
+  // background proposal runs (field bug 2026-11-29: a link's plan kept under the name of the link that replaced it)
+  const nameOf = own ? null : nameInput();
   await slicesReady(); // the plan is read; the slice decides (loaded with the page – without it the plan is still kept)
   // what is kept is the app's RoutesState.keepDraft (recent.ts → the slice); this looks up what its store asks: the
   // saved route the plan is as it is – still there, in this browser's recycle bin, or gone (deleted here or on the
@@ -2875,8 +2878,8 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   }
   keepPlanStats(code); // Zuletzt's numbers and line (Meine Touren's preview) – the plan is still the routed one here
   console.info(`[Problems] TRACE plan: kept under Zuletzt (${why}), ${n} points`);
-  if (own) return;
-  void Promise.race([suggestName(), new Promise<string>((r) => setTimeout(() => r(''), 5_000))]).then((name) => {
+  if (!nameOf) return;
+  void Promise.race([suggestName(nameOf), new Promise<string>((r) => setTimeout(() => r(''), 5_000))]).then((name) => {
     // the place name follows as a rename (app 21b4a7b1) – never over a rename, a save or a delete meanwhile
     if (name && renameRecentIf(id, dated, name)) console.info(`[Problems] TRACE plan: Zuletzt "${dated}" → "${name}"`);
   }).catch((e) => problem('routes', 'no name for the plan under Zuletzt', e));
@@ -3041,18 +3044,31 @@ async function exportGpx() {
   const r = JSON.parse(await engine.call('gpx', state.title ?? '', state.activity, state.sac, enc(state.points), namesText(), sharedPlan().pinned.join(',')));
   if (r) download(r.gpx, r.file);
 }
-/** The app's name proposal (AppViewModel.suggestName → RouteNamer): stop names from places, else the map's places. */
-async function suggestName(): Promise<string> {
-  if (state.points.length < 2) return '';
+/**
+ * What the name proposal reads of the plan on the map, taken at once: its points, its line, its stop names and the search
+ * areas in view (asked now – the map may show another plan later).
+ */
+interface NameInput { points: LatLon[]; line: LatLon[]; meta: Meta[]; areas: Promise<{ key: string; dir: string }[]> }
+function nameInput(): NameInput {
+  const areas = useCells ? cells.searchAreas(map) : Promise.resolve([{ key: 'map', dir: mapFolder }]);
+  areas.catch(() => {}); // expected: a failure is reported where it is awaited (suggestName); unused when nothing is named
+  return { points: [...state.points], line: (state.plan?.legs.flatMap((l) => l.points) as LatLon[] | undefined) ?? [...state.points], meta: [...state.meta], areas };
+}
+/**
+ * The app's name proposal (AppViewModel.suggestName → RouteNamer): stop names from places, else the map's places.
+ * [from] = the plan to name, read earlier ([nameInput]); default the plan on the map now.
+ */
+async function suggestName(from?: NameInput): Promise<string> {
+  if ((from?.points ?? state.points).length < 2) return '';
   try {
-    await engine.searchAreas(await (useCells ? cells.searchAreas(map) : Promise.resolve([{ key: 'map', dir: mapFolder }])));
-    const line = state.plan?.legs.flatMap((l) => l.points) ?? state.points;
+    const { points, line, meta, areas } = from ?? nameInput();
+    await engine.searchAreas(await areas);
     const step = Math.max(1, Math.ceil(line.length / 400)); // thinned: ends kept, enough for "via" landmarks
     const thin = line.filter((_, i) => i % step === 0 || i === line.length - 1);
-    const pinnedName = (i: number) => (state.meta[i]?.pinned && state.meta[i]?.name) || '';
-    const via = state.points.slice(1, -1).map((_, k) => pinnedName(k + 1)).filter(Boolean);
-    const names = [pinnedName(0), pinnedName(state.points.length - 1), ...via].map((n) => n.replace(/\t/g, ' ')).join('\t');
-    return await engine.call('routeName', enc(thin as LatLon[]), names);
+    const pinnedName = (i: number) => (meta[i]?.pinned && meta[i]?.name) || '';
+    const via = points.slice(1, -1).map((_, k) => pinnedName(k + 1)).filter(Boolean);
+    const names = [pinnedName(0), pinnedName(points.length - 1), ...via].map((n) => n.replace(/\t/g, ' ')).join('\t');
+    return await engine.call('routeName', enc(thin), names);
   } catch (e) {
     problem('routes', 'no name proposed', e);
     status(t('web_no_name'));

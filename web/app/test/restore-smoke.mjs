@@ -100,11 +100,22 @@ check(d1.length === 0, `(1) no draft of it under Zuletzt (${JSON.stringify(d1)})
 const r1 = await recentNames();
 check(!r1.includes('Saved One'), `(1) "Saved One" is not under Zuletzt (${JSON.stringify(r1)})`);
 
-// (3) a new plan never saved (the link plan C), replaced by another plan link: it lands under Zuletzt by itself
+// (3) a new plan never saved (the link plan C), replaced by another plan link: it lands under Zuletzt by itself – under
+// ITS name (the one Save proposes for C), never the name of the plan that replaced it (field bug 2026-11-29: C's points
+// were kept under B's name – the place name was asked after B was on the map)
+await page.click('#menuSavePlan');
+await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
+await page.waitForFunction(() => !/\d/.test(document.getElementById('saveTitle').value), null, { timeout: 10_000 }).catch(() => {}); // expected: the proposal may be the dated name
+const cName = await page.inputValue('#saveTitle');
+await page.click('#saveCancel');
 await openLink(B, B_PTS);
 await noQuestion('(3) a new plan, replaced');
+// the place name follows the dated name as a rename (at most 5 s)
+await page.waitForFunction(() => JSON.parse(localStorage.getItem('onpath.recent') ?? '[]').some((r) => r.deletedAt == null && !/\d/.test(r.title)), null, { timeout: 10_000 }).catch(() => {}); // expected: checked below
 const d3 = await drafts();
 check(d3.length === 1 && d3[0].points === cPts, `(3) the new plan is the Zuletzt plan (${JSON.stringify(d3)})`);
+const bName = await page.evaluate(() => window.__state.title || document.querySelector('#summary .title, #planTitle')?.textContent || '');
+check(d3[0]?.title === cName, `(3) it keeps its own name "${cName}", not the replacing plan's (${JSON.stringify(d3[0]?.title)}; on the map now: ${JSON.stringify(bName)})`);
 check(JSON.stringify(await savedOne()) === JSON.stringify(saved), '(3) "Saved One" unchanged');
 
 // (2) the saved route opened from My routes, changed (reversed), replaced by a plan link: the changed plan lands under
@@ -116,7 +127,9 @@ await page.locator('#planList li.tourrow:has(.name:text-is("Saved One")) .open')
 await page.waitForFunction((id) => window.__state.savedId === id, saved[0].id, { timeout: 60_000 });
 await planned();
 await noQuestion('(2) a saved route opened over a new plan');
+const before = await page.evaluate(() => JSON.stringify(window.__state.points));
 await page.click('#reverse');
+await page.waitForFunction((b) => JSON.stringify(window.__state.points) !== b, before, { timeout: 10_000 }); // the reverse is on the map before the next link
 await planned();
 await openLink(C, C_PTS);
 await noQuestion('(2) a changed saved route, replaced');
