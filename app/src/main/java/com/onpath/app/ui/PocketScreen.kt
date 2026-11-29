@@ -31,11 +31,11 @@ import com.onpath.app.domain.tour.PocketLogic
  * as usual (the map stops, GPS recording goes on in the service). Only while OnPath is in front (resumed – not under the
  * share sheet, owner's Pixel 2026-11-28); without a
  * proximity sensor it is plain keep-screen-on. [pocketAfterMs] (ScreenPolicy): how long the sensor must be covered
- * before it counts – 0 on foot (at once), 5 s on the bike (a hand reaching for the handlebar phone is ignored,
+ * before it counts – 2 s on foot, 5 s on the bike (a hand reaching for the phone is ignored,
  * [PocketLogic]); null = plain keep-screen-on, no proximity sensor. Never throws.
  */
 @Composable
-fun KeepScreenOn(on: Boolean, pocketAfterMs: Long? = 0L) {
+fun KeepScreenOn(on: Boolean, pocketAfterMs: Long? = com.onpath.app.domain.tour.PocketLogic.HIKE_ARM_MS, page: Boolean = false) {
     val view = LocalView.current
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -47,7 +47,7 @@ fun KeepScreenOn(on: Boolean, pocketAfterMs: Long? = 0L) {
         onDispose { lifecycle.removeObserver(obs) }
     }
     val inPocket by PocketState.inPocket.collectAsState()
-    val active = com.onpath.app.domain.tour.PocketLogic.guards(on, resumed, inPocket)
+    val active = com.onpath.app.domain.tour.PocketLogic.guards(on, resumed, inPocket, page)
     DisposableEffect(active, pocketAfterMs) {
         if (!active) { view.keepScreenOn = false; return@DisposableEffect onDispose { } }
         if (pocketAfterMs == null) { view.keepScreenOn = true; return@DisposableEffect onDispose { view.keepScreenOn = false } }
