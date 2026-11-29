@@ -68,6 +68,19 @@ class WebRunHeadTest {
         assertTrue(asked, asked.contains("\"beyond\":false") && asked.contains("\"plan\":\"Calculate\""))
     }
 
+    /**
+     * RED on purpose (owner 2026-11-29 12:00, „Hilden nach München … im Planer ist zu lang“): a normal tour Hilden → München
+     * (two points, hike, 474 km straight) in a browser without navigator.deviceMemory (Firefox, Safari → the page's 4 GB =
+     * [Engine.BROWSER_MEMORY_MB], cap 340 km) is refused today with „Zu lange Route für die Berechnung“ / only [OK] – although
+     * the browser routes it (measured 2026-11-27: 629 km route in 2:25, ~2 GB). Expectation: not refused.
+     */
+    @Test fun aNormalTourHildenMuenchenWithoutDeviceMemoryIsNotRefused() {
+        Engine.historyImport("")
+        Engine.costSet(Engine.BROWSER_FACTOR, Engine.BROWSER_MEMORY_MB) // the page without navigator.deviceMemory
+        val head = Engine.runHead("51.168,6.935;48.137,11.575", "HIKE", 2, true, "", "0\tHilden\n1\tMünchen")
+        assertFalse("Hilden → München must not be refused: $head", head.contains("\"beyond\":true"))
+    }
+
     @Test fun aFasterBrowserIsNotAsked() {
         Engine.historyImport("")
         Engine.costSet(0.5, Engine.BROWSER_MEMORY_MB) // bounded to RouteCost.MIN_FACTOR 2: 250 km ≈ 32 s, its low end ≈ 22 s
