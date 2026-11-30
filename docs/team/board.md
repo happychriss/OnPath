@@ -78,6 +78,13 @@ Order: **donald „Kartenladen“** 1 three small points → main; 2 first place
 
 **Night 03:15 UTC – state for the morning.** Shown on the Pixel 7 on the morning's merged state (local build 979d33725, nothing started / saved / deleted): the waiting (pill ~0.6 s, box ~5.5 s, never both; box 1.2 s after the app knows the network is gone), the corrected sentence in the sheet, "Später" survives a restart, "Abbrechen" loads on. Found there and fixed on the branch: the overview pill stood beside the wait pill. GitHub's "Unit tests" on main were red tonight for two reasons, both named: a race inside `PoiTilesRebuildTest` (the test's own, no product fault; fix on `fix/unit-flakes`, to be shown green on GitHub) and Robolectric's download refused with 429 (backlog, needs a workflow PR). Pull request 28 closes the hole in the gate (second reader: captain, fine; it is **not merged**, waits for the owner like every merge from donald). **Morning order, each with the owner's sentence in its thread:** 1 pull request 28; 2 `fix/unit-flakes`; 3 plan format ea71984d2 (+ planner deploy); 4 waiting fa40fd26f, then `laptop/wait-forms`; 5 `fix/pixel7-on-wait` 66190f3bc (A–D, K1, two pills, the skip-aware script). Release blocks: D not reproduced on a device, first map / first place without a device proof, the plan format not on main.
 
+**Morning 05:20 UTC (captain)** – report: `items/2026-11-30-morning-report.md`. No release candidate. Nothing new on
+main since 01:30 (pushes from donald refused; nobody went around it). Waiting for the owner's word, in this order: PR 28
+(c826b799f) → `fix/unit-flakes` 71b0499b2 (test fix holds in 3 GitHub runs; run 3 red by Maven 429 only) → plan format
+ea71984d2 + planner deploy → waiting fa40fd26f, then `laptop/wait-forms` aab48c9a2 → `fix/pixel7-on-wait` 66190f3bc (device
+tests 16 run / 0 red / 0 skipped). New, not urgent: PR 29 (2d825bf22, Robolectric jar through Gradle), PR 30 (3c7b9dc4a,
+own dependency cache for "Unit tests"; repo cache at 9.4 of 10 GB). All role threads done and waiting, sessions offline.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
