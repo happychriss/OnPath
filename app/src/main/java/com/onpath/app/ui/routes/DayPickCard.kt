@@ -3,14 +3,9 @@ package com.onpath.app.ui.routes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,24 +34,17 @@ fun DaysBadge(t: Tour, modifier: Modifier = Modifier) {
     // under the name says „8 Tage“ in the large font)
     val density = androidx.compose.ui.platform.LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
-            androidx.compose.ui.unit.Density(density.density, minOf(density.fontScale, 1f))) { Badge(d.days, sign = density.fontScale < SMALL_TILE_SCALE, modifier) }
+            androidx.compose.ui.unit.Density(density.density, minOf(density.fontScale, 1f))) { Badge(d.days, modifier) }
 }
 
 @Composable
-private fun Badge(days: Int, sign: Boolean, modifier: Modifier) {
+private fun Badge(days: Int, modifier: Modifier) {
     Row(modifier.padding(4.dp).background(OnPathColors.PlanAccent, OnPathShapes.Pill).padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        if (sign) {
-            Icon(Icons.Outlined.CalendarMonth, null, tint = OnPathColors.CardWhite, modifier = Modifier.size(12.dp))
-            Spacer(Modifier.width(3.dp))
-        }
         Text(plural(Res.plurals.multiday_days_count, days, days), style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold, color = OnPathColors.CardWhite, maxLines = 1, softWrap = false)
     }
 }
-
-/** From this font scale My routes' tile is the small one (Screens.kt LARGE_FONT_TILE_SCALE): the badge without its sign fits. */
-private const val SMALL_TILE_SCALE = 1.5f
 
 /**
  * Gemacht: a recorded tour that rode one day of a multi-day route – „Tag 3 von Von Hilden nach München“; a tap opens the

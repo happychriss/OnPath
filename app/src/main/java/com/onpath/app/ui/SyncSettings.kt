@@ -135,26 +135,10 @@ fun syncNoteMessage(note: SyncNote, onOk: () -> Unit): Message {
     return Message(MessageKind.HINWEIS, title, detail, listOf(MessageButton(str(Res.string.common_ok), onOk)))
 }
 
-/**
- * ☰ → "Pair with browser" (owner 2026-10-30: shorter pairing): not paired → the phone's camera at once (it reads the QR
- * code; the `#pair=` link comes back through PlanLinks). The one line "On your computer open plan.onpath.earth → …" is
- * shown once before, as a question box on the map with "Open camera" – no dialog; after the camera opened once, one
- * tap. Paired, or a sync problem to look at → Settings → Browser sync (status, Unpair). No camera app → that page with
- * its steps (fallback). Pure, unit-tested.
- */
+/** The phone's camera reads the pairing code; the `#pair=` link comes back through PlanLinks. Pure, unit-tested. */
 object PairEntry {
-    enum class Step { SETTINGS, HINT, CAMERA }
-
     /** `MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA`: the camera app in photo mode (Google / Samsung read QR codes there). */
     const val CAMERA_ACTION = "android.media.action.STILL_IMAGE_CAMERA"
-
-    /** Unpaired in the browser ([BrowserLink.UNPAIRED], no problem) = pairing again: the camera as when not paired. */
-    fun step(s: SyncState, hintSeen: Boolean): Step = when {
-        SyncMenuUi.attention(s) != null -> Step.SETTINGS
-        s.paired && s.browser != BrowserLink.UNPAIRED -> Step.SETTINGS
-        !hintSeen -> Step.HINT
-        else -> Step.CAMERA
-    }
 
     /**
      * Opens the camera through [start] (startActivity of [CAMERA_ACTION]); no camera app (it throws) → [fallback].
@@ -167,12 +151,6 @@ object PairEntry {
         fallback(e); false
     }
 }
-
-/** The pairing step before the camera opens (first time): what to do on the computer + Cancel / Open camera (FRAGE). */
-@Composable
-fun pairHintMessage(onCamera: () -> Unit, onCancel: () -> Unit): Message =
-    Message(MessageKind.FRAGE, str(Res.string.sync_pair_hint), icon = Icons.Outlined.QrCodeScanner,
-        buttons = listOf(MessageButton(str(Res.string.common_cancel), onCancel), MessageButton(str(Res.string.sync_open_camera), onCamera)))
 
 class SyncCallbacks(
     val onOpenCamera: () -> Unit = {},

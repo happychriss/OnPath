@@ -104,7 +104,7 @@ did not say, decided while building:
 Open day ends travel (Chriss 2026-11-29, the phone sets no day ends of its own; `PlanCode` tags 8 and 9, still version 1, an
 older app skips both):
 - **Tag 8** = „Markierten Wegen folgen“ (varint, `MarkedTrails` 0…2, any other value ignores the tag) – like activity and T
-  level part of every plan. Missing = as before: the device's own setting.
+  level part of every plan. Missing = as before: the device's own setting; the planner's code of such a plan stays without it.
   It is stored with the plan (`tours.trails` / `tour_plan.trails`, schema 12; backup key "trails"; the open plan in the prefs),
   every request of the plan uses it (`TrailsRouter` / `withTrails`, `LegCache.withTrails`, the fingerprint of its stored legs)
   – planning, browser plans, the tour's re-routes (`NavSession.trails`). On opening the plan's level counts; a new plan, a

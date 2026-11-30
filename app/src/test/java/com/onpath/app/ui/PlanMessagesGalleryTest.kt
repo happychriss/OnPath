@@ -26,11 +26,11 @@ import java.util.Locale
  * What is NOT checked here (stays with whole-screen pictures): where the box sits (12 dp under the search bar + ☰ row), what
  * it covers or leaves free (the activity button, the map controls), the plan sheet / footer around it, and how that
  * behaves at the largest font – [ScreenshotTest.hereAsk] (tall FRAGE with the empty plan, English),
- * [ScreenshotTest.cellCardFirstStart] (HINWEIS with a title on two lines, English), [GermanScreenshotTest.planPairHint] (tall
+ * [ScreenshotTest.cellCardFirstStart] (HINWEIS with a title on two lines, English), [GermanScreenshotTest.planUnpairedOfflineNote] (tall
  * FRAGE, German), [GermanScreenshotTest.planUnpairedOfflineNote] (HINWEIS, three lines, German),
  * [GermanScreenshotTest.planSlowAsk] (FRAGE, its own sheet), [PairedNoteLargeFontGermanTest.planUnpairedOfflineNote] (HINWEIS
  * at font 2.0: title + four lines + OK on its own row, over the map and the scale bar) and
- * [MessageCardLargeFontTest.planPairHint] (the tallest box at 2.0). Unit tests of the rules: [MessagePlacementTest] (the
+ * [MessageCardLargeFontTest.planUnpairedOfflineNote] (the tallest box at 2.0). Unit tests of the rules: [MessagePlacementTest] (the
  * 12 dp under the top element, one box composable), [MessagesTest] (one box at a time, the edge colours),
  * [MapLoadFlowTest] (which map state is a box, which the quiet pill; the card texts).
  *

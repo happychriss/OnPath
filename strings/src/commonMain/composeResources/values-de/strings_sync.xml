@@ -18,7 +18,6 @@
     <string name="sync_card_on">Verbunden</string>
     <string name="sync_open_camera">Kamera öffnen</string>
     <string name="sync_no_camera">Keine Kamera-App gefunden – öffne die Kamera selbst und scanne den Code.</string>
-    <string name="sync_pair_hint">Öffne am PC plan.onpath.earth → ‚Handy verbinden‘ und scanne den Code</string>
     <string name="sync_ask_title">Mit diesem Browser verbinden?</string>
     <string name="sync_ask_check">Prüfe: %1$s – der Browser zeigt dieselben sechs Ziffern.</string>
     <string name="sync_pair">Verbinden</string>
@@ -59,7 +58,6 @@
     <string name="sync_during_tour">Pläne gleichen sich nach der Tour ab</string>
     <string name="sync_untitled_route">Plan</string>
     <string name="sync_untitled_track">Track</string>
-    <string name="sync_menu_attention">Browser-Verbindung – %1$s</string>
     <string name="sync_since_today">Verbunden seit heute %1$s</string>
     <string name="sync_since_yesterday">Verbunden seit gestern %1$s</string>
     <plurals name="sync_since_days">

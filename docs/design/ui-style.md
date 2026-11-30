@@ -167,7 +167,6 @@ MessageSlot(Messages.pick(listOf(question, m)), MessagePlacement.topDp(MessageSc
 | Notifications off | – | no card on a tour (Chriss 2026-11-29): asked once in the setup before „Los geht’s“; „Später“ says one sentence there, once |
 | Off route, a way back found | FRAGE (56 dp) | "Off route – new route found" – Keep original / Take new route |
 | Activity switched during a tour | FRAGE (56 dp) | "New route for MTB" – Keep original / Take new route |
-| First ☰ → Pair with browser | FRAGE | "On your computer open plan.onpath.earth …" – Cancel / Open camera |
 | A planned route tapped during a tour | FRAGE | "Load route “‹name›”? You are on the way." – Cancel / End tour and load / **Continue with this route** (owner 2026-11-03) |
 | Paired / unpaired | HINWEIS | "Paired." + what it means – OK |
 | No map downloads in this build | HINWEIS | OK |

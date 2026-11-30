@@ -138,6 +138,8 @@ object OnPathColors {
     val ActionEdit = Color(0xFF335A85)
     /** The light ink blue of a plan button that is not the main one (Planen while locked, Speichern of a draft): ink 9.8:1. */
     val EditTonal = Color(0xFFDDE5EE)
+    /** The card under Zuletzt (Chriss 2026-11-30): a lighter [EditTonal], so its tonal buttons and tags stay seen. */
+    val RecentCard = Color(0xFFEEF3F9)
     val OnEditTonal = Color(0xFF1E3550)
     /**
      * Neutral, the theme's primary (owner 2026-11-06, onpath.private#36 "Wir nehmen erstmal Walnuss"): every button
