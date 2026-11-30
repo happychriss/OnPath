@@ -89,6 +89,12 @@ own dependency cache for "Unit tests"; repo cache at 9.4 of 10 GB). All role thr
 `:state:test` and `:core:test` for pure app changes too. Next in the row: `fix/unit-flakes` → plan format → waiting
 (fa40fd26f, owner asked whether his word covers it) → `fix/pixel7-on-wait` (rebased on waiting, commit ids will change).
 
+**07:50 UTC (captain)** – owner 07:47: one complete test state on the Pixel 7 and the planner with everything open; on
+the Pixel 7 any session or tour may be deleted. Plan: donald builds `test/all-open` (main 8a5d8a8a6 + 71b0499b2 + ea71984d2 +
+fa40fd26f + aab48c9a2 + 66190f3bc, merges only, never merged itself), forced gate, onto the Pixel 7. Planner goes live from
+main only, after the plan format is on main (owner's sentence in the day-4 thread still open). Owner's words so far:
+"A-D" 07:43, "warten mergen" 07:45; `fix/unit-flakes` still without his sentence.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
