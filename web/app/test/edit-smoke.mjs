@@ -334,6 +334,55 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await ctx3.close();
 }
 
+// the marked-trails level is saved with the plan (PlanCode tag 8): another level on a saved plan is „to save“ – also the
+// one an old plan (no level) gets here, also after the new line snapped its points and after a reload (Chriss' trip
+// 2026-11-30: „Mehr“ chosen, Save still said „Saved“)
+{
+  const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  const p4 = await ctx4.newPage();
+  p4.on('pageerror', (e) => errors.push(String(e)));
+  const ready4 = () => p4.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const idle4 = () => p4.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 240_000 });
+  const level4 = () => p4.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
+  const stored4 = () => p4.evaluate(async () => (await window.__engine.parse('p=' + (await window.__sync.list()).find((p) => p.kind === 'plan').plan)).trails ?? null);
+  const saveIs = (want) => p4.waitForFunction((w) => document.getElementById('menuSavePlan').dataset.state === w, want, { timeout: 15_000 }).then(() => true, () => false);
+  const save4 = async () => {
+    await p4.click('#menuSavePlan');
+    await p4.waitForSelector('dialog.savename[open] #saveOk', { timeout: 20_000 });
+    await p4.waitForTimeout(500);
+    await p4.click('dialog.savename #saveOk');
+    return saveIs('done');
+  };
+  const pick4 = async (l) => {
+    await p4.click('#activityChip');
+    await p4.click(`#trailsRow [data-trails="${l}"]`);
+    await p4.waitForFunction((l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, { timeout: 15_000 }).catch(() => {});
+    await p4.click('#activityChip');
+    await idle4();
+    await p4.waitForTimeout(800);
+  };
+  await p4.goto(url + 'index.html');
+  await ready4();
+  const oldCode = await p4.evaluate(() => window.__engine.encode({ points: [[46.6714, 11.1597], [46.6879, 11.1111]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: 'Old', trails: null }));
+  await p4.goto(url + 'index.html#p=' + oldCode);
+  await p4.reload();
+  await ready4(); await idle4();
+  check(await save4() && await stored4() === null, 'an old plan saved as it is: no level');
+  await pick4(1);
+  check(await level4() === 1 && await saveIs('dark'), 'its level set here (the browser\'s own): to save');
+  check(await save4() && await stored4() === 1, 'saved: the stored plan has the level');
+  await pick4(2);
+  check(await level4() === 2 && await saveIs('dark'), 'another level, the plan routed and snapped again: to save');
+  await p4.reload();
+  await ready4(); await idle4(); await p4.waitForTimeout(1500);
+  check(await level4() === 2 && await saveIs('dark'), 'a reload: still to save');
+  await pick4(1);
+  check(await saveIs('done'), 'the saved level again: saved');
+  await pick4(2);
+  check(await save4() && await stored4() === 2, 'saved with the new level');
+  await ctx4.close();
+}
+
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
 if (real.length) { console.log('errors:', real); fails.push('page errors'); }

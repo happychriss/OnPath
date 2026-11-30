@@ -2130,6 +2130,7 @@ addEventListener('online', () => { dataRetryFor = ''; retryMissingData(); });
 async function adoptSnapped(routed: LatLon[], snapped: LatLon[]) {
   if (snapped.length !== routed.length || state.points !== routed) return;
   const wasSaved = await samePointsAsSaved();
+  const savedTrails = wasSaved && state.savedCode != null ? (await savedPoints(state.savedCode).plan)?.trails ?? null : null;
   // asked again after the engine answered: an edit queued behind this plan (a second quick click) may have set newer
   // points meanwhile – the old snapped list over them would drop that point (robust-smoke, CI 2026-11-03 / 11-05)
   if (state.points !== routed) return;
@@ -2137,7 +2138,7 @@ async function adoptSnapped(routed: LatLon[], snapped: LatLon[]) {
   state.points.forEach((p, i) => known.set(key(p), state.meta[i]));
   if (linkTitle && linkTitle.at === enc(routed)) linkTitle = { ...linkTitle, at: enc(state.points) };
   await engine.call('historySnap', enc(routed), enc(state.points));
-  if (wasSaved) state.savedCode = await engine.encode(sharedPlan());
+  if (wasSaved) state.savedCode = await engine.encode({ ...sharedPlan(), trails: savedTrails }); // a level changed here is not saved yet
   rememberInAddress();
 }
 
@@ -2375,7 +2376,7 @@ async function samePointsAsSaved(): Promise<boolean> {
 }
 
 /** "Saved as …" under the summary while the plan is a saved one (the app's sheet line after Save). */
-/** The saved plan on the map changed since its Save – its points only (RouteRules.isUnsaved). */
+/** The saved plan on the map changed since its Save – its points (RouteRules.isUnsaved), detour points, marked-trails level, days. */
 async function savedPlanChanged(): Promise<boolean> {
   if (state.savedCode == null || !(await ready)) return false;
   if (!(await samePointsAsSaved())) return true;
@@ -2385,6 +2386,8 @@ async function savedPlanChanged(): Promise<boolean> {
   // "Ganz neu berechnen" on a saved route): the saved code carries them, so the mark holds across a reload. Those of the saved
   // route's profile only, as the code keeps them (sameAnchors): detour points of another profile are not saved, never a change
   if ((saved?.anchors ?? '') !== (saved ? await anchorsCountingFor(saved) : engine.anchors)) return true;
+  // its marked-trails level (PlanCode tag 8): saved with the plan, another one is another line on the phone
+  if ((saved?.trails ?? null) !== codeTrails) return true;
   return tourText(saved?.tour) !== tourText(state.tour);
 }
 /** The plan on the map differs from its saved version (or was never saved) – Meine Touren's „Speichern“ on its row. */
@@ -2485,7 +2488,7 @@ async function setTrails(level: number) {
   localStorageSet('markedTrails', String(level));
   const before = codeTrails;
   codeTrails = level;
-  if (level === trails) { if (before !== level && state.points.length) await rememberInAddress(); return; } // an old plan's level is known now
+  if (level === trails) { if (before !== level && state.points.length) { await rememberInAddress(); await renderSaved(); } return; } // an old plan's level is known now
   trails = level;
   await paceReady;
   trails = Number(await engine.call('markedTrailsSet', level));
