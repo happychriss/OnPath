@@ -76,7 +76,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## In progress
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in core, sync and plan link; the planner half follows in a fresh laptop thread (handoff `handoffs/handoff-laptop-2026-11-29.md`); both sides go to main and live together – since 2026-11-29
-- [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), `feat/tours-page`, not on main before his look. Parity open: app only so far; the planner keeps chips, sort row, „Handy verbinden“.
+- [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), `feat/tours-page`, not on main before his look. Parity open: app only; planner keeps chips, „Handy verbinden“.
 - [laptop] **parity, after the step bar lands** (owner 2026-11-27): mirror the wait window's step bar in the planner – `web/engine/…/WebWait.kt` + `web/app/src/waitengine.ts` (same rule from WaitProgress / WaitRules).
 - [laptop] **parity, „nur eine Sache bewegt sich“** (owner 2026-11-27, captain: decoration off, live data on): while the planner's wait window is up, no other busy sign moves (spinners, running bars, rings at a point); position / direction stay live. App rule: `state/…/progress/WaitMotion.kt` + `OneMotionRuleTest` on `feat/wait-step-bar` (807028e2f).
 - [laptop] **parity, plan card with only the start** (owner 2026-11-27 „ja passt“): with one point and no route the card's top row is the activity + a wide search field „Ziel suchen“ (like the empty plan's „Wohin soll’s gehen?“) + ☰, instead of the small 🔍 square. App: `ui/ThumbCard.kt` `ThumbGoalRow`, string `plan_search_goal` (shared strings).
@@ -92,7 +92,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Next
 - **Parity, open: the planner counts the marked-trails level as a change of a saved plan (0b3087e7e, waits for main), the app does not** – one gap with activity and T level → [detail](items/2026-11-30-level-like-t-level.md). Chriss decides after his test.
-- **[donald „Warten“] robust-smoke „Cancel: nothing learned“** red in 46386276970 (attempt 1) and on main b03b42ff5 (46314070622, 2026-11-29) – cause to name.
 - **Parity, open: an old plan without a marked-trails level (PlanCode tag 8)** (thread „Tag 4 …“, 2026-11-30): the app's explicit Save / Share of an opened one carries the device's level, the planner's code stays without (6ae8d6dc0). Share from Meine Touren: without on both. Chriss decides in the captain's thread: a) carry the device's (as the app), b) leave it out (as the planner).
 - **[laptop] Flaky: cells-smoke „D 429: one line in the strip“** (thread „Tag 4 …“, 2026-11-30): red in run 46382277997, green in 46383638773, both on 3fe0e266a; the strip was empty at that moment. Seen in the code, not proven: `notices.cover(on)` hides every line while the wait window shows.
 - **[donald] `RoutingSpot` leftovers** (waiting 2026-11-30): unused in the app, the planner names its `DELAY_MS` – with HP.
