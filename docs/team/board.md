@@ -150,6 +150,18 @@ the Kartenladen thread on `feat/map-build-window`, tests first, pictures for the
 `items/2026-11-29-map-loading-front-or-background.md`, last block). Pixel 7 (adb 28121FDH2001R7, model checked): the owner
 wants a fresh install of 0.18.15 for his own run; `adb uninstall` was refused, donald stopped, the owner uninstalls himself.
 
+**22:40 UTC (captain) – night plan, start 02:00 UTC (owner 22:25: night mode, tokens run low, "erst release bauen ab
+03.00 dienstag"; 22:30: cleanup, pictures, docs, website, VISION check, then the release).** Until 02:00 only running work
+ends; nothing onto main. Then, in this order: (1) the test state of the Pixel 7 onto main, one by one, gate + device tests:
+`feat/map-build-window` („Im Hintergrund laden“, sign top right orange / green 10 s / grey, map wait opens the box at 0.4 s
+without the pill, also the first map), `feat/first-start` fad47c84a (no welcome page), `feat/pair-landing` acfbe66da (back
+to "Meine Touren" after pairing; fixes 0.18.15: a filter hiding all tours hid the browser row) – only after
+`TripMapsGoOnTest` (red 1 of 4) is explained; (2) cleanup: roles send lists first (history, duplicates, dead code, tests
+that test nothing), the captain reads and frees, removal only, no behaviour / text change, 90 minutes at most; (3) pictures
+regenerated, requirements and design docs match the code; (4) VISION against the code – a list, nothing built; (5) website
+up to the current features, pushed when ready (owner's explicit word 22:30); (6) release 0.18.16 on GO of
+`release_check.sh`. Short of tokens: 1, then 6, then the rest. Pixel 7 = test device, see owner-preferences "The phones".
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
