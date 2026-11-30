@@ -40,6 +40,8 @@ interface MapDataPort {
     fun routingForLine(keys: List<String>)
     /** Routing data is being fetched. */
     val routingLoading: Boolean
+    /** The missing routing data comes without the user doing anything: it loads, or the phone is online with nothing open (W1). */
+    val routingComing: Boolean get() = routingLoading
     /** The plan's route settled without a corridor ([line] null) or its corridor follows the plan's line (multi-day): nothing new loads. */
     fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity? = null)
     /** The plan's route is computed: its corridor (named after [dest]) loads. */
@@ -468,7 +470,7 @@ open class PlanRecalcState(
             // routing data missing in the route's corridor (hike 10 km, bike 20 km – OfflineCorridor): it loads now; the notice (plain words, no path)
             // only when a part under a planned point is missing – those make the straight line
             post?.routingKeys?.let { k -> mapData.routingForLine(k) }
-            routeError = RoutingDataNotice.forRoute(it.error, post?.tilesMissing == true, mapData.routingLoading)
+            routeError = RoutingDataNotice.forRoute(it.error, post?.tilesMissing == true, mapData.routingComing)
             // T4: the corridor – named after the plan's destination (round trip: its start) in the loading chip
             // the last point: a round trip closes at its ① (also with stops on the way before the loop)
             val dest = pts.lastOrNull()

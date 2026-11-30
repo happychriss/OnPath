@@ -239,6 +239,8 @@ class PlanRecalcFlowTest {
     private var tilesMissing = false
     private var cellsNow: List<CellId>? = listOf(CellId(1, 1))
     private var loadingNow = false
+    /** null = as [loadingNow]. */
+    private var comingNow: Boolean? = null
     private val mapData = object : MapDataPort {
         override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?): MapDataPort.PostRoute {
             log += "${thread()}: postRoute ${r.points.size}pts for ${pts.size} ${activity?.name}"
@@ -246,6 +248,7 @@ class PlanRecalcFlowTest {
         }
         override fun routingForLine(keys: List<String>) { log += "${thread()}: routingForLine $keys" }
         override val routingLoading: Boolean get() = loadingNow.also { log += "${thread()}: routingLoading read" }
+        override val routingComing: Boolean get() = comingNow ?: routingLoading
         override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) {
             log += "${thread()}: corridorFollowsPlan ${line?.size} ${activity?.name}"
         }
@@ -864,6 +867,17 @@ class PlanRecalcFlowTest {
         tilesMissing = false
         recalcNow(); finishRun()
         assertNull("no notice, no error", errorNow)
+    }
+
+    /** W1 (Pixel 7, 2026-11-30): online, the part arrived (nothing loads any more), the plan not computed again yet. */
+    @Test fun onlineWithNothingLoadingIsNeverWhenOnline() {
+        plan(a, b); create()
+        tilesMissing = true; loadingNow = false; comingNow = true
+        recalcNow(); finishRun()
+        assertEquals(RoutingDataNotice.LOADING, errorNow)
+        comingNow = false
+        recalcNow(); finishRun()
+        assertEquals("the load really waits", RoutingDataNotice.NOT_YET, errorNow)
     }
 
     @Test fun aMultiDayTourLetsTheCorridorFollowThePlansLineInsteadOfRouteComputed() {
