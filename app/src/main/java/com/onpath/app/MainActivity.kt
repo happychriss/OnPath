@@ -184,9 +184,7 @@ class MainActivity : ComponentActivity() {
                             val snap = com.onpath.app.ui.routes.rememberOverviewSnapshot(vm)
                             androidx.compose.runtime.CompositionLocalProvider(LocalRestoreRow provides RestoreRow.of(vm.restoreOffer,
                                 onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }),
-                                // the browser's row in Geplant (Chriss 2026-11-30): a tap opens the pairing window over this page
-                                com.onpath.app.ui.LocalBrowserEntry provides com.onpath.app.ui.BrowserEntry(vm.sync.state.collectAsState().value) {
-                                    vm.settingsSlice.openSettings(com.onpath.app.ui.SettingsPage.SYNC) }) { RoutesScreen(
+                                com.onpath.app.ui.LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen(
                                 tours = vm.routes.tours,
                                 recordingId = recNow?.tourId ?: -1L,
                                 onBack = { vm.routes.open = false },

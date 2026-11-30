@@ -111,8 +111,8 @@ class SyncWiringTest {
         val main = sourceFile("MainActivity.kt").readText()
         assertTrue(main.contains("onUp = vm.settingsSlice::settingsBack,"))
         // the row in Meine Touren → Geplant opens the same window; ☰ has no browser entry (Chriss 2026-11-30)
-        val row = main.substringAfter("LocalBrowserEntry provides").substringBefore("RoutesScreen(")
-        assertTrue(row.contains("vm.settingsSlice.openSettings(com.onpath.app.ui.SettingsPage.SYNC)"))
+        assertTrue(main.contains("LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen("))
+        assertTrue(sourceFile("ui/BrowserRow.kt").readText().contains("{ vm.settingsSlice.openSettings(SettingsPage.SYNC) }"))
         assertFalse(sourceFile("ui/MapScreen.kt").readText().contains("pairing.startPairing"))
     }
 

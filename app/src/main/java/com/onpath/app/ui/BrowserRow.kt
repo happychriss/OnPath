@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -71,6 +72,10 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
 class BrowserEntry(val state: SyncState, val now: Long? = null, val onOpen: () -> Unit)
 
 val LocalBrowserEntry = compositionLocalOf<BrowserEntry?> { null }
+
+/** The app's entry: a tap opens the pairing window over Meine Touren; back leads here again. */
+@Composable
+fun browserEntry(vm: AppViewModel) = BrowserEntry(vm.sync.state.collectAsState().value) { vm.settingsSlice.openSettings(SettingsPage.SYNC) }
 
 /** The row for [tab], nothing where it does not show. */
 @Composable
