@@ -300,7 +300,8 @@ class MapLoadCallbacks(
  */
 @Composable
 fun MapLoadModal(ui: MapLoadUi?, cb: MapLoadCallbacks) {
-    val box = com.onpath.app.ui.progress.rememberWaited(ui != null) >= com.onpath.app.ui.progress.WaitForm.BOX_MS
+    val waited = com.onpath.app.ui.progress.rememberWaited(ui != null)
+    val box = ui?.opensBox(waited) == true
     // [urgent]: a failure, and everything once the wait is long enough for the box (a step's change must not start the time anew)
     val urgent = androidx.compose.runtime.rememberUpdatedState(box)
     val gate = remember { NoFlash<MapLoadUi.Kind>(showDelayMs = com.onpath.app.ui.progress.WaitForm.PAUSE_MS, urgent = { it == MapLoadUi.Kind.FAILED || urgent.value }) }
@@ -309,7 +310,7 @@ fun MapLoadModal(ui: MapLoadUi?, cb: MapLoadCallbacks) {
     if (ui != null) lastRef[0] = ui
     val gated = rememberNoFlash(ui?.takeIf { box || it.paused || it.kind == MapLoadUi.Kind.FAILED || opened[0] }?.kind, gate)
     opened[0] = gated != null && ui != null
-    androidx.compose.runtime.SideEffect { com.onpath.app.ui.progress.MapWaitTitle.now = ui?.title?.takeIf { gated == null } }
+    androidx.compose.runtime.SideEffect { com.onpath.app.ui.progress.MapWaitTitle.now = ui?.takeIf { gated == null && !it.asked }?.title }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.onpath.app.ui.progress.MapWaitTitle.now = null } }
     androidx.compose.runtime.LaunchedEffect(gated != null) { cb.onShown(gated != null) }
     val kind = gated ?: return

@@ -25,6 +25,14 @@ class MapBackgroundWiringTest {
         assertTrue("a search closed afterwards must not drop the map", flow.substringAfter("override fun waiting()").substringBefore("override fun stillNear").contains("background.areas"))
     }
 
+    /** Bonn (Chriss 2026-11-30 21:43): the user's own map wait has the box, never the pill before it; the map for here, routing data alone and routes as before. */
+    @Test fun theUsersOwnMapWaitHasNoPill() {
+        val m = src("MapLoad.kt").substringAfter("fun MapLoadModal(").substringBefore("/** The window's content")
+        assertTrue(m.contains("ui?.opensBox(waited) == true"))
+        assertTrue("no title for the pill", m.contains("gated == null && !it.asked"))
+        assertTrue(flow.contains("asked = key == \"modal\" && focus.isNotEmpty()"))
+    }
+
     @Test fun oneLabelTopRight() {
         assertTrue(src("MapFooter.kt").contains("if (label != null) label() else if (trip != null)"))
         assertTrue(src("MapBackgroundUi.kt").contains("WaitMotion.othersMove()"))

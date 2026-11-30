@@ -20,3 +20,8 @@ sentence in the box. Background work that the user does not wait for (surroundin
 multi-day trip) is not waiting and keeps its own quiet state.
 
 Order: an inventory of every wait sign in app and planner first; built after the map-loading branches are on main.
+
+**2026-11-30 21:43, Chriss (a new goal in Bonn, 0.18.15):** „dort kam erst kurz eine pille und dann das overlay - reicht das
+overlay hier aus - denke ich.“ Measured (Pixel 7, 27–30 Nov, own point / search, area built): 12.0 s the shortest, usually
+16–55 s. So a map the user asked for opens the box at 0.4 s without the pill (`WaitForm.of(map = true)`), on
+`feat/map-build-window`, next release. Unchanged: the first map at the start, routing data alone, routes, round trips, background.

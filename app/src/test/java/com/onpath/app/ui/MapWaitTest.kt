@@ -37,6 +37,22 @@ class MapWaitTest {
         assertEquals(MapLoadUi.BUILD_TEXT, later.window.note)
     }
 
+    /** The area is there when the 0.4 s are over (captain 2026-11-30): nothing comes, also not the wait's last picture at 100 %. */
+    @Test fun thereBeforeTheBoxOpens_nothingComes() {
+        val w = MapWait()
+        val asked = w.update(listOf(a), mapOf(a to CellState.Requested), emptyMap(), null, null, 0)!!.copy(asked = true)
+        assertFalse("too early", asked.opensBox(300))
+        assertTrue("still on its way at 0.4 s", asked.opensBox(400))
+        val there = w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 350)!!.copy(asked = true)
+        assertEquals(100, there.percent)
+        assertFalse("there: no box", there.opensBox(400))
+        assertFalse("also not for the long wait", there.copy(asked = false).opensBox(9_000))
+        assertNull(w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 400))
+        assertNull("there from the start", MapWait().update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 0))
+        assertFalse("not the user's own: the five seconds stay", asked.copy(asked = false).opensBox(4_999))
+        assertTrue(asked.copy(asked = false).opensBox(5_000))
+    }
+
     @Test fun offlinePausesAndSaysWhy() {
         val w = MapWait()
         w.update(listOf(a), mapOf(a to CellState.Downloading(4 * mb, 10 * mb)), emptyMap(), null, null, 0)

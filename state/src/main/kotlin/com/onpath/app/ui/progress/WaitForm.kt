@@ -19,11 +19,14 @@ enum class WaitForm {
         /**
          * What shows [waitedMs] after the wait began. [background]: nobody waits for it. [menu]: a menu stands on the map – no
          * loop over it; [paused]: it cannot go on by itself ([PAUSE_MS]); [question]: a box or a question is open – it goes first, nothing beside it.
+         * [map]: a map the user asked for (a place, a point, a tap, a route): 12 s and more, every outcome is said in the box – it comes at [LOOP_MS],
+         * without the pill before it (Chriss 2026-11-30 21:43; measured on the Pixel 7, 27–30 Nov).
          */
         fun of(waitedMs: Long, background: Boolean = false, menu: Boolean = false, question: Boolean = false,
-               paused: Boolean = false): WaitForm =
+               paused: Boolean = false, map: Boolean = false): WaitForm =
             when {
                 background || question -> NOTHING
+                map -> if (waitedMs >= LOOP_MS) BOX else NOTHING
                 waitedMs >= (if (paused) PAUSE_MS else BOX_MS) -> BOX
                 waitedMs >= LOOP_MS && !menu -> LOOP
                 else -> NOTHING
