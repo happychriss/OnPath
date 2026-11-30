@@ -79,7 +79,15 @@ class MapBackgroundE2ETest : E2EBase() {
     @After fun restore() { scope.cancel(); before?.let { field.set(AppCells, it) } }
 
     @Test fun hideSignTapOk() {
-        launch(beforeLaunch = {
+        launch(extraData = { dir ->
+            // the tiny package says it covers the world (PMTiles v3 header, bounds at byte 102): only around Meran here
+            java.io.RandomAccessFile(java.io.File(dir, "base.pmtiles"), "rw").use { f ->
+                f.seek(102)
+                val b = java.nio.ByteBuffer.allocate(16).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                for (v in listOf(MERAN_LON - 2, MERAN_LAT - 2, MERAN_LON + 2, MERAN_LAT + 2)) b.putInt((v * 1e7).toInt())
+                f.write(b.array())
+            }
+        }, beforeLaunch = {
             before = field.get(AppCells)
             val ctx = InstrumentationRegistry.getInstrumentation().targetContext
             val net = object : NetworkStatus { override fun connected() = true; override fun unmetered() = true }
