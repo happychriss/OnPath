@@ -23,7 +23,7 @@ interface WasmEngine {
   plan(points: string, activity: string, sac: number, pinned: string, names: string, rounds: number): string;
   planKept(points: string, activity: string, sac: number, pinned: string, names: string): string;
   historySnap(routed: string, snapped: string): void;
-  planCode(points: string, activity: string, sac: number, pinned: string, names: string, title: string, anchors: string): string;
+  planCode(points: string, activity: string, sac: number, pinned: string, names: string, title: string, anchors: string, trails: number): string;
   anchorsNow(): string;
   historyReplace(before: string, after: string): void;
   anchorsLive(points: string, kept: string): string;
@@ -76,7 +76,8 @@ interface WasmEngine {
   rangeStats(points: string, activity: string, sac: number, fromM: number, toM: number): string;
   mapTexts(): string;
   suggest(op: string, json: string): string;
-  planCodeTour(points: string, activity: string, sac: number, pinned: string, names: string, title: string, tour: string, anchors: string): string;
+  planCodeTour(points: string, activity: string, sac: number, pinned: string, names: string, title: string, tour: string, anchors: string,
+    trails: number, ends: string): string;
   legsWanted(points: string, activity: string, sac: number): string;
   legGive(name: string, text: string): void;
   /** The phone's leg store bounds (LegFiles.MAX_FILES / MAX_BYTES): `{"files":…,"bytes":…}`. */
@@ -483,8 +484,11 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       const pts = p.points.map(([la, lo]) => `${la.toFixed(6)},${lo.toFixed(6)}`).join(';');
       const anchors = p.live ? e.anchorsLive(pts, p.anchors ?? '') : p.anchors ?? '';
       // a multi-day tour carries its days and night marks (tourText, WebDays.parseTour)
-      reply({ id: req.id, ok: true, code: p.tour ? e.planCodeTour(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '', tourText(p.tour), anchors)
-        : e.planCode(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '', anchors) });
+      // its own marked-trails level (-1 = the engine's); the open plan's day ends are worked out from its line, a stored one's carried
+      const trails = p.trails ?? -1;
+      reply({ id: req.id, ok: true, code: p.tour ? e.planCodeTour(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '', tourText(p.tour), anchors,
+        trails, p.live ? '' : p.ends ?? '')
+        : e.planCode(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '', anchors, trails) });
       return;
     }
     if (req.type === 'parse') {

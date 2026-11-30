@@ -209,7 +209,7 @@ class MultiDaySlice(
                 val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
                 val names = t.waypoints.mapIndexedNotNull { i, w -> w.name?.takeIf { it.isNotBlank() }?.let { i to it } }.toMap()
                 val anchors = t.anchors.filterKeys { it in pts.indices }
-                val whole = d.into(SharedPlan(pts, act, t.sac, t.pinned.filter { it in pts.indices }.toSet(), names, t.name, anchors = anchors))
+                val whole = d.into(SharedPlan(pts, act, t.sac, t.pinned.filter { it in pts.indices }.toSet(), names, t.name, anchors = anchors, trails = t.trails))
                 val v = flow.compute(whole, line, f, line) ?: return@runCatching null
                 if (n !in 1..v.days.days.size) return@runCatching null
                 val raw = DayFollow.part(whole, v.days, v.pointAt, v.line, n, n) ?: return@runCatching null
@@ -343,7 +343,7 @@ class MultiDaySlice(
                     runCatching {
                         val (line, n) = wholeLine(c.tour.id, w.points, c.startAt, c.endAt, dayLine, act, f)
                         tours.replacePlanned(c.tour.id, PlannedRow(act.name, level, n[0], n[1], n[2], n[3], listOf(line), stops, w.pinned, null, days,
-                            w.anchors))
+                            w.anchors, w.trails))
                             .also { if (it && name != c.tour.name) tours.rename(c.tour.id, name) }
                     }.onFailure { Problems.error("db", "Saving the multi-day tour with the day's change failed", it) }
                 }

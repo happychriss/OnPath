@@ -83,6 +83,11 @@ data class Tour(
      */
     val anchors: Map<Int, Anchors> = emptyMap(),
     /**
+     * Planned: „Markierten Wegen folgen“ it is routed with ([com.onpath.app.routing.MarkedTrails], Chriss 2026-11-29: part of the
+     * plan like activity and T level); null = not known (saved before schema 12): the device's. Stored, backed up, synced.
+     */
+    val trails: Int? = null,
+    /**
      * Recorded: the multi-day route (its stable [uuid]) and day (1-based, [planDay]) this tour rode – set when the day was
      * loaded from the day sheet / "Tag n fahren" and then recorded (owner 2026-11-27). Read from the plan copy beside the
      * row ([TourPlan.day], `tour_plan.day`, schema 11); null = no day of a multi-day route (every tour before schema 11).

@@ -67,6 +67,8 @@ data class BackupMeta(
      * it has none.
      */
     val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
+    /** Planned: the marked-trails level ([Tour.trails]) – key "trails"; a record without it = not known. */
+    val trails: Int? = null,
 ) {
     /** "tour" (recorded), "plan" (saved planned route) or "imported" – readable in the file. */
     val type: String get() = typeOf(kind)
@@ -81,7 +83,7 @@ data class BackupMeta(
             return BackupMeta(t.uuid, t.kind, t.name, t.createdMs, t.activity, t.sac, t.distanceM, t.ascentM, t.descentM,
                 t.durationS, t.waypoints, t.pinned, times.minOrNull(), times.maxOrNull(), t.deletedMs, savedMs, t.rides,
                 plan?.takeIf { t.kind == TourKind.RECORDED }, t.favourite, t.days.takeIf { t.kind == TourKind.PLANNED },
-                if (t.kind == TourKind.PLANNED) t.anchors else emptyMap())
+                if (t.kind == TourKind.PLANNED) t.anchors else emptyMap(), if (t.kind == TourKind.PLANNED) t.trails else null)
         }
     }
 }
@@ -186,6 +188,7 @@ object BackupCodec {
         m.days?.let { put("days", JSONObject(it.toJson())) }
         com.onpath.app.data.AnchorsJson.write(m.waypoints.map { com.onpath.app.routing.GeoPoint(it.lat, it.lon) }, m.anchors)
             ?.let { put("anchors", JSONArray(it)) }
+        m.trails?.let { put("trails", it) }
     }
 
     fun fromJson(o: JSONObject): BackupMeta? {
@@ -221,6 +224,7 @@ object BackupCodec {
             // unreadable → none, the route is routed in full (reported in AnchorsJson.read)
             anchors = if (kind == TourKind.PLANNED) com.onpath.app.data.AnchorsJson.read(o.optJSONArray("anchors")?.toString(),
                 wpts.map { com.onpath.app.routing.GeoPoint(it.lat, it.lon) }) else emptyMap(),
+            trails = com.onpath.app.routing.MarkedTrails.known(if (kind == TourKind.PLANNED && o.has("trails")) o.optInt("trails", -1) else null),
         )
     }
 

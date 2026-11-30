@@ -28,6 +28,8 @@ fun interface TrackFitter {
 interface TrackToPlanPorts : Say {
     /** The track shown on the map; null = none. */
     val shown: ShownTrack?
+    /** The plan [before] gives way to a new one (its marked-trails level goes with it). */
+    fun newPlan(before: List<GeoPoint>) = Unit
     /** Closes the shown track. */
     fun closeShown()
     /** The plan's activity. */
@@ -93,6 +95,7 @@ class TrackToPlanState(
             // pinned route points come back pinned (review routing L1)
             plan.pin(com.onpath.app.gpx.PlanGpx.pinnedOf(stops).map { pts[it] })
             save.keepAsDraft("replaced by a track's plan", leaving)
+            ports.newPlan(plan.points.toList())
             ports.change { clear(); addAll(pts) }
             stops.forEachIndexed { i, w -> w.name?.let { ports.rememberPlaceName(pts[i], it) } }
             return
@@ -127,6 +130,7 @@ class TrackToPlanState(
                     val own = leaving ?: ports.leavingProfile() // before [done] closes the shown track
                     done(true)
                     save.keepAsDraft("replaced by a track's plan", own)
+                    ports.newPlan(plan.points.toList())
                     ports.change { clear(); addAll(r.points) }
                 }
             }

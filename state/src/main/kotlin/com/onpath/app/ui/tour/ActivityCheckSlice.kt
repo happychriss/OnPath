@@ -264,8 +264,8 @@ class ActivityCheckSlice(
                 NavSession.start(NavKind.PLAN, session.name, a, fit.sac, fit.line,
                     stops = (if (here == 1) listOf(fit.line.first()) else emptyList()) + left.map { it.point },
                     names = (if (here == 1) listOf(null) else emptyList()) + left.map { it.name },
-                    pinned = left.indices.filter { left[it].pinned }.map { it + here }.toSet())
-            } else NavSession.start(session.kind, session.name, a, fit.sac, fit.line)
+                    pinned = left.indices.filter { left[it].pinned }.map { it + here }.toSet(), trails = session.trails)
+            } else NavSession.start(session.kind, session.name, a, fit.sac, fit.line, trails = session.trails)
         }.onFailure { Problems.error("navigation", "Proposed route for the new activity could not be started", it) }.getOrNull() ?: return
         follow.propose(proposed)
         recording.proposeSwitch(fit.timeS)

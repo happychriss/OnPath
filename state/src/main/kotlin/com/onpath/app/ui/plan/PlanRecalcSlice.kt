@@ -49,6 +49,8 @@ private class RecalcPorts(
     override val activity: Activity get() = planRoute.activity
     override val sac: Int get() = planRoute.sac
     override val legCache get() = planRoute.legCache
+    override val trails: Int get() = planRoute.trails
+    override fun legCacheOf(trails: Int?) = planRoute.legCacheOf(trails)
     override fun planFactors(a: Activity): com.onpath.app.time.Factors = planRoute.planFactors(a)
     override fun withModelTime(r: PlannedRoute, a: Activity, f: com.onpath.app.time.Factors): PlannedRoute = planRoute.withModelTime(r, a, f)
     override var activityBefore: PlannedRoute?
@@ -171,7 +173,7 @@ class PlanRecalcSlice(
     }
 
     override fun routeTaken(run: Run, res: com.onpath.app.routing.PlanResult) {
-        val cache = planRoute.legCache
+        val cache = planRoute.legCacheOf(run.trails)
         val work = settle.prepare(run, res, planPointsNow(), cache, ::tourRuns) ?: return
         val again = work.again
         val cancel = RouteCancel()
@@ -184,7 +186,7 @@ class PlanRecalcSlice(
                 exceptions {
                     if (cancel.isCancelled) return@exceptions null
                     ownEngine = true
-                    val eng = try { planRoute.routingEngine() } finally { ownEngine = false }
+                    val eng = try { planRoute.routingEngine(run.trails) } finally { ownEngine = false }
                     if (cancel.isCancelled) return@exceptions null
                     settle.settle(work, eng, cache, cancel, ::tourRuns)
                 }
@@ -271,14 +273,14 @@ class PlanRecalcSlice(
             var reach: com.onpath.app.routing.PlanReach? = null
             val result = withContext(routingDispatcher) {
                 exceptions {
-                    PlanRecalcState.route(run, planRoute.routingEngine(), planRoute.legCache, cancel,
+                    PlanRecalcState.route(run, planRoute.routingEngine(run.trails), planRoute.legCacheOf(run.trails), cancel,
                         progress = { done, total -> planThread.set(Thread.currentThread()); showProgress(gen, done, total) },
                         onPlanner = { planner = it })
                 }.also { r ->
                     // a stop not reached: what does reach it ("② erst ab T2 erreichbar") – only the missing piece,
                     // after the plan route, on the same thread; the next edit cancels it with the route ([cancel])
                     r.getOrNull()?.result?.gaps?.firstOrNull()?.let { g ->
-                        reach = PlanRecalcState.findReach(g, run.act, run.level, cancel, { planRoute.routingEngine() }, elapsedMs)
+                        reach = PlanRecalcState.findReach(g, run.act, run.level, cancel, { planRoute.routingEngine(run.trails) }, elapsedMs)
                     }
                 }
             }

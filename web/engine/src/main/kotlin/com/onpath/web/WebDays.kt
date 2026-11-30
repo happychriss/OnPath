@@ -13,6 +13,7 @@ import com.onpath.app.routing.DayTable
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.Hotel
 import com.onpath.app.routing.NightMark
+import com.onpath.app.routing.OpenEnd
 import com.onpath.app.routing.PlanCode
 import com.onpath.app.routing.PlanDays
 import com.onpath.app.routing.SharedPlan
@@ -354,6 +355,32 @@ object WebDays {
     }
 
     /** The plan code of the page's plan with its tour (Save, the link, Zuletzt – the app's [PlanCode]). */
-    fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String = ""): String =
-        PlanCode.encode(Engine.withAnchors(plan(points, activity, sac, pinned, names, title, tour), anchors))
+    fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String = "",
+                 trails: Int = -1, ends: String = ""): String =
+        PlanCode.encode(Engine.withAnchors(withOpenEnds(plan(points, activity, sac, pinned, names, title, tour).copy(trails = Engine.trailsOf(trails)),
+            readEnds(ends)), anchors))
+
+    /** The open ends as a small text for the page to carry ("after,lat,lon;…", 1e-6°), null for none. */
+    fun endsText(ends: List<OpenEnd>?): String? = ends?.joinToString(";") { "${it.after},${Engine.num(it.lat, 6)},${Engine.num(it.lon, 6)}" }
+
+    /** [endsText] read back; null for none or anything broken (the receiver then works the days out itself). */
+    internal fun readEnds(text: String): List<OpenEnd>? = if (text.isBlank()) null else try {
+        text.split(';').map { e -> e.split(',').let { OpenEnd(it[0].toInt(), it[1].toDouble(), it[2].toDouble()) } }
+    } catch (e: Exception) {
+        Problems.warn("days", "The carried open day ends are not readable – the code goes without them", e); null
+    }
+
+    /**
+     * [p] with the open day ends the page shows (PlanCode tag 9, owner 2026-11-29 21:43: the trip's days are the planner's
+     * days, the phone takes them as they are – it sets none of its own). Only for a trip of 2+ days whose line is routed;
+     * before that the receiver works the days out itself. The planner never reads them back: it always works them out.
+     */
+    internal fun withOpenEnds(p: SharedPlan, carried: List<OpenEnd>? = null): SharedPlan {
+        val n = p.days ?: return p
+        if (n < 2) return p
+        // not routed here (a stored plan shared from Meine Touren): the ends it came with, as they are
+        val l = line(p) ?: return p.copy(openEnds = carried)
+        val at = pointAt(p, l)
+        return p.copy(openEnds = PlanDays.openEnds(PlanDays.of(l, at, n, p.limits, p.nights), at))
+    }
 }

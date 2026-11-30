@@ -819,4 +819,41 @@ class CorePlanSyncTest {
     private fun id(k: Int) = SyncFormat.newId(ByteArray(16) { k.toByte() })
     private fun plan(points: List<GeoPoint>, act: Activity = Activity.HIKE, names: Map<Int, String> = emptyMap()) =
         PlanCode.encode(SharedPlan(points, act, 2, names = names))
+
+    /**
+     * Schema 11 → 12 (Chriss 2026-11-29, found before the first start on a phone): the update of the app is no edit – the plans
+     * saved before keep an unknown marked-trails level, the first sync after it sends nothing. Filling the level in sent them all.
+     */
+    @Test fun theUpdateToTheMarkedTrailsColumnSendsNoPlan() {
+        val file = tmp.newFile("onpath.db").also { it.delete() }
+        val old = java.sql.DriverManager.getConnection("jdbc:sqlite:${file.path}")
+        fun x(sql: String) = old.createStatement().use { it.execute(sql) }
+        com.onpath.app.data.TourSchema.CREATE.forEach { x(it) }
+        for (t in listOf("tours", "tour_plan")) x("ALTER TABLE $t DROP COLUMN trails")
+        val wps = com.onpath.app.data.TourJson.waypointsToJson(listOf(a, b, c).map { GpxWaypoint(it.lat, it.lon, null) })
+        val days = com.onpath.app.data.MultiDay(2, nights = mapOf(1 to com.onpath.app.routing.NightMark.OVERNIGHT)).toJson()
+        x("INSERT INTO tours(kind, name, created, activity, sac, uuid, waypoints, pinned) VALUES ('PLANNED', 'Waalweg', 1, 'HIKE', 2, 'u1', '$wps', '[]')")
+        x("INSERT INTO tours(kind, name, created, activity, sac, uuid, waypoints, pinned, days) VALUES ('PLANNED', 'Reise', 2, 'BIKE_TOURING', 2, 'u2', '$wps', '[]', '$days')")
+        // the app before the update: the same two plans, synced
+        store.list += com.onpath.app.data.Tour(1, TourKind.PLANNED, "Waalweg", 1, "HIKE", 2, 0.0, 0.0, 0.0, 0.0, "done",
+            listOf(a, b, c).map { GpxWaypoint(it.lat, it.lon, null) }, uuid = "u1")
+        store.list += com.onpath.app.data.Tour(2, TourKind.PLANNED, "Reise", 2, "BIKE_TOURING", 2, 0.0, 0.0, 0.0, 0.0, "done",
+            listOf(a, b, c).map { GpxWaypoint(it.lat, it.lon, null) }, uuid = "u2", days = com.onpath.app.data.MultiDay.fromJson(days))
+        phoneSync()
+        val before = files.ledger().entries.mapValues { it.value.item }
+        // the update, then the plans as the new app reads them from the upgraded database
+        for (step in com.onpath.app.data.TourSchema.stepsFrom(11)) x(step.sql)
+        old.close()
+        val upgraded = com.onpath.app.testkit.JdbcTours(file.path)
+        val plans = upgraded.listTours()
+        assertEquals(listOf("Reise", "Waalweg"), plans.map { it.name }.sorted())
+        store.list.clear(); store.list += plans
+        val r = phoneSync()
+        assertEquals("nothing sent", 0, (r.outcome as SyncRound.Outcome.Done).pushed)
+        assertEquals("no item changed", before, files.ledger().entries.mapValues { it.value.item })
+        // the counter-check: a filled level would be an edit of both
+        store.list.replaceAll { it.copy(trails = 1) }
+        assertEquals(2, (phoneSync().outcome as SyncRound.Outcome.Done).pushed)
+        upgraded.close()
+    }
 }

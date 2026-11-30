@@ -1252,4 +1252,20 @@ class RoutesFlowTest : RoutesFlowBase() {
         app.go.planFromTour(recorded("Ride")); app.settle()
         assertEquals("one change of the plan = one Undo step: ${app.log}", 1, app.log.count { it.contains(": change ") })
     }
+
+    /** Chriss 2026-11-29: an opened plan routes with the marked-trails level it carries; a new plan with the device's; Undo brings it back. */
+    @Test fun anOpenedPlanBringsItsMarkedTrailsLevel() {
+        val app = App()
+        val t = planned("Mehr", via = arrayOf(a, b, c)).let { x -> x.copy(trails = com.onpath.app.routing.MarkedTrails.MORE) }
+        assertEquals("the device's", com.onpath.app.routing.MarkedTrails.STANDARD, app.planRoute.trails)
+        app.slice.openTour(t); app.settle()
+        assertEquals(com.onpath.app.routing.MarkedTrails.MORE, app.planRoute.trails)
+        val old = app.plan.points.toList()
+        app.planRoute.newPlan(old)
+        assertEquals(com.onpath.app.routing.MarkedTrails.STANDARD, app.planRoute.trails)
+        app.planRoute.planStepped(emptyList(), old)
+        assertEquals("Undo of Neu planen", com.onpath.app.routing.MarkedTrails.MORE, app.planRoute.trails)
+        app.planRoute.planStepped(old, old.take(2))
+        assertEquals("a step inside the plan keeps it", com.onpath.app.routing.MarkedTrails.MORE, app.planRoute.trails)
+    }
 }
