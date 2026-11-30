@@ -89,6 +89,64 @@ class SyncDriverTest {
     private fun done(manual: Boolean = false) =
         SyncReport(manual, SyncPassResult(SyncRound.Outcome.Done(pulled = 0, pushed = 0, unreadable = 0)))
 
+    private fun brought() = SyncReport(false, SyncPassResult(SyncRound.Outcome.Done(pulled = 1, pushed = 0, unreadable = 0), toursChanged = true))
+
+    // ---------------- paired from Meine Touren (Chriss 2026-11-30) ----------------
+
+    /** Page open, a later pass brings a tour: the list is read again at once, nobody leaves or pulls. */
+    @Test fun aTourThatComesWhileMeineTourenIsOpenIsInTheListAtOnce() {
+        driver.start()
+        host.show(SyncPoll.Shown.ROUTES_PLANNED)
+        driver.onReport(done())
+        assertTrue("nothing came", host.log.isEmpty())
+        wake()
+        driver.onReport(brought())
+        assertEquals(listOf("tours []"), host.log)
+    }
+
+    /** Paired: the spinner runs until the first tours come – the pairing's own pass (it finds nothing yet) does not end it. */
+    @Test fun afterPairingTheSpinnerWaitsForTheFirstToursAndAsksEveryFewSeconds() {
+        driver.awaitFirst()
+        assertTrue(driver.pulling)
+        driver.onReport(done(manual = true)) // the pairing's own pass
+        assertTrue("the browser has not sent its tours yet", driver.pulling)
+        assertEquals(SyncDriver.FIRST_MS, wake())
+        assertEquals(listOf("first tours"), engine.asked)
+        driver.onReport(brought())
+        assertFalse("they are here", driver.pulling)
+        assertEquals(listOf("tours []"), host.log)
+    }
+
+    /** The browser has no tours: the spinner does not run on for the whole time. */
+    @Test fun aBrowserWithoutToursEndsTheWait() {
+        engine.state.value = SyncState(paired = true, browser = com.onpath.app.plansync.BrowserLink.CONNECTED)
+        driver.awaitFirst()
+        repeat(SyncDriver.FIRST_EMPTY_PASSES) { assertTrue(driver.pulling); driver.onReport(done()) }
+        assertFalse(driver.pulling)
+    }
+
+    /** Not seen yet, its empty passes say nothing; the net under it ends the wait. */
+    @Test fun whileTheBrowserIsNotSeenOnlyTheTimeEndsTheWait() {
+        engine.state.value = SyncState(paired = true, browser = com.onpath.app.plansync.BrowserLink.WAITING)
+        driver.awaitFirst()
+        repeat(20) { driver.onReport(done()) }
+        assertTrue(driver.pulling)
+        var t = 0L
+        while (driver.pulling && t < 2 * SyncDriver.PULL_SPIN_MAX_MS) t += wake()
+        assertFalse(driver.pulling)
+        assertTrue("at most the pull's time", t <= SyncDriver.PULL_SPIN_MAX_MS)
+    }
+
+    /** Offline, or a tour records: no spinner that promises something. */
+    @Test fun offlineOrDuringATourNothingWaits() {
+        driver.awaitFirst()
+        driver.onReport(SyncReport(false, SyncPassResult(SyncRound.Outcome.Offline)))
+        assertFalse(driver.pulling)
+        recording.value = true
+        driver.awaitFirst()
+        assertFalse(driver.pulling)
+    }
+
     // ---------------- triggers ----------------
 
     @Test fun atStartTheSyncStartsAndOnThePlanMapNothingPolls() {

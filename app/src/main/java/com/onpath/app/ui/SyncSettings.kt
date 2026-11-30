@@ -90,13 +90,14 @@ enum class PairResult {
 /**
  * Where the app goes after Pair / Unpair (owner 2026-10-30: unpairing as simple as pairing): a pairing made (first
  * browser or another one) or ended → straight back to the Plan screen (Settings and My routes closed) with its strip and
- * OK at the top of the map, until OK; anything else stays where it is, without a strip.
+ * OK at the top of the map, until OK; anything else stays where it is, without a strip. Started from the row in Meine Touren
+ * (Chriss 2026-11-30 21:15) and that page still open: back there, where the tours arrive.
  */
 object PairLanding {
     data class Screens(val settingsOpen: Boolean, val settingsPage: SettingsPage?, val routesOpen: Boolean, val note: SyncNote?)
 
-    fun after(result: PairResult, now: Screens): Screens = when (result) {
-        PairResult.PAIRED, PairResult.JOINED -> plan(SyncNote.PAIRED)
+    fun after(result: PairResult, now: Screens, fromRoutes: Boolean = false): Screens = when (result) {
+        PairResult.PAIRED, PairResult.JOINED -> land(SyncNote.PAIRED, fromRoutes && now.routesOpen)
         else -> now.copy(note = null)
     }
 
@@ -105,25 +106,24 @@ object PairLanding {
      * "Unpaired. …"; not reached (offline, other answers – unpaired on the phone anyway) → Plan + the sentence to
      * unpair the browser too; not stored here (-2) → stay on Browser sync (its red line), no strip.
      */
-    fun afterUnpair(status: Int, now: Screens): Screens = when (status) {
-        200, 404, 410 -> plan(SyncNote.UNPAIRED)
+    fun afterUnpair(status: Int, now: Screens, fromRoutes: Boolean = false): Screens = when (status) {
+        200, 404, 410 -> land(SyncNote.UNPAIRED, fromRoutes && now.routesOpen)
         UNPAIR_NOT_STORED -> now.copy(note = null)
-        else -> plan(SyncNote.UNPAIRED_OFFLINE)
+        else -> land(SyncNote.UNPAIRED_OFFLINE, fromRoutes && now.routesOpen)
     }
 
     /** [PlanSync.unpair]'s status when the phone could not forget the pairing (storage). */
     const val UNPAIR_NOT_STORED = -2
 
-    private fun plan(note: SyncNote) = Screens(settingsOpen = false, settingsPage = null, routesOpen = false, note = note)
+    private fun land(note: SyncNote, inRoutes: Boolean) = Screens(settingsOpen = false, settingsPage = null, routesOpen = inRoutes, note = note)
 }
 
 /** The text of a [SyncNote] strip. */
-@Composable
-fun syncNoteText(note: SyncNote): String = when (note) {
-    SyncNote.PAIRED -> str(Res.string.sync_paired_plan)
-    SyncNote.UNPAIRED -> str(Res.string.sync_unpaired_plan)
-    SyncNote.UNPAIRED_OFFLINE -> str(Res.string.sync_unpaired_plan_offline)
-}
+fun syncNoteText(note: SyncNote): String = Txt.s(when (note) {
+    SyncNote.PAIRED -> Res.string.sync_paired_plan
+    SyncNote.UNPAIRED -> Res.string.sync_unpaired_plan
+    SyncNote.UNPAIRED_OFFLINE -> Res.string.sync_unpaired_plan_offline
+})
 
 /**
  * A pairing just made or ended, at the top of the Plan map (owner 2026-10-30): what it means + OK – a HINWEIS box

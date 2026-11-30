@@ -284,6 +284,13 @@ class SettingsPagesTest {
         assertEquals(plan, PairLanding.after(PairResult.JOINED, onSync))
         // Settings opened over My routes: both close, the Plan map shows
         assertEquals(plan, PairLanding.after(PairResult.JOINED, onSync.copy(routesOpen = true)))
+        // started in Meine Touren (Chriss 2026-11-30 21:15): back there, said in a line of that page, not on the map
+        val inRoutes = onSync.copy(routesOpen = true)
+        val routes = PairLanding.Screens(settingsOpen = false, settingsPage = null, routesOpen = true, note = SyncNote.PAIRED)
+        assertEquals(routes, PairLanding.after(PairResult.PAIRED, inRoutes, fromRoutes = true))
+        assertEquals(routes, PairLanding.after(PairResult.JOINED, inRoutes, fromRoutes = true))
+        assertEquals("Meine Touren is closed meanwhile: the map", plan, PairLanding.after(PairResult.PAIRED, onSync, fromRoutes = true))
+        assertEquals(inRoutes, PairLanding.after(PairResult.JOIN_FAILED, inRoutes, fromRoutes = true))
         // nothing made: stay where the user is, no note
         assertEquals(onSync, PairLanding.after(PairResult.ALREADY, onSync))
         assertEquals(onSync, PairLanding.after(PairResult.NOT_STORED, onSync))
@@ -315,6 +322,10 @@ class SettingsPagesTest {
         // offline (-1) or another answer: unpaired on the phone anyway – the strip with the extra sentence
         assertEquals(plan(SyncNote.UNPAIRED_OFFLINE), PairLanding.afterUnpair(-1, onSync))
         assertEquals(plan(SyncNote.UNPAIRED_OFFLINE), PairLanding.afterUnpair(503, onSync))
+        // started in Meine Touren: back there
+        assertEquals(PairLanding.Screens(false, null, routesOpen = true, note = SyncNote.UNPAIRED), PairLanding.afterUnpair(200, onSync.copy(routesOpen = true), fromRoutes = true))
+        assertEquals(PairLanding.Screens(false, null, routesOpen = true, note = SyncNote.UNPAIRED_OFFLINE), PairLanding.afterUnpair(-1, onSync.copy(routesOpen = true), fromRoutes = true))
+        assertEquals(plan(SyncNote.UNPAIRED), PairLanding.afterUnpair(200, onSync, fromRoutes = true))
         // an older "Connected. …" never stays behind
         assertEquals(plan(SyncNote.UNPAIRED), PairLanding.afterUnpair(200, onSync.copy(note = SyncNote.PAIRED)))
         // not forgotten here: stay, no strip

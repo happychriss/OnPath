@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -69,13 +70,25 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
 }
 
 /** The sync state and what a tap does; null = no browser row (screenshots of other things). [now] fixed = screenshots. */
-class BrowserEntry(val state: SyncState, val now: Long? = null, val onOpen: () -> Unit)
+class BrowserEntry(val state: SyncState, val now: Long? = null, val landed: SyncNote? = null, val onLanded: () -> Unit = {}, val onOpen: () -> Unit)
 
 val LocalBrowserEntry = compositionLocalOf<BrowserEntry?> { null }
 
-/** The app's entry: a tap opens the pairing window over Meine Touren; back leads here again. */
+/**
+ * The app's entry: a tap opens the pairing window over Meine Touren. After pairing or disconnecting back here (Chriss
+ * 2026-11-30 21:15): everything shows – Geplant, no filter that could hide a new tour – and the spinner waits for the first.
+ */
 @Composable
-fun browserEntry(vm: AppViewModel) = BrowserEntry(vm.sync.state.collectAsState().value) { vm.settingsSlice.openSettings(SettingsPage.SYNC) }
+fun browserEntry(vm: AppViewModel) = BrowserEntry(vm.sync.state.collectAsState().value, landed = vm.pairing.landed,
+    onLanded = { if (vm.pairing.landed == SyncNote.PAIRED) vm.syncDriver.awaitFirst(); vm.pairing.landedShown() },
+    onOpen = vm.pairing::openFromRoutes)
+
+/** Just back in Meine Touren after pairing: [show] the whole list. */
+@Composable
+fun BrowserLanded(show: () -> Unit) {
+    val e = LocalBrowserEntry.current ?: return
+    LaunchedEffect(e.landed) { if (e.landed != null) { show(); e.onLanded() } }
+}
 
 /** The row for [tab], nothing where it does not show. */
 @Composable
