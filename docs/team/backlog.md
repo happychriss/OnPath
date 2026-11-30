@@ -91,6 +91,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **Parity, open: an old plan without a marked-trails level (PlanCode tag 8)** (thread „Tag 4 …“, 2026-11-30): the app's explicit Save / Share of an opened one carries the device's level, the planner's code stays without (6ae8d6dc0). Share from Meine Touren: without on both. Chriss decides in the captain's thread: a) carry the device's (as the app), b) leave it out (as the planner).
+- **[laptop] Flaky: cells-smoke „D 429: one line in the strip“** (thread „Tag 4 …“, 2026-11-30): red in run 46382277997, green in 46383638773, both on 3fe0e266a; the strip was empty at that moment. Seen in the code, not proven: `notices.cover(on)` hides every line while the wait window shows.
 - **[donald] `RoutingSpot` leftovers** (waiting 2026-11-30): unused in the app, the planner names its `DELAY_MS` – with HP.
 - **[donald] Enforce the test inputs** (captain 2026-11-30, PR 28): the helper tests read source text with (testkit `Sources.kt`, plain `File("../…")`) refuses a path that is not in the inputs of `:state:test` / `:core:test`.
 - **[laptop] suggest-smoke runs nowhere regularly** (captain 2026-11-30): broken 27.–30.11. unnoticed (not in CI, no round-trip data on HP). Proposal: web.yml fetches Hilden's suggest.bin from the live cells (as it fetches the rd5) and runs the smoke (PR); fallback: copy cells-c2 to HP for check-web.sh.
