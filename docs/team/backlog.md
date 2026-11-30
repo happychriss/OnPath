@@ -63,7 +63,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- The captain's word to computer-bound roles: - → [donald|laptop] what to do – captain YYYY-MM-DD. The role deletes the line when taken. -->
 
 ## For the captain
-- ← [umbau] (2026-11-25 23:20) shutdown done: all pushed, writers 4c37a0c38, handoff top + claim „paused“ (63ce15f77); „Ganz neu berechnen“ waits for nobody (B, built). Stopped.
 <!-- The captain's word to computer-bound roles: - → [donald|laptop] what to do – captain YYYY-MM-DD. The role deletes the line when taken. -->
 
 ## For the captain
@@ -90,6 +89,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [donald] seven :state test classes expect English without setting it – red when a test before them leaves German (ActivityCheckFlow, PlanLinkFlow, PlanRecalcFlow, PlanRouteFlow, RecentPlans, SaveFlow, TripMaps; found 2026-11-30)
 - **Parity, open: the planner counts the marked-trails level as a change of a saved plan (0b3087e7e, waits for main), the app does not** – one gap with activity and T level → [detail](items/2026-11-30-level-like-t-level.md). Chriss decides after his test.
 - **Parity, open: an old plan without a marked-trails level (PlanCode tag 8)** (thread „Tag 4 …“, 2026-11-30): the app's explicit Save / Share of an opened one carries the device's level, the planner's code stays without (6ae8d6dc0). Share from Meine Touren: without on both. Chriss decides in the captain's thread: a) carry the device's (as the app), b) leave it out (as the planner).
 - **[laptop] Flaky: cells-smoke „D 429: one line in the strip“** (thread „Tag 4 …“, 2026-11-30): red in run 46382277997, green in 46383638773, both on 3fe0e266a; the strip was empty at that moment. Seen in the code, not proven: `notices.cover(on)` hides every line while the wait window shows.
