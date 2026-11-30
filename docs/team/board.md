@@ -135,6 +135,15 @@ green, planner unchanged (live 71e6b63a5). Waiting: `feat/tours-page` 278c51e03 
 decides; landing after pairing unchanged) – on the Pixel 7, device tests 46452157838 running, needs the owner's word after his
 look. Release 0.18.15: decision card open (wait for this page or not). PR 29 / PR 30 untouched.
 
+**18:15 UTC (captain)** – **0.18.15 is released**: tag v0.18.15 on c1d9db9c2, 17:59 UTC; release run 46477981774
+green incl. the planner deploy; device tests 117 / 0 red / 4 skipped (first map – no map key, proven by hand on the Pixel 7 for
+a built area; routing data fresh install; two tools), walk-through 18 / 0 / 0. In it: plan format, three ways of waiting, check
+before the start, all fixes of the night, the new "Meine Touren" page (ac9fb59b0, owner's word 16:33). Not proven on a device:
+an unbuilt area at the very first start, the new voice lines on a real tour, the update on the Pixel 8 (owner). Open for the
+owner: English texts; old plan without a level (a / b) and `items/2026-11-30-level-like-t-level.md`; landing after pairing
+(a / b); planner takes the new tours page?; proximity lock live test; PR 29 / PR 30; map key as a secret; old branches incl.
+`ci/donald-release-01815`, `-rundgang`, `test/all-open`. HP after the release: badge "N Tage" without the calendar sign.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
