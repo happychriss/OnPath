@@ -435,7 +435,7 @@ internal fun MapCreditTop(cam: MapCameraState, demo: Boolean, onCredits: () -> U
                           /** The route's offline state (owner 2026-11-27: map information, top right); null = no route. */
                           offline: com.onpath.app.domain.OfflineReady.State? = null, onOffline: () -> Unit = {},
                           modifier: Modifier = Modifier, trip: com.onpath.app.ui.plan.TripMaps.Ui? = null, onTripMobile: () -> Unit = {},
-                          /** Picture branch: one label at this place, in place of the route's own. */
+                          /** A map loads in the background ([mapBackgroundLabel]): its label in place of the route's own – one sign at this place. */
                           label: (@Composable () -> Unit)? = null) {
     Column(modifier, horizontalAlignment = Alignment.End) {
         // quiet while all is there (Apple: the normal state quiet, the exception visible) – amber when incomplete

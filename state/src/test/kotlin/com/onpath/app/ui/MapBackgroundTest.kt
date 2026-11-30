@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.util.Locale
@@ -17,7 +18,9 @@ import java.util.Locale
 class MapBackgroundTest {
     private val a = CellId(543, 361)
     private val b = CellId(544, 361)
+    private val before = Locale.getDefault()
     @Before fun lang() = Locale.setDefault(Locale.GERMANY)
+    @After fun back() = Locale.setDefault(before)
 
     private fun sign(vararg s: Pair<CellId, CellState>, phone: Set<CellId> = emptySet(), areas: Set<CellId> = setOf(a, b)) =
         MapBackground.sign(areas, { s.toMap()[it] ?: CellState.None }, { it in phone })

@@ -323,12 +323,12 @@ fun MapLoadModal(ui: MapLoadUi?, cb: MapLoadCallbacks) {
 @Composable
 fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window, mapLoadButtons(ui, cb), onSetting = cb.onSetting)
 
-/** Cancel (+ "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
+/** „Im Hintergrund laden“ – the window goes, nothing stops (+ "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
 @Composable
 private fun mapLoadButtons(ui: MapLoadUi, cb: MapLoadCallbacks): List<WaitButton> = if (ui.kind == MapLoadUi.Kind.FAILED)
     listOfNotNull(WaitButton(str(Res.string.common_close), cb.onClose),
         if (ui.retryable) WaitButton(str(Res.string.common_try_again), cb.onRetry) else null)
-else listOfNotNull(WaitButton(str(Res.string.common_cancel), cb.onCancel),
+else listOfNotNull(WaitButton(str(Res.string.maps_to_background), cb.onCancel),
     if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, cb.onLoadOnMobile) else null)
 
 /** A tap on the world map where there is no detailed map: never a silent download from a tap (owner). */

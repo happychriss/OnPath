@@ -1,0 +1,66 @@
+package com.onpath.app.ui
+
+import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellState
+import com.onpath.app.domain.OfflineReady
+import com.onpath.strings.*
+
+/**
+ * A map the user sent to the background with the window's „Im Hintergrund laden“ (F-PLAN-33, Chriss 2026-11-30 21:12): the
+ * one sign top right in Plan, at the place of the route's offline state – orange while a map loads, grey when it is there.
+ * Only what the user waited for: a route's margin beside the corridor, newer versions and the map ahead stay quiet. Pure.
+ */
+object MapBackground {
+    enum class Sign { LOADING, WIFI, OFFLINE, SERVER, FAILED, DONE }
+    enum class Look { ORANGE, GREY }
+
+    /** [turning]: something really runs. [opens]: a tap shows the progress window. */
+    data class Label(val text: String, val look: Look, val turning: Boolean = false, val opens: Boolean = false)
+
+    /** Grey „Karte geladen“ can be read this long before a touch of the map takes it away. */
+    const val DONE_MIN_MS = 5_000L
+
+    private fun there(c: CellId, state: (CellId) -> CellState, onPhone: (CellId) -> Boolean): Boolean =
+        onPhone(c) || state(c).let { it is CellState.Ready || it == CellState.Downloaded }
+
+    /** Of [areas] those still asked for or there: an area dropped since (another route, Cancel all) is no longer waited for. */
+    fun kept(areas: Set<CellId>, state: (CellId) -> CellState, onPhone: (CellId) -> Boolean): Set<CellId> =
+        areas.filterTo(HashSet()) { there(it, state, onPhone) || state(it) != CellState.None }
+
+    /** What [areas] do together; null = nothing to say. */
+    fun sign(areas: Set<CellId>, state: (CellId) -> CellState, onPhone: (CellId) -> Boolean): Sign? {
+        val all = kept(areas, state, onPhone)
+        if (all.isEmpty()) return null
+        val open = all.filterNot { there(it, state, onPhone) }.map(state)
+        return when {
+            open.isEmpty() -> Sign.DONE
+            open.any { it == CellState.Requested || it is CellState.Queued || it is CellState.Building || it is CellState.Downloading || it == CellState.Installing } -> Sign.LOADING
+            open.any { it is CellState.WaitingForWifi } -> Sign.WIFI
+            open.any { it is CellState.Offline && !it.serverSide } -> Sign.OFFLINE
+            open.any { it is CellState.Offline } -> Sign.SERVER
+            else -> Sign.FAILED
+        }
+    }
+
+    /**
+     * The sign top right; null = none of ours ([route]'s own label stands there, or the [trip]'s). With a route that loads it
+     * is the route's words, in orange. [notice]: a pill or a box says the wait or the failure already – never twice.
+     */
+    fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean): Label? = when {
+        trip || route == OfflineReady.State.MISSING -> null
+        route == OfflineReady.State.LOADING -> Label(OfflineReady.pillWord(route), Look.ORANGE, turning = true, opens = true)
+        sign == Sign.LOADING -> Label(Txt.s(Res.string.maps_sign_loading), Look.ORANGE, turning = true, opens = true)
+        route != null || sign == null -> null
+        sign == Sign.DONE -> Label(Txt.s(Res.string.maps_sign_done), Look.GREY)
+        notice -> null
+        else -> Label(Txt.s(when (sign) {
+            Sign.WIFI -> Res.string.maps_sign_wifi
+            Sign.OFFLINE -> Res.string.maps_sign_offline
+            Sign.SERVER -> Res.string.maps_sign_server
+            else -> Res.string.maps_sign_failed
+        }), Look.ORANGE, opens = true)
+    }
+
+    /** The grey label may go at a touch of the map ([doneAt] < 0 = not done). */
+    fun mayGo(doneAt: Long, now: Long): Boolean = doneAt >= 0 && now - doneAt >= DONE_MIN_MS
+}

@@ -48,13 +48,6 @@ abstract class MapBuildPictures(fontScale: Float = 1f) {
     private val pts = (0..120).map { i -> GeoPoint(55.75 + i * 0.0004, 37.6 + i * 0.0003, 150.0 + 60 * sin(i / 38.0)) }
     private val route = PlannedRoute(listOf(PlannedLeg(pts, false)), 12_480.0, 142.0, 110.0, 3.2 * 3600, null)
 
-    protected val sentence = "Für diese Gegend gibt es noch keine OnPath-Karte. Sie wird jetzt gebaut."
-
-    @Composable
-    protected fun BuildWindow(button: String, time: String? = null, here: Boolean = false) =
-        WaitWindowView(WaitWindowUi(WaitSign.MAP, if (here) "Karte für deine Gegend" else "Karte für diesen Ort", 0, emptyList(), time,
-            bar = false, note = sentence), listOf(WaitButton(button) {}))
-
     @Composable
     protected fun Plan(r: PlannedRoute? = null, label: (@Composable () -> Unit)? = null, offline: OfflineReady.State? = null,
                        overview: Boolean = false, centre: (@Composable () -> Unit)? = null, dialog: (@Composable () -> Unit)? = null) = OnPathTheme {
@@ -75,59 +68,35 @@ abstract class MapBuildPictures(fontScale: Float = 1f) {
         }
     }
 
-    @Test fun windowToday() = paparazzi.snapshot { Plan(dialog = {
-        MapLoadPanel(MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 840, regions = 1, here = false, building = true, routing = true), MapLoadCallbacks()) }) }
-    @Test fun windowNew() = paparazzi.snapshot { Plan(dialog = { BuildWindow("Im Hintergrund laden") }) }
-    @Test fun windowNewTime() = paparazzi.snapshot { Plan(dialog = { BuildWindow("Im Hintergrund laden", "noch etwa 14 Minuten") }) }
-    @Test fun buttonWords() = paparazzi.snapshot {
-        OnPathTheme { Column(Modifier.fillMaxSize().background(Color(0xFF9AA08F)).padding(24.dp)) {
-            for (b in listOf("Im Hintergrund laden", "Weiter planen", "OK")) { BuildWindow(b); Spacer(Modifier.height(20.dp)) }
-            BuildWindow("Weiter planen", "noch etwa 14 Minuten")
-        } }
-    }
-    @Test fun labelGrey() = paparazzi.snapshot { Plan(label = { MapLoadingLabel("Karte lädt …", MapLoadingLook.GREY, still = .3f) }) }
-    @Test fun labelBlue() = paparazzi.snapshot { Plan(label = { MapLoadingLabel("Karte lädt …", MapLoadingLook.BLUE, still = .3f) }) }
-    @Test fun labelGreen() = paparazzi.snapshot { Plan(label = { MapLoadingLabel("Karte lädt …", MapLoadingLook.GREEN, still = .3f) }) }
-    @Test fun labelRouteToday() = paparazzi.snapshot { Plan(route, offline = OfflineReady.State.LOADING) }
-    @Test fun labelRoute() = paparazzi.snapshot { Plan(route, label = { MapLoadingLabel("Offline: lädt …", MapLoadingLook.ORANGE, still = .3f) }) }
-    @Test fun doneNoRoute() = paparazzi.snapshot { Plan(label = { MapLoadingLabel("Karte geladen", MapLoadingLook.GREEN, done = true) }) }
-    @Test fun doneRoute() = paparazzi.snapshot { Plan(route, offline = OfflineReady.State.READY) }
-    @Test fun afterCancelToday() = paparazzi.snapshot { Plan() }
-    @Test fun overviewElsewhere() = paparazzi.snapshot { Plan(label = { MapLoadingLabel("Karte lädt …", MapLoadingLook.BLUE, still = .3f) }, overview = true) }
-    @Test fun firstPill() = paparazzi.snapshot { Plan(centre = { WaitPill("Karte für deine Gegend", still = .3f) }) }
-    @Test fun firstToday() = paparazzi.snapshot { Plan(dialog = {
-        MapLoadPanel(MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 840, regions = 1, here = true, building = true, routing = true), MapLoadCallbacks()) }) }
-    @Test fun firstNew() = paparazzi.snapshot { Plan(dialog = { BuildWindow("Weiter planen", here = true) }) }
     // ---- round 2, Chriss 2026-11-30 22:12
-    private val words2 = "Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten."
-    @Composable private fun Build2(time: String?, here: Boolean = false) = WaitWindowView(WaitWindowUi(WaitSign.MAP,
-        if (here) "Karte für deine Gegend" else "Karte für diesen Ort", 0, emptyList(), time, bar = false, note = words2), listOf(WaitButton("Im Hintergrund laden") {}))
     private val building get() = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 840, regions = 1, here = false, building = true, routing = true)
     private val loading get() = MapLoadUi(MapLoadUi.Kind.LOADING, 44, 130, regions = 9, bytes = 340L * 1_048_576, gotBytes = 120L * 1_048_576, regionsDone = 3, here = false, route = true)
-    @Test fun r2Build() = paparazzi.snapshot { Plan(dialog = { Build2(null) }) }
-    @Test fun r2BuildTime() = paparazzi.snapshot { Plan(dialog = { Build2("noch etwa 14 Minuten") }) }
-    @Test fun r2Load() = paparazzi.snapshot { Plan(route, dialog = { WaitWindowView(loading.window, listOf(WaitButton("Im Hintergrund laden") {})) }) }
-    @Test fun r2LoadToday() = paparazzi.snapshot { Plan(route, dialog = { MapLoadPanel(loading, MapLoadCallbacks()) }) }
-    @Test fun r2Orange() = paparazzi.snapshot { Plan(label = { MapLoadingLabel("Karte lädt …", MapLoadingLook.ORANGE, still = .3f) }) }
-    @Test fun r2OrangeRoute() = paparazzi.snapshot { Plan(route, label = { MapLoadingLabel("Offline: lädt …", MapLoadingLook.ORANGE, still = .3f) }) }
-    @Test fun r2ProgressBuild() = paparazzi.snapshot { Plan(dialog = { WaitWindowView(building.window, listOf(WaitButton("OK") {})) }) }
-    @Test fun r2ProgressLoad() = paparazzi.snapshot { Plan(route, dialog = { WaitWindowView(loading.window, listOf(WaitButton("OK") {})) }) }
-    @Test fun r2Done() = paparazzi.snapshot { Plan(label = { MapLoadingLabel("Karte geladen", MapLoadingLook.GREY, done = true) }) }
-    @Test fun r2DoneRoute() = paparazzi.snapshot { Plan(route, offline = OfflineReady.State.READY) }
-    @Test fun labelsTogether() = paparazzi.snapshot {
+    private val waitCb = MapLoadCallbacks()
+    @Composable private fun L(route: OfflineReady.State?, sign: MapBackground.Sign?) = MapBackground.label(route, sign, false, false)!!.let { MapBackgroundLabel(it, {}, still = .3f) }
+    @Composable private fun Progress(ui: MapLoadUi) = WaitWindowView(ui.window, backgroundButtons(ui, {}, {}, {}))
+    @Test fun r3Build() = paparazzi.snapshot { Plan(dialog = { MapLoadPanel(building, waitCb) }) }
+    @Test fun r3BuildNoTime() = paparazzi.snapshot { Plan(dialog = { MapLoadPanel(building.copy(secondsLeft = null), waitCb) }) }
+    @Test fun r3First() = paparazzi.snapshot { Plan(dialog = { MapLoadPanel(building.copy(here = true), waitCb) }) }
+    @Test fun r3FirstPill() = paparazzi.snapshot { Plan(centre = { WaitPill("Karte für deine Gegend", still = .3f) }) }
+    @Test fun r3Load() = paparazzi.snapshot { Plan(route, dialog = { MapLoadPanel(loading, waitCb) }) }
+    @Test fun r3Wifi() = paparazzi.snapshot { Plan(dialog = { MapLoadPanel(loading.copy(kind = MapLoadUi.Kind.WIFI, secondsLeft = null, at = com.onpath.app.domain.LoadStep.DOWNLOAD), waitCb) }) }
+    @Test fun r3Orange() = paparazzi.snapshot { Plan(label = { L(null, MapBackground.Sign.LOADING) }) }
+    @Test fun r3OrangeRoute() = paparazzi.snapshot { Plan(route, label = { L(OfflineReady.State.LOADING, null) }) }
+    @Test fun r3Done() = paparazzi.snapshot { Plan(label = { L(null, MapBackground.Sign.DONE) }) }
+    @Test fun r3DoneRoute() = paparazzi.snapshot { Plan(route, offline = OfflineReady.State.READY) }
+    @Test fun r3ProgressBuild() = paparazzi.snapshot { Plan(dialog = { Progress(building) }) }
+    @Test fun r3ProgressLoad() = paparazzi.snapshot { Plan(route, dialog = { Progress(loading) }) }
+    @Test fun r3RouteWindow() = paparazzi.snapshot { Plan(dialog = { WaitWindowView(com.onpath.app.ui.progress.RouteWaitUi(40, com.onpath.app.domain.WaitSteps.of(listOf("Abschnitt 1" to null, "prüfen" to null), 0), null, elapsedS = 12, afterMap = true, pieces = 1, piecesDone = 0, pieceFill = .4f).window, listOf(WaitButton("Abbrechen") {})) }) }
+    @Test fun r3Signs() = paparazzi.snapshot {
         OnPathTheme { Column(Modifier.fillMaxSize().background(Color(0xFFE8EEDC)).padding(12.dp), horizontalAlignment = Alignment.End) {
             val cam = androidx.compose.runtime.remember { MapCameraState().apply { scale = "500 m" to 64.dp } }
-            @Composable fun row(what: String, offline: OfflineReady.State? = null, l: (@Composable () -> Unit)? = null) {
-                Text(what, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
-                MapCreditTop(cam, demo = false, onCredits = {}, offline = offline, label = l, modifier = Modifier.padding(bottom = 18.dp))
+            for (l in listOf(Locale.GERMANY, Locale.US)) { Locale.setDefault(l)
+                for (s in listOf(MapBackground.Sign.LOADING, MapBackground.Sign.DONE, MapBackground.Sign.WIFI, MapBackground.Sign.OFFLINE, MapBackground.Sign.SERVER, MapBackground.Sign.FAILED)) {
+                    val t = MapBackground.label(null, s, false, false)!!
+                    MapCreditTop(cam, demo = false, onCredits = {}, label = { MapBackgroundLabel(t, {}, still = .3f) }, modifier = Modifier.padding(bottom = 6.dp))
+                }
             }
-            row("Ohne Route, grau") { MapLoadingLabel("Karte lädt …", MapLoadingLook.GREY, still = .3f) }
-            row("Ohne Route, blau") { MapLoadingLabel("Karte lädt …", MapLoadingLook.BLUE, still = .3f) }
-            row("Ohne Route, grün") { MapLoadingLabel("Karte lädt …", MapLoadingLook.GREEN, still = .3f) }
-            row("Ohne Route, Karte ist da") { MapLoadingLabel("Karte geladen", MapLoadingLook.GREEN, done = true) }
-            row("Mit Route heute", OfflineReady.State.LOADING)
-            row("Mit Route neu, orange") { MapLoadingLabel("Offline: lädt …", MapLoadingLook.ORANGE, still = .3f) }
-            row("Mit Route, Karte ist da", OfflineReady.State.READY)
+            Locale.setDefault(Locale.GERMANY)
         } }
     }
 }
