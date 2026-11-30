@@ -71,7 +71,7 @@ if [ -n "$arts" ]; then
   done <<< "$arts"
   python3 - "$OUT" <<'PY'
 import glob, sys, xml.etree.ElementTree as ET
-n = bad = 0
+n = bad = skipped = 0
 for f in glob.glob(sys.argv[1] + "/**/*.xml", recursive=True):
     try: root = ET.parse(f).getroot()
     except ET.ParseError: continue
@@ -80,11 +80,16 @@ for f in glob.glob(sys.argv[1] + "/**/*.xml", recursive=True):
         fail = tc.find("failure") if tc.find("failure") is not None else tc.find("error")
         if fail is not None:
             msg = (fail.get("message") or fail.text or "").strip().splitlines()
-            if msg and "AssumptionViolatedException" in msg[0]: continue  # skipped on purpose (a tool, a download test)
+            if msg and "AssumptionViolatedException" in msg[0]:  # skipped on purpose (a tool, a download test) – never counted as passed
+                skipped += 1
+                print("  – skipped, NOT RUN: %s#%s: %s" % (tc.get("classname"), tc.get("name"), msg[0][:160]))
+                continue
             bad += 1
             print("  ✗ %s#%s: %s" % (tc.get("classname"), tc.get("name"), msg[0][:200] if msg else ""))
-print("e2e_github: %d test case(s), %d failed" % (n, bad))
+print("e2e_github: %d test case(s) run, %d failed, %d skipped" % (n - skipped, bad, skipped))
+sys.exit(3 if n and n == skipped else 0)
 PY
+  [ $? = 3 ] && { echo "e2e_github: nothing ran – this is no proof (found 2026-11-30: FirstMapDownloadE2ETest has no map key on GitHub)"; exit 3; }
 else
   echo "e2e_github: no e2e-report artifact (the run failed before the tests – see $url)"
 fi
