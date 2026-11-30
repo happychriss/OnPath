@@ -24,4 +24,5 @@ Order: an inventory of every wait sign in app and planner first; built after the
 **2026-11-30 21:43, Chriss (a new goal in Bonn, 0.18.15):** „dort kam erst kurz eine pille und dann das overlay - reicht das
 overlay hier aus - denke ich.“ Measured (Pixel 7, 27–30 Nov, own point / search, area built): 12.0 s the shortest, usually
 16–55 s. So a map the user asked for opens the box at 0.4 s without the pill (`WaitForm.of(map = true)`), on
-`feat/map-build-window`, next release. Unchanged: the first map at the start, routing data alone, routes, round trips, background.
+`feat/map-build-window`, next release. Since 22:02 the first map at the
+start too („erst die pille und dann der screen“), after the setup is closed. Unchanged: routing data alone, routes, round trips, background.

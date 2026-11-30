@@ -61,7 +61,7 @@ data class MapLoadUi(
     val route: Boolean = false,
     /** Why a route waits (night answer 2026-11-30, the owner chooses the sentence); shown while its maps load. */
     val why: String? = null,
-    /** The user asked for this map (a place, a point, a tap, a route): the box comes without the pill before it ([com.onpath.app.ui.progress.WaitForm]). */
+    /** Map areas are missing (a place, a point, a tap, a route, the first map at the start), not only routing data: the box comes without the pill before it ([com.onpath.app.ui.progress.WaitForm]). */
     val asked: Boolean = false,
 ) {
     /**
