@@ -1,9 +1,11 @@
 package com.onpath.app.domain.plan
 
+import com.onpath.app.data.Geo
 import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.DayEndKind
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.NightMark
+import com.onpath.app.routing.OpenEnd
 import com.onpath.app.routing.PlanDays
 import com.onpath.app.routing.SharedPlan
 import com.onpath.app.routing.TourDays
@@ -131,12 +133,33 @@ object DayFollow {
                 if (!kept.isEmpty) out[before.size + k] = kept
             }
         }
-        val plan = moved.copy(pinned = pins, names = names, nights = PlanDays.clean(points, nights), anchors = wholeAnchors)
+        val plan = moved.copy(pinned = pins, names = names, nights = PlanDays.clean(points, nights), anchors = wholeAnchors,
+            openEnds = endsAfter(whole, part, middle.size))
         val now = part.copy(points = edited, from = part.from, to = part.from + middle.size - 1, anchors = anchors ?: part.anchors,
             pinned = edited.indices.filter { edited[it] in pinned }.toSet(),
             names = edited.indices.mapNotNull { i -> nameOf(edited[i])?.let { i to it } }.toMap(),
             nights = edited.indices.mapNotNull { i -> nightOf(edited[i])?.let { i to it } }.toMap())
         return plan to now
+    }
+
+    /**
+     * The open day ends after the day's edit (its part of the plan is [middle] points now): the ends before the day and after
+     * it stay at their places – an end sits after the last point of the day it closes, also when a point was added before it.
+     */
+    private fun endsAfter(whole: SharedPlan, part: DayPart, middle: Int): List<OpenEnd>? {
+        val ends = whole.openEnds ?: return null
+        val shift = middle - maxOf(0, part.to - part.from + 1)
+        // the day's own end and the ones behind it on the same leg lie after the day's last point
+        val own = part.endAdded?.let { p ->
+            ends.indices.filter { ends[it].after == part.to }.minByOrNull { Geo.distance(GeoPoint(ends[it].lat, ends[it].lon), p) }
+        } ?: ends.size
+        return ends.mapIndexed { k, e ->
+            e.copy(after = when {
+                e.after < part.to || (e.after == part.to && k < own && part.to < part.from) -> e.after
+                e.after == part.to && k < own -> return null // an end inside the day: not a day of this tour any more
+                else -> e.after + shift
+            })
+        }
     }
 
     /**

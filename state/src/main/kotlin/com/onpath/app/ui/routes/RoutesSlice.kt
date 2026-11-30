@@ -243,6 +243,7 @@ class RoutesSlice(
                     own?.let { planRoute.activity = it; host.rememberActivity(it) } // unknown: the current one stays
                     planRoute.sac = level
                 }
+                planRoute.planTrails = t.trails
                 plan.arriving(pts, anchors)
                 host.change { clear(); addAll(pts) }
                 // opening is no edit (Chriss 2026-11-29): no Undo to the plan before; during a tour the "Neuer Plan" line still can
@@ -302,13 +303,14 @@ class RoutesSlice(
         val lineFits = planRoute.activityOrNull(t.activity) == act && (act != Activity.HIKE || t.sac == level)
         val line = if (lineFits) segs.flatten().map { it.toGeo() } else emptyList()
         val pins = t.pinned.filter { it in pts.indices }.toSet()
+        val legs = planRoute.legCacheOf(t.trails)
         val found = withContext(io) {
             try {
                 // one list of legs: with detour points those of the expanded plan (detour-stitch.md §8.1)
                 val expanded = com.onpath.app.routing.PlanAnchors.expand(pts, anchors, pins)
-                val fresh = com.onpath.app.routing.StoredLine.allFresh(expanded, act, level, planRoute.legCache)
-                fresh to if (fresh) null else if (expanded.hasAnchors) com.onpath.app.routing.StoredLine.preview(expanded, act, level, planRoute.legCache, line)
-                    else com.onpath.app.routing.StoredLine.preview(pts, act, level, pins, planRoute.legCache, line)
+                val fresh = com.onpath.app.routing.StoredLine.allFresh(expanded, act, level, legs)
+                fresh to if (fresh) null else if (expanded.hasAnchors) com.onpath.app.routing.StoredLine.preview(expanded, act, level, legs, line)
+                    else com.onpath.app.routing.StoredLine.preview(pts, act, level, pins, legs, line)
             } catch (e: Exception) {
                 Problems.warn("routing", "The stored line of \"${t.name}\" could not be read – the route is calculated", e); false to null
             }
@@ -360,6 +362,7 @@ class RoutesSlice(
         trackToPlan.planFromLine(track, parts, act, level, leaving, done)
 
     private val trackToPlan = TrackToPlanState(plan, save, object : TrackToPlanPorts {
+        override fun newPlan(before: List<GeoPoint>) = planRoute.newPlan(before)
         override fun say(text: String, kind: NoticeKind, place: NoticePlace) = host.say(text, kind, place)
         override val shown: ShownTrack? get() = this@RoutesSlice.shown
         override fun closeShown() = this@RoutesSlice.closeShown()
@@ -407,7 +410,7 @@ class CoroutineTrackFitter(private val scope: CoroutineScope, private val planRo
         scope.launchSafe("app", "planFromLine") {
             val r = withContext(planRoute.threads.background) {
                 try {
-                    val eng = planRoute.routingEngine()
+                    val eng = planRoute.routingEngine(null) // a new plan: the device's marked-trails level
                     if (eng is com.onpath.app.routing.StraightLineEngine) null
                     else com.onpath.app.routing.TrackToPlan.fit(track, eng, act, level, cancel = cancel)
                 } catch (e: Exception) {

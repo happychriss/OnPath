@@ -434,4 +434,14 @@ class BackupTest {
         assertEquals(before["h0"], store.files["h0"])
         assertNotNull(store.files.values.firstOrNull { it.first == "2026-10-21 Tour 2.gpx" })
     }
+
+    /** Chriss 2026-11-29: a plan's marked-trails level is in its backup; a record from before (no key) is restored without one. */
+    @Test fun aPlansMarkedTrailsLevelSurvivesTheBackup() {
+        val withLevel = planMeta.copy(trails = com.onpath.app.routing.MarkedTrails.MORE)
+        assertEquals(2, BackupCodec.decode(BackupCodec.encode(withLevel, planLine))!!.meta.trails)
+        val old = BackupCodec.encode(planMeta, planLine)
+        assertFalse(old.contains("\"trails\""))
+        val back = BackupCodec.decode(old)!!.meta
+        assertNull(back.trails); assertEquals(planMeta.waypoints, back.waypoints)
+    }
 }

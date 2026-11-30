@@ -40,6 +40,10 @@ export interface SharedPlan {
   tour?: Tour | null;
   /** The hidden via points with their profile (the engine's text, detour-stitch.md §8.16): carried along, never read here. */
   anchors?: string | null;
+  /** Its own „Markierten Wegen folgen“ level 0..2 (PlanCode tag 8); null / missing = this browser's setting. */
+  trails?: number | null;
+  /** The open day ends it came with (PlanCode tag 9, the engine's text): carried along for a plan that is not open, never read here. */
+  ends?: string | null;
   /** This is the open plan: the worker takes its anchors as they are by then, [anchors] only if the plan has moved on. */
   live?: boolean;
 }

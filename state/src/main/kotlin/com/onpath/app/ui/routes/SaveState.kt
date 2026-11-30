@@ -39,6 +39,8 @@ interface SavePorts : Say {
     val activity: Activity
     /** The SAC level of the plan. */
     val sac: Int
+    /** The plan's marked-trails level; null = not known (the planner's scratch plan). */
+    val trails: Int? get() = null
     /** The plan's points as stored stops, with their place names (backup / restore keeps them). */
     fun stops(points: List<GeoPoint>): List<GpxWaypoint>
     /** The difficulty level stored with a saved route (null = not known). Also called on the write's thread. */
@@ -78,7 +80,7 @@ interface SavePorts : Say {
 class LeavingPlan(
     val points: List<GeoPoint>, val unsaved: Boolean, val savedId: Long, val route: PlannedRoute?, val activity: Activity, val sac: Int,
     val stops: List<GpxWaypoint>, val pins: Set<Int>, val dated: String, val days: MultiDay?,
-    val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(), val difficulty: () -> String?,
+    val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(), val difficulty: () -> String?, val trails: Int? = null,
 )
 
 /** What [SaveState] asks of Zuletzt (`RecentPlans` in the app): the two writes it starts. */
@@ -176,7 +178,7 @@ open class SaveState(
             runCatching {
                 val t = store.getTour(id) ?: return@runCatching null
                 store.insertPlanned(name, PlannedRow(t.activity, t.sac, t.distanceM, t.ascentM, t.descentM, t.durationS,
-                    store.loadSegments(id), t.waypoints, pins = t.pinned, difficulty = t.difficulty, anchors = t.anchors))
+                    store.loadSegments(id), t.waypoints, pins = t.pinned, difficulty = t.difficulty, anchors = t.anchors, trails = t.trails))
                     .also { n -> host.copyTimes(id, n, t.distanceM) }
             }.onFailure { Problems.error("db", "Copying a planned route failed", it) }.getOrNull()
         }, always = { saving = false }) { newId ->
@@ -215,7 +217,7 @@ open class SaveState(
         val r = if (own != null) own.route else host.route
         if (pts.size < 2) return // a followed day of a multi-day tour goes under Zuletzt as the day (MD-1: never the whole trip)
         val updated = recent.keep(LeavingPlan(pts, plan.unsaved, plan.savedId, r, act, level, host.stops(pts), plan.pinnedIndices(),
-            host.datedName(), host.days(pts), plan.anchorsFor(act, level)) { host.difficulty(r, act) }, why)
+            host.datedName(), host.days(pts), plan.anchorsFor(act, level), { host.difficulty(r, act) }, host.trails), why)
         // its Zuletzt entry holds these points now: the plan is that entry "as it is" – an Undo back to them is not
         // "changed", one back to an older version is, and updates the entry again (never dropped, review 2026-11-20)
         if (updated != null) plan.setSaved(plan.linkName, updated, pts)
@@ -269,13 +271,14 @@ open class SaveState(
         val act = host.activity; val level = host.sac
         val stops = host.stops(pts); val pins = plan.pinnedIndices()
         val anchors = plan.anchorsFor(act, level).takeIf { pts == plan.points.toList() } ?: emptyMap()
+        val trails = host.trails
         step(what, end, {
             runCatching {
                 store.insertPlanned(title, PlannedRow(
                     act.name, level,
                     r?.distanceM ?: 0.0, r?.ascentM ?: 0.0, r?.descentM ?: 0.0, r?.durationS ?: 0.0,
                     listOf((r?.points ?: pts).map { TrackPoint(it.lat, it.lon, it.ele) }),
-                    stops, pins, difficulty = host.difficulty(r, act), days = host.days(pts), anchors = anchors,
+                    stops, pins, difficulty = host.difficulty(r, act), days = host.days(pts), anchors = anchors, trails = trails,
                 )).also { host.storeTimes(it, r, act) }
             }.onFailure { Problems.error("db", "Saving a planned route failed", it) }.getOrNull()
         }) { id ->
@@ -326,6 +329,7 @@ open class SaveState(
         val act = host.activity; val level = host.sac
         val stops = host.stops(pts); val pins = plan.pinnedIndices()
         val anchors = plan.anchorsFor(act, level).takeIf { pts == plan.points.toList() } ?: emptyMap()
+        val trails = host.trails
         val opened = plan.savedPoints?.let { p -> com.onpath.app.sync.SaveRule.pointsKey(p.map { it.lat to it.lon }) }
         val end = { saving = false }
         // changed by sync since it was opened here (review sync H3): save as a copy, the other edit stays
@@ -346,7 +350,7 @@ open class SaveState(
                                 act.name, level,
                                 r?.distanceM ?: 0.0, r?.ascentM ?: 0.0, r?.descentM ?: 0.0, r?.durationS ?: 0.0,
                                 listOf((r?.points ?: pts).map { TrackPoint(it.lat, it.lon, it.ele) }),
-                                stops, pins, difficulty = host.difficulty(r, act), days = host.days(pts), anchors = anchors,
+                                stops, pins, difficulty = host.difficulty(r, act), days = host.days(pts), anchors = anchors, trails = trails,
                             ),
                         ).also {
                             if (it) { host.forgetTimes(id); host.storeTimes(id, r, act) }

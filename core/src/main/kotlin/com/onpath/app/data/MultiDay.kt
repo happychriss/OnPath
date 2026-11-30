@@ -4,6 +4,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.routing.DayLimits
 import com.onpath.app.routing.Hotel
 import com.onpath.app.routing.NightMark
+import com.onpath.app.routing.OpenEnd
 import com.onpath.app.routing.PlanCode
 import com.onpath.app.routing.PlanDays
 import com.onpath.app.routing.SharedPlan
@@ -21,10 +22,12 @@ data class MultiDay(
     val limits: DayLimits = DayLimits.NONE,
     val nights: Map<Int, NightMark> = emptyMap(),
     val description: String? = null,
+    /** The planner's open day ends ([SharedPlan.openEnds]), kept as they came; null = none known. */
+    val openEnds: List<OpenEnd>? = null,
 ) {
     /** [plan] with these days (the points, pins and names are the plan's). */
     fun into(plan: SharedPlan): SharedPlan = plan.copy(days = days, limits = limits,
-        nights = PlanDays.clean(plan.points, nights), description = description)
+        nights = PlanDays.clean(plan.points, nights), description = description, openEnds = openEnds)
 
     fun toJson(): String = JSONObject().apply {
         put("days", days)
@@ -43,11 +46,28 @@ data class MultiDay(
             }
         })
         description?.let { put("description", it) }
+        openEnds?.let { ends ->
+            put("openEnds", JSONArray().apply {
+                ends.forEach { e -> put(JSONObject().put("after", e.after).put("lat", e.lat).put("lon", e.lon)) }
+            })
+        }
     }.toString()
 
     companion object {
+        /** The stored open ends; unreadable ones (reported) count as none – the days stay. */
+        private fun openEnds(o: JSONObject): List<OpenEnd>? {
+            val a = o.optJSONArray("openEnds") ?: return null
+            return try {
+                (0 until a.length()).map { k ->
+                    a.getJSONObject(k).let { OpenEnd(it.getInt("after"), it.getDouble("lat"), it.getDouble("lon")) }
+                }
+            } catch (e: Exception) {
+                Problems.warn("db", "Stored open day ends of a multi-day route unreadable – worked out on this device", e); null
+            }
+        }
+
         /** The days of [plan]; null for a normal plan (no N). */
-        fun of(plan: SharedPlan): MultiDay? = plan.days?.let { MultiDay(it, plan.limits, plan.nights, plan.description) }
+        fun of(plan: SharedPlan): MultiDay? = plan.days?.let { MultiDay(it, plan.limits, plan.nights, plan.description, plan.openEnds) }
 
         /** The days stored in [json]; null for none or unreadable text (reported – the route stays, without its days). */
         fun fromJson(json: String?): MultiDay? {
@@ -66,7 +86,7 @@ data class MultiDay(
                                 h.optString("link").ifEmpty { null }))
                     }
                 }
-                MultiDay(days, limits, nights, o.optString("description").ifEmpty { null })
+                MultiDay(days, limits, nights, o.optString("description").ifEmpty { null }, openEnds(o))
             } catch (e: Exception) {
                 Problems.warn("db", "Stored days of a multi-day route unreadable – shown as a normal route", e); null
             }
