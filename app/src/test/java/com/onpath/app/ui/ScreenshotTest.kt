@@ -1130,6 +1130,16 @@ class ScreenshotTest {
         }
     }
 
+    /** W1 (Pixel 7, 2026-11-30): the pill for the map of a place; the sheet's line and „Offline: loading“ are still words beside it. */
+    @Test fun planWaitPillMap() = paparazzi.snapshot {
+        OnPathTheme {
+            Frame { PlanPanel(planUi(n = 2).copy(error = com.onpath.app.data.RoutingDataNotice.LOADING), PlanCallbacks()) }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                com.onpath.app.ui.progress.WaitPill(str(Res.string.wait_title_map_place), Modifier.padding(bottom = 200.dp), still = 0.3f)
+            }
+        }
+    }
+
     /** Hold on a middle point that is a POI (near the right edge): every option. */
     @Test fun pointMenuMiddlePoi() = paparazzi.snapshot {
         OnPathTheme {

@@ -17,6 +17,12 @@ class OneMotionRuleTest {
         assertTrue(w.contains("WaitMotion.opened()") && w.contains("WaitMotion.closed()"))
     }
 
+    /** The offline state top right is words and a still sign – also while it loads beside the pill or the box (captain 2026-11-30). */
+    @Test fun theOfflineStateTopRightDoesNotTurn() {
+        val block = src("MapFooter.kt").substringAfter("fun MapCreditTop(").substringBefore("object CreditPlace")
+        for (w in listOf("rotate(", "InfiniteTransition", "ProgressIndicator", "animate")) assertTrue("$w in MapCreditTop", !block.contains(w))
+    }
+
     @Test fun everyDecorativeBusySignAsks() {
         val asks = mapOf(
             "progress/WaitPill.kt" to listOf("if (text == null || !WaitMotion.othersMove()) return"),
