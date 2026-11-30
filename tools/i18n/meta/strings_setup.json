@@ -7,16 +7,10 @@
   },
   "setup_welcome_text": {
     "area": "Phone setup",
-    "context": "Welcome page text: offline map + guidance, a few phone settings, about a minute – OWNER-CHOSEN WORDS 2026-11-08 evening (no 'or later' sentence: the Later button says it); never reword",
+    "context": "First start, first page: the welcome sentence over the first missing step (Chriss 2026-11-30, picture B)",
     "priority": 1,
     "confidence": "sicher",
-    "decided": "Owner 2026-11-08 evening (setup texts, father feedback build)"
-  },
-  "setup_welcome_now": {
-    "area": "Phone setup",
-    "context": "Welcome page: start the guide",
-    "priority": 1,
-    "confidence": "sicher"
+    "decided": "Chriss 2026-11-30 (first start B); the sentence is the first one of his words of 2026-11-08"
   },
   "setup_later": {
     "area": "Phone setup",
@@ -510,5 +504,12 @@
     "context": "Settings list: Phone setup summary in amber while recommended steps are open (row moved to the top with an amber dot, owner 2026-11-08), %1$d = number of open steps",
     "priority": 1,
     "confidence": "sicher"
+  },
+  "setup_first_loc_why": {
+    "area": "Phone setup",
+    "context": "First start, first page (Chriss 2026-11-30): why the location – his words; elsewhere setup_loc_why",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-11-08 evening (setup texts, father feedback build)"
   }
 }

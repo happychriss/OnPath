@@ -48,10 +48,23 @@ data class SetupGuide(
             val id = g.current ?: return g
             // fine now, or no longer relevant (precise without any location: the location step asks for both)
             val ok = PhoneCheck.guideOk(purpose, id, s)
-            if (ok || !PhoneCheck.applies(id, s, vibrationOn, voiceOn)) g = g.next(done = id.takeIf { ok })
+            if (ok || !PhoneCheck.applies(id, s, vibrationOn, voiceOn)) g = g.next(done = id.takeIf { ok }).joined(s, voiceOn)
             else return g
         }
     }
+
+    /**
+     * The first start (Chriss 2026-11-30: no welcome page, the first missing step is the first page) opens before the quiet
+     * voice check has answered. A missing voice joins when the user goes on from a page – „Schritt 1 von N“ never changes
+     * while its page stands.
+     */
+    fun joined(s: PhoneState, voiceOn: Boolean): SetupGuide =
+        if (purpose != Purpose.FIRST_SETUP || CheckId.VOICE in steps || !PhoneCheck.applies(CheckId.VOICE, s, voiceOn = voiceOn) ||
+            PhoneCheck.guideOk(purpose, CheckId.VOICE, s)) this
+        else copy(steps = steps + CheckId.VOICE)
+
+    /** The very first page of the first start: it carries the welcome. */
+    val firstPage: Boolean get() = purpose == Purpose.FIRST_SETUP && index == 0
 
     enum class End { ALL_SET, SOME_LATER, TOUR_NOT_READY }
 

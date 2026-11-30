@@ -32,11 +32,14 @@ abstract class SetupScreenshotTest {
     private val samsung = PhoneState(sdk = 34, manufacturer = "samsung", location = LocationGrant.PRECISE, vibrationFelt = Felt.YES)
     private val located = fresh.copy(location = LocationGrant.PRECISE)
 
-    private fun shot(guide: SetupGuide?, welcome: Boolean = false, phone: PhoneState = fresh, taken: Map<CheckId, Taken> = emptyMap()) =
-        paparazzi.snapshot { OnPathTheme { SetupGuideScreen(guide, welcome, phone, taken, SetupCallbacks()) } }
+    private fun shot(guide: SetupGuide?, phone: PhoneState = fresh, taken: Map<CheckId, Taken> = emptyMap()) =
+        paparazzi.snapshot { OnPathTheme { SetupGuideScreen(guide, phone, taken, SetupCallbacks()) } }
 
-    @Test fun welcome() = shot(null, welcome = true)
-    @Test fun locationStep() = shot(SetupGuide.of(Purpose.FIRST_SETUP, fresh))
+    /** The first start (Chriss 2026-11-30, B): the first missing step is the first page – one step, and a phone with three. */
+    @Test fun firstStartOneStep() = shot(SetupGuide.of(Purpose.FIRST_SETUP, fresh))
+    @Test fun firstStartThreeSteps() = three.let { shot(SetupGuide.of(Purpose.FIRST_SETUP, it, voiceOn = true), phone = it) }
+    private val three get() = fresh.copy(locationOn = false, voice = com.onpath.app.setup.VoiceStatus.MISSING)
+    @Test fun locationStep() = shot(SetupGuide.of(Purpose.LOCATE, fresh))
     @Test fun locationRemovedByThePhone() =
         shot(SetupGuide.of(Purpose.BEFORE_TOUR, fresh), taken = mapOf(CheckId.LOCATION to Taken.BY_PHONE))
     @Test fun locationBlocked() =

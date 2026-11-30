@@ -31,8 +31,11 @@ class UxReviewFixesTest {
 
     @Test fun firstStartDialogsComeOneAfterTheOther() {
         val main = File("src/main/java/com/onpath/app/MainActivity.kt").readText()
-        // no system dialog at the first screen: the welcome page, location only from the guide after its explanation
-        assertTrue(main.contains("else vm.setup.setupWelcome = true"))
+        // no system dialog at the first screen: the guide's first missing step (Chriss 2026-11-30: no welcome page before it),
+        // Android's dialog only after its explanation; the phone is read before, so the steps are the real ones
+        val first = main.substringAfter("if (!vm.prefs.setupWelcomeSeen) {").substringBefore("    }\n\n")
+        assertTrue(first.indexOf("refreshPhone()") in 0 until first.indexOf("vm.setup.firstStart()"))
+        assertTrue("the quiet voice check only with a page there", first.contains("if (vm.setup.setupOpen && vm.setup.voiceUsed"))
     }
 
 }

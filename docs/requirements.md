@@ -265,7 +265,7 @@ The app has one main screen (the map) and four secondary screens. Every action i
 - Large touch targets (at least 48 dp) usable with gloves and in sunlight; high-contrast mode.
 - Status always visible in one small indicator: GPS (good / weak / off) and recording (on / paused). No other badges.
 - No pop-ups during navigation except off-route and critical battery.
-- First start: three short screens (what the app does, location permission, download your first region). No account.
+- First start (Chriss 2026-11-30, picture B): no welcome page – the first missing step is the first page. It carries the welcome and one sentence, then the step in bold with its words (the location: „Für deine Position auf der Karte. Standort und Touren bleiben auf deinem Handy.“). Nothing missing = no page. „Schritt 1 von N“ only with more than one step, and N never changes while its page stands (a missing voice, known after ~1 s, joins when the user goes on). „Später“ and the end page as before; no window over the setup; the first map loads behind it as soon as the location is there. No account. (`SetupGuide`, `PhoneSetupState.firstStart`, `PhoneCheckTest`, `FirstStartE2ETest`)
 - Languages for v1: English and German; all text in resource files for community translation.
 
 ## 8. Non-functional requirements

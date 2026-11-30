@@ -9,7 +9,7 @@ import com.onpath.app.debug.Problems
 
 /**
  * Phone setup (docs/design/onboarding-phone-check.md) – out of AppViewModel (review Arch 3, owner 2026-11-01), the same
- * code: the phone as MainActivity reads it, the welcome, the step-by-step guide and its answers. The ViewModel owns it
+ * code: the phone as MainActivity reads it, the step-by-step guide and its answers. The ViewModel owns it
  * (created where these members were declared) and forwards every member, so the UI and the emulator tests are
  * unchanged. [settingsNow] = the current settings (vibration / voice in use).
  */
@@ -23,13 +23,11 @@ class PhoneSetupState(private val prefs: Prefs, private val settingsNow: () -> A
     var unusedReset = com.onpath.app.setup.ResetStatus.UNKNOWN
     /** What the phone or the user removed since the last use (the guide and Settings say so calmly). */
     var phoneTaken by mutableStateOf<Map<com.onpath.app.setup.CheckId, com.onpath.app.setup.Taken>>(emptyMap())
-    /** The first-start welcome ("Set up now / Later"). */
-    var setupWelcome by mutableStateOf(false)
     /** The open step-by-step guide; null = none. */
     var setupGuide by mutableStateOf<com.onpath.app.setup.SetupGuide?>(null)
         private set
     private var setupThen: (() -> Unit)? = null
-    val setupOpen: Boolean get() = setupWelcome || setupGuide != null
+    val setupOpen: Boolean get() = setupGuide != null
 
     /** Navigation vibrations in use: the vibration step applies only then. */
     val vibrationUsed: Boolean get() = settings.junctionGuide == com.onpath.app.data.JunctionGuide.VIBRATION ||
@@ -37,7 +35,9 @@ class PhoneSetupState(private val prefs: Prefs, private val settingsNow: () -> A
 
     fun updatePhone(s: com.onpath.app.setup.PhoneState) {
         phone = s
+        val before = setupGuide?.index
         setupGuide = setupGuide?.refresh(s, vibrationUsed, voiceUsed)
+        if (setupGuide?.index != before) firstStartSeen()
         finishSetupIfDone()
     }
 
@@ -79,9 +79,18 @@ class PhoneSetupState(private val prefs: Prefs, private val settingsNow: () -> A
         setupGuide = com.onpath.app.setup.SetupGuide.single(id); voiceTest = null
     }
 
-    fun setupWelcomeNow() {
-        setupWelcome = false; prefs.setupWelcomeSeen = true
-        openSetup(com.onpath.app.setup.Purpose.FIRST_SETUP)
+    /**
+     * The first start (Chriss 2026-11-30): the first missing step is the first page, no welcome page before it; with the
+     * location allowed already nothing comes. Asked once ([com.onpath.app.data.Prefs.setupWelcomeSeen]), from the first answer on.
+     */
+    fun firstStart() {
+        if (prefs.setupWelcomeSeen || setupGuide != null) return
+        if (phone.location != com.onpath.app.setup.LocationGrant.NONE) prefs.setupWelcomeSeen = true
+        else openSetup(com.onpath.app.setup.Purpose.FIRST_SETUP)
+    }
+
+    private fun firstStartSeen() {
+        if (setupGuide?.purpose == com.onpath.app.setup.Purpose.FIRST_SETUP && !prefs.setupWelcomeSeen) prefs.setupWelcomeSeen = true
     }
 
     /** "Later": before a tour a recommended step stays quiet for a week. */
@@ -91,14 +100,15 @@ class PhoneSetupState(private val prefs: Prefs, private val settingsNow: () -> A
         if (id != null && g.purpose == com.onpath.app.setup.Purpose.BEFORE_TOUR &&
             com.onpath.app.setup.PhoneCheck.need(id) != com.onpath.app.setup.Need.REQUIRED) prefs.snooze(id, System.currentTimeMillis())
         answered(id)
-        setupGuide = g.putOff().refresh(phone, vibrationUsed, voiceUsed); voiceTest = null
+        setupGuide = g.putOff().joined(phone, voiceUsed).refresh(phone, vibrationUsed, voiceUsed); voiceTest = null
+        firstStartSeen()
         finishSetupIfDone()
     }
 
     /** The system dialog for [id] came back without it. */
     fun setupDenied(id: com.onpath.app.setup.CheckId) {
         val g = setupGuide ?: return
-        if (g.current == id && !com.onpath.app.setup.PhoneCheck.isOk(id, phone)) setupGuide = g.denied(id)
+        if (g.current == id && !com.onpath.app.setup.PhoneCheck.isOk(id, phone)) { setupGuide = g.denied(id); firstStartSeen() }
     }
 
     fun setupVibrationPlayed() { setupGuide = setupGuide?.vibrationPlayed() }
@@ -144,9 +154,9 @@ class PhoneSetupState(private val prefs: Prefs, private val settingsNow: () -> A
         updatePhone(phone.copy(brandDone = true))
     }
 
-    /** Closes the welcome / guide (Back, Close, Later on the welcome). */
+    /** Closes the guide (Back, Close). */
     fun closeSetup() {
-        if (setupWelcome) { setupWelcome = false; prefs.setupWelcomeSeen = true }
+        firstStartSeen()
         setupGuide = null; voiceTest = null
         setupThen = null
     }
