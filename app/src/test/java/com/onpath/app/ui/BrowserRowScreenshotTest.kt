@@ -47,6 +47,14 @@ abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
     }
     @Test fun justPairedWaiting() = justPaired(on.copy(browser = com.onpath.app.plansync.BrowserLink.WAITING, lastOkMs = 0, sinceMs = now), emptyList())
     @Test fun justPairedWithTours() = justPaired(on, tours.take(2))
+    /** Tours there, but the filter hides all of them and nothing is under Zuletzt (device test 2026-11-30): the row stays. */
+    @Test fun filteredToNothing() = paparazzi.snapshot {
+        OnPathTheme {
+            CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(SyncState(), now) {}) {
+                RoutesScreen(tours, {}, {}, {}, {}, {}, liveNowMs = now, initialActivity = com.onpath.app.routing.Activity.EBIKE)
+            }
+        }
+    }
     @Test fun offer() = shot(SyncState())
     @Test fun connected() = shot(on)
     @Test fun problem() = shot(on.copy(problem = SyncProblem.Refused(507, "full")))

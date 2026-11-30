@@ -439,7 +439,7 @@ fun RoutesScreen(
             PullToSync(if (tab == RoutesTab.PLANNED) onPull else null, pulling) {
             if (saved.isEmpty() && !hasRecent) {
                 // a list of one so the empty Planned tab can be pulled too
-                LazyColumn(Modifier.fillMaxSize()) { item {
+                LazyColumn(Modifier.fillMaxSize()) { if (tours.isNotEmpty()) item { BrowserRow(tab, Modifier.padding(horizontal = 12.dp)) }; item {
                     Box(Modifier.fillParentMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { // the spinner runs: not known yet
                         if (!pulling) Text(if (query.isNotBlank()) str(Res.string.routes_search_none, query.trim())
                             else if (favOnly) str(Res.string.routes_fav_none)
