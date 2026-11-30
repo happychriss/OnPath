@@ -112,7 +112,17 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   Rundgang per update**.
 - **Don't weaken CI gates** without the owner's explicit words. Releases are batched unless the owner asks.
 
-## The owner's phone (Pixel 7 since 2026-11-27, on USB at donald, adb)
+## The phones (Pixel 7 = test device on USB at donald, adb; Pixel 8 = the owner's own phone)
+- **The Pixel 7 is a test device (owner 2026-11-30 07:47 and 22:15: „du kannst immer installieren, löschen, unterbrechen,
+  bitte merken und verteilen“):** any role may install, wipe, uninstall, delete tours / sessions / the OnPath backup and
+  interrupt a running app there at any time, without asking. Before deleting, name the device by its model
+  (`adb devices -l` → Pixel 7; serial 28121FDH2001R7, checked 2026-11-30) – anything else: stop. A backup to
+  `~/onpath-cells-work/` first is still good practice. If the permission check refuses a step (it refused
+  `adb uninstall` on 2026-11-30), do not go around it: say what the owner has to do himself. Two sessions never use the
+  phone at once – agree who has it.
+- **The Pixel 8 is the owner's own phone with his real tours:** never install, clear or delete anything there; it gets
+  releases through the update only.
+- The lines below are the careful way for a phone with real data; on the Pixel 7 they are no longer limits.
 - Install builds with `adb install -r` (**no wipe** – tours and maps stay) unless the owner asks for a fresh install.
   Never `pm clear` / uninstall by accident (that also deletes the map data in `Android/data/…/files/onpath/`).
 - Check first whether a tour is recording (`adb shell dumpsys activity services com.onpath.app` → RecordingService).
