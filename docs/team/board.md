@@ -95,6 +95,13 @@ fa40fd26f + aab48c9a2 + 66190f3bc, merges only, never merged itself), forced gat
 main only, after the plan format is on main (owner's sentence in the day-4 thread still open). Owner's words so far:
 "A-D" 07:43, "warten mergen" 07:45; `fix/unit-flakes` still without his sentence.
 
+**08:32 UTC (captain)** – the plan format is on main: 3fe0e266a (owner's word 07:49; forced gate app 2178 / core 2243 /
+state 1143, 0 red). Planner deploy follows through GitHub ("Web planner" green → run with deploy) by the day-4 thread; the
+HP session keeps breaking off. Pixel 7 holds `test/all-open` f11bf94a8 (everything open + `fix/trip-maps-dropped` ffd497fff:
+an older plan's corridor dropped the other days' maps – in the code since 78cac6f1e, so also in 0.18.13 / 0.18.14). Next on
+main: waiting fa40fd26f (word 07:45) → A–D (word 07:43). After the owner's short test, his "alles auf main" covers
+`fix/unit-flakes`, the test fixes and ffd497fff.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
