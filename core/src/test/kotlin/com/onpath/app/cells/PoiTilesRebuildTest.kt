@@ -65,7 +65,8 @@ class PoiTilesRebuildTest {
         var seen: Int? = null; var oldThere = false
         lateinit var mc: MapCells
         onWrite = { if (seen == null) { seen = mc.generation.value; oldThere = File(mc.store.storeDir, "g%06d".format(old)).isDirectory } }
-        mc = cells().also { it.start() }
+        mc = cells() // assigned before the worker runs: its write asks for mc (red on GitHub 2026-11-30: start() first, the worker was faster)
+        mc.start()
         waitFor("rebuilt") { mc.generation.value == old + 1 }
         assertEquals("the map shown while it is written", old, seen)
         assertTrue(oldThere)

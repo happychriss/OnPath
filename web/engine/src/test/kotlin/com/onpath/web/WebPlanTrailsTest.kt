@@ -14,7 +14,7 @@ import org.junit.Test
  * A plan carries its „Markierten Wegen folgen“ level (Chriss 2026-11-29 21:43, thread „Tag 4 auf dem Handy
  * richtigstellen“: München → Venedig gave 605 km in the browser on „Mehr“ and 610 km on the phone on „Standard“ – the
  * opening device's setting decided the line). PlanCode tag 8: the page reads it on open and routes with it (main.ts
- * planTrails), this browser's setting only for a new plan; every code the page writes carries the plan's level.
+ * planTrails), this browser's setting only for a new plan; a code the page writes carries the plan's level, an old plan's none.
  */
 class WebPlanTrailsTest {
     private val pts = "46.600000,11.200000;46.650000,11.200000;46.700000,11.200000"
@@ -36,9 +36,13 @@ class WebPlanTrailsTest {
             assertEquals(level, PlanCode.decode(Engine.planCode(pts, "BIKE_TOURING", 2, "", "", "x", "", level))!!.trails)
             assertEquals(level, PlanCode.decode(WebDays.planCode(pts, "BIKE_TOURING", 2, "", "", "x", "d\t2", "", level, ""))!!.trails)
         }
-        // none given (-1): the engine's level, the one the open plan routes with
+    }
+
+    @Test fun anOldPlansCodeComesBackWithoutALevel() {
+        // saved before the field (the phone's DB null): never filled in with this browser's – the same code comes back
         Engine.setMarkedTrails(MarkedTrails.MORE)
-        assertEquals(MarkedTrails.MORE, PlanCode.decode(Engine.planCode(pts, "BIKE_TOURING", 2, "", "", "x", "", -1))!!.trails)
+        assertEquals(plain, Engine.planCode(pts, "BIKE_TOURING", 2, "", "", "München – Venedig", "", -1))
+        assertNull(PlanCode.decode(WebDays.planCode(pts, "BIKE_TOURING", 2, "", "", "x", "d\t2", "", -1, ""))!!.trails)
     }
 
     @Test fun aStoredTripSharedFromMeineTourenKeepsItsDayEnds() {

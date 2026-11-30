@@ -484,7 +484,7 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       const pts = p.points.map(([la, lo]) => `${la.toFixed(6)},${lo.toFixed(6)}`).join(';');
       const anchors = p.live ? e.anchorsLive(pts, p.anchors ?? '') : p.anchors ?? '';
       // a multi-day tour carries its days and night marks (tourText, WebDays.parseTour)
-      // its own marked-trails level (-1 = the engine's); the open plan's day ends are worked out from its line, a stored one's carried
+      // its own marked-trails level (-1 = none, an old plan's); the open plan's day ends are worked out from its line, a stored one's carried
       const trails = p.trails ?? -1;
       reply({ id: req.id, ok: true, code: p.tour ? e.planCodeTour(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '', tourText(p.tour), anchors,
         trails, p.live ? '' : p.ends ?? '')
