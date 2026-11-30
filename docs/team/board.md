@@ -127,6 +127,14 @@ the owner's word on the app fixes: `fix/unit-flakes`, `fix/pixel7-on-wait` 83d02
 "Meine Touren": the owner designs a new layout with the donald thread (pictures only, local branch pic/browser-in-tours);
 decision card open: does 0.18.15 wait for it.
 
+**15:55 UTC (captain)** – everything from the test state is on main except the new "Meine Touren" page. Owner's
+"Ja alles" 15:07: `fix/unit-flakes` e1ee5aefd, `fix/pixel7-on-wait` aebdc9bc7, `fix/trip-maps-dropped` a7eff6969 (forced:
+core 2249 / state 1154 / app 2181, 0 red; "Unit tests" on GitHub green 46451191754). Parity by HP 717583795, "Web planner"
+green, planner unchanged (live 71e6b63a5). Waiting: `feat/tours-page` 278c51e03 (V1 of "Meine Touren": browser row under
+"Geplant", ☰ entry and its yellow dot gone, Settings card stays; S3 / P2 / K1 built on recommendation only – the owner
+decides; landing after pairing unchanged) – on the Pixel 7, device tests 46452157838 running, needs the owner's word after his
+look. Release 0.18.15: decision card open (wait for this page or not). PR 29 / PR 30 untouched.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
