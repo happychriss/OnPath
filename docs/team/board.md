@@ -119,6 +119,14 @@ built after the owner's choice; (B) on his "alles auf main" (not given yet): `fi
 deploy; (D) release on GO of `release_check.sh`, note draft to the captain first. The Pixel 8 runs 0.18.14 and does not
 know the new plan format until then. Item `items/2026-11-30-level-like-t-level.md` waits for one question to the owner.
 
+**13:50 UTC (captain)** – planner live with main 71e6b63a5 (deploy 13:35 UTC, HP): save button counts the level
+(31d4ae5f2), robust-smoke race fixed (71e6b63a5); owner's word 13:17 in the HP thread. New HP thread "Planer-Rolle übernehmen
+(HP)" owns `web/`, parity and deploys again. First start on an empty Pixel 7: proven for a built area (picture
+erster-start-pixel7.png); an unbuilt area at the first start not on a device (unit test only). Still off main, waiting for
+the owner's word on the app fixes: `fix/unit-flakes`, `fix/pixel7-on-wait` 83d02b75a, `fix/trip-maps-dropped` ffd497fff.
+"Meine Touren": the owner designs a new layout with the donald thread (pictures only, local branch pic/browser-in-tours);
+decision card open: does 0.18.15 wait for it.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
