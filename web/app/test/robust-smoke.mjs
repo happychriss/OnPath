@@ -434,6 +434,15 @@ const planFromLink = async (c) => {
   await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('onpath.progress.')) localStorage.removeItem(k); });
   return p;
 };
+// every end of a wait from here on: finished or not, the route run part of it ([plan]), and what it wrote
+const recordEnds = (p) => p.evaluate(() => { const o = window.__wait.overlay(); window.__ends = []; window.__planIn = false;
+  const plan = o.plan.bind(o); o.plan = (run, ...a) => { if (run) window.__planIn = true; return plan(run, ...a); };
+  const begin = o.begin.bind(o); o.begin = () => { if (o.planIn) window.__planIn = true; return begin(); };
+  const end = o.end.bind(o);
+  o.end = (f) => { const inPlan = window.__planIn; window.__planIn = false; const r = end(f);
+    window.__ends.push({ f, plan: inPlan, ls: Object.keys(localStorage).filter((k) => k.startsWith('onpath.progress.')).map((k) => k + '=' + localStorage.getItem(k)) }); return r; }; });
+// nothing of the route is learned at all; the map's shares only by a map wait of its own that finished
+const onlyMapLearned = (ls, ends) => ls.every((x) => x.startsWith('onpath.progress.mapSteps=')) && (ls.length === 0 || ends.some((e) => !e.plan && e.f));
 { // (a)
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await c.addInitScript(winTracker);
@@ -445,11 +454,7 @@ const planFromLink = async (c) => {
   // on a slow runner – rightly teaches the map's shares; CI 2026-11-21 twice: mapSteps learned beside the failed plan)
   // [plan]: the route run was part of that wait (overlay.plan with a run while it was open) – CI 2026-11-21: a map wait
   // of its own can end (finished, teaching the map's shares) after the click, before the failed plan's wait ends
-  await p.evaluate(() => { const o = window.__wait.overlay(); window.__ends = []; window.__planIn = false;
-    const plan = o.plan.bind(o); o.plan = (run, ...a) => { if (run) window.__planIn = true; return plan(run, ...a); };
-    const end = o.end.bind(o);
-    o.end = (f) => { const inPlan = window.__planIn; window.__planIn = false; const r = end(f);
-      window.__ends.push({ f, plan: inPlan, ls: Object.keys(localStorage).filter((k) => k.startsWith('onpath.progress.')).map((k) => k + '=' + localStorage.getItem(k)) }); return r; }; });
+  await recordEnds(p);
   await p.click('#reverse');
   const came = await p.waitForSelector('#waitwin', { timeout: 10_000 }).then(() => true, () => false);
   await p.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 10_000 }).catch(() => {});
@@ -461,10 +466,7 @@ const planFromLink = async (c) => {
   // the failed plan's wait (the wait the route run was part of) ends unfinished; a map wait of its own may end around it
   const planEnds = ends.filter((e) => e.plan);
   check(planEnds.length > 0 && planEnds.every((e) => e.f === false), `a failed plan: its wait ends unfinished (${JSON.stringify(ends)})`);
-  // nothing of the route is learned at all; the map's shares only by a map wait of its own that finished
-  const routeLs = ls.filter((x) => !x.startsWith('onpath.progress.mapSteps='));
-  const mapOk = ls.every((x) => !x.startsWith('onpath.progress.mapSteps=')) || ends.some((e) => !e.plan && e.f);
-  check(routeLs.length === 0 && mapOk, `a failed plan: no learned shares written (${ls.join(' ')}; ends ${JSON.stringify(ends.map((e) => e.f))})`);
+  check(onlyMapLearned(ls, ends), `a failed plan: no learned shares written (${ls.join(' ')}; ends ${JSON.stringify(ends.map((e) => e.f))})`);
   await c.close();
 }
 { // (b)
@@ -478,10 +480,22 @@ const planFromLink = async (c) => {
   check(err && !r.win, `engine not there: the error line shows and the link's wait window is gone (${JSON.stringify(r)})`);
   await c.close();
 }
-for (const hold of [false, true]) { // (c) [hold]: another job (the map's tiles, say) is still open when Cancel is pressed
+for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (the map's tiles, say) is still open when Cancel is pressed
+  // 'own map wait': the link's first wait taught the map's shares (a slow runner's), and a short map wait of its own ends
+  // after Cancel: it writes those shares back (progressmemory.ts keeps them for the page) – the stopped run taught nothing
+  // (CI 2026-11-29 and -30: red by exactly this, at random)
+  const own = hold === 'own map wait', held = hold === true;
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const p = await planFromLink(c);
-  if (hold) await p.evaluate(() => window.__wait.overlay().job('hold', 0, 100, 'map', false));
+  if (own) {
+    await p.evaluate(async () => { const o = window.__wait.overlay(), ms = (n) => new Promise((r) => setTimeout(r, n));
+      o.job('own', 0, 100, 'map', false); o.areas([{ id: 'own', state: 'building', progress: 0.1, eta: 3 }]); await ms(2400);
+      o.areas([{ id: 'own', state: 'ready', progress: 1 }]); await ms(700); o.finish('own'); o.areas([]); await ms(700); });
+    const taught = await learned(p);
+    check(taught.length === 1 && taught[0].startsWith('onpath.progress.mapSteps='), `Cancel with a map wait of its own: the first wait taught the map's shares (${taught.join(' ')})`);
+  }
+  await recordEnds(p);
+  if (held) await p.evaluate(() => window.__wait.overlay().job('hold', 0, 100, 'map', false));
   await p.evaluate(() => { // Cancel's answer from the worker is late, and the stopped run reports once more meanwhile
     const e = window.__engine, call = e.call.bind(e);
     window.__late = 0; window.__realPlan = e.plan.bind(e);
@@ -495,20 +509,26 @@ for (const hold of [false, true]) { // (c) [hold]: another job (the map's tiles,
   const code2 = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6879, 11.1111]], activity: 'HIKE', sac: 3, pinned: [], names: {}, title: null }));
   await p.evaluate((c2) => { location.hash = '#p=' + c2; }, code2);
   await p.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 });
-  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('onpath.progress.')) localStorage.removeItem(k); });
+  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('onpath.progress.')) localStorage.removeItem(k); window.__ends = []; });
   await p.click('#waitwin .wwcancel');
   await p.waitForFunction(() => window.__late > 0, null, { timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(150); // Cancel's answer is still on its way (planning goes on): the stopped run's late report is in
   const ghost = await p.evaluate(() => ({ active: window.__wait.overlay().active, late: window.__late, planning: window.__state.planning }));
   await p.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 10_000 }).catch(() => {});
+  if (own) await p.evaluate(async () => { const o = window.__wait.overlay(); o.job('own', 0, 100, 'map', false); await new Promise((r) => setTimeout(r, 150)); o.finish('own'); });
   await p.waitForTimeout(500);
-  const ls = await learned(p);
-  if (!hold) check(ghost.late > 0 && !ghost.active, `Cancel: a late report of the stopped run does not start the wait again (${JSON.stringify(ghost)})`);
-  check(ls.length === 0, `Cancel${hold ? ' with another job open' : ''}: nothing learned from the stopped run (${ls.join(' ')})`);
+  const ls = await learned(p), ends = await p.evaluate(() => window.__ends);
+  if (!held) check(ghost.late > 0 && !ghost.active, `Cancel: a late report of the stopped run does not start the wait again (${JSON.stringify(ghost)})`);
+  const what = held ? ' with another job open' : own ? ' with a map wait of its own' : '';
+  // the stopped run's wait ends unfinished; a map wait of its own may finish around it
+  const planEnds = ends.filter((e) => e.plan);
+  check(planEnds.length > 0 && planEnds.every((e) => !e.f), `Cancel${what}: the stopped run's wait ends unfinished (${JSON.stringify(ends.map((e) => ({ f: e.f, plan: e.plan })))})`);
+  if (own) check(ls.length === 1 && ends.some((e) => !e.plan && e.f), `Cancel${what}: the map wait did end and wrote the map's shares back (${ls.join(' ')})`);
+  check(onlyMapLearned(ls, ends), `Cancel${what}: nothing learned from the stopped run (${ls.join(' ')})`);
   await p.evaluate(() => { window.__engine.plan = (pts, a, s, pin, cb) => { cb({ phase: 'download', done: 10, bytes: 1000 }); return new Promise(() => {}); }; });
   await p.click('#planAnyway', { timeout: 10_000 });
   const again = await p.waitForSelector('#waitwin', { timeout: 20_000 }).then(() => true, () => false);
-  check(again, `Cancel, then Calculate${hold ? ' with another job still open' : ''}: the new route gets its window`);
+  check(again, `Cancel, then Calculate${held ? ' with another job still open' : own ? ' after a map wait of its own' : ''}: the new route gets its window`);
   await c.close();
 }
 
