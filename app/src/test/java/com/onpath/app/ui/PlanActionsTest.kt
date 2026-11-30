@@ -46,14 +46,16 @@ class PlanActionsTest {
         assertTrue(RouteRules.saveInMenu(2))
         assertFalse(RouteRules.saveInMenu(1))
         val items = src("ui/PlanTopBar.kt").substringAfter("internal fun PlanMenuItems(").substringBefore("\n}\n")
-        val order = listOf("plan_menu_my_routes", "menu.onSaveRoute", "menu.onPairBrowser", "common_settings")
+        val order = listOf("plan_menu_my_routes", "menu.onSaveRoute", "common_settings")
             .map { items.indexOf(it) }
         // owner 2026-11-02 (#15): "Aufzeichnung starten" is gone from ☰ – the green start button does it
         assertFalse("no Start recording in ☰", items.contains("plan_menu_start_recording") || items.contains("onStartRecording"))
-        assertTrue("☰: My routes · Save route · Pair with browser · Settings $order",
+        // Chriss 2026-11-30: the browser is not in ☰ any more (Meine Touren → Geplant and Settings have it), so no dot on ☰ either
+        val bar = src("ui/PlanTopBar.kt")
+        assertFalse("no browser in ☰, no dot", listOf("onPairBrowser", "SyncMenu", "dotWarn", "OnPathColors.Warn").any { bar.contains(it) })
+        assertTrue("☰: My routes · Save route · Settings $order",
             order.all { it >= 0 } && order == order.sorted())
         // owner 2026-11-06 (Zuletzt): no sign and no dot for an unsaved plan – nothing is lost
-        assertFalse("no dot for unsaved", PlanMenu(onSaveRoute = {}).dotWarn)
         assertFalse(File("src/main/java/com/onpath/app/ui/PlanTopBar.kt").readText().contains("UnsavedSign"))
     }
 
@@ -66,7 +68,7 @@ class PlanActionsTest {
         val items = src("ui/PlanTopBar.kt").substringAfter("internal fun PlanMenuItems(").substringBefore("\n}\n")
         assertFalse(items.contains("plan_menu_recalc"))
         assertFalse(src("ui/MapScreen.kt").contains("recalcRow"))
-        val order = listOf("menu.onNewPlan", "menu.onRecordWithoutPlan", "HorizontalDivider()\n    menu.onPairBrowser").map { items.indexOf(it) }
+        val order = listOf("menu.onNewPlan", "menu.onRecordWithoutPlan", "HorizontalDivider()\n    MenuItem(Icons.Outlined.Settings").map { items.indexOf(it) }
         assertTrue("Neu planen, Nur aufzeichnen $order", order.all { it >= 0 } && order == order.sorted())
     }
 

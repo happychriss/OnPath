@@ -1686,7 +1686,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Pairing with a browser: [PairingFlow] (the pairing half of the sync), forwarded member by member. */
     val pairing: PairingFlow by lazy {
-        PairingFlow(sync, prefs, helperScope, object : PairingFlow.Screens {
+        PairingFlow(sync, helperScope, object : PairingFlow.Screens {
             override var showSettings: Boolean
                 get() = this@AppViewModel.settingsSlice.showSettings
                 set(v) { this@AppViewModel.settingsSlice.showSettings = v }
@@ -1704,7 +1704,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         })
     }
     /** The camera for the pairing code (no camera app: Settings → Browser sync with the line). */
-    fun openPairCamera(start: (String) -> Unit, fromSettings: Boolean) = pairing.openPairCamera(start, fromSettings)
+    fun openPairCamera(start: (String) -> Unit) = pairing.openPairCamera(start)
 
     // ---------------- plan links (A-005: routing/PlanLinks, docs/core-features/C15-plan-links.md) ----------------
 

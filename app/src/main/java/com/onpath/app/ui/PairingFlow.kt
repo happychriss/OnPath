@@ -3,7 +3,6 @@ package com.onpath.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.onpath.app.data.Prefs
 import com.onpath.app.debug.Problems
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
@@ -19,7 +18,6 @@ import kotlinx.coroutines.withContext
  */
 class PairingFlow(
     private val sync: com.onpath.app.plansync.PlanSync,
-    private val prefs: Prefs,
     private val scope: CoroutineScope,
     private val screens: Screens,
 ) {
@@ -39,35 +37,12 @@ class PairingFlow(
 
     fun syncNoteOk() { screens.syncNote = null }
 
-    /** ☰ → Pair with browser, the first time: the step line + Open camera as a question box on the Plan map ([PairEntry]). */
-    var pairHint by mutableStateOf(false)
-        private set
-
-    /** ☰ → Pair with browser: camera at once (paired / a problem → Settings → Browser sync; first time the step line). */
-    fun startPairing(start: (String) -> Unit) {
-        val step = PairEntry.step(sync.state.value, prefs.pairHintSeen)
-        Problems.info("sync", "Pair with browser from the menu: $step")
-        when (step) {
-            PairEntry.Step.SETTINGS -> screens.openSettings(SettingsPage.SYNC)
-            PairEntry.Step.HINT -> pairHint = true
-            PairEntry.Step.CAMERA -> openPairCamera(start, fromSettings = false)
-        }
-    }
-
-    fun pairHintCamera(start: (String) -> Unit) { pairHint = false; openPairCamera(start, fromSettings = false) }
-    fun pairHintCancel() { pairHint = false }
-
-    /**
-     * The camera for the pairing code. No camera app: from the map → Settings → Browser sync (its steps) with the line;
-     * on that page → the line there.
-     */
-    fun openPairCamera(start: (String) -> Unit, fromSettings: Boolean) {
-        val opened = PairEntry.openCamera(start) { e ->
+    /** „Kamera öffnen“ in the pairing window. No camera app → its line there. */
+    fun openPairCamera(start: (String) -> Unit) {
+        PairEntry.openCamera(start) { e ->
             Problems.warn("sync", "No camera app to scan the pairing code", e)
-            if (!fromSettings) screens.openSettings(SettingsPage.SYNC)
             screens.say(Txt.s(Res.string.sync_no_camera), NoticeKind.ERROR, NoticePlace.SETTINGS)
         }
-        if (opened) prefs.pairHintSeen = true
     }
 
     /** A pairing link (camera / QR code, a tapped link): Settings → Browser sync shows the check digits and asks. */

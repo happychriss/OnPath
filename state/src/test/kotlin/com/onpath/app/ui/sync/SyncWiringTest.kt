@@ -2,6 +2,7 @@ package com.onpath.app.ui.sync
 
 import com.onpath.app.testkit.sourceFile
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -90,15 +91,13 @@ class SyncWiringTest {
 
     /**
      * The pairing window (owner 2026-11-28 10:54, A-018): every pairing path lands in it ([SettingsPage.SYNC], its own page),
-     * never on Backup & browser – ☰ while paired / a problem, no camera app, a `#pair=` link (scanned, shared, pasted: all
-     * through PlanLinkFlow → receivePairing), a broken pairing link (openSyncSettings). The ☰ first time keeps its box on the map.
+     * never on Backup & browser – a `#pair=` link (scanned, shared, pasted: all through PlanLinkFlow → receivePairing), a
+     * broken pairing link (openSyncSettings), the row in Meine Touren → Geplant and the Settings card (Chriss 2026-11-30).
      */
     @Test fun everyPairingPathLandsInThePairWindow() {
         val flow = sourceFile("ui/PairingFlow.kt").readText()
         val opens = Regex("screens\\.openSettings\\(([^)]*)\\)").findAll(flow).map { it.groupValues[1] }.toList()
-        assertEquals("☰ paired/problem, no camera, a pairing link", listOf("SettingsPage.SYNC", "SettingsPage.SYNC", "SettingsPage.SYNC"), opens)
-        assertTrue(flow.contains("PairEntry.Step.SETTINGS -> screens.openSettings(SettingsPage.SYNC)"))
-        assertTrue("first time: the box on the map", flow.contains("PairEntry.Step.HINT -> pairHint = true"))
+        assertEquals("a pairing link", listOf("SettingsPage.SYNC"), opens)
         assertTrue(vm.contains("override fun openSyncSettings() { settingsSlice.openSettings(SettingsPage.SYNC) }"))
         val links = sourceFile("ui/sync/PlanLinkFlow.kt").readText()
         assertTrue(links.contains("is PlanLinks.Found.Pairing -> { host.receivePairing(found.secret, via); return }"))
@@ -109,7 +108,12 @@ class SyncWiringTest {
         assertTrue(screen.contains("SettingsPage.SYNC -> if (sync != null) pairWindow(sync, syncCb, now)"))
         // and the card at the top of the Settings list (owner 2026-11-28, P1) opens it
         assertTrue(screen.contains("PairTopicCard(sy, top = if (gi > 0) 20.dp else 4.dp) { onPage(SettingsPage.SYNC) }"))
-        assertTrue(sourceFile("MainActivity.kt").readText().contains("onUp = vm.settingsSlice::settingsBack,"))
+        val main = sourceFile("MainActivity.kt").readText()
+        assertTrue(main.contains("onUp = vm.settingsSlice::settingsBack,"))
+        // the row in Meine Touren → Geplant opens the same window; ☰ has no browser entry (Chriss 2026-11-30)
+        val row = main.substringAfter("LocalBrowserEntry provides").substringBefore("RoutesScreen(")
+        assertTrue(row.contains("vm.settingsSlice.openSettings(com.onpath.app.ui.SettingsPage.SYNC)"))
+        assertFalse(sourceFile("ui/MapScreen.kt").readText().contains("pairing.startPairing"))
     }
 
     /** The slice file still carries the thread of the routing: the background dispatcher, then the interactive stores' io. */

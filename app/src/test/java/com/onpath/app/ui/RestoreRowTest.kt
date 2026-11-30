@@ -22,7 +22,7 @@ class RestoreRowTest {
 
     @Test fun theRowIsInTheEmptyListOnly() {
         val s = src("ui/Screens.kt").substringAfter("fun RoutesScreen(")
-        assertTrue(s.contains("if (tours.isEmpty()) LocalRestoreRow.current?.invoke()"))
+        assertTrue(s.contains("if (tours.isEmpty()) { LocalRestoreRow.current?.invoke(); BrowserRow("))
         val m = src("MainActivity.kt")
         assertTrue(m.contains("LocalRestoreRow provides RestoreRow.of(vm.restoreOffer"))
     }

@@ -42,7 +42,6 @@ abstract class MessageCardScreenshotTest {
         OnPathTheme {
             Column(Modifier.background(Color(0xFFE8EEDC)).fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                MessageCard(pairHintMessage(onCamera = {}, onCancel = {}))
                 MessageCard(hereAskMessage(21L * 1_048_576, {}, {}))
                 // the real texts (EN / DE resources) – literal English here showed English boxes in the German picture
                 mapNoticeMessage(CellCardUi.Working(Txt.s(Res.string.maps_card_ready_to_download), null, emptyList(), null, null,
@@ -87,6 +86,6 @@ class MessageCardLargeFontTest : MessageCardScreenshotTest() {
     @Before fun german() = Locale.setDefault(Locale.GERMANY)
     @After fun back() = Locale.setDefault(before)
 
-    /** The first ☰ → Pair with browser on the Plan map: the question box under the search bar. */
-    @Test fun planPairHint() = shots.planPairHint()
+    /** A tall box on the Plan map at the largest font (the browser not reached when unpairing). */
+    @Test fun planUnpairedOfflineNote() = shots.planUnpairedOfflineNote()
 }

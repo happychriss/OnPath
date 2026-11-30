@@ -150,4 +150,11 @@
     <string name="routes_act_none">Keine Touren „%1$s“ hier.</string>
     <!-- Plan: "Restore your old plan?" after a new plan replaced the one on the map (owner 2026-11-24, approved from a picture) -->
     <string name="routes_sac_badge">T%1$d</string>
+    <string name="routes_gpx">GPX</string>
+    <string name="routes_browser_plan">Am Computer planen</string>
+    <string name="routes_browser_connect">Browser verbinden</string>
+    <string name="routes_browser_connected">Browser verbunden</string>
+    <string name="routes_filter_open">Filtern und sortieren</string>
+    <string name="routes_done_date">d. MMM</string>
+    <string name="routes_done_date_year">d. MMM yyyy</string>
 </resources>
