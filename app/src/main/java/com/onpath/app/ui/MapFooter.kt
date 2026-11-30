@@ -442,11 +442,7 @@ internal fun MapCreditTop(cam: MapCameraState, demo: Boolean, onCredits: () -> U
             val ink = if (warn) OnPathColors.Warn else Color(0xFF333333)
             Row(Modifier.padding(bottom = 4.dp).clip(OnPathShapes.Small).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOffline)
                 .background(Color(0xB3FFFFFF)).padding(horizontal = 5.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(when (st) {
-                    com.onpath.app.domain.OfflineReady.State.READY -> Icons.Filled.Check
-                    com.onpath.app.domain.OfflineReady.State.LOADING -> Icons.Filled.Sync
-                    com.onpath.app.domain.OfflineReady.State.MISSING -> Icons.Filled.Warning
-                }, null, tint = ink, modifier = Modifier.size(12.dp))
+                Icon(OfflineSign.of(st) ?: Icons.Filled.Check, null, tint = ink, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(3.dp))
                 Text(com.onpath.app.domain.OfflineReady.pillWord(st), style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1)
             }
