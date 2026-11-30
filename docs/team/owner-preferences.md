@@ -116,7 +116,8 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
 - **The Pixel 7 is a test device (owner 2026-11-30 07:47 and 22:15: „du kannst immer installieren, löschen, unterbrechen,
   bitte merken und verteilen“):** any role may install, wipe, uninstall, delete tours / sessions / the OnPath backup and
   interrupt a running app there at any time, without asking. Before deleting, name the device by its model
-  (`adb devices -l` → Pixel 7; serial 28121FDH2001R7, checked 2026-11-30) – anything else: stop. A backup to
+  (`adb devices -l` → model Pixel 7; serials are in the project memory, not in this public repo) – anything else, or
+  two phones on USB: stop. Only OnPath and its files, nothing else on the phone. A backup to
   `~/onpath-cells-work/` first is still good practice. If the permission check refuses a step (it refused
   `adb uninstall` on 2026-11-30), do not go around it: say what the owner has to do himself. Two sessions never use the
   phone at once – agree who has it.
