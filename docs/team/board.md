@@ -85,6 +85,10 @@ ea71984d2 + planner deploy → waiting fa40fd26f, then `laptop/wait-forms` aab48
 tests 16 run / 0 red / 0 skipped). New, not urgent: PR 29 (2d825bf22, Robolectric jar through Gradle), PR 30 (3c7b9dc4a,
 own dependency cache for "Unit tests"; repo cache at 9.4 of 10 GB). All role threads done and waiting, sessions offline.
 
+**07:45 UTC (captain)** – PR 28 is on main (d6bbe2035, owner's "mergen" in the waiting thread): the gate now runs
+`:state:test` and `:core:test` for pure app changes too. Next in the row: `fix/unit-flakes` → plan format → waiting
+(fa40fd26f, owner asked whether his word covers it) → `fix/pixel7-on-wait` (rebased on waiting, commit ids will change).
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
