@@ -165,6 +165,18 @@ class DiagnosticsRulesTest {
         assertEquals(Level.ERROR, lvl(Priority.ERROR, "Failed to load source terrain: PMTiles header"))
     }
 
+    /** The other direction: a map FILE that is broken or gone is still told, also when a tile's line is what says it. */
+    @Test fun aBrokenMapFileIsStillAnnounced() {
+        for (m in listOf("Failed to load source terrain: Error parsing PMTiles header: buffer too short",
+            "Failed to load source base: Error fetching PMTiles header: file not found",
+            "Failed to load tile 12/2140/1426 for source terrain: Error parsing PMTiles header: wrong magic number",
+            "Failed to load tile 12/2140/1426 for source terrain: Error fetching PMTiles header: not found",
+            "Failed to load tile 12/2140/1426 for source terrain: No such file or directory",
+            "Failed to load tile 12/2140/1426 for source terrain: Permission denied",
+            "Unable to open database file onpath/base.pmtiles"))
+            assertEquals(m, Level.ERROR, lvl(Priority.ERROR, m))
+    }
+
     /** An entry stored as ERROR by an older version, now reported as INFO, is not announced again in a new run. */
     @Test fun storedErrorReportedAsInfoIsNotAnnounced() {
         val dir = Files.createTempDirectory("mlll").toFile()

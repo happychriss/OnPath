@@ -39,12 +39,16 @@ object MapLibreLogLevel {
         "out of memory", "egl", "opengl", "gl error", "render", "native crash", "abort",
     )
 
+    /** In a tile's line: not the tile, the file it is read from. */
+    private val BROKEN_FILE = listOf("pmtiles header", "no such file", "file not found", "permission denied", "unable to open", "could not open", "cannot open", "can't open")
+
     fun of(priority: Priority, tag: String, message: String, hasThrowable: Boolean = false): Problems.Level {
         val m = message.lowercase()
         if (HARMLESS.any { it in m }) return Problems.Level.INFO
         if (priority == Priority.WARN) return Problems.Level.WARN
         // one tile: the map shows what it has (the coarser tile), never a box (Pixel 7, 2026-11-30)
-        if ("failed to load tile" in m) return Problems.Level.WARN
+        // – but a line that says the FILE is broken or gone stays an error
+        if ("failed to load tile" in m && BROKEN_FILE.none { it in m }) return Problems.Level.WARN
         if (hasThrowable || BREAKING.any { it in m }) return Problems.Level.ERROR
         return Problems.Level.WARN
     }
