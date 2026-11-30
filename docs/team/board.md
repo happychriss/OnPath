@@ -110,6 +110,15 @@ f11bf94a8, free for the owner's test. Waiting for his "alles auf main" after the
 (race in the test, cause named). Open question to the owner: an old plan saved or shared explicitly – gets the device's
 level (app today) or stays without (planner today). HP session still off; donald threads did the planner work today.
 
+**11:55 UTC (captain)** – owner 11:47: a release is fine (he wants the new state on the Pixel 8 through the update);
+11:48 / 11:49: before it, the way into browser pairing moves to "Meine Touren" and out of Settings – in the release, he
+waits. Plan for 0.18.15: (A) first start on an empty Pixel 7, device proof – Kartenladen thread, now; (picture) pairing
+entry, variants A top row / B bottom row / C sign in the title, Settings without card P1 – waiting thread, pictures only,
+built after the owner's choice; (B) on his "alles auf main" (not given yet): `fix/unit-flakes` → `fix/pixel7-on-wait`
+83d02b75a → `fix/trip-maps-dropped` ffd497fff → `fix/robust-smoke-cancel` 1458ceb05 → save button 0b3087e7e; (C) planner
+deploy; (D) release on GO of `release_check.sh`, note draft to the captain first. The Pixel 8 runs 0.18.14 and does not
+know the new plan format until then. Item `items/2026-11-30-level-like-t-level.md` waits for one question to the owner.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
