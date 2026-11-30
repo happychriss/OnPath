@@ -839,7 +839,7 @@ class MapCells(
      * ([Relevance]).
      */
     private fun whyInvalid(p: Pending, rel: Relevance?, inst: Set<CellId>, t: Long): String? = when (p.reason) {
-        CellReason.CORRIDOR -> if (planCorridor?.let { p.id !in it } == true) "no longer on the plan's route" else null
+        CellReason.CORRIDOR -> if (p.id !in tourCells && planCorridor?.let { p.id !in it } == true) "no longer on the plan's route" else null
         CellReason.POINT, CellReason.NEAR ->
             if (rel != null && t - p.at >= freshMs && !rel.stillNear(p.id)) "no longer near a planned point, the search or the position" else null
         CellReason.REFRESH, CellReason.UPDATE -> if (p.id !in inst) "area no longer on the phone" else null

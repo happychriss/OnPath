@@ -96,4 +96,28 @@ class TripMapsGoOnTest {
         mc.networkChanged()
         waitFor("loaded on Wi-Fi") { mc.state(a) == CellState.Ready("v1") }
     }
+
+    /**
+     * Pixel 7, 2026-11-30 09:14: a plan elsewhere was open, then a day of a trip – the other days' areas were asked for and
+     * dropped 18 ms later ("no longer on the plan's route": the older plan's corridor), „Tag 1 bis 4 Karten geladen“ stood still.
+     */
+    @Test fun anOlderPlansCorridorDoesNotDropTheTripsOtherDays() {
+        val mc = cells()
+        mc.start()
+        mc.keepCorridor(listOf(a)) // the plan open before
+        mc.tourCells = setOf(b, c)
+        mc.request(listOf(b, c), CellReason.CORRIDOR, ownPoint = false)
+        waitFor("the trip's areas") { listOf(b, c).all { mc.state(it) == CellState.Ready("v1") } }
+    }
+
+    /** The opposite: an area neither of the plan nor of the trip still goes. */
+    @Test fun anAreaOfNeitherIsStillDropped() {
+        val mc = cells()
+        mc.start()
+        mc.keepCorridor(listOf(a))
+        mc.tourCells = setOf(b)
+        mc.request(listOf(b, c), CellReason.CORRIDOR, ownPoint = false)
+        waitFor("the trip's area") { mc.state(b) == CellState.Ready("v1") }
+        assertEquals(CellState.None, mc.state(c))
+    }
 }
