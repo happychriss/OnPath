@@ -43,6 +43,8 @@ object MapLibreLogLevel {
         val m = message.lowercase()
         if (HARMLESS.any { it in m }) return Problems.Level.INFO
         if (priority == Priority.WARN) return Problems.Level.WARN
+        // one tile: the map shows what it has (the coarser tile), never a box (Pixel 7, 2026-11-30)
+        if ("failed to load tile" in m) return Problems.Level.WARN
         if (hasThrowable || BREAKING.any { it in m }) return Problems.Level.ERROR
         return Problems.Level.WARN
     }

@@ -153,6 +153,18 @@ class DiagnosticsRulesTest {
         assertEquals(Level.ERROR, lvl(Priority.ERROR, "Native exception in map view", t = true))
     }
 
+    /**
+     * One tile that cannot be read is in the log, never a box (Pixel 7, 2026-11-30 01:34 / 01:41: „Etwas ist schiefgegangen“, 18 times
+     * this line when the plan changed). MapLibre 13.7.1's own directory cache loses an entry when many tiles ask for the same
+     * directory at once (pmtiles_file_source.cpp, storeDirectory): the file is fine, the map shows the coarser tile.
+     */
+    @Test fun oneUnreadableTileIsNeverAnnounced() {
+        assertEquals(Level.WARN, lvl(Priority.ERROR, "Failed to load tile 12/2140/1426 for source terrain: Error parsing PMTiles directory: map::at: key not found"))
+        assertEquals(Level.WARN, lvl(Priority.ERROR, "Failed to load tile 14/8560/5704 for source base: Unable to read", t = true))
+        assertEquals("a file that does not open is still an error", Level.ERROR, lvl(Priority.ERROR, "Unable to open database file onpath/base.pmtiles"))
+        assertEquals(Level.ERROR, lvl(Priority.ERROR, "Failed to load source terrain: PMTiles header"))
+    }
+
     /** An entry stored as ERROR by an older version, now reported as INFO, is not announced again in a new run. */
     @Test fun storedErrorReportedAsInfoIsNotAnnounced() {
         val dir = Files.createTempDirectory("mlll").toFile()
