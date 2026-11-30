@@ -44,10 +44,29 @@ jobs:
         with:
           packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      # The unit job's own dependencies (2026-11-30: HTTP 429 from Maven Central made it red twice). setup-gradle falls back to the
+      # lint job's entry, which lacks the test dependencies. The key hangs on the Gradle files; a run of another branch writes only
+      # into that branch's own cache (GitHub's cache scope), and this workflow has no pull_request trigger. The first run after a
+      # dependency change still loads from the network.
+      - name: Cache the dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: unit-deps-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: unit-deps-
+      - name: Mark the start
+        run: touch "$RUNNER_TEMP/unit-start"
       - name: Risk selection script
         run: cd tools/ci && python3 -m unittest -q test_risk_tests
       - name: All unit tests + screenshot check
         run: ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug # --continue: a red test in one module must not hide the others
+      - name: Loaded from the network in this run
+        if: always()
+        run: |
+          find ~/.gradle/caches/modules-2/files-2.1 ~/.m2/repository/org/robolectric -type f \( -name '*.jar' -o -name '*.aar' \) -newer "$RUNNER_TEMP/unit-start" -printf '%f\n' 2>/dev/null | sort > "$RUNNER_TEMP/loaded"
+          echo "$(wc -l < "$RUNNER_TEMP/loaded") jar / aar file(s) loaded, $(find ~/.gradle/caches/modules-2/files-2.1 -type f -name '*.jar' | wc -l) jars in the cache"; head -40 "$RUNNER_TEMP/loaded"
       - name: Test report + screenshot differences
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
