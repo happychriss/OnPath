@@ -17,7 +17,7 @@ import { problem } from './diag';
 
 const STEEP = 'profile-steep', RANGE = 'profile-range';
 /** The plan's own route layers (main.ts) faded while a range is marked, and how much of them stays. */
-const FADED = ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows'], FADE = 0.35, BUSY_FADE = 0.45;
+const FADED = ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows'], FADE = 0.35;
 const MIN_ZOOM_3D = 11;
 
 export class RouteProfile {
@@ -245,16 +245,12 @@ export class RouteProfile {
     (window as unknown as { __profileRange: unknown }).__profileRange = r; // for the browser tests
   }
 
-  /** A plan run is going on (main.ts planBar, owner 2026-11-27): the route faded until it ends. */
-  setBusy(on: boolean) { if (this.busy !== on) { this.busy = on; this.fadeRoute(); } }
-  private busy = false;
-
   /**
-   * The route outside a marked range: 35 % (owner 2026-11-27 variant 3); while a plan runs [BUSY_FADE]; both: the fainter
-   * one; neither: whole.
+   * The route outside a marked range: 35 % (owner 2026-11-27 variant 3); else whole. (No fading while a plan runs since the
+   * three faces of waiting – Chriss 2026-11-29: the pill / the box is the one sign.)
    */
   private fadeRoute() {
-    const o = Math.min(this.marked ? FADE : 1, this.busy ? BUSY_FADE : 1);
+    const o = this.marked ? FADE : 1;
     for (const id of FADED) {
       if (!this.map.getLayer(id)) continue;
       try { this.map.setPaintProperty(id, id.endsWith('arrows') ? 'icon-opacity' : 'line-opacity', o); }

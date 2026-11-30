@@ -30,7 +30,6 @@
 .sgrange input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 20px; height: 20px; margin-top: 8px; border-radius: 50%; background: var(--plan); border: none; box-shadow: var(--shadow-low); cursor: pointer; }
 .sgrange input[type=range]::-moz-range-thumb { pointer-events: auto; width: 20px; height: 20px; border-radius: 50%; background: var(--plan); border: none; box-shadow: var(--shadow-low); cursor: pointer; }
 /* the wait */
-#suggestPanel .sgwait { display: flex; align-items: center; gap: 10px; font-weight: 600; padding: 8px 0; }
 #suggestPanel .sgnote { font-size: 13px; background: var(--warn-bg); color: var(--warn); border-radius: var(--r-small); padding: 8px 10px; }
 /* the cards (sketch 4 A, pills of sketch 7) side by side in one row along the map's bottom edge (sketch 8): the side
    panel stays the plan; a phone: a low strip at the bottom in the sheet's place, one card in front, the next looking in */
