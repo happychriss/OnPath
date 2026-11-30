@@ -1076,7 +1076,7 @@ class RecordingService : Service() {
                 try {
                     val eng = engine ?: EngineProvider.create(this@RecordingService, DataFiles(this@RecordingService).segmentsDir)
                         .also { if (it !is StraightLineEngine) engine = it } // retry later if it failed
-                    Rerouter(eng).reroute(job.request, cancel)
+                    Rerouter.of(eng, job.request).reroute(job.request, cancel)
                 } catch (t: Throwable) {
                     Problems.error("navigation", "Re-route threw unexpectedly; reported as unavailable", t)
                     Rerouter.Failed(Rerouter.Reason.UNAVAILABLE, "Re-route failed unexpectedly (details in the problem log)", 0)

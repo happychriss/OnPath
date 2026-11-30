@@ -7,6 +7,7 @@ import com.onpath.app.routing.JunctionCue
 import com.onpath.app.routing.JunctionShape
 import com.onpath.app.routing.LegCache
 import com.onpath.app.routing.LegStore
+import com.onpath.app.routing.MarkedTrails
 import com.onpath.app.routing.Rd5Parts
 import com.onpath.app.routing.RouteResult
 import com.onpath.app.routing.Share
@@ -33,8 +34,8 @@ import java.io.File
  */
 class LegFiles(
     private val dir: File,
-    /** This phone's routing fingerprint (RoutingFingerprint); null = unknown – nothing stored counts as fresh. */
-    private val fingerprint: () -> String?,
+    /** This phone's routing fingerprint for a leg's marked-trails level (RoutingFingerprint); null = unknown – nothing stored counts as fresh. */
+    private val fingerprint: (trails: Int) -> String?,
     /** The version of the routing data the phone has for a part ("-" = none; "?" = unreadable – never fresh). */
     private val partVersion: (Rd5Parts.Part) -> String,
     private val maxFiles: Int = MAX_FILES,
@@ -84,7 +85,7 @@ class LegFiles(
     override fun putExact(key: LegCache.Key, from: GeoPoint, to: GeoPoint, leg: RouteResult) = write(key, from, to, leg, exact = true)
 
     private fun write(key: LegCache.Key, from: GeoPoint, to: GeoPoint, leg: RouteResult, exact: Boolean) {
-        val fp = fingerprint() ?: return
+        val fp = fingerprint(key.trails) ?: return
         try {
             val parts = Rd5Parts.forCorridor(listOf(from, to), MARGIN_M) + Rd5Parts.forCorridor(leg.points, MARGIN_M)
             val data = parts.sorted().joinToString(";") { "${it.key}=${partVersion(it)}" }
@@ -107,7 +108,7 @@ class LegFiles(
 
     /** The routing code and the data under the leg are as when it was routed. */
     private fun isFresh(e: Entry): Boolean {
-        val fp = fingerprint() ?: return false
+        val fp = fingerprint(e.key.trails) ?: return false
         if (e.fingerprint != fp || fp.isBlank()) return false
         if (e.data.isEmpty()) return false
         for (item in e.data.split(';')) {
@@ -160,7 +161,7 @@ class LegFiles(
         private const val MAGIC = "onpath-leg 1"
 
         /** A cut leg (§8.9) has "_cut" in its name: the same ends as a plain leg, another file. Plain names are as before. */
-        fun name(k: LegCache.Key) = "${k.fromLat}_${k.fromLon}_${k.toLat}_${k.toLon}_${k.activity.name}_${k.sac}${if (k.cut) "_cut" else if (k.settled) "_settled" else ""}$SUFFIX"
+        fun name(k: LegCache.Key) = "${k.fromLat}_${k.fromLon}_${k.toLat}_${k.toLon}_${k.activity.name}_${k.sac}${if (k.trails == MarkedTrails.STANDARD) "" else "_m${k.trails}"}${if (k.cut) "_cut" else if (k.settled) "_settled" else ""}$SUFFIX"
 
         /**
          * Text form (one file): header lines, then one line per point "lat⇥lon⇥ele⇥way⇥turn⇥shape" – way = the
@@ -173,6 +174,7 @@ class LegFiles(
             append("key\t").append(e.key.fromLat).append('\t').append(e.key.fromLon).append('\t').append(e.key.toLat).append('\t')
                 .append(e.key.toLon).append('\t').append(e.key.activity.name).append('\t').append(e.key.sac)
                 .append(if (e.key.cut) "\tcut" else if (e.key.settled) "\tsettled" else "").append('\n')
+            if (e.key.trails != MarkedTrails.STANDARD) append("trails\t").append(e.key.trails).append('\n')
             append("fp\t").append(e.fingerprint).append('\n')
             append("data\t").append(e.data).append('\n')
             append("time\t").append(e.timeMs).append('\n')
@@ -214,7 +216,8 @@ class LegFiles(
                 if (f[0] == "points") break
             }
             val k = head.getValue("key")
-            val key = LegCache.Key(k[0].toLong(), k[1].toLong(), k[2].toLong(), k[3].toLong(), Activity.valueOf(k[4]), k[5].toInt(), k.getOrNull(6) == "cut", k.getOrNull(6) == "settled")
+            val key = LegCache.Key(k[0].toLong(), k[1].toLong(), k[2].toLong(), k[3].toLong(), Activity.valueOf(k[4]), k[5].toInt(), k.getOrNull(6) == "cut", k.getOrNull(6) == "settled",
+                head["trails"]?.firstOrNull()?.toInt() ?: MarkedTrails.STANDARD)
             val st = head.getValue("stats").map { it.toDouble() }
             val n = head.getValue("points")[0].toInt()
             require(lines.size >= i + n) { "leg file cut off" }

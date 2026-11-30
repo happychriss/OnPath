@@ -99,6 +99,10 @@ interface PlanRecalcPorts {
     val sac: Int
     /** The legs routed so far ([LegCache]); the router's thread reads it. */
     val legCache: LegCache
+    /** The open plan's marked-trails level; null = the engine's own. */
+    val trails: Int? get() = null
+    /** [legCache] for a run of the level [trails]. */
+    fun legCacheOf(trails: Int?): LegCache = legCache
     fun planFactors(a: Activity): com.onpath.app.time.Factors
     fun withModelTime(r: PlannedRoute, a: Activity, f: com.onpath.app.time.Factors): PlannedRoute
     /** The route before an activity / T level change, compared with the run's result. */
@@ -184,6 +188,8 @@ open class PlanRecalcState(
         val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
         /** The stand-in [standBefore] came from: armed again when this run could only draw straight legs (data missing). */
         val stand: PlanStandIn? = null,
+        /** The plan's marked-trails level ([com.onpath.app.routing.MarkedTrails]); null = the engine's own (the web's engine has one). */
+        val trails: Int? = null,
     )
 
     /**
@@ -393,7 +399,7 @@ open class PlanRecalcState(
         }
         val started = elapsedMs()
         routeCancel = RouteCancel()
-        return Run(gen, pts, pins, act, level, rounds, askAtLimit, f, started, changeBefore, standBefore, plan.anchorsFor(act, level), stand)
+        return Run(gen, pts, pins, act, level, rounds, askAtLimit, f, started, changeBefore, standBefore, plan.anchorsFor(act, level), stand, ports.trails)
     }
 
     /** In [begin], also when nothing is routed: work the side runs beside the plan's route ends here (the app's detour check). */
@@ -541,7 +547,7 @@ open class PlanRecalcState(
     private fun supports(run: Run, lines: com.onpath.app.routing.VisibleLines) {
         if (!plan.addSupports(lines)) return
         val expanded = com.onpath.app.routing.PlanAnchors.expand(lines.points, plan.anchorSet.forProfile(run.act, run.level), plan.pinnedIndices())
-        val cut = com.onpath.app.routing.LegSplit.seed(legCache, expanded, run.act, run.level)
+        val cut = com.onpath.app.routing.LegSplit.seed(ports.legCacheOf(run.trails), expanded, run.act, run.level)
         Problems.trace("routing", "Route #${run.gen}: support points on long legs, ${expanded.points.size - lines.points.size} – $cut piece(s) cut from the line, nothing routed")
         supportsAdded()
     }
@@ -592,12 +598,12 @@ open class PlanRecalcState(
         if (run.anchors.isNotEmpty()) { // the legs are those of the expanded lists, old and new (detour-stitch.md §8.2)
             val old = com.onpath.app.routing.PlanAnchors.expand(routed, run.anchors, run.pins)
             val new = com.onpath.app.routing.PlanAnchors.expand(snapped, run.anchors, run.pins)
-            background.run("aliasSnappedLegs", { legCache.aliasExpanded(old, new, act, level) }) { n ->
+            background.run("aliasSnappedLegs", { ports.legCacheOf(run.trails).aliasExpanded(old, new, act, level) }) { n ->
                 Problems.trace("routing", "$n legs of the plan with detour points kept under their points moved onto the line")
             }
             return
         }
-        background.run("aliasSnappedLegs", { moved.count { legCache.alias(routed[it], routed[it + 1], snapped[it], snapped[it + 1], act, level) } }) { n ->
+        background.run("aliasSnappedLegs", { moved.count { ports.legCacheOf(run.trails).alias(routed[it], routed[it + 1], snapped[it], snapped[it + 1], act, level) } }) { n ->
             Problems.trace("routing", "$n of ${moved.size} legs kept under their points moved onto the line")
         }
     }

@@ -1,5 +1,6 @@
 package com.onpath.app.routing
 
+import com.onpath.app.debug.Problems
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -40,7 +41,24 @@ data class SharedPlan(
      * tag 7 together with the points' exact 1e-6° values; an older reader skips both.
      */
     val anchors: Map<Int, Anchors> = emptyMap(),
+    /**
+     * „Markierten Wegen folgen“ this plan is routed with ([MarkedTrails], Chriss 2026-11-29 – like [activity] and [sac]);
+     * null = not known (an older plan): the device's own setting counts.
+     */
+    val trails: Int? = null,
+    /**
+     * The open (grey) day ends of a multi-day tour as the planner showed them (Chriss 2026-11-29: the phone sets no day ends
+     * of its own); null = not known, the device works them out. The planner writes them when it saves or shares and never
+     * reads them back (it works them out); the phone keeps and passes them on as they are.
+     */
+    val openEnds: List<OpenEnd>? = null,
 )
+
+/**
+ * An open day end as it travels: the place [lat] / [lon] on the leg that starts at plan point [after] (a line that passes the
+ * same place on two legs is told apart by it) – a place, never a distance or a time.
+ */
+data class OpenEnd(val after: Int, val lat: Double, val lon: Double)
 
 /** Limits per day of a multi-day tour (owner 2026-11-17: "Natürlich bleiben die Grenzen pro Tag"); null = no limit. */
 data class DayLimits(val maxTimeMin: Int? = null, val maxAscentM: Int? = null) {
@@ -94,6 +112,10 @@ data class Hotel(val name: String? = null, val address: String? = null, val link
  *   (a later format may add fields). The reader drops the whole tag when it is damaged (remainder or point out of range,
  *   cut off, an entry running past the payload, over 500 anchors) and a single entry when its index is out of range, it
  *   is empty, it has over 8 anchors on a side or an anchor's lat or lon is over [MAX_ANCHOR_DELTA] (30°) from its point.
+ * - 8 = „Markierten Wegen folgen“ (varint, [MarkedTrails] 0…2; any other value ignores the tag).
+ * - 9 = open day ends (multi-day tours only): varint format (1), varint point count (another format or count ignores the
+ *   tag), then per end in tour order: varint index of the plan point its leg starts at, lat and lon in 1e-5° as zigzag deltas
+ *   to the end before. Damaged = the whole tag is ignored (reported), the plan stays.
  *
  * Reading never throws: anything broken, too large or of a newer major version is null.
  */
@@ -133,9 +155,12 @@ object PlanCode {
     private const val TAG_LIMITS = 4
     private const val TAG_NIGHT = 5
     private const val TAG_DESCRIPTION = 6
-    /** The highest tag this reader knows; tests read as an older app with a lower one ([decode]). */
     private const val TAG_ANCHORS = 7
-    private const val TAG_LAST = TAG_ANCHORS
+    /** The highest tag this reader knows is [TAG_LAST]; tests read as an older app with a lower one ([decode]). */
+    private const val TAG_TRAILS = 8
+    private const val TAG_OPEN_ENDS = 9
+    private const val TAG_LAST = TAG_OPEN_ENDS
+    private const val OPEN_ENDS_FORMAT = 1L
 
     private const val NIGHT_OVERNIGHT = 1
     private const val NIGHT_HOTEL = 2
@@ -202,7 +227,54 @@ object PlanCode {
         }
         cleanText(plan.description)?.let { out.field(TAG_DESCRIPTION, it.encodeToByteArray()) }
         field?.let { out.field(TAG_ANCHORS, it) }
+        plan.trails?.takeIf { it in MarkedTrails.LESS..MarkedTrails.MORE }?.let { out.field(TAG_TRAILS, Bytes().apply { varint(it.toLong()) }.toArray()) }
+        openEndsField(plan, pts.size)?.let { out.field(TAG_OPEN_ENDS, it) }
         return Base64Url.encode(out.toArray())
+    }
+
+    /** Tag 9's payload; null = nothing to write (a normal plan, no open end known). */
+    private fun openEndsField(plan: SharedPlan, points: Int): ByteArray? {
+        val ends = plan.openEnds ?: return null
+        if (plan.days == null || ends.size >= MAX_DAYS) return null
+        if (ends.any { !it.lat.isFinite() || !it.lon.isFinite() || it.after !in 0 until points - 1 }) return null
+        val b = Bytes()
+        b.varint(OPEN_ENDS_FORMAT); b.varint(points.toLong())
+        var lat = 0L
+        var lon = 0L
+        for (e in ends) {
+            val la = (e.lat.coerceIn(-90.0, 90.0) * SCALE).roundToLong(); val lo = (e.lon.coerceIn(-180.0, 180.0) * SCALE).roundToLong()
+            b.varint(e.after.toLong()); b.zigzag(la - lat); b.zigzag(lo - lon)
+            lat = la; lon = lo
+        }
+        return b.toArray()
+    }
+
+    /** Reads tag 9; null = the tag is ignored (another format or point count, damaged). */
+    private fun readOpenEnds(f: Reader, points: Int): List<OpenEnd>? {
+        try {
+            if (f.varint() != OPEN_ENDS_FORMAT || f.varint() != points.toLong()) return ignoredEnds("another format or point count")
+            val out = ArrayList<OpenEnd>()
+            var lat = 0L
+            var lon = 0L
+            while (f.more()) {
+                val after = f.varint()
+                lat += f.zigzag(); lon += f.zigzag()
+                val e = OpenEnd(after.coerceIn(0, MAX_POINTS.toLong()).toInt(), lat / SCALE, lon / SCALE)
+                if (after !in 0L until points - 1L || e.lat !in -90.0..90.0 || e.lon !in -180.0..180.0 || out.size >= MAX_DAYS ||
+                    out.isNotEmpty() && e.after < out.last().after) return ignoredEnds("out of range")
+                out += e
+            }
+            return out
+        } catch (e: IndexOutOfBoundsException) {
+            return ignoredEnds("cut off", e)
+        } catch (e: IllegalArgumentException) {
+            return ignoredEnds("damaged", e)
+        }
+    }
+
+    private fun ignoredEnds(why: String, e: Exception? = null): List<OpenEnd>? {
+        Problems.warn("plan", "Open day ends of a plan code ignored ($why) – worked out on this device", e)
+        return null
     }
 
     /** The 1e-5° base of a 1e-6° value; the remainder to the value is then −5…+5. */
@@ -358,6 +430,8 @@ object PlanCode {
         val nights = HashMap<Int, NightMark>()
         var description: String? = null
         var anchorBytes: ByteArray? = null
+        var trails: Int? = null
+        var endBytes: ByteArray? = null
         while (r.more()) {
             val tag = r.varint()
             val len = r.varint()
@@ -380,6 +454,8 @@ object PlanCode {
                 }
                 TAG_DESCRIPTION -> description = cleanText(f.rest().decodeToString())
                 TAG_ANCHORS -> anchorBytes = f.rest()
+                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in MarkedTrails.LESS.toLong()..MarkedTrails.MORE.toLong() }?.toInt() else null
+                TAG_OPEN_ENDS -> endBytes = f.rest()
                 else -> Unit // a field from a newer app: skip it
             }
         }
@@ -388,7 +464,8 @@ object PlanCode {
         anchorBytes?.let { bytes ->
             readAnchors(Reader(bytes), la5, lo5)?.let { (p, a) -> exact = p; anchors = a }
         }
-        return SharedPlan(exact, activity, sac, pinned, names, title, days, limits, nights, description, anchors)
+        return SharedPlan(exact, activity, sac, pinned, names, title, days, limits, nights, description, anchors, trails,
+            if (days != null) endBytes?.let { readOpenEnds(Reader(it), points.size) } else null)
     }
 
     private fun readHotel(f: Reader): Hotel {

@@ -238,7 +238,7 @@ class TourFollow(
         return com.onpath.app.data.TourPlan(name = savedName, activity = act.name, sac = level, waypoints = host.stopsAsSaved(pts),
             pinned = plan.pinnedIndices(), line = (r?.points ?: pts).map { com.onpath.app.gpx.TrackPoint(it.lat, it.lon, it.ele) },
             distanceM = r?.distanceM ?: 0.0, ascentM = r?.ascentM ?: 0.0, descentM = r?.descentM ?: 0.0,
-            durationS = r?.durationS ?: 0.0, anchors = plan.anchorsFor(act, level))
+            durationS = r?.durationS ?: 0.0, anchors = plan.anchorsFor(act, level), trails = planRoute.trails)
     }
 
     fun followShown() {
@@ -259,7 +259,7 @@ class TourFollow(
         guidanceEndedByEmptyPlan = false
         val session = runCatching {
             // a new token (a re-route of the old line never overwrites it) and a new version (cues / voice re-read the line)
-            NavSession.start(if (isTrack) NavKind.TRACK else NavKind.PLAN, name, activity, sac, points, stops, names, pinned)
+            NavSession.start(if (isTrack) NavKind.TRACK else NavKind.PLAN, name, activity, sac, points, stops, names, pinned, trails = planRoute.trails)
                 .copy(token = newSessionToken(), version = (recState.value?.nav?.version ?: navVersion).coerceAtLeast(0) + 1,
                     firstNumber = firstNumber.coerceAtLeast(1))
         }.onFailure { Problems.error("navigation", "Navigation session could not be started; following without it", it) }.getOrNull()

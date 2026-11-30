@@ -336,10 +336,11 @@ class TourEdits(
         // position → first point ahead is new
         followCancel?.cancel()
         val cancel = com.onpath.app.routing.RouteCancel().also { followCancel = it }
+        val trails = planRoute.trails
         scope.launchSafe("app", "followAhead") {
             val res = withContext(routingDispatcher) {
                 exceptions {
-                    com.onpath.app.routing.PlanResult.plan(Planner(planRoute.routingEngine(), cancel, legs = planRoute.legCache), expanded, act, level,
+                    com.onpath.app.routing.PlanResult.plan(Planner(planRoute.routingEngine(trails), cancel, legs = planRoute.legCacheOf(trails)), expanded, act, level,
                         emptySet(), f)
                 }
             }

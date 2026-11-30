@@ -97,9 +97,9 @@ class SyncedRoutingFlowTest {
     /** A browser plan as the pass stores it: its via points, a line that is only those points, its own uuid. */
     private fun fromBrowser(name: String = "Alm", vararg via: GeoPoint = arrayOf(a, b, c), kind: TourKind = TourKind.PLANNED,
                             uuid: String = "uuid-$name", activity: String? = "HIKE", sac: Int = 2, pinned: Set<Int> = emptySet(),
-                            anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap()): Tour {
+                            anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(), trails: Int? = null): Tour {
         val id = db.insertTour(kind, name, activity, sac, listOf(via.map { TrackPoint(it.lat, it.lon, 0.0) }),
-            via.map { GpxWaypoint(it.lat, it.lon, null) }, uuid = uuid, pinned = pinned, anchors = anchors)
+            via.map { GpxWaypoint(it.lat, it.lon, null) }, uuid = uuid, pinned = pinned, anchors = anchors, trails = trails)
         return db.getTour(id)!!
     }
 
@@ -142,7 +142,9 @@ class SyncedRoutingFlowTest {
         val router = object : RouterPort {
             override fun create(): RoutingEngine {
                 if (createFails) throw IllegalStateException("router could not start")
-                return if (straight) com.onpath.app.routing.StraightLineEngine() else object : RoutingEngine by engine {
+                return if (straight) com.onpath.app.routing.StraightLineEngine() else object : RoutingEngine by engine, com.onpath.app.routing.TrailsRouter {
+                    override fun lastLockWaitMs() = engine.lastLockWaitMs()
+                    override fun routerFor(level: Int): RoutingEngine { log += "$where: router call level $level"; return this }
                     override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int) = engine.route(waypoints, activity, sacLimit).copy(ascentM = ascent, descentM = descent).also { hit() }
                     override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: com.onpath.app.routing.RouteLimits) =
                         engine.route(waypoints, activity, sacLimit, limits).copy(ascentM = ascent, descentM = descent).also { hit() }
@@ -733,5 +735,16 @@ class SyncedRoutingFlowTest {
         d.onReport(SyncReport(false, SyncPassResult(SyncRound.Outcome.Ended, placesChanged = true, newerData = listOf("E10_N45")), ended = true))
         app.settle()
         assertEquals(listOf("test: ended", "test: places", "test: newer [E10_N45]"), app.log)
+    }
+
+    /** Chriss 2026-11-29 (day 4): a plan is routed with the marked-trails level it brought, not with the phone's setting. */
+    @Test fun aPlanFromTheBrowserIsRoutedWithItsOwnMarkedTrailsLevel() {
+        val more = fromBrowser("Mehr", trails = com.onpath.app.routing.MarkedTrails.MORE)
+        val none = fromBrowser("Alt")
+        val app = rig()
+        app.slice.routeSyncedPlans(listOf(more.id, none.id)); app.settle()
+        assertEquals(listOf(2, com.onpath.app.routing.MarkedTrails.STANDARD), app.said("router call level").map { it.takeLast(1).toInt() })
+        assertEquals("the level stays with the plan", 2, db.getTour(more.id)!!.trails)
+        assertEquals("its legs are not the other level's", 1, app.planRoute.legCacheOf(2).let { if (it.has(a, b, com.onpath.app.routing.Activity.HIKE, 2)) 1 else 0 })
     }
 }

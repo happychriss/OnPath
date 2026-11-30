@@ -19,24 +19,51 @@ package com.onpath.app.routing
  * is used only while it is [LegStore.Stored.fresh] (same routing fingerprint, the routing data under it unchanged);
  * a stale one is only a stand-in line while the leg is routed again ([stale]).
  */
-class LegCache(private val capacity: Int = CAPACITY, private val store: LegStore? = null,
-               private val maxLinePoints: Int = MAX_LINE_POINTS) {
+class LegCache private constructor(private val shared: Shared, private val trails: Int) {
+    constructor(capacity: Int = CAPACITY, store: LegStore? = null, maxLinePoints: Int = MAX_LINE_POINTS, trails: Int = MarkedTrails.STANDARD) :
+        this(Shared(capacity, store, maxLinePoints), MarkedTrails.of(trails))
+
+    /** This cache for plans routed with the „Markierten Wegen folgen“ [level]: the same memory and [store], its own legs per level. */
+    fun withTrails(level: Int): LegCache = if (MarkedTrails.of(level) == trails) this else LegCache(shared, MarkedTrails.of(level))
+
+    /** What every level's view shares. */
+    private class Shared(val capacity: Int, val store: LegStore?, val maxLinePoints: Int) {
+        val lock = Any()
+        val map = LinkedHashMap<Key, RouteResult>(minOf(capacity, 64) + 1, 0.75f, true)
+        val exactKeys = HashSet<Key>()
+        var linePoints = 0L
+        var epochCount = 0
+    }
+    private val capacity get() = shared.capacity
+    private val store get() = shared.store
+    private val maxLinePoints get() = shared.maxLinePoints
+
     data class Key(val fromLat: Long, val fromLon: Long, val toLat: Long, val toLon: Long, val activity: Activity, val sac: Int,
                    /** A stitch's cut leg (docs/design/detour-stitch.md §8.9): its own entry, read only by [lookupAnchored]. */
                    val cut: Boolean = false,
                    /** The router's own answer for the plan's exact points, kept apart from the plain leg (§8.15, [Planner.settle]). */
-                   val settled: Boolean = false)
+                   val settled: Boolean = false,
+                   /** „Markierten Wegen folgen“ the leg was routed with ([MarkedTrails]). */
+                   val trails: Int = MarkedTrails.STANDARD)
 
     /** A leg found: [stored] = read from the [store] (not routed in this process). */
     class Hit(val leg: RouteResult, val stored: Boolean)
 
-    private val lock = Any()
-    private val map = LinkedHashMap<Key, RouteResult>(minOf(capacity, 64) + 1, 0.75f, true)
+    private val lock get() = shared.lock
+    private val map get() = shared.map
     /** Plain legs in [map] that are the router's own answer for their two exact points (§8.15); always a subset of the keys of [map]. */
-    private val exactKeys = HashSet<Key>()
+    private val exactKeys get() = shared.exactKeys
     /** Line points of the legs held (the memory bound beside [capacity], [maxLinePoints]). */
-    private var linePoints = 0L
-    private var epochCount = 0
+    private var linePoints
+        get() = shared.linePoints
+        set(v) { shared.linePoints = v }
+    private var epochCount
+        get() = shared.epochCount
+        set(v) { shared.epochCount = v }
+
+    /** The [Companion.key] of this view's level. */
+    private fun key(from: GeoPoint, to: GeoPoint, activity: Activity, sac: Int, cut: Boolean = false, settled: Boolean = false) =
+        LegCache.key(from, to, activity, sac, cut, settled).copy(trails = trails)
 
     /** Keeps [leg] under [k] (under [lock]); the oldest legs go while more than [capacity] legs or [maxLinePoints] are held. */
     private fun keep(k: Key, leg: RouteResult, exact: Boolean = false) {
