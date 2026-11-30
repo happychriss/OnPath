@@ -43,7 +43,7 @@ import kotlinx.coroutines.delay
 /**
  * The browser in Meine Touren → Geplant (Chriss 2026-11-30 14:09, picture V1; F-PLAN-28): the first row of the list, it
  * scrolls away with it. Not connected: the light green card „Am Computer planen · Browser verbinden“. Connected: a quiet
- * row. A problem that once made the amber dot on ☰ ([SyncMenuUi.attention]): the same row in amber with its reason. A tap
+ * row. A problem that once made the amber dot on ☰ ([SyncTrouble.attention]): the same row in amber with its reason. A tap
  * opens the pairing window; its card in Settings stays. Never in Gemacht: import and sync only bring planned tours.
  */
 data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
@@ -53,7 +53,7 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
         fun shows(tab: RoutesTab) = tab == RoutesTab.PLANNED
 
         fun of(s: SyncState, now: Long): BrowserRowUi {
-            SyncMenuUi.attention(s)?.let { return BrowserRowUi(Kind.PROBLEM, Txt.s(Res.string.sync_menu_paired), SyncMenuUi.reason(it)) }
+            SyncTrouble.attention(s)?.let { return BrowserRowUi(Kind.PROBLEM, Txt.s(Res.string.sync_menu_paired), SyncTrouble.reason(it)) }
             if (!s.paired || s.browser == BrowserLink.UNPAIRED)
                 return BrowserRowUi(Kind.OFFER, Txt.s(Res.string.routes_browser_plan), Txt.s(Res.string.routes_browser_connect))
             // not seen yet: never „connected“ before its hello

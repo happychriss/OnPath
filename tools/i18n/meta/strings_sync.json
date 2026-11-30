@@ -1,7 +1,6 @@
 {
   "sync_menu_pair": {"area": "Plan · ☰ menu", "context": "Menu item when not paired (also unpaired in the browser): opens the pairing. One plain line, no subtitle (owner 2026-11-07)", "priority": 1, "confidence": "sicher", "max": 26},
   "sync_menu_paired": {"area": "Plan · ☰ menu", "context": "Menu item when paired: opens Settings → Browser sync (status, Unpair). One plain line, no ✓, no subtitle (owner 2026-11-07)", "priority": 1, "confidence": "sicher", "max": 26},
-  "sync_menu_browser": {"area": "Plan · ☰ menu", "context": "In the grey line \"Pixel 8 ↔ browser · 1 min ago\" when the browser has not said its name yet", "priority": 3, "confidence": "sicher"},
   "sync_menu_full": {"area": "Plan · ☰ menu", "context": "Amber second line of the sync item: the mailbox is full (507)", "priority": 2, "confidence": "sicher", "max": 40},
   "sync_menu_refused": {"area": "Plan · ☰ menu", "context": "Amber second line of the sync item: the server refused the last pass", "priority": 2, "confidence": "sicher", "max": 40},
   "sync_menu_storage": {"area": "Plan · ☰ menu", "context": "Amber second line of the sync item: the phone could not write its sync files", "priority": 2, "confidence": "sicher", "max": 48},

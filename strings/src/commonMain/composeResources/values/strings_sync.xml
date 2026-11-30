@@ -3,7 +3,6 @@
 <resources>
     <string name="sync_menu_pair">Connect to browser</string>
     <string name="sync_menu_paired">Browser connection</string>
-    <string name="sync_menu_browser">browser</string>
     <string name="sync_menu_full">Browser sync is full</string>
     <string name="sync_menu_refused">The sync server refuses the plans</string>
     <string name="sync_menu_storage">Sync files not written – storage full?</string>

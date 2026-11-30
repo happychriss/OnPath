@@ -42,6 +42,14 @@ class BrowserRowUiTest {
         assertEquals(BrowserRowUi(BrowserRowUi.Kind.CONNECTED, "Browser-Verbindung", "Wartet auf den Browser …"), u)
     }
 
+    /** Field bug 2026-10-31: unpaired or waiting, a real problem still wins; a tour recording never says „verbunden“ while waiting. */
+    @Test fun aRealProblemWinsAndWaitingStaysWaiting() = german {
+        val full = SyncProblem.Refused(507, null)
+        assertEquals(BrowserRowUi.Kind.PROBLEM, BrowserRowUi.of(ok.copy(browser = BrowserLink.UNPAIRED, problem = full), now).kind)
+        assertEquals(BrowserRowUi.Kind.PROBLEM, BrowserRowUi.of(ok.copy(browser = BrowserLink.WAITING, problem = full), now).kind)
+        assertEquals("Wartet auf den Browser …", BrowserRowUi.of(ok.copy(browser = BrowserLink.WAITING, afterTour = true), now).line)
+    }
+
     /** The problems that made the amber dot on ☰ stand here in amber, each with its reason. */
     @Test fun everyProblemShowsItsReason() = german {
         val cases = mapOf(

@@ -31,11 +31,11 @@ import com.onpath.strings.*
  * The pairing window „Mit Browser verbinden“ (owner 2026-11-28 10:54, A-018: „eigenes Fenster“ – Sicherung stood on top
  * of „Sicherung & Browser“ when he paired). Only the browser part ([SyncSection]): not paired the steps + Kamera öffnen,
  * a scanned code its check digits + Verbinden / Abbrechen, paired the status + Trennen, problems as lines. Every pairing
- * path lands here ([SettingsPage.SYNC]): ☰ while paired or with a problem, no camera app, a `#pair=` link scanned /
+ * path lands here ([SettingsPage.SYNC]): the row in Meine Touren, the Settings card, a `#pair=` link scanned /
  * shared / pasted, a broken pairing link. Opened from outside, back closes it ([SettingsSlice.settingsBack]).
  */
 
-/** The window's title: the ☰ item's own words – „Mit Browser verbinden“, paired „Browser-Verbindung“ ([SyncMenuUi.labelPaired]). */
+/** The window's title: „Mit Browser verbinden“, paired „Browser-Verbindung“. */
 @Composable
 fun pairWindowTitle(sync: SyncUi?): String =
     str(if (sync != null && sync.paired && !sync.unpairedInBrowser) Res.string.sync_menu_paired else Res.string.sync_menu_pair)
@@ -59,7 +59,7 @@ internal val LocalPairWindowPlaced = staticCompositionLocalOf<((Rect) -> Unit)?>
 
 /**
  * The browser's card at the top of the Settings list (owner 2026-11-28, P1; 11:14: always ONE line under the title): a
- * round sync sign (filled green while connected), the ☰ item's words as title, a dot + „Nicht verbunden“ (grey) or
+ * round sync sign (filled green while connected), the window's words as title, a dot + „Nicht verbunden“ (grey) or
  * „Verbunden“ (green, bold; amber with a sync problem worth a look). With whom shows only in the window. A tap opens it.
  */
 @Composable

@@ -2,7 +2,6 @@
 <resources>
     <string name="sync_menu_pair">Mit Browser verbinden</string>
     <string name="sync_menu_paired">Browser-Verbindung</string>
-    <string name="sync_menu_browser">Browser</string>
     <string name="sync_menu_full">Browser-Abgleich ist voll</string>
     <string name="sync_menu_refused">Der Sync-Server lehnt die Pläne ab</string>
     <string name="sync_menu_storage">Sync-Dateien nicht gespeichert – Speicher voll?</string>
