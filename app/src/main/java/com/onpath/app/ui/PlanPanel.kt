@@ -321,7 +321,7 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
     // a followed day of a multi-day tour: „Tag 4 von 6“ (MD-2: another day via Meine Touren; no whole trip here, MD-1)
     if (ui.dayHead != null) Box(Modifier.fillMaxWidth().then(belowStep)) { DayHeadLine(ui.dayHead) }
     if (ui.offlineInfo != null && ui.pointCount > 0)
-        Box(Modifier.fillMaxWidth().padding(top = 6.dp).then(belowStep)) { OfflineInfoLine(ui.offlineInfo) }
+        Box(Modifier.fillMaxWidth().padding(top = 6.dp).then(belowStep)) { OfflineInfoLine(ui.offlineInfo, ui.offline) }
     // the summary step ends under the summary lines
     Spacer(with(sheet) { Modifier.stepEnd(PlanSize.MINI.step) })
     var viewport by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
@@ -722,9 +722,10 @@ private fun TapHoldHint() {
  * ANZEIGE line – it stays until the plan changes, the pill is tapped again or the mode changes ([AppViewModel.offlineInfo]).
  */
 @Composable
-private fun OfflineInfoLine(text: String) {
+private fun OfflineInfoLine(text: String, state: com.onpath.app.domain.OfflineReady.State?) {
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.semantics(mergeDescendants = true) {}) {
-        Icon(Icons.Filled.CloudDone, null, tint = OnPathColors.PlanAccent, modifier = Modifier.padding(top = 1.dp).size(24.dp))
+        // the sign says what the line says – the pill's own ⚠ / ⟳ (Pixel 7, 2026-11-30: a cloud with a tick beside „nicht alle Karten“)
+        Icon(OfflineSign.of(state) ?: Icons.Filled.CloudDone, null, tint = if (state == com.onpath.app.domain.OfflineReady.State.MISSING) OnPathColors.Warn else OnPathColors.PlanAccent, modifier = Modifier.padding(top = 1.dp).size(24.dp))
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
     }

@@ -348,62 +348,16 @@ class MapLoadFlowTest {
         for (g in all) assertTrue(g.line, listOf("cell", "routing", "tile").none { it in g.line.lowercase() })
     }
 
-    // ---- from MapLoadCancelTest.kt ----
-    // Modal → Cancel = stop (owner).
-
-    @Test fun searchedPlaceStopsItsCellsAndRemovesTheRing() {
-        val job = CellJob(listOf(own, east), own, CellWhy.SEARCHED)
-        val o = MapLoadCancel.decide(setOf(own, east), job, jobWaited = true, installed = emptySet(), bySearch = true)
-        assertEquals(listOf(own, east), o.stop)
-        assertTrue(o.clearSearchMark)
-        assertTrue(o.closeCard) // no "waiting for Wi-Fi" card afterwards
-    }
-
-    @Test fun pointSetStopsLoadingButKeepsThePoint() {
-        val job = CellJob(listOf(own, east), own, CellWhy.PLANNED)
-        val o = MapLoadCancel.decide(setOf(own, east), job, jobWaited = true, installed = emptySet(), bySearch = false)
-        assertEquals(listOf(own, east), o.stop)
-        assertFalse(o.clearSearchMark) // nothing about points: they stay in the plan
-        assertTrue(o.closeCard)
-    }
-
-    @Test fun installedRegionsStay() {
-        val job = CellJob(listOf(own, east, north), own, CellWhy.PLANNED)
-        val o = MapLoadCancel.decide(setOf(own, east), job, jobWaited = true, installed = setOf(east), bySearch = false)
-        assertEquals(listOf(own, north), o.stop) // the card's whole job stops, installed ones are kept
-    }
-
-    @Test fun cardNotWaitedForStaysAndItsCellsGoOn() {
-        val corridor = CellJob(listOf(north), null, CellWhy.PLANNED)
-        val o = MapLoadCancel.decide(setOf(own), corridor, jobWaited = false, installed = emptySet(), bySearch = true)
-        assertEquals(listOf(own), o.stop)
-        assertFalse(o.closeCard)
-    }
-
     /**
-     * Field 2026-11-07 (S10, a far destination): the map for the searched place was already there – the window was still
-     * up (it stays readable for a moment, or waited for routing data) – and Cancel took the destination too. Cancel stops
-     * nothing of its map then: the found place stays.
+     * „Abbrechen“ only hides the window (Chriss 2026-11-29 22:10; Pixel 7, 2026-11-30 01:34: it stopped the areas, nothing came any
+     * more). End to end with the real server: FirstMapDownloadE2ETest.
      */
-    @Test fun mapAlreadyThereKeepsTheSearchedPlace() {
-        val job = CellJob(listOf(own, east), own, CellWhy.SEARCHED)
-        val o = MapLoadCancel.decide(setOf(own, east), job, jobWaited = true, installed = setOf(own, east), bySearch = true)
-        assertEquals(emptyList<CellId>(), o.stop)
-        assertFalse("map there: the pin stays", o.clearSearchMark)
-    }
-
-    @Test fun onlyRoutingDataWaitedForKeepsTheSearchedPlace() {
-        // the map regions arrived (the modal no longer waits for them), routing data still loads in the same window
-        val job = CellJob(listOf(own), own, CellWhy.SEARCHED)
-        val o = MapLoadCancel.decide(emptySet(), job, jobWaited = true, installed = setOf(own), bySearch = true)
-        assertFalse(o.clearSearchMark)
-    }
-
-    @Test fun partlyLoadedSearchStillRemovesTheRing() {
-        val job = CellJob(listOf(own, east), own, CellWhy.SEARCHED)
-        val o = MapLoadCancel.decide(setOf(own, east), job, jobWaited = true, installed = setOf(east), bySearch = true)
-        assertEquals(listOf(own), o.stop)
-        assertTrue("Cancel = stop: its map stops, the ring goes (owner)", o.clearSearchMark)
+    @Test fun abbrechenHidesTheWindowAndStopsNothing() {
+        val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
+        val body = flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n")
+        for (stop in listOf("cells.cancel", "routingData.cancel", "cancelCellLoading", "clearSearchRing")) assertFalse(stop, body.contains(stop))
+        assertTrue(body.contains("hideLoadModal()"))
+        assertTrue("the card's job stays: its areas still belong to the user", !body.contains("cellJob = null"))
     }
 
     // ---- from MapLoadWaitTest.kt ----

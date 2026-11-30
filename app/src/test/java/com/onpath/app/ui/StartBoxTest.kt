@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -81,6 +83,22 @@ class StartBoxTest {
         assertFalse(answer(null) { ready })
         assertTrue("it cannot tell", answer(null) { null })
         assertTrue("too slow", answer(null, limitMs = 50) { Thread.sleep(400); ready })
+    }
+
+    /** Pixel 7, 2026-11-30: the box half over „Nur Übersichtskarte · Detailkarte laden“ – one sign at a place. */
+    @Test fun nothingElseStandsWhereTheBoxStands() {
+        val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
+        assertTrue(map.contains("if (vm.searchFlow.searchOpen || startBox) null else Messages.pick"))
+        assertTrue(map.contains("message == null && !startBox && "))
+        assertTrue(map.contains("val chipOn = bg != null && !startBox && "))
+        assertTrue(map.contains("vm.mapData.loadAsk == null && vm.tourSession.startBox == null) {"))
+    }
+
+    @Test fun theSignBesideTheOfflineLineSaysTheSame() {
+        assertEquals(androidx.compose.material.icons.Icons.Filled.Warning, OfflineSign.of(com.onpath.app.domain.OfflineReady.State.MISSING))
+        assertEquals(androidx.compose.material.icons.Icons.Filled.Sync, OfflineSign.of(com.onpath.app.domain.OfflineReady.State.LOADING))
+        assertNull(OfflineSign.of(com.onpath.app.domain.OfflineReady.State.READY))
+        assertTrue(File("src/main/java/com/onpath/app/ui/PlanPanel.kt").readText().contains("OfflineSign.of(state) ?: Icons.Filled.CloudDone"))
     }
 
     @Test fun wiring() {
