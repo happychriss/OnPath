@@ -163,10 +163,11 @@ class MapDataFlow(
         RouteOffline.of(cells, routingData, line, activity).also { lastOffline = Triple(line, activity, it) }
     /** The last answer and what it was for (Plan asks every 3–20 s for its route). */
     @Volatile private var lastOffline: Triple<List<GeoPoint>, com.onpath.app.routing.Activity?, OfflineReady.Result?>? = null
+    fun knownOffline(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity) = lastOffline?.takeIf { it.first === line && it.second == activity }?.third
     /** Before a tour starts ([com.onpath.app.ui.tour.TourSession]): is a map or way of [line]'s margin missing? Never asked in a build that cannot load maps. */
     fun mapsMissing(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity, fresh: Boolean, done: (Boolean) -> Unit) =
         if (!cells.downloadsAvailable) done(false) else RouteOffline.missing(scope,
-            lastOffline?.takeIf { !fresh && it.first === line && it.second == activity }?.third, { offlineReady(line, activity) }, done)
+            if (fresh) null else knownOffline(line, activity), { offlineReady(line, activity) }, done)
     /** The box before the start: what is missing of the margin is asked for like a computed route's. */
     fun loadMissingMaps(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity) {
         routeComputed(line, null, line.lastOrNull(), activity)

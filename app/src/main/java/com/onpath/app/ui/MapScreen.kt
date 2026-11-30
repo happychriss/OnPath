@@ -260,7 +260,7 @@ fun MapScreen(
         }
         // not while the strip asks "Detailed map for here?" or the load question is open – they say the same.
         if (overviewOnly && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
-            vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true).overview) {
+            vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview) {
             val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
             OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) },
                 Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(

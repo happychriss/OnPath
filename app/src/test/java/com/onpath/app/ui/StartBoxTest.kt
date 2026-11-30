@@ -102,6 +102,29 @@ class StartBoxTest {
         }
     }
 
+    /**
+     * Pixel 7, 2026-11-30 (picture 18): „Nur Übersichtskarte · Detailkarte laden“ stood while the white pill waited for that very map.
+     * Its state is the waiting rule's own ([com.onpath.app.ui.progress.WaitForm]); when the wait is over the pill comes back.
+     */
+    @Test fun theOverviewPillGoesWhileTheUserWaitsForTheMap() {
+        val yesNo = listOf(false, true)
+        for (form in com.onpath.app.ui.progress.WaitForm.entries) for (box in yesNo) for (m in yesNo) for (p in yesNo) for (overview in yesNo) {
+            val placed = PlanTop.of(box, "message".takeIf { m }, "pill".takeIf { p }, overview = overview, mapWait = form)
+            val what = "$form box $box message $m pill $p overview $overview"
+            assertEquals(what, overview && !box && form == com.onpath.app.ui.progress.WaitForm.NOTHING, placed.overview)
+            assertEquals("$what: the wait moves nothing else", PlanTop.of(box, "message".takeIf { m }, "pill".takeIf { p }).boxStands, placed.boxStands)
+        }
+        val pill = File("src/main/java/com/onpath/app/ui/progress/WaitPill.kt").readText()
+        assertTrue("one source: the rule itself", pill.contains("if (MapWaitTitle.now == null) WaitForm.NOTHING else WaitForm.of(waited)"))
+        assertTrue("gone with the wait", pill.contains("onDispose { MapWaitTitle.form = WaitForm.NOTHING }"))
+    }
+
+    /** The box said „Offline verfügbar“ while the word top right still said „lädt …“ (Pixel 7, 2026-11-30): one answer for both. */
+    @Test fun theBoxAndTheWordTopRightReadTheSameState() {
+        val vm = File("src/main/java/com/onpath/app/ui/AppViewModel.kt").readText()
+        assertTrue(vm.contains("if (line === this@AppViewModel.route?.points) mapData.knownOffline(line, activity)?.let { offlineReady = it }; done(missing)"))
+    }
+
     /** The screen draws only what [PlanTop] lets through (with or without the strip). */
     @Test fun theScreenAsksPlanTop() {
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
@@ -109,7 +132,7 @@ class StartBoxTest {
         for ((draw, from) in listOf("    MessageSlot(" to "placed.message", "MapNoticePill(" to "placed.pill"))
             Regex(Regex.escape(draw) + "(\\w+(\\.\\w+)?)").findAll(map).forEach { assertEquals(draw, from, it.groupValues[1]) }
         if (map.contains("BackgroundDownloadChip(")) assertTrue(map.substringBefore("BackgroundDownloadChip(").takeLast(200).contains("placed.strip"))
-        assertTrue(map.substringBefore("OverviewPill(onLoad").takeLast(700).contains("PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true).overview"))
+        assertTrue(map.substringBefore("OverviewPill(onLoad").takeLast(700).contains("PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview"))
         assertTrue(map.contains("vm.mapData.topBoxShown = placed.boxStands"))
         assertTrue("what hangs below moves under the box", File("src/main/java/com/onpath/app/ui/StartBox.kt").readText().contains("onBottomDp = { vm.mapData.backgroundStripBottomDp = it }"))
     }

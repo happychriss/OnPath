@@ -1061,7 +1061,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun clearHints() { tapHoldHint = false; offlineInfo = false }
             override fun closeMenusForNavigate() { placeMenus.planPoi = null; placeMenus.poiMenu = null; placeMenus.closePointMenu("mode change to Navigate"); placeAdd.firstPointMenu = null; placeAdd.holdAddMenu = null; placeAdd.cancelHoldMeasure("mode change to Navigate"); highlight = null }
             override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) = mapData.secureTourCorridor(line, last, activity)
-            override fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) = mapData.mapsMissing(line, activity, fresh, done); override fun loadMissingMaps(line: List<GeoPoint>, activity: Activity) = mapData.loadMissingMaps(line, activity)
+            override fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) = mapData.mapsMissing(line, activity, fresh) { missing -> if (line === this@AppViewModel.route?.points) mapData.knownOffline(line, activity)?.let { offlineReady = it }; done(missing) }; override fun loadMissingMaps(line: List<GeoPoint>, activity: Activity) = mapData.loadMissingMaps(line, activity)
         },
         say = notices, scope = viewModelScope, io = Dispatchers.IO, main = Dispatchers.Main,
     )

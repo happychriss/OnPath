@@ -9,8 +9,10 @@ object PlanTop {
                                    /** A box or pill stands there: what comes below moves down, the waiting sign keeps away. */
                                    val boxStands: Boolean)
 
-    /** [startBox]: the box before a tour starts is open. It wins; then a box, the pill, the [strip] (loading sign). */
-    fun <M : Any, P : Any> of(startBox: Boolean, message: M?, pill: P?, strip: Boolean = false, overview: Boolean = false): Placed<M, P> =
+    /** [startBox]: the box before a tour starts is open. It wins; then a box, the pill, the [strip] (loading sign).
+     *  [mapWait]: how the wait for a map shows now ([com.onpath.app.ui.progress.WaitForm]) – then the overview pill offers nothing. */
+    fun <M : Any, P : Any> of(startBox: Boolean, message: M?, pill: P?, strip: Boolean = false, overview: Boolean = false,
+                                   mapWait: com.onpath.app.ui.progress.WaitForm = com.onpath.app.ui.progress.WaitForm.NOTHING): Placed<M, P> =
         if (startBox) Placed(null, null, strip = false, overview = false, boxStands = true)
-        else Placed(message, pill.takeIf { message == null }, strip && message == null && pill == null, overview, message != null || pill != null)
+        else Placed(message, pill.takeIf { message == null }, strip && message == null && pill == null, overview && mapWait == com.onpath.app.ui.progress.WaitForm.NOTHING, message != null || pill != null)
 }

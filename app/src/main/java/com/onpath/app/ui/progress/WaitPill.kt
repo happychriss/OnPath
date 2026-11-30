@@ -37,6 +37,8 @@ import com.onpath.strings.*
 /** What the map's wait window will say once it opens ([com.onpath.app.ui.MapLoadModal] sets it while the user waits for a map); null = no map wait. */
 object MapWaitTitle {
     var now by mutableStateOf<String?>(null)
+    /** How that wait shows now ([WaitForm], set by [WaitPillHost] from the same wait): while it shows, no pill offers that map. */
+    var form by mutableStateOf(WaitForm.NOTHING)
 }
 
 /** How long [active] has lasted, in the steps the rule needs (0, [WaitForm.LOOP_MS], [WaitForm.BOX_MS]); 0 again when it ends. */
@@ -71,6 +73,9 @@ private fun waitText(vm: AppViewModel): String? = when {
 fun WaitPillHost(vm: AppViewModel, controller: MapController?, cameraTick: () -> Int, topPx: Int, bottomPx: Int, question: Boolean) {
     val text = waitText(vm)
     val waited = rememberWaited(text != null)
+    val mapForm = if (MapWaitTitle.now == null) WaitForm.NOTHING else WaitForm.of(waited)
+    androidx.compose.runtime.SideEffect { MapWaitTitle.form = mapForm }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MapWaitTitle.form = WaitForm.NOTHING } }
     if (text == null || !WaitMotion.othersMove()) return
     val form = WaitForm.of(minOf(waited, WaitForm.BOX_MS - 1), menu = vm.placeMenus.mapOverlayOpen, question = question)
     if (form != WaitForm.LOOP) return
