@@ -11,7 +11,7 @@ import com.onpath.strings.*
  * "Ohne Netz ✓ / ⟳ / ⚠" in the plan's mode pill (owner 2026-11-03, comparison card 3 – offline made visible, A-020 §4):
  * can the current route be ridden without a network? Pure, unit-tested (`OfflineReadyTest`).
  *
- * - The **map** along the route: every map region within [ROUTE_M] of the line is on the phone (an installed cell, a
+ * - The **map** of the route and its whole margin (OfflineCorridor, 10 km on foot, 20 km by bike): every map region is on the phone (an installed cell, a
  *   region package, or one downloaded during a tour and waiting to be joined).
  * - The **ways** (routing data) in the route's corridor: the same parts the app loads for a computed route
  *   (`RoutingTiles.forLine` for the plan's activity: 10 km either side on foot, 20 km by bike) are on the phone.
@@ -20,9 +20,6 @@ import com.onpath.strings.*
  *   only, failed, outside the regions loaded for a long route).
  */
 object OfflineReady {
-    /** Map regions within this distance of the line count (the same as the map card's "the route crosses them"). */
-    const val ROUTE_M = com.onpath.app.cells.CellTriggers.ROUTE_M
-
     enum class State { READY, LOADING, MISSING }
 
     /** One map region's part in the answer. */
@@ -32,8 +29,10 @@ object OfflineReady {
      * The answer for a route. [missingMapM]: metres of the line over a region that is not on the phone (loading or
      * missing); [waysMissing]: routing data for the corridor is not all on the phone; [loadingBytes]: what is still to
      * download (0 = unknown).
+     * [marginMissing]: map areas beside the line are not on the phone (the route's margin, OfflineCorridor), or the corridor was cut off.
      */
-    data class Result(val state: State, val missingMapM: Double, val waysMissing: Boolean, val loadingBytes: Long)
+    data class Result(val state: State, val missingMapM: Double, val waysMissing: Boolean, val loadingBytes: Long,
+                      val marginMissing: Boolean = false)
 
     /**
      * A region's state as the map cells report it, [onPhone] = installed or covered by a region package. Only a region
@@ -51,17 +50,18 @@ object OfflineReady {
 
     /**
      * The state of the route [line]: [cells] = the regions along it with their [Cell] state, [parts] = the corridor's
-     * routing parts, [partHere] = on the phone, [partsLoading] = in the loader's running list. Null for no route.
+     * routing parts, [partHere] = on the phone, [partsLoading] = in the loader's running list. [cells]:
+     * the whole margin (Chriss 2026-11-29 22:14); [cutOff]: the corridor was longer than what is looked at. Null for no route.
      */
     fun of(line: List<GeoPoint>, cells: Map<CellId, Cell>, parts: Collection<String>, partHere: (String) -> Boolean,
-           partsLoading: Set<String>, loadingBytes: Long = 0): Result? {
+           partsLoading: Set<String>, loadingBytes: Long = 0, cutOff: Boolean = false): Result? {
         if (line.size < 2) return null
         val notHere = cells.filterValues { it != Cell.HERE }
         val partsMissing = parts.filter { !partHere(it) }
-        if (notHere.isEmpty() && partsMissing.isEmpty()) return Result(State.READY, 0.0, false, 0)
-        val stuck = notHere.values.any { it == Cell.MISSING } || partsMissing.any { it !in partsLoading }
+        if (notHere.isEmpty() && partsMissing.isEmpty() && !cutOff) return Result(State.READY, 0.0, false, 0)
+        val stuck = cutOff || notHere.values.any { it == Cell.MISSING } || partsMissing.any { it !in partsLoading }
         return Result(if (stuck) State.MISSING else State.LOADING, lengthOver(line, notHere.keys), partsMissing.isNotEmpty(),
-            loadingBytes.coerceAtLeast(0))
+            loadingBytes.coerceAtLeast(0), marginMissing = cutOff || notHere.isNotEmpty())
     }
 
     /** Metres of [line] whose pieces lie over one of [cells] (a piece counts by its middle). */
@@ -92,6 +92,7 @@ object OfflineReady {
         State.LOADING -> if (r.loadingBytes > 0) Txt.s(Res.string.plan_offline_loading_mb, mb(r.loadingBytes))
             else Txt.s(Res.string.plan_offline_loading)
         State.MISSING -> if (r.missingMapM >= 50) Txt.s(Res.string.plan_offline_missing_map, Format.distance(r.missingMapM))
+            else if (r.marginMissing) Txt.s(Res.string.plan_maps_not_all)
             else Txt.s(Res.string.plan_offline_missing_ways)
     }
 

@@ -161,25 +161,25 @@ class MapDataFlow(
      * [OfflineReady]): the map regions along it and the corridor's routing parts on the phone, loading, or missing.
      * Blocking (file checks) – call off the main thread. Null for no route or when it cannot tell (reported).
      */
-    fun offlineReady(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity?): OfflineReady.Result? {
-        if (line.size < 2) return null
-        return try {
-            val m = cells
-            val states = m.states.value
-            val installed = m.installed.value.map { it.id }.toSet()
-            val along = m.cellsAlong(line, OfflineReady.ROUTE_M)
-            val map = along.associateWith { c -> OfflineReady.cell(states[c], c in installed || m.hasDetailedMap(c.center)) }
-            val parts = com.onpath.app.data.RoutingTiles.forLine(line, activity)
-            val st = routingData.status?.takeIf { it.phase == com.onpath.app.data.RoutingDataLoader.Phase.LOADING }
-            val cellBytes = along.sumOf { c ->
-                (states[c] as? com.onpath.app.cells.CellState.Downloading)?.let { (it.totalBytes - it.doneBytes).coerceAtLeast(0) } ?: 0L
-            }
-            val routingBytes = st?.let { (it.totalBytes - it.doneBytes).coerceAtLeast(0) } ?: 0L
-            OfflineReady.of(line, map, parts, routingData::exists, st?.names?.toSet() ?: emptySet(), cellBytes + routingBytes)
-        } catch (e: Exception) {
-            Problems.warn("cells", "Offline state of the route unknown; the plan's label shows none", e)
-            null
-        }
+    fun offlineReady(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity?): OfflineReady.Result? =
+        RouteOffline.of(cells, routingData, line, activity).also { lastOffline = Triple(line, activity, it) }
+    /** The last answer and what it was for (Plan asks every 3–20 s for its route). */
+    @Volatile private var lastOffline: Triple<List<GeoPoint>, com.onpath.app.routing.Activity?, OfflineReady.Result?>? = null
+    /** Before a tour starts ([com.onpath.app.ui.tour.TourSession]): is a map or way of [line]'s margin missing? Never asked in a build that cannot load maps. */
+    fun mapsMissing(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity, fresh: Boolean, done: (Boolean) -> Unit) =
+        if (!cells.downloadsAvailable) done(false) else RouteOffline.missing(scope,
+            lastOffline?.takeIf { !fresh && it.first === line && it.second == activity }?.third, { offlineReady(line, activity) }, done)
+    /** A followed track: its margin loads like a computed route's. */
+    fun loadTrackMaps(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity) {
+        routeComputed(line, null, line.lastOrNull(), activity)
+        safeRouting("track") { routingForLine(com.onpath.app.data.RoutingTiles.forLine(line, activity)) }
+    }
+
+    /** A large route's question is open (from 300 MB, Chriss 2026-11-29): Laden = all of its corridor, Später = nothing now. */
+    var routeAsk by mutableStateOf<com.onpath.app.cells.CellTriggers.RouteAsk?>(null); private set
+    fun answerRouteAsk(load: Boolean) = safeCells("route") {
+        val dest = routeAsk?.line?.lastOrNull()
+        showCellJob(cellTriggers.answerRouteAsk(load).tagged(LoadTag(LoadWhy.ROUTE, dest))); routeAsk = cellTriggers.routeAsk
     }
 
     /**
@@ -187,7 +187,7 @@ class MapDataFlow(
      * chip; [corridor] from [postRoute], else computed here for [activity]).
      */
     fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: com.onpath.app.routing.Activity?) =
-        safeCells("route") { leaveRoute(corridor.orEmpty().toSet() + cells.tourCells); showCellJob(cellTriggers.routeComputed(line, corridor, activity).tagged(LoadTag(LoadWhy.ROUTE, dest))) }
+        safeCells("route") { leaveRoute(corridor.orEmpty().toSet() + cells.tourCells); showCellJob(cellTriggers.routeComputed(line, corridor, activity, ask = cells.tourCells.isEmpty()).tagged(LoadTag(LoadWhy.ROUTE, dest))); routeAsk = cellTriggers.routeAsk }
 
     /** A searched / shared place flown to in Plan: without a detailed map there its regions and routing data load in the modal. */
     fun placeSearched(at: GeoPoint, name: String) {
@@ -216,7 +216,7 @@ class MapDataFlow(
             }
             safeCells("tour") {
                 val asked = cellTriggers.tourStarted(line, corridor, activity)
-                tagLoads(asked, LoadTag(LoadWhy.ROUTE, dest))
+                tagLoads(asked, LoadTag(LoadWhy.ROUTE, dest)); routeAsk = null
                 if (asked.isNotEmpty()) Problems.info("cells", "Tour started: ${asked.size} map area(s) of its corridor were missing; loading them")
             }
             routingForLine(keys)
@@ -328,16 +328,16 @@ class MapDataFlow(
         Problems.trace("cells", "Wait window done: " + d.entries.joinToString { (s, ms) -> "${s.name.lowercase()} $ms ms" } +
             " → shares ${progressMemory.shares.encode()}")
     })
-    /** The window waits for the first map of the user's area ([FirstMapCard.waits]): Cancel stops that job. */
-    private var firstMapWait by mutableStateOf(false)
+    /** The window waits for the first map of the user's area ([FirstMapCard.waits]): Abbrechen hides it ([firstMapHidden]). */
+    private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>())
     /** The learned shares of time of the wait window's steps – also the sign's and the notification's ([ProgressMemory]). */
     val progressMemory: com.onpath.app.data.ProgressMemory by lazy { com.onpath.app.data.progressMemoryOf(app) }
     /** A search / shared place opened (or joined) the modal: Cancel also removes its ring ([MapLoadCancel]). */
     private var loadBySearch = false
     /**
      * A large part of the visible map has no detailed map (MapScreen, any zoom) – a route computed now is waited for; the
-     * first-map card ([FirstMapCard]) shows while it holds. Compose state: the card follows it.
-     */
+     * first-map card ([FirstMapCard]) shows while it holds. Compose state: the card follows it. */
+    val firstMapJob get() = cellJob?.takeIf { !firstMapHidden.containsAll(it.cells) }
     var viewWithoutDetail by mutableStateOf(false)
 
     /**
@@ -351,7 +351,7 @@ class MapDataFlow(
         val sizes = cells.installed.value.associate { it.id to it.totalBytes }
         val job = cellJob
         val first = loadModalFor.isEmpty() && !routingModal && job != null &&
-            FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable)
+            FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden)
         firstMapWait = first
         val focus = if (first) job!!.cells.toSet() else if (cells.downloadsAvailable) loadModalFor.filter { it in sizes || cells.state(it) != com.onpath.app.cells.CellState.None } else emptyList()
         // routing data in the same window: its bytes in the loading step, its rewrite in the join step
@@ -463,7 +463,7 @@ class MapDataFlow(
      * failed): corridor map regions and routing parts of older routes are dropped, nothing new loads. A computed route does this through T4 ([routingForLine], CellTriggers.routeComputed).
      */
     fun corridorFollowsPlan(line: List<GeoPoint>?, activity: com.onpath.app.routing.Activity? = null) {
-        safeCells("corridor") { if (line == null) leaveRoute(emptySet()); cellTriggers.planRoute(line, activity) }
+        safeCells("corridor") { if (line == null) leaveRoute(emptySet()); cellTriggers.planRoute(line, activity); routeAsk = null }
         safeRouting("corridor") {
             routingData.keepCorridor(if (line == null || line.size < 2) emptyList() else com.onpath.app.data.RoutingTiles.forLine(line, activity))
         }
@@ -511,8 +511,8 @@ class MapDataFlow(
      */
     fun cancelLoadModal() {
         mapWaits.drop()
-        // the first map of the area (owner 2026-11-19: the first-map card is this window now): Cancel stops that job
-        if (firstMapWait) { firstMapWait = false; Problems.trace("cells", "First map cancelled in the wait window"); cancelCellLoading(); return }
+        // the first map of the area: Abbrechen hides the window, the loading goes on in the background (Chriss 2026-11-29 22:10)
+        if (firstMapWait) { firstMapWait = false; firstMapHidden = cellJob?.cells.orEmpty().toSet(); Problems.trace("cells", "First map: window hidden, loading goes on"); return }
         val job = cellJob
         val o = MapLoadCancel.decide(loadModalFor, job, jobWaited, cells.installed.value.map { it.id }.toSet(), loadBySearch)
         Problems.trace("cells", "Map loading cancelled: ${o.stop.size} region(s) stopped" +
@@ -731,7 +731,7 @@ class MapDataFlow(
         if (t3Pending && startModeKnown && !onTour && (acc == null || acc <= cellTriggers.hereLimitM())) {
             t3Pending = false
             // owner (e.g. in a car): opening the app loads the map for here silently only when the server
-            // has it ready (seconds); when it must be built first (minutes) the question box asks. No loading window.
+            // has it ready (seconds) or it is the phone's first; when it must be built first (minutes) the question box asks.
             safeCells("position") {
                 val want = cellTriggers.preview(p)
                 val own = want.firstOrNull()
@@ -739,8 +739,8 @@ class MapDataFlow(
                 if (!cells.downloadsAvailable || own in hereDeclined) return@safeCells
                 scope.launch {
                     val built = withContext(Dispatchers.IO) { cells.builtOnServer(want) }
-                    if (built != null && built.containsAll(want)) {
-                        Problems.trace("cells", "Map for here ready on the server (${want.size} area(s)) – loading it quietly")
+                    if (cellTriggers.hereUnasked(want, built)) {
+                        Problems.trace("cells", "Map for here comes unasked (${want.size} area(s), ${built?.size ?: "?"} ready on the server)")
                         loadHere(p, acc)
                     } else {
                         hereAsk = HereAsk(p, acc, own, want.size,

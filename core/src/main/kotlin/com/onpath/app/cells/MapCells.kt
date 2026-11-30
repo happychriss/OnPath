@@ -427,7 +427,7 @@ class MapCells(
     data class Waiting(val regions: Int, val knownBytes: Long, val unknownSize: Int)
 
     /** Size of [c] as the server told it, null = not known yet. */
-    fun knownSize(c: CellId): Long? = sizes[c]
+    override fun knownSize(c: CellId): Long? = sizes[c]
 
     fun waiting(): Waiting {
         val ids = synchronized(queue) { queue.keys.filter { !it.isPackage } }

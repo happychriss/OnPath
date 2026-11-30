@@ -174,7 +174,9 @@ try {
   {
     const { ctx, page, errors } = await open('de', true, { width: 390, height: 844 });
     await firstMenu(page);
-    await page.click('.pointmenu button:nth-of-type(2)');
+    // by its words, not its place: „Rundtouren vorschlagen“ is the third row since 2026-11-27 (after „Als Ziel“) – the
+    // second row set a goal and no panel came (the smoke stopped here on main, 2026-11-30)
+    await page.locator('.pointmenu button', { hasText: 'Rundtouren vorschlagen' }).click();
     await page.waitForSelector('#suggestPanel #sgOk');
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 120_000 });

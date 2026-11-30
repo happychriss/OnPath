@@ -118,11 +118,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
-      "what": "z10 cell of a tile (one owner per tile)",
+      "what": "z10 cell of a tile (one owner per tile) · 2026-11-30 982f25977 checked: alongLine's max is CellTriggers.CORRIDOR_LIMIT (200, as before) – nothing changes for the planner",
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "5dde7651b7225d3d2a7e34ee4cd1dfcb560a86bd"
+      "blob": "c66d0d4b46f0b099e7aba58d5a2c45ef55696de4"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
@@ -169,7 +169,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/AppViewModel.kt",
-      "what": "recalc's long-route ask moved to PlanRecalcSlice (rebuild phase 2 piece 9b); answerLongRoute stays here; the done tours' Ø speed is not in the planner (no recorded tours) – pinnedPoiKinds / refreshPinnedKinds, placeMenu and keepPlaces / placesChanged moved to PlaceMenusSlice / KeptPlacesSlice (rebuild phase 2 piece 12) · 2026-11-27 checked: the long-leg question weighs the legs as routed (support points) – the planner does so since cdf78f4a0 (run head) · 2026-11-27 c3fb65034: loading one day of a multi-day route as the plan – with the planner's My routes day sheet (next task) · 318272deb/2c5c034fe checked: wiring of the phone's one-day multi-day flow (openDays → day sheet, leavesTrip) – app only (owner 2026-11-28: exactly one day on the phone; the planner plans the whole trip) · 2026-11-28 a7b1688e6 a plan link with days lands as the whole tour in Meine Touren (MD-2) – app only: the planner opens such a link as the plan with its tour (it plans the whole trip, owner 2026-11-27); MD-12 followedDay / leave reasons app only · 79723fce8 checked: a synced plan loads its routing data on the phone (SyncedPlanData) and the restore row – app only; the grey line for other routing is gone on both sides (owner 2026-11-29, planner ce227eebd) · 2026-11-29 5d1c87321 checked: another route stops the trip days' background map loading – app only · 2026-11-29 c7c5dac6c checked: a plan keeps its marked-trails level through draft / open / save; fingerprint per level – the planner: main.ts planTrails on open, the engine's level = the open plan's (fingerprint with it)",
+      "what": "recalc's long-route ask moved to PlanRecalcSlice (rebuild phase 2 piece 9b); answerLongRoute stays here; the done tours' Ø speed is not in the planner (no recorded tours) – pinnedPoiKinds / refreshPinnedKinds, placeMenu and keepPlaces / placesChanged moved to PlaceMenusSlice / KeptPlacesSlice (rebuild phase 2 piece 12) · 2026-11-27 checked: the long-leg question weighs the legs as routed (support points) – the planner does so since cdf78f4a0 (run head) · 2026-11-27 c3fb65034: loading one day of a multi-day route as the plan – with the planner's My routes day sheet (next task) · 318272deb/2c5c034fe checked: wiring of the phone's one-day multi-day flow (openDays → day sheet, leavesTrip) – app only (owner 2026-11-28: exactly one day on the phone; the planner plans the whole trip) · 2026-11-28 a7b1688e6 a plan link with days lands as the whole tour in Meine Touren (MD-2) – app only: the planner opens such a link as the plan with its tour (it plans the whole trip, owner 2026-11-27); MD-12 followedDay / leave reasons app only · 79723fce8 checked: a synced plan loads its routing data on the phone (SyncedPlanData) and the restore row – app only; the grey line for other routing is gone on both sides (owner 2026-11-29, planner ce227eebd) · 2026-11-29 5d1c87321 checked: another route stops the trip days' background map loading – app only · 2026-11-30 c20103e60 / 982f25977 checked: first map card (firstMapJob), the check before going (mapsMissing, loadTrackMaps) – app only: the planner starts no tour and keeps no maps on a device · 2026-11-29 c7c5dac6c checked: a plan keeps its marked-trails level through draft / open / save; fingerprint per level – the planner: main.ts planTrails on open, the engine's level = the open plan's (fingerprint with it)",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/longroute.ts",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "39c60eb5ef06c2547c35b90a0189da15f10fbd4e"
+      "blob": "b7234df8dd4d3c0aa7fa82cb01c1854546fadc3c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -265,12 +265,12 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt",
-      "what": "T1 point set (more than 3 new = loaded plan → T4 only), T2 search result, T3 position, T4 route corridor – web triggers (the map resting orders nothing, A-011)",
+      "what": "T1 point set (more than 3 new = loaded plan → T4 only), T2 search result, T3 position, T4 route corridor – web triggers (the map resting orders nothing, A-011) · 2026-11-29 45ffaf6ef checked: the phone's FIRST map on an approximate position (±2.5 km, only while no detailed map is on the phone) – app only: the planner keeps no map areas on a device; its areas follow what it shows · 2026-11-30 c20103e60 / 982f25977 checked: hereUnasked (first map always), the whole route corridor only as answered (routeAsk / ASK_BYTES, no silent part) – app only: the planner's areas follow what it shows, no offline corridor",
       "web": [
         "web/app/src/areas.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "0a7aafad67ff648db456e427b66584733514f4dd"
+      "blob": "1849bb369caddb5a9ce157c3cf89cfe2c9595ac2"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
@@ -446,11 +446,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
-      "what": "the one message box: Messages.pick (a question first, then the oldest), MessagePlacement (12 px under the top element), ButtonTone (the primary button's colour by what it does) – msgcard.ts (found 2026-11-27, was untracked) · 2026-11-27 checked: colour rule 1 (one green, blue in a plan box) – the planner follows since cef54cb6c · 2026-11-27 c3edfe3db „one motion while waiting“: the planner does the same since the cancel fix (only the wait window moves – run bar, sheet line, spinners still)",
+      "what": "the one message box: Messages.pick (a question first, then the oldest), MessagePlacement (12 px under the top element), ButtonTone (the primary button's colour by what it does) – msgcard.ts (found 2026-11-27, was untracked) · 2026-11-27 checked: colour rule 1 (one green, blue in a plan box) – the planner follows since cef54cb6c · 2026-11-27 c3edfe3db „one motion while waiting“: the planner does the same since the cancel fix (only the wait window moves – run bar, sheet line, spinners still) · 2026-11-30 982f25977 checked: ButtonTone.WARN (yellow „Los geht's“ with ⚠) for the check before going – app only: the planner has no „Los geht's“",
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "c8a9a07ab9f7a7d3ddf83d2f17eb8b810c14b5bc"
+      "blob": "e04870f7b1a2cd62166e664f3781f6a9d0fa10e3"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/RouteReveal.kt",
@@ -675,8 +675,10 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt": {
-      "blob": "5dde7651b7225d3d2a7e34ee4cd1dfcb560a86bd",
-      "perf": []
+      "blob": "c66d0d4b46f0b099e7aba58d5a2c45ef55696de4",
+      "perf": [
+        "fun alongLine(line: List<GeoPoint>, corridorM: Double, max: Int = CellTriggers.CORRIDOR_LIMIT): List<CellId> {"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
       "blob": "886e86d41b2349180ed5f39fd423734ce92026d9",
@@ -690,12 +692,19 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
-      "blob": "0a7aafad67ff648db456e427b66584733514f4dd",
+      "blob": "1849bb369caddb5a9ce157c3cf89cfe2c9595ac2",
       "perf": [
+        "* corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself. Returns the",
+        "val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()",
+        "private fun bytesOf(want: List<CellId>): Long = want.sumOf { c -> cells.knownSize(c)?.takeIf { it > 0 } ?: TourCorridor.CELL_BYTES }",
+        "/** Whether [want] of the [corridor] loads now: below [ASK_BYTES] always, above it as answered; not answered yet = the question opens. */",
+        "if (!ask || bytes < ASK_BYTES) return true",
         "* rule: they load on mobile data – the user is out there). Quiet: no card. Each cell at most every [AHEAD_RETRY_MS].",
         "val want = needed(around).filter { c -> lastAhead[c]?.let { t - it >= AHEAD_RETRY_MS } ?: true }",
         "* [FRESH_CHECK_MS]. Quiet: no card. Returns the cells asked for.",
         ".filter { c -> lastFresh[c]?.let { t - it >= FRESH_CHECK_MS } ?: true }",
+        "const val CORRIDOR_LIMIT = 200",
+        "const val ASK_BYTES = 300L * 1_048_576",
         "const val AHEAD_RETRY_MS = 30 * 60_000L",
         "const val FRESH_CHECK_MS = 3600_000L"
       ]

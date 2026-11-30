@@ -446,7 +446,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** The first-map card on the map (owner 2026-11-08): the map for here still loading / offline after the setup. */
     fun firstMapCard(states: Map<com.onpath.app.cells.CellId, com.onpath.app.cells.CellState>,
                      installed: List<com.onpath.app.cells.CellStore.InstalledCell>): FirstMapCard.Ui? =
-        FirstMapCard.of(mapData.cellJob, states, installed.associate { it.id to it.totalBytes }, mapData.viewWithoutDetail, setup.setupOpen,
+        FirstMapCard.of(mapData.firstMapJob, states, installed.associate { it.id to it.totalBytes }, mapData.viewWithoutDetail, setup.setupOpen,
             plan = tourSession.mode == AppMode.PLAN, available = cells.downloadsAvailable)
 
     /**
@@ -1058,8 +1058,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override val hasGpsFix: Boolean get() = tracker.location.value != null
             override fun clearHints() { tapHoldHint = false; offlineInfo = false }
             override fun closeMenusForNavigate() { placeMenus.planPoi = null; placeMenus.poiMenu = null; placeMenus.closePointMenu("mode change to Navigate"); placeAdd.firstPointMenu = null; placeAdd.holdAddMenu = null; placeAdd.cancelHoldMeasure("mode change to Navigate"); highlight = null }
-            override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) =
-                mapData.secureTourCorridor(line, last, activity)
+            override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) = mapData.secureTourCorridor(line, last, activity)
+            override fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) = mapData.mapsMissing(line, activity, fresh, done); override fun loadTrackMaps(line: List<GeoPoint>, activity: Activity) = mapData.loadTrackMaps(line, activity)
         },
         say = notices, scope = viewModelScope, io = Dispatchers.IO, main = Dispatchers.Main,
     )

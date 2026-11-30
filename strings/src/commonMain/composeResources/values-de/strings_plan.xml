@@ -72,6 +72,9 @@
     <string name="plan_offline_loading">Karte und Wege werden geladen.</string>
     <string name="plan_offline_missing_map">Für %1$s dieser Route fehlt die Karte – mit Netz wird sie geladen.</string>
     <string name="plan_offline_missing_ways">Für diese Route fehlen noch Wege – mit Netz werden sie geladen.</string>
+    <string name="plan_maps_not_all">Es sind noch nicht alle Karten für die Route geladen.</string>
+    <string name="plan_maps_ask_title">Karten für die Tour laden?</string>
+    <string name="plan_maps_ask_text">Ohne Karten geht die Tour unterwegs nicht offline. Etwa %1$s.</string>
     <string name="plan_offline_pill_loading">Offline: lädt …</string>
     <string name="plan_offline_pill_missing">Offline: unvollständig</string>
     <string name="map_tip_locate">Mein Standort</string>
@@ -160,8 +163,6 @@
     <string name="plan_something_wrong">Etwas ist schiefgegangen</string>
     <string name="plan_straight_title">Teile dieser Route wurden nicht gefunden</string>
     <string name="plan_straight_text">Die gestrichelten Teile sind gerade Linien, keine Wege.</string>
-    <string name="plan_navigate_anyway">Trotzdem navigieren</string>
-    <string name="plan_fix_route">Route korrigieren</string>
     <string name="plan_search_hint">Orte oder Adressen suchen</string>
     <string name="plan_search_goal">Ziel suchen</string>
     <string name="plan_menu">Menü</string>

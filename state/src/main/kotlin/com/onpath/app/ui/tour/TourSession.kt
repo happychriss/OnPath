@@ -61,7 +61,20 @@ interface TourSessionHost {
     fun closeMenusForNavigate()
     /** The tour's corridor of map areas and routing parts is asked for again, quietly ([line] is the plan's route, [last] its last point). */
     fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity)
+    /**
+     * Is a map or way of [line]'s whole margin missing on the phone? [done] on the main thread; cannot tell = true (the box, never a
+     * silent start). What Plan's word top right already knows of this line answers at once, unless [fresh].
+     */
+    fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) = done(false)
+    /** A followed track's margin loads (a route's does since it was computed); from 300 MB the same question first. */
+    fun loadTrackMaps(line: List<GeoPoint>, activity: Activity) = Unit
 }
+
+/** The maps in the box before the start: some are missing, or all came while it was open. */
+enum class StartMaps { MISSING, READY }
+
+/** The ONE box before the start (Chriss 2026-11-29): straight parts in the route ([straight]) and / or the [maps]. */
+data class StartBox(val straight: Boolean, val maps: StartMaps?)
 
 /**
  * The tour's session (rebuild phase 2 piece 19): the mode (Plan / Navigate) and what entering one does, Start ("Los geht's":
@@ -131,6 +144,52 @@ class TourSession(
     var straightAsk by mutableStateOf(false)
     /** The question still holds: the plan has straight parts now (its data may have come while it was open, Pixel 2026-11-29). */
     val straightOpen: Boolean get() = straightAsk && planHasStraightLegs()
+
+    /** The maps' part of the box, and the route / track it was looked up for: another one closes it. */
+    private var mapsAsk by mutableStateOf<StartMaps?>(null)
+    private var mapsFor: Any? = null
+    private var mapsChecking: Any? = null
+    /** The box before the start; null = none. */
+    val startBox: StartBox? get() {
+        val maps = mapsAsk?.takeIf { recState.value == null && mapsFor === (shown ?: route) }
+        return if (straightOpen || maps != null) StartBox(straightOpen, maps) else null
+    }
+
+    /**
+     * Before a tour starts on a route or a track (Chriss 2026-11-29 22:14: „Wenn ich loslaufe, muss ich sicher sein“): straight
+     * parts and maps of the whole margin. All fine → the start; else the box. Never holds a tour up: one tap more.
+     */
+    private fun checkStart() {
+        val of: Any? = shown ?: route
+        val line = shown?.points ?: route?.points
+        val straight = shown == null && planHasStraightLegs()
+        if (of == null || line == null || line.size < 2) { if (straight) straightAsk = true else startNavigation(force = true); return }
+        if (mapsChecking === of) return
+        mapsChecking = of
+        host.mapsMissing(line, activity, fresh = false) { missing ->
+            if (mapsChecking !== of) return@mapsMissing
+            mapsChecking = null
+            if (recState.value != null) return@mapsMissing
+            if (of !== (shown ?: route)) { checkStart(); return@mapsMissing } // the plan changed meanwhile: look again
+            straightAsk = straight; mapsAsk = if (missing) StartMaps.MISSING else null; mapsFor = of
+            if (missing && shown != null) host.loadTrackMaps(line, activity)
+            if (!straight && !missing) startNavigation(force = true)
+        }
+    }
+
+    /** While the box is open (about every 2 s): everything came meanwhile → it says so; nothing starts by itself. */
+    fun recheckMaps() {
+        val of = mapsFor
+        val line = shown?.points ?: route?.points ?: return
+        if (startBox?.maps != StartMaps.MISSING) return
+        host.mapsMissing(line, activity, fresh = true) { missing -> if (!missing && mapsFor === of && mapsAsk == StartMaps.MISSING) mapsAsk = StartMaps.READY }
+    }
+
+    /** „Los geht's“ in the box. */
+    fun startConfirmed() { mapsAsk = null; straightConfirmed() }
+
+    /** „Abbrechen“: stays in Plan, the loading goes on. */
+    fun startCancelled() { mapsAsk = null; straightAsk = false }
 
     private var startJob: Job? = null
     /** The start's reads of the active tour both failed: not known whether an interrupted tour waits ([readBeforeNewTour]). */
@@ -320,10 +379,10 @@ class TourSession(
         if (!tour.canStartNew) { Problems.trace("tour", "Tour start held: an interrupted tour is still checked / asked about"); return }
         if (activeUnread) { activeUnread = false; readBeforeNewTour(force, recordOnly); return }
         val s = shown
-        if (!recordOnly && s == null && !force && planHasStraightLegs()) { straightAsk = true; return }
+        if (!recordOnly && !force) { checkStart(); return }
         // PlanStart: the sheet's button says "Start recording" exactly when nothing is followed here
         when (if (recordOnly) PlanStart.RECORD_ONLY else PlanStart.of(trackPoints = s?.points?.size, hasRoute = route != null, pointCount = waypoints.size)) {
-            PlanStart.FOLLOW_TRACK -> { followShown(); shown = null }
+            PlanStart.FOLLOW_TRACK -> { followShown(); s?.points?.takeIf { it.size >= 2 }?.let { host.secureTourCorridor(it, it.last(), activity) }; shown = null }
             PlanStart.NAVIGATE_PLAN -> { followPlanned(); secureTourCorridor(); save.atTourStart() }
             // the button waits for the line; reached anyway: record (a tour is never refused), nothing followed.
             // A shown track without a line closes, like ☰ → Start recording.
