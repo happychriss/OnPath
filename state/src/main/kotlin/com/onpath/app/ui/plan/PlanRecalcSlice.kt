@@ -126,7 +126,7 @@ class PlanRecalcSlice(
     private val elapsedMs: () -> Long,
 ) : PlanRecalcState(plan, planRun, RecalcPorts(planRoute, planEdit, tourFollow, map, links), RecalcTour(tourEdits, tourFollow, recording), mapData, say, host,
     CoroutineBackground(scope, io), elapsedMs) {
-    private val ROUTING_SLOW_MS = 2_500L
+    private val ROUTING_SLOW_MS = com.onpath.app.ui.progress.WaitForm.BOX_MS
     /** How often the wait bar asks the router how far it is (ms). */
     private val WAIT_POLL_MS = 250L
 

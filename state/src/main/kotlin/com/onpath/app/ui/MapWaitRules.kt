@@ -58,6 +58,8 @@ data class MapLoadUi(
     val mobile: Boolean = false,
     /** The areas lie along a route („Karten entlang der Route“, Chriss 2026-11-29). */
     val route: Boolean = false,
+    /** Why a route waits (night answer 2026-11-30, the owner chooses the sentence); shown while its maps load. */
+    val why: String? = null,
 ) {
     /**
      * FINISHING: everything is downloaded and is joined into the map / written into the routing file. SERVER: online, the
@@ -131,7 +133,8 @@ data class MapLoadUi(
     val window: WaitWindowUi get() = WaitWindowUi(
         when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
         title, percent, if (kind == Kind.FAILED) emptyList() else steps, line, paused = paused, bar = kind != Kind.FAILED,
-        note = listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, if (building && kind == Kind.PREPARING) BUILD_TEXT else null)
+        note = listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, if (building && kind == Kind.PREPARING) BUILD_TEXT else null,
+            why?.takeIf { route && regions > 1 && !multiDay && kind != Kind.FAILED && !paused })
             .joinToString(" ").ifEmpty { null }, count = count,
         hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
         mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null)

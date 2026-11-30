@@ -92,6 +92,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Next
 - **[donald] Enforce the test inputs** (captain 2026-11-30, PR 28): the helper tests read source text with (testkit `Sources.kt`, plain `File("../…")`) refuses a path that is not in the inputs of `:state:test` / `:core:test`.
+- **[donald] `RoutingSpot` leftovers** (waiting 2026-11-30): unused in the app, the planner names its `DELAY_MS` – with HP.
 - **[laptop] suggest-smoke runs nowhere regularly** (captain 2026-11-30): broken 27.–30.11. unnoticed (not in CI, no round-trip data on HP). Proposal: web.yml fetches Hilden's suggest.bin from the live cells (as it fetches the rd5) and runs the smoke (PR); fallback: copy cells-c2 to HP for check-web.sh.
 - **Finding (laptop 2026-11-30): suggest-smoke stopped at phone width – test bug** (clicked row 2 „Als Ziel“; the round-trip row is 3rd since 9325f66ef). Live 390×844 opens the panel. Fixed 17f9c813b; donald confirms with data.
 - **[laptop] Planner: remove the unused `WebSign`** (+ its WebWaitTest case) once „no background sign“ is final (captain 2026-11-29 23:35).

@@ -17,15 +17,18 @@ class OneMotionRuleTest {
         assertTrue(w.contains("WaitMotion.opened()") && w.contains("WaitMotion.closed()"))
     }
 
+    /** The offline state top right is words and a still sign – also while it loads beside the pill or the box (captain 2026-11-30). */
+    @Test fun theOfflineStateTopRightDoesNotTurn() {
+        val block = src("MapFooter.kt").substringAfter("fun MapCreditTop(").substringBefore("object CreditPlace")
+        for (w in listOf("rotate(", "InfiniteTransition", "ProgressIndicator", "animate")) assertTrue("$w in MapCreditTop", !block.contains(w))
+    }
+
     @Test fun everyDecorativeBusySignAsks() {
         val asks = mapOf(
-            "PlanPanel.kt" to listOf("if (ui.routing && com.onpath.app.ui.progress.WaitMotion.othersMove()) RoutingBar(",
-                "if (spinner && com.onpath.app.ui.progress.WaitMotion.othersMove()) CircularProgressIndicator("),
-            "MapOverlays.kt" to listOf("if (!com.onpath.app.ui.progress.WaitMotion.othersMove()) return"),
+            "progress/WaitPill.kt" to listOf("if (text == null || !WaitMotion.othersMove()) return"),
             "Panels.kt" to listOf("if (planBusy && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
             "NotRoutedBar.kt" to listOf("if (busy && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
-            "suggest/SuggestSheet.kt" to listOf("if (com.onpath.app.ui.progress.WaitMotion.othersMove()) CircularProgressIndicator(",
-                "if (taking && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
+            "suggest/SuggestSheet.kt" to listOf("if (taking && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
             "MessageCard.kt" to listOf("if (b.busy && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
             "progress/BesideSign.kt" to listOf("if (!WaitMotion.othersMove()) return"),
         )

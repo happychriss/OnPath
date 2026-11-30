@@ -154,7 +154,7 @@ class MapDataFlow(
     val loadModalOpen: Boolean get() = loadModalFor.isNotEmpty() || routingModal
 
     /** Routing data is loading now (the plan's notice says "loading" rather than "not yet"). */
-    val routingLoading: Boolean get() = routingData.loading
+    val routingLoading: Boolean get() = routingData.loading; val routingComing: Boolean get() = routingData.coming // coming: loading, or online with nothing open (W1)
 
     /**
      * Can the route [line] be ridden without a network ("Ohne Netz ✓ / ⟳ / ⚠" in the plan's pill, owner 2026-11-03,
@@ -483,7 +483,7 @@ class MapDataFlow(
     /** Main thread: progress / phase changed – the plan's notice follows (loading ↔ not yet). */
     private fun routingDataChanged() {
         val s = routingData.status
-        if (RoutingDataNotice.isNotice(routeError)) routeError = RoutingDataNotice.text(s?.phase == com.onpath.app.data.RoutingDataLoader.Phase.LOADING)
+        if (RoutingDataNotice.isNotice(routeError)) routeError = RoutingDataNotice.text(routingData.coming)
         val name = manualRouting ?: return
         when {
             s == null || name !in s.names -> {

@@ -419,6 +419,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getBoolean("dayTableOneRow", false)
         set(v) = sp.edit().putBoolean("dayTableOneRow", v).apply()
 
+    /** Developer tools → „Wait box: longer sentence“ (night answer 2026-11-30): which sentence the map wait box says; the owner chooses. */
+    var waitWhyLong: Boolean
+        get() = sp.getBoolean("waitWhyLong", false)
+        set(v) = sp.edit().putBoolean("waitWhyLong", v).apply()
+
     /** Last visit to Settings → Diagnostics (ms): newer serious problems colour its list line red (owner). */
     var diagnosticsSeenMs: Long
         get() = sp.getLong("diagnosticsSeenMs", 0L)

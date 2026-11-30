@@ -295,17 +295,25 @@ class MapLoadCallbacks(
 
 /**
  * The window over the map. [ui] null = nothing to wait for. No flash (owner rule): it appears only when the wait lasts
- * ≥ 1 s, a step shows ≥ 2.5 s (the bar keeps moving), a tap answers at once ([NoFlash]).
+ * as long as [com.onpath.app.ui.progress.WaitForm] says (the loop before it, [MapWaitTitle]); a failure at once, a pause (offline, Wi-Fi,
+ * the server) after 1 s; a step shows ≥ 2.5 s (the bar keeps moving), a tap answers at once ([NoFlash]).
  */
 @Composable
 fun MapLoadModal(ui: MapLoadUi?, cb: MapLoadCallbacks) {
-    val gate = remember { NoFlash<MapLoadUi.Kind>(urgent = { it == MapLoadUi.Kind.FAILED }) }
+    val box = com.onpath.app.ui.progress.rememberWaited(ui != null) >= com.onpath.app.ui.progress.WaitForm.BOX_MS
+    // [urgent]: a failure, and everything once the wait is long enough for the box (a step's change must not start the time anew)
+    val urgent = androidx.compose.runtime.rememberUpdatedState(box)
+    val gate = remember { NoFlash<MapLoadUi.Kind>(showDelayMs = com.onpath.app.ui.progress.WaitForm.PAUSE_MS, urgent = { it == MapLoadUi.Kind.FAILED || urgent.value }) }
     val lastRef = remember { arrayOfNulls<MapLoadUi>(1) }
+    val opened = remember { booleanArrayOf(false) } // once open it stays through its steps
     if (ui != null) lastRef[0] = ui
-    val gated = rememberNoFlash(ui?.kind, gate)
+    val gated = rememberNoFlash(ui?.takeIf { box || it.paused || it.kind == MapLoadUi.Kind.FAILED || opened[0] }?.kind, gate)
+    opened[0] = gated != null && ui != null
+    androidx.compose.runtime.SideEffect { com.onpath.app.ui.progress.MapWaitTitle.now = ui?.title?.takeIf { gated == null } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.onpath.app.ui.progress.MapWaitTitle.now = null } }
     androidx.compose.runtime.LaunchedEffect(gated != null) { cb.onShown(gated != null) }
     val kind = gated ?: return
-    val shown = (ui ?: lastRef[0])?.copy(kind = kind) ?: return
+    val shown = (ui ?: lastRef[0])?.copy(kind = kind, why = com.onpath.app.ui.progress.RouteWhy.text()) ?: return
     fun acted(f: () -> Unit): () -> Unit = { gate.userActed(android.os.SystemClock.uptimeMillis()); f() }
     val c = MapLoadCallbacks(acted(cb.onCancel), acted(cb.onRetry), acted(cb.onClose), acted(cb.onLoadOnMobile), acted(cb.onSetting))
     WaitWindowDialog(shown.window, mapLoadButtons(shown, c), c.onSetting)

@@ -1100,7 +1100,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?): com.onpath.app.ui.plan.MapDataPort.PostRoute =
                 mapData.postRoute(r, pts, activity).let { com.onpath.app.ui.plan.MapDataPort.PostRoute(it.routingKeys, it.tilesMissing, it.cells) }
             override fun routingForLine(keys: List<String>) { mapData.routingForLine(keys) }
-            override val routingLoading: Boolean get() = mapData.routingLoading
+            override val routingLoading: Boolean get() = mapData.routingLoading; override val routingComing: Boolean get() = mapData.routingComing
             override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) = mapData.corridorFollowsPlan(line, activity)
             override fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: Activity?)
                 { multiDay.otherRoute(); mapData.routeComputed(line, corridor, dest, activity) }
