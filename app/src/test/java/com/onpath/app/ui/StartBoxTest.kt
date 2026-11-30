@@ -85,13 +85,33 @@ class StartBoxTest {
         assertTrue("too slow", answer(null, limitMs = 50) { Thread.sleep(400); ready })
     }
 
-    /** Pixel 7, 2026-11-30: the box half over „Nur Übersichtskarte · Detailkarte laden“ – one sign at a place. */
+    /** Pixel 7, 2026-11-30: the box half over „Nur Übersichtskarte · Detailkarte laden“ – one sign at a place, in every combination. */
     @Test fun nothingElseStandsWhereTheBoxStands() {
+        val yesNo = listOf(false, true)
+        for (m in yesNo) for (p in yesNo) for (strip in yesNo) for (overview in yesNo) {
+            val open = PlanTop.of(true, "message".takeIf { m }, "pill".takeIf { p }, strip, overview)
+            val what = "message $m pill $p strip $strip overview $overview"
+            assertNull(what, open.message); assertNull(what, open.pill)
+            assertFalse(what, open.strip); assertFalse(what, open.overview)
+            assertTrue("$what: the box stands there, the waiting sign keeps away", open.boxStands)
+            val closed = PlanTop.of(false, "message".takeIf { m }, "pill".takeIf { p }, strip, overview)
+            assertEquals("$what, box closed: at most one of them", listOf(closed.message != null, closed.pill != null, closed.strip).count { it },
+                if (m || p || strip) 1 else 0)
+            assertEquals(what, overview, closed.overview)
+            assertEquals(what, m || p, closed.boxStands)
+        }
+    }
+
+    /** The screen draws only what [PlanTop] lets through (with or without the strip). */
+    @Test fun theScreenAsksPlanTop() {
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue(map.contains("if (vm.searchFlow.searchOpen || startBox) null else Messages.pick"))
-        assertTrue(map.contains("message == null && !startBox && "))
-        assertTrue(map.contains("val chipOn = bg != null && !startBox && "))
-        assertTrue(map.contains("vm.mapData.loadAsk == null && vm.tourSession.startBox == null) {"))
+        assertTrue(map.contains("PlanTop.of(vm.tourSession.startBox != null, "))
+        for ((draw, from) in listOf("    MessageSlot(" to "placed.message", "MapNoticePill(" to "placed.pill"))
+            Regex(Regex.escape(draw) + "(\\w+(\\.\\w+)?)").findAll(map).forEach { assertEquals(draw, from, it.groupValues[1]) }
+        if (map.contains("BackgroundDownloadChip(")) assertTrue(map.substringBefore("BackgroundDownloadChip(").takeLast(200).contains("placed.strip"))
+        assertTrue(map.substringBefore("OverviewPill(onLoad").takeLast(700).contains("PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true).overview"))
+        assertTrue(map.contains("vm.mapData.topBoxShown = placed.boxStands"))
+        assertTrue("what hangs below moves under the box", File("src/main/java/com/onpath/app/ui/StartBox.kt").readText().contains("onBottomDp = { vm.mapData.backgroundStripBottomDp = it }"))
     }
 
     @Test fun theSignBesideTheOfflineLineSaysTheSame() {

@@ -272,7 +272,7 @@ fun MapScreen(
         }
         // not while the strip asks "Detailed map for here?" or the load question is open – they say the same.
         if (overviewOnly && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
-            vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && vm.tourSession.startBox == null) {
+            vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true).overview) {
             val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
             OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) },
                 Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
@@ -489,8 +489,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     val syncNote = vm.syncNote
     val upd = vm.updates.update as? AppViewModel.UpdateState.Available
     val mapBox = notice?.let { mapNoticeMessage(it, cellCb) }
-    val startBox = vm.tourSession.startBox != null // the box before the start stands here: one sign at a place
-    val message = if (vm.searchFlow.searchOpen || startBox) null else Messages.pick(listOf(
+    val message = if (vm.searchFlow.searchOpen) null else Messages.pick(listOf(
         // stay until answered: the plan run reached its time limit (owner 2026-11-03)
         vm.planRun.slowPlanAsk?.let { slowPlanMessage(onAnswer = vm.planRun::answerSlowPlan) },
         // ☰ → Pair with browser, the first time (owner 2026-10-30): the one step, then the camera
@@ -511,19 +510,20 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     // states (no box) only while no box shows: the quiet pill, else plain progress as a small chip under ☰ – neither
     // while the first-map card says it on the map (owner 2026-11-08)
     val firstCard by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.firstMapCard(s, i) }
-    val pill = notice?.takeIf { message == null && !startBox && !vm.searchFlow.searchOpen && mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }
-    val chipOn = bg != null && !startBox && !vm.searchFlow.searchOpen && message == null && notice == null && firstCard == null
+    val pill = notice?.takeIf { message == null && !vm.searchFlow.searchOpen && mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }
+    val chipOn = bg != null && !vm.searchFlow.searchOpen && message == null && notice == null && firstCard == null
     // the recording shows on Plan's tab (owner 2026-11-27, „● PLANEN · 0:42 ■“), no pill at the top any more
-    LaunchedEffect(chipOn, message != null, pill != null) { vm.mapData.backgroundStripShown = chipOn || message != null || pill != null; vm.mapData.topBoxShown = message != null || pill != null }
+    val placed = PlanTop.of(vm.tourSession.startBox != null, message, pill, strip = chipOn)
+    LaunchedEffect(placed.strip, placed.boxStands) { vm.mapData.backgroundStripShown = placed.strip || placed.boxStands; vm.mapData.topBoxShown = placed.boxStands }
     val density = LocalDensity.current
     fun Modifier.measured(topDp: Int) = // the bottom below the status bar: top + measured height (hints under the search bar go below it)
         onSizeChanged { vm.mapData.backgroundStripBottomDp = topDp + with(density) { it.height.toDp().value.toInt() } }
     val top = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
-    MessageSlot(message, top, Modifier.modeEdge(ModeEdge.TOP), onBottomDp = { vm.mapData.backgroundStripBottomDp = it })
-    if (pill != null) {
-        MapNoticePill(pill, Modifier.align(Alignment.TopCenter).modeEdge(ModeEdge.TOP).statusBarsPadding()
+    MessageSlot(placed.message, top, Modifier.modeEdge(ModeEdge.TOP), onBottomDp = { vm.mapData.backgroundStripBottomDp = it })
+    if (placed.pill != null) {
+        MapNoticePill(placed.pill, Modifier.align(Alignment.TopCenter).modeEdge(ModeEdge.TOP).statusBarsPadding()
             .padding(top = top.dp, start = 16.dp, end = 16.dp).measured(top))
-    } else if (chipOn) { // top left, 12 dp under the status bar (Daumen-Karte, owner 2026-11-26: the place under ☰ is gone)
+    } else if (placed.strip) { // top left, 12 dp under the status bar (Daumen-Karte, owner 2026-11-26: the place under ☰ is gone)
         BackgroundDownloadChip(bg!!, onClick = { vm.mapData.downloadDetailsOpen = true },
             modifier = Modifier.align(Alignment.TopStart).modeEdge(ModeEdge.TOP).statusBarsPadding()
                 .padding(top = top.dp, start = 12.dp).measured(top))
