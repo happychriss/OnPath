@@ -291,7 +291,7 @@ class TourSessionFlowTest {
             assertMain("closeMenusForNavigate")
             log += "closeMenus [followMe=${map.followMe} zoom=${session.navStartZoom}]"
         }
-        override fun loadTrackMaps(line: List<GeoPoint>, activity: Activity) { assertMain("loadTrackMaps"); log += "loadTrackMaps(${ids(line)})" }
+        override fun loadMissingMaps(line: List<GeoPoint>, activity: Activity) { assertMain("loadMissingMaps"); log += "loadMissingMaps(${ids(line)})" }
         override fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) {
             mapsAsked += ids(line); mapsFresh += fresh
             if (mapsHold) mapsDone = done else done(mapsMissingNow)
@@ -661,6 +661,7 @@ class TourSessionFlowTest {
         ui { session.startNavigation() }
         assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
         assertEquals(listOf("a.b.c.d.e"), mapsAsked)
+        assertTrue("what is missing is asked for while the box is open", log.any { it.startsWith("loadMissingMaps(a.b.c.d.e") })
         assertEquals("nothing sent", emptyList<String>(), actions())
         assertEquals(AppMode.PLAN, session.mode)
         ui { session.startCancelled() }
@@ -727,7 +728,7 @@ class TourSessionFlowTest {
         ui { session.startNavigation() }
         assertEquals(listOf("fab"), mapsAsked)
         assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
-        assertTrue("its maps load while the box is open – Abbrechen leaves them loading", log.any { it.startsWith("loadTrackMaps(") })
+        assertTrue("its maps load while the box is open – Abbrechen leaves them loading", log.any { it.startsWith("loadMissingMaps(") })
         ui { session.startConfirmed() }
         assertTrue(log.any { it.startsWith("secureTourCorridor(3 points, last=b") })
         assertEquals(listOf("START"), actions())

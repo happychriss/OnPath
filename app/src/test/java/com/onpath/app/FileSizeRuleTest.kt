@@ -49,14 +49,14 @@ class FileSizeRuleTest {
 
         /** Today's larger files (2026-11-19, after rebuild phase 2 piece 21) with their line counts as caps. */
         val TODAYS_LARGER_FILES = mapOf(
-            "com/onpath/app/ui/AppViewModel.kt" to 1_898,
+            "com/onpath/app/ui/AppViewModel.kt" to 1_894,
             "com/onpath/app/recording/RecordingService.kt" to 1_769,
             "com/onpath/app/ui/NavigateScreen.kt" to 1_299,
             "com/onpath/app/cells/MapCells.kt" to 1_290,
             "com/onpath/app/map/MapController.kt" to 1_157,
             "com/onpath/app/ui/Screens.kt" to 958,
-            "com/onpath/app/ui/MapDataFlow.kt" to 987,
-            "com/onpath/app/ui/MapScreen.kt" to 891,
+            "com/onpath/app/ui/MapDataFlow.kt" to 975,
+            "com/onpath/app/ui/MapScreen.kt" to 878,
             "com/onpath/app/MainActivity.kt" to 907,
             "com/onpath/app/cells/CellStore.kt" to 806,
         )

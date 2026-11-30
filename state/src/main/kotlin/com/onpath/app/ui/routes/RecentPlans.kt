@@ -79,6 +79,7 @@ class RecentPlans(
         val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
         /** The difficulty level stored with it; asked only when a row is written. */
         val difficulty: () -> String?,
+        val trails: Int? = null,
     )
 
     /** The row of a plan kept under Zuletzt ([RecentPlansHost.insertDraft]). */
@@ -90,12 +91,13 @@ class RecentPlans(
         val days: com.onpath.app.data.MultiDay? = null,
         /** The hidden via points by index of [waypoints]. */
         val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
+        val trails: Int? = null,
     )
 
     /** [RecentPlansState.keep] for a plan as [Leaving]. */
     fun keep(plan: Leaving, why: String): Long? =
         keep(LeavingPlan(plan.points, plan.unsaved, plan.savedId, plan.route, plan.activity, plan.sac, plan.stops, plan.pins,
-            plan.dated, plan.days, plan.anchors, plan.difficulty), why)
+            plan.dated, plan.days, plan.anchors, plan.difficulty, plan.trails), why)
 
     companion object {
         /** How long a new route's name waits for its place proposal (it shows the date name meanwhile). */
@@ -106,7 +108,7 @@ class RecentPlans(
 /** [RecentPlansHost] as the [RecentPlansPorts] of [RecentPlansState] (the row converted field by field). */
 private class HostAsPorts(private val host: RecentPlansHost) : RecentPlansPorts {
     private fun DraftRow.toApp() = RecentPlans.DraftRow(name, activity, sac, distanceM, ascentM, descentM, durationS,
-        segments, waypoints, pinned, difficulty, days, anchors)
+        segments, waypoints, pinned, difficulty, days, anchors, trails)
 
     override fun insertDraft(row: DraftRow): Long = host.insertDraft(row.toApp())
     override fun updateDraft(id: Long, row: DraftRow): Boolean = host.updateDraft(id, row.toApp())

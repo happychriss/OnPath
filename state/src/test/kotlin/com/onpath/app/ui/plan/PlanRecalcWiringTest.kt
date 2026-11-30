@@ -69,6 +69,7 @@ class PlanRecalcWiringTest {
             "mapData.postRoute(r, pts, activity).let { com.onpath.app.ui.plan.MapDataPort.PostRoute(it.routingKeys, it.tilesMissing, it.cells) }",
             "override fun routingForLine(keys: List<String>) { mapData.routingForLine(keys) }",
             "override val routingLoading: Boolean get() = mapData.routingLoading",
+            "override val routingComing: Boolean get() = mapData.routingComing", // W1: the notice's „when online“
             "override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) = mapData.corridorFollowsPlan(line, activity)",
             "mapData.routeComputed(line, corridor, dest, activity)",
             "mapData.freshenAlong(line, corridor, activity)",

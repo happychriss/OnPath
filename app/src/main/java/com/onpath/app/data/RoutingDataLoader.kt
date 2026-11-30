@@ -145,6 +145,9 @@ class RoutingDataLoader(
 
     val loading: Boolean get() = status?.phase == Phase.LOADING
 
+    /** The missing parts come without the user doing anything ([RoutingDataNotice]: „lädt“ / „sobald du online bist“). */
+    val coming: Boolean get() = status?.let { it.phase == Phase.LOADING } ?: network.connected()
+
     /** Bytes already here of a broken download (resumed, so they count as done). */
     private fun partSize(name: String): Long = Rd5Parts.Part.parse(name)?.let { store.stagedBytes(it) }
         ?: File(segmentsDir, ".$name.part").let { if (it.isFile) it.length() else 0L }

@@ -58,8 +58,6 @@ class MapDataFlow(
         var routeError: String?
         var dataBusy: String?
         fun initialCamera(): Triple<Double, Double, Double>
-        /** Loading modal → Cancel opened by a search / shared place: its ring goes. */
-        fun clearSearchRing()
         /** A point's name for the loading chip (route point name, else the Points list's nearby name). */
         fun placeName(at: GeoPoint): String?
         suspend fun offlineIndex(): com.onpath.app.search.PlaceIndex
@@ -154,7 +152,7 @@ class MapDataFlow(
     val loadModalOpen: Boolean get() = loadModalFor.isNotEmpty() || routingModal
 
     /** Routing data is loading now (the plan's notice says "loading" rather than "not yet"). */
-    val routingLoading: Boolean get() = routingData.loading
+    val routingLoading: Boolean get() = routingData.loading; val routingComing: Boolean get() = routingData.coming // coming: loading, or online with nothing open (W1)
 
     /**
      * Can the route [line] be ridden without a network ("Ohne Netz ✓ / ⟳ / ⚠" in the plan's pill, owner 2026-11-03,
@@ -165,12 +163,13 @@ class MapDataFlow(
         RouteOffline.of(cells, routingData, line, activity).also { lastOffline = Triple(line, activity, it) }
     /** The last answer and what it was for (Plan asks every 3–20 s for its route). */
     @Volatile private var lastOffline: Triple<List<GeoPoint>, com.onpath.app.routing.Activity?, OfflineReady.Result?>? = null
+    fun knownOffline(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity) = lastOffline?.takeIf { it.first === line && it.second == activity }?.third
     /** Before a tour starts ([com.onpath.app.ui.tour.TourSession]): is a map or way of [line]'s margin missing? Never asked in a build that cannot load maps. */
     fun mapsMissing(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity, fresh: Boolean, done: (Boolean) -> Unit) =
         if (!cells.downloadsAvailable) done(false) else RouteOffline.missing(scope,
-            lastOffline?.takeIf { !fresh && it.first === line && it.second == activity }?.third, { offlineReady(line, activity) }, done)
-    /** A followed track: its margin loads like a computed route's. */
-    fun loadTrackMaps(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity) {
+            if (fresh) null else knownOffline(line, activity), { offlineReady(line, activity) }, done)
+    /** The box before the start: what is missing of the margin is asked for like a computed route's. */
+    fun loadMissingMaps(line: List<GeoPoint>, activity: com.onpath.app.routing.Activity) {
         routeComputed(line, null, line.lastOrNull(), activity)
         safeRouting("track") { routingForLine(com.onpath.app.data.RoutingTiles.forLine(line, activity)) }
     }
@@ -237,7 +236,7 @@ class MapDataFlow(
 
     // ---------------- map cell triggers + card (map-cells.md §9: the map comes where you plan or where you are) ----
 
-    private val cellTriggers by lazy { com.onpath.app.cells.CellTriggers(cells) }
+    private val cellTriggers by lazy { com.onpath.app.cells.CellTriggers(cells, answers = com.onpath.app.cells.StoredRouteAnswers(app)) }
     /** Cells the open map card is about (T1/T3/T4); null = no card. Closed only by the user (OK / Not now / ×). */
     var cellJob by mutableStateOf<com.onpath.app.cells.CellJob?>(null)
         private set
@@ -310,8 +309,7 @@ class MapDataFlow(
         // none – never the map for here, MapLoadWait): the modal shows (again), over all regions asked for so far
         if (waits) {
             jobWaited = true
-            if (loadModalFor.isEmpty()) { mapWaits.drop(); loadBySearch = false }
-            if (j.why == com.onpath.app.cells.CellWhy.SEARCHED) loadBySearch = true
+            if (loadModalFor.isEmpty()) mapWaits.drop()
             loadModalFor = loadModalFor + j.cells
         }
     }
@@ -332,8 +330,6 @@ class MapDataFlow(
     private var firstMapWait by mutableStateOf(false); private var firstMapHidden by mutableStateOf(emptySet<com.onpath.app.cells.CellId>())
     /** The learned shares of time of the wait window's steps – also the sign's and the notification's ([ProgressMemory]). */
     val progressMemory: com.onpath.app.data.ProgressMemory by lazy { com.onpath.app.data.progressMemoryOf(app) }
-    /** A search / shared place opened (or joined) the modal: Cancel also removes its ring ([MapLoadCancel]). */
-    private var loadBySearch = false
     /**
      * A large part of the visible map has no detailed map (MapScreen, any zoom) – a route computed now is waited for; the
      * first-map card ([FirstMapCard]) shows while it holds. Compose state: the card follows it. */
@@ -422,7 +418,7 @@ class MapDataFlow(
             cells.prefer(day + rest)
             tagLoads(day + rest, LoadTag(LoadWhy.ROUTE, line.lastOrNull()))
             if (day.isNotEmpty() && mode == AppMode.PLAN) { // the normal window (its Wi-Fi / mobile data handling as always)
-                if (loadModalFor.isEmpty()) { mapWaits.drop(); loadBySearch = false }
+                if (loadModalFor.isEmpty()) mapWaits.drop()
                 loadModalFor = loadModalFor + day
                 multiDayModal = rest.isNotEmpty()
             }
@@ -483,7 +479,7 @@ class MapDataFlow(
     /** Main thread: progress / phase changed – the plan's notice follows (loading ↔ not yet). */
     private fun routingDataChanged() {
         val s = routingData.status
-        if (RoutingDataNotice.isNotice(routeError)) routeError = RoutingDataNotice.text(s?.phase == com.onpath.app.data.RoutingDataLoader.Phase.LOADING)
+        if (RoutingDataNotice.isNotice(routeError)) routeError = RoutingDataNotice.text(routingData.coming)
         val name = manualRouting ?: return
         when {
             s == null || name !in s.names -> {
@@ -506,23 +502,15 @@ class MapDataFlow(
     }
 
     /**
-     * Modal → Cancel (owner: "Cancel = stop", [MapLoadCancel]): the waited-for regions stop loading, no card
-     * follows, a searched place's ring goes, points set stay, the camera stays.
+     * The window's „Abbrechen“ (Chriss 2026-11-29 22:10: „dann lädt es halt im Hintergrund weiter“): only the window goes. Map areas,
+     * a trip's other days and routing data load on, the found place and the points stay; another place may show it again. (Until
+     * 2026-11-30 it stopped them, "Cancel = stop" of 2026-10-21 – Pixel 7: nothing came any more, the box before the start stayed.)
      */
     fun cancelLoadModal() {
-        mapWaits.drop()
-        // the first map of the area: Abbrechen hides the window, the loading goes on in the background (Chriss 2026-11-29 22:10)
-        if (firstMapWait) { firstMapWait = false; firstMapHidden = cellJob?.cells.orEmpty().toSet(); Problems.trace("cells", "First map: window hidden, loading goes on"); return }
-        val job = cellJob
-        val o = MapLoadCancel.decide(loadModalFor, job, jobWaited, cells.installed.value.map { it.id }.toSet(), loadBySearch)
-        Problems.trace("cells", "Map loading cancelled: ${o.stop.size} region(s) stopped" +
-            (job?.let { ", job ${it.why.name.lowercase()}" } ?: "") + (if (o.clearSearchMark) ", search ring removed" else ""))
-        if (o.stop.isNotEmpty()) safeCells("cancel") { cells.cancel(o.stop + if (multiDayModal) cells.tourCells else emptySet()) }
-        loadModalFor = emptySet(); loadBySearch = false; multiDayModal = false
-        // routing data waited for in the same modal: one Cancel stops it too (the partial download stays for resuming)
-        if (routingModal) { routingModal = false; safeRouting("cancel") { routingData.cancel() } }
-        if (o.closeCard) { cellJob = null; mobileDeclined = false; jobWaited = false; firstStartHidden = true }
-        if (o.clearSearchMark) host.clearSearchRing()
+        Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
+        // the first map of the area too ([firstMapWait]): the same areas do not open it again
+        firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
+        hideLoadModal()
     }
 
     /** A tap on the world map where there is no detailed map: "Load the map for this area? N regions · ≈ X MB". */

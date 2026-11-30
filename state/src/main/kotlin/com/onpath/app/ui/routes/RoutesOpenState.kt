@@ -45,6 +45,8 @@ interface RoutesOpenPorts {
     fun setActivity(a: Activity)
     /** [level] is the plan's T level now (remembered). */
     fun setSac(level: Int)
+    /** The marked-trails level the plan brought; null = none (the device's). */
+    fun setTrails(level: Int?) = Unit
     /** The plan's points are changed by [block] – one Undo step, stored, routed. */
     fun change(block: MutableList<GeoPoint>.() -> Unit)
     fun rememberPlaceName(p: GeoPoint, name: String)
@@ -125,6 +127,7 @@ class RoutesOpenState(
         save.keepAsDraft("replaced by a plan link")
         ports.setActivity(plan.activity)
         ports.setSac(plan.sac.coerceIn(1, 5))
+        ports.setTrails(plan.trails)
         // pins before the points: the first route already passes them exactly (recalc reads them at once)
         if (load.pinned.isNotEmpty()) this.plan.pin(load.pinned)
         this.plan.arriving(load.points, com.onpath.app.routing.AnchorSet.of(load.anchors, plan.activity, plan.sac.coerceIn(1, 5))) // with the points: the first route passes them

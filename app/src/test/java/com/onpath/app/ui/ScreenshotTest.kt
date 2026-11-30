@@ -283,19 +283,19 @@ class ScreenshotTest {
     /** Owner 2026-11-03: the route works without a network – "PLANEN · Offline verfügbar ✓" (words 2026-11-27), the tap's line in the sheet. */
     fun planOfflineReady() = paparazzi.snapshot {
         val r = OfflineReady.Result(OfflineReady.State.READY, 0.0, false, 0)
-        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r)), PlanCallbacks()) }
+        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r), offline = r.state), PlanCallbacks()) }
     }
 
     /** Still loading: "PLANEN · Offline: lädt … ⟳", "Karte und Wege werden geladen (12 MB)." */
     fun planOfflineLoading() = paparazzi.snapshot {
         val r = OfflineReady.Result(OfflineReady.State.LOADING, 0.0, true, 12L * 1_048_576)
-        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r)), PlanCallbacks()) }
+        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r), offline = r.state), PlanCallbacks()) }
     }
 
     /** Something missing, nothing loading: "PLANEN · Offline: unvollständig ⚠", "Für 3,0 km dieser Route fehlt die Karte …". */
     fun planOfflineMissing() = paparazzi.snapshot {
         val r = OfflineReady.Result(OfflineReady.State.MISSING, 3_000.0, false, 0)
-        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r)), PlanCallbacks()) }
+        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r), offline = r.state), PlanCallbacks()) }
     }
 
     /** A long press on a map control names it (owner 2026-11-03): the eye's tooltip open. */
@@ -1120,20 +1120,23 @@ class ScreenshotTest {
         }
     }
 
-    /**
-     * Bug 02: a point just held far away – while its route is computed a ring turns around it on the map (the sheet
-     * shows its thin progress line as before).
-     */
-    @Test fun planRoutingSpinnerAtNewPoint() = paparazzi.snapshot {
+    /** The loop of a short wait (Chriss 2026-11-29, warten-vorschlag-3.png): the white pill in the middle of the map, nothing else moves. */
+    @Test fun planWaitPill() = paparazzi.snapshot {
         OnPathTheme {
             Frame { PlanPanel(planUi(n = 4, routing = true), PlanCallbacks()) }
-            val d = androidx.compose.ui.platform.LocalDensity.current
-            val a = with(d) { androidx.compose.ui.geometry.Offset(150.dp.toPx(), 420.dp.toPx()) }
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                drawCircle(androidx.compose.ui.graphics.Color.White, 13.dp.toPx(), a)
-                drawCircle(OnPathColors.Bad, 11.dp.toPx(), a)
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                com.onpath.app.ui.progress.WaitPill(str(Res.string.wait_title_route), Modifier.padding(bottom = 200.dp), still = 0.3f)
             }
-            RoutingRing(a, stillProgress = 0.3f)
+        }
+    }
+
+    /** W1 (Pixel 7, 2026-11-30): the pill for the map of a place; the sheet's line and „Offline: loading“ are still words beside it. */
+    @Test fun planWaitPillMap() = paparazzi.snapshot {
+        OnPathTheme {
+            Frame { PlanPanel(planUi(n = 2).copy(error = com.onpath.app.data.RoutingDataNotice.LOADING), PlanCallbacks()) }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                com.onpath.app.ui.progress.WaitPill(str(Res.string.wait_title_map_place), Modifier.padding(bottom = 200.dp), still = 0.3f)
+            }
         }
     }
 

@@ -150,11 +150,11 @@ class RoutesGoSlice(
         val key = p.waypoints.map { it.lat to it.lon }
         val source = p.sourceUuid?.let { u ->
             store.listTours().firstOrNull { it.uuid == u && it.kind == TourKind.PLANNED && !it.draft && it.deletedMs == null }
-        }?.takeIf { it.waypoints.map { w -> w.lat to w.lon } == key && it.activity == p.activity && it.sac == p.sac && it.anchors == p.anchors }
+        }?.takeIf { it.waypoints.map { w -> w.lat to w.lon } == key && it.activity == p.activity && it.sac == p.sac && it.anchors == p.anchors && it.trails == p.trails }
         if (source != null) return source to null
         val line = p.line.ifEmpty { p.waypoints.map { TrackPoint(it.lat, it.lon, it.ele) } }
         return Tour(-1L, TourKind.PLANNED, p.name ?: t.name, t.createdMs, p.activity, p.sac, p.distanceM, p.ascentM,
-            p.descentM, p.durationS, "done", p.waypoints, pinned = p.pinned, anchors = p.anchors) to listOf(line)
+            p.descentM, p.durationS, "done", p.waypoints, pinned = p.pinned, anchors = p.anchors, trails = p.trails) to listOf(line)
     }
 
     /** The overview of a recorded tour: the line of the plan it followed (thin under the track); empty = none. */
@@ -241,7 +241,7 @@ class RoutesGoSlice(
             val t = withContext(io) {
                 runCatching {
                     val id = store.insertPlanned(name, PlannedRow(p.activity.name, p.sac.coerceIn(1, 5), com.onpath.app.data.Geo.length(p.points), 0.0, 0.0, 0.0,
-                        listOf(p.points.map { TrackPoint(it.lat, it.lon, it.ele) }), stops, p.pinned, difficulty = null, days = days, anchors = p.anchors))
+                        listOf(p.points.map { TrackPoint(it.lat, it.lon, it.ele) }), stops, p.pinned, difficulty = null, days = days, anchors = p.anchors, trails = p.trails))
                     store.getTour(id)
                 }.onFailure { Problems.error("db", "Plan link with days ($via): the tour could not be saved", it) }.getOrNull()
             }
@@ -267,6 +267,7 @@ class RoutesGoSlice(
         override fun continueNavigation() = host.continueNavigation()
         override fun clearShown() { flow.shown = null }
         override fun setActivity(a: Activity) { planRoute.activity = a; host.rememberActivity(a) }
+        override fun setTrails(level: Int?) { planRoute.planTrails = level }
         override fun setSac(level: Int) { planRoute.sac = level; host.rememberSac(planRoute.sac) }
         override fun change(block: MutableList<GeoPoint>.() -> Unit) = host.change(block)
         override fun rememberPlaceName(p: GeoPoint, name: String) = host.rememberPlaceName(p, name)
@@ -292,7 +293,7 @@ class RoutesGoSlice(
         val pts = plan.points.toList()
         // the route's name: as saved, else the name a link brought while its points are unchanged
         val title = plan.savedName ?: links.title(pts)
-        links.share(com.onpath.app.routing.PlanLinks.share(pts, planRoute.activity, planRoute.sac, plan.pinnedIndices(), host::stopName, title, plan.anchorsFor(planRoute.activity, planRoute.sac)), pts.size, title)
+        links.share(com.onpath.app.routing.PlanLinks.share(pts, planRoute.activity, planRoute.sac, plan.pinnedIndices(), host::stopName, title, plan.anchorsFor(planRoute.activity, planRoute.sac), planRoute.trails), pts.size, title)
     }
 
     /**
@@ -306,6 +307,6 @@ class RoutesGoSlice(
         val act = planRoute.activityOrNull(t.activity) ?: Activity.HIKE
         // an unknown activity is shared as a hike: its detour points lie on another profile, so none go with it
         val anchors = com.onpath.app.routing.AnchorSet.of(t.anchors, planRoute.activityOrNull(t.activity), t.sac).forProfile(act, t.sac)
-        links.share(com.onpath.app.routing.PlanLinks.share(pts, act, t.sac, t.pinned, { names[it] }, t.name, anchors), pts.size, t.name)
+        links.share(com.onpath.app.routing.PlanLinks.share(pts, act, t.sac, t.pinned, { names[it] }, t.name, anchors, t.trails), pts.size, t.name)
     }
 }

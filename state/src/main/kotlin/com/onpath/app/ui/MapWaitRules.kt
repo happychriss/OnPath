@@ -17,8 +17,8 @@ import com.onpath.strings.*
  * has none ([MapLoadWait]), routing data. One frame: "Karte für deine Gegend", ONE bar 0–100 over all steps with its
  * number – each step its learned share ([StepShares]), never back, never standing ([OneBar]) –, at most 3 step rows
  * „vorbereitet · lädt Karte + Routendaten · einfügen“ (missing routing data is part of the loading step, never a 4th
- * row), the time left once it can be estimated, Cancel. Closes by itself only when everything is there; Cancel stops it
- * ([MapLoadCancel]). Background loads (the map for here when the app opens, route corridor, on tour, newer versions)
+ * row), the time left once it can be estimated, Cancel. Closes by itself only when everything is there; Cancel hides it, the
+ * loading goes on (Chriss 2026-11-29). Background loads (the map for here when the app opens, route corridor, on tour, newer versions)
  * show the sign beside the map instead (form B).
  */
 data class MapLoadUi(
@@ -58,6 +58,8 @@ data class MapLoadUi(
     val mobile: Boolean = false,
     /** The areas lie along a route („Karten entlang der Route“, Chriss 2026-11-29). */
     val route: Boolean = false,
+    /** Why a route waits (night answer 2026-11-30, the owner chooses the sentence); shown while its maps load. */
+    val why: String? = null,
 ) {
     /**
      * FINISHING: everything is downloaded and is joined into the map / written into the routing file. SERVER: online, the
@@ -131,7 +133,8 @@ data class MapLoadUi(
     val window: WaitWindowUi get() = WaitWindowUi(
         when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
         title, percent, if (kind == Kind.FAILED) emptyList() else steps, line, paused = paused, bar = kind != Kind.FAILED,
-        note = listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, if (building && kind == Kind.PREPARING) BUILD_TEXT else null)
+        note = listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, if (building && kind == Kind.PREPARING) BUILD_TEXT else null,
+            why?.takeIf { route && regions > 1 && !multiDay && kind != Kind.FAILED && !paused })
             .joinToString(" ").ifEmpty { null }, count = count,
         hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
         mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null)
@@ -185,40 +188,4 @@ object MapLoadWait {
 
     /** The modal to show: none while the phone setup (welcome page / guide) is open – the map loads on behind it. */
     fun shown(ui: MapLoadUi?, setupOpen: Boolean): MapLoadUi? = if (setupOpen) null else ui
-}
-
-/**
- * Modal → Cancel: **Cancel = stop** (owner). The regions the modal waited for stop loading (installed ones stay; the
- * server may finish its build – the next request is then quick), no card follows for that job, the searched place's
- * ring goes when a search / shared place started it and its map is still missing (map there = the ring stays), a point
- * the user set stays in the plan, the map stays where it is.
- * Setting a point or searching there again loads anew. Pure, unit-tested.
- */
-object MapLoadCancel {
-    data class Outcome(
-        /** Regions to drop from the queue (not installed). */
-        val stop: List<CellId>,
-        /** Remove the candidate marker (searched / shared place). */
-        val clearSearchMark: Boolean,
-        /** The plan sheet's card for this job goes too (no "waiting for Wi-Fi" afterwards). */
-        val closeCard: Boolean,
-    )
-
-    /**
-     * [waitedFor]: the modal's regions; [job] / [jobWaited]: the card's job and whether the modal waited for it;
-     * [installed]: regions on the phone; [bySearch]: a search / shared place opened (or joined) the modal.
-     */
-    fun decide(
-        waitedFor: Set<CellId>, job: com.onpath.app.cells.CellJob?, jobWaited: Boolean, installed: Set<CellId>,
-        bySearch: Boolean,
-    ): Outcome {
-        val closeCard = job != null && jobWaited
-        val all = LinkedHashSet<CellId>(waitedFor)
-        if (closeCard) all += job!!.cells
-        // the ring goes only when Cancel really stops the searched place's map (field 2026-11-07, S10: the map for the
-        // place was there, the window still showed – Cancel then took the destination too). The map is there / only
-        // routing data was waited for: the found place stays until the user acts on it.
-        val stopsItsMap = waitedFor.any { it !in installed }
-        return Outcome(all.filter { it !in installed }, bySearch && stopsItsMap, closeCard)
-    }
 }

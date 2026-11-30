@@ -35,6 +35,7 @@ import com.onpath.app.routing.SlowPlan
 import com.onpath.app.routing.LegCache
 import com.onpath.app.routing.LegSplit
 import com.onpath.app.routing.OfflineCorridor
+import com.onpath.app.routing.withTrails
 import com.onpath.app.domain.PlanStatus
 import com.onpath.app.time.RouteTimes
 import com.onpath.app.poi.PoiLinks
@@ -181,7 +182,8 @@ object Engine {
     fun sameRouteCase(code: String): String {
         val plan = PlanCode.decode(code) ?: return "error\t0\n"
         val exp = com.onpath.app.routing.PlanAnchors.expand(plan.points, plan.anchors, plan.pinned)
-        val r = Planner(engine(), legs = sameRouteLegs).plan(exp, plan.activity, plan.sac)
+        val r = Planner(engine().withTrails(com.onpath.app.routing.MarkedTrails.known(plan.trails)), legs = sameRouteLegs.withTrails(plan.trails ?: markedTrails))
+            .plan(exp, plan.activity, plan.sac)
         val clean = r.error == null && r.legs.none { it.straight }
         return buildString {
             append(if (clean) "clean" else "dirty").append('\t').append(r.distanceM.toRawBits().toString(36)).append('\n')
@@ -798,12 +800,21 @@ object Engine {
      * The plan code ([PlanCode], the app's own) for the page's plan. [names] = lines "index<TAB>name" (names never
      * hold control characters, PlanCode drops them).
      */
-    fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String = ""): String =
+    fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String = "",
+                 trails: Int = -1): String =
         PlanCode.encode(withAnchors(SharedPlan(
             parsePoints(points), Activity.valueOf(activity), sac, parseIndices(pinned),
             parseNames(names),
             title.ifBlank { null },
+            trails = trailsOf(trails),
         ), anchors))
+
+    /**
+     * The „Markierten Wegen folgen“ level a code carries (PlanCode tag 8, Chriss 2026-11-29 21:43: part of the plan): the
+     * page's [level] for the plan (its own, or this browser's for a new one); outside 0..2 (-1) = the plan has none (saved
+     * before the field): its code stays without – a filled value would look like an edit of the plan.
+     */
+    internal fun trailsOf(level: Int): Int? = com.onpath.app.routing.MarkedTrails.known(level)
 
     /** [plan] with the anchors of [json] that belong to its points and its profile (§8.16); "" = none. */
     internal fun withAnchors(plan: SharedPlan, json: String): SharedPlan = if (json.isEmpty()) plan else
@@ -847,6 +858,10 @@ object Engine {
             // the hidden via points with their profile (detour-stitch.md §8.16): the page hands this text back, never reads it
             append(",\"anchors\":").append(AnchorsJson.writeSet(p.points, AnchorSet.of(p.anchors, p.activity, p.sac))?.let { str(it) } ?: "null")
             append(",\"tour\":").append(WebDays.tourJson(p))
+            // the plan's own marked-trails level (tag 8), null = none: the page routes it with this browser's
+            append(",\"trails\":").append(com.onpath.app.routing.MarkedTrails.known(p.trails)?.toString() ?: "null")
+            // the open day ends (tag 9) as they came: carried along for a plan that is not open, never read by the page
+            append(",\"ends\":").append(WebDays.endsText(p.openEnds)?.let { str(it) } ?: "null")
             append('}')
         }
     }
@@ -1344,8 +1359,9 @@ external fun planProgress(text: String)
 @JSExport fun detourAt(i: Int): String = Engine.detourAt(i)
 @JSExport fun detourGaps(names: String): String = Engine.detourGaps(names)
 
-@JSExport fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String): String =
-    Engine.planCode(points, activity, sac, pinned, names, title, anchors)
+// [trails] = the plan's marked-trails level (-1 = none, an old plan's), [ends] = the open day ends as planParse gave them ("" = none)
+@JSExport fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String, trails: Int): String =
+    Engine.planCode(points, activity, sac, pinned, names, title, anchors, trails)
 
 @JSExport fun anchorsNow(): String = Engine.anchorsNow()
 
@@ -1557,8 +1573,9 @@ external fun planProgress(text: String)
 
 // ---- multi-day tours (WebDays.kt, docs/design/multi-day-tours.md stages 2 + 3, session „mehrtage“ 2026-11-17) ----
 // [tour] = the page's tour text (WebDays.parseTour), "" = a normal plan
-@JSExport fun planCodeTour(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String): String =
-    WebDays.planCode(points, activity, sac, pinned, names, title, tour, anchors)
+@JSExport fun planCodeTour(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String,
+                          trails: Int, ends: String): String =
+    WebDays.planCode(points, activity, sac, pinned, names, title, tour, anchors, trails, ends)
 @JSExport fun daysView(points: String, activity: String, sac: Int, pinned: String, names: String, tour: String): String =
     WebDays.view(points, activity, sac, pinned, names, tour)
 @JSExport fun daysRule(op: String, points: String, activity: String, sac: Int, pinned: String, names: String, tour: String,
@@ -1584,6 +1601,14 @@ fun main() {}
 @JSExport fun waitEnd(now: Double, finished: Boolean): String = WebWait.end(now, finished)
 @JSExport fun signTick(now: Double, areas: String): Int = WebSign.tick(now, areas)
 @JSExport fun signSeed(percent: Int) = WebSign.seed(percent)
+/** The three faces of waiting (the app's WaitForm): "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began. */
+@JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean): String =
+    WebWaitFaces.form(waitedMs, background, menu, question, paused)
+/** "LOOP_MS,BOX_MS" (WaitForm) – the page's timers. */
+@JSExport fun waitLimits(): String = WebWaitFaces.limits()
+/** The pill's top (WaitPillPlace): the middle of the visible map, never over the own position. */
+@JSExport fun waitPillTop(top: Int, bottom: Int, width: Int, pillW: Int, pillH: Int, hasDot: Boolean, dotX: Double, dotY: Double, gap: Int): Int =
+    WebWaitFaces.pillTop(top, bottom, width, pillW, pillH, hasDot, dotX, dotY, gap)
 
 // ---- live tracking, the viewer page (WebLive.kt, docs/design/live-tracking.md §14.5) ----
 @JSExport fun liveKeys(link: String): String = WebLive.keys(link)

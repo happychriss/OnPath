@@ -109,9 +109,9 @@ class SyncedRoutingSlice(
                 val f = planRoute.planFactors(act)
                 val r = withContext(planRoute.threads.background) {
                     try {
-                        val eng = planRoute.routingEngine()
+                        val eng = planRoute.routingEngine(t.trails)
                         if (eng is com.onpath.app.routing.StraightLineEngine) null
-                        else planRoute.withModelTime(Planner(eng, com.onpath.app.routing.RouteCancel(), legs = planRoute.legCache).plan(com.onpath.app.routing.PlanAnchors.expand(pts, anchors, t.pinned), act, t.sac), act, f)
+                        else planRoute.withModelTime(Planner(eng, com.onpath.app.routing.RouteCancel(), legs = planRoute.legCacheOf(t.trails)).plan(com.onpath.app.routing.PlanAnchors.expand(pts, anchors, t.pinned), act, t.sac), act, f)
                     } catch (e: Exception) {
                         Problems.warn("sync", "A route from the browser could not be routed; it keeps its points until opened", e); null
                     }
@@ -128,7 +128,7 @@ class SyncedRoutingSlice(
                         // changed again meanwhile (a newer sync, or the user's own save of another activity / T level / pins
                         // with the same stops): leave it as it is – the write would put the old values back
                         val now = store.getTour(id)
-                        now != null && now.waypoints == t.waypoints && now.activity == t.activity && now.sac == t.sac && now.pinned == t.pinned && now.anchors == t.anchors &&
+                        now != null && now.waypoints == t.waypoints && now.activity == t.activity && now.sac == t.sac && now.pinned == t.pinned && now.anchors == t.anchors && now.trails == t.trails &&
                             store.replacePlanned(id, PlannedRow(act.name, t.sac, r.distanceM, r.ascentM, r.descentM,
                             r.durationS, listOf(r.points.map { TrackPoint(it.lat, it.lon, it.ele) }), t.waypoints, t.pinned,
                             planRoute.difficultyOf(r, act), anchors = anchors))

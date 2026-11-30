@@ -195,6 +195,27 @@ class RoutingDataAutoTest {
         assertEquals(listOf(meran), got)
     }
 
+    /**
+     * W1 (Pixel 7, 2026-11-30): online, the part arrived – until the plan was computed again the sheet said „Karte lädt, sobald du
+     * online bist“. No part open is no „offline“: the phone's network decides.
+     */
+    @Test fun theNoticeSaysWhenOnlineOnlyWhileTheLoadReallyWaits() {
+        val net = Net()
+        val l = loader(net)
+        assertTrue("online, nothing asked yet", l.coming)
+        l.ensure(listOf(meran))
+        assertNull("the part is here, nothing is open any more", l.status)
+        assertTrue("online after the load: never „when online“", l.coming)
+        net.online = false
+        assertFalse("no network", l.coming)
+        val off = loader(Net(online = false)).also { it.ensure(listOf("E10_N45.rd5:E10_N46")) }
+        assertEquals(RoutingDataLoader.Phase.OFFLINE, off.status?.phase)
+        assertFalse("waiting for the network", off.coming)
+        val wifi = loader(Net(wifi = false), wifiOnly = true).also { it.ensure(listOf("E10_N45.rd5:E10_N46")) }
+        assertEquals(RoutingDataLoader.Phase.WIFI, wifi.status?.phase)
+        assertFalse("waiting for Wi-Fi: not loading", wifi.coming)
+    }
+
     @Test fun failureKeepsThePartialFileAndIsNotHammered() {
         val calls = mutableListOf<String>()
         val l = loader(Net(), fail = true, calls = calls)

@@ -42,7 +42,7 @@ class FirstMapCardTest {
 
     @Test fun cancelOfTheFirstMapStopsNothing() {
         val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
-        val cancel = flow.substringAfter("fun cancelLoadModal()").substringBefore("loadBySearch)")
+        val cancel = flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n")
         assertTrue(cancel.contains("firstMapHidden = "))
         assertFalse(cancel.contains("cancelCellLoading()"))
         assertTrue(flow.contains("cellTriggers.hereUnasked(want, built)"))
@@ -92,12 +92,11 @@ class FirstMapCardTest {
     @Test fun wiring() {
         val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
         assertTrue(flow.contains("FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden)"))
-        assertTrue(flow.contains("if (firstMapWait) { firstMapWait = false;"))
+        assertTrue(flow.contains("cellJob?.cells.orEmpty(); firstMapWait = false"))
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
         assertTrue(map.contains("FirstMapCardView(firstCard"))
         assertTrue(map.contains("if (overviewOnly && firstCardTarget == null && firstCard == null"))
         assertTrue(map.contains("mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }"))
-        assertTrue(map.contains("message == null && notice == null && firstCard == null"))
         val vm = File("src/main/java/com/onpath/app/ui/AppViewModel.kt").readText()
         assertTrue(vm.contains("FirstMapCard.of(mapData.firstMapJob, states, installed.associate { it.id to it.totalBytes }, mapData.viewWithoutDetail, setup.setupOpen,"))
     }

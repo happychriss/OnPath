@@ -89,6 +89,44 @@ own dependency cache for "Unit tests"; repo cache at 9.4 of 10 GB). All role thr
 `:state:test` and `:core:test` for pure app changes too. Next in the row: `fix/unit-flakes` → plan format → waiting
 (fa40fd26f, owner asked whether his word covers it) → `fix/pixel7-on-wait` (rebased on waiting, commit ids will change).
 
+**07:50 UTC (captain)** – owner 07:47: one complete test state on the Pixel 7 and the planner with everything open; on
+the Pixel 7 any session or tour may be deleted. Plan: donald builds `test/all-open` (main 8a5d8a8a6 + 71b0499b2 + ea71984d2 +
+fa40fd26f + aab48c9a2 + 66190f3bc, merges only, never merged itself), forced gate, onto the Pixel 7. Planner goes live from
+main only, after the plan format is on main (owner's sentence in the day-4 thread still open). Owner's words so far:
+"A-D" 07:43, "warten mergen" 07:45; `fix/unit-flakes` still without his sentence.
+
+**08:32 UTC (captain)** – the plan format is on main: 3fe0e266a (owner's word 07:49; forced gate app 2178 / core 2243 /
+state 1143, 0 red). Planner deploy follows through GitHub ("Web planner" green → run with deploy) by the day-4 thread; the
+HP session keeps breaking off. Pixel 7 holds `test/all-open` f11bf94a8 (everything open + `fix/trip-maps-dropped` ffd497fff:
+an older plan's corridor dropped the other days' maps – in the code since 78cac6f1e, so also in 0.18.13 / 0.18.14). Next on
+main: waiting fa40fd26f (word 07:45) → A–D (word 07:43). After the owner's short test, his "alles auf main" covers
+`fix/unit-flakes`, the test fixes and ffd497fff.
+
+**10:05 UTC (captain)** – planner live: a3de692a5, deployed 10:03 UTC (run 46394171492, all green first try). On main
+since 08:32: waiting ed3f36ba9, its planner part a4e4056f1, plan-format fix a3de692a5 (owner's word 09:30: the planner wrote
+"Weniger" instead of "Standard" in a fresh browser and added a level to old plans' codes; never live). Pixel 7 = `test/all-open`
+f11bf94a8, free for the owner's test. Waiting for his "alles auf main" after the test: `fix/unit-flakes`, `fix/pixel7-on-wait`
+83d02b75a (A–D + K1, two pills, PlanTop, E2E script), `fix/trip-maps-dropped` ffd497fff, `fix/robust-smoke-cancel` 1458ceb05
+(race in the test, cause named). Open question to the owner: an old plan saved or shared explicitly – gets the device's
+level (app today) or stays without (planner today). HP session still off; donald threads did the planner work today.
+
+**11:55 UTC (captain)** – owner 11:47: a release is fine (he wants the new state on the Pixel 8 through the update);
+11:48 / 11:49: before it, the way into browser pairing moves to "Meine Touren" and out of Settings – in the release, he
+waits. Plan for 0.18.15: (A) first start on an empty Pixel 7, device proof – Kartenladen thread, now; (picture) pairing
+entry, variants A top row / B bottom row / C sign in the title, Settings without card P1 – waiting thread, pictures only,
+built after the owner's choice; (B) on his "alles auf main" (not given yet): `fix/unit-flakes` → `fix/pixel7-on-wait`
+83d02b75a → `fix/trip-maps-dropped` ffd497fff → `fix/robust-smoke-cancel` 1458ceb05 → save button 0b3087e7e; (C) planner
+deploy; (D) release on GO of `release_check.sh`, note draft to the captain first. The Pixel 8 runs 0.18.14 and does not
+know the new plan format until then. Item `items/2026-11-30-level-like-t-level.md` waits for one question to the owner.
+
+**13:50 UTC (captain)** – planner live with main 71e6b63a5 (deploy 13:35 UTC, HP): save button counts the level
+(31d4ae5f2), robust-smoke race fixed (71e6b63a5); owner's word 13:17 in the HP thread. New HP thread "Planer-Rolle übernehmen
+(HP)" owns `web/`, parity and deploys again. First start on an empty Pixel 7: proven for a built area (picture
+erster-start-pixel7.png); an unbuilt area at the first start not on a device (unit test only). Still off main, waiting for
+the owner's word on the app fixes: `fix/unit-flakes`, `fix/pixel7-on-wait` 83d02b75a, `fix/trip-maps-dropped` ffd497fff.
+"Meine Touren": the owner designs a new layout with the donald thread (pictures only, local branch pic/browser-in-tours);
+decision card open: does 0.18.15 wait for it.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |

@@ -224,4 +224,17 @@ class LegFilesTest {
         assertEquals(6, text.lines().first { it.startsWith("key\t") }.split('\t').size - 1)
         assertFalse(LegFiles.decode(text).key.cut)
     }
+
+    /** Chriss 2026-11-29: legs of another marked-trails level are other legs, in memory and on the phone. */
+    @Test fun legsOfAnotherMarkedTrailsLevelAreTheirOwn() {
+        val e = Engine(); val leg = e.route(listOf(p[0], p[1]), act, 2)
+        val cache = restart()
+        cache.withTrails(2).put(p[0], p[1], act, 2, leg)
+        assertNull("Standard has none", cache.lookup(p[0], p[1], act, 2))
+        assertNotNull(cache.withTrails(2).lookup(p[0], p[1], act, 2))
+        val again = restart()
+        assertNull(again.lookup(p[0], p[1], act, 2))
+        assertTrue(again.withTrails(2).lookup(p[0], p[1], act, 2)!!.stored)
+        assertNull(again.withTrails(0).lookup(p[0], p[1], act, 2))
+    }
 }

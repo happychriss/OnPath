@@ -44,6 +44,8 @@ data class TourPlan(
      * backup record's plan (key "day").
      */
     val day: Int? = null,
+    /** The plan's marked-trails level ([Tour.trails]); null = not known. */
+    val trails: Int? = null,
 ) {
     /** A plan worth keeping: two points at least. */
     val usable: Boolean get() = waypoints.size >= 2
@@ -59,6 +61,7 @@ data class TourPlan(
         put("updated", updatedMs)
         AnchorsJson.write(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors)?.let { put("anchors", JSONArray(it)) }
         day?.let { put("day", it) }
+        trails?.let { put("trails", it) }
     }
 
     companion object {
@@ -79,6 +82,7 @@ data class TourPlan(
                     updatedMs = o.optLong("updated", 0L),
                     anchors = AnchorsJson.read(o.optJSONArray("anchors")?.toString(), waypoints.map { GeoPoint(it.lat, it.lon) }),
                     day = o.optInt("day", 0).takeIf { it > 0 },
+                    trails = com.onpath.app.routing.MarkedTrails.known(if (o.has("trails")) o.optInt("trails", -1) else null),
                 ).takeIf { it.usable }
             } catch (e: Exception) {
                 Problems.warn("db", "The followed plan of a tour is unreadable – the tour stays without it", e); null

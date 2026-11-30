@@ -103,12 +103,12 @@ object PlanLinks {
 
     /** The current plan as it is shared: names and pinned points by index ([pinned] / [names] from the app's plan). */
     fun share(points: List<GeoPoint>, activity: Activity, sac: Int, pinned: Set<Int>, names: (GeoPoint) -> String?,
-              title: String?, anchors: Map<Int, Anchors> = emptyMap()): SharedPlan =
+              title: String?, anchors: Map<Int, Anchors> = emptyMap(), trails: Int? = null): SharedPlan =
         SharedPlan(
             points.map { GeoPoint(it.lat, it.lon) }, activity, sac.coerceIn(1, 5),
             pinned.filter { it in points.indices }.toSet(),
             points.indices.mapNotNull { i -> names(points[i])?.let { i to it } }.toMap(),
             title,
-            anchors = anchors.filterKeys { it in points.indices },
+            anchors = anchors.filterKeys { it in points.indices }, trails = trails,
         )
 }

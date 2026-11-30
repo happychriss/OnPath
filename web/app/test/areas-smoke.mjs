@@ -329,10 +329,8 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await ctx.close(); server.close();
 }
 
-// ---- E: the map areas along a loaded route (T4) load beside the map (form B, owner 2026-11-19 „B: einfach nur
-//      Prozent, muss aber passen für die gesamte Aktion“) while the view has its map: one small sign – a ring and ONE
-//      percent over all of them, never back – no window over the map; tap → the details (title, the bar, what loads, Cancel all · Close); Cancel all
-//      takes the sign away ----
+// ---- E: the map areas along a loaded route (T4) load in the background while the view has its map: no sign, no
+//      window, no pill (Chriss 2026-11-29, the three faces of waiting – nobody waits for them; was form B's sign) ----
 {
   const doorman = { fetch: async (req) => {
     const u = new URL(req.url);
@@ -356,35 +354,28 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
     await page.waitForTimeout(1500);
     if (await page.evaluate(() => window.__map.getZoom() < 10 && !window.__map.isMoving())) break;
   }
-  const came = await page.waitForFunction(() => window.__wait.beside() >= 0, null, { timeout: 60_000 }).then(() => true, () => false);
-  const pcts = [];
-  for (let k = 0; k < 12; k++) { pcts.push(await page.evaluate(() => window.__wait.beside())); await page.waitForTimeout(1000); } // the page polls every 5 s at the most
-  const sign = await page.evaluate(() => { const b = document.getElementById('besidesign'), r = b.getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect();
-    return { text: b.textContent, label: b.getAttribute('aria-label'), w: r.width, h: r.height, inMap: r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom }; });
-  check(came && sign.text === '' && sign.inMap, `the route's areas: the sign beside the map – a ring, no number (${JSON.stringify(sign)})`);
-  check(pcts.every((v, i) => !i || v >= pcts[i - 1]), `the areas ready only grow (${pcts.join(' ')})`);
-  check(!(await page.evaluate(() => !!document.getElementById('waitwin'))) && !(await strip(page)).includes('Preparing'), 'no window and no strip line for them (they load beside)');
+  // the areas load in the background – the doorman is asked again and again – and nothing shows for them: no sign beside
+  // the map, no window, no pill (Chriss 2026-11-29: nobody waits for them, the app's Plan map; was form B's ring + details)
+  const signs = () => page.evaluate(() => { const e = document.getElementById('waitpill');
+    return { sign: !!document.getElementById('besidesign'), win: !!document.getElementById('waitwin'), pill: !!e && !e.hidden }; });
+  await page.waitForFunction(() => { const e = document.getElementById('waitpill'); return !document.getElementById('waitwin') && !(e && !e.hidden); }, null, { timeout: 30_000 }).catch(() => {});
+  const c0 = calls;
+  const looks = [];
+  for (let k = 0; k < 12; k++) { looks.push(await signs()); await page.waitForTimeout(1000); } // the page polls every 5 s at the most
+  check(calls > c0, `the route's areas load in the background (${calls - c0} doorman calls in 12 s)`);
+  check(looks.every((l) => !l.sign && !l.win && !l.pill) && !(await strip(page)).includes('Preparing'),
+    `no sign, no window, no pill and no strip line for them (${[...new Set(looks.map((l) => JSON.stringify(l)))].join(' ')})`);
   // a late answer about a spot the map has already left (CI 2026-11-21 on two cores): at zoom 11 the page asks whether
-  // this spot has a detailed map; the view is back at zoom 9 before the answer comes. The old answer must not turn the
-  // sign into a window over a view that has its map
+  // this spot has a detailed map; the view is back at zoom 9 before the answer comes. The old answer must not bring a
+  // window (or a pill) over a view that has its map
   let held = 0;
   await page.route(/current\.json/, async (r) => { held++; await new Promise((f) => setTimeout(f, 1500)); await r.continue().catch(() => {}); });
   await page.evaluate(() => { const m = window.__map; m.jumpTo({ center: [11.9, 47.2], zoom: 11 }); m.jumpTo({ zoom: 9 }); });
   await page.waitForTimeout(3500);
   await page.unroute(/current\.json/);
-  const late = await page.evaluate(() => ({ win: !!document.getElementById('waitwin'), sign: window.__wait.beside() }));
-  check(held > 0 && !late.win && late.sign >= 0, `a late answer about a spot already left: the sign stays, no window (${JSON.stringify({ held, ...late })})`);
-  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '-sign.png' });
-  await page.click('#besidesign');
-  const d = await page.evaluate(() => { const x = document.querySelector('.besidedetails'); return x && { title: x.querySelector('.bdtitle').textContent,
-    rows: [...x.querySelectorAll('.bdrows li')].map((l) => l.textContent), pct: x.querySelector('.pct').textContent,
-    buttons: [...x.querySelectorAll('button')].map((b) => b.textContent) }; });
-  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '-details.png' });
-  check(!!d && d.title === 'Loading in the background' && d.rows.length > 0 && d.rows.every((r) => !/%/.test(r)) && /^\d+ of \d+ map areas$/.test(d.pct) && d.buttons.join() === 'Cancel all,Close',
-    `tap: the details – title, the bar, what loads, Cancel all · Close (${JSON.stringify(d)})`);
-  await page.click('.besidedetails .bdcancel');
-  check(await page.waitForFunction(() => window.__wait.beside() < 0 && !document.querySelector('.besidedetails'), null, { timeout: 5_000 }).then(() => true, () => false),
-    'Cancel all: the sign goes');
+  const late = await signs();
+  check(held > 0 && !late.win && !late.pill && !late.sign, `a late answer about a spot already left: nothing shows (${JSON.stringify({ held, ...late })})`);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '-background.png' });
   await ctx.close(); server.close();
 }
 
