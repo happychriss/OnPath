@@ -3,7 +3,6 @@ package com.onpath.web
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.GeoPoint
-import com.onpath.app.routing.MarkedTrails
 import com.onpath.app.routing.PlanCode
 import com.onpath.app.routing.SharedPlan
 import org.junit.Assert.assertEquals
@@ -19,7 +18,7 @@ class WebAnchorsTest {
     private val p = GeoPoint(47.300003, 11.300004)
     private val b = GeoPoint(47.500005, 11.500006)
     private val anchors = mapOf(1 to Anchors(listOf(GeoPoint(47.25, 11.25)), listOf(GeoPoint(47.35, 11.35))))
-    private val code = PlanCode.encode(SharedPlan(listOf(a, p, b), Activity.HIKE, 3, anchors = anchors, trails = MarkedTrails.STANDARD)) // every planner code carries the level
+    private val code = PlanCode.encode(SharedPlan(listOf(a, p, b), Activity.HIKE, 3, anchors = anchors))
     private val pts = "47.100001,11.100002;47.300003,11.300004;47.500005,11.500006"
 
     private fun anchorsText() = Regex("\"anchors\":\"((?:[^\"\\\\]|\\\\.)*)\"").find(Engine.planParse("p=$code"))!!

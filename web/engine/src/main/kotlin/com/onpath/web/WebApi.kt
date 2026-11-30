@@ -811,9 +811,10 @@ object Engine {
 
     /**
      * The „Markierten Wegen folgen“ level a code carries (PlanCode tag 8, Chriss 2026-11-29 21:43: part of the plan): the
-     * page's [level] for the plan (its own, or this browser's for a new one); outside 0..2 = this engine's ([markedTrails]).
+     * page's [level] for the plan (its own, or this browser's for a new one); outside 0..2 (-1) = the plan has none (saved
+     * before the field): its code stays without – a filled value would look like an edit of the plan.
      */
-    internal fun trailsOf(level: Int): Int = com.onpath.app.routing.MarkedTrails.known(level) ?: markedTrails
+    internal fun trailsOf(level: Int): Int? = com.onpath.app.routing.MarkedTrails.known(level)
 
     /** [plan] with the anchors of [json] that belong to its points and its profile (§8.16); "" = none. */
     internal fun withAnchors(plan: SharedPlan, json: String): SharedPlan = if (json.isEmpty()) plan else
@@ -1358,7 +1359,7 @@ external fun planProgress(text: String)
 @JSExport fun detourAt(i: Int): String = Engine.detourAt(i)
 @JSExport fun detourGaps(names: String): String = Engine.detourGaps(names)
 
-// [trails] = the plan's marked-trails level (-1 = the engine's), [ends] = the open day ends as planParse gave them ("" = none)
+// [trails] = the plan's marked-trails level (-1 = none, an old plan's), [ends] = the open day ends as planParse gave them ("" = none)
 @JSExport fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String, trails: Int): String =
     Engine.planCode(points, activity, sac, pinned, names, title, anchors, trails)
 

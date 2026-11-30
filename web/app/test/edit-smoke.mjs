@@ -93,6 +93,9 @@ const trailsRow = await page.$$eval('#trailsRow [data-trails]', (b) => b.map((x)
 const trailsHead = await page.$eval('#trailsRow .pacehead', (h) => h.textContent.trim()).catch(() => '');
 check(trailsRow.length === 3 && /\*$/.test(trailsRow[1]), `the drop-down has the routes row, Standard checked (${trailsRow.join(' · ')})`);
 check(/hiking routes|cycling routes|Wanderrouten|Radrouten/.test(trailsHead), `the row is named by the activity – „Wanderrouten folgen“ / „Radrouten folgen“ (owner 2026-11-27): „${trailsHead}“`);
+// a new plan's code carries this browser's level (PlanCode tag 8) – nothing stored = Standard, never „Weniger“ (2026-11-30)
+const codeLevel = () => page.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
+check(await codeLevel() === 1, `nothing stored: the new plan's code says Standard (${await codeLevel()})`);
 await page.click('#trailsRow [data-trails="2"]');
 await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x !== fp), fpBefore, { timeout: 10_000 }).catch(() => {});
 const fpMore = await page.evaluate(() => window.__engine.call('routingInfo'));

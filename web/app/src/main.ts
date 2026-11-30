@@ -475,12 +475,20 @@ const pace = { hike: localStorageGet('hikePaceLevel') ?? 'AVERAGE', bike: localS
 // „Markierten Wegen folgen“ (the app's Settings → Planen, core MarkedTrails, owner 2026-11-27: 0 Weniger · 1 Standard ·
 // 2 Mehr): kept in this browser (the app does not sync it), handed to the engine before the first plan. A plan brings its
 // own (PlanCode tag 8, Chriss 2026-11-29 21:43): [trails] is the open plan's level, [deviceTrails] this browser's setting,
-// which only a new plan takes (an empty plan, a GPX, a track, a suggestion, an old code without the field).
-let deviceTrails = [0, 1, 2].includes(Number(localStorageGet('markedTrails'))) ? Number(localStorageGet('markedTrails')) : 1;
+// which a new plan takes (an empty plan, a GPX, a track, a suggestion). An old code without the field routes with this
+// browser's, and stays without one ([codeTrails] null) until the level is set here: filled in, it would come back changed.
+// Nothing stored = Standard (Number(null) would be 0, „Weniger“).
+const storedTrails = localStorageGet('markedTrails');
+let deviceTrails = storedTrails === '0' || storedTrails === '2' ? Number(storedTrails) : 1;
 let trails = deviceTrails;
-/** The open plan's level [level] (its own; null / unknown = this browser's), handed to the engine before the plan's route. */
-function planTrails(level: number | null | undefined) {
-  const l = level === 0 || level === 1 || level === 2 ? level : deviceTrails;
+/** The level the open plan's codes carry; null = none (an old plan's, not known). */
+let codeTrails: number | null = deviceTrails;
+/** The open plan's level [level] (its own), handed to the engine before the plan's route; null / unknown = this browser's –
+ *  a [fresh] plan takes it as its own, an opened one's code stays without. */
+function planTrails(level: number | null | undefined, fresh: boolean) {
+  const own = level === 0 || level === 1 || level === 2 ? level : null;
+  codeTrails = own ?? (fresh ? deviceTrails : null);
+  const l = own ?? deviceTrails;
   if (l === trails) return;
   trails = l;
   engine.call('markedTrailsSet', l).catch((e) => problem('plan', 'the plan\'s marked-trails level not set', e));
@@ -672,7 +680,7 @@ async function commit(points: LatLon[], meta?: Meta[]) {
   const fresh = freshHistory; freshHistory = false;
   const arriving = nextAnchors; nextAnchors = null;
   const plain = nextPlain; nextPlain = false;
-  if (plain || !points.length) planTrails(null); // a plan from elsewhere or an empty one is new: this browser's setting
+  if (plain || !points.length) planTrails(null, true); // a plan from elsewhere or an empty one is new: this browser's setting
   if (fresh) engine.anchors = arriving ?? ''; else if (plain) engine.anchors = '';
   // both posted now, in this order: the plan's run head and route come behind them in the one worker
   const recorded = fresh ? Promise.all([engine.call('historyImport', '#'), engine.call('planArrive', enc(points), arriving ?? '')]).then(([, a]) => a)
@@ -1598,7 +1606,7 @@ async function loadShared(shared: SharedPlan) {
   engine.dropPlans(); // another plan replaces the shown one – a long plan still routing must not hold it
   state.title = shared.title;
   setActivity(shared.activity, shared.sac, false);
-  planTrails(shared.trails); // before its route: the plan's own level, the same line on every device
+  planTrails(shared.trails, false); // before its route: the plan's own level, the same line on every device
   if (shared.points.length) {
     const b = new maplibregl.LngLatBounds();
     shared.points.forEach(([la, lo]) => b.extend([lo, la]));
@@ -1661,7 +1669,7 @@ function sharedPlan(): SharedPlan {
   const names: Record<string, string> = {};
   state.meta.forEach((m, i) => { if (m.name) names[String(i)] = m.name; });
   return { points: state.points, activity: state.activity, sac: state.sac,
-    pinned: state.meta.flatMap((m, i) => (m.pinned ? [i] : [])), names, title: state.title, tour: state.tour, anchors: engine.anchors, trails, live: true };
+    pinned: state.meta.flatMap((m, i) => (m.pinned ? [i] : [])), names, title: state.title, tour: state.tour, anchors: engine.anchors, trails: codeTrails, live: true };
 }
 
 /** Keeps the plan in the address bar (#p=…): a reload or a bookmark brings it back; nothing goes to a server. */
@@ -2475,7 +2483,9 @@ const picker = new ActivityPicker((a, sac) => setActivity(a, sac, true), {
 async function setTrails(level: number) {
   deviceTrails = level; // the setting for new plans, and the open plan's own from now on
   localStorageSet('markedTrails', String(level));
-  if (level === trails) return;
+  const before = codeTrails;
+  codeTrails = level;
+  if (level === trails) { if (before !== level && state.points.length) await rememberInAddress(); return; } // an old plan's level is known now
   trails = level;
   await paceReady;
   trails = Number(await engine.call('markedTrailsSet', level));
