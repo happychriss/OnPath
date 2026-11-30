@@ -7,7 +7,7 @@
 #     --wait   poll every 60 s until the run ends, then download the report(s) "e2e-report*" into --out
 #              (default ${TMPDIR:-/tmp}/e2e-<run id>) and list the failed tests
 #     --force  dispatch even when an E2E run already waits on the ref (that waiting run is then cancelled)
-# Exit: 0 dispatched / green, 1 red or cancelled, 2 usage or GitHub error.
+# Exit: 0 dispatched / green, 1 red or cancelled, 2 usage or GitHub error, 3 a requested test was skipped or nothing ran (e2e_results.py).
 # Note: one E2E queue per ref (concurrency group): a new run waits for the running one and cancels a still pending one
 # – a dispatched run would cancel a waiting push run (seen 2026-11-06), so the script refuses then without --force.
 # Without gh: the GitHub MCP tool actions_run_trigger (workflow e2e.yml, ref main, inputs {"tests": "…"}) does the same.
@@ -64,28 +64,15 @@ echo "e2e_github: $concl after $(( ($(date +%s) - t0) / 60 )) min – $url"
 OUT=${OUT:-${TMPDIR:-/tmp}/e2e-$id}
 # one report per emulator: "e2e-report" (one emulator) or "e2e-report-<shard>" (the full run on four)
 arts=$(gh api "repos/$REPO/actions/runs/$id/artifacts" --jq '.artifacts[] | select(.name | startswith("e2e-report")) | "\(.id) \(.name)"' 2>/dev/null)
+res=3
 if [ -n "$arts" ]; then
   while read -r art name; do
     mkdir -p "$OUT/$name" && gh api "repos/$REPO/actions/artifacts/$art/zip" > "$OUT/$name/report.zip" 2>/dev/null &&
       (cd "$OUT/$name" && unzip -qo report.zip && rm report.zip) && echo "e2e_github: report in $OUT/$name (screenshots: e2e-out/, logcat on failure)"
   done <<< "$arts"
-  python3 - "$OUT" <<'PY'
-import glob, sys, xml.etree.ElementTree as ET
-n = bad = 0
-for f in glob.glob(sys.argv[1] + "/**/*.xml", recursive=True):
-    try: root = ET.parse(f).getroot()
-    except ET.ParseError: continue
-    for tc in root.iter("testcase"):
-        n += 1
-        fail = tc.find("failure") if tc.find("failure") is not None else tc.find("error")
-        if fail is not None:
-            msg = (fail.get("message") or fail.text or "").strip().splitlines()
-            if msg and "AssumptionViolatedException" in msg[0]: continue  # skipped on purpose (a tool, a download test)
-            bad += 1
-            print("  ✗ %s#%s: %s" % (tc.get("classname"), tc.get("name"), msg[0][:200] if msg else ""))
-print("e2e_github: %d test case(s), %d failed" % (n, bad))
-PY
+  python3 "$(dirname "$0")/e2e_results.py" "$OUT" "$TESTS"; res=$?
 else
   echo "e2e_github: no e2e-report artifact (the run failed before the tests – see $url)"
 fi
-[ "$concl" = success ]
+[ "$concl" = success ] || exit 1
+exit $res

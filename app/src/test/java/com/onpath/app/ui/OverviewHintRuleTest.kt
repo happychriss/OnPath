@@ -69,7 +69,8 @@ class OverviewHintRuleTest {
         val pill = screen.substringAfter("            OverviewPill(").substringBefore("\n        }")
         assertTrue(pill, pill.contains("Alignment.TopCenter"))
         assertTrue("only a box in its place moves it", pill.contains("vm.mapData.topBoxShown") && !pill.contains("backgroundStripShown"))
-        assertTrue(screen.contains("vm.mapData.topBoxShown = message != null || pill != null"))
+        assertTrue(screen.contains("vm.mapData.topBoxShown = placed.boxStands"))
+        assertTrue("the loading sign alone moves nothing", !PlanTop.of<Any, Any>(false, null, null, strip = true).boxStands)
     }
 
     /** Chriss 2026-11-29 „2b“: a tap on the pill loads at once, the size stands in the loading window – no question. */
