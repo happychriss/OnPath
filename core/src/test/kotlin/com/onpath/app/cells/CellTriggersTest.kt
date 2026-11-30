@@ -375,6 +375,31 @@ class CellTriggersTest {
         assertNull("the plan was cleared: no question", t.routeAsk)
     }
 
+    /** Pixel 7, 2026-11-30 (Göttingen → Dresden): after "Später" and a restart of the app the question came again for the same route. */
+    @Test fun theAnswerSurvivesARestart() {
+        for (load in listOf(false, true)) {
+            var kept: String? = null
+            val memory = object : RouteAnswers { override var stored: String? get() = kept
+                set(v) { kept = v } }
+            CellTriggers(FakeCells(), answers = memory).also { it.routeComputed(far); it.answerRouteAsk(load) }
+            val f = FakeCells()
+            val again = CellTriggers(f, answers = memory) // the app was started again
+            again.routeComputed(far.dropLast(1))
+            assertNull("not asked again", again.routeAsk)
+            assertEquals("Später stays Später, Laden loads on", load, f.requests.isNotEmpty())
+            again.routeComputed(far.map { GeoPoint(it.lat, it.lon - 8.0) })
+            assertNotNull("another route is asked about", again.routeAsk)
+        }
+    }
+
+    @Test fun anUnreadableStoredAnswerIsNoAnswer() {
+        for (bad in listOf("", "later", "later|x,10-1", "whatever|10-543-361")) {
+            val t = CellTriggers(FakeCells(), answers = object : RouteAnswers { override var stored: String? = bad })
+            t.routeComputed(far)
+            assertNotNull(bad, t.routeAsk)
+        }
+    }
+
     /** Below 300 MB everything loads without a word; known sizes count, an area on its way or on the phone does not. */
     @Test fun aNormalRouteNeverAsks() {
         val line = (0..40).map { GeoPoint(46.67 + it * 0.02, 11.16) } // ~90 km
