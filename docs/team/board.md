@@ -144,6 +144,12 @@ owner: English texts; old plan without a level (a / b) and `items/2026-11-30-lev
 (a / b); planner takes the new tours page?; proximity lock live test; PR 29 / PR 30; map key as a secret; old branches incl.
 `ci/donald-release-01815`, `-rundgang`, `test/all-open`. HP after the release: badge "N Tage" without the calendar sign.
 
+**21:20 UTC (captain)** – after 0.18.15: owner 21:12 – map wait windows stay, „Abbrechen“ becomes „Im Hintergrund
+laden“, then a sign top right in Plan (orange loading, grey there), a tap opens the progress window with „OK“; ordered to
+the Kartenladen thread on `feat/map-build-window`, tests first, pictures for the open words, next release (item
+`items/2026-11-29-map-loading-front-or-background.md`, last block). Pixel 7 (adb 28121FDH2001R7, model checked): the owner
+wants a fresh install of 0.18.15 for his own run; `adb uninstall` was refused, donald stopped, the owner uninstalls himself.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |

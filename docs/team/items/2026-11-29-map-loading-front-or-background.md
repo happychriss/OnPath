@@ -86,3 +86,18 @@ all without asking), the size, the first start without „Detailkarte für hier?
 loads all; the 30-region cap falls; MD-11 stays without a question). The very first place always builds and loads the
 detailed map without „Detailkarte für hier?“, with the loading window in front ("mit overlay"); at every later foreign
 place the question stays. Button word „Los geht's“.
+
+**Owner 2026-11-30 20:50–21:12 UTC – changed after the release 0.18.15 ("im realen Leben ist es nicht zumutbar, jemand
+15 Minuten vor dem Abbrechen-Screen sitzen zu lassen"):** the wait windows stay as they are, for an area that is built and
+for one that must be built; only the way out changes. The button „Abbrechen“ becomes „Im Hintergrund laden“ (with a time
+when the server names one; the sentence „… Das Erstellen dauert ein paar Minuten.“ stays). After it Plan's top right shows
+a sign: orange while a map loads, grey when it is there; a tap on the orange sign opens the existing progress window again,
+with the button „OK“. This turns two earlier words round on purpose: "what loads in the background needs no notice"
+(owner 2026-11-29 22:10) and "the offline state top right does not turn" (`OneMotionRuleTest`). Found in the code for
+0.18.15: the state top right belongs to a route (`OfflineReady`), so a place without a route showed nothing after
+„Abbrechen“. The eight cases where the window stands in front and may take long: first start; first map with the position
+refused; app opened at a foreign place; point or search result without a map; saved / imported / synced tour opened; a
+trip's opened day; route changed or Undo / Redo with maps missing along it; a large route after the 300 MB question.
+The route comes by itself when map and ways are there (`RoutingLoads.recalcOnArrival`). To be shown at the picture: the
+words without a route, how long the grey sign stays, the sign when loading waits or fails, the very first start, English.
+Branch `feat/map-build-window` (donald), next release.
