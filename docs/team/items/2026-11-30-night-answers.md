@@ -9,8 +9,7 @@
 - Q the button "Route korrigieren" of the straight-parts question? → A becomes "Abbrechen", one box (donald, 22:50; the owner confirms the word)
 - Q everything came while the box is open? → A "Offline verfügbar" and the blue "Los geht's", no second line; Back closes (donald, 22:50)
 
-## Waiting (donald Warten)
-
+## Waiting (donald Warten; the captain read them 22:50 UTC)
 - Q the sentence in the map wait box? → A „Für die neue Route fehlen noch Karten.“; the longer one behind Developer tools → „Wait box: longer sentence“; Chriss chooses. (donald Warten, 22:50 UTC)
 - Q the ring top left while only surroundings load? → A gone on the Plan map (his 19:34 „dann brauchen wir noch keine Meldung“, 22:10 „needs no notice“); Navigate, Settings → Offline maps and the notification keep theirs. (donald Warten, 22:50 UTC)
 - Q the very first place (window in front): box at once or after 5 s? → A the same clock as everywhere, pill first; a paused or failed load still opens it at once / after 1 s. (donald Warten, 22:50 UTC)

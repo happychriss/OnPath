@@ -49,15 +49,19 @@ async function run(lang, viewport, shotPrefix) {
   const menuItem = async (label) => { await page.waitForSelector('.holdpopup .pointmenu', { timeout: 10_000 });
     await page.locator('.holdpopup .pointmenu button', { hasText: label }).first().click(); };
 
-  await page.goto(url + `index.html?lang=${lang}&waitMs=0&barMs=0`); // barMs=0: the run bar at once (the runs here are quick)
-  // the plan run's bar (owner 2026-11-27 variant A): record whether it ever shows and the route's opacity while it does
+  await page.goto(url + `index.html?lang=${lang}&waitMs=0`);
+  // the three faces of waiting (Chriss 2026-11-29): a plan run shows no run bar, the route is never faded and the sheet
+  // has no wait line – the pill / the box is the one sign. Recorded through every run of this smoke.
   await page.evaluate(() => {
-    const w = window; w.__planBar = { shown: 0, faded: null };
-    const bar = document.getElementById('runbar');
-    new MutationObserver(() => { if (!bar.hidden) { w.__planBar.shown++; w.__planBar.faded = w.__map?.getPaintProperty('planned-route', 'line-opacity') ?? null;
-      // one statement per run (owner 2026-11-27): the sheet's „Calculating the route…“ line steps back while the bar shows
-      const line = document.querySelector('#summary .subline.waitline'); w.__planBar.lineToo = (w.__planBar.lineToo ?? 0) + (line && getComputedStyle(line).display !== 'none' && line.getClientRects().length ? 1 : 0); } })
-      .observe(bar, { attributes: true, attributeFilter: ['hidden'] });
+    const w = window; w.__planBar = { runs: 0, bar: 0, faded: 0, line: 0 };
+    setInterval(() => {
+      if (document.body.dataset.planning !== '1') return;
+      w.__planBar.runs++;
+      if (document.getElementById('runbar')) w.__planBar.bar++;
+      const o = w.__map?.getLayer('planned-route') ? w.__map.getPaintProperty('planned-route', 'line-opacity') : null;
+      if (o === 0.45) w.__planBar.faded++; // the old busy fade (a marked day's 0.35 is another thing)
+      const line = document.querySelector('#summary .subline.waitline'); if (line && line.getClientRects().length) w.__planBar.line++;
+    }, 30);
   });
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const T = await page.evaluate(() => window.__texts ?? null);
@@ -277,13 +281,12 @@ async function run(lang, viewport, shotPrefix) {
   await waitView(() => window.__days.lastView?.days === 3, '3 days again');
   check((await view()).days === 3, 'N + : 3 days again');
 
-  // the bar showed during a longer run (after 300 ms), the route faded meanwhile; now it is gone and the route whole
+  // while the planner computes: no run bar, no faded route, no wait line in the sheet (Chriss 2026-11-29: the three faces –
+  // was the bar after 300 ms and the route at 45 %, owner 2026-11-27 variant A)
   await settled();
-  const pbar = await page.evaluate(() => ({ ...window.__planBar, hidden: document.getElementById('runbar').hidden,
-    now: window.__map.getPaintProperty('planned-route', 'line-opacity') }));
-  check(!pbar.lineToo, `while the bar shows, the sheet's wait line does not (one statement) (${pbar.lineToo ?? 0}×)`);
-  check(pbar.shown > 0 && pbar.faded === 0.45 && pbar.hidden && (pbar.now ?? 1) === 1,
-    `while the planner computes: the thin bar under the tool row and the route faded, then both gone (${JSON.stringify(pbar)})`);
+  const pbar = await page.evaluate(() => ({ ...window.__planBar, now: window.__map.getPaintProperty('planned-route', 'line-opacity') }));
+  check(pbar.runs > 0 && pbar.bar === 0 && pbar.faded === 0 && pbar.line === 0 && (pbar.now ?? 1) === 1,
+    `while the planner computes: no run bar, the route not faded, no wait line (${JSON.stringify(pbar)})`);
   // 9 · a tap on a day row only SHOWS that day, the pencil in front OPENS it (owner 2026-11-29 „option a“): the list stays,
   // the row is marked, the plan does not change; a second tap or Escape shows the whole trip again
   const ptsBefore = await page.evaluate(() => JSON.stringify(window.__state.points));

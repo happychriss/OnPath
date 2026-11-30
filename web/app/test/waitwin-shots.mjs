@@ -1,7 +1,7 @@
 // The wait window (form A, owner 2026-11-19) in pictures: a new place's routing data and a long route, DE + EN, desktop
 // and phone width – for a look before it lands (the owner treats a visible glitch as a bug). Also logs what the window
-// said every 100 ms, and fails on a window half on screen or a map note beside it. Then the sign beside the map
-// (form B) and its details, DE + EN, desktop and phone: whole on screen, over no other line.
+// said every 100 ms, and fails on a window half on screen or a map note beside it. Then the map areas along a route
+// loading in the background: nothing shows for them (no sign, no window, no pill – Chriss 2026-11-29).
 // Usage: node test/waitwin-shots.mjs [segmentsDir] [outDir]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -55,7 +55,7 @@ for (const lang of ['de', 'en']) {
     await c.close();
   }
 }
-// ---- form B: the map areas along a loaded route, the view with its map (zoom 9) – a fake doorman builds them ----
+// ---- background loads: the map areas along a loaded route, the view with its map (zoom 9) – a fake doorman builds them ----
 const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-sign-'));
 let calls = 0;
 const doorman = { fetch: async (req) => {
@@ -82,27 +82,17 @@ for (const lang of ['de', 'en']) {
     await p.waitForTimeout(1500);
     if (await p.evaluate(() => window.__map.getZoom() < 10 && !window.__map.isMoving())) break;
   }
-    const came = await p.waitForFunction(() => window.__wait.beside() > 0, null, { timeout: 60_000 }).then(() => true, () => false);
-    if (!came) { bad++; console.log(`FAIL ${lang} ${name}: no sign beside the map`); await c.close(); continue; }
-    await p.waitForTimeout(1200);
-    const fits = (sel) => p.evaluate((q) => {
-      const e = document.querySelector(q); if (!e) return 'missing';
-      const r = e.getBoundingClientRect();
-      if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) return `half on screen ${JSON.stringify(r)}`;
-      const others = ['#topbar', '#mapnotes .mapnote', '#waitwin', '#sheet', '#msgcards .msgcard'].flatMap((o) => [...document.querySelectorAll(o)])
-        .filter((o) => o.getClientRects().length && getComputedStyle(o).display !== 'none' && !e.contains(o));
-      const hit = others.find((o) => { const b = o.getBoundingClientRect(); return b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top; });
-      return hit ? `over ${hit.id || hit.className}` : 'ok';
-    }, sel);
-    const sign = await fits('#besidesign');
-    if (sign !== 'ok') { bad++; console.log(`FAIL ${lang} ${name}: the sign ${sign}`); }
-    await p.screenshot({ path: path.join(out, `beside-${lang}-${name}-sign.png`) });
-    await p.click('#besidesign');
-    await p.waitForTimeout(400);
-    const det = await fits('.besidedetails');
-    if (det !== 'ok') { bad++; console.log(`FAIL ${lang} ${name}: the details ${det}`); }
-    await p.screenshot({ path: path.join(out, `beside-${lang}-${name}-details.png`) });
-    console.log(`--- sign ${lang} ${name}: ${await p.evaluate(() => document.getElementById('besidesign').textContent)} · ${sign} · details ${det}`);
+    // nobody waits for them: nothing shows (Chriss 2026-11-29, the three faces of waiting – was form B's sign + details)
+    const c0 = calls, seen = new Set();
+    for (let k = 0; k < 6; k++) {
+      seen.add(JSON.stringify(await p.evaluate(() => { const e = document.getElementById('waitpill');
+        return { sign: !!document.getElementById('besidesign'), win: !!document.getElementById('waitwin'), pill: !!e && !e.hidden }; })));
+      await p.waitForTimeout(1000);
+    }
+    const quiet = [...seen].every((x) => x === JSON.stringify({ sign: false, win: false, pill: false }));
+    if (!quiet || calls === c0) { bad++; console.log(`FAIL ${lang} ${name}: background areas ${calls - c0} calls, signs ${[...seen].join(' ')}`); }
+    await p.screenshot({ path: path.join(out, `background-${lang}-${name}.png`) });
+    console.log(`--- background ${lang} ${name}: ${calls - c0} doorman calls, ${quiet ? 'nothing shows' : [...seen].join(' ')}`);
     await c.close();
   }
 }

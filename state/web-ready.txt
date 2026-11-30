@@ -89,6 +89,8 @@ ui/SheetRise.kt
 ui/search/SearchState.kt
 # The wait windows' rules (the planner's WebWait mirrors them): RouteWait + RouteWaitUi, WaitSign, WaitWindowUi, WaitButton, BesideRow (ui/progress/WaitRules.kt)
 ui/progress/WaitRules.kt
+# The three faces of waiting (Chriss 2026-11-29): WaitForm (nothing / the loop / the box, LOOP_MS, BOX_MS) + WaitPillPlace – one rule for app and planner
+ui/progress/WaitForm.kt
 # The map wait window's words and decisions: MapLoadUi, MapLoads, MapLoadWait, MapLoadCancel (MapWait, the measuring class, stays in :app – it reads RoutingDataLoader.Status)
 ui/MapWaitRules.kt
 # ProgressMemory: the learned shares' interface + InMemory + SUGGEST_DEFAULT (the preferences-backed one is in :app)
