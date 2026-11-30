@@ -235,7 +235,7 @@ class MapDataFlow(
 
     // ---------------- map cell triggers + card (map-cells.md §9: the map comes where you plan or where you are) ----
 
-    private val cellTriggers by lazy { com.onpath.app.cells.CellTriggers(cells) }
+    private val cellTriggers by lazy { com.onpath.app.cells.CellTriggers(cells, answers = com.onpath.app.cells.StoredRouteAnswers(app)) }
     /** Cells the open map card is about (T1/T3/T4); null = no card. Closed only by the user (OK / Not now / ×). */
     var cellJob by mutableStateOf<com.onpath.app.cells.CellJob?>(null)
         private set

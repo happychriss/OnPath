@@ -107,6 +107,7 @@ class StartBoxTest {
         assertTrue(File("$ui/MapScreen.kt").readText().contains("vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes"))
         val flow = File("$ui/MapDataFlow.kt").readText()
         assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))
+        assertTrue("the answer survives a restart", flow.contains("answers = com.onpath.app.cells.StoredRouteAnswers(app)"))
         assertTrue("MD-11: a trip's day is never asked", flow.contains("ask = cells.tourCells.isEmpty()"))
         val check = File("$ui/RouteOffline.kt").readText()
         assertTrue("the whole margin", check.contains("cells.cellsAlong(line, OfflineCorridor.marginM(activity))"))
