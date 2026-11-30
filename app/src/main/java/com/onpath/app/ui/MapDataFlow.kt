@@ -509,7 +509,7 @@ class MapDataFlow(
     fun cancelLoadModal() {
         Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
         // the first map of the area too ([firstMapWait]): the same areas do not open it again
-        background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
+        background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
         hideLoadModal()
     }
 

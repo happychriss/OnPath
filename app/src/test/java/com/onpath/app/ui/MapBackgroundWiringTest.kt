@@ -23,6 +23,7 @@ class MapBackgroundWiringTest {
     @Test fun hiddenAreasAreRemembered_andNotDroppedAsStale() {
         val hide = flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n")
         assertTrue(hide.contains("background.hide("))
+        assertTrue("the same run goes on", hide.indexOf("background.takeOver(mapWaits)") in 0 until hide.indexOf("hideLoadModal()"))
         assertTrue("a search closed afterwards must not drop the map", flow.substringAfter("override fun waiting()").substringBefore("override fun stillNear").contains("background.areas"))
     }
 

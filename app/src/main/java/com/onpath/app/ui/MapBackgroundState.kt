@@ -32,6 +32,10 @@ class MapBackgroundState(
     private var focus = emptySet<CellId>()
 
     fun hide(ids: Collection<CellId>) { areas = areas + ids }
+    /** The hidden window's run goes on in the sign's window. */
+    fun takeOver(window: MapWaits) = window.handOver(waits, KEY)
+    /** Nothing loads any more: the next window measures its own run. */
+    fun rest() { waits.drop(); focus = emptySet() }
     fun clear() { areas = emptySet(); open = false }
     /** The user touched the map: the grey „Karte geladen“ goes. */
     fun touched(now: Long) { if (areas.isNotEmpty() && MapBackground.sign(areas, cells::state, { c -> cells.installed.value.any { it.id == c } }) == MapBackground.Sign.DONE && !done.green(now)) clear() }
@@ -41,11 +45,11 @@ class MapBackgroundState(
         val sizes = cells.installed.value.associate { it.id to it.totalBytes }
         fun st(c: CellId) = states[c] ?: CellState.None
         val pending = states.filter { (c, s) -> c !in sizes && s != CellState.None && s !is CellState.Ready && s != CellState.Downloaded }.keys
-        if (pending.isEmpty()) { focus = emptySet(); waits.drop(); return null }
+        if (pending.isEmpty()) { rest(); return null }
         // what is there meanwhile stays in it ("3 of 9"), what was dropped leaves it
-        focus = MapBackground.kept(focus + pending, ::st) { it in sizes }
+        focus = MapBackground.kept(focus + areas + pending, ::st) { it in sizes }
         val r = routingData().status?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }
-        return waits.tick("background", now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, 0L) }
+        return waits.tick(KEY, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, 0L) }
             ?.copy(here = here(), mobile = !cells.unmetered(), route = focus.count(ofRoute) * 2 > focus.size)
     }
 
@@ -54,6 +58,8 @@ class MapBackgroundState(
 
     /** Failed: the areas are asked for again. */
     fun retry() = safe("retry") { cells.request(focus.filter { cells.state(it) is CellState.Failed }, CellReason.POINT) }
+
+    private companion object { const val KEY = "background" }
 
     private inline fun safe(what: String, block: () -> Unit) {
         try { block() } catch (e: Exception) { Problems.error("cells", "Background map window ($what) failed; planning goes on", e) }

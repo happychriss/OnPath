@@ -49,6 +49,13 @@ class MapWaits(
         if (wait != null && hiddenAt < 0) hiddenAt = now
     }
 
+    /** The running wait goes on in [to] under [key] (the window sent to the background): its bar and its time go on, they do not start anew. */
+    fun handOver(to: MapWaits, key: Any) {
+        val w = wait ?: return
+        to.wait = w; to.key = key; to.last = last; to.hiddenAt = -1L
+        drop()
+    }
+
     /** Cancel / Close: the wait is over without teaching anything. */
     fun drop() { wait = null; key = null; last = null; hiddenAt = -1L }
 

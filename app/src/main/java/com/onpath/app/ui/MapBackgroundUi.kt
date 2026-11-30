@@ -70,6 +70,7 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
     val done = !loading && (route == OfflineReady.State.READY || route == null && sign == MapBackground.Sign.DONE)
     var green by remember { mutableStateOf(false) }
     LaunchedEffect(loading, done) {
+        if (done || sign == null && route == null) data.background.rest()
         val d = data.background.done
         d.seen(loading, done, android.os.SystemClock.uptimeMillis())
         green = d.green(android.os.SystemClock.uptimeMillis())
