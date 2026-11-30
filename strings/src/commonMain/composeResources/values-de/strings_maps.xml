@@ -106,6 +106,13 @@
     <string name="maps_row_area_south">Gebiet im Süden</string>
     <string name="maps_row_area_south_east">Gebiet im Südosten</string>
     <string name="maps_overview_only">Nur Übersichtskarte</string>
+    <string name="maps_to_background">Im Hintergrund laden</string>
+    <string name="maps_sign_loading">Karte lädt …</string>
+    <string name="maps_sign_done">Karte geladen</string>
+    <string name="maps_sign_wifi">Karte wartet auf WLAN</string>
+    <string name="maps_sign_offline">Karte wartet auf Netz</string>
+    <string name="maps_sign_server">Karte wartet auf Server</string>
+    <string name="maps_sign_failed">Karte nicht geladen</string>
     <string name="maps_overview_load">Detailkarte laden</string>
     <string name="maps_update_loading">Neuere Karte wird geladen…</string>
     <string name="maps_update_preparing">Neuere Karte für dieses Gebiet wird vorbereitet</string>
