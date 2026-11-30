@@ -76,10 +76,35 @@ class MapBackgroundTest {
         assertFalse(label(s = Sign.DONE)!!.opens)
     }
 
-    /** Grey stands until the map is moved, at least a few seconds – no timer takes it away. */
-    @Test fun greyGoesWithTheNextTouchNotByATimer() {
-        assertFalse(MapBackground.mayGo(doneAt = 1_000, now = 1_000 + MapBackground.DONE_MIN_MS - 1))
-        assertTrue(MapBackground.mayGo(doneAt = 1_000, now = 1_000 + MapBackground.DONE_MIN_MS))
-        assertFalse("not done yet", MapBackground.mayGo(doneAt = -1, now = 99_000))
+    /** Done: green for ten seconds, with and without a route, then grey (Chriss 2026-11-30 21:56). */
+    @Test fun greenForTenSecondsThenGrey() {
+        assertEquals(10_000L, MapBackground.GREEN_MS)
+        fun at(route: OfflineReady.State?, s: Sign?, green: Boolean) = MapBackground.label(route, s, trip = false, notice = false, green = green)
+        assertEquals(Look.GREEN, at(null, Sign.DONE, true)!!.look)
+        assertEquals(Look.GREY, at(null, Sign.DONE, false)!!.look)
+        assertEquals(Look.GREEN, at(OfflineReady.State.READY, null, true)!!.look)
+        assertEquals(OfflineReady.pillWord(OfflineReady.State.READY), at(OfflineReady.State.READY, null, true)!!.text)
+        assertNull("then the route's own grey label", at(OfflineReady.State.READY, null, false))
+        assertEquals("loading again wins", Look.ORANGE, at(OfflineReady.State.READY, Sign.LOADING, true)!!.look)
+        assertNull("nothing to be done with", at(null, null, true))
+        assertNull(at(OfflineReady.State.MISSING, Sign.DONE, true))
+    }
+
+    /** Only what was seen loading turns green; a plan that is there already, or one that was cleared, does not. */
+    @Test fun greenOnlyAfterLoading() {
+        val d = MapBackground.Done()
+        d.seen(loading = false, done = true, now = 0)
+        assertFalse("never loaded", d.green(1))
+        d.seen(loading = true, done = false, now = 1_000)
+        assertFalse(d.green(2_000))
+        d.seen(loading = false, done = true, now = 5_000)
+        assertTrue(d.green(5_000)); assertTrue(d.green(14_999)); assertFalse(d.green(15_000))
+        d.seen(loading = false, done = true, now = 9_000)
+        assertFalse("not again and again", d.green(15_500))
+        d.seen(loading = true, done = false, now = 20_000)
+        assertFalse("loading again", d.green(20_000))
+        d.seen(loading = false, done = false, now = 21_000) // the plan was cleared
+        d.seen(loading = false, done = true, now = 22_000)
+        assertFalse(d.green(22_000))
     }
 }

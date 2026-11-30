@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.cells.CellState
+import com.onpath.app.domain.OfflineReady
 import com.onpath.app.ui.progress.WaitButton
 import com.onpath.app.ui.progress.WaitMotion
 import com.onpath.app.ui.progress.WaitWindowDialog
@@ -36,18 +37,22 @@ import com.onpath.strings.*
 @Composable
 fun MapBackgroundLabel(ui: MapBackground.Label, onOpen: () -> Unit, still: Float? = null) {
     val orange = ui.look == MapBackground.Look.ORANGE
-    val ink = if (orange) OnPathColors.Ink else Color(0xFF333333)
+    val (ground, ink) = when (ui.look) {
+        MapBackground.Look.ORANGE -> OnPathColors.TripLoading to OnPathColors.Ink
+        MapBackground.Look.GREEN -> OnPathColors.Green to Color.White
+        MapBackground.Look.GREY -> Color(0xB3FFFFFF) to Color(0xFF333333)
+    }
     val tap = if (ui.opens) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier
-    Row(Modifier.padding(bottom = 4.dp).clip(OnPathShapes.Small).then(tap).background(if (orange) OnPathColors.TripLoading else Color(0xB3FFFFFF))
+    Row(Modifier.padding(bottom = 4.dp).clip(OnPathShapes.Small).then(tap).background(ground)
         .padding(horizontal = 5.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         val m = Modifier.size(12.dp)
         when {
             ui.turning && still != null -> CircularProgressIndicator(progress = { still }, modifier = m, color = ink, strokeWidth = 2.dp)
             ui.turning && WaitMotion.othersMove() -> CircularProgressIndicator(m, color = ink, strokeWidth = 2.dp) // one thing moves
-            ui.look == MapBackground.Look.GREY -> Icon(Icons.Filled.Check, null, tint = ink, modifier = m)
+            !orange && !ui.turning -> Icon(Icons.Filled.Check, null, tint = ink, modifier = m)
         }
         if (ui.turning || !orange) Spacer(Modifier.width(4.dp))
-        Text(ui.text, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1, fontWeight = if (orange) FontWeight.SemiBold else null)
+        Text(ui.text, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1, fontWeight = if (ui.look != MapBackground.Look.GREY) FontWeight.SemiBold else null)
     }
 }
 
@@ -61,8 +66,16 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
         val here = i.mapTo(HashSet()) { it.id }
         MapBackground.sign(data.background.areas, { s[it] ?: CellState.None }, { it in here })
     }
-    LaunchedEffect(sign) { data.background.seen(sign, android.os.SystemClock.uptimeMillis()) }
-    val label = MapBackground.label(route, sign, trip, data.topBoxShown) ?: return null
+    val loading = route == OfflineReady.State.LOADING || sign == MapBackground.Sign.LOADING
+    val done = !loading && (route == OfflineReady.State.READY || route == null && sign == MapBackground.Sign.DONE)
+    var green by remember { mutableStateOf(false) }
+    LaunchedEffect(loading, done) {
+        val d = data.background.done
+        d.seen(loading, done, android.os.SystemClock.uptimeMillis())
+        green = d.green(android.os.SystemClock.uptimeMillis())
+        while (green) { kotlinx.coroutines.delay(500); green = d.green(android.os.SystemClock.uptimeMillis()) }
+    }
+    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green) ?: return null
     return { MapBackgroundLabel(label, { data.background.open = true }) }
 }
 

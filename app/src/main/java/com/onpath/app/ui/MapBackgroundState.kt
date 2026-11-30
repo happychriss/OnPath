@@ -26,16 +26,15 @@ class MapBackgroundState(
     var areas by mutableStateOf(emptySet<CellId>()); private set
     /** The sign was tapped: the progress window is open. */
     var open by mutableStateOf(false)
-    private var doneAt = -1L
+    /** Loading → done, for the green ten seconds. */
+    val done = MapBackground.Done()
     private val waits = MapWaits(shares, learn = {})
     private var focus = emptySet<CellId>()
 
-    fun hide(ids: Collection<CellId>) { areas = areas + ids; doneAt = -1L }
-    fun clear() { areas = emptySet(); open = false; doneAt = -1L }
-    /** What the sign says changed at [now] (uptime ms). */
-    fun seen(sign: MapBackground.Sign?, now: Long) { doneAt = if (sign != MapBackground.Sign.DONE) -1L else if (doneAt < 0) now else doneAt }
+    fun hide(ids: Collection<CellId>) { areas = areas + ids }
+    fun clear() { areas = emptySet(); open = false }
     /** The user touched the map: the grey „Karte geladen“ goes. */
-    fun touched(now: Long) { if (MapBackground.mayGo(doneAt, now)) clear() }
+    fun touched(now: Long) { if (areas.isNotEmpty() && MapBackground.sign(areas, cells::state, { c -> cells.installed.value.any { it.id == c } }) == MapBackground.Sign.DONE && !done.green(now)) clear() }
 
     /** The sign's window ([MapBackgroundWindow]): everything that loads for the user now – never an installed area's newer version; null = all there. */
     fun windowUi(states: Map<CellId, CellState>, now: Long): MapLoadUi? {

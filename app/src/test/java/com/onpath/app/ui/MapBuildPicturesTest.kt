@@ -83,6 +83,8 @@ abstract class MapBuildPictures(fontScale: Float = 1f) {
     @Test fun r3Orange() = paparazzi.snapshot { Plan(label = { L(null, MapBackground.Sign.LOADING) }) }
     @Test fun r3OrangeRoute() = paparazzi.snapshot { Plan(route, label = { L(OfflineReady.State.LOADING, null) }) }
     @Test fun r3Done() = paparazzi.snapshot { Plan(label = { L(null, MapBackground.Sign.DONE) }) }
+    @Test fun r4Green() = paparazzi.snapshot { Plan(label = { MapBackgroundLabel(MapBackground.label(null, MapBackground.Sign.DONE, false, false, true)!!, {}) }) }
+    @Test fun r4GreenRoute() = paparazzi.snapshot { Plan(route, label = { MapBackgroundLabel(MapBackground.label(OfflineReady.State.READY, null, false, false, true)!!, {}) }) }
     @Test fun r3DoneRoute() = paparazzi.snapshot { Plan(route, offline = OfflineReady.State.READY) }
     @Test fun r3ProgressBuild() = paparazzi.snapshot { Plan(dialog = { Progress(building) }) }
     @Test fun r3ProgressLoad() = paparazzi.snapshot { Plan(route, dialog = { Progress(loading) }) }

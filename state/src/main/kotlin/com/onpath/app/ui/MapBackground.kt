@@ -12,13 +12,28 @@ import com.onpath.strings.*
  */
 object MapBackground {
     enum class Sign { LOADING, WIFI, OFFLINE, SERVER, FAILED, DONE }
-    enum class Look { ORANGE, GREY }
+    enum class Look { ORANGE, GREEN, GREY }
 
     /** [turning]: something really runs. [opens]: a tap shows the progress window. */
     data class Label(val text: String, val look: Look, val turning: Boolean = false, val opens: Boolean = false)
 
-    /** Grey „Karte geladen“ can be read this long before a touch of the map takes it away. */
-    const val DONE_MIN_MS = 5_000L
+    /** Done shows green this long, then grey (Chriss 2026-11-30 21:56). */
+    const val GREEN_MS = 10_000L
+
+    /** Follows loading → done: only what was seen loading turns green. Main thread; times are uptime ms. */
+    class Done {
+        private var wasLoading = false
+        private var doneAt = -1L
+
+        fun seen(loading: Boolean, done: Boolean, now: Long) {
+            if (loading) doneAt = -1L
+            else if (done && wasLoading) doneAt = now
+            else if (!done) doneAt = -1L
+            wasLoading = loading
+        }
+
+        fun green(now: Long): Boolean = doneAt >= 0 && now - doneAt < GREEN_MS
+    }
 
     private fun there(c: CellId, state: (CellId) -> CellState, onPhone: (CellId) -> Boolean): Boolean =
         onPhone(c) || state(c).let { it is CellState.Ready || it == CellState.Downloaded }
@@ -44,14 +59,15 @@ object MapBackground {
 
     /**
      * The sign top right; null = none of ours ([route]'s own label stands there, or the [trip]'s). With a route that loads it
-     * is the route's words, in orange. [notice]: a pill or a box says the wait or the failure already – never twice.
+     * is the route's words, in orange. [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].
      */
-    fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean): Label? = when {
+    fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean, green: Boolean = false): Label? = when {
         trip || route == OfflineReady.State.MISSING -> null
         route == OfflineReady.State.LOADING -> Label(OfflineReady.pillWord(route), Look.ORANGE, turning = true, opens = true)
         sign == Sign.LOADING -> Label(Txt.s(Res.string.maps_sign_loading), Look.ORANGE, turning = true, opens = true)
+        route == OfflineReady.State.READY && green -> Label(OfflineReady.pillWord(route), Look.GREEN)
         route != null || sign == null -> null
-        sign == Sign.DONE -> Label(Txt.s(Res.string.maps_sign_done), Look.GREY)
+        sign == Sign.DONE -> Label(Txt.s(Res.string.maps_sign_done), if (green) Look.GREEN else Look.GREY)
         notice -> null
         else -> Label(Txt.s(when (sign) {
             Sign.WIFI -> Res.string.maps_sign_wifi
@@ -61,6 +77,4 @@ object MapBackground {
         }), Look.ORANGE, opens = true)
     }
 
-    /** The grey label may go at a touch of the map ([doneAt] < 0 = not done). */
-    fun mayGo(doneAt: Long, now: Long): Boolean = doneAt >= 0 && now - doneAt >= DONE_MIN_MS
 }
