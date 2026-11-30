@@ -22,8 +22,8 @@ class AndroidNetworkStatus(context: Context) : NetworkStatus {
     fun listen(onChange: () -> Unit) {
         try {
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) = onChange()
-                override fun onLost(network: Network) = onChange()
+                override fun onAvailable(network: Network) { Problems.trace("net", "Network there: the app knows now"); onChange() }
+                override fun onLost(network: Network) { Problems.trace("net", "Network lost: the app knows now"); onChange() }
                 override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = onChange()
             })
         } catch (e: Exception) {

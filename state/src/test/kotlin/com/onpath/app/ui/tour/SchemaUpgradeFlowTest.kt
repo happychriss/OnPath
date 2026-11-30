@@ -78,6 +78,7 @@ class SchemaUpgradeFlowTest(private val version: Int, private val quirk: String)
             if (version >= 8) add("favourite INTEGER NOT NULL DEFAULT 0")
             if (version >= 9) add("days TEXT")
             if (version >= 10) add("anchors TEXT")
+            if (version >= 12) add("trails INTEGER")
         }
         c.exec("CREATE TABLE tours(${tourCols.joinToString(", ")})")
         if (version >= 2) c.exec("CREATE INDEX tours_uuid ON tours(uuid)")

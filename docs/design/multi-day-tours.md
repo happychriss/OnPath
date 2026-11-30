@@ -101,6 +101,24 @@ did not say, decided while building:
 - Until the phone stores days (stage 4, `RouteItems.PHONE_KEEPS_DAYS`), sync compares plans without them, so the phone
   never wipes the browser's nights.
 
+Open day ends travel (Chriss 2026-11-29, the phone sets no day ends of its own; `PlanCode` tags 8 and 9, still version 1, an
+older app skips both):
+- **Tag 8** = „Markierten Wegen folgen“ (varint, `MarkedTrails` 0…2, any other value ignores the tag) – like activity and T
+  level part of every plan. Missing = as before: the device's own setting; the planner's code of such a plan stays without it.
+  It is stored with the plan (`tours.trails` / `tour_plan.trails`, schema 12; backup key "trails"; the open plan in the prefs),
+  every request of the plan uses it (`TrailsRouter` / `withTrails`, `LegCache.withTrails`, the fingerprint of its stored legs)
+  – planning, browser plans, the tour's re-routes (`NavSession.trails`). On opening the plan's level counts; a new plan, a
+  track's plan and a changed setting use the device's. Plans saved before stay without one (the device's counts): a filled value would go out with the sync as an edit of every plan.
+- **Tag 9** = the open (grey) day ends as the planner showed them, only with tag 3: varint format (1), varint point count
+  (another format or count ignores the tag), then per end in tour order: varint index of the plan point its leg starts at,
+  lat and lon in 1e-5° as zigzag deltas to the end before. A place, never a distance or a time. A damaged tag is ignored and
+  reported; the plan stays.
+- The planner writes tag 9 when it saves or shares (`PlanDays.openEnds`) and works its own days out as ever; the phone keeps
+  the ends (`MultiDay.openEnds`, JSON `openEnds` in `tours.days`) and passes them on unchanged. `PlanDays.of(…, openEnds)`
+  puts each on its leg of the phone's line; another number of ends, an end over 200 m beside the line or a leg that passes the
+  place twice → `Problems.warn`, no guess: the days are worked out as before.
+- Editing a day on the phone (MD-3) keeps the ends at their places (`DayFollow.writeBack`).
+
 Built in stages 2 + 3 (2026-11-17, session „mehrtage“, planner `web/`) – details decided while building:
 - Engine: `web/engine/…/WebDays.kt` (the page's tour text, the plan code with the tour, `daysView`, `daysRule` = the
   rules of `PlanDays`, `hotelText`), `trackCut` / `trackAppend` (`TrackToPlan.cut` / `append`). The page:

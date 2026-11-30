@@ -93,6 +93,9 @@ const trailsRow = await page.$$eval('#trailsRow [data-trails]', (b) => b.map((x)
 const trailsHead = await page.$eval('#trailsRow .pacehead', (h) => h.textContent.trim()).catch(() => '');
 check(trailsRow.length === 3 && /\*$/.test(trailsRow[1]), `the drop-down has the routes row, Standard checked (${trailsRow.join(' · ')})`);
 check(/hiking routes|cycling routes|Wanderrouten|Radrouten/.test(trailsHead), `the row is named by the activity – „Wanderrouten folgen“ / „Radrouten folgen“ (owner 2026-11-27): „${trailsHead}“`);
+// a new plan's code carries this browser's level (PlanCode tag 8) – nothing stored = Standard, never „Weniger“ (2026-11-30)
+const codeLevel = () => page.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
+check(await codeLevel() === 1, `nothing stored: the new plan's code says Standard (${await codeLevel()})`);
 await page.click('#trailsRow [data-trails="2"]');
 await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x !== fp), fpBefore, { timeout: 10_000 }).catch(() => {});
 const fpMore = await page.evaluate(() => window.__engine.call('routingInfo'));
@@ -304,12 +307,20 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   const star = p3.locator('#results .favrow .favstar').first();
   check(await rowsN() === 1 && await star.getAttribute('aria-pressed') === 'true', `search: the favourite row has a pressed star (${await rowsN()} row)`);
   if (await rowsN() === 0) console.log('search lists:', await p3.evaluate(() => document.getElementById('results').innerText.slice(0, 300)));
-  await star.click(); await p3.waitForTimeout(400);
+  // the star's change is the worker's answer (two calls): wait for it, then 400 ms more in which nothing else may happen –
+  // a fixed 400 ms was too short when the answer came ~400 ms late (run 46386276970, reproduced 2026-11-30)
+  const starTo = async (n) => {
+    await star.click();
+    await p3.waitForFunction((n) => JSON.parse(localStorage.getItem('onpath.keptPlaces') ?? '{"favourites":[]}').favourites.length === n
+      && document.querySelector('#results .favrow .favstar')?.getAttribute('aria-pressed') === String(n === 1), n, { timeout: 10_000 }).catch(() => {});
+    await p3.waitForTimeout(400);
+  };
+  await starTo(0);
   check(await keptN() === 0 && await star.getAttribute('aria-pressed') === 'false' && await rowsN() === 1 && !(await p3.$('.pointmenu')),
     'star clicked: no favourite any more, the row stays with an empty star, nothing picked');
-  await star.click(); await p3.waitForTimeout(400);
+  await starTo(1);
   check(await keptN() === 1 && await star.getAttribute('aria-pressed') === 'true', 'a second click keeps it again');
-  await star.click(); await p3.waitForTimeout(400);
+  await starTo(0);
   // the search closed (a click on the map) and opened again – the app's driver clears SearchUi.unstarred then
   await p3.keyboard.press('Escape');
   await p3.evaluate(() => document.activeElement?.blur());
@@ -321,6 +332,55 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await p3.waitForSelector('#results:not([aria-busy]) .startlists, #results:not([aria-busy]) .pad', { timeout: 20_000 }).catch(() => {});
   check(await rowsN() === 0, `let go, then the search opened again: the row is gone (${await rowsN()} rows)`);
   await ctx3.close();
+}
+
+// the marked-trails level is saved with the plan (PlanCode tag 8): another level on a saved plan is „to save“ – also the
+// one an old plan (no level) gets here, also after the new line snapped its points and after a reload (Chriss' trip
+// 2026-11-30: „Mehr“ chosen, Save still said „Saved“)
+{
+  const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  const p4 = await ctx4.newPage();
+  p4.on('pageerror', (e) => errors.push(String(e)));
+  const ready4 = () => p4.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const idle4 = () => p4.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 240_000 });
+  const level4 = () => p4.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
+  const stored4 = () => p4.evaluate(async () => (await window.__engine.parse('p=' + (await window.__sync.list()).find((p) => p.kind === 'plan').plan)).trails ?? null);
+  const saveIs = (want) => p4.waitForFunction((w) => document.getElementById('menuSavePlan').dataset.state === w, want, { timeout: 15_000 }).then(() => true, () => false);
+  const save4 = async () => {
+    await p4.click('#menuSavePlan');
+    await p4.waitForSelector('dialog.savename[open] #saveOk', { timeout: 20_000 });
+    await p4.waitForTimeout(500);
+    await p4.click('dialog.savename #saveOk');
+    return saveIs('done');
+  };
+  const pick4 = async (l) => {
+    await p4.click('#activityChip');
+    await p4.click(`#trailsRow [data-trails="${l}"]`);
+    await p4.waitForFunction((l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, { timeout: 15_000 }).catch(() => {});
+    await p4.click('#activityChip');
+    await idle4();
+    await p4.waitForTimeout(800);
+  };
+  await p4.goto(url + 'index.html');
+  await ready4();
+  const oldCode = await p4.evaluate(() => window.__engine.encode({ points: [[46.6714, 11.1597], [46.6879, 11.1111]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: 'Old', trails: null }));
+  await p4.goto(url + 'index.html#p=' + oldCode);
+  await p4.reload();
+  await ready4(); await idle4();
+  check(await save4() && await stored4() === null, 'an old plan saved as it is: no level');
+  await pick4(1);
+  check(await level4() === 1 && await saveIs('dark'), 'its level set here (the browser\'s own): to save');
+  check(await save4() && await stored4() === 1, 'saved: the stored plan has the level');
+  await pick4(2);
+  check(await level4() === 2 && await saveIs('dark'), 'another level, the plan routed and snapped again: to save');
+  await p4.reload();
+  await ready4(); await idle4(); await p4.waitForTimeout(1500);
+  check(await level4() === 2 && await saveIs('dark'), 'a reload: still to save');
+  await pick4(1);
+  check(await saveIs('done'), 'the saved level again: saved');
+  await pick4(2);
+  check(await save4() && await stored4() === 2, 'saved with the new level');
+  await ctx4.close();
 }
 
 await browser.close(); server.close();

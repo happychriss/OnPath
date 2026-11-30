@@ -71,6 +71,8 @@ data class NavSession(
      * (no voice, not passed on the map), but they no longer hold the arrival back ([openStops]) or a later stop.
      */
     val passedBy: Set<Int> = emptySet(),
+    /** The followed plan's marked-trails level ([com.onpath.app.routing.MarkedTrails]): re-routes use it; null = the device's. */
+    val trails: Int? = null,
 ) {
     /** The number the map shows for stop [i] of [stops]. */
     fun numberOf(i: Int): Int = i + firstNumber
@@ -118,11 +120,11 @@ data class NavSession(
 
         /** A new session for [line]; plan stops are placed along it in order. */
         fun start(kind: NavKind, name: String, activity: Activity, sac: Int, line: List<GeoPoint>,
-                  stops: List<GeoPoint> = emptyList(), names: List<String?> = emptyList(), pinned: Set<Int> = emptySet()): NavSession {
+                  stops: List<GeoPoint> = emptyList(), names: List<String?> = emptyList(), pinned: Set<Int> = emptySet(), trails: Int? = null): NavSession {
             val nl = NavLine(line)
             val alongs = if (stops.isEmpty() || !nl.isUsable) emptyList() else nl.alongsInOrder(stops)
             val ns = alongs.mapIndexed { i, a -> NavStop(stops[i], a, names.getOrNull(i), i in pinned) }
-            return NavSession(kind, name, activity, sac, line, ns)
+            return NavSession(kind, name, activity, sac, line, ns, trails = trails)
         }
 
         /**
@@ -225,6 +227,7 @@ class NavSessionStore(private val file: File) {
             .put("lead", s.lead)
             .put("token", s.token)
             .put("firstNumber", s.firstNumber)
+            .put("trails", s.trails ?: JSONObject.NULL)
             .put("skipped", JSONArray().apply { s.skipped.sorted().forEach { put(it) } })
             .put("passedBy", JSONArray().apply { s.passedBy.sorted().forEach { put(it) } })
 
@@ -257,6 +260,7 @@ class NavSessionStore(private val file: File) {
                 reached = o.optBoolean("reached", true),
                 lead = o.optBoolean("lead", false),
                 token = o.optLong("token", 0L),
+                trails = com.onpath.app.routing.MarkedTrails.known(if (o.isNull("trails")) null else o.optInt("trails", -1)),
                 firstNumber = o.optInt("firstNumber", 1).coerceAtLeast(1),
                 skipped = o.optJSONArray("skipped")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }.orEmpty(),
                 passedBy = o.optJSONArray("passedBy")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }.orEmpty(),

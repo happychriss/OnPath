@@ -198,10 +198,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val recent: com.onpath.app.ui.routes.RecentPlans = com.onpath.app.ui.routes.RecentPlans(routes, routesStore, object : com.onpath.app.ui.routes.RecentPlansHost {
         override fun insertDraft(row: com.onpath.app.ui.routes.RecentPlans.DraftRow) =
             db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS,
-                row.segments, row.waypoints, pinned = row.pinned, draft = true, difficulty = row.difficulty, days = row.days, anchors = row.anchors)
+                row.segments, row.waypoints, pinned = row.pinned, draft = true, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails)
         override fun updateDraft(id: Long, row: com.onpath.app.ui.routes.RecentPlans.DraftRow) =
             db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.waypoints,
-                row.pinned, row.difficulty, row.days, clearDays = row.days == null, anchors = row.anchors)
+                row.pinned, row.difficulty, row.days, clearDays = row.days == null, anchors = row.anchors, trails = row.trails)
         override fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity) = planRoute.storePlanTimes(id, route, activity)
         override suspend fun proposeName(points: List<GeoPoint>, route: PlannedRoute?) = this@AppViewModel.proposeName(points, route)
         override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)
@@ -258,18 +258,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * `recalc()` runs in the init; the ports read the lazies and the later properties only when called (ViewModelInitOrderTest).
      */
     val planRoute: com.onpath.app.ui.plan.PlanRouteSlice = com.onpath.app.ui.plan.PlanRouteSlice(
-        prefs = object : com.onpath.app.ui.plan.PlanRoutePrefs {
-            override var activity: Activity
-                get() = prefs.activity
-                set(v) { prefs.activity = v }
-            override var sac: Int
-                get() = prefs.sac
-                set(v) { prefs.sac = v }
-        },
+        prefs = com.onpath.app.ui.plan.PrefsPlanRoute(prefs),
         router = object : com.onpath.app.ui.plan.RouterPort {
             override fun create() = EngineProvider.create(getApplication(), dataFiles.segmentsDir)
             override val isRealRouter: Boolean get() = EngineProvider.isRealRouter
             override fun fingerprint(): String = routingFingerprint
+            override fun fingerprint(trails: Int): String = EngineProvider.fingerprint(getApplication(), trails)
             override val legsDir: File get() = File(app.filesDir, "legs")
             override fun partVersion(part: com.onpath.app.routing.Rd5Parts.Part) = mapData.routingData.store.partVersion(part)
         },
@@ -635,6 +629,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun setRoutingSpot(spot: GeoPoint?) { routingSpot = spot }
             override fun loadMapsForNewPoints(before: List<GeoPoint>) = cellsForNewPoints(before, plan.points)
             override fun keepAsDraft(why: String) = save.keepAsDraft(why)
+            override fun newPlan(before: List<GeoPoint>) = planRoute.newPlan(before)
+            override fun planStepped(before: List<GeoPoint>, now: List<GeoPoint>) = planRoute.planStepped(before, now)
             override fun routeLine(): List<GeoPoint>? = route?.points
             override fun recalc() = this@AppViewModel.recalc()
             override fun restoreActivity(c: PlanStatus.Cause.ActivityChange) = this@AppViewModel.restoreActivity(c)
@@ -798,11 +794,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         override fun insertPlanned(name: String, row: com.onpath.app.ui.routes.PlannedRow) =
             db.insertTour(kind = TourKind.PLANNED, name = name, activity = row.activity, sac = row.sac,
                 distance = row.distanceM, ascent = row.ascentM, descent = row.descentM, duration = row.durationS,
-                segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors)
+                segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails)
         override fun replacePlanned(id: Long, row: com.onpath.app.ui.routes.PlannedRow) =
             db.replacePlanned(id = id, activity = row.activity, sac = row.sac,
                 distance = row.distanceM, ascent = row.ascentM, descent = row.descentM, duration = row.durationS,
-                segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors)
+                segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails)
         override fun rename(id: Long, name: String) = db.rename(id, name)
         override fun setFavourite(id: Long, favourite: Boolean) = db.setFavourite(id, favourite)
         override fun planPoints(id: Long) = db.planPoints(id)
@@ -827,6 +823,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         override val route: PlannedRoute? get() = this@AppViewModel.route
         override val activity: Activity get() = this@AppViewModel.planRoute.activity
         override val sac: Int get() = this@AppViewModel.planRoute.sac
+        override val trails: Int get() = this@AppViewModel.planRoute.trails
         override fun stops(points: List<GeoPoint>) = savedStops(points)
         override fun difficulty(route: PlannedRoute?, activity: Activity) = planRoute.difficultyOf(route, activity)
         override fun days(points: List<GeoPoint>) = multiDay.daysFor(points)
@@ -1103,7 +1100,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?): com.onpath.app.ui.plan.MapDataPort.PostRoute =
                 mapData.postRoute(r, pts, activity).let { com.onpath.app.ui.plan.MapDataPort.PostRoute(it.routingKeys, it.tilesMissing, it.cells) }
             override fun routingForLine(keys: List<String>) { mapData.routingForLine(keys) }
-            override val routingLoading: Boolean get() = mapData.routingLoading
+            override val routingLoading: Boolean get() = mapData.routingLoading; override val routingComing: Boolean get() = mapData.routingComing
             override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) = mapData.corridorFollowsPlan(line, activity)
             override fun routeComputed(line: List<GeoPoint>, corridor: List<com.onpath.app.cells.CellId>?, dest: GeoPoint?, activity: Activity?)
                 { multiDay.otherRoute(); mapData.routeComputed(line, corridor, dest, activity) }

@@ -263,3 +263,12 @@ interface RoutingEngine {
     /** Ms the last request on the calling thread waited for another route to finish (0 = none / unknown); for the log line. */
     fun lastLockWaitMs(): Long = 0L
 }
+
+/** A router that follows marked trails as strongly as a plan says ([MarkedTrails], Chriss 2026-11-29: part of the plan). */
+interface TrailsRouter : RoutingEngine {
+    /** The same router (one search at a time, one cache) with the level [level] for every request. */
+    fun routerFor(level: Int): RoutingEngine
+}
+
+/** This engine routing with a plan's marked-trails [level]; null = the device's. An engine without trails is itself. */
+fun RoutingEngine.withTrails(level: Int?): RoutingEngine = if (level != null && this is TrailsRouter) routerFor(level) else this

@@ -21,6 +21,7 @@ class MarkedTrailsWiringTest {
         val vm = src("src/main/java/com/onpath/app/ui/AppViewModel.kt")
         val service = src("src/main/java/com/onpath/app/recording/RecordingService.kt")
         assertTrue(vm.contains("override fun create() = EngineProvider.create(getApplication(), dataFiles.segmentsDir)"))
+        assertTrue("a re-route follows the plan's own level", service.contains("Rerouter.of(eng, job.request).reroute("))
         assertTrue(service.contains("EngineProvider.create(this@RecordingService, DataFiles(this@RecordingService).segmentsDir)"))
         // no engine anywhere else in the app is built by hand
         val built = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" }
@@ -31,12 +32,12 @@ class MarkedTrailsWiringTest {
             .contains("markedTrails = com.onpath.app.routing.EngineProvider.markedTrails(app),"))
         // the fingerprint follows the same stored level
         assertTrue(vm.contains("private val routingFingerprint: String get() = EngineProvider.fingerprint(getApplication())"))
-        assertTrue(provider.contains("fun fingerprint(context: Context): String = markedTrails(context)().let { t ->"))
+        assertTrue(provider.contains("fun fingerprint(context: Context): String = fingerprint(context, markedTrails(context)())"))
     }
 
     @Test fun theEngineRoutesAndCachesWithTheLevel() {
         val engine = src("src/main/java/com/onpath/app/routing/BRouterEngine.kt")
-        assertTrue(engine.contains("val trails = MarkedTrails.of(markedTrails())"))
+        assertTrue(engine.contains("val trails = MarkedTrails.of(trailsLevel ?: markedTrails())"))
         assertTrue(engine.contains("val key = cacheKey(waypoints, activity, sacLimit, trails)"))
         assertTrue(engine.contains("rc.keyValues = keyValues(activity, sacLimit, trails)"))
         assertTrue(engine.contains("kv.putAll(MarkedTrails.keyValues(activity, trails))"))

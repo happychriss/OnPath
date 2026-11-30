@@ -39,7 +39,7 @@ class WebDaysTest {
         assertTrue(json, json.contains("\"tour\":{\"days\":4,\"limits\":{\"timeMin\":360,\"ascentM\":1200}"))
         assertTrue(json, json.contains("\"2\":{\"hotel\":{\"name\":\"Gasthof Krone\""))
         // a normal plan: no tour
-        assertTrue(Engine.planParse("p=" + WebDays.planCode(pts, "HIKE", 2, "", "", "", "")).endsWith("\"tour\":null}"))
+        assertTrue(Engine.planParse("p=" + WebDays.planCode(pts, "HIKE", 2, "", "", "", "")).contains("\"tour\":null,"))
     }
 
     @Test fun brokenTourLinesAreLeftOut() {

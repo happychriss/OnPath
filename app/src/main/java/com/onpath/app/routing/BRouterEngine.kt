@@ -50,7 +50,7 @@ class BRouterEngine(
      * estimate, and each searched leg teaches the phone's factor. Null (the web planner, the JVM tests) = today's limit.
      */
     private val searchCost: SearchCost? = null,
-) : RoutingEngine {
+) : TrailsRouter {
 
     private val appContext: Context = context.applicationContext ?: context
     private val profileDir = File(appContext.filesDir, "brouter/profiles")
@@ -97,6 +97,15 @@ class BRouterEngine(
 
     override fun lastLockWaitMs(): Long = RouterRules.lastLockWaitMs()
 
+    /** The plan's own level: the same engine (cache, lock), another level per request. */
+    override fun routerFor(level: Int): RoutingEngine = object : RoutingEngine {
+        override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult =
+            routeWith(waypoints, activity, sacLimit, null, level)
+        override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult =
+            routeWith(waypoints, activity, sacLimit, limits, level)
+        override fun lastLockWaitMs(): Long = this@BRouterEngine.lastLockWaitMs()
+    }
+
     override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult =
         routeWith(waypoints, activity, sacLimit, null)
 
@@ -104,14 +113,14 @@ class BRouterEngine(
     override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult =
         routeWith(waypoints, activity, sacLimit, limits)
 
-    private fun routeWith(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits?): RouteResult =
+    private fun routeWith(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits?, trailsLevel: Int? = null): RouteResult =
         try {
             val start = System.currentTimeMillis()
             if (limits == null) LOCK.lock()
             else if (!LOCK.tryLock(limits.timeoutMs, TimeUnit.MILLISECONDS)) throw RoutingException(BUSY, timedOut = true)
             RouterRules.lastLockWait.set(System.currentTimeMillis() - start)
             try {
-                val trails = MarkedTrails.of(markedTrails())
+                val trails = MarkedTrails.of(trailsLevel ?: markedTrails())
                 val key = cacheKey(waypoints, activity, sacLimit, trails)
                 cache[key] ?: run {
                     val budget = limits?.let { (it.timeoutMs - (System.currentTimeMillis() - start)).coerceAtLeast(MIN_BUDGET_MS) }

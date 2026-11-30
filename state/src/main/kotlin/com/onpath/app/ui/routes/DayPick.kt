@@ -42,7 +42,7 @@ object DayPick {
         val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
         if (line.size < 2 || pts.size < 2) return null
         val at = WaypointInsertion.routeIndices(pts, line)
-        return PlanDays.of(DayLine.of(line, activity, factors), at, d.days, d.limits, PlanDays.clean(pts, d.nights)) to at
+        return PlanDays.of(DayLine.of(line, activity, factors), at, d.days, d.limits, PlanDays.clean(pts, d.nights), d.openEnds) to at
     }
 
     /**

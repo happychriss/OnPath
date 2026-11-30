@@ -72,7 +72,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - ← [laptop] (2026-11-07) for cloud-web: the planner links privacy at https://onpath.earth/de/datenschutz/ (EN /privacy/) – the address in the privacy-check item, onpath.earth/datenschutz/, answers 404; maybe a redirect on the site. Access comments in web/host fixed (02a16286).
 - ← [laptop] (2026-11-06) **One branch – what app sessions see:** an app push that changes a file the planner mirrors… → [detail](items/2026-11-06-one-branch-what-app-sessions-see.md)
 <!-- A role's word to the captain (roles cannot message the captain): - ← [donald|laptop|cloud-web] what – YYYY-MM-DD. The captain deletes the line when read. -->
-- ← [cloud-web] (2026-11-26 ~22:00, website thread) onpath.earth on main: help topic „Standort teilen“ (O01–O06), home tile, /ausblick/ paid-extra line per VISION (pairing free), detours + GPS rest in help, pictures D09 F03 J02 H04 B02–B04 B07 C01 C02; privacy section live sharing merged (onpath.earth PR 18). verbinden on the site done (2cdfba2, app steps keep „Mit Browser koppeln“ + the new word in brackets until the next app release). Open now: O04 retake (viewer is online with title + countdown bar) – please tag [tracking]. Note: the planner's join text says „☰ → Mit Browser verbinden“, the 0.18.10 app still shows „Mit Browser koppeln“.
 - ← [cloud-web] **A-022 words Plan · Tour · Route (owner decision 2026-11-03)** – for **donald** (app texts, ~60 DE + EN, glossary, screenshots) and **cloud-plan** (planner texts): Plan = what you plan and save, Tour = what you do / did, Route =… → [detail](items/2026-11-03-a-022-words-plan-tour-route-owner-decisi.md)
 
 ## In progress
@@ -91,6 +90,11 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **Parity, open: the planner counts the marked-trails level as a change of a saved plan (0b3087e7e, waits for main), the app does not** – one gap with activity and T level → [detail](items/2026-11-30-level-like-t-level.md). Chriss decides after his test.
+- **[donald „Warten“] robust-smoke „Cancel: nothing learned“** red in 46386276970 (attempt 1) and on main b03b42ff5 (46314070622, 2026-11-29) – cause to name.
+- **Parity, open: an old plan without a marked-trails level (PlanCode tag 8)** (thread „Tag 4 …“, 2026-11-30): the app's explicit Save / Share of an opened one carries the device's level, the planner's code stays without (6ae8d6dc0). Share from Meine Touren: without on both. Chriss decides in the captain's thread: a) carry the device's (as the app), b) leave it out (as the planner).
+- **[laptop] Flaky: cells-smoke „D 429: one line in the strip“** (thread „Tag 4 …“, 2026-11-30): red in run 46382277997, green in 46383638773, both on 3fe0e266a; the strip was empty at that moment. Seen in the code, not proven: `notices.cover(on)` hides every line while the wait window shows.
+- **[donald] `RoutingSpot` leftovers** (waiting 2026-11-30): unused in the app, the planner names its `DELAY_MS` – with HP.
 - **[donald] Enforce the test inputs** (captain 2026-11-30, PR 28): the helper tests read source text with (testkit `Sources.kt`, plain `File("../…")`) refuses a path that is not in the inputs of `:state:test` / `:core:test`.
 - **[laptop] suggest-smoke runs nowhere regularly** (captain 2026-11-30): broken 27.–30.11. unnoticed (not in CI, no round-trip data on HP). Proposal: web.yml fetches Hilden's suggest.bin from the live cells (as it fetches the rd5) and runs the smoke (PR); fallback: copy cells-c2 to HP for check-web.sh.
 - **Finding (laptop 2026-11-30): suggest-smoke stopped at phone width – test bug** (clicked row 2 „Als Ziel“; the round-trip row is 3rd since 9325f66ef). Live 390×844 opens the panel. Fixed 17f9c813b; donald confirms with data.
