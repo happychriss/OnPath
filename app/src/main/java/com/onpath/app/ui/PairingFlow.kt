@@ -40,6 +40,9 @@ class PairingFlow(
     /** The window was opened from the row in Meine Touren (Chriss 2026-11-30 21:15): pairing and unpairing end there again. */
     private var fromRoutes = false
 
+    /** That window is open right now, over Meine Touren: the camera's link comes back into it. */
+    val startedInRoutes: Boolean get() = fromRoutes && screens.showSettings && screens.routesOpen
+
     fun openFromRoutes() { fromRoutes = true; screens.openSettings(SettingsPage.SYNC) }
 
     /** Just paired or unpaired, back in Meine Touren: the page shows everything, Geplant in front ([landedShown]). */
@@ -58,7 +61,7 @@ class PairingFlow(
 
     /** A pairing link (camera / QR code, a tapped link): Settings → Browser sync shows the check digits and asks. */
     fun receivePairing(secret: ByteArray, via: String) {
-        if (!screens.showSettings) fromRoutes = false // a link by itself, not the camera of the window opened there
+        if (!startedInRoutes) fromRoutes = false // a link by itself, not the camera of the window opened there
         screens.openSettings(SettingsPage.SYNC)
         scope.launch {
             val current = withContext(Dispatchers.IO) {

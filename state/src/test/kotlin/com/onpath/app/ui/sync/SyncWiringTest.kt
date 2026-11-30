@@ -98,7 +98,7 @@ class SyncWiringTest {
         val flow = sourceFile("ui/PairingFlow.kt").readText()
         val opens = Regex("screens\\.openSettings\\(([^)]*)\\)").findAll(flow).map { it.groupValues[1] }.toList()
         assertEquals("the row in Meine Touren, a pairing link", listOf("SettingsPage.SYNC", "SettingsPage.SYNC"), opens)
-        assertTrue("a link by itself is not the row's window", flow.contains("if (!screens.showSettings) fromRoutes = false"))
+        assertTrue("a link by itself is not the row's window", flow.contains("if (!startedInRoutes) fromRoutes = false"))
         assertTrue(vm.contains("override fun openSyncSettings() { settingsSlice.openSettings(SettingsPage.SYNC) }"))
         val links = sourceFile("ui/sync/PlanLinkFlow.kt").readText()
         assertTrue(links.contains("is PlanLinks.Found.Pairing -> { host.receivePairing(found.secret, via); return }"))

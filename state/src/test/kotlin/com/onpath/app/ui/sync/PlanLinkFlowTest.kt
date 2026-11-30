@@ -106,7 +106,7 @@ class PlanLinkFlowTest {
 
     @Test fun aPairingLinkGoesToPairingAndABrokenOneToBrowserSync() {
         links.receive(PlanLinks.Found.Pairing(ByteArray(32)), "camera")
-        assertEquals(listOf("back to the map", "pairing 32 bytes (camera)"), host.log)
+        assertEquals("what stays open is the pairing's own decision", listOf("pairing 32 bytes (camera)"), host.log)
         host.log.clear()
         links.receive(PlanLinks.Found.BrokenPairing, "camera")
         assertEquals(listOf("back to the map", "browser sync page",

@@ -535,7 +535,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             placeMenus.closeMapOverlays()
         }
         override fun sayError(text: String, place: NoticePlace) { this@AppViewModel.notices.sayError(text, place) }
-        override fun receivePairing(secret: ByteArray, via: String) { this@AppViewModel.pairing.receivePairing(secret, via) }
+        override fun receivePairing(secret: ByteArray, via: String) { if (!pairing.startedInRoutes) backToMap(); this@AppViewModel.pairing.receivePairing(secret, via) }
         override fun openSyncSettings() { settingsSlice.openSettings(SettingsPage.SYNC) }
         override suspend fun startModeKnown() {
             if (!this@AppViewModel.map.startModeKnown) androidx.compose.runtime.snapshotFlow { this@AppViewModel.map.startModeKnown }.first { it }

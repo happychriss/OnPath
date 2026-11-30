@@ -17,7 +17,7 @@ interface PlanLinkHost {
     fun backToMap()
     /** One red line ([place] = where the user looks now). */
     fun sayError(text: String, place: NoticePlace)
-    /** A pairing link of the web planner: Settings → Browser sync asks first. */
+    /** A pairing link of the web planner: Settings → Browser sync asks first; back to the map before it, unless the window was opened in Meine Touren. */
     fun receivePairing(secret: ByteArray, via: String)
     /** Settings → Browser sync opens. */
     fun openSyncSettings()
@@ -74,7 +74,8 @@ class PlanLinkFlow(private val host: PlanLinkHost, private val scope: CoroutineS
      * says so in one red line.
      */
     fun receive(found: PlanLinks.Found, via: String) {
-        host.backToMap()
+        // a pairing link: the host decides what stays open (the window opened in Meine Touren does, Chriss 2026-11-30)
+        if (found !is PlanLinks.Found.Pairing) host.backToMap()
         val plan = when (found) {
             is PlanLinks.Found.Broken -> {
                 Problems.warn("plan", "Plan link ($via) could not be read: cut off, damaged or a newer format")
