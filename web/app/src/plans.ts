@@ -419,7 +419,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
     // the app's L1 row (21c0eac1): map tile, name, activity line („Wandern · T2 · ↻ Rundtour“), facts; ⋮ over the star
     const star = p && it.section === 'saved' ? starHtml(!!p.favourite, it.title) : '';
     li.innerHTML = `<div class="rowmain">
-      <button class="tile" tabindex="-1" aria-hidden="true">${tileHtml(it.segs, it.kind, it.section === 'draft', pic)}${nDays > 0 ? `<span class="daysbadge">${icon('calendar', 12)}${esc(tp('multiday_days_count', nDays, nDays))}</span>` : ''}</button>
+      <button class="tile" tabindex="-1" aria-hidden="true">${tileHtml(it.segs, it.kind, it.section === 'draft', pic)}${nDays > 0 ? `<span class="daysbadge">${esc(tp('multiday_days_count', nDays, nDays))}</span>` : ''}</button>
       <button class="open" title="${esc(openLabel)}" aria-label="${esc(openLabel)}"><span class="txt"><span class="nameline"><span class="name">${esc(it.title)}</span>${tag}</span>
         ${f ? activityLineHtml(f.activity, f.sac, f.roundTrip, actRows()) : ''}${it.stats || tourDays ? `<span class="stats">${esc(tourDays + (it.stats ? statsText(it.stats) : ''))}</span>` : ''}${marked ? `<span class="justsavedline">${esc(t('routes_just_saved'))}</span>` : ''}</span></button>
       ${where}

@@ -520,7 +520,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/DayPickCard.kt",
-      "what": "DaysBadge (owner 2026-11-27): a plan-blue pill „📅 N Tage“ on a multi-day route's picture – plans.ts row tile, style.css .daysbadge; the app's day sheet = the planner's day table after opening (no ridden days in the planner) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: DaysBadge without the calendar sign at every font size – OPEN for the planner: plans.ts row tile still shows icon('calendar') in .daysbadge (not built, captain decides)",
+      "what": "DaysBadge (owner 2026-11-27): a plan-blue pill „📅 N Tage“ on a multi-day route's picture – plans.ts row tile, style.css .daysbadge; the app's day sheet = the planner's day table after opening (no ridden days in the planner) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: DaysBadge without the calendar sign at every font size – the planner follows (plans.ts .daysbadge words only, multiday-smoke checks it; captain 2026-11-30, after 0.18.15)",
       "web": [
         "web/app/src/plans.ts",
         "web/app/src/style.css"
