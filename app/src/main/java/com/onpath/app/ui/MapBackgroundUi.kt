@@ -26,27 +26,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.onpath.app.cells.CellId
 import com.onpath.app.cells.CellState
 import com.onpath.app.ui.progress.WaitButton
 import com.onpath.app.ui.progress.WaitMotion
 import com.onpath.app.ui.progress.WaitWindowDialog
 import com.onpath.strings.*
-
-/** The areas the user sent to the background (F-PLAN-33), and whether their progress window is open. Main thread. */
-class MapBackgroundState {
-    /** Waited for in a window that the user hid; also what still loaded when the app was closed. */
-    var areas by mutableStateOf(emptySet<CellId>()); private set
-    var open by mutableStateOf(false)
-    private var doneAt = -1L
-
-    fun hide(cells: Collection<CellId>) { areas = areas + cells; doneAt = -1L }
-    fun clear() { areas = emptySet(); open = false; doneAt = -1L }
-    /** [now]: uptime ms; what the sign says is followed about every second. */
-    fun seen(sign: MapBackground.Sign?, now: Long) { doneAt = if (sign != MapBackground.Sign.DONE) -1L else if (doneAt < 0) now else doneAt }
-    /** The user touched the map: the grey „Karte geladen“ goes. */
-    fun touched(now: Long) { if (MapBackground.mayGo(doneAt, now)) clear() }
-}
 
 /** The sign at the place of „Offline verfügbar“. [still]: the ring for screenshots. */
 @Composable
@@ -91,14 +75,14 @@ internal fun MapBackgroundWindow(vm: AppViewModel, blocked: Boolean) {
     var ui by remember { mutableStateOf<MapLoadUi?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
-            ui = data.backgroundWindowUi(vm.cells.states.value, android.os.SystemClock.uptimeMillis())
+            ui = data.background.windowUi(vm.cells.states.value, android.os.SystemClock.uptimeMillis())
             if (ui == null) { data.background.open = false; break }
             kotlinx.coroutines.delay(1000)
         }
     }
     val shown = ui ?: return
-    WaitWindowDialog(shown.window, backgroundButtons(shown, onOk = { data.background.open = false }, onRetry = data::retryBackground,
-        onLoadOnMobile = data::backgroundOnMobile), onSetting = { data.background.open = false; vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) })
+    WaitWindowDialog(shown.window, backgroundButtons(shown, onOk = { data.background.open = false }, onRetry = data.background::retry,
+        onLoadOnMobile = data.background::onMobile), onSetting = { data.background.open = false; vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) })
 }
 
 /** OK; waiting for Wi-Fi also „Jetzt über Mobilfunk laden“, failed „Erneut versuchen“. */

@@ -369,34 +369,7 @@ class MapDataFlow(
     /** Modal (failed) → Close: the modal goes; the card shows the failure with Retry. */
     fun hideLoadModal() { loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop() }
     private fun leaveRoute(keep: Set<com.onpath.app.cells.CellId>) { if (loadModalFor.isNotEmpty()) { loadModalFor = RouteWaitRule.left(loadModalFor, { loadTags[it]?.why == LoadWhy.ROUTE }, keep); if (loadModalFor.isEmpty()) { multiDayModal = false; mapWaits.drop() } } }
-    /** What the user sent to the background with the window's button (F-PLAN-33). */
-    val background = MapBackgroundState()
-    private val backgroundWaits = MapWaits({ progressMemory.shares }, learn = {})
-    private var backgroundFocus = emptySet<com.onpath.app.cells.CellId>()
-
-    /** The sign's window ([MapBackgroundWindow]): everything that loads for the user now – never an installed area's newer version; null = all there. */
-    fun backgroundWindowUi(states: Map<com.onpath.app.cells.CellId, com.onpath.app.cells.CellState>, now: Long): MapLoadUi? {
-        val sizes = cells.installed.value.associate { it.id to it.totalBytes }
-        fun st(c: com.onpath.app.cells.CellId) = states[c] ?: com.onpath.app.cells.CellState.None
-        val pending = states.filter { (c, s) -> c !in sizes && s != com.onpath.app.cells.CellState.None && s !is com.onpath.app.cells.CellState.Ready &&
-            s != com.onpath.app.cells.CellState.Downloaded }.keys
-        // what it waits for stays in it when it is there ("3 of 9"); nothing open any more = the window goes
-        backgroundFocus = MapBackground.kept(backgroundFocus + pending, ::st) { it in sizes }
-        if (pending.isEmpty()) { backgroundFocus = emptySet(); backgroundWaits.drop(); return null }
-        val focus = backgroundFocus.filter { it in pending || it in sizes || st(it) is com.onpath.app.cells.CellState.Ready }
-        val r = routingData.status?.takeIf { it.phase == com.onpath.app.data.RoutingDataLoader.Phase.LOADING }
-        return backgroundWaits.tick("background", now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, 0L) }
-            ?.copy(here = cellJob?.why == com.onpath.app.cells.CellWhy.HERE, mobile = !cells.unmetered(),
-                route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size)
-    }
-
-    /** The sign's window, waiting for Wi-Fi: its areas load now over mobile data, once. */
-    fun backgroundOnMobile() = safeCells("mobile") { cells.approveMobile(cells.waitingForMobileApproval().map { it.first }.filter { it in backgroundFocus }) }
-    /** The sign's window, failed: its areas are asked for again. */
-    fun retryBackground() = safeCells("retry") {
-        cells.request(backgroundFocus.filter { cells.state(it) is com.onpath.app.cells.CellState.Failed }, com.onpath.app.cells.CellReason.POINT)
-    }
-    private var multiDayModal by mutableStateOf(false) // a trip's other days load behind the window ([loadTourMaps], MD-11)
+    /* a trip's other days load behind the window ([loadTourMaps], MD-11) */ private var multiDayModal by mutableStateOf(false); val background = MapBackgroundState(cellsOf, { routingData }, { progressMemory.shares }, { loadTags[it]?.why == LoadWhy.ROUTE }, { cellJob?.why == com.onpath.app.cells.CellWhy.HERE }) // sent to the background (F-PLAN-33)
 
     // ---------------- routing data (loaded by the app itself, also on a fresh install) ----------------
 
@@ -535,9 +508,8 @@ class MapDataFlow(
      */
     fun cancelLoadModal() {
         Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
-        background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList()))
         // the first map of the area too ([firstMapWait]): the same areas do not open it again
-        firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
+        background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
         hideLoadModal()
     }
 
