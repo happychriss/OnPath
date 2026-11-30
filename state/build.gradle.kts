@@ -50,6 +50,16 @@ tasks.test { dependsOn("animalsnifferMain")
     systemProperty("user.language", "en")
     systemProperty("user.country", "US")
     systemProperty("onpath.stringsDir", rootProject.file("strings/src/commonMain/composeResources").absolutePath)
+
+    // Tests here read source text of the other modules (testkit Sources.kt, "the host says X" guards), assets, the strings and the
+    // web-ready list as files. Gradle cannot see that: without these inputs an app-only change left this task UP-TO-DATE and the
+    // gate green over a red test (2026-11-30, PlanRecalcWiringTest on 2a7b7b6d1). The list is measured (strace of a full run: nothing else outside the module was opened); a new file a test reads goes here.
+    inputs.files(
+        "../app/src/main/java", "../app/src/main/AndroidManifest.xml", "../app/src/main/assets/brouter", "../app/src/main/assets/style",
+        "../app/src/main/assets/sprites", "../core/src/main/kotlin", "../state/src/main/kotlin", "../state/web-ready.txt",
+        "../strings/src/commonMain/composeResources", "../tools/suggest-poc/settings.json", "../web/engine/src/main/kotlin",
+        "../web/engine/core-excludes.txt",
+    ).withPropertyName("filesReadByTests").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // The name CI knows: `./gradlew testDebugUnitTest` (unit.yml) picks this up beside the app's and :core's own.
