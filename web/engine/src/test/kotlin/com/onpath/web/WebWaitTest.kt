@@ -303,6 +303,14 @@ class WebWaitTest {
         assertEquals("NOTHING", WebWaitFaces.form(60_000.0, true, false, false))
     }
 
+    @Test fun aMapTheUserWaitsForOpensTheBoxAt400MsWithoutThePill() {
+        // the app's MapLoadUi.asked (Chriss 2026-11-30 21:43): WaitForm.of(…, map = true) – nothing, then the box, never the loop
+        assertEquals("NOTHING", WebWaitFaces.form(399.0, false, false, false, false, true))
+        assertEquals("BOX", WebWaitFaces.form(400.0, false, false, false, false, true))
+        assertEquals("BOX", WebWaitFaces.form(400.0, false, false, false, true, true)) // offline too
+        assertEquals("NOTHING", WebWaitFaces.form(3_000.0, false, false, true, false, true)) // a question goes first
+    }
+
     @Test fun aPausedWaitOpensTheBoxAfterPauseMsNotBefore() {
         // offline / the server busy: the user can do something about it – the box after WaitForm.PAUSE_MS (1 s), the pill before
         assertEquals("NOTHING", WebWaitFaces.form(399.0, false, false, false, true))

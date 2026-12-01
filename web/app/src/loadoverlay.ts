@@ -186,11 +186,14 @@ export class LoadOverlay {
         box: () => { this.boxWanted = true; if (this.boxable()) this.show(); },
         boxShown: () => this.visible,
         paused: () => !!this.ui?.paused,
+        map: () => this.mapAsked(),
       });
       this.onDue?.();
     }
     if (this.boxWanted && this.boxable()) this.show();
   }
+  /** Map areas the user waits for (not only routing data, not a route run) – the app's MapLoadUi.asked. */
+  private mapAsked() { return !this.planIn && (this.areasOpen() || this.openJobs().some((j) => j.opens && j.kind === 'map')); }
   private mapOpens() { return this.openJobs().some((j) => j.opens) || this.areasOpen(); }
   /** There is something for the window to show: a map that opens it, a route run that reported – or one that the faces
    *  gave the box (from 5 s, the app's RouteWait): then its legs, not known yet, are its steps. */
@@ -363,7 +366,8 @@ export class LoadOverlay {
       li.querySelector('.lab')!.textContent = r.label;
     });
     el.querySelector('.wwline')!.textContent = u.line ?? '';
-    el.querySelector('.wwcancel')!.textContent = t('common_cancel');
+    // „Im Hintergrund laden“ while only maps load (the window goes, they load on – F-PLAN-33); „Abbrechen“ while a route runs: it stops it
+    el.querySelector('.wwcancel')!.textContent = this.planIn ? t('common_cancel') : t('maps_to_background');
     el.querySelector<HTMLButtonElement>('.wwcancel')!.hidden = !this.active; // the last picture at 100 %: nothing to cancel
     el.classList.toggle('done', !this.active); // … and it lets a click through to the map while it goes
     this.modal(this.active);

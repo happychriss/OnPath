@@ -447,9 +447,9 @@ object WebSign {
  * page holds no number of its own: it asks here what shows and where the pill stands ([com.onpath.app.ui.progress.WaitPillPlace]).
  */
 object WebWaitFaces {
-    /** "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began – WaitForm.of. */
-    fun form(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean = false): String =
-        com.onpath.app.ui.progress.WaitForm.of(waitedMs.toLong(), background = background, menu = menu, question = question, paused = paused).name
+    /** "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began – WaitForm.of; [map]: a map the user waits for (MapLoadUi.asked). */
+    fun form(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean = false, map: Boolean = false): String =
+        com.onpath.app.ui.progress.WaitForm.of(waitedMs.toLong(), background = background, menu = menu, question = question, paused = paused, map = map).name
 
     /** "LOOP_MS,BOX_MS" – when the page looks again (its timers), never its own values. */
     fun limits(): String = "${com.onpath.app.ui.progress.WaitForm.LOOP_MS},${com.onpath.app.ui.progress.WaitForm.BOX_MS}"

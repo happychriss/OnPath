@@ -26,7 +26,7 @@ interface Exports {
   waitEnd(now: number, finished: boolean): string;
   waitEstimate(seconds: number): void;
   /** The three faces of waiting (the app's WaitForm via WebWaitFaces): "NOTHING" / "LOOP" / "BOX". */
-  waitForm(waitedMs: number, background: boolean, menu: boolean, question: boolean, paused: boolean): string;
+  waitForm(waitedMs: number, background: boolean, menu: boolean, question: boolean, paused: boolean, map: boolean): string;
   /** "LOOP_MS,BOX_MS" (WaitForm). */
   waitLimits(): string;
   /** The pill's top (WaitPillPlace). */
@@ -95,9 +95,10 @@ export type WaitFace = 'NOTHING' | 'LOOP' | 'BOX';
  * instance loaded nothing (the clock runs on: once it is there a long wait gets its box at once); when it cannot load the
  * box (its plain bar), as before the three faces.
  */
-export function waitForm(waitedMs: number, background = false, menu = false, question = false, paused = false): WaitFace {
+/** [map]: a map the user waits for (the app's MapLoadUi.asked): the box at LOOP_MS, no pill before it. */
+export function waitForm(waitedMs: number, background = false, menu = false, question = false, paused = false, map = false): WaitFace {
   if (!ex) return failed && !background && !question ? 'BOX' : 'NOTHING';
-  const f = guard('form', (e) => e.waitForm(waitedMs, background, menu, question, paused), 'BOX');
+  const f = guard('form', (e) => e.waitForm(waitedMs, background, menu, question, paused, map), 'BOX');
   return f === 'LOOP' || f === 'BOX' ? f : 'NOTHING';
 }
 /** [LOOP_MS, BOX_MS] of the app's WaitForm; null until the instance loaded. */
