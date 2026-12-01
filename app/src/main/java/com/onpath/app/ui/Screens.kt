@@ -377,6 +377,7 @@ fun RoutesScreen(
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val listFirstKey = remember { arrayOfNulls<Any>(1) }
     var rename by remember { mutableStateOf(initialRename) }
+    BrowserLanded { tab = RoutesTab.PLANNED; onTab(tab); act = null; favOnly = false; onFavouritesOnly(false); query = ""; onQuery("") }
     Box(Modifier.fillMaxSize()) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.systemBarsPadding()) {
@@ -438,15 +439,14 @@ fun RoutesScreen(
             PullToSync(if (tab == RoutesTab.PLANNED) onPull else null, pulling) {
             if (saved.isEmpty() && !hasRecent) {
                 // a list of one so the empty Planned tab can be pulled too
-                LazyColumn(Modifier.fillMaxSize()) { item {
-                    Box(Modifier.fillParentMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text(if (query.isNotBlank()) str(Res.string.routes_search_none, query.trim())
+                LazyColumn(Modifier.fillMaxSize()) { if (tours.isNotEmpty()) item { BrowserRow(tab, Modifier.padding(horizontal = 12.dp)) }; item {
+                    Box(Modifier.fillParentMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { // the spinner runs: not known yet
+                        if (!pulling) Text(if (query.isNotBlank()) str(Res.string.routes_search_none, query.trim())
                             else if (favOnly) str(Res.string.routes_fav_none)
                             else if (act != null && tabbed.any { !it.draft }) str(Res.string.routes_act_none, act!!.chip)
                             else str(if (tab == RoutesTab.PLANNED) Res.string.routes_empty_planned else Res.string.routes_empty_done),
                             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                } }
+                    } } }
             } else {
                 // Gespeichert / Gemacht (owner 2026-11-07 09:40, variant A): tile + name + facts + ›, every action in ⋮ –
                 // the same card for a saved route under Zuletzt ([tag] "Gespeichert"), where the ✓ mark is left to Gespeichert

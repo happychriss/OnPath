@@ -8,6 +8,7 @@ import com.onpath.app.domain.RoutesTab
 import com.onpath.app.plansync.SyncProblem
 import com.onpath.app.plansync.SyncState
 import com.onpath.app.routing.GeoPoint
+import com.onpath.strings.*
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -33,6 +34,24 @@ abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
             CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(s, now) {}, LocalRestoreRow provides RestoreRow.of(true, {}, {})) {
                 RoutesScreen(list, {}, {}, {}, {}, {}, liveNowMs = now, initialTab = tab, recentId = list.firstOrNull()?.id ?: -1L, initialFavouritesOnly = fav,
                     initialActivity = if (fav) com.onpath.app.routing.Activity.HIKE else null)
+            }
+        }
+    }
+    /** The seconds between „Verbunden“ and the first tour (Chriss 2026-11-30 21:15): the pull's spinner, never „Noch keine Pläne“. */
+    private fun justPaired(s: SyncState, list: List<Tour>) = paparazzi.snapshot {
+        OnPathTheme {
+            CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(s, now) {}) {
+                RoutesScreen(list, {}, {}, {}, {}, {}, liveNowMs = now, note = Notice(Txt.s(Res.string.sync_paired_plan), NoticeKind.INFO), onPull = {}, pulling = true)
+            }
+        }
+    }
+    @Test fun justPairedWaiting() = justPaired(on.copy(browser = com.onpath.app.plansync.BrowserLink.WAITING, lastOkMs = 0, sinceMs = now), emptyList())
+    @Test fun justPairedWithTours() = justPaired(on, tours.take(2))
+    /** Tours there, but the filter hides all of them and nothing is under Zuletzt (device test 2026-11-30): the row stays. */
+    @Test fun filteredToNothing() = paparazzi.snapshot {
+        OnPathTheme {
+            CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(SyncState(), now) {}) {
+                RoutesScreen(tours, {}, {}, {}, {}, {}, liveNowMs = now, initialActivity = com.onpath.app.routing.Activity.EBIKE)
             }
         }
     }

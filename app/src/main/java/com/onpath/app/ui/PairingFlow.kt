@@ -37,6 +37,20 @@ class PairingFlow(
 
     fun syncNoteOk() { screens.syncNote = null }
 
+    /** The window was opened from the row in Meine Touren (Chriss 2026-11-30 21:15): pairing and unpairing end there again. */
+    private var fromRoutes = false
+
+    /** That window is open right now, over Meine Touren: the camera's link comes back into it. */
+    val startedInRoutes: Boolean get() = fromRoutes && screens.showSettings && screens.routesOpen
+
+    fun openFromRoutes() { fromRoutes = true; screens.openSettings(SettingsPage.SYNC) }
+
+    /** Just paired or unpaired, back in Meine Touren: the page shows everything, Geplant in front ([landedShown]). */
+    var landed by mutableStateOf<SyncNote?>(null)
+        private set
+
+    fun landedShown() { landed = null }
+
     /** „Kamera öffnen“ in the pairing window. No camera app → its line there. */
     fun openPairCamera(start: (String) -> Unit) {
         PairEntry.openCamera(start) { e ->
@@ -47,6 +61,7 @@ class PairingFlow(
 
     /** A pairing link (camera / QR code, a tapped link): Settings → Browser sync shows the check digits and asks. */
     fun receivePairing(secret: ByteArray, via: String) {
+        if (!startedInRoutes) fromRoutes = false // a link by itself, not the camera of the window opened there
         screens.openSettings(SettingsPage.SYNC)
         scope.launch {
             val current = withContext(Dispatchers.IO) {
@@ -100,8 +115,8 @@ class PairingFlow(
 
     /** Pair ended (main thread): made → back to the Plan map with "Paired. …" + OK (owner 2026-10-30); else stay. */
     private fun pairEnded(r: PairResult) {
-        val s = PairLanding.after(r, landingNow())
-        Problems.info("sync", "Pair ended: $r" + if (s.note != null) " – back to the Plan map with the note" else "")
+        val s = PairLanding.after(r, landingNow(), fromRoutes)
+        Problems.info("sync", "Pair ended: $r" + if (s.note != null) " – back to ${if (s.routesOpen) "Meine Touren" else "the Plan map"} with the note" else "")
         landOn(s)
     }
 
@@ -111,7 +126,14 @@ class PairingFlow(
         if (screens.settingsPage != s.settingsPage) screens.settingsPage = s.settingsPage
         if (screens.showSettings != s.settingsOpen) screens.showSettings = s.settingsOpen
         if (screens.routesOpen != s.routesOpen) screens.routesOpen = s.routesOpen
-        screens.syncNote = s.note
+        // in Meine Touren the note is a line of that page (nothing over the list); on the map the box until OK
+        val inRoutes = s.note != null && s.routesOpen
+        screens.syncNote = s.note.takeIf { !inRoutes }
+        if (inRoutes) {
+            fromRoutes = false
+            landed = s.note
+            screens.say(syncNoteText(s.note), if (s.note == SyncNote.UNPAIRED_OFFLINE) NoticeKind.ERROR else NoticeKind.INFO, NoticePlace.ROUTES)
+        }
     }
 
     fun cancelPair() { pairAsk = null; screens.syncNote = null; Problems.info("sync", "Pairing cancelled") }
@@ -125,7 +147,7 @@ class PairingFlow(
         screens.syncNote = null
         sync.unpair { status ->
             if (status == PairLanding.UNPAIR_NOT_STORED) screens.say(Txt.s(Res.string.sync_unpair_failed), NoticeKind.ERROR, NoticePlace.SETTINGS)
-            landOn(PairLanding.afterUnpair(status, landingNow()))
+            landOn(PairLanding.afterUnpair(status, landingNow(), fromRoutes))
         }
     }
 }

@@ -97,7 +97,8 @@ class SyncWiringTest {
     @Test fun everyPairingPathLandsInThePairWindow() {
         val flow = sourceFile("ui/PairingFlow.kt").readText()
         val opens = Regex("screens\\.openSettings\\(([^)]*)\\)").findAll(flow).map { it.groupValues[1] }.toList()
-        assertEquals("a pairing link", listOf("SettingsPage.SYNC"), opens)
+        assertEquals("the row in Meine Touren, a pairing link", listOf("SettingsPage.SYNC", "SettingsPage.SYNC"), opens)
+        assertTrue("a link by itself is not the row's window", flow.contains("if (!startedInRoutes) fromRoutes = false"))
         assertTrue(vm.contains("override fun openSyncSettings() { settingsSlice.openSettings(SettingsPage.SYNC) }"))
         val links = sourceFile("ui/sync/PlanLinkFlow.kt").readText()
         assertTrue(links.contains("is PlanLinks.Found.Pairing -> { host.receivePairing(found.secret, via); return }"))
@@ -112,7 +113,7 @@ class SyncWiringTest {
         assertTrue(main.contains("onUp = vm.settingsSlice::settingsBack,"))
         // the row in Meine Touren → Geplant opens the same window; ☰ has no browser entry (Chriss 2026-11-30)
         assertTrue(main.contains("LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen("))
-        assertTrue(sourceFile("ui/BrowserRow.kt").readText().contains("{ vm.settingsSlice.openSettings(SettingsPage.SYNC) }"))
+        assertTrue(sourceFile("ui/BrowserRow.kt").readText().contains("onOpen = vm.pairing::openFromRoutes"))
         assertFalse(sourceFile("ui/MapScreen.kt").readText().contains("pairing.startPairing"))
     }
 

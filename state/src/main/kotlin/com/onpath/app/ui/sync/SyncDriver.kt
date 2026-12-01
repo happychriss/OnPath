@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.onpath.app.debug.launchSafe
 import com.onpath.app.plansync.SyncMark
+import com.onpath.app.plansync.BrowserLink
 import com.onpath.app.plansync.SyncPoll
 import com.onpath.app.plansync.SyncReport
 import com.onpath.app.plansync.SyncState
@@ -104,6 +105,39 @@ class SyncDriver(
         pullTimeout = scope.launchSafe("app", "pullSync timeout") { sleep(PULL_SPIN_MAX_MS); pulling = false }
     }
 
+    /** Just paired in Meine Touren ([awaitFirst]): the pull's spinner runs until the browser's first tours are here. */
+    private var awaiting = false
+    private var emptyPasses = 0
+
+    /**
+     * Just paired, Meine Touren in front (Chriss 2026-11-30 21:15): the spinner runs and a pass comes every [FIRST_MS] until
+     * the first tours are here – the browser sends them a moment after it saw the phone. Ends too when the browser is there
+     * and has nothing ([FIRST_EMPTY_PASSES]), when a pass does not reach the server, and after [PULL_SPIN_MAX_MS].
+     */
+    fun awaitFirst() {
+        if (!SyncPoll.pullStarts(engine.state.value.paired, recording = isRecording(), quiet = engine.quiet())) return
+        pulling = true; awaiting = true; emptyPasses = 0
+        pullTimeout?.cancel()
+        pullTimeout = scope.launchSafe("app", "first tours") {
+            var left = PULL_SPIN_MAX_MS
+            while (left > 0) {
+                sleep(minOf(FIRST_MS, left)); left -= FIRST_MS
+                if (left > 0 && !engine.quiet() && engine.poll("first tours")) poll.requested(clock())
+            }
+            endWait()
+        }
+    }
+
+    private fun endWait() { awaiting = false; pulling = false; pullTimeout?.cancel() }
+
+    private fun awaited(r: SyncReport) {
+        val seen = engine.state.value.browser == BrowserLink.CONNECTED
+        when {
+            r.result?.toursChanged == true || r.ended || SyncPoll.ok(r) == false || !engine.state.value.paired -> endWait()
+            SyncPoll.ok(r) == true && seen && ++emptyPasses >= FIRST_EMPTY_PASSES -> endWait()
+        }
+    }
+
     /** The sync starts and its triggers watch (once, when the view model is made). */
     fun start() {
         scope.launchSafe("app", "start-up work", io) { engine.loadMarks() } // marks.txt → marks (small file, never throws)
@@ -148,7 +182,8 @@ class SyncDriver(
     fun onReport(r: SyncReport) {
         val res = r.result
         poll.passEnded(clock(), SyncPoll.ok(r))
-        if (r.manual) { pulling = false; pullTimeout?.cancel() } // pull to refresh: its pass ended (or was skipped)
+        if (awaiting) awaited(r)
+        else if (r.manual) { pulling = false; pullTimeout?.cancel() } // pull to refresh: its pass ended (or was skipped)
         if (r.ended) host.ended()
         // Pair during a tour: only the handshake ran – Browser sync / ☰ show "Routes sync after the tour" (State.afterTour)
         // Zuhause / favourites from the browser: read them again (the place menu and the empty search show them)
@@ -161,5 +196,9 @@ class SyncDriver(
     companion object {
         /** The longest the pull-to-refresh spinner shows without a report. */
         const val PULL_SPIN_MAX_MS = 30_000L
+        /** Between two passes while the first tours are awaited. */
+        const val FIRST_MS = 3_000L
+        /** So many good passes without a tour, the browser there: it has none. */
+        const val FIRST_EMPTY_PASSES = 4
     }
 }
