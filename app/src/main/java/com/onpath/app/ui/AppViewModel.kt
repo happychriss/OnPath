@@ -435,7 +435,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 get() = this@AppViewModel.dataBusy
                 set(v) { this@AppViewModel.dataBusy = v }
             override fun initialCamera() = this@AppViewModel.initialCamera()
-            override fun clearSearchRing() { this@AppViewModel.searchFlow.searchMark = null; searchFlow.searchPlace = null }
             override fun placeName(at: GeoPoint): String? = searchFlow.stopName(at) ?: planEdit.nearbyNames[at]
             override suspend fun offlineIndex() = search.offlineIndex()
             override fun invalidateEngine() { planRoute.dropEngine() }
@@ -1059,7 +1058,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun clearHints() { tapHoldHint = false; offlineInfo = false }
             override fun closeMenusForNavigate() { placeMenus.planPoi = null; placeMenus.poiMenu = null; placeMenus.closePointMenu("mode change to Navigate"); placeAdd.firstPointMenu = null; placeAdd.holdAddMenu = null; placeAdd.cancelHoldMeasure("mode change to Navigate"); highlight = null }
             override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) = mapData.secureTourCorridor(line, last, activity)
-            override fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) = mapData.mapsMissing(line, activity, fresh, done); override fun loadTrackMaps(line: List<GeoPoint>, activity: Activity) = mapData.loadTrackMaps(line, activity)
+            override fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) = mapData.mapsMissing(line, activity, fresh) { missing -> if (line === this@AppViewModel.route?.points) mapData.knownOffline(line, activity)?.let { offlineReady = it }; done(missing) }; override fun loadMissingMaps(line: List<GeoPoint>, activity: Activity) = mapData.loadMissingMaps(line, activity)
         },
         say = notices, scope = viewModelScope, io = Dispatchers.IO, main = Dispatchers.Main,
     )
@@ -1686,7 +1685,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Pairing with a browser: [PairingFlow] (the pairing half of the sync), forwarded member by member. */
     val pairing: PairingFlow by lazy {
-        PairingFlow(sync, prefs, helperScope, object : PairingFlow.Screens {
+        PairingFlow(sync, helperScope, object : PairingFlow.Screens {
             override var showSettings: Boolean
                 get() = this@AppViewModel.settingsSlice.showSettings
                 set(v) { this@AppViewModel.settingsSlice.showSettings = v }
@@ -1704,7 +1703,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         })
     }
     /** The camera for the pairing code (no camera app: Settings → Browser sync with the line). */
-    fun openPairCamera(start: (String) -> Unit, fromSettings: Boolean) = pairing.openPairCamera(start, fromSettings)
+    fun openPairCamera(start: (String) -> Unit) = pairing.openPairCamera(start)
 
     // ---------------- plan links (A-005: routing/PlanLinks, docs/core-features/C15-plan-links.md) ----------------
 

@@ -69,8 +69,6 @@ fun MapScreen(
     onRequestLocation: () -> Unit,
     /** Start navigation; the caller makes sure location permission is granted first. */
     onStartNavigation: () -> Unit,
-    /** startActivity of the camera action (☰ → Pair with browser, [PairEntry]); throws without a camera app. */
-    pairCamera: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -217,7 +215,7 @@ fun MapScreen(
         // Plan ⇄ Navigate: the control layers slide / fade (≈250 ms, ModeSwitch); the map above is not touched.
         ModeSwitch(vm.tourSession.mode,
             plan = {
-                PlanMode(vm, rec, { footer(AppMode.PLAN) }, { controls(AppMode.PLAN) }, onStartNavigation, onRequestLocation, pairCamera,
+                PlanMode(vm, rec, { footer(AppMode.PLAN) }, { controls(AppMode.PLAN) }, onStartNavigation, onRequestLocation,
                     // during a tour the same check-and-switch sheet as Navigate: Take new route / Keep
                     onActivity = { if (rec != null) vm.activityCheckSlice.openActivityCheck() else showActivity = true }, onEndTour = { vm.tourEnd.askEndTour() },
                     onPanelHeight = { panelHeightPx = it },
@@ -259,9 +257,8 @@ fun MapScreen(
                 end = OverviewPillPlace.EDGE_DP.dp))
         }
         // not while the strip asks "Detailed map for here?" or the load question is open – they say the same.
-        // Top centre, a fixed place (Chriss 2026-11-29): the loading sign stands left of it and never moves it.
         if (overviewOnly && firstCardTarget == null && firstCard == null && vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen && !sharedLookup &&
-            vm.mapData.hereAsk == null && vm.mapData.loadAsk == null) {
+            vm.mapData.hereAsk == null && vm.mapData.loadAsk == null && PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview) {
             val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
             OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) },
                 Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(horizontal = OverviewPillPlace.SIDE_DP.dp).padding(
@@ -339,7 +336,7 @@ fun MapScreen(
 @Composable
 private fun PlanMode(
     vm: AppViewModel, rec: RecState?, footer: @Composable () -> Unit, controls: @Composable () -> Unit, onStartNavigation: () -> Unit,
-    onRequestLocation: () -> Unit, pairCamera: (String) -> Unit, onActivity: () -> Unit, onEndTour: () -> Unit,
+    onRequestLocation: () -> Unit, onActivity: () -> Unit, onEndTour: () -> Unit,
     onPanelHeight: (Int) -> Unit, onActivityBox: (right: Int, bottom: Int) -> Unit = { _, _ -> },
 ) {
     val helpContext = androidx.compose.ui.platform.LocalContext.current
@@ -350,12 +347,6 @@ private fun PlanMode(
                 state = vm.routesGo.menuState(recording = rec != null),
                 onManage = { vm.routesGo.openRoutes() },
                 onSettings = { vm.settingsSlice.openSettings() },
-                // plan sync (A-007), owner 2026-10-30: not paired → the camera at once (first time the step line
-                // before it); paired / a problem → Settings → Browser sync ([PairEntry])
-                onPairBrowser = { vm.pairing.startPairing(pairCamera) },
-                // owner 2026-10-30: "Paired with browser ✓ · Pixel 8 ↔ Chrome · 1 min ago"; amber + ☰ dot on a real problem
-                sync = SyncMenuUi.of(vm.sync.state.collectAsState().value, vm.sync.deviceName,
-                    System.currentTimeMillis()),
                 // owner 2026-10-30: red "Phone setup" first while a tour needs something (vm.phone is re-read on resume)
                 onPhoneSetup = if (!SettingsSummary.phoneNeeded(com.onpath.app.setup.PhoneCheck.all(vm.setup.phone, vm.setup.vibrationUsed, vm.setup.phoneTaken, vm.setup.voiceUsed))) null
                     else ({ vm.settingsSlice.openSettings(SettingsPage.PHONE) }),
@@ -392,7 +383,7 @@ private fun PlanMode(
         PlanControlsLayer({ sheetHeight.intValue }, topLimit, Modifier.modeEdge(ModeEdge.BOTTOM), controls)
         // background downloads (corridor, refresh, routing data): small blue chip under ☰ after 10 s, until all is done;
         // tap → details with "Cancel all" (own composable: its per-second progress recomposes only the chip, not PlanMode)
-        PlanMessageHost(vm, rec, onRequestLocation, pairCamera)
+        PlanMessageHost(vm, rec, onRequestLocation)
         val panelHeight by rememberUpdatedState(onPanelHeight)
         LaunchedEffect(Unit) {
             snapshotFlow { sheetHeight.intValue }.collectLatest { delay(120); panelHeight(it) }
@@ -462,8 +453,7 @@ internal fun slowPlanMessage(onAnswer: (com.onpath.app.routing.SlowPlan.Answer) 
 
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppViewModel, rec: RecState?,
-                                                                        onRequestLocation: () -> Unit,
-                                                                        pairCamera: (String) -> Unit) {
+                                                                        onRequestLocation: () -> Unit) {
     // Cell states tick with every downloaded chunk: read only through derived values, so the box recomposes when the
     // card / modal really changes, not per tick (else the sheet moves janky while areas download – CellStateReads.kt).
     val cellCardTarget by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.mapData.cellCardUi(s, i) }
@@ -486,7 +476,6 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
         // stay until answered: the plan run reached its time limit (owner 2026-11-03)
         vm.planRun.slowPlanAsk?.let { slowPlanMessage(onAnswer = vm.planRun::answerSlowPlan) },
         // ☰ → Pair with browser, the first time (owner 2026-10-30): the one step, then the camera
-        if (vm.pairing.pairHint) pairHintMessage(onCamera = { vm.pairing.pairHintCamera(pairCamera) }, onCancel = vm.pairing::pairHintCancel) else null,
         mapBox?.takeIf { it.kind == MessageKind.FRAGE },
         // opening the app asks for the map of here, it never loads by itself, e.g. in a car (owner)
         here?.let { hereAskMessage(it.bytes, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
@@ -505,14 +494,15 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     val firstCard by rememberDerived(vm.cells.states, vm.cells.installed) { s, i -> vm.firstMapCard(s, i) }
     val pill = notice?.takeIf { message == null && !vm.searchFlow.searchOpen && mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }
     // the recording shows on Plan's tab (owner 2026-11-27, „● PLANEN · 0:42 ■“), no pill at the top any more
-    LaunchedEffect(message != null, pill != null) { vm.mapData.backgroundStripShown = message != null || pill != null; vm.mapData.topBoxShown = message != null || pill != null }
+    val placed = PlanTop.of(vm.tourSession.startBox != null, message, pill)
+    LaunchedEffect(placed.boxStands) { vm.mapData.backgroundStripShown = placed.boxStands; vm.mapData.topBoxShown = placed.boxStands }
     val density = LocalDensity.current
     fun Modifier.measured(topDp: Int) = // the bottom below the status bar: top + measured height (hints under the search bar go below it)
         onSizeChanged { vm.mapData.backgroundStripBottomDp = topDp + with(density) { it.height.toDp().value.toInt() } }
     val top = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
-    MessageSlot(message, top, Modifier.modeEdge(ModeEdge.TOP), onBottomDp = { vm.mapData.backgroundStripBottomDp = it })
-    if (pill != null) {
-        MapNoticePill(pill, Modifier.align(Alignment.TopCenter).modeEdge(ModeEdge.TOP).statusBarsPadding()
+    MessageSlot(placed.message, top, Modifier.modeEdge(ModeEdge.TOP), onBottomDp = { vm.mapData.backgroundStripBottomDp = it })
+    if (placed.pill != null) {
+        MapNoticePill(placed.pill, Modifier.align(Alignment.TopCenter).modeEdge(ModeEdge.TOP).statusBarsPadding()
             .padding(top = top.dp, start = 16.dp, end = 16.dp).measured(top))
     } // background loads show no sign on the Plan map (Chriss 2026-11-29: nobody waits for them) – Settings → Offline maps lists them
     BackgroundDownloadDetails(vm, bg)

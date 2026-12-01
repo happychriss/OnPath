@@ -110,6 +110,58 @@ f11bf94a8, free for the owner's test. Waiting for his "alles auf main" after the
 (race in the test, cause named). Open question to the owner: an old plan saved or shared explicitly – gets the device's
 level (app today) or stays without (planner today). HP session still off; donald threads did the planner work today.
 
+**11:55 UTC (captain)** – owner 11:47: a release is fine (he wants the new state on the Pixel 8 through the update);
+11:48 / 11:49: before it, the way into browser pairing moves to "Meine Touren" and out of Settings – in the release, he
+waits. Plan for 0.18.15: (A) first start on an empty Pixel 7, device proof – Kartenladen thread, now; (picture) pairing
+entry, variants A top row / B bottom row / C sign in the title, Settings without card P1 – waiting thread, pictures only,
+built after the owner's choice; (B) on his "alles auf main" (not given yet): `fix/unit-flakes` → `fix/pixel7-on-wait`
+83d02b75a → `fix/trip-maps-dropped` ffd497fff → `fix/robust-smoke-cancel` 1458ceb05 → save button 0b3087e7e; (C) planner
+deploy; (D) release on GO of `release_check.sh`, note draft to the captain first. The Pixel 8 runs 0.18.14 and does not
+know the new plan format until then. Item `items/2026-11-30-level-like-t-level.md` waits for one question to the owner.
+
+**13:50 UTC (captain)** – planner live with main 71e6b63a5 (deploy 13:35 UTC, HP): save button counts the level
+(31d4ae5f2), robust-smoke race fixed (71e6b63a5); owner's word 13:17 in the HP thread. New HP thread "Planer-Rolle übernehmen
+(HP)" owns `web/`, parity and deploys again. First start on an empty Pixel 7: proven for a built area (picture
+erster-start-pixel7.png); an unbuilt area at the first start not on a device (unit test only). Still off main, waiting for
+the owner's word on the app fixes: `fix/unit-flakes`, `fix/pixel7-on-wait` 83d02b75a, `fix/trip-maps-dropped` ffd497fff.
+"Meine Touren": the owner designs a new layout with the donald thread (pictures only, local branch pic/browser-in-tours);
+decision card open: does 0.18.15 wait for it.
+
+**15:55 UTC (captain)** – everything from the test state is on main except the new "Meine Touren" page. Owner's
+"Ja alles" 15:07: `fix/unit-flakes` e1ee5aefd, `fix/pixel7-on-wait` aebdc9bc7, `fix/trip-maps-dropped` a7eff6969 (forced:
+core 2249 / state 1154 / app 2181, 0 red; "Unit tests" on GitHub green 46451191754). Parity by HP 717583795, "Web planner"
+green, planner unchanged (live 71e6b63a5). Waiting: `feat/tours-page` 278c51e03 (V1 of "Meine Touren": browser row under
+"Geplant", ☰ entry and its yellow dot gone, Settings card stays; S3 / P2 / K1 built on recommendation only – the owner
+decides; landing after pairing unchanged) – on the Pixel 7, device tests 46452157838 running, needs the owner's word after his
+look. Release 0.18.15: decision card open (wait for this page or not). PR 29 / PR 30 untouched.
+
+**18:15 UTC (captain)** – **0.18.15 is released**: tag v0.18.15 on c1d9db9c2, 17:59 UTC; release run 46477981774
+green incl. the planner deploy; device tests 117 / 0 red / 4 skipped (first map – no map key, proven by hand on the Pixel 7 for
+a built area; routing data fresh install; two tools), walk-through 18 / 0 / 0. In it: plan format, three ways of waiting, check
+before the start, all fixes of the night, the new "Meine Touren" page (ac9fb59b0, owner's word 16:33). Not proven on a device:
+an unbuilt area at the very first start, the new voice lines on a real tour, the update on the Pixel 8 (owner). Open for the
+owner: English texts; old plan without a level (a / b) and `items/2026-11-30-level-like-t-level.md`; landing after pairing
+(a / b); planner takes the new tours page?; proximity lock live test; PR 29 / PR 30; map key as a secret; old branches incl.
+`ci/donald-release-01815`, `-rundgang`, `test/all-open`. HP after the release: badge "N Tage" without the calendar sign.
+
+**21:20 UTC (captain)** – after 0.18.15: owner 21:12 – map wait windows stay, „Abbrechen“ becomes „Im Hintergrund
+laden“, then a sign top right in Plan (orange loading, grey there), a tap opens the progress window with „OK“; ordered to
+the Kartenladen thread on `feat/map-build-window`, tests first, pictures for the open words, next release (item
+`items/2026-11-29-map-loading-front-or-background.md`, last block). Pixel 7 (adb 28121FDH2001R7, model checked): the owner
+wants a fresh install of 0.18.15 for his own run; `adb uninstall` was refused, donald stopped, the owner uninstalls himself.
+
+**22:40 UTC (captain) – night plan, start 02:00 UTC (owner 22:25: night mode, tokens run low, "erst release bauen ab
+03.00 dienstag"; 22:30: cleanup, pictures, docs, website, VISION check, then the release).** Until 02:00 only running work
+ends; nothing onto main. Then, in this order: (1) the test state of the Pixel 7 onto main, one by one, gate + device tests:
+`feat/map-build-window` („Im Hintergrund laden“, sign top right orange / green 10 s / grey, map wait opens the box at 0.4 s
+without the pill, also the first map), `feat/first-start` fad47c84a (no welcome page), `feat/pair-landing` acfbe66da (back
+to "Meine Touren" after pairing; fixes 0.18.15: a filter hiding all tours hid the browser row) – only after
+`TripMapsGoOnTest` (red 1 of 4) is explained; (2) cleanup: roles send lists first (history, duplicates, dead code, tests
+that test nothing), the captain reads and frees, removal only, no behaviour / text change, 90 minutes at most; (3) pictures
+regenerated, requirements and design docs match the code; (4) VISION against the code – a list, nothing built; (5) website
+up to the current features, pushed when ready (owner's explicit word 22:30); (6) release 0.18.16 on GO of
+`release_check.sh`. Short of tokens: 1, then 6, then the rest. Pixel 7 = test device, see owner-preferences "The phones".
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |

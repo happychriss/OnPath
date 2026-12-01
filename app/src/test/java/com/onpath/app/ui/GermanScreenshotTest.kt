@@ -89,7 +89,6 @@ class GermanScreenshotTest {
     @Test fun planChangedNotSaved() = shots.planChangedNotSaved()
     @Test fun planUnsavedLongHike() = shots.planUnsavedLongHike()
     @Test fun planUnpairedOfflineNote() = shots.planUnpairedOfflineNote()
-    @Test fun planPairHint() = shots.planPairHint()
     @Test fun navigateNewPlan() = shots.navigateNewPlan()
     @Test fun planSlowAsk() = shots.planSlowAsk()
     @Test fun planWaitPillMap() = shots.planWaitPillMap()

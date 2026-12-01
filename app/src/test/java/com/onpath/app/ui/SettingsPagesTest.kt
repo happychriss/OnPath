@@ -369,40 +369,29 @@ class SettingsPagesTest {
         } finally { TimeZone.setDefault(zone) }
     }
 
-    /** The ☰ item and its amber dot (owner 2026-10-30): only for a problem worth a look – never for plain offline. */
+    /** The amber of the browser row (Chriss 2026-11-30; before, the dot on ☰ – owner 2026-10-30): only for a problem worth a look – never for plain offline. */
     @Test fun menuDotRule() {
         val now = 1_761_150_000_000L
         val h = 3_600_000L
         val ok = SyncState(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 48 * h, checkedMs = now - 59_990)
-        assertNull(SyncMenuUi.attention(ok))
-        assertNull("not paired", SyncMenuUi.attention(SyncState()))
-        assertNull("offline is never a dot", SyncMenuUi.attention(ok.copy(problem = SyncProblem.Offline, lastOkMs = now - 30 * h, checkedMs = now)))
-        assertEquals(SyncAttention.FULL, SyncMenuUi.attention(ok.copy(problem = SyncProblem.Refused(507, "full"))))
-        assertEquals(SyncAttention.REFUSED, SyncMenuUi.attention(ok.copy(problem = SyncProblem.Refused(503, null))))
-        assertEquals(SyncAttention.STORAGE, SyncMenuUi.attention(ok.copy(problem = SyncProblem.Storage)))
-        assertEquals(SyncAttention.ENDED, SyncMenuUi.attention(SyncState(ended = true)))
+        assertNull(SyncTrouble.attention(ok))
+        assertNull("not paired", SyncTrouble.attention(SyncState()))
+        assertNull("offline is never a dot", SyncTrouble.attention(ok.copy(problem = SyncProblem.Offline, lastOkMs = now - 30 * h, checkedMs = now)))
+        assertEquals(SyncAttention.FULL, SyncTrouble.attention(ok.copy(problem = SyncProblem.Refused(507, "full"))))
+        assertEquals(SyncAttention.REFUSED, SyncTrouble.attention(ok.copy(problem = SyncProblem.Refused(503, null))))
+        assertEquals(SyncAttention.STORAGE, SyncTrouble.attention(ok.copy(problem = SyncProblem.Storage)))
+        assertEquals(SyncAttention.ENDED, SyncTrouble.attention(SyncState(ended = true)))
         // the last pass (online) ended > 6 h after the last good one: a look
         val stale = ok.copy(lastOkMs = now - 7 * h, checkedMs = now)
-        assertEquals(SyncAttention.STALE, SyncMenuUi.attention(stale))
-        assertNull("6 h are not yet over", SyncMenuUi.attention(stale.copy(lastOkMs = now - 5 * h)))
+        assertEquals(SyncAttention.STALE, SyncTrouble.attention(stale))
+        assertNull("6 h are not yet over", SyncTrouble.attention(stale.copy(lastOkMs = now - 5 * h)))
         assertNull("no pass since the good one 7 h ago (background, a tour, another screen)",
-            SyncMenuUi.attention(ok.copy(lastOkMs = now - 7 * h, checkedMs = now - 7 * h + 10)))
-        assertNull("no pass yet in this run of the app", SyncMenuUi.attention(ok.copy(lastOkMs = now - 7 * h, checkedMs = 0)))
-        assertNull("paired 1 h ago, nothing good yet: wait", SyncMenuUi.attention(ok.copy(lastOkMs = 0, sinceMs = now - h, checkedMs = now)))
-        assertEquals(SyncAttention.STALE, SyncMenuUi.attention(ok.copy(lastOkMs = 0, sinceMs = now - 7 * h, checkedMs = now)))
+            SyncTrouble.attention(ok.copy(lastOkMs = now - 7 * h, checkedMs = now - 7 * h + 10)))
+        assertNull("no pass yet in this run of the app", SyncTrouble.attention(ok.copy(lastOkMs = now - 7 * h, checkedMs = 0)))
+        assertNull("paired 1 h ago, nothing good yet: wait", SyncTrouble.attention(ok.copy(lastOkMs = 0, sinceMs = now - h, checkedMs = now)))
+        assertEquals(SyncAttention.STALE, SyncTrouble.attention(ok.copy(lastOkMs = 0, sinceMs = now - 7 * h, checkedMs = now)))
         // newer app / not saved: the Settings page says it, no dot (owner's list)
-        assertNull(SyncMenuUi.attention(ok.copy(problem = SyncProblem.NewerApp(1))))
-    }
-
-    @Test fun menuItemLines() {
-        val now = 1_761_150_000_000L
-        val ok = SyncState(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 86_400_000, checkedMs = now - 60_000)
-        assertEquals(SyncMenuUi(true, "Pixel 8 ↔ Chrome on Linux · synced 1 min ago", null), SyncMenuUi.of(ok, "Pixel 8", now))
-        assertEquals("Pixel 8 ↔ browser", SyncMenuUi.of(ok.copy(peer = null, lastOkMs = 0, checkedMs = 0), "Pixel 8", now).line)
-        assertEquals(SyncMenuUi(true, "Browser sync is full", SyncAttention.FULL),
-            SyncMenuUi.of(ok.copy(problem = SyncProblem.Refused(507, null)), "Pixel 8", now))
-        assertEquals(SyncMenuUi(false, "Connection ended in the browser", SyncAttention.ENDED), SyncMenuUi.of(SyncState(ended = true), "Pixel 8", now))
-        assertEquals(SyncMenuUi(), SyncMenuUi.of(SyncState(), "Pixel 8", now))
+        assertNull(SyncTrouble.attention(ok.copy(problem = SyncProblem.NewerApp(1))))
     }
 
     /**
@@ -414,22 +403,14 @@ class SettingsPagesTest {
         val now = 1_761_150_000_000L
         val ok = SyncState(paired = true, peer = null, lastOkMs = now - 60_000, sinceMs = now - 86_400_000, checkedMs = now - 60_000)
         val gone = ok.copy(browser = BrowserLink.UNPAIRED)
-        assertEquals(SyncMenuUi(false, "Disconnected in the browser", null), SyncMenuUi.of(gone, "Pixel 8", now))
-        assertNull(SyncMenuUi.attention(gone))
+        assertNull(SyncTrouble.attention(gone))
         // a real problem still wins (amber, the page)
-        assertEquals(SyncAttention.FULL, SyncMenuUi.of(gone.copy(problem = SyncProblem.Refused(507, null)), "Pixel 8", now).warning)
+        assertEquals(SyncAttention.FULL, SyncTrouble.attention(gone.copy(problem = SyncProblem.Refused(507, null))))
         // Settings list line + the page's state
         val ui = SyncUi.of(gone, askCheck = null)
         assertTrue(ui.unpairedInBrowser)
         assertEquals(false, SyncUi.of(ok.copy(browser = BrowserLink.WAITING), null).unpairedInBrowser)
         assertEquals(false, SyncUi.of(SyncState(browser = BrowserLink.UNPAIRED), null).unpairedInBrowser)
-        // German
-        val before = Locale.getDefault()
-        try {
-            Locale.setDefault(Locale.GERMAN)
-            assertEquals("Im Browser getrennt", SyncMenuUi.of(gone, "Pixel 8", now).line)
-            assertEquals("Pixel 8 ↔ Chrome · abgeglichen vor 1 min", SyncMenuUi.of(ok.copy(peer = "Chrome"), "Pixel 8", now).line)
-        } finally { Locale.setDefault(before) }
     }
 
     /**
@@ -441,43 +422,14 @@ class SettingsPagesTest {
         val now = 1_761_150_000_000L
         val ok = SyncState(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 86_400_000, checkedMs = now - 60_000)
         val waiting = ok.copy(browser = BrowserLink.WAITING)
-        assertEquals(SyncMenuUi(true, "Waiting for the browser …", null, waiting = true), SyncMenuUi.of(waiting, "Pixel 8", now))
-        assertEquals(SyncMenuUi(true, "Waiting for the browser …", null, waiting = true),
-            SyncMenuUi.of(waiting.copy(afterTour = true), "Pixel 8", now))
-        assertNull(SyncMenuUi.attention(waiting))
+        assertNull(SyncTrouble.attention(waiting))
         // a real problem still wins (amber)
-        assertEquals(SyncAttention.FULL, SyncMenuUi.of(waiting.copy(problem = SyncProblem.Refused(507, null)), "Pixel 8", now).warning)
-        // connected during a tour: the routes come after it
-        assertEquals(SyncMenuUi(true, "Plans sync after the tour", null), SyncMenuUi.of(ok.copy(afterTour = true), "Pixel 8", now))
+        assertEquals(SyncAttention.FULL, SyncTrouble.attention(waiting.copy(problem = SyncProblem.Refused(507, null))))
         // Settings: list line + the page's state
         val ui = SyncUi.of(waiting.copy(afterTour = true), askCheck = null)
         assertTrue(ui.waiting); assertTrue(ui.afterTour)
         assertEquals(false, SyncUi.of(ok, null).waiting)
         assertEquals(false, SyncUi.of(SyncState(afterTour = true), null).afterTour)
-        val before = Locale.getDefault()
-        try {
-            Locale.setDefault(Locale.GERMAN)
-            assertEquals("Wartet auf den Browser …", SyncMenuUi.of(waiting, "Pixel 8", now).line)
-            assertEquals("Pläne gleichen sich nach der Tour ab", SyncMenuUi.of(ok.copy(afterTour = true), "Pixel 8", now).line)
-        } finally { Locale.setDefault(before) }
-    }
-
-    /**
-     * The ☰ item is one plain line (owner 2026-11-07): "Browser-Verbindung" while paired here (also waiting for the browser
-     * or with a problem), "Mit Browser verbinden" when not paired or the browser unpaired itself; the state only in the icon.
-     */
-    @Test fun menuLabelIsOnePlainLine() {
-        val now = 1_000_000_000_000L
-        val ok = SyncState(paired = true, peer = "Chrome", lastOkMs = now - 60_000, checkedMs = now, sinceMs = now - 3_600_000)
-        assertTrue(SyncMenuUi.of(ok, "Pixel 8", now).labelPaired)
-        assertTrue(SyncMenuUi.of(ok.copy(browser = BrowserLink.WAITING), "Pixel 8", now).labelPaired)
-        assertTrue(SyncMenuUi.of(ok.copy(problem = SyncProblem.Storage), "Pixel 8", now).labelPaired)
-        assertEquals(false, SyncMenuUi.of(SyncState(), "Pixel 8", now).labelPaired)
-        assertEquals(false, SyncMenuUi.of(ok.copy(browser = BrowserLink.UNPAIRED), "Pixel 8", now).labelPaired)
-        // the pairing ended in the browser: "pair" again, but amber (the reason is read out, not shown)
-        val ended = SyncMenuUi.of(SyncState(ended = true), "Pixel 8", now)
-        assertEquals(false, ended.labelPaired)
-        assertEquals(SyncAttention.ENDED, ended.warning)
     }
 
     /** "Verbunden seit …" (owner 2026-11-07): today with its time, yesterday with its time, else whole calendar days. */

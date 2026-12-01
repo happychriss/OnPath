@@ -44,6 +44,6 @@ fun StartBoxHost(vm: AppViewModel) {
         // a large track's question comes first, in the same place ([MapDataFlow.routeAsk]); a route's was asked when it was planned
         val ask = vm.mapData.routeAsk
         MessageSlot(if (ask != null) routeAskMessage(ask.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) else startMessage(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled),
-            MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp()), Modifier.modeEdge(ModeEdge.TOP))
+            MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp()), Modifier.modeEdge(ModeEdge.TOP), onBottomDp = { vm.mapData.backgroundStripBottomDp = it })
     }
 }

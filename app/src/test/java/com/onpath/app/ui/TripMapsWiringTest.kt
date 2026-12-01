@@ -32,7 +32,8 @@ class TripMapsWiringTest {
         assertEquals("not counted in the sign", ActionPercent.Fate.DROPPED, fate("${ActionPercent.AREA_KEY}${c.id}"))
     }
 
-    @Test fun cancelStopsTheWholeTrip() = assertTrue(flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n").contains("o.stop + if (multiDayModal) cells.tourCells else emptySet()"))
+    /** „Abbrechen“ hides the window only, the whole trip loads on (Chriss 2026-11-29 22:10). */
+    @Test fun cancelStopsNothingOfTheTrip() = assertTrue(!flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n").contains("cells.cancel"))
 
     @Test fun theWindowSaysTheRestComesInTheBackground() {
         val ui = MapLoadUi(MapLoadUi.Kind.LOADING, 30, null, regions = 6, multiDay = true, route = true)

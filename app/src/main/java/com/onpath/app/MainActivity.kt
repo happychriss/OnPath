@@ -176,7 +176,6 @@ class MainActivity : ComponentActivity() {
                             onStartNavigation = {
                                 vm.setup.openSetup(com.onpath.app.setup.Purpose.BEFORE_TOUR) { vm.tourSession.startNavigation() }
                             },
-                            pairCamera = ::startPairCamera,
                         )
                         // full pages fade in and out (PageFade, owner 2026-11-12); Back only while the page is open
                         if (vm.routes.open) BackHandler { vm.routes.open = false }
@@ -184,7 +183,8 @@ class MainActivity : ComponentActivity() {
                             val recNow = vm.recState.collectAsState().value
                             val snap = com.onpath.app.ui.routes.rememberOverviewSnapshot(vm)
                             androidx.compose.runtime.CompositionLocalProvider(LocalRestoreRow provides RestoreRow.of(vm.restoreOffer,
-                                onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() })) { RoutesScreen(
+                                onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }),
+                                com.onpath.app.ui.LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen(
                                 tours = vm.routes.tours,
                                 recordingId = recNow?.tourId ?: -1L,
                                 onBack = { vm.routes.open = false },
@@ -359,7 +359,7 @@ class MainActivity : ComponentActivity() {
                             sync = com.onpath.app.ui.SyncUi.of(vm.sync.state.collectAsState().value,
                                 vm.pairing.pairAsk?.let { com.onpath.app.sync.SyncKeys(it).check }, vm.pairing.pairJoining),
                             syncCb = com.onpath.app.ui.SyncCallbacks(
-                                onOpenCamera = { vm.openPairCamera(::startPairCamera, fromSettings = true) },
+                                onOpenCamera = { vm.openPairCamera(::startPairCamera) },
                                 onPair = vm.pairing::confirmPair,
                                 onCancelPair = vm.pairing::cancelPair,
                                 onUnpair = vm.pairing::unpair,

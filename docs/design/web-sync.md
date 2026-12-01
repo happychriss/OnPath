@@ -488,7 +488,7 @@ the server's busy quiet time wins; a pass is ~2 requests, so ≤ 8 a minute per 
 pull to refresh on My routes → Planned when paired = a pass at once, the spinner until it ends, nothing while quiet or
 during a tour), `PlanSyncPass` (saved routes and imported GPX tracks ⇄
 items; a delete from outside → recycle bin, never a hard delete), `HttpMailbox`, `SyncFiles` (`files/sync/`, atomic,
-excluded from Android backup so a restored phone does not reuse an old mailbox). Pairing: ☰ → Pair with browser opens
+excluded from Android backup so a restored phone does not reuse an old mailbox). Pairing (Meine Touren → Geplant or the Settings card, Chriss 2026-11-30; before that ☰) – Kamera öffnen opens
 the camera; the `#pair=` link reaches the app's plan-link filter (`#p=` stays a plan), `SyncKeys.check` digits, Pair /
 Cancel. Settings → Browser sync: state, Sync now, Unpair. Tests: `CorePlanSyncTest`, `SyncFilesTest`, `SyncTrackTest`,
 and against the real `sync.js` in Node (`tools/sync/e2e.sh`).

@@ -49,6 +49,24 @@ enum class CellWhy {
  */
 data class CellJob(val cells: List<CellId>, val own: CellId?, val why: CellWhy, val margin: List<CellId> = emptyList())
 
+/** The answer as one line: "load|10-543-361,10-544-361" or "later|…". */
+internal object RouteAnswer {
+    fun encode(a: Pair<Set<CellId>, Boolean>?): String? = a?.let { (c, load) -> (if (load) "load|" else "later|") + c.joinToString(",") { it.id } }
+
+    /** Anything unreadable is no answer (the question comes again). */
+    fun decode(s: String?): Pair<Set<CellId>, Boolean>? {
+        val p = s?.split('|')?.takeIf { it.size == 2 } ?: return null
+        val load = when (p[0]) { "load" -> true; "later" -> false; else -> return null }
+        val cells = p[1].split(',').map { CellId.parse(it) ?: return null }
+        return cells.toSet() to load
+    }
+}
+
+/** Where the last answer to a large route's question is kept over a restart of the app; null = none. */
+interface RouteAnswers {
+    var stored: String?
+}
+
 /**
  * When the map is fetched (docs/design/map-cells.md §9): **the map comes where you plan or where you are**. A search
  * result loads at once (T2), a tap on the world map asks first (T2b); scrolling and zooming never download. Pure rules
@@ -59,6 +77,7 @@ data class CellJob(val cells: List<CellId>, val own: CellId?, val why: CellWhy, 
  */
 class CellTriggers(
     private val cells: CellSource,
+    private val answers: RouteAnswers? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     /** T5: last request per cell, so a cell the server failed to build is not asked for on every fix. */
@@ -178,7 +197,8 @@ class CellTriggers(
     var routeAsk: RouteAsk? = null
         private set
     /** The corridor last answered for and the answer: the same route, changed a little, is not asked about again. */
-    private var answered: Pair<Set<CellId>, Boolean>? = null
+    private var answered: Pair<Set<CellId>, Boolean>? = RouteAnswer.decode(answers?.stored)
+        set(v) { field = v; answers?.stored = RouteAnswer.encode(v) }
 
     private fun bytesOf(want: List<CellId>): Long = want.sumOf { c -> cells.knownSize(c)?.takeIf { it > 0 } ?: TourCorridor.CELL_BYTES }
 
@@ -189,7 +209,7 @@ class CellTriggers(
     private fun mayLoad(line: List<GeoPoint>, corridor: List<CellId>, want: List<CellId>, activity: Activity?, ask: Boolean): Boolean {
         val bytes = bytesOf(want)
         if (!ask || bytes < ASK_BYTES) return true
-        answerFor(corridor)?.let { load -> answered = corridor.toSet() to load; return load }
+        answerFor(corridor)?.let { load -> corridor.toSet().let { if (it != answered?.first) answered = it to load }; return load }
         routeAsk = RouteAsk(line, corridor, activity, bytes)
         return false
     }

@@ -673,5 +673,51 @@
     "context": "Screen reader label of the × on a set filter chip; %1$s = the filter (\"Wandern\", \"Favoriten\")",
     "priority": 2,
     "confidence": "sicher"
+  },
+  "routes_gpx": {
+    "area": "Meine Touren",
+    "context": "Title row of My tours, beside the import sign: imports a GPX file (said aloud: routes_import_gpx)",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 6
+  },
+  "routes_browser_plan": {
+    "area": "Meine Touren",
+    "context": "Card in Planned while no browser is connected (Chriss 2026-11-30, V1): the planner on the computer",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 24
+  },
+  "routes_browser_connect": {
+    "area": "Meine Touren",
+    "context": "Same card, the action: opens the pairing window",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 22
+  },
+  "routes_browser_connected": {
+    "area": "Meine Touren",
+    "context": "Row in Planned while a browser is connected; under it „synced 3 min ago“",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 24
+  },
+  "routes_filter_open": {
+    "area": "Meine Touren",
+    "context": "Spoken only: the sliders sign in the search box opens activity and sorting",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "routes_done_date": {
+    "area": "Meine Touren",
+    "context": "Date pattern of a done tour (java SimpleDateFormat), this year",
+    "priority": 3,
+    "confidence": "sicher"
+  },
+  "routes_done_date_year": {
+    "area": "Meine Touren",
+    "context": "Date pattern of a done tour (java SimpleDateFormat), another year",
+    "priority": 3,
+    "confidence": "sicher"
   }
 }

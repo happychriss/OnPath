@@ -66,8 +66,8 @@ interface TourSessionHost {
      * silent start). What Plan's word top right already knows of this line answers at once, unless [fresh].
      */
     fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) = done(false)
-    /** A followed track's margin loads (a route's does since it was computed); from 300 MB the same question first. */
-    fun loadTrackMaps(line: List<GeoPoint>, activity: Activity) = Unit
+    /** The margin's missing maps are asked for (a track's the first time, a route's that stopped again); from 300 MB the question first. */
+    fun loadMissingMaps(line: List<GeoPoint>, activity: Activity) = Unit
 }
 
 /** The maps in the box before the start: some are missing, or all came while it was open. */
@@ -172,7 +172,7 @@ class TourSession(
             if (recState.value != null) return@mapsMissing
             if (of !== (shown ?: route)) { checkStart(); return@mapsMissing } // the plan changed meanwhile: look again
             straightAsk = straight; mapsAsk = if (missing) StartMaps.MISSING else null; mapsFor = of
-            if (missing && shown != null) host.loadTrackMaps(line, activity)
+            if (missing) host.loadMissingMaps(line, activity)
             if (!straight && !missing) startNavigation(force = true)
         }
     }

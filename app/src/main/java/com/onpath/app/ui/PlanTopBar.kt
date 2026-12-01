@@ -34,7 +34,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.RadioButtonChecked
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.DropdownMenu
@@ -75,10 +74,6 @@ class PlanMenu(
     val onSettings: () -> Unit = {},
     /** Called when the menu opens (refresh the saved-routes count). */
     val onOpened: () -> Unit = {},
-    /** "Pair with browser" / "Paired with browser ✓" (plan sync with the web planner); null hides it. */
-    val onPairBrowser: (() -> Unit)? = null,
-    /** What the sync item shows; a [SyncMenuUi.warning] also puts the amber dot on ☰ (owner 2026-10-30). */
-    val sync: SyncMenuUi = SyncMenuUi(),
     /**
      * "Phone setup" as the first item, red with ⚠ (owner 2026-10-30): only while a tour needs something from the phone
      * (SettingsSummary.phoneNeeded); null hides it.
@@ -105,11 +100,6 @@ class PlanMenu(
      */
     val onHelp: (() -> Unit)? = null,
 ) {
-    /**
-     * The dot on ☰: only the browser sync's amber warning. Unsaved has no sign any more (owner 2026-11-06: nothing is
-     * lost – a plan leaving the map goes under My routes → Zuletzt).
-     */
-    val dotWarn: Boolean get() = onPairBrowser != null && sync.warning != null
 }
 
 /**
@@ -177,11 +167,6 @@ internal fun AppMenuButton(menu: PlanMenu, initiallyOpen: Boolean = false, squar
         else Surface(onClick = { menu.onOpened(); open = true }, shape = CircleShape, color = OnPathColors.MapGround, modifier = Modifier.size(56.dp).semantics { contentDescription = Txt.s(Res.string.plan_menu) }.floatShadow(CircleShape)) {
             Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Menu, contentDescription = null, tint = OnPathColors.PlanAccent) }
         }
-        // amber dot: the browser sync needs a look (never for plain offline) – the ☰ item says why. Unsaved changes have
-        // their own sign beside the mode label (owner 2026-11-06, #41 B), no dot
-        val dot = if (menu.dotWarn) OnPathColors.Warn else null
-        if (dot != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp)
-            .size(12.dp).background(dot, CircleShape).border(2.dp, OnPathColors.CardWhite, CircleShape))
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = DpOffset(0.dp, 4.dp)) {
             PlanMenuItems(menu, close = { open = false })
         }
@@ -212,27 +197,7 @@ internal fun PlanMenuItems(menu: PlanMenu, close: () -> Unit) {
     menu.onNewPlan?.let { n -> MenuItem(Icons.Filled.Close, str(Res.string.plan_close_plan)) { close(); n() } }
     menu.onRecordWithoutPlan?.let { r -> MenuItem(Icons.Outlined.RadioButtonChecked, str(Res.string.plan_menu_record_without_plan)) { close(); r() } }
     HorizontalDivider()
-    menu.onPairBrowser?.let { p -> SyncMenuItem(menu.sync, enabled = st.settings) { close(); p() } }
     MenuItem(Icons.Outlined.Settings, str(Res.string.common_settings), enabled = st.settings) { close(); menu.onSettings() }
-}
-
-/**
- * One plain menu line (owner 2026-11-07: "einfach ein Menüeintrag"): "Mit Browser verbinden" / "Browser-Verbindung"
- * ([SyncMenuUi.labelPaired]), no subtitle, no ✓. The state shows only in the leading icon: a problem worth a look makes
- * the same sync icon amber (and the ☰ dot) – the screen reader hears the reason. A tap opens the pairing / Browser sync,
- * where the status stands ("Verbunden seit …", "Zuletzt abgeglichen", Trennen).
- */
-@Composable
-private fun SyncMenuItem(ui: SyncMenuUi, enabled: Boolean, onClick: () -> Unit) {
-    val warn = ui.warning != null
-    val label = str(if (ui.labelPaired) Res.string.sync_menu_paired else Res.string.sync_menu_pair)
-    val said = if (warn && ui.line != null) str(Res.string.sync_menu_attention, ui.line) else label
-    DropdownMenuItem(
-        text = { Text(label) },
-        enabled = enabled, onClick = onClick,
-        leadingIcon = { Icon(Icons.Outlined.Sync, contentDescription = null, tint = if (warn) OnPathColors.Warn else LocalContentColor.current) },
-        modifier = Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = said },
-    )
 }
 
 @Composable
