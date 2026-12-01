@@ -38,7 +38,7 @@ import com.onpath.app.ui.warmShadow
 import com.onpath.strings.*
 
 /**
- * Form B ("ich kann weitermachen", owner 2026-11-19 „einfach nur Prozent, muss aber passen für die gesamte Aktion“): one
+ * The background's sign ("ich kann weitermachen", owner 2026-11-19 „einfach nur Prozent, muss aber passen für die gesamte Aktion“): one
  * small sign beside the map that covers nothing – a ring only, filled by the map areas of the whole action counted
  * ([fraction], VISION 2026-11-27: facts, no percent; null = Android's calm ring), no names, no words; [count] („3 von 7
  * Kartenbereichen“) is for TalkBack. The pill looks small; the tap target is ≥ 48 dp.

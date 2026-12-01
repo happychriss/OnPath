@@ -584,8 +584,8 @@ private fun PullToSync(onPull: (() -> Unit)?, pulling: Boolean, content: @Compos
  * A My routes row – L1 (owner 2026-11-13, after the map sketches): a square map tile left (the route on the offline map,
  * [thumb]; without a picture the line on paper, without a line the kind's sign), then the name (+ tags), the activity
  * ("Wandern · T2" with its sign, the app's own labels) and the facts; at the right ⋮ over the star ([onFavourite]; filled
- * gold = favourite). A tap on the row opens the large overview. The date line went (the tab says the kind, the sort chips
- * how new); no › any more – the tile shows what a tap opens.
+ * gold = favourite). A tap on the row opens the large overview. A done
+ * tour's date stands in the activity line; no › any more – the tile shows what a tap opens.
  */
 @Composable
 private fun TourCard(

@@ -12,7 +12,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Pairing with a browser (A-007 / A-017, docs/design/web-sync.md) – the pairing half of the browser sync, out of
- * AppViewModel (review Arch 3, owner 2026-11-01), the same code: ☰ → Pair, the camera, a scanned link's question, Pair /
+ * AppViewModel (review Arch 3, owner 2026-11-01), the same code: Pair (My routes, Settings), the camera, a scanned link's question, Pair /
  * Cancel / Unpair and where the app lands afterwards. The sync itself, its passes and the routing of plans from the
  * browser stay in the ViewModel. [screens] = what pairing reads and changes of the app's screens.
  */

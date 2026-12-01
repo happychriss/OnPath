@@ -261,7 +261,7 @@ class MainActivity : ComponentActivity() {
                     }
                     if (vm.settingsSlice.showSettings) BackHandler { vm.settingsSlice.settingsBack() }
                     PageFade(vm.settingsSlice.showSettings) { com.onpath.app.ui.LiveShareLayer(vm) {
-                        // Offline maps: what loads – the sign beside the map's number and its details sheet (form B)
+                        // Offline maps: what loads – the sign beside the map's number and its details sheet
                         val loads = com.onpath.app.ui.rememberBackgroundDownload(vm)
                         var loadsOpen by remember { mutableStateOf(false) }
                         if (loadsOpen && loads != null) com.onpath.app.ui.BackgroundDownloadSheet(loads,
@@ -655,7 +655,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * ☰ → Pair with browser / Settings → Browser sync → Open camera: the phone's camera app (it reads QR codes) – the
+     * My routes → the browser row / Settings → Browser sync → Open camera: the phone's camera app (it reads QR codes) – the
      * pairing link it opens comes back to OnPath through the plan-link filter (PlanLinks, `#pair=`). Throws without a
      * camera app: [com.onpath.app.ui.PairEntry] falls back.
      */
