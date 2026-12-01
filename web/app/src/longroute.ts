@@ -58,10 +58,8 @@ const allowed = new Set<string>();
 
 /** Texts of the not-routed line after Cancel: "Route not calculated – very long plan." + "Plan anyway". */
 export let notRoutedTexts = { line: t('plan_not_routed_long'), button: t('plan_calculate') }; // no „Trotzdem planen“ (owner 2026-11-28)
-/** Whether the not-routed line is the long plan's (its button = "Plan anyway") rather than a stopped wait's. */
-let notRoutedLong = true;
 /** The not-routed line for another reason (the app's NotRouted.STOPPED after Cancel of the wait). */
-export function setNotRouted(line: string, button: string) { notRoutedTexts = { line, button }; notRoutedLong = false; }
+export function setNotRouted(line: string, button: string) { notRoutedTexts = { line, button }; }
 
 /** The plan before a point edit: its points and their names (for "far from your route"). */
 export interface Before { points: LatLon[]; names: (string | undefined)[] }
@@ -77,7 +75,6 @@ export type LongAnswer = 'plan' | 'cancel' | { fresh: LatLon };
 export async function longRouteOk(engine: EngineClient, a: Ask, points: LatLon[], activity: Activity,
   before?: Before | null, stale: () => boolean = () => false, names: (string | undefined)[] = []): Promise<LongAnswer> {
   notRoutedTexts = { line: a.notRouted ?? notRoutedTexts.line, button: a.again ?? notRoutedTexts.button };
-  notRoutedLong = true;
   void activity;
   const far = before ? farPoint(a, points, before, names) : null;
   // the planner just starts what it can route (owner 2026-11-29 12:32, „dann soll er anfangen zu planen … Zeit abschätzen,

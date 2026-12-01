@@ -26,8 +26,6 @@ export function problem(area: string, message: string, e?: unknown, level: 'warn
   console.warn(`[${area}] ${message}`, e ?? ''); // warn, not error: the page recovered (the smokes fail on console errors)
 }
 
-export function problemList(): Problem[] { return [...problems.values()]; }
-
 export function addDiagSection(f: () => string) { sections.push(f); }
 
 /** The report: page, browser, problems, the registered sections. */

@@ -501,7 +501,6 @@ export class MultiDay {
     const r = n != null ? this.view?.rows[n - 1] : null;
     this.h.markRange(r ? [r.fromM, r.toM] : null);
     // the sheet's profile: the whole trip with the day borders, an open day only its own part (owner's sketch 2026-11-27)
-    const tourOn = document.body.classList.contains('tourpanel');
     this.profileHead(r ?? null);
     this.box.querySelectorAll<HTMLButtonElement>('.today').forEach((row) => {
       const on = Number(row.dataset.day) === n; row.classList.toggle('sel', on); row.setAttribute('aria-pressed', String(on));

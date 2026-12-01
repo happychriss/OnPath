@@ -71,10 +71,3 @@ export function pointTarget(room: maplibregl.PaddingOptions, w: number, h: numbe
   return [tx, p.top + Math.max(0, (fh - block) / 2) + ch + GAP];
 }
 
-/** Map-pixel boxes of the elements the card must not cover (inside [stage]). */
-export function boxesOf(stage: HTMLElement, sel: string[]): Box[] {
-  const s = stage.getBoundingClientRect();
-  return sel.flatMap((q) => [...stage.querySelectorAll<HTMLElement>(q)]).filter((e) => !e.hidden && e.offsetParent !== null)
-    .map((e) => { const r = e.getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; })
-    .filter((b) => b.w > 0 && b.h > 0);
-}

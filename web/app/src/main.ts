@@ -47,7 +47,7 @@ import { LoadOverlay, watchTiles, ENGINE_UNITS, LINK_UNITS, type PlanIn } from '
 import { WaitFaces } from './waitfaces';
 import { loadWaitEngine, waitEngineReady, waitEstimate, loadMs as waitLoadMs } from './waitengine';
 import { MapAreas, type MapTexts } from './areas';
-import { t, tp, lang, languages, switchLanguage, number, distance, locale } from './i18n';
+import { t, tp, lang, languages, switchLanguage, number } from './i18n';
 import { appHint } from './apphint';
 import { setupSheetSteps } from './sheetstep';
 import { installDiag, addDiagSection, problem } from './diag';
