@@ -63,7 +63,6 @@
     <string name="wait_step_check">check</string>
     <string name="wait_step_checking">checking</string>
     <string name="wait_leg">Section %1$d</string>
-    <string name="plan_progress_km">%1$s of %2$s km · %3$s</string>
     <string name="plan_hint_first_point_question">Where to?</string>
     <string name="plan_hint_tap_hold">Hold to set a point here.</string>
     <string name="plan_hold_pill">Hold to plan here</string>
@@ -199,7 +198,6 @@
         <item quantity="other">Removes the %1$d points before it</item>
     </plurals>
     <string name="plan_start_finish_here">Set as start of the round trip</string>
-    <string name="plan_same_round_trip">Same round trip, starts here</string>
     <string name="plan_finding_shared_place">Finding the shared place…</string>
     <string name="plan_resize_panel">Resize panel</string>
     <string name="plan_sheet_bigger">Make the panel bigger</string>

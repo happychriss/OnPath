@@ -9,7 +9,6 @@
     <string name="days_load_gpx">GPX-Track laden</string>
     <string name="days_load_gpx_line">Anfang und Ende kannst du danach zuschneiden.</string>
     <string name="days_open_saved">Gespeicherte Route öffnen</string>
-    <string name="days_open_saved_line">Aus Meine Touren.</string>
     <string name="days_append_more">Noch etwas anhängen:</string>
     <string name="days_next_days">Weiter: Tage festlegen</string>
     <string name="days_trim_start">Anfang</string>
@@ -37,7 +36,6 @@
     <string name="days_open_night">Nacht noch offen</string>
     <string name="days_overnight">Übernachtung</string>
     <string name="days_hotel">Hotel</string>
-    <string name="days_over_limit">Über der Grenze: %1$s</string>
     <string name="days_night_n">Nacht %1$d</string>
     <string name="days_hotel_title">Hotel · Nacht %1$d</string>
     <string name="days_hotel_hint">Hotel suchen oder Google-Maps-, Booking-Link oder Adresse einfügen</string>
@@ -59,7 +57,6 @@
     <string name="days_planning">Planung</string>
     <string name="days_not_saved">Nicht gespeichert</string>
     <string name="days_changed">Geändert · nicht gespeichert</string>
-    <string name="days_saved">Gespeichert</string>
     <string name="days_whole_trip">Gesamte Reise</string>
     <string name="days_profile_whole_trip">Höhenprofil · gesamte Reise</string>
     <string name="days_profile_day">Höhenprofil · %1$s</string>

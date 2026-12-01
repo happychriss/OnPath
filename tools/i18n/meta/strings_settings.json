@@ -422,13 +422,6 @@
     "confidence": "sicher",
     "max": 22
   },
-  "settings_map_planning": {
-    "area": "Settings · Map",
-    "context": "Small heading above the planning vibration switch",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 30
-  },
   "settings_map_vibrate": {
     "area": "Settings · Map",
     "context": "Switch title",
@@ -436,27 +429,12 @@
     "confidence": "sicher",
     "max": 34
   },
-  "settings_map_vibrate_sub": {
-    "area": "Settings · Map",
-    "context": "Line under the switch",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 90
-  },
   "settings_nav_offroute": {
     "area": "Settings · Navigation",
     "context": "Switch title",
     "priority": 2,
     "confidence": "sicher",
     "max": 34
-  },
-  "settings_nav_offroute_sub": {
-    "area": "Settings · Navigation",
-    "context": "Line under the switch",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 90,
-    "decided": "donald 2026-11-06: no \"Vibration\" here – the vibration has its own switch under it"
   },
   "settings_nav_warn_after": {
     "area": "Settings · Navigation",
@@ -479,13 +457,6 @@
     "priority": 2,
     "confidence": "sicher",
     "max": 34
-  },
-  "settings_nav_vibrate_off_sub": {
-    "area": "Settings · Navigation",
-    "context": "Line under the switch",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 90
   },
   "settings_nav_junction": {
     "area": "Settings · Navigation",
@@ -534,12 +505,6 @@
     "priority": 2,
     "confidence": "sicher",
     "max": 34
-  },
-  "settings_pace_learn": {
-    "area": "Settings · Your pace",
-    "context": "Last line of the pace page",
-    "priority": 2,
-    "confidence": "sicher"
   },
   "settings_upd_banner_title": {
     "area": "Update card",

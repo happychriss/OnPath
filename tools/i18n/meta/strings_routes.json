@@ -78,13 +78,6 @@
     "priority": 1,
     "confidence": "sicher"
   },
-  "routes_sac_title": {
-    "area": "Activity picker",
-    "context": "Small label above the T1–T5 row, shown when Hike is chosen",
-    "priority": 1,
-    "confidence": "sicher",
-    "max": 32
-  },
   "routes_sac_button_desc": {
     "area": "Activity picker",
     "context": "Content description (accessibility) of one T-level button: 'T3 · Demanding mountain hiking'. %1$d = level 1-5, %2$s = level name",

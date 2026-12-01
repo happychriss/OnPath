@@ -14,7 +14,6 @@
     <string name="routes_data_download_paths">Download paths for route planning (≈ 10 MB)</string>
 
     <string name="routes_activity_title">Activity</string>
-    <string name="routes_sac_title">Hiking difficulty (SAC)</string>
     <string name="routes_sac_button_desc">T%1$d · %2$s</string>
     <string name="routes_sac_1_name">Hiking</string>
     <string name="routes_sac_1_text">Well-built path, flat or slightly steep. No fall risk. Trainers are enough.</string>
