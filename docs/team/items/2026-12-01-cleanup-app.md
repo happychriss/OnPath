@@ -12,6 +12,7 @@ How: every top-level and member name of `app|core|state/src/main` and every stri
 9. `ui/MapLoad.kt:324 MapLoadPanel` and `Theme.kt:414 OnPathThemeValues` – test entry points only, harmless – leave
 10. `wait`: the welcome page (`setupWelcome`, `onWelcomeNow`, `setup_welcome_now`) goes with `feat/first-start` fad47c84a, `SyncMenuUi` is gone since ac9fb59b0, `RestoreAsk` gone (946efe119), the calendar sign and the sort chips gone (ac9fb59b0): nothing left in code
 11. `WebSign` (web/engine) + its `WebWaitTest` case – HP's, backlog line exists
+11b. `PlanEditState.recalcRow` / `canRecalcFromScratch` / `recalcFromScratch` + `WebPlanChain.recalcRowShown/recalcFromScratch` (website role's find): only tests call them – F-PLAN-26 (owner's card 2026-11-28) keeps the full recalculation „for tests only“; `recalcRow` itself is the old menu row – unsicher, needs the owner's line changed first
 **2 Texts DE + EN without a use** (no `.kt/.ts` names them; also the line in `tools/i18n/meta`) – all sicher unless said
 12. `days_open_saved_line`, `days_over_limit`, `days_saved` (strings_days) · 13. `nav_plan_anyway`, `nav_add_stop`, `nav_wait` (strings_navigate) · 14. `plan_progress_km`, `plan_same_round_trip` (strings_plan)
 15. `plan_from_my_position` (named by `PlaceAddMenuTest`), `plan_pin_add` (named by `FoundPlacePinTest`) – test names them only – unsicher
