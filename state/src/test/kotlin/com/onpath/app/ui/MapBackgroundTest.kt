@@ -1,0 +1,110 @@
+package com.onpath.app.ui
+
+import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellState
+import com.onpath.app.domain.OfflineReady
+import com.onpath.app.ui.MapBackground.Look
+import com.onpath.app.ui.MapBackground.Sign
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.util.Locale
+
+/** A map sent to the background (Chriss 2026-11-30 21:12): the one sign top right in Plan – F-PLAN-33. */
+class MapBackgroundTest {
+    private val a = CellId(543, 361)
+    private val b = CellId(544, 361)
+    private val before = Locale.getDefault()
+    @Before fun lang() = Locale.setDefault(Locale.GERMANY)
+    @After fun back() = Locale.setDefault(before)
+
+    private fun sign(vararg s: Pair<CellId, CellState>, phone: Set<CellId> = emptySet(), areas: Set<CellId> = setOf(a, b)) =
+        MapBackground.sign(areas, { s.toMap()[it] ?: CellState.None }, { it in phone })
+
+    @Test fun loadsWhileTheServerBuildsDownloadsOrJoins() {
+        for (s in listOf(CellState.Requested, CellState.Queued(1, 300), CellState.Building("base", .2, null), CellState.Downloading(0, 0), CellState.Installing))
+            assertEquals("$s", Sign.LOADING, sign(a to s, b to CellState.Ready("1")))
+        assertEquals("one loads, one waits", Sign.LOADING, sign(a to CellState.Downloading(1, 2), b to CellState.WaitingForWifi(1)))
+    }
+
+    @Test fun saysWhyItWaits() {
+        assertEquals(Sign.WIFI, sign(a to CellState.WaitingForWifi(1), b to CellState.Ready("1")))
+        assertEquals(Sign.OFFLINE, sign(a to CellState.Offline("x"), b to CellState.Offline("x")))
+        assertEquals(Sign.SERVER, sign(a to CellState.Offline("x", serverSide = true), b to CellState.Ready("1")))
+        assertEquals(Sign.FAILED, sign(a to CellState.Failed("x"), b to CellState.Ready("1")))
+    }
+
+    @Test fun doneOnlyWhenAllIsThere_andDroppedAreasAreNoLonger() {
+        assertEquals(Sign.DONE, sign(a to CellState.Ready("1"), phone = setOf(b)))
+        assertEquals("dropped (None) does not count", Sign.DONE, sign(a to CellState.Ready("1")))
+        assertNull("all dropped", sign())
+        assertNull(sign(areas = emptySet()))
+    }
+
+    private fun label(route: OfflineReady.State? = null, s: Sign? = null, trip: Boolean = false, notice: Boolean = false) =
+        MapBackground.label(route, s, trip, notice)
+
+    /** Orange while a map loads, with and without a route; grey when it is there; never two. */
+    @Test fun oneSign() {
+        assertEquals(Look.ORANGE, label(s = Sign.LOADING)!!.look)
+        assertEquals(Look.ORANGE, label(OfflineReady.State.LOADING)!!.look)
+        assertEquals(OfflineReady.pillWord(OfflineReady.State.LOADING), label(OfflineReady.State.LOADING, Sign.LOADING)!!.text)
+        assertEquals("the route is there, another map still loads", Look.ORANGE, label(OfflineReady.State.READY, Sign.LOADING)!!.look)
+        assertNull("the route's own grey label", label(OfflineReady.State.READY, Sign.DONE))
+        assertNull("incomplete: the route's own label says the worse", label(OfflineReady.State.MISSING, Sign.LOADING))
+        assertNull("the trip's label stands there", label(OfflineReady.State.READY, Sign.LOADING, trip = true))
+        assertEquals(Look.GREY, label(s = Sign.DONE)!!.look)
+        assertNull(label())
+    }
+
+    /** A wait or a failure that a pill or a box already says is not said again. */
+    @Test fun neverSaidTwice() {
+        for (s in listOf(Sign.WIFI, Sign.OFFLINE, Sign.SERVER, Sign.FAILED)) {
+            assertNull("$s", label(s = s, notice = true))
+            assertFalse("$s does not turn", label(s = s)!!.turning)
+        }
+        assertTrue(label(s = Sign.LOADING, notice = true)!!.turning)
+    }
+
+    @Test fun onlyWhatLoadsOrWaitsOpensTheProgress() {
+        assertTrue(label(s = Sign.LOADING)!!.opens)
+        assertTrue(label(OfflineReady.State.LOADING)!!.opens)
+        assertFalse(label(s = Sign.DONE)!!.opens)
+    }
+
+    /** Done: green for ten seconds, with and without a route, then grey (Chriss 2026-11-30 21:56). */
+    @Test fun greenForTenSecondsThenGrey() {
+        assertEquals(10_000L, MapBackground.GREEN_MS)
+        fun at(route: OfflineReady.State?, s: Sign?, green: Boolean) = MapBackground.label(route, s, trip = false, notice = false, green = green)
+        assertEquals(Look.GREEN, at(null, Sign.DONE, true)!!.look)
+        assertEquals(Look.GREY, at(null, Sign.DONE, false)!!.look)
+        assertEquals(Look.GREEN, at(OfflineReady.State.READY, null, true)!!.look)
+        assertEquals(OfflineReady.pillWord(OfflineReady.State.READY), at(OfflineReady.State.READY, null, true)!!.text)
+        assertNull("then the route's own grey label", at(OfflineReady.State.READY, null, false))
+        assertEquals("loading again wins", Look.ORANGE, at(OfflineReady.State.READY, Sign.LOADING, true)!!.look)
+        assertNull("nothing to be done with", at(null, null, true))
+        assertNull(at(OfflineReady.State.MISSING, Sign.DONE, true))
+    }
+
+    /** Only what was seen loading turns green; a plan that is there already, or one that was cleared, does not. */
+    @Test fun greenOnlyAfterLoading() {
+        val d = MapBackground.Done()
+        d.seen(loading = false, done = true, now = 0)
+        assertFalse("never loaded", d.green(1))
+        d.seen(loading = true, done = false, now = 1_000)
+        assertFalse(d.green(2_000))
+        d.seen(loading = false, done = true, now = 5_000)
+        assertTrue(d.green(5_000)); assertTrue(d.green(14_999)); assertFalse(d.green(15_000))
+        d.seen(loading = false, done = true, now = 9_000)
+        assertFalse("not again and again", d.green(15_500))
+        d.seen(loading = true, done = false, now = 20_000)
+        assertFalse("loading again", d.green(20_000))
+        d.seen(loading = false, done = false, now = 21_000) // the plan was cleared
+        d.seen(loading = false, done = true, now = 22_000)
+        assertFalse(d.green(22_000))
+    }
+}

@@ -115,7 +115,7 @@ class MapDataFlow(
         // asked right before each download (owner): does a point request still belong to the user?
         cells.relevance = object : com.onpath.app.cells.MapCells.Relevance {
             override fun waiting(): Set<com.onpath.app.cells.CellId> =
-                loadModalFor + (cellJob?.takeIf { it.why == com.onpath.app.cells.CellWhy.TAPPED }?.cells ?: emptyList())
+                loadModalFor + background.areas + (cellJob?.takeIf { it.why == com.onpath.app.cells.CellWhy.TAPPED }?.cells ?: emptyList())
             override fun stillNear(c: com.onpath.app.cells.CellId): Boolean {
                 if (recState.value != null || mode == AppMode.NAVIGATE) return true // on tour: the map ahead (T5)
                 val pts = waypoints.toList() + listOfNotNull(searchMark?.let { GeoPoint(it.lat, it.lon) },
@@ -127,7 +127,7 @@ class MapDataFlow(
             val inst = cells.installed.value.map { it.id }.toSet()
             val loading = cells.states.value.filter { (c, s) -> c !in inst && s != com.onpath.app.cells.CellState.None &&
                 s !is com.onpath.app.cells.CellState.Ready && s !is com.onpath.app.cells.CellState.Failed }.keys.sorted()
-            if (loading.isNotEmpty() && cells.downloadsAvailable) cellJob = com.onpath.app.cells.CellJob(loading, null, com.onpath.app.cells.CellWhy.PLANNED)
+            if (loading.isNotEmpty() && cells.downloadsAvailable) { cellJob = com.onpath.app.cells.CellJob(loading, null, com.onpath.app.cells.CellWhy.PLANNED); background.hide(loading) }
         }
         scope.launch { tracker.location.filterNotNull().collect { cellsForFix(it) } }
         // a tour runs (Navigate): newer map versions wait – the map never switches under the user's feet
@@ -197,7 +197,7 @@ class MapDataFlow(
     }
 
     /** The user drags the map (true) / the map came to rest (false): new map areas are not joined meanwhile. */
-    fun userBusy(on: Boolean) = safeCells("gesture") { cells.userBusy = on }
+    fun userBusy(on: Boolean) = safeCells("gesture") { cells.userBusy = on; if (on) background.touched(android.os.SystemClock.uptimeMillis()) }
 
     /**
      * A tour starts on the plan's route [line] (F-OFF-02 "started route", owner: "new route – even without signal"): map
@@ -361,7 +361,7 @@ class MapDataFlow(
         val here = first || job?.why == com.onpath.app.cells.CellWhy.HERE
         val many = key == "modal" && multiDayModal
         val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null)) }
-            ?.copy(here = here, multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size)
+            ?.copy(here = here, asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size)
         if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false } // everything there
         return ui
     }
@@ -369,7 +369,7 @@ class MapDataFlow(
     /** Modal (failed) → Close: the modal goes; the card shows the failure with Retry. */
     fun hideLoadModal() { loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop() }
     private fun leaveRoute(keep: Set<com.onpath.app.cells.CellId>) { if (loadModalFor.isNotEmpty()) { loadModalFor = RouteWaitRule.left(loadModalFor, { loadTags[it]?.why == LoadWhy.ROUTE }, keep); if (loadModalFor.isEmpty()) { multiDayModal = false; mapWaits.drop() } } }
-    private var multiDayModal by mutableStateOf(false) // a trip's other days load behind the window ([loadTourMaps], MD-11)
+    /* a trip's other days load behind the window ([loadTourMaps], MD-11) */ private var multiDayModal by mutableStateOf(false); val background = MapBackgroundState(cellsOf, { routingData }, { progressMemory.shares }, { loadTags[it]?.why == LoadWhy.ROUTE }, { cellJob?.why == com.onpath.app.cells.CellWhy.HERE }) // sent to the background (F-PLAN-33)
 
     // ---------------- routing data (loaded by the app itself, also on a fresh install) ----------------
 
@@ -509,7 +509,7 @@ class MapDataFlow(
     fun cancelLoadModal() {
         Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
         // the first map of the area too ([firstMapWait]): the same areas do not open it again
-        firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
+        background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
         hideLoadModal()
     }
 
@@ -848,7 +848,7 @@ class MapDataFlow(
     fun cancelAllDownloads() {
         safeCells("cancel all") { cells.cancelAll() }
         safeRouting("cancel all") { routingData.cancel() }
-        loadModalFor = emptySet(); routingModal = false; multiDayModal = false
+        loadModalFor = emptySet(); routingModal = false; multiDayModal = false; background.clear()
         cellJob = null
         downloadDetailsOpen = false
     }

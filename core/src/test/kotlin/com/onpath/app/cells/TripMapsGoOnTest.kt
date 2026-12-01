@@ -74,7 +74,10 @@ class TripMapsGoOnTest {
         first.start()
         first.request(listOf(a, b), CellReason.CORRIDOR, ownPoint = false)
         waitFor("building") { first.state(b) is CellState.Building }
-        scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        // the app ended: its worker is really gone (a cancelled one goes on for a moment, and two in one folder disturb each other – red 8 of 60, 2026-11-30)
+        val old = scope.coroutineContext[kotlinx.coroutines.Job]!!
+        kotlinx.coroutines.runBlocking { old.cancel(); old.children.forEach { it.join() } }
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         server.buildPolls = 0
         val next = cells()
         next.tourCells = setOf(a, b) // MultiDaySlice.start, from the kept ids

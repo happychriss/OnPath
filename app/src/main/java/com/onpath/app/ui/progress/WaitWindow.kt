@@ -51,6 +51,8 @@ import com.onpath.app.ui.warmShadow
 
 /** At this font scale and above the line gets its own row and the step rows take their short labels. */
 const val WAIT_WINDOW_LARGE_FONT = 1.5f
+/** A longer button label („Im Hintergrund laden“) leaves the line beside it no room: the line gets its own row. */
+private const val LONG_BUTTON = 15
 
 /** The window's content (also drawn by the screenshot tests, which cannot show a Dialog window). */
 @OptIn(ExperimentalLayoutApi::class)
@@ -107,7 +109,7 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
                     }
                 }
             }
-            if (large || buttons.size > 1) {
+            if (large || buttons.size > 1 || ui.line != null && buttons.any { it.label.length > LONG_BUTTON }) {
                 ui.line?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
                         modifier = Modifier.padding(top = 10.dp, end = 8.dp))

@@ -17,7 +17,7 @@ class OneMotionRuleTest {
         assertTrue(w.contains("WaitMotion.opened()") && w.contains("WaitMotion.closed()"))
     }
 
-    /** The offline state top right is words and a still sign – also while it loads beside the pill or the box (captain 2026-11-30). */
+    /** The route's own offline label is words and a still sign (captain 2026-11-30); the orange one of a map in the background turns, never beside a wait window (F-PLAN-33, Chriss 2026-11-30). */
     @Test fun theOfflineStateTopRightDoesNotTurn() {
         val block = src("MapFooter.kt").substringAfter("fun MapCreditTop(").substringBefore("object CreditPlace")
         for (w in listOf("rotate(", "InfiniteTransition", "ProgressIndicator", "animate")) assertTrue("$w in MapCreditTop", !block.contains(w))
@@ -30,6 +30,7 @@ class OneMotionRuleTest {
             "NotRoutedBar.kt" to listOf("if (busy && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
             "suggest/SuggestSheet.kt" to listOf("if (taking && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
             "MessageCard.kt" to listOf("if (b.busy && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
+            "MapBackgroundUi.kt" to listOf("ui.turning && WaitMotion.othersMove()"),
             "progress/BesideSign.kt" to listOf("if (!WaitMotion.othersMove()) return"),
         )
         for ((file, lines) in asks) for (l in lines) assertTrue("$file: $l", src(file).contains(l))

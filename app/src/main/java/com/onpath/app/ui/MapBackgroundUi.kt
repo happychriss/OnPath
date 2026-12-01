@@ -1,0 +1,107 @@
+package com.onpath.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.onpath.app.cells.CellState
+import com.onpath.app.domain.OfflineReady
+import com.onpath.app.ui.progress.WaitButton
+import com.onpath.app.ui.progress.WaitMotion
+import com.onpath.app.ui.progress.WaitWindowDialog
+import com.onpath.strings.*
+
+/** The sign at the place of „Offline verfügbar“. [still]: the ring for screenshots. */
+@Composable
+fun MapBackgroundLabel(ui: MapBackground.Label, onOpen: () -> Unit, still: Float? = null) {
+    val orange = ui.look == MapBackground.Look.ORANGE
+    val (ground, ink) = when (ui.look) {
+        MapBackground.Look.ORANGE -> OnPathColors.TripLoading to OnPathColors.Ink
+        MapBackground.Look.GREEN -> OnPathColors.Green to Color.White
+        MapBackground.Look.GREY -> Color(0xB3FFFFFF) to Color(0xFF333333)
+    }
+    val tap = if (ui.opens) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier
+    Row(Modifier.padding(bottom = 4.dp).clip(OnPathShapes.Small).then(tap).background(ground)
+        .padding(horizontal = 5.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        val m = Modifier.size(12.dp)
+        when {
+            ui.turning && still != null -> CircularProgressIndicator(progress = { still }, modifier = m, color = ink, strokeWidth = 2.dp)
+            ui.turning && WaitMotion.othersMove() -> CircularProgressIndicator(m, color = ink, strokeWidth = 2.dp) // one thing moves
+            !orange && !ui.turning -> Icon(Icons.Filled.Check, null, tint = ink, modifier = m)
+        }
+        if (ui.turning || !orange) Spacer(Modifier.width(4.dp))
+        Text(ui.text, style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1, fontWeight = if (ui.look != MapBackground.Look.GREY) FontWeight.SemiBold else null)
+    }
+}
+
+/** The sign for what loads now, as [MapCreditTop] draws it; null = the route's or the trip's own label. */
+@Composable
+internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
+    val data = vm.mapData
+    val route = vm.offlineReady?.state
+    val trip = vm.multiDay.tripMaps != null
+    val sign by rememberDerived(vm.cells.states, vm.cells.installed) { s, i ->
+        val here = i.mapTo(HashSet()) { it.id }
+        MapBackground.sign(data.background.areas, { s[it] ?: CellState.None }, { it in here })
+    }
+    val loading = route == OfflineReady.State.LOADING || sign == MapBackground.Sign.LOADING
+    val done = !loading && (route == OfflineReady.State.READY || route == null && sign == MapBackground.Sign.DONE)
+    var green by remember { mutableStateOf(false) }
+    LaunchedEffect(loading, done) {
+        if (done || sign == null && route == null) data.background.rest()
+        val d = data.background.done
+        d.seen(loading, done, android.os.SystemClock.uptimeMillis())
+        green = d.green(android.os.SystemClock.uptimeMillis())
+        while (green) { kotlinx.coroutines.delay(500); green = d.green(android.os.SystemClock.uptimeMillis()) }
+    }
+    val label = MapBackground.label(route, sign, trip, data.topBoxShown, green) ?: return null
+    return { MapBackgroundLabel(label, { data.background.open = true }) }
+}
+
+/** The sign tapped: the same wait window with where the loading stands; „OK“ closes it, the loading goes on. */
+@Composable
+internal fun MapBackgroundWindow(vm: AppViewModel, blocked: Boolean) {
+    val data = vm.mapData
+    if (!data.background.open) return
+    if (blocked) { LaunchedEffect(Unit) { data.background.open = false }; return }
+    var ui by remember { mutableStateOf<MapLoadUi?>(null) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            ui = data.background.windowUi(vm.cells.states.value, android.os.SystemClock.uptimeMillis())
+            if (ui == null) { data.background.open = false; break }
+            kotlinx.coroutines.delay(1000)
+        }
+    }
+    val shown = ui ?: return
+    WaitWindowDialog(shown.window, backgroundButtons(shown, onOk = { data.background.open = false }, onRetry = data.background::retry,
+        onLoadOnMobile = data.background::onMobile), onSetting = { data.background.open = false; vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) })
+}
+
+/** OK; waiting for Wi-Fi also „Jetzt über Mobilfunk laden“, failed „Erneut versuchen“. */
+@Composable
+internal fun backgroundButtons(ui: MapLoadUi, onOk: () -> Unit, onRetry: () -> Unit, onLoadOnMobile: () -> Unit): List<WaitButton> = listOfNotNull(
+    WaitButton(str(Res.string.common_ok), onOk),
+    if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, onLoadOnMobile) else null,
+    if (ui.kind == MapLoadUi.Kind.FAILED && ui.retryable) WaitButton(str(Res.string.common_try_again), onRetry) else null)

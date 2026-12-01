@@ -37,6 +37,41 @@ class MapWaitTest {
         assertEquals(MapLoadUi.BUILD_TEXT, later.window.note)
     }
 
+    /** The area is there when the 0.4 s are over (captain 2026-11-30): nothing comes, also not the wait's last picture at 100 %. */
+    @Test fun thereBeforeTheBoxOpens_nothingComes() {
+        val w = MapWait()
+        val asked = w.update(listOf(a), mapOf(a to CellState.Requested), emptyMap(), null, null, 0)!!.copy(asked = true)
+        assertFalse("too early", asked.opensBox(300))
+        assertTrue("still on its way at 0.4 s", asked.opensBox(400))
+        val there = w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 350)!!.copy(asked = true)
+        assertEquals(100, there.percent)
+        assertFalse("there: no box", there.opensBox(400))
+        assertFalse("also not for the long wait", there.copy(asked = false).opensBox(9_000))
+        assertNull(w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 400))
+        assertNull("there from the start", MapWait().update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 0))
+        assertFalse("not the user's own: the five seconds stay", asked.copy(asked = false).opensBox(4_999))
+        assertTrue(asked.copy(asked = false).opensBox(5_000))
+    }
+
+    /** Device test 2026-11-30: 15 min in the window, 18 min in the one the sign opens – it measured afresh. The run goes on, the time never rises. */
+    @Test fun sentToTheBackgroundTheSameRunGoesOn() {
+        val states = mapOf<CellId, CellState>(a to CellState.Queued(1, 840))
+        val window = MapWaits({ StepShares.DEFAULT }, learn = {})
+        val back = MapWaits({ StepShares.DEFAULT }, learn = {})
+        var before: MapLoadUi? = null
+        for (t in 0..10) before = window.tick("modal", t * 1000L) { it.update(listOf(a), states, emptyMap(), null, null, t * 1000L) }
+        assertTrue("a time stands: ${before!!.secondsLeft}", before!!.secondsLeft != null)
+        window.handOver(back, "background")
+        // tapped a minute later, more areas by now, the server still says 14 minutes
+        val more = states + (b to CellState.Queued(2, 840))
+        val after = back.tick("background", 70_000) { it.update(listOf(a, b), more, emptyMap(), null, null, 70_000) }!!
+        assertTrue("${before!!.secondsLeft} → ${after.secondsLeft}", after.secondsLeft!! <= before!!.secondsLeft!! - 55)
+        assertTrue("the bar does not go back", after.percent >= before!!.percent)
+        // the window starts anew for another place
+        val fresh = window.tick("modal", 71_000) { it.update(listOf(b), mapOf(b to CellState.Requested), emptyMap(), null, null, 71_000) }!!
+        assertTrue(fresh.percent <= after.percent)
+    }
+
     @Test fun offlinePausesAndSaysWhy() {
         val w = MapWait()
         w.update(listOf(a), mapOf(a to CellState.Downloading(4 * mb, 10 * mb)), emptyMap(), null, null, 0)
