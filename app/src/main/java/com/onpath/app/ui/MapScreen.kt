@@ -504,7 +504,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     if (placed.pill != null) {
         MapNoticePill(placed.pill, Modifier.align(Alignment.TopCenter).modeEdge(ModeEdge.TOP).statusBarsPadding()
             .padding(top = top.dp, start = 16.dp, end = 16.dp).measured(top))
-    } // background loads show no sign on the Plan map (Chriss 2026-11-29: nobody waits for them) – Settings → Offline maps lists them
+    } // background loads show no sign on the Plan map (Chriss 2026-11-29: nobody waits for them), only a map sent there does (F-PLAN-33) – Settings → Offline maps lists them
     BackgroundDownloadDetails(vm, bg)
 }
 
