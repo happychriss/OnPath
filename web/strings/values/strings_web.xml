@@ -51,7 +51,6 @@
     <string name="web_saved_as">Saved as %1$s</string>
     <string name="web_saved_as_changed">%1$s · changed, not saved</string>
     <string name="web_hide">Hide</string>
-    <string name="web_google_title">Open in Google Maps (new tab)</string>
     <string name="web_google_failed">Google Maps could not be opened – please try again.</string>
 
     <!-- position -->
@@ -121,7 +120,6 @@
     <string name="web_plans_sync_now">Sync now</string>
     <string name="web_sync_paired">Connected</string>
     <string name="web_saved_short">Saved</string>
-    <string name="web_plans_open">Open this plan</string>
     <string name="web_plans_new_name">New name of the plan</string>
 
     <!-- Connect phone, sync -->
@@ -172,7 +170,6 @@
     <string name="web_favourite_failed">Star not changed – this browser could not store the change. Please try again.</string>
     <string name="web_copy_failed">The copy was not saved – this browser could not store it. Please try again.</string>
     <string name="web_sync_gone">The connection was ended on the phone.</string>
-    <string name="web_sync_busy">the sync server is busy – it tries again in a minute</string>
     <string name="web_sync_answered">the sync server answered %1$d</string>
     <string name="web_sync_unreadable">%1$d synced plans could not be read (made by a newer app?). They are left as they are.</string>
     <string name="web_device_name">%1$s on %2$s</string>
@@ -228,9 +225,7 @@
     </plurals>
     <string name="web_where_browser">In this browser</string>
     <string name="web_where_phone">On the phone</string>
-    <string name="web_kind_gpx">GPX</string>
     <!-- a planned route's row in My routes ("Route · date"; the app's tab is "Routes" since main 10b6561e) -->
-    <string name="web_kind_route">Route</string>
     <string name="web_phone_how_link">How does it work?</string>
     <!-- a new point far from the plan (docs/design/web-planner.md §15): "Far from your route" -->
     <string name="web_far_title_named">%1$s is about %2$s km away</string>
@@ -284,5 +279,4 @@
     <string name="web_day_of">Day %1$d of %2$d</string>
     <string name="web_sheet_hide">Hide panel</string>
     <string name="web_sheet_show">Show panel</string>
-    <string name="web_bg_counted">%1$d of %2$d map areas</string>
 </resources>

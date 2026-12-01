@@ -46,7 +46,6 @@
     <string name="web_saved_as">Gespeichert als %1$s</string>
     <string name="web_saved_as_changed">%1$s · geändert, nicht gespeichert</string>
     <string name="web_hide">Ausblenden</string>
-    <string name="web_google_title">In Google Maps öffnen (neuer Tab)</string>
     <string name="web_google_failed">Google Maps ließ sich nicht öffnen – bitte noch einmal versuchen.</string>
 
     <string name="web_fit_route">Ganze Route zeigen</string>
@@ -108,7 +107,6 @@
     <string name="web_plans_sync_now">Jetzt abgleichen</string>
     <string name="web_sync_paired">Verbunden</string>
     <string name="web_saved_short">Gespeichert</string>
-    <string name="web_plans_open">Diesen Plan öffnen</string>
     <string name="web_plans_new_name">Neuer Name des Plans</string>
 
     <string name="web_pair_preparing">Wird vorbereitet…</string>
@@ -158,7 +156,6 @@
     <string name="web_favourite_failed">Stern nicht geändert – dieser Browser konnte die Änderung nicht ablegen. Bitte noch einmal versuchen.</string>
     <string name="web_copy_failed">Die Kopie wurde nicht gespeichert – dieser Browser konnte sie nicht ablegen. Bitte noch einmal versuchen.</string>
     <string name="web_sync_gone">Die Verbindung wurde am Handy getrennt.</string>
-    <string name="web_sync_busy">der Sync-Server ist ausgelastet – in einer Minute geht es weiter</string>
     <string name="web_sync_answered">der Sync-Server antwortete %1$d</string>
     <string name="web_sync_unreadable">%1$d abgeglichene Pläne konnten nicht gelesen werden (von einer neueren App?). Sie bleiben, wie sie sind.</string>
     <string name="web_device_name">%1$s auf %2$s</string>
@@ -213,8 +210,6 @@
     </plurals>
     <string name="web_where_browser">In diesem Browser</string>
     <string name="web_where_phone">Auf dem Handy</string>
-    <string name="web_kind_gpx">GPX</string>
-    <string name="web_kind_route">Route</string>
     <string name="web_phone_how_link">Wie funktioniert das?</string>
     <!-- ein neuer Punkt weit weg vom Plan (docs/design/web-planner.md §15) -->
     <string name="web_far_title_named">%1$s ist ca. %2$s km weit weg</string>
@@ -266,5 +261,4 @@
     <string name="web_day_of">Tag %1$d von %2$d</string>
     <string name="web_sheet_hide">Blatt ausblenden</string>
     <string name="web_sheet_show">Blatt einblenden</string>
-    <string name="web_bg_counted">%1$d von %2$d Kartenbereichen</string>
 </resources>
