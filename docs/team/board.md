@@ -162,6 +162,8 @@ regenerated, requirements and design docs match the code; (4) VISION against the
 up to the current features, pushed when ready (owner's explicit word 22:30); (6) release 0.18.16 on GO of
 `release_check.sh`. Short of tokens: 1, then 6, then the rest. Pixel 7 = test device, see owner-preferences "The phones".
 
+**State 2026-12-01 03:50 UTC (captain).** **0.18.16 published** – tag `v0.18.16` on 19b862185, 03:30 UTC, planner on the same state. In it: first start without a welcome page, pairing from Meine Touren lands there, „Im Hintergrund laden“ + the sign top right (planner: window and button). Not in it: the app clean-up (`chore/cleanup-app` c98b8ae7c, push refused by the permission check, waits for the owner's word). Open: HP's released planner removals → main; website push after the captain read the page list; picture run for 0.18.16 not started. Morning report: `items/2026-12-01-morning-report.md`; VISION against the code: `items/2026-12-01-vision-against-code.md`; clean-up lists: `items/2026-12-01-cleanup-app.md`, `-web.md`.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
