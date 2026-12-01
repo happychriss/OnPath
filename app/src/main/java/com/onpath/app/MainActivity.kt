@@ -405,7 +405,7 @@ class MainActivity : ComponentActivity() {
                 RouteDialogs(vm)
                 if (vm.setup.setupOpen) BackHandler { vm.setup.closeSetup() }
                 PageFade(vm.setup.setupOpen) {
-                    com.onpath.app.ui.setup.SetupGuideScreen(vm.setup.setupGuide, vm.setup.setupWelcome, vm.setup.phone, vm.setup.phoneTaken, setupCallbacks(), vm.setup.voiceTest)
+                    com.onpath.app.ui.setup.SetupGuideScreen(vm.setup.setupGuide, vm.setup.phone, vm.setup.phoneTaken, setupCallbacks(), vm.setup.voiceTest)
                 }
                 vm.restoreProgress?.let { com.onpath.app.ui.RestoreProgressDialog(it) }
                 // "Allow all the time" is never asked (owner) – only the quiet hint in Settings → Navigation
@@ -442,9 +442,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (!vm.prefs.setupWelcomeSeen) {
-            if (com.onpath.app.ui.setup.PhoneStateReader.location(this) != com.onpath.app.setup.LocationGrant.NONE) vm.prefs.setupWelcomeSeen = true
-            else vm.setup.setupWelcome = true
-            if (vm.setup.setupWelcome && vm.setup.voiceUsed && vm.setup.phone.voice == com.onpath.app.setup.VoiceStatus.UNKNOWN) voiceSpeaker().start() // quiet voice check at the welcome (owner 2026-11-27)
+            refreshPhone() // what is missing now: the first page is the first missing step (Chriss 2026-11-30)
+            vm.setup.firstStart()
+            if (vm.setup.setupOpen && vm.setup.voiceUsed && vm.setup.phone.voice == com.onpath.app.setup.VoiceStatus.UNKNOWN) voiceSpeaker().start() // quiet voice check at the first start (owner 2026-11-27)
         }
     }
 
@@ -784,7 +784,6 @@ class MainActivity : ComponentActivity() {
         onMoreHelp = { _ -> com.onpath.app.ui.OnPathLinks.open(this, com.onpath.app.ui.OnPathLinks.phoneSetupHelp()) },
         onBrandDone = vm.setup::setupBrandDone,
         onClose = vm.setup::closeSetup,
-        onWelcomeNow = vm.setup::setupWelcomeNow,
     )
 
     /** The guide's main button: the system dialog where Android still shows it, else the right settings screen. */

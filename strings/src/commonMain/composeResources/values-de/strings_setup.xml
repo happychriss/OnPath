@@ -2,8 +2,8 @@
 <!-- Phone setup: welcome, step-by-step guide, Settings → Phone setup (ui/setup/). Context: tools/i18n/meta/strings_setup.json -->
 <resources>
     <string name="setup_welcome_title">Willkommen bei OnPath</string>
-    <string name="setup_welcome_text">OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs. Dafür braucht OnPath ein paar Einstellungen am Handy – etwa eine Minute.</string>
-    <string name="setup_welcome_now">Jetzt einrichten</string>
+    <string name="setup_welcome_text">OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs.</string>
+    <string name="setup_first_loc_why">Für deine Position auf der Karte. Standort und Touren bleiben auf deinem Handy.</string>
     <string name="setup_later">Später</string>
     <string name="setup_step_of">Schritt %1$d von %2$d</string>
     <string name="setup_continue">Weiter</string>

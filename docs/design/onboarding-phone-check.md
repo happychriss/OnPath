@@ -122,11 +122,12 @@ A full-screen sheet with one step per screen:
 
 ### 4.3 Entry points
 
-1. **First start** – replaces today's immediate system dialog. A welcome card on the map (no blocking modal):
-   "Welcome to OnPath. To show where you are and to guide you, OnPath needs a few things from your phone. Set it up
-   now (1 minute) – or later, when you start a tour." Buttons: **Set up now** / **Later**. *Set up now* runs the guide
-   with L1/L2 (+L3), N1, V1 (test), B1/B2/B3 when relevant. The restore offer and the loading modal keep their order
-   rules (`RestoreOfferRule`), now waiting for the guide instead of `locationAsking`.
+1. **First start** (Chriss 2026-11-30, picture B; the welcome page before it is gone): the guide opens at once on the first
+   missing step – location, location switched off, the voice only when its offline data is missing. Its first page carries the
+   welcome and one sentence, then the step in bold. Nothing missing → no page (with the location allowed already none at all).
+   Asked once, from the first answer on. The quiet voice check answers ~1 s later: a missing voice joins when the user goes on
+   (`SetupGuide.joined`), so „Schritt 1 von N“ never changes under a page. The restore offer and the loading modal keep their
+   order rules (`RestoreOfferRule`), waiting for the guide.
 2. **Before the tour** – *Start navigation / Start recording* runs `beforeTour`: required items missing → the guide
    (the tour starts at its end, as `withLocation{}` does today); only recommended items missing → one quiet line in
    the plan sheet ("⚠ Vibration not tested · Battery may stop recording – Check") at most once per day, never blocks.
@@ -267,14 +268,14 @@ button labels except from APIs.
 
 ## 12. Owner decisions (all four: yes, 2026-10-29)
 
-1. **First start**: welcome card with *Set up now / Later* instead of today's immediate system dialog? (Recommended.)
+1. **First start**: welcome card with *Set up now / Later* instead of today's immediate system dialog? (Recommended.) – replaced 2026-11-30: the first missing step is the first page (§4.3).
 2. **Background location**: remove before the Play test (one tap on "Continue" after a phone restart)? (Recommended.)
 3. **Hibernation**: only an optional row in Settings → Phone setup, no push? (Recommended.)
 4. **Vibration test**: part of *Set up now* and offered once before the first tour with vibration on? (Recommended.)
 
 ## Appendix – Pixel 8 checklist (owner)
 
-1. Fresh install → welcome card, *Later* → map works, no system dialog.
+1. Fresh install → the location page, *Later* → the end page → map works, no system dialog.
 2. ◎ → step L1 → deny → "No problem…" → ◎ again → deny again → step says "Android does not ask again" → Continue
    opens App info.
 3. Allow *approximate* → Start → step L2 → precise → tour starts.

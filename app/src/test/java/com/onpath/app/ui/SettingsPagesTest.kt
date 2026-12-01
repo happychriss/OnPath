@@ -42,6 +42,7 @@ import com.onpath.strings.setup_vib_none
 import com.onpath.strings.setup_vib_not_felt
 import com.onpath.strings.setup_vib_sound_settings
 import com.onpath.strings.setup_vib_why
+import com.onpath.strings.setup_first_loc_why
 import com.onpath.strings.setup_welcome_text
 import com.onpath.strings.sync_card_off
 import com.onpath.strings.sync_card_on
@@ -511,6 +512,7 @@ class SettingsPagesTest {
         assertEquals("For the dot on the map and your track. Your location and tours stay on your phone.", Txt.s(Res.string.setup_loc_why))
         assertEquals("On the next screen: choose “Precise” and “While using the app”.", Txt.s(Res.string.setup_loc_do))
         assertFalse(Txt.s(Res.string.setup_welcome_text).contains("later"))
+        assertEquals("For your position on the map. Your location and tours stay on your phone.", Txt.s(Res.string.setup_first_loc_why))
         val old = Locale.getDefault()
         Locale.setDefault(Locale.GERMANY)
         try {
@@ -518,8 +520,9 @@ class SettingsPagesTest {
             assertTrue(Txt.s(Res.string.setup_bat_do).contains("„Uneingeschränkt“"))
             assertEquals("Für den Punkt auf der Karte und deine Spur. Standort und Touren bleiben auf deinem Handy.", Txt.s(Res.string.setup_loc_why))
             assertEquals("Auf der nächsten Seite: „Genau“ und „Bei Nutzung der App“ wählen.", Txt.s(Res.string.setup_loc_do))
-            assertEquals("OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs. Dafür braucht OnPath ein paar " +
-                "Einstellungen am Handy – etwa eine Minute.", Txt.s(Res.string.setup_welcome_text))
+            // the first start without a welcome page (Chriss 2026-11-30): the first sentence stays, his words for the location
+            assertEquals("OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs.", Txt.s(Res.string.setup_welcome_text))
+            assertEquals("Für deine Position auf der Karte. Standort und Touren bleiben auf deinem Handy.", Txt.s(Res.string.setup_first_loc_why))
         } finally { Locale.setDefault(old) }
     }
 }

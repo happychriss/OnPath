@@ -30,6 +30,45 @@ class PhoneCheckTest {
         assertEquals(listOf(CheckId.LOCATION), PhoneCheck.steps(Purpose.LOCATE, fresh))
     }
 
+    // ---------------- the first start without a welcome page (Chriss 2026-11-30) ----------------
+
+    private val firstPhone = PhoneState(sdk = 35, manufacturer = "Google")
+
+    /** Nothing missing: no guide, no page. */
+    @Test fun nothingMissingNoPage() = assertEquals(null, SetupGuide.of(Purpose.FIRST_SETUP, good))
+
+    /** A fresh Pixel: one page, the location, no counter. */
+    @Test fun theFirstPageIsTheFirstMissingStep() {
+        val g = SetupGuide.of(Purpose.FIRST_SETUP, firstPhone)!!
+        assertEquals(CheckId.LOCATION, g.current); assertEquals(1, g.shownCount); assertTrue(g.firstPage)
+        val three = SetupGuide.of(Purpose.FIRST_SETUP, firstPhone.copy(locationOn = false, voice = VoiceStatus.MISSING), voiceOn = true)!!
+        assertEquals(3, three.shownCount); assertEquals(1, three.shownNumber)
+        assertTrue("the start of the Settings / before-a-tour guide carries no welcome", listOf(Purpose.LOCATE, Purpose.BEFORE_TOUR)
+            .all { SetupGuide.of(it, firstPhone)?.firstPage == false })
+    }
+
+    /** The voice check answers ~1 s after the first page is there: the number never changes while that page stands. */
+    @Test fun aLateVoiceAnswerNeverChangesTheNumberUnderAPage() {
+        val g = SetupGuide.of(Purpose.FIRST_SETUP, firstPhone, voiceOn = true)!! // the voice: unknown
+        val late = firstPhone.copy(voice = VoiceStatus.MISSING)
+        val still = g.refresh(late, voiceOn = true)
+        assertEquals("the same page, no counter", g, still); assertEquals(1, still.shownCount)
+        val next = still.refresh(late.copy(location = LocationGrant.PRECISE), voiceOn = true)
+        assertEquals("the voice joins when the user goes on", CheckId.VOICE, next.current)
+        assertEquals(2, next.shownCount); assertEquals(2, next.shownNumber)
+        val putOff = still.putOff().joined(late, voiceOn = true).refresh(late, voiceOn = true)
+        assertEquals("also after Later", CheckId.VOICE, putOff.current)
+    }
+
+    @Test fun aVoiceThatIsThereNeverJoins() {
+        val g = SetupGuide.of(Purpose.FIRST_SETUP, firstPhone, voiceOn = true)!!
+        val done = firstPhone.copy(location = LocationGrant.PRECISE, voice = VoiceStatus.READY)
+        assertTrue(g.refresh(done, voiceOn = true).finished)
+        assertTrue("voice guidance off", g.refresh(done.copy(voice = VoiceStatus.MISSING), voiceOn = false).finished)
+        assertEquals("before a tour never", listOf(CheckId.LOCATION, CheckId.PRECISE), SetupGuide.of(Purpose.BEFORE_TOUR, firstPhone, voiceOn = true)!!
+            .joined(firstPhone.copy(voice = VoiceStatus.MISSING), voiceOn = true).steps)
+    }
+
     @Test fun approximateOnlyAsksForPrecise() {
         val s = good.copy(location = LocationGrant.APPROXIMATE)
         assertEquals(listOf(CheckId.PRECISE), PhoneCheck.steps(Purpose.BEFORE_TOUR, s))

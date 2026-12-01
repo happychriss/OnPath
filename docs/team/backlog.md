@@ -73,7 +73,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## In progress
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in core, sync and plan link; the planner half follows in a fresh laptop thread (handoff `handoffs/handoff-laptop-2026-11-29.md`); both sides go to main and live together – since 2026-11-29
-- [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), `feat/tours-page`, not on main before his look. Parity open: app only; planner keeps chips, „Handy verbinden“.
+- [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), on main ac9fb59b0. Parity open: app only; planner keeps chips, „Handy verbinden“.
 - [laptop] **parity, once the app's side is on main: the wait window's button** (captain 2026-11-30): map loading only → „Im Hintergrund laden“ (the shared string), a route computing → „Abbrechen“ stays (`loadoverlay.ts` cancel); parity line; the sign top right app only.
 - [laptop] **parity, after the step bar lands** (owner 2026-11-27): mirror the wait window's step bar in the planner – `web/engine/…/WebWait.kt` + `web/app/src/waitengine.ts` (same rule from WaitProgress / WaitRules).
 - [laptop] **parity, „nur eine Sache bewegt sich“** (owner 2026-11-27, captain: decoration off, live data on): while the planner's wait window is up, no other busy sign moves (spinners, running bars, rings at a point); position / direction stay live. App rule: `state/…/progress/WaitMotion.kt` + `OneMotionRuleTest` on `feat/wait-step-bar` (807028e2f).
