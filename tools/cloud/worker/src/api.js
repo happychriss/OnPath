@@ -163,7 +163,8 @@ export async function handle(request, env, ctx, fetchImpl = globalFetch) {
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     // build requests (POST) on the strict per-IP counter; status and manifests (GET) on the read limit
     const limited = method === "GET" ? await readLimited(env, cfg, ip) : await rateLimited(env, cfg, ip);
-    if (limited) return json({ error: "too many requests" }, 429, { "retry-after": "60" });
+    // code: which limit (the app and the planner say it plainly – owner 2026-12-02)
+    if (limited) return json({ error: "too many requests", code: "rate" }, 429, { "retry-after": "60" });
 
     if (path === "/v1/cells/request" && method === "POST") {
       let body;
