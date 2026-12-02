@@ -421,6 +421,42 @@ test("read calls (status, manifest) count apart from build requests: binding REA
   assert.equal((await status()).status, 429, "over the read limit");
 });
 
+test("new map areas per IP and day: over the quota → 429 that says when it goes again; other IPs unaffected", async () => {
+  const env = testEnv({ NEW_CELLS_PER_IP_DAY: "3", RATE_LIMIT_PER_MIN: "1000" });
+  const t = Date.parse("2026-12-02T21:00:00Z");
+  const post = (cells, reason = "point", ip = "203.0.113.9") => handle(req("/v1/cells/request",
+    { method: "POST", body: { cells, reason }, headers: { "cf-connecting-ip": ip } }), env, ctx(), fakeGoogle());
+  const realNow = Date.now;
+  Date.now = () => t;
+  try {
+    assert.equal((await post([MERAN, BOZEN])).status, 200, "2 new");
+    assert.equal((await post([MERAN])).status, 200, "the same area again is no new build");
+    assert.equal((await post(["10-545-361"])).status, 200, "3rd new: at the quota now");
+    const r = await post(["10-546-361"]);
+    assert.equal(r.status, 429);
+    const b = await r.json();
+    assert.equal(b.quota, "ip-day");
+    assert.equal(b.retry_at, "2026-12-03T00:00:00.000Z", "the answer says when new areas go again (next UTC day)");
+    assert.equal(r.headers.get("retry-after"), String(3 * 3600));
+    assert.equal((await post(["10-546-361"], "point", "198.51.100.4")).status, 200, "another IP has its own quota");
+    const rows = env.DB.raw.prepare("SELECT * FROM buildquota").all();
+    assert.ok(rows.every((x) => /^ip:[0-9a-f]{32}$/.test(x.key)) && !JSON.stringify(rows).includes("203.0.113"), "no plain IP");
+    Date.now = () => t + 4 * 3600_000; // next UTC day
+    assert.equal((await post(["10-546-361"])).status, 200, "a new day, a new quota");
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("new-area quota: the reason sent along never unlocks more (it is the client's word)", async () => {
+  const env = testEnv({ NEW_CELLS_PER_IP_DAY: "1", RATE_LIMIT_PER_MIN: "1000" });
+  const post = (cell, reason) => handle(req("/v1/cells/request", { method: "POST", body: { cells: [cell], reason } }), env, ctx(), fakeGoogle());
+  assert.equal((await post(MERAN, "point")).status, 200);
+  for (const reason of ["point", "near", "corridor", "ahead", "refresh", "test"]) {
+    assert.equal((await post("10-546-361", reason)).status, 429, `reason ${reason} still counts`);
+  }
+});
+
 test("read calls without the binding (local dev): their own D1 counter with READ_RATE_LIMIT_PER_MIN", async () => {
   const env = testEnv({ RATE_LIMIT_PER_MIN: "2", READ_RATE_LIMIT_PER_MIN: "5" });
   const status = () => handle(req(`/v1/cells/status?ids=${MERAN}`), env, ctx(), fakeGoogle());

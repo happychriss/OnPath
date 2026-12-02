@@ -172,7 +172,7 @@ export async function handle(request, env, ctx, fetchImpl = globalFetch) {
       } catch {
         throw new HttpError(400, "JSON body expected");
       }
-      const res = await requestCells(env, cfg, body);
+      const res = await requestCells(env, cfg, body, Date.now(), { quotaKey: await ipKey(env, ip) });
       if (res.cells.some((c) => c.state === "queued")) ctx?.waitUntil?.(pump(env, cfg, Date.now(), fetchImpl).catch((e) => log({ ev: "pump-error", err: String(e) })));
       return json(res);
     }
@@ -193,7 +193,7 @@ export async function handle(request, env, ctx, fetchImpl = globalFetch) {
     }
     return json({ error: "not found" }, 404);
   } catch (e) {
-    if (e instanceof HttpError) return json({ error: e.message }, e.status, e.headers);
+    if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status, e.headers);
     log({ ev: "error", path, err: String(e?.stack || e).slice(0, 500) });
     return json({ error: "internal error" }, 500);
   }

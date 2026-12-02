@@ -62,6 +62,7 @@ MAX_EXEC_PER_HOUR = "16"
 MAX_EXEC_PER_DAY = "60"
 MAX_QUEUE = "200"
 RATE_LIMIT_PER_MIN = "30"
+NEW_CELLS_PER_IP_DAY = "150"   # new map areas (first builds) per IP and UTC day; 429 quota "ip-day" with retry_at
 
 # status polls + manifests per IP and minute (api.js readLimited) – a Workers rate-limit binding, so a poll costs no
 # D1 write; build requests keep RATE_LIMIT_PER_MIN (D1). Namespace ids are per account: 7301–7306 are web/host's.
@@ -101,6 +102,7 @@ MAX_EXEC_PER_HOUR = "16"
 MAX_EXEC_PER_DAY = "80"
 MAX_QUEUE = "300"
 RATE_LIMIT_PER_MIN = "30"
+NEW_CELLS_PER_IP_DAY = "150"   # new map areas (first builds) per IP and UTC day; 429 quota "ip-day" with retry_at
 
 # status polls + manifests per IP and minute (api.js readLimited) – a Workers rate-limit binding, so a poll costs no
 # D1 write; build requests keep RATE_LIMIT_PER_MIN (D1). Namespace ids are per account: 7301–7306 are web/host's.

@@ -12,10 +12,11 @@ export const PRIORITY = { point: 0, near: 1, corridor: 2, ahead: 2, refresh: 3, 
 const DAY = 86_400_000;
 
 export class HttpError extends Error {
-  constructor(status, message, headers = {}) {
+  constructor(status, message, headers = {}, extra = {}) {
     super(message);
     this.status = status;
     this.headers = headers;
+    this.extra = extra; // more fields of the JSON answer (e.g. quota, retry_at)
   }
 }
 
@@ -154,7 +155,13 @@ async function prewarm(env, cfg, now) {
 }
 
 /** POST /v1/cells/request */
-export async function requestCells(env, cfg, body, now = Date.now()) {
+/**
+ * [quotaKey] (api.js ipKey of the caller): new map areas – cells never built before – count against
+ * NEW_CELLS_PER_IP_DAY per UTC day. Only the server's own state decides what is new; the reason the client sends
+ * changes the priority, never the quota (it is the client's word). At the quota: 429 with quota "ip-day" and
+ * retry_at (next UTC midnight); a request below it passes whole (a corridor of up to 40 is not cut in two).
+ */
+export async function requestCells(env, cfg, body, now = Date.now(), { quotaKey = null } = {}) {
   if (!body || !Array.isArray(body.cells) || body.cells.length === 0) throw new HttpError(400, "cells: list of cell ids expected");
   if (body.cells.length > cfg.maxCellsPerRequest) throw new HttpError(400, `at most ${cfg.maxCellsPerRequest} cells per request`);
   const reason = body.reason ?? "point";
@@ -225,6 +232,19 @@ export async function requestCells(env, cfg, body, now = Date.now()) {
   if (adopted.length) log({ ev: "adopted", how: "request", format, cells: adopted });
   if (added && pending.n + added > cfg.maxQueue) {
     throw new HttpError(429, "The map server is busy – please try again later.", { "retry-after": "600" });
+  }
+  const fresh = want.filter((w, i) => !found[i] && !w.ready && !w.r?.version).length;
+  if (fresh && quotaKey && cfg.newCellsPerIpDay > 0) {
+    const day = Math.floor(now / DAY);
+    const q = await db.prepare("SELECT count FROM buildquota WHERE key = ?1 AND day = ?2").bind(quotaKey, day).first();
+    if ((q?.count ?? 0) >= cfg.newCellsPerIpDay) {
+      const until = (day + 1) * DAY;
+      log({ ev: "quota", quota: "ip-day", asked: fresh }); // no key, no IP
+      throw new HttpError(429, "Daily limit for new map areas reached.",
+        { "retry-after": String(Math.ceil((until - now) / 1000)) }, { quota: "ip-day", retry_at: new Date(until).toISOString() });
+    }
+    writes.push(db.prepare(`INSERT INTO buildquota (key, day, count) VALUES (?1, ?2, ?3)
+        ON CONFLICT (key, day) DO UPDATE SET count = count + ?3`).bind(quotaKey, day, fresh));
   }
   const batch = writes.filter(Boolean); // queue() placeholders were replaced by the inserts / adoptions above
   if (batch.length) await db.batch(batch);
@@ -461,7 +481,8 @@ export async function pump(env, cfg, now = Date.now(), fetchImpl = globalFetch) 
 }
 
 
-/** Cron housekeeping: old rate-limit rows. */
+/** Cron housekeeping: old rate-limit rows and new-area quota rows. */
 export async function housekeeping(env, now = Date.now()) {
   await env.DB.prepare("DELETE FROM ratelimit WHERE win < ?").bind(Math.floor(now / 60_000) - 2).run();
+  await env.DB.prepare("DELETE FROM buildquota WHERE day < ?").bind(Math.floor(now / DAY) - 1).run();
 }
