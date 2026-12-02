@@ -64,7 +64,7 @@ class TourDbMigrationTest {
             assertEquals(12.5, acc[1]!!, 0.01)
             assertNull(acc[2])
             assertEquals(TourSchema.VERSION, tdb.readableDatabase.version)
-            assertEquals(12, TourSchema.VERSION) // a new schema version gets its own case here
+            assertEquals(13, TourSchema.VERSION) // a new schema version gets its own case here
             val t = tdb.getTour(1)!!
             assertEquals("u1", t.uuid)
             assertNull(t.rides)
@@ -275,6 +275,25 @@ class TourDbMigrationTest {
             assertNull("a recorded tour has none of its own", tdb.getTour(1)!!.trails)
             val plan = tdb.getTourPlan(1)!!
             assertNull(plan.trails); assertEquals(3, plan.day); assertEquals(2, plan.waypoints.size)
+        } finally { tdb.close() }
+    }
+
+    /** 12 → 13 (Chriss 2026-12-02 22:08): `points.way` comes empty (null) for every existing point, nothing else changes. */
+    @Test fun version12DatabaseGetsTheWayColumnEmpty() {
+        writeOld(10)
+        SQLiteDatabase.openDatabase(ctx.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("ALTER TABLE tour_plan ADD COLUMN day INTEGER")
+            db.execSQL("ALTER TABLE tours ADD COLUMN trails INTEGER")
+            db.execSQL("ALTER TABLE tour_plan ADD COLUMN trails INTEGER")
+            db.version = 12
+        }
+        val tdb = TourDb(ctx, name)
+        try {
+            assertEquals(TourSchema.VERSION, tdb.readableDatabase.version)
+            tdb.readableDatabase.rawQuery("SELECT way FROM points WHERE tour_id = 1", null).use { c ->
+                assertEquals(1, c.count); c.moveToFirst(); assertTrue("an old point has no way", c.isNull(0))
+            }
+            assertEquals("u1", tdb.getTour(1)!!.uuid); assertEquals("Saved route", tdb.getTour(2)!!.name)
         } finally { tdb.close() }
     }
 }
