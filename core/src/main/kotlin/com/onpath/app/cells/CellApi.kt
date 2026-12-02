@@ -11,6 +11,9 @@ import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.UnknownHostException
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import javax.net.ssl.SSLException
 
 /**
@@ -121,13 +124,16 @@ class CellApi(
     }
 
     private fun failureFor(code: Int, conn: HttpURLConnection): ApiException {
-        val detail = try { conn.errorStream?.bufferedReader()?.use { it.readText() }?.let { JSONObject(it).optString("error") } } catch (e: Exception) {
-            null // expected: error body missing or not JSON – the status code says enough
+        val body = try { conn.errorStream?.bufferedReader()?.use { it.readText() } } catch (e: IOException) {
+            null // expected: no error body – the status code says enough
+        }
+        val detail = try { body?.let { JSONObject(it).optString("error") } } catch (e: Exception) {
+            null // expected: error body not JSON – the status code says enough
         }
         val retry = conn.getHeaderField("Retry-After")?.trim()?.toIntOrNull()
         return when {
             code == 401 || code == 403 -> ApiException(Failure.REFUSED, Txt.s(Res.string.maps_err_refused))
-            code == 429 -> ApiException(Failure.BUSY, Txt.s(Res.string.maps_err_busy), retry ?: 60, technical(code, detail))
+            code == 429 -> ApiException(Failure.BUSY, busyText(body, retry), retry ?: 60, technical(code, detail))
             code == 404 && detail == "not ready" -> ApiException(Failure.NOT_READY, Txt.s(Res.string.maps_err_not_ready))
             code >= 500 -> ApiException(Failure.SERVER, Txt.s(Res.string.maps_err_unreachable), retry)
             else -> ApiException(Failure.BAD_ANSWER, Txt.s(Res.string.maps_err_unexpected), cause = technical(code, detail))
@@ -169,6 +175,31 @@ class CellApi(
          * ("2026-10-25-dev10261201-s6", docs/design/map-hosting.md §7h) – never the name of a server version.
          */
         fun isDevVersion(version: String?): Boolean = Regex("""-dev\d+(-s\d+)?$""").containsMatchIn(version.orEmpty())
+
+        /**
+         * The text for a 429 (owner 2026-12-02, choices 1B / 2B / 3A – never "the server is busy" when it is a limit):
+         * the doorman's `code` says which limit – "rate" (calls a minute of the network), "ip-day" (new map areas a
+         * day, with `limit` and `retry_at`, shown as the local clock time), "queue" (build queue full); Retry-After
+         * gives the minutes. A doorman without `code`: its queue answer by its error text, everything else a pause.
+         */
+        fun busyText(body: String?, retryAfterS: Int?, zone: ZoneId = ZoneId.systemDefault()): String {
+            val o = try { body?.let { JSONObject(it) } } catch (e: Exception) {
+                null // expected: no JSON body (a proxy, an older server) – the pause text
+            }
+            val code = o?.optString("code").orEmpty()
+            val minutes = (((retryAfterS ?: 60) + 59) / 60).coerceAtLeast(1)
+            val until = o?.optString("retry_at").orEmpty().takeIf { it.isNotBlank() }?.let {
+                try { Instant.parse(it) } catch (e: Exception) { null } // expected: a malformed time – the pause text
+            }
+            val limit = o?.optInt("limit", 0) ?: 0
+            return when {
+                code == "ip-day" && until != null && limit > 0 ->
+                    Txt.s(Res.string.maps_err_quota_day, limit, until.atZone(zone).format(DateTimeFormatter.ofPattern("H:mm")))
+                code == "queue" || (code.isEmpty() && o?.optString("error").orEmpty().startsWith("The map server is busy")) ->
+                    Txt.p(Res.plurals.maps_err_queue_full, minutes, minutes)
+                else -> Txt.p(Res.plurals.maps_err_pause, minutes, minutes)
+            }
+        }
 
         fun parseStatus(json: String): StatusAnswer = try {
             val o = JSONObject(json)

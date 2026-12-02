@@ -26,4 +26,7 @@ class PrefsPlanStore(private val prefs: Prefs) : PlanStore {
     override var savedAnchorsJson: String?
         get() = prefs.planSavedAnchors
         set(v) { prefs.planSavedAnchors = v }
+    override var savedProfile: String?
+        get() = prefs.planSavedProfile
+        set(v) { prefs.planSavedProfile = v }
 }

@@ -261,6 +261,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getString("planSavedAnchors", null)
         set(v) = sp.edit().putString("planSavedAnchors", v).apply()
 
+    /** The profile the plan's saved route had ([PlanStore.savedProfile]); null = none written. */
+    var planSavedProfile: String?
+        get() = sp.getString("planSavedProfile", null)
+        set(v) = sp.edit().putString("planSavedProfile", v).apply()
+
     /** The open plan's hidden via points with their profile ([AnchorsJson.writeSet]); null = none. */
     var planAnchors: String?
         get() = sp.getString("planAnchors", null)

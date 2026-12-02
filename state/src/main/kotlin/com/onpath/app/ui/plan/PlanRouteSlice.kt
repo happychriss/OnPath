@@ -236,7 +236,11 @@ class PlanRouteSlice(
     /** [routingEngine] for a plan of another level than the open one (a synced route, a tour's plan); null = the device's. */
     fun routingEngine(level: Int?): RoutingEngine = routerEngine().withTrails(level ?: deviceTrails)
 
-    private val deviceTrails: Int get() = com.onpath.app.routing.MarkedTrails.of(host.settings.markedTrails)
+    /** „Markierten Wegen folgen“ in Settings: the level of a plan without its own. */
+    val deviceTrails: Int get() = com.onpath.app.routing.MarkedTrails.of(host.settings.markedTrails)
+
+    /** What decides the open plan's line besides its points ([PlanDocument.profile]): activity, T level (hiking), marked-trails level. */
+    fun profile(): String = "${activity.name}|${if (activity == com.onpath.app.routing.Activity.HIKE) sac else 0}|$trails"
 
     @Synchronized
     private fun routerEngine(): RoutingEngine =
