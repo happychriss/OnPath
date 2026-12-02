@@ -3,14 +3,14 @@
   "mirrors": [
     {
       "app": "app/src/main/java/com/onpath/app/ui/Screens.kt",
-      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-11-27 checked: the activity picker variant C moved to ActivityPicker.kt (own mirror → activity.ts, a883f5683) · 2026-11-27 c3fb65034: My routes „8 Tage“ badge + day sheet (load a day) – next planner task (backlog parity line, captain 4fe615177); ridden ✓ / „Tag 3 von …“ app only (owner: done tours only on the phone) · ce41e7ca1 checked: cleanup only (unused SacScale.line), nothing visible · cb4102b8f checked: cleanup only (SacChips + routes_sac_row gone, unused since variant C), nothing visible · 79723fce8 checked: the restore row „OnPath-Sicherung gefunden“ in the empty My routes – app only (phone backup) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: only a set filter is a chip, ☆ and the sliders sign (activity, sort) in the search box, the „Aktivität ▾“ chip and the sort row gone, the browser row first in Geplant (BrowserRow.kt) – app only for now: the planner keeps its chips, sort row and „Handy verbinden“ (captain 2026-11-30); F-PLAN-27 says „Planner: not yet“ – open, backlog parity line · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): pairing from Meine Touren lands there, the browser row stays when a filter hides every tour – app only (the planner keeps „Handy verbinden“)",
+      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-11-27 checked: the activity picker variant C moved to ActivityPicker.kt (own mirror → activity.ts, a883f5683) · 2026-11-27 c3fb65034: My routes „8 Tage“ badge + day sheet (load a day) – next planner task (backlog parity line, captain 4fe615177); ridden ✓ / „Tag 3 von …“ app only (owner: done tours only on the phone) · ce41e7ca1 checked: cleanup only (unused SacScale.line), nothing visible · cb4102b8f checked: cleanup only (SacChips + routes_sac_row gone, unused since variant C), nothing visible · 79723fce8 checked: the restore row „OnPath-Sicherung gefunden“ in the empty My routes – app only (phone backup) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: only a set filter is a chip, ☆ and the sliders sign (activity, sort) in the search box, the „Aktivität ▾“ chip and the sort row gone, the browser row first in Geplant (BrowserRow.kt) – app only for now: the planner keeps its chips, sort row and „Handy verbinden“ (captain 2026-11-30); F-PLAN-27 says „Planner: not yet“ – open, backlog parity line · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): pairing from Meine Touren lands there, the browser row stays when a filter hides every tour – app only (the planner keeps „Handy verbinden“) · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner",
       "web": [
         "web/app/src/activity.ts",
         "web/app/src/plans.ts",
         "web/app/src/routefilter.ts",
         "web/app/src/style.css"
       ],
-      "blob": "62c0a7fe840b75d0b7c6c21abe4714cb19fabc66"
+      "blob": "223ee6fda758eae3a77db9cde6e40f47a566cafe"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
@@ -49,12 +49,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapFooter.kt",
-      "what": "gpsColor; scale + short credit; UndoPill (undo / redo own pill, only while possible) · 2026-11-27 checked: the recording on the „PLANEN · 0:42 ■“ tab and „✓ Offline verfügbar“ top right are app only (no recording, no offline in the browser); credit top right / no logo on the map is the phone layout – the planner keeps its header logo and the credit at the map foot (big screen) · 2026-11-27 c3edfe3db „one motion while waiting“: the planner does the same since the cancel fix (only the wait window moves – run bar, sheet line, spinners still); the old top bar gone is app only · 2026-11-29 96de2b85b checked: „Tag 1 bis 3 Karten geladen“ (trip maps per day, Wi-Fi wait) – app only: the planner has no offline maps and plans the whole trip · 2026-11-30 41abc705f checked: the offline line's sign says what the line says (OfflineSign) – app only: the planner has no offline line · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): the background map's sign top right (orange / green / grey, MapBackground) in place of the route's label – app only (captain 2026-11-30)",
+      "what": "gpsColor; scale + short credit; UndoPill (undo / redo own pill, only while possible) · 2026-11-27 checked: the recording on the „PLANEN · 0:42 ■“ tab and „✓ Offline verfügbar“ top right are app only (no recording, no offline in the browser); credit top right / no logo on the map is the phone layout – the planner keeps its header logo and the credit at the map foot (big screen) · 2026-11-27 c3edfe3db „one motion while waiting“: the planner does the same since the cancel fix (only the wait window moves – run bar, sheet line, spinners still); the old top bar gone is app only · 2026-11-29 96de2b85b checked: „Tag 1 bis 3 Karten geladen“ (trip maps per day, Wi-Fi wait) – app only: the planner has no offline maps and plans the whole trip · 2026-11-30 41abc705f checked: the offline line's sign says what the line says (OfflineSign) – app only: the planner has no offline line · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): the background map's sign top right (orange / green / grey, MapBackground) in place of the route's label – app only (captain 2026-11-30) · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5ea0996ce: code without callers – CollapsedFacts, UndoPillShape, keepGoingLabel, the never-drawn unset halves of the filter chips), no behaviour or picture changed – nothing for the planner",
       "web": [
         "web/app/src/position.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "c8d159e6bbf1c934b4747e0a7573bfc55bed9d9c"
+      "blob": "60a3c1d4f4a524b405c692249da51360bbf05a57"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt",
@@ -142,11 +142,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
-      "what": "DELIBERATELY DIFFERENT since 2026-11-29 (owner 12:32, „dann soll er anfangen zu planen, wenn das technisch möglich ist … Zeit abschätzen, Abbrechenbalken, Punkt“): the planner asks no „Lange Strecke: etwa …“ – it starts, the wait window shows the estimate and [Abbrechen]; no navigator.deviceMemory any more: Chromium checks the routing data against its JS heap (heapfit.ts, measured), Firefox's crashed worker is replaced and the plan with its finished legs stays, Safari keeps 340 km; a fixed 1500 km straight for absurd legs (WebApi.BROWSER_CAP_KM); a refusal is the app's [OK]. The app keeps 300 km a leg and the question from ~30 s (planning ahead at a computer vs the phone's memory and battery on the day). Before: LongRouteDialog (with a leg, RouteCost): app and planner alike since 2026-11-28 (owner) – asked only above the range's low end (lowEnd), title/text RouteCost.askTitle/askText (no stop sentence), [Abbrechen] [Berechnen], beyond the device's memory only [OK] which takes the point back, no „Trotzdem planen“; no outside dismiss. Web-only: a far new point (owner 2026-11-27 variant C) – one question „… ist ca. N km weit weg“ · Berechnung etwa … · [Von hier starten] [Route berechnen] in its place (longroute.ts farQuestion) · 79723fce8 checked: the phone's own words („Route ist zu lang“, RouteCost phone = true) – the planner keeps its texts (donald)",
+      "what": "DELIBERATELY DIFFERENT since 2026-11-29 (owner 12:32, „dann soll er anfangen zu planen, wenn das technisch möglich ist … Zeit abschätzen, Abbrechenbalken, Punkt“): the planner asks no „Lange Strecke: etwa …“ – it starts, the wait window shows the estimate and [Abbrechen]; no navigator.deviceMemory any more: Chromium checks the routing data against its JS heap (heapfit.ts, measured), Firefox's crashed worker is replaced and the plan with its finished legs stays, Safari keeps 340 km; a fixed 1500 km straight for absurd legs (WebApi.BROWSER_CAP_KM); a refusal is the app's [OK]. The app keeps 300 km a leg and the question from ~30 s (planning ahead at a computer vs the phone's memory and battery on the day). Before: LongRouteDialog (with a leg, RouteCost): app and planner alike since 2026-11-28 (owner) – asked only above the range's low end (lowEnd), title/text RouteCost.askTitle/askText (no stop sentence), [Abbrechen] [Berechnen], beyond the device's memory only [OK] which takes the point back, no „Trotzdem planen“; no outside dismiss. Web-only: a far new point (owner 2026-11-27 variant C) – one question „… ist ca. N km weit weg“ · Berechnung etwa … · [Von hier starten] [Route berechnen] in its place (longroute.ts farQuestion) · 79723fce8 checked: the phone's own words („Route ist zu lang“, RouteCost phone = true) – the planner keeps its texts (donald) · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5ea0996ce: code without callers – CollapsedFacts, UndoPillShape, keepGoingLabel, the never-drawn unset halves of the filter chips), no behaviour or picture changed – nothing for the planner",
       "web": [
         "web/app/src/longroute.ts"
       ],
-      "blob": "ea557505b727473ce16b57a1466f22b3af293b1d"
+      "blob": "f554de190c79f50e2336a7c87b9c1b7279bc3fb2"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt",
@@ -282,13 +282,13 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RoutesHead.kt",
-      "what": "the sort chip row: labels, ✓ and ↓ / ↑ on the chosen chip, the spoken texts, the chosen chip in view with the one before peeking (40); 2026-11-28 F-PLAN-26 (55637d680 / aac81b2fe): the chosen sort shows the sort sign instead of ✓ → routesort.ts · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a): RouteSortChips.kt gone, the app's sort is in the sliders sheet (RoutesHead) – the planner keeps its sort chip row (routesort.ts) for now (captain 2026-11-30); F-PLAN-27 „Planner: not yet“ – open",
+      "what": "the sort chip row: labels, ✓ and ↓ / ↑ on the chosen chip, the spoken texts, the chosen chip in view with the one before peeking (40); 2026-11-28 F-PLAN-26 (55637d680 / aac81b2fe): the chosen sort shows the sort sign instead of ✓ → routesort.ts · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a): RouteSortChips.kt gone, the app's sort is in the sliders sheet (RoutesHead) – the planner keeps its sort chip row (routesort.ts) for now (captain 2026-11-30); F-PLAN-27 „Planner: not yet“ – open · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5ea0996ce: code without callers – CollapsedFacts, UndoPillShape, keepGoingLabel, the never-drawn unset halves of the filter chips), no behaviour or picture changed – nothing for the planner",
       "web": [
         "web/app/src/routesort.ts",
         "web/app/src/plans.ts",
         "web/app/src/style.css"
       ],
-      "blob": "70a62261ef1cffdc263206cb213596240591a3b0"
+      "blob": "76b74989354c65ea5c5241c1719431283529b161"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RouteThumbImages.kt",
@@ -325,31 +325,31 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/ActivityFilter.kt",
-      "what": "activity filter: MENU order, exactly the chosen activity, „Alle“ under a line, preset with the planning activity at each opening, every choice filters at once, the chip's spoken text; 2026-11-28 F-PLAN-26 SetFilterChip: set = dark green with × (× = Alle), none = light „Aktivität ▾“ → routefilter.ts actChipHtml + plans.ts .actclear",
+      "what": "activity filter: MENU order, exactly the chosen activity, „Alle“ under a line, preset with the planning activity at each opening, every choice filters at once, the chip's spoken text; 2026-11-28 F-PLAN-26 SetFilterChip: set = dark green with × (× = Alle), none = light „Aktivität ▾“ → routefilter.ts actChipHtml + plans.ts .actclear · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5ea0996ce: code without callers – CollapsedFacts, UndoPillShape, keepGoingLabel, the never-drawn unset halves of the filter chips), no behaviour or picture changed – nothing for the planner",
       "web": [
         "web/app/src/routefilter.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "1d44d9c1e5e9bc9dea7b61eccdffa6c6924c617e"
+      "blob": "683d0ea8cdfb559bb98a34d9ca020d54a93a4df0"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/SetFilterChip.kt",
-      "what": "a set filter (Chriss 2026-11-28, filter-gesetzt): dark green chip, white words / sign, × at the end (its own target, „Filter … entfernen“); the chip opens / turns off, × clears → routefilter.ts setChipHtml, style.css .setchip",
+      "what": "a set filter (Chriss 2026-11-28, filter-gesetzt): dark green chip, white words / sign, × at the end (its own target, „Filter … entfernen“); the chip opens / turns off, × clears → routefilter.ts setChipHtml, style.css .setchip · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner",
       "web": [
         "web/app/src/routefilter.ts",
         "web/app/src/style.css"
       ],
-      "blob": "5855b7bcb47d9106add0b813b6e751ff3cd7e81f"
+      "blob": "3486e0a2393e4e17b675bcfc9a6f70a0310811e2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/Favourites.kt",
-      "what": "the star on a saved row (gold = favourite, its spoken texts) and the „☆ Favoriten“ pill first in the chips (only favourites; Zuletzt always shows; kept while the page is open); 2026-11-28 F-PLAN-26 Favoriten on = dark with gold ★ and × → routefilter.ts favChipHtml + plans.ts .favclear; Zuhause out of the app (5e6d33829): the planner keeps its Zuhause",
+      "what": "the star on a saved row (gold = favourite, its spoken texts) and the „☆ Favoriten“ pill first in the chips (only favourites; Zuletzt always shows; kept while the page is open); 2026-11-28 F-PLAN-26 Favoriten on = dark with gold ★ and × → routefilter.ts favChipHtml + plans.ts .favclear; Zuhause out of the app (5e6d33829): the planner keeps its Zuhause · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5ea0996ce: code without callers – CollapsedFacts, UndoPillShape, keepGoingLabel, the never-drawn unset halves of the filter chips), no behaviour or picture changed – nothing for the planner",
       "web": [
         "web/app/src/routefilter.ts",
         "web/app/src/plans.ts",
         "web/app/src/style.css"
       ],
-      "blob": "1bb91da18ed942b9130f01f739b99cba89eb4c34"
+      "blob": "c0845a5442d7a7842fb06d53f2cac28805b2cb94"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/BackupScreens.kt",
@@ -392,13 +392,13 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-11-27: MapLoadUi.note / BUILD_TEXT → WebWait Ui.note (building areas in the prepare step) · 318272deb checked: MULTIDAY_TEXT „Es werden alle Karten der Mehrtagestour geladen …“ (MD-11) – app only: the phone loads all days' maps for offline; the planner loads map areas only for what it shows · 2026-11-29 8a39c690d / 8c264aaee / 22f1639cc / 811427435 checked: count line, route title, failed hint, mobile line, MULTIDAY_TEXT – compiled as is (WebWait uses BUILD_TEXT only); the count line with the three-ways-of-waiting task, the rest app only · 2026-11-30 three faces of waiting (Chriss 2026-11-29, F-PLAN-32; laptop/wait-forms on donald's feat/wait-forms c87cfe685): same – app and planner serve the same situation – MapLoadUi.why (wait_why_map_route / _long, a route's maps along it, regions > 1): app only – the planner never waits for maps along a route (they load quietly, no sign); compiled as is, unused by WebWait · 2026-11-30 41abc705f checked: MapLoadCancel gone, Cancel hides the window and the loading goes on (Chriss 2026-11-29) – the planner did so already (loadoverlay.ts cancel: a route stops, map areas load on quietly); WebWait never used MapLoadCancel · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): MapLoadUi.asked / opensBox – the planner the same (loadoverlay.ts mapAsked, WebWaitFaces.form map, WebWaitTest); MapBackground (the sign top right and its OK window) app only",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-11-27: MapLoadUi.note / BUILD_TEXT → WebWait Ui.note (building areas in the prepare step) · 318272deb checked: MULTIDAY_TEXT „Es werden alle Karten der Mehrtagestour geladen …“ (MD-11) – app only: the phone loads all days' maps for offline; the planner loads map areas only for what it shows · 2026-11-29 8a39c690d / 8c264aaee / 22f1639cc / 811427435 checked: count line, route title, failed hint, mobile line, MULTIDAY_TEXT – compiled as is (WebWait uses BUILD_TEXT only); the count line with the three-ways-of-waiting task, the rest app only · 2026-11-30 three faces of waiting (Chriss 2026-11-29, F-PLAN-32; laptop/wait-forms on donald's feat/wait-forms c87cfe685): same – app and planner serve the same situation – MapLoadUi.why (wait_why_map_route / _long, a route's maps along it, regions > 1): app only – the planner never waits for maps along a route (they load quietly, no sign); compiled as is, unused by WebWait · 2026-11-30 41abc705f checked: MapLoadCancel gone, Cancel hides the window and the loading goes on (Chriss 2026-11-29) – the planner did so already (loadoverlay.ts cancel: a route stops, map areas load on quietly); WebWait never used MapLoadCancel · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): MapLoadUi.asked / opensBox – the planner the same (loadoverlay.ts mapAsked, WebWaitFaces.form map, WebWaitTest); MapBackground (the sign top right and its OK window) app only · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "935232511d39d21ce1c2975e03c7141e8d6ad5ab"
+      "blob": "42ce5bde2cbeca966e5b1252d2ff2f8883159426"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -520,12 +520,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/DayPickCard.kt",
-      "what": "DaysBadge (owner 2026-11-27): a plan-blue pill „📅 N Tage“ on a multi-day route's picture – plans.ts row tile, style.css .daysbadge; the app's day sheet = the planner's day table after opening (no ridden days in the planner) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: DaysBadge without the calendar sign at every font size – the planner follows (plans.ts .daysbadge words only, multiday-smoke checks it; captain 2026-11-30, after 0.18.15)",
+      "what": "DaysBadge (owner 2026-11-27): a plan-blue pill „📅 N Tage“ on a multi-day route's picture – plans.ts row tile, style.css .daysbadge; the app's day sheet = the planner's day table after opening (no ridden days in the planner) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: DaysBadge without the calendar sign at every font size – the planner follows (plans.ts .daysbadge words only, multiday-smoke checks it; captain 2026-11-30, after 0.18.15) · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner",
       "web": [
         "web/app/src/plans.ts",
         "web/app/src/style.css"
       ],
-      "blob": "efb8210a5aaea11e4704cc0d0e0608374810afab"
+      "blob": "d296a71563e2ea5f992dca5a083d9f5b6c9a883d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitPill.kt",
@@ -3625,7 +3625,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "935232511d39d21ce1c2975e03c7141e8d6ad5ab",
+      "blob": "42ce5bde2cbeca966e5b1252d2ff2f8883159426",
       "perf": [
         "const val ESTIMATED_REGION_BYTES = 9L * 1_048_576",
         "/** Total size: known sizes, [ESTIMATED_REGION_BYTES] for the rest. */",
