@@ -63,6 +63,13 @@ MAX_EXEC_PER_DAY = "60"
 MAX_QUEUE = "200"
 RATE_LIMIT_PER_MIN = "30"
 
+# status polls + manifests per IP and minute (api.js readLimited) – a Workers rate-limit binding, so a poll costs no
+# D1 write; build requests keep RATE_LIMIT_PER_MIN (D1). Namespace ids are per account: 7301–7306 are web/host's.
+[[env.test.ratelimits]]
+name = "READ_RATE"
+namespace_id = "7311"
+simple = { limit = 120, period = 60 }
+
 [[env.test.r2_buckets]]
 binding = "BUCKET"
 bucket_name = "onpath-maps-test"
@@ -94,6 +101,13 @@ MAX_EXEC_PER_HOUR = "16"
 MAX_EXEC_PER_DAY = "80"
 MAX_QUEUE = "300"
 RATE_LIMIT_PER_MIN = "30"
+
+# status polls + manifests per IP and minute (api.js readLimited) – a Workers rate-limit binding, so a poll costs no
+# D1 write; build requests keep RATE_LIMIT_PER_MIN (D1). Namespace ids are per account: 7301–7306 are web/host's.
+[[env.production.ratelimits]]
+name = "READ_RATE"
+namespace_id = "7312"
+simple = { limit = 120, period = 60 }
 
 [[env.production.r2_buckets]]
 binding = "BUCKET"

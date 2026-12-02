@@ -24,6 +24,8 @@ export function config(env) {
     maxQueue: num(env.MAX_QUEUE, 300),
     maxAttempts: num(env.MAX_ATTEMPTS, 3),
     rateLimitPerMin: num(env.RATE_LIMIT_PER_MIN, 30),
+    // status + manifests per IP and minute when the READ_RATE binding is missing (local dev; api.js readLimited)
+    readRateLimitPerMin: num(env.READ_RATE_LIMIT_PER_MIN, 120),
     refreshDays: num(env.REFRESH_DAYS, 35),
     jobTimeoutS: num(env.JOB_TIMEOUT_S, 3600),
     avgCellS: num(env.AVG_CELL_S, 330), // raw cuts: 300–370 s per cell (map-hosting.md §7e)
