@@ -231,7 +231,15 @@
     <string name="maps_err_restart">Download von %1$s muss neu beginnen – neuer Versuch folgt.</string>
     <string name="maps_err_stopped_at">Karten-Download bei %1$d % unterbrochen – geht weiter, sobald du verbunden bist.</string>
     <string name="maps_err_checksum">Karten-Download beschädigt – wird neu geladen.</string>
-    <string name="maps_err_busy">Der Kartenserver ist ausgelastet – später neuer Versuch.</string>
+    <plurals name="maps_err_pause">
+        <item quantity="one">Kurze Pause beim Kartenladen – in %1$d Minute geht es weiter.</item>
+        <item quantity="other">Kurze Pause beim Kartenladen – in %1$d Minuten geht es weiter.</item>
+    </plurals>
+    <string name="maps_err_quota_day">Heute schon %1$d neue Gebiete angefragt – mehr ab %2$s Uhr.</string>
+    <plurals name="maps_err_queue_full">
+        <item quantity="one">Der Kartenserver hat gerade zu viele Gebiete in Arbeit – neuer Versuch in %1$d Minute.</item>
+        <item quantity="other">Der Kartenserver hat gerade zu viele Gebiete in Arbeit – neuer Versuch in %1$d Minuten.</item>
+    </plurals>
     <string name="maps_err_not_ready">Die Karte für dieses Gebiet ist noch nicht fertig.</string>
     <string name="maps_err_unexpected">Der Kartenserver hat unerwartet geantwortet – später neuer Versuch.</string>
     <string name="maps_err_broke">Verbindung zum Kartenserver abgebrochen – neuer Versuch folgt.</string>

@@ -572,8 +572,8 @@ const areas = useCells ? new MapAreas(map, cells, params.get('mapsApi') ?? base 
 function showCellTrouble() {
   const s = useCells ? cells.baseTrouble(map) : null;
   const now = notices.get('cells');
-  // one true statement (owner 2026-11-27): the server's 429 is „busy“, no network is „offline“, the rest „not reachable“
-  const want = s === 'broken' ? t('web_maps_cell_failed') : s === 'overloaded' ? t('maps_err_busy')
+  // one true statement (owner 2026-11-27): the host's 429 (per-IP limit, a minute) is a short pause (2026-12-02), no network is „offline“, the rest „not reachable“
+  const want = s === 'broken' ? t('web_maps_cell_failed') : s === 'overloaded' ? tp('maps_err_pause', 1, 1)
     : s === 'busy' ? (navigator.onLine === false ? t('maps_offline_text') : t('maps_err_unreachable')) : null;
   // the map cannot be loaded: the wait for it ends (the window goes – never „loading map“ beside the red line)
   if (s === 'broken') { firstMap = false; overlay.fail('tiles'); }

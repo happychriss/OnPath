@@ -58,6 +58,7 @@ import com.onpath.strings.multiday_day_of
 import com.onpath.strings.multiday_own_tour
 import com.onpath.strings.multiday_own_tour_activity
 import com.onpath.strings.multiday_own_tour_level
+import com.onpath.strings.multiday_own_tour_trails
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -1017,6 +1018,7 @@ class MultiDaySliceTest {
         ui { app.planRoute.markedTrailsChanged() }; app.settle() // Settings → „Standard“ (the device's): the open plan takes it
         assertEquals(MultiDaySlice.Leave.TRAILS, app.multiDay.leaveReason())
         assertTrue(app.multiDay.leavesTrip())
+        assertEquals(Txt.s(Res.string.multiday_own_tour_trails), app.multiDay.leavesTripNote())
         assertNull("the recording no longer counts for the trip's day (as MD-4)", app.multiDay.followedDay())
         app.saveAs("Mein Tag")
         val after = db.getTour(id)!!

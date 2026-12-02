@@ -414,7 +414,9 @@ test("read calls (status, manifest) count apart from build requests: binding REA
   assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM ratelimit").first()).n, 0, "polls write no D1 row");
   assert.ok([...hits.keys()].every((k) => /^ip:[0-9a-f]{32}$/.test(k)), "binding key: the salted hash, no plain IP");
   for (let i = 0; i < 30; i++) assert.equal((await post()).status, 200, `build request ${i + 1}: the polls did not use them up`);
-  assert.equal((await post()).status, 429, "31st build request in the minute");
+  const over = await post();
+  assert.equal(over.status, 429, "31st build request in the minute");
+  assert.equal((await over.json()).code, "rate");
   assert.equal((await status()).status, 200, "status still answers while requests are over");
   // the read limit itself holds
   for (let i = 0; i < 70; i++) await status();
@@ -436,6 +438,8 @@ test("new map areas per IP and day: over the quota → 429 that says when it goe
     assert.equal(r.status, 429);
     const b = await r.json();
     assert.equal(b.quota, "ip-day");
+    assert.equal(b.code, "ip-day");
+    assert.equal(b.limit, 3, "the quota itself, for the text");
     assert.equal(b.retry_at, "2026-12-03T00:00:00.000Z", "the answer says when new areas go again (next UTC day)");
     assert.equal(r.headers.get("retry-after"), String(3 * 3600));
     assert.equal((await post(["10-546-361"], "point", "198.51.100.4")).status, 200, "another IP has its own quota");
@@ -446,6 +450,14 @@ test("new map areas per IP and day: over the quota → 429 that says when it goe
   } finally {
     Date.now = realNow;
   }
+});
+
+test("every 429 says which limit (code): queue full → \"queue\" with Retry-After 600", async () => {
+  const env = testEnv({ MAX_QUEUE: "0", RATE_LIMIT_PER_MIN: "1000" });
+  const r = await handle(req("/v1/cells/request", { method: "POST", body: { cells: [MERAN] } }), env, ctx(), fakeGoogle());
+  assert.equal(r.status, 429);
+  assert.equal((await r.json()).code, "queue");
+  assert.equal(r.headers.get("retry-after"), "600");
 });
 
 test("new-area quota: the reason sent along never unlocks more (it is the client's word)", async () => {

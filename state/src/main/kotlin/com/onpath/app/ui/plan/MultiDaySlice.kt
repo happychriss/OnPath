@@ -34,6 +34,7 @@ import com.onpath.strings.msg_route_save_failed
 import com.onpath.strings.multiday_own_tour
 import com.onpath.strings.multiday_own_tour_activity
 import com.onpath.strings.multiday_own_tour_level
+import com.onpath.strings.multiday_own_tour_trails
 
 /**
  * What [MultiDaySlice] asks of the rest of the app (main thread unless it says otherwise). The names differ from the view
@@ -313,8 +314,9 @@ class MultiDaySlice(
     fun leavesTripNote(): String? = when (leaveReason()) {
         Leave.ENDS -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour)
         Leave.ACTIVITY -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_activity)
-        // the level's own line waits for the owner's choice of words (2026-12-02); until then the T level's
-        Leave.LEVEL, Leave.TRAILS -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_level)
+        Leave.LEVEL -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_level)
+        // Chriss 2026-12-02 22:15 („genau“): the level is changed for the whole trip in the planner
+        Leave.TRAILS -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_trails)
         null -> null
     }
 
