@@ -91,7 +91,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- **[donald] Gate misses web parity** (2026-12-02): `tools/ci/gate.sh` never runs `node web/parity/check.mjs`, so an app change that touches a mirrored file goes green locally and turns „Web planner“ red on main (e6ab2612d). Run it in the gate when a mirrored / watched file changed.
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
 - **Parity, open: the planner counts the marked-trails…** → [detail](items/2026-11-30-parity-open-the-planner-counts-the-marke.md)
 - **Parity, open: an old plan without a marked-trails…** → [detail](items/2026-11-30-parity-open-an-old-plan-without-a-marked.md)

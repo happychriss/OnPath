@@ -69,6 +69,12 @@ rc=0
 if [[ " ${CHANGED[*]} " == *" docs/team/backlog.md "* ]]; then
   python3 tools/dev/backlog_slim.py --check || rc=1
 fi
+# web parity (web/parity/check.mjs, the "Web planner" workflow runs it on main): an app file the planner mirrors changed
+# without its line in web/parity.json → red here, not on main after the push (e6ab2612d, 2026-12-02) – cheap, every path
+if [ "$DRY" = 0 ] && command -v node >/dev/null; then
+  node web/parity/check.mjs > "${TMPDIR:-/tmp}/gate-parity.$$" 2>&1 || { grep -E '^ERROR' "${TMPDIR:-/tmp}/gate-parity.$$" | cut -c1-200; echo "gate: web parity FAILED – check the web side, then node web/parity/check.mjs --update <app file>"; rc=1; }
+  rm -f "${TMPDIR:-/tmp}/gate-parity.$$"
+fi
 if [ "$python" = 1 ] || [ "$FULL" = 1 ]; then
   echo "gate: tools/ci → python3 -m unittest test_risk_tests test_e2e_results, bash -n tools/ci/*.sh"
   if [ "$DRY" = 0 ]; then
