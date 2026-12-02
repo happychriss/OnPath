@@ -159,6 +159,34 @@ class PlanDocumentTest {
         assertEquals("Algund → Meran", plan.savedName); assertEquals(7L, plan.savedId); assertFalse(plan.unsaved)
     }
 
+    /**
+     * Activity, T level and „Markierten Wegen folgen“ decide the line (Chriss 2026-11-29 21:43, 2026-12-02 21:55: another
+     * level is a new route, so the plan is not saved): a saved plan with another profile is unsaved, back on the saved one it
+     * is saved again – also after a restart; the router's snap ([relinking]) keeps the saved profile.
+     */
+    @Test fun anotherProfileThanTheSavedOneIsUnsavedAndBackOnItItIsSaved() {
+        var now = "HIKE|2|1"
+        val plan = start().apply { profile = { now } }
+        plan.edit { add(a); add(b) }
+        plan.setSaved("Algund → Meran", 7L, listOf(a, b))
+        assertFalse(plan.unsaved)
+        for (other in listOf("BIKE_TOURING|2|1", "HIKE|3|1", "HIKE|2|2")) {
+            now = other
+            assertTrue("$other is another route", plan.unsaved)
+            assertEquals("still that route: Save overwrites it", 7L, plan.savedId)
+        }
+        now = "HIKE|2|2"
+        plan.relinking { plan.setSaved("Algund → Meran", 7L, listOf(a, b)) } // the snap after the new route
+        assertTrue("the snap is no save", plan.unsaved)
+        assertTrue("the next start knows it", start().apply { profile = { now } }.unsaved)
+        now = "HIKE|2|1"
+        assertFalse("the saved profile again", plan.unsaved)
+        now = "HIKE|2|2"
+        plan.setSaved("Algund → Meran", 7L, listOf(a, b)) // saved with the new one
+        assertFalse(plan.unsaved)
+        assertFalse(start().apply { profile = { now } }.unsaved)
+    }
+
     @Test fun theSavedLinkSurvivesTheProcessAndCanBeTakenAway() {
         start().apply { edit { add(a); add(b) }; setSaved("Algund → Meran", 7L, listOf(a, b)) }
         val again = start()

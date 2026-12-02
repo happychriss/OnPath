@@ -284,7 +284,7 @@ class MultiDaySlice(
         ?.let { it.tour.uuid to it.part.first }
 
     /** Why a followed day no longer belongs to its trip ([leaveReason]). */
-    enum class Leave { ENDS, ACTIVITY, LEVEL }
+    enum class Leave { ENDS, ACTIVITY, LEVEL, TRAILS }
 
     /**
      * Why the followed day leaves its trip: its start or goal moved (MD-4, [Leave.ENDS] – said first when more changed), or the
@@ -297,6 +297,8 @@ class MultiDaySlice(
             !c.endsKept(waypoints.toList()) -> Leave.ENDS
             activity != c.whole.activity -> Leave.ACTIVITY
             activity == com.onpath.app.routing.Activity.HIKE && sac != c.whole.sac -> Leave.LEVEL
+            // „Markierten Wegen folgen“ like the T level (Chriss 2026-12-02 21:55: another level is a new route, the day its own tour)
+            planRoute.trails != (c.whole.trails ?: planRoute.deviceTrails) -> Leave.TRAILS
             else -> null
         }
     }
@@ -311,7 +313,8 @@ class MultiDaySlice(
     fun leavesTripNote(): String? = when (leaveReason()) {
         Leave.ENDS -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour)
         Leave.ACTIVITY -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_activity)
-        Leave.LEVEL -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_level)
+        // the level's own line waits for the owner's choice of words (2026-12-02); until then the T level's
+        Leave.LEVEL, Leave.TRAILS -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_level)
         null -> null
     }
 

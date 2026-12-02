@@ -524,6 +524,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * the pinned points and the saved route it belongs to – written to the preferences as it changes, read back at start.
      */
     val plan: com.onpath.app.ui.plan.PlanDocument = com.onpath.app.ui.plan.PlanDocument(com.onpath.app.ui.plan.PrefsPlanStore(prefs))
+        .apply { profile = { planRoute.profile() } } // another activity / T level / marked-trails level: not saved
     /**
      * Plan links in and out ([com.onpath.app.ui.sync.PlanLinkFlow], cleanup piece 4): a link opened in OnPath, what the
      * last link brought (its name, its points), a plan sent as a link. [receivePlanLink] … forward to it.

@@ -392,7 +392,7 @@ open class SaveState(
             else {
                 host.tourChanged(t.id)
                 host.syncChanged("renamed")
-                if (plan.linkId == t.id) host.saved(name, plan.linkId, plan.savedPoints)
+                if (plan.linkId == t.id) plan.relinking { host.saved(name, plan.linkId, plan.savedPoints) } // a rename is no save
                 host.shownRenamed(t.id, name)
                 host.refreshTours()
             }

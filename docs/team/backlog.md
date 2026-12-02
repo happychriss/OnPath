@@ -91,8 +91,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 
 ## Next
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
-- **Parity, open: the planner counts the marked-trails…** → [detail](items/2026-11-30-parity-open-the-planner-counts-the-marke.md)
-- **Parity, open: an old plan without a marked-trails…** → [detail](items/2026-11-30-parity-open-an-old-plan-without-a-marked.md)
+- **[laptop] Parity: another level is a new route** (Chriss 2026-12-02 21:55; app on `claude/project-thread-636ae7`, thread „Tag 4 …“) → [detail](items/2026-11-30-parity-open-the-planner-counts-the-marke.md)
 - **[laptop] Flaky: cells-smoke…** → [detail](items/2026-11-30-flaky-cells-smoke-d-429-one-line-in-the.md)
 - **[donald] `RoutingSpot` leftovers** (waiting 2026-11-30): unused in the app, the planner names its `DELAY_MS` – with HP.
 - **[donald] Enforce the test inputs** → [detail](items/2026-11-30-enforce-the-test-inputs.md)
