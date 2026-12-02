@@ -15,3 +15,5 @@ Jede Zeile: was angenommen wurde, warum, wie man es ändert.
 7. **Planer-Teile, die HP gehören, bleiben liegen** (Zeichen fürs Hintergrundladen, Stufe ändert die ganze Reise,
    fünf Paritätszeilen): „Planer und App“ ist heute Nacht nur so weit erfüllt, wie donald den Planer anfassen durfte.
 8. **Merges, die donalds Rechteprüfung ablehnt, macht der Cloud-Thread** (Karte 02.12. 21:57), nur in diesem Umfang.
+9. **Der zweite Satz „Die ganze Reise änderst du im Planer.“ steht auch bei geänderter T-Stufe und Aktivität** am
+   Reisetag, nicht nur bei der Wegewahl: gleiche Lage, gleicher Hinweis. Englisch als Vorschlag. Zurück = ein Satz weg.
