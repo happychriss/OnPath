@@ -3,14 +3,23 @@ package com.onpath.app.gpx
 import com.onpath.app.routing.GeoPoint
 import com.onpath.strings.*
 
-/** One recorded/imported point. [timeMs] is UTC epoch millis, null if unknown. */
+/**
+ * One recorded/imported point. [timeMs] is UTC epoch millis, null if unknown. [way]: what the way to the next point is like – a
+ * routed line keeps it when it is stored (the time model, docs/plan-time-estimate.md P4); recorded and imported points have none.
+ */
 data class TrackPoint(
     val lat: Double,
     val lon: Double,
     val ele: Double? = null,
     val timeMs: Long? = null,
+    val way: com.onpath.app.routing.WayAttrs? = null,
 ) {
-    fun toGeo() = GeoPoint(lat, lon, ele)
+    fun toGeo() = GeoPoint(lat, lon, ele, way)
+
+    companion object {
+        /** A point of a routed line as it is stored: place, elevation and its way. */
+        fun of(p: GeoPoint) = TrackPoint(p.lat, p.lon, p.ele, way = p.way)
+    }
 }
 
 /** [type] = the waypoint's GPX `<type>` (OnPath's plan export: [PlanGpx.PINNED] for a pinned route point). */
