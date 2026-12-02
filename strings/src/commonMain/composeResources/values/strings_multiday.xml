@@ -13,7 +13,7 @@
     <string name="multiday_end_overnight">Overnight stay</string>
     <string name="multiday_end_hotel">Hotel</string>
     <string name="multiday_end_finish">Finish</string>
-    <string name="daypick_question">Which day do you want to ride?</string>
+    <string name="daypick_question">Which day do you want to open?</string>
     <string name="daypick_ridden">✓ ridden %1$s</string>
     <string name="daypick_started">started %1$s</string>
     <string name="daypick_date">d MMM</string>

@@ -151,8 +151,8 @@ class SettingsPagesTest {
 
     @Test fun pace() {
         val s = AppSettings(hikePace = Pace.AVERAGE, bikePace = Pace.FIT)
-        assertEquals(Summary("Average · learns during each tour"), SettingsSummary.pace(s, Activity.HIKE))
-        assertEquals(Summary("Fit · learns during each tour"), SettingsSummary.pace(s, Activity.MTB))
+        assertEquals(Summary("Average · adapts as you go"), SettingsSummary.pace(s, Activity.HIKE))
+        assertEquals(Summary("Fit · adapts as you go"), SettingsSummary.pace(s, Activity.MTB))
     }
 
     @Test fun poi() {
@@ -520,10 +520,10 @@ class SettingsPagesTest {
         texts()
         assertTrue(Txt.s(Res.string.setup_bat_do).contains("Unrestricted"))
         // owner-chosen words (2026-11-08 evening): the location step names Android's choice; the welcome has no "or later"
-        assertEquals("For the dot on the map and your track. Your location and tours stay on your phone.", Txt.s(Res.string.setup_loc_why))
+        assertEquals("For the dot on the map and your track. Your location and tours stay on your phone unless you share them or plan on a computer.", Txt.s(Res.string.setup_loc_why))
         assertEquals("On the next screen: choose “Precise” and “While using the app”.", Txt.s(Res.string.setup_loc_do))
         assertFalse(Txt.s(Res.string.setup_welcome_text).contains("later"))
-        assertEquals("For your position on the map. Your location and tours stay on your phone.", Txt.s(Res.string.setup_first_loc_why))
+        assertEquals("For your position on the map. Your location and tours stay on your phone unless you share them or plan on a computer.", Txt.s(Res.string.setup_first_loc_why))
         val old = Locale.getDefault()
         Locale.setDefault(Locale.GERMANY)
         try {
