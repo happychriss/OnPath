@@ -74,7 +74,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - ← [cloud-web] **A-022 words Plan · Tour · Route (owner decision 2026-11-03)** – for **donald** (app texts, ~60 DE + EN, glossary, screenshots) and **cloud-plan** (planner texts): Plan = what you plan and save, Tour = what you do / did, Route =… → [detail](items/2026-11-03-a-022-words-plan-tour-route-owner-decisi.md)
 
 ## In progress
-- [donald „Kartenserver-Limit“] **429 limits** (Chriss 2026-12-02 21:45, captain go): 1 doorman status/manifest via rate-limit binding, 2 new-build quota per IP+day, 3 planner status 40 ids (web/, HP off today). Test doorman first; production only on Chriss' own word.
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), on main ac9fb59b0. Parity open: app only; planner keeps chips, „Handy verbinden“.
 - [laptop] **parity, after the step bar lands** (owner 2026-11-27): mirror the wait window's step bar in the planner – `web/engine/…/WebWait.kt` + `web/app/src/waitengine.ts` (same rule from WaitProgress / WaitRules).
@@ -91,6 +90,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **[donald] First map: the bar stands at 99 % while the generation is written** (E2E run 46983792388, PR 18 stays red/open, captain 2026-12-02): download done at 22 s, 99 % from 37.0 s to ready 56.5 s (19.5 s > 15 s) – g000001 17 MB written in 24.6 s on GitHub's emulator; no 429. Not tonight.
 - **[donald] Gate misses web parity** (2026-12-02): `tools/ci/gate.sh` never runs `node web/parity/check.mjs`, so an app change that touches a mirrored file goes green locally and turns „Web planner“ red on main (e6ab2612d). Run it in the gate when a mirrored / watched file changed.
 - [laptop] **the level belongs to the whole trip** (Chriss 2026-12-02 22:15): in the planner a changed „Wander-/Radrouten folgen“ level on a multi-day trip recalculates and saves the whole trip, day ends stay; first check what the planner does today. The phone never changes a trip (a day with another level is saved as its own tour and points to the planner).
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
