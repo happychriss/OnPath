@@ -529,11 +529,12 @@ class SettingsPagesTest {
         try {
             texts()
             assertTrue(Txt.s(Res.string.setup_bat_do).contains("„Uneingeschränkt“"))
-            assertEquals("Für den Punkt auf der Karte und deine Spur. Standort und Touren bleiben auf deinem Handy.", Txt.s(Res.string.setup_loc_why))
+            // the second sentence: Chriss 2026-12-02 22:04 (VISION review) – the same in both location texts
+            assertEquals("Für den Punkt auf der Karte und deine Spur. Standort und Touren bleiben auf deinem Handy, außer du teilst sie oder planst am Computer.", Txt.s(Res.string.setup_loc_why))
             assertEquals("Auf der nächsten Seite: „Genau“ und „Bei Nutzung der App“ wählen.", Txt.s(Res.string.setup_loc_do))
             // the first start without a welcome page (Chriss 2026-11-30): the first sentence stays, his words for the location
             assertEquals("OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs.", Txt.s(Res.string.setup_welcome_text))
-            assertEquals("Für deine Position auf der Karte. Standort und Touren bleiben auf deinem Handy.", Txt.s(Res.string.setup_first_loc_why))
+            assertEquals("Für deine Position auf der Karte. Standort und Touren bleiben auf deinem Handy, außer du teilst sie oder planst am Computer.", Txt.s(Res.string.setup_first_loc_why))
         } finally { Locale.setDefault(old) }
     }
 }
