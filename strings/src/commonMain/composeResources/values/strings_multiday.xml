@@ -22,8 +22,8 @@
     <string name="daypick_touring">End the running tour first – then a day can be loaded.</string>
     <string name="daypick_days_failed">The days of this tour cannot be worked out – open it in the browser planner.</string>
     <string name="multiday_own_tour">Start and goal changed – will be saved as a separate tour</string>
-    <string name="multiday_own_tour_activity">Activity changed – will be saved as a separate tour</string>
-    <string name="multiday_own_tour_level">Difficulty changed – will be saved as a separate tour</string>
+    <string name="multiday_own_tour_activity">Activity changed – will be saved as a separate tour. Change the whole trip in the planner.</string>
+    <string name="multiday_own_tour_level">Difficulty changed – will be saved as a separate tour. Change the whole trip in the planner.</string>
     <string name="multiday_own_tour_trails">Other route choice for this day only – will be saved as a separate tour. Change the whole trip in the planner.</string>
     <string name="multiday_maps_rest">I load the other map data in the background.</string>
     <string name="multiday_maps_days">Day %1$s: maps loaded</string>
