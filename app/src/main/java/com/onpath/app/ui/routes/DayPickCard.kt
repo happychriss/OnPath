@@ -24,7 +24,7 @@ import com.onpath.strings.*
 // My routes' cards of multi-day routes (owner 2026-11-27, "ja"): the badge on the map picture and Gemacht's "Tag 3 von …".
 
 /**
- * The badge top-left on a saved multi-day route's map picture: a small plan-blue pill, calendar sign + „8 Tage“. Nothing for
+ * The badge top-left on a saved multi-day route's map picture: a small plan-blue pill, „8 Tage“. Nothing for
  * any other route. Decorative for TalkBack (the facts line under the name says the days too).
  */
 @Composable

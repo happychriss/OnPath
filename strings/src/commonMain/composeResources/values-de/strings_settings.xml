@@ -59,15 +59,11 @@
     <string name="settings_map_direction">Kartenausrichtung</string>
     <string name="settings_map_travel">In Bewegungsrichtung</string>
     <string name="settings_map_north">Norden oben</string>
-    <string name="settings_map_planning">Planen</string>
     <string name="settings_map_vibrate">Vibration beim Planen</string>
-    <string name="settings_map_vibrate_sub">Kurzes Vibrieren, wenn du die Karte gedrückt hältst, zweimal auf einem Routenpunkt</string>
     <string name="settings_nav_offroute">Warnung abseits der Route</string>
-    <string name="settings_nav_offroute_sub">Benachrichtigung, wenn du die gefolgte Route verlässt</string>
     <string name="settings_nav_warn_after">Warnen nach</string>
     <string name="settings_nav_meters">%1$d m</string>
     <string name="settings_nav_vibrate_off">Vibrieren abseits der Route</string>
-    <string name="settings_nav_vibrate_off_sub">Spürbar in der Tasche, auch bei ausgeschaltetem Bildschirm</string>
     <string name="settings_nav_on_route">Position auf der Route</string>
     <string name="settings_nav_on_route_sub">Solange du nah an der Route bist, sitzt der Punkt auf ihr</string>
     <string name="settings_nav_lock">Knöpfe während der Tour halten</string>
@@ -87,7 +83,6 @@
     <string name="settings_pace_intro">Ändert nur die Zeiten, nicht die Route. Die Zeiten sind Geh- bzw. Fahrzeit ohne Pausen.</string>
     <string name="settings_pace_hiking">Wandern</string>
     <string name="settings_pace_cycling">Radfahren · %1$s</string>
-    <string name="settings_pace_learn">Während einer Tour passt sich die Ankunftszeit nach etwa 15 Minuten an dein Tagestempo an.</string>
     <string name="settings_upd_banner_title">OnPath %1$s ist verfügbar</string>
     <string name="settings_upd_downloading">Wird geladen… %1$d %</string>
     <string name="settings_upd_kept">Deine Pläne, Touren und Karten bleiben erhalten.</string>
@@ -174,7 +169,6 @@
     <string name="settings_privacy_live_text">Teilst du eine Tour, schickt dein Handy während der Tour deinen Weg verschlüsselt an unseren Server (Cloudflare, Speicherort EU). Der Schlüssel steckt nur in dem Link, den du selbst verschickst – der Server kann weder deinen Ort noch deine Route lesen. Er speichert eine zufällige Nummer, die verschlossenen Daten, wann sie kamen, und den Namen, den du für die Seite angibst, ebenfalls verschlüsselt. Wer den Link hat, sieht deine Tour, bis du das Teilen beendest. „Teilen beenden“ löscht alles sofort; sonst löscht der Server die Daten 12 Stunden nach Tourende, spätestens 48 Stunden nach dem letzten Lebenszeichen.</string>
     <string name="settings_nav_voice_test">Stimme testen</string>
     <string name="settings_nav_guide">Hinweise an Abzweigungen</string>
-    <string name="settings_nav_guide_sub">Kurz vor einer Abzweigung, wo du dich vertun könntest – Vibration: 1× links, 2× rechts</string>
     <string name="settings_nav_guide_off">Aus</string>
     <string name="settings_nav_guide_vibration">Vibration</string>
     <string name="settings_nav_guide_voice">Stimme</string>

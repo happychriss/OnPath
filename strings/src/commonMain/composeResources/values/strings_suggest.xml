@@ -39,7 +39,6 @@
     <string name="suggest_pill_town">%1$s % in town</string>
     <string name="suggest_pill_doubled">partly twice</string>
     <string name="suggest_pill_crosses">crosses itself</string>
-    <string name="suggest_pill_map_edge">at the edge of the map</string>
     <string name="suggest_toward">heading %1$s</string>
     <string name="suggest_dir_n">north</string>
     <string name="suggest_dir_ne">northeast</string>
@@ -117,8 +116,6 @@
     <string name="suggest_ui_ascent_range">%1$s–%2$s m</string>
     <string name="suggest_ui_ascent_from">from %1$s m</string>
     <string name="suggest_ui_ascent_any">any</string>
-    <string name="suggest_ui_wait">Looking for round trips …</string>
-    <string name="suggest_ui_loading">Loading map data … %1$s %</string>
     <string name="suggest_ui_change">Change wish</string>
     <string name="suggest_ui_take">Use this</string>
     <string name="suggest_ui_badge_signed">Signposted · %1$s</string>

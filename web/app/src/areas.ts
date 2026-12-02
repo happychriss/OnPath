@@ -141,7 +141,7 @@ export class MapAreas {
   private done(id: string) { const s = this.states.get(id)?.s; return s === 'ready' || s === 'failed'; }
   private pending() { return [...this.states.entries()].filter(([, v]) => v.s !== 'ready' && v.s !== 'failed').map(([k]) => k); }
 
-  /** One call through the proxy; [ids] at most 12 (the proxy's limit). */
+  /** One call through the proxy; [ids] at most 12 for a request, 40 for a status poll (the proxy's limits). */
   private async send(kind: 'request' | 'status', ids: string[], reason: Reason = 'point') {
     let r: Response;
     try {
@@ -216,7 +216,8 @@ export class MapAreas {
     const ask = open.filter((id) => { const s = this.states.get(id)!.s; return s === 'requested' || s === 'offline'; });
     const watch = open.filter((id) => !ask.includes(id));
     for (let i = 0; i < ask.length; i += 12) this.send('request', ask.slice(i, i + 12), 'point');
-    for (let i = 0; i < watch.length; i += 12) this.send('status', watch.slice(i, i + 12));
+    // only the areas still waited for; a status poll takes 40 (the proxy's MAX_STATUS_IDS), a request 12
+    for (let i = 0; i < watch.length; i += 40) this.send('status', watch.slice(i, i + 40));
   }
 
   /**

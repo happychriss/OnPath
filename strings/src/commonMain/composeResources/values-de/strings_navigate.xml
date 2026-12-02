@@ -183,7 +183,6 @@
     <string name="nav_long_route_foot">%1$s zu Fuß. Berechnen und Laden der Karten dauert lange.</string>
     <string name="nav_long_route_bike">%1$s mit dem Rad. Berechnen und Laden der Karten dauert lange.</string>
     <string name="nav_long_route_title">Diese Route ist sehr lang</string>
-    <string name="nav_plan_anyway">Trotzdem planen</string>
     <string name="nav_long_leg_title">Lange Strecke: %1$s</string>
     <string name="nav_long_leg_text">%1$s, %2$s km am Stück. Mit einem Zwischenziel geht es schneller.</string>
     <string name="nav_long_leg_text_plain">%1$s, %2$s km am Stück.</string>
@@ -192,8 +191,6 @@
     <string name="nav_too_long_text">Wähle ein näheres Ziel. Danach planst du von dort weiter.</string>
     <string name="nav_phone_too_long_title">Route ist zu lang</string>
     <string name="nav_phone_too_long_text">Route im Browser weiterplanen oder Zwischenstopps entlang der Route setzen.</string>
-    <string name="nav_add_stop">Zwischenziel setzen</string>
-    <string name="nav_wait">Warten</string>
 
     <!-- activity check sheet -->
     <string name="nav_check_checking">Rest der Route wird geprüft…</string>

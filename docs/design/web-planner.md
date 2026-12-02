@@ -1110,7 +1110,7 @@ sits at 99 % for ever: every part ends – downloaded, failed (counted as done; 
 **The calculation phase** (owner 2026-11-18, Neuss → München: „98 % sehr lange – hängt das?“; the fixed 1 MB share made
 the bar stop just below 100 % for minutes): once the route calculation is all that is left (`JobLook.running`) the card
 drops the percent – its title is the engine's („Abschnitt 2 von 5 wird berechnet…“), its line the wait box's km and clock
-(`plan_progress_km`, „210 von 564 km · 0:42“, ticking each second), the bar runs (a moving stripe, indeterminate for
+(„210 von 564 km · 0:42“, ticking each second), the bar runs (a moving stripe, indeterminate for
 screen readers), and after 10 s (`HINT_MS`) the calm line `plan_from_track_busy_text`. The wait box (no downloads) keeps
 its km bar and gets the same running stripe and calm line: BRouter says nothing within a leg (one 600 km leg = 0 km for
 minutes) nor while it puts the route together, so the stripe shows it works and no number is made up. The stripe's phase

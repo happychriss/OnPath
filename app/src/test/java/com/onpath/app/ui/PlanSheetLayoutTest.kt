@@ -62,16 +62,6 @@ class PlanSheetLayoutTest {
     }
 
     /** The rolled-up row (owner 2026-11-07, A): centred facts in whole pieces – a large font wraps between them, never inside. */
-    @Test fun rolledUpFactsWrapOnlyBetweenValues() {
-        assertEquals("↑842\u00A0↓310", CollapsedFacts.elevation(842.4, 309.6))
-        val p = CollapsedFacts.pieces(16_560.0, 12_500.0, 842.0, 310.0)
-        assertEquals(3, p.size)
-        // no ordinary space inside a piece: a line can only break between the pieces
-        p.forEach { assertFalse(it, it.contains(' ')) }
-        assertTrue(p[1], p[1].startsWith("\u00A0·\u00A0"))
-        assertTrue(p[2], p[2].endsWith("↑842\u00A0↓310"))
-    }
-
     /** The decision buttons stay on one row only while they fit. */
     @Test fun decisionButtonsOneRowOnlyWhenTheyFit() {
         assertTrue(DecisionLayout.oneRow(300f, 312f)); assertFalse(DecisionLayout.oneRow(330f, 312f))

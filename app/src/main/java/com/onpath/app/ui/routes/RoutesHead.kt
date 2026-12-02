@@ -128,7 +128,7 @@ fun RoutesFilterItems(act: Activity?, onAct: (Activity?) -> Unit, sort: RouteSor
 fun RoutesActiveFilters(favOnly: Boolean, onFavOnly: (Boolean) -> Unit, act: Activity?, onAct: (Activity?) -> Unit, modifier: Modifier = Modifier) {
     if (!favOnly && act == null) return
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (favOnly) FavouriteChip(true, onFavOnly)
+        if (favOnly) FavouriteChip(onFavOnly)
         if (act != null) ActivityFilterChip(act, onAct)
     }
 }

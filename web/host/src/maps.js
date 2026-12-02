@@ -7,7 +7,7 @@
 // through the service binding DOORMAN when bound, else https://<MAPS_HOST>/v1/…. Files are not fetched here – the page
 // reads the built cells in place through /data/ (index.js).
 // Limits on top of the doorman's own: MAPS_RATE (per IP) and MAPS_RATE_ALL (all browsers together) – Workers rate
-// limit bindings; at most MAX_IDS cells per call, only zoom-10 cells, only the doorman's reasons.
+// limit bindings; at most MAX_IDS cells per request (MAX_STATUS_IDS per status poll), only zoom-10 cells, only the doorman's reasons.
 // Without MAP_KEY (owner step not done yet) every call answers 503 {"error":"not available","code":"no-key"}: the page
 // says the detailed map is not available on the web yet and keeps the overview – nothing hangs.
 // Quotas for NEW map areas (public page, A-011 / web-planner.md §18), counted in the sync D1 database (binding SYNC,
@@ -18,6 +18,9 @@
 
 const PATHS = { "/maps/v1/cells/request": "POST", "/maps/v1/cells/status": "GET" };
 export const MAX_IDS = 12;
+// a status poll asks for up to 40 areas at once (the doorman's MAX_CELLS_PER_REQUEST): fewer calls per IP – the doorman
+// counts every call of a household (2026-12-02: phone + planner on one IP over the minute's limit)
+export const MAX_STATUS_IDS = 40;
 const REASONS = new Set(["point", "near", "corridor", "refresh"]);
 const CELL = /^10-\d{1,4}-\d{1,4}$/;
 const MAX_BODY = 2048;
@@ -76,7 +79,7 @@ export async function purgeQuota(env, now = Date.now()) {
 const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
 
-const validIds = (ids) => Array.isArray(ids) && ids.length >= 1 && ids.length <= MAX_IDS &&
+const validIds = (ids, max = MAX_IDS) => Array.isArray(ids) && ids.length >= 1 && ids.length <= max &&
   ids.every((s) => typeof s === "string" && CELL.test(s) && s.split("-").slice(1).every((n) => Number(n) < 1024));
 
 export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now()) {
@@ -109,7 +112,7 @@ export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now
     }
   } else {
     const ids = (url.searchParams.get("ids") ?? "").split(",").filter(Boolean);
-    if (!validIds(ids)) return json({ error: `ids: 1–${MAX_IDS} zoom-10 cell ids` }, 400);
+    if (!validIds(ids, MAX_STATUS_IDS)) return json({ error: `ids: 1–${MAX_STATUS_IDS} zoom-10 cell ids` }, 400);
     target += "?ids=" + [...new Set(ids)].join(",") + "&format=2";
   }
 

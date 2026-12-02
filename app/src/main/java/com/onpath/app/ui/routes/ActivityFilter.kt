@@ -12,12 +12,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -39,19 +34,13 @@ import com.onpath.app.ui.OnPathColors
 import com.onpath.app.ui.icon
 import com.onpath.strings.*
 
-/** The chip and its menu ([ActivityFilter]); [chosen] null = "Alle". */
+/** A set activity filter's chip and its menu ([ActivityFilter]): dark with ×, a tap opens the list (F-PLAN-27); nothing set = no chip. */
 @Composable
-fun ActivityFilterChip(chosen: Activity?, onPick: (Activity?) -> Unit) {
+fun ActivityFilterChip(chosen: Activity, onPick: (Activity?) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val name = chosen?.chip ?: str(Res.string.routes_act_all)
-    val spoken = str(Res.string.routes_act_chip_desc, name)
     Box {
-        // set (Chriss 2026-11-28): dark with × – × = „Alle“, the chip itself opens the list; none: light „Aktivität ▾“
-        if (chosen != null) SetFilterChip(chosen.icon, name, onBody = { open = true }, onClear = { onPick(null) }, spokenBody = spoken)
-        else FilterChip(selected = false, onClick = { open = true },
-            label = { Text(str(Res.string.routes_act_chip_free), style = MaterialTheme.typography.labelMedium, maxLines = 1) },
-            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null, Modifier.size(FilterChipDefaults.IconSize)) },
-            modifier = Modifier.semantics { contentDescription = spoken; role = Role.DropdownList })
+        SetFilterChip(chosen.icon, chosen.chip, onBody = { open = true }, onClear = { onPick(null) },
+            spokenBody = str(Res.string.routes_act_chip_desc, chosen.chip))
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             ActivityFilterItems(chosen) { open = false; onPick(it) }
         }
