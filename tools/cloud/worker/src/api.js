@@ -50,14 +50,30 @@ export async function ipKey(env, ip, now = Date.now()) {
 
 /** Fixed-window counter per IP (as [ipKey]) and minute in D1; rows older than 2 minutes go with the cron's
  *  housekeeping. Fails open (a broken counter must not block the app). */
-export async function rateLimited(env, cfg, ip, now = Date.now()) {
-  if (!cfg.rateLimitPerMin) return false;
+export async function rateLimited(env, cfg, ip, now = Date.now(), limit = cfg.rateLimitPerMin, prefix = "") {
+  if (!limit) return false;
   const win = Math.floor(now / 60_000);
   try {
     const r = await env.DB.prepare(`INSERT INTO ratelimit (key, win, count) VALUES (?1, ?2, 1)
         ON CONFLICT (key) DO UPDATE SET count = CASE WHEN win = ?2 THEN count + 1 ELSE 1 END, win = ?2
-        RETURNING count`).bind(await ipKey(env, ip, now), win).first();
-    return r.count > cfg.rateLimitPerMin;
+        RETURNING count`).bind(prefix + (await ipKey(env, ip, now)), win).first();
+    return r.count > limit;
+  } catch (e) {
+    log({ ev: "ratelimit-error", err: String(e) });
+    return false;
+  }
+}
+
+/**
+ * Read calls (status polls, manifests) count apart from the build requests (owner report 2026-12-02: a household –
+ * phone + planner on one IP – polling status used up the 30 requests a minute). Through the Workers rate-limit
+ * binding READ_RATE (wrangler.toml: no D1 write per poll – D1 free plan: 100 000 writes a day); without it (local
+ * dev) a D1 counter of its own (key "r" + ip key) with READ_RATE_LIMIT_PER_MIN. Fails open like [rateLimited].
+ */
+export async function readLimited(env, cfg, ip, now = Date.now()) {
+  if (!env.READ_RATE) return rateLimited(env, cfg, ip, now, cfg.readRateLimitPerMin, "r");
+  try {
+    return !(await env.READ_RATE.limit({ key: await ipKey(env, ip, now) })).success;
   } catch (e) {
     log({ ev: "ratelimit-error", err: String(e) });
     return false;
@@ -145,7 +161,9 @@ export async function handle(request, env, ctx, fetchImpl = globalFetch) {
       return await serveFile(env, request, decodeURIComponent(path.slice("/v1/files/".length)));
     }
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
-    if (await rateLimited(env, cfg, ip)) return json({ error: "too many requests" }, 429, { "retry-after": "60" });
+    // build requests (POST) on the strict per-IP counter; status and manifests (GET) on the read limit
+    const limited = method === "GET" ? await readLimited(env, cfg, ip) : await rateLimited(env, cfg, ip);
+    if (limited) return json({ error: "too many requests" }, 429, { "retry-after": "60" });
 
     if (path === "/v1/cells/request" && method === "POST") {
       let body;
@@ -154,7 +172,7 @@ export async function handle(request, env, ctx, fetchImpl = globalFetch) {
       } catch {
         throw new HttpError(400, "JSON body expected");
       }
-      const res = await requestCells(env, cfg, body);
+      const res = await requestCells(env, cfg, body, Date.now(), { quotaKey: await ipKey(env, ip) });
       if (res.cells.some((c) => c.state === "queued")) ctx?.waitUntil?.(pump(env, cfg, Date.now(), fetchImpl).catch((e) => log({ ev: "pump-error", err: String(e) })));
       return json(res);
     }
@@ -175,7 +193,7 @@ export async function handle(request, env, ctx, fetchImpl = globalFetch) {
     }
     return json({ error: "not found" }, 404);
   } catch (e) {
-    if (e instanceof HttpError) return json({ error: e.message }, e.status, e.headers);
+    if (e instanceof HttpError) return json({ error: e.message, ...e.extra }, e.status, e.headers);
     log({ ev: "error", path, err: String(e?.stack || e).slice(0, 500) });
     return json({ error: "internal error" }, 500);
   }
