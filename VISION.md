@@ -31,7 +31,7 @@ Where app and planner serve the same situation, their main controls behave the s
 
 ## No surprises
 
-A new route comes only after asking.
+A new route comes only after asking. One exception: when newer map data has arrived, an open plan is calculated again and the app says so, so you can check the route; never during a tour.
 Nothing flashes, and nothing that waits for your answer disappears by itself.
 What Plan shows is exactly what Navigate follows.
 
@@ -54,7 +54,7 @@ After the tour you save and put the phone away, with no prompts for photos, shar
 
 The code is public under Apache-2.0, and the maps come from OpenStreetMap.
 Planning, navigating, recording and pairing phone and browser stay free and need no OnPath account.
-There are no ads, no analytics and no Google Play Services; Google content is never stored or drawn.
+There are no ads, no analytics and no Google Play Services; Google content is never stored or drawn, except the name and address of a place you share from Google Maps yourself.
 Tours belong to the user: GPX in and out, backups and a recycle bin.
 Later paid extras cover running costs, development work and a donation, shown openly, and take nothing from the free core.
 A paid extra may need an account, for example one that backs up your tours; pairing stays the free way without an account, with its limits.
