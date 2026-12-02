@@ -15,6 +15,10 @@ interface CellSource {
     fun request(cells: List<CellId>, reason: CellReason, ownPoint: Boolean = reason == CellReason.POINT): List<CellId>
     /** Of [cells]: those installed on the phone – default none (test fakes). */
     fun installedAmong(cells: List<CellId>): List<CellId> = emptyList()
+    /** The server's size of an area, null = not known (test fakes). */
+    fun knownSize(c: CellId): Long? = null
+    /** No detailed map area on the phone yet (first start) – default false (test fakes). */
+    fun noMapYet(): Boolean = false
     /** Installed cells built for an older style (content schema) – default none (test fakes). */
     fun outdated(): List<CellId> = emptyList()
     fun markUsed(cells: Collection<CellId>)
@@ -45,6 +49,24 @@ enum class CellWhy {
  */
 data class CellJob(val cells: List<CellId>, val own: CellId?, val why: CellWhy, val margin: List<CellId> = emptyList())
 
+/** The answer as one line: "load|10-543-361,10-544-361" or "later|…". */
+internal object RouteAnswer {
+    fun encode(a: Pair<Set<CellId>, Boolean>?): String? = a?.let { (c, load) -> (if (load) "load|" else "later|") + c.joinToString(",") { it.id } }
+
+    /** Anything unreadable is no answer (the question comes again). */
+    fun decode(s: String?): Pair<Set<CellId>, Boolean>? {
+        val p = s?.split('|')?.takeIf { it.size == 2 } ?: return null
+        val load = when (p[0]) { "load" -> true; "later" -> false; else -> return null }
+        val cells = p[1].split(',').map { CellId.parse(it) ?: return null }
+        return cells.toSet() to load
+    }
+}
+
+/** Where the last answer to a large route's question is kept over a restart of the app; null = none. */
+interface RouteAnswers {
+    var stored: String?
+}
+
 /**
  * When the map is fetched (docs/design/map-cells.md §9): **the map comes where you plan or where you are**. A search
  * result loads at once (T2), a tap on the world map asks first (T2b); scrolling and zooming never download. Pure rules
@@ -55,6 +77,7 @@ data class CellJob(val cells: List<CellId>, val own: CellId?, val why: CellWhy, 
  */
 class CellTriggers(
     private val cells: CellSource,
+    private val answers: RouteAnswers? = null,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     /** T5: last request per cell, so a cell the server failed to build is not asked for on every fix. */
@@ -96,11 +119,24 @@ class CellTriggers(
     }
 
     /**
+     * How inaccurate a position may be for T3. The FIRST map of the phone may come on Android's approximate position (±2 km,
+     * Chriss 2026-11-29 22:10: indoors no GPS needed): the own area and its neighbours within [NEAR_M] cover the place up to
+     * [FIRST_MAP_MAX_ACCURACY_M] = half of [NEAR_M] (an accuracy is the 68 % radius, twice it about 95 %).
+     */
+    fun hereLimitM(): Float = if (cells.noMapYet()) FIRST_MAP_MAX_ACCURACY_M else T3_MAX_ACCURACY_M
+
+    /**
+     * The map for here ([want]) comes without the question: the server has it ready ([built], null = unknown) – or it is the
+     * phone's very first (Chriss 2026-11-29 22:28): nothing works without it, so it is always built and loaded.
+     */
+    fun hereUnasked(want: List<CellId>, built: Set<CellId>?): Boolean = cells.noMapYet() || built != null && built.containsAll(want)
+
+    /**
      * T3: the app opened (or came back) in Plan with a fix of [accuracyM]. A network fix is enough to pick the cell;
-     * worse than [T3_MAX_ACCURACY_M] → nothing (the overview stays).
+     * worse than [hereLimitM] → nothing (the overview stays).
      */
     fun appOpened(p: GeoPoint, accuracyM: Float?): CellJob? {
-        if (accuracyM != null && accuracyM > T3_MAX_ACCURACY_M) return null
+        if (accuracyM != null && accuracyM > hereLimitM()) return null
         return pointSet(p, CellWhy.HERE)
     }
 
@@ -119,19 +155,17 @@ class CellTriggers(
      * [CellJob.cells] are the asked-for cells the route itself crosses (within [ROUTE_M]) – the card / loading window;
      * the rest of the corridor is [CellJob.margin]: quiet, never "No detailed map" for a route that has it (field 0.13.3).
      */
-    fun routeComputed(line: List<GeoPoint>, corridorCells: List<CellId>? = null, activity: Activity? = null): CellJob? {
+    fun routeComputed(line: List<GeoPoint>, corridorCells: List<CellId>? = null, activity: Activity? = null, ask: Boolean = true): CellJob? {
         if (line.size < 2) { planRoute(null); return null }
+        routeAsk = null
         val corridor = corridorCells ?: corridorOf(line, activity)
         cells.keepCorridor(corridor) // the corridor of an older route goes
         cells.markUsed(corridor)
         val all = needed(corridor)
         if (all.isEmpty()) return null
-        // never hundreds of regions for one route (owner): the first stretch loads,
-        // the rest follows on tour (T5, the map ahead) – the corridor is in order along the line
-        val want = all.take(CORRIDOR_MAX_CELLS)
-        if (all.size > want.size) com.onpath.app.debug.Problems.info("cells",
-            "Route corridor needs ${all.size} map regions – only the first $CORRIDOR_MAX_CELLS load now, the rest on tour")
+        val want = all
         if (!cells.downloadsAvailable) return CellJob(want, null, CellWhy.PLANNED)
+        if (!mayLoad(line, corridor, want, activity, ask)) return null
         val added = cells.request(want, CellReason.CORRIDOR, ownPoint = false)
         if (added.isEmpty()) return null
         val under = cells.cellsAlong(line, ROUTE_M).toSet()
@@ -141,15 +175,51 @@ class CellTriggers(
     /**
      * A tour starts on the planned route [line] (F-OFF-02 "started route", owner: "new route – even without signal"):
      * what of its corridor is still missing – the loading was cancelled, the server failed, a part waited – is asked for
-     * again (quiet; the background-download chip shows it, the mobile-data rule applies as for T4). The first
-     * [CORRIDOR_MAX_CELLS] only; beyond them T5 loads ahead on the way. Returns the cells asked for.
+     * again (quiet; the background-download chip shows it, the mobile-data rule applies as for T4). A large
+     * corridor ([ASK_BYTES]) only as answered – never silently a part; T5 loads ahead on the way. Asks nothing itself. Returns the
+     * cells asked for.
      */
     fun tourStarted(line: List<GeoPoint>, corridorCells: List<CellId>? = null, activity: Activity? = null): List<CellId> {
         if (!cells.downloadsAvailable || line.size < 2) return emptyList()
         val corridor = corridorCells ?: corridorOf(line, activity)
         cells.markUsed(corridor)
-        val want = needed(corridor).take(CORRIDOR_MAX_CELLS)
+        cells.keepCorridor(corridor) // a followed track's requests are the ones kept now, not an older plan's
+        val all = needed(corridor)
+        val want = if (bytesOf(all) < ASK_BYTES || answerFor(corridor) == true) all else emptyList()
+        routeAsk = null
         return if (want.isEmpty()) emptyList() else cells.request(want, CellReason.CORRIDOR, ownPoint = false)
+    }
+
+    /** A large route's question (Chriss 2026-11-29 22:28, a1): "Karten für die Tour laden?" with about [bytes] – asked once, then all of it loads. */
+    data class RouteAsk(val line: List<GeoPoint>, val corridor: List<CellId>, val activity: Activity?, val bytes: Long)
+
+    /** The open question; null = none. */
+    var routeAsk: RouteAsk? = null
+        private set
+    /** The corridor last answered for and the answer: the same route, changed a little, is not asked about again. */
+    private var answered: Pair<Set<CellId>, Boolean>? = RouteAnswer.decode(answers?.stored)
+        set(v) { field = v; answers?.stored = RouteAnswer.encode(v) }
+
+    private fun bytesOf(want: List<CellId>): Long = want.sumOf { c -> cells.knownSize(c)?.takeIf { it > 0 } ?: TourCorridor.CELL_BYTES }
+
+    private fun answerFor(corridor: List<CellId>): Boolean? =
+        answered?.takeIf { (old, _) -> corridor.count { it in old } * 2 >= corridor.size }?.second
+
+    /** Whether [want] of the [corridor] loads now: below [ASK_BYTES] always, above it as answered; not answered yet = the question opens. */
+    private fun mayLoad(line: List<GeoPoint>, corridor: List<CellId>, want: List<CellId>, activity: Activity?, ask: Boolean): Boolean {
+        val bytes = bytesOf(want)
+        if (!ask || bytes < ASK_BYTES) return true
+        answerFor(corridor)?.let { load -> corridor.toSet().let { if (it != answered?.first) answered = it to load }; return load }
+        routeAsk = RouteAsk(line, corridor, activity, bytes)
+        return false
+    }
+
+    /** The question answered: Load → everything missing of the corridor is asked for; Later → nothing (a tour loads ahead, T5). */
+    fun answerRouteAsk(load: Boolean): CellJob? {
+        val a = routeAsk ?: return null
+        routeAsk = null
+        answered = a.corridor.toSet() to load
+        return if (load) routeComputed(a.line, a.corridor, a.activity) else null
     }
 
     /**
@@ -157,8 +227,9 @@ class CellTriggers(
      * routed, routing failed) or with [line]: corridor requests outside it are dropped – nothing new is requested.
      * Returns the dropped cells.
      */
-    fun planRoute(line: List<GeoPoint>?, activity: Activity? = null): List<CellId> =
-        cells.keepCorridor(if (line == null || line.size < 2) emptyList() else corridorOf(line, activity))
+    fun planRoute(line: List<GeoPoint>?, activity: Activity? = null): List<CellId> { routeAsk = null
+        return cells.keepCorridor(if (line == null || line.size < 2) emptyList() else corridorOf(line, activity))
+    }
 
     /**
      * T5: on tour, the position [p] is within [AHEAD_M] of the edge of the detailed map → the next cells (NEAR, own-point
@@ -217,10 +288,13 @@ class CellTriggers(
         const val NEAR_M = 5_000.0
         /** Corridor cells this close to the route line are "under the route" (card / loading window), the rest margin. */
         const val ROUTE_M = 1_000.0
-        /** At most this many corridor regions load for one route (≈ 300 km of route, ~300 MB). */
-        const val CORRIDOR_MAX_CELLS = 30
+        /** A corridor is looked at up to this many regions ([CellId.alongLine]); longer = cut off, never "all there" ([com.onpath.app.domain.OfflineReady]). */
+        const val CORRIDOR_LIMIT = 200
+        /** A route asks before it loads this much or more (Chriss 2026-11-29 22:28: 300 MB). */
+        const val ASK_BYTES = 300L * 1_048_576
         const val AHEAD_M = 5_000.0
         const val T3_MAX_ACCURACY_M = 500f
+        val FIRST_MAP_MAX_ACCURACY_M = (NEAR_M / 2).toFloat()
         const val AHEAD_RETRY_MS = 30 * 60_000L
         const val FRESH_CHECK_MS = 3600_000L
     }

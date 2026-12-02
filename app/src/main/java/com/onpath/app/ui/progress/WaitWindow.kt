@@ -1,5 +1,6 @@
 package com.onpath.app.ui.progress
 
+import com.onpath.strings.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.domain.WaitStep
@@ -44,37 +49,15 @@ import com.onpath.app.ui.OnPathShadow
 import com.onpath.app.ui.OnPathShapes
 import com.onpath.app.ui.warmShadow
 
-/** What the wait window waits for – its sign: the map (cloud), a route (route sign), offline (cloud crossed), failed (⚠). */
-enum class WaitSign { MAP, ROUTE, OFFLINE, FAILED }
-
-/**
- * Form A ("ich muss warten", owner 2026-11-19): one window over the map, always the same frame – sign + title, ONE bar
- * 0–100 over all steps with its number beside it (never back, never standing – [com.onpath.app.domain.OneBar]), at most
- * 3 step rows with ticks ([WaitSteps]), the time left ("noch etwa 20 Sekunden") or why it waits ([line]), the buttons
- * (Cancel). [paused]: the bar stands grey (offline, waiting for Wi-Fi); [bar] false: no bar (failed).
- */
-data class WaitWindowUi(
-    val sign: WaitSign,
-    val title: String,
-    /** 0..100 over all steps. */
-    val percent: Int,
-    val steps: List<WaitStep>,
-    /** "noch etwa 20 Sekunden", or why it waits / what failed; null = nothing (not estimable yet). */
-    val line: String?,
-    val paused: Boolean = false,
-    val bar: Boolean = true,
-)
-
-/** A button of the window: a verb ("Abbrechen", "Erneut versuchen"). */
-class WaitButton(val label: String, val onClick: () -> Unit)
-
 /** At this font scale and above the line gets its own row and the step rows take their short labels. */
 const val WAIT_WINDOW_LARGE_FONT = 1.5f
+/** A longer button label („Im Hintergrund laden“) leaves the line beside it no room: the line gets its own row. */
+private const val LONG_BUTTON = 15
 
 /** The window's content (also drawn by the screenshot tests, which cannot show a Dialog window). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifier = Modifier) {
+fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifier = Modifier, onSetting: () -> Unit = {}) {
     val large = LocalDensity.current.fontScale >= WAIT_WINDOW_LARGE_FONT
     Surface(shape = OnPathShapes.Card, color = OnPathColors.Paper,
         modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.HIGH, OnPathShapes.Card)) {
@@ -90,17 +73,31 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
                 Spacer(Modifier.width(10.dp))
                 Text(ui.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink)
             }
-            if (ui.bar) Row(Modifier.padding(top = 14.dp, end = 8.dp).semantics(mergeDescendants = true) {
-                contentDescription = "${ui.percent} %"
+            ui.note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Ink, modifier = Modifier.padding(top = 8.dp, end = 8.dp)) }
+            if (ui.bar && ui.shownPieces > 0) PieceBar(ui, Modifier.padding(top = 14.dp, end = 8.dp))
+            // the map's bar: no number beside it (VISION 2026-11-27: never a made-up percent – the share mixes the server's
+            // build estimate and learned step shares); TalkBack hears the range
+            else if (ui.bar) Row(Modifier.padding(top = 14.dp, end = 8.dp).semantics(mergeDescendants = true) {
+                progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(ui.percent / 100f, 0f..1f)
             }, verticalAlignment = Alignment.CenterVertically) {
                 LinearProgressIndicator(progress = { ui.percent / 100f },
                     color = if (ui.paused) OnPathColors.InkMuted else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f).clip(CircleShape))
-                Text("${ui.percent} %", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
-                    color = OnPathColors.Ink, softWrap = false, modifier = Modifier.padding(start = 12.dp))
             }
             if (ui.steps.isNotEmpty()) Column(Modifier.padding(top = 12.dp, end = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 WaitSteps.shown(ui.steps).forEach { StepRow(it, large) }
+            }
+            ui.count?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink,
+                modifier = Modifier.padding(top = 10.dp, end = 8.dp)) }
+            ui.hint?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted, modifier = Modifier.padding(top = 4.dp, end = 8.dp)) }
+            // „Lädt über Mobilfunk. Einstellung ändern“ (Chriss 2026-11-29): only on mobile data
+            ui.mobileLine?.let { l ->
+                FlowRow(Modifier.padding(top = 4.dp, end = 8.dp)) {
+                    Text(l, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.Ink, modifier = Modifier.align(Alignment.CenterVertically))
+                    TextButton(onClick = onSetting, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(str(Res.string.maps_change_setting), color = OnPathColors.ActionEdit)
+                    }
+                }
             }
             // one button: the line beside it; at a large font or with more buttons the line on its own row and the
             // buttons right-aligned under it, wrapping (never squeezed, never a word broken)
@@ -112,7 +109,7 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
                     }
                 }
             }
-            if (large || buttons.size > 1) {
+            if (large || buttons.size > 1 || ui.line != null && buttons.any { it.label.length > LONG_BUTTON }) {
                 ui.line?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
                         modifier = Modifier.padding(top = 10.dp, end = 8.dp))
@@ -122,6 +119,31 @@ fun WaitWindowView(ui: WaitWindowUi, buttons: List<WaitButton>, modifier: Modifi
                 Text(ui.line ?: "", style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
                     modifier = Modifier.weight(1f))
                 btns()
+            }
+        }
+    }
+}
+
+/**
+ * The route's bar in pieces (owner 2026-11-27 evening): one piece per leg routed, 3 dp apart, rounded; the finished ones
+ * green; the running one filled by the router's search share, or – when the router reports none – Android's calm
+ * indeterminate bar (captain / VISION: never a made-up progress, no creep). No number – TalkBack hears the range.
+ */
+@Composable
+private fun PieceBar(ui: WaitWindowUi, modifier: Modifier) {
+    val n = ui.shownPieces
+    val filled = ui.filledPieces
+    val on = if (ui.paused) OnPathColors.InkMuted else OnPathColors.Green
+    Row(modifier.fillMaxWidth().height(8.dp).semantics(mergeDescendants = true) {
+        progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(if (n > 0) filled / n else 0f, 0f..1f)
+    }, horizontalArrangement = Arrangement.spacedBy(if (n > 1) 3.dp else 0.dp)) {
+        for (k in 0 until n) {
+            val part = (filled - k).coerceIn(0f, 1f)
+            Box(Modifier.weight(1f).fillMaxHeight().clip(CircleShape).background(OnPathColors.PaperDeep)) {
+                // the router says nothing for the running piece: Android's own calm indeterminate bar in it, no creep
+                if (k == ui.runningPiece) LinearProgressIndicator(color = on, trackColor = OnPathColors.PaperDeep,
+                    modifier = Modifier.fillMaxSize().clip(CircleShape))
+                else if (part > 0f) Box(Modifier.fillMaxHeight().fillMaxWidth(part).clip(CircleShape).background(on))
             }
         }
     }
@@ -152,9 +174,11 @@ private fun StepRow(step: WaitStep, large: Boolean) {
 
 /** The window over the map (a Dialog: back and a tap outside do nothing – Cancel is the way out). */
 @Composable
-fun WaitWindowDialog(ui: WaitWindowUi, buttons: List<WaitButton>) {
+fun WaitWindowDialog(ui: WaitWindowUi, buttons: List<WaitButton>, onSetting: () -> Unit = {}) {
+    // the one thing that moves while it is up (WaitMotion): every other busy sign stands still meanwhile
+    androidx.compose.runtime.DisposableEffect(Unit) { WaitMotion.opened(); onDispose { WaitMotion.closed() } }
     androidx.compose.ui.window.Dialog(onDismissRequest = {},
         properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
-        WaitWindowView(ui, buttons)
+        WaitWindowView(ui, buttons, onSetting = onSetting)
     }
 }

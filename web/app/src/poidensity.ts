@@ -9,8 +9,8 @@
 // the features of one cell – the app counts per cell too – and the app's style draws a feature only from
 // `zoom >= dz` (tools/make_style.py pois()). Pure, no imports (test/poidensity-check.mjs runs it in plain Node).
 
-/** Limited kinds → the zoom the style starts drawing them (PoiDensity.KINDS). */
-export const KINDS: Readonly<Record<string, number>> = { restaurant: 12, cafe: 12, bar: 14, fast_food: 14, shop: 15 };
+/** Limited kinds → the zoom the style starts drawing them (PoiDensity.KINDS): every kind from 13 (PoiTiles.ALL_KINDS_ZOOM, Chriss 2026-11-29). */
+export const KINDS: Readonly<Record<string, number>> = { restaurant: 13, cafe: 13, bar: 13, fast_food: 13, shop: 13 };
 /** Most limited POIs drawn per 512 px tile of the zoom shown. */
 export const CAP = 24;
 /** From this zoom every POI is drawn (no limit). */

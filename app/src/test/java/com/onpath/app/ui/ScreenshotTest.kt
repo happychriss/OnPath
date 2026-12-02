@@ -84,7 +84,7 @@ class ScreenshotTest {
                        /** whole route: with a line (= the eye) unless a test says otherwise – the greying rule (MapControlsEnabled) */
                        fit: Boolean = eye,
                        plan: Boolean = false) =
-        MapFooter("500 m" to 64.dp) {
+        MapFooter("500 m" to 64.dp, fabsLift = NAV_FABS_LIFT) {
             MapControls(compass, showEye = eye, onPeek = {}, gps = gps, following = following, onLocate = {}, peeking = peeking,
                 onFitRoute = if (fit) ({}) else null, onSettings = if (large) ({}) else null, plan = plan)
         }
@@ -108,8 +108,8 @@ class ScreenshotTest {
                           // undo / redo in their own pill, only while there is something to undo (owner 2026-11-08)
                           if (route) UndoPill(onUndo = {}, onRedo = null)
                       },
-                      menu: PlanMenu = PlanMenu(onUpdates = {}),
-                      /** "Plan ändern" during a tour: the mode label and the blue position sign in the map's middle. */
+                      menu: PlanMenu = PlanMenu(),
+                      /** "Plan ändern" during a tour: the mode label (the position is the normal blue dot, owner 2026-11-26). */
                       editing: Boolean = false,
                       /** "Ohne Netz ✓ / ⟳ / ⚠" in the mode pill (owner 2026-11-03). */
                       offline: OfflineReady.State? = null,
@@ -119,21 +119,19 @@ class ScreenshotTest {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
-                if (editing) androidx.compose.foundation.Image(rememberPlanPuck(Activity.HIKE).asImageBitmap(), null,
-                    Modifier.align(Alignment.Center))
-                // the paper band behind the search pill and ☰ (owner 2026-11-05; paper since 2026-11-06 C) – as MapScreen draws it
-                Box(Modifier.fillMaxWidth().edgeShadow(androidx.compose.ui.graphics.RectangleShape, up = false).background(PlanTopBand.Color).padding(top = 32.dp).height(planTopBarDp().dp))
+                // no top band since the Daumen-Karte (owner 2026-11-26): search, ☰ and the activity are in the plan card
                 Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
-                    PlanTopBar({}, menu, Modifier.fillMaxWidth(), editing = editing, offline = offline)
-                    // the activity as a button on the map (owner 2026-11-05, R5) – as MapScreen places it
-                    ActivityMapButton(act, sac, {}, Modifier.padding(top = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = planTopBarDp()).dp, start = 12.dp))
                     // as PlanMode: the controls under the sheet and the boxes, the sheet's height read while placing
                     val sheetHeight = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-                    PlanControlsLayer({ sheetHeight.intValue }, planTopBarDp().dp, controls = controls)
-                    SheetWithFooter(planTopBarDp().dp, footer = {
-                        Column(Modifier.fillMaxWidth()) { aboveFooter(); MapFooter("500 m" to 64.dp) {} }
+                    PlanControlsLayer({ sheetHeight.intValue }, creditBlockDp().dp, controls = controls)
+                    SheetWithFooter(creditBlockDp().dp, footer = {
+                        Column(Modifier.fillMaxWidth()) { aboveFooter(); MapFooter("500 m" to 64.dp, credits = false) {} } // as PlanMode
                     }, sheet = { Column(Modifier.fillMaxWidth().onSizeChanged { sheetHeight.intValue = it.height }) { bottom() } })
-                    Box(Modifier.fillMaxWidth().padding(top = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = planTopBarDp()).dp,
+                    // as MapScreen in Plan: credit over the scale, top right (owner 2026-11-27, layout 2)
+                    val cam = androidx.compose.runtime.remember { MapCameraState().apply { scale = "500 m" to 64.dp } }
+                    MapCreditTop(cam, demo = false, onCredits = {}, offline = offline ?: OfflineReady.State.READY, modifier = Modifier.align(Alignment.TopEnd)
+                        .padding(top = CreditPlace.TOP_DP.dp, end = 12.dp))
+                    Box(Modifier.fillMaxWidth().padding(top = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp()).dp,
                         start = MessagePlacement.GAP_DP.dp, end = MessagePlacement.GAP_DP.dp)) { top() }
                 }
             }
@@ -259,7 +257,7 @@ class ScreenshotTest {
         Frame(route = false) { PlanPanel(planUi(n = 1, r = null), PlanCallbacks()) }
     }
 
-    /** Meran pictures D04: at the low (summary) step "Halte die Karte gedrückt, um das Ziel zu setzen." lay behind the foot. */
+    /** Meran pictures D04: the low (summary) step with one point (its hint line went, owner 2026-11-27). */
     fun planOnePointLow() = paparazzi.snapshot {
         Frame(route = false) { PlanPanel(planUi(n = 1, r = null, size = PlanSize.MINI), PlanCallbacks()) }
     }
@@ -282,22 +280,22 @@ class ScreenshotTest {
         Frame { PlanPanel(planUi(size = PlanSize.MINI).copy(tapHint = true), PlanCallbacks()) }
     }
 
-    /** Owner 2026-11-03: the route works without a network – "PLANEN · Ohne Netz ✓", the tap's line in the sheet. */
+    /** Owner 2026-11-03: the route works without a network – "PLANEN · Offline verfügbar ✓" (words 2026-11-27), the tap's line in the sheet. */
     fun planOfflineReady() = paparazzi.snapshot {
         val r = OfflineReady.Result(OfflineReady.State.READY, 0.0, false, 0)
-        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r)), PlanCallbacks()) }
+        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r), offline = r.state), PlanCallbacks()) }
     }
 
-    /** Still loading: "PLANEN · Ohne Netz ⟳", "Karte und Wege werden geladen (12 MB)." */
+    /** Still loading: "PLANEN · Offline: lädt … ⟳", "Karte und Wege werden geladen (12 MB)." */
     fun planOfflineLoading() = paparazzi.snapshot {
         val r = OfflineReady.Result(OfflineReady.State.LOADING, 0.0, true, 12L * 1_048_576)
-        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r)), PlanCallbacks()) }
+        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r), offline = r.state), PlanCallbacks()) }
     }
 
-    /** Something missing, nothing loading: "PLANEN · Ohne Netz ⚠", "Für 3,0 km dieser Route fehlt die Karte …". */
+    /** Something missing, nothing loading: "PLANEN · Offline: unvollständig ⚠", "Für 3,0 km dieser Route fehlt die Karte …". */
     fun planOfflineMissing() = paparazzi.snapshot {
         val r = OfflineReady.Result(OfflineReady.State.MISSING, 3_000.0, false, 0)
-        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r)), PlanCallbacks()) }
+        Frame(offline = r.state) { PlanPanel(planUi(size = PlanSize.MINI).copy(offlineInfo = OfflineReady.explain(r), offline = r.state), PlanCallbacks()) }
     }
 
     /** A long press on a map control names it (owner 2026-11-03): the eye's tooltip open. */
@@ -399,11 +397,21 @@ class ScreenshotTest {
         Frame(route = false) { PlanPanel(planWithPoints(PlanSize.FULL, pointRows(line = null), routing = true), PlanCallbacks()) }
     }
 
-    /** A plan much longer than a day is asked about before it is routed. */
+    /** A leg that takes long on the phone is asked about before it is routed (owner 2026-11-27): the estimate as a range. */
     @Test fun longRouteQuestion() = paparazzi.snapshot {
+        val ask = com.onpath.app.routing.LongAsk(240.0, 0, 210.0)
         OnPathTheme {
             Frame { PlanPanel(planUi(size = PlanSize.COMPACT), PlanCallbacks()) }
-            LongRouteDialog(29 * 24 * 3600.0, com.onpath.app.routing.Activity.HIKE, {}, {})
+            LongRouteDialog(ask.estimateS, com.onpath.app.routing.Activity.HIKE, {}, {}, leg = LongLegNames(ask, "Hilden", "Frankfurt"))
+        }
+    }
+
+    /** A leg beyond the device's memory: no waiting offered – „Route ist zu lang“, OK (owner 2026-11-29). */
+    @Test fun longRouteTooLongForThePhone() = paparazzi.snapshot {
+        val ask = com.onpath.app.routing.LongAsk(Double.POSITIVE_INFINITY, 0, 475.0)
+        OnPathTheme {
+            Frame { PlanPanel(planUi(size = PlanSize.COMPACT), PlanCallbacks()) }
+            LongRouteDialog(ask.estimateS, com.onpath.app.routing.Activity.HIKE, {}, {}, leg = LongLegNames(ask, "Hilden", "München"))
         }
     }
 
@@ -547,17 +555,8 @@ class ScreenshotTest {
             approx = approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WIFI, 80))))
     }
 
-    /** Notifications off during a tour: the small amber chip under the status card (tap → setup, OK → gone this tour). */
-    fun navigateNotificationsOff() = paparazzi.snapshot {
-        NavFrame(navUi.copy(arriveAt = "16:40", notificationsOff = true))
-    }
-
-    /** Started indoors with notifications off: the approximate-position line and the chip at once, both readable. */
-    fun navigateNotificationsOffApproximate() = paparazzi.snapshot {
-        NavFrame(navUi.copy(recordedM = 0.0, elapsedS = 40, arriveAt = "16:40", notificationsOff = true,
-            approx = approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WIFI, 80)),
-            turn = TurnHint(com.onpath.app.routing.TurnKind.LEFT, 180.0)))
-    }
+    /** „Akku reicht wohl nicht bis zum Ziel“ (Chriss 2026-11-28, picture akku-varianten, R-10): [Nein danke] [Sparen]. */
+    fun navigateBatteryQuestion() = paparazzi.snapshot { NavFrame(navUi.copy(arriveAt = "16:40", battery = BatteryAskUi("2:54 h", 31, "1:50 h"))) }
 
     /** The question: stays until answered or back on the route; big buttons in thumb reach above the map controls. */
     fun navigateRerouteQuestion() = paparazzi.snapshot {
@@ -600,6 +599,11 @@ class ScreenshotTest {
 
     fun navigateFarStart() = paparazzi.snapshot {
         NavFrame(farUi.copy(offRoute = OffRouteUi(com.onpath.app.navigation.NavPrompt.FarStart(1, 30_600.0, 225.0), farHint, arrowDeg = -135f)))
+    }
+
+    /** Beyond the phone's limit (Chriss 2026-11-29, picture b): why, and only "Go on without a route". */
+    @Test fun navigateFarStartTooFar() = paparazzi.snapshot {
+        NavFrame(farUi.copy(offRoute = OffRouteUi(com.onpath.app.navigation.NavPrompt.FarStart(1, 828_000.0, 180.0), farHint, arrowDeg = -135f)))
     }
 
     /** "Guide me" tapped: the way to the start is being computed (spinner, "Guide me" waits). */
@@ -713,12 +717,12 @@ class ScreenshotTest {
         NavFrame(NavUi(recordedM = 2_150.0, elapsedS = 1820, paused = true, pausedSinceMs = STOPPED_AT))
     }
 
-    /** A tour without a route (owner 2026-11-05): "Freie Tour · nur Aufnahme" instead of an empty route line. */
+    /** A tour without a route (owner 2026-11-27, like Komoot / Strava): only time and distance, big – no label. */
     fun navigateFreeTour() = paparazzi.snapshot { NavFrame(NavUi(recordedM = 2_150.0, elapsedS = 1820, paused = false)) }
 
     /**
-     * The empty plan during a tour (owner 2026-11-12, "Tour läuft noch – neues Ziel festlegen"): the title "● Tour läuft
-     * noch", the row "Neues Ziel festlegen ›" (search or hold → Hierhin) and "Weiter geht's" back to the tour.
+     * The empty plan during a tour – only when Planen is tapped in a tour without a route: emptying the plan itself goes
+     * back to Navigate (owner 2026-11-27, no „Tour läuft noch“ sheet any more); "Weiter geht's" back to the tour.
      */
     @Test fun planEmptyDuringTour() = paparazzi.snapshot {
         Frame(editing = true, route = false) {
@@ -854,18 +858,35 @@ class ScreenshotTest {
      * A point the route does not reach, and what does (owner 2026-11-07, "Meran → Mutkopf" at Hike T1): the red line
      * "② erst ab T2 erreichbar" with a › (tap = the map shows the section), no button. Texts from [PlanGaps.reachText].
      */
-    private fun reachPlan(fix: com.onpath.app.routing.PlanReach.Fix, a: Activity, more: Boolean = false): PlanUi {
+    private fun reachPlan(fix: com.onpath.app.routing.PlanReach.Fix, a: Activity, more: Boolean = false, detourM: Double? = null): PlanUi {
         val g = PlanGap(1, GeoPoint(46.71077, 11.13787), GeoPoint(46.7058, 11.1374), 552.0)
         val gaps = if (more) listOf(g, g.copy(index = 2)) else listOf(g)
         return planUi(n = 2, size = PlanSize.MINI).copy(activity = a, sac = 1,
-            gapText = PlanGaps.reachText(gaps, com.onpath.app.routing.PlanReach(1, fix, emptyList())))
+            gapText = PlanGaps.reachText(gaps, com.onpath.app.routing.PlanReach(1, fix, emptyList()),
+                listOfNotNull(detourM?.let { com.onpath.app.routing.PlanDetour(1, it, emptyList(), 2) })))
     }
-    private fun reachShot(fix: com.onpath.app.routing.PlanReach.Fix, a: Activity, more: Boolean = false) =
-        paparazzi.snapshot { Frame(act = a, sac = 1) { PlanPanel(reachPlan(fix, a, more), PlanCallbacks()) } }
+    private fun reachShot(fix: com.onpath.app.routing.PlanReach.Fix, a: Activity, more: Boolean = false, detourM: Double? = null) =
+        paparazzi.snapshot { Frame(act = a, sac = 1) { PlanPanel(reachPlan(fix, a, more, detourM), PlanCallbacks()) } }
+    /** His Mutkopf plan at T1: not reached, and the level makes the long way; the longest form with a second gap. */
+    @Test fun planReachHikeDetour() = reachShot(com.onpath.app.routing.PlanReach.Fix.Level(2), Activity.HIKE, detourM = 17_400.0)
+    @Test fun planReachHikeDetourMore() = reachShot(com.onpath.app.routing.PlanReach.Fix.Level(2), Activity.HIKE, more = true, detourM = 17_400.0)
     @Test fun planReachHike() = reachShot(com.onpath.app.routing.PlanReach.Fix.Level(2), Activity.HIKE)
     /** The longest text: a bike plan only walking reaches; with a second gap "(+1 more)". */
     @Test fun planReachOnFoot() = reachShot(com.onpath.app.routing.PlanReach.Fix.OnFoot(2), Activity.MTB, more = true)
     @Test fun planReachBike() = reachShot(com.onpath.app.routing.PlanReach.Fix.Bike(Activity.BIKE_TREKKING), Activity.BIKE_TOURING)
+
+    /**
+     * A point the T level sends on a long detour (owner 2026-11-21, his words from the picture, variant A): "② macht 4,2 km
+     * Umweg – mit Wandern T2 kürzer" (its reason since 2026-11-24); the longest text with "(+1 weitere)". Texts from [PlanGaps.detourText].
+     */
+    private fun detourShot(vararg extraM: Double) = paparazzi.snapshot {
+        val detours = extraM.mapIndexed { i, m -> com.onpath.app.routing.PlanDetour(i + 1, m, emptyList(), 2) }
+        Frame(act = Activity.HIKE, sac = 1) {
+            PlanPanel(planUi(n = 3, size = PlanSize.MINI).copy(activity = Activity.HIKE, sac = 1, gapText = PlanGaps.detourText(detours)), PlanCallbacks())
+        }
+    }
+    @Test fun planDetourHike() = detourShot(4200.0)
+    @Test fun planDetourHikeMore() = detourShot(12_400.0, 3_100.0)
 
     /** A point the route does not reach – one red bold line in the small sheet (no message box). */
     @Test fun planGapSmall() = paparazzi.snapshot {
@@ -1099,20 +1120,23 @@ class ScreenshotTest {
         }
     }
 
-    /**
-     * Bug 02: a point just held far away – while its route is computed a ring turns around it on the map (the sheet
-     * shows its thin progress line as before).
-     */
-    @Test fun planRoutingSpinnerAtNewPoint() = paparazzi.snapshot {
+    /** The loop of a short wait (Chriss 2026-11-29, warten-vorschlag-3.png): the white pill in the middle of the map, nothing else moves. */
+    @Test fun planWaitPill() = paparazzi.snapshot {
         OnPathTheme {
             Frame { PlanPanel(planUi(n = 4, routing = true), PlanCallbacks()) }
-            val d = androidx.compose.ui.platform.LocalDensity.current
-            val a = with(d) { androidx.compose.ui.geometry.Offset(150.dp.toPx(), 420.dp.toPx()) }
-            androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                drawCircle(androidx.compose.ui.graphics.Color.White, 13.dp.toPx(), a)
-                drawCircle(OnPathColors.Bad, 11.dp.toPx(), a)
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                com.onpath.app.ui.progress.WaitPill(str(Res.string.wait_title_route), Modifier.padding(bottom = 200.dp), still = 0.3f)
             }
-            RoutingRing(a, stillProgress = 0.3f)
+        }
+    }
+
+    /** W1 (Pixel 7, 2026-11-30): the pill for the map of a place; the sheet's line and „Offline: loading“ are still words beside it. */
+    @Test fun planWaitPillMap() = paparazzi.snapshot {
+        OnPathTheme {
+            Frame { PlanPanel(planUi(n = 2).copy(error = com.onpath.app.data.RoutingDataNotice.LOADING), PlanCallbacks()) }
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                com.onpath.app.ui.progress.WaitPill(str(Res.string.wait_title_map_place), Modifier.padding(bottom = 200.dp), still = 0.3f)
+            }
         }
     }
 
@@ -1121,6 +1145,15 @@ class ScreenshotTest {
         OnPathTheme {
             OverlayFrame(OnPathColors.Route, androidx.compose.ui.unit.DpOffset(340.dp, 470.dp)) {
                 PointMenu(1, 4, "Leiter Alm") {}
+            }
+        }
+    }
+
+    /** A round trip's point (owner 2026-11-27): one row „Als Start der Rundtour“, no line under it; „Google Maps ↗“. */
+    @Test fun pointMenuRoundTrip() = paparazzi.snapshot {
+        OnPathTheme {
+            OverlayFrame(OnPathColors.Route, androidx.compose.ui.unit.DpOffset(200.dp, 470.dp)) {
+                PointMenu(2, 4, "Leiter Alm", roundTrip = true) {}
             }
         }
     }
@@ -1514,9 +1547,10 @@ class ScreenshotTest {
         }
     }
 
-    /** First start on an empty phone: restore offer. */
-    @Test fun restoreOffer() = paparazzi.snapshot {
-        OnPathTheme { Frame(route = false) { PlanPanel(planUi(n = 0, r = null), PlanCallbacks()) }; RestoreOfferDialog({}, {}) }
+    /** „OnPath-Sicherung gefunden“ in the empty My routes (Chriss 2026-11-29). */
+    fun restoreRow() = paparazzi.snapshot {
+        OnPathTheme { androidx.compose.runtime.CompositionLocalProvider(LocalRestoreRow provides RestoreRow.of(true, {}, {})) {
+            RoutesScreen(emptyList(), {}, {}, {}, {}, {}) } }
     }
 
     /**
@@ -1600,7 +1634,7 @@ class ScreenshotTest {
     }
 
     /** The unsaved plan's ☰ menu: Save route on top (the sign's tap does the same). */
-    private val unsavedMenu get() = PlanMenu(onUpdates = {}, onSaveRoute = {})
+    private val unsavedMenu get() = PlanMenu(onSaveRoute = {})
 
     /** A saved route changed since: "Save" beside ⋯ again, "… changed, not saved" below. */
     fun planChangedNotSaved() = paparazzi.snapshot {
@@ -1611,11 +1645,6 @@ class ScreenshotTest {
     /** Unpaired, the server not reached: the same strip asks to unpair the browser there too. */
     fun planUnpairedOfflineNote() = paparazzi.snapshot {
         Frame(top = { MessageCard(syncNoteMessage(SyncNote.UNPAIRED_OFFLINE, onOk = {})) }) { PlanPanel(planUi(), PlanCallbacks()) }
-    }
-
-    /** ☰ → Pair with browser, the first time (owner 2026-10-30): the one step line + Open camera, then the camera. */
-    fun planPairHint() = paparazzi.snapshot {
-        Frame(top = { MessageCard(pairHintMessage(onCamera = {}, onCancel = {})) }) { PlanPanel(planUi(), PlanCallbacks()) }
     }
 
     fun planUnsavedLongHike() = paparazzi.snapshot {
@@ -1727,16 +1756,16 @@ class ScreenshotTest {
 
     /**
      * Zoomed in (z ≥ 10) where only the overview map exists: the paper pill "Nur Übersichtskarte · Detailkarte laden"
-     * beside the round activity button – as MapScreen places it (OverviewPillPlace), covering nothing.
+     * top centre, beside the loading sign's place – as MapScreen places it (OverviewPillPlace), covering nothing.
      */
     fun overviewHint() = paparazzi.snapshot {
         Box {
             Frame(route = false, gps = GpsStatus.SEARCHING) { PlanPanel(planUi(n = 0, r = null), PlanCallbacks()) }
             OnPathTheme {
-                val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = planTopBarDp())
+                val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
                 Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
-                    OverviewPill({}, Modifier.padding(top = OverviewPillPlace.topDp(rowTop, null).dp,
-                        start = OverviewPillPlace.startDp(activityButtonShown = true).dp, end = OverviewPillPlace.EDGE_DP.dp))
+                    OverviewPill({}, Modifier.align(Alignment.TopCenter).padding(horizontal = OverviewPillPlace.SIDE_DP.dp)
+                        .padding(top = OverviewPillPlace.topDp(rowTop, null).dp))
                 }
             }
         }
@@ -1764,7 +1793,7 @@ class ScreenshotTest {
             Box {
                 Frame { PlanPanel(planUi(), PlanCallbacks()) }
                 OnPathTheme {
-                    val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = planTopBarDp())
+                    val rowTop = MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp())
                     Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
                         QuietPill(str(text), icon, Modifier.padding(top = PlanGps.noteTopDp(rowTop, null).dp,
                             start = PlanGps.noteStartDp(activityButtonShown = true).dp, end = OverviewPillPlace.EDGE_DP.dp))

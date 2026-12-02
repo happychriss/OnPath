@@ -1,8 +1,7 @@
 // The app's long-route question and GPX import in the browser (docs/design/web-planner.md §15):
-// 1. a plan ~600 km long is asked about first ("This route is very long", the app's words) – no routing data is
-//    fetched until it is answered; Cancel of a link's plan keeps the points unrouted ("Plan anyway"), Cancel of a
-//    clicked point takes that point back (PlanStatus.onCancel);
-//    "Far from your route" (web): an empty plan + a far search result as start is never asked; a single point left in
+// 1. a leg ~600 km long just starts (owner 2026-11-29 12:32 – no „Long route: about …“ question in the planner); a leg
+//    beyond the fixed upper limit (1500 km straight) is refused with only OK – no routing data fetched while it is open;
+//    the far question (web, variant C 2026-11-27 – was "Far from your route"): an empty plan + a far search result as start is never asked; a single point left in
 //    Algund + Hilden "As start" → the question names the point, "Start a new route here" (undo brings it back) /
 //    "Add to the route" (= Plan anyway); "1 point · Algund" in the small step; "Your route is outside the map · Show";
 //    Delete (Clear route) in the Points head + undo;
@@ -44,29 +43,37 @@ const planned = () => page.waitForFunction(() => document.querySelector('#summar
 const clickAt = async (lon, lat) => {
   const p = await page.evaluate(([lo, la]) => { const r = window.__map.getCanvas().getBoundingClientRect();
     const q = window.__map.project([lo, la]); return [q.x + r.left, q.y + r.top]; }, [lon, lat]);
-  await page.mouse.click(p[0], p[1]);
+  await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1]);
 };
 
 await page.goto(url + 'index.html');
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 
-// 1a. a link with two points ~600 km apart: asked first, nothing fetched meanwhile
+// 1a. a link with two points ~600 km apart (owner 2026-11-29 12:32, „dann soll er anfangen zu planen“): no question – it
+// starts at once (the wait window's estimate and Abbrechen; no routing data up north here: its plain error)
 const far = await page.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [52.0500, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
 await page.goto(url + 'index.html#p=' + far);
+await page.waitForFunction(() => document.querySelector('dialog.longroute') || document.querySelector('#waitwin') || document.body.dataset.planning === '1'
+  || /failed|could not/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big'), null, { timeout: 60_000 });
+await page.waitForTimeout(1000);
+check(!(await page.$('dialog.longroute')), 'a 598 km link: no long-route question – it starts');
+check(await pins() === 2, 'both points there');
+// 1b. the far-away limit stays: a leg beyond the fixed 1500 km straight is refused with only OK
+const tooFar = await page.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [60.6000, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
+await page.goto(url + 'index.html#p=' + tooFar);
 await page.waitForSelector('dialog.longroute', { timeout: 30_000 });
-rd5Requests = 0; // only requests started while the question is open count (not the start view's prefetch)
+rd5Requests = 0; // only requests started while the refusal is open count (not the start view's prefetch)
 const q = await page.textContent('dialog.longroute');
-check(/This route is very long/.test(q) && /days on foot\. Calculating and loading its maps takes long\./.test(q), `long plan asked first: "${q.replace(/\s+/g, ' ').trim()}"`);
+check(/Route too long to calculate/.test(q) && /Pick a closer destination\. Then plan on from there\./.test(q) && /OK/.test(q) && !(await page.$('#lrPlan'))
+  && !/Add a stop|stop on the way|Wait|Keep waiting|Plan anyway/.test(q), `1549 km straight: refused, only OK: "${q.replace(/\s+/g, ' ').trim()}"`);
 await page.waitForTimeout(1500);
-check(rd5Requests === 0, `no routing data fetched while the question is open (${rd5Requests} requests)`);
+check(rd5Requests === 0, `no routing data fetched while the refusal is open (${rd5Requests} requests)`);
 await page.click('#lrCancel');
-await page.waitForSelector('#planAnyway');
-check((await page.textContent('#summary .subline')).includes('Route not calculated – very long plan.'), 'Cancel (a loaded plan): points kept, "Route not calculated – very long plan." + Plan anyway');
-check(await pins() === 2, 'both points still there');
-// 1b. Plan anyway: no second question, the planner runs (no routing data up north here: its plain error)
-await page.click('#planAnyway');
-await page.waitForFunction(() => !document.querySelector('dialog.longroute') && (/failed|could not|Planning/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big')), null, { timeout: 120_000 });
-check(!(await page.$('dialog.longroute')), 'Plan anyway: routed without asking again');
+await page.waitForFunction(() => !document.querySelector('dialog.longroute'), null, { timeout: 10_000 }).catch(() => {});
+// the long plan again, to clear it while it may still run
+await page.goto(url + 'index.html#p=' + far);
+await page.waitForFunction(() => document.querySelector('#waitwin') || document.body.dataset.planning === '1'
+  || /failed|could not/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big'), null, { timeout: 60_000 }).catch(() => {});
 // 1b'. Clear route while that long plan may still run in the engine's one worker: the page answers at once (as the app
 // cancels its plan) and the plan's late end brings no route back
 const clearAt = Date.now();
@@ -85,25 +92,27 @@ check(await pins() === 2, 'short plan from a link: 2 points, routed, no question
 // the user takes the map first (a short drag), as a person does: it cancels the route's pending whole-route fit
 // (WholeRoute, 500 ms after its plan) that could otherwise move the map between the projection and the click
 { const r = await page.locator('#map').boundingBox(), x = r.x + r.width * 0.6, y = r.y + r.height * 0.4;
-  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 40, y + 20, { steps: 5 }); await page.mouse.up(); }
+  await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 40, y + 20, { steps: 5 }); await page.mouse.up(); }
 await page.evaluate(() => window.__map.jumpTo({ center: [11.16, 51.2], zoom: 5.5, bearing: 0, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }));
 await page.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 10_000 }).catch(() => {});
 await clickAt(11.16, 52.05);
 // far past the goal, nearly straight on: the hold menu may ask (the app's hold rule, F-PLAN-15) – „New destination“
 await page.waitForSelector('dialog.longroute, .holdaddpopup button', { timeout: 30_000 });
 if (await page.locator('.holdaddpopup').count()) await page.click('.holdaddpopup button:first-of-type');
-await page.waitForSelector('dialog.longroute', { timeout: 30_000 });
-await page.click('#lrCancel');
-await page.waitForFunction(() => document.querySelectorAll('.pin').length === 2, null, { timeout: 60_000 }).catch(() => {});
+// one new point far from a short plan: the far question (owner 2026-11-27 variant C) instead of the long-leg question –
+// „… is about N km away“ · [Start from here] [Calculate route]; „Start from here“ + ↶ brings the short route back
+await page.waitForSelector('dialog.longroute.far', { timeout: 30_000 });
+{ const t = (await page.textContent('dialog.longroute')).replace(/\s+/g, ' ').trim();
+  const ids = await page.$$eval('dialog.longroute button', (b) => b.map((x) => x.id));
+  check(/is about \d+ km away/.test(t) && !/Add a stop|Wait/.test(t) && ids[0] === 'lrFresh' && !ids.includes('lrCancel'),
+    `a far clicked point: one question, no second one ("${t}", ${ids.join(' · ')})`); }
+await page.click('#lrFresh');
+await page.waitForFunction(() => !document.querySelector('dialog.longroute') && document.querySelectorAll('.pin').length === 1, null, { timeout: 30_000 }).catch(() => {});
+check(await pins() === 1 && !(await page.$('dialog.longroute')), 'Start from here: a new plan with only the clicked point, no question');
+await page.click('#undo');
+await page.waitForFunction(() => document.querySelectorAll('.pin').length === 2, null, { timeout: 30_000 }).catch(() => {});
 await page.waitForTimeout(500); await planned().catch(() => {});
-console.log('after cancel:', await pins(), await page.textContent('#summary'), await page.textContent('#status'));
-check(await pins() === 2 && !!(await page.$('#summary .big')), 'Cancel (a clicked point): the point is taken back, the short route stays');
-// the map goes back to the plan from before (app 4216a144, owner 2026-11-13): two points – the whole plan, not the far
-// spot up north the click was on (zoom 5.5 there)
-await page.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 10_000 }).catch(() => {});
-{ const cam = await page.evaluate(() => { const c = window.__map.getCenter(); return { lat: c.lat, lon: c.lng, zoom: window.__map.getZoom() }; });
-  console.log('camera after cancel:', cam);
-  check(Math.abs(cam.lat - 46.68) < 0.1 && Math.abs(cam.lon - 11.15) < 0.15 && cam.zoom > 10, `Cancel: the map is back on the plan from before (${cam.lat.toFixed(3)}, ${cam.lon.toFixed(3)} z${cam.zoom.toFixed(1)})`); }
+check(await pins() === 2 && !!(await page.$('#summary .big')) && !(await page.$('dialog.longroute')), '↶ after Start from here: the short route is back, no question');
 
 // 1d. "Far from your route" (owner 2026-10-30: "war in Meran, suche nach Hilden, gebe als Start" – a point left in
 // Algund made Hilden's "As start" a 35 h plan). A fake Photon answer for "Hilden"; the map jumps there first.
@@ -130,7 +139,7 @@ const emptyPlan = async () => { await page.evaluate(() => window.__sync.setDraft
 await emptyPlan();
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 await toHilden();
-await hildenAs('Start here'); // empty plan: the menu's "Start here" (the app's hold menu)
+await hildenAs('Set as start'); // empty plan: the menu's "Start here" (the app's hold menu)
 await page.waitForTimeout(1500);
 check(!(await page.$('dialog.longroute')) && await pins() === 1 && (await summaryText()).includes('1 point · Hilden'),
   `empty plan + Hilden as start: no question, "1 point · Hilden" (${await summaryText()})`);
@@ -151,25 +160,16 @@ check((await page.textContent('#offmap')).includes('Your route is outside the ma
 await page.click('#showPlan');
 await page.waitForFunction(() => window.__map.getBounds().contains([11.1302, 46.6773]) && !window.__map.isMoving(), null, { timeout: 15_000 }).catch(() => {});
 check(await page.evaluate(() => window.__map.getBounds().contains([11.1302, 46.6773])) && !(await page.isVisible('#offmap')), 'Show: the plan in view, the line gone');
-// Cancel: the map goes back to Algund (one point: that point at the one-place zoom – app 4216a144), Hilden's pin is back
-await toHilden();
-await hildenAs('Set as destination');
-await page.waitForSelector('dialog.longroute.far', { timeout: 30_000 });
-await page.click('#lrCancel');
-await page.waitForFunction(() => !document.querySelector('dialog.longroute') && document.querySelectorAll('.pin').length === 1, null, { timeout: 30_000 }).catch(() => {});
-await page.waitForTimeout(300);
-await page.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 10_000 }).catch(() => {});
-{ const cam = await page.evaluate(() => { const c = window.__map.getCenter(); return { lat: c.lat, lon: c.lng, zoom: window.__map.getZoom(),
-    algund: window.__map.getBounds().contains([11.1302, 46.6773]) }; });
-  check(cam.algund && cam.zoom > 14 && await pins() === 1 && await page.locator('.candidate').count() === 1,
-    `Cancel of the far question: the map back on Algund (z${cam.zoom.toFixed(1)}), Hilden's pin back`); }
+// (variant C, owner 2026-11-27: no Cancel in the far question – „Set as start“ is undone with ↶, checked below)
 await toHilden();
 await hildenAs('Set as destination');
 await page.waitForSelector('dialog.longroute.far', { timeout: 30_000 });
 const farText = (await page.textContent('dialog.longroute')).replace(/\s+/g, ' ').trim();
 const order = await page.$$eval('dialog.longroute button', (b) => b.map((x) => x.id));
-check(/Far from your route/.test(farText) && /Your point Algund is about \d+ hours by bike from here\./.test(farText) &&
-  order.join() === 'lrFresh,lrPlan,lrCancel' && !/very long/.test(farText), `a single far point: "${farText}" (${order.join(' · ')})`);
+// one question (owner 2026-11-27 variant C): „Hilden is about 700 km away“ · „Calculating takes about …“ (or too far for
+// the browser's memory: only „Set as start“) – [Set as start] [Calculate route], never a second question after it
+check(/is about \d+ km away/.test(farText) && (/Calculating takes about /.test(farText) || /Pick a closer destination\. Then plan on from there\./.test(farText)) &&
+  (order.join() === 'lrFresh,lrPlan' || order.join() === 'lrFresh') && !/very long|Wait|Add a stop/.test(farText), `a single far point: "${farText}" (${order.join(' · ')})`);
 await page.locator('dialog.longroute').screenshot({ path: path.join(here, '../../engine/build/far-from-route.png') }).catch(() => {});
 await page.click('#lrFresh');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 1, null, { timeout: 10_000 }).catch(() => {});
@@ -183,15 +183,22 @@ await planned();
 await toHilden();
 // far past the goal: appending is clearly shorter – only „Neues Ziel“, untinted (nothing to choose between; owner
 // 2026-11-17 „wenn ich da nicht einfügen muss, dann braucht das auch im Menü nicht angezeigt zu werden“)
-await hildenAs('New destination');
-check(hildenRows[0] === 'New destination' && !hildenRows.includes('Insert') && !hildenRows.includes('More'),
-  `far past the goal: only "New destination", not tinted, no Insert, no More (${hildenRows.join(' · ')})`);
+await hildenAs('Set as destination');
+check(hildenRows[0] === 'Set as destination' && !hildenRows.includes('Set as stop') && !hildenRows.includes('More'),
+  `far past the goal: only "Set as destination", not tinted, no "Set as stop", no More (${hildenRows.join(' · ')})`);
 await page.waitForSelector('dialog.longroute.far', { timeout: 30_000 });
 const farRoute = (await page.textContent('dialog.longroute')).replace(/\s+/g, ' ').trim();
-check(/Your route near Vellau is about \d+ (hours|days) on foot from here\./.test(farRoute), `a far route: "${farRoute}"`);
-await page.click('#lrPlan');
-await page.waitForFunction(() => !document.querySelector('dialog.longroute') && (/failed|Planning|Calculating/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big')), null, { timeout: 120_000 }).catch(() => {});
-check(!(await page.$('dialog.longroute')) && await pins() === 3, 'Add to the route: three points, planned without asking again');
+check(/is about \d+ km away/.test(farRoute), `a far route: "${farRoute}"`);
+if (await page.$('dialog.longroute #lrPlan')) {
+  await page.click('#lrPlan');
+  await page.waitForFunction(() => !document.querySelector('dialog.longroute') && (/failed|Planning|Calculating/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big')), null, { timeout: 120_000 }).catch(() => {});
+  check(!(await page.$('dialog.longroute')) && await pins() === 3, 'Calculate route: three points, planned without asking again');
+} else {
+  // too far for the browser's memory: only „Set as start“
+  await page.click('#lrFresh');
+  await page.waitForFunction(() => !document.querySelector('dialog.longroute') && document.querySelectorAll('.pin').length === 1, null, { timeout: 30_000 }).catch(() => {});
+  check(!(await page.$('dialog.longroute')) && await pins() === 1, 'too far: Set as start – only the new point');
+}
 // (d) + New in the plan bar (owner 2026-11-06: the one way – the plan row has no ✕ any more): no question any more (the
 // app's Zuletzt, owner 2026-11-06) – the unsaved plan goes under Meine Touren → Recent; undo brings it back.
 // On a freshly loaded page (a new engine worker): (c)'s Meran → Hilden plan may still be running in the engine's one
@@ -241,15 +248,13 @@ check(!(await page.$('dialog.plans[open]')) && !(await page.$('dialog.overview')
   "a draft's tile opens the plan at once – no overview in between: the plan is on the map");
 // a new route draws itself in 0.5 s (the app's RouteReveal): Reverse → the line grows from start to goal, then whole
 {
-  await page.evaluate(() => { window.__reveal = true; });
-  const counts = page.evaluate(() => new Promise((res) => {
-    const out = [], t0 = performance.now();
-    const n = () => { const d = window.__map.getSource('planned-route').serialize().data; return (d.features ?? []).reduce((a, f) => a + f.geometry.coordinates.length, 0); };
-    const tick = () => { out.push(n()); if (performance.now() - t0 < 4000) requestAnimationFrame(tick); else res(out); };
-    tick();
-  }));
+  // the page records each step it draws (routereveal.ts __revealSteps) – sampling the map's source by frames missed
+  // the partial line on a loaded runner (CI flake 2026-11)
+  await page.evaluate(() => { window.__reveal = true; window.__revealSteps = null; });
   await page.click('#reverse');
-  const c = await counts;
+  await page.waitForFunction(() => { const s = window.__revealSteps; return s && s.length > 1 && s.at(-1) > 2 && !document.body.dataset.planning; }, null, { timeout: 30_000 }).catch(() => {});
+  await page.waitForTimeout(800); // the reveal's last frame (0.5 s)
+  const c = await page.evaluate(() => window.__revealSteps ?? []);
   await page.evaluate(() => { window.__reveal = false; });
   const last = c[c.length - 1], partial = c.some((x) => x > 1 && x < last);
   check(last > 2 && partial, `Reverse: the new route draws itself (${c.length} frames, a partial line seen, ${last} points at the end)`);
@@ -417,7 +422,8 @@ const red = await page.textContent('#notice');
 console.log('red line:', red);
 // since 2026-11-07 (the app's PlanReach, owner "Meran → Mutkopf"): the line says what reaches it – "② only reachable from
 // T3" / "② not reachable" – else the missing metres as before
-const reachLine = /② (only reachable from T[3-5]|not reachable)/.test(red);
+// – since 2026-11-24 with the detour the level costs when the check finds one ("… detour needed, ② only reachable from Hike T3")
+const reachLine = /② (only reachable from (Hike )?T[3-5]|not reachable)/.test(red);
 check((reachLine || /Last \d+ m to “Ifinger”: no way for Hike/.test(red)) && await page.isVisible('#showGap'), `unreachable summit at T2: the app's red line + Show (${reachLine ? 'what reaches it' : 'missing metres'})`);
 check(await page.evaluate(() => window.__map.getSource('plan-gaps').serialize().data.features.length) === 1, 'the missing piece is drawn grey dashed');
 // Show: like a steep section – the way that reaches the point drawn amber (PlanReach.way), the map fitted on it
@@ -425,6 +431,54 @@ await page.click('#showGap');
 await page.waitForTimeout(800);
 const reachDrawn = await page.evaluate(() => window.__map.getSource('plan-reach')?.serialize().data.features.length ?? -1);
 check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching way amber only with a reach line (${reachDrawn})`);
+
+// 6. a point the T level sends on a long detour (the app's PlanDetour, owner 2026-11-21 / 2026-11-24 his words): Hike T1, 7.3 km
+//    via ② where T2 takes 4.5 km and the neighbours are 1.4 km apart at both – after the route, "② adds a 2.8 km detour" + Show;
+//    the route stays as it is, Show draws the route around the point amber. The same points at T2: no line.
+{
+  const plan = (sac) => page.evaluate((s) => window.__engine.encode({ points: [[46.68895, 11.18446], [46.70009, 11.17894], [46.69748, 11.18970]],
+    activity: 'HIKE', sac: s, pinned: [], names: {}, title: null }), sac);
+  await page.goto(url + 'index.html#p=' + await plan(1));
+  await planned();
+  await page.waitForFunction(() => /detour/.test(document.getElementById('notice').textContent), null, { timeout: 60_000 }).catch(() => {});
+  const line = await page.textContent('#notice');
+  console.log('detour line:', line);
+  // the sheet with the detour line + the warnings on a laptop (1280 × 800): every point row shown, the goal too
+  // (2026-11-25: the list was squeezed to two rows, „Ziel“ hidden inside it)
+  const rows = await page.evaluate(() => { const list = document.getElementById('points'), box = list.getBoundingClientRect(), sh = document.getElementById('sheet').getBoundingClientRect();
+    return [...list.querySelectorAll(':scope > li')].map((li) => { const r = li.getBoundingClientRect(); return r.height > 0 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1 && r.top >= sh.top - 1; }); });
+  check(rows.length === 3 && rows.every(Boolean), `with the detour line every point row is shown, none clipped inside the list (${rows.join(' ')})`);
+  const km = await page.evaluate(() => window.__state.plan.distanceM);
+  check(/② adds a 2[.,][6-9] km detour/.test(line) && await page.isVisible('#showGap'), `T1: "② adds a … km detour" + Show (${line.trim()})`);
+  await page.click('#showGap');
+  await page.waitForTimeout(800);
+  check(km > 7000 && await page.evaluate(() => window.__state.plan.distanceM) === km, `the route stays as it is (${Math.round(km)} m at T1)`);
+  check(await page.evaluate(() => window.__map.getSource('plan-reach')?.serialize().data.features[0]?.geometry.coordinates.length ?? 0) > 10,
+    'Show draws the route around the point amber');
+  await page.goto(url + 'index.html#p=' + await plan(2));
+  await planned();
+  // the check of this plan is over (main.ts checkDetours: body[data-detour] = "<plan>:done")
+  const over = await page.waitForFunction(() => window.__state.sac === 2 && document.body.dataset.planning !== '1' && !!window.__state.plan
+    && document.body.dataset.detour === `${window.__state.latest}:done`,
+    null, { timeout: 60_000 }).then(() => true, () => false);
+  check(over && await page.isHidden('#notice'), `T2: no detour line once its check is over (${over})`);
+
+  // an edit while the check runs long (?slowDetour: each step held 8 s) stops it at once – the app's detourCheck.stop():
+  // the new route comes within a few seconds, not after the check
+  await page.goto(url + 'index.html?slowDetour=8000#p=' + await plan(1));
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  await planned();
+  await page.waitForFunction(() => document.body.dataset.detour === `${window.__state.latest}:running`, null, { timeout: 30_000 }).catch(() => {});
+  await page.waitForTimeout(300); // the first step is in the worker now
+  const t0 = Date.now();
+  await page.click('#points li:last-child .del');
+  const back = await page.waitForFunction(() => window.__state.points.length === 2 && !!window.__state.plan && document.body.dataset.planning !== '1'
+    && window.__state.plan.points.length === 2, null, { timeout: 60_000 }).then(() => true, () => false);
+  const ms = Date.now() - t0;
+  // each check step is held 8 s: anything clearly under that proves the edit did not wait for the check. 7 s, not 5 s – a
+  // shared runner's noise (typical 0.8–1.5 s, outliers 4.2 s and 5.0 s on the same commits, 2026-11-28)
+  check(back && ms < 7000, `an edit during a long detour check: the new route in ${ms} ms (not after the check)`);
+}
 
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE|ERROR) /.test(e));

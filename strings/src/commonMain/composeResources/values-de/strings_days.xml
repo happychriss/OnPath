@@ -9,7 +9,6 @@
     <string name="days_load_gpx">GPX-Track laden</string>
     <string name="days_load_gpx_line">Anfang und Ende kannst du danach zuschneiden.</string>
     <string name="days_open_saved">Gespeicherte Route öffnen</string>
-    <string name="days_open_saved_line">Aus Meine Touren.</string>
     <string name="days_append_more">Noch etwas anhängen:</string>
     <string name="days_next_days">Weiter: Tage festlegen</string>
     <string name="days_trim_start">Anfang</string>
@@ -29,27 +28,38 @@
     <string name="days_remove_first">Erst eine Übernachtung entfernen</string>
     <string name="days_day_added">Ein Tag mehr – alle Nächte waren schon festgelegt</string>
     <string name="days_limits_line">Höchstens %1$s pro Tag</string>
-    <string name="days_overnight_here">Übernachtung hier</string>
+    <string name="days_overnight_here">Als Übernachtung</string>
     <string name="days_set_hotel">Hotel hinterlegen</string>
     <string name="days_change_hotel">Hotel ändern</string>
     <string name="days_remove_hotel">Hotel entfernen</string>
     <string name="days_remove_overnight">Übernachtung entfernen</string>
-    <string name="days_hotel_for_tour">Hotel für diese Tour</string>
     <string name="days_open_night">Nacht noch offen</string>
     <string name="days_overnight">Übernachtung</string>
     <string name="days_hotel">Hotel</string>
-    <string name="days_over_limit">Über der Grenze: %1$s</string>
     <string name="days_night_n">Nacht %1$d</string>
-    <string name="days_night_nearest">Nacht %1$d (am nächsten)</string>
     <string name="days_hotel_title">Hotel · Nacht %1$d</string>
     <string name="days_hotel_hint">Hotel suchen oder Google-Maps-, Booking-Link oder Adresse einfügen</string>
     <string name="days_hotel_none">Nichts gefunden – versuch den Namen oder die Adresse</string>
-    <string name="days_which_night">Welche Nacht?</string>
     <string name="days_remove_hotel_ask">Übernachtung mit Hotel entfernen?</string>
-    <string name="days_from_to">%1$s – %2$s</string>
+    <string name="days_from_to">%1$s → %2$s</string>
+    <string name="days_from_hotel">ab %1$s</string>
+    <string name="days_to_hotel">bis %1$s</string>
     <string name="days_km_at">km %1$s</string>
     <plurals name="days_count">
         <item quantity="one">%1$d Tag</item>
         <item quantity="other">%1$d Tage</item>
     </plurals>
+    <string name="days_total">Gesamt</string>
+    <string name="days_and">%1$s und %2$s</string>
+    <string name="days_over_day">%1$s über deinem Tag</string>
+    <string name="days_add_to_day">Ort zu Tag %1$s hinzufügen</string>
+    <!-- the multi-day panel (owner's sketch 2026-11-27, planner d7d01bd7b) – shared by the app and the planner -->
+    <string name="days_planning">Planung</string>
+    <string name="days_not_saved">Nicht gespeichert</string>
+    <string name="days_changed">Geändert · nicht gespeichert</string>
+    <string name="days_whole_trip">Gesamte Reise</string>
+    <string name="days_profile_whole_trip">Höhenprofil · gesamte Reise</string>
+    <string name="days_profile_day">Höhenprofil · %1$s</string>
+    <string name="days_chip_hours">%1$s h / Tag</string>
+    <string name="days_chip_ascent">%1$s m ↑ / Tag</string>
 </resources>

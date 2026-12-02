@@ -14,7 +14,6 @@
     <string name="routes_data_download_paths">Download paths for route planning (≈ 10 MB)</string>
 
     <string name="routes_activity_title">Activity</string>
-    <string name="routes_sac_title">Hiking difficulty (SAC)</string>
     <string name="routes_sac_button_desc">T%1$d · %2$s</string>
     <string name="routes_sac_1_name">Hiking</string>
     <string name="routes_sac_1_text">Well-built path, flat or slightly steep. No fall risk. Trainers are enough.</string>
@@ -67,6 +66,15 @@
     <string name="routes_short_recording_text">Moved to the recycle bin. It can be restored for %1$d days.</string>
     <string name="routes_section_recent">Recent</string>
     <string name="routes_section_saved">Saved</string>
+    <string name="routes_only">only %1$s</string>
+    <plurals name="routes_more_with">
+        <item quantity="one">1 more with %2$s</item>
+        <item quantity="other">%1$d more with %2$s</item>
+    </plurals>
+    <plurals name="routes_more">
+        <item quantity="one">1 more</item>
+        <item quantity="other">%1$d more</item>
+    </plurals>
     <string name="routes_just_saved">✓ Just saved</string>
     <string name="routes_overview_show">Show overview</string>
     <string name="routes_overview_enlarge">Enlarge overview</string>
@@ -108,7 +116,12 @@
     <string name="routes_more_without_breaks">without breaks</string>
     <string name="routes_more_clock_desc">On the way from %1$s to %2$s</string>
     <string name="routes_followed_plan_missing">The plan of this tour could not be read.</string>
-    <string name="routes_sac_line">T%1$d · %2$s: %3$s</string>
+    <!-- the T level picker's rows (owner 2026-11-26 night): name (T n) over one short line, readable before the tap -->
+    <string name="routes_sac_1_short">Well-made path, hardly steep</string>
+    <string name="routes_sac_2_short">Continuous path, steep in places, sure-footedness helps</string>
+    <string name="routes_sac_3_short">Path not always visible, exposed, sure-footedness needed</string>
+    <string name="routes_sac_4_short">Partly pathless, hands needed, alpine experience</string>
+    <string name="routes_sac_5_short">Often pathless, easy climbing, alpine experience</string>
     <!-- My routes: the sort chips (owner 2026-11-12, variant C) -->
     <string name="routes_sort_newest">Newest first</string>
     <string name="routes_sort_oldest">Oldest first</string>
@@ -132,5 +145,16 @@
     <!-- My routes: the activity filter (owner 2026-11-13) – preset with the planning activity, "Alle" under a line -->
     <string name="routes_act_all">All</string>
     <string name="routes_act_chip_desc">Activity: %1$s. Tap to change</string>
+    <string name="routes_act_chip_free">Activity</string>
+    <string name="routes_filter_clear">Remove filter %1$s</string>
     <string name="routes_act_none">No %1$s tours here.</string>
+    <!-- Plan: "Restore your old plan?" after a new plan replaced the one on the map (owner 2026-11-24, approved from a picture) -->
+    <string name="routes_sac_badge">T%1$d</string>
+    <string name="routes_gpx">GPX</string>
+    <string name="routes_browser_plan">Plan on the computer</string>
+    <string name="routes_browser_connect">Connect browser</string>
+    <string name="routes_browser_connected">Browser connected</string>
+    <string name="routes_filter_open">Filter and sort</string>
+    <string name="routes_done_date">MMM d</string>
+    <string name="routes_done_date_year">MMM d, yyyy</string>
 </resources>

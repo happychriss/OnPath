@@ -192,6 +192,20 @@ class LiveUploaderTest {
     }
 
     /** Guards: the normal tour – claim, then one request per upload carrying way and status; the page sees the whole way and fresh numbers. */
+    /** A new name on live sharing's page (Chriss 2026-11-28 14:11) reaches the shared page with the next upload, same link. */
+    @Test
+    fun aNewNameReachesTheSharedPage() {
+        val w = World()
+        w.start()
+        w.run(3 * 60_000)
+        assertEquals("Christian", w.head()!!.name)
+        val link = w.link
+        w.uploader.rename("Chriss")
+        w.run(60_000)
+        assertEquals("Chriss", w.head()!!.name)
+        assertEquals("the same link", link, w.uploader.start(w.tour.id, "Chriss"))
+    }
+
     @Test
     fun aTourGoesUpWithOneRequestPerUpload() {
         val w = World()
@@ -390,6 +404,67 @@ class LiveUploaderTest {
         assertEquals(LiveStatus.Off, w.uploader.status)
     }
 
+    /** A server with many boxes, each with its own items; [down] = no network. */
+    private class Boxes {
+        var down = false
+        val items = HashMap<String, HashMap<String, ByteArray>>()
+        val deleted = HashSet<String>()
+        fun boxes() = LiveBoxes { id, _ ->
+            object : LiveBox {
+                private fun call(f: () -> Unit) = if (down) LiveReply(0) else { f(); LiveReply(200) }
+                override fun claim(readHash: String, writeHash: String) = call { items.getOrPut(id) { HashMap() } }
+                override fun push(items: List<LivePush>, ended: Boolean) = call { items.forEach { this@Boxes.items.getValue(id)[it.name] = it.blob } }
+                override fun delete() = call { this@Boxes.items.remove(id); deleted += id }
+            }
+        }
+    }
+
+    /**
+     * Guards (privacy, review 2026-11-20): "Teilen beenden" without network, then sharing again – the first link's box
+     * is still deleted once the network is back (also after a killed app, also when the second share is stopped too),
+     * instead of showing the way up to the stop for up to 48 h.
+     */
+    @Test
+    fun aStopStillOnTheWayIsNotDroppedBySharingAgain() {
+        val boxes = Boxes(); val tour = Tour(); val store = Store(); val rnd = Random(3)
+        var now = t0
+        fun fresh() = LiveUploader(boxes.boxes(), tour, store, { n -> ByteArray(n).also(rnd::nextBytes) })
+        var u = fresh()
+        fun run(ms: Long) { val end = now + ms; while (now < end) { now += 1000; if (now % 4000 < 1000) tour.walk(1, now); u.step(now) } }
+        fun box(link: String) = LiveKeys.of(link)!!.boxId
+
+        val first = u.start(tour.id, "Christian")
+        run(5 * 60_000)
+        assertTrue("the first share reached the server", boxes.items[box(first)].orEmpty().isNotEmpty())
+        boxes.down = true
+        u.stop()
+        run(60_000)
+        val second = u.start(tour.id, "Christian")
+        assertNotEquals(first, second)
+        assertEquals(second, u.link)
+        run(60_000)
+        u = fresh() // killed while offline
+        boxes.down = false
+        run(5 * 60_000)
+        assertTrue("the first link's box is deleted", box(first) in boxes.deleted)
+        assertNull(boxes.items[box(first)])
+        assertTrue("the second share uploads", boxes.items[box(second)].orEmpty().containsKey(LiveItem.HEAD))
+        assertEquals(second, u.link)
+
+        // both stopped while offline: both go, then nothing is left to do
+        boxes.down = true
+        u.stop()
+        val third = u.start(tour.id, "Christian")
+        run(60_000)
+        u.stop()
+        boxes.down = false
+        run(5 * 60_000)
+        assertTrue(box(second) in boxes.deleted)
+        assertNull(boxes.items[box(third)])
+        assertFalse(u.pending)
+        assertNull(store.text)
+    }
+
     /** Guards: a share stopped before anything reached the server needs no network at all. */
     @Test
     fun stopBeforeTheFirstRequestIsSilent() {
@@ -580,5 +655,128 @@ class LiveUploaderTest {
         w.start()
         w.run(5 * 60_000)
         assertEquals(w.server.items.keys.count { LiveItem.chunkNumber(it) != null }, w.head()!!.chunks)
+    }
+
+    // ---- leftovers (review 2026-11-24) ----
+
+    /** Boxes whose delete answers a given code for the ids in [refuse]; everything else works. Records claims / pushes per box. */
+    private class RefusingBoxes {
+        val refuse = HashMap<String, Int>()
+        val claimedAt = ArrayList<String>(); val pushedAt = ArrayList<String>(); val deleted = ArrayList<String>()
+        var deleteCalls = 0
+        var allDown = false
+        fun boxes() = LiveBoxes { id, _ ->
+            object : LiveBox {
+                override fun claim(readHash: String, writeHash: String) = if (allDown) LiveReply(0) else { claimedAt += id; LiveReply(200) }
+                override fun push(items: List<LivePush>, ended: Boolean) = if (allDown) LiveReply(0) else { pushedAt += id; LiveReply(200) }
+                override fun delete(): LiveReply {
+                    deleteCalls++
+                    if (allDown) return LiveReply(0)
+                    refuse[id]?.let { return LiveReply(it) }
+                    deleted += id; return LiveReply(200)
+                }
+            }
+        }
+    }
+
+    private class Lone {
+        val rb = RefusingBoxes()
+        val tour = Tour(); val store = Store(); val rnd = Random(5)
+        var now = 1_800_000_000_000L
+        var wallMs = 1_800_000_000_000L
+        fun fresh() = LiveUploader(rb.boxes(), tour, store, { n -> ByteArray(n).also(rnd::nextBytes) }, wall = { wallMs })
+        var u = fresh()
+        fun run(ms: Long) {
+            val end = now + ms
+            while (now < end) { now += 1000; wallMs += 1000; if (now % 4000 < 1000) tour.walk(1, now); u.step(now) }
+        }
+        fun box(link: String) = LiveKeys.of(link)!!.boxId
+        fun hasLeftoverLine() = store.text.orEmpty().lines().any { it.startsWith("onpath-live-delete") }
+    }
+
+    private fun warned(part: String) = com.onpath.app.debug.Problems.snapshot().any { it.area == "live" && it.message.contains(part) }
+
+    /** Guards: a leftover box whose delete keeps failing never holds up the new share's claim and uploads. */
+    @Test
+    fun aLeftoverThatCannotBeDeletedNeverHoldsUpTheNewShare() {
+        val l = Lone()
+        val first = l.u.start(l.tour.id, "A")
+        l.run(2 * 60_000)
+        l.rb.refuse[l.box(first)] = 500
+        l.u.stop()
+        val second = l.u.start(l.tour.id, "A")
+        l.run(5 * 60_000)
+        assertTrue("the new share is claimed", l.box(second) in l.rb.claimedAt)
+        assertTrue("and uploads", l.box(second) in l.rb.pushedAt)
+        assertTrue("the old delete is still tried, with back-off", l.rb.deleteCalls in 2..12)
+        assertTrue(l.u.pending)
+    }
+
+    /** Guards: the first claim of a new share does not wait for the 30-s event floor after the old box's delete went through. */
+    @Test
+    fun theClaimDoesNotWaitForTheOldDelete() {
+        val l = Lone()
+        val first = l.u.start(l.tour.id, "A")
+        l.run(2 * 60_000)
+        l.rb.allDown = true
+        l.u.stop()
+        val second = l.u.start(l.tour.id, "A")
+        l.rb.allDown = false
+        l.run(3_000)
+        assertTrue("old box deleted", l.box(first) in l.rb.deleted)
+        assertTrue("the claim came within seconds, not after the 30-s floor", l.box(second) in l.rb.claimedAt)
+    }
+
+    /** Guards: a lasting 4xx (400 / 401 / 405) on the old box's delete is given up – later shares go on, also after a restart. */
+    @Test
+    fun aLeftoverRefusedForGoodIsDroppedAndReported() {
+        val l = Lone()
+        val first = l.u.start(l.tour.id, "A")
+        l.run(2 * 60_000)
+        l.rb.refuse[l.box(first)] = 405
+        l.u.stop()
+        val second = l.u.start(l.tour.id, "A")
+        l.run(60_000)
+        l.u = l.fresh() // killed meanwhile
+        l.run(10 * 60_000)
+        assertFalse("dropped", l.hasLeftoverLine())
+        assertTrue("reported", warned("keeps refusing"))
+        assertEquals(second, l.u.link)
+        assertFalse(l.u.cleaning)
+    }
+
+    /** Guards: a leftover older than the server's 48 h idle limit is dropped (read from the stored state), reported, no request. */
+    @Test
+    fun aLeftoverOlderThanTwoDaysIsDropped() {
+        val l = Lone()
+        val first = l.u.start(l.tour.id, "A")
+        l.run(2 * 60_000)
+        l.rb.allDown = true
+        l.u.stop()
+        l.u.start(l.tour.id, "A")
+        l.run(60_000)
+        l.u = l.fresh()
+        l.wallMs += 49 * 3_600_000L
+        val before = l.rb.deleteCalls
+        l.rb.allDown = false
+        l.run(10_000)
+        assertEquals("no request for an expired box", before, l.rb.deleteCalls)
+        assertFalse(l.box(first) in l.rb.deleted)
+        assertFalse(l.hasLeftoverLine())
+        assertTrue(warned("two days"))
+    }
+
+    /** Guards: a damaged leftover line beside a good share line is reported, the share is kept. */
+    @Test
+    fun aDamagedLeftoverLineIsReportedAndTheShareKept() {
+        val l = Lone()
+        val link = l.u.start(l.tour.id, "A")
+        val good = l.store.text!!
+        com.onpath.app.debug.Problems.clear()
+        l.store.text = good + "\nonpath-live-delete ???? !!!!\n"
+        l.u = l.fresh()
+        assertEquals(link, l.u.link)
+        assertTrue(warned("unreadable and were dropped"))
+        assertFalse(l.u.cleaning)
     }
 }

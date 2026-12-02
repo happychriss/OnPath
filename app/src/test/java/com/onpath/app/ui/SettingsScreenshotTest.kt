@@ -48,8 +48,8 @@ class SettingsScreenshotTest {
     private fun Screen(page: SettingsPage?, offline: OfflineMapsUi = OfflineMapsUi(true, areas, wifiOnly = false,
         waiting = WaitingDownloads(2, 0, 60L * 1_048_576)), devTools: Boolean = false, seenMs: Long = now,
         demo: DemoUi? = null, sync: SyncUi = SyncUi(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 3 * 86_400_000L),
-        phone: com.onpath.app.setup.PhoneState? = null, licencesOpen: Boolean = false, problemsOpen: Boolean = false,
-        onTheWay: Boolean = false) = OnPathTheme {
+        phone: com.onpath.app.setup.PhoneState? = null, licencesOpen: Boolean = false, problemsOpen: Boolean = false, mapsUnfolded: Boolean = false,
+        onTheWay: Boolean = false, activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE) = OnPathTheme {
         SettingsScreen(
             AppSettings(hiddenPoiKinds = PoiKinds.defaultHidden, offRouteM = 40), {},
             listOf(DataFiles.Check("base.pmtiles", true, "Base map"), DataFiles.Check("pois.geojson", false, "Points of interest")),
@@ -59,7 +59,7 @@ class SettingsScreenshotTest {
             update = AppViewModel.UpdateState.UpToDate,
             diagnostics = true,
             problems = problems,
-            mapCells = MapCellsDebug(listOf(Triple("10-543-361", "2026-10-19-s2", 41_400_000L)), emptyList(), "store generation 7", {}, {}),
+            mapCells = MapCellsDebug(listOf(Triple("10-543-361", "2026-10-19-s2", 41_400_000L)), emptyList(), "store generation 7", {}, {}, unfolded = mapsUnfolded),
             offlineMaps = offline,
             backup = BackupUi("Documents/OnPath", now - 3 * 3_600_000, 28, null, custom = false),
             mapPackage = DataFiles.PackageCheck("Südtirol", listOf(10.70, 46.30, 11.60, 46.85), "2026-10-18T00:00:00Z", emptyList()),
@@ -77,14 +77,24 @@ class SettingsScreenshotTest {
             licencesOpen = licencesOpen,
             now = now,
             onTheWay = onTheWay,
+            activity = activity,
         )
     }
 
-    /** Navigate → ⚙ (owner 2026-11-07): the Navigation page, then Karte · POIs · Tempo · Offline-Karten, "Alle Einstellungen ›". */
+    /**
+     * Navigate → ⚙, V1 (Chriss 2026-11-28 10:59): Akku sparen · Hinweise an Abzweigungen · the screen row of the activity ·
+     * Warnung abseits der Route · Karte · Interessante Orte · „Alle Einstellungen ›“ – no scrolling.
+     */
     fun onTheWay() = paparazzi.snapshot { Screen(null, phone = phoneOk, onTheWay = true) }
+    /** The same by bike: „Bildschirm beim Radfahren“ instead of the hiking row. */
+    fun onTheWayBike() = paparazzi.snapshot { Screen(null, phone = phoneOk, onTheWay = true, activity = com.onpath.app.routing.Activity.BIKE_TOURING) }
     /** The on-the-way list with something first ([LocalSettingsFirst] – live sharing's card, [LiveShareScreenshotTest]). */
     fun onTheWayWith(first: @androidx.compose.runtime.Composable () -> Unit) = paparazzi.snapshot {
         androidx.compose.runtime.CompositionLocalProvider(LocalSettingsFirst provides first) { Screen(null, phone = phoneOk, onTheWay = true) }
+    }
+    /** Live sharing's own page (Chriss 2026-11-28 14:11) with [entry] as live sharing provides it. */
+    fun livePage(entry: LiveShareEntry) = paparazzi.snapshot {
+        androidx.compose.runtime.CompositionLocalProvider(LocalLiveShare provides entry) { Screen(SettingsPage.LIVE, phone = phoneOk) }
     }
     /** The same with the location off: "Handy einrichten" at the top of the Navigation page (red, "Fehlt: …"). */
     fun onTheWayPhoneMissing() = paparazzi.snapshot { Screen(null, phone = phoneOk.copy(locationOn = false), onTheWay = true) }
@@ -102,6 +112,10 @@ class SettingsScreenshotTest {
     /** All set up: at its place, grey "Everything set up". */
     @Test fun listPhoneOk() = paparazzi.snapshot { Screen(null, phone = phoneOk) }
     fun pace() = paparazzi.snapshot { Screen(SettingsPage.PACE) }
+    /** Plan (owner 2026-11-27): your pace, then "Marked trails" Weniger · Standard · Mehr. */
+    fun plan() = paparazzi.snapshot { Screen(SettingsPage.PLAN) }
+    /** Backup & browser: the backup and the browser sync on one page. */
+    fun backupSync() = paparazzi.snapshot { Screen(SettingsPage.BACKUP_SYNC) }
     @Test fun poi() = paparazzi.snapshot { Screen(SettingsPage.POI) }
     fun map() = paparazzi.snapshot { Screen(SettingsPage.MAP) }
     fun navigation() = paparazzi.snapshot { Screen(SettingsPage.NAVIGATION) }
@@ -109,11 +123,11 @@ class SettingsScreenshotTest {
     fun navigationPhoneMissing() = paparazzi.snapshot {
         Screen(SettingsPage.NAVIGATION, phone = phoneOk.copy(locationOn = false, backgroundRestricted = true))
     }
-    /** A value row's choice as a bottom sheet (drawn in place – Paparazzi draws no sheet window): screen while cycling. */
-    fun navigationChoiceSheet() = paparazzi.snapshot {
+    /** A value row's choice as its menu (owner 2026-11-27; drawn in place – Paparazzi draws no popup): screen while cycling. */
+    fun navigationChoiceMenu() = paparazzi.snapshot {
         OnPathTheme {
-            Box(Modifier.fillMaxSize()) {
-                Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter)) {
+            Surface(Modifier.fillMaxSize(), color = SettingsGround) {
+                Box(Modifier.padding(start = 64.dp, top = 120.dp, end = 12.dp)) {
                     val b = listOf(
                         Choice(com.onpath.app.data.BikeScreen.ALWAYS, str(Res.string.settings_nav_bike_screen_always),
                             str(Res.string.settings_nav_bike_screen_always_sub)),
@@ -121,8 +135,7 @@ class SettingsScreenshotTest {
                             str(Res.string.settings_nav_bike_screen_smart_sub)),
                         Choice(com.onpath.app.data.BikeScreen.PHONE, str(Res.string.settings_nav_bike_screen_phone),
                             str(Res.string.settings_nav_bike_screen_phone_sub)))
-                    ChoiceSheet(str(Res.string.settings_nav_bike_screen), b, com.onpath.app.data.BikeScreen.SMART,
-                        onPick = {}, onDismiss = {}, inline = true)
+                    ChoiceMenuCard(b, com.onpath.app.data.BikeScreen.SMART, lines = false)
                 }
             }
         }
@@ -140,6 +153,13 @@ class SettingsScreenshotTest {
             screenWidth = 1024, screenHeight = 4200, xdpi = 428, ydpi = 428, density = Density.create(420)))
         paparazzi.snapshot { Screen(SettingsPage.DIAGNOSTICS, devTools = true) }
     }
+
+    /** The map list unfolded (Chriss 2026-11-29: it is folded when the page opens). */
+    @Test fun diagnosticsMapsUnfolded() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
+            screenWidth = 1024, screenHeight = 4200, xdpi = 428, ydpi = 428, density = Density.create(420)))
+        paparazzi.snapshot { Screen(SettingsPage.DIAGNOSTICS, devTools = true, mapsUnfolded = true) }
+    }
     /** Developer tools → Demo location while a demo ride runs (speed, stand still, stop). */
     @Test fun diagnosticsDemoRunning() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
@@ -150,24 +170,30 @@ class SettingsScreenshotTest {
                 lengthM = 12_600.0, ended = false), "planned route"))
         }
     }
-    /** About, whole page: logo, version, licence, the website links (owner 2026-11-08), credits, Licences closed. */
-    @Test fun about() = aboutTall(3400)
+    /** About OnPath (owner 2026-11-27, slimmed): logo, version + update in one card; Help, Diagnostics, Legal & credits. */
+    @Test fun about() = aboutTall(2400)
     /** [fontScale]: the large-font twin sets it again (a new config would drop it). */
     fun aboutTall(height: Int, fontScale: Float = 1f) {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
             screenWidth = 1024, screenHeight = height, xdpi = 428, ydpi = 428, density = Density.create(420), fontScale = fontScale))
         paparazzi.snapshot { Screen(SettingsPage.ABOUT) }
     }
-    /** About → Licences open (A-020): the ODbL line, MapLibre, BRouter (onpath1), glyphs, icons, the libraries. */
+    /** About → Legal & credits (owner 2026-11-27): website, contact, privacy notice, legal notice, source, credits, licences. */
+    fun legal() {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
+            screenWidth = 1024, screenHeight = 3000, xdpi = 428, ydpi = 428, density = Density.create(420)))
+        paparazzi.snapshot { Screen(SettingsPage.LEGAL) }
+    }
+    /** About → Legal & credits → Licences open (A-020): the ODbL line, MapLibre, BRouter (onpath1), glyphs, icons, the libraries. */
     fun aboutLicences() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
             screenWidth = 1024, screenHeight = 5200, xdpi = 428, ydpi = 428, density = Density.create(420)))
-        paparazzi.snapshot { Screen(SettingsPage.ABOUT, licencesOpen = true) }
+        paparazzi.snapshot { Screen(SettingsPage.LEGAL, licencesOpen = true) }
     }
     /** Privacy (A-020) in full, down to the website link: device backup, IP line, update check, search, Google short link, address service. */
     fun privacyFull() {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
-            screenWidth = 1024, screenHeight = 5400, xdpi = 428, ydpi = 428, density = Density.create(420)))
+            screenWidth = 1024, screenHeight = 6200, xdpi = 428, ydpi = 428, density = Density.create(420)))
         paparazzi.snapshot { Screen(SettingsPage.PRIVACY) }
     }
 

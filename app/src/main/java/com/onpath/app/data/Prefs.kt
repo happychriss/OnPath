@@ -24,17 +24,47 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
 
     // ---- small app state, all in this one place (review Arch 11: written around Prefs before) ----
 
+    /**
+     * Settings → Plan → „Markierten Wegen folgen“ alone (the same key as [settings]' markedTrails): what every routing
+     * engine reads at each route (routing/EngineProvider). A value of the wrong type never crashes: Standard, reported.
+     */
+    val markedTrails: Int
+        get() = try { AppSettings.markedTrailsOf(sp.getInt("markedTrails", AppSettings.MARKED_TRAILS_STANDARD)) } catch (e: ClassCastException) {
+            Problems.warn("settings", "Setting markedTrails unreadable, routing with Standard", e); AppSettings.MARKED_TRAILS_STANDARD
+        }
+
     /** When the automatic update check last ran (epoch ms; 0 = never). */
     var updateCheckMs: Long
         get() = sp.getLong("updateCheck", 0)
         set(v) = sp.edit().putLong("updateCheck", v).apply()
+
+    /** Holds on the map that did something, up to [com.onpath.app.domain.HoldHint.LEARNED_HOLDS] (the „Halten“ pill stops then). */
+    var holdsDone: Int
+        get() = try { sp.getInt("holdsDone", 0) } catch (e: ClassCastException) {
+            Problems.warn("settings", "Setting holdsDone unreadable, counted from 0", e); 0
+        }
+        set(v) = sp.edit().putInt("holdsDone", v).apply()
+
+    /**
+     * „Akku sparen“ for one tour (Chriss 2026-11-28 12:55, R-10): null = off, [com.onpath.app.domain.tour.BatterySave.NEXT] =
+     * the next tour, else that tour's id – kept across a restart (R-07); `recording/BatteryWatch` writes it.
+     */
+    var batterySaveMark: Long?
+        get() = try { sp.getLong("batterySaveMark", Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE } } catch (e: ClassCastException) {
+            Problems.warn("settings", "Setting batterySaveMark unreadable, off", e); null
+        }
+        set(v) = sp.edit().apply { if (v == null) remove("batterySaveMark") else putLong("batterySaveMark", v) }.apply()
 
     /** The newest crash already announced (Problems' time; the next one is said once). */
     var crashShownUntil: Long
         get() = sp.getLong("crashShownUntil", 0)
         set(v) = sp.edit().putLong("crashShownUntil", v).apply()
 
-    /** Live sharing: the name on the viewer page ("Tour von …"); null = never asked, "" = asked and left empty. */
+    /**
+     * Live sharing: the name on the viewer page ("Tour von …"); null = never asked, "" = asked and left empty. In Android's
+     * backup with the other settings (onpath.xml) – the user's own setting; the share's link secret is never backed up
+     * (live/LiveFiles, not in backup_rules.xml).
+     */
     var liveName: String?
         get() = try { sp.getString("liveName", null) } catch (e: Exception) {
             Problems.warn("settings", "Setting liveName unreadable, asked again", e); null
@@ -93,6 +123,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
     var sac: Int
         get() = LastActivity.sac(intPref("lastSac"), intPref("defaultSac"), intPref("sac"))
         set(v) = sp.edit().putInt("lastSac", v.coerceIn(1, 5)).apply()
+
+    /** The open plan's own marked-trails level; null = none (the setting counts). */
+    var planTrails: Int?
+        get() = com.onpath.app.routing.MarkedTrails.known(intPref("planTrails"))
+        set(v) = sp.edit().apply { if (v == null) remove("planTrails") else putInt("planTrails", v) }.apply()
 
     private fun intPref(key: String): Int? = try { if (sp.contains(key)) sp.getInt(key, 0) else null } catch (e: Exception) {
         Problems.warn("settings", "Setting $key unreadable, using the default", e); null
@@ -177,6 +212,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
             hikePace = pace("hikePaceLevel", "hikePace"),
             bikePace = pace("bikePaceLevel", "bikePace"),
             mapsWifiOnly = sp.getBoolean("mapsWifiOnly", false),
+            markedTrails = AppSettings.markedTrailsOf(sp.getInt("markedTrails", AppSettings.MARKED_TRAILS_STANDARD)),
         )
         set(v) = sp.edit()
             .putStringSet("poiHidden", HashSet(v.hiddenPoiKinds))
@@ -199,6 +235,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
             .putString("bikePaceLevel", v.bikePace.name)
             .remove("hikePace").remove("bikePace") // the old three-level keys, migrated by [pace]
             .putBoolean("mapsWifiOnly", v.mapsWifiOnly)
+            .putInt("markedTrails", v.markedTrails)
             .apply()
 
     var planWaypoints: List<GeoPoint>
@@ -219,6 +256,16 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getString("planSavedPoints", null)?.let { s -> TourDb.jsonToWaypoints(s).map { GeoPoint(it.lat, it.lon) } }
         set(v) = sp.edit().putString("planSavedPoints", v?.let { l -> TourDb.waypointsToJson(l.map { GpxWaypoint(it.lat, it.lon, null) }) }).apply()
 
+    /** The detour points the plan's saved route had ([PlanStore.savedAnchorsJson]: "" = none, null = never written). */
+    var planSavedAnchors: String?
+        get() = sp.getString("planSavedAnchors", null)
+        set(v) = sp.edit().putString("planSavedAnchors", v).apply()
+
+    /** The open plan's hidden via points with their profile ([AnchorsJson.writeSet]); null = none. */
+    var planAnchors: String?
+        get() = sp.getString("planAnchors", null)
+        set(v) = sp.edit().putString("planAnchors", v).apply()
+
     /**
      * Multi-day tours (stage 4, ui/MultiDayFlow): the open tour's days and night marks (JSON); null = a normal plan. Kept
      * like the plan's points, so a restart keeps them.
@@ -232,20 +279,15 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getString("planDayFollow", null)
         set(v) = sp.edit().putString("planDayFollow", v).apply()
 
-    /** Multi-day tours whose map question was answered (uuids, §7: asked once). */
-    var multiDayMapsAsked: Set<String>
-        get() = sp.getStringSet("multiDayMapsAsked", null)?.toSet() ?: emptySet()
-        set(v) = sp.edit().putStringSet("multiDayMapsAsked", v).apply()
-
     /** Map areas of multi-day tours the user said "load" to (cell ids), kept beside every plan's corridor. */
     var multiDayMapCells: Set<String>
         get() = sp.getStringSet("multiDayMapCells", null)?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet("multiDayMapCells", v).apply()
 
-    /** Of [multiDayMapCells]: those asked for on mobile data – they wait for Wi-Fi. */
-    var multiDayWifiCells: Set<String>
-        get() = sp.getStringSet("multiDayWifiCells", null)?.toSet() ?: emptySet()
-        set(v) = sp.edit().putStringSet("multiDayWifiCells", v).apply()
+    /** The opened trip's map areas per day (the label top right, TripMaps). */
+    var multiDayTripMaps: String?
+        get() = sp.getString("multiDayTripMaps", null)
+        set(v) = sp.edit().putString("multiDayTripMaps", v).apply()
 
     /** The plan's points as the last plan link brought them (snapped by the router); null = none (core feature C15). */
     var planLinkPoints: List<GeoPoint>?
@@ -318,6 +360,11 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getBoolean("brandAnswered", false)
         set(v) = sp.edit().putBoolean("brandAnswered", v).apply()
 
+    /** Notifications were put off once („Später“, Chriss 2026-11-29): never asked before a tour again – Settings keeps it. */
+    var notificationsAnswered: Boolean
+        get() = sp.getBoolean("notificationsAnswered", false)
+        set(v) = sp.edit().putBoolean("notificationsAnswered", v).apply()
+
     /** The welcome ("Set up now / Later") was answered – it is shown once. */
     var setupWelcomeSeen: Boolean
         get() = sp.getBoolean("setupWelcomeSeen", false)
@@ -345,12 +392,6 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         // written in Activity.onStop – through [later], so onStop never waits for the disk
         set(v) { if (v != null) later.put("lastSeen", v) { e -> e.putLong("lastSeenAt", v.atMs).putString("lastSeenOk", v.ok.joinToString(",") { it.name }) } }
 
-    /** ☰ → Pair with browser opened the camera once: the step line before it is not shown again (PairEntry). */
-    var pairHintSeen: Boolean
-        get() = sp.getBoolean("pairHintSeen", false)
-        set(v) = sp.edit().putBoolean("pairHintSeen", v).apply()
-
-
     /** Developer tools unlocked by 7 taps on the version in Settings → About (owner); stays. */
     var devToolsUnlocked: Boolean
         get() = sp.getBoolean("devToolsUnlocked", false)
@@ -363,6 +404,19 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
     var suggestTest: Boolean
         get() = sp.getBoolean("suggestTest", true)
         set(v) = sp.edit().putBoolean("suggestTest", v).apply()
+
+    /**
+     * Developer tools → „Day table: all columns in one row“ (night answers 27./28.11.): the multi-day day table with km · Σ km ·
+     * ↑ m · time in one row as in the planner; off (default) = Σ km grey under the day's km (ui/DayTableLayout).
+     */
+    var dayTableOneRow: Boolean
+        get() = sp.getBoolean("dayTableOneRow", false)
+        set(v) = sp.edit().putBoolean("dayTableOneRow", v).apply()
+
+    /** Developer tools → „Wait box: longer sentence“ (night answer 2026-11-30): which sentence the map wait box says; the owner chooses. */
+    var waitWhyLong: Boolean
+        get() = sp.getBoolean("waitWhyLong", false)
+        set(v) = sp.edit().putBoolean("waitWhyLong", v).apply()
 
     /** Last visit to Settings → Diagnostics (ms): newer serious problems colour its list line red (owner). */
     var diagnosticsSeenMs: Long

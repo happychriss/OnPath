@@ -7,9 +7,11 @@ The one place for how OnPath's screens look and talk. New UI follows it; a chang
 - **Light and calm:** white cards over the map, a light page background (`Paper`), dark green-grey text (`Ink`).
   No dark bars, no dark boxes – the two dark exceptions are the Navigate slide switch and the rest view while cycling.
 - **Few colours, one meaning each:** green = act (primary button), blue edge = a question, amber = attention,
-  red = something failed. Map furniture (route blue, track purple, recording orange) never appears in messages.
+  red = something failed. Exception in Navigate (Daumen-Karte, owner 2026-11-26): every sign and box there is green – a
+  question's edge too (`NavQuestionEdge`); Anhalten green (`NavPauseStrong`), Planen blue (`ActionEdit`) – owner 2026-11-26 evening. Map furniture (route blue, track purple, recording orange) never appears in messages.
 - **Nothing disappears by itself** (owner rule for the whole app – rain, stress): a box stays until it is answered,
-  a state shows until it no longer holds. Nothing may flash (`NoFlash`).
+  a state shows until it no longer holds. Nothing may flash (`NoFlash`). Exception (owner 2026-11-26, `VISION.md`): a short
+  info line **without a button** may go after a few seconds; a line or card with a button stays.
 - **Big targets:** gloves, one hand, sunlight.
 
 ## Colours (`ui/Theme.kt` → `OnPathColors`)
@@ -26,7 +28,7 @@ buttons; a 10 dp walnut `edgeShadow` under Plan's top band and above the sheet).
 | `InkMuted` | secondary text: detail lines, explanations (Material `onSurfaceVariant`) |
 | `Paper`, `CardPaper` | the website's paper `#FAFAF6` (palette D "wie die Webseite", owner 2026-11-12): menus, dialogs, message boxes, cards (over the map and in lists, also inside a sage sheet) |
 | `MapGround` | the light sage `#EEF0E8` of what floats over the map in Plan and Navigate (owner 2026-11-12): Plan's top band, search pill (+ a fine `Line` edge) and ☰, the map column + undo, the plan sheet in every step, the activity chip, Navigate's status card |
-| `PaperDim` | the website's sage `#EEF0E8`: the page behind cards (My routes, Settings), boxes inside a paper surface |
+| `PaperDim` | the website's sage `#EEF0E8`: the page behind cards (My routes, Settings), boxes inside a paper surface – owner 2026-11-06: paper is the ground of every surface, white only for what floats over the map |
 | `PaperDeep` | a deeper sage `#E4E8DD`: the plan sheet's pill row, filled fields, a lifted row |
 | `Line` | fine lines `#D2DACD` (outlineVariant) |
 | `CardWhite` | cards over the map (message boxes, sheets), text on `Green` |
@@ -48,6 +50,13 @@ One colour = one kind of action, so the hand finds it the second time by colour:
 - **blue = edit** – change the route, you are editing (`ActionEdit`);
 - **red = stop** – end the process you are in (end the recording, clear the plan to start anew) (`ActionStop`).
 
+**Owner 2026-11-27, colour rule 1 („ein Grün für alles“):** the theme's primary is `Green` – every button without a
+meaning of its own, switches, sliders, radio buttons, checkboxes, spinners, menu ticks. Blue only for plan, red only for
+delete / errors. Values in settings rows are bold `Ink`. Walnut is left only for a few text accents (compass "N", the hold
+hint pill, the wordmark). Before (2026-11-06, onpath.private#36 "Wir nehmen erstmal Walnuss"): the primary was walnut, Navigate green, Plan blue (`flow-map.md` "Colour rule audit"). No test pins it
+since 2026-11-20 (owner: the pictures show it – `MessageCardGermanScreenshotTest_kinds.png` green (walnut until 2026-11-27), `GermanScreenshotTest_plan.png` blue,
+`GermanScreenshotTest_navigateLockOff.png` green).
+
 Today (owner 2026-11-07, "Anhalten" variant 5): Navigate's one bottom bar green "⏸ Anhalten" | blue "✎ Planen"; stopped green
 "▶ Weiter" (the widest) · dark green #0D3A27 "■ Tour beenden" · blue "✎ Planen", icons and words together, 56 dp; the
 stop is said in the status card ("⏸ Angehalten seit 14:32"), not in a band – no red at the stop (#27). The hold lock (owner
@@ -67,12 +76,12 @@ the compass, the route and the blue dot say enough there): the plan sheet, the s
 very light blue (`PlanTint` `#EEF3F7`), their signs, the sheet's handle and a top edge in the edit blue (`PlanAccent` =
 `ActionEdit`), no band at the top (owner 2026-11-03 – removed) and a soft blue edge round the
 screen (`PlanEdge`, only drawn – no touches taken; `ui/PlanTopBar.PlanFrame`), a small label "PLANEN" on the search
-pill ("ROUTE ÄNDERN" during a tour), and the position sign while the route is changed during a tour in blue
-(`ui/PlanPuck`). Kept: the blue route line, red for stop /
+pill ("ROUTE ÄNDERN" during a tour); the position stays the normal blue dot with its direction also while the route
+is changed during a tour (owner 2026-11-26, variant B – the old activity badge covered point ①). Kept: the blue route line, red for stop /
 errors. Since 2026-11-12 (owner, variant F + "one rule"): **in Plan every big go button is plan ink blue with white
 words** (`OnPathColors.PlanGo` via `ActionButtons.planGo()`, 7.1:1) – "▶ Los geht's", "▲ Weiter geht's" back to
 Navigate, "Tour nachfahren" under a shown tour, the route overview's "Los geht's" / "Folgen"; **in Navigate everything
-stays green** (`ActionButtons.go()`, the bottom bar, the arrival and end sheets). `PlanColourTest` keeps the plan tokens out of Navigate.
+stays green** (`ActionButtons.go()`, the bottom bar, the arrival and end sheets). `PlanColourTest` keeps the plan colours readable.
 
 Add a token when a new meaning is needed (with a comment saying what it is for); `inverseSurface` and Snackbars stay
 out (`NoticesTest.noDarkBarAnyMore`).
@@ -90,7 +99,7 @@ Five steps, all `sp` (the phone's font size applies): **12 / 14 / 16 / 22 / 30**
 
 Nothing a hiker must read is below 14. No hand-set `fontSize =` in `ui/` (`FontSizeRuleTest`); weight may be set.
 
-**Phone setup one step bigger** (owner 2026-11-08, "kann ruhig eine Nummer größer sein"): the welcome page and the guide
+**Phone setup one step bigger** (owner 2026-11-08, "kann ruhig eine Nummer größer sein"): the guide's first page and its
 steps (`ui/setup/SetupGuideScreen`) take `OnPathSetupType` – text 18 sp (`body`, instead of 16), step title 24 sp
 (`title`, instead of 22); their note box reads at 16 instead of 14. Nowhere else (Settings → Phone setup keeps the scale).
 
@@ -155,14 +164,13 @@ MessageSlot(Messages.pick(listOf(question, m)), MessagePlacement.topDp(MessageSc
 | App opened where no detailed map is | FRAGE | "Detailed map for here? · 21 MB" – Not now / Load |
 | Areas wait for Wi-Fi, Settings says Wi-Fi only | FRAGE | "3 map areas wait for Wi-Fi" – Not now / Load over mobile data |
 | A new app version | FRAGE | "OnPath 0.4.1 is available" – Later / Install |
+| Notifications off | – | no card on a tour (Chriss 2026-11-29): asked once in the setup before „Los geht’s“; „Später“ says one sentence there, once |
 | Off route, a way back found | FRAGE (56 dp) | "Off route – new route found" – Keep original / Take new route |
 | Activity switched during a tour | FRAGE (56 dp) | "New route for MTB" – Keep original / Take new route |
-| First ☰ → Pair with browser | FRAGE | "On your computer open plan.onpath.earth …" – Cancel / Open camera |
 | A planned route tapped during a tour | FRAGE | "Load route “‹name›”? You are on the way." – Cancel / End tour and load / **Continue with this route** (owner 2026-11-03) |
 | Paired / unpaired | HINWEIS | "Paired." + what it means – OK |
 | No map downloads in this build | HINWEIS | OK |
 | The map needs the location | HINWEIS | "Allow location" |
-| Notifications off during a tour | HINWEIS_WARN | "Notifications off" + lock screen line – OK (tap = setup step) |
 | Map areas could not be loaded | HINWEIS_WARN | "Map couldn't be loaded" – Try again |
 | A shared place found only as a namesake elsewhere (no coordinate, not in the shared town) | HINWEIS_WARN | "Place not clear" + "No sure match – search for “Olive Hilden” in OnPath." – Search (opens the search, text typed in); no ring |
 | An error without a screen of its own (background, link / share into the app) | HINWEIS_ERROR | "Couldn't find this place." – OK |
@@ -185,7 +193,7 @@ MessageSlot(Messages.pick(listOf(question, m)), MessagePlacement.topDp(MessageSc
 - **No double question:** while the app is on screen, the off-route / re-route question is not posted as a heads-up
   notification – it goes on the quiet navigation channel (lock screen keeps it); heads-up only when the app is not on
   screen (`TourChannels.forQuestion`, `AppVisibility`).
-- Progress = a spinner where the user started it, never a message.
+- Progress: a pressed button keeps its spinner; on the Plan map the three faces of `WaitForm` (F-PLAN-32): nothing, the loop, the box.
 - **One progress design, two forms** (owner 2026-11-19: „A, aber nie mehr als 3 Häkchen; B: einfach nur Prozent, muss
   aber passen für die gesamte Aktion“). **In doubt A.** The same three texts everywhere: „wird vorbereitet“, „lädt 34 %“,
   „fast fertig“.
@@ -226,13 +234,23 @@ My routes (owner 2026-10-31).
   number (→ the detail line), a kind of item (→ the icon in the circle), or the result of an action (→ `vm.say`).
   No bold titles or extra grey lines to mark a state – that is what the tag is for.
 
+## Daumen-Karte (owner 2026-11-26)
+Plan and Navigate put everything one presses into ONE floating card at the bottom (`OnPathShapes.Thumb`, 22 dp corners,
+12 dp from the edges, `ThumbCard`), the map above stays free. Plan, empty: the search field "Wohin soll’s gehen?" + ☰ in
+one row, under it the activity ("Wandern · T2") and "Meine Touren" as chips; with a plan the same row holds the activity,
+time · km · ↑ + 🔍 + ☰ and the card is the plan sheet with its steps (profile, points). ☰ opens upward over the thumb. The
+PLANEN tab sits in the card's handle strip. The download chip and "Nur Übersichtskarte" sit top left. Navigate: the
+status card on top; Anhalten · Planen in the same floating card – no mode tab, no recording sign. Every colour of it is a
+named token in `OnPathColors` (`ThumbCard`, `ThumbField`, `NavAccent`, `NavQuestionEdge`, `NavPause*`) so the owner can
+turn the tones later. Picture page: https://claude.ai/artifact/7KYwpPhWZqMbJhfc5ctpsk
+
 ## Positions per screen
 Boxes (FRAGE, HINWEIS) always sit **12 dp under the top element** (`MessagePlacement`, one rule, unit-tested),
 12 dp from the sides:
 
 | Screen | Top element | Box top (below the status bar) |
 | --- | --- | --- |
-| Plan | search pill + ☰ row (`TOP_BAR_BOTTOM` 76 dp) | 88 dp; the plan sheet is drawn over it, so it never covers the primary button |
+| Plan | the status bar – no top band since the Daumen-Karte (owner 2026-11-26; `TOP_BAR_BOTTOM` 0 dp) | 12 dp; the plan card is drawn over it, so it never covers the primary button |
 | Navigate | turn card / status card column (measured) | column height + 12 dp – the re-route and activity-switch questions too (moved from the bottom) |
 | My routes | title row + Planned / Done tabs (112 dp) | 124 dp, over the list |
 | Settings | title row (64 dp) | 76 dp, over the page |

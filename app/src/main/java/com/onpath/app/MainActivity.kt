@@ -36,7 +36,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import com.onpath.app.ui.LocalRestoreRow
+import com.onpath.app.ui.RestoreRow
 import com.onpath.app.ui.AppViewModel
+import com.onpath.app.ui.diagnosticsState
 import com.onpath.app.ui.MapScreen
 import com.onpath.app.ui.MissingDataScreen
 import com.onpath.app.domain.AppMode
@@ -60,7 +63,6 @@ class MainActivity : ComponentActivity() {
 
     /** Location (fine + coarse together) – asked from the phone setup guide only, after its explanation. */
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        vm.locationAsking = false
         vm.tracker.start()
         refreshPhone()
         val id = vm.setup.setupGuide?.current
@@ -132,8 +134,8 @@ class MainActivity : ComponentActivity() {
             return
         }
         incoming(intent, if (savedInstanceState == null) IncomingIntent.Delivery.CREATE else IncomingIntent.Delivery.RESTORED)
-
         announceLastCrash()
+        com.onpath.app.ui.LiveShares.attach(vm, applicationContext) // live sharing's state, kept by the view model
         setContent {
             // New map files imported: restart so MapLibre opens them fresh (see AppViewModel.importData)
             LaunchedEffect(vm.restartForData) { if (vm.restartForData) restartForNewMapData() }
@@ -174,13 +176,15 @@ class MainActivity : ComponentActivity() {
                             onStartNavigation = {
                                 vm.setup.openSetup(com.onpath.app.setup.Purpose.BEFORE_TOUR) { vm.tourSession.startNavigation() }
                             },
-                            pairCamera = ::startPairCamera,
                         )
                         // full pages fade in and out (PageFade, owner 2026-11-12); Back only while the page is open
                         if (vm.routes.open) BackHandler { vm.routes.open = false }
                         PageFade(vm.routes.open) {
                             val recNow = vm.recState.collectAsState().value
-                            RoutesScreen(
+                            val snap = com.onpath.app.ui.routes.rememberOverviewSnapshot(vm)
+                            androidx.compose.runtime.CompositionLocalProvider(LocalRestoreRow provides RestoreRow.of(vm.restoreOffer,
+                                onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }),
+                                com.onpath.app.ui.LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen(
                                 tours = vm.routes.tours,
                                 recordingId = recNow?.tourId ?: -1L,
                                 onBack = { vm.routes.open = false },
@@ -211,7 +215,7 @@ class MainActivity : ComponentActivity() {
                                 onEditRides = { vm.tourEnd.openEditRides(it) },
                                 onPlanFrom = { vm.routesGo.planFromTour(it) },
                                 initialTab = vm.routes.tab,
-                                onTab = { vm.routes.tab = it },
+                                onTab = { vm.routes.tab = it }, initialQuery = vm.routes.query, onQuery = { vm.routes.query = it },
                                 initialSort = vm.routesSort,
                                 onSort = { vm.routesSort = it },
                                 marks = vm.syncDriver.marks.collectAsState().value,
@@ -223,20 +227,7 @@ class MainActivity : ComponentActivity() {
                                 onLiveOpen = { vm.backToLivePlan() },
                                 onLiveSave = { vm.saveLivePlan() },
                                 loadLine = { vm.tourLine(it) },
-                                snapshot = run {
-                                    val pad = with(androidx.compose.ui.platform.LocalDensity.current) {
-                                        com.onpath.app.ui.FitPaddingRule.SIDE_DP.dp.roundToPx()
-                                    }
-                                    // the stored picture when it fits, else drawn and stored (owner 2026-11-15, swiping)
-                                    val snap: com.onpath.app.ui.OverviewSnapshot = { t, segs, tint, w, h, under ->
-                                        vm.overviewShot(t, segs, tint, w, h, pad, under)?.let {
-                                            com.onpath.app.ui.OverviewPicture(it.bitmap.asImageBitmap(),
-                                                androidx.compose.ui.geometry.Offset(it.startX, it.startY),
-                                                androidx.compose.ui.geometry.Offset(it.goalX, it.goalY))
-                                        }
-                                    }
-                                    snap
-                                },
+                                snapshot = snap,
                                 touring = recNow != null,
                                 // pull to refresh on Planned (owner 2026-11-13): only when paired
                                 onPull = if (vm.sync.state.collectAsState().value.paired) ({ vm.syncDriver.pull() }) else null,
@@ -249,7 +240,9 @@ class MainActivity : ComponentActivity() {
                                 onFavouritesOnly = { vm.routesFavouritesOnly = it },
                                 // the activity filter: the planning activity each time My routes opens (owner 2026-11-13)
                                 initialActivity = vm.planRoute.activity,
-                            )
+                                onDays = { vm.dayPick.open(it) },
+                            ) }
+                            com.onpath.app.ui.routes.DayPickLayer(vm, snap) // a multi-day route's day sheet (owner 2026-11-27)
                         }
                         vm.tourEnd.editRides?.let { (t, s) ->
                             com.onpath.app.ui.RideSummaryDialog(s, onSave = { vm.tourEnd.applyEditRides(t, it) }, onDelete = null,
@@ -260,13 +253,6 @@ class MainActivity : ComponentActivity() {
                             com.onpath.app.ui.RecycleBinScreen(bin, onBack = { vm.recent.bin = null },
                                 onRestore = { vm.recent.restore(it) }, onDeleteForever = { vm.recent.deleteForever(it) })
                         }
-                        // one dialog after the other on a first start: location first, then the map, then this
-                        if (com.onpath.app.ui.RestoreOfferRule.show(vm.restoreOffer, vm.recState.collectAsState().value != null,
-                                vm.locationAsking || vm.setup.setupOpen, vm.mapData.loadModalOpen)) {
-                            com.onpath.app.ui.RestoreOfferDialog(
-                                onRestore = { vm.restoreOfferAnswered(); launchTreePicker(pickRestoreFolder) },
-                                onNotNow = { vm.restoreOfferAnswered() })
-                        }
                     }
                     val detailsRoute = vm.route?.takeIf { vm.planEdit.routeDetailsOpen }
                     if (detailsRoute != null) BackHandler { vm.planEdit.routeDetailsOpen = false }
@@ -275,19 +261,19 @@ class MainActivity : ComponentActivity() {
                     }
                     if (vm.settingsSlice.showSettings) BackHandler { vm.settingsSlice.settingsBack() }
                     PageFade(vm.settingsSlice.showSettings) { com.onpath.app.ui.LiveShareLayer(vm) {
-                        // Offline maps: what loads – the sign beside the map's number and its details sheet (form B)
+                        // Offline maps: what loads – the sign beside the map's number and its details sheet
                         val loads = com.onpath.app.ui.rememberBackgroundDownload(vm)
                         var loadsOpen by remember { mutableStateOf(false) }
                         if (loadsOpen && loads != null) com.onpath.app.ui.BackgroundDownloadSheet(loads,
                             onCancelAll = { vm.mapData.cancelAllDownloads(); loadsOpen = false }, onClose = { loadsOpen = false })
                         SettingsScreen(
                             page = vm.settingsSlice.settingsPage,
-                            onPage = { vm.settingsSlice.settingsPage = it },
+                            onPage = { vm.settingsSlice.settingsPage = it }, onUp = vm.settingsSlice::settingsBack,
                             onTheWay = vm.settingsSlice.settingsOnTheWay,
                             onAllSettings = vm.settingsSlice::showAllSettings,
                             settings = vm.settingsSlice.settings,
                             onChange = vm.settingsSlice::updateSettings,
-                            activity = vm.planRoute.activity,
+                            activity = com.onpath.app.ui.tourActivity(vm.recState.collectAsState().value?.nav?.session?.activity, vm.planRoute.activity),
                             phoneChecks = com.onpath.app.setup.PhoneCheck.all(vm.setup.phone, vm.setup.vibrationUsed, vm.setup.phoneTaken, vm.setup.voiceUsed),
                             phone = vm.setup.phone,
                             onPhoneFix = vm.setup::openSetupStep,
@@ -373,7 +359,7 @@ class MainActivity : ComponentActivity() {
                             sync = com.onpath.app.ui.SyncUi.of(vm.sync.state.collectAsState().value,
                                 vm.pairing.pairAsk?.let { com.onpath.app.sync.SyncKeys(it).check }, vm.pairing.pairJoining),
                             syncCb = com.onpath.app.ui.SyncCallbacks(
-                                onOpenCamera = { vm.openPairCamera(::startPairCamera, fromSettings = true) },
+                                onOpenCamera = { vm.openPairCamera(::startPairCamera) },
                                 onPair = vm.pairing::confirmPair,
                                 onCancelPair = vm.pairing::cancelPair,
                                 onUnpair = vm.pairing::unpair,
@@ -419,7 +405,7 @@ class MainActivity : ComponentActivity() {
                 RouteDialogs(vm)
                 if (vm.setup.setupOpen) BackHandler { vm.setup.closeSetup() }
                 PageFade(vm.setup.setupOpen) {
-                    com.onpath.app.ui.setup.SetupGuideScreen(vm.setup.setupGuide, vm.setup.setupWelcome, vm.setup.phone, vm.setup.phoneTaken, setupCallbacks(), vm.setup.voiceTest)
+                    com.onpath.app.ui.setup.SetupGuideScreen(vm.setup.setupGuide, vm.setup.phone, vm.setup.phoneTaken, setupCallbacks(), vm.setup.voiceTest)
                 }
                 vm.restoreProgress?.let { com.onpath.app.ui.RestoreProgressDialog(it) }
                 // "Allow all the time" is never asked (owner) – only the quiet hint in Settings → Navigation
@@ -441,8 +427,8 @@ class MainActivity : ComponentActivity() {
                         onDelete = { vm.tourEnd.deleteUnfinished(t) })
                 }
                 vm.tour.unfinishedRides?.let { (t, s) ->
-                    com.onpath.app.ui.RideSummaryDialog(s, onSave = { vm.tourEnd.saveUnfinished(t, it) }, onDelete = { vm.tourEnd.deleteUnfinished(t) },
-                        onDismiss = { vm.tour.backToUnfinished() }, title = str(Res.string.msg_unfinished_save_title))
+                    com.onpath.app.ui.RideQuestionDialog(s, onSave = { vm.tourEnd.saveUnfinished(t, it) }, onDelete = { vm.tourEnd.deleteUnfinished(t) },
+                        onDismiss = { vm.tour.backToUnfinished() })
                 }
                 // "Tour gespeichert" after the end sheet (owner 2026-11-06, onpath.private#35): slim – the numbers,
                 // "In Meine Touren ›" and OK; export and delete are in My routes
@@ -456,8 +442,9 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (!vm.prefs.setupWelcomeSeen) {
-            if (com.onpath.app.ui.setup.PhoneStateReader.location(this) != com.onpath.app.setup.LocationGrant.NONE) vm.prefs.setupWelcomeSeen = true
-            else vm.setup.setupWelcome = true
+            refreshPhone() // what is missing now: the first page is the first missing step (Chriss 2026-11-30)
+            vm.setup.firstStart()
+            if (vm.setup.setupOpen && vm.setup.voiceUsed && vm.setup.phone.voice == com.onpath.app.setup.VoiceStatus.UNKNOWN) voiceSpeaker().start() // quiet voice check at the first start (owner 2026-11-27)
         }
     }
 
@@ -603,8 +590,8 @@ class MainActivity : ComponentActivity() {
         intent ?: return
         // Reopened from recents: that share was handled already.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        // a plan link (plan.onpath.earth/#p=…: camera / QR code, a tapped link, shared text) – A-005
-        planLinkOf(intent)?.let { found ->
+        val link = planLinkOf(intent); if (PlannerInBrowser.takes(this, intent.action == Intent.ACTION_VIEW, intent.data, link)) return // A-005; the bare planner page → browser
+        link?.let { found ->
             vm.dataScreenDismissed = true
             vm.links.receive(found, if (intent.action == Intent.ACTION_VIEW) "opened" else "shared")
             return
@@ -668,7 +655,7 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * ☰ → Pair with browser / Settings → Browser sync → Open camera: the phone's camera app (it reads QR codes) – the
+     * My routes → the browser row / Settings → Browser sync → Open camera: the phone's camera app (it reads QR codes) – the
      * pairing link it opens comes back to OnPath through the plan-link filter (PlanLinks, `#pair=`). Throws without a
      * camera app: [com.onpath.app.ui.PairEntry] falls back.
      */
@@ -797,7 +784,6 @@ class MainActivity : ComponentActivity() {
         onMoreHelp = { _ -> com.onpath.app.ui.OnPathLinks.open(this, com.onpath.app.ui.OnPathLinks.phoneSetupHelp()) },
         onBrandDone = vm.setup::setupBrandDone,
         onClose = vm.setup::closeSetup,
-        onWelcomeNow = vm.setup::setupWelcomeNow,
     )
 
     /** The guide's main button: the system dialog where Android still shows it, else the right settings screen. */
@@ -807,10 +793,8 @@ class MainActivity : ComponentActivity() {
             com.onpath.app.setup.CheckId.LOCATION, com.onpath.app.setup.CheckId.PRECISE ->
                 if (p.locationAskBlocked) openAppSettings() else try {
                     vm.prefs.countAsk("location")
-                    vm.locationAsking = true
                     permissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                 } catch (e: Exception) {
-                    vm.locationAsking = false
                     com.onpath.app.debug.Problems.error("gps", "Location permission request could not be shown", e)
                     openAppSettings()
                 }
@@ -822,7 +806,7 @@ class MainActivity : ComponentActivity() {
                 } catch (e: Exception) {
                     com.onpath.app.debug.Problems.warn("ui", "Notification permission request could not be shown", e)
                     openNotificationSettings()
-                } else openNotificationSettings()
+                } else { vm.prefs.countAsk("notifications"); openNotificationSettings() }
             com.onpath.app.setup.CheckId.BATTERY, com.onpath.app.setup.CheckId.BRAND -> openAppSettings()
             com.onpath.app.setup.CheckId.BATTERY_SAVER -> open(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS), "battery saver settings")
             com.onpath.app.setup.CheckId.UNUSED_RESET -> try {
@@ -864,8 +848,7 @@ class MainActivity : ComponentActivity() {
      * quietly – the step turns to "Test" by itself (principle 5, docs/design/onboarding-phone-check.md).
      */
     private fun recheckVoice() {
-        if (vm.setup.setupGuide?.current != com.onpath.app.setup.CheckId.VOICE) return
-        if (vm.setup.phone.voice == com.onpath.app.setup.VoiceStatus.READY) return
+        if (vm.setup.setupGuide?.current != com.onpath.app.setup.CheckId.VOICE || vm.setup.phone.voice == com.onpath.app.setup.VoiceStatus.READY) return
         val s = voiceSpeaker()
         if (s.state == com.onpath.app.recording.Speaker.State.READY && !s.online) return
         if (s.state == com.onpath.app.recording.Speaker.State.READY) s.stop() // an online voice: an offline one may be there now

@@ -33,8 +33,8 @@ try {
   const short = await code([[46.6700, 11.1600], [46.6850, 11.1900]]); // a few km in Meran
 
   await page.goto(url + 'index.html#p=' + long);
-  await page.waitForSelector('dialog.longroute', { timeout: 30_000 });
-  await page.click('#lrPlan'); // Plan anyway
+  // no long-route question in the planner since 2026-11-29 (owner: it just starts) – a question, if any, is answered yes
+  await page.waitForSelector('dialog.longroute', { timeout: 5_000 }).then(() => page.click('#lrPlan'), () => {});
   // the plan downloads its routing data, then routes – wait until BRouter really works (the worker is blocked then)
   // (client.ts marks a plan's start of routing – its private map, read here for the test only)
   const routing = await page.waitForFunction(() => [...window.__engine.plans.values()].some((v) => v > 0),
@@ -45,11 +45,15 @@ try {
     console.log('skip: the long plan ended by itself (routing data missing between the ends?) – nothing to stop');
   } else {
     const t0 = Date.now();
-    await page.click('#newPlan');
+    // the wait window is modal like the app's (owner 2026-11-24): while it is up, Cancel is the way out – it drops the
+    // run like „+ Neu“ (the app's cancelRun) – then „+ Neu“
+    const win = await page.locator('#waitwin .wwcancel').isVisible().catch(() => false);
+    if (win) await page.click('#waitwin .wwcancel', { timeout: 2_000 });
+    await page.click('#newPlan', { timeout: 3_000 });
     if (await page.locator('dialog.discard[open]').count()) await page.click('#discardOk');
     await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
     const clearMs = Date.now() - t0;
-    check(clearMs < 3000, `„+ Neu" during the long plan: the map is empty at once (${clearMs} ms)`);
+    check(clearMs < 3000, `${win ? 'Cancel, then ' : ''}„+ Neu" during the long plan: the map is empty at once (${clearMs} ms)`);
     // „+ Neu" can be undone (the plan comes back) – also in the fresh worker. Asked before the short link below: a plan
     // opened from a link starts with nothing to undo (owner 2026-11-13), so after it there is no history to carry.
     await page.waitForFunction(() => window.__engine.restarts.count >= 1, null, { timeout: 15_000 }).catch(() => {});
@@ -63,7 +67,9 @@ try {
     check(ok && shortMs < 15_000, `a short plan right after arrives in ${shortMs} ms (not after the long one)`);
     check(r.count >= 1, `the blocked worker was replaced (${r.count}×, fresh worker ready in ${r.lastMs} ms)`);
   }
-  const bad = errors.filter((e) => !/Failed to load resource|favicon/.test(e));
+  // the engine's diagnostics (stderr → console) are no page errors – as in the other smokes (the run head's
+  // „Very long plan – asking first“ is the app's PlanRunSlice trace)
+  const bad = errors.filter((e) => !/Failed to load resource|favicon/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
   check(bad.length === 0, `no page errors (${bad.slice(0, 3).join(' | ')})`);
 } finally {
   await browser.close();

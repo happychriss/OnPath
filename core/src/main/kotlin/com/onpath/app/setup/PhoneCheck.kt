@@ -133,7 +133,7 @@ object PhoneCheck {
         CheckId.LOCATION_ON -> s.locationOn
         CheckId.NOTIFICATIONS -> s.notificationsOn && !s.channelOff
         CheckId.VIBRATION -> !s.hasVibrator || s.vibrationFelt == Felt.YES
-        CheckId.VOICE -> s.voiceHeard == Felt.YES &&
+        CheckId.VOICE -> s.voiceHeard != Felt.NO && (s.voiceHeard == Felt.YES || s.voice == VoiceStatus.READY) &&
             s.voice != VoiceStatus.MISSING && s.voice != VoiceStatus.NO_LANGUAGE && s.voice != VoiceStatus.ONLINE
         CheckId.BATTERY -> !s.backgroundRestricted && s.standbyBucket != BUCKET_RESTRICTED
         CheckId.BRAND -> s.brand == null || s.brandDone
@@ -170,24 +170,41 @@ object PhoneCheck {
               voiceOn: Boolean = false): List<CheckId> {
         val ids = when (purpose) {
             Purpose.LOCATE -> listOf(CheckId.LOCATION, CheckId.LOCATION_ON)
-            Purpose.FIRST_SETUP -> listOf(CheckId.LOCATION, CheckId.PRECISE, CheckId.LOCATION_ON, CheckId.NOTIFICATIONS,
-                CheckId.VIBRATION, CheckId.VOICE, CheckId.BATTERY, CheckId.BRAND)
+            // shorter setup (owner 2026-11-26, built 2026-11-27 „ja, mach es so“): the first start asks only what the map
+            // needs to know where you are; notifications, battery, brand, saver and voice come at „Los geht's“ – before
+            // the first recording, so no point is lost; the vibration is never asked (it simply works; the test stays in
+            // Settings → Phone setup)
+            // the voice (owner 2026-11-27, „ja“): at the first start – still at home, on Wi-Fi – and only when the offline
+            // voice is missing ([voiceMissing]); never at „Los geht's“ (a voice download at the trailhead); without a voice
+            // the tour vibrates instead (Speaker.canSpeak); the test sentence only in Settings → Phone setup
+            Purpose.FIRST_SETUP -> listOf(CheckId.LOCATION, CheckId.PRECISE, CheckId.LOCATION_ON, CheckId.VOICE)
             Purpose.BEFORE_TOUR -> listOf(CheckId.LOCATION, CheckId.PRECISE, CheckId.LOCATION_ON, CheckId.NOTIFICATIONS,
-                CheckId.VIBRATION, CheckId.VOICE, CheckId.BATTERY, CheckId.BRAND, CheckId.BATTERY_SAVER)
+                CheckId.BATTERY, CheckId.BRAND, CheckId.BATTERY_SAVER)
             Purpose.SETTINGS -> CheckId.entries
         }
         return ids.filter { id ->
             val relevant = id == CheckId.PRECISE || applies(id, s, vibrationOn, voiceOn) // precise is asked together with location
-            relevant && !isOk(id, s) && !(purpose == Purpose.BEFORE_TOUR && need(id) != Need.REQUIRED && id in snoozed)
+            relevant && !guideOk(purpose, id, s) && !(purpose == Purpose.BEFORE_TOUR && need(id) != Need.REQUIRED && id in snoozed)
         }
     }
+
+    /** No offline voice in the app's language (missing, the language unknown to the engines, only an online voice). */
+    fun voiceMissing(s: PhoneState): Boolean =
+        s.voice == VoiceStatus.MISSING || s.voice == VoiceStatus.NO_LANGUAGE || s.voice == VoiceStatus.ONLINE
+
+    /**
+     * Whether a guide may pass [id]: as [isOk], except the voice outside Settings – there it is fine as soon as an
+     * offline voice is on the phone (or nothing is known yet); hearing the test sentence is asked only in Settings.
+     */
+    fun guideOk(purpose: Purpose, id: CheckId, s: PhoneState): Boolean =
+        if (id == CheckId.VOICE && purpose != Purpose.SETTINGS) !voiceMissing(s) else isOk(id, s)
 
     /**
      * Steps asked before a tour only until the user answered them once (owner 2026-11-08, father's feedback: the
      * Samsung page popped up at „Los geht's“): after „Erledigt“ or „Später“ the brand page never comes before a tour
-     * again – the reminder stays only in Settings → Phone setup.
+     * again – the reminder stays only in Settings → Phone setup. Notifications alike (Chriss 2026-11-29: „genau einmal“).
      */
-    val ONCE_BEFORE_TOUR = setOf(CheckId.BRAND)
+    val ONCE_BEFORE_TOUR = setOf(CheckId.BRAND, CheckId.NOTIFICATIONS)
 
     /** What a guide before a tour leaves out: the recently snoozed steps plus the once-only steps already answered. */
     fun quietBeforeTour(snoozed: Set<CheckId>, answered: Set<CheckId>): Set<CheckId> =

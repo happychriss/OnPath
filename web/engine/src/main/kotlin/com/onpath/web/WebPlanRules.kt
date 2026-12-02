@@ -21,14 +21,46 @@ object WebPlanRules {
         val pts = Engine.parsePoints(points)
         val act = Activity.valueOf(activity)
         if (multiDay || !LongRoute.needsAsk(pts, act)) return "{\"ask\":false}"
-        val s = LongRoute.estimateS(pts, act)
-        return "{\"ask\":true,\"seconds\":" + Engine.num(s, 0) +
+        return "{\"ask\":true" + longAsk(LongRoute.estimateS(pts, act), act) + "}"
+    }
+
+    /**
+     * The long-plan question's fields for an estimate of [s] seconds (the app's LongRouteDialog: title, text, buttons, and the
+     * not-routed line after its Cancel): `,"seconds":…,"title":…,…` – to be put into a JSON object.
+     */
+    fun longAsk(s: Double, act: Activity): String {
+        return ",\"seconds\":" + Engine.num(s, 0) +
             ",\"title\":" + Engine.str(Txt.s(Res.string.nav_long_route_title)) +
             ",\"text\":" + Engine.str(LongRoute.text(s, act)) +
-            ",\"plan\":" + Engine.str(Txt.s(Res.string.nav_plan_anyway)) +
+            // no „Trotzdem planen“ in the planner (owner 2026-11-28): „Berechnen“
+            ",\"plan\":" + Engine.str(Txt.s(Res.string.plan_calculate)) +
             ",\"cancel\":" + Engine.str(Txt.s(Res.string.common_cancel)) +
             ",\"notRouted\":" + Engine.str(PlanStatus.notRoutedText(com.onpath.app.domain.NotRouted.LONG)) +
-            ",\"again\":" + Engine.str(PlanStatus.notRoutedAction(com.onpath.app.domain.NotRouted.LONG)) + "}"
+            ",\"again\":" + Engine.str(Txt.s(Res.string.plan_calculate)) // not the app's „Trotzdem planen“ (PlanStatus.kt:87, owner 2026-11-28)
+    }
+
+    /**
+     * The browser's long-leg question, the app's LongRouteDialog (owner 2026-11-28: app and planner alike): title + text of
+     * the slowest leg still to route ("Lange Strecke: etwa 3–6 Minuten", "Hilden → München, 475 km am Stück."), buttons
+     * „Abbrechen“ ([cancel]: the points stay without a route) · „Berechnen“ ([plan]) – no „Zwischenziel“ sentence or
+     * button. A leg beyond the browser's memory ([beyond]): only „OK“ ([cancel]), which takes the point back; the page says
+     * it in its own words (no "plan in the browser" – it is the browser). The not-routed line after „Abbrechen“ offers
+     * „Berechnen“, which asks again (never a blind yes). [names]: plan index → name.
+     */
+    fun longLeg(ask: com.onpath.app.routing.LongAsk, names: Map<Int, String>): String {
+        fun name(i: Int) = names[i]?.takeIf { it.isNotBlank() }
+        val km = Engine.num(ask.km, 0)
+        val head = ",\"leg\":" + ask.leg + ",\"km\":" + km + ",\"beyond\":" + ask.beyond +
+            ",\"cancel\":" + Engine.str(Txt.s(if (ask.beyond) Res.string.common_ok else Res.string.common_cancel)) +
+            ",\"notRouted\":" + Engine.str(PlanStatus.notRoutedText(com.onpath.app.domain.NotRouted.LONG)) +
+            ",\"again\":" + Engine.str(Txt.s(Res.string.plan_calculate)) +
+            // one source for app and planner (owner 2026-11-28 11:09): RouteCost.askTitle / askText, also beyond the memory
+            ",\"title\":" + Engine.str(com.onpath.app.routing.RouteCost.askTitle(ask)) +
+            ",\"text\":" + Engine.str(com.onpath.app.routing.RouteCost.askText(ask, name(ask.leg), name(ask.leg + 1), stopHint = false))
+        if (ask.beyond) return head
+        return head + ",\"seconds\":" + Engine.num(ask.estimateS, 0) +
+            ",\"words\":" + Engine.str(com.onpath.app.routing.RouteCost.words(ask.estimateS)) +
+            ",\"plan\":" + Engine.str(Txt.s(Res.string.plan_calculate))
     }
 
     /**
@@ -37,19 +69,25 @@ object WebPlanRules {
      * although it lies on a way, Bug 01): the sheet's red line, combined with a failed leg like PlanPanel does (one line,
      * "+N more"), and the grey dashed pieces. [names] = index → name. JSON {text, gaps}.
      */
-    fun gapsJson(res: PlanResult, names: Map<Int, String>, reach: com.onpath.app.routing.PlanReach? = null): String {
+    fun gapsJson(res: PlanResult, names: Map<Int, String>, reach: com.onpath.app.routing.PlanReach? = null,
+                 detours: List<com.onpath.app.routing.PlanDetour> = emptyList()): String {
         val gaps = res.gaps
-        // what reaches the first gap's point (PlanReach, owner 2026-11-07) says it instead of the missing metres
-        val reachText = com.onpath.app.domain.PlanGaps.reachText(gaps, reach)
+        // what reaches the first gap's point (PlanReach, owner 2026-11-07) says it instead of the missing metres – with the
+        // detour the level costs when the check found one ("Umweg 17,4 km notwendig, ② erst ab Wandern T2 erreichbar")
+        val reachText = com.onpath.app.domain.PlanGaps.reachText(gaps, reach, detours)
         val gapText = com.onpath.app.domain.PlanGaps.text(gaps, res.activity) { names[it]?.takeIf { n -> n.isNotBlank() } }
+        // no gap: a point the T level sends on a long detour ("② macht 4,2 km Umweg"); never beside a failed leg
+        val detourText = if (gaps.isEmpty() && res.route.error == null) com.onpath.app.domain.PlanGaps.detourText(detours) else null
         val text = when {
+            detourText != null -> detourText
             reachText != null -> reachText // as the app's planGapText: the reach line as it is
             gapText == null -> null
             res.route.error != null && !com.onpath.app.domain.PlanGaps.hasMore(gapText) -> com.onpath.app.domain.PlanGaps.withMore(gapText, 1)
             else -> gapText
         }
         // the way that reaches it (a tap shows it like a steep section: amber on the map, fitted)
-        val way = reach?.takeIf { reachText != null }?.way?.let { w -> w + gaps.first().point }
+        val way = if (detourText != null) detours.first().way // the drawn route around the point (the app's detourWay)
+            else reach?.takeIf { reachText != null }?.way?.let { w -> w + gaps.first().point }
         return "{\"text\":" + (text?.let { Engine.str(it) } ?: "null") + ",\"way\":" +
             (way?.joinToString(",", "[", "]") { "[" + Engine.num(it.lat, 6) + "," + Engine.num(it.lon, 6) + "]" } ?: "null") +
             ",\"gaps\":" + gaps.joinToString(",", "[", "]") { g ->
@@ -58,20 +96,5 @@ object WebPlanRules {
                 Engine.num(g.routeEnd.lat, 6) + "," + Engine.num(g.routeEnd.lon, 6) + "],\"show\":[" + Engine.num(at.lat, 6) + "," +
                 Engine.num(at.lon, 6) + "," + Engine.num(zoom, 1) + "]}"
         } + "}"
-    }
-
-    /**
-     * Cancel of the long-route question for a run started by [cause] ("edit", "undo", "redo", "activity", other):
-     * "UNDO" / "REDO" / "RESTORE_ACTIVITY" / "KEEP_POINTS" ([PlanStatus.onCancel]).
-     */
-    fun onCancel(cause: String, canUndo: Boolean, canRedo: Boolean): String {
-        val c = when (cause) {
-            "edit" -> PlanStatus.Cause.PointEdit
-            "undo" -> PlanStatus.Cause.Undo
-            "redo" -> PlanStatus.Cause.Redo
-            "activity" -> PlanStatus.Cause.ActivityChange(Activity.HIKE, 2) // only the kind matters here
-            else -> PlanStatus.Cause.Other
-        }
-        return PlanStatus.onCancel(c, canUndo, canRedo).name
     }
 }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
@@ -92,7 +91,7 @@ private fun HoldBar(modifier: Modifier, bar: @Composable (onEarly: (Float) -> Un
         if (hintAt != 0L || LocalHoldHintShown.current) {
             val left = HoldRule.hintLeft(tappedX - barLeft, hintWidth, barWidth)
             Box(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                Surface(shape = OnPathShapes.Pill, color = OnPathColors.Walnut,
+                Surface(shape = OnPathShapes.Pill, color = OnPathColors.Green,
                     modifier = Modifier.onSizeChanged { hintWidth = it.width.toFloat() }
                         .offset { androidx.compose.ui.unit.IntOffset(left.toInt(), 0) }
                         .warmShadow(OnPathShadow.HIGH, OnPathShapes.Pill)
@@ -127,10 +126,9 @@ private fun HoldLabel(icon: ImageVector?, text: String?, color: Color, compact: 
  * https://claude.ai/artifact/VhoxV9qrd4nNfz9FzgAULi): the status card carries no buttons; at the bottom green
  * "⏸ Anhalten" | blue "✎ Planen" (56 dp, equally wide; owner 2026-11-07: "Anhalten" says both – pause and end).
  * Stopped (owner 2026-11-07, variant 3 of the "Anhalten" sketch): no band of its own – the status card says
- * "⏸ Angehalten seit 14:32" ([StoppedText]) – and three same-built buttons with icons: green "▶ Weiter" (the widest),
- * dark green "■ Tour beenden" (asks first: the end sheet; never red – red is only for delete), blue "✎ Planen"; one row
- * where it fits, else Weiter full width over the other two, a large font stacks all three ([TourBottomBarRules]) – never
- * a cut word. One rule everywhere (owner 2026-11-08): **pale = hold, strong = tap**. Locked ([hold], owner 2026-11-06
+ * "⏸ Angehalten seit 14:32" ([StoppedText]) – and two buttons with icons (owner 2026-11-26: no Planen in the pause):
+ * green "▶ Weiter" (the wider) and dark green "■ Tour beenden" (asks first: the end sheet; never red – red is only for
+ * delete); side by side, a large font stacks them – never a cut word. One rule everywhere (owner 2026-11-08): **pale = hold, strong = tap**. Locked ([hold], owner 2026-11-06
  * 22:20, variant A of https://claude.ai/artifact/3noAFaW5cjWVYBDHReLUrN): every button pale, each fires only when held
  * ~1 s ([HoldButton]; the band fills in its strong colour); inside the unlock window ([windowOpen]) and with the lock off
  * every button strong on a plain tap.
@@ -166,12 +164,13 @@ private fun TourBottomBarRow(paused: Boolean, onPause: (Boolean) -> Unit, onEnd:
     val tm = rememberTextMeasurer()
     val style = MaterialTheme.typography.titleMedium
     val density = LocalDensity.current
-    val green = ButtonDefaults.buttonColors(containerColor = OnPathColors.ActionGo, contentColor = OnPathColors.CardWhite)
     val blue = ButtonDefaults.buttonColors(containerColor = OnPathColors.ActionEdit, contentColor = OnPathColors.CardWhite)
+    // Anhalten is green (NavPauseStrong), Planen blue (ActionEdit) – owner 2026-11-26
+    val pauseColors = ButtonDefaults.buttonColors(containerColor = OnPathColors.NavPauseStrong, contentColor = OnPathColors.CardWhite)
     val go = @Composable { word: String, icon: ImageVector?, m: Modifier, hold: Boolean, act: () -> Unit ->
-        if (hold) HoldButton(word, OnPathColors.ActionGo, TourActions.GoTonal, TourActions.OnGoTonal, act, hintOr,
+        if (hold) HoldButton(word, OnPathColors.NavPauseStrong, OnPathColors.NavPauseTonal, OnPathColors.OnNavPauseTonal, act, hintOr,
             m.height(56.dp)) { c -> HoldLabel(icon, word, c) }
-        else Button(onClick = act, colors = green, contentPadding = if (icon == null) PaddingValues(horizontal = 16.dp) else ButtonDefaults.ContentPadding,
+        else Button(onClick = act, colors = pauseColors, contentPadding = if (icon == null) PaddingValues(horizontal = 16.dp) else ButtonDefaults.ContentPadding,
             modifier = m.heightIn(min = 56.dp)) {
             if (icon != null) { Icon(icon, null, modifier = Modifier.size(22.dp)); Spacer(Modifier.width(8.dp)) }
             Text(word, style = style, maxLines = 1, softWrap = false)
@@ -197,7 +196,7 @@ private fun TourBottomBarRow(paused: Boolean, onPause: (Boolean) -> Unit, onEnd:
             if (row) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { pause(Modifier.weight(1f)); plan(Modifier.weight(1f)) }
             else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { pause(Modifier.fillMaxWidth()); plan(Modifier.fillMaxWidth()) }
         } else {
-            // stopped (owner 2026-11-07, "Anhalten" variant 5): ▶ Weiter · ■ Tour beenden · ✎ Planen, icons and words together,
+            // stopped (owner 2026-11-07, "Anhalten" variant 5; since 2026-11-26 only ▶ Weiter · ■ Tour beenden), icons and words together,
             // a compact label (20 dp icon, 6 dp gap, 10 dp sides) so more fits in one row; today's 56 dp
             // pale = hold, strong = tap (owner 2026-11-08): held – the light ground, the band fills in the strong colour;
             // a tap – the strong colour with white words
@@ -216,20 +215,12 @@ private fun TourBottomBarRow(paused: Boolean, onPause: (Boolean) -> Unit, onEnd:
             // ■ the square "stop" of every recorder – the flag is the route's destination everywhere in OnPath
             val end = @Composable { m: Modifier -> one(endWord, Icons.Filled.Stop, TourActions.EndStrong, TourActions.GoTonal,
                 TourActions.OnGoTonal, held(UnlockWindow.BarButton.END), onEnd, m) }
-            val plan = @Composable { m: Modifier -> one(planWord, Icons.Filled.Edit, OnPathColors.ActionEdit, TourActions.EditTonal,
-                TourActions.OnEditTonal, held(UnlockWindow.BarButton.PLAN), onPlan, m) }
-            val side = TourBottomBarRules.stoppedSide(w(endWord), w(planWord))
-            when (TourBottomBarRules.stopped(TourBottomBarRules.stoppedNeed(w(resumeWord)), side, width, density.fontScale)) {
-                TourBottomBarRules.Stopped.ONE_ROW -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    resume(Modifier.weight(1f)); end(Modifier.width(side.dp)); plan(Modifier.width(side.dp))
-                }
-                TourBottomBarRules.Stopped.TWO_ROWS -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    resume(Modifier.fillMaxWidth())
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { end(Modifier.weight(1f)); plan(Modifier.weight(1f)) }
-                }
-                TourBottomBarRules.Stopped.STACK -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    resume(Modifier.fillMaxWidth()); end(Modifier.fillMaxWidth()); plan(Modifier.fillMaxWidth())
-                }
+            // owner 2026-11-26: the pause shows only ▶ Weiter (the wider) and ■ Tour beenden – Planen was the button before
+            // the pause and comes back with Weiter; a large font stacks them
+            if (density.fontScale >= 1.5f) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                resume(Modifier.fillMaxWidth()); end(Modifier.fillMaxWidth())
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                resume(Modifier.weight(1.3f)); end(Modifier.weight(1f))
             }
         }
     }
@@ -246,22 +237,6 @@ object TourBottomBarRules {
     /** Without icons the two still fit side by side, else they stack. */
     fun runningInOneRow(pauseW: Float, planW: Float, width: Float): Boolean =
         maxOf(pauseW, planW) + 2 * PAD <= (width - GAP) / 2
-    /** A stopped button's width: the word + the compact icon (20 dp + 6 dp gap) + 10 dp each side + 4 dp air. */
-    fun stoppedNeed(wordW: Float): Float = wordW + 26f + 2 * 10f + 4f
-    /** "Tour beenden" and "Planen" are equally wide (at least 96 dp, so short words still make a balanced group). */
-    fun stoppedSide(endW: Float, planW: Float): Float = maxOf(stoppedNeed(maxOf(endW, planW)), 96f)
-
-    enum class Stopped { ONE_ROW, TWO_ROWS, STACK }
-    /**
-     * Stopped: one row when "▶ Weiter" ([resumeNeed]) gets what is left beside the two [side] buttons and is still the
-     * widest; else Weiter full width over the two side by side; a large font (≥ 1.5×, owner) or a too narrow screen
-     * stacks all three full width.
-     */
-    fun stopped(resumeNeed: Float, side: Float, width: Float, fontScale: Float = 1f): Stopped = when {
-        width - 2 * side - 2 * GAP >= maxOf(side, resumeNeed) -> Stopped.ONE_ROW
-        fontScale < 1.5f && side <= (width - GAP) / 2 && resumeNeed <= width -> Stopped.TWO_ROWS
-        else -> Stopped.STACK
-    }
 }
 
 /** The tour bar's tonal colours (the unlock window's rule: [com.onpath.app.domain.tour.UnlockWindow]). */

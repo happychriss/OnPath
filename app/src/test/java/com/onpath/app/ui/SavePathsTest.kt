@@ -40,16 +40,24 @@ class SavePathsTest {
      * .aNameThatNeverComesLosesNothing); (SaveFlowTest.aReplacedUnsavedPlanIsKeptUnderZuletztAtOnce…); here only that the slice hands the plan over on the calling thread.
      */
     @Test fun thePlanIsHandedToZuletztBeforeItLeavesTheMap() {
-        val slice = com.onpath.app.testkit.sourceFile("ui/routes/SaveSlice.kt").readText() // keepAsDraft moved there (piece 3)
-        val keep = slice.substringAfter("fun keepAsDraft(why: String) {").substringBefore("\n    }\n")
+        val slice = com.onpath.app.testkit.sourceFile("ui/routes/SaveState.kt").readText() // keepAsDraft moved there (piece 3)
+        val keep = slice.substringAfter("fun keepAsDraft(why: String, own: OwnProfile? = null) {").substringBefore("\n    }\n")
         assertTrue(keep, keep.contains("recent.keep("))
         assertFalse("handed over at once, no background work before it", keep.contains("launch"))
+        // SaveState has no coroutines: deferring is `background.` (a write off the thread) or `names.` (a wait for the name)
+        assertFalse("handed over at once, nothing deferred (background)", keep.contains("background."))
+        assertFalse("handed over at once, no wait for a name (names)", keep.contains("names."))
+    }
+
+    /** A replaced plan asks nothing (Chriss 2026-11-29): no "Restore your old plan?" box on the Plan map (ReplacedPlanFlowTest: nothing is lost). */
+    @Test fun aReplacedPlanAsksNothing() {
+        assertFalse(File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText().contains("restoreAsk", ignoreCase = true))
     }
 
     /** Way 2: the ride summary has no plan part – nor does any end sheet now. */
     @Test fun theRideSummaryOffersNoPlanSave() {
         val screen = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        val rides = screen.substringAfter("is EndAsk.Rides -> RideSummaryDialog(").substringBefore("null -> {}")
+        val rides = screen.substringAfter("is EndAsk.Rides -> RideQuestionDialog(").substringBefore("null -> {}")
         assertFalse(rides, rides.contains("routeLabel") || rides.contains("saveRouteAtEnd"))
         // rides found → the summary (and nothing about the plan): TourEndFlowTest.endTourWithARideShowsTheSummaryAfterTheCheckOnIo / theArrivalBoxsEndTourOfATourWithARideShowsTheSummaryAndStopsNothing
     }
@@ -120,6 +128,17 @@ class SavePathsTest {
      * RoutesFlowTest / PlanLinkFlowTest; what no flow can see stays here: no question is left in the view model, and no copy of the
      * rule (every `keepAsDraft("replaced by …")` is a slice's).
      */
+    /**
+     * "Rundtour von hier" → Übernehmen on a suggestion of another profile (review finding 1): the plan's own activity / T level are
+     * noted BEFORE the switch and handed to the take, which keeps the old plan under Zuletzt only when it succeeds – with them, so
+     * its detour points count. The flow itself: RoutesAnchorsFlowTest.
+     */
+    @Test fun aSuggestionNotesTheOldProfileBeforeTheActivitySwitchesAndKeepsNothingItself() {
+        val take = vm.substringAfter("take = { pts, a, l, done ->").substringBefore("}), prefs.suggestTest")
+        assertTrue(take, take.contains("val own = routesFlow.leavingNow()") && take.indexOf("val own") < take.indexOf("planRoute.selectActivity(a)"))
+        assertTrue(take, take.contains(", a, l, own, done)"))
+        assertFalse("the keep happens on the take's success, not here", take.contains("keepAsDraft"))
+    }
     @Test fun replacingAPlanAsksNothingAndTheViewModelHoldsNoCopyOfTheRule() {
         assertFalse(vm.contains("ReplaceAsk") || vm.contains("replaceUnsavedAsk") || vm.contains("replaceAsk"))
         assertEquals("…and no copy of that rule is left in the view model", 0, vm.split("keepAsDraft(\"replaced by").size - 1)

@@ -173,8 +173,8 @@ class PercentStallTest {
         for (i in 1 until shown.size) assertTrue("never back: $shown", shown[i] >= shown[i - 1])
         assertTrue(shown.last() in 90..99)
         assertNull("all there: the sign goes", p.update(emptyList(), 0, 0))
-        assertEquals("loading 34 % – you can put the phone aside", MapLoadService.text(34))
-        assertEquals("Preparing – you can put the phone aside", MapLoadService.text(null))
+        assertEquals("3 of 7 map areas", MapLoadService.text(3 to 7))
+        assertEquals("Preparing", MapLoadService.text(null))
     }
 
     /**
@@ -191,7 +191,8 @@ class PercentStallTest {
         val shown = uis.map { it.percent }
         assertMovesOn("route window", shown, maxS = 15)
         assertTrue("a leg that overruns borrows slowly from the rest: ${shown.last()}", shown.last() < 70)
-        assertEquals("taking a bit longer…", uis.last().window.line)
+        assertTrue("it says it takes longer (inside)", uis.last().late)
+        assertEquals("the window shows how long it runs, no number (owner 2026-11-27)", "running for 1:04", uis.last().window.line)
     }
 
     /** Every leg routed; the times, warnings and the reach search follow: „prüfen“ is its own step – no bar standing full. */

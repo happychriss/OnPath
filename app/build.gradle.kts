@@ -18,6 +18,13 @@ fun mapSetting(name: String, env: String, default: String): String =
     (project.findProperty(name) as String?) ?: localProps.getProperty(name) ?: System.getenv(env) ?: default
 fun quoted(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
+/** The one Android jar Robolectric runs on (sdk 35, TourInterruptedReceiverTest); it fetched it itself at run time: HTTP 429 on GitHub, 2026-11-30. */
+val robolectricJars: Configuration by configurations.creating { isTransitive = false }
+val robolectricDir = tasks.register<Sync>("robolectricDir") {
+    from(robolectricJars)
+    into(layout.buildDirectory.dir("robolectric"))
+}
+
 android {
     namespace = "com.onpath.app"
     compileSdk = 36
@@ -30,7 +37,7 @@ android {
         // One source of truth for the version: "-PappVersion=0.4.1" (the release workflow passes the git
         // tag) or the default below. versionCode is derived (major*10000 + minor*100 + patch), so every
         // newer version installs as an update.
-        val appVersion = (project.findProperty("appVersion") as String?)?.removePrefix("v") ?: "0.18.4"
+        val appVersion = (project.findProperty("appVersion") as String?)?.removePrefix("v") ?: "0.18.16"
         val (vMaj, vMin, vPatch) = appVersion.split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
             .plus(listOf(0, 0, 0)).take(3)
         versionCode = vMaj * 10000 + vMin * 100 + vPatch
@@ -159,6 +166,8 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric needs the merged manifest / resources of the app.
+        unitTests.isIncludeAndroidResources = true
         // Every JVM test in UTC, like CI: dates in screenshots (recycle bin, My routes) otherwise depend on the
         // machine's time zone and verifyPaparazziDebug fails on another machine (owner: tests in UTC).
         unitTests.all {
@@ -168,6 +177,10 @@ android {
             it.systemProperty("user.country", "US")
             // Texts in JVM tests and Paparazzi: read straight from the string files (strings/…/Txt.kt) – the Android
             // asset reader of Compose resources needs a running app.
+            // Robolectric's Android jar comes through Gradle ([robolectricJars]), never from the network while the tests run
+            it.dependsOn(robolectricDir)
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric").get().asFile.absolutePath)
             it.systemProperty("onpath.stringsDir", rootProject.file("strings/src/commonMain/composeResources").absolutePath)
         }
     }
@@ -252,6 +265,10 @@ dependencies {
     testImplementation("org.json:json:20240303")
     // SQLite on the JVM for the offline address search tests (Android's SQLite is not available there).
     testImplementation("org.xerial:sqlite-jdbc:3.46.1.3")
+    // Real Android classes (BroadcastReceiver, SQLiteOpenHelper, notifications) on the JVM, only for the few tests that
+    // need a Context: TourInterruptedReceiverTest (owner yes 2026-11-25).
+    testImplementation("org.robolectric:robolectric:4.16")
+    robolectricJars("org.robolectric:android-all-instrumented:15-robolectric-13954326-i7") // the version 4.16 asks for at sdk 35
 
     // End-to-end tests of the core features on an emulator (docs/core-features.md, app/src/androidTest)
     androidTestImplementation("androidx.test:runner:1.6.2")

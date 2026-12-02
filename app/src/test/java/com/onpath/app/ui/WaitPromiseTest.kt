@@ -10,6 +10,8 @@ import com.onpath.app.ui.progress.RouteWait
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -43,7 +45,23 @@ class WaitPromiseTest {
         for (i in 1 until shown.size) assertTrue("never back: $shown", shown[i] >= shown[i - 1])
         assertStandsAtMost("route window, long check", shown.take(120), 30)
         assertTrue(shown.all { it <= 99 })
-        assertEquals("taking a bit longer…", uis[200].window.line)
+        assertEquals("the window shows how long it runs, no number (owner 2026-11-27)", "running for 3:20", uis[200].window.line)
+        // the step bar (owner 2026-11-27 evening): pieces, still no number
+        assertTrue(uis[200].window.bar && uis[200].window.pieces >= 1)
+    }
+
+    /** Owner 2026-11-27: the run's estimate on this phone beside the time it runs – only for its own run and above 5 s. */
+    @Test fun routeWindow_showsTheRunsEstimate() {
+        val est = com.onpath.app.ui.progress.RouteEstimate
+        try {
+            est.set(7, 70.0)
+            val rw = RouteWait(ProgressMemory.InMemory())
+            rw.update(true, 0 to 1, null, null, 0L, gen = 7)
+            assertEquals("running for 0:42 · about 1–2 min", rw.update(true, 0 to 1, null, null, 42_000L, gen = 7)!!.window.line)
+            assertEquals("another run: no estimate", "running for 0:00", RouteWait(ProgressMemory.InMemory()).update(true, 0 to 1, null, null, 0L, gen = 8)!!.window.line)
+            est.set(9, 4.0)
+            assertEquals("5 s or less: none", "running for 0:00", RouteWait(ProgressMemory.InMemory()).update(true, 0 to 1, null, null, 0L, gen = 9)!!.window.line)
+        } finally { est.set(-1, null) }
     }
 
     /**
@@ -53,14 +71,14 @@ class WaitPromiseTest {
     @Test fun routeWindow_aLegWithoutAnyProgressPromisesNoTime() {
         val rw = RouteWait(ProgressMemory.InMemory())
         val lines = (0 until 600).map { t -> rw.update(true, 0 to 1, null, null, t * 1000L, gen = 1)!!.window.line }.toSet()
-        assertTrue("no time is promised: $lines", lines.all { it == null || it == "taking a bit longer…" })
+        assertTrue("no time is promised: $lines", lines.all { it?.startsWith("running for ") == true })
     }
 
     /** A quick first leg, then a long one the router reports nothing of: no „10 seconds“ counting up or down – no time. */
     @Test fun routeWindow_aLongLegAfterAQuickOneWithoutProgressPromisesNoTime() {
         val rw = RouteWait(ProgressMemory.InMemory())
         val lines = (0 until 300).map { t -> rw.update(true, (if (t < 3) 0 else 1) to 2, null, null, t * 1000L, gen = 1)!!.window.line }.toSet()
-        assertTrue("no time is promised: $lines", lines.all { it == null || it == "taking a bit longer…" })
+        assertTrue("no time is promised: $lines", lines.all { it?.startsWith("running for ") == true })
     }
 
     /** The router reported 30 % in 10 s and then nothing for minutes: the time left never counts down while nothing happens. */
@@ -166,5 +184,57 @@ class WaitPromiseTest {
             run = if (shown[i] == shown[i - 1] && shown[i] < 99) run + 1 else 0
             assertTrue("$what: ${shown[i]} % stands for more than $maxS s (second $i): $shown", run <= maxS)
         }
+    }
+
+    /**
+     * Owner's Pixel 2026-11-27 (Hilden → München): the map window ended, the route's opened at 0, its time limit asked
+     * „Weiter warten?“ and a third window began at 6 %. Now: „Karte geladen ✓“ first, and a second try within a minute
+     * goes on with the same time.
+     */
+    @Test fun routeWindow_followsTheMapAndASecondTryGoesOn() {
+        com.onpath.app.ui.progress.WaitChain.mapDoneAt = 100_000L
+        val rw = RouteWait(ProgressMemory.InMemory())
+        val first = rw.update(true, 0 to 1, null, null, 101_000L, gen = 1)!!
+        assertTrue("the map was just loaded", first.afterMap)
+        assertEquals("Map loaded", first.window.steps.first().label)
+        val at45 = rw.update(true, 0 to 1, null, null, 146_000L, gen = 1)!!
+        assertEquals("running for 0:45", at45.window.line)
+        assertNull(rw.update(false, null, null, null, 147_000L, gen = 1)) // the time limit: the run ends, the question asks
+        val again = rw.update(true, 0 to 1, null, null, 157_000L, gen = 2)!!
+        assertEquals("one wait: the time goes on", "running for 0:56", again.window.line)
+        assertTrue(again.afterMap)
+        assertNull(rw.update(false, null, null, null, 160_000L, gen = 2))
+        val later = rw.update(true, 0 to 1, null, null, 400_000L, gen = 3)!!
+        assertEquals("a later route is a new wait", "running for 0:00", later.window.line)
+        assertFalse(later.afterMap)
+        com.onpath.app.ui.progress.WaitChain.mapDoneAt = -1L
+    }
+
+    /** Captain / VISION 2026-11-27: finished pieces are real legs; the running one fills by the router's share, else no creep. */
+    @Test fun stepBarNeverMakesUpProgress() {
+        val rw = RouteWait(ProgressMemory.InMemory())
+        val quiet = rw.update(true, 3 to 13, null, null, 10_000L, gen = 1)!!.window
+        assertEquals(13, quiet.shownPieces)
+        assertEquals("only the finished legs are filled", 3f, quiet.filledPieces, 0f)
+        assertEquals("the running piece: Android's indeterminate bar", 3, quiet.runningPiece)
+        val told = rw.update(true, 3 to 13, 0.3f, null, 11_000L, gen = 1)!!.window
+        assertEquals(null, told.runningPiece)
+        assertTrue("the router's share fills the running piece", told.filledPieces > 3f)
+        val many = RouteWait(ProgressMemory.InMemory()).update(true, 30 to 40, null, null, 0L, gen = 2)!!.window
+        assertEquals(20, many.shownPieces); assertEquals(15, many.doneShown)
+    }
+
+    /** Review step 6, finding 1: the filled pieces never run behind the finished legs, and „prüfen“ shows them all full. */
+    @Test fun filledPiecesAreRealLegsAndAllFullWhileChecking() {
+        val mem = ProgressMemory.InMemory().apply { routeCheck = 0.3 }
+        val rw = RouteWait(mem)
+        for ((t, share) in listOf(1_000L to 0.05f, 2_000L to 0.4f, 3_000L to 0.62f, 4_000L to 0.9f)) {
+            val done = (share * 10).toInt()
+            val w = rw.update(true, done to 10, share, null, t, gen = 3)!!.window
+            assertTrue("t=$t: ${w.filledPieces} ≥ ${w.doneShown}", w.filledPieces >= w.doneShown)
+            assertTrue("t=$t: never past the router's own share", w.filledPieces <= share * 10 + 1e-3f)
+        }
+        val checking = rw.update(true, 10 to 10, null, null, 5_000L, gen = 3)!!.window
+        assertEquals("prüfen: every leg is routed – all pieces full", checking.shownPieces.toFloat(), checking.filledPieces, 0f)
     }
 }

@@ -1,13 +1,13 @@
-// One wait at a time (owner 2026-11-13: „das irritiert den Benutzer“ – docs/design/web-planner.md §27). The page has
-// five places that say "please wait": the load card (loadoverlay.ts), the route's wait box over the map (main.ts
-// waitCard), the map strip's spinners (mapnotice.ts: position, "Preparing map for this area"), the sheet's wait line
-// („Calculating the route…“) and the engine's status line. Each of them only says whether it *wants* to show; this
-// arbiter picks the one that does show, by priority, and writes it to body[data-wait] – style.css hides the others in
-// the same task (no frame with two). The load card first: when its 400 ms delay runs and two other waits want to show
-// at once, the card comes now (it carries them – the area's rows are its lines, the calculation its last phase).
-export type Wait = 'load' | 'box' | 'strip' | 'sheet' | 'status';
-/** Highest first: the card (it carries the others), the box (the user's route, with Cancel), the strip, the sheet, the status line. */
-export const WAIT_ORDER: readonly Wait[] = ['load', 'box', 'strip', 'sheet', 'status'];
+// One wait at a time (owner 2026-11-13: „das irritiert den Benutzer“ – docs/design/web-planner.md §27; since 2026-11-29 the
+// three faces of waiting – waitfaces.ts: nothing, the pill, the box). The places that still say "please wait": the load
+// card (loadoverlay.ts – the box), the route's message box (msgcard 'routing'), the map strip's lines (mapnotice.ts:
+// position) and the engine's status line. Each of them only says whether it *wants* to show; this arbiter picks the one
+// that does show, by priority, and writes it to body[data-wait] – style.css hides the others in the same task (no frame
+// with two). The load card first: when it is due and two other waits want to show at once, the card comes now (it
+// carries them). The run bar and the sheet's wait line are gone (Chriss 2026-11-29).
+export type Wait = 'load' | 'box' | 'strip' | 'status';
+/** Highest first: the card (it carries the others), the box (the user's route, with Cancel), the strip, the status line. */
+export const WAIT_ORDER: readonly Wait[] = ['load', 'box', 'strip', 'status'];
 
 export class OneWait {
   private want = new Set<Wait>();

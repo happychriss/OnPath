@@ -1,0 +1,127 @@
+package com.onpath.app.e2e
+
+import android.os.SystemClock
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.Until
+import com.onpath.app.cells.AppCells
+import com.onpath.app.cells.CellApi
+import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellState
+import com.onpath.app.cells.CellStore
+import com.onpath.app.cells.MapCells
+import com.onpath.app.cells.NetworkStatus
+import com.onpath.app.data.DataFiles
+import com.onpath.app.routing.GeoPoint
+import com.onpath.strings.Res
+import com.onpath.strings.Txt
+import com.onpath.strings.common_ok
+import com.onpath.strings.maps_sign_loading
+import com.onpath.strings.maps_to_background
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLConnection
+import java.net.URLStreamHandler
+
+/**
+ * F-PLAN-33 end to end (Chriss 2026-11-30): a place whose map the server must build first → the wait window → „Im
+ * Hintergrund laden“ → the window goes, the area loads on and is not dropped with the plan's point → the orange sign top
+ * right → a tap shows the window with where it stands → „OK“ closes it, the sign stays. The map server is a fake in this process
+ * (no map key needed): every area is being built.
+ */
+@RunWith(AndroidJUnit4::class)
+class MapBackgroundE2ETest : E2EBase() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var before: Any? = null
+    private val field by lazy { AppCells::class.java.getDeclaredField("instance").apply { isAccessible = true } }
+
+    /** Answers the doorman's status / request calls: all areas "building", 14 minutes. */
+    private class Fake(url: URL) : HttpURLConnection(url) {
+        private val out = ByteArrayOutputStream()
+        override fun connect() {}
+        override fun disconnect() {}
+        override fun usingProxy() = false
+        override fun getOutputStream() = out
+        override fun getResponseCode() = 200
+        override fun getInputStream(): java.io.InputStream {
+            val ids = url.query?.substringAfter("ids=", "")?.substringBefore('&')?.split(',')?.filter { it.isNotEmpty() }
+                ?: Regex("\\d+-\\d+-\\d+").findAll(out.toString("UTF-8")).map { it.value }.toList()
+            val cells = JSONArray(ids.map { JSONObject().put("id", it).put("state", "building").put("step", "base").put("progress", 0.1).put("eta_s", 840) })
+            return ByteArrayInputStream(JSONObject().put("cells", cells).put("poll_s", 5).toString().toByteArray())
+        }
+    }
+
+    private fun fakeServer(): CellApi {
+        // a protocol of its own: no other address of the app goes through it
+        if (!factorySet) {
+            URL.setURLStreamHandlerFactory { p -> if (p != "onpathfake") null else object : URLStreamHandler() {
+                override fun openConnection(u: URL): URLConnection = Fake(u)
+            } }
+            factorySet = true
+        }
+        return CellApi("onpathfake://map/v1", "e2e-key-e2e-key", "0.0.0")
+    }
+
+    @After fun restore() { scope.cancel(); before?.let { field.set(AppCells, it) } }
+
+    @Test fun hideSignTapOk() {
+        launch(extraData = { dir ->
+            // the tiny package says it covers the world (PMTiles v3 header, bounds at byte 102): only around Meran here
+            java.io.RandomAccessFile(java.io.File(dir, "base.pmtiles"), "rw").use { f ->
+                f.seek(102)
+                val b = java.nio.ByteBuffer.allocate(16).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+                for (v in listOf(MERAN_LON - 2, MERAN_LAT - 2, MERAN_LON + 2, MERAN_LAT + 2)) b.putInt((v * 1e7).toInt())
+                f.write(b.array())
+            }
+        }, beforeLaunch = {
+            before = field.get(AppCells)
+            val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+            val net = object : NetworkStatus { override fun connected() = true; override fun unmetered() = true }
+            field.set(AppCells, MapCells(CellStore(DataFiles(ctx).dir), fakeServer(), net, scope, "0.0.0").also { it.start() })
+        })
+        val sign = Txt.s(Res.string.maps_sign_loading)
+        // far from the tiny package and the position: an area the server has to build
+        val moscow = GeoPoint(55.7520, 37.6175)
+        val area = CellId.at(moscow)!!
+        fun areaState(): CellState { var s: CellState = CellState.None; scenario.onActivity { s = vm(it).cells.state(area) }; return s }
+        scenario.onActivity { vm(it).mapData.placeSearched(moscow, "Moskau") }
+        val button = device.wait(Until.findObject(By.text(Txt.s(Res.string.maps_to_background))), 20_000)
+        shot("window")
+        assertNotNull("the wait window with its button – ${areaState()} ${state()}", button)
+        button.click()
+        assertTrue("the window goes", device.wait(Until.gone(By.text(Txt.s(Res.string.maps_to_background))), 5_000))
+        val label = device.wait(Until.findObject(By.text(sign)), 10_000)
+        shot("sign")
+        assertNotNull("the orange sign top right – ${areaState()} ${state()}", label)
+        assertTrue("loads on: ${areaState()}", areaState() is CellState.Building)
+
+        label.click()
+        val ok = device.wait(Until.findObject(By.text(Txt.s(Res.string.common_ok))), 5_000)
+        shot("progress")
+        assertNotNull("the window with where it stands", ok)
+        ok.click()
+        assertTrue("OK closes it", device.wait(Until.gone(By.text(Txt.s(Res.string.common_ok))), 5_000))
+        assertNotNull("the sign stays", device.wait(Until.findObject(By.text(sign)), 5_000))
+        // nothing of the search left: the map the user sent to the background is still theirs
+        scenario.onActivity { vm(it).planEdit.clearPlan() }
+        val end = SystemClock.uptimeMillis() + 12_000
+        while (SystemClock.uptimeMillis() < end) { assertTrue("still loading: ${areaState()}", areaState() is CellState.Building); pause(1_000, "two server polls") }
+        shot("still-loading")
+    }
+
+    private companion object { var factorySet = false }
+}

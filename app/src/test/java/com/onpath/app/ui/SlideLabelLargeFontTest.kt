@@ -13,7 +13,7 @@ import java.util.Locale
  * normal phone: the small line does not fit and is left out – the main line stays whole, nothing is cut. Same
  * pictures as the [ScreenshotTest] tests of the same name, drawn with this class's Paparazzi.
  */
-open class SlideLabelLargeFontTest {
+abstract class SlideLabelLargeFontTest {
     @get:Rule
     val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(fontScale = 2.0f), showSystemUi = false)
 
@@ -42,6 +42,7 @@ open class SlideLabelLargeFontTest {
     @Test fun arrival() = shots.arrival()
     /** The next stops at a large font: numbers never cut, a long name ends with an ellipsis. */
     @Test fun navigateProfileStops() = shots.navigateProfileStops()
+    @Test fun navigateBatteryQuestion() = shots.navigateBatteryQuestion()
     /** Save plan? at a large font: the stacked full-width buttons. */
     /** My routes with Zuletzt: the draft's Planen · Speichern · Löschen stay whole with a large font. */
     @Test fun toursRecentDraft() = shots.toursRecentDraft()
@@ -54,14 +55,14 @@ open class SlideLabelLargeFontTest {
     @Test fun routesItemMenuDoneWithPlan() = shots.routesItemMenuDoneWithPlan()
     /** The green "Navigation ›" at a large font: the numbers go, the word stays whole (owner 2026-11-06, C). */
     @Test fun planTourRunningCollapsed() = shots.planTourRunningCollapsed()
-    /** The empty plan during a tour (owner 2026-11-12): "● Tour läuft noch" + "Neues Ziel festlegen ›" – nothing cut. */
+    /** The empty plan during a tour (Planen from a tour without a route; no „Tour läuft noch“ since owner 2026-11-27) – nothing cut. */
     @Test fun planEmptyDuringTour() = shots.planEmptyDuringTour()
     /** "Neuer Plan – deine Aufnahme läuft weiter" · Rückgängig (owner 2026-11-06) and the slim "Tour gespeichert" box at a large font. */
     @Test fun navigateNewPlan() = shots.navigateNewPlan()
     @Test fun savedTourBox() = shots.savedTourBox()
 }
 
-/** The same in German ("Tour beenden" is the longest button word). */
+/** German only ("Tour beenden" is the longest button word; owner 2026-11-20: the largest font is checked in German, the base class draws nothing). */
 class SlideLabelLargeFontGermanTest : SlideLabelLargeFontTest() {
     private val before = Locale.getDefault()
     @Before fun german() = Locale.setDefault(Locale.GERMANY)

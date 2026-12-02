@@ -53,7 +53,7 @@ async function open(lang, on, viewport = { width: 1280, height: 860 }) {
 /** The first tap's menu at Hilden: its row labels. */
 async function firstMenu(page) {
   const p = await page.evaluate(([la, lo]) => { const q = window.__map.project([lo, la]), r = window.__map.getCanvas().getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; }, HILDEN);
-  await page.mouse.click(p[0], p[1]);
+  await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1]);
   await page.waitForSelector('.pointmenu');
   return page.$$eval('.pointmenu button[role=menuitem] .txt > span:first-child', (b) => b.map((x) => x.textContent));
 }
@@ -63,7 +63,7 @@ try {
   {
     const { ctx, page } = await open('de', false);
     const rows = await firstMenu(page);
-    check(!rows.includes('Rundtour von hier') && rows[0] === 'Hier starten', `switch off: no „Rundtour von hier“ (${rows.join(' · ')})`);
+    check(!rows.includes('Rundtouren vorschlagen') && rows[0] === 'Als Start', `switch off: no „Rundtouren vorschlagen“ (${rows.join(' · ')})`);
     check(await page.evaluate(() => !document.body.dataset.suggest), 'switch off: nothing set up');
     await ctx.close();
   }
@@ -71,8 +71,11 @@ try {
   {
     const { ctx, page, errors } = await open('de', true);
     const rows = await firstMenu(page);
-    check(rows[0] === 'Hier starten' && rows[1] === 'Rundtour von hier', `the row directly below „Hier starten“ (${rows.join(' · ')})`);
-    await page.click('.pointmenu button:nth-of-type(2)');
+    check(rows[0] === 'Als Start' && rows[1] === 'Als Ziel' && rows[2] === 'Rundtouren vorschlagen', `the row last in the route group, after „Als Ziel“ (${rows.join(' · ')})`);
+    const apart = await page.evaluate(() => { const r = [...document.querySelectorAll('.pointmenu button')].find((b) => b.textContent.includes('Rundtouren vorschlagen'));
+      return r?.previousElementSibling?.classList.contains('menudivider') ?? false; });
+    check(apart, '„Rundtouren vorschlagen“ set apart by a thin line (owner 2026-11-27)');
+    await page.click('.pointmenu button:nth-of-type(3)');
     await page.waitForSelector('#suggestPanel #sgOk');
     const wish = await page.evaluate(() => ({
       head: document.querySelector('#suggestPanel .sghead')?.textContent?.trim(),
@@ -83,7 +86,7 @@ try {
       buttons: [...document.querySelectorAll('#suggestPanel .sgfoot button')].map((x) => x.textContent),
       icons: document.querySelectorAll('#suggestPanel .sgrow svg').length,
     }));
-    check(wish.head === 'Rundtour von hier', `wish: title (${wish.head})`);
+    check(wish.head === 'Rundtouren vorschlagen', `wish: title (${wish.head})`);
     check(JSON.stringify(wish.labels) === JSON.stringify(['Aktivität', 'Zeit', 'Höhenmeter', 'Ziel']), `wish: rows ${wish.labels.join(' · ')}`);
     check(wish.ranges === 4, 'wish: time and ascent as two-handle range sliders');
     check(JSON.stringify(wish.chips) === JSON.stringify(['Gipfel', 'Wasser', 'Aussicht', 'Einkehr', 'Kultur']), `wish: Ziel chips ${wish.chips.join(' · ')}`);
@@ -93,12 +96,32 @@ try {
     await page.$eval('#sgTime .hi', (el) => { el.value = '4'; el.dispatchEvent(new Event('input')); });
     check(await page.textContent('#sgTimeVal') === '2–4 h', 'wish: the upper time handle moves the range');
     await page.$eval('#sgTime .hi', (el) => { el.value = '3'; el.dispatchEvent(new Event('input')); });
+    // the three faces of waiting (Chriss 2026-11-29): the map takes no press while it computes, the pill „Rundtouren werden
+    // gesucht“ from 0.4 s, the box with Cancel from 5 s – never both, no spinner line in the panel (was .sgwait). The real
+    // search runs; its answer is held back by the test until 6.5 s after the call (the search here takes ~1 s), so every
+    // face is seen. The clock starts with the engine call, every look until the answer counts.
+    await page.evaluate(() => {
+      const e = window.__engine, real = e.suggest.bind(e);
+      e.suggest = async (...a) => { window.__sgFrom = performance.now(); const [r] = await Promise.all([real(...a), new Promise((f) => setTimeout(f, 6500))]); window.__sgTo = performance.now(); return r; };
+      window.__sg = []; window.__sgTimer = setInterval(() => {
+        if (window.__sgFrom == null || window.__sgTo != null) return;
+        const pill = document.getElementById('waitpill'), box = document.getElementById('suggestwait');
+        window.__sg.push({ ms: performance.now() - window.__sgFrom, block: !!document.querySelector('.suggestblock'), pill: pill && !pill.hidden ? pill.textContent : '',
+          box: !!box, old: !!document.querySelector('#suggestPanel .sgwait') }); }, 50);
+    });
     const t0 = Date.now();
     await page.click('#sgOk');
-    const waited = await page.waitForSelector('#suggestPanel .sgwait', { timeout: 5000 }).then(() => true, () => false);
-    check(waited, 'the wait card while it computes');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 120_000 });
     const ms = Date.now() - t0;
+    const sg = await page.evaluate(() => { clearInterval(window.__sgTimer); return window.__sg; });
+    const span = await page.evaluate(() => window.__sgTo - window.__sgFrom);
+    check(span >= 6_400 && sg.length > 100 && sg.every((x) => x.block && !x.old), `while it computes (${Math.round(span)} ms): the map takes no press, no spinner line in the panel (${sg.length} looks)`);
+    check(sg.every((x) => !(x.pill && x.box)), 'never the pill and the box at once');
+    check(sg.filter((x) => x.ms < 350).every((x) => !x.pill && !x.box), 'under 0.4 s nothing');
+    const mid = sg.filter((x) => x.ms > 600 && x.ms < 4_800), late = sg.filter((x) => x.ms > 5_300);
+    check(mid.length > 50 && mid.every((x) => x.pill === 'Rundtouren werden gesucht' && !x.box), `0.4–5 s: the pill in the box's words (${[...new Set(mid.map((x) => x.pill + '|' + x.box))].join(', ')})`);
+    check(late.length > 10 && late.every((x) => x.box && !x.pill), `from 5 s: the box (${[...new Set(late.map((x) => x.pill + '|' + x.box))].join(', ')})`);
+    check(await page.evaluate(() => !document.querySelector('.suggestblock') && !document.getElementById('suggestwait') && !(document.getElementById('waitpill') && !document.getElementById('waitpill').hidden)), 'the cards came: no block, no box, no pill left');
     const cards = await page.$$eval('#suggestStrip .sgcard', (cs) => cs.map((c) => ({
       badge: c.querySelector('.sgbadge')?.textContent, name: c.querySelector('.sgname')?.textContent,
       stats: c.querySelector('.sgstats')?.textContent, green: c.querySelectorAll('.sgpill[class*=" g"]').length,
@@ -156,11 +179,11 @@ try {
     // the plan has points now: „Rundtour von hier“ never again (owner 2026-11-18: only for the very first point)
     {
       const p = await page.evaluate(([la, lo]) => { const q = window.__map.project([lo + 0.01, la + 0.006]), r = window.__map.getCanvas().getBoundingClientRect(); return [q.x + r.x, q.y + r.y]; }, HILDEN);
-      await page.mouse.click(p[0], p[1]);
+      await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1]);
       await page.waitForTimeout(1500);
       const rows = await page.$$eval('.pointmenu button[role=menuitem] .txt > span:first-child', (b) => b.map((x) => x.textContent));
-      check(!rows.includes('Rundtour von hier') && !(await page.evaluate(() => document.body.textContent.includes('Rundtour von hier'))),
-        `plan with points: no „Rundtour von hier“ (menu: ${rows.join(' · ') || 'none'})`);
+      check(!rows.includes('Rundtouren vorschlagen') && !(await page.evaluate(() => document.body.textContent.includes('Rundtouren vorschlagen'))),
+        `plan with points: no „Rundtouren vorschlagen“ (menu: ${rows.join(' · ') || 'none'})`);
       await page.keyboard.press('Escape');
     }
     const bad = errors.filter((e) => !/Failed to load resource|favicon|\[Problems\] (TRACE|INFO)/.test(e));
@@ -171,7 +194,9 @@ try {
   {
     const { ctx, page, errors } = await open('de', true, { width: 390, height: 844 });
     await firstMenu(page);
-    await page.click('.pointmenu button:nth-of-type(2)');
+    // by its words, not its place: „Rundtouren vorschlagen“ is the third row since 2026-11-27 (after „Als Ziel“) – the
+    // second row set a goal and no panel came (the smoke stopped here on main, 2026-11-30)
+    await page.locator('.pointmenu button', { hasText: 'Rundtouren vorschlagen' }).click();
     await page.waitForSelector('#suggestPanel #sgOk');
     await page.click('#sgOk');
     await page.waitForSelector('#suggestStrip .sgcard', { timeout: 120_000 });
@@ -184,6 +209,31 @@ try {
     });
     check(ph.left === 0 && ph.right === 0 && ph.bottom === 0 && ph.sheet === 'none' && ph.h < 844 * 0.45,
       `phone: a low strip at the bottom in the sheet's place (${Math.round(ph.h)} px high)`);
+    // the text block like the app's cards (F-PLAN-29): a cut line shows „⌄ mehr“; a click on the chosen card's text opens
+    // it whole with „⌃ weniger“, a second click closes it; „Übernehmen“ untouched
+    {
+      await page.waitForTimeout(300);
+      const st0 = await page.evaluate(() => {
+        const c = document.querySelector('#suggestStrip .sgcard.on'), m = c?.querySelector('.sgmore');
+        const cut = [...(c?.querySelectorAll('.sgname, .sgstats, .sglt') ?? [])].some((x) => x.scrollWidth > x.clientWidth + 1);
+        return { cut, shown: !!m && !m.hidden, text: m?.textContent ?? '', exp: m?.getAttribute('aria-expanded') };
+      });
+      check(st0.shown === st0.cut && (!st0.cut || (st0.text === '⌄ mehr' && st0.exp === 'false')),
+        `phone: a cut text shows „⌄ mehr“ (cut ${st0.cut}, „${st0.text}“)`);
+      if (st0.cut) {
+        await page.click('#suggestStrip .sgcard.on .sgline .sglt');
+        const st1 = await page.evaluate(() => {
+          const c = document.querySelector('#suggestStrip .sgcard.on'), m = c?.querySelector('.sgmore');
+          return { open: c?.classList.contains('open'), text: m?.textContent ?? '', exp: m?.getAttribute('aria-expanded'),
+            ws: getComputedStyle(c.querySelector('.sglt')).whiteSpace, onCount: document.querySelectorAll('#suggestStrip .sgcard.on').length };
+        });
+        check(st1.open && st1.text === '⌃ weniger' && st1.exp === 'true' && st1.ws === 'normal' && st1.onCount === 1,
+          `phone: a click on the chosen card's text shows it whole with „⌃ weniger“ (${JSON.stringify(st1)})`);
+        await page.click('#suggestStrip .sgcard.on .sgline .sglt');
+        check(await page.evaluate(() => !document.querySelector('#suggestStrip .sgcard.on').classList.contains('open')
+          && document.querySelector('#suggestStrip .sgcard.on .sgmore').textContent === '⌄ mehr'), 'phone: a second click closes it again');
+      }
+    }
     if (ph.n > 1) {
       check(ph.peek >= 10 && ph.peek <= 30 && ph.dots === ph.n, `phone: the next card looks in (${Math.round(ph.peek)} px), ${ph.dots} dots`);
       const lines = () => page.evaluate(async () => ((await window.__map.getSource('suggest-loop')?.getData())?.features ?? [])
@@ -208,8 +258,8 @@ try {
   {
     const { ctx, page } = await open('en', true);
     const rows = await firstMenu(page);
-    check(rows[1] === 'Round trip from here', `English: ${rows.join(' · ')}`);
-    await page.click('.pointmenu button:nth-of-type(2)');
+    check(rows[2] === 'Suggest round trips', `English: ${rows.join(' · ')}`);
+    await page.click('.pointmenu button:nth-of-type(3)');
     await page.waitForSelector('#suggestPanel #sgOk');
     const chips = await page.$$eval('#suggestPanel .sgz', (b) => b.map((x) => x.textContent));
     check(chips.join(',') === 'Summit,Water,View,Food stop,Culture', `English chips ${chips.join(' · ')}`);

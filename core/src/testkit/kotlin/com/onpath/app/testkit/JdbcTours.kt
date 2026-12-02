@@ -1,5 +1,6 @@
 package com.onpath.app.testkit
 
+import com.onpath.app.data.AnchorsJson
 import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
 import com.onpath.app.data.TourJson
@@ -9,6 +10,8 @@ import com.onpath.app.data.TourSchema
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.rides.RideRecord
+import com.onpath.app.routing.Anchors
+import com.onpath.app.routing.GeoPoint
 import java.sql.Connection
 import java.sql.DriverManager
 
@@ -25,7 +28,7 @@ import java.sql.DriverManager
 class JdbcTours(path: String = ":memory:") : AutoCloseable {
     val db: Connection = DriverManager.getConnection("jdbc:sqlite:$path")
 
-    /** The next writes throw (a full or broken database), counted down per write. */
+    /** The next writes throw (a full or broken database), counted down per write; Int.MAX_VALUE = full until set back to 0. */
     var failWrites = 0
 
     init { if (tables().isEmpty()) TourSchema.CREATE.forEach { exec(it) } }
@@ -35,7 +38,10 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
         st.execute(); st.updateCount
     }
 
-    private fun write() { if (failWrites > 0) { failWrites--; throw java.sql.SQLException("database or disk is full") } }
+    /** A full disk as sqlite-jdbc says it (SQLITE_FULL; on the phone a SQLiteFullException). */
+    private fun write() {
+        if (failWrites > 0) { failWrites--; throw org.sqlite.SQLiteException("[SQLITE_FULL] database or disk is full", org.sqlite.SQLiteErrorCode.SQLITE_FULL) }
+    }
 
     fun tables(): List<String> = db.createStatement().use { s ->
         s.executeQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").use { r -> buildList { while (r.next()) add(r.getString(1)) } }
@@ -50,14 +56,15 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
                    waypoints: List<GpxWaypoint> = emptyList(), state: String = "done", distance: Double = 0.0,
                    uuid: String = java.util.UUID.randomUUID().toString(), createdMs: Long = System.currentTimeMillis(), draft: Boolean = false,
                    ascent: Double = 0.0, descent: Double = 0.0, duration: Double = 0.0, pinned: Set<Int> = emptySet(),
-                   difficulty: String? = null, favourite: Boolean = false, days: MultiDay? = null): Long {
+                   difficulty: String? = null, favourite: Boolean = false, days: MultiDay? = null,
+                   anchors: Map<Int, Anchors> = emptyMap(), trails: Int? = null): Long {
         write()
         db.autoCommit = false
         try {
             exec("INSERT INTO tours(kind, name, created, uuid, pinned, activity, sac, distance, ascent, descent, duration, state, waypoints, draft, " +
-                "difficulty, favourite, days) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", kind.name, name, createdMs, uuid, TourJson.pinnedToJson(pinned),
+                "difficulty, favourite, days, anchors, trails) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", kind.name, name, createdMs, uuid, TourJson.pinnedToJson(pinned),
                 activity, sac, distance, ascent, descent, duration, state, TourJson.waypointsToJson(waypoints), if (draft) 1 else 0, difficulty,
-                if (favourite) 1 else 0, days?.toJson())
+                if (favourite) 1 else 0, days?.toJson(), AnchorsJson.writeRow(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors, activity, sac), trails)
             val id = db.createStatement().use { s -> s.executeQuery("SELECT last_insert_rowid()").use { r -> r.next(); r.getLong(1) } }
             var seq = 0
             segments.forEachIndexed { seg, pts -> pts.forEach { point(id, seq++, seg, it, null) } }
@@ -73,16 +80,19 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
      */
     fun replacePlanned(id: Long, activity: String?, sac: Int, distance: Double, ascent: Double, descent: Double, duration: Double,
                        segments: List<List<TrackPoint>>, waypoints: List<GpxWaypoint>, pinned: Set<Int> = emptySet(),
-                       difficulty: String? = null, days: MultiDay? = null, clearDays: Boolean = false): Boolean {
+                       difficulty: String? = null, days: MultiDay? = null, clearDays: Boolean = false,
+                       anchors: Map<Int, Anchors> = emptyMap(), trails: Int? = null): Boolean {
         write()
         db.autoCommit = false
         try {
             val args = mutableListOf<Any?>(activity, sac, distance, ascent, descent, duration, TourJson.waypointsToJson(waypoints),
-                TourJson.pinnedToJson(pinned), difficulty)
+                TourJson.pinnedToJson(pinned), difficulty,
+                AnchorsJson.writeRow(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors, activity, sac)) // written as they are, empty = NULL
             if (days != null) args += days.toJson()
+            if (trails != null) args += trails
             args += id; args += TourKind.PLANNED.name
-            val n = exec("UPDATE tours SET activity=?, sac=?, distance=?, ascent=?, descent=?, duration=?, waypoints=?, pinned=?, difficulty=?" +
-                (if (days != null) ", days=?" else if (clearDays) ", days=NULL" else "") +
+            val n = exec("UPDATE tours SET activity=?, sac=?, distance=?, ascent=?, descent=?, duration=?, waypoints=?, pinned=?, difficulty=?, anchors=?" +
+                (if (days != null) ", days=?" else if (clearDays) ", days=NULL" else "") + (if (trails != null) ", trails=?" else "") +
                 " WHERE id=? AND kind=? AND deleted_at IS NULL", *args.toTypedArray())
             if (n == 0) { db.rollback(); return false }
             exec("DELETE FROM points WHERE tour_id=?", id)
@@ -129,11 +139,11 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
     fun getTourPlan(tourId: Long): TourPlan? = db.prepareStatement("SELECT * FROM tour_plan WHERE tour_id=?").use { st ->
         st.setLong(1, tourId)
         st.executeQuery().use { r ->
-            if (!r.next()) null else TourPlan(name = r.getString("name"), activity = r.getString("activity") ?: "HIKE", sac = r.getInt("sac"),
-                waypoints = TourJson.jsonToWaypoints(r.getString("waypoints")), pinned = TourJson.jsonToPinned(r.getString("pinned")),
+            if (!r.next()) null else TourJson.jsonToWaypoints(r.getString("waypoints")).let { wps -> TourPlan(name = r.getString("name"), activity = r.getString("activity") ?: "HIKE", sac = r.getInt("sac"),
+                waypoints = wps, anchors = AnchorsJson.readRow(r.getString("anchors"), wps.map { GeoPoint(it.lat, it.lon) }, r.getString("activity") ?: "HIKE", r.getInt("sac")), pinned = TourJson.jsonToPinned(r.getString("pinned")),
                 line = TourPlan.lineFromJson(r.getString("line")), distanceM = r.getDouble("distance"), ascentM = r.getDouble("ascent"),
                 descentM = r.getDouble("descent"), durationS = r.getDouble("duration"), sourceUuid = r.getString("source_uuid"),
-                updatedMs = r.getLong("updated"))
+                updatedMs = r.getLong("updated"), day = r.getInt("day").takeIf { !r.wasNull() && it > 0 }, trails = r.getInt("trails").takeIf { !r.wasNull() }) }
         }
     }
 
@@ -165,24 +175,32 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
                     distanceM = r.getDouble("distance"), ascentM = r.getDouble("ascent"), descentM = r.getDouble("descent"),
                     durationS = r.getDouble("duration"), state = r.getString("state") ?: "done",
                     waypoints = TourJson.jsonToWaypoints(r.getString("waypoints")), uuid = r.getString("uuid") ?: "",
+                    anchors = AnchorsJson.readRow(r.getString("anchors"), TourJson.jsonToWaypoints(r.getString("waypoints")).map { GeoPoint(it.lat, it.lon) }, r.getString("activity"), r.getInt("sac")),
                     pinned = TourJson.jsonToPinned(r.getString("pinned")),
                     rides = RideRecord.fromJson(r.getString("rides")),
                     deletedMs = r.getLong("deleted_at").takeIf { !r.wasNull() },
                     draft = r.getInt("draft") == 1, hasPlan = r.getInt("has_plan") == 1,
                     difficulty = r.getString("difficulty"), favourite = r.getInt("favourite") == 1, days = MultiDay.fromJson(r.getString("days")),
+                    planUuid = r.getString("plan_uuid"), planDay = r.getInt("plan_day").takeIf { !r.wasNull() }, trails = r.getInt("trails").takeIf { !r.wasNull() },
                 ))
             }
         }
     }
 
     /** [TourDb.listTours]: My routes – everything not in the recycle bin, newest first. */
-    fun listTours(): List<Tour> = query("SELECT *, ${TourSchema.HAS_PLAN} FROM tours WHERE deleted_at IS NULL ORDER BY created DESC")
-    fun listDeleted(): List<Tour> = query("SELECT *, ${TourSchema.HAS_PLAN} FROM tours WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC")
-    fun getTour(id: Long): Tour? = query("SELECT *, ${TourSchema.HAS_PLAN} FROM tours WHERE id=?", id).firstOrNull()
+    fun listTours(): List<Tour> = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE deleted_at IS NULL ORDER BY created DESC")
+    fun listDeleted(): List<Tour> = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC")
+    fun getTour(id: Long): Tour? = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE id=?", id).firstOrNull()
 
     /** [TourDb.findActiveRecording]: the tour still marked as recording (a restart mid-tour). */
-    fun findActiveRecording(): Tour? = query("SELECT *, ${TourSchema.HAS_PLAN} FROM tours WHERE kind=? AND state='active' AND deleted_at IS NULL " +
+    fun findActiveRecording(): Tour? = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE kind=? AND state='active' AND deleted_at IS NULL " +
         "ORDER BY created DESC LIMIT 1", TourKind.RECORDED.name).firstOrNull()
+
+    /** [TourDb.recordingCursor]: the next point's number and the last piece of a tour being continued (0 to 0 = no points). */
+    fun recordingCursor(tourId: Long): Pair<Int, Int> = db.prepareStatement("SELECT MAX(seq), MAX(seg) FROM points WHERE tour_id=?").use { st ->
+        st.setLong(1, tourId)
+        st.executeQuery().use { r -> if (r.next() && r.getObject(1) != null) (r.getInt(1) + 1) to r.getInt(2) else 0 to 0 }
+    }
 
     /** [TourDb.loadSegments]. */
     fun loadSegments(id: Long): List<List<TrackPoint>> = db.prepareStatement("SELECT seg, lat, lon, ele, time FROM points WHERE tour_id=? ORDER BY seq").use { st ->

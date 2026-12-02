@@ -69,7 +69,10 @@ class PlanLinksTest {
         val names = mapOf(meran to "Meran", vellau to "Gasthaus Vellau")
         val shared = PlanLinks.share(pts, Activity.HIKE, 4, setOf(2, 7), { names[it] }, "Waalweg")
         val link = PlanLinks.link(shared)
-        assertTrue(link, link.startsWith("https://plan.onpath.earth/#p="))
+        // the app's own path /p/ (owner 2026-11-28 14:44): only it opens the app, the planner page „/“ stays in the browser
+        assertTrue(link, link.startsWith("https://plan.onpath.earth/p/#p="))
+        assertEquals("an old link (/#p=) still reads the same", planOf(PlanLinks.fromLink(link)),
+            planOf(PlanLinks.fromLink(link.replace("/p/#p=", "/#p="))))
         val back = planOf(PlanLinks.fromLink(link))
         assertEquals(pts, back.points) // 1e-5° steps: these points are on the grid
         assertEquals(Activity.HIKE, back.activity)
@@ -132,8 +135,30 @@ class PlanLinksTest {
         val filter = Regex("""<intent-filter android:autoVerify="true">(.*?)</intent-filter>""", RegexOption.DOT_MATCHES_ALL)
             .find(manifest)?.groupValues?.get(1) ?: error("no autoVerify intent filter")
         for (part in listOf("android.intent.action.VIEW", "android.intent.category.BROWSABLE", "android.intent.category.DEFAULT",
-            """android:scheme="https"""", """android:host="${PlanLinks.HOST}"""", """android:path="/""""))
+            """android:scheme="https"""", """android:host="${PlanLinks.HOST}"""", """android:pathPrefix="/p/""""))
             assertTrue(part, part in filter)
-        assertTrue(PlanLinks.BASE == "https://${PlanLinks.HOST}/")
+        assertTrue("the planner page „/“ is no longer the app's (owner 2026-11-28 14:44)", """android:path="/"""" !in filter)
+        assertTrue(PlanLinks.BASE == "https://${PlanLinks.HOST}/") // the sync mailbox's server stays the host's root
+        assertTrue(PlanLinks.LINK_BASE == "https://${PlanLinks.HOST}/p/")
+    }
+
+    /**
+     * Owner's Pixel 2026-11-28 14:40: tapping the planner page itself (plan.onpath.earth, no plan) opened OnPath with an
+     * error. A link of the planner's host that OnPath cannot use – no plan, a plan or pairing code it can't read – goes on
+     * to the browser; a plan or pairing link it reads stays in the app. Shared text never goes to the browser.
+     */
+    @Test fun aPlannerLinkWithoutAUsablePlanGoesToTheBrowser() {
+        fun browser(u: String, via: PlanLinks.Via = PlanLinks.Via.OPENED) =
+            PlanLinks.toBrowser(via, u, PlanLinks.fromIntent(via, u, "text/plain", u, hasStream = false))
+        assertTrue("the planner page", browser("https://plan.onpath.earth/"))
+        assertTrue("the planner page without a slash", browser("https://plan.onpath.earth"))
+        assertTrue("a cut-off plan code", browser("https://plan.onpath.earth/#p=zz"))
+        assertTrue("a pairing code it can't read", browser("https://plan.onpath.earth/#pair=xx"))
+        val good = PlanLinks.link(SharedPlan(listOf(GeoPoint(46.67, 11.16), GeoPoint(46.68, 11.17)), Activity.HIKE, 2))
+        assertTrue("a plan it reads stays in the app", !browser(good))
+        val pair = com.onpath.app.sync.PairCode.link(PlanLinks.BASE, ByteArray(32) { (it * 7 + 1).toByte() })
+        assertTrue("a pairing QR code it reads (with its check digits) stays in the app", !browser(pair))
+        assertTrue("shared text is never sent on", !browser("https://plan.onpath.earth/", PlanLinks.Via.SHARED))
+        assertTrue("another host is no business of this rule", !browser("https://example.org/"))
     }
 }

@@ -29,7 +29,7 @@ const statusText = () => page.textContent('#status');
 check(!/ready|bereit|\d+ ms/.test(await statusText()), `no developer line without ?debug ("${(await statusText()).trim()}")`);
 const clickAt = async (lon, lat) => {
   const p = await page.evaluate(([lo, la]) => { const q = window.__map.project([lo, la]); return [q.x, q.y]; }, [lon, lat]);
-  await page.mouse.click(p[0], p[1]);
+  await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1]);
 };
 await clickAt(11.1600, 46.6700);
 await page.waitForSelector('.pointmenu');
@@ -78,7 +78,7 @@ await again.waitForFunction(() => document.querySelector('#summary .big') && doc
 // bug) it would go between the start and p1. Chosen below, once the camera stands, from the drawn line.
 let p1, p2;
 // the engine busy first (another activity → the plan again), then both clicks: both wait behind that plan
-await again.click('#activityChip'); await again.click('[data-act=BIKE_TOURING]');
+await again.click('#activityChip'); await again.click('#activityMenu [data-group=bike]'); await again.click('[data-act=BIKE_TOURING]');
 // the menu closed – then the camera stands; both clicks queue behind the new plan
 await again.waitForFunction(() => ![...document.querySelectorAll('[data-act]')].some((e) => e.offsetParent !== null), null, { timeout: 10_000 }).catch(() => {});
 // the user takes the map first (a short drag), as a person does before clicking: it cancels the reopened route's
@@ -86,7 +86,7 @@ await again.waitForFunction(() => ![...document.querySelectorAll('[data-act]')].
 // the projection below and the clicks (CI 5be2031d: both clicks landed beside p1 / p2; 8f8db60d, 045e8ebf: p2's pixel
 // lay outside the window – elementFromPoint gave nothing – and its click was lost).
 { const r = await again.locator('#map').boundingBox(), x = r.x + r.width * 0.6, y = r.y + r.height * 0.4;
-  await again.mouse.move(x, y); await again.mouse.down(); await again.mouse.move(x + 40, y + 20, { steps: 5 }); await again.mouse.up(); }
+  await again.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await again.mouse.move(x, y); await again.mouse.down(); await again.mouse.move(x + 40, y + 20, { steps: 5 }); await again.mouse.up(); }
 // a fixed view of the leg's middle part; no padding left by an earlier camera move (it shifts where the centre is drawn)
 await again.evaluate(() => window.__map.jumpTo({ center: [11.1554, 46.6894], zoom: 13.5, bearing: 0, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 } }));
 await again.waitForFunction(() => !window.__map.isMoving(), null, { timeout: 10_000 }).catch(() => {});
@@ -107,7 +107,7 @@ const px = await again.evaluate((ps) => { const r = window.__map.getCanvas().get
 // what is under each click (the map's canvas, or a box over it) – said when a click is lost (CI 2026-11-03 / 11-05)
 const under = await again.evaluate((ps) => ps.map(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? `${e.tagName.toLowerCase()}.${[...e.classList].join('.')}` : '-'; }), px);
 const camBefore = await again.evaluate(() => JSON.stringify([window.__map.getCenter(), window.__map.getZoom()]));
-await again.mouse.click(px[0][0], px[0][1]); await again.mouse.click(px[1][0], px[1][1]);
+await again.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await again.mouse.click(px[0][0], px[0][1]); await again.mouse.click(px[1][0], px[1][1]);
 const camAfter = await again.evaluate(() => JSON.stringify([window.__map.getCenter(), window.__map.getZoom()]));
 await again.waitForFunction(() => window.__state.points.length === 4, null, { timeout: 60_000 }).catch(() => {});
 const order = await again.evaluate(() => window.__state.points.map(([la, lo]) => [Number(lo.toFixed(3)), Number(la.toFixed(3))]));
@@ -198,19 +198,34 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   await p.goto(url + 'index.html#p=' + CODE);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const t0 = Date.now();
-  const box = await p.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 }).then(() => true, () => false);
+  // while only the link's map loads the button says „Load in the background“ (a map the user waits for, F-PLAN-33); the
+  // route's run makes it „Cancel“ (it stops the route) – CI 2026-12-01: the map's window came first, by chance
+  const box = await p.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === 'Cancel', null, { timeout: 30_000 }).then(() => true, () => false);
   const at = Date.now() - t0;
   const card = box ? await p.evaluate(() => { const c = document.getElementById('waitwin'); if (!c) return null; const r = c.getBoundingClientRect(),
     sheet = document.getElementById('sheet').getBoundingClientRect();
-    return { text: c.textContent, bar: !!c.querySelector('.wwbar > i'), pct: c.querySelector('.wwpct').textContent, rows: c.querySelectorAll('.wwsteps li').length,
+    return { text: c.textContent, bar: !!c.querySelector('.wwbar > i, .wwbar .pc'), pct: /\d+ %/.test(c.textContent) ? 'a percent' : 'no number', rows: c.querySelectorAll('.wwsteps li').length,
       cx: r.left + r.width / 2, sheetRight: sheet.right, w: innerWidth, clock: document.getElementById('status').classList.contains('busy') }; }) : null;
-  check(box && !!card && card.bar && /^\d+ %$/.test(card.pct) && card.rows <= 3 && /Cancel/.test(card.text) && /Calculating the route|Map for your area/.test(card.text),
+  check(box && !!card && card.bar && card.pct === 'no number' && card.rows <= 3 && /Cancel/.test(card.text) && /Calculating the route|Map for your area|Map for this place/.test(card.text),
     `the wait window: title, bar, "${card?.pct}", ${card?.rows} rows, Cancel ("${card?.text}")`);
   check(box && !!card && card.cx > card.sheetRight && !card.clock, 'in the free map beside the sheet; no small spinner in the sheet');
+  // modal like the app's window (owner 2026-11-24): a tap on the map, a drag, a key and Escape change nothing – Cancel is the way out
+  if (box) {
+    const before = await p.evaluate(() => ({ pts: window.__state.points.length, c: window.__map.getCenter().toArray().join() }));
+    const m = await p.evaluate(() => { const r = document.getElementById('map').getBoundingClientRect(), w = document.getElementById('waitwin').getBoundingClientRect();
+      return { x: r.right - 60, y: r.bottom - 60, inWin: false, veil: !!document.querySelector('.waitveil'), top: document.elementFromPoint(r.right - 60, r.bottom - 60)?.className }; });
+    await p.mouse.click(m.x, m.y);
+    await p.mouse.move(m.x, m.y); await p.mouse.down(); await p.mouse.move(m.x - 150, m.y - 100, { steps: 5 }); await p.mouse.up();
+    await p.keyboard.press('Escape'); await p.keyboard.press('Minus');
+    const now = await p.evaluate(() => ({ pts: window.__state.points.length, c: window.__map.getCenter().toArray().join(), win: !!document.getElementById('waitwin') }));
+    check(m.veil && m.top === 'waitveil' && now.win && now.pts === before.pts && now.c === before.c,
+      `modal: the veil takes the map's taps, drags and keys; Escape keeps it (${JSON.stringify({ ...m, before, now })})`);
+  }
   await p.click('#waitwin .wwcancel');
   await p.waitForFunction(() => !document.getElementById('waitwin') && document.body.dataset.planning !== '1', null, { timeout: 5_000 }).catch(() => {});
   const after = await p.evaluate(() => ({ pts: window.__state.points.length, plan: !!window.__state.plan, line: document.getElementById('summary').textContent,
     btn: document.getElementById('planAnyway')?.textContent }));
+  check(await p.evaluate(() => !document.querySelector('.waitveil')), 'Cancel: the veil is gone, the map answers again');
   check(after.pts === 2 && !after.plan && /calculation stopped/.test(after.line) && after.btn === 'Calculate',
     `Cancel: the points stay, "Route not calculated – calculation stopped." + Calculate (${JSON.stringify(after)})`);
   await p.click('#planAnyway');
@@ -241,7 +256,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
     e.plan = (pts, ...a) => { window.__planSizes.push(pts.length); return plan(pts, ...a); };
     e.call = (fn, ...a) => fn === 'historyState' ? new Promise((ok, no) => setTimeout(() => call(fn, ...a).then(ok, no), 1500)) : call(fn, ...a);
   });
-  await p.click('#activityChip'); await p.click('[data-act=BIKE_TOURING]');
+  await p.click('#activityChip'); await p.click('#activityMenu [data-group=bike]'); await p.click('[data-act=BIKE_TOURING]');
   await p.evaluate(() => document.getElementById('newPlan').click());
   await p.waitForFunction(() => window.__state.points.length === 0, null, { timeout: 10_000 }).catch(() => {});
   await p.waitForTimeout(4000); // both runs past their late history answer
@@ -262,8 +277,12 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
 //      the worker blocked like BRouter on a long plan, before it routes and at each section) ----
 {
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-  // slow routing data, so the window comes up with the map's step first
-  await c.route('**/segments/**', async (r) => { await new Promise((res) => setTimeout(res, 1500)); return r.continue(); });
+  // slow routing data, so the window comes up with the map's step first – and the parts one after the other: the map
+  // part says its time left only from the measured download rate (WebWait.measureRate: two readings with bytes still
+  // to come). All parts held the same 1.5 s arrived in one burst – no rate, no number, the check below failed by chance
+  // on a fast runner (CI 2026-11-28 12:04, 15:04); each further part now 0.8 s later
+  let segN = 0;
+  await c.route('**/segments/**', async (r) => { const n = segN++; await new Promise((res) => setTimeout(res, 1500 + 800 * n)); return r.continue(); });
   // no map area being prepared (the route's areas, T4): its sign beside the map is no wait, but keep the run plain
   await c.route('**/maps/v1/**', (r) => r.fulfill({ status: 503, body: '' }));
   await c.addInitScript(() => {
@@ -296,8 +315,8 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   const { log, now } = await p.evaluate(() => ({ log: window.__card, now: performance.now() }));
   const open = log.filter((x) => !x.gone);
   console.log('(the window: ' + open.map((x) => `${Math.round(x.t)} ${x.num} ${x.title} [${x.rows.join(', ')}] ${x.line}`).join(' ; ') + ')');
-  check(open.length > 0 && open.every((x) => /^\d{1,3} %$/.test(x.num)), 'long plan: a percent all the way – the downloads and the calculation');
-  check(open.some((x) => /Map for your area/.test(x.title)) && open.some((x) => /Calculating the route/.test(x.title)),
+  check(open.length > 0 && open.every((x) => x.num === ''), 'long plan: the window all the way, never a percent number (VISION 2026-11-27)');
+  check(open.some((x) => /Map for (your area|this place)/.test(x.title)) && open.some((x) => /Calculating the route/.test(x.title)),
     `long plan: the map's step, then the route's – one window (${[...new Set(open.map((x) => x.title))].join(' → ')})`);
   check(open.every((x) => x.rows.length <= 3), `long plan: never more than 3 rows (${Math.max(...open.map((x) => x.rows.length))})`);
   const sections = [...new Set(open.flatMap((x) => x.rows).map((r) => r.match(/^now:Section (\d)$/)?.[1]).filter(Boolean))];
@@ -329,9 +348,14 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   const from = await p.evaluate(() => window.__card.length);
   await p.click('#reverse', { timeout: 10_000 }).catch(() => {});
   const came = await p.waitForFunction(() => /Calculating the route/.test(document.querySelector('#waitwin .wwtitle')?.textContent ?? ''), null, { timeout: 30_000 }).then(() => true, () => false);
+  const cameAt = Date.now();
   await p.waitForTimeout(4000);
+  // the bar may stand 2 s before it creeps, by time, so on a slow machine its next whole percent can come after these 4 s:
+  // it must move within the limit of „the number never stands“ above (10 s), not sooner
+  await p.waitForFunction((n) => new Set(window.__card.slice(n).filter((x) => !x.gone).map((x) => x.pct)).size > 1, from, { timeout: 6_000 }).catch(() => {});
+  console.log(`(without downloads: the percent's first move within ${((Date.now() - cameAt) / 1000).toFixed(1)} s)`);
   const second = (await p.evaluate((n) => window.__card.slice(n), from)).filter((x) => !x.gone);
-  check(came && second.every((x) => /^\d{1,3} %$/.test(x.num) && x.rows.length <= 3) && second.some((x) => x.rows.some((r) => /Section/.test(r))),
+  check(came && second.every((x) => x.num === '' && x.rows.length <= 3) && second.some((x) => x.rows.some((r) => /Section/.test(r))),
     `without downloads: the route's window – its percent, its legs as steps (${second.slice(-3).map((x) => `${x.num} [${x.rows.join(', ')}]`).join(' ; ')})`);
   check(second.every((x, i) => i === 0 || x.pct >= second[i - 1].pct) && new Set(second.map((x) => x.pct)).size > 1,
     `without downloads: the percent moves, never back (${second.map((x) => x.pct).join(' ')})`);
@@ -404,24 +428,47 @@ const planFromLink = async (c) => {
   const p = await c.newPage();
   await p.goto(url + 'index.html#p=' + LINK);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready' && document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
-  await p.waitForFunction(() => !document.getElementById('waitwin') && !window.__wait.overlay().active, null, { timeout: 60_000 }).catch(() => {}); // the first map's wait is over too
+  // the first map's wait is over too – its tiles teach the map's shares when they end (rightly); on a slow runner they can
+  // take over a minute, and a wait still open here would write them during the step below (CI 2026-11-21: mapSteps
+  // learned in „a failed plan“). So the shares are cleared only once no wait is open.
+  const over = await p.waitForFunction(() => !document.getElementById('waitwin') && !window.__wait.overlay().active, null, { timeout: 240_000 }).then(() => true, () => false);
+  check(over, 'the link\'s first wait is over before the wait checks start');
   await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('onpath.progress.')) localStorage.removeItem(k); });
   return p;
 };
+// every end of a wait from here on: finished or not, the route run part of it ([plan]), and what it wrote
+const recordEnds = (p) => p.evaluate(() => { const o = window.__wait.overlay(); window.__ends = []; window.__planIn = false;
+  const plan = o.plan.bind(o); o.plan = (run, ...a) => { if (run) window.__planIn = true; return plan(run, ...a); };
+  const begin = o.begin.bind(o); o.begin = () => { if (o.planIn) window.__planIn = true; return begin(); };
+  const end = o.end.bind(o);
+  o.end = (f) => { const inPlan = window.__planIn; window.__planIn = false; const r = end(f);
+    window.__ends.push({ f, plan: inPlan, ls: Object.keys(localStorage).filter((k) => k.startsWith('onpath.progress.')).map((k) => k + '=' + localStorage.getItem(k)) }); return r; }; });
+// nothing of the route is learned at all; the map's shares only by a map wait of its own that finished
+const onlyMapLearned = (ls, ends) => ls.every((x) => x.startsWith('onpath.progress.mapSteps=')) && (ls.length === 0 || ends.some((e) => !e.plan && e.f));
 { // (a)
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await c.addInitScript(winTracker);
   const p = await planFromLink(c);
-  await p.evaluate(() => { window.__pcts = []; // the plan is asked, the window comes, the plan then fails
-    window.__engine.plan = (pts, a, s, pin, onProgress) => new Promise((res) => { onProgress({ phase: 'download', done: 10, bytes: 1000 }); setTimeout(() => res({ ok: false, error: 'boom' }), 3000); }); });
+  // the plan is asked, the window comes (the three faces: from 5 s – the run lasts 6.5 s, was 3 s with the window at 400 ms), the plan then fails
+  await p.evaluate(() => { window.__pcts = [];
+    window.__engine.plan = (pts, a, s, pin, onProgress) => new Promise((res) => { onProgress({ phase: 'download', done: 10, bytes: 1000 }); setTimeout(() => res({ ok: false, error: 'boom' }), 6500); }); });
+  // every end of a wait from here on: finished or not, and what it wrote (a map wait of its own that starts later – tiles
+  // on a slow runner – rightly teaches the map's shares; CI 2026-11-21 twice: mapSteps learned beside the failed plan)
+  // [plan]: the route run was part of that wait (overlay.plan with a run while it was open) – CI 2026-11-21: a map wait
+  // of its own can end (finished, teaching the map's shares) after the click, before the failed plan's wait ends
+  await recordEnds(p);
   await p.click('#reverse');
   const came = await p.waitForSelector('#waitwin', { timeout: 10_000 }).then(() => true, () => false);
   await p.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 10_000 }).catch(() => {});
   await p.waitForTimeout(1000);
   const r = await p.evaluate(() => ({ max: Math.max(0, ...window.__pcts), left: !!document.getElementById('waitwin'), err: document.getElementById('status').classList.contains('error') }));
+  const ends = await p.evaluate(() => window.__ends);
   const ls = await learned(p);
   check(came && r.max < 100 && !r.left, `a failed plan: the window never shows 100 % (${JSON.stringify(r)}, came ${came})`);
-  check(ls.length === 0, `a failed plan: no learned shares written (${ls.join(' ')})`);
+  // the failed plan's wait (the wait the route run was part of) ends unfinished; a map wait of its own may end around it
+  const planEnds = ends.filter((e) => e.plan);
+  check(planEnds.length > 0 && planEnds.every((e) => e.f === false), `a failed plan: its wait ends unfinished (${JSON.stringify(ends)})`);
+  check(onlyMapLearned(ls, ends), `a failed plan: no learned shares written (${ls.join(' ')}; ends ${JSON.stringify(ends.map((e) => e.f))})`);
   await c.close();
 }
 { // (b)
@@ -435,10 +482,22 @@ const planFromLink = async (c) => {
   check(err && !r.win, `engine not there: the error line shows and the link's wait window is gone (${JSON.stringify(r)})`);
   await c.close();
 }
-for (const hold of [false, true]) { // (c) [hold]: another job (the map's tiles, say) is still open when Cancel is pressed
+for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (the map's tiles, say) is still open when Cancel is pressed
+  // 'own map wait': the link's first wait taught the map's shares (a slow runner's), and a short map wait of its own ends
+  // after Cancel: it writes those shares back (progressmemory.ts keeps them for the page) – the stopped run taught nothing
+  // (CI 2026-11-29 and -30: red by exactly this, at random)
+  const own = hold === 'own map wait', held = hold === true;
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const p = await planFromLink(c);
-  if (hold) await p.evaluate(() => window.__wait.overlay().job('hold', 0, 100, 'map', false));
+  if (own) {
+    await p.evaluate(async () => { const o = window.__wait.overlay(), ms = (n) => new Promise((r) => setTimeout(r, n));
+      o.job('own', 0, 100, 'map', false); o.areas([{ id: 'own', state: 'building', progress: 0.1, eta: 3 }]); await ms(2400);
+      o.areas([{ id: 'own', state: 'ready', progress: 1 }]); await ms(700); o.finish('own'); o.areas([]); await ms(700); });
+    const taught = await learned(p);
+    check(taught.length === 1 && taught[0].startsWith('onpath.progress.mapSteps='), `Cancel with a map wait of its own: the first wait taught the map's shares (${taught.join(' ')})`);
+  }
+  await recordEnds(p);
+  if (held) await p.evaluate(() => window.__wait.overlay().job('hold', 0, 100, 'map', false));
   await p.evaluate(() => { // Cancel's answer from the worker is late, and the stopped run reports once more meanwhile
     const e = window.__engine, call = e.call.bind(e);
     window.__late = 0; window.__realPlan = e.plan.bind(e);
@@ -452,20 +511,59 @@ for (const hold of [false, true]) { // (c) [hold]: another job (the map's tiles,
   const code2 = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6879, 11.1111]], activity: 'HIKE', sac: 3, pinned: [], names: {}, title: null }));
   await p.evaluate((c2) => { location.hash = '#p=' + c2; }, code2);
   await p.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 });
-  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('onpath.progress.')) localStorage.removeItem(k); });
+  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('onpath.progress.')) localStorage.removeItem(k); window.__ends = []; });
   await p.click('#waitwin .wwcancel');
   await p.waitForFunction(() => window.__late > 0, null, { timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(150); // Cancel's answer is still on its way (planning goes on): the stopped run's late report is in
   const ghost = await p.evaluate(() => ({ active: window.__wait.overlay().active, late: window.__late, planning: window.__state.planning }));
   await p.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 10_000 }).catch(() => {});
+  if (own) await p.evaluate(async () => { const o = window.__wait.overlay(); o.job('own', 0, 100, 'map', false); await new Promise((r) => setTimeout(r, 150)); o.finish('own'); });
   await p.waitForTimeout(500);
-  const ls = await learned(p);
-  if (!hold) check(ghost.late > 0 && !ghost.active, `Cancel: a late report of the stopped run does not start the wait again (${JSON.stringify(ghost)})`);
-  check(ls.length === 0, `Cancel${hold ? ' with another job open' : ''}: nothing learned from the stopped run (${ls.join(' ')})`);
+  const ls = await learned(p), ends = await p.evaluate(() => window.__ends);
+  if (!held) check(ghost.late > 0 && !ghost.active, `Cancel: a late report of the stopped run does not start the wait again (${JSON.stringify(ghost)})`);
+  const what = held ? ' with another job open' : own ? ' with a map wait of its own' : '';
+  // the stopped run's wait ends unfinished; a map wait of its own may finish around it
+  const planEnds = ends.filter((e) => e.plan);
+  check(planEnds.length > 0 && planEnds.every((e) => !e.f), `Cancel${what}: the stopped run's wait ends unfinished (${JSON.stringify(ends.map((e) => ({ f: e.f, plan: e.plan })))})`);
+  if (own) check(ls.length === 1 && ends.some((e) => !e.plan && e.f), `Cancel${what}: the map wait did end and wrote the map's shares back (${ls.join(' ')})`);
+  check(onlyMapLearned(ls, ends), `Cancel${what}: nothing learned from the stopped run (${ls.join(' ')})`);
   await p.evaluate(() => { window.__engine.plan = (pts, a, s, pin, cb) => { cb({ phase: 'download', done: 10, bytes: 1000 }); return new Promise(() => {}); }; });
   await p.click('#planAnyway', { timeout: 10_000 });
   const again = await p.waitForSelector('#waitwin', { timeout: 20_000 }).then(() => true, () => false);
-  check(again, `Cancel, then Calculate${hold ? ' with another job still open' : ''}: the new route gets its window`);
+  check(again, `Cancel, then Calculate${held ? ' with another job still open' : own ? ' after a map wait of its own' : ''}: the new route gets its window`);
+  await c.close();
+}
+
+{ // (d) a click queued while the route runs, then Cancel (review 2026-11-20): the take-back runs in edit order – the
+  // click's point is never lost (before, planCancel undid the run's edit at once and the click's commit then cleared Redo)
+  const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await planFromLink(c);
+  await p.evaluate(() => {
+    const e = window.__engine, call = e.call.bind(e);
+    window.__realPlan = e.plan.bind(e);
+    e.plan = (pts, a, s, pin, cb) => { cb({ phase: 'download', done: 10, bytes: 1000 }); return new Promise(() => {}); }; // routes for good
+    e.call = (fn, ...a) => fn === 'holdOnMap' ? new Promise((ok, no) => setTimeout(() => call(fn, ...a).then(ok, no), 1500)) : call(fn, ...a);
+  });
+  await p.click('#reverse'); // an edit: its run is what Cancel would take back
+  await p.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 });
+  const n0 = await p.evaluate(() => window.__state.points.length);
+  await p.evaluate(() => {
+    window.__engine.plan = window.__realPlan; // the click's own run routes for real
+    const m = window.__map, c0 = m.getCenter(), at = { lng: c0.lng + 0.01, lat: c0.lat + 0.01 };
+    m.fire('click', { lngLat: at, point: m.project(at), originalEvent: new MouseEvent('click') });
+  });
+  await p.click('#waitwin .wwcancel');
+  await p.waitForFunction((n) => window.__state.points.length === n + 1, n0, { timeout: 15_000 }).catch(() => {});
+  await p.waitForTimeout(2500);
+  const n1 = await p.evaluate(() => window.__state.points.length);
+  check(n1 === n0 + 1, `a click queued before Cancel: its point stays (${n0} → ${n1})`);
+  await p.click('#undo');
+  await p.waitForTimeout(800);
+  const n2 = await p.evaluate(() => window.__state.points.length);
+  await p.click('#redo').catch(() => {});
+  await p.waitForTimeout(800);
+  const n3 = await p.evaluate(() => window.__state.points.length);
+  check(n2 === n0 && n3 === n0 + 1, `… and Undo / Redo take exactly that click (${n2}, ${n3})`);
   await c.close();
 }
 

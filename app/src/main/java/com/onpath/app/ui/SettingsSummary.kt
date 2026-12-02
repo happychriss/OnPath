@@ -115,12 +115,14 @@ object SettingsSummary {
         checks.orEmpty().any { !it.ok && it.need == com.onpath.app.setup.Need.REQUIRED }
 
     /**
-     * The Settings list in groups, in order: [TopicGroup.URGENT] (only Phone setup, only while steps are open,
-     * [phoneOnTop] – owner: "at the top"), then "Your settings", then "App". Empty groups are left out.
+     * The Settings list in groups, in order: [TopicGroup.URGENT] (only Navigation – it holds Phone setup – and only while
+     * a setup step is open, [phoneOnTop]; owner: "at the top"), then "Your settings", then "App". Only the start-list
+     * pages ([SettingsPage.top]) of [topics] are listed; empty groups are left out.
      */
     fun groups(topics: List<SettingsPage>, phoneChecks: List<com.onpath.app.setup.Check>?): List<Pair<TopicGroup, List<SettingsPage>>> {
-        val urgent = if (phoneOnTop(phoneChecks) && SettingsPage.PHONE in topics) listOf(SettingsPage.PHONE) else emptyList()
-        val rest = topics - urgent.toSet()
+        val list = topics.filter { it.top }
+        val urgent = if (phoneOnTop(phoneChecks) && SettingsPage.NAVIGATION in list) listOf(SettingsPage.NAVIGATION) else emptyList()
+        val rest = list - urgent.toSet()
         return listOf(TopicGroup.URGENT to urgent, TopicGroup.YOURS to rest.filter { !it.app }, TopicGroup.APP to rest.filter { it.app })
             .filter { it.second.isNotEmpty() }
     }
@@ -129,13 +131,59 @@ object SettingsSummary {
      * Navigate → ⚙ "on the way" (owner 2026-11-07): the Navigation page first, then only the topics that make sense
      * while riding, in this order – the rest behind "Alle Einstellungen". [available] = the topics this phone shows.
      */
-    val ON_THE_WAY = listOf(SettingsPage.MAP, SettingsPage.POI, SettingsPage.PACE, SettingsPage.OFFLINE_MAPS)
+    val ON_THE_WAY = listOf(SettingsPage.MAP, SettingsPage.POI) // V1 (Chriss 2026-11-28 10:59): Dein Tempo, Offline-Karten via „Alle Einstellungen“
 
     fun onTheWay(available: List<SettingsPage>): List<SettingsPage> = ON_THE_WAY.filter { it in available }
+
+    // ---- the six start-list pages (owner 2026-11-27) ----
+
+    /** Plan: "Tempo Mittel · markierte Wege Standard". */
+    fun plan(s: AppSettings, activity: Activity): Summary =
+        Summary(Txt.s(Res.string.settings_sum_plan, (if (TimeEstimate.isBike(activity)) s.bikePace else s.hikePace).label, markedTrailsLabel(s.markedTrails)))
+
+    /**
+     * The setting's own name by activity (owner 2026-11-27): „Wanderrouten folgen“ on foot, „Radrouten folgen“ on any bike
+     * – the BRouter profiles follow hiking route relations resp. cycle route relations (routing/MarkedTrails).
+     */
+    fun markedTrailsTitle(activity: Activity): String =
+        Txt.s(if (TimeEstimate.isBike(activity)) Res.string.settings_trails_bike else Res.string.settings_trails_hike)
+
+    /** The word of a "Marked trails" level: Weniger · Standard · Mehr. */
+    fun markedTrailsLabel(level: Int): String = Txt.s(when (AppSettings.markedTrailsOf(level)) {
+        AppSettings.MARKED_TRAILS_LESS -> Res.string.settings_trails_less
+        AppSettings.MARKED_TRAILS_MORE -> Res.string.settings_trails_more
+        else -> Res.string.settings_trails_standard
+    })
+
+    /** Map: "Höhenlinien an · Relief an · 3 Gebiete" (the offline areas only when some are downloaded). */
+    fun mapPage(s: AppSettings, offline: OfflineMapsUi?): Summary = Summary(listOfNotNull(
+        Txt.s(Res.string.settings_sum_contours, onOff(s.contours)),
+        Txt.s(Res.string.settings_sum_relief, onOff(s.hillshade)),
+        offline?.areas?.size?.takeIf { it > 0 }?.let { Txt.p(Res.plurals.settings_sum_offline_areas, it, it) },
+    ).joinToString(" · "))
+
+    /** Navigation: Phone setup's red / amber line while a step is open ([phone]), else the navigation values. */
+    fun navigationPage(s: AppSettings, phoneChecks: List<com.onpath.app.setup.Check>?): Summary =
+        phoneChecks?.let { phone(it) }?.takeIf { it.attention != Summary.Attention.NONE } ?: navigation(s)
+
+    /**
+     * About OnPath: a serious problem not looked at yet (red, [diagnostics]) or update news ([updates]) first, else
+     * "0.10.0 – aktuell · Quellen, Lizenz".
+     */
+    fun aboutPage(version: String, u: AppViewModel.UpdateState?, problems: List<com.onpath.app.debug.Problems.Entry>?,
+                  seenMs: Long = 0L): Summary {
+        problems?.let { diagnostics(it, seenMs) }?.takeIf { it.attention == Summary.Attention.PROBLEM }?.let { return it }
+        val upd = u?.let { updates(it, version) }
+        if (upd != null && upd.attention != Summary.Attention.NONE) return upd
+        return Summary((upd?.text ?: v(version)) + " · " + about.text)
+    }
 
     val privacy: Summary get() = Summary(Txt.s(Res.string.settings_sum_privacy))
 
     val about: Summary get() = Summary(Txt.s(Res.string.settings_sum_about))
+
+    /** Legal & credits: "Website, Impressum, Quellen, Lizenzen". */
+    val legal: Summary get() = Summary(Txt.s(Res.string.settings_sum_legal))
 
     /** "today 18:40", "yesterday 09:12", "21 Oct 18:40". */
     fun whenText(ms: Long, now: Long, zone: TimeZone = TimeZone.getDefault()): String {

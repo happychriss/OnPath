@@ -37,12 +37,12 @@ import androidx.compose.ui.text.input.TextFieldValue
 
 /**
  * Dialogs of saving / loading routes, drawn above every screen (map, My routes): Save's name dialog, "Discard
- * changes?", "Replace current plan?", "Navigate anyway?" and a save problem. None of them closes by itself.
+ * changes?", "Replace current plan?", the box before the start ([StartBoxHost]) and a save problem. None of them closes by itself.
  */
 @Composable
 fun RouteDialogs(vm: AppViewModel) {
     vm.save.ask?.let { ask -> SaveNameDialog(ask.kind, ask.name, onSave = vm.save::confirm, onCancel = vm.save::cancel) }
-    if (vm.tourSession.straightAsk) StraightLegsDialog(onNavigate = vm.tourSession::straightConfirmed, onCancel = { vm.tourSession.straightAsk = false })
+    StartBoxHost(vm)
     vm.save.problem?.let { msg ->
         AlertDialog(
             onDismissRequest = { vm.save.problem = null },
@@ -51,23 +51,6 @@ fun RouteDialogs(vm: AppViewModel) {
             confirmButton = { TextButton(onClick = { vm.save.problem = null }) { Text(str(Res.string.common_ok)) } },
         )
     }
-}
-
-/**
- * Start navigation on a plan with legs the router could not find (dashed straight lines on the map). Those parts
- * are not a path: the user decides, nothing starts silently (R-12). No Cancel button: a tap outside or Back keeps the plan.
- */
-@Composable
-fun StraightLegsDialog(onNavigate: () -> Unit, onCancel: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(str(Res.string.plan_straight_title)) },
-        text = {
-            DialogText(str(Res.string.plan_straight_text))
-        },
-        confirmButton = { TextButton(colors = ActionButtons.goText(), onClick = onNavigate, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.plan_navigate_anyway)) } },
-        dismissButton = { TextButton(colors = ActionButtons.editText(), onClick = onCancel, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.plan_fix_route)) } },
-    )
 }
 
 /**

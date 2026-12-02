@@ -1,16 +1,19 @@
 package com.onpath.web
 
+import com.onpath.app.poi.PoiKinds
 import com.onpath.app.data.Format
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Activity
-import com.onpath.app.routing.DayEndKind
-import com.onpath.app.routing.DayLimitKind
+import com.onpath.app.routing.DayEnd
 import com.onpath.app.routing.DayLimits
 import com.onpath.app.routing.DayLine
+import com.onpath.app.routing.DayRowText
+import com.onpath.app.routing.DayTable
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.Hotel
 import com.onpath.app.routing.NightMark
+import com.onpath.app.routing.OpenEnd
 import com.onpath.app.routing.PlanCode
 import com.onpath.app.routing.PlanDays
 import com.onpath.app.routing.SharedPlan
@@ -139,6 +142,25 @@ object WebDays {
         "{\"routed\":false}"
     }
 
+    /**
+     * The day rows' grey „von – nach“ (owner 2026-11-21, variant A – the app's MultiDaySlice.daysUi): one per day of
+     * [dayEnds] (null = the finish), null unless both ends are known. RAW names only – a plan point's own name, its
+     * hotel's name (or address), the place near it ([nameNear]) –, never a km position or „Start“ / „Ziel“; the map's
+     * night markers keep their own names (viewJson's endNames).
+     */
+    internal fun rowPlaces(p: SharedPlan, dayEnds: List<DayEnd?>, first: GeoPoint, finish: GeoPoint, nameNear: (GeoPoint) -> String?): List<String?> {
+        fun named(s: String?) = s?.trim()?.takeIf { it.isNotEmpty() }
+        fun rawAt(index: Int?, g: GeoPoint): String? =
+            (index?.let { i -> named(p.names[i]) ?: p.nights[i]?.hotel?.let { h -> named(h.name) ?: named(h.address) } }) ?: named(nameNear(g))
+        // a hotel with its own name, stop name or address (not a place found nearby) – the app's MultiDaySlice isHotel:
+        // at the day's only known end it reads „ab …“ / „bis …“ (owner 2026-11-21)
+        fun hotelAt(index: Int?): Boolean = index != null &&
+            p.nights[index]?.hotel?.let { h -> named(p.names[index]) ?: named(h.name) ?: named(h.address) } != null
+        val idx = listOf<Int?>(0) + dayEnds.map { e -> if (e == null) p.points.lastIndex else e.planIndex }
+        val at = listOf(rawAt(0, first)) + dayEnds.map { e -> if (e == null) rawAt(p.points.lastIndex, finish) else rawAt(e.planIndex, e.point) }
+        return dayEnds.indices.map { k -> DayRowText.places(at[k], at[k + 1], hotelAt(idx[k]), hotelAt(idx[k + 1])) }
+    }
+
     private fun viewJson(p: SharedPlan, l: DayLine): String {
         val at = pointAt(p, l)
         val n = p.days ?: 1
@@ -150,14 +172,21 @@ object WebDays {
             return RouteNamer.label(g, near)?.takeIf { !it.startsWith("near ") }
         }
         val last = p.points.lastIndex
-        val startName = p.names[0] ?: placeName(l.points.first()) ?: Txt.s(Res.string.plan_point_start)
-        val endName = p.names[last] ?: placeName(l.points.last()) ?: Txt.s(Res.string.plan_point_destination)
         val ends = td.days.mapNotNull { it.end }
         val endNames = ends.map { e ->
             e.planIndex?.let { p.names[it] } ?: placeName(e.point) ?: Txt.s(Res.string.days_km_at, Format.number(e.alongM / 1000, if (e.alongM < 10_000) 1 else 0))
         }
+        val rowPlaces = rowPlaces(p, td.days.map { it.end }, l.points.first(), l.points.last(), ::placeName)
         val total = l.distM.last(); val up = l.upM.last(); val time = l.timeS.last()
         val days = td.days.size.coerceAtLeast(1)
+        // the day table (owner 2026-11-27, the shared DayTable): aligned cells with units, running total, total row
+        val cells = DayTable.rows(td.days)
+        val sum = DayTable.total(td.days)
+        fun cellsJson(c: DayTable.Cells) = "{\"km\":" + Engine.str(c.km) + ",\"sum\":" + (c.sum?.let { Engine.str(it) } ?: "null") +
+            ",\"up\":" + Engine.str(c.up) + ",\"time\":" + Engine.str(c.time) + ",\"overTime\":" + c.overTime +
+            ",\"overAscent\":" + c.overAscent + "}"
+        // the plan points of each day (the open day's list): those along the line within the day, its ends included
+        val pointAlong = at.map { i -> l.distM[i.coerceIn(0, l.distM.lastIndex)] }
         return buildString {
             append("{\"routed\":true,\"days\":").append(td.days.size)
             append(",\"canRemove\":").append(PlanDays.canRemoveDay(p))
@@ -171,25 +200,26 @@ object WebDays {
             append(",\"rows\":[")
             td.days.forEachIndexed { k, d ->
                 if (k > 0) append(',')
-                val from = if (k == 0) startName else endNames[k - 1]
-                val to = if (d.end == null) endName else endNames[k]
-                val over = d.over.map { if (it == DayLimitKind.TIME) Format.duration(TimeEstimate.round(d.timeS)) else "↑ " + Format.meters(d.ascentM) }
                 append("{\"n\":").append(d.number)
-                append(",\"title\":").append(Engine.str(Txt.s(Res.string.days_from_to, from, to)))
+                append(",\"day\":").append(Engine.str(DayRowText.day(d.number)))
+                append(",\"places\":").append(rowPlaces[k]?.let { Engine.str(it) } ?: "null")
                 append(",\"stats\":").append(Engine.str(stats(d.distanceM, d.ascentM, d.timeS)))
                 append(",\"fromM\":").append(Engine.num(d.fromM, 1)).append(",\"toM\":").append(Engine.num(d.toM, 1))
                 append(",\"kind\":").append(d.end?.let { Engine.str(it.kind.name) } ?: "null")
                 append(",\"plan\":").append(d.end?.planIndex ?: "null")
-                append(",\"endText\":").append(Engine.str(when (d.end?.kind) {
-                    DayEndKind.PROPOSAL -> Txt.s(Res.string.days_open_night)
-                    DayEndKind.OVERNIGHT -> Txt.s(Res.string.days_overnight)
-                    DayEndKind.HOTEL -> Txt.s(Res.string.days_hotel) + (p.nights[d.end?.planIndex]?.hotel?.name?.let { ": $it" } ?: "")
-                    null -> ""
-                }))
-                append(",\"over\":").append(if (over.isEmpty()) "null" else Engine.str(Txt.s(Res.string.days_over_limit, over.joinToString(" · "))))
+                // R8: above a limit per day – the values orange (the symbol and the colour say it, no text line)
+                append(",\"over\":").append(d.over.isNotEmpty())
+                append(",\"cells\":").append(cellsJson(cells[k]))
+                append(",\"overLine\":").append(DayTable.overLine(d, p.limits)?.let { Engine.str(it) } ?: "null")
+                append(",\"km\":").append(Engine.str(Format.distance(d.distanceM)))
+                append(",\"up\":").append(Engine.str("↑ " + Format.meters(d.ascentM)))
+                append(",\"down\":").append(Engine.str("↓ " + Format.meters(d.descentM)))
+                append(",\"time\":").append(Engine.str(Format.duration(TimeEstimate.round(d.timeS))))
+                append(",\"points\":[").append(pointAlong.indices.filter { i -> pointAlong[i] >= d.fromM - 1 && pointAlong[i] <= d.toM + 1 }.joinToString(",")).append(']')
                 append('}')
             }
-            append("],\"ends\":[")
+            append("],\"total\":").append(cellsJson(sum)).append(",\"totalLabel\":").append(Engine.str(DayTable.totalLabel()))
+            append(",\"ends\":[")
             ends.forEachIndexed { k, e ->
                 if (k > 0) append(',')
                 append("{\"night\":").append(k + 1).append(",\"kind\":").append(Engine.str(e.kind.name))
@@ -207,8 +237,8 @@ object WebDays {
      * (R1 / R7 at the line point nearest [lat] / [lon]), `addNightAt` (R1 on plan point [n]), `removeNight` (plan point [n]), `setHotel` (R3: plan point [n]
      * – or, [n] < 0, the grey proposal at the line point nearest [text]'s 4th / 5th field: R1 + R3 –, the hotel at
      * [lat] / [lon], [text] = "name\taddress\tlink\t…"), `removeHotel` (R4, plan point [n]), `afterEdit` (R6: the points
-     * changed to [text] = "lat,lon;…"; marks follow, a dragged night stays one), `nearest` (the day end nearest
-     * [lat] / [lon]: `{"night": k}`, scenario F). The whole new plan as JSON, or "null" when nothing changes (not
+     * changed to [text] = "lat,lon;…"; marks follow, a dragged night stays one), `placeNight` (a found place as a night,
+     * [placeNight]). The whole new plan as JSON, or "null" when nothing changes (not
      * possible, not routed yet).
      */
     fun rule(op: String, points: String, activity: String, sac: Int, pinned: String, names: String, tour: String,
@@ -217,6 +247,8 @@ object WebDays {
         when (op) {
             "start" -> planOut(PlanDays.start(p, n))
             "setDays" -> PlanDays.setDays(p, n)?.let { planOut(it) } ?: "null"
+            // the activity / T level / pace / marked trails changed: N follows the limits (owner 2026-11-27, 40 days stayed)
+            "followLimits" -> line(p)?.let { l -> PlanDays.followLimits(p, l, pointAt(p, l)).takeIf { it != p }?.let { planOut(it) } } ?: "null"
             "removeNight" -> if (p.nights.containsKey(n)) planOut(PlanDays.removeNight(p, n)) else "null"
             "afterEdit" -> planOut(PlanDays.afterEdit(p, Engine.parsePoints(text)))
             "addNight" -> line(p)?.let { l -> addNight(p, l, nearestLine(l, lat, lon)) } ?: "null"
@@ -242,17 +274,35 @@ object WebDays {
                 val r = PlanDays.setHotel(base, index, hotel, GeoPoint(lat, lon))
                 planOut(r.plan, added || r.dayAdded, index)
             }
-            "nearest" -> {
-                val l = line(p) ?: return "null"
-                val ends = PlanDays.of(l, pointAt(p, l), p.days ?: 1, p.limits, p.nights).days.mapNotNull { it.end }
-                val k = ends.indices.minByOrNull { Geo.distance(lat, lon, ends[it].point.lat, ends[it].point.lon) } ?: return "null"
-                "{\"night\":" + (k + 1) + "}"
-            }
+            "placeNight" -> placeNight(p, n, GeoPoint(lat, lon), text)
             else -> "null"
         }
     } catch (e: Exception) {
         Problems.error("days", "Tour rule $op failed", e)
         "null"
+    }
+
+    /**
+     * „Als Übernachtung“ in a found place's / POI's menu of a multi-day tour (owner 2026-11-26 night, replacing „Hotel für
+     * diese Tour“ and its „Welche Nacht?“ box): the place goes into the plan where a stop fits ([stop] = the page's
+     * placeMenu „stop“ – WaypointInsertion, never behind the goal), pinned and named, and ends that day –
+     * [PlanDays.nightAtPlace] (a lodging, [text] = "name\t…\t…\t1", is a hotel at once). A plan point on the place already
+     * (within [PlanDays.SAME_POINT_M]) takes the night itself. "null" when nothing changes (start, finish, a point with a
+     * mark). No line needed – the caller routes the new legs.
+     */
+    internal fun placeNight(p: SharedPlan, stop: Int, place: GeoPoint, text: String): String {
+        val f = text.split('\t')
+        val name = f.getOrNull(0)?.trim()?.ifEmpty { null }?.take(PlanCode.MAX_NAME)
+        val lodging = PoiKinds.isLodging(f.getOrNull(3)?.trim()) // the shared „Übernachten“ set (hotel, guest house, hostel, hut, bivouac, camping)
+        val here = p.points.indices.filter { Geo.distance(p.points[it], place) <= PlanDays.SAME_POINT_M }
+            .minByOrNull { Geo.distance(p.points[it], place) }
+        val (base, index) = if (here != null) p to here else {
+            if (stop <= 0 || stop > p.points.lastIndex) return "null"
+            val moved = PlanDays.afterEdit(p, p.points.take(stop) + place + p.points.drop(stop))
+            moved.copy(pinned = moved.pinned + stop, names = if (name != null) moved.names + (stop to name) else moved.names) to stop
+        }
+        val r = PlanDays.nightAtPlace(base, index, lodging, name)
+        return if (r.plan === base) "null" else planOut(r.plan, r.dayAdded, index)
     }
 
     /** R1 at line point [at]: the plan, the marked point's index, whether a day was added; null = not possible. */
@@ -305,6 +355,32 @@ object WebDays {
     }
 
     /** The plan code of the page's plan with its tour (Save, the link, Zuletzt – the app's [PlanCode]). */
-    fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String): String =
-        PlanCode.encode(plan(points, activity, sac, pinned, names, title, tour))
+    fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String = "",
+                 trails: Int = -1, ends: String = ""): String =
+        PlanCode.encode(Engine.withAnchors(withOpenEnds(plan(points, activity, sac, pinned, names, title, tour).copy(trails = Engine.trailsOf(trails)),
+            readEnds(ends)), anchors))
+
+    /** The open ends as a small text for the page to carry ("after,lat,lon;…", 1e-6°), null for none. */
+    fun endsText(ends: List<OpenEnd>?): String? = ends?.joinToString(";") { "${it.after},${Engine.num(it.lat, 6)},${Engine.num(it.lon, 6)}" }
+
+    /** [endsText] read back; null for none or anything broken (the receiver then works the days out itself). */
+    internal fun readEnds(text: String): List<OpenEnd>? = if (text.isBlank()) null else try {
+        text.split(';').map { e -> e.split(',').let { OpenEnd(it[0].toInt(), it[1].toDouble(), it[2].toDouble()) } }
+    } catch (e: Exception) {
+        Problems.warn("days", "The carried open day ends are not readable – the code goes without them", e); null
+    }
+
+    /**
+     * [p] with the open day ends the page shows (PlanCode tag 9, owner 2026-11-29 21:43: the trip's days are the planner's
+     * days, the phone takes them as they are – it sets none of its own). Only for a trip of 2+ days whose line is routed;
+     * before that the receiver works the days out itself. The planner never reads them back: it always works them out.
+     */
+    internal fun withOpenEnds(p: SharedPlan, carried: List<OpenEnd>? = null): SharedPlan {
+        val n = p.days ?: return p
+        if (n < 2) return p
+        // not routed here (a stored plan shared from Meine Touren): the ends it came with, as they are
+        val l = line(p) ?: return p.copy(openEnds = carried)
+        val at = pointAt(p, l)
+        return p.copy(openEnds = PlanDays.openEnds(PlanDays.of(l, at, n, p.limits, p.nights), at))
+    }
 }

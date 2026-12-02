@@ -70,6 +70,8 @@ export class MapAreas {
   private quota: string | null = null;
   /** The map rests at zoom >= 10 on a spot without detailed map (what "not available on the web" refers to). */
   private centreAbsent = false;
+  /** Counts the map's rests: a late answer about an earlier rest changes nothing. */
+  private restCount = 0;
   private naHidden = false;
   private t: MapTexts = {};
 
@@ -109,10 +111,12 @@ export class MapAreas {
 
   /** The map rests: at zoom >= 10 on a spot without detailed map the strip says so (nothing is asked for). */
   private rested() {
+    const rest = ++this.restCount;
     const c = this.map.getCenter();
     const id = cellOf(c.lat, c.lng);
     if (this.map.getZoom() < CELL_Z) { this.centreAbsent = false; this.show(); return; }
     this.cells.exists(...xy(id)).then((there) => {
+      if (rest !== this.restCount) return; // the map has rested again since (zoomed out on the same spot): that one counts
       const now = this.map.getCenter();
       if (cellOf(now.lat, now.lng) !== id) return; // moved on meanwhile
       if (there == null) return; // not known now (server busy): the cells' own line says so
@@ -137,7 +141,7 @@ export class MapAreas {
   private done(id: string) { const s = this.states.get(id)?.s; return s === 'ready' || s === 'failed'; }
   private pending() { return [...this.states.entries()].filter(([, v]) => v.s !== 'ready' && v.s !== 'failed').map(([k]) => k); }
 
-  /** One call through the proxy; [ids] at most 12 (the proxy's limit). */
+  /** One call through the proxy; [ids] at most 12 for a request, 40 for a status poll (the proxy's limits). */
   private async send(kind: 'request' | 'status', ids: string[], reason: Reason = 'point') {
     let r: Response;
     try {
@@ -166,7 +170,8 @@ export class MapAreas {
     }
     if (r.status === 429 || r.status >= 500) {
       const after = Number(r.headers.get('retry-after')) || 0;
-      return this.offline(ids, this.s('maps_err_unreachable'), after);
+      // 429 = the server is busy, not unreachable (the app's CellApi: maps_err_busy; owner 2026-11-27 – one true statement)
+      return this.offline(ids, this.s(r.status === 429 ? 'maps_err_busy' : 'maps_err_unreachable'), after);
     }
     if (!r.ok) { // 400: a bug on our side – said once, not retried
       console.error(`map areas: ${kind} refused (HTTP ${r.status}): ${(await r.text()).slice(0, 200)}`);
@@ -211,14 +216,15 @@ export class MapAreas {
     const ask = open.filter((id) => { const s = this.states.get(id)!.s; return s === 'requested' || s === 'offline'; });
     const watch = open.filter((id) => !ask.includes(id));
     for (let i = 0; i < ask.length; i += 12) this.send('request', ask.slice(i, i + 12), 'point');
-    for (let i = 0; i < watch.length; i += 12) this.send('status', watch.slice(i, i + 12));
+    // only the areas still waited for; a status poll takes 40 (the proxy's MAX_STATUS_IDS), a request 12
+    for (let i = 0; i < watch.length; i += 40) this.send('status', watch.slice(i, i + 40));
   }
 
   /**
    * The strip (mirror of CellCards.build) for what is said in place (failed, offline, quota, overview only); areas the
    * server prepares are a wait (the app's MapLoadWait.waits: the user's own point / search / position, or a job while
-   * the view has no detailed map – form A, the wait window, loadoverlay.ts) or a load beside the map (along the route:
-   * form B, the sign, besidesign.ts).
+   * the view has no detailed map – the pill, then the wait window, loadoverlay.ts) or a quiet load in the background
+   * (along the route: no sign, Chriss 2026-11-29).
    */
   private show() {
     const n = this.build();
@@ -231,15 +237,16 @@ export class MapAreas {
       return `${id}\t${x.s}\t${x.s === 'building' ? x.progress : x.s === 'ready' ? 1 : 0}\t${(x.s === 'queued' || x.s === 'building') && x.eta != null ? x.eta : -1}`;
     });
     const wait = busy && !!job && (job.own != null || (this.centreAbsent && job.why !== 'here')) && !this.handedOver;
-    this.onWait?.(wait ? lines.map((l) => { const [id, state, progress, eta] = l.split('\t'); return { id, state, progress: Number(progress), eta: Number(eta) >= 0 ? Number(eta) : undefined }; }) : []);
-    this.onBackground?.(busy && !wait ? { lines: lines.join('\n'), rows: [n!.title, ...(n!.lines ?? [])], cancel: () => { this.hidden = true; this.show(); } } : null);
+    this.onWait?.(wait ? lines.map((l) => { const [id, state, progress, eta] = l.split('\t'); const x = this.states.get(id);
+      return { id, state, progress: Number(progress), eta: Number(eta) >= 0 ? Number(eta) : undefined, message: x?.s === 'offline' ? x.message : undefined }; }) : [],
+      job?.why !== 'searched' && job?.why !== 'planned');
+    // areas loading in the background (along the route, after the window's Cancel) show no sign on the map: nobody waits
+    // for them (Chriss 2026-11-29, as on the Plan map in the app – the three faces of waiting)
   }
 
-  /** The wait window (form A) takes the areas the user waits for; [] = none. */
-  onWait: ((areas: { id: string; state: string; progress: number; eta?: number }[]) => void) | null = null;
-  /** The sign beside the map (form B) takes the areas loading in the background; null = none. */
-  onBackground: ((b: { lines: string; rows: string[]; cancel: () => void } | null) => void) | null = null;
-  /** The window's Cancel: the job's areas load on beside the map (form B) until they are there. */
+  /** The wait (the pill, then the window – loadoverlay.ts) takes the areas the user waits for; [] = none. */
+  onWait: ((areas: { id: string; state: string; progress: number; eta?: number; message?: string }[], here: boolean) => void) | null = null;
+  /** The window's Cancel: the job's areas load on quietly until they are there. */
   private handedOver = false;
   handOver() { this.handedOver = true; this.show(); }
 

@@ -170,6 +170,8 @@ abstract class RoutesFlowBase {
         val prefs = MemoryPrefs()
         val router = FakeRouter(File(tmp.root, "legs")).also { r -> r.onRoute = { log += "$where: router call" } }
         val plansOf = HashMap<Long, List<GpxWaypoint>>()
+        /** Every row written under Zuletzt, in order. */
+        val draftRows = ArrayList<RecentPlans.DraftRow>()
         val timesOf = HashMap<Long, TourTimes>()
         val ridesOf = HashMap<Long, com.onpath.app.rides.RideRecord>()
         var failPlanPoints = false
@@ -185,6 +187,7 @@ abstract class RoutesFlowBase {
         var followMeNow = true
         var freeLook: GeoPoint? = GeoPoint(1.0, 1.0)
         var touring by androidx.compose.runtime.mutableStateOf(false)
+        var dataLoading by androidx.compose.runtime.mutableStateOf(false)
         var recordingId: Long? = null
         var mode = AppMode.PLAN
         var missingParts = emptyList<String>()
@@ -245,7 +248,6 @@ abstract class RoutesFlowBase {
                 if (failTourPlan) throw IllegalStateException("db closed")
                 return copies[id]
             }
-            override fun insertDraftPlanned(name: String, row: PlannedRow): Long = error("not used")
         }
 
         val plan = PlanDocument(planStore)
@@ -254,9 +256,11 @@ abstract class RoutesFlowBase {
         val recent = RecentPlans(routes, routesStore, object : RecentPlansHost {
             override fun updateDraft(id: Long, row: RecentPlans.DraftRow): Boolean =
                 db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.waypoints,
-                    row.pinned, difficulty = row.difficulty, days = row.days, clearDays = row.days == null)
+                    row.pinned, difficulty = row.difficulty, days = row.days, clearDays = row.days == null, anchors = row.anchors)
             override fun insertDraft(row: RecentPlans.DraftRow): Long =
-                db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.segments, row.waypoints, distance = row.distanceM, draft = true)
+                db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.segments, row.waypoints, distance = row.distanceM, draft = true,
+                    pinned = row.pinned, anchors = row.anchors)
+                    .also { draftRows += row }
             override fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity) {}
             override suspend fun proposeName(points: List<GeoPoint>, route: PlannedRoute?): String? = null
             override fun tourChanged(id: Long) {}
@@ -268,12 +272,11 @@ abstract class RoutesFlowBase {
         }, scope, io)
         val save = SaveSlice(plan, routes, recent, store, object : SaveHost {
             override val route: PlannedRoute? get() = routeNow
-            override val activity: Activity get() = Activity.HIKE
-            override val sac: Int get() = 2
+            override val activity: Activity get() = planRoute.activity
+            override val sac: Int get() = planRoute.sac
             override fun stops(points: List<GeoPoint>) = points.map { GpxWaypoint(it.lat, it.lon, null) }
             override fun difficulty(route: PlannedRoute?, activity: Activity): String? = null
             override fun days(points: List<GeoPoint>): MultiDay? = null
-            override fun keepWhole() = false
             override fun overwriteWhole(name: String, then: (() -> Unit)?) = false
             override suspend fun proposeName(points: List<GeoPoint>, route: PlannedRoute?): String? = null
             override fun datedName() = "Route 31 Oct, 10:12"
@@ -316,6 +319,7 @@ abstract class RoutesFlowBase {
         lateinit var slice: RoutesSlice
         val host = object : RoutesHost {
             override val touring get() = this@App.touring
+            override val routingDataLoading: Boolean get() = dataLoading
             override val recordingTourId get() = recordingId
             override val mode get() = this@App.mode
             override fun enterMode(m: AppMode) { log += "$where: enter $m"; this@App.mode = m }
@@ -333,6 +337,8 @@ abstract class RoutesFlowBase {
             override fun rememberPlaceName(p: GeoPoint, name: String) { log += "$where: place name $name" }
             override fun saved(name: String?, id: Long, points: List<GeoPoint>?) { log += "$where: saved $name $id"; plan.setSaved(name, id, points) }
             override fun opened(t: Tour, pts: List<GeoPoint>) { log += "$where: opened ${t.id}" }
+            override fun openDays(t: Tour) { log += "$where: days of ${t.id}" }
+            override fun routeSavedPlan(id: Long) { log += "$where: route saved plan $id" }
             override fun syncRoutingCheck(t: Tour, pts: List<GeoPoint>) { log += "$where: syncRoutingCheck ${t.id}" }
             override fun standIn(pts: List<GeoPoint>, act: Activity, level: Int, preview: StoredLine.Preview) {
                 log += "$where: standIn ${pts.size} ${act.name} T$level stale=${preview.stale} fromLine=${preview.fromLine}"

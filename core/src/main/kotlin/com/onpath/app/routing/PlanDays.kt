@@ -93,13 +93,65 @@ object PlanDays {
     fun of(plan: SharedPlan, line: DayLine): TourDays =
         of(line, WaypointInsertion.routeIndices(plan.points, line.points), plan.days ?: 1, plan.limits, plan.nights)
 
+    /** An open end that lies farther than this from the route line is not on it: the days are worked out on this device. */
+    const val OPEN_END_MAX_M = 200.0
+
+    /** The open ends of [days] as they travel ([SharedPlan.openEnds]) – what the planner writes when it saves or shares. */
+    fun openEnds(days: TourDays, pointAt: IntArray): List<OpenEnd> = days.proposals.sortedBy { it.lineIndex }.map { e ->
+        OpenEnd((pointAt.size - 2 downTo 0).firstOrNull { pointAt[it] <= e.lineIndex } ?: 0, e.point.lat, e.point.lon)
+    }
+
+    /**
+     * Where the travelling open ends lie on [line] (line indices in order): on the stretch of the leg each belongs to, the place
+     * nearest to it. Null (reported, no guess) when they do not fit: another number of days or night marks, off the line, or
+     * the leg passes the place twice.
+     */
+    private fun placeOpenEnds(line: DayLine, pointAt: IntArray, n: Int, marks: Int, ends: List<OpenEnd>): List<Int>? {
+        fun no(why: String): List<Int>? {
+            com.onpath.app.debug.Problems.warn("plan", "The trip's open day ends do not fit its line ($why) – worked out on this device")
+            return null
+        }
+        if (ends.size != n - 1 - marks) return no("${ends.size} open ends for ${n - 1 - marks}")
+        val out = ArrayList<Int>(ends.size)
+        for (e in ends) {
+            if (e.after !in 0 until pointAt.size - 1) return no("no plan point ${e.after}")
+            val from = maxOf(pointAt[e.after].coerceIn(0, line.lastIndex), out.lastOrNull() ?: 0)
+            val to = pointAt[e.after + 1].coerceIn(0, line.lastIndex)
+            if (to < from) return no("no room for an end")
+            val p = GeoPoint(e.lat, e.lon)
+            val off = DoubleArray(to - from + 1) { Geo.distance(line.points[from + it], p) }
+            val k = off.indices.minBy { off[it] }
+            if (off[k] > OPEN_END_MAX_M) return no("an end ${off[k].toInt()} m beside it")
+            if (off.indices.any { off[it] <= off[k] + SAME_PASS_M && abs(line.distM[from + it] - line.distM[from + k]) > PASS_APART_M })
+                return no("a leg passes an end twice")
+            out += from + k
+        }
+        return out
+    }
+
+    /** Line points this much farther than the nearest still count as the same place, when the line is this far on between. */
+    private const val SAME_PASS_M = 30.0
+    private const val PASS_APART_M = 300.0
+
+    /** The open ends after an edit of the points [old] → [new]: each stays on the leg it lies on (the plan point before it). */
+    private fun followEnds(ends: List<OpenEnd>?, old: List<GeoPoint>, new: List<GeoPoint>): List<OpenEnd>? {
+        if (ends == null || old == new) return ends
+        val at = PlanEdits.follow(old, new, old.indices.associateWith { it }, keepMoved = true).entries.associate { (j, i) -> i to j }
+        // the last kept plan point before it; a reversed or otherwise re-ordered plan has no place for them any more
+        val out = ends.map { e -> OpenEnd((e.after downTo 0).firstNotNullOfOrNull { at[it] } ?: return null, e.lat, e.lon) }
+        if (out.any { it.after >= new.lastIndex } || out.zipWithNext().any { (a, b) -> b.after < a.after }) return null
+        return out
+    }
+
     /**
      * The days for [days] = N, [limits] per day and the night marks [nights] (by plan index) on [line]; [pointAt] = the
-     * line index of each plan point. Grey proposals: between start, night marks and finish so that no open day is above
+     * line index of each plan point. [openEnds] = the planner's open day ends (the phone: it sets none of its own, Chriss
+     * 2026-11-29); null or not fitting = worked out here. Grey proposals: between start, night marks and finish so that no open day is above
      * a limit where that is possible, otherwise about equal by time (owner 2026-11-17). A day above a limit is flagged
      * ([TourDay.over], R8); nothing moves by itself.
      */
-    fun of(line: DayLine, pointAt: IntArray, days: Int, limits: DayLimits, nights: Map<Int, NightMark>): TourDays {
+    fun of(line: DayLine, pointAt: IntArray, days: Int, limits: DayLimits, nights: Map<Int, NightMark>,
+           openEnds: List<OpenEnd>? = null): TourDays {
         if (line.points.isEmpty()) return TourDays(emptyList(), emptyList(), null)
         val last = line.lastIndex
         val marks = marksOnLine(pointAt, nights, last)
@@ -110,7 +162,10 @@ object PlanDays {
         val minDays = segs.map { (s, e) -> minDays(line, s, e, limits) }
         val share = share(line, segs, minDays, n - 1 - marks.size, limits)
         val proposals = ArrayList<DayEnd>()
-        for ((k, seg) in segs.withIndex()) {
+        // a line of only the plan points is a stand-in until it is routed (a trip just opened): nothing to check the ends on yet
+        val given = openEnds?.takeIf { line.points.size > pointAt.size }?.let { placeOpenEnds(line, pointAt, n, marks.size, it) }
+        if (given != null) given.mapTo(proposals) { c -> DayEnd(DayEndKind.PROPOSAL, line.distM[c], c, line.points[c]) }
+        else for ((k, seg) in segs.withIndex()) {
             for (c in cuts(line, seg.first, seg.second, share[k], minDays[k], limits))
                 proposals += DayEnd(DayEndKind.PROPOSAL, line.distM[c], c, line.points[c])
         }
@@ -297,6 +352,18 @@ object PlanDays {
         return withNight(moved, index, NightMark.OVERNIGHT)
     }
 
+    /**
+     * „Als Übernachtung“ for a held place or a found pin (owner 2026-11-26 night – replaces the „Hotel für diese Tour“ /
+     * „Welche Nacht?“ dialog): the caller has put the place in as a stop at [index] the normal „Als Stopp“ way (where it
+     * fits the route); it now ends that day. A lodging ([lodging]: hotel, guest house, hostel, hut – the caller knows the
+     * kind) is a hotel at once with its [name], anything else an Übernachtung. Start, finish or a point that has a mark:
+     * unchanged. N stays and a grey proposal goes; with none left N + 1, as R1.
+     */
+    fun nightAtPlace(plan: SharedPlan, index: Int, lodging: Boolean, name: String?): DayEdit {
+        if (index <= 0 || index >= plan.points.lastIndex || plan.nights.containsKey(index)) return DayEdit(plan)
+        return withNight(plan, index, if (lodging) NightMark(Hotel(name?.takeIf { it.isNotBlank() })) else NightMark.OVERNIGHT)
+    }
+
     /** A night mark [mark] on plan point [index] (no mark yet); N + 1 when no grey proposal was left (R1). */
     private fun withNight(plan: SharedPlan, index: Int, mark: NightMark): DayEdit {
         val noGrey = proposalCount(plan) == 0
@@ -326,8 +393,9 @@ object PlanDays {
         if (index <= 0 || index >= plan.points.lastIndex) return DayEdit(plan)
         val label = hotelLabel(hotel)
         val names = if (label != null) plan.names + (index to label) else plan.names - index
-        val moved = plan.copy(points = PlanEdits.replace(plan.points, index, GeoPoint(at.lat, at.lon)), names = names,
-            pinned = plan.pinned - index)
+        val newPoints = PlanEdits.replace(plan.points, index, GeoPoint(at.lat, at.lon))
+        val moved = plan.copy(points = newPoints, names = names, pinned = plan.pinned - index,
+            anchors = PlanAnchors.follow(plan.points, newPoints, plan.anchors))
         val mark = NightMark(hotel)
         return if (plan.nights.containsKey(index)) DayEdit(moved.copy(nights = moved.nights + (index to mark)))
         else withNight(moved, index, mark)
@@ -346,7 +414,8 @@ object PlanDays {
         if (line.size < 2 || pointAt.size != plan.points.size || index !in 1 until plan.points.lastIndex) return blue
         val j = junction(line, pointAt[index - 1], pointAt[index].coerceIn(0, line.lastIndex), pointAt[index + 1])
         val p = line[j]
-        return blue.copy(points = PlanEdits.replace(plan.points, index, GeoPoint(p.lat, p.lon)))
+        val newPoints = PlanEdits.replace(plan.points, index, GeoPoint(p.lat, p.lon))
+        return blue.copy(points = newPoints, anchors = PlanAnchors.follow(plan.points, newPoints, plan.anchors))
     }
 
     /**
@@ -383,6 +452,21 @@ object PlanDays {
         return plan.copy(days = days, nights = nights)
     }
 
+    /**
+     * The activity, T level, pace or marked trails changed (owner 2026-11-27: Hilden → München on foot gave 40 days, on the
+     * bike they stayed 40): with day limits N follows what the limits now ask for ([suggestDays]), never fewer than the
+     * night marks + 1; the marks stay, the grey proposals spread again ([of]). Without limits N is the user's own choice and
+     * stays. [line] / [pointAt] = the NEW route. Unchanged when nothing follows.
+     */
+    fun followLimits(plan: SharedPlan, line: DayLine, pointAt: IntArray): SharedPlan {
+        val limits = plan.limits
+        if (plan.days == null || limits.isNone) return plan
+        val nights = clean(plan.points, plan.nights)
+        val want = suggestDays(line, pointAt, limits, nights) ?: return plan
+        val days = minOf(maxOf(want, nights.size + 1), PlanCode.MAX_DAYS)
+        return if (days == plan.days) plan else plan.copy(days = days, nights = nights)
+    }
+
     /** "−" at the number of days is possible: a grey proposal is left (R5). */
     fun canRemoveDay(plan: SharedPlan): Boolean = proposalCount(plan) > 0
 
@@ -400,7 +484,8 @@ object PlanDays {
         val kept = PlanEdits.follow(old, after, before.nights)
         val moved = PlanEdits.follow(old, after, before.nights, keepMoved = true)
         val nights = moved.mapValues { (j, m) -> if (m.isHotel && j !in kept) NightMark.OVERNIGHT else m }
-        return before.copy(points = after, pinned = pinned, names = names, nights = clean(after, nights))
+        return before.copy(points = after, pinned = pinned, names = names, nights = clean(after, nights),
+            anchors = PlanAnchors.edited(old, after, before.anchors), openEnds = followEnds(before.openEnds, old, after))
     }
 
     /** Night marks only on points between the start and the last point. */

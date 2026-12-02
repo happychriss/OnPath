@@ -62,6 +62,12 @@ class Speaker(private val context: Context) {
     @Volatile var startMs: Long = VoiceGuide.SPEECH_START_MS
         private set
     private val asked = ConcurrentHashMap<String, Long>()
+    /** A sentence could not be played on this tour: the turns are vibrated from now on ([VoiceReady]). */
+    @Volatile var failed = false
+        private set
+    /** Called (on the main thread) when a sentence could not be played. */
+    @Volatile var onFailed: (() -> Unit)? = null
+    private fun sentenceFailed() { failed = true; main.post { onFailed?.invoke() } }
 
     private var tts: TextToSpeech? = null
     private var pending: String? = null
@@ -215,6 +221,7 @@ class Speaker(private val context: Context) {
         Problems.warn("voice", "A spoken sentence could not be played (${result?.engine?.pkg ?: "?"}, error ${code ?: "?"}" +
             if (net && online) "; the voice needs the internet: directions by vibration from now on)" else ")")
         if (net && online) state = State.NO_VOICE // the tour vibrates instead (canSpeak)
+        sentenceFailed()
         if (id != null && id == testId) {
             testId = null
             test?.invoke(VoiceSetup.VoiceTest(VoiceSetup.Outcome.FAILED, code))
@@ -266,7 +273,7 @@ class Speaker(private val context: Context) {
             if (r != TextToSpeech.SUCCESS) {
                 asked.remove(id)
                 Problems.warn("voice", "Text-to-speech refused a sentence (${result?.engine?.pkg ?: "?"}, code $r)")
-                release()
+                release(); sentenceFailed()
             } else Problems.trace("voice", "Said: $text")
             if (onTest != null) {
                 onTest(VoiceSetup.outcome(canSpeak = true, inCall = false, speakCode = r))
@@ -280,6 +287,7 @@ class Speaker(private val context: Context) {
             }
         } catch (e: Exception) {
             Problems.warn("voice", "A spoken sentence failed", e)
+            sentenceFailed()
             onTest?.invoke(VoiceSetup.VoiceTest(VoiceSetup.Outcome.FAILED))
         }
     }
@@ -338,9 +346,7 @@ class Speaker(private val context: Context) {
 
     private fun inCall(): Boolean = audio.mode == AudioManager.MODE_IN_CALL || audio.mode == AudioManager.MODE_IN_COMMUNICATION
 
-    private fun muted(): Boolean = try { audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0 } catch (e: Exception) {
-        Problems.warn("voice", "Media volume not read", e); false
-    }
+    private fun muted(): Boolean = muted(context)
 
     private fun requestFocus() {
         try {
@@ -360,6 +366,11 @@ class Speaker(private val context: Context) {
     }
 
     companion object {
+        /** The media volume is 0: nothing spoken would be heard. */
+        fun muted(context: Context): Boolean = try {
+            (context.getSystemService(Context.AUDIO_SERVICE) as AudioManager).getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+        } catch (e: Exception) { Problems.warn("voice", "Media volume not read", e); false }
+
         /** Google's speech services ("Speech Services by Google"): tried directly when the phone's engine has no voice. */
         const val GOOGLE_TTS = "com.google.android.tts"
         const val GOOGLE_STORE = "market://details?id=$GOOGLE_TTS"

@@ -106,6 +106,7 @@ class PlanRecalcFlowTest {
     private val defaultEx = ManualExecutor("default")
     private val ioEx = ManualExecutor("io")
     private val pcEx = ManualExecutor("planCopy")
+    private val bgEx = ManualExecutor("bg")
     private val main = VirtualDelayDispatcher { r -> on("main") { r.run() } }
     private val defaultD = VirtualDelayDispatcher { r -> defaultEx.execute { on("default") { r.run() } } }
     private val ioD: CoroutineDispatcher = VirtualDelayDispatcher { r -> ioEx.execute { on("io") { r.run() } } }
@@ -157,17 +158,37 @@ class PlanRecalcFlowTest {
         var snap: (GeoPoint) -> GeoPoint = { it }
         var onRoute: (Int) -> Unit = {}
         var timeLimit = false
+        /** A request (its points) that throws an unexpected error – the settling's failing leg (W2). */
+        var failFor: (List<GeoPoint>) -> Boolean = { false }
+        /** A request (its points) the router answers with "no route" (a RoutingException); counted in [noRouteAsked]. */
+        var noRouteFor: (List<GeoPoint>) -> Boolean = { false }
+        val noRouteAsked = ArrayList<List<GeoPoint>>()
+        /** A way of this many km (from, to, T level) instead of the kit's line: out to a bend and back. */
+        var wayKm: ((GeoPoint, GeoPoint, Int) -> Double)? = null
         val threads = ArrayList<String>()
         override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult = route(waypoints, activity, sacLimit, RouteLimits(30_000))
         override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
             threads += thread()
             onRoute(inner.calls.size + 1)
             if (timeLimit) throw RoutingException("too long", timedOut = true)
+            if (failFor(waypoints)) throw IllegalStateException("leg fails")
+            if (noRouteFor(waypoints)) { noRouteAsked += waypoints; throw RoutingException("No route found.") }
+            wayKm?.let { km ->
+                val p = waypoints.first(); val q = waypoints.last()
+                val half = km(p, q, sacLimit) * 500; val d = com.onpath.app.data.Geo.distance(p, q) / 2
+                val h = kotlin.math.sqrt((half * half - d * d).coerceAtLeast(1.0)) // the bend square to the line: its length is the asked one
+                val perLon = 111_195.0 * kotlin.math.cos(Math.toRadians(p.lat))
+                val east = (q.lon - p.lon) * perLon; val north = (q.lat - p.lat) * 111_195.0; val n = kotlin.math.hypot(east, north)
+                val l = listOf(p, GeoPoint((p.lat + q.lat) / 2 + h * east / n / 111_195.0, (p.lon + q.lon) / 2 - h * north / n / perLon), q)
+                return RouteResult(l, com.onpath.app.data.Geo.length(l), 0.0, 0.0, 60.0, matched = listOf(p, q))
+            }
             return inner.route(waypoints.map(snap), activity, sacLimit, limits).let { it.copy(matched = waypoints.map(snap)) }
         }
     }
     private val engine = Engine()
     private var createFails = false
+    private var realRouter = false
+    @Volatile private var partV = "v1"
     private var onCreate: () -> Unit = {}
 
     // ---------------- the real neighbours ----------------
@@ -218,6 +239,8 @@ class PlanRecalcFlowTest {
     private var tilesMissing = false
     private var cellsNow: List<CellId>? = listOf(CellId(1, 1))
     private var loadingNow = false
+    /** null = as [loadingNow]. */
+    private var comingNow: Boolean? = null
     private val mapData = object : MapDataPort {
         override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?): MapDataPort.PostRoute {
             log += "${thread()}: postRoute ${r.points.size}pts for ${pts.size} ${activity?.name}"
@@ -225,6 +248,7 @@ class PlanRecalcFlowTest {
         }
         override fun routingForLine(keys: List<String>) { log += "${thread()}: routingForLine $keys" }
         override val routingLoading: Boolean get() = loadingNow.also { log += "${thread()}: routingLoading read" }
+        override val routingComing: Boolean get() = comingNow ?: routingLoading
         override fun corridorFollowsPlan(line: List<GeoPoint>?, activity: Activity?) {
             log += "${thread()}: corridorFollowsPlan ${line?.size} ${activity?.name}"
         }
@@ -294,10 +318,10 @@ class PlanRecalcFlowTest {
             prefs = routePrefs,
             router = object : RouterPort {
                 override fun create(): RoutingEngine { onCreate(); if (createFails) throw IllegalStateException("engine cannot start"); return engine }
-                override val isRealRouter: Boolean get() = false
+                override val isRealRouter: Boolean get() = realRouter
                 override fun fingerprint() = "fp"
                 override val legsDir: File get() = File(tmp.root, "legs")
-                override fun partVersion(part: Rd5Parts.Part) = "v1"
+                override fun partVersion(part: Rd5Parts.Part) = partV
             },
             times = object : TimesStore {
                 override fun loadSegments(id: Long): List<List<TrackPoint>> = emptyList()
@@ -320,7 +344,7 @@ class PlanRecalcFlowTest {
                 override fun clearShownNote() = Unit
                 override fun showWhole(points: List<GeoPoint>) = Unit
             },
-            threads = RoutingThreads(routing = exec(routingEx, "routing"), background = exec(ManualExecutor("bg"), "bg"),
+            threads = RoutingThreads(routing = exec(routingEx, "routing"), background = exec(bgEx, "bg"),
                 check = exec(ManualExecutor("check"), "check"), hold = exec(ManualExecutor("hold"), "hold")),
         )
         planRun = PlanRunSlice(planRoute.runCauses, object : PlanRunHost {
@@ -565,6 +589,36 @@ class PlanRecalcFlowTest {
         assertNull(planRoute.routeChangedNotice)
     }
 
+    /**
+     * Field bug 2026-11-27 (owner's Pixel, "Rabland → Saykogel" opened where the phone had no routing data yet): the run
+     * gave straight legs, they replaced the saved line and were compared with it – „Plan mit neueren Kartendaten neu
+     * berechnet“ although the route, once the data was there, was exactly the saved one (49.7 km both).
+     */
+    @Test fun aStoredLineStaysWhileRoutingDataIsMissingAndNothingIsSaidWhenTheRealRouteIsTheSame() {
+        plan(a, b); create()
+        val saved = engine.inner.route(listOf(a, b), Activity.HIKE, 3).points
+        standIn(listOf(a, b), line = saved, stale = 0, fromLine = 1)
+        // no routing data under the points yet: the router finds no way, the planner draws a straight leg
+        engine.noRouteFor = { true }; tilesMissing = true; loadingNow = true
+        recalcNow(); finishRun()
+        assertNull("a straight fallback is no changed route", planRoute.routeChangedNotice)
+        assertEquals("the saved line stays on the map, not the straight line", saved, routeNow?.points)
+        assertNotNull("the saved line waits for the run after the data", recalc.standIn)
+        // the routing data arrived: the plan is computed again (AppViewModel.routingDataArrived → recalc)
+        engine.noRouteFor = { false }; tilesMissing = false; loadingNow = false
+        recalcNow(); finishRun()
+        assertNull("the same way as saved: nothing to say", planRoute.routeChangedNotice)
+        assertNull(recalc.standIn)
+    }
+
+    @Test fun aSavedRouteWithNoLegOnOlderDataNeverSaysNewerData() {
+        plan(a, b); create()
+        // the stored line differs from the router's, but none of its legs was on older routing data
+        standIn(listOf(a, b), line = listOf(a, GeoPoint(46.7, 11.4), b), stale = 0, fromLine = 1)
+        recalcNow(); finishRun()
+        assertNull("„neuere Kartendaten“ only when the data was newer", planRoute.routeChangedNotice)
+    }
+
     // ======================================================================================================================
     // superseded runs and progress
     // ======================================================================================================================
@@ -688,7 +742,7 @@ class PlanRecalcFlowTest {
         plan(a, b); create()
         recalcNow(); advance(150)
         val seen = ArrayList<Boolean>()
-        engine.onRoute = { advance(2_499); seen += planRun.routingSlow; advance(1); seen += planRun.routingSlow }
+        engine.onRoute = { advance(4_999); seen += planRun.routingSlow; advance(1); seen += planRun.routingSlow }
         stepRouting()
         assertEquals("not before the limit, then offered", listOf(false, true), seen)
         stepDefault(); stepIo()
@@ -727,6 +781,81 @@ class PlanRecalcFlowTest {
         assertTrue(line, line.contains(" km straight, ") && line.contains(" km routed, ") && line.contains(" line points, 0 straight legs"))
     }
 
+    /** At T3 ② is 5 + 5 km away, at T4 2.6 + 2.6 km; its neighbours are 2.3 km apart at both ([com.onpath.app.routing.PlanDetour]). */
+    private fun levelDetour(p: GeoPoint, q: GeoPoint, t: Int) = if (p == a && q == c) 2.3 else if (t <= 3) 5.0 else 2.6
+
+    @Test fun aDetourIsSaidAfterTheRouteIsShownAndANewRunDropsIt() {
+        plan(a, b, c); create()
+        engine.wayKm = ::levelDetour
+        recalcNow(); finishRun()
+        val line = routeNow!!.points.toList()
+        assertNull("the route is there before the check has run", recalc.detourText())
+        assertFalse(planRun.routing)
+        bgEx.runAll()
+        assertEquals("② adds a 4.8 km detour – shorter with Hike T4", recalc.detourText())
+        assertEquals("the map shows the drawn way around the point", line, recalc.detourWay())
+        assertEquals("the route is the same", line, routeNow!!.points)
+        assertTrue("only the background thread routed for it", engine.threads.drop(2).all { it == "bg" })
+        recalcNow()
+        assertNull("a new run drops the old hint at once", recalc.detourText())
+    }
+
+    @Test fun anOlderCheckStillWaitingNeverSpeaksForANewerPlan() {
+        plan(a, b, c); create()
+        engine.wayKm = ::levelDetour
+        recalcNow(); finishRun() // its check waits on the background thread
+        engine.wayKm = { p, q, _ -> if (p == a && q == c) 2.3 else 5.0 } // the same at both levels now
+        recalcNow(); finishRun()
+        bgEx.runAll()
+        assertNull(recalc.detourText())
+    }
+
+    @Test fun aTourStartEndsARunningCheckBeforeItAsksTheRouter() {
+        plan(a, b, c); create()
+        engine.wayKm = ::levelDetour
+        recalcNow(); finishRun()
+        val routed = engine.threads.size
+        ui { planRun.besideRoute!!.stop() }
+        bgEx.runAll()
+        assertEquals("the tour's re-route has the router", routed, engine.threads.size)
+        assertNull(recalc.detourText())
+    }
+
+    @Test fun aHoldHasTheRouterFirstAndTheCheckLooksAgainAfterIt() {
+        plan(a, b, c); create()
+        engine.wayKm = ::levelDetour
+        recalcNow(); finishRun()
+        val routed = engine.threads.size
+        ui { planRun.besideRoute!!.holdMeasures(true) }
+        bgEx.runAll()
+        assertEquals("nothing routed beside the hold", routed, engine.threads.size)
+        ui { planRun.besideRoute!!.holdMeasures(false) }
+        bgEx.runAll()
+        assertEquals("② adds a 4.8 km detour – shorter with Hike T4", recalc.detourText())
+    }
+
+    @Test fun aHoldOverAFinishedCheckKeepsItsLineAndRoutesNothing() {
+        plan(a, b, c); create()
+        engine.wayKm = ::levelDetour
+        recalcNow(); finishRun(); bgEx.runAll()
+        val routed = engine.threads.size
+        ui { planRun.besideRoute!!.holdMeasures(true); planRun.besideRoute!!.holdMeasures(false) }
+        bgEx.runAll()
+        assertEquals(routed, engine.threads.size)
+        assertEquals("② adds a 4.8 km detour – shorter with Hike T4", recalc.detourText())
+    }
+
+    @Test fun noDetourCheckBesideATour() {
+        plan(a, b, c); create()
+        engine.wayKm = ::levelDetour
+        modeNow = AppMode.PLAN; client.publish(recState())
+        recalcNow(); finishRun()
+        val routed = engine.threads.size
+        bgEx.runAll()
+        assertEquals("the tour's re-route needs the router", routed, engine.threads.size)
+        assertNull(recalc.detourText())
+    }
+
     @Test fun routingDataMissingUnderTheRouteGivesTheNoticeInPlainWordsAndASaneNoticeOtherwiseTheRoutersError() {
         plan(a, b); create()
         tilesMissing = true; loadingNow = true
@@ -738,6 +867,17 @@ class PlanRecalcFlowTest {
         tilesMissing = false
         recalcNow(); finishRun()
         assertNull("no notice, no error", errorNow)
+    }
+
+    /** W1 (Pixel 7, 2026-11-30): online, the part arrived (nothing loads any more), the plan not computed again yet. */
+    @Test fun onlineWithNothingLoadingIsNeverWhenOnline() {
+        plan(a, b); create()
+        tilesMissing = true; loadingNow = false; comingNow = true
+        recalcNow(); finishRun()
+        assertEquals(RoutingDataNotice.LOADING, errorNow)
+        comingNow = false
+        recalcNow(); finishRun()
+        assertEquals("the load really waits", RoutingDataNotice.NOT_YET, errorNow)
     }
 
     @Test fun aMultiDayTourLetsTheCorridorFollowThePlansLineInsteadOfRouteComputed() {
@@ -907,7 +1047,9 @@ class PlanRecalcFlowTest {
         ui { planEdit.change { add(1, spot) } }
         finishRun()
         assertEquals("no router call", calls, engine.inner.calls.size)
-        assertEquals(listOf("Route #2: 1 leg(s) cut at a point put in on the line – not routed"),
+        // cut before the run is weighed (owner 2026-11-27: no estimate, no long-leg question for the halves); the run finds
+        // both halves known then
+        assertEquals(listOf("1 leg(s) cut at a point put in on the line before the run is weighed"),
             problems.traced("routing").filter { it.contains("cut at a point") })
         assertEquals(listOf(a, spot, b, c), plan.points.toList())
         assertEquals(before.points, routeNow!!.points)
@@ -1114,6 +1256,276 @@ class PlanRecalcFlowTest {
         val warn = problems.said("routing", com.onpath.app.debug.Problems.Level.WARN).filter { it.startsWith("What reaches point 2 could not be worked out") }
         assertEquals(problems.said("routing").toString(), 1, warn.size)
         assertEquals("the route itself is taken", 1, log.count { it.contains("planResult=") })
+    }
+
+    // ======================================================================================================================
+    // the idle settling of a plan with detour points (detour-stitch.md §8.15, piece W2)
+    // ======================================================================================================================
+
+    private val settleStart = GeoPoint(46.0, 11.0)
+    private val settleFar = GeoPoint(46.0, 12.5)
+    private val settleMiddle = GeoPoint(46.009, 11.75)
+
+    /** A plan with a stitched point, its run taken: the settling waits on the routing thread (nothing stepped yet). */
+    private fun anchoredPlanTaken() {
+        routePrefs.activity = Activity.BIKE_TOURING // 115 km is a day by bike: no "Plan it anyway?" question
+        plan(settleStart, settleFar); create()
+        recalcNow(); finishRun()
+        plan.edit { add(1, settleMiddle) }
+        assertTrue("the edit stitched", plan.anchorsFor(planRoute.activity, planRoute.sac).isNotEmpty())
+        recalcNow(); finishRun()
+    }
+
+    private fun expandedNow() = com.onpath.app.routing.PlanAnchors.expand(plan.points.toList(), plan.anchorsFor(planRoute.activity, planRoute.sac), emptySet())
+    private fun settledLegs() = expandedNow().let { e ->
+        (0 until e.points.size - 1).count { planRoute.legCache.isExact(e.points[it], e.points[it + 1], planRoute.activity, planRoute.sac) }
+    }
+
+    @Test fun anAnchoredPlanTakenSettlesOnTheRoutingThreadAndShowsTheSettledLineOnceQuietly() {
+        anchoredPlanTaken()
+        assertTrue("the settling is queued on the routing thread", routingEx.size > 0)
+        assertEquals("nothing settled yet", 0, settledLegs())
+        val callsBefore = engine.inner.calls.size
+        var afterShown = 0
+        engine.onRoute = { if (problems.traced("routing").any { it.startsWith("Settling: the plan is shown again") }) afterShown++ }
+        log.clear()
+        stepRouting(); advance(1); stepDefault(); stepIo()
+        assertTrue("legs were routed", engine.inner.calls.size > callsBefore)
+        assertEquals("every leg of the plan is the router's own answer now", expandedNow().points.size - 1, settledLegs())
+        assertEquals("the quiet re-run asks the router nothing", 0, afterShown)
+        assertTrue(problems.traced("routing").toString(), problems.traced("routing").any { it.startsWith("Settling started") })
+        assertTrue(problems.traced("routing").any { it.startsWith("Settling: routed ") })
+        assertTrue("the line is shown", log.any { it.contains("route=") })
+        // quiet: no run, no fit, no wait card, no corridor, no notice
+        assertFalse(planRun.routing)
+        assertEquals(RouteRun.Phase.Idle, planRun.routeRun.phase)
+        assertTrue(log.toString(), log.none { it.contains("fit") || it.contains("clearRoute") || it.contains("routeComputed") || it.contains("postRoute") })
+        assertNull(planRoute.routeChangedNotice)
+        // no loop: nothing is left to run, however long it waits
+        val calls = engine.inner.calls.size
+        advance(60_000); stepRouting(); stepDefault(); stepIo()
+        assertEquals(0, routingEx.size)
+        assertEquals(calls, engine.inner.calls.size)
+        assertEquals(1, problems.traced("routing").count { it.startsWith("Settling started") })
+    }
+
+    @Test fun anEditDuringTheSettlingStopsItAndTheLegInHandIsNotWritten() {
+        anchoredPlanTaken()
+        val base = engine.inner.calls.size
+        // the edit comes while the second leg is routed: its answer must not be written, nothing after it is asked
+        engine.onRoute = { n -> if (n == base + 2) ui { recalc.recalc() } }
+        stepRouting()
+        assertEquals("the first leg only", 1, settledLegs())
+        assertTrue(planRun.routing)
+        assertEquals("nothing asked after the cancel (the new run's own debounce has not run)", base + 2, engine.inner.calls.size)
+    }
+
+    @Test fun anEditBeforeTheSettlingStartsAsksNothing() {
+        anchoredPlanTaken()
+        val base = engine.inner.calls.size
+        recalcNow() // the settling still waits in the queue
+        stepRouting()
+        assertEquals(base, engine.inner.calls.size)
+        assertEquals(0, settledLegs())
+    }
+
+    @Test fun aLegThatFailedTwiceIsSkippedAndReportedOnce() {
+        anchoredPlanTaken()
+        val e = expandedNow()
+        val from = com.onpath.app.routing.PlanAnchors.exact(e.points[1])
+        var asked = 0
+        engine.failFor = { it.size == 2 && it.first() == from && run { asked++; true } }
+        fun settleRound() { stepRouting(); advance(1); stepDefault(); stepIo() }
+        settleRound()
+        assertEquals(1, asked)
+        recalcNow(); finishRun(); settleRound()
+        assertEquals("asked a second time", 2, asked)
+        recalcNow(); finishRun(); settleRound()
+        assertEquals("skipped now", 2, asked)
+        val warns = problems.said("routing", com.onpath.app.debug.Problems.Level.WARN).filter { it.contains("could not be settled twice") }
+        assertEquals(problems.said("routing").toString(), 1, warns.size)
+        // new routing data (the cache's epoch) lets it try again
+        planRoute.legCache.clear()
+        recalcNow(); finishRun(); settleRound()
+        assertEquals(3, asked)
+    }
+
+    /** What "Ganz neu berechnen" does to the run chain (PlanEditState.recalcFromScratch): the anchors go in one step, the plan is routed again. */
+    private fun recalcFromScratchNow() = ui { assertTrue(plan.clearDetours()); recalc.recalc() }
+
+    @Test fun ganzNeuBerechnenDuringTheSettlingStopsItAndTheLegInHandIsNotWritten() {
+        anchoredPlanTaken()
+        val base = engine.inner.calls.size
+        engine.onRoute = { n -> if (n == base + 2) recalcFromScratchNow() }
+        stepRouting()
+        assertTrue("the run of the cleared plan is going", planRun.routing)
+        assertEquals("nothing asked after the cancel", base + 2, engine.inner.calls.size)
+        assertTrue("the cleared plan has no detour points", plan.anchorsFor(planRoute.activity, planRoute.sac).isEmpty())
+        engine.onRoute = { }
+        advance(60_000); stepRouting()
+        assertTrue("the settling did not go on after the clear", problems.traced("routing").count { it.startsWith("Settling started") } == 1)
+    }
+
+    @Test fun ganzNeuBerechnenResetsTheFailureCapOfTheSettling() {
+        anchoredPlanTaken()
+        val e = expandedNow()
+        val from = com.onpath.app.routing.PlanAnchors.exact(e.points[1])
+        var asked = 0
+        engine.failFor = { it.size == 2 && it.first() == from && run { asked++; true } }
+        fun settleRound() { stepRouting(); advance(1); stepDefault(); stepIo() }
+        settleRound()
+        recalcNow(); finishRun(); settleRound()
+        recalcNow(); finishRun(); settleRound()
+        assertEquals("the leg is at its cap: skipped", 2, asked)
+        recalcFromScratchNow(); finishRun(); settleRound()
+        assertEquals("no detour points, no settling", 2, asked)
+        ui { plan.replace(plan.undo()!!) }
+        assertTrue(plan.anchorsFor(planRoute.activity, planRoute.sac).isNotEmpty())
+        recalcNow(); finishRun(); settleRound()
+        assertEquals("the from-scratch run began the cap anew: the leg is tried again", 3, asked)
+    }
+
+    @Test fun aClearOfTheCacheDuringTheSettlingLeavesNoOldLegBehind() {
+        anchoredPlanTaken()
+        val base = engine.inner.calls.size
+        engine.onRoute = { n -> if (n == base + 1) planRoute.legCache.clear() } // new routing data, no hook (the race the epoch covers)
+        stepRouting()
+        assertEquals("the leg routed on the old data is not written", 0, settledLegs())
+    }
+
+    @Test fun aNewEngineDuringTheSettlingStopsItBeforeTheClear() {
+        anchoredPlanTaken()
+        val base = engine.inner.calls.size
+        engine.onRoute = { n ->
+            if (n == base + 1) { realRouter = true; planRoute.engine = null; planRoute.routingEngine() } // a new engine: hook, then clear
+        }
+        stepRouting()
+        assertEquals("stopped: no second leg asked", base + 1, engine.inner.calls.size)
+        assertEquals(0, settledLegs())
+    }
+
+    /** A plan with a stitched point taken while the router answers "no route" for the requests [bad] picks (set before the taken run). */
+    private fun anchoredPlanTakenWith(bad: (com.onpath.app.routing.ExpandedPlan) -> (List<GeoPoint>) -> Boolean) {
+        routePrefs.activity = Activity.BIKE_TOURING
+        plan(settleStart, settleFar); create()
+        recalcNow(); finishRun()
+        plan.edit { add(1, settleMiddle) }
+        assertTrue("the edit stitched", plan.anchorsFor(planRoute.activity, planRoute.sac).isNotEmpty())
+        engine.noRouteFor = bad(expandedNow())
+        recalcNow(); finishRun()
+    }
+
+    private fun settleRoundNow() { stepRouting(); advance(1); stepDefault(); stepIo() }
+
+    @Test fun aLegDrawnStraightInTheTakenRunIsNotAskedAgainBySettleOrTheQuietRerun() {
+        // the whole first visible leg has no route (its sub-legs and its full leg): straight in the taken run
+        anchoredPlanTakenWith { e ->
+            val first = (0..e.expandedIndex(1)).map { com.onpath.app.routing.PlanAnchors.exact(e.points[it]) }.toSet()
+            ({ w -> com.onpath.app.routing.PlanAnchors.exact(w.first()) in first })
+        }
+        assertTrue("the taken run drew it straight", planRoute.legCache.let { engine.noRouteAsked.isNotEmpty() })
+        val before = engine.noRouteAsked.size
+        val callsBefore = engine.inner.calls.size
+        settleRoundNow()
+        assertEquals("settle and quiet re-run never ask the no-route leg again: ${engine.noRouteAsked.drop(before)}", before, engine.noRouteAsked.size)
+        recalcNow(); finishRun()
+        val again = engine.noRouteAsked.size // the taken run itself asks (as a cold device would)
+        settleRoundNow()
+        assertEquals("not in a later settle either", again, engine.noRouteAsked.size)
+    }
+
+    @Test fun aLegThatAlwaysFallsBackToTheFullLegIsAskedAtMostTwiceAcrossSettles() {
+        // every leg that touches a detour point has no route; the full visible leg always works (the §8.5 fallback)
+        anchoredPlanTakenWith { e ->
+            val bad = (0 until e.points.size - 1).filter { e.touchesAnchor(it) }.map {
+                listOf(com.onpath.app.routing.PlanAnchors.exact(e.points[it]), com.onpath.app.routing.PlanAnchors.exact(e.points[it + 1]))
+            }.toSet()
+            ({ w -> w.map { com.onpath.app.routing.PlanAnchors.exact(it) } in bad })
+        }
+        engine.noRouteAsked.clear()
+        settleRoundNow()
+        repeat(4) { recalcNow(); finishRun(); settleRoundNow() }
+        // the taken runs ask the bad sub-legs as a cold device does; only the rounds' own asks count: measure them alone
+        val perRound = ArrayList<Int>()
+        engine.noRouteAsked.clear()
+        repeat(3) {
+            recalcNow(); finishRun()
+            val before = engine.noRouteAsked.size
+            settleRoundNow()
+            perRound += engine.noRouteAsked.size - before
+        }
+        assertEquals("after two tries the settle leaves the fallback leg alone: $perRound", listOf(0, 0, 0), perRound)
+    }
+
+    @Test fun aPlanWithoutAnchorsIsNotSettledAndNothingIsAsked() {
+        plan(a, b); create()
+        recalcNow(); finishRun()
+        assertEquals(0, routingEx.size)
+        val calls = engine.inner.calls.size
+        advance(60_000); stepRouting()
+        assertEquals(calls, engine.inner.calls.size)
+        assertTrue(problems.traced("routing").none { it.startsWith("Settling") })
+    }
+
+    @Test fun duringATourThePlanIsNotSettled() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        plan(settleStart, settleFar); create()
+        recalcNow(); finishRun()
+        plan.edit { add(1, settleMiddle) }
+        client.publish(recState())
+        recalcNow(); finishRun()
+        assertEquals("no settling queued", 0, routingEx.size)
+        assertTrue(problems.traced("routing").any { it.startsWith("Settling skipped") })
+        assertTrue(problems.traced("routing").none { it.startsWith("Settling started") })
+    }
+
+    @Test fun aNamedStopDoesNotStopTheStitch() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        plan(settleStart, settleFar); create()
+        names = mapOf(settleStart to "Home")
+        snapTo { p -> GeoPoint(p.lat + 0.00006, p.lon) } // ~7 m: the router's line lies beside the points
+        recalcNow(); finishRun()
+        assertEquals("the named start keeps its place", settleStart, plan.points[0])
+        plan.edit { add(1, settleMiddle) }
+        assertTrue("an insert on the long leg still stitches", plan.anchorsFor(planRoute.activity, planRoute.sac).isNotEmpty())
+    }
+
+    @Test fun aFailedRunForgetsTheLinesSoALaterEditCannotStitchFromThem() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        plan(settleStart, settleFar); create()
+        recalcNow(); finishRun()
+        ui {
+            val run = recalc.begin()!!
+            recalc.taken(run, Result.failure(com.onpath.app.routing.RoutingException("no way")), null, null, null, true)
+        }
+        plan.edit { add(1, settleMiddle) }
+        assertTrue(plan.anchorsFor(planRoute.activity, planRoute.sac).isEmpty())
+    }
+
+
+    // ---------------- review W2: settling vs a tour, vs new routing data ----------------
+
+    @Test fun aTourStartedDuringTheSettlingStopsItAndTheLineStays() {
+        anchoredPlanTaken()
+        // the user taps Start right after the edit: recording + Navigate, no new begin
+        client.publish(recState()); modeNow = AppMode.NAVIGATE
+        log.clear()
+        stepRouting(); advance(1); stepDefault(); stepIo()
+        assertTrue("the settling went on during the tour: " + problems.traced("routing"), problems.traced("routing").none { it.startsWith("Settling: the plan is shown again") })
+        assertTrue("the plan line changed under the tour: $log", log.none { it.contains("route=") })
+    }
+
+    @Test fun newRoutingDataBeforeTheClearLeavesNoOldLegMarkedFresh() {
+        anchoredPlanTaken()
+        val base = engine.inner.calls.size
+        // routing data arrives while the first leg routes: the new rd5 is on disk, the engine is dropped (routingDataArrived);
+        // the gated recalc comes later – the settling goes on with the OLD engine it holds
+        engine.onRoute = { n -> if (n == base + 1) { partV = "v2"; planRoute.dropEngine() } }
+        stepRouting()
+        val written = settledLegs()
+        // the recalc after the gate: a new engine, the cache clear
+        realRouter = true; planRoute.routingEngine()
+        assertEquals("legs routed on the old engine after the new data came must not count as exact (written before: $written)", 0, settledLegs())
     }
 
     private fun assertNotSame(a: Any?, b: Any?) = assertTrue("same object", a !== b)

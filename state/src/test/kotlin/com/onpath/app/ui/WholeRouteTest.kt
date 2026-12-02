@@ -65,10 +65,10 @@ class WholeRouteTest {
     @Test fun paddingKeepsClearOfTopAndBottomElements() {
         val d = 2.5f
         val status = 60
-        // Plan: below the search pill (76 dp) or the strip / box under it, above the sheet
+        // Plan: below the status bar (no top band since the Daumen-Karte) or the strip / box under it, above the sheet
         // map button column not measured yet: a MAP_FAB column (56 dp, owner 2026-11-03) beside, no room above it
         val p = FitPaddingRule.of(plan, d, status, planTopDp = 0, sheetPx = 800, navTopDp = 0, navBottomDp = 0)
-        assertEquals(FitPadding(60, status + 230, (MAP_FAB_DP * d).toInt() + 80, 800 + 120), p)
+        assertEquals(FitPadding(60, status + 40, (MAP_FAB_DP * d).toInt() + 80, 800 + 120), p)
         val withBox = FitPaddingRule.of(plan, d, status, planTopDp = 180, sheetPx = 800, navTopDp = 0, navBottomDp = 0)
         assertEquals(status + ((180 + 16) * d).toInt(), withBox.top)
         // Navigate: below the turn / status column (or the box under it), above the slider, clear of the big buttons
@@ -178,9 +178,8 @@ class WholeRouteTest {
         // since onpath.private#43 (2026-11-06) the column stands at a fixed place above the middle, not on the sheet: the
         // fit keeps beside it; the "above the column, full width" room no longer exists in the app (pick() still serves it)
         assertTrue(screen.contains("fabWidthPx = planFab[0],") && screen.contains("fabHeightPx = 0,"))
-        // the activity button's measured edges go into the rule (beside or below it; 2026-11-07)
-        assertTrue(screen.contains("activityRightPx = if (vm.routesFlow.shown == null) planActivity[0] else 0"))
-        assertTrue(screen.contains("onActivityBox(b.right.toInt(), b.bottom.toInt())"))
+        // no activity button on the map since the Daumen-Karte (owner 2026-11-26): it is a chip in the plan card
+        assertTrue(!screen.contains("ActivityMapButton("))
         assertTrue(screen.contains("sheetPx = panelHeightPx"))
     }
 
@@ -194,19 +193,21 @@ class WholeRouteTest {
         assertTrue(!WholeRoute.firstRoute(0, 1))
         // the same fit as "Show whole route", following stopped first; a touch meanwhile keeps the user's view:
         // MapViewFlowTest.theFirstRouteIsFittedOnceTheSheetHasSettledWithFollowingStoppedFirst / aHandOnTheMapMeanwhileKeepsTheUsersView
-        assertTrue(sourceFile("ui/plan/PlanRecalcSlice.kt").readText().contains("private fun fitFirstRoute(line: List<GeoPoint>, pts: List<GeoPoint>, extraMs: Long = 0L) = map.fitFirstRoute(line, pts, extraMs)")) // the view model's forwarder went in piece 21: the slice's own line is the fit
+        assertTrue(sourceFile("ui/plan/PlanRecalcState.kt").readText().contains("private fun fitFirstRoute(line: List<GeoPoint>, pts: List<GeoPoint>, extraMs: Long = 0L) = ports.fitFirstRoute(line, pts, extraMs)")) // the view model's forwarder went in piece 21: the state's own line asks the port …
+        assertTrue(sourceFile("ui/plan/PlanRecalcSlice.kt").readText().contains("override fun fitFirstRoute(line: List<GeoPoint>, pts: List<GeoPoint>, extraMs: Long) = map.fitFirstRoute(line, pts, extraMs)")) // … and the slice's adapter is the fit
         // the first route asks the fit in change(): PlanEditFlowTest.theFirstTwoPointsAreStoredAtOnceAndTheFirstRouteAsksTheFit
         // (fitNext false after one point, true after the second; aLaterEditNeverAsksTheFitAgain)
         // once per order: RouteRunTest.theFirstRouteIsFittedOnce
-        assertTrue(sourceFile("ui/plan/PlanRecalcSlice.kt").readText().contains("if (take.fit) fitFirstRoute(it.points, pts, if (take.rises) SheetRise.FIT_WAIT_MS else 0L)")) // recalc moved to PlanRecalcSlice (piece 9b)
+        assertTrue(sourceFile("ui/plan/PlanRecalcState.kt").readText().contains("if (take.fit) fitFirstRoute(it.points, pts, if (take.rises) SheetRise.FIT_WAIT_MS else 0L)")) // recalc moved to PlanRecalcSlice (piece 9b)
         // a plan link: following stops, the start camera keeps away, the route is fitted once computed
-        // (moved to RoutesGoSlice, piece 14; the ORDER is also a flow: RoutesFlowTest.aPlanFromALinkBecomesTheNewUnsavedPlanInTheOrderTheMapNeeds)
-        val go = sourceFile("ui/routes/RoutesGoSlice.kt").readText()
+        // (moved to RoutesGoSlice, piece 14, then to the web-ready RoutesOpenState – the host is its ports there; the ORDER is
+        // also a flow: RoutesFlowTest.aPlanFromALinkBecomesTheNewUnsavedPlanInTheOrderTheMapNeeds)
+        val go = sourceFile("ui/routes/RoutesOpenState.kt").readText()
         assertTrue("anchor found", go.contains("fun openSharedPlan("))
         val link = go.substringAfter("fun openSharedPlan(").substringBefore("\n    }\n")
-        assertTrue(link.contains("host.holdCameraForSharedPlace()"))
-        assertTrue(link.indexOf("host.followMe = false") in 0 until link.indexOf("camera.fit(load.points)"))
-        assertTrue(link.contains("host.routeEvent(RouteRun.Event.FitNext)"))
+        assertTrue(link.contains("ports.holdCameraForSharedPlace()"))
+        assertTrue(link.indexOf("ports.followMe = false") in 0 until link.indexOf("camera.fit(load.points)"))
+        assertTrue(link.contains("ports.routeEvent(RouteRun.Event.FitNext)"))
     }
 
     /** Field A-019 add-on (09d): after "Add as new destination" from the candidate's menu the map stayed on the place. */
@@ -224,7 +225,7 @@ class WholeRouteTest {
         // thePlaceCardsRoles…, aFoundPlacePinGoesIntoThePlan… (the adds moved to PlaceAddSlice, rebuild phase 2 piece 11)
         // the same fit as the first route: following stopped, the user's touch wins
         // once per order: RouteRunTest.theFirstRouteIsFittedOnce
-        assertTrue(sourceFile("ui/plan/PlanRecalcSlice.kt").readText().contains("if (take.fit) fitFirstRoute(it.points, pts, if (take.rises) SheetRise.FIT_WAIT_MS else 0L)")) // recalc moved to PlanRecalcSlice (piece 9b)
+        assertTrue(sourceFile("ui/plan/PlanRecalcState.kt").readText().contains("if (take.fit) fitFirstRoute(it.points, pts, if (take.rises) SheetRise.FIT_WAIT_MS else 0L)")) // recalc moved to PlanRecalcSlice (piece 9b)
     }
 
     /** The view model's adapters of [MapViewSlice] (no unit test drives them): what the camera port turns into, the clocks, the position. */

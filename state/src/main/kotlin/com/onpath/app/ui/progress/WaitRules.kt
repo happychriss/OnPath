@@ -1,0 +1,228 @@
+package com.onpath.app.ui.progress
+
+import com.onpath.app.data.ProgressMemory
+import com.onpath.app.debug.Problems
+import com.onpath.app.domain.OneBar
+import com.onpath.app.domain.RouteShares
+import com.onpath.app.domain.TimeLeft
+import com.onpath.app.domain.WaitStep
+import com.onpath.app.domain.WaitSteps
+import com.onpath.app.routing.PlanPointRow
+import com.onpath.strings.*
+
+/**
+ * The route's wait window (owner 2026-11-27, „realistischer … transparenter“): the legs + „prüfen“ as steps (at most 3
+ * shown), how long it runs, and a bar in pieces – one per leg routed, the running one filling slowly (owner 2026-11-27
+ * evening, „Schritt-Balken“) – no percent: how long a route takes cannot be measured beforehand (2–5× apart on long
+ * ones), a number crept to 99 % and stood there. [elapsedS] counts from the start of the wait, across a second try with
+ * more time; [afterMap]: the map for the place was just loaded in its own window – „Karte geladen ✓“ is the first row, so
+ * it reads as one way on, not a new start.
+ */
+data class RouteWaitUi(val percent: Int, val steps: List<WaitStep>, val secondsLeft: Int?, val late: Boolean = false,
+                       val elapsedS: Int = 0, val afterMap: Boolean = false,
+                       /** The run's search estimate on this phone ([RouteEstimate], app only); shown above 5 s: „· etwa 1–2 min“. */
+                       val estimateS: Double? = null,
+                       /** The bar's pieces: the plan's legs as the router reports them (visible legs; support points inside one leg make it fill evenly, not more pieces). */
+                       val pieces: Int = 1,
+                       /** The pieces finished (legs routed; all of them while „prüfen“ runs). */
+                       val piecesDone: Int = 0,
+                       /**
+                        * The part of the whole bar that is really done (0..1): finished legs + the router's own share of the
+                        * running one; 1 while „prüfen“ runs; < 0 = the router reports nothing for the running leg (it then
+                        * shows Android's calm indeterminate bar). Never the time-driven [percent] (review step 6, finding 1).
+                        */
+                       val pieceFill: Float = -1f) {
+    val window: WaitWindowUi get() = WaitWindowUi(WaitSign.ROUTE, Txt.s(Res.string.wait_title_route), percent,
+        if (afterMap) WaitSteps.shown(listOf(WaitStep(Txt.s(Res.string.wait_step_map_loaded), com.onpath.app.domain.WaitStepState.DONE, null)) + steps) else steps,
+        line, pieces = pieces.coerceAtLeast(1), piecesDone = piecesDone, pieceFill = pieceFill)
+
+    /** „läuft seit 0:42“, with an estimate „läuft seit 0:42 · etwa 1–2 min“. */
+    val line: String get() {
+        val since = "${elapsedS / 60}:${(elapsedS % 60).toString().padStart(2, '0')}"
+        val est = estimateS?.takeIf { it > com.onpath.app.routing.RouteCost.SHOW_IN_WAIT_ABOVE_S && !it.isInfinite() }
+        return if (est == null) Txt.s(Res.string.wait_running_since, since)
+            else Txt.s(Res.string.wait_running_since_est, since, com.onpath.app.routing.RouteCost.words(est, short = true))
+    }
+}
+
+/**
+ * The search estimate of the plan run [gen] ([com.onpath.app.routing.LongRule.runS]): set where the app starts a run, read by
+ * the route's wait window (its call site passes no estimate). Main thread only; null = none (the planner sets none).
+ */
+object RouteEstimate {
+    var gen: Int = -1
+    var seconds: Double? = null
+    fun set(gen: Int, seconds: Double?) { this.gen = gen; this.seconds = seconds }
+    fun of(gen: Int): Double? = seconds.takeIf { this.gen == gen }
+}
+
+/**
+ * The map wait and the route wait one after the other (search → „Hierhin“ → route): the map window's end, so the route's
+ * window can say „Karte geladen ✓“ instead of starting anew (owner 2026-11-27). Uptime ms; -1 = none.
+ */
+object WaitChain {
+    /** The route window follows the map's within this long. */
+    const val FOLLOWS_MS = 10_000L
+    var mapDoneAt: Long = -1L // main thread only (the map window and the route window tick there)
+    fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS
+}
+
+/**
+ * Route calculation is form A too (owner 2026-11-19 „besser eher zu A als den Benutzer zu verunsichern“): the legs the
+ * router works on are the steps – each the same share, its own progress the router's search ([com.onpath.app.domain.WaitBar])
+ * –, „prüfen“ (times, warnings, what reaches a stop) the last step with its learned share ([RouteShares]). The ONE bar
+ * never goes back and never stands ([OneBar]). Fed about every second while the plan screen is up, also when the run is
+ * quick and no window shows: each run's measured times teach the check's share. Pure (time passed in), unit-tested.
+ */
+class RouteWait(private val memory: ProgressMemory) {
+    private var bar = OneBar()
+    private var startMs = -1L
+    private var checkFromMs = -1L
+    private var sawShare = false
+    private var gen: Int? = null
+    /** When this wait began – kept across a new run that follows within [GOES_ON_MS] (a second try with more time). */
+    private var waitStartMs = -1L
+    private var lastEndMs = -1L
+    private var afterMap = false
+
+    /**
+     * [routing]: a run is on; [progress] = legs done / legs to route (null = not known yet); [share] = the legs' share
+     * 0..1 ([com.onpath.app.domain.WaitBar], null = not known, or every leg routed); [labels] = the legs' names when known.
+     * [gen] = the run's generation (RouteRun.gen): a new run while one is on (an edit, an activity change, routing data
+     * arriving – routing stays on) starts afresh, the old one teaches nothing. Null = no run.
+     */
+    fun update(routing: Boolean, progress: Pair<Int, Int>?, share: Float?, labels: List<String>?, now: Long, gen: Int): RouteWaitUi? {
+        if (!routing) { finish(now); return null }
+        if (this.gen != gen) { reset(); this.gen = gen }
+        if (startMs < 0) {
+            startMs = now
+            // one wait goes on: a new run soon after the last (the time limit's „Weiter warten“, routing data arriving)
+            if (waitStartMs < 0 || lastEndMs < 0 || now - lastEndMs > GOES_ON_MS) { waitStartMs = now; afterMap = WaitChain.follows(now) }
+        }
+        if (share != null) sawShare = true
+        val total = (progress?.second ?: 0).coerceAtLeast(1)
+        val done = (progress?.first ?: 0).coerceIn(0, total)
+        val checking = (progress != null && progress.second > 0 && progress.first >= progress.second) || (share == null && sawShare)
+        if (checking && checkFromMs < 0) checkFromMs = now
+        val check = memory.routeCheck
+        val legs = 1 - check
+        val legsFrac = if (checking) 1.0 else (share?.toDouble() ?: (done.toDouble() / total)).coerceIn(0.0, 1.0)
+        val raw = legs * legsFrac
+        val stepEnd = if (checking) 1.0 else legs * (done + 1) / total
+        // the step's own time left: the legs' pace so far for the rest of this leg; the check by its share of the legs' time
+        val gone = now - startMs
+        val stepLeftMs = if (checking) {
+            val legsMs = (checkFromMs - startMs).coerceAtLeast(0)
+            val expected = legsMs * check / legs
+            maxOf(expected - (now - checkFromMs), expected / 2).toLong()
+        } else if (legsFrac > 0.02) ((gone / legsFrac) * ((done + 1.0) / total - legsFrac)).toLong().coerceAtLeast(0) else null
+        val pct = bar.next(raw, stepEnd, stepLeftMs, now, stepStart = if (checking) legs else legs * done / total)
+        val names = labels?.takeIf { it.size == total } ?: (1..total).map { Txt.s(Res.string.wait_leg, it) }
+        val rows = names.map { it to null } + ((if (checking) Txt.s(Res.string.wait_step_checking) else Txt.s(Res.string.wait_step_check)) to null)
+        // a time only while the router measures (its share within the legs, or the check with its learned share): a leg it
+        // reports nothing of promises none – the bar creeps on, the time is not read off the creep (owner 2026-11-19,
+        // „noch etwa 5 Sekunden“ and then minutes); the planner's WebWait has the same rule
+        val left = if (checking || share != null) TimeLeft.seconds(bar.measured, gone, null) else null
+        return RouteWaitUi(pct, WaitSteps.of(rows, if (checking) total else done), left, bar.late,
+            elapsedS = ((now - waitStartMs) / 1000).toInt(), afterMap = afterMap, estimateS = RouteEstimate.of(gen), pieces = total,
+            piecesDone = if (checking) total else done,
+            // real progress only: every leg while „prüfen“ runs; else finished legs + the router's share of the running one
+            pieceFill = when {
+                checking -> 1f
+                share != null -> ((share * total).coerceIn(done.toFloat(), (done + 1).toFloat()) / total).coerceIn(0f, 1f)
+                else -> -1f
+            })
+    }
+
+    /** The run ended: its legs' and check's times teach the check's share; the next run starts afresh. */
+    private fun finish(now: Long) {
+        if (startMs < 0) return
+        lastEndMs = now
+        if (checkFromMs > startMs) try {
+            memory.routeCheck = RouteShares.learn(memory.routeCheck, checkFromMs - startMs, now - checkFromMs)
+        } catch (e: Exception) { Problems.warn("routing", "Route wait: the check's share not learned", e) }
+        reset()
+    }
+
+    private fun reset() { bar = OneBar(); startMs = -1L; checkFromMs = -1L; sawShare = false }
+
+    companion object {
+        /** A new run this soon after the last continues the same wait (its time goes on). */
+        const val GOES_ON_MS = 60_000L
+
+        /**
+         * The legs' names "Algund → Leiter Alm" from the Points list [rows] when the router works on every leg of the
+         * [points] (none from the cache: [total] = points − 1); else null (they are counted: "Abschnitt 2").
+         */
+        fun legLabels(rows: List<PlanPointRow>, points: Int, total: Int?): List<String>? {
+            if (total == null || total != points - 1 || points < 2) return null
+            val byIndex = rows.associateBy { it.planIndex }
+            // a round trip's closing point is no row: its name is the start's
+            fun name(i: Int) = (byIndex[i] ?: if (i == points - 1) byIndex[0] else null)?.name?.takeIf { it.isNotBlank() }
+            return (0 until total).map { i -> "${name(i) ?: return null} → ${name(i + 1) ?: return null}" }
+        }
+    }
+}
+
+/** What the wait window waits for – its sign: the map (cloud), a route (route sign), offline (cloud crossed), failed (⚠). */
+enum class WaitSign { MAP, ROUTE, OFFLINE, FAILED }
+
+/**
+ * Form A ("ich muss warten", owner 2026-11-19): one window over the map, always the same frame – sign + title, ONE bar
+ * 0–100 over all steps with its number beside it (never back, never standing – [com.onpath.app.domain.OneBar]), at most
+ * 3 step rows with ticks ([WaitSteps]), the time left ("noch etwa 20 Sekunden") or why it waits ([line]), the buttons
+ * (Cancel). [paused]: the bar stands grey (offline, waiting for Wi-Fi); [bar] false: no bar (failed).
+ */
+data class WaitWindowUi(
+    val sign: WaitSign,
+    val title: String,
+    /** 0..100 over all steps. */
+    val percent: Int,
+    val steps: List<WaitStep>,
+    /** "noch etwa 20 Sekunden", or why it waits / what failed; null = nothing (not estimable yet). */
+    val line: String?,
+    val paused: Boolean = false,
+    val bar: Boolean = true,
+    /** A sentence under the title, e.g. why it takes minutes (the server builds the map first); null = none. */
+    val note: String? = null,
+    /**
+     * > 0: the bar in pieces without a number (the route, owner 2026-11-27: „ein Stück pro fertigem Abschnitt, keine Prozent“)
+     * – one piece per leg routed, filled by real progress only ([pieceFill], [filledPieces]); 0: one plain bar (map loads).
+     */
+    val pieces: Int = 0,
+    /** With [pieces]: the pieces finished – real legs routed, never estimated. */
+    val piecesDone: Int = 0,
+    /**
+     * With [pieces]: the part of the bar really done (0..1) – finished legs + the router's own share of the running one, 1
+     * while „prüfen“ runs; < 0 = the router reports nothing for the running leg: no creep, Android's calm indeterminate bar
+     * in that piece (owner / VISION 2026-11-27: never a made-up progress). Never the time-driven [percent].
+     */
+    val pieceFill: Float = 1f,
+    /** What is counted: „28 von 45 Kartenbereichen · 290 von 470 MB“; null = nothing. Its own row under the steps. */
+    val count: String? = null,
+    /** Under [count]: „1 Kartenbereich konnte nicht geladen werden“; null = none. */
+    val hint: String? = null,
+    /** „Lädt über Mobilfunk.“ – with the link „Einstellung ändern“ beside it; null = none. */
+    val mobileLine: String? = null,
+) {
+    /** The router reports real progress for the running piece. */
+    val measured: Boolean get() = pieceFill >= 0f
+    /** How many pieces are filled, the running one partly: [pieceFill] of [shownPieces] while measured, else the finished ones – never fewer than [doneShown]. */
+    val filledPieces: Float get() = if (measured) maxOf(doneShown.toFloat(), shownPieces * pieceFill) else doneShown.toFloat()
+    /** The finished pieces as drawn (more legs than [MAX_PIECES] share a piece). */
+    val doneShown: Int get() = if (pieces <= 0) 0 else (piecesDone.coerceIn(0, pieces) * shownPieces / pieces)
+    /** The piece that shows the indeterminate bar; null = none (measured, or every piece done). */
+    val runningPiece: Int? get() = doneShown.takeIf { !measured && pieces > 0 && it < shownPieces }
+    /** The pieces drawn: at most [MAX_PIECES] (more legs than that share a piece – never a hairline). */
+    val shownPieces: Int get() = pieces.coerceIn(0, MAX_PIECES)
+
+    companion object {
+        const val MAX_PIECES = 20
+    }
+}
+
+/** A button of the window: a verb ("Abbrechen", "Erneut versuchen"). */
+class WaitButton(val label: String, val onClick: () -> Unit)
+
+/** One load in the details: its name and where it stands ("fertig", "lädt", "wird vorbereitet", "fast fertig"). */
+data class BesideRow(val name: String, val state: String)

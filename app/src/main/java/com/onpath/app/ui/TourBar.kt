@@ -1,21 +1,14 @@
 package com.onpath.app.ui
 
 import com.onpath.strings.*
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.BorderStroke
@@ -24,7 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -40,11 +32,9 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.onpath.app.debug.Problems
 import androidx.compose.runtime.setValue
-import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -57,8 +47,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
@@ -74,9 +62,6 @@ fun RecDot(paused: Boolean, modifier: Modifier = Modifier) {
 /** What the end sheet shows of the tour: distance, moving time, ascent (from the running recording). */
 data class EndStats(val distanceM: Double, val elapsedS: Long, val ascentM: Double)
 
-/** The way back from the end sheet: "Weiter" (owner 2026-11-06, one word after a pause / at the end). */
-internal fun keepGoingLabel(): String = Txt.s(Res.string.nav_continue) // owner 2026-11-06: one word – "Weiter"
-
 /**
  * "Tour beenden?": a sheet from the bottom – header (activity sign, title, activity, ✕); distance · time · ascent and the
  * big green "Tour speichern" where the thumb is – nothing about the plan (owner 2026-11-06: the tour and the plan are two
@@ -91,7 +76,8 @@ fun EndTourDialog(
     title: String = str(Res.string.nav_end_tour_title),
     activity: com.onpath.app.routing.Activity? = null,
     stats: EndStats? = null,
-    keepLabel: String = keepGoingLabel(),
+    // owner 2026-11-26: „ein ganz normaler Abbrechen-Button“ – back to the pause (was „Weiter“)
+    keepLabel: String = Txt.s(Res.string.common_cancel),
     /** Screenshot tests: the sheet drawn at the bottom of the screen itself (Paparazzi draws no sheet window). */
     inline: Boolean = false,
 ) {
@@ -193,6 +179,7 @@ private fun EndKeepAndDelete(keepLabel: String, onKeep: GuardedTap, onDelete: Gu
             Text(keepLabel, color = OnPathColors.ActionGo, style = MaterialTheme.typography.titleMedium, maxLines = 1)
         }
     }
+    // a plain tap (owner 2026-11-27: the hold is already at Anhalten, and a deleted tour goes to the recycle bin)
     val delete: @Composable (Modifier) -> Unit = { m ->
         OutlinedButton(onClick = onDelete.onClick, interactionSource = onDelete.source, modifier = m.heightIn(min = 56.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
@@ -385,7 +372,7 @@ fun RouteBackDialog(onYes: () -> Unit, onNo: () -> Unit) {
         onDismissRequest = {},
         icon = { Icon(Icons.Filled.Flag, null) },
         title = { Text(str(Res.string.nav_route_back_title)) },
-        text = { DialogText(str(Res.string.nav_route_back_text)) },
+        // title + two buttons, no text (owner 2026-11-27)
         confirmButton = { TextButton(colors = ActionButtons.goText(), onClick = onYes) { Text(str(Res.string.nav_route_back)) } },
         dismissButton = { TextButton(onClick = onNo) { Text(str(Res.string.nav_just_record)) } },
         properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -393,18 +380,41 @@ fun RouteBackDialog(onYes: () -> Unit, onNo: () -> Unit) {
 }
 
 /**
- * A plan far longer than a day (e.g. a point in another country by mistake). Asked before anything is routed or
- * loaded. Cancel takes back the change that made it so long (AppViewModel.cancelRun). Stays until a button is tapped:
- * an outside tap or Back must not undo anything.
+ * Before a long run (owner 2026-11-27, [com.onpath.app.routing.RouteCost]): the longest leg's search on this phone,
+ * honest as a range – „Lange Strecke: etwa 3–6 Minuten“, „Hilden → München, 475 km am Stück.“, buttons „Abbrechen“
+ * ([onCancel]: the points stay without a route) · „Berechnen“ ([onPlan]) – no „Zwischenziel setzen“ (owner 2026-11-27).
+ * A leg beyond the phone's capacity ([seconds] infinite): „Zu weit für das Handy“ with OK only (the point is taken back).
+ * Without a [leg] (a plan beyond a day, the old rule): the day question as before. Stays until a button is tapped: an
+ * outside tap or Back must not undo anything.
  */
 @Composable
-fun LongRouteDialog(seconds: Double, activity: com.onpath.app.routing.Activity, onPlan: () -> Unit, onCancel: () -> Unit) {
+fun LongRouteDialog(seconds: Double, activity: com.onpath.app.routing.Activity, onPlan: () -> Unit, onCancel: () -> Unit,
+                    leg: LongLegNames? = LongLegShown.leg) {
+    val shown = leg?.takeIf { it.ask.estimateS == seconds }
+    if (shown != null) {
+        AlertDialog(
+            onDismissRequest = {},
+            icon = { Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Warn) },
+            title = { Text(com.onpath.app.routing.RouteCost.askTitle(shown.ask, phone = true)) },
+            text = { DialogText(com.onpath.app.routing.RouteCost.askText(shown.ask, shown.from, shown.to, stopHint = false, phone = true)) },
+            confirmButton = {
+                if (shown.ask.beyond) TextButton(onClick = onCancel) { Text(str(Res.string.common_ok)) }
+                else TextButton(onClick = onPlan) { Text(str(Res.string.plan_calculate)) }
+            },
+            dismissButton = if (shown.ask.beyond) null else ({
+                TextButton(onClick = onCancel) { Text(str(Res.string.common_cancel)) }
+            }),
+            properties = LongRouteDialogRules.properties,
+        )
+        return
+    }
     AlertDialog(
         onDismissRequest = {},
         icon = { Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Warn) },
         title = { Text(str(Res.string.nav_long_route_title)) },
         text = { DialogText(com.onpath.app.routing.LongRoute.text(seconds, activity)) },
-        confirmButton = { TextButton(colors = ActionButtons.editText(), onClick = onPlan) { Text(str(Res.string.nav_plan_anyway)) } },
+        // owner 2026-11-28: fits → Abbrechen / Berechnen, never „Trotzdem planen“ (this form too: a question without its leg)
+        confirmButton = { TextButton(onClick = onPlan) { Text(str(Res.string.plan_calculate)) } },
         dismissButton = { TextButton(onClick = onCancel) { Text(str(Res.string.common_cancel)) } },
         properties = LongRouteDialogRules.properties,
     )
@@ -412,7 +422,7 @@ fun LongRouteDialog(seconds: Double, activity: com.onpath.app.routing.Activity, 
 
 /**
  * Problem 9: a tap outside "This route is very long" or Back must not undo – the question stays until a button
- * (Plan anyway / Cancel) answers it.
+ * (Berechnen / Abbrechen) answers it.
  */
 internal object LongRouteDialogRules {
     val properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)

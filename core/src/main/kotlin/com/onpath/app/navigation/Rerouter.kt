@@ -6,9 +6,11 @@ import com.onpath.app.debug.UserText
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.RouteCancel
+import com.onpath.app.routing.RouteCost
 import com.onpath.app.routing.RouteLimits
 import com.onpath.app.routing.RouteResult
 import com.onpath.app.routing.RoutingEngine
+import com.onpath.app.routing.withTrails
 import com.onpath.app.routing.RoutingException
 import com.onpath.app.routing.StraightLineEngine
 import com.onpath.app.time.RouteTimes
@@ -51,6 +53,8 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
          * just walked is tried on the way one is going too ([Onward], field tour 221). Empty = no direction known.
          */
         val recent: List<GeoPoint> = emptyList(),
+        /** The followed plan's marked-trails level ([com.onpath.app.routing.MarkedTrails]); null = the engine's own. */
+        val trails: Int? = null,
     )
 
     enum class Reason { NO_DATA, NO_WAY, TIMEOUT, CANCELLED, UNAVAILABLE }
@@ -86,6 +90,12 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
         val t0 = clock()
         if (engine is StraightLineEngine) return Failed(Reason.UNAVAILABLE, "Offline router not available", 0)
         if (!req.original.isUsable) return Failed(Reason.NO_WAY, "Nothing to rejoin", 0)
+        // the same limit as in Plan ([RouteCost.beyond]; owner 2026-11-29: „Hinführen“ from 828 km away): a leg no phone holds
+        // is never searched – the first leg here is the way to the start / to the stops still ahead
+        if (tooFar(req)) {
+            Problems.info("routing", "Re-route leg beyond the phone's capacity – not searched")
+            return Failed(Reason.NO_WAY, "Too far to calculate on the phone", clock() - t0)
+        }
         if (req.toStart) return leadThere(req, t0, cancel)
         // never past a stop not reached yet: abeam of the line beyond it is no reason to leave it out (bug G02)
         val base = RerouteTargets.base(req.original, req.position, req.progressM, req.stops, req.visited)
@@ -233,6 +243,17 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
     }
 
     /**
+     * Every way this request could start with is beyond the phone's memory ([RouteCost.beyond], straight km): to the start
+     * for [Request.toStart], else to the nearest point of the line. Off the route a nearer way back may still be there.
+     */
+    private fun tooFar(req: Request): Boolean {
+        val start = req.original.points.first()
+        val m = if (req.toStart) Geo.distance(req.position, start)
+            else req.original.match(req.position, 0.0, req.original.lengthM)?.distanceM ?: Geo.distance(req.position, start)
+        return RouteCost.beyond(m / 1000.0)
+    }
+
+    /**
      * "Guide me" (never on the route yet): a plan → a fresh route here → the start → ALL points → the destination; a
      * track, or when that is not found → the way to the start and then the whole line as planned. Nothing is skipped.
      * Owner 2026-11-03 (field, a round trip from home: "die Rundtour ist aufgelöst"): every tour starts at point ①. A
@@ -349,6 +370,9 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
     private fun skipsRoute(legM: Double, sectionM: Double) = legM + SKIP_SLACK_M < SKIP_RATIO * sectionM
 
     companion object {
+        /** The re-router for [request]: [engine] routing with the followed plan's own marked-trails level. */
+        fun of(engine: RoutingEngine, request: Request): Rerouter = Rerouter(engine.withTrails(request.trails))
+
         const val PER_REQUEST_MS = 8_000L
         const val TOTAL_MS = 12_000L
         private const val MIN_LEFT_MS = 300L

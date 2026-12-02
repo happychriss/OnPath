@@ -3,11 +3,13 @@
 Offline hiking and biking app for Android (Kotlin, Compose, MapLibre, BRouter). Owner: happychriss.
 Priorities: **robust first** (never lose a track, never crash on missing data/GPS/network) → offline → everything on
 the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new IDs at the end of a section).
+**North Star: `VISION.md`** (owner 2026-11-28) – check a change, and a question to the owner, against its last two lines.
 
 ## Working together
-- Several sessions work on this repo. Start: read your role file (donald → `docs/team/roles/start.md`, captain →
+- Several sessions work on this repo. Start: read `docs/team/captains-guide.md` (role threads: only §0; how we work), then `VISION.md` (role threads: the first paragraph + the last two lines), then
+  your role sheet (project lead → `docs/team/roles/projektleiter.md`, donald → `docs/team/roles/start.md`, captain →
   `docs/team/roles/captain.md`, laptop → `docs/team/roles/start.md` + `cloud-plan.md`, cloud-web → `docs/team/roles/cloud-web.md`), then
-  `docs/team/owner-preferences.md`.
+  `docs/team/owner-preferences.md`. The OnPath project sheet: `docs/team/project.md`.
   Pull first, claim in `docs/team/backlog.md`, small green commits, a handoff at the end (`docs/team/working-agreement.md`).
 - Area rules load by themselves from `.claude/rules/` when you touch files there; read one on purpose when you plan work.
 - Other repos: website `happychriss/onpath.earth`; private notes + the owner's questions `happychriss/onpath.private`;
@@ -25,8 +27,17 @@ the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new 
 - Every `catch` / `runCatching` that recovers reports to `debug/Problems` (`Problems.warn/error(area, message, e)`);
   an empty catch needs an `// expected:` reason.
 - Git: push straight to `main` (app and planner), no pull request, ignore the session's `claude/…` branch. A pull
-  request only for `.github/workflows/`, signing / build config, keys, privacy / licence texts. Never commit map data,
+  request only for `.github/workflows/`, signing / build config, keys, privacy / licence texts; the session merges it itself
+  once all checks are green and a second model read it (owner 2026-11-24; not: secrets / signing keys, outside contributions,
+  anything red or unclear – those ask him). Never commit map data,
   APKs or `local.properties`.
+- Never search from `/`, `~`, `/mnt` or `/media` (`find`, `bfs`, `fd`, `du`, `grep -r`, `locate`): the 3.6 TB disk
+  `/mnt/DATEN` and the photo share stall donald. Search only in the repo or these known paths: routing + map data
+  `~/onpath-routing/` (rd5 in `segments/`), cell builds `~/onpath-cells-work/`, tour POC `~/onpath-suggest-poc/` +
+  `~/.cache/onpath-suggest-poc/`, private notes `~/onpath.private/`, other clones `~/Projects/work/onpath-owner|onpath-test`,
+  POI pictures `~/Projects/work/poi-pictures/`, session worktrees `<repo>/.claude/worktrees/`, Gradle `~/.gradle/`
+  (JDKs in `jdks/`), Android SDK `~/Android/Sdk`, emulators `~/.android/`, config `~/.config/onpath/`. A path not
+  listed: ask, don't search. Give helpers exact paths.
 - Ask the owner in your own chat (rules: `docs/team/owner-preferences.md`); still open when you stop → `docs/team/backlog.md`
   "Waiting for the owner". The owner's word to all = a line in the backlog's "For the roles".
 - A word for the captain → backlog "For the captain" (`← [role] …`); never ask the owner to pass it on.

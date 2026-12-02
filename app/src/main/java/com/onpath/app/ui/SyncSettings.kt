@@ -90,13 +90,14 @@ enum class PairResult {
 /**
  * Where the app goes after Pair / Unpair (owner 2026-10-30: unpairing as simple as pairing): a pairing made (first
  * browser or another one) or ended → straight back to the Plan screen (Settings and My routes closed) with its strip and
- * OK at the top of the map, until OK; anything else stays where it is, without a strip.
+ * OK at the top of the map, until OK; anything else stays where it is, without a strip. Started from the row in Meine Touren
+ * (Chriss 2026-11-30 21:15) and that page still open: back there, where the tours arrive.
  */
 object PairLanding {
     data class Screens(val settingsOpen: Boolean, val settingsPage: SettingsPage?, val routesOpen: Boolean, val note: SyncNote?)
 
-    fun after(result: PairResult, now: Screens): Screens = when (result) {
-        PairResult.PAIRED, PairResult.JOINED -> plan(SyncNote.PAIRED)
+    fun after(result: PairResult, now: Screens, fromRoutes: Boolean = false): Screens = when (result) {
+        PairResult.PAIRED, PairResult.JOINED -> land(SyncNote.PAIRED, fromRoutes && now.routesOpen)
         else -> now.copy(note = null)
     }
 
@@ -105,25 +106,24 @@ object PairLanding {
      * "Unpaired. …"; not reached (offline, other answers – unpaired on the phone anyway) → Plan + the sentence to
      * unpair the browser too; not stored here (-2) → stay on Browser sync (its red line), no strip.
      */
-    fun afterUnpair(status: Int, now: Screens): Screens = when (status) {
-        200, 404, 410 -> plan(SyncNote.UNPAIRED)
+    fun afterUnpair(status: Int, now: Screens, fromRoutes: Boolean = false): Screens = when (status) {
+        200, 404, 410 -> land(SyncNote.UNPAIRED, fromRoutes && now.routesOpen)
         UNPAIR_NOT_STORED -> now.copy(note = null)
-        else -> plan(SyncNote.UNPAIRED_OFFLINE)
+        else -> land(SyncNote.UNPAIRED_OFFLINE, fromRoutes && now.routesOpen)
     }
 
     /** [PlanSync.unpair]'s status when the phone could not forget the pairing (storage). */
     const val UNPAIR_NOT_STORED = -2
 
-    private fun plan(note: SyncNote) = Screens(settingsOpen = false, settingsPage = null, routesOpen = false, note = note)
+    private fun land(note: SyncNote, inRoutes: Boolean) = Screens(settingsOpen = false, settingsPage = null, routesOpen = inRoutes, note = note)
 }
 
 /** The text of a [SyncNote] strip. */
-@Composable
-fun syncNoteText(note: SyncNote): String = when (note) {
-    SyncNote.PAIRED -> str(Res.string.sync_paired_plan)
-    SyncNote.UNPAIRED -> str(Res.string.sync_unpaired_plan)
-    SyncNote.UNPAIRED_OFFLINE -> str(Res.string.sync_unpaired_plan_offline)
-}
+fun syncNoteText(note: SyncNote): String = Txt.s(when (note) {
+    SyncNote.PAIRED -> Res.string.sync_paired_plan
+    SyncNote.UNPAIRED -> Res.string.sync_unpaired_plan
+    SyncNote.UNPAIRED_OFFLINE -> Res.string.sync_unpaired_plan_offline
+})
 
 /**
  * A pairing just made or ended, at the top of the Plan map (owner 2026-10-30): what it means + OK – a HINWEIS box
@@ -135,26 +135,10 @@ fun syncNoteMessage(note: SyncNote, onOk: () -> Unit): Message {
     return Message(MessageKind.HINWEIS, title, detail, listOf(MessageButton(str(Res.string.common_ok), onOk)))
 }
 
-/**
- * ☰ → "Pair with browser" (owner 2026-10-30: shorter pairing): not paired → the phone's camera at once (it reads the QR
- * code; the `#pair=` link comes back through PlanLinks). The one line "On your computer open plan.onpath.earth → …" is
- * shown once before, as a question box on the map with "Open camera" – no dialog; after the camera opened once, one
- * tap. Paired, or a sync problem to look at → Settings → Browser sync (status, Unpair). No camera app → that page with
- * its steps (fallback). Pure, unit-tested.
- */
+/** The phone's camera reads the pairing code; the `#pair=` link comes back through PlanLinks. Pure, unit-tested. */
 object PairEntry {
-    enum class Step { SETTINGS, HINT, CAMERA }
-
     /** `MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA`: the camera app in photo mode (Google / Samsung read QR codes there). */
     const val CAMERA_ACTION = "android.media.action.STILL_IMAGE_CAMERA"
-
-    /** Unpaired in the browser ([BrowserLink.UNPAIRED], no problem) = pairing again: the camera as when not paired. */
-    fun step(s: SyncState, hintSeen: Boolean): Step = when {
-        SyncMenuUi.attention(s) != null -> Step.SETTINGS
-        s.paired && s.browser != BrowserLink.UNPAIRED -> Step.SETTINGS
-        !hintSeen -> Step.HINT
-        else -> Step.CAMERA
-    }
 
     /**
      * Opens the camera through [start] (startActivity of [CAMERA_ACTION]); no camera app (it throws) → [fallback].
@@ -168,12 +152,6 @@ object PairEntry {
     }
 }
 
-/** The pairing step before the camera opens (first time): what to do on the computer + Cancel / Open camera (FRAGE). */
-@Composable
-fun pairHintMessage(onCamera: () -> Unit, onCancel: () -> Unit): Message =
-    Message(MessageKind.FRAGE, str(Res.string.sync_pair_hint), icon = Icons.Outlined.QrCodeScanner,
-        buttons = listOf(MessageButton(str(Res.string.common_cancel), onCancel), MessageButton(str(Res.string.sync_open_camera), onCamera)))
-
 class SyncCallbacks(
     val onOpenCamera: () -> Unit = {},
     val onPair: () -> Unit = {},
@@ -182,93 +160,37 @@ class SyncCallbacks(
     val onUnpair: () -> Unit = {},
 )
 
-/** Why the ☰ button carries an amber dot (owner 2026-10-30): only what needs the user – never plain offline. */
+/** Why the browser sync needs a look (owner 2026-10-30): only what needs the user – never plain offline. */
 enum class SyncAttention { FULL, REFUSED, STORAGE, ENDED, STALE }
 
-/**
- * The ☰ item for the browser sync (owner 2026-10-30): not paired "Pair with browser"; paired "Paired with browser ✓"
- * with a grey line "Pixel 8 ↔ Chrome on Linux · synced 1 min ago"; a problem worth attention ([warning]) makes the item amber
- * with the reason as its line, and an amber dot on the ☰ button. Tap → Settings → Browser sync.
- */
-data class SyncMenuUi(
-    val paired: Boolean = false,
-    /** Second line: "<device> ↔ <browser> · synced <ago>" (paired), "Unpaired in the browser", the reason (problem); null = none. */
-    val line: String? = null,
-    /** Why the item is amber and ☰ has the dot; null = all well (or not paired). */
-    val warning: SyncAttention? = null,
-    /** Paired, the browser not seen yet: "Paired with browser" without ✓ (never "connected" before its hello). */
-    val waiting: Boolean = false,
-) {
+/** The rule for the amber browser row in Meine Touren (Chriss 2026-11-30; before that the dot on ☰) and its reason. */
+object SyncTrouble {
+    /** Paired and online, passes run, but none ended well for this long: worth a look. */
+    const val STALE_MS = 6 * 3_600_000L
+
     /**
-     * The ☰ item's one line (owner 2026-11-07): "Browser-Kopplung" while paired here (a browser seen, waiting for its
-     * hello, or a problem), else "Mit Browser koppeln" – also after the browser unpaired itself (pair again).
+     * Mailbox full, server refused, sync files not written, the pairing ended in the
+     * browser (until Browser sync is opened), or paired and online with no good pass for > [STALE_MS]: the last pass
+     * (not offline) ended more than that after the last good one (or the pairing). No pass meanwhile – the app in
+     * the background, a tour – is no reason. Never for offline, never when not paired (apart from "ended").
      */
-    val labelPaired: Boolean get() = paired
-
-    companion object {
-        /** Paired and online, passes run, but none ended well for this long: worth a look. */
-        const val STALE_MS = 6 * 3_600_000L
-
-        /**
-         * The rule for the amber dot: mailbox full, server refused, sync files not written, the pairing ended in the
-         * browser (until Browser sync is opened), or paired and online with no good pass for > [STALE_MS]: the last pass
-         * (not offline) ended more than that after the last good one (or the pairing). No pass meanwhile – the app in
-         * the background, a tour – is no reason. Never for offline, never when not paired (apart from "ended").
-         */
-        fun attention(s: SyncState): SyncAttention? {
-            if (!s.paired) return if (s.ended) SyncAttention.ENDED else null
-            return when (val p = s.problem) {
-                SyncProblem.Offline -> null
-                is SyncProblem.Refused -> if (p.status == 507) SyncAttention.FULL else SyncAttention.REFUSED
-                SyncProblem.Storage -> SyncAttention.STORAGE
-                else -> if (s.checkedMs - maxOf(s.lastOkMs, s.sinceMs) > STALE_MS) SyncAttention.STALE else null
-            }
+    fun attention(s: SyncState): SyncAttention? {
+        if (!s.paired) return if (s.ended) SyncAttention.ENDED else null
+        return when (val p = s.problem) {
+            SyncProblem.Offline -> null
+            is SyncProblem.Refused -> if (p.status == 507) SyncAttention.FULL else SyncAttention.REFUSED
+            SyncProblem.Storage -> SyncAttention.STORAGE
+            else -> if (s.checkedMs - maxOf(s.lastOkMs, s.sinceMs) > STALE_MS) SyncAttention.STALE else null
         }
-
-        /**
-         * Unpaired in the browser (owner 2026-10-31): "Pair with browser" again with the grey "Unpaired in the browser"
-         * – no amber, it was the user's own action. The time in the line is the phone's own last good pass, so it says
-         * "synced 1 min ago" – never as if the browser was seen then. No browser hello yet (just paired / joined, field
-         * bug 2026-10-31) → no ✓ and the grey "Waiting for the browser …"; a tour recording → "Routes sync after the tour".
-         */
-        fun of(s: SyncState, device: String, now: Long): SyncMenuUi {
-            val warning = attention(s)
-            if (warning == null && s.paired && s.browser == BrowserLink.UNPAIRED) {
-                return SyncMenuUi(paired = false, Txt.s(Res.string.sync_menu_unpaired_browser), null)
-            }
-            if (warning == null && s.paired && s.browser == BrowserLink.WAITING) {
-                return SyncMenuUi(true, Txt.s(Res.string.sync_waiting_browser), null, waiting = true)
-            }
-            val line = when {
-                warning != null -> reason(warning)
-                !s.paired -> null
-                s.afterTour -> Txt.s(Res.string.sync_during_tour)
-                else -> "$device ↔ ${s.peer ?: Txt.s(Res.string.sync_menu_browser)}" +
-                    (if (s.lastOkMs > 0) " · " + Txt.s(Res.string.sync_menu_synced, syncAgo(s.lastOkMs, now)) else "")
-            }
-            return SyncMenuUi(s.paired, line, warning)
-        }
-
-        fun reason(a: SyncAttention): String = Txt.s(when (a) {
-            SyncAttention.FULL -> Res.string.sync_menu_full
-            SyncAttention.REFUSED -> Res.string.sync_menu_refused
-            SyncAttention.STORAGE -> Res.string.sync_menu_storage
-            SyncAttention.ENDED -> Res.string.sync_menu_ended
-            SyncAttention.STALE -> Res.string.sync_menu_stale
-        })
     }
-}
 
-/** The list line under "Browser sync". */
-fun SettingsSummary.sync(ui: SyncUi): Summary = when {
-    ui.askCheck != null -> Summary(Txt.s(Res.string.sync_ask_title), Summary.Attention.ACCENT)
-    !ui.paired -> Summary(Txt.s(Res.string.sync_sum_off))
-    ui.unpairedInBrowser && (ui.problem == null || ui.problem == SyncProblem.Offline) ->
-        Summary(Txt.s(Res.string.sync_menu_unpaired_browser))
-    ui.waiting && (ui.problem == null || ui.problem == SyncProblem.Offline) -> Summary(Txt.s(Res.string.sync_waiting_browser))
-    ui.problem != null && ui.problem != SyncProblem.Offline ->
-        Summary(peerLine(ui), Summary.Attention.PROBLEM)
-    else -> Summary(peerLine(ui))
+    fun reason(a: SyncAttention): String = Txt.s(when (a) {
+        SyncAttention.FULL -> Res.string.sync_menu_full
+        SyncAttention.REFUSED -> Res.string.sync_menu_refused
+        SyncAttention.STORAGE -> Res.string.sync_menu_storage
+        SyncAttention.ENDED -> Res.string.sync_menu_ended
+        SyncAttention.STALE -> Res.string.sync_menu_stale
+    })
 }
 
 private fun peerLine(ui: SyncUi) = ui.peer?.let { Txt.s(Res.string.sync_paired_with, it) } ?: Txt.s(Res.string.sync_paired_browser)
@@ -370,16 +292,19 @@ fun SyncSection(ui: SyncUi, cb: SyncCallbacks, now: Long = System.currentTimeMil
                     }
                 }
                 !ui.paired -> {
-                    Text(str(Res.string.sync_intro), style = MaterialTheme.typography.bodyMedium)
-                    Text(str(Res.string.sync_steps), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = cb.onOpenCamera, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.sync_open_camera)) }
+                    // owner 2026-11-28 11:14: Kamera öffnen first (filled – it is harmless), then one short instruction,
+                    // the browser fallback and one quiet line – no long paragraphs
+                    Button(onClick = cb.onOpenCamera, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.sync_open_camera)) }
+                    Text(str(Res.string.sync_window_steps), style = MaterialTheme.typography.bodyMedium)
+                    Text(str(Res.string.sync_window_fallback), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(str(Res.string.sync_window_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 ui.unpairedInBrowser -> {
                     // the browser unpaired itself (owner 2026-10-31): a grey line, pair again (a scanned code joins this
                     // phone's mailbox, A-017), and the normal Unpair – no "Last synced" (no browser at the other end)
                     SyncStatusLine(str(Res.string.sync_menu_unpaired_browser) to NoticeKind.INFO)
-                    Text(str(Res.string.sync_steps), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedButton(onClick = cb.onOpenCamera, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.sync_open_camera)) }
+                    Button(onClick = cb.onOpenCamera, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.sync_open_camera)) }
+                    Text(str(Res.string.sync_window_steps), style = MaterialTheme.typography.bodyMedium)
                     ui.problem?.takeIf { it != SyncProblem.Offline }?.let { p -> SyncStatusLine(syncProblemText(p)) }
                     UnpairButton { askUnpair = true }
                 }
@@ -421,7 +346,7 @@ private fun SyncInfoRow(title: String, value: String) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(vertical = 6.dp))
         Spacer(Modifier.width(12.dp))
-        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = OnPathColors.Walnut)
+        Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink)
     }
 }
 
@@ -429,8 +354,8 @@ private fun SyncInfoRow(title: String, value: String) {
 @Composable
 private fun UnpairButton(onClick: () -> Unit) =
     OutlinedButton(onClick = onClick, Modifier.heightIn(min = 48.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, OnPathColors.Walnut),
-        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.Walnut)) {
+        border = androidx.compose.foundation.BorderStroke(1.dp, OnPathColors.Green),
+        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.Green)) {
         Text(str(Res.string.sync_unpair))
     }
 

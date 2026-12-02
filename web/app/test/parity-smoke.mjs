@@ -1,6 +1,6 @@
 // The phone's Plan screen features in the browser (docs/design/web-planner.md §11): first-point menu (Start here ·
 // Go here from my position), undo / redo (buttons and keys – the app's PlanHistory), the eye (hold hides route and
-// markers), the compass (turned map → north up), the point menu's "Open in Google Maps" (a new tab with the app's
+// markers), the compass (turned map → north up), the point menu's "Google Maps" (a new tab with the app's
 // link), Export GPX, Points delete, route warnings, and the bottom sheet at phone width. Web layout (§13): toolbar on
 // top, direction arrows, activity drop-down, Points drag, Map content, Save / Save as new. Needs only the rd5 (CI).
 // Usage: node test/parity-smoke.mjs [segmentsDir]
@@ -41,7 +41,7 @@ const clickAt = async (lon, lat, button = 'left') => {
     await page.waitForTimeout(200);
   }
   const p = await page.evaluate(([lo, la]) => { const q = window.__map.project([lo, la]); return [q.x, q.y]; }, [lon, lat]);
-  await page.mouse.click(p[0], p[1], { button });
+  await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1], { button });
 };
 const menuItems = () => page.$$eval('.pointmenu button .txt > span:first-child', (b) => b.map((x) => x.textContent));
 
@@ -51,20 +51,27 @@ await page.waitForFunction(() => document.body.dataset.engine === 'ready', null,
 // 1. first click on an empty plan: "New route" – Start here · Go here (MapGestures.FirstPointMenu)
 await clickAt(11.1600, 46.6700);
 await page.waitForSelector('.pointmenu');
-check((await page.textContent('.menuhead')).includes('New plan') && (await menuItems()).join('|') === 'Start here|Round trip from here|Go here', 'first click: New plan – Start here · Round trip from here · Go here (round trips on for everyone, 72a66e39)');
+check(await page.locator('.pointmenu .menuhead').count() === 0 && (await menuItems()).join('|') === 'Set as start|Set as destination|Suggest round trips', 'first click: no title – Set as start · Set as destination · Suggest round trips (owner 2026-11-26) (round trips on for everyone, 72a66e39)');
 check(await page.isHidden('#undoPill') && await page.isHidden('#undo'), 'no undo before the first change (the undo pill is hidden – the app\'s UndoPill)');
 check(await page.$('#toolbar #undo, #toolbar #redo') === null, 'undo / redo are not in the tool row (owner 2026-11-08: ↶ ↷ there read as „turn the map“)');
+// wide (owner 2026-11-28, panel v2): the search sits on top of the side panel, the bar keeps the tools; the panel slid
+// out, the search is back in the bar – left, the tools right of it, same height
 const tb = await page.locator('#toolbar').boundingBox(), sb = await page.locator('#searchbox').boundingBox();
-const bar = await page.locator('#topbar').boundingBox();
-check(tb.y < 100 && tb.x >= sb.x + sb.width && Math.abs(tb.y - sb.y) < 2 && Math.abs(tb.height - sb.height) < 2 &&
-  tb.x + tb.width <= bar.x + bar.width + 1 && sb.x >= bar.x, 'one top bar: search field left, the tools right in it, same height');
+const bar = await page.locator('#topbar').boundingBox(), psh = await page.locator('#sheet').boundingBox();
+check(tb.y < 100 && tb.x + tb.width <= bar.x + bar.width + 1 && sb.y > bar.y + bar.height && sb.x >= psh.x && sb.x + sb.width <= psh.x + psh.width + 1 && sb.y < psh.y + 80,
+  'wide: the tools in the top bar, the search on top of the side panel');
+await page.click('#sheetTab'); await page.waitForTimeout(400);
+{ const tb2 = await page.locator('#toolbar').boundingBox(), sb2 = await page.locator('#searchbox').boundingBox(), bar2 = await page.locator('#topbar').boundingBox();
+  check(tb2.x >= sb2.x + sb2.width && Math.abs(tb2.y - sb2.y) < 2 && Math.abs(tb2.height - sb2.height) < 2 && sb2.x >= bar2.x && tb2.x + tb2.width <= bar2.x + bar2.width + 1,
+    'the panel slid out: one top bar again – search field left, the tools right in it, same height'); }
+await page.click('#sheetTab'); await page.waitForTimeout(400);
 check(await page.evaluate(() => { const s = getComputedStyle(document.getElementById('topbar')); const t = getComputedStyle(document.getElementById('toolbar'));
   return s.boxShadow !== 'none' && t.boxShadow === 'none'; }), 'the bar has one shared background and shadow');
 check(await page.evaluate(() => document.fonts.check('600 14px Manrope') && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Manrope' && f.status === 'loaded')),
   'Manrope served by the page itself');
 await page.click('.pointmenu button:first-of-type');
 await waitPins(1);
-check(await pins() === 1, 'Start here sets the start');
+check(await pins() === 1, 'Set as start sets the start');
 await page.waitForSelector('#undo', { state: 'visible', timeout: 10_000 }).catch(() => {}); // the state comes back from the engine worker
 await page.waitForFunction(() => !document.getElementById('undo').disabled, null, { timeout: 10_000 }).catch(() => {});
 check(await page.isEnabled('#undo') && await page.isDisabled('#redo'), 'undo possible, redo greyed');
@@ -99,7 +106,7 @@ await planned();
 // 3. the eye: held = route and markers hidden, released = back
 const box = await page.locator('#eye').boundingBox();
 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-await page.mouse.down();
+await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.down();
 const held = await page.evaluate(() => ({ line: window.__map.getLayoutProperty('planned-route', 'visibility'),
   pin: getComputedStyle(document.querySelector('.pin')).visibility }));
 await page.mouse.up();
@@ -134,7 +141,7 @@ await page.evaluate(async () => {
 await page.locator('.pin').nth(1).click();
 await page.waitForSelector('.pointmenu');
 const mid = await menuItems();
-check(mid[0] === 'Start here' && mid.at(-1) === 'Delete', 'point menu of a middle point: Start here … Delete');
+check(mid[0] === 'Set as start' && mid.at(-1) === 'Delete', 'point menu of a middle point: Set as start … Delete');
 await page.keyboard.press('Escape');
 // drag ≡ of the first row below the last: the row follows the pointer, the others move aside; drop = new order
 const order = () => page.evaluate(() => location.hash); // the plan's points, in order (rows are named by position)
@@ -143,7 +150,7 @@ const before = await order();
 const g = await page.locator('#points li:first-child .grip').boundingBox();
 const lastRow = await page.locator('#points li:last-child').boundingBox();
 await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
-await page.mouse.down();
+await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.down();
 await page.mouse.move(g.x + g.width / 2, lastRow.y + lastRow.height / 2 + 4, { steps: 8 });
 const live = await page.evaluate(() => ({ lifted: document.querySelector('#points li.lifted')?.style.transform ?? '',
   moved: [...document.querySelectorAll('#points li:not(.lifted)')].filter((li) => li.style.transform.includes('-')).length }));
@@ -177,18 +184,28 @@ await page.waitForSelector('#activityMenu #paceRow');
 await page.waitForTimeout(100);
 const am = await page.locator('#activityMenu').boundingBox(), chip = await page.locator('#activityChip').boundingBox();
 check(await page.isVisible('#activityMenu') && Math.abs(am.y - (chip.y + chip.height)) < 12 && Math.abs(am.x - chip.x) < 12, 'activity list opens under the chip (no dialog)');
+// variant C (the app's ActivityPicker, owner 2026-11-27): „Aktivität“, a switch Rad | Wandern, only that group's cards
+const pick = await page.evaluate(() => ({ sw: [...document.querySelectorAll('#activityMenu .actswitch button')].map((b) => b.dataset.group + (b.classList.contains('on') ? '*' : '')).join('|'),
+  cards: [...document.querySelectorAll('#activityMenu .actcard')].map((c) => c.dataset.sac ?? c.dataset.act).join('|') }));
+check(pick.sw === 'bike|hike*' && pick.cards === '1|2|3|4|5', `on foot: the switch on Wandern, the five T levels as cards (${JSON.stringify(pick)})`);
+await page.click('#activityMenu [data-group=bike]');
+const bikes = await page.$$eval('#activityMenu .actcard', (cs) => cs.map((c) => c.dataset.act).join('|'));
+check(bikes.split('|').length === 5 && !bikes.includes('HIKE') && await page.isVisible('#activityMenu'), `the switch shows the five bikes, nothing picked yet (${bikes})`);
 await page.click('#activityMenu [data-act=BIKE_TOURING]');
 check(await page.isHidden('#activityMenu') && (await page.textContent('#activityChip')).includes('Bike'), 'picking Bike closes the list at once');
 await planned();
 await page.click('#activityChip');
+// the list opens on the bikes now (Bike chosen); the switch shows the T levels
+check(await page.$eval('#activityMenu .actswitch [data-group=bike]', (b) => b.classList.contains('on')), 'Bike chosen: the list opens on the bikes');
+await page.click('#activityMenu [data-group=hike]');
 await page.click('#activityMenu [data-sac="4"]');
-// app 2a54f2e4 (owner 2026-11-08, father's feedback): a T chip picks Hike T4 at once, the list stays open with the
-// level's line „T4 · …: …“ and the way out says „Done“
-check(await page.isVisible('#activityMenu') && (await page.textContent('#activityChip')).replace(/\s+/g, ' ').includes('Hike · T4')
-  && /^T4 · .+: .+/.test((await page.textContent('#activityMenu .sacline')).trim()) && (await page.textContent('#actDone')).trim() === 'Done',
-  'a T level picks Hike T4 at once, the list stays open with its line and "Done"');
-await page.click('#actDone');
-check(await page.isHidden('#activityMenu'), '"Done" closes the list');
+// variant C (the app's ActivityPicker, owner 2026-11-27): ONE tap on a T card picks Hike T4 and closes
+check(await page.isHidden('#activityMenu') && (await page.textContent('#activityChip')).replace(/\s+/g, ' ').includes('Hike · T4'),
+  'a T level card picks Hike T4 and closes the list');
+await page.click('#activityChip');
+check(await page.$eval('#activityMenu [data-sac="4"]', (c) => c.classList.contains('on') && c.querySelector('.tbadge')?.textContent === 'T4'),
+  'Hike T4: its card is marked (T badge, green edge)');
+await page.keyboard.press('Escape');
 
 // 6c. pace (the app's Settings → Pace) in the same list: a setting – the list stays open, the sheet's time follows
 // the sheet shows the engine's time for these points + Hike T4 (the plans of the two picks above may still arrive)
@@ -218,15 +235,15 @@ await planned();
 // 6c. Map content: the app's POI kinds by group, applied live to the poi- layers (PoiFilter), remembered
 await page.click('#mapContent');
 await page.waitForSelector('dialog.mapcontent[open] [data-kind=hut]');
-check(await page.locator('dialog.mapcontent [data-kind]').count() === 28 && await page.isChecked('[data-kind=hut]') && !(await page.isChecked('[data-kind=parking]')),
-  'Map content: 28 kinds, the app\'s defaults (huts on, parking off)');
+check(await page.locator('dialog.mapcontent [data-kind]').count() === 31 && await page.isChecked('[data-kind=hut]') && !(await page.isChecked('[data-kind=parking]')),
+  'Map content: 31 kinds (hotel, guest house, hostel since 0.18.11), the app\'s defaults (huts on, parking off)');
 await page.uncheck('[data-kind=hut]');
 const kindsOn = () => page.evaluate(() => { const f = window.__map.getFilter('poi-tier1'); return f?.[0] === 'all' ? f.at(-1)[2][1] : null; });
 await page.waitForFunction(() => { const f = window.__map.getFilter('poi-tier1'); return f?.[0] === 'all' && !f.at(-1)[2][1].includes('hut'); }, null, { timeout: 5_000 }).catch(() => {});
 const on = await kindsOn();
 check(Array.isArray(on) && on.includes('bivouac') && !on.includes('hut'), 'unticking Mountain hut filters it out of the map at once (PoiFilter)');
 await page.fill('#kindFilter', 'water');
-check(await page.locator('dialog.mapcontent [data-kind]').count() < 28 && await page.isVisible('[data-kind=water]'), 'the filter box narrows the kinds');
+check(await page.locator('dialog.mapcontent [data-kind]').count() < 31 && await page.isVisible('[data-kind=water]'), 'the filter box narrows the kinds');
 await page.uncheck('#mcContours');
 check(await page.evaluate(() => window.__map.getLayer('contour-minor') ? window.__map.getLayoutProperty('contour-minor', 'visibility') === 'none' : true), 'contour lines off');
 await page.click('#mcReset'); await page.check('#mcContours');
@@ -308,6 +325,7 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
     const stored = () => page.evaluate(async () => (await window.__sync.list()).find((p) => p.title === 'Test loop').plan);
     const plan0 = await stored();
     await page.click('#activityChip');
+    await page.click('#activityMenu [data-group=bike]');
     await page.click(`#activityMenu [data-act=${was.act === 'MTB' ? 'BIKE_TOURING' : 'MTB'}]`);
     await page.waitForTimeout(800); // renderSaved runs after the change (an engine round trip)
     const head = await saveHead(), line = await page.textContent('#savedLine');
@@ -322,8 +340,8 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
     check((await stored()) !== plan0 && (await saveHead()).state === 'done' && JSON.stringify(await savedTitles()) === '["Test loop"]',
       'a click on Save still saves the route with its new activity (overwrites "Test loop", as the app)');
     await page.click('#activityChip');
+    await page.click(`#activityMenu [data-group=${was.act === 'HIKE' ? 'hike' : 'bike'}]`);
     await page.click(was.act === 'HIKE' ? `#activityMenu [data-sac="${was.sac}"]` : `#activityMenu [data-act=${was.act}]`);
-    if (await page.isVisible('#activityMenu')) await page.click('#actDone');
     await page.waitForTimeout(500);
     await page.click('#menuSavePlan'); await answerSave(null);
     for (let i = 0; i < 40 && (await stored()) !== plan0; i++) await page.waitForTimeout(250);
@@ -367,6 +385,15 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
   await page.evaluate(() => window.__map.getSource('pois').setData({ type: 'FeatureCollection', features: [] }));
 }
 
+// 6c. every kind of place from one zoom (Chriss 2026-11-29: „die müssen schon alle in der gleichen Zoom-Stufe gezeigt
+// werden“; the app's style, tools/make_style.py): huts, hotels, parking and bus stops all from 13, train stations from 10
+{
+  const poiZooms = await page.evaluate(() => Object.fromEntries(['poi-tier1', 'poi-tier2', 'poi-tier3', 'poi-bus', 'poi-station']
+    .map((id) => [id, window.__map.getLayer(id)?.minzoom])));
+  check(['poi-tier1', 'poi-tier2', 'poi-tier3', 'poi-bus'].every((id) => poiZooms[id] === 13) && poiZooms['poi-station'] === 10,
+    `every kind of place from zoom 13, stations from 10 (${JSON.stringify(poiZooms)})`);
+}
+
 // 7. Go here from my position (browser location)
 // + New: no question any more (the app, owner 2026-11-06) – an unsaved plan goes under Meine Touren → Zuletzt.
 // The plan bar's + New (owner 2026-11-06) is the one way – the plan row has no ✕ any more
@@ -377,18 +404,21 @@ await waitPins(0);
 check(await page.isDisabled('#newPlan'), 'plan bar: + New greyed on an empty map');
 await clickAt(11.1350, 46.6840);
 await page.waitForSelector('.pointmenu');
-await page.locator('.pointmenu button', { hasText: 'Go here' }).click();
+await page.locator('.pointmenu button', { hasText: 'Set as destination' }).click();
 await planned();
 const first = await page.evaluate(() => window.__engine && location.hash);
-check(await pins() === 2 && first.length > 10, 'Go here: route from my position to the clicked spot');
+check(await pins() === 2 && first.length > 10, 'Set as destination: route from my position to the clicked spot');
+
+// a plan link over a plan asks nothing (owner 2026-11-29: „Restore your old plan?“ is gone; restore-smoke has the keeping)
+const noRestoreQuestion = async (what) => check(!(await page.locator('.msgcard[data-id="restore"]').count()), `${what}: no question „Restore your old plan?“`);
 
 // 8. Google Maps link-out from a named point (new tab, the app's PoiLinks link, nothing drawn here)
 await page.goto(url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 await page.locator('.pin').nth(1).click(); // Vellau, the named destination
 await page.waitForSelector('.pointmenu');
-check((await menuItems()).includes('Open in Google Maps'), 'named point: Open in Google Maps in the menu');
-const [tab] = await Promise.all([ctx.waitForEvent('page'), page.click('.pointmenu button:has-text("Open in Google Maps")')]);
+check((await menuItems()).includes('Google Maps'), 'named point: Google Maps in the menu');
+const [tab] = await Promise.all([ctx.waitForEvent('page'), page.click('.pointmenu button:has-text("Google Maps")')]);
 await tab.waitForURL(/google\.com/, { timeout: 15_000 }).catch(() => {}); // the tab opens blank in the click, then gets the link
 console.log('google tab:', tab.url());
 check(/^https:\/\/www\.google\.com\/maps\/search\/Vellau\/@46\.\d+,11\.\d+,16z$/.test(tab.url()), 'Google Maps opens in a new tab with the place name near its point');
@@ -398,6 +428,7 @@ await tab.close();
 const steep = await page.evaluate(() => window.__engine.encode({ points: [[46.6870, 11.2350], [46.7006, 11.2585]], activity: 'MTB', sac: 2, pinned: [], names: {}, title: null }));
 await page.goto(url + 'index.html#p=' + steep); // only the hash changes: the page opens the plan (hashchange)
 await page.waitForFunction(() => !document.getElementById('warning').hidden, null, { timeout: 120_000 }).catch(() => {});
+await noRestoreQuestion('a plan link over a plan');
 const wl = await page.textContent('#warning');
 console.log('warning:', wl);
 // MTB: no 'steep' line any more (app's RouteWarnings.isMtb, main 2026-10-27); the ford there stays
@@ -521,7 +552,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
   // whole-route fit (WholeRoute.SETTLE_MS after its plan – lastMapTouch). Without it that fit could start between a
   // spot's centring and its click (CI 2909bd34: the click on the line landed elsewhere – on a note's × – and was lost)
   { const x = canvas.x + canvas.width * 0.6, y = canvas.y + canvas.height * 0.4;
-    await hp.mouse.move(x, y); await hp.mouse.down(); await hp.mouse.move(x + 40, y + 20, { steps: 5 }); await hp.mouse.up(); }
+    await hp.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await hp.mouse.move(x, y); await hp.mouse.down(); await hp.mouse.move(x + 40, y + 20, { steps: 5 }); await hp.mouse.up(); }
   await still();
   /** The spot [lat, lon] centred on the map (its longitude exact on a whole pixel column), then clicked. */
   const clickCentred = async ([la, lo]) => {
@@ -531,7 +562,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
     // nothing over the spot: on a slow machine a note on the map (the load card, its ×) can stand there for a moment –
     // a click on it is a click on that note, not on the map (parity-smoke on one core: the × closed it, no point added)
     await hp.waitForFunction(([x, y]) => document.elementFromPoint(x, y) === window.__map.getCanvas(), [canvas.x + q[0], canvas.y + q[1]], { timeout: 10_000 }).catch(() => {});
-    await hp.mouse.click(canvas.x + q[0], canvas.y + q[1]);
+    await hp.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await hp.mouse.click(canvas.x + q[0], canvas.y + q[1]);
     return q;
   };
   /** The screen distance (px) of [lat, lon] from the drawn route. */
@@ -609,43 +640,43 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
     const box = pop.querySelector('.maplibregl-popup-content').getBoundingClientRect();
     const rc = ring ? [ring.left + ring.width / 2, ring.top + ring.height / 2] : null;
     return { rows: rows.map((b) => b.querySelector('.txt > span').textContent), strong: rows.map((b) => b.classList.contains('strong')),
-      head: getComputedStyle(pop.querySelector('.menuhead')).display, ring: rc,
+      head: pop.querySelector('.menuhead') ? getComputedStyle(pop.querySelector('.menuhead')).display : 'none', ring: rc,
       free: !!rc && (rc[0] < box.left || rc[0] > box.right || rc[1] < box.top || rc[1] > box.bottom) };
   });
 
   // beside the goal: on straight lines appending is clearly shorter (+386 m vs 254 m – the new goal at once), on the paths
-  // the two are near equal (+465 m vs 397 m) → the menu, „New destination“ first and tinted
+  // the two are near equal (+465 m vs 397 m) → the menu, „Set as destination“ first and tinted
   const besideGoal = [46.666, LON + 0.003];
   const [gStraight, gPaths] = [await engineSays(besideGoal, ''), await engineSays(besideGoal, 'HIKE')];
   check(gStraight === 'ADD2' && gPaths === 'ASK NEW_DESTINATION/ADD_STOP', `hold rule data: straight lines say the new goal, the paths ask (${gStraight} / ${gPaths})`);
   const q1 = await clickCentred(besideGoal);
   const m1 = await asked() ? await holdMenuNow() : null;
-  check(m1 && m1.rows.join('|') === 'New destination|Insert' && m1.strong.join() === 'true,false' && m1.head === 'none',
-    `hold rule on the paths: near equal detours ask – New destination first and the only tinted row, no title (${JSON.stringify(m1)})`);
+  check(m1 && m1.rows.join('|') === 'Set as destination|Set as stop' && m1.strong.join() === 'true,false' && m1.head === 'none',
+    `hold rule on the paths: near equal detours ask – „Set as destination“ on top and the only tinted row (owner 2026-11-26 22:42: the likeliest first), no title (${JSON.stringify(m1)})`);
   check(m1 && m1.free && Math.abs(m1.ring[0] - (canvas.x + q1[0])) < 2 && Math.abs(m1.ring[1] - (canvas.y + q1[1])) < 2,
     'hold rule: a ring marks the spot, the menu beside it (never over it)');
   // a click elsewhere: closed, nothing added
-  await hp.mouse.click(canvas.x + canvas.width - 150, canvas.y + 150);
+  await hp.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await hp.mouse.click(canvas.x + canvas.width - 150, canvas.y + 150);
   await hp.waitForTimeout(500);
   check(await hp.locator('.holdaddpopup').count() === 0 && await hp.locator('.holdring').count() === 0 && (await pts()).length === 2,
     'hold rule: a click elsewhere closes the menu and its ring, nothing added');
-  // „Insert“ from the menu: between start and goal (never behind the goal)
+  // „Set as stop“ from the menu: between start and goal (never behind the goal)
   await clickCentred(besideGoal);
   await asked();
-  await hp.click('.holdaddpopup button:nth-of-type(2)');
+  await hp.click('.holdaddpopup button:has-text("Set as stop")');
   await count(3);
   const p3 = await pts();
   check(p3.length === 3 && nearSnap(p3[1], besideGoal), `hold menu: Insert puts the spot between start and goal (${JSON.stringify(p3)})`);
   await back();
 
   // nearer the start than the goal, far out: inserting a little shorter on the paths (+765 m vs 835 m) → the menu,
-  // „Insert“ first and tinted
+  // „Set as stop“ first and tinted
   const farOut = [46.663, LON + 0.00785];
   await clickCentred(farOut);
   const m2 = await asked() ? await holdMenuNow() : null;
-  check(m2 && m2.rows.join('|') === 'Insert|New destination' && m2.strong.join() === 'true,false',
-    `hold rule: similar detours, inserting cheaper – Insert first and tinted (${JSON.stringify(m2)})`);
-  await hp.click('.holdaddpopup button:nth-of-type(2)'); // „New destination“: appended, the old goal stays
+  check(m2 && m2.rows.join('|') === 'Set as stop|Set as destination' && m2.strong.join() === 'true,false',
+    `hold rule: similar detours, inserting cheaper – „Set as stop“ on top and tinted (${JSON.stringify(m2)})`);
+  await hp.click('.holdaddpopup button:has-text("Set as destination")'); // appended, the old goal stays
   await count(3);
   const p4 = await pts();
   check(p4.length === 3 && nearSnap(p4[2], farOut) && near(p4[1], sB), `hold menu: New destination appends, the old goal stays (${JSON.stringify(p4)})`);

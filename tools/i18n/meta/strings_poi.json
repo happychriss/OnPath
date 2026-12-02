@@ -4,6 +4,9 @@
   "poi_kind_bivouac": {"area": "POIs", "context": "POI kind: bivouac / unstaffed hut (OSM wilderness_hut)", "priority": 2, "confidence": "sicher"},
   "poi_kind_shelter": {"area": "POIs", "context": "POI kind: weather shelter", "priority": 2, "confidence": "sicher"},
   "poi_kind_camping": {"area": "POIs", "context": "POI kind: campsite", "priority": 2, "confidence": "sicher"},
+  "poi_kind_hotel": {"area": "POIs", "context": "POI kind: hotel / motel (OSM tourism=hotel, motel)", "priority": 2, "confidence": "sicher"},
+  "poi_kind_guest_house": {"area": "POIs", "context": "POI kind: guest house / B&B / Pension (OSM tourism=guest_house)", "priority": 2, "confidence": "sicher"},
+  "poi_kind_hostel": {"area": "POIs", "context": "POI kind: hostel / youth hostel (OSM tourism=hostel)", "priority": 2, "confidence": "sicher"},
   "poi_kind_restaurant": {"area": "POIs", "context": "POI kind: restaurant", "priority": 2, "confidence": "sicher"},
   "poi_kind_cafe": {"area": "POIs", "context": "POI kind: café", "priority": 2, "confidence": "sicher"},
   "poi_kind_bar": {"area": "POIs", "context": "POI kind: bar / pub", "priority": 2, "confidence": "sicher"},
@@ -31,6 +34,5 @@
   "poi_opening_hours": {"area": "POI sheet", "context": "Label of the opening hours row", "priority": 2, "confidence": "sicher"},
   "poi_phone": {"area": "POI sheet", "context": "Label of the phone row (tap = call)", "priority": 2, "confidence": "sicher"},
   "poi_website": {"area": "POI sheet", "context": "Label of the website row", "priority": 2, "confidence": "sicher"},
-  "poi_open_google": {"area": "POI sheet", "context": "Main button: open the place in Google Maps (link out only)", "priority": 2, "confidence": "sicher", "max": 28},
-  "poi_google_line": {"area": "POI sheet", "context": "Small line under the Google Maps button", "priority": 2, "confidence": "sicher"}
+  "poi_open_google": {"area": "POI sheet", "context": "Main button: open the place in Google Maps (link out only); the app draws ↗ after it (owner 2026-11-27: „Google Maps ↗“)", "priority": 2, "confidence": "sicher", "max": 28}
 }

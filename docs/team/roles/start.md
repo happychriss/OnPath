@@ -1,11 +1,15 @@
 # Start – how a session on donald or the laptop works
 
-The session on a computer is named after it: **donald** (Pixel, emulator), **laptop** (32 GB, map data). Since the
-one-branch merge (2026-11-06) both work on `main`; the laptop keeps the planner and map cells (`cloud-plan.md` – what
-it owns) and cloud-web works as before (`cloud-web.md`). The captain: `captain.md`. Why it is built this way and what was tested:
-`multi-agent-lernen.md`.
+**Read first: `docs/team/captains-guide.md`** (roles, loop, the three checks, working with the owner), then
+`VISION.md`, then this sheet. Computers and who sits where: [`../project.md`](../project.md).
 
-**Start sentence** (the owner types it once): „Du bist die Einheit **donald** (OnPath). Lies `docs/team/roles/start.md`.“
+The session on a computer is named after it: **donald** (Pixel, emulator), **laptop** (32 GB). Since the
+one-branch merge (2026-11-06) both work on `main`; the laptop keeps the planner (`cloud-plan.md` – what
+it owns; map builds run on donald, `../project.md` „Map build“) and cloud-web works as before (`cloud-web.md`). The captain: `captain.md`; the project lead:
+`projektleiter.md`. Why it is built this way and what was tested: `multi-agent-lernen.md`.
+
+**Start sentence** (the owner types it once): „Du bist die Einheit **donald** (OnPath). Lies `docs/team/captains-guide.md`
+und `docs/team/roles/start.md`.“
 
 ## How it runs
 - The computer runs a **host**: `tools/dev/unit.sh run <name>` in the checkout (`claude remote-control`, spawn mode
@@ -19,7 +23,7 @@ it owns) and cloud-web works as before (`cloud-web.md`). The captain: `captain.m
   `docs/team/handoffs/handoff-<role>-<date>.md`, archive, start a new session with the same sentence – the repo is the memory.
 
 ## Who takes what (tags in `docs/team/backlog.md` "Next")
-`[pixel]`, `[emu]` → donald · `[karten]`, `[ram]` → laptop · no tag → any unit that is free. The owner does not route:
+`[pixel]`, `[emu]`, `[karten]` → donald · `[ram]` → laptop · no tag → any unit that is free. The owner does not route:
 an item said to the wrong session goes into the backlog for the right one.
 
 ## The round (every wake-up and whenever the owner writes – the start hook already shows 2–4)
@@ -35,7 +39,9 @@ an item said to the wrong session goes into the backlog for the right one.
 5. Next item this unit can do and nobody claims → claim under "In progress", push.
 6. Work: small green commits, `tools/ci/gate.sh`, push. Gradle only in a slot (`gate.sh` / `tools/dev/gradle_slot.sh`),
    devices only via `tools/dev/device.sh`, phone rules in `docs/team/owner-preferences.md`.
-7. Done: remove the claim (role / claim lines ≤ 400 bytes, other items one short title line, detail in
+7. UI change on one side (app or planner): a parity line for the other side in the backlog (owner 2026-11-27,
+   `owner-preferences.md` „App and planner alike“).
+8. Done: remove the claim (role / claim lines ≤ 400 bytes, other items one short title line, detail in
    `docs/team/items/<date>-<slug>.md`; the gate caps the backlog, target 20 KB), one handoff line in "Last session"
    (`docs/project-status.md`), push (`docs/team/working-agreement.md` §1).
 

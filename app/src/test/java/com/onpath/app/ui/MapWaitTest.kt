@@ -33,6 +33,43 @@ class MapWaitTest {
         assertTrue("the server's time left: ${later.secondsLeft}", (later.secondsLeft ?: 0) >= 170)
         assertEquals("Map for your area", later.title)
         assertEquals(listOf("being prepared", "load", "add to the map"), later.steps.map { it.label })
+        assertTrue("the server builds: the window says why it takes minutes", later.building)
+        assertEquals(MapLoadUi.BUILD_TEXT, later.window.note)
+    }
+
+    /** The area is there when the 0.4 s are over (captain 2026-11-30): nothing comes, also not the wait's last picture at 100 %. */
+    @Test fun thereBeforeTheBoxOpens_nothingComes() {
+        val w = MapWait()
+        val asked = w.update(listOf(a), mapOf(a to CellState.Requested), emptyMap(), null, null, 0)!!.copy(asked = true)
+        assertFalse("too early", asked.opensBox(300))
+        assertTrue("still on its way at 0.4 s", asked.opensBox(400))
+        val there = w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 350)!!.copy(asked = true)
+        assertEquals(100, there.percent)
+        assertFalse("there: no box", there.opensBox(400))
+        assertFalse("also not for the long wait", there.copy(asked = false).opensBox(9_000))
+        assertNull(w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 400))
+        assertNull("there from the start", MapWait().update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 0))
+        assertFalse("not the user's own: the five seconds stay", asked.copy(asked = false).opensBox(4_999))
+        assertTrue(asked.copy(asked = false).opensBox(5_000))
+    }
+
+    /** Device test 2026-11-30: 15 min in the window, 18 min in the one the sign opens – it measured afresh. The run goes on, the time never rises. */
+    @Test fun sentToTheBackgroundTheSameRunGoesOn() {
+        val states = mapOf<CellId, CellState>(a to CellState.Queued(1, 840))
+        val window = MapWaits({ StepShares.DEFAULT }, learn = {})
+        val back = MapWaits({ StepShares.DEFAULT }, learn = {})
+        var before: MapLoadUi? = null
+        for (t in 0..10) before = window.tick("modal", t * 1000L) { it.update(listOf(a), states, emptyMap(), null, null, t * 1000L) }
+        assertTrue("a time stands: ${before!!.secondsLeft}", before!!.secondsLeft != null)
+        window.handOver(back, "background")
+        // tapped a minute later, more areas by now, the server still says 14 minutes
+        val more = states + (b to CellState.Queued(2, 840))
+        val after = back.tick("background", 70_000) { it.update(listOf(a, b), more, emptyMap(), null, null, 70_000) }!!
+        assertTrue("${before!!.secondsLeft} → ${after.secondsLeft}", after.secondsLeft!! <= before!!.secondsLeft!! - 55)
+        assertTrue("the bar does not go back", after.percent >= before!!.percent)
+        // the window starts anew for another place
+        val fresh = window.tick("modal", 71_000) { it.update(listOf(b), mapOf(b to CellState.Requested), emptyMap(), null, null, 71_000) }!!
+        assertTrue(fresh.percent <= after.percent)
     }
 
     @Test fun offlinePausesAndSaysWhy() {
@@ -44,6 +81,27 @@ class MapWaitTest {
         assertEquals("the bar stands, grey, with its number", off.percent, still.percent)
         assertEquals(MapLoadUi.OFFLINE_TEXT, off.line)
         assertTrue(off.paused)
+    }
+
+    /** Field bug 2026-11-27: Madrid on Wi-Fi while the map server rebuilt (429) – the window said „Keine Internetverbindung“. */
+    @Test fun aBusyServerIsSaidAsSuchNeverAsNoInternet() {
+        val w = MapWait()
+        w.update(listOf(a), mapOf(a to CellState.Queued(1, 60)), emptyMap(), null, null, 0)
+        val busy = "The map server is busy – trying again later."
+        val s = w.update(listOf(a), mapOf(a to CellState.Offline(busy, serverSide = true)), emptyMap(), null, null, 10_000)!!
+        assertEquals(MapLoadUi.Kind.SERVER, s.kind)
+        assertEquals("the server's own words", busy, s.line)
+        assertTrue("it waits like offline: the bar stands", s.paused)
+        // a real offline cell beside it: then the phone is offline – that is the fact to say
+        val both = MapWait().update(listOf(a, b), mapOf(a to CellState.Offline(busy, serverSide = true), b to CellState.Offline("No connection")),
+            emptyMap(), null, null, 0)!!
+        assertEquals(MapLoadUi.Kind.OFFLINE, both.kind)
+    }
+
+    @Test fun aSearchedPlaceIsNotYourArea() {
+        assertEquals("Map for your area", MapLoadUi(MapLoadUi.Kind.LOADING, 10, null).title)
+        assertEquals("Map for this place", MapLoadUi(MapLoadUi.Kind.LOADING, 10, null, here = false).title)
+        assertEquals("The map for this place could not be loaded", MapLoadUi(MapLoadUi.Kind.FAILED, 10, null, here = false).title)
     }
 
     @Test fun failureIsPlainAndOnlyWhenNothingElseGoesOn() {
@@ -65,7 +123,7 @@ class MapWaitTest {
             emptyMap(), null, null, 0)!!
         assertEquals(2, ui.regions)
         assertEquals(12 * mb + MapLoads.ESTIMATED_REGION_BYTES, ui.bytes)
-        assertEquals("one region still prepared: that is the running step", MapLoadUi.Kind.PREPARING, ui.kind)
+        assertEquals("one region loads while the other is prepared: loading runs (Chriss 2026-11-29)", MapLoadUi.Kind.LOADING, ui.kind)
         assertEquals("1 map area · ≈ 9 MB", MapLoads.askText(1, MapLoads.ESTIMATED_REGION_BYTES))
         assertEquals(100, w.update(listOf(a, b), mapOf(a to CellState.Ready("v"), b to CellState.Ready("v")), emptyMap(), null, null, 1000)!!.percent)
         assertNull(w.update(listOf(a, b), mapOf(a to CellState.Ready("v"), b to CellState.Ready("v")), emptyMap(), null, null, 2000))

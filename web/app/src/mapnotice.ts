@@ -1,7 +1,7 @@
 // The map strip (docs/design/web-planner.md §17): one place on the map that says why the user waits for something they
 // started on the map – finding the position, the map loading, a map area being prepared (the app's strip at the top of
-// the map: ui/CellCard.kt, BackgroundDownloads.kt MapNoticeStrip). CLAUDE.md "Messages": progress = a spinner where the
-// user started it, INFO grey, ERROR red with one way out; nothing dismisses itself while the user still needs it –
+// the map: ui/CellCard.kt, BackgroundDownloads.kt MapNoticeStrip). CLAUDE.md "Messages": progress = a spinner on the button the
+// user pressed (none in the strip since 2026-11-29), INFO grey, ERROR red with one way out; nothing dismisses itself while the user still needs it –
 // each line goes when its wait is over (or by × where the user may hide it).
 
 export type NoticeKind = 'busy' | 'info' | 'error';
@@ -48,13 +48,17 @@ export class MapNotices {
     for (const slot of ORDER) {
       const n = this.shown.get(slot);
       if (!n || load) continue;
+      // one statement per state (owner 2026-11-27): the cells' line and the areas' note both speak about the detailed map
+      // (offline, server busy) – the cells' line says it, the areas' note steps back unless it is a wait with progress
+      if (slot === 'areas' && n.kind !== 'busy' && this.shown.has('cells')) continue;
       count++;
       const el = document.createElement('div');
       el.className = `mapnote ${n.kind}`;
       el.dataset.slot = slot;
       const head = document.createElement('div');
       head.className = 'head';
-      if (n.kind === 'busy') head.append(Object.assign(document.createElement('span'), { className: 'spinner', ariaHidden: 'true' }));
+      // a busy line has no spinner since the three faces of waiting (Chriss 2026-11-29): the pressed button keeps its own
+      // (the locate button turns), the words say the fact
       if (n.kind === 'error') head.append(Object.assign(document.createElement('span'), { className: 'warn', textContent: '⚠', ariaHidden: 'true' }));
       head.append(Object.assign(document.createElement('span'), { className: 'title', textContent: n.title }));
       if (n.close) {

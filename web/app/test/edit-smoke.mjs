@@ -29,12 +29,13 @@ await page.waitForFunction(() => document.body.dataset.engine === 'ready', null,
 // the page's own pixel of a place: the map's canvas starts below the top bar
 const px = (lon, lat) => page.evaluate(([lo, la]) => { const r = window.__map.getCanvas().getBoundingClientRect();
   const q = window.__map.project([lo, la]); return [r.left + q.x, r.top + q.y]; }, [lon, lat]);
-const clickAt = async (lon, lat) => { const p = await px(lon, lat); await page.mouse.click(p[0], p[1]); };
+const clickAt = async (lon, lat) => { const p = await px(lon, lat); await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1]); };
 const popups = () => page.evaluate(() => [...document.querySelectorAll('.maplibregl-popup')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
 await clickAt(11.1600, 46.6766);
 await page.waitForSelector('.pointmenu'); // first click: New route – Start here · Go here
 await page.click('.pointmenu button:first-of-type'); await page.waitForTimeout(300);
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 1);
+check(await page.$eval('#q', (q) => q.placeholder) === 'Find a destination', `only the start set: the search asks for the goal like the app's ThumbGoalRow (${await page.$eval('#q', (q) => q.placeholder)})`);
 // empty map (no POI symbol within reach) and a POI beside it
 const c2 = [11.1265, 46.6880], c3 = [11.1425, 46.7000]; // c3: near equal both on straight lines and on the paths (the hold asks)
 // the POI part needs the map cells' POIs (a cell store as 2nd argument / the server's data); CI's short run has only
@@ -49,7 +50,7 @@ if (!ruster) console.log('skip: no map-cell POIs here – the POI-then-map click
 // nothing is added (it was: the 2nd click added a point while the POI's menu was still being built, which opened after)
 if (ruster) {
   const a = await px(...ruster), b = await px(...c2);
-  await page.mouse.click(a[0], a[1]); await page.mouse.click(b[0], b[1]);
+  await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(a[0], a[1]); await page.mouse.click(b[0], b[1]);
   await page.waitForTimeout(2500);
   const pins = await page.evaluate(() => document.querySelectorAll('.pin').length), open = await popups();
   check(pins === 1 && open.length === 0, `a POI clicked, then the map at once: the POI's menu closed again, nothing added (${pins} points, menus ${JSON.stringify(open)})`);
@@ -60,12 +61,12 @@ if (ruster) {
 // was asked, so the map is not moved away under it (the app's lastMapTouch)
 {
   const a = await px(...c2), b = await px(...c3);
-  await page.mouse.click(a[0], a[1]); await page.mouse.click(b[0], b[1]);
+  await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(a[0], a[1]); await page.mouse.click(b[0], b[1]);
   await page.waitForSelector('.holdaddpopup button', { timeout: 15_000 });
   await page.waitForFunction(() => document.getElementById('summary')?.querySelector('.big') && !document.getElementById('status').textContent.includes('Planning'), null, { timeout: 120_000 });
   await page.waitForTimeout(2000); // the first route's fit would come 500 ms after the route
   const open = await popups();
-  check(await page.evaluate(() => document.querySelectorAll('.pin').length) === 2 && open.length === 1 && /New destination/.test(open[0]),
+  check(await page.evaluate(() => document.querySelectorAll('.pin').length) === 2 && open.length === 1 && /Set as destination/.test(open[0]),
     `2nd and 3rd click back to back: the hold menu asks with the 2nd point in the plan and stays open (${JSON.stringify(open)})`);
 }
 // its first row, „New destination“
@@ -83,8 +84,31 @@ const inView = await page.evaluate(() => { const m = window.__map, b = m.getBoun
   return { n: pts.length, out: pts.filter(([lo, la]) => !b.contains([lo, la])).length }; });
 check(inView.n > 2 && inView.out === 0, `the route shows whole (${inView.n} line points, ${inView.out} outside the view)`);
 
+// „Markierten Wegen folgen“ (the app's Settings → Planen, owner 2026-11-27): a row of three in the activity drop-down,
+// Standard by default; Mehr reaches the engine (another routing fingerprint) and is kept; the list stays open
+const fpBefore = await page.evaluate(() => window.__engine.call('routingInfo'));
+await page.click('#activityChip');
+await page.waitForSelector('#trailsRow [data-trails]', { timeout: 5_000 }).catch(() => {});
+const trailsRow = await page.$$eval('#trailsRow [data-trails]', (b) => b.map((x) => `${x.textContent}${x.getAttribute('aria-checked') === 'true' ? '*' : ''}`));
+const trailsHead = await page.$eval('#trailsRow .pacehead', (h) => h.textContent.trim()).catch(() => '');
+check(trailsRow.length === 3 && /\*$/.test(trailsRow[1]), `the drop-down has the routes row, Standard checked (${trailsRow.join(' · ')})`);
+check(/hiking routes|cycling routes|Wanderrouten|Radrouten/.test(trailsHead), `the row is named by the activity – „Wanderrouten folgen“ / „Radrouten folgen“ (owner 2026-11-27): „${trailsHead}“`);
+// a new plan's code carries this browser's level (PlanCode tag 8) – nothing stored = Standard, never „Weniger“ (2026-11-30)
+const codeLevel = () => page.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
+check(await codeLevel() === 1, `nothing stored: the new plan's code says Standard (${await codeLevel()})`);
+await page.click('#trailsRow [data-trails="2"]');
+await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x !== fp), fpBefore, { timeout: 10_000 }).catch(() => {});
+const fpMore = await page.evaluate(() => window.__engine.call('routingInfo'));
+check(fpMore !== fpBefore && !(await page.isHidden('#activityMenu')) && await page.evaluate(() => localStorage.getItem('onpath.markedTrails')) === '2',
+  `Mehr reaches the engine (fingerprint ${fpBefore.slice(0, 16)} → ${fpMore.slice(0, 16)}), is kept, the list stays open`);
+await page.click('#trailsRow [data-trails="1"]'); // back to the app's default for the rest of this smoke
+await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x === fp), fpBefore, { timeout: 10_000 }).catch(() => {});
+await page.click('#activityChip'); // closes the drop-down
+await planned(null).catch(() => {}); // a re-plan with Standard again (the same route as before)
+
 // activity switch re-plans
 await page.click('#activityChip');
+await page.click('#activityMenu [data-group=bike]'); // variant C: the switch shows the bikes
 await page.click('[data-act=BIKE_TOURING]');
 check(await page.isHidden('#activityMenu'), 'picking an activity closes the drop-down (no Done)');
 await planned(hike);
@@ -101,17 +125,19 @@ check(changed === null, `after the user's own Hike → Bike: no "New route for �
 await page.click('#roundTrip');
 await planned(bike);
 check((await page.textContent('#points')).includes('↺'), 'round trip: start shown with ↺ (PlanPoints rows)');
+check(await page.$eval('#points li:first-child .num', (n) => !!n.querySelector('svg') && !/\d/.test(n.textContent)), 'round trip: its start shows the goal flag, not „1“ (owner 2026-11-27)');
 check(await page.evaluate(() => document.querySelectorAll('.pin').length) === 3, 'round trip: 3 markers (closing point not drawn twice)');
 check(!(await page.isDisabled('#roundTrip')) && await page.evaluate(() => document.getElementById('roundTrip').classList.contains('on'))
   && await page.getAttribute('#roundTrip', 'aria-pressed') === 'true',
   'Round trip is a switch: on (filled, ✓) once it is one, still clickable (onpath.private#40)');
 
-// point menu on point 2 → "Start & finish here" rotates the loop
+// point menu on point 2 → „Set as start“ (same round trip, starts here) rotates the loop
 const loopBefore = await page.textContent('#points');
 await page.locator('.pin').nth(1).click();
 await page.waitForSelector('.pointmenu');
 const items = await page.$$eval('.pointmenu button .txt > span:first-child', (b) => b.map((x) => x.textContent));
-check(items.join('|') === 'Start & finish here|Delete', 'point menu of a loop point: Start & finish here · Delete');
+check(items.join('|') === 'Set as start of the round trip|Delete', `point menu of a loop point: one row „Set as start of the round trip“ · Delete (owner 2026-11-27) (${items.join('|')})`);
+check(await page.$$eval('.pointmenu button', (b) => !b[0].querySelector('.sub, .muted, small')), 'the loop start row has no line under it');
 await page.click('.pointmenu button:first-of-type');
 await page.waitForFunction((b) => document.getElementById('points').textContent !== b, loopBefore, { timeout: 10_000 }).catch(() => {});
 check((await page.textContent('#points')) !== loopBefore, 'Start & finish here rotated the loop');
@@ -119,7 +145,7 @@ check((await page.textContent('#points')) !== loopBefore, 'Start & finish here r
 // its later points "Start & finish here" – the app's MapGestures.pointMenu(loopStart)
 {
   const way = '46.670000,11.160000;46.680000,11.150000;46.690000,11.150000;46.690000,11.170000;46.680000,11.150000';
-  const menu = (i) => page.evaluate(([i, w]) => window.__engine.call('pointMenu', i, 5, false, true, w), [i, way]).then(JSON.parse);
+  const menu = (i) => page.evaluate(([i, w]) => window.__engine.call('pointMenu', i, 5, false, true, w, false), [i, way]).then(JSON.parse);
   const [m1, m2] = [await menu(1), await menu(2)];
   check(m1.join() === 'MAKE_START,DELETE' && m2.join() === 'LOOP_START,DELETE', `stop on the way: ① of the loop "Start here", ② "Start & finish here" (${m1} / ${m2})`);
 }
@@ -135,11 +161,18 @@ const bars = await page.evaluate(() => [...document.querySelectorAll('#breakdown
 check(bars.length === 2 && bars.every((n) => n >= 1) && await page.isVisible('#breakdown .bdlegend'), `a click shows the two bars with their legend (${bars})`);
 await page.click('#breakdown .bdhead');
 
-// the app's six search chips (SearchKinds.Category): under the search field when it is focused; a click picks, again unpicks
+// the app's seven search chips (owner 2026-11-27: Orte · Sehenswert · Essen · Wasser · Bahn · Parken · Schlafen) (SearchKinds.Category): under the search field when it is focused; a click picks, again unpicks
 await page.click('#q');
 await page.waitForSelector('#results .searchchips .chip', { timeout: 10_000 }).catch(() => {});
 const chips = await page.$$eval('#results .searchchips .chip', (b) => b.map((x) => x.textContent));
-check(chips.join('|') === 'Places|Food|Sights|Water|Transit|Parking', `search chips as in the app: ${chips.join(' · ')}`);
+check(chips.join('|') === 'Places|Sights|Food|Water|Transit|Parking|Sleep', `search chips as in the app: ${chips.join(' · ')}`);
+const discs = await page.$$eval('#results .searchchips .chip .disc', (d) => d.map((x) => getComputedStyle(x).backgroundColor));
+check(discs.length === 7 && new Set(discs).size >= 5, `the app's round coloured signs, one per category (${discs.join(' ')})`);
+// all seven side by side, none cut (owner 2026-11-29 „in eine Zeile … ohne abschneiden“, the app's CategoryRow)
+const row = await page.evaluate(() => { const r = document.querySelector('#results .searchchips'); const b = r.getBoundingClientRect();
+  return { scroll: r.scrollWidth, client: r.clientWidth, inside: [...r.querySelectorAll('.chip')].every((c) => { const x = c.getBoundingClientRect(); return x.left >= b.left - 0.5 && x.right <= b.right + 0.5; }),
+    words: [...r.querySelectorAll('.word')].every((w) => w.scrollWidth <= w.clientWidth + 0.5) }; });
+check(row.scroll <= row.client && row.inside && row.words, `the seven signs in one row, none cut (${JSON.stringify(row)})`);
 await page.click('#results .chip[data-cat="PARKING"]');
 await page.waitForFunction(() => document.querySelector('#results .chip[data-cat="PARKING"]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 10_000 }).catch(() => {});
 const on = await page.getAttribute('#results .chip[data-cat="PARKING"]', 'aria-pressed');
@@ -147,7 +180,7 @@ await page.click('#results .chip[data-cat="PARKING"]');
 await page.waitForFunction(() => document.querySelector('#results .chip[data-cat="PARKING"]')?.getAttribute('aria-pressed') === 'false', null, { timeout: 10_000 }).catch(() => {});
 check(on === 'true' && await page.getAttribute('#results .chip[data-cat="PARKING"]', 'aria-pressed') === 'false', 'a chip click picks "Parking", a second click unpicks it');
 await page.keyboard.press('Escape');
-await page.mouse.click(640, 500);
+await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(640, 500);
 
 // Points list ✕ on the loop's start (the app's PlanPoints.deleteAt): the start goes, the loop closes at the next point –
 // still a round trip with ↺, one marker less (the web used to drop start and end: the loop opened)
@@ -188,41 +221,167 @@ await page.click('#reverse');
 await page.waitForFunction((b) => location.hash !== b, beforeRev, { timeout: 10_000 }).catch(() => {});
 check(await page.evaluate(() => location.hash) !== beforeRev, 'Reverse changed the plan');
 
-// the time limit (owner 2026-11-03, onpath.private#21 B, routing/SlowPlan): the engine's {slow: rounds} → the app's FRAGE
-// box "This route is long and takes a while. Keep waiting?" – Keep waiting = the run again with one more period,
-// Cancel = like Cancel of the wait. The engine's reply is faked once (a real time limit takes 15 s+).
+// the long-leg rule (RouteCost, owner 2026-11-27 – the app's): a short plan is routed at once, never asked; no „Keep
+// waiting?“ any more – the time limit allows twice the leg's estimate, so a plan run never ends in that question
 await page.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 120_000 });
-await page.evaluate(() => {
-  const e = window.__engine, plan = e.plan.bind(e);
-  window.__rounds = [];
-  window.__slowOnce = true;
-  e.plan = (pts, a, sac, pinned, prog, names, rounds) => {
-    window.__rounds.push(rounds);
-    if (window.__slowOnce) { window.__slowOnce = false; return Promise.resolve({ id: 0, ok: true, plan: { slow: rounds, legs: [] } }); }
-    return plan(pts, a, sac, pinned, prog, names, rounds);
+await page.evaluate(() => { const e = window.__engine, plan = e.plan.bind(e); window.__slowSeen = false;
+  e.plan = async (...a) => { const r = await plan(...a); if (r?.plan?.slow) window.__slowSeen = true; return r; }; });
+await page.click('#reverse');
+await page.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .big'), null, { timeout: 120_000 }).catch(() => {});
+check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.__slowSeen)) && !/Keep waiting/.test(await page.evaluate(() => document.body.innerText)),
+  'a short plan: routed at once – no long-leg question, no „Keep waiting?“');
+
+// Save waits for the settling (owner 2026-11-28 „saved = shown“, item saved-equals-followed §3): a point put in on the routed
+// line makes a stitched plan whose legs are then routed on their own (settleLine); a Save clicked at once stores the plan
+// only after that – the line it was made from is the line shown at the end. A fresh browser (no old plan to restore).
+{
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  const p2 = await ctx2.newPage();
+  p2.on('pageerror', (e) => errors.push(String(e)));
+  await p2.goto(url + 'index.html');
+  await p2.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const code = await p2.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }),
+    [[46.6714, 11.1597], [46.4983, 11.3548]]); // Meran → Bozen
+  await p2.goto(url + 'index.html#p=' + code);
+  await p2.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 240_000 });
+  await p2.waitForTimeout(2500); // the map's fit after the first route
+  await p2.keyboard.press('Escape');
+  // a point of the line where the map is free (right of the panel, above the profile)
+  const xy = await p2.evaluate(() => {
+    const m = window.__map, r = m.getCanvas().getBoundingClientRect(), pts = window.__state.plan.legs[0].points;
+    for (let k = Math.floor(pts.length / 4); k < pts.length; k++) {
+      const q = m.project([pts[k][1], pts[k][0]]);
+      if (q.x > 440 && q.x < r.width - 80 && q.y > 160 && q.y < r.height - 330) return [r.left + q.x, r.top + q.y];
+    }
+    return null;
+  });
+  if (xy) await p2.mouse.click(xy[0], xy[1]);
+  await p2.waitForFunction(() => window.__state.points.length === 3, null, { timeout: 30_000 }).catch(() => {});
+  await p2.evaluate(() => { delete window.__savedFrom; });
+  await p2.click('#menuSavePlan'); // at once – the run and its settling may still be on
+  await p2.waitForSelector('dialog.savename[open] #saveOk', { timeout: 240_000 }).catch(() => {});
+  if (await p2.$('dialog.savename[open] #saveOk')) await p2.click('dialog.savename #saveOk');
+  await p2.waitForFunction(() => document.getElementById('menuSavePlan').dataset.state === 'done', null, { timeout: 240_000 }).catch(() => {});
+  await p2.waitForFunction(() => !/:running$/.test(document.body.dataset.settle ?? ''), null, { timeout: 240_000 }).catch(() => {});
+  const shown = await p2.evaluate(() => window.__state.plan.distanceM + '/' + window.__state.plan.legs.map((l) => l.points.length).join(','));
+  const from = await p2.evaluate(() => window.__savedFrom ?? null);
+  const stitched = await p2.evaluate(() => window.__engine.anchors !== '');
+  check(!!xy && from && !/:running$/.test(from.settle) && from.line === shown,
+    `Save at once after a point on the line stores the line shown, never mid-run or mid-settling (saved from ${JSON.stringify(from)}, shown ${shown}, stitched ${stitched})`);
+  await ctx2.close();
+}
+
+// The star on a favourite row of the empty search (owner 2026-11-28 15:10; 04370a75c, c1f9d8813 – the shared
+// SearchState.favouriteTapped): a click lets the place go, the row stays with an empty star, a second click keeps it
+// again, the star never picks the row; a search opened again no longer lists the let-go place. Here in edit-smoke
+// because CI has no map cells (kept-smoke needs them). What this does NOT cover: places from real cells – POI and
+// offline-index search hits, „★ Gemerkt“ on a POI pin, a favourite picked from cell data (kept-smoke, local only).
+{
+  const ctx3 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  const p3 = await ctx3.newPage();
+  p3.on('pageerror', (e) => errors.push(String(e)));
+  await p3.goto(url + 'index.html');
+  await p3.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  // one favourite in the page's own store (the shape keptplaces.ts writes), then the page as a returning visitor sees it
+  const code = await p3.evaluate(() => window.__engine.call('routePointCode', 'Vellau', 46.6912, 11.1268));
+  await p3.evaluate((c) => localStorage.setItem('onpath.keptPlaces', JSON.stringify({ v: 1, home: null, favourites: [c] })), code);
+  await p3.reload();
+  // the search opened ONCE, at once – before the routing engine is ready (the empty search's lists come from the engine's
+  // keptStart): the favourite must come in by itself once the engine is ready (owner's glitch 2026-11-28: it came only
+  // when the search was opened again)
+  // a slow machine (CPU ×4), a letter typed and deleted at once as a person does – while the page still starts. (The CI
+  // failure of 2026-11-28 17:3x was the test's own fill('x') + fill(''): under load Playwright's second fill sent no input
+  // event, so the „x“ run stayed the last one and drew its empty-text hint – no person can do that, a deleted letter
+  // always fires input. Checked on hp: real keys bring the favourite every time.)
+  const cdp3 = await ctx3.newCDPSession(p3);
+  await cdp3.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await p3.waitForSelector('#q', { timeout: 30_000 });
+  const engineReadyAtOpen = await p3.evaluate(() => document.body.dataset.engine === 'ready');
+  await p3.focus('#q'); await p3.keyboard.type('x'); await p3.keyboard.press('Backspace');
+  const keptN = () => p3.evaluate(() => JSON.parse(localStorage.getItem('onpath.keptPlaces') ?? '{"favourites":[]}').favourites.length);
+  const rowsN = () => p3.locator('#results .favrow').count();
+  await p3.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const cameIn = await p3.waitForSelector('#results:not([hidden]) .favrow', { timeout: 20_000 }).then(() => true, () => false);
+  check(cameIn, `the search opened at once (engine ready then: ${engineReadyAtOpen}), a letter typed and deleted: the favourite row comes in by itself (${await rowsN()} row)`);
+  await cdp3.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  const star = p3.locator('#results .favrow .favstar').first();
+  check(await rowsN() === 1 && await star.getAttribute('aria-pressed') === 'true', `search: the favourite row has a pressed star (${await rowsN()} row)`);
+  if (await rowsN() === 0) console.log('search lists:', await p3.evaluate(() => document.getElementById('results').innerText.slice(0, 300)));
+  // the star's change is the worker's answer (two calls): wait for it, then 400 ms more in which nothing else may happen –
+  // a fixed 400 ms was too short when the answer came ~400 ms late (run 46386276970, reproduced 2026-11-30)
+  const starTo = async (n) => {
+    await star.click();
+    await p3.waitForFunction((n) => JSON.parse(localStorage.getItem('onpath.keptPlaces') ?? '{"favourites":[]}').favourites.length === n
+      && document.querySelector('#results .favrow .favstar')?.getAttribute('aria-pressed') === String(n === 1), n, { timeout: 10_000 }).catch(() => {});
+    await p3.waitForTimeout(400);
   };
-});
-const slowBox = () => page.evaluate(() => { const c = document.querySelector('.msgcard.frage'); return c ? c.textContent : ''; });
-const beforeSlow = await page.evaluate(() => location.hash);
-await page.click('#reverse');
-await page.waitForFunction(() => /Keep waiting/.test(document.querySelector('.msgcard.frage')?.textContent ?? ''), null, { timeout: 30_000 }).catch(() => {});
-const box1 = await slowBox();
-check(/long and takes a while/.test(box1) && /Keep waiting\?/.test(box1), `time limit → the FRAGE box "Keep waiting?" ("${box1}")`);
-await page.click('.msgcard.frage .msgbuttons button:last-child');
-await page.waitForFunction(() => window.__rounds.length >= 2 && document.body.dataset.planning !== '1' && document.querySelector('#summary .big'),
-  null, { timeout: 120_000 }).catch(() => {});
-const r1 = await page.evaluate(() => window.__rounds);
-check(r1[0] === 1 && r1[1] === 2 && !(await slowBox()), `Keep waiting → the run again with 2 periods, box gone (rounds ${JSON.stringify(r1)})`);
-await page.evaluate(() => { window.__slowOnce = true; });
-const afterWait = await page.evaluate(() => location.hash);
-await page.click('#reverse');
-await page.waitForFunction(() => !!document.querySelector('.msgcard.frage'), null, { timeout: 30_000 }).catch(() => {});
-await page.click('.msgcard.frage .msgbuttons button:first-child');
-await page.waitForTimeout(800);
-const cancelled = await page.evaluate(() => ({ hash: location.hash, planning: document.body.dataset.planning, notRouted: window.__state.notRouted }));
-check(!(await slowBox()) && cancelled.planning !== '1' && (cancelled.hash === afterWait || cancelled.notRouted),
-  `Cancel → the box goes, the reverse is taken back or "not calculated" (${JSON.stringify({ ...cancelled, back: cancelled.hash === afterWait })})`);
-check(beforeSlow !== afterWait, 'the reverse under the question was kept after Keep waiting');
+  await starTo(0);
+  check(await keptN() === 0 && await star.getAttribute('aria-pressed') === 'false' && await rowsN() === 1 && !(await p3.$('.pointmenu')),
+    'star clicked: no favourite any more, the row stays with an empty star, nothing picked');
+  await starTo(1);
+  check(await keptN() === 1 && await star.getAttribute('aria-pressed') === 'true', 'a second click keeps it again');
+  await starTo(0);
+  // the search closed (a click on the map) and opened again – the app's driver clears SearchUi.unstarred then
+  await p3.keyboard.press('Escape');
+  await p3.evaluate(() => document.activeElement?.blur());
+  await p3.mouse.click(900, 500);
+  await p3.waitForFunction(() => document.getElementById('results').hidden, null, { timeout: 10_000 }).catch(() => {});
+  await p3.keyboard.press('Escape');
+  await p3.focus('#q');
+  await p3.waitForSelector('#results:not([hidden]) .searchchips', { timeout: 15_000 }).catch(() => {});
+  await p3.waitForSelector('#results:not([aria-busy]) .startlists, #results:not([aria-busy]) .pad', { timeout: 20_000 }).catch(() => {});
+  check(await rowsN() === 0, `let go, then the search opened again: the row is gone (${await rowsN()} rows)`);
+  await ctx3.close();
+}
+
+// the marked-trails level is saved with the plan (PlanCode tag 8): another level on a saved plan is „to save“ – also the
+// one an old plan (no level) gets here, also after the new line snapped its points and after a reload (Chriss' trip
+// 2026-11-30: „Mehr“ chosen, Save still said „Saved“)
+{
+  const ctx4 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  const p4 = await ctx4.newPage();
+  p4.on('pageerror', (e) => errors.push(String(e)));
+  const ready4 = () => p4.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const idle4 = () => p4.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 240_000 });
+  const level4 = () => p4.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
+  const stored4 = () => p4.evaluate(async () => (await window.__engine.parse('p=' + (await window.__sync.list()).find((p) => p.kind === 'plan').plan)).trails ?? null);
+  const saveIs = (want) => p4.waitForFunction((w) => document.getElementById('menuSavePlan').dataset.state === w, want, { timeout: 15_000 }).then(() => true, () => false);
+  const save4 = async () => {
+    await p4.click('#menuSavePlan');
+    await p4.waitForSelector('dialog.savename[open] #saveOk', { timeout: 20_000 });
+    await p4.waitForTimeout(500);
+    await p4.click('dialog.savename #saveOk');
+    return saveIs('done');
+  };
+  const pick4 = async (l) => {
+    await p4.click('#activityChip');
+    await p4.click(`#trailsRow [data-trails="${l}"]`);
+    await p4.waitForFunction((l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, { timeout: 15_000 }).catch(() => {});
+    await p4.click('#activityChip');
+    await idle4();
+    await p4.waitForTimeout(800);
+  };
+  await p4.goto(url + 'index.html');
+  await ready4();
+  const oldCode = await p4.evaluate(() => window.__engine.encode({ points: [[46.6714, 11.1597], [46.6879, 11.1111]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: 'Old', trails: null }));
+  await p4.goto(url + 'index.html#p=' + oldCode);
+  await p4.reload();
+  await ready4(); await idle4();
+  check(await save4() && await stored4() === null, 'an old plan saved as it is: no level');
+  await pick4(1);
+  check(await level4() === 1 && await saveIs('dark'), 'its level set here (the browser\'s own): to save');
+  check(await save4() && await stored4() === 1, 'saved: the stored plan has the level');
+  await pick4(2);
+  check(await level4() === 2 && await saveIs('dark'), 'another level, the plan routed and snapped again: to save');
+  await p4.reload();
+  await ready4(); await idle4(); await p4.waitForTimeout(1500);
+  check(await level4() === 2 && await saveIs('dark'), 'a reload: still to save');
+  await pick4(1);
+  check(await saveIs('done'), 'the saved level again: saved');
+  await pick4(2);
+  check(await save4() && await stored4() === 2, 'saved with the new level');
+  await ctx4.close();
+}
 
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));

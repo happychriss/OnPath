@@ -70,9 +70,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         /** Route warnings: the spot shown from the list (amber). */
         const val SRC_SPOT = "route-spot"
         /** Multi-day tour: the day-end signs and the picked day's band (stage 4). */
-        const val SRC_DAY_ENDS = "day-ends"
-        const val SRC_DAY = "day-band"
-        private const val IMG_DAY_END = "day-end"
         const val SPOT_COLOR = "#F2A000"
         const val LAYER_WPT = "waypoints-icons"
         /** Unreachable plan points: grey dashed missing piece from the route's end to the point. */
@@ -105,7 +102,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
          */
         val ROUTE_OVERLAY_LAYERS = NAV_LAYERS + listOf(
             "planned-route-casing", "planned-route", "planned-straight-casing", "planned-straight",
-            "$SRC_GPX-casing", SRC_GPX, SRC_RIDES, SRC_LIFTS, "highlight-dot", "waypoints-pin", LAYER_WPT, LAYER_TURN, SRC_UTURN,
+            "$SRC_GPX-casing", SRC_GPX, "$SRC_SUGGEST-casing", SRC_SUGGEST, SRC_RIDES, SRC_LIFTS, "highlight-dot", "waypoints-pin", LAYER_WPT, LAYER_TURN, SRC_UTURN,
             "planned-route-arrows", "$SRC_GPX-arrows", SRC_GAPS, SRC_SPOT, SRC_MARK_JOIN,
         )
         private const val ARROW_IMAGE = "route-arrow"
@@ -216,14 +213,12 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         style.addSource(GeoJsonSource(SRC_WPT))
         // A stop pinned on a POI shows the POI's own symbol in a route-blue ring with a small numbered badge (owner
         // 2026-11-10, variant A – [poiMarker]); every other point is the plain numbered dot.
-        addBelowPosition(SymbolLayer(LAYER_WPT, SRC_WPT).withProperties(
-            PF.iconImage(Expression.get("icon")),
-            PF.iconAllowOverlap(true), PF.iconIgnorePlacement(true),
-        ))
+        addBelowPosition(SymbolLayer(LAYER_WPT, SRC_WPT).withProperties(*PointMarkSize.layerProps())) // size by zoom (owner 2026-11-27)
         addNavOverlays()
         addTurnLayer()
         addUTurnLayer()
         activateLocation()
+        PointsOverDot.add(style, SRC_WPT) // visible = Plan; the controller is made in Plan, setNavigateMode hides it
     }
 
     private fun addLine(id: String, color: String, width: Float, casing: Boolean) {
@@ -363,30 +358,13 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         return bmp
     }
 
-    /**
-     * The route is being changed during a tour (owner 2026-11-01: "an dem Punkt sehen, dass man im Planmodus ist"): the
-     * position is the activity's sign in a white circle with a green ring ([badge], ui/PlanPuck) – no accuracy circle,
-     * no "where I face" cone; null = the normal blue dot (Navigate, planning at home). Never throws.
-     */
-    fun setPlanPuck(badge: android.graphics.Bitmap?) {
-        if (badge === planBadge) return
-        planBadge = badge
-        try {
-            if (!live()) return
-            applyPuck(heading.arrowGrey)
-        } catch (e: Exception) {
-            Problems.warn("map", "Position sign (plan / navigate) not changed", e)
-        }
-    }
-    private var planBadge: android.graphics.Bitmap? = null
-
     /** Navigate (true) or Plan (false, the start): the GPS accuracy circle shows only in Navigate ([PositionDot.accuracyAlpha]). */
     private var navigateMode = false
 
     /** The mode for the position dot's look (accuracy circle only in Navigate). Never throws. */
     fun setNavigateMode(navigate: Boolean) {
         if (navigate == navigateMode) return
-        navigateMode = navigate
+        navigateMode = navigate; PointsOverDot.apply(style, navigateMode, routeOverlaysVisible, ::live)
         try {
             if (live() && locationReady) applyPuck(heading.arrowGrey)
         } catch (e: Exception) {
@@ -396,7 +374,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
 
     /** Position dot look; [grey] = the "where I face" image grey (compass unsure, map/CompassTrust). */
     private fun puckOptions(grey: Boolean): LocationComponentOptions = LocationComponentOptions.builder(context)
-        .accuracyAlpha(PositionDot.accuracyAlpha(navigate = navigateMode && planBadge == null))
+        .accuracyAlpha(PositionDot.accuracyAlpha(navigate = navigateMode))
         .enableStaleState(true)
         .staleStateTimeout(30_000)
         // HeadingEngine turns smoothly at display rate itself
@@ -413,19 +391,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     /** Applies the dot's look ([puckOptions]); may throw (callers report). */
     private fun applyPuck(grey: Boolean) {
         map.locationComponent.applyStyle(puckOptions(grey))
-        showPlanPuckImages()
-    }
-
-    /**
-     * The native location layer draws only MapLibre's own image names and writes them again on every [applyPuck] and
-     * every render mode change: while the route is changed during a tour the plan sign goes under the dot's names and
-     * every other part (direction triangle, ring, shadow) becomes an empty image ([PositionDot.planSignImages]).
-     * May throw (callers report).
-     */
-    private fun showPlanPuckImages() {
-        val badge = planBadge ?: return
-        val none = android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888)
-        PositionDot.planSignImages(planSign = true).forEach { (name, sign) -> style.addImage(name, if (sign) badge else none) }
     }
 
     @SuppressLint("MissingPermission")
@@ -442,12 +407,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                     .locationComponentOptions(puckOptions(heading.arrowGrey))
                     .build()
             )
-            // the plan sign may have been asked for before the dot existed
-            try { showPlanPuckImages() } catch (e: Exception) { Problems.warn("map", "Plan sign on the position not shown", e) }
-            // a render mode change (Plan ⇄ following, heading-up) writes MapLibre's own images again: the plan sign back on
-            lc.addOnRenderModeChangedListener {
-                try { showPlanPuckImages() } catch (e: Exception) { Problems.warn("map", "Plan sign on the position not shown after a render mode change", e) }
-            }
             lc.setCompassEngine(heading)
             heading.onViewHeading = { h -> facing.viewHeading = h.toFloat() }
             facing.unsure = heading.arrowGrey
@@ -634,6 +593,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             runCatching { style.getLayer(id)?.setProperties(v) }
                 .onFailure { if (live()) Problems.warn("map", "Route overlay layer $id not shown / hidden", it) }
         }
+        PointsOverDot.apply(style, navigateMode, routeOverlaysVisible, ::live)
     }
 
     /**
@@ -878,10 +838,10 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
                      passed: Set<Int> = emptySet(), poiKinds: Map<Int, String> = emptyMap()) = guarded("waypoints") {
         val src = source(SRC_WPT) ?: return
         ensureMarkerImages(points.size)
+        val kinds = com.onpath.app.domain.PointMarks.kinds(points, unreached, passed) // a round trip's start: the goal's flag
         val features = points.mapIndexed { i, p ->
-            val kind = when { i in unreached -> "g"; i in passed -> "p"; i == 0 -> "s"; i == points.lastIndex && points.size > 1 -> "e"; else -> "v" }
             // an unreached point stays the grey hollow dot (it says "not reached" first); no POI symbol → the plain dot
-            val icon = poiKinds[i]?.takeIf { kind != "g" }?.let { ensurePoiMarker(it, kind, i + 1) } ?: "wp-$kind-${i + 1}"
+            val icon = poiKinds[i]?.takeIf { kinds[i] != "g" }?.let { ensurePoiMarker(it, kinds[i], i + 1) } ?: "wp-${kinds[i]}-${i + 1}"
             Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply {
                 addStringProperty("icon", icon)
                 addNumberProperty("idx", i)
@@ -913,18 +873,15 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
 
     fun dpToPx(dp: Float) = dp * density
 
-    /**
-     * Moves the map's content down by [dyPx] screen pixels (up when negative), eased: the found place's menu makes room
-     * above its pin (ui/PinMenuPlace, owner 2026-11-13). Never throws.
-     */
-    fun panBy(dyPx: Float) = runCatching { map.scrollBy(0f, dyPx, 300L) }
+    /** Moves the map's content down by [dyPx] px (up when negative), eased – the found place's menu (ui/PinMenuPlace). Never throws. Not
+     *  `scrollBy`: MapLibre's moveBy sends no camera event at all (flow 10, 2026-11-19: the menu stayed over the search bar). */
+    fun panBy(dyPx: Float) = runCatching { val c = map.projection.toScreenLocation(map.cameraPosition.target ?: return@runCatching)
+        map.easeCamera(CameraUpdateFactory.newLatLng(map.projection.fromScreenLocation(PointF(c.x, c.y - dyPx))), 300) }
         .onFailure { Problems.warn("map", "Map did not move to make room for the place's menu", it) }
 
     /**
-     * Adds every layer of the app (owner: the dot must never be under a line or a route point). On a style reload
-     * MapLibre puts its position layers back before this controller adds its own, so a plain addLayer would land above
-     * the dot. Directly below
-     * MapLibre's location layers ("mapbox-location-*", LocationComponentConstants), or on top if there are none.
+     * Adds every layer of the app (owner: the dot never under a line or a route point – Plan's [PointsOverDot] aside)
+     * directly below MapLibre's location layers ("mapbox-location-*"), which a style reload puts back first.
      */
     private fun addBelowPosition(l: org.maplibre.android.style.layers.Layer) {
         val firstPosition = style.layers.firstOrNull { it.id.startsWith(POSITION_LAYER_PREFIX) }?.id
@@ -986,69 +943,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         val src = source(SRC_SPOT) ?: return
         if (points == null || points.size < 2) src.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
         else src.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(points.map { Point.fromLngLat(it.lon, it.lat) })))
-    }
-
-    /**
-     * Multi-day tour (stage 4, round 3 variant A): the day ends on the line – grey dashed moon (night open), blue moon
-     * (Übernachtung), green bed (Hotel) – over the route points, and the picked day(s) [day] as a wide light band under
-     * the line. Empty / null = none. Never throws.
-     */
-    fun setDayEnds(ends: List<Pair<GeoPoint, com.onpath.app.routing.DayEndKind>>, day: List<GeoPoint>?) = guarded("day ends") {
-        if (style.getSource(SRC_DAY_ENDS) == null) {
-            for (k in com.onpath.app.routing.DayEndKind.entries) style.addImage("$IMG_DAY_END-${k.name}", dayEndBitmap(k))
-            style.addSource(GeoJsonSource(SRC_DAY))
-            val band = LineLayer(SRC_DAY, SRC_DAY).withProperties(PF.lineColor(ROUTE_COLOR), PF.lineWidth(14f),
-                PF.lineOpacity(0.22f), PF.lineCap(Property.LINE_CAP_ROUND), PF.lineJoin(Property.LINE_JOIN_ROUND))
-            val casing = style.layers.firstOrNull { it.id == "planned-route-casing" }?.id
-            if (casing != null) style.addLayerBelow(band, casing) else addBelowPosition(band)
-            style.addSource(GeoJsonSource(SRC_DAY_ENDS))
-            addBelowPosition(SymbolLayer(SRC_DAY_ENDS, SRC_DAY_ENDS).withProperties(
-                PF.iconImage(Expression.get("icon")), PF.iconAllowOverlap(true), PF.iconIgnorePlacement(true),
-                PF.iconOffset(arrayOf(0f, -14f)),
-            ))
-        }
-        source(SRC_DAY_ENDS)?.setGeoJson(FeatureCollection.fromFeatures(ends.map { (p, k) ->
-            Feature.fromGeometry(Point.fromLngLat(p.lon, p.lat)).apply { addStringProperty("icon", "$IMG_DAY_END-${k.name}") }
-        }))
-        val src = source(SRC_DAY) ?: return
-        if (day == null || day.size < 2) src.setGeoJson(FeatureCollection.fromFeatures(emptyList()))
-        else src.setGeoJson(Feature.fromGeometry(LineString.fromLngLats(day.map { Point.fromLngLat(it.lon, it.lat) })))
-    }
-
-    /** A day-end sign as drawn in the plan sheet ([com.onpath.app.ui.drawDayEnd]), 26 dp. */
-    private fun dayEndBitmap(k: com.onpath.app.routing.DayEndKind): Bitmap {
-        val px = (26 * density).toInt().coerceAtLeast(8)
-        val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-        val c = android.graphics.Canvas(bmp)
-        val u = px / 22f
-        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-        val grey = k == com.onpath.app.routing.DayEndKind.PROPOSAL
-        val fill = when (k) {
-            com.onpath.app.routing.DayEndKind.PROPOSAL -> 0xFFEEF0EC.toInt()
-            com.onpath.app.routing.DayEndKind.OVERNIGHT -> 0xFF2E6A9E.toInt()
-            com.onpath.app.routing.DayEndKind.HOTEL -> 0xFF245F46.toInt()
-        }
-        val ink = if (grey) 0xFF9AA096.toInt() else android.graphics.Color.WHITE
-        p.style = android.graphics.Paint.Style.FILL; p.color = fill
-        c.drawCircle(11 * u, 11 * u, 10 * u, p)
-        p.style = android.graphics.Paint.Style.STROKE; p.strokeWidth = 1.5f * u
-        p.color = if (grey) 0xFFA9AFA6.toInt() else android.graphics.Color.WHITE
-        if (grey) p.pathEffect = android.graphics.DashPathEffect(floatArrayOf(2.5f * u, 2f * u), 0f)
-        c.drawCircle(11 * u, 11 * u, 10 * u, p)
-        p.pathEffect = null
-        if (k == com.onpath.app.routing.DayEndKind.HOTEL) {
-            p.color = ink; p.strokeWidth = 1.6f * u; p.strokeCap = android.graphics.Paint.Cap.ROUND
-            fun l(x1: Float, y1: Float, x2: Float, y2: Float) = c.drawLine(x1 * u, y1 * u, x2 * u, y2 * u, p)
-            l(5.5f, 14.5f, 5.5f, 8.5f); l(5.5f, 12f, 16.5f, 12f); l(16.5f, 12f, 16.5f, 14.5f)
-            l(10.5f, 12f, 10.5f, 8.8f); l(10.5f, 8.8f, 15.5f, 8.8f); l(15.5f, 8.8f, 16.5f, 10.2f)
-            p.style = android.graphics.Paint.Style.FILL
-            c.drawCircle(8 * u, 10 * u, 1.2f * u, p)
-        } else {
-            p.style = android.graphics.Paint.Style.FILL
-            p.color = ink; c.drawCircle(10.4f * u, 11.2f * u, 5.6f * u, p)
-            p.color = fill; c.drawCircle(13.0f * u, 9.2f * u, 4.6f * u, p)
-        }
-        return bmp
     }
 
     fun setHighlight(p: GeoPoint?) = guarded("highlight") {

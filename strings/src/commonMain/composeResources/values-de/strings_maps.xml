@@ -13,9 +13,7 @@
         <item quantity="one">%1$d weiteres Gebiet wird geladen.</item>
         <item quantity="other">%1$d weitere Gebiete werden geladen.</item>
     </plurals>
-    <string name="maps_wifi_only">Karten nur über WLAN laden</string>
-    <string name="maps_wifi_only_on">Über mobile Daten wird nichts geladen, auch nicht dort, wo du bist</string>
-    <string name="maps_wifi_only_off">Wo du bist, wird über mobile Daten geladen; bei anderen Gebieten wird erst gefragt</string>
+    <string name="maps_on_mobile">Karten auch über Mobilfunk laden</string>
     <string name="maps_update_now">Karten jetzt aktualisieren</string>
     <string name="maps_update_now_note">Monatlich von selbst; hiermit sofort.</string>
     <string name="maps_clean_up">Aufräumen</string>
@@ -62,12 +60,12 @@
         <item quantity="other">Karte offline bereit ✓ (%1$d Gebiete, %2$d MB)</item>
     </plurals>
     <plurals name="maps_mobile_question">
-        <item quantity="one">Mobile Daten nutzen? · %1$d Kartengebiet</item>
-        <item quantity="other">Mobile Daten nutzen? · %1$d Kartengebiete</item>
+        <item quantity="one">Über Mobilfunk laden? · %1$d Kartengebiet</item>
+        <item quantity="other">Über Mobilfunk laden? · %1$d Kartengebiete</item>
     </plurals>
     <plurals name="maps_mobile_question_mb">
-        <item quantity="one">Mobile Daten nutzen? · %1$d Kartengebiet, %2$d MB</item>
-        <item quantity="other">Mobile Daten nutzen? · %1$d Kartengebiete, %2$d MB</item>
+        <item quantity="one">Über Mobilfunk laden? · %1$d Kartengebiet, %2$d MB</item>
+        <item quantity="other">Über Mobilfunk laden? · %1$d Kartengebiete, %2$d MB</item>
     </plurals>
     <string name="maps_card_offline">Keine Detailkarte – lädt, sobald du online bist</string>
     <string name="maps_card_failed_many">%1$d Kartengebiete nicht geladen: %2$s</string>
@@ -108,6 +106,13 @@
     <string name="maps_row_area_south">Gebiet im Süden</string>
     <string name="maps_row_area_south_east">Gebiet im Südosten</string>
     <string name="maps_overview_only">Nur Übersichtskarte</string>
+    <string name="maps_to_background">Im Hintergrund laden</string>
+    <string name="maps_sign_loading">Karte lädt …</string>
+    <string name="maps_sign_done">Karte geladen</string>
+    <string name="maps_sign_wifi">Karte wartet auf WLAN</string>
+    <string name="maps_sign_offline">Karte wartet auf Netz</string>
+    <string name="maps_sign_server">Karte wartet auf Server</string>
+    <string name="maps_sign_failed">Karte nicht geladen</string>
     <string name="maps_overview_load">Detailkarte laden</string>
     <string name="maps_update_loading">Neuere Karte wird geladen…</string>
     <string name="maps_update_preparing">Neuere Karte für dieses Gebiet wird vorbereitet</string>
@@ -117,18 +122,15 @@
     <string name="maps_btn_allow_location">Standort erlauben</string>
     <string name="maps_btn_load">Laden</string>
     <string name="maps_here_ask">Detailkarte für hier? · %1$d MB</string>
-    <string name="maps_here_ask_detail">Die Vorbereitung dauert ein paar Minuten.</string>
+    <string name="maps_here_ask_detail">Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.</string>
 
     <!-- Laden im Hintergrund -->
-    <plurals name="maps_areas_count">
-        <item quantity="one">%1$d Gebiet</item>
-        <item quantity="other">%1$d Gebiete</item>
-    </plurals>
     <string name="maps_bg_chip_cd">Karte wird geladen: %1$s</string>
+    <string name="maps_bg_areas_count">%1$d von %2$d Kartenbereichen</string>
+    <string name="maps_bytes_count">%1$d von %2$d MB</string>
     <string name="maps_bg_chip_click">Downloads im Hintergrund anzeigen</string>
     <string name="maps_bg_dialog_title">Laden im Hintergrund</string>
     <string name="maps_bg_newer_ready">Neuere Karte in etwa %1$d min bereit.</string>
-    <string name="maps_bg_maps_stay">Deine vorhandenen Karten bleiben.</string>
     <string name="maps_group_areas">%1$s (%2$d Gebiete)</string>
     <string name="maps_name_near">bei %1$s</string>
     <string name="maps_name_area">Kartengebiet</string>
@@ -145,6 +147,10 @@
     <string name="maps_phase_preparing">wird vorbereitet</string>
     <string name="maps_phase_waiting">wartet</string>
     <string name="wait_title_map">Karte für deine Gegend</string>
+    <string name="wait_title_map_place">Karte für diesen Ort</string>
+    <string name="wait_title_map_route">Karten entlang der Route</string>
+    <string name="wait_why_map_route">Für die neue Route fehlen noch Karten.</string>
+    <string name="wait_why_map_route_long">Die Route hat sich geändert. Dafür fehlen noch Karten.</string>
     <string name="wait_step_prepare">vorbereiten</string>
     <string name="wait_step_prepared">vorbereitet</string>
     <string name="wait_step_load">laden</string>
@@ -157,20 +163,33 @@
     <string name="wait_left_minute">noch etwa 1 Minute</string>
     <string name="wait_left_minutes">noch etwa %1$d Minuten</string>
     <string name="wait_late">dauert etwas länger…</string>
-    <string name="wait_loading_pct">lädt %1$d %</string>
+    <string name="wait_running_since">läuft seit %1$s</string>
+    <string name="wait_running_since_est">läuft seit %1$s · %2$s</string>
+    <string name="wait_step_map_loaded">Karte geladen</string>
     <string name="maps_phase_done">fertig</string>
 
     <!-- Ladefenster -->
     <string name="maps_load_preparing">Karte für deine Gegend wird vorbereitet</string>
     <string name="maps_load_failed">Die Karte für deine Gegend konnte nicht geladen werden</string>
+    <string name="maps_load_failed_place">Die Karte für diesen Ort konnte nicht geladen werden</string>
     <string name="maps_load_loading">Karte für deine Gegend wird geladen</string>
     <string name="maps_about_mb">etwa %1$d MB</string>
     <string name="maps_offline_text">Keine Internetverbindung – die Karte wird geladen, sobald du online bist.</string>
-    <string name="maps_wifi_text">Die Karte wird geladen, sobald du im WLAN bist (Einstellung „Karten nur über WLAN laden“).</string>
-    <string name="maps_load_on_mobile">Jetzt über mobile Daten laden</string>
+    <string name="maps_wifi_text">Die Karte wird geladen, sobald du im WLAN bist.</string>
+    <string name="maps_load_on_mobile">Jetzt über Mobilfunk laden</string>
     <string name="maps_time_lt_minute">Noch weniger als eine Minute</string>
     <string name="maps_time_one_minute">Noch etwa 1 Minute</string>
     <string name="maps_time_minutes">Noch etwa %1$d Minuten</string>
+    <plurals name="maps_areas_failed">
+        <item quantity="one">%1$d Kartenbereich konnte nicht geladen werden</item>
+        <item quantity="other">%1$d Kartenbereiche konnten nicht geladen werden</item>
+    </plurals>
+    <plurals name="maps_areas_failed_of">
+        <item quantity="one">%1$d von %2$d Kartenbereichen konnte nicht geladen werden</item>
+        <item quantity="other">%1$d von %2$d Kartenbereichen konnten nicht geladen werden</item>
+    </plurals>
+    <string name="maps_on_mobile_now">Lädt über Mobilfunk.</string>
+    <string name="maps_change_setting">Einstellung ändern</string>
     <string name="maps_load_failed_retry">Beim Vorbereiten ist etwas schiefgegangen. Bitte versuche es noch einmal.</string>
     <plurals name="maps_ask_text">
         <item quantity="one">%1$d Kartengebiet · ≈ %2$d MB</item>
@@ -178,8 +197,7 @@
     </plurals>
     <string name="maps_ask_title">Karte für dieses Gebiet laden?</string>
     <string name="maps_notif_channel">Karten laden</string>
-    <string name="maps_notif_progress">%1$s – du kannst das Handy weglegen</string>
-    <string name="maps_notif_preparing">Wird vorbereitet – du kannst das Handy weglegen</string>
+    <string name="maps_notif_preparing">Wird vorbereitet</string>
 
     <!-- Zustand eines Kartengebiets -->
     <string name="maps_state_not_on_phone">nicht auf dem Handy</string>

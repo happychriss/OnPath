@@ -34,6 +34,20 @@ class FirstMapCardTest {
             FirstMapCard.waits(here, mapOf(own to CellState.Offline("x"), east to CellState.Offline("x")), emptyMap(), true, true))
     }
 
+    /** Abbrechen hides the window, the loading goes on in the background (Chriss 2026-11-29 22:10); another place = the window again. */
+    @Test fun hiddenByTheUserItStaysAwayForTheseAreasOnly() {
+        assertFalse(FirstMapCard.waits(here, downloading, emptyMap(), true, true, hidden = setOf(own, east)))
+        assertTrue(FirstMapCard.waits(here, downloading, emptyMap(), true, true, hidden = setOf(CellId(500, 300))))
+    }
+
+    @Test fun cancelOfTheFirstMapStopsNothing() {
+        val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
+        val cancel = flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n")
+        assertTrue(cancel.contains("firstMapHidden = "))
+        assertFalse(cancel.contains("cancelCellLoading()"))
+        assertTrue(flow.contains("cellTriggers.hereUnasked(want, built)"))
+    }
+
     @Test fun neverOverThePhoneSetup() = assertNull(of(setup = true))
 
     @Test fun goesByItselfWhenTheMapIsThere() {
@@ -77,14 +91,13 @@ class FirstMapCardTest {
      */
     @Test fun wiring() {
         val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
-        assertTrue(flow.contains("FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable)"))
-        assertTrue(flow.contains("if (firstMapWait) { firstMapWait = false;"))
+        assertTrue(flow.contains("FirstMapCard.waits(job, states, sizes, viewWithoutDetail, cells.downloadsAvailable, firstMapHidden)"))
+        assertTrue(flow.contains("cellJob?.cells.orEmpty(); firstMapWait = false"))
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
         assertTrue(map.contains("FirstMapCardView(firstCard"))
         assertTrue(map.contains("if (overviewOnly && firstCardTarget == null && firstCard == null"))
-        assertTrue(map.contains("mapNoticeKind(it) == null && firstCard == null }"))
-        assertTrue(map.contains("message == null && notice == null && firstCard == null"))
+        assertTrue(map.contains("mapNoticeKind(it) == null && firstCard == null && !vm.mapData.loadWindowShown }"))
         val vm = File("src/main/java/com/onpath/app/ui/AppViewModel.kt").readText()
-        assertTrue(vm.contains("FirstMapCard.of(mapData.cellJob, states, installed.associate { it.id to it.totalBytes }, mapData.viewWithoutDetail, setup.setupOpen,"))
+        assertTrue(vm.contains("FirstMapCard.of(mapData.firstMapJob, states, installed.associate { it.id to it.totalBytes }, mapData.viewWithoutDetail, setup.setupOpen,"))
     }
 }

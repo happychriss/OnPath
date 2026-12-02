@@ -5,6 +5,7 @@
 // screen. The app's own code decides and plans (compiled to Wasm, in a Web Worker): Planner + BRouter, RouteTimes,
 // WaypointInsertion, PlanEdits, PlanPoints, PlanHistory (undo / redo), MapGestures (hold and point menus), PoiLinks
 // (Google Maps link-out), GpxWriter. The map is the app's style + the same map files, drawn by maplibre-gl JS.
+import { linkPage } from './linkpage';
 import * as maplibregl from 'maplibre-gl';
 import type { StyleSpecification, GeoJSONSource, MapGeoJSONFeature } from 'maplibre-gl';
 import type { FeatureCollection } from 'geojson';
@@ -19,23 +20,23 @@ import { FlyOver } from './flyover';
 import { STEEP_COLOURS } from './profile';
 import { PACKED, usePacked, packedGlyphs } from './packed';
 import { Cells } from './cells';
-import { PIN_CHIP_HALF_W, setupSearch, type PinRows, type PlaceCard, type PlaceRole } from './search';
+import { PIN_CHIP_HALF_W, placeItems, setupSearch, type PinRows, type PlaceCard, type PlaceRole } from './search';
 import { HOME_ROW_SHOWN } from './pinmenu';
 import { emphasised } from './pinplace';
 import { NO_PADDING, roomFor } from './cardanchor';
 import { icon, activityIcon, needle, logo, type IconName } from './icons';
 import { ActivityPicker, type ActivityRow, type PaceChoices } from './activity';
 import { RouteThumbs } from './routethumbs';
-import { holdMenu, setRow, type MenuItem } from './menus';
+import { holdMenu, pointRowGroup, setRow, type MenuItem } from './menus';
 import { keptStore, searchRecent, type KeptPlaces, type KeptRules } from './keptplaces';
 import { Position } from './position';
 import { PlanSync, shownTitle, type SavedPlan } from './sync';
-import { myPlansDialog, joinDialog, saveRoute, saveRouteAs, phoneDialog, pairDialog, phonePill, appDate, datedName } from './plans';
+import { myPlansDialog, joinDialog, openInAppDialog, isAndroidPhone, saveRoute, saveRouteAs, phoneDialog, pairDialog, phonePill, appDate, datedName } from './plans';
 import { keepPlan, afterSaved, renameRecentIf, startUp as zuletztStartUp, type RecentPlan } from './recent';
 import { fitsFirstRoute, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
-import { longRouteOk, allowLongRoute, notRoutedTexts, setNotRouted, type Before } from './longroute';
+import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseTooLong, type Before, type Head } from './longroute';
 import { post, dismiss, onShown } from './msgcard';
 import { OneWait } from './onewait';
 import { setupGpxImport } from './gpximport';
@@ -43,10 +44,10 @@ import { overviewStyle, followCover, followPackages } from './overview';
 import { PlanGapsLayer } from './plangaps';
 import { MapNotices } from './mapnotice';
 import { LoadOverlay, watchTiles, ENGINE_UNITS, LINK_UNITS, type PlanIn } from './loadoverlay';
-import { BesideSign } from './besidesign';
-import { loadWaitEngine, waitEngineReady, loadMs as waitLoadMs } from './waitengine';
+import { WaitFaces } from './waitfaces';
+import { loadWaitEngine, waitEngineReady, waitEstimate, loadMs as waitLoadMs } from './waitengine';
 import { MapAreas, type MapTexts } from './areas';
-import { t, tp, lang, languages, switchLanguage, number, distance, locale } from './i18n';
+import { t, tp, lang, languages, switchLanguage, number } from './i18n';
 import { appHint } from './apphint';
 import { setupSheetSteps } from './sheetstep';
 import { installDiag, addDiagSection, problem } from './diag';
@@ -56,11 +57,12 @@ import { keepShape } from './routeshape';
 import { RouteReveal } from './routereveal';
 import { poiFeatureAt } from './poipin';
 import { installSuggestSwitch, setupSuggest, SUGGEST_LAYERS, suggestOn, type SuggestUi } from './suggest';
-import { MultiDay, endSymbol, type DayPlan } from './multiday';
+import { MultiDay, endPill, type DayPlan } from './multiday';
 import { tourText, type Tour } from './tourtext';
 /** A track's segments as [lat, lon] lists (Meine Touren's line). */
 const trackSegs = (segs: [number, number, number | null][][]) => segs.map((g) => g.map(([la, lo]) => [la, lo] as [number, number]));
 import { plannerRouteZooms } from './routezooms';
+import { setupSheetPanel } from './sheetpanel';
 import './fonts/manrope.css';
 import './style.css';
 import manropeLicence from './fonts/manrope/OFL.txt?url';
@@ -81,7 +83,8 @@ const lastView = (() => {
 const startAt = (params.get('at') ?? lastView ?? import.meta.env.VITE_START ?? '11.16,46.67,12').split(',').map(Number);
 
 /** [kind]: the POI a pinned point was picked from (tap / search hit); not stored – the planner draws the plain point (owner 2026-11-20). */
-type Meta = { pinned: boolean; name?: string; kind?: string };
+/** [code] = the kept-place line of a place added from a menu or the search (its „Merken“ in the point menu, owner 2026-11-26). */
+type Meta = { pinned: boolean; name?: string; kind?: string; code?: string };
 type LatLon = [number, number];
 const state = {
   points: [] as LatLon[],
@@ -103,7 +106,6 @@ const state = {
   sac: Number(localStorageGet('sac') ?? 2),
   plan: null as PlanResult | null,
   /** The open plan came from the phone, routed with another fingerprint (sync field 7, web-sync.md §5.2): one grey line. */
-  otherRouting: false,
   planning: false,
   latest: 0,
   roundTrip: false,
@@ -197,10 +199,11 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   <div id="searchbox"></div>
   <span class="barsep" aria-hidden="true"></span>
   <div id="toolbar" class="toolbar" role="toolbar" aria-label="${escapeHtml(t('web_map_tools'))}">
-    <button id="eye" class="tool" aria-label="${escapeHtml(t('plan_hold_hide_route'))}" title="${escapeHtml(t('plan_hold_hide_route'))}" disabled>${icon('eye')}</button>
+    <!-- the app's one order (MapFooter, owner 2026-11-26 Daumen-Karte): compass · locate · whole route · eye -->
     <button id="compass" class="tool"></button>
     <button id="locate" class="tool"></button>
     <button id="fitRoute" class="tool" aria-label="${escapeHtml(t('web_fit_route'))}" disabled>${icon('fitScreen')}</button>
+    <button id="eye" class="tool" aria-label="${escapeHtml(t('plan_hold_hide_route'))}" title="${escapeHtml(t('plan_hold_hide_route'))}" disabled>${icon('eye')}</button>
     <button id="terrain3d" class="tool three" aria-pressed="false" disabled>${escapeHtml(t('web_terrain_3d'))}</button>
     <span class="sep"></span>
     <button id="mapContent" class="tool wide" aria-haspopup="dialog" title="${escapeHtml(t('web_map_content_title'))}">${icon('layers')}<span>${escapeHtml(t('web_map_content'))}</span>${icon('dropDown', 18)}</button>
@@ -241,7 +244,6 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <button id="roundTrip" class="textbtn">${icon('loop', 18)}${escapeHtml(t('plan_round_trip'))}</button>
     </div>
     <div id="savedLine" class="savedline muted small" hidden></div>
-    <div id="routingNote" class="muted small" hidden></div>
     <div id="notice" class="notice" hidden></div>
     <div id="offmap" class="offmap" hidden></div>
     <button id="warning" class="notice warnline" aria-expanded="false" hidden></button>
@@ -283,6 +285,11 @@ saveEntry('empty'); // the header's Save: greyed until a route exists (renderSav
 /** A shared link's first route is loading on a phone: the peek shows the link's name, the wait is the load overlay. */
 let linkOpening = false;
 const sheetSteps = setupSheetSteps($('sheet'), $('handle'), $<HTMLButtonElement>('sheetStep'), $('summary'), () => {}, () => state.points.length);
+// wide screens: the search on top of the panel, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28);
+// slid in or out, the map shows the whole tour in the room it has now
+const sheetPanel = setupSheetPanel($('sheet'), $('searchbox'), $('topbar'), document.querySelector<HTMLElement>('#topbar .barsep')!, $('stage'),
+  () => setTimeout(() => { console.info(`[map] side panel ${sheetPanel.hidden ? 'out' : 'in'}: the whole route in the room left`); if (state.points.length) fitRouteNow(); }, 300));
+void sheetPanel;
 
 // ---- map ----
 maplibregl.setWorkerUrl(maplibreWorkerUrl); // the bundle moves maplibre's module worker; tell it where
@@ -352,7 +359,25 @@ addDiagSection(() => {
 });
 map.on('error', (e) => { problem('map', 'map error', e.error); console.error(e.error); }); // maplibre's own; logged as before
 if (useCells) followPackages(map, cells.packages); // region packages (z7–9): the overview's labels left out there
+/**
+ * The plan points grow with the zoom like the app's map/PointMarkSize (owner 2026-11-27, variant 2): about 20 % over the
+ * map's POI symbols (their icon-size curve by zoom, a 21 px disc at size 1), never under 20 px – out in the region view a
+ * point no longer covers its neighbours. Only the picture; a click / drag keeps the marker's own box.
+ */
+const POI_SIZE: [number, number][] = [[12, 0.45], [12.9, 0.5], [13, 0.78], [15, 0.92], [17, 1.05]];
+function pinPx(zoom: number): number {
+  let s = POI_SIZE[0][1];
+  for (let i = 0; i < POI_SIZE.length; i++) {
+    const [z, v] = POI_SIZE[i];
+    if (zoom >= z) s = v;
+    else { if (i > 0) { const [z0, v0] = POI_SIZE[i - 1]; s = v0 + (v - v0) * (zoom - z0) / (z - z0); } break; }
+  }
+  return Math.round(Math.max(20, 1.2 * 21 * s));
+}
+const pinSize = () => map.getContainer().style.setProperty('--pin-px', `${pinPx(map.getZoom())}px`);
+map.on('zoom', pinSize);
 map.on('load', () => {
+  pinSize();
   if (useCells) cells.loadPois(map);
   map.addSource('planned-route', { type: 'geojson', data: empty() });
   const routed = ['==', ['get', 'straight'], false] as maplibregl.FilterSpecification;
@@ -412,11 +437,21 @@ const planGaps = new PlanGapsLayer(map); // points the route does not reach (pla
 (window as unknown as { __engine: EngineClient }).__engine = engine; // for the browser tests (timings)
 (window as unknown as { __state: typeof state }).__state = state; // for the browser tests (pace: the plan the sheet shows)
 status(t('web_engine_loading'), 'busy');
+/**
+ * This browser's JS heap limit in MiB – Chromium only (performance.memory.jsHeapSizeLimit; the engine worker gets the same
+ * limit): a plan whose routing data needs more is refused before its download (heapfit.ts – out of memory takes the whole
+ * Chromium tab down). 0 = not told (Firefox, Safari).
+ */
+function heapLimitMb(): number {
+  const m = (performance as unknown as { memory?: { jsHeapSizeLimit?: number } }).memory;
+  return m?.jsHeapSizeLimit && m.jsHeapSizeLimit > 0 ? Math.floor(m.jsHeapSizeLimit / 1048576) : 0;
+}
 /** The engine, loaded with two more tries on a failed download (a network blip at start must not need a reload). */
 async function configureEngine() {
   for (let i = 0; ; i++) {
     // ?slowRoute=ms: the tests' slow router (worker.ts hold – robust-smoke 9)
-    const r = await engine.configure(base, params.get('segments') ?? base + 'segments/', PACKED, lang, Number(params.get('slowRoute') ?? 0) || 0);
+    const r = await engine.configure(base, params.get('segments') ?? base + 'segments/', PACKED, lang, Number(params.get('slowRoute') ?? 0) || 0,
+      Number(params.get('slowDetour') ?? 0) || 0, heapLimitMb());
     if (r.ok || r.unsupported || i >= 2) return r;
     problem('engine', 'routing engine not loaded – trying again', r.error);
     await new Promise((res) => setTimeout(res, 3000 * (i + 1)));
@@ -437,13 +472,67 @@ const ready = configureEngine().then((r) => {
 });
 // the pace setting (the app's Settings → Pace, Prefs keys hikePaceLevel / bikePaceLevel) before the first plan
 const pace = { hike: localStorageGet('hikePaceLevel') ?? 'AVERAGE', bike: localStorageGet('bikePaceLevel') ?? 'AVERAGE' };
+// „Markierten Wegen folgen“ (the app's Settings → Planen, core MarkedTrails, owner 2026-11-27: 0 Weniger · 1 Standard ·
+// 2 Mehr): kept in this browser (the app does not sync it), handed to the engine before the first plan. A plan brings its
+// own (PlanCode tag 8, Chriss 2026-11-29 21:43): [trails] is the open plan's level, [deviceTrails] this browser's setting,
+// which a new plan takes (an empty plan, a GPX, a track, a suggestion). An old code without the field routes with this
+// browser's, and stays without one ([codeTrails] null) until the level is set here: filled in, it would come back changed.
+// Nothing stored = Standard (Number(null) would be 0, „Weniger“).
+const storedTrails = localStorageGet('markedTrails');
+let deviceTrails = storedTrails === '0' || storedTrails === '2' ? Number(storedTrails) : 1;
+let trails = deviceTrails;
+/** The level the open plan's codes carry; null = none (an old plan's, not known). */
+let codeTrails: number | null = deviceTrails;
+/** The open plan's level [level] (its own), handed to the engine before the plan's route; null / unknown = this browser's –
+ *  a [fresh] plan takes it as its own, an opened one's code stays without. */
+function planTrails(level: number | null | undefined, fresh: boolean) {
+  const own = level === 0 || level === 1 || level === 2 ? level : null;
+  codeTrails = own ?? (fresh ? deviceTrails : null);
+  const l = own ?? deviceTrails;
+  if (l === trails) return;
+  trails = l;
+  engine.call('markedTrailsSet', l).catch((e) => problem('plan', 'the plan\'s marked-trails level not set', e));
+}
+/** The routing profile in one key: activity, T level, both pace levels, the marked-trails level. */
+function profileKey() { return `${state.activity}|${state.sac}|${pace.hike}|${pace.bike}|${trails}`; }
 const paceReady: Promise<void> = ready.then(async (ok) => {
   if (!ok) return;
   try {
     const r = JSON.parse(await engine.call('paceSet', pace.hike, pace.bike));
     pace.hike = r.hike; pace.bike = r.bike; // unknown names → the app's rule (Pace.of)
   } catch (e) { console.warn('pace not set – the default (Average) is used', e); }
+  try { trails = Number(await engine.call('markedTrailsSet', trails)); } // a broken stored value → Standard (MarkedTrails.of)
+  catch (e) { problem('plan', 'marked trails not set – Standard is used', e); }
+  await costTell(Number(localStorageGet('routeFactor') ?? '0'));
 });
+
+/**
+ * The browser's routing memory (RouteCost.capKm in the phone's MB) – owner 2026-11-29 12:32 „anfangen zu planen, wenn das
+ * technisch möglich ist“: 0 = the engine's fixed upper limit (WebApi.BROWSER_CAP_KM) – Chromium checks the real need
+ * against its heap before each plan (heapfit.ts), Firefox catches a crashed worker (client.ts failAll) and keeps the plan.
+ * SAFARI (WebKit – every browser on iOS too) tells neither its heap nor deviceMemory and was not measured: it keeps the
+ * cautious limit of before, a 4 GB device = 340 km straight a leg (290 phone MB). navigator.deviceMemory is not read any
+ * more – Firefox has none either, and the page counted it as 4 GB = 340 km (Hilden → München refused, owner 2026-11-29).
+ */
+const SAFARI_MEMORY_MB = 290;
+const routeMemoryMb = navigator.vendor === 'Apple Computer, Inc.' ? SAFARI_MEMORY_MB : 0;
+let routeFactor = 0;
+/** Tells the engine the browser's factor ([f] ≤ 0 = the engine's start value) and memory; keeps what it uses. */
+async function costTell(f: number) {
+  try { routeFactor = Number(await engine.call('costSet', f, routeMemoryMb)); }
+  catch (e) { problem('routing', 'the browser\'s routing speed not set – the start value is used', e); }
+}
+/** After a plan: the factor the engine learned from its legs (RouteCost.factorAfter) is kept in this browser. */
+async function costKeep() {
+  try {
+    const f = Number(await engine.call('costFactor'));
+    if (!(f > 0) || Math.abs(f - routeFactor) < 0.01) return;
+    console.info(`[routing] browser routing factor ${routeFactor.toFixed(2)} → ${f.toFixed(2)} (memory ${routeMemoryMb} MB)`);
+    routeFactor = f;
+    localStorageSet('routeFactor', f.toFixed(3));
+    await costTell(f); // a fresh worker is told the learned one
+  } catch (e) { problem('routing', 'the browser\'s routing speed not kept – it is learned again', e); }
+}
 ready.then(async (ok) => {
   if (ok) { await paceReady; openFromLink(); prefetchView(); }
   else overlay.remove('link'); // no engine: the link cannot be opened – its wait ends (the engine's error line says why)
@@ -461,7 +550,7 @@ const syncReady = ready.then(async (ok) => {
   await sync.init();
   // the saved routes in the recycle bin (deleted without a phone, owner 2026-11-15): older than 30 days → gone
   try { await sync.binStartUp(); } catch (e) { problem('routes', 'recycle bin: the start-up clean-up failed – tried again at the next start', e); }
-  if (pairLink) joinDialog(sync, pairLink);
+  if (pairLink) { if (isAndroidPhone()) openInAppDialog(pairLink); else joinDialog(sync, pairLink); }
   syncBadge();
   sync.onChange(syncBadge);
   sync.onChange(() => saveEntry(saveState)); // dark while anything is to save or waits for the phone (§14.6)
@@ -483,7 +572,9 @@ const areas = useCells ? new MapAreas(map, cells, params.get('mapsApi') ?? base 
 function showCellTrouble() {
   const s = useCells ? cells.baseTrouble(map) : null;
   const now = notices.get('cells');
-  const want = s === 'broken' ? t('web_maps_cell_failed') : s === 'busy' ? t('maps_err_unreachable') : null;
+  // one true statement (owner 2026-11-27): the server's 429 is „busy“, no network is „offline“, the rest „not reachable“
+  const want = s === 'broken' ? t('web_maps_cell_failed') : s === 'overloaded' ? t('maps_err_busy')
+    : s === 'busy' ? (navigator.onLine === false ? t('maps_offline_text') : t('maps_err_unreachable')) : null;
   // the map cannot be loaded: the wait for it ends (the window goes – never „loading map“ beside the red line)
   if (s === 'broken') { firstMap = false; overlay.fail('tiles'); }
   if ((now?.title ?? null) === want) return;
@@ -491,21 +582,36 @@ function showCellTrouble() {
 }
 if (useCells) { cells.onChange = showCellTrouble; map.on('moveend', showCellTrouble); }
 (window as unknown as { __areas: MapAreas | null }).__areas = areas; // for the browser tests
+(window as unknown as { __notices: MapNotices }).__notices = notices; // for the browser tests
 // The wait window (form A, loadoverlay.ts – owner 2026-11-13 / 2026-11-19 „ich muss warten“): while the map of a new
 // place loads – its tiles, a map area the server prepares for the user's point, a link's or a plan's routing data – and
 // while a route is calculated: ONE window over the map, one bar over all steps, at most 3 rows, Cancel. It is then the
-// only wait: the strip's other spinners, the sheet's wait line and the engine's status line step back (onewait.ts).
-// Background loads (map areas along the route) are the sign beside the map instead (form B, besidesign.ts).
-/** A route alone brings the wait window only after this long (a fast route shows nothing – the app's slow route). */
-const WAIT_CARD_MS = Number(params.get('waitMs') ?? 1000); // ?waitMs=0: the browser tests see every wait
-const beside = new BesideSign($('stage'));
-const overlay = new LoadOverlay(400, WAIT_CARD_MS, (on) => {
+// only wait: the strip's notes and the engine's status line step back (onewait.ts).
+// When it comes: the three faces of waiting (waitfaces.ts, the app's WaitForm, Chriss 2026-11-29 – F-PLAN-32): nothing
+// under 0.4 s, the white pill in the box's words up to 5 s, then the box; never two signs at once. Background loads (map
+// areas along the route) show no sign on the map (nobody waits for them).
+const faces = new WaitFaces(() => { const m = mapMiddle(), st = $('stage').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect(), sh = $('sheet').getBoundingClientRect();
+  return { x: m.x, top: bar.bottom, bottom: phoneWidth() ? Math.min(sh.top, st.bottom) : st.bottom }; },
+() => { // the own position on screen (the pill never covers it – the app's WaitPillPlace)
+  let fix: [number, number] | null | undefined;
+  try { fix = position.fix as [number, number] | null; } catch { return null; } // expected: a wait of the page's first moments, before the position exists
+  if (!fix) return null;
+  const p = map.project([fix[1], fix[0]]), r = map.getContainer().getBoundingClientRect();
+  return { x: r.left + p.x, y: r.top + p.y };
+},
+// a menu on the map: no pill over it (the app's PlaceMenusState.mapOverlayOpen; the search list: its searchOpen)
+() => !!document.querySelector('.pointmenu') || !!(document.getElementById('results') && !document.getElementById('results')!.hidden),
+// a question or a box is open: it goes first, nothing beside it (the app's topBoxShown / loadAsk / slowPlanAsk / longRouteAsk)
+() => !!document.querySelector('#msgcards .msgcard, dialog[open]'));
+/** The browser tests' `?waitMs=`: the wait window after exactly this long, no pill (waitMs=0: every wait at once); none = the faces. */
+const TEST_BOX_MS = params.has('waitMs') ? Number(params.get('waitMs')) : null;
+const overlay = new LoadOverlay(faces, TEST_BOX_MS, (on) => {
   document.body.dataset.loadover = on ? '1' : '';
   notices.cover(on);
   waits.set('load', on);
 }, () => { const m = mapMiddle(), st = $('stage').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect(), sh = $('sheet').getBoundingClientRect();
   return { ...m, top: bar.bottom, bottom: phoneWidth() ? Math.min(sh.top, st.bottom) : st.bottom }; },
-(pct) => { beside.seed(pct); areas?.handOver(); });
+() => { areas?.handOver(); });
 // the window is due (its delay runs) while two other waits want to show: it comes at once and carries them
 waits.loadDue = () => overlay.due;
 waits.loadNow = () => overlay.showNow();
@@ -521,12 +627,11 @@ ready.then(() => overlay.finish('engine'), () => overlay.remove('engine'));
 // the window's own engine (waitengine.ts): a second instance of the Wasm engine on this thread, from the start – the
 // page's first map waits for it (the browser's HTTP cache serves the one download to both)
 void loadWaitEngine(base, lang);
-(window as unknown as { __wait: unknown }).__wait = { loadMs: () => waitLoadMs, ready: waitEngineReady, now: () => overlay.now, overlay: () => overlay, beside: () => beside.shown }; // for the browser tests
+(window as unknown as { __wait: unknown }).__wait = { loadMs: () => waitLoadMs, ready: waitEngineReady, now: () => overlay.now, overlay: () => overlay, faces: () => faces, pill: () => faces.pill }; // for the browser tests
 // a shared link: its routing data is not known before the engine read the link – a share of the bar until then
 if (/[#&?]p=/.test(location.href)) overlay.job('link', 0, LINK_UNITS, 'routing');
 if (areas) {
-  areas.onWait = (list) => overlay.areas(list);
-  areas.onBackground = (b) => beside.set(b);
+  areas.onWait = (list, here) => overlay.areas(list, here);
 }
 map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) lastMapTouch = performance.now(); }); // a pan / zoom by the user
 // any press on the map counts as touched (the app's lastMapTouchMs): a point being set stops the first route's fit
@@ -561,16 +666,25 @@ const namesText = () => state.meta.map((m, i) => (m.name ? `${i}\t${m.name.repla
 let pinTaken: { hit: Hit; at: LatLon; plan: string | null } | null = null;
 /** The next commit opens another plan (a link, a saved or recent plan): it starts with nothing to undo (owner 2026-11-13). */
 let freshHistory = false;
+/** The anchors of the plan the next fresh commit opens (the engine's text, detour-stitch.md §8.16). */
+let nextAnchors: string | null = null;
+/** The next commit is a plan from elsewhere (a GPX, a track, a suggestion): one undo step, without the old plan's anchors. */
+let nextPlain = false;
 async function commit(points: LatLon[], meta?: Meta[]) {
   // the add of a found place (TakenPin): the first commit after it is that add's plan; any later commit drops it
   if (pinTaken) { if (pinTaken.plan == null) pinTaken.plan = enc(points); else pinTaken = null; }
   runCause = nextCause ?? 'edit'; nextCause = null;
-  if (runCause === 'edit') state.otherRouting = false; // edited here: the route is the page's own now
   editBefore = runCause === 'edit' ? { points: state.points, names: state.meta.map((m) => m.name) } : null;
   // sent now with the points as they are (the worker keeps the order), not waited for: a long plan still running in the
   // one engine worker must not hold the page (Clear / Delete while planning answers at once, as in the app)
   const fresh = freshHistory; freshHistory = false;
-  const recorded = fresh ? engine.call('historyImport', '#') : engine.call('historyRecord', enc(state.points));
+  const arriving = nextAnchors; nextAnchors = null;
+  const plain = nextPlain; nextPlain = false;
+  if (plain || !points.length) planTrails(null, true); // a plan from elsewhere or an empty one is new: this browser's setting
+  if (fresh) engine.anchors = arriving ?? ''; else if (plain) engine.anchors = '';
+  // both posted now, in this order: the plan's run head and route come behind them in the one worker
+  const recorded = fresh ? Promise.all([engine.call('historyImport', '#'), engine.call('planArrive', enc(points), arriving ?? '')]).then(([, a]) => a)
+    : engine.call(plain ? 'historyReplace' : 'historyRecord', enc(state.points), enc(points));
   // the tour beside the history: a fresh plan starts with none to undo; else the tour as it was is one undo step
   const tourBefore = state.tour, pointsBefore = state.points, metaBefore = state.meta;
   if (fresh) { tourUndo.length = 0; tourRedo.length = 0; } else { tourUndo.push(tourBefore); if (tourUndo.length > 100) tourUndo.shift(); tourRedo.length = 0; }
@@ -646,17 +760,21 @@ function applyEdit(op: 'reverse' | 'roundTrip' | 'startHere' | 'delete' | 'move'
 function step(op: 'undo' | 'redo') {
   closeMenu();
   pinTaken = null; // the user's own Undo / Redo: a later Cancel brings no pin back (cancelLongRoute reads it first)
-  return queueEdit(async () => {
-    const t = await engine.call('historyStep', op, enc(state.points));
-    runCause = op;
-    state.otherRouting = false;
-    if (t === 'null') return null;
-    // the tour of that step (kept beside the history in commit)
-    const from = op === 'undo' ? tourUndo : tourRedo, to = op === 'undo' ? tourRedo : tourUndo;
-    if (from.length) { to.push(state.tour); state.tour = from.pop()!; }
-    setPoints(dec(t));
-    return { planned: changed() };
-  });
+  return queueEdit(async () => stepTo(op, await engine.call('historyStep', op, enc(state.points))));
+}
+
+/**
+ * The plan after an Undo / Redo [op] the engine took (PlanEditState.undoStep / redoStep – the user's own, or the one a
+ * Cancel asked for): [t] = its points, 'null' = nothing to take back. The tour of that step comes with it.
+ */
+function stepTo(op: 'undo' | 'redo', t: string): { planned: Promise<void> } | null {
+  runCause = op;
+  if (t === 'null') return null;
+  // the tour of that step (kept beside the history in commit)
+  const from = op === 'undo' ? tourUndo : tourRedo, to = op === 'undo' ? tourRedo : tourUndo;
+  if (from.length) { to.push(state.tour); state.tour = from.pop()!; }
+  setPoints(dec(t));
+  return { planned: changed() };
 }
 
 /**
@@ -680,7 +798,8 @@ function stopLabel(i: number, count: number, name?: string | null) {
 }
 /** A stop's sign: ↺ for a loop's start, a white flag for the goal (the app's GoalFlag, owner 2026-11-06 polish 7), else its number. */
 const FLAG = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z"/></svg>';
-const stopSign = (i: number, count: number, loop: boolean) => (loop ? '↺' : count > 1 && i === count - 1 ? FLAG : String(i + 1));
+// a round trip's start is its goal too: the goal flag instead of „1“ (owner 2026-11-27, the app's look)
+const stopSign = (i: number, count: number, loop: boolean) => (loop || (count > 1 && i === count - 1) ? FLAG : String(i + 1));
 const stopColor = (i: number, count: number) => (i === 0 ? COLORS.start : i === count - 1 && count > 1 ? COLORS.end : COLORS.via);
 
 
@@ -693,14 +812,14 @@ async function drawPoints() {
   const n = state.points.length, last = n - 1;
   state.points.forEach(([lat, lon], i) => {
     if (state.roundTrip && i === last) return; // the closing point sits on the start
-    const color = state.roundTrip && i === 0 ? COLORS.start : stopColor(i, n), sign = stopSign(i, n, state.roundTrip && i === 0);
-    // a night of a multi-day tour: its blue moon / green bed (owner 2026-11-17, round 3 A) instead of the number
+    const color = state.roundTrip && i === 0 ? COLORS.end : stopColor(i, n), sign = stopSign(i, n, state.roundTrip && i === 0);
+    // a night of a multi-day tour: its blue / green „Tag N“ pill (owner 2026-11-17 round 3 A, 2026-11-26) instead of the number
     const night = multiDay?.nightOf(i) ?? null;
     // a point on a POI (a station picked as a stop) is the plain numbered point too – the planner's look on a big screen
     // (owner 2026-11-20: „ein normaler Punkt reicht“; the app keeps the POI's symbol in a blue ring, MapController.poiMarker);
     // its name is in the title and the Points list, its details in its menu
     const el = document.createElement('div');
-    if (night) { el.className = 'pin night'; el.innerHTML = endSymbol(night, 28); el.dataset.plan = String(i); }
+    if (night) { el.className = 'pin night'; el.innerHTML = endPill(night, multiDay?.nightDay(i) ?? null); el.dataset.plan = String(i); }
     else {
       el.className = 'pin';
       el.style.background = color;
@@ -736,7 +855,7 @@ async function drawPoints() {
   });
   // the row texts come from the app's PlanPoints.roleText / legText (shared, web review M15) – the page only renders them
   $('points').innerHTML = r.rows.map((row) => {
-    const color = row.loop ? COLORS.start : stopColor(row.i, n);
+    const color = row.loop ? COLORS.end : stopColor(row.i, n);
     return `<li data-i="${row.i}">
       <button class="grip" title="${escapeHtml(t('web_grip_title'))}" aria-label="${escapeHtml(t('web_grip_move', row.name))}">${icon('drag', 20)}</button>
       <span class="num" style="background:${color}">${stopSign(row.i, n, row.loop)}</span>
@@ -747,13 +866,20 @@ async function drawPoints() {
   // "↻ Rundtour" is a switch (the app's PlanAction on=, owner 2026-11-06, onpath.private#40): filled with ✓ on a round
   // trip, a click takes the way back out; "⇅ Umkehren" grey when backwards is the same plan (A → B → A)
   const loop = $<HTMLButtonElement>('roundTrip');
-  loop.disabled = !(state.roundTrip || (n >= 2 && (r.canRoundTrip ?? true)));
+  // not on a multi-day tour (owner 2026-11-27: „Rundtour können wir rausnehmen, das kann viel durcheinanderbringen“ –
+  // München → Hilden turned into a way back of the same length); Umkehren stays
+  // what cannot be used is not shown (owner 2026-11-27: „Was man nicht braucht, ist auch nicht sichtbar“ – was grey with
+  // one point, Umkehren grey on A → B → A)
+  loop.hidden = !!multiDay?.isTour || !(state.roundTrip || (n >= 2 && (r.canRoundTrip ?? true)));
   loop.classList.toggle('on', state.roundTrip);
   loop.setAttribute('aria-pressed', String(state.roundTrip));
   loop.title = state.roundTrip ? t('plan_round_trip_on_desc') : '';
   loop.innerHTML = `${icon(state.roundTrip ? 'check' : 'loop', 18)}${escapeHtml(t('plan_round_trip'))}`;
-  $<HTMLButtonElement>('reverse').disabled = n < 2 || !(r.canReverse ?? true);
+  $<HTMLButtonElement>('reverse').hidden = n < 2 || !(r.canReverse ?? true);
+  $('planActions').classList.toggle('none', loop.hidden === true && $('reverse').hidden === true); // no empty row
   $('pointsSection').hidden = n === 0;
+  // the app's ThumbGoalRow (owner 2026-11-27 „ja passt“): with only the start set the search field asks for the goal
+  { const q = $<HTMLInputElement>('q'); if (!multiDay?.isTour) { const w = t(n === 1 ? 'plan_search_goal' : 'search_placeholder'); q.placeholder = w; q.setAttribute('aria-label', w); } }
   sheetSteps.refresh(); // the phone's chevron says „3 Punkte“
   $('planActions').hidden = n === 0; // the app's RouteRules.canClear: something to close
   $<HTMLButtonElement>('newPlan').disabled = n === 0; // New plan: the same rule as ✕ Neu planen
@@ -784,10 +910,44 @@ let placeCard: PlaceCard = { close: () => {}, isOpen: () => false, removePin: ()
 function closeMenu() { menu?.remove(); menu = null; }
 function openMenu(at: maplibregl.LngLat, items: MenuItem[], head: string) {
   closeMenu();
-  const m = new maplibregl.Popup({ offset: 18, closeButton: false, closeOnClick: false, maxWidth: '320px', className: 'holdpopup' })
-    .setDOMContent(holdMenu(head, items, closeMenu)).setLngLat(at).addTo(map);
+  const box = holdMenu(head, items, closeMenu);
+  const make = (anchor?: maplibregl.PositionAnchor) => new maplibregl.Popup({ offset: MENU_OFFSET, anchor, closeButton: false, closeOnClick: false,
+    maxWidth: '320px', className: 'holdpopup' }).setDOMContent(box).setLngLat(at).addTo(map);
+  let m = make();
+  // the whole menu in the free map (owner 2026-11-26: „Löschen“ under the big profile): below or above the point, whichever
+  // fits between the top bar and the profile / sheet / footer – maplibre itself only knows the map's own edges
+  {
+    const s = map.project(at), w = map.getCanvas().clientWidth, room = menuRoom(s.x);
+    // a menu taller than the whole free map (a low window, three groups): it scrolls inside, so it is never cut
+    const most = room.bottom - room.top - MENU_OFFSET - 8 - 48; // 48: the point keeps 24 px to the top bar, the tail its own
+    if (most > 80 && m.getElement().getBoundingClientRect().height > most + MENU_OFFSET) {
+      box.style.maxHeight = `${most}px`; box.style.overflowY = 'auto';
+    }
+    const r = m.getElement().getBoundingClientRect(); // with its tail
+    const fit = menuAnchor(s.x, s.y, r.width, r.height, w, room);
+    if (fit.anchor !== anchorOf(m)) { m.remove(); m = make(fit.anchor); }
+    if (fit.panY) map.panBy([0, fit.panY], { duration: 200 });
+  }
   m.on('close', () => { if (menu === m) menu = null; });
   menu = m;
+}
+const MENU_OFFSET = 18;
+const anchorOf = (m: maplibregl.Popup) => /maplibregl-popup-anchor-([a-z-]+)/.exec(m.getElement().className)?.[1] as maplibregl.PositionAnchor | undefined;
+
+/**
+ * Where a point's menu [mw × mh] goes for a point at [px, py] (map pixels, map [w] wide): below it („top“ anchor) when it
+ * fits above [room]'s bottom, else above it, else on the side with more room and the map moved by [panY] so it fits; to
+ * the left / right edge when it would leave the map sideways.
+ */
+function menuAnchor(px: number, py: number, mw: number, mh: number, w: number, room: { top: number; bottom: number }):
+  { anchor: maplibregl.PositionAnchor; panY: number } {
+  const air = 8, need = MENU_OFFSET + mh + air;
+  const below = room.bottom - py, above = py - room.top;
+  const v = below >= need ? 'top' : above >= need ? 'bottom' : below >= above ? 'top' : 'bottom';
+  // neither fits: the map goes up (menu below) or down (menu above) just enough, never past the other side
+  const panY = below >= need || above >= need ? 0 : v === 'top' ? Math.min(need - below, Math.max(0, above - 24)) : -Math.min(need - above, Math.max(0, below - 24));
+  const h = px - mw / 2 < air ? '-left' : px + mw / 2 > w - air ? '-right' : '';
+  return { anchor: (v + h) as maplibregl.PositionAnchor, panY: Math.round(panY) };
 }
 
 map.on('click', (e) => pressInOrder(e.lngLat, -1, e.point));
@@ -878,21 +1038,22 @@ async function press(at: maplibregl.LngLat, marker: number, pt?: maplibregl.Poin
     // 2026-11-15 on a hike: a tap on a POI works also with a menu open)
     if (terrain3d.on || !pt) return;
     pt = await settledPoint(at);
-    const poi = markerNear(pt) < 0 ? poiAt(pt) : null;
+    const poi = markerNear(pt) < 0 ? poiForPress(pt) : null;
     if (poi) await poiMenu(poi);
     return;
   }
   if (terrain3d.on) { closeMenu(); return; } // 3D is for looking (the note on the map says so); planning is on the flat map
   if (pt) pt = await settledPoint(at);
   if (marker < 0 && pt) marker = markerNear(pt);
-  const poi = pt && marker < 0 ? poiAt(pt) : null;
+  const poi = pt && marker < 0 ? poiForPress(pt) : null;
   const action = await engine.call('gesture', menu != null, marker, poi != null, state.points.length === 0);
   // each waits until its menu is open or its point is in the plan (pressInOrder); the route is not waited for
   if (action.startsWith('PointMenu:')) await pointMenu(Number(action.split(':')[1]));
   else if (action === 'PoiMenu' && poi) await poiMenu(poi);
   else if (action === 'FirstPointMenu') await firstPointMenu(at);
-  // a multi-day tour: a click on its route asks „Übernachtung hier“ or „Einfügen“ (multi-day tours §3.6)
-  else if (action === 'AddPoint' && multiDay?.isTour && pt && onRouteLine(pt)) multiDay.routeMenu(at);
+  // a multi-day tour: a click on its route asks „Als Übernachtung“ or „Als Stopp“ (multi-day tours §3.6, owner 2026-11-26)
+  // – and opens the day of that stretch (map → day, owner 2026-11-27): a point added there belongs to that day
+  else if (action === 'AddPoint' && multiDay?.isTour && pt && onRouteLine(pt)) { multiDay.openDayAt(at.lat, at.lng); multiDay.routeMenu(at); }
   else if (action === 'AddPoint') { void addPoint(at); await editChain; }
   else if (action === 'CloseMenu') closeMenu();
 }
@@ -948,6 +1109,42 @@ function poiAt(pt: maplibregl.Point): MapGeoJSONFeature | null {
   return best;
 }
 
+/**
+ * The POI under a click, also when MapLibre's symbol placement has not caught up with the screen: after a pan the placement
+ * is redone in 2 ms steps per frame, on a slow phone for longer than a click waits (settledPoint), and the rendered query
+ * then finds nothing (owner 2026-11-17: the click added a point instead of opening the POI). Then the POIs the source holds
+ * near the click are read, as the app's PoiTap reads its list from the tiles: every symbol layer shown at this zoom asks
+ * the source with its own filter (so a POI the style hides – density, tier, zoom – is no target), and the same rule picks
+ * (the icon's box around the click, the nearest wins). Not used while the placement is the current one: a POI the placement
+ * left out (no room) is not drawn, so not a target (PoiHit: only a drawn symbol).
+ */
+function poiAtPlacementFree(pt: maplibregl.Point): MapGeoJSONFeature | null {
+  const src = map.getSource('pois');
+  if (!src) return null;
+  const reach = CLICK_HALF_PX + ICON_HALF_PX, z = map.getZoom();
+  let best: MapGeoJSONFeature | null = null, bestD = Infinity;
+  try {
+    for (const l of map.getStyle().layers) {
+      if (l.type !== 'symbol' || !l.id.startsWith('poi-') || l.id.endsWith('-name') || l.source !== 'pois') continue;
+      if ((l.minzoom != null && z < l.minzoom) || (l.maxzoom != null && z >= l.maxzoom)) continue;
+      const sourceLayer = src.type === 'vector' ? (l['source-layer'] ?? 'pois') : undefined;
+      for (const x of map.querySourceFeatures('pois', { sourceLayer, filter: l.filter as maplibregl.FilterSpecification | undefined })) {
+        if (x.geometry.type !== 'Point') continue;
+        const s = map.project((x.geometry as GeoJSON.Point).coordinates as [number, number]);
+        if (Math.abs(s.x - pt.x) > reach || Math.abs(s.y - pt.y) > reach) continue;
+        const d = (s.x - pt.x) ** 2 + (s.y - pt.y) ** 2;
+        if (d < bestD) { bestD = d; best = x as MapGeoJSONFeature; }
+      }
+    }
+  } catch (e) { problem('map', 'POIs near a click not read from the source; the click found no POI', e); return null; }
+  return best;
+}
+
+/** [poiAt] first; with a stale placement and nothing found, the source's POIs near the click. */
+function poiForPress(pt: maplibregl.Point): MapGeoJSONFeature | null {
+  return poiAt(pt) ?? (placedHere() !== true ? poiAtPlacementFree(pt) : null);
+}
+
 /** A hold's answer from the engine (WebApi.holdOnMap = the app's AppViewModel.holdOnMap). */
 type HoldAnswer = { action: 'ADD'; index: number; why: string } | { action: 'ASK'; main: string[]; stop: number; why: string };
 
@@ -958,8 +1155,14 @@ type HoldAnswer = { action: 'ADD'; index: number; why: string } | { action: 'ASK
  */
 async function holdAnswer(at: maplibregl.LngLat, lineSnapM: number, straight = false): Promise<HoldAnswer> {
   // [straight]: no activity → the engine decides on the straight lines (WebApi.holdOnMap's „no activity“)
-  return JSON.parse(await engine.call('holdOnMap', enc(state.points), at.lat, at.lng, state.roundTrip, lineSnapM,
-    straight ? '' : state.activity, state.sac)) as HoldAnswer;
+  holdsMeasuring++; holdGen++; // the detour check gives way (checkDetours)
+  try {
+    return JSON.parse(await engine.call('holdOnMap', enc(state.points), at.lat, at.lng, state.roundTrip, lineSnapM,
+      straight ? '' : state.activity, state.sac)) as HoldAnswer;
+  } finally {
+    holdsMeasuring--;
+    if (!holdsMeasuring) holdWaiters.splice(0).forEach((r) => r());
+  }
 }
 
 /**
@@ -986,35 +1189,28 @@ function lineSnapAt(lat: number): number {
 }
 
 /**
- * The turning ring on a held spot while the engine measures its paths (the app's RoutingRing for vm.holdMeasuring,
- * MapOverlays); returns its remover. Shown only after the app's RoutingSpot.DELAY_MS – a quick measure shows nothing.
+ * A held spot measured on the paths is a wait (the app's WaitPill text for vm.placeAdd.holdMeasuring: the route's words):
+ * the pill after the faces' 0.4 s, no box (the ring at the spot is gone – Chriss 2026-11-29); returns its end.
  */
-const MEASURE_RING_DELAY_MS = 400;
-function measuringRing(at: maplibregl.LngLat): () => void {
-  let marker: maplibregl.Marker | null = null;
-  const timer = window.setTimeout(() => {
-    // the turning ring inside a still box: MapLibre places a marker by its element's own transform
-    const box = document.createElement('div'), ring = document.createElement('div');
-    box.style.pointerEvents = 'none';
-    ring.className = 'measurering';
-    box.appendChild(ring);
-    marker = new maplibregl.Marker({ element: box }).setLngLat(at).addTo(map);
-  }, MEASURE_RING_DELAY_MS);
-  return () => { clearTimeout(timer); marker?.remove(); };
+let holdMeasures = 0;
+function measuringWait(): () => void {
+  const id = `hold${++holdMeasures}`;
+  faces.start(id, { text: () => t('wait_title_route') });
+  return () => faces.stop(id);
 }
 
 /**
  * A click (the app's hold) on the empty map or the line – the app's holdOnMap (F-PLAN-15, owner 2026-11-17 21:40: „die
  * echte Routendifferenz … die kürzere gewinnt; nur fast gleich → fragen“): fewer than 2 points or on the line → where
- * WaypointInsertion puts it; else appending and inserting measured on the real paths (a turning ring meanwhile): the
- * clearly shorter at once (the new goal / a stop), within 20 % of each other the small menu „Einfügen“ / „Neues Ziel“
+ * WaypointInsertion puts it; else appending and inserting measured on the real paths (the pill meanwhile): the
+ * clearly shorter at once (the new goal / a stop), within 20 % of each other the small menu „Als Stopp“ / „Als Ziel“
  * beside a ring at the spot (holdAddMenu). The next click waits for this one's answer (pressInOrder).
  */
 function addPoint(at: maplibregl.LngLat) {
   // ~24 px on screen = "clicked on the line" (the phone uses 24 dp)
   const snap = lineSnapAt(at.lat);
   return queueEdit(async () => {
-    const done = state.points.length >= 2 && !state.roundTrip ? measuringRing(at) : () => {};
+    const done = state.points.length >= 2 && !state.roundTrip ? measuringWait() : () => {};
     let a: HoldAnswer;
     try { a = await holdAnswerNow(at, snap); } finally { done(); }
     if (a.action === 'ASK') { holdAddMenu(at, a, snap); return null; }
@@ -1030,28 +1226,21 @@ const HOLD_RING_PX = 12;
 
 /**
  * The hold menu at a held spot (the app's HoldAddOverlay + HoldAddMenu, owner 2026-11-15): a small ring marks the spot,
- * beside it only the two rows „Einfügen“ / „Neues Ziel“, the cheaper first and tinted, no title – never over the spot
+ * beside it only the two rows „Als Stopp“ / „Als Ziel“ (the likelier on top and tinted, the order from the shared code), no title – never over the spot
  * (MapGestures.placeBeside, in the engine). A click elsewhere / Escape adds nothing; the menu closes when the spot leaves
  * the map.
  */
 function holdAddMenu(at: maplibregl.LngLat, a: { main: string[]; stop: number }, lineSnapM: number) {
   const p: LatLon = [at.lat, at.lng];
-  const asked = state.points;
+  // the rows in the engine's order – the shared code decides it (owner 2026-11-26 22:42: the likeliest on top and tinted)
   const strong = emphasised(a.main);
   const items = a.main.map((item): MenuItem => item === 'ADD_STOP'
+    // „Als Stopp“ / „Als Ziel“: the app's holdAsStop / holdAsNewDestination on the points as they are then (PlaceAddState)
     ? { icon: 'addLocation', label: t('plan_add_as_stop'), key: item, strong: item === strong, act: () => {
-      void queueEdit(async () => {
-        // the points changed while the menu was open: where the stop goes, worked out again
-        const stop = state.points === asked ? a.stop : (await holdAnswerStop(at, lineSnapM));
-        const pts = state.points.slice(), meta = state.meta.slice();
-        const i = Math.max(0, Math.min(stop, pts.length));
-        pts.splice(i, 0, p); meta.splice(i, 0, { pinned: false });
-        return { planned: commit(pts, meta) };
-      });
+      void queueEdit(() => placeEdit('holdStop', p, lineSnapM, { pinned: false }));
     } }
     : { icon: 'flag', label: t('plan_make_destination'), key: item, strong: item === strong, act: () => {
-      // „Neues Ziel“ while planning: appended, the old goal stays as the last stop (PlaceAddMenu.keepsOldGoal)
-      void queueEdit(async () => ({ planned: commit([...state.points, p], [...state.meta, { pinned: false }]) }));
+      void queueEdit(() => placeEdit('holdGoal', p, lineSnapM, { pinned: false }));
     } });
   closeMenu();
   const box = holdMenu('', items, closeMenu);
@@ -1100,11 +1289,31 @@ function menuRoom(x: number): { top: number; bottom: number } {
   return { top, bottom: Math.max(top, Math.min(st.bottom, under, footTop) - st.top) };
 }
 
-/** Where „Einfügen“ of a held spot goes now (the points changed while its menu was open). */
-async function holdAnswerStop(at: maplibregl.LngLat, lineSnapM: number): Promise<number> {
-  const a = await holdAnswer(at, lineSnapM);
-  return a.action === 'ASK' ? a.stop
-    : (JSON.parse(await engine.call('placeMenu', enc(state.points), at.lat, at.lng, state.roundTrip, lineSnapM, '', 0)) as { stop: number }).stop;
+/**
+ * An add from a menu or the place card, decided by the app's PlaceAddState in the engine (WebApi.placeEdit) on the points as
+ * they are now: [op] = holdStop / holdGoal (the hold menu), poiStop / poiGoal (a held place's rows), SMART / START /
+ * DESTINATION (the place card). The plan it hands back is committed (one Undo step); the new point [at] gets [m], every
+ * other point keeps its name and pin. Call inside queueEdit. Null = nothing changed (the place is a point already).
+ */
+async function placeEdit(op: string, at: LatLon, lineSnapM: number, m: Meta, title = '', kind = '') {
+  const r = JSON.parse(await engine.call('placeEdit', op, enc(state.points), at[0], at[1], lineSnapM, title, kind)) as
+    { points?: string | null; pointMenu?: number };
+  if (r.pointMenu != null || !r.points) {
+    // no commit: what the add's click set up for its commit (the pin's TakenPin, the fit after a place) is dropped
+    placeFit = false;
+    if (pinTaken?.plan == null) pinTaken = null;
+    // the place is a stop already (the app's addPoiWith → openPointMenu „POI that is a stop“): its point menu
+    if (r.pointMenu != null) {
+      // found again by its place when the menu opens: an edit queued behind this one may have moved its index
+      const k = key(state.points[r.pointMenu]);
+      setTimeout(() => { const i = state.points.findIndex((q) => key(q) === k); if (i >= 0) void pointMenu(i); }, 0);
+    }
+    return null;
+  }
+  const was = new Map(state.points.map((q, i) => [key(q), state.meta[i]] as const));
+  const after = dec(r.points).map((q): LatLon => (key(q) === key(at) && !was.has(key(at)) ? at : q));
+  const meta = after.map((q): Meta => was.get(key(q)) ?? (key(q) === key(at) ? m : { ...(known.get(key(q)) ?? { pinned: false }) }));
+  return { planned: commit(after, meta) };
 }
 
 const position = new Position(map, () => { renderFabs(); locateNotice(); void updateLocateLabel(); });
@@ -1137,10 +1346,19 @@ function locateNotice() {
   }
 }
 
-/** "Go here": the item and its reason when it cannot be used (the app's MapGestures.fromMeBlocked). */
+/**
+ * „Als Ziel“ from my position is the likeliest row of an empty plan's menu (owner 2026-11-26 night, the app's
+ * fromMeBlocked == null): only with a position the page has – a browser that has not been asked yet puts „Als Start“ on top.
+ */
+const fromMeNow = (goHere: MenuItem) => !goHere.disabled && position.fix != null;
+
+/**
+ * „Als Ziel“ from my position: the item, with „Start: dein Standort“ under it or the reason it cannot be used (the app's
+ * MapGestures.fromMeBlocked) – owner 2026-11-26: the same line as the app (the browser asks for the position itself).
+ */
 async function goHereItem(onGo: () => void): Promise<MenuItem> {
   const blocked = position.status === 'UNKNOWN' ? '' : await engine.call('fromMeBlocked', position.status, position.fix != null);
-  return { icon: 'gpsFixed', label: t('plan_go_here'), sub: blocked || (position.fix ? t('web_from_position') : t('web_from_position_ask')),
+  return { icon: 'gpsFixed', label: t('plan_go_here'), sub: blocked || undefined, key: 'GO_HERE', group: 'ROUTE',
     disabled: !!blocked, act: onGo };
 }
 
@@ -1153,15 +1371,18 @@ async function fromMe(to: LatLon, toMeta: Meta) {
   await commit([me, to], [{ pinned: false }, toMeta]);
 }
 
-/** First press on an empty plan: "Start here" · "Go here" (ui/MapOverlays.FirstPointMenu). */
+/**
+ * First press on an empty plan (ui/MapOverlays.FirstPointMenu, owner 2026-11-26): no title, „Als Start“ · „Als Ziel“
+ * (↳ Start: dein Standort) · „Rundtour ab hier“.
+ */
 async function firstPointMenu(at: maplibregl.LngLat) {
   const p: LatLon = [at.lat, at.lng];
-  const items: MenuItem[] = [
-    { icon: 'tripOrigin', label: t('plan_start_here'), act: () => commit([p], [{ pinned: false }]) },
-    await goHereItem(() => fromMe(p, { pinned: false })),
-  ];
-  // „Rundtour von hier“ only for the very first point (owner 2026-11-18): never once the plan has a point
-  openMenu(at, suggestUi && !state.points.length ? suggestUi.withRow(items, 0, p) : items, `<b>${escapeHtml(t('plan_new_route'))}</b>`);
+  const start: MenuItem = { icon: 'tripOrigin', label: t('plan_start_here'), key: 'START_HERE', group: 'ROUTE', act: () => commit([p], [{ pinned: false }]) };
+  const goHere = await goHereItem(() => fromMe(p, { pinned: false }));
+  // the likeliest on top (owner 2026-11-26 night): „Als Ziel“ from my position when it can, else „Als Start“
+  const items: MenuItem[] = fromMeNow(goHere) ? [goHere, start] : [start, goHere];
+  // „Rundtour ab hier“ last in the route group, only for the very first point (owner 2026-11-18 / 2026-11-26)
+  openMenu(at, suggestUi && !state.points.length ? suggestUi.withRow(items, items.length - 1, p) : items, '');
 }
 
 /**
@@ -1176,21 +1397,30 @@ async function pointMenu(i: number) {
   if (nm) { const [la, lo] = state.points[i]; openMenu(new maplibregl.LngLat(lo, la), nm.items, nm.head); return; }
   const n = state.points.length, name = state.meta[i]?.name;
   const [lat, lon] = state.points[i];
-  const acts: string[] = JSON.parse(await engine.call('pointMenu', i, n, !!name?.trim(), state.roundTrip, enc(state.points)));
   const poi = state.meta[i]?.pinned ? poiFeatureAt(map, lat, lon) : null;
   const pr = poi?.properties ?? {};
-  const info: { title: string; sub: string; color: string } | null = poi
+  const info: { title: string; sub: string; color: string; code?: string } | null = poi
     ? JSON.parse(await engine.call('poiMenu', String(pr.kind ?? ''), String(pr.name ?? ''), pr.ele != null ? String(pr.ele) : '', lat, lon)) : null;
-  const items: MenuItem[] = acts.map((a): MenuItem => {
-    if (a === 'MAKE_START') return { icon: 'tripOrigin', label: t('plan_start_here'), sub: tp('plan_removes_points', i, i), act: () => applyEdit('startHere', i) };
-    if (a === 'LOOP_START') return { icon: 'tripOrigin', label: t('plan_start_finish_here'), sub: t('plan_same_round_trip'), act: () => applyEdit('startHere', i) };
-    if (a === 'GOOGLE') return { icon: 'map', label: t('plan_open_google_maps'), act: () => google(name ?? '', lat, lon, '') };
-    return { icon: 'delete', label: t('common_delete'), danger: true, act: () => deletePoint(i) };
+  // „Merken“ on a named route point (new, owner 2026-11-26): its own line when it came from a POI or the search, else the
+  // app's Place.ofRoutePoint (name + spot – SavedPlaces matches a kept place by name and spot either way)
+  const code = name?.trim() ? (state.meta[i]?.code || info?.code || await engine.call('routePointCode', name, lat, lon)) : undefined;
+  const keep = code ? (await keepRows(code))[0] : undefined;
+  const acts: string[] = JSON.parse(await engine.call('pointMenu', i, n, !!name?.trim(), state.roundTrip, enc(state.points), !!keep));
+  // the rows in their groups (the app's MapGestures.pointMenu / pointGroup): Route · Ort · Entfernen
+  const items: MenuItem[] = acts.flatMap((a): MenuItem[] => {
+    const group = pointRowGroup(a);
+    if (a === 'MAKE_START') return [{ icon: 'tripOrigin', label: t('plan_start_here'), sub: tp('plan_removes_points', i, i), group, act: () => applyEdit('startHere', i) }];
+    // one row, no line under it (owner 2026-11-27, hint list 0b)
+    if (a === 'LOOP_START') return [{ icon: 'tripOrigin', label: t('plan_start_finish_here'), group, act: () => applyEdit('startHere', i) }];
+    if (a === 'KEEP') return keep ? [{ ...keep, divider: false, group }] : [];
+    if (a === 'GOOGLE') return [{ icon: 'map', label: t('plan_open_google_maps'), leaves: true, group, act: () => google(name ?? '', lat, lon, '') }];
+    return [{ icon: 'delete', label: t('common_delete'), danger: true, group, act: () => deletePoint(i) }];
   });
-  // a multi-day tour: „Übernachtung hier“ first (owner 2026-11-18) – this point becomes a night (blue moon)
+  // a multi-day tour: „Als Übernachtung“ first in the route group (owner 2026-11-18 / 2026-11-26) – this point becomes a
+  // night (blue moon)
   const night = multiDay?.pointNightItem(i);
-  if (night) items.unshift(night);
-  const color = state.roundTrip && i === 0 ? COLORS.start : stopColor(i, n);
+  if (night) items.unshift({ ...night, group: 'ROUTE' });
+  const color = state.roundTrip && i === 0 ? COLORS.end : stopColor(i, n);
   const title = `<b>${escapeHtml(stopLabel(i, n, name))}</b>`;
   openMenu(new maplibregl.LngLat(lon, lat), items,
     `<span class="num" style="background:${color}">${stopSign(i, n, state.roundTrip && i === 0)}</span>` + (info
@@ -1198,8 +1428,9 @@ async function pointMenu(i: number) {
 }
 
 /**
- * POI menu (ui/MapOverlays.PoiMenu): name, kind · elevation; what adding it does – "Set as destination", "Add as stop
- * 2", … (the app's poiAddLabel = AddPreview.label) – (empty plan: Start here · Go here); Google.
+ * POI menu (ui/MapOverlays.PoiMenu): name, kind · elevation; Route – what adding it does (empty plan: Als Start · Als Ziel ·
+ * Rundtour ab hier; one point: Als Ziel; 2+: Als Stopp and / or Als Ziel · Als Hotel), the order from the shared code
+ * (PinMenuItems.of) – Ort: Merken · Google (owner 2026-11-26).
  */
 async function poiMenu(f: MapGeoJSONFeature) {
   const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates;
@@ -1209,14 +1440,14 @@ async function poiMenu(f: MapGeoJSONFeature) {
   const hit = { title: info.title, name: pr.name ? String(pr.name) : null, kind: String(pr.kind ?? ''), lat, lon, code: info.code } as Hit;
   const r = await placeRows(hit, info, false);
   const at = new maplibregl.LngLat(lon, lat);
-  openMenu(at, [...r.main, ...r.keep, r.google], r.head);
+  openMenu(at, placeItems(r, null), r.head);
 }
 
 /**
  * The rows of a held place's menu (the app's PoiMenu + PinMenuItems): its head, the add entries (the app's PlaceAddMenu,
  * owner 2026-11-07 / 2026-11-15 / 2026-11-17: one line each, nothing behind „⋯ Mehr“; while planning only the matching row
- * in a clear case – „Einfügen“ on the line or when inserting is clearly shorter on the paths, „Neues Ziel“ when appending
- * is – and both, the cheaper first and tinted, only when near equal: the rows a hold on the place gives, the app's
+ * in a clear case – „Als Stopp“ on the line or when inserting is clearly shorter on the paths, „Als Ziel“ when appending
+ * is – and both, in the shared code's order with the likelier tinted, only when near equal: the rows a hold on the place gives, the app's
  * PlaceMenuMeasure) and Google. [pin] = the found place's pin (search.ts, owner 2026-11-13): an add is a place from the
  * search – the new route is fitted (fitAfterPlace) and a Cancel of the long-route question brings the pin back (TakenPin).
  */
@@ -1233,20 +1464,28 @@ async function placeRows(hit: Hit, info: { title: string; sub: string; color: st
     ({ ...(await row0(item)), key: item === 'SET_DESTINATION' ? 'ADD' : item, strong: item === strong });
   const row0 = async (item: string): Promise<MenuItem> => {
     if (item === 'START_HERE') return { icon: 'tripOrigin', label: t('plan_start_here'), act: () => { fromPin(); void addPlace(hit, 'START', pin); } };
-    if (item === 'GO_HERE') return goHereItem(() => { fromPin(); void fromMe(p, { pinned: true, name: info.title, kind: hit.kind }); });
-    if (item === 'ADD_STOP') return { icon: 'addLocation', label: t('plan_add_as_stop'), act: () => { fromPin(); void addPlaceAt(hit, pm.stop); } };
-    if (item === 'NEW_DESTINATION') return { icon: 'flag', label: t('plan_make_destination'), act: () => { fromPin(); void placeAsNewDestination(hit, pm.keepOld ?? true); } };
-    return { icon: 'addLocation', label: (await engine.placePreview(state.points, lat, lon)).label ?? t('search_card_set_destination'),
-      act: () => { fromPin(); void addPlace(hit, 'SMART', pin); } };
+    if (item === 'GO_HERE') return goHereItem(() => { fromPin(); void fromMe(p, { pinned: true, name: info.title, kind: hit.kind, code: hit.code }); });
+    if (item === 'ADD_STOP') return { icon: 'addLocation', label: t('plan_add_as_stop'), act: () => { fromPin(); void placeAddAs(hit, 'poiStop'); } };
+    if (item === 'NEW_DESTINATION') return { icon: 'flag', label: t('plan_make_destination'), act: () => { fromPin(); void placeAddAs(hit, 'poiGoal'); } };
+    const pv = await engine.placePreview(state.points, lat, lon);
+    const label = pv.label ?? t('search_card_set_destination');
+    // the app's PoiMenu ADD row: the flag unless the one add makes it a stop (by the insertion's kind, not its words)
+    const stop = pv.kind === 'VIA_ON_LINE' || pv.kind === 'VIA_BEST_FIT';
+    return { icon: stop ? 'addLocation' : 'flag', label, act: () => { fromPin(); void addPlace(hit, 'SMART', pin); } };
   };
   const head = `<span class="txt"><b>${escapeHtml(info.title)}</b><span class="small" style="color:${info.color}">${escapeHtml(info.sub)}</span></span>`;
-  const googleRow: MenuItem = { icon: 'map', label: t('plan_open_google_maps'),
+  const googleRow: MenuItem = { icon: 'map', label: t('plan_open_google_maps'), leaves: true,
     act: () => { if (info.google) window.open(info.google, '_blank', 'noopener'); else google(hit.name ?? '', lat, lon, hit.name ? '' : hit.title); } };
   const main = await Promise.all(pm.main.map(row));
-  // a multi-day tour: a found place can be the hotel of a night (scenario F) – the nearest day end is offered
-  if (multiDay?.isTour && pm.main.length) main.push({ icon: 'bed', label: t('days_hotel_for_tour'), key: 'HOTEL', act: () => { void multiDay?.hotelForTour(hit); } });
-  // „Rundtour von hier“ only while the plan is empty (owner 2026-11-18: only when setting the very first point)
-  return { head, main: suggestUi && !state.points.length ? suggestUi.withRow(main, pm.main.indexOf('START_HERE'), p, info.title) : main, keep: await keepRows(hit.code), google: googleRow };
+  // a multi-day tour: „Als Übernachtung“ (owner 2026-11-26 22:56, replacing „Hotel für diese Tour“ and its „Welche
+  // Nacht?“ box): the place goes in where a stop fits and becomes a night – a lodging with its hotel at once
+  if (multiDay?.isTour && pm.main.length && state.points.length >= 2)
+    main.push({ icon: 'moon', label: t('days_overnight_here'), key: 'OVERNIGHT', act: () => { fromPin(); void multiDay?.placeNight(hit, pm.stop); } });
+  // „Rundtour ab hier“ only while the plan is empty (owner 2026-11-18: only when setting the very first point); placeItems
+  // puts it last in the route group (PinMenuItems.of)
+  const goHere = main.find((m) => m.key === 'GO_HERE');
+  return { head, main: suggestUi && !state.points.length ? suggestUi.withRow(main, main.length - 1, p, info.title) : main, keep: await keepRows(hit.code), google: googleRow,
+    fromMe: goHere ? fromMeNow(goHere) : false };
 }
 
 // ---- kept places (owner 2026-11-15, „Orte merken“ – the app's b2504c3d, F-PLAN-14; keptplaces.ts) ----
@@ -1289,35 +1528,14 @@ async function keepRows(code: string | undefined): Promise<MenuItem[]> {
   return HOME_ROW_SHOWN ? rows : rows.filter((r) => r.key !== 'HOME');
 }
 
-/** Place menu → „Einfügen“: at [index] (the engine's stopOnly place – never behind the goal), pinned with its name. */
-async function addPlaceAt(h: Hit, index: number) {
-  const p: LatLon = [Number(h.lat.toFixed(6)), Number(h.lon.toFixed(6))];
-  const asked = state.points;
-  await queueEdit(async () => {
-    // the points changed while waiting (an edit before this one): where the stop goes, worked out again
-    const stop = state.points === asked ? index
-      : (JSON.parse(await engine.call('placeMenu', enc(state.points), p[0], p[1], state.roundTrip, lineSnapAt(p[0]), '', 0)) as { stop: number }).stop;
-    const pts = state.points.slice(), meta = state.meta.slice();
-    const at = Math.max(0, Math.min(stop, pts.length));
-    pts.splice(at, 0, p); meta.splice(at, 0, { pinned: true, name: h.title, kind: h.kind });
-    return { planned: commit(pts, meta) };
-  });
-}
-
 /**
- * Place menu → „Neues Ziel“: the route goes on to the place. [keepOld] (the engine's PlaceAddMenu.keepsOldGoal, owner
- * 2026-11-14 „beim Planen anhängen, unterwegs ersetzen“; the planner has no tour, so always true): the old goal stays as
- * the last stop; else it is replaced. One Undo brings the plan before back either way.
+ * Place menu → „Als Stopp“ (poiStop: the app's addPoiAsStop – the best place on the route, never behind the goal) or „Als
+ * Ziel“ (poiGoal: poiAsNewDestination – while planning the old goal stays as the last stop, owner 2026-11-14), pinned with
+ * its name. One Undo brings the plan before back.
  */
-async function placeAsNewDestination(h: Hit, keepOld: boolean) {
+async function placeAddAs(h: Hit, op: 'poiStop' | 'poiGoal') {
   const p: LatLon = [Number(h.lat.toFixed(6)), Number(h.lon.toFixed(6))];
-  await queueEdit(async () => {
-    const pts = state.points.slice(), meta = state.meta.slice();
-    const m = { pinned: true, name: h.title, kind: h.kind };
-    if (!pts.length || keepOld) { pts.push(p); meta.push(m); }
-    else { pts[pts.length - 1] = p; meta[meta.length - 1] = m; }
-    return { planned: commit(pts, meta) };
-  });
+  await queueEdit(() => placeEdit(op, p, 30, { pinned: true, name: h.title, kind: h.kind, code: h.code }, h.title ?? '', h.kind ?? ''));
 }
 
 /** "Open in Google Maps": the app's link (PoiLinks.googleMaps), in a new tab – Google content is never drawn here. */
@@ -1352,8 +1570,10 @@ async function openLink() {
   if (!/[#&?]p=/.test(location.href)) { overlay.remove('link'); if (!draftsOn) restoreDraft(); return; }
   const shared = await engine.parse(location.href);
   if (!shared) { overlay.remove('link'); status(t('msg_plan_link_unreadable'), 'error'); return; }
+  // a plan link on a phone: „In OnPath öffnen“ with the same chain as a pairing link (owner/captain 2026-11-28)
+  if (first && isAndroidPhone()) openInAppDialog(location.href, true);
   if (shared.points.length < 2) overlay.remove('link'); // nothing to route: no routing data to wait for
-  if (shared.points.map(key).join(';') === state.points.map(key).join(';') && shared.activity === state.activity && shared.sac === state.sac) { overlay.remove('link'); return; } // our own address update
+  if (shared.points.map(key).join(';') === state.points.map(key).join(';') && shared.activity === state.activity && shared.sac === state.sac && await sameAnchors(shared)) { overlay.remove('link'); return; } // our own address update
   if (state.points.length) await keepAsRecent('plan link opened');
   forgetSaved();
   // a shared plan opened in the browser: the one calm line about the app, in the sheet (never over the route – it is
@@ -1382,13 +1602,11 @@ let fitNextRoute = false, fitAskedAt = 0, lastMapTouch = 0;
 let linkTitle: { title: string; at: string } | null = null;
 
 /** Shows [shared] as the plan (from a link or from My plans). */
-/** Set by My routes just before a plan from the phone opens (its otherRouting); any other load clears the grey line. */
-let openedOtherRouting = false;
 async function loadShared(shared: SharedPlan) {
   engine.dropPlans(); // another plan replaces the shown one – a long plan still routing must not hold it
   state.title = shared.title;
-  state.otherRouting = openedOtherRouting; openedOtherRouting = false;
   setActivity(shared.activity, shared.sac, false);
+  planTrails(shared.trails, false); // before its route: the plan's own level, the same line on every device
   if (shared.points.length) {
     const b = new maplibregl.LngLatBounds();
     shared.points.forEach(([la, lo]) => b.extend([lo, la]));
@@ -1397,6 +1615,7 @@ async function loadShared(shared: SharedPlan) {
   nextCause = 'other';
   freshHistory = true; // opening a plan is no edit: no undo back to the plan before it
   nextTour = shared.tour ?? null; // a multi-day tour comes with its days and nights
+  nextAnchors = shared.anchors ?? null;
   await commit(shared.points, shared.points.map((_, i) => ({ pinned: shared.pinned.includes(i), name: shared.names[String(i)] })));
 }
 
@@ -1423,10 +1642,26 @@ function fitPadding(): maplibregl.PaddingOptions {
   }
   // wide: the room beside the side panel, or – when the panel is short (small step) – the larger room below it
   const stage = $('stage').getBoundingClientRect(), w = stage.width, h = stage.height;
+  // the panel slid out (sheetpanel.ts): the whole map's room under the top bar
+  if (sheet.width === 0) return { top: topClear(90), bottom: Math.max(50, bpH + 30), left: 60, right: 90 };
   const beside = { top: topClear(90), bottom: Math.max(50, bpH + 30), left: sheet.right - stage.left + 50, right: 90 };
   const below = { top: sheet.bottom - stage.top + 40, bottom: Math.max(50, bpH + 30), left: 40, right: 90 };
   const room = (p: typeof beside) => Math.max(0, w - p.left - p.right) * Math.max(0, h - p.top - p.bottom);
   return room(below) > room(beside) ? below : beside;
+}
+
+/** The open plan, as it routes now, runs through the same hidden via points as [shared] (the same points alone are not the same route). */
+/** The open plan's detour points as a plan code of [plan]'s profile keeps them (the engine's anchorsCounting). */
+async function anchorsCountingFor(plan: SharedPlan): Promise<string> {
+  try {
+    return await engine.call('anchorsCounting', enc(state.points), plan.activity, plan.sac);
+  } catch (e) {
+    problem('plan', 'the detour points of the saved route\'s profile not read – all of them compared', e);
+    return engine.anchors;
+  }
+}
+async function sameAnchors(shared: SharedPlan) {
+  return (shared.anchors ?? '') === await engine.call('anchorsCounting', enc(shared.points), state.activity, state.sac);
 }
 
 /** The current plan in the app's format (for the QR code, the link and the address bar). */
@@ -1434,7 +1669,7 @@ function sharedPlan(): SharedPlan {
   const names: Record<string, string> = {};
   state.meta.forEach((m, i) => { if (m.name) names[String(i)] = m.name; });
   return { points: state.points, activity: state.activity, sac: state.sac,
-    pinned: state.meta.flatMap((m, i) => (m.pinned ? [i] : [])), names, title: state.title, tour: state.tour };
+    pinned: state.meta.flatMap((m, i) => (m.pinned ? [i] : [])), names, title: state.title, tour: state.tour, anchors: engine.anchors, trails: codeTrails, live: true };
 }
 
 /** Keeps the plan in the address bar (#p=…): a reload or a bookmark brings it back; nothing goes to a server. */
@@ -1510,12 +1745,9 @@ async function restoreDraft() {
 function setPlanning(on: boolean, routed = false) {
   state.planning = on;
   document.body.dataset.planning = on ? '1' : '';
+  // a run is a wait: the pill after 0.4 s, the box from 5 s (the faces, through the wait window's plan – loadoverlay.ts);
+  // the run bar under the tool row and the faded route are gone (Chriss 2026-11-29, one sign)
   if (!on) { linkOpened(); overlay.finish('route'); overlay.plan(null, undefined, routed); } // [routed]: only a route that came ends the wait at 100 %
-  sheetWait();
-}
-/** The sheet's wait line („Calculating the route…“) wants to show while a plan runs (onewait.ts decides whether it does). */
-function sheetWait() {
-  waits.set('sheet', state.planning && !!document.querySelector('#summary .subline.waitline'));
 }
 function mapMiddle() {
   const st = $('stage').getBoundingClientRect(), sh = $('sheet').getBoundingClientRect(), bar = $('topbar').getBoundingClientRect();
@@ -1532,10 +1764,13 @@ async function cancelRouting() {
   if (!state.planning) return;
   problem('routing', 'route calculation cancelled by the user');
   setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate'));
+  engine.stopLoads(); // the loading stops too (owner 2026-11-27 „Laden stoppt auch“) – parts already stored stay
   await cancelLongRoute();
 }
 /** The points the shown plan was routed for (enc) – My routes keeps its numbers only for exactly these. */
 let planFor = '';
+/** The profile (activity, T level, pace, trails – profileKey) the shown plan was routed with. */
+let planProfile = '';
 /**
  * My routes' length and climb (planstats.ts, owner 2026-11-06): kept for [code] when the shown plan is routed for the
  * points shown now and is a real route (no straight pieces, no gaps, routing data there) – never a stale plan's numbers.
@@ -1561,6 +1796,9 @@ async function changed() {
   // a plan still running for the points before is dropped: the one worker must not hold the next calls behind it
   // (a long plan routes for minutes – client.ts dropPlans stops it, the app's cancelRun)
   engine.dropPlans();
+  // the dropped run's late answer is ignored from now on (planRun), not only once the next run starts: it must never end
+  // the newer run in the engine (review 2026-11-20)
+  state.latest++;
   const before = editBefore; editBefore = null; dismiss('slowplan'); // a new edit answers the time-limit question
   placeCard.planChanged(); // the pin card's "+ Zur Route" / "Hierhin" follows the plan
   await drawPoints();
@@ -1578,14 +1816,44 @@ async function changed() {
   const h = JSON.parse(await engine.call('historyState'));
   if (stale()) return;
   state.canUndo = h.canUndo; state.canRedo = h.canRedo;
-  if (few) { render(); return; }
+  if (few) {
+    // the run in the engine learns there is nothing to route (RouteRun leaves Routing) – never left „routing“ there
+    void runHead(engine, state.points, state.activity, state.sac, !!state.tour, sharedPlan().pinned, namesText());
+    render(); return;
+  }
   planGaps.clear(); // the last plan's gaps belong to other points
-  // the app's long-route question first (routing/LongRoute): nothing is routed or downloaded until it is answered
-  const answer = await longRouteOk(engine, state.points, state.activity, before, !!state.tour);
+  // the app's run head (PlanRecalcState.begin + RouteRun, in the engine): route now, or the long-route question first –
+  // nothing is routed or downloaded until it is answered; a multi-day tour is never asked (owner 2026-11-18)
+  const multiDay = !!state.tour;
+  let head = await runHead(engine, state.points, state.activity, state.sac, multiDay, sharedPlan().pinned, namesText());
   if (stale()) return;
-  if (answer === 'cancel') { await cancelLongRoute(); cancelLongRouteCamera(); return; }
-  if (answer !== 'plan') { await startFresh(answer.fresh); return; }
-  await planRun(1);
+  if (head.what === 'ASK') {
+    const answer = await longRouteOk(engine, head, state.points, state.activity, before, stale, state.meta.map((m) => m?.name));
+    if (stale()) return;
+    // like the app's long-leg answer (owner 2026-11-28): „Abbrechen“ keeps the points without a route; „OK“ to a leg beyond
+    // the browser's memory takes the change back (the point is not set) and the map goes back to the plan
+    if (answer === 'cancel') {
+      if (!head.beyond) runCause = 'other';
+      await cancelLongRoute('LONG');
+      if (head.beyond) cancelLongRouteCamera();
+      return;
+    }
+    if (answer !== 'plan') { await startFresh(answer.fresh); return; }
+    head = await runHead(engine, state.points, state.activity, state.sac, multiDay, sharedPlan().pinned, namesText()); // „Warten“: not asked again
+    if (stale()) return;
+  }
+  waitEstimate(head.what === 'ROUTE' ? head.estimateS ?? -1 : -1); // the wait's „läuft seit 0:42 · etwa 1–2 min“ (the app's RouteEstimate)
+  await planRun(routeHead(head));
+}
+
+/**
+ * The run a head gives (its generation in the engine's RouteRun and its time-limit periods). Two or more points are always
+ * routed: a head that does not say so (an engine that could not answer) routes with one period – never left waiting.
+ */
+function routeHead(head: Head, rounds = 1): { gen: number; rounds: number } {
+  if (head.what === 'ROUTE') return head;
+  problem('routing', `the run head said ${head.what} for ${state.points.length} points – routed anyway`);
+  return { gen: -1, rounds };
 }
 
 /**
@@ -1596,16 +1864,38 @@ async function changed() {
  */
 function askSlowPlan(rounds: number) {
   post({ id: 'slowplan', kind: 'frage', tone: 'edit', title: t('plan_slow_title'), detail: t('plan_slow_text'), at: mapMiddle, buttons: [
-    { label: t('common_cancel'), act: () => { dismiss('slowplan'); problem('routing', `slow plan: cancel after ${rounds} period(s)`); setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate')); cancelLongRoute(); } },
-    { label: t('plan_slow_wait'), act: () => { dismiss('slowplan'); problem('routing', `slow plan: keep waiting after ${rounds} period(s)`); planRun(rounds + 1); } },
+    { label: t('common_cancel'), act: () => {
+      dismiss('slowplan'); problem('routing', `slow plan: cancel after ${rounds} period(s)`);
+      engine.call('runSlowAnswer', false).catch((e) => problem('routing', 'the slow plan\'s answer not told to the engine', e));
+      setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate')); cancelLongRoute();
+    } },
+    { label: t('plan_slow_wait'), act: async () => {
+      dismiss('slowplan'); problem('routing', `slow plan: keep waiting after ${rounds} period(s)`);
+      // the app's answerSlowPlan (RouteRun.SlowAnswer): the run again with one more period – the head knows how many
+      const run = changeRun; // an edit meanwhile starts its own run: this one is not routed then
+      try { await engine.call('runSlowAnswer', true); } catch (e) { problem('routing', 'the slow plan\'s answer not told to the engine', e); }
+      const head = await runHead(engine, state.points, state.activity, state.sac, !!state.tour, sharedPlan().pinned, namesText());
+      // never fewer periods than this answer asked for: an engine that missed the time limit (no end told, a run of an
+      // earlier chain) would give one period again – „Weiter warten?“ at the same limit for ever (review 2026-11-20)
+      const rr = routeHead(head, rounds + 1);
+      if (run === changeRun) planRun({ ...rr, rounds: Math.max(rr.rounds, rounds + 1) });
+    } },
   ] });
 }
 
-/** One plan run of the current points with [rounds] time-limit periods (1, more after "Weiter warten"). */
-async function planRun(rounds: number) {
+/**
+ * One plan run of the current points: the run [gen] of the engine's RouteRun (-1 = none) with [rounds] time-limit periods
+ * (1, more after "Weiter warten"); its end is told back (runEnd: Idle again, or "Weiter warten?" open).
+ */
+async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   dismiss('slowplan');
   // a plan needs two points (the engine's Planner requires them): fewer is no route, never a request
-  if (state.points.length < 2) { problem('plan', `plan run for ${state.points.length} point(s) – nothing to plan`); return; }
+  if (state.points.length < 2) {
+    problem('plan', `plan run for ${state.points.length} point(s) – nothing to plan`);
+    // the run [gen] ends here: the engine's RouteRun must not stay in Routing with nothing running
+    if (gen >= 0) engine.call('runEnd', gen, 'failed', rounds, '').catch((e) => problem('routing', 'the run\'s end not told to the engine', e));
+    return;
+  }
   const id = ++state.latest;
   setPlanning(true);
   render();
@@ -1616,7 +1906,8 @@ async function planRun(rounds: number) {
   // app's cancelRouting); a fast route shows nothing (no flash)
   let run: PlanIn = { done: 0, total: 0, checking: false, join: null, names: namesText(), points: state.points.length, known: false };
   overlay.plan(run, () => { cancelRouting(); });
-  const routed = state.points;
+  const routedProfile = profileKey(); // the profile this run routes with (multiday.ts: a plan of the old profile is not the new route)
+  const routed = state.points, routedNames = namesText(); // the run's named stops: the engine's chain keeps them in place as the plan does (runEnd)
   const r = await engine.plan(routed, state.activity, state.sac, sharedPlan().pinned, (pr) => {
     if (id !== state.latest) return;
     run = { ...run, known: true };
@@ -1632,10 +1923,38 @@ async function planRun(rounds: number) {
       if (pr.phase === 'legs') run = { ...run, join: null, done: pr.done ?? 0, total: pr.total ?? 0, checking: (pr.total ?? 0) > 0 && (pr.done ?? 0) >= (pr.total ?? 0) };
     }
     if (id === state.latest && state.planning) overlay.plan(run);
-  }, namesText(), rounds);
+  }, routedNames, rounds);
   if (id !== state.latest) return; // a newer request supersedes this one (or Cancel dropped it)
+  if (gen >= 0) engine.call('runEnd', gen, r.ok && r.plan?.slow ? 'slow' : r.ok && r.plan && !r.plan.failed ? 'ok' : 'failed', r.plan?.slow ?? rounds, routedNames)
+    .catch((e) => problem('routing', 'the run\'s end not told to the engine', e));
   setPlanning(false, r.ok && !!r.plan && !r.plan.failed && !r.plan.slow);
+  void costKeep(); // what the legs taught about this browser's speed (RouteCost)
   if (r.ok && r.plan?.slow) { askSlowPlan(r.plan.slow); render(); return; }
+  if (!r.ok && r.memory) {
+    // Chromium: the routing data needs more than this browser's JS heap (heapfit.ts) – refused before its download with
+    // the app's „Zu lange Route für die Berechnung“ / only OK, which takes the point back like a leg beyond the limit
+    // (out of memory would take the whole tab down – never started)
+    problem('routing', `plan refused: its routing data does not fit this browser's memory – ${routed.length} points ${enc(routed)}`, undefined, 'warn');
+    await refuseTooLong({ title: t('nav_too_long_title'), text: t('nav_too_long_text'), cancel: t('common_ok') });
+    if (id !== state.latest) return;
+    await cancelLongRoute('LONG');
+    cancelLongRouteCamera();
+    return;
+  }
+  if (!r.ok && !r.cancelled) {
+    // the worker crashed (out of memory in Firefox) or gave no answer: a fresh worker runs already (client.ts failAll) –
+    // the plan stays, the legs finished before stay routed, only the rest is dashed (owner 2026-11-29 12:52, „so he can go
+    // on with a stop from there“), with the not-routed line and „Berechnen“
+    problem('routing', 'plan request failed – the worker stopped', `${r.error} – ${routed.length} points ${enc(routed)}, ${state.activity} T${state.sac}, rounds ${rounds}`, 'error');
+    setNotRouted(t('plan_not_routed_stopped'), t('plan_calculate'));
+    state.notRouted = true; state.plan = null;
+    status(t('web_plan_failed'), 'error'); render();
+    const kept = engine.takeKeptGiven() ? await keptPlan(routed) : null;
+    if (kept && id === state.latest && state.notRouted) {
+      state.plan = kept; planFor = enc(routed); planProfile = routedProfile; planGaps.clear(); render();
+    }
+    return;
+  }
   if (!r.ok || !r.plan || r.plan.failed) {
     // with what was asked (points, activity, rounds): the next failure tells which plan it was
     problem('routing', 'plan request failed', `${r.error ?? r.plan?.detail} – ${routed.length} points ${enc(routed)}, ${state.activity} T${state.sac}, rounds ${rounds}`, 'error'); // plain words for the user, the detail for the diagnostics
@@ -1646,6 +1965,7 @@ async function planRun(rounds: number) {
   if (r.plan.notice === 'NOT_YET') setTimeout(retryMissingData, 20_000);
   if (r.plan.moved) await adoptSnapped(routed, r.plan.points);
   planFor = enc(state.points); // the points this plan belongs to (keepPlanStats)
+  planProfile = routedProfile;
   planGaps.set(r.plan.gaps); // points the route does not reach or skips (the app's PlanGaps, in PlanResult)
   if (fitNextRoute) {
     fitNextRoute = false;
@@ -1662,7 +1982,133 @@ async function planRun(rounds: number) {
   else status('');
   render();
   areas?.wantLine(r.plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon))); // T4: the map areas along the route
+  // after the route is on the map: it never waits for this – but Save does (settledForSave)
+  settling = checkDetours(id).then(() => settleLine(id)).catch((e) => problem('routing', 'Settling the plan\'s line failed – saved as shown', e, 'warn'));
 }
+
+/**
+ * The plan of [points] from the legs routed already – the rest straight dashed (WebApi.planKept): after Abbrechen or a
+ * crashed run the finished legs stay (owner 2026-11-29 12:52). Null when no leg is routed (then only the points stay).
+ */
+async function keptPlan(points: LatLon[]): Promise<PlanResult | null> {
+  try {
+    const r = await engine.planKept(points, state.activity, state.sac, sharedPlan().pinned, namesText());
+    if (!r.ok || !r.plan || r.plan.failed || !r.plan.legs?.some((l) => !l.straight)) return null;
+    return r.plan;
+  } catch (e) { problem('routing', 'the legs routed so far not shown – only the points stay', e); return null; }
+}
+
+/** The settling of the plan shown (checkDetours → settleLine) – Save waits for it (owner 2026-11-28 „saved = shown“). */
+let settling: Promise<void> = Promise.resolve();
+
+/**
+ * Save / Save as / to the phone store the route shown only after its settling has ended (owner 2026-11-28, item
+ * saved-equals-followed §3: „die Route, die ich im Planer sehe, wenn ich auf Speichern drücke, ist die, die ich auf dem Handy
+ * bekomme“): while a stitched plan's legs are routed on their own the line can still change. The Save button shows its normal
+ * waiting state (disabled, busy) – no new text. A newer run's settling is waited for too; a failed one never blocks (it resolves).
+ */
+async function settledForSave() {
+  const b = $<HTMLButtonElement>('menuSavePlan');
+  const wasDisabled = b.disabled;
+  b.disabled = true; b.setAttribute('aria-busy', 'true');
+  try {
+    for (let p = settling; ; p = settling) {
+      await p;
+      if (p === settling && !state.planning) break; // nothing newer started meanwhile
+      if (state.planning) await new Promise((r) => setTimeout(r, 100)); // a run on its way ends with its own settling
+    }
+  } finally {
+    b.removeAttribute('aria-busy'); b.disabled = wasDisabled;
+  }
+}
+
+/**
+ * The idle settling (detour-stitch.md §8.15, the app's PlanRecalcSlice.routeTaken): a plan with detour points has its legs routed on
+ * their own so every device ends on the same line; then the line is shown again, quietly – no fit, no sheet, no notice, no undo step.
+ * The engine does it one leg a call (WebApi.settleStep, like the detour check's detourAt) after the taken run, so Save, a menu or a
+ * search waits one leg at most and the legs routed so far are kept; it gives way to a hold as the detour check does. An edit, Undo
+ * or a new run replaces the worker still in it (client.ts endsSettle), and the plan is not touched. Only for the plan still shown.
+ * A step stopped while the plan stayed (a fresh worker for another reason) is quiet and asked again – a fresh worker has no taken
+ * run to settle, so it ends there and the next run settles. body[data-settle] = "<plan>:running|done|shown" (the tests).
+ */
+async function settleLine(id: number) {
+  const points = enc(state.points);
+  // a multi-day tour settles too: the app's PlanRecalcSlice.tourRuns skips only a tour that runs (touring, recording,
+  // navigating) – the planner has none, its multi-day tour is a plan
+  const same = () => id === state.latest && !state.planning && enc(state.points) === points;
+  if (!same() || !engine.anchors) return; // no detour points: nothing to settle (the page's copy of the engine's)
+  document.body.dataset.settle = `${id}:running`;
+  try {
+    for (;;) {
+      await holdsOver(); // a hold measures first (the one worker): the settling goes on after it
+      if (!same()) return;
+      const text = await engine.call('settleStep', namesText());
+      if (!same()) return; // an edit is on its way: its run settles anew
+      if (text === 'more') continue;
+      if (text === 'null') { document.body.dataset.settle = `${id}:done`; return; }
+      const plan = JSON.parse(text);
+      if (plan.cancelled) { console.info('[settle] a step was stopped with the plan as it is – asked again'); continue; }
+      state.plan = plan;
+      planGaps.set(state.plan!.gaps);
+      document.body.dataset.settle = `${id}:shown`;
+      render();
+      return;
+    }
+  } catch (e) {
+    // the engine itself did not answer (a crashed or hanging worker): the line stays as it is
+    if (same()) problem('routing', 'Settling the plan\'s line failed – the line stays as it is', e, 'warn');
+  }
+}
+
+/**
+ * The detour hint (the app's PlanDetourCheck, owner 2026-11-21 / 2026-11-24 his words): after the route is shown, the engine
+ * looks whether the hike's T level sends a plan point on a long detour – "② macht 4,2 km Umweg", or with a point only a harder
+ * level reaches "Umweg 17,4 km notwendig, ② erst ab Wandern T2 erreichbar". In small steps of one router request each
+ * (WebApi.detourStart / detourAt): the check stops when its plan is no longer the one shown, and an edit replaces a worker
+ * still in a step (client.ts dropPlans – the app's detourCheck.stop()). A hold's measure pauses it; when the hold is over the
+ * check starts again with a fresh budget (the app's holdMeasures → takePaused → checkDetours). Never beside a multi-day tour
+ * (the app's multi-day overview) or a failed leg; a failed check gives no hint. The route stays. body[data-detour] =
+ * "<plan>:done" when this plan's check is over (the tests).
+ */
+async function checkDetours(id: number) {
+  const plan = state.plan;
+  document.body.dataset.detour = `${id}:running`;
+  const points = enc(state.points);
+  const same = () => id === state.latest && state.plan === plan && !state.planning && enc(state.points) === points && !state.tour;
+  try {
+    if (!plan || plan.error || plan.failed || plan.notice || state.tour || state.activity !== 'HIKE') return;
+    for (;;) {
+      await holdsOver();
+      if (!same()) return;
+      const gen = holdGen;
+      const idx = JSON.parse(await engine.call('detourStart')) as number[];
+      let paused = false;
+      for (const i of idx) {
+        for (;;) {
+          if (!same()) return;
+          if (holdGen !== gen || holdsMeasuring) { paused = true; break; }
+          if (await engine.call('detourAt', i) !== 'more') break;
+        }
+        if (paused) break;
+      }
+      if (paused) continue; // a hold measured meanwhile: the check again, from the start
+      if (!same() || !idx.length) return;
+      const g = JSON.parse(await engine.call('detourGaps', namesText()));
+      if (g && same()) { planGaps.update(g); render(); }
+      return;
+    }
+  } catch (e) {
+    // a step of a dropped plan answers {cancelled} (a fresh worker): nothing to report – a newer plan is on its way
+    if (same()) problem('routing', 'Detour check failed; the plan shows no detour hint', e);
+  } finally {
+    document.body.dataset.detour = `${id}:done`;
+  }
+}
+
+/** Holds measuring now (the app's holdMeasuring) and how many began: the detour check gives way to them. */
+let holdsMeasuring = 0, holdGen = 0;
+const holdWaiters: (() => void)[] = [];
+async function holdsOver() { while (holdsMeasuring) await new Promise<void>((r) => holdWaiters.push(r)); }
 
 /** The last plan lacked routing data (download failed): plan the same points once more – back online or after a moment. */
 let dataRetryFor = '';
@@ -1684,6 +2130,7 @@ addEventListener('online', () => { dataRetryFor = ''; retryMissingData(); });
 async function adoptSnapped(routed: LatLon[], snapped: LatLon[]) {
   if (snapped.length !== routed.length || state.points !== routed) return;
   const wasSaved = await samePointsAsSaved();
+  const savedTrails = wasSaved && state.savedCode != null ? (await savedPoints(state.savedCode).plan)?.trails ?? null : null;
   // asked again after the engine answered: an edit queued behind this plan (a second quick click) may have set newer
   // points meanwhile – the old snapped list over them would drop that point (robust-smoke, CI 2026-11-03 / 11-05)
   if (state.points !== routed) return;
@@ -1691,7 +2138,7 @@ async function adoptSnapped(routed: LatLon[], snapped: LatLon[]) {
   state.points.forEach((p, i) => known.set(key(p), state.meta[i]));
   if (linkTitle && linkTitle.at === enc(routed)) linkTitle = { ...linkTitle, at: enc(state.points) };
   await engine.call('historySnap', enc(routed), enc(state.points));
-  if (wasSaved) state.savedCode = await engine.encode(sharedPlan());
+  if (wasSaved) state.savedCode = await engine.encode({ ...sharedPlan(), trails: savedTrails }); // a level changed here is not saved yet
   rememberInAddress();
 }
 
@@ -1750,24 +2197,63 @@ function newPointsAsked() {
 let runCause = 'other';
 let nextCause: string | null = null;
 let activityBefore: { a: Activity; sac: number } | null = null;
-/** Cancel of "This route is very long" (AppViewModel.cancelRun): undo / redo the change, put the activity back, or keep the points. */
-async function cancelLongRoute() {
+/**
+ * Cancel of "This route is very long" ([why] LONG) / of the wait (STOPPED): the app's PlanEditState.cancelRun in the engine (WebPlanChain)
+ * decides for the run's cause – the change undone / redone (the engine's history took that step), the activity put back,
+ * or the points kept.
+ */
+async function cancelLongRoute(why: 'STOPPED' | 'LONG' = 'STOPPED') {
   engine.dropPlans(); // the running plan stops for real (client.ts) – planCancel below must not wait behind it
   overlay.finish('link'); // a link's plan stopped: nothing more to wait for
   state.latest++; // from now on the stopped run's reports are ignored (planRun) – not only after the answer below
-  const what = await engine.call('planCancel', runCause, state.canUndo, state.canRedo);
-  state.latest++; state.plan = null; setPlanning(false);
-  const taken = pinTaken?.plan === enc(state.points) ? pinTaken : null; pinTaken = null;
-  const pinBack = () => { // TakenPin.back: the place is no point of the plan any more and no other pin is shown
-    if (!taken || placeCard.hasPin()) return;
-    if (state.points.some(([la, lo]) => Math.abs(la - taken.at[0]) < 1e-6 && Math.abs(lo - taken.at[1]) < 1e-6)) return;
-    placeCard.showPin(taken.hit);
-  };
-  if (what === 'UNDO') { await step('undo'); pinBack(); return; }
-  if (what === 'REDO') { await step('redo'); pinBack(); return; }
-  if (what === 'RESTORE_ACTIVITY' && activityBefore) return setActivity(activityBefore.a, activityBefore.sac, true);
-  state.notRouted = true;
-  render();
+  // what the run was, read at the click: an edit queued meanwhile must not change which step is taken back
+  const cause = runCause, before = cause === 'activity' ? activityBefore : null, clicked = enc(state.points);
+  let restore: { a: Activity; sac: number } | null = null;
+  try {
+    // in edit order (as the user's own Undo): the take-back runs after every edit queued before the click, and the
+    // history step and the shown plan are one queued step – an Undo or a click meanwhile can't interleave with it
+    await queueEdit(async () => {
+      if (enc(state.points) !== clicked) {
+        // a newer edit replaced the stopped run's plan (its own run is already under way): nothing to take back
+        console.info('[Problems] TRACE plan: Cancel of a run whose plan was changed meanwhile – the points stay');
+        return null;
+      }
+      let what = 'KEEP_POINTS', points: string | null = null;
+      try {
+        ({ what, points } = JSON.parse(await engine.call('planCancel', cause, clicked, before?.a ?? '', before?.sac ?? 0, why) as string) as
+          { what: string; points: string | null });
+      } catch (e) { // the shared cancelRun failed: the points stay, planning stops anyway
+        problem('routing', 'Cancel of a run: the take-back failed – the points stay', e);
+      }
+      state.latest++; state.plan = null; setPlanning(false);
+      const taken = pinTaken?.plan === enc(state.points) ? pinTaken : null; pinTaken = null;
+      if (what === 'UNDO' || what === 'REDO') {
+        closeMenu(); // an open point menu holds an index of the plan before the step
+        const r = stepTo(what === 'UNDO' ? 'undo' : 'redo', points ?? 'null');
+        // TakenPin.back: the place is no point of the plan any more and no other pin is shown
+        if (taken && !placeCard.hasPin() &&
+          !state.points.some(([la, lo]) => Math.abs(la - taken.at[0]) < 1e-6 && Math.abs(lo - taken.at[1]) < 1e-6)) placeCard.showPin(taken.hit);
+        return r;
+      }
+      if (what === 'RESTORE_ACTIVITY' && before) { restore = before; return null; }
+      state.notRouted = true;
+      render();
+      // Abbrechen keeps what is done (owner 2026-11-29 12:52): the legs routed before the stop stay, the rest dashed –
+      // only when the stopped run had finished a leg (nothing else is asked of the fresh worker, no download)
+      if (why === 'STOPPED' && engine.takeKeptGiven()) {
+        const at = state.latest, kept = await keptPlan(state.points);
+        if (kept && at === state.latest && enc(state.points) === clicked && state.notRouted) {
+          state.plan = kept; planFor = clicked; planGaps.clear(); render();
+        }
+      }
+      return null;
+    });
+  } catch (e) { // never left calculating
+    problem('routing', 'Cancel of a run failed', e, 'error');
+    state.latest++; state.plan = null; setPlanning(false); state.notRouted = true; render();
+  }
+  const back = restore as { a: Activity; sac: number } | null;
+  if (back) setActivity(back.a, back.sac, true); // outside the queue: it queues its own run
 }
 
 const routeReveal = new RouteReveal((legs) => (map.getSource('planned-route') as GeoJSONSource | undefined)?.setData(legs.length ? {
@@ -1783,24 +2269,21 @@ function render() {
   const sub = document.querySelector<HTMLDivElement>('#summary .subline')!;
   const notice = $('notice');
   sub.classList.toggle('muted', !p);
-  sub.classList.remove('waitline');
-  sheetWait();
   if (!p) {
     const n = state.points.length;
     const waiting = linkOpening && n >= 2 && !state.notRouted;
     head.innerHTML = `<span class="title">${escapeHtml(waiting && state.title ? state.title : t('plan_plan_a_route'))}</span>`;
-    sub.textContent = n === 0 ? t('web_hint_first_point')
-      : n === 1 ? t('web_hint_destination') : state.notRouted ? notRoutedTexts.line : t('plan_calculating');
-    // the sheet's wait line steps back while another wait shows (onewait.ts, body[data-wait], style.css)
-    sub.classList.toggle('waitline', n >= 2 && !state.notRouted);
-    sheetWait();
+    // no hint on an empty plan or with one point (owner 2026-11-27, hint list 1); while a plan runs the wait is the pill,
+    // then the box on the map – no wait line in the sheet (Chriss 2026-11-29: one sign; the link's title stays above)
+    sub.textContent = n < 2 ? '' : state.notRouted ? notRoutedTexts.line : '';
     // one point: which one, also in the small step where the Points list is hidden (owner 2026-10-30)
     if (n === 1) sub.prepend(Object.assign(document.createElement('span'), { className: 'onepoint',
       textContent: t('web_one_point', state.meta[0]?.name || t('plan_point_start')) }));
     if (state.notRouted && n >= 2) {
       const b = document.createElement('button');
       b.className = 'textbtn'; b.id = 'planAnyway'; b.textContent = notRoutedTexts.button;
-      b.onclick = () => { allowLongRoute(state.points); changed(); };
+      // the app's PlanRunSlice.planAnyway: after "very long" these points are not asked again; then the run
+      b.onclick = async () => { await planAnyway(engine, state.points); changed(); };
       sub.append(b);
     }
     routeProfile.update(null, '');
@@ -1815,20 +2298,29 @@ function render() {
       `<span class="badge ${p.level ?? ''}" ${p.because ? `title="${escapeHtml(p.because)}"` : ''}>${escapeHtml(p.difficulty)}</span>`;
     // the app's ElevationProfile: "No elevation data" when ProfileData has none
     routeProfile.update(p, t('plan_no_elevation'));
+    multiDay?.remark(); // the new profile starts unmarked: a selected day marks its part again (owner 2026-11-27)
     // one red line: an unreachable point (the app's PlanGaps, with Show) or a failed leg – PlanPanel's order
     // missing routing data is no error: the app's plain grey line (RoutingDataNotice) instead of the router's text
     const info = $('infoline');
     info.hidden = !p.notice;
-    info.innerHTML = p.notice ? `${p.notice === 'LOADING' ? '<span class="spin" aria-hidden="true"></span>' : ''}${escapeHtml(p.noticeText ?? '')}` : '';
+    // grey text without a spinner (the app's InfoLine since the three faces of waiting, Chriss 2026-11-29)
+    info.textContent = p.notice ? p.noticeText ?? '' : '';
     renderBreakdown(p.breakdown);
     // "New route for MTB – check it" (the app's routeChangedNotice): until tapped – then the whole route shows – or the
     // next plan (an edit, another activity)
     const ch = $<HTMLButtonElement>('changedLine');
     ch.hidden = !p.changed || changedSeen === p;
     ch.textContent = p.changed ?? '';
-    const red = planGaps.last.text ?? (p.notice ? null : p.error);
+    // the legs routed before a stop / crash (keptPlan): the not-routed line and its „Berechnen“ in place of the router's text
+    const red = state.notRouted ? notRoutedTexts.line : planGaps.last.text ?? (p.notice ? null : p.error);
     notice.hidden = !red;
     notice.innerHTML = red ? `⚠ ${escapeHtml(red)}` : '';
+    if (state.notRouted) {
+      const b = document.createElement('button');
+      b.className = 'textbtn'; b.id = 'planAnyway'; b.textContent = notRoutedTexts.button;
+      b.onclick = async () => { await planAnyway(engine, state.points); changed(); };
+      notice.append(' ', b);
+    }
     if (planGaps.last.text) {
       const b = document.createElement('button');
       b.className = 'textbtn'; b.id = 'showGap'; b.textContent = t('common_show');
@@ -1845,9 +2337,6 @@ function render() {
   $('sheet').classList.toggle('busy', state.planning);
   renderOffMap();
   renderSaved();
-  const rn = $('routingNote');
-  rn.hidden = !state.otherRouting || state.points.length < 2;
-  rn.textContent = rn.hidden ? '' : t('web_routing_other_phone');
   renderChip();
   renderFabs();
   multiDay?.render(); // a multi-day tour: the guide, the overview, the day ends on the map
@@ -1858,7 +2347,7 @@ function render() {
  * or title is no change (laptop 2026-11-15, as the app). Compared as codes of the saved plan with the one or the other
  * point list, so both go through the same rounding.
  */
-const pointsOnly = (p: SharedPlan, points: SharedPlan['points']) => engine.encode({ ...p, points, title: null, pinned: [], names: {} });
+const pointsOnly = (p: SharedPlan, points: SharedPlan['points']) => engine.encode({ ...p, points, title: null, pinned: [], names: {}, anchors: null, live: false });
 /**
  * A saved plan's parsed code and its points-only code, kept per code (the same text always gives the same): the plan on
  * the map is compared with its own saved route at every edit, and with every saved route of the folder when it leaves
@@ -1887,12 +2376,18 @@ async function samePointsAsSaved(): Promise<boolean> {
 }
 
 /** "Saved as …" under the summary while the plan is a saved one (the app's sheet line after Save). */
-/** The saved plan on the map changed since its Save – its points only (RouteRules.isUnsaved). */
+/** The saved plan on the map changed since its Save – its points (RouteRules.isUnsaved), detour points, marked-trails level, days. */
 async function savedPlanChanged(): Promise<boolean> {
   if (state.savedCode == null || !(await ready)) return false;
   if (!(await samePointsAsSaved())) return true;
   // a multi-day tour's days and nights are part of it (multi-day tours §1 #10: saved as every plan – so a change asks for Save)
   const saved = await savedPoints(state.savedCode).plan;
+  // the detour points are saved with the route (the app's PlanDocument.unsaved: points alike, other detour points = not saved –
+  // "Ganz neu berechnen" on a saved route): the saved code carries them, so the mark holds across a reload. Those of the saved
+  // route's profile only, as the code keeps them (sameAnchors): detour points of another profile are not saved, never a change
+  if ((saved?.anchors ?? '') !== (saved ? await anchorsCountingFor(saved) : engine.anchors)) return true;
+  // its marked-trails level (PlanCode tag 8): saved with the plan, another one is another line on the phone
+  if ((saved?.trails ?? null) !== codeTrails) return true;
   return tourText(saved?.tour) !== tourText(state.tour);
 }
 /** The plan on the map differs from its saved version (or was never saved) – Meine Touren's „Speichern“ on its row. */
@@ -1944,6 +2439,7 @@ const km = (m: number, _total: number) => (m >= 1000 ? `${number(m / 1000, 1)} k
  */
 function saveEntry(st: 'empty' | 'save' | 'saved') {
   saveState = st;
+  queueMicrotask(() => multiDay?.renderHead()); // the tour panel's „Geändert · nicht gespeichert“ / „Gespeichert“
   const b = $<HTMLButtonElement>('menuSavePlan');
   const s = syncRef?.status;
   const paired = !!s?.paired, waiting = paired && s!.pending > 0;
@@ -1985,7 +2481,19 @@ async function headerSave() {
 const picker = new ActivityPicker((a, sac) => setActivity(a, sac, true), {
   choices: async (a) => { await paceReady; return JSON.parse(await engine.call('paceChoices', a)) as PaceChoices; },
   pick: setPace,
-});
+}, { level: () => trails, pick: setTrails });
+/** „Markierten Wegen folgen“: remembered here, handed to the engine, the shown plan routed again with it. */
+async function setTrails(level: number) {
+  deviceTrails = level; // the setting for new plans, and the open plan's own from now on
+  localStorageSet('markedTrails', String(level));
+  const before = codeTrails;
+  codeTrails = level;
+  if (level === trails) { if (before !== level && state.points.length) { await rememberInAddress(); await renderSaved(); } return; } // an old plan's level is known now
+  trails = level;
+  await paceReady;
+  trails = Number(await engine.call('markedTrailsSet', level));
+  if (state.points.length >= 2) changed(); // another level, another route (its legs were dropped in the engine)
+}
 /** A pace level for hiking or cycling: remembered here, handed to the engine, the shown plan's time again (no new route). */
 async function setPace(group: 'hike' | 'bike', level: string) {
   pace[group] = level;
@@ -2115,8 +2623,11 @@ function fitRoute() {
   // fitBounds adds the map's own padding to ours – a padding left by an older easeTo would shrink the room (§13 row 19)
   const p = map.getPadding();
   if (p.top || p.bottom || p.left || p.right) map.setPadding(NO_PADDING);
-  map.fitBounds(b, { padding: fitPadding(), maxZoom: 16 });
+  map.fitBounds(b, { padding: fitPadding(), maxZoom: 16, ...(fitInstant ? { duration: 0 } : {}) });
 }
+/** The panel slid in or out (sheetpanel.ts): the whole route at once – no animation another camera move could cut short. */
+let fitInstant = false;
+function fitRouteNow() { fitInstant = true; try { fitRoute(); } finally { fitInstant = false; } }
 /**
  * After Cancel at the very-long-route question (the app's answerLongRoute(false), owner 2026-11-13): the map goes back
  * to the plan from before – the whole plan, or its one point at the one-place zoom; no point: it stays
@@ -2151,7 +2662,8 @@ $('fitRoute').onclick = fitRoute;
 function peek(on: boolean) {
   if (hidden === on) return;
   hidden = on;
-  for (const id of ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows', ...SUGGEST_LAYERS]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
+  // a marked day / range too: the path under it shows, the profile keeps the day marked (owner 2026-11-27)
+  for (const id of ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows', 'profile-range-glow', 'profile-range', ...SUGGEST_LAYERS]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
   markers.forEach((m) => { m.getElement().style.visibility = on ? 'hidden' : ''; });
   $('eye').innerHTML = icon(on ? 'eyeOff' : 'eye');
   $('eye').classList.toggle('on', on);
@@ -2176,7 +2688,7 @@ window.addEventListener('blur', () => peek(false));
 if (matchMedia('(pointer: fine)').matches) eye.title = t('web_eye_hotkey');
 window.addEventListener('keydown', (e: KeyboardEvent) => {
   const typing = (e.target as HTMLElement).closest('input, textarea');
-  if (e.key === 'Escape') { closeMenu(); closeMenus(); picker.close(); placeCard.close(); }
+  if (e.key === 'Escape') { closeMenu(); closeMenus(); picker.close(); placeCard.close(); if (!typing && !document.querySelector('dialog[open]')) multiDay?.unshow(); }
   // single keys (owner 2026-11-01): / = search, F = whole route, ? = the list – not while typing or in a dialog
   if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector('dialog[open]')) {
     if (e.key === '/') { e.preventDefault(); const q = document.getElementById('q') as HTMLInputElement | null; q?.focus(); q?.select(); return; }
@@ -2219,22 +2731,10 @@ async function addPlace(h: Hit, role: PlaceRole, fit = false) {
   const p: LatLon = [Number(h.lat.toFixed(6)), Number(h.lon.toFixed(6))];
   const pv = await engine.placePreview(state.points, p[0], p[1]);
   placeFit = fit; // the edit's commit asks RouteFit.fitAfterPlace (the plan changed and has a route)
-  if (pv.existing != null) {
-    if (role === 'START') await applyEdit('startHere', pv.existing);
-    else if (role === 'DESTINATION') await applyEdit('move', pv.existing, state.points.length - 1);
-    else if (role === 'REMOVE') await deletePoint(pv.existing);
-    return;
-  }
-  const asked = state.points;
-  await queueEdit(async () => {
-    // the points changed while waiting (an edit before this one): where the place goes, worked out again
-    const now = state.points === asked ? pv : await engine.placePreview(state.points, p[0], p[1]);
-    if (now.existing != null) return null; // planned meanwhile
-    const at = role === 'START' ? 0 : role === 'DESTINATION' ? state.points.length : now.index ?? state.points.length;
-    const pts = state.points.slice(), meta = state.meta.slice();
-    pts.splice(at, 0, p); meta.splice(at, 0, { pinned: true, name: h.title, kind: h.kind });
-    return { planned: commit(pts, meta) };
-  });
+  if (role === 'REMOVE') { if (pv.existing != null) await deletePoint(pv.existing); return; }
+  // the app's PlaceAddState.addPlace on the points as they are then: a planned place – „As start“ = Start here, „As
+  // destination“ moves it to the end; else a pinned stop where the card said (WaypointInsertion), at the start or the end
+  await queueEdit(() => placeEdit(role, p, 30, { pinned: true, name: h.title, kind: h.kind, code: h.code }, h.title ?? '', h.kind ?? ''));
 }
 
 // ---- menus, sheet, dialogs ----
@@ -2303,15 +2803,52 @@ async function newPlan() { engine.dropPlans(); await keepAsRecent('new plan'); c
  * Zuletzt – no question (the app's keepAsDraft, owner 2026-11-06). The name: the plan's own, else the Save dialog's
  * proposal (waited for in the background), else the date name.
  */
-async function keepAsRecent(why: string) {
+let keepsPending = 0;
+let keepChain: Promise<unknown> = Promise.resolve();
+/**
+ * One keep at a time: a second keep waits for the first's awaits. With none pending it starts at once (the plan is read
+ * before any await). [prof] = the plan's own activity / T level when the profile was switched before the plan left (a
+ * track's import, the app's TrackToPlanState leavingProfile). A replacement asks nothing (owner 2026-11-29: „Deinen alten
+ * Plan wiederherstellen?“ is gone): the keep alone decides where the old plan is.
+ */
+function keepAsRecent(why: string, prof?: { activity: typeof state.activity; sac: number }): Promise<void> {
+  const run = () => keepAsRecentNow(why, prof);
+  const p = keepsPending === 0 ? run() : keepChain.then(run);
+  keepsPending++;
+  const done = p.then(() => undefined, (e) => { problem('routes', 'Zuletzt: keeping the plan failed', e); });
+  keepChain = done;
+  void done.then(() => { keepsPending--; });
+  return p;
+}
+/**
+ * A track's import switched the activity before the track replaced the plan: the plan leaves with the profile it had before
+ * (the app's TrackToPlanState leavingProfile) – for the Zuletzt draft. A chain of tracks keeps the first note.
+ */
+let profileSwitch: { from: { activity: typeof state.activity; sac: number }; to: { activity: typeof state.activity; sac: number }; points: string } | null = null;
+function noteProfileSwitch(activity: typeof state.activity, sac: number) {
+  const now = { activity: state.activity, sac: state.sac }, pts = enc(state.points);
+  const keep = profileSwitch && profileSwitch.to.activity === now.activity && profileSwitch.to.sac === now.sac && profileSwitch.points === pts;
+  profileSwitch = { from: keep ? profileSwitch!.from : now, to: { activity, sac }, points: pts };
+}
+function leavingProfile(): { activity: typeof state.activity; sac: number } | undefined {
+  const w = profileSwitch;
+  return w && w.to.activity === state.activity && w.to.sac === state.sac && w.points === enc(state.points) ? w.from : undefined;
+}
+async function keepAsRecentNow(why: string, prof?: { activity: typeof state.activity; sac: number }) {
   const fromRecent = state.recentId;
   state.recentId = null;
   if (state.points.length < 2) return; // one point is no plan
   // the plan itself unsaved (never saved, or changed since) – not Save's dark state, which also counts routes waiting for the phone
   // (read at once, like Save's state was: renderSaved keeps planUnsaved current; no await before the plan is read)
   const savedId = state.savedId && !planUnsaved ? state.savedId : null, savedFolder = state.savedFolder;
-  const pts = enc(state.points), plan = { ...sharedPlan(), points: [...state.points] }, n = state.points.length;
+  const pts = enc(state.points), plan = { ...sharedPlan(), points: [...state.points], ...(prof ? { activity: prof.activity, sac: prof.sac } : {}) }, n = state.points.length;
+  // its anchors as they count for these points, asked now: the worker answers behind every edit already sent, before any later one
+  const anchorsKept = engine.anchors ? engine.call('anchorsCounting', pts, plan.activity, plan.sac).catch((e) => {
+    problem('routes', 'Zuletzt: the detour points could not be read – the plan is kept without them', e); return ''; }) : Promise.resolve('');
   const own = state.title || plansHost.linkTitle();
+  // no name of its own: the place name is asked for THIS plan, read now – the next plan is on the map by the time the
+  // background proposal runs (field bug 2026-11-29: a link's plan kept under the name of the link that replaced it)
+  const nameOf = own ? null : nameInput();
   await slicesReady(); // the plan is read; the slice decides (loaded with the page – without it the plan is still kept)
   // what is kept is the app's RoutesState.keepDraft (recent.ts → the slice); this looks up what its store asks: the
   // saved route the plan is as it is – still there, in this browser's recycle bin, or gone (deleted here or on the
@@ -2322,7 +2859,9 @@ async function keepAsRecent(why: string) {
     try {
       await syncReady;
       const folders = [...new Set([sync.open, savedFolder].filter((f): f is string => !!f))];
-      there = (await Promise.all(folders.map((f) => sync.list(f)))).some((l) => l.some((p) => p.id === savedId));
+      const lists = await Promise.all(folders.map((f) => sync.list(f)));
+      const at = lists.findIndex((l) => l.some((p) => p.id === savedId));
+      there = at >= 0;
     } catch (e) { there = false; problem('routes', 'Zuletzt: the saved routes could not be read – the plan is kept as a draft too (never lost)', e); }
     let binned = false;
     if (!there) {
@@ -2336,7 +2875,8 @@ async function keepAsRecent(why: string) {
   if (!(await ready)) return;
   // changed (or new) but exactly the points of a saved route of the open folder: that route takes the Zuletzt place –
   // never a twin draft beside it (RouteRules.isUnsaved: points only – the page compares them, the slice decides)
-  const twin = await savedTwin(plan.points);
+  plan.anchors = await anchorsKept; plan.live = false;
+  const twin = await savedTwin(plan.points, plan.anchors, plan.tour);
   const code = await engine.encode(plan);
   const dated = datedName();
   const id = keepPlan({ code, title: own || dated, points: pts, replaces: fromRecent, savedId, saved, twin: twin?.id ?? null });
@@ -2346,20 +2886,27 @@ async function keepAsRecent(why: string) {
   }
   keepPlanStats(code); // Zuletzt's numbers and line (Meine Touren's preview) – the plan is still the routed one here
   console.info(`[Problems] TRACE plan: kept under Zuletzt (${why}), ${n} points`);
-  if (own) return;
-  void Promise.race([suggestName(), new Promise<string>((r) => setTimeout(() => r(''), 5_000))]).then((name) => {
+  if (!nameOf) return;
+  void Promise.race([suggestName(nameOf), new Promise<string>((r) => setTimeout(() => r(''), 5_000))]).then((name) => {
     // the place name follows as a rename (app 21b4a7b1) – never over a rename, a save or a delete meanwhile
     if (name && renameRecentIf(id, dated, name)) console.info(`[Problems] TRACE plan: Zuletzt "${dated}" → "${name}"`);
   }).catch((e) => problem('routes', 'no name for the plan under Zuletzt', e));
 }
 /**
- * The saved route of the open folder with exactly [points] (lat/lon, as [samePointsAs]), or null – the newest when there
- * are several. A failure reads as none: the plan is then kept as a draft (never lost).
+ * The saved route of the open folder with exactly [points] (lat/lon, as [samePointsAs]), its detour points and its
+ * multi-day tour [tour] (days, limits, nights – part of the plan as [savedPlanChanged] counts it, and RoutesState.keepDraft's
+ * `days`: a 4-day plan on the points of a saved 3-day route is another plan, kept under Zuletzt), or null – the newest
+ * when there are several. A failure reads as none: the plan is then kept as a draft (never lost).
  */
-async function savedTwin(points: SharedPlan['points']): Promise<SavedPlan | null> {
+async function savedTwin(points: SharedPlan['points'], anchors: string, tour: Tour | null | undefined): Promise<SavedPlan | null> {
   try {
     if (!(await syncReady)) return null;
-    for (const p of await sync.list(sync.open)) if (p.kind === 'plan' && p.plan && (await samePointsAs(p.plan, points))) return p;
+    for (const p of await sync.list(sync.open)) {
+      if (p.kind !== 'plan' || !p.plan || !(await samePointsAs(p.plan, points))) continue;
+      const saved = await savedPoints(p.plan).plan;
+      // other hidden via points or other days / nights: another plan, kept
+      if ((saved?.anchors ?? '') === anchors && tourText(saved?.tour) === tourText(tour)) return p;
+    }
   } catch (e) { problem('routes', 'Zuletzt: the saved routes could not be compared – the plan is kept as a draft', e); }
   return null;
 }
@@ -2388,7 +2935,15 @@ const plansHost = {
     const o = await savedPoints(other).plan;
     return !!o && samePointsAs(saved, o.points);
   },
-  current: async () => (state.points.length >= 2 && (await ready) ? { code: await engine.encode(sharedPlan()), title: state.title } : null),
+  current: async () => {
+    if (state.points.length < 2 || !(await ready)) return null;
+    await settledForSave(); // saved = shown (owner 2026-11-28): never in the middle of the settling
+    if (state.points.length < 2) return null;
+    // the tests: what the saved code was made from (the settle state and the line at that moment)
+    (window as unknown as { __savedFrom?: unknown }).__savedFrom = { settle: document.body.dataset.settle ?? '',
+      line: state.plan ? state.plan.distanceM + '/' + state.plan.legs.map((l) => l.points.length).join(',') : '' };
+    return { code: await engine.encode(sharedPlan()), title: state.title };
+  },
   linkTitle: () => (linkTitle && linkTitle.at === enc(state.points) ? linkTitle.title : null),
   openId: () => state.savedId,
   openedCode: () => state.storedCode,
@@ -2407,13 +2962,13 @@ const plansHost = {
     if (!shared) { status(t('web_plan_unreadable'), 'error'); return; }
     // the multi-day guide's „Noch etwas anhängen“ → „Gespeicherte Route öffnen“: appended behind the route, not opened
     if (multiDay?.takeAppend()) { await appendRoute(shared.points); return; }
-    if (shared.points.map(key).join(';') !== state.points.map(key).join(';')) await keepAsRecent('another plan opened');
+    if (shared.points.map(key).join(';') !== state.points.map(key).join(';') || !(await sameAnchors(shared))) await keepAsRecent('another plan opened');
     state.recentId = null;
     state.savedId = p.id; state.savedTitle = p.title; state.savedCode = p.plan; state.savedFolder = folder; state.storedCode = p.plan;
-    if (state.points.length && shared.points.map(key).join(';') === state.points.map(key).join(';')) {
-      state.title = p.title; state.otherRouting = !!p.otherRouting; render(); rememberInAddress(); keepPlanStats(p.plan); return;
+    // the same points with other anchors are another route: opened, not only renamed
+    if (state.points.length && shared.points.map(key).join(';') === state.points.map(key).join(';') && await sameAnchors(shared)) {
+      state.title = p.title; render(); rememberInAddress(); keepPlanStats(p.plan); return;
     }
-    openedOtherRouting = !!p.otherRouting;
     await loadShared({ ...shared, title: p.title });
     rememberInAddress();
     keepPlanStats(p.plan); // routed by now (loadShared waits for the plan) – My routes shows its numbers from now on
@@ -2433,7 +2988,7 @@ const plansHost = {
   openRecent: async (r: RecentPlan) => {
     const shared = await engine.parse('p=' + r.code);
     if (!shared) { status(t('web_plan_unreadable'), 'error'); return; }
-    if (shared.points.map(key).join(';') !== state.points.map(key).join(';')) await keepAsRecent('a plan from Zuletzt opened');
+    if (shared.points.map(key).join(';') !== state.points.map(key).join(';') || !(await sameAnchors(shared))) await keepAsRecent('a plan from Zuletzt opened');
     forgetSaved();
     await loadShared({ ...shared, title: r.title });
     state.recentId = r.id;
@@ -2470,7 +3025,7 @@ const plansHost = {
     const shared = await engine.parse('p=' + p.plan);
     if (!shared) { status(t('web_plan_unreadable'), 'error'); return; }
     const title = shownTitle(p.title, '') || null;
-    shareDialog(location.href.split('#')[0] + '#p=' + await engine.encode({ ...shared, title }), title, appHint);
+    shareDialog(linkPage() + '#p=' + await engine.encode({ ...shared, title }), title, appHint);
   },
   exportGpx: async (p: SavedPlan, folder: string) => {
     if (p.kind === 'track') { download(await sync.trackGpx(p), gpxName(shownTitle(p.title, t('web_route_default_name')), p.updatedAt)); return; }
@@ -2497,18 +3052,31 @@ async function exportGpx() {
   const r = JSON.parse(await engine.call('gpx', state.title ?? '', state.activity, state.sac, enc(state.points), namesText(), sharedPlan().pinned.join(',')));
   if (r) download(r.gpx, r.file);
 }
-/** The app's name proposal (AppViewModel.suggestName → RouteNamer): stop names from places, else the map's places. */
-async function suggestName(): Promise<string> {
-  if (state.points.length < 2) return '';
+/**
+ * What the name proposal reads of the plan on the map, taken at once: its points, its line, its stop names and the search
+ * areas in view (asked now – the map may show another plan later).
+ */
+interface NameInput { points: LatLon[]; line: LatLon[]; meta: Meta[]; areas: Promise<{ key: string; dir: string }[]> }
+function nameInput(): NameInput {
+  const areas = useCells ? cells.searchAreas(map) : Promise.resolve([{ key: 'map', dir: mapFolder }]);
+  areas.catch(() => {}); // expected: a failure is reported where it is awaited (suggestName); unused when nothing is named
+  return { points: [...state.points], line: (state.plan?.legs.flatMap((l) => l.points) as LatLon[] | undefined) ?? [...state.points], meta: [...state.meta], areas };
+}
+/**
+ * The app's name proposal (AppViewModel.suggestName → RouteNamer): stop names from places, else the map's places.
+ * [from] = the plan to name, read earlier ([nameInput]); default the plan on the map now.
+ */
+async function suggestName(from?: NameInput): Promise<string> {
+  if ((from?.points ?? state.points).length < 2) return '';
   try {
-    await engine.searchAreas(await (useCells ? cells.searchAreas(map) : Promise.resolve([{ key: 'map', dir: mapFolder }])));
-    const line = state.plan?.legs.flatMap((l) => l.points) ?? state.points;
+    const { points, line, meta, areas } = from ?? nameInput();
+    await engine.searchAreas(await areas);
     const step = Math.max(1, Math.ceil(line.length / 400)); // thinned: ends kept, enough for "via" landmarks
     const thin = line.filter((_, i) => i % step === 0 || i === line.length - 1);
-    const pinnedName = (i: number) => (state.meta[i]?.pinned && state.meta[i]?.name) || '';
-    const via = state.points.slice(1, -1).map((_, k) => pinnedName(k + 1)).filter(Boolean);
-    const names = [pinnedName(0), pinnedName(state.points.length - 1), ...via].map((n) => n.replace(/\t/g, ' ')).join('\t');
-    return await engine.call('routeName', enc(thin as LatLon[]), names);
+    const pinnedName = (i: number) => (meta[i]?.pinned && meta[i]?.name) || '';
+    const via = points.slice(1, -1).map((_, k) => pinnedName(k + 1)).filter(Boolean);
+    const names = [pinnedName(0), pinnedName(points.length - 1), ...via].map((n) => n.replace(/\t/g, ' ')).join('\t');
+    return await engine.call('routeName', enc(thin), names);
   } catch (e) {
     problem('routes', 'no name proposed', e);
     status(t('web_no_name'));
@@ -2581,7 +3149,7 @@ const share = async () => {
   closeMenus();
   if (state.points.length < 2) { status(t('plan_err_set_start_dest')); return; }
   // Export GPX of the shown plan lives here since the sheet has no ⋯ (owner 2026-10-31); it needs the planned line
-  shareDialog(location.href.split('#')[0] + '#p=' + await engine.encode(sharedPlan()), state.title, appHint, state.plan ? exportGpx : undefined);
+  shareDialog(linkPage() + '#p=' + await engine.encode(sharedPlan()), state.title, appHint, state.plan ? exportGpx : undefined);
 };
 $('share').onclick = share;
 // Map content (toolbar): the app's POI and map settings in one large panel, applied live (mapcontent.ts)
@@ -2592,13 +3160,17 @@ $('mapContent').onclick = () => { closeMenus(); picker.close(); mapContent.open(
 const gpxImport = setupGpxImport({
   map, engine, status, fitPadding,
   activity: () => ({ activity: state.activity, sac: state.sac }),
-  setActivity: (a, sac) => setActivity(a, sac, true),
+  setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, true); },
   plan: async (points, title, names, pinned) => {
     state.title = title; forgetSaved();
     nextTour = null; // a new route from a track: a normal plan until the days are set
+    nextPlain = true;
     await commit(points, names ? points.map((_, i) => ({ pinned: !!pinned?.[i], name: names[i] ?? undefined })) : undefined);
   },
   mayReplacePlan: async () => { await keepAsRecent('GPX opened'); return true; }, // the app: the replaced plan goes under Zuletzt, no question
+  // the app's TrackToPlanState decides on the plan's points whether it goes under Zuletzt (keepAsDraft), after the fit
+  points: () => state.points.slice(),
+  keepAsDraft: async () => { await keepAsRecent('replaced by a track\'s plan', leavingProfile()); },
   // multi-day tours (stage 3): trim handles while the guide is open; „An die Route anhängen“ once it has a route
   tourMode: () => multiDay?.gpxMode() ?? 'off',
   append: async (points) => { await appendRoute(points); },
@@ -2634,8 +3206,11 @@ multiDay = new MultiDay({
   title: () => state.title,
   setTitle: (title) => { state.title = title; rememberInAddress(); },
   tour: () => state.tour,
-  routedPlan: () => (state.points.length >= 2 && state.plan && !state.planning && planFor === enc(state.points) ? state.plan : null),
+  // the shown plan only when it is the route of these points AND this profile: right after an activity change the old
+  // route is still on screen – the days must not follow the limits on it (multiday-smoke „back on foot“, 2026-11-28)
+  routedPlan: () => (state.points.length >= 2 && state.plan && !state.planning && planFor === enc(state.points) && planProfile === profileKey() ? state.plan : null),
   apply: applyDayPlan,
+  profile: () => profileKey(),
   status,
   pickGpx: () => gpxImport.pick(),
   openSaved: () => { void myPlansDialog(sync, plansHost); },
@@ -2643,9 +3218,21 @@ multiDay = new MultiDay({
   suggestName,
   searchAreas: async () => { await engine.searchAreas(await (useCells ? cells.searchAreas(map) : Promise.resolve([{ key: 'map', dir: mapFolder }]))); },
   markRange: (r) => routeProfile.markRange(r),
+  fitAll: () => fitRouteNow(),
   fitPadding,
   openMenu,
   addPoint: (at) => { void addPoint(at); },
+  saveState: () => ({ everSaved: !!state.savedId, unsaved: planUnsaved || !state.savedId,
+    canSave: !$<HTMLButtonElement>('menuSavePlan').disabled && saveState !== 'saved' }),
+  save: () => { headerSave(); },
+  wholeTrip: () => {
+    const p = state.points.length >= 2 ? state.plan : null;
+    if (!p) return null;
+    // „672,4 km · 35 h 05 · ↑ 1.808 m · ↓ 1.321 m“: the app's Format texts of the whole plan (the sketch's row)
+    const updown = p.texts.climb.split('·')[0].trim().replace(/\s+(↓)/, ' · $1');
+    return `${p.texts.distance} · ${p.texts.time} · ${updown}`;
+  },
+  dayProfile: (r) => routeProfile.dayProfile(r),
 }, $('sheet'));
 render();
 (window as unknown as { __planStats: unknown }).__planStats = { keepStats, planKey, trackKey, keepShape, statsText }; // for the browser tests (sort-smoke, routes-smoke)
@@ -2751,16 +3338,18 @@ if (suggestOn()) {
       map, engine, cells: params.get('data') ?? base + 'data/',
       activity: () => ({ activity: state.activity, sac: state.sac }),
       setActivity: (a, sac) => setActivity(a, sac, false),
-      plan: async (points, title) => { state.title = title; forgetSaved(); await commit(points); },
+      plan: async (points, title) => { state.title = title; forgetSaved(); nextPlain = true; await commit(points); },
       fitPadding,
       closeMenus: () => { closeMenu(); closeMenus(); },
       loopChanged: () => renderFabs(),
+      faces,
+      waitAt: () => mapMiddle(),
     });
     document.body.dataset.suggest = 'on';
   } catch (e) { problem('suggest', 'round-trip suggestions not set up', e); }
 }
 
-/** The sheet's status line; 'busy' = a wait the user started (spinner, CLAUDE.md "Messages"). */
+/** The sheet's status line; 'busy' = a wait the user started (its words only – no spinner since the three faces of waiting, 2026-11-29). */
 function status(t: string, kind: 'info' | 'error' | 'busy' = 'info') {
   const s = $('status');
   s.textContent = t;

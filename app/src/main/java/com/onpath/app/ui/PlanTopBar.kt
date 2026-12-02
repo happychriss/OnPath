@@ -34,8 +34,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.RadioButtonChecked
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material3.DropdownMenu
@@ -76,12 +74,6 @@ class PlanMenu(
     val onSettings: () -> Unit = {},
     /** Called when the menu opens (refresh the saved-routes count). */
     val onOpened: () -> Unit = {},
-    /** Null hides "Check for updates" (updates switched off / not available in this build). */
-    val onUpdates: (() -> Unit)? = null,
-    /** "Pair with browser" / "Paired with browser ✓" (plan sync with the web planner); null hides it. */
-    val onPairBrowser: (() -> Unit)? = null,
-    /** What the sync item shows; a [SyncMenuUi.warning] also puts the amber dot on ☰ (owner 2026-10-30). */
-    val sync: SyncMenuUi = SyncMenuUi(),
     /**
      * "Phone setup" as the first item, red with ⚠ (owner 2026-10-30): only while a tour needs something from the phone
      * (SettingsSummary.phoneNeeded); null hides it.
@@ -108,161 +100,73 @@ class PlanMenu(
      */
     val onHelp: (() -> Unit)? = null,
 ) {
-    /**
-     * The dot on ☰: only the browser sync's amber warning. Unsaved has no sign any more (owner 2026-11-06: nothing is
-     * lost – a plan leaving the map goes under My routes → Zuletzt).
-     */
-    val dotWarn: Boolean get() = onPairBrowser != null && sync.warning != null
 }
 
 /**
- * Plan's top band (owner 2026-11-05, band b): a light blue band behind the search pill and ☰, so they do not float over
- * the map; at a large font the mode label gets its own line above the pill instead of covering its text. During a tour
- * the way back to Navigate is the green "Navigation ›" at the bottom of the plan (owner 2026-11-06, C).
- */
-object PlanTopBand {
-    /**
-     * The band's colour: the light sage over the map ([OnPathColors.MapGround], owner 2026-11-12; paper before, no light
-     * blue since 2026-11-06 variant C).
-     */
-    val Color = OnPathColors.MapGround
-    /** The mode label's own line at a large font: its text line (labelSmall, 16 sp line) + 8 dp. */
-    fun labelRow(fontScale: Float): androidx.compose.ui.unit.Dp = (16f * fontScale + 8f).dp
-
-    /** From this font scale on the mode label would cover the search text: it gets its own line. */
-    fun largeLabel(fontScale: Float): Boolean = fontScale >= 1.3f
-
-    /** Bottom of the top bar below the status bar: one row (also during a tour), + the label line at a large font. */
-    fun bottom(fontScale: Float): androidx.compose.ui.unit.Dp =
-        TOP_BAR_BOTTOM + if (largeLabel(fontScale)) labelRow(fontScale) else 0.dp
-
-    /** Where the mode label starts: over the search pill's left part. */
-    val LABEL_START = 28.dp
-}
-
-/** [PlanTopBand.bottom] in dp for the current font. */
-@Composable
-fun planTopBarDp(): Int = PlanTopBand.bottom(androidx.compose.ui.platform.LocalDensity.current.fontScale).value.toInt()
-
-/**
- * Plan mode top area on the light blue band: the search pill (only search) and one round ☰ app-menu button next to it:
- * Save route (with a plan) · My routes · Pair with browser · Settings; Phone setup first while a tour needs it. The
- * activity is a button on the map, the route actions (✕ Neu planen · Umkehren · Rundtour) live in the plan sheet (PlanPanel).
+ * The credit block's height under the status bar (dp, follows the font – [CreditPlace.blockDp]): what Plan keeps free at the
+ * top for the map credit over the scale (owner 2026-11-27). Was `planTopBarDp()` of the old top band (gone since the
+ * Daumen-Karte, 2026-11-26).
  */
 @Composable
-fun PlanTopBar(
-    onSearch: () -> Unit,
-    menu: PlanMenu,
-    modifier: Modifier = Modifier,
-    menuInitiallyOpen: Boolean = false,
-    /** During a tour ("Plan ändern"): the mode label says so instead of "Planen". */
-    editing: Boolean = false,
-    /** The route's offline state ("Ohne Netz ✓ / ⟳ / ⚠" in the label, owner 2026-11-03); null = no route. */
-    offline: OfflineReady.State? = null,
-    /** A tap on the label: explain the offline state (a line in the plan sheet). */
-    onOffline: () -> Unit = {},
-) {
-    // during a tour the way back to Navigate is the green "Navigation ›" at the bottom (owner 2026-11-06, C) – no "←" here
-    val row = @Composable {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            // also while the plan is changed during a tour: search + ☰ as at home (owner 2026-11-01 turned down a green
-            // "Plan ändern … Fertig" header)
-            SearchBarPill(onSearch, Modifier.weight(1f))
-            Spacer(Modifier.width(8.dp))
-            AppMenuButton(menu, menuInitiallyOpen)
-        }
-    }
-    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
-    // large font: the label in its own line above the pill (on the pill's edge it covered "Orte oder …")
-    // the mode label (owner 2026-11-06: no "Nicht gespeichert" sign beside it any more – Zuletzt keeps every plan)
-    val labels = @Composable { m: Modifier ->
-        Row(m, verticalAlignment = Alignment.Top) { PlanModeLabel(editing, Modifier, offline, onOffline) }
-    }
-    if (PlanTopBand.largeLabel(fontScale)) {
-        Column(modifier.height(PlanTopBand.bottom(fontScale))) {
-            labels(Modifier.padding(start = PlanTopBand.LABEL_START, top = 6.dp))
-            row()
-        }
-        return
-    }
-    Box(modifier) {
-        row()
-        // Plan is blue (owner 2026-11-03, design §3 version 3): a small blue label on the pill's top edge – "PLANEN",
-        // during a tour "PLAN ÄNDERN"; the word helps in the sun and with colour blindness
-        labels(Modifier.align(Alignment.TopStart).padding(start = PlanTopBand.LABEL_START))
-    }
-}
+fun creditBlockDp(): Int = CreditPlace.blockDp(androidx.compose.ui.platform.LocalDensity.current.fontScale)
 
 /**
  * "PLANEN" / "ROUTE ÄNDERN" in white on [OnPathColors.PlanAccent] (white 5.7:1), over the search pill's top edge. With a
- * route it also says whether it works without a network (owner 2026-11-03, comparison card 3): "PLANEN · Ohne Netz ✓"
- * (green), "⟳" (loading), "⚠" (amber: something missing, nothing loading) – a tap explains it ([OfflineReady.explain]).
+ * route it also says whether it works without a network (owner 2026-11-03, comparison card 3; words 2026-11-27): "PLANEN · Offline verfügbar ✓"
+ * (green), "Offline: lädt … ⟳", "Offline: unvollständig ⚠" (amber: something missing, nothing loading) – a tap explains it ([OfflineReady.explain]).
  */
 @Composable
 internal fun PlanModeLabel(editing: Boolean, modifier: Modifier = Modifier, offline: OfflineReady.State? = null,
-                           onOffline: () -> Unit = {}) {
-    // always "PLANEN", also during a tour (owner 2026-11-06: one word for the plan mode; was "PLAN ÄNDERN")
+                           onOffline: () -> Unit = {},
+                           /** A tour records (not stopped): its time so far – the tab reads „● PLANEN · 0:42 ■“. */
+                           recElapsedS: Long? = null,
+                           /** A tap on the recording tab: „Tour beenden?“ (the same question as Navigate's). */
+                           onEnd: () -> Unit = {},
+                           /** The tab's text as laid out (PlanModeTabTest: never cut at a large font). */
+                           laidOut: (androidx.compose.ui.text.TextLayoutResult) -> Unit = {}) {
+    // always "PLANEN", also during a tour (owner 2026-11-06). The offline state lives top right since 2026-11-27
+    // (MapCreditTop) – [offline] / [onOffline] are kept for the old frames only
     val mode = str(Res.string.plan_mode_label).uppercase()
     val style = MaterialTheme.typography.labelSmall
-    if (offline == null) {
-        Text(mode, style = style, fontWeight = FontWeight.Bold, color = OnPathColors.CardWhite, maxLines = 1,
+    if (recElapsedS == null) {
+        Text(mode, style = style, fontWeight = FontWeight.Bold, color = OnPathColors.CardWhite, maxLines = 1, onTextLayout = laidOut,
             modifier = modifier.clearAndSetSemantics { }.background(OnPathColors.PlanAccent, CircleShape)
                 .padding(horizontal = 8.dp, vertical = 2.dp))
         return
     }
-    val desc = str(when (offline) {
-        OfflineReady.State.READY -> Res.string.plan_offline_desc_ready
-        OfflineReady.State.LOADING -> Res.string.plan_offline_desc_loading
-        OfflineReady.State.MISSING -> Res.string.plan_offline_desc_missing
-    })
+    // planning during a recording (owner 2026-11-27, variant 1 + ■): one tab says both – the red dot and the time run,
+    // the ■ says „stop“; a tap asks „Tour beenden?“
+    val time = RecTab.time(recElapsedS)
+    val said = "$mode. ${str(Res.string.plan_rec_running)} $time. ${str(Res.string.plan_rec_end)}"
     Row(modifier.clip(CircleShape).background(OnPathColors.PlanAccent, CircleShape)
-        .clickable(role = Role.Button, onClick = onOffline)
-        .clearAndSetSemantics { contentDescription = "$mode · $desc"; role = Role.Button }
+        .clickable(role = Role.Button, onClick = onEnd)
+        .clearAndSetSemantics { contentDescription = said; role = Role.Button }
         .padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("$mode · ${OfflineReady.pillWord}", style = style, fontWeight = FontWeight.Bold, color = OnPathColors.CardWhite,
-            maxLines = 1)
-        Spacer(Modifier.width(3.dp))
-        val (icon, tint) = when (offline) {
-            OfflineReady.State.READY -> Icons.Filled.Check to OnPathColors.OnPlanGood
-            OfflineReady.State.LOADING -> Icons.Filled.Sync to OnPathColors.CardWhite
-            OfflineReady.State.MISSING -> Icons.Filled.Warning to OnPathColors.OnPlanWarn
-        }
-        Icon(icon, null, tint = tint, modifier = Modifier.size(12.dp))
+        Box(Modifier.size(7.dp).background(OnPathColors.RecDot, CircleShape))
+        Spacer(Modifier.width(5.dp))
+        Text("$mode · $time", style = style, fontWeight = FontWeight.Bold, color = OnPathColors.CardWhite, maxLines = 1, onTextLayout = laidOut)
+        Spacer(Modifier.width(7.dp))
+        Box(Modifier.size(8.dp).background(OnPathColors.CardWhite))
     }
 }
 
-@Composable
-private fun SearchBarPill(onSearch: () -> Unit, modifier: Modifier) {
-    Surface(
-        onClick = onSearch,
-        modifier = modifier.height(56.dp).semantics { contentDescription = Txt.s(Res.string.plan_search_hint); role = Role.Button }
-            .floatShadow(CircleShape),
-        shape = CircleShape,
-        // sage on the sage band (owner 2026-11-12): the warm shadow and a fine line keep it reading as a field
-        color = OnPathColors.MapGround,
-        border = androidx.compose.foundation.BorderStroke(1.dp, OnPathColors.Line),
-    ) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Search, contentDescription = null, tint = OnPathColors.PlanAccent)
-            Spacer(Modifier.width(12.dp))
-            Text(str(Res.string.plan_search_hint), style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.weight(1f))
-        }
-    }
+/** The recording tab's time (pure): „0:42“ = hours:minutes since the start. */
+object RecTab {
+    fun time(elapsedS: Long): String { val m = (elapsedS.coerceAtLeast(0) / 60); return "${m / 60}:${(m % 60).toString().padStart(2, '0')}" }
 }
 
 @Composable
-private fun AppMenuButton(menu: PlanMenu, initiallyOpen: Boolean) {
+internal fun AppMenuButton(menu: PlanMenu, initiallyOpen: Boolean = false, square: Boolean = false) {
     var open by remember { mutableStateOf(initiallyOpen) }
     Box {
-        Surface(onClick = { menu.onOpened(); open = true }, shape = CircleShape, color = OnPathColors.MapGround, modifier = Modifier.size(56.dp).semantics { contentDescription = Txt.s(Res.string.plan_menu) }.floatShadow(CircleShape)) {
+        // square: the Daumen-Karte's ☰ in the card's top row (owner 2026-11-26); the menu opens upward over the thumb
+        if (square) Surface(onClick = { menu.onOpened(); open = true }, shape = ThumbInner, color = OnPathColors.ThumbField,
+            modifier = Modifier.size(48.dp).semantics { contentDescription = Txt.s(Res.string.plan_menu) }) {
             Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Menu, contentDescription = null, tint = OnPathColors.PlanAccent) }
         }
-        // amber dot: the browser sync needs a look (never for plain offline) – the ☰ item says why. Unsaved changes have
-        // their own sign beside the mode label (owner 2026-11-06, #41 B), no dot
-        val dot = if (menu.dotWarn) OnPathColors.Warn else null
-        if (dot != null) Box(Modifier.align(Alignment.TopEnd).padding(top = 6.dp, end = 6.dp)
-            .size(12.dp).background(dot, CircleShape).border(2.dp, OnPathColors.CardWhite, CircleShape))
+        else Surface(onClick = { menu.onOpened(); open = true }, shape = CircleShape, color = OnPathColors.MapGround, modifier = Modifier.size(56.dp).semantics { contentDescription = Txt.s(Res.string.plan_menu) }.floatShadow(CircleShape)) {
+            Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Menu, contentDescription = null, tint = OnPathColors.PlanAccent) }
+        }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = DpOffset(0.dp, 4.dp)) {
             PlanMenuItems(menu, close = { open = false })
         }
@@ -293,28 +197,7 @@ internal fun PlanMenuItems(menu: PlanMenu, close: () -> Unit) {
     menu.onNewPlan?.let { n -> MenuItem(Icons.Filled.Close, str(Res.string.plan_close_plan)) { close(); n() } }
     menu.onRecordWithoutPlan?.let { r -> MenuItem(Icons.Outlined.RadioButtonChecked, str(Res.string.plan_menu_record_without_plan)) { close(); r() } }
     HorizontalDivider()
-    menu.onPairBrowser?.let { p -> SyncMenuItem(menu.sync, enabled = st.settings) { close(); p() } }
     MenuItem(Icons.Outlined.Settings, str(Res.string.common_settings), enabled = st.settings) { close(); menu.onSettings() }
-    menu.onUpdates?.let { u -> MenuItem(Icons.Outlined.SystemUpdate, str(Res.string.plan_menu_check_updates), enabled = st.updates) { close(); u() } }
-}
-
-/**
- * One plain menu line (owner 2026-11-07: "einfach ein Menüeintrag"): "Mit Browser koppeln" / "Browser-Kopplung"
- * ([SyncMenuUi.labelPaired]), no subtitle, no ✓. The state shows only in the leading icon: a problem worth a look makes
- * the same sync icon amber (and the ☰ dot) – the screen reader hears the reason. A tap opens the pairing / Browser sync,
- * where the status stands ("Verbunden seit …", "Zuletzt abgeglichen", Trennen).
- */
-@Composable
-private fun SyncMenuItem(ui: SyncMenuUi, enabled: Boolean, onClick: () -> Unit) {
-    val warn = ui.warning != null
-    val label = str(if (ui.labelPaired) Res.string.sync_menu_paired else Res.string.sync_menu_pair)
-    val said = if (warn && ui.line != null) str(Res.string.sync_menu_attention, ui.line) else label
-    DropdownMenuItem(
-        text = { Text(label) },
-        enabled = enabled, onClick = onClick,
-        leadingIcon = { Icon(Icons.Outlined.Sync, contentDescription = null, tint = if (warn) OnPathColors.Warn else LocalContentColor.current) },
-        modifier = Modifier.heightIn(min = 48.dp).semantics(mergeDescendants = true) { contentDescription = said },
-    )
 }
 
 @Composable

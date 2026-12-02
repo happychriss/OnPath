@@ -49,17 +49,15 @@ class FileSizeRuleTest {
 
         /** Today's larger files (2026-11-19, after rebuild phase 2 piece 21) with their line counts as caps. */
         val TODAYS_LARGER_FILES = mapOf(
-            "com/onpath/app/ui/AppViewModel.kt" to 1_935,
-            "com/onpath/app/recording/RecordingService.kt" to 1_798,
-            "com/onpath/app/ui/NavigateScreen.kt" to 1_340,
-            "com/onpath/app/cells/MapCells.kt" to 1_296,
-            "com/onpath/app/map/MapController.kt" to 1_263,
-            "com/onpath/app/ui/Screens.kt" to 1_065,
-            "com/onpath/app/ui/SettingsScreen.kt" to 1_040,
-            "com/onpath/app/ui/MapDataFlow.kt" to 992,
-            "com/onpath/app/ui/MapScreen.kt" to 923,
-            "com/onpath/app/MainActivity.kt" to 923,
-            "com/onpath/app/ui/PlanPanel.kt" to 837,
+            "com/onpath/app/ui/AppViewModel.kt" to 1_894,
+            "com/onpath/app/recording/RecordingService.kt" to 1_769,
+            "com/onpath/app/ui/NavigateScreen.kt" to 1_299,
+            "com/onpath/app/cells/MapCells.kt" to 1_290,
+            "com/onpath/app/map/MapController.kt" to 1_157,
+            "com/onpath/app/ui/Screens.kt" to 939,
+            "com/onpath/app/ui/MapDataFlow.kt" to 975,
+            "com/onpath/app/ui/MapScreen.kt" to 868,
+            "com/onpath/app/MainActivity.kt" to 906,
             "com/onpath/app/cells/CellStore.kt" to 806,
         )
     }

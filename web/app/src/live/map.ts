@@ -9,8 +9,10 @@ import { Cells } from '../cells';
 import { overviewStyle, followCover, followPackages } from '../overview';
 import type { Chunk } from './engine';
 
-const ROUTE = '#1E3FAE'; // the app's route blue (ui/Theme OnPathColors.Route) – the plan, thin and light
-const WAY = '#1E3FAE';   // the same blue, strong – the way really walked (green would vanish among the map's hiking trails)
+// The app's map colours 1:1 (owner 2026-11-29: „wie aus einem Guss“ – ui/Theme OnPathColors, map/MapController):
+const ROUTE = '#1E3FAE'; // the planned route (OnPathColors.Route, ROUTE_COLOR)
+const WAY = '#EF6C00';   // the way really walked = the app's recording orange (OnPathColors.Rec, REC_COLOR)
+const FLAG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M7 21V4h9l-1.6 3.5L16 11H9v10z"/></svg>';
 type Line = [number, number][]; // [lon, lat]
 
 const lines = (segs: Line[]) => ({ type: 'Feature' as const, properties: {},
@@ -33,22 +35,33 @@ export class LiveMap {
   private pending: (() => void) | null = null;
   private marker: maplibregl.Marker;
   private dot = document.createElement('div');
+  /** The plan's start and goal as in the app (PointStart green circle, PointGoal dark red with a flag). */
+  private start = new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'livept start' }) });
+  private goal = new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'livept goal', innerHTML: FLAG }) });
   private following = true;
   private last: [number, number] | null = null;
-  private fitted = false;
+  /** What the first view was fitted to: nothing yet (the map stays hidden, the box says "waiting for the first place"),
+   *  the planned route only (no fix yet), or the place (the way so far and the plan around it). */
+  private fitted: 'none' | 'route' | 'place' = 'none';
 
-  private constructor(style: StyleSpecification, box: HTMLElement, private back: HTMLButtonElement, cells: Cells | null) {
-    this.map = new maplibregl.Map({ container: box, style, center: [11.16, 46.67], zoom: 9, attributionControl: false, maxPitch: 0 });
+  private constructor(style: StyleSpecification, private box: HTMLElement, private back: HTMLButtonElement, cells: Cells | null) {
+    // No fixed start place (field report 2026-11-26: a tour just started showed a far-away area until the first fix):
+    // the map stays hidden until it has the tour's route or place to show ([showView]); the camera here never shows.
+    this.map = new maplibregl.Map({ container: box, style, center: [10, 50], zoom: 3, attributionControl: false, maxPitch: 0 });
     this.dot.className = 'livedot';
     this.marker = new maplibregl.Marker({ element: this.dot });
     if (cells) { followCover(this.map, cells.found); cells.attach(this.map); followPackages(this.map, cells.packages); }
     this.map.on('error', () => { /* expected: a place without map data answers 404 – the way is drawn all the same */ });
-    this.map.on('load', () => {
+    // the tour's own lines need only the style, not its sprite, glyphs or tiles: they go on at 'style.load', not 'load'
+    // ('load' waits for every resource – a stalled sprite request kept the relatives' page without plan and way, CI
+    // 46157651532; live-smoke „a stalled sprite“)
+    this.map.on('style.load', () => {
+      if (this.ready) return;
       const m = this.map;
       for (const id of ['live-route', 'live-way']) m.addSource(id, { type: 'geojson', data: lines([]) });
       const round = { 'line-join': 'round', 'line-cap': 'round' } as const;
       m.addLayer({ id: 'live-route-casing', type: 'line', source: 'live-route', layout: round, paint: { 'line-color': '#fff', 'line-width': 6, 'line-opacity': 0.8 } });
-      m.addLayer({ id: 'live-route', type: 'line', source: 'live-route', layout: round, paint: { 'line-color': ROUTE, 'line-width': 3, 'line-opacity': 0.45 } });
+      m.addLayer({ id: 'live-route', type: 'line', source: 'live-route', layout: round, paint: { 'line-color': ROUTE, 'line-width': 4, 'line-opacity': 0.85 } });
       m.addLayer({ id: 'live-way-casing', type: 'line', source: 'live-way', layout: round, paint: { 'line-color': '#fff', 'line-width': 9 } });
       m.addLayer({ id: 'live-way', type: 'line', source: 'live-way', layout: round, paint: { 'line-color': WAY, 'line-width': 5 } });
       this.ready = true;
@@ -84,27 +97,43 @@ export class LiveMap {
       (this.map.getSource('live-route') as GeoJSONSource).setData(lines([route.map(([la, lo]) => [lo, la] as [number, number])]));
       (this.map.getSource('live-way') as GeoJSONSource).setData(lines(way));
       this.dot.dataset.look = look;
+      if (route.length >= 2) {
+        this.start.setLngLat([route[0][1], route[0][0]]).addTo(this.map);
+        this.goal.setLngLat([route[route.length - 1][1], route[route.length - 1][0]]).addTo(this.map);
+      } else { this.start.remove(); this.goal.remove(); }
       const end = way.length ? way[way.length - 1][way[way.length - 1].length - 1] : null;
       const at: [number, number] | null = last ? [last.lon, last.lat] : end;
       if (at) this.marker.setLngLat(at).addTo(this.map); else this.marker.remove();
       const moved = !!at && (!this.last || at[0] !== this.last[0] || at[1] !== this.last[1]);
       this.last = at;
-      if (!at) return;
-      if (!this.fitted) { // first data: the whole way so far (and the plan) in view
-        this.fitted = true;
+      this.stats = { way: way.map((s) => s.length), route: route.length, view: this.fitted };
+      if (at && this.fitted !== 'place') { // the first place: the whole way so far (and the plan) in view
+        this.fitted = 'place';
         const b = new maplibregl.LngLatBounds(at, at);
         for (const s of way) for (const p of s) b.extend(p);
         for (const [la, lo] of route) b.extend([lo, la]);
-        this.map.fitBounds(b, { padding: 48, maxZoom: 15, animate: false });
-      } else if (moved && this.following) this.map.easeTo({ center: at });
-      this.stats = { way: way.map((s) => s.length), route: route.length };
+        this.fit(b);
+      } else if (!at && this.fitted === 'none' && route.length) { // no fix yet (the phone just started): the plan in view
+        this.fitted = 'route';
+        const [la0, lo0] = route[0];
+        const b = new maplibregl.LngLatBounds([lo0, la0], [lo0, la0]);
+        for (const [la, lo] of route) b.extend([lo, la]);
+        this.fit(b);
+      } else if (at && moved && this.following) this.map.easeTo({ center: at });
+      this.stats.view = this.fitted;
     };
     if (this.ready) draw(); else this.pending = draw;
   }
 
+  /** The first view of the tour, then the map is shown (until then the box says "waiting for the first place"). */
+  private fit(b: maplibregl.LngLatBounds) {
+    this.map.fitBounds(b, { padding: 48, maxZoom: 15, animate: false });
+    this.box.parentElement!.dataset.view = this.fitted;
+  }
+
   /** Nothing of the tour stays on the map (sharing stopped). */
-  clear() { this.show([], [], null, 'ended'); this.stats = { way: [], route: 0 }; }
+  clear() { this.show([], [], null, 'ended'); this.stats = { way: [], route: 0, view: this.fitted }; }
 
   /** What is drawn – for the browser tests. */
-  stats: { way: number[]; route: number } = { way: [], route: 0 };
+  stats: { way: number[]; route: number; view: 'none' | 'route' | 'place' } = { way: [], route: 0, view: 'none' };
 }

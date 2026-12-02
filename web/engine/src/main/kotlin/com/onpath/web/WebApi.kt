@@ -2,6 +2,12 @@
 @file:org.teavm.jso.JSExportClasses(WebStateApi::class)
 package com.onpath.web
 
+import com.onpath.app.data.AnchorsJson
+import com.onpath.app.routing.AnchorSet
+import com.onpath.app.routing.Anchors
+import com.onpath.app.routing.ExpandedPlan
+import com.onpath.app.routing.PlanAnchors
+
 import com.onpath.app.data.Format
 import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
@@ -14,6 +20,11 @@ import com.onpath.app.routing.PlanEdits
 import com.onpath.app.routing.PlanPoints
 import com.onpath.app.routing.PlanResult
 import com.onpath.app.routing.Planner
+import com.onpath.app.routing.RouteCancel
+import com.onpath.app.routing.RoutingEngine
+import com.onpath.app.routing.RouteLimits
+import com.onpath.app.routing.RouteResult
+import com.onpath.app.ui.plan.PlanRecalcState
 import com.onpath.app.routing.SharedPlan
 import com.onpath.app.routing.RouteSummary
 import com.onpath.app.routing.WaypointInsertion
@@ -24,6 +35,7 @@ import com.onpath.app.routing.SlowPlan
 import com.onpath.app.routing.LegCache
 import com.onpath.app.routing.LegSplit
 import com.onpath.app.routing.OfflineCorridor
+import com.onpath.app.routing.withTrails
 import com.onpath.app.domain.PlanStatus
 import com.onpath.app.time.RouteTimes
 import com.onpath.app.poi.PoiLinks
@@ -73,12 +85,51 @@ object Engine {
         val wps = parsePoints(points)
         val act = Activity.valueOf(activity)
         legStore.wanted(emptyList())
-        LegSplit.seed(legCache, wps, act, sac) // a point put in on a routed leg: its two halves, no store read
-        val keys = (0 until wps.size - 1).filter { legCache.lookup(wps[it], wps[it + 1], act, sac) == null }
-            .map { LegCache.key(wps[it], wps[it + 1], act, sac) }
+        val exp = PlanAnchors.expand(wps, anchorsOf(wps, act, sac), emptySet())
+        val keys = if (exp.hasAnchors) anchoredKeys(exp, act, sac) else {
+            LegSplit.seed(legCache, wps, act, sac) // a point put in on a routed leg: its two halves, no store read
+            (0 until wps.size - 1).filter { legCache.lookup(wps[it], wps[it + 1], act, sac) == null }
+                .map { LegCache.key(wps[it], wps[it + 1], act, sac) }
+        }
         legStore.wanted(keys).joinToString(",", "[", "]") { str(it) }
     } catch (e: Exception) {
         Problems.warn("routing", "Stored legs not looked up – the plan routes them", e); "[]"
+    }
+
+    /**
+     * The stored legs a plan with anchors may read (detour-stitch.md §8.9, §8.15), leg by leg over the expanded list: its
+     * settled, plain and (touching an anchor) cut key. A leg already settled or exact in memory needs none of them: nothing
+     * in the store can beat it ([LegCache.lookupLeg]'s order).
+     */
+    private fun anchoredKeys(exp: ExpandedPlan, act: Activity, sac: Int): List<LegCache.Key> =
+        (0 until exp.points.size - 1).flatMap { i ->
+            val a = exp.points[i]; val b = exp.points[i + 1]
+            if (legCache.inMemory(a, b, act, sac, settled = true) != null || legCache.isExact(a, b, act, sac)) emptyList()
+            else listOfNotNull(LegCache.key(a, b, act, sac, settled = true), LegCache.key(a, b, act, sac),
+                if (exp.touchesAnchor(i)) LegCache.key(a, b, act, sac, cut = true) else null)
+        }
+
+    /** The anchors that count for the plan [wps] on [act] / [sac]: the open plan's (its profile's, §8.16), none for any other list. */
+    private fun anchorsOf(wps: List<GeoPoint>, act: Activity, sac: Int): Map<Int, Anchors> =
+        if (same6(chain.plan.points.toList(), wps)) chain.plan.anchorsFor(act, sac) else emptyMap()
+
+    /** The open plan's anchors with their profile as text (AnchorsJson.writeSet; "" = none): the page's copy for its plan codes. */
+    fun anchorsNow(): String = AnchorsJson.writeSet(chain.plan.points.toList(), chain.plan.anchorSet) ?: ""
+
+    /** The open plan's anchors when [points] is still that plan, else [kept] (the page's copy from when it read the plan). */
+    fun anchorsLive(points: String, kept: String): String =
+        if (same6(chain.plan.points.toList(), parsePoints(points))) anchorsNow() else kept
+
+    /** The open plan's anchors that count for [activity] / [sac] as text, for comparing with a parsed plan's ("" = none, another plan = none). */
+    fun anchorsCounting(points: String, activity: String, sac: Int): String {
+        val wps = parsePoints(points); val act = Activity.valueOf(activity)
+        return AnchorsJson.writeSet(wps, AnchorSet.of(anchorsOf(wps, act, sac), act, sac)) ?: ""
+    }
+
+    /** A loaded plan [points] brings its anchors [json] ([planParse]'s text; "" = none): they follow its edits from here. */
+    fun planArrive(points: String, json: String) {
+        val pts = parsePoints(points)
+        chain.arrive(pts, AnchorsJson.readSet(json.ifEmpty { null }, pts))
     }
 
     /** The last plan's legs: routed by the router, taken from memory, taken from the browser's store (the smokes' hook). */
@@ -92,7 +143,9 @@ object Engine {
         android.content.res.AssetManager.root = File(root, "assets")
         engine = null
         fingerprint = null // of the profiles handed over to this root
+        chain.stopSettle()
         legCache.clear() // other profiles / routing data: every leg is routed again
+        markedTrails = com.onpath.app.routing.MarkedTrails.STANDARD // the page sets its own after the config (markedTrailsSet)
     }
 
     fun putFile(relPath: String, bytes: ByteArray) {
@@ -103,7 +156,10 @@ object Engine {
 
     internal fun engine(): BRouterEngine {
         if (dirty.isNotEmpty()) writeParts()
-        return engine ?: BRouterEngine(WebContext(File(root, "files")), File(root, "segments")).also { engine = it }
+        return engine ?: BRouterEngine(WebContext(File(root, "files")), File(root, "segments"), markedTrails = { markedTrails },
+            // the browser's search cost (RouteCost, owner 2026-11-27): the time limit >= twice the leg's estimate, each searched
+            // leg teaches the browser's factor - the page keeps it (costFactor / costSet)
+            searchCost = com.onpath.app.routing.SearchCost({ routeFactor }, { routeFactor = it })).also { engine = it }
     }
 
     internal fun parsePoints(points: String): List<GeoPoint> = points.split(';').filter { it.isNotBlank() }.map { p ->
@@ -119,9 +175,35 @@ object Engine {
      * The routing parts [points] need that are not loaded yet – in the phone's corridor for [activity] (an Activity name;
      * "" = not known → the largest corridor): OfflineCorridor, 10 km on foot, 20 km by bike (owner 2026-11-07, app 501db30d).
      */
+    /** SameRouteTest's Wasm part (web/app/test/same-route-wasm.mjs): a plan code routed cold, only really routed legs kept. */
+    private val sameRouteLegs by lazy { LegCache(maxLinePoints = 600_000) }
+
+    /** "clean<TAB>metres\n" + the RouteHash text of the line (SameRouteTest.lineText). */
+    fun sameRouteCase(code: String): String {
+        val plan = PlanCode.decode(code) ?: return "error\t0\n"
+        val exp = com.onpath.app.routing.PlanAnchors.expand(plan.points, plan.anchors, plan.pinned)
+        val r = Planner(engine().withTrails(com.onpath.app.routing.MarkedTrails.known(plan.trails)), legs = sameRouteLegs.withTrails(plan.trails ?: markedTrails))
+            .plan(exp, plan.activity, plan.sac)
+        val clean = r.error == null && r.legs.none { it.straight }
+        return buildString {
+            append(if (clean) "clean" else "dirty").append('\t').append(r.distanceM.toRawBits().toString(36)).append('\n')
+            for (p in r.points) { append(Math.round(p.lat * 1e6)); append(','); append(Math.round(p.lon * 1e6)); append('\n') }
+        }
+    }
+
     fun partsNeeded(points: String, activity: String = ""): String =
-        Rd5Parts.forCorridor(parsePoints(points), OfflineCorridor.marginM(activityOrNull(activity))).filter { it !in have }
+        Rd5Parts.forCorridor(corridorPoints(parsePoints(points), activityOrNull(activity)), OfflineCorridor.marginM(activityOrNull(activity))).filter { it !in have }
             .joinToString(",", "[", "]") { "[" + str(it.tile) + "," + it.index + "]" }
+
+    /**
+     * The list the corridor runs along: the open plan's anchors are routed, so their map data is fetched too (detour-stitch.md
+     * §8.1, §8.5: an anchor never makes a route worse). By activity only: a T level the anchors do not count for loads a little more.
+     */
+    private fun corridorPoints(wps: List<GeoPoint>, act: Activity?): List<GeoPoint> {
+        val set = chain.plan.anchorSet
+        if (act == null || set.anchors.isEmpty() || set.profile?.activity != act || !same6(chain.plan.points.toList(), wps)) return wps
+        return PlanAnchors.expand(wps, set.anchors, emptySet()).points
+    }
 
     /** An Activity name, or null when empty / unknown (never throws: a wrong name means "not known"). */
     private fun activityOrNull(name: String): Activity? = Activity.entries.firstOrNull { it.name == name }
@@ -136,7 +218,7 @@ object Engine {
         ix.check()
         val before = layouts[tile]?.second
         // a newer build of the tile (the page's copy is at most a day old): the same points may route differently now
-        if (before != null && Rd5Parts.creationTime(before) != Rd5Parts.creationTime(tail)) legCache.clear()
+        if (before != null && Rd5Parts.creationTime(before) != Rd5Parts.creationTime(tail)) { chain.stopSettle(); legCache.clear() }
         layouts[tile] = ix to tail
     }
 
@@ -156,6 +238,61 @@ object Engine {
 
     private val dirty = HashSet<String>()
 
+    /**
+     * „Markierten Wegen folgen“ ([com.onpath.app.routing.MarkedTrails], the app's Settings → Plan, owner 2026-11-27): the
+     * level every route of this engine uses – plan, re-route, detour, suggestions – and part of the fingerprint, so legs
+     * of another level route again. The page sets it (planner settings) before it plans; default Standard = the app's.
+     */
+    internal var markedTrails: Int = com.onpath.app.routing.MarkedTrails.STANDARD
+        private set
+
+    /** This browser's routing factor (RouteCost: x the desktop JVM's search time) - learned per leg, kept by the page. */
+    internal var routeFactor: Double = BROWSER_FACTOR
+    /** This browser's routing memory in the phone's MB ([com.onpath.app.routing.RouteCost.capKm]) - set by the page. */
+    internal var routeMemoryMb: Int = BROWSER_MEMORY_MB
+    /**
+     * Start factor of a browser (hp, Ryzen 7 5850U, hike T2, pure search, 2026-11-27): 66 km straight 6 s -> 3.2, 180 km
+     * 21 s -> 2.4, 474 km 67 s -> 1.3; 3 asks from about 190 km straight - a slower computer learns its own after the first legs.
+     */
+    const val BROWSER_FACTOR = 3.0
+    /**
+     * The planner's fixed upper limit for one leg, in STRAIGHT km – only for absurd lengths (owner 2026-11-29 12:32 „anfangen
+     * zu planen, wenn das technisch möglich ist“, 12:41 „feste Obergrenze nur weit über dem gemessenen Maximum“); above it the
+     * refusal „Zu lange Route für die Berechnung“ (only OK). What really limits is checked per plan: Chromium its JS heap
+     * against the routing data (web/app/src/engine/heapfit.ts), Firefox a crashed worker is caught (client.ts failAll) – the
+     * plan and its finished legs stay. Safari keeps the cautious 340 km (main.ts routeMemoryMb).
+     * MEASURED on hp (Ryzen 7 5850U, 32 GB), 2026-11-29, hike T2 from Hilden, both browsers, no crash, ~2–2.9 GB for the
+     * whole browser: München 474 km straight (Firefox 118 s / Chromium 71 s), Bozen 611 km (152 / 93 s), Wien 753 km
+     * (110 / 65 s), Budapest 966 km (128 / 76 s), Rom 1114 km (Chromium 106 s, 1571 km route). 1500 = ~1.35 × the longest
+     * measured leg; beyond it the search estimate passes the page's 20-minute watchdog. navigator.deviceMemory is no limit
+     * any more (Firefox and Safari have none). The app keeps its own 300 km a leg (RouteCost, parity: deliberate).
+     */
+    const val BROWSER_CAP_KM = 1500
+    /** [BROWSER_CAP_KM] in the phone's MB (RouteCost.capKm: 300 km per 256 MB), rounded up. */
+    const val BROWSER_MEMORY_MB = (BROWSER_CAP_KM * 256 + 299) / 300
+
+    /**
+     * The page's stored factor and memory ([routeFactor], [routeMemoryMb]); returns the factor in use. [memoryMb] ≤ 0 = the
+     * measured [BROWSER_MEMORY_MB] (what the page sends since 2026-11-29).
+     */
+    fun costSet(factor: Double, memoryMb: Int): Double {
+        routeFactor = com.onpath.app.routing.RouteCost.bounded(if (factor > 0) factor else BROWSER_FACTOR)
+        routeMemoryMb = if (memoryMb <= 0) BROWSER_MEMORY_MB else memoryMb.coerceAtLeast(com.onpath.app.routing.RouteCost.PHONE_MEMORY_MB)
+        return routeFactor
+    }
+
+    /** Sets the level ([markedTrails]); a change drops the legs of the old level (memory; the browser's store by fingerprint). */
+    fun setMarkedTrails(level: Int): Int {
+        val l = com.onpath.app.routing.MarkedTrails.of(level)
+        if (l != markedTrails) {
+            markedTrails = l
+            fingerprint = null
+            chain.stopSettle()
+            legCache.clear()
+        }
+        return markedTrails
+    }
+
     // ---- routing fingerprint + routing data dates (routing/RoutingFingerprint, sync fields 7 / 8, web-sync.md §5.2) ----
     private var fingerprint: String? = null
 
@@ -165,7 +302,8 @@ object Engine {
      * "" = not readable (then nothing is compared, never a guess).
      */
     fun routingFingerprint(): String = fingerprint ?: try {
-        com.onpath.app.routing.RoutingFingerprint.of({ n -> File(root, "assets/brouter/$n").readBytes() }).also { fingerprint = it }
+        com.onpath.app.routing.RoutingFingerprint.of({ n -> File(root, "assets/brouter/$n").readBytes() }, trails = markedTrails)
+            .also { fingerprint = it }
     } catch (e: Exception) {
         Problems.warn("routing", "Routing fingerprint not computed (profiles not readable)", e); ""
     }
@@ -248,6 +386,112 @@ object Engine {
      * one for every page call that needs "the plan of these points" (rows, gaps, insert, GPX, pace).
      */
     private var lastResult: PlanResult? = null
+    /** What reaches [lastResult]'s first gap ("② erst ab T2 erreichbar"), as the page got it; the detour check reads it. */
+    private var lastReach: com.onpath.app.routing.PlanReach? = null
+
+    // ---- the detour hint (the app's PlanDetourCheck, owner 2026-11-21 / 2026-11-24) ----
+    // The app checks on a background thread after the route is shown and cancels the router at once when a newer run starts.
+    // The worker has one thread and cannot be interrupted, so the page runs the check in small steps (detourStart, then
+    // detourAt(i) until it answers, then detourGaps): each step does at most ONE router request – [PlanDetour.find] runs
+    // again with the answers so far ([DetourReplay]) and stops at the next request it does not know yet. A hold's measure
+    // waits for one request at most; on an edit the page also replaces a worker still in a step (client.ts dropPlans). Each
+    // point is find on the plan cut to that point and its two neighbours: the same three steps, the same requests, the same
+    // numbers; the app's budget ([PlanDetour.BUDGET_MS]) counts the check's own router time only.
+    /** The result the running check belongs to (a newer plan ends it: its steps then answer nothing). */
+    private var detourFor: PlanResult? = null
+    /** The router time this check spent so far (its budget). */
+    private var detourSpentMs = 0L
+    /** The router's answers of this check, by request ([DetourReplay]). */
+    private val detourMemo = HashMap<String, Result<RouteResult>>()
+    /** The detours found so far for [detourFor], in plan order. */
+    private var detours: List<com.onpath.app.routing.PlanDetour> = emptyList()
+
+    /**
+     * [PlanDetour.find]'s router for one step: the answers of earlier steps again, then ONE new request – the next one it
+     * does not know ends the step ([more]; find then stops as if cancelled and the page asks again).
+     */
+    private class DetourReplay(private val real: RoutingEngine, private val memo: MutableMap<String, Result<RouteResult>>,
+                               private val spent: (Long) -> Unit) : RoutingEngine {
+        var more = false
+        private var routed = false
+        override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult =
+            route(waypoints, activity, sacLimit, RouteLimits(com.onpath.app.routing.PlanDetour.TRY_TIMEOUT_MS, null))
+        override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
+            val key = "$activity|$sacLimit|" + waypoints.joinToString(";") { "${it.lat},${it.lon}" }
+            memo[key]?.let { return it.getOrThrow() }
+            if (routed) {
+                more = true
+                limits.cancel?.cancel()
+                throw RoutingException("the detour step ends here", kind = RoutingException.Kind.CANCELLED)
+            }
+            routed = true
+            val t0 = System.currentTimeMillis()
+            // the real answer or its failure, kept: the next step reads it as find's own request again
+            val r = try { Result.success(real.route(waypoints, activity, sacLimit, limits)) } catch (e: Exception) { Result.failure(e) }
+            spent(System.currentTimeMillis() - t0)
+            memo[key] = r
+            return r.getOrThrow()
+        }
+    }
+
+    /**
+     * A detour check of the last plan starts: the plan points worth a look ([PlanDetour.toCheck], at most 3), as a JSON
+     * array; `[]` = nothing to check (not a hike below T5, a failed leg, a gap no harder level reaches – the app's
+     * [PlanDetour.find] guards and PlanRecalcSlice.checkDetours: never after a failed leg). A fresh budget each time (the
+     * app's check after a hold starts again too).
+     */
+    fun detourStart(): String {
+        val res = lastResult
+        detourFor = null; detours = emptyList(); detourMemo.clear(); detourSpentMs = 0
+        if (res == null || !com.onpath.app.routing.PlanDetour.applies(res.activity, res.sac) || res.route.error != null) return "[]"
+        val gap = res.gaps.firstOrNull()
+        val reach = lastReach
+        val reachLevel = (reach?.fix as? com.onpath.app.routing.PlanReach.Fix.Level)?.takeIf { gap != null && !gap.skipped && reach.index == gap.index }
+        if (gap != null && reachLevel == null) return "[]"
+        val idx = com.onpath.app.routing.PlanDetour.toCheck(res.points, res.route, gap?.index)
+        if (idx.isEmpty()) return "[]"
+        detourFor = res
+        return idx.joinToString(",", "[", "]")
+    }
+
+    /**
+     * One step at point [i] of the running check ([detourStart]): "1" = the level sends it on a long detour, "0" = not (or
+     * the check is over), "more" = one router request done, ask again.
+     */
+    fun detourAt(i: Int): String {
+        val res = detourFor ?: return "0"
+        if (res !== lastResult || i < 1 || i >= res.points.size - 1) return "0"
+        val gap = res.gaps.firstOrNull()?.takeIf { it.index == i }
+        // the plan cut to the point and its neighbours: PlanDetour.find looks at exactly this point (toCheck of 3 points)
+        val cut = res.copy(points = res.points.subList(i - 1, i + 2), route = res.route.copy(legs = res.route.legs.subList(i - 1, i + 1)),
+            gaps = listOfNotNull(gap?.copy(index = 1)))
+        val reach = lastReach?.takeIf { gap != null && it.index == i }?.copy(index = 1)
+        val eng = DetourReplay(engine(), detourMemo) { detourSpentMs += it }
+        // the budget is the whole check's router time: find's clock reads 0 when it starts, then the time spent so far
+        var first = true
+        val clock = { if (first) { first = false; 0L } else detourSpentMs }
+        val found = try {
+            com.onpath.app.routing.PlanDetour.find(eng, cut, RouteCancel(), clock, reach)
+        } catch (e: Exception) {
+            Problems.warn("routing", "Detour check failed; the plan shows no detour hint", e)
+            return "0"
+        }
+        if (eng.more) return "more"
+        val d = found.firstOrNull() ?: return "0"
+        detours = (detours.filter { it.index != i } + d.copy(index = i)).sortedBy { it.index }
+        Problems.trace("routing", "Detour at point ${i + 1}, T${res.sac}")
+        return "1"
+    }
+
+    /**
+     * The red line with what the check found (the app's planGapText: no gap → [com.onpath.app.domain.PlanGaps.detourText],
+     * a gap a harder level reaches → reachText with the detour), as [WebPlanRules.gapsJson]; "null" = nothing to say.
+     */
+    fun detourGaps(names: String): String {
+        val res = detourFor ?: return "null"
+        if (res !== lastResult || detours.isEmpty()) return "null"
+        return WebPlanRules.gapsJson(res, parseNames(names), lastReach, detours)
+    }
 
     /** The same points at the page's 6 decimals (the page sends them rounded; a snapped point comes back rounded). */
     private fun same6(a: List<GeoPoint>, b: List<GeoPoint>): Boolean = a.size == b.size &&
@@ -274,7 +518,24 @@ object Engine {
      * onpath.private#21 B): ≥ 1 = a plan the user started – at the limit the JSON is {"slow":rounds} and the page asks
      * "Weiter warten?" (the app's AppViewModel.answerSlowPlan); 0 = no question, straight lines as before (compare page).
      */
-    fun plan(points: String, activity: String, sac: Int, pinned: String = "", names: String = "", rounds: Int = 0): String {
+    fun plan(points: String, activity: String, sac: Int, pinned: String = "", names: String = "", rounds: Int = 0): String =
+        plan(points, activity, sac, pinned, names, rounds, kept = false)
+
+    /**
+     * The plan from the legs this engine has already (its leg cache, the browser's leg store) – nothing is routed, every
+     * other leg a straight dashed line (owner 2026-11-29 12:52: after Abbrechen or a crashed / stopped run the finished legs
+     * stay, only the failed one is dashed, „so he can continue with a stop from there“).
+     */
+    fun planKept(points: String, activity: String, sac: Int, pinned: String = "", names: String = ""): String =
+        plan(points, activity, sac, pinned, names, 1, kept = true)
+
+    /** No router: every leg not in the cache is "took too long" – the Planner draws it straight (the rest straight at once). */
+    private object KeptOnly : com.onpath.app.routing.RoutingEngine {
+        override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): com.onpath.app.routing.RouteResult =
+            throw com.onpath.app.routing.RoutingException(Txt.s(Res.string.plan_not_routed_stopped), timedOut = true)
+    }
+
+    private fun plan(points: String, activity: String, sac: Int, pinned: String, names: String, rounds: Int, kept: Boolean): String {
         val t0 = System.currentTimeMillis()
         return try {
             val wps = parsePoints(points)
@@ -285,38 +546,42 @@ object Engine {
             // own, in Plan, with no tour running
             val before = lastResultFor(wps)?.takeIf { (it.activity != act || it.sac != sac) &&
                 RouteWarnings.saysChanged(own = true, inPlan = true, touring = false) }
+            // the run itself is the app's stage 2 (PlanRecalcState.route, umbau's cut 2026-11-20): a point put in on the
+            // routed line cut there from the known line (LegSplit, a night on the route), the Planner with its time limit
+            // (askAtLimit: "Weiter warten?"), PlanResult.plan – the one computation of app and planner. The page's Cancel is
+            // a fresh worker (client.ts dropPlans), so the cancel signal handed in here never fires.
             // the wait window (WebWait, owner 2026-11-19 „Route berechnet ist auch A“): the legs the router works on are its
             // steps – each time a leg is done, {"done":2,"total":5} (the app's RouteWait reads the same Planner report)
-            // a point put in on the routed line (a night on the route, owner 2026-11-19): its leg cut there, not routed
-            LegSplit.seed(legCache, wps, act, sac)
-            val planner = Planner(engine(), null, askAtLimit = rounds >= 1, rounds = rounds.coerceAtLeast(1), legs = legCache,
-                progress = { done, total -> progressSink?.invoke("{\"done\":$done,\"total\":$total}") })
+            val run = PlanRecalcState.Run(gen = 0, pts = wps, pins = parseIndices(pinned), act = act, level = sac,
+                // no "Weiter warten?" (the app's since 2026-11-27): the limit allows twice the leg's estimate, a leg beyond it a straight line
+                rounds = rounds.coerceAtLeast(1), askAtLimit = false, f = WebPace.factors(act), started = t0,
+                changeBefore = null, standBefore = null, anchors = anchorsOf(wps, act, sac))
+            var planner: Planner? = null
             val res = try {
-                PlanResult.plan(planner, wps, act, sac, parseIndices(pinned), nm.filterValues { it.isNotBlank() }.keys,
-                    WebPace.factors(act))
+                PlanRecalcState.route(run, if (kept) KeptOnly else engine(), legCache, RouteCancel(),
+                    progress = { done, total -> progressSink?.invoke("{\"done\":$done,\"total\":$total}") },
+                    onPlanner = { planner = it }).result
+                    // the named stops keep their place (the app reads them when the result is taken: PlanResult.withNamed)
+                    .withNamed(nm.filterValues { it.isNotBlank() }.keys)
             } catch (e: SlowPlan.TimeLimit) {
                 // the time limit: the page asks "Weiter warten?" – the points and the last line stay as they are
                 Problems.info("routing", "Plan reached its time limit after ${e.rounds} period(s) – asking to wait on")
                 return "{\"slow\":${e.rounds},\"legs\":[]}"
             }
             lastResult = res
-            val n = wps.size - 1
-            lastLegs = "{\"routed\":${n - planner.cachedLegs},\"cached\":${planner.cachedLegs},\"stored\":${legStore.hits}}"
+            val n = PlanAnchors.expand(wps, run.anchors, run.pins).points.size - 1 // the legs really routed or read (§8.1)
+            val cached = planner?.cachedLegs ?: 0
+            lastLegs = "{\"routed\":${n - cached},\"cached\":$cached,\"stored\":${legStore.hits}}"
             // a stop the route does not reach: what does reach it ("② erst ab T2 erreichbar", the app's PlanReach, owner
-            // 2026-11-07) – only the missing piece is routed (~40 ms a try), as AppViewModel.findReach does
-            val reach = res.gaps.firstOrNull()?.takeIf { !it.skipped }?.let { g ->
-                try {
-                    com.onpath.app.routing.PlanReach.find(engine(), g, act, sac).also { r ->
-                        Problems.trace("routing", "Point ${g.index + 1} not reached at ${act.name} T$sac: ${r?.fix ?: "not worked out"}")
-                    }
-                } catch (e: Exception) {
-                    Problems.warn("routing", "What reaches point ${g.index + 1} could not be worked out; the sheet says the missing metres", e)
-                    null
-                }
+            // 2026-11-07) – only the missing piece is routed (~40 ms a try): the app's PlanRecalcState.findReach
+            val reach = if (kept) null else res.gaps.firstOrNull()?.takeIf { !it.skipped }?.let { g ->
+                PlanRecalcState.findReach(g, act, sac, RouteCancel(), ::engine, System::currentTimeMillis)
             }
             val changed = before?.route?.takeIf { b ->
                 RouteWarnings.changedNoticeably(b.points, b.distanceM, b.ascentM, res.route.points, res.route.distanceM, res.route.ascentM)
             }?.let { RouteWarnings.changedText(act, sac) }
+            lastReach = reach
+            detourFor = null; detours = emptyList() // the last plan's detour check ends (the app's newRunStarts → detourCheck.stop)
             planJson(res, nm, System.currentTimeMillis() - t0, changed, reach)
         } catch (e: Exception) {
             Problems.error("web", "Plan request failed", e)
@@ -391,6 +656,8 @@ object Engine {
         val r = parsePoints(routed); val s = parsePoints(snapped)
         history.replacePoints(com.onpath.app.routing.WaypointSnap.moves(r, s))
         aliasSnapped(r, s)
+        // by index: the points moved, their anchors stay theirs (a value match would count them as new points)
+        if (r.size == s.size && chain.plan.anchorSet.anchors.isNotEmpty() && same6(chain.plan.points.toList(), r)) chain.snapped(r, s)
     }
 
     /**
@@ -402,6 +669,12 @@ object Engine {
         if (routed.size != snapped.size) return
         val res = lastResultFor(routed) ?: return
         val moved = (0 until routed.size - 1).filter { snapped[it] != routed[it] || snapped[it + 1] != routed[it + 1] }
+        val anchors = anchorsOf(routed, res.activity, res.sac)
+        if (anchors.isNotEmpty()) { // the legs are those of the expanded lists, old and new (detour-stitch.md §8.2)
+            if (moved.isNotEmpty()) legCache.aliasExpanded(PlanAnchors.expand(routed, anchors, emptySet()),
+                PlanAnchors.expand(snapped, anchors, emptySet()), res.activity, res.sac)
+            return
+        }
         // no trace line (the app writes one): the engine's log reaches the page as console errors, which smokes count
         for (i in moved) legCache.alias(routed[i], routed[i + 1], snapped[i], snapped[i + 1], res.activity, res.sac)
     }
@@ -510,7 +783,7 @@ object Engine {
         val k = pr.decision.kind
         // where it would join the route – the candidate marker's thin dashed preview line (the app's MapController.setSearchMark)
         val join = WaypointInsertion.joinPoint(w, p, plan?.points, pr.decision)
-        return "{\"index\":" + pr.decision.index + ",\"label\":" + str(pr.label) + ",\"subtitle\":" + str(pr.subtitle) +
+        return "{\"index\":" + pr.decision.index + ",\"kind\":" + str(k.name) + ",\"label\":" + str(pr.label) + ",\"subtitle\":" + str(pr.subtitle) +
             ",\"addIsStart\":" + (k == WaypointInsertion.Kind.START) +
             ",\"addIsDestination\":" + (k == WaypointInsertion.Kind.DESTINATION && w.size <= 1) +
             ",\"join\":" + (join?.let { "[" + num(it.lat, 6) + "," + num(it.lon, 6) + "]" } ?: "null") + "}"
@@ -527,44 +800,104 @@ object Engine {
      * The plan code ([PlanCode], the app's own) for the page's plan. [names] = lines "index<TAB>name" (names never
      * hold control characters, PlanCode drops them).
      */
-    fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String): String =
-        PlanCode.encode(SharedPlan(
+    fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String = "",
+                 trails: Int = -1): String =
+        PlanCode.encode(withAnchors(SharedPlan(
             parsePoints(points), Activity.valueOf(activity), sac, parseIndices(pinned),
             parseNames(names),
             title.ifBlank { null },
-        ))
+            trails = trailsOf(trails),
+        ), anchors))
+
+    /**
+     * The „Markierten Wegen folgen“ level a code carries (PlanCode tag 8, Chriss 2026-11-29 21:43: part of the plan): the
+     * page's [level] for the plan (its own, or this browser's for a new one); outside 0..2 (-1) = the plan has none (saved
+     * before the field): its code stays without – a filled value would look like an edit of the plan.
+     */
+    internal fun trailsOf(level: Int): Int? = com.onpath.app.routing.MarkedTrails.known(level)
+
+    /** [plan] with the anchors of [json] that belong to its points and its profile (§8.16); "" = none. */
+    internal fun withAnchors(plan: SharedPlan, json: String): SharedPlan = if (json.isEmpty()) plan else
+        plan.copy(anchors = AnchorsJson.readSet(json, plan.points).forProfile(plan.activity, plan.sac))
+
+    /**
+     * The bare code of a link ([PlanCode.parse]'s rule: "p=" at the start or after # ? &, then the code characters), found
+     * without its Regex: on a freshly loaded page, before Wasm's fast tier, that Regex ran out of stack on a long code
+     * (RangeError from ~1,400 characters; test/longlink-engine.mjs), and the link opened as "can't be read". Anything else
+     * goes to [PlanCode.parse] as it is.
+     */
+    internal fun linkCode(text: String): String {
+        val t = text.trim()
+        if (t.length > LINK_MAX) return t // PlanCode.parse refuses it
+        var at = t.indexOf("p=")
+        while (at >= 0) {
+            if (at == 0 || t[at - 1] in "#?&") {
+                var end = at + 2
+                while (end < t.length && (t[end] in 'A'..'Z' || t[end] in 'a'..'z' || t[end] in '0'..'9' || t[end] == '_' || t[end] == '-')) end++
+                if (end > at + 2) return t.substring(at + 2, end)
+            }
+            at = t.indexOf("p=", at + 1)
+        }
+        return t
+    }
+    /** PlanCode's limit for a whole link. */
+    private const val LINK_MAX = 16_000
 
     /** The plan in a link or code as JSON (points, activity, sac, pinned, names, title), or "null". */
     fun planParse(text: String): String {
-        val p = PlanCode.parse(text) ?: return "null"
+        val p = PlanCode.parse(linkCode(text)) ?: return "null"
         return buildString {
             append("{\"points\":[")
-            p.points.forEachIndexed { i, q -> if (i > 0) append(','); append('[').append(num(q.lat, 5)).append(',').append(num(q.lon, 5)).append(']') }
+            p.points.forEachIndexed { i, q -> if (i > 0) append(','); append('[').append(num(q.lat, 6)).append(',').append(num(q.lon, 6)).append(']') } // 6: tag 7's exact points (§8.12)
             append("],\"activity\":").append(str(p.activity.name))
             append(",\"sac\":").append(p.sac)
             append(",\"pinned\":").append(p.pinned.sorted().joinToString(",", "[", "]"))
             append(",\"names\":").append(p.names.toSortedMap().entries.joinToString(",", "{", "}") { str(it.key.toString()) + ":" + str(it.value) })
             append(",\"title\":").append(p.title?.let { str(it) } ?: "null")
             // multi-day tours (WebDays.kt, 2026-11-17): days, limits, night marks, description – null for a normal plan
+            // the hidden via points with their profile (detour-stitch.md §8.16): the page hands this text back, never reads it
+            append(",\"anchors\":").append(AnchorsJson.writeSet(p.points, AnchorSet.of(p.anchors, p.activity, p.sac))?.let { str(it) } ?: "null")
             append(",\"tour\":").append(WebDays.tourJson(p))
+            // the plan's own marked-trails level (tag 8), null = none: the page routes it with this browser's
+            append(",\"trails\":").append(com.onpath.app.routing.MarkedTrails.known(p.trails)?.toString() ?: "null")
+            // the open day ends (tag 9) as they came: carried along for a plan that is not open, never read by the page
+            append(",\"ends\":").append(WebDays.endsText(p.openEnds)?.let { str(it) } ?: "null")
             append('}')
         }
     }
 
-    // ---- undo / redo: the app's PlanHistory (ui/PlanState.kt) on the page's point list ----
+    // ---- undo / redo: the app's PlanDocument + PlanEditState (WebPlanChain) around one PlanHistory ----
     private val history = PlanHistory()
+    /** The app's plan-editing chain on this engine's history (rebuilt after an import: its Undo / Redo flags are read at construction). */
+    private var chain = WebPlanChain(history = history, legCache = legCache, browserCost = ::browserCost)
 
-    /** Before a change of the points: [points] as they are now (one Undo step). */
-    fun historyRecord(points: String) = history.record(parsePoints(points))
+    private fun browserCost(): Pair<Double, Int> = routeFactor to routeMemoryMb
 
-    /** "undo" / "redo": the point list to show, or "null" when there is nothing to take back. */
+    /** One undoable change of the points [before] → [after] (PlanEditState.change). */
+    fun historyRecord(before: String, after: String) = chain.record(parsePoints(before), parsePoints(after))
+
+    /** One undoable change to a plan from elsewhere (a GPX, a track, a suggestion): it has no anchors, whatever points it shares. */
+    fun historyReplace(before: String, after: String) = chain.recordNew(parsePoints(before), parsePoints(after))
+
+    /** "undo" / "redo" on the plan [points] (PlanEditState.undoStep / redoStep): the point list to show, or "null". */
     fun historyStep(op: String, points: String): String {
-        val now = parsePoints(points)
-        val out = (if (op == "redo") history.redo(now) else history.undo(now)) ?: return "null"
+        val out = chain.step(op != "redo", parsePoints(points)) ?: return "null"
         return out.joinToString(";") { num(it.lat, 6) + "," + num(it.lon, 6) }
     }
 
     fun historyState(): String = "{\"canUndo\":" + history.canUndo + ",\"canRedo\":" + history.canRedo + "}"
+
+    /**
+     * Cancel of the long-route question ([why] "LONG") / of the wait ("STOPPED") – PlanEditState.cancelRun – for the run started
+     * by [cause] on the plan [points]; [activity] / [sac] = the activity before an activity change. `{"what":"UNDO","points":"…"}`
+     * ("UNDO" / "REDO" with the points to show, "RESTORE_ACTIVITY", "KEEP_POINTS").
+     */
+    fun planCancel(cause: String, points: String, activity: String, sac: Int, why: String = "STOPPED"): String {
+        val (what, pts) = chain.cancel(cause, parsePoints(points), activityOrNull(activity), sac,
+            com.onpath.app.domain.NotRouted.entries.firstOrNull { it.name == why } ?: com.onpath.app.domain.NotRouted.STOPPED)
+        return "{\"what\":" + str(what) + ",\"points\":" +
+            (pts?.let { p -> str(p.joinToString(";") { num(it.lat, 6) + "," + num(it.lon, 6) }) } ?: "null") + "}"
+    }
 
     /**
      * The undo / redo snapshots as text, for a fresh engine worker (web-planner.md §26: the page stops a long plan that
@@ -573,15 +906,109 @@ object Engine {
     fun historyExport(): String {
         val (u, r) = history.snapshot()
         fun list(l: List<List<GeoPoint>>) = l.joinToString("|") { s -> if (s.isEmpty()) "~" else s.joinToString(";") { num(it.lat, 6) + "," + num(it.lon, 6) } }
-        return list(u) + "#" + list(r)
+        // + what the route run keeps (WebPlanChain.runExport: "Plan anyway", why not routed, an open "Weiter warten?")
+        // + the anchors (§8.16): of the open plan (its points, its set) and of each step, in the steps' order; a step without any is empty
+        val (ua, ra) = history.anchorSnapshot()
+        fun sets(steps: List<List<GeoPoint>>, a: List<AnchorSet>) =
+            steps.indices.joinToString("|") { i -> a.getOrNull(i)?.let { AnchorsJson.writeSet(steps[i], it) } ?: "" }
+        val now = chain.plan.points.toList()
+        val nowSet = AnchorsJson.writeSet(now, chain.plan.anchorSet)
+        val head = list(u) + "#" + list(r) + "#" + chain.runExport() + "#" + epoch
+        if (nowSet == null && ua.all { it.anchors.isEmpty() } && ra.all { it.anchors.isEmpty() }) return head // a plan without: as ever
+        return head + "#" + (if (nowSet == null) "" else now.joinToString(";") { num(it.lat, 6) + "," + num(it.lon, 6) }) + "#" +
+            (nowSet ?: "") + "#" + sets(u, ua) + "#" + sets(r, ra)
     }
 
-    /** [historyExport]'s text back into this engine's history (replaces it). */
+    /**
+     * Which chain a run's number belongs to: every [historyImport] starts a fresh chain whose RouteRun counts from 0 again,
+     * so a number alone could name a run of the chain before (review 2026-11-20: a late result ending the newer run). The
+     * page gets `epoch * EPOCH + gen`; [epoch] grows across fresh chains and fresh workers (it rides in the export).
+     */
+    private var epoch = 0
+    private const val EPOCH = 1_000_000
+
+    /** [historyExport]'s text back into this engine's history (replaces it) and into a fresh chain (its route run too). */
     fun historyImport(text: String) {
         val parts = text.split("#")
         fun list(s: String?) = if (s.isNullOrEmpty()) emptyList() else s.split("|").map { if (it == "~") emptyList() else parsePoints(it) }
-        history.restore(list(parts.getOrNull(0)), list(parts.getOrNull(1)))
+        val undo = list(parts.getOrNull(0)); val redo = list(parts.getOrNull(1))
+        fun sets(s: String?, steps: List<List<GeoPoint>>): List<AnchorSet> {
+            val texts = s.orEmpty().split("|")
+            return steps.indices.map { i -> AnchorsJson.readSet(texts.getOrNull(i)?.ifEmpty { null }, steps[i]) }
+        }
+        history.restore(undo, redo, sets(parts.getOrNull(6), undo), sets(parts.getOrNull(7), redo))
+        chain = WebPlanChain(history = history, legCache = legCache, browserCost = ::browserCost)
+        parts.getOrNull(4)?.takeIf { it.isNotEmpty() }?.let { planArrive(it, parts.getOrNull(5).orEmpty()) }
+        parts.getOrNull(2)?.takeIf { it.isNotEmpty() }?.let { chain.runImport(it) }
+        epoch = (maxOf(epoch, parts.getOrNull(3)?.toIntOrNull() ?: 0) + 1) % 2000
     }
+
+    // ---- the route run's head (the app's PlanRecalcState.begin + RouteRun, WebPlanChain): the page asks before each run
+
+    /**
+     * The head of a run of the plan [points] for [activity] / [sac]: `{"what":"ROUTE","gen":3,"rounds":1}`, the long-plan
+     * question first `{"what":"ASK","seconds":…,"title":…,"text":…,"plan":…,"cancel":…,"notRouted":…,"again":…}` (the app's
+     * LongRouteDialog texts), or `{"what":"NONE"}`. [askLong] false: a multi-day tour is never asked (owner 2026-11-18).
+     */
+    fun runHead(points: String, activity: String, sac: Int, askLong: Boolean, pinned: String = "", names: String = ""): String {
+        val act = Activity.valueOf(activity)
+        return when (val h = chain.head(parsePoints(points), act, sac, askLong, parseIndices(pinned))) {
+            is WebPlanChain.Head.Route -> "{\"what\":\"ROUTE\",\"gen\":" + (epoch * EPOCH + h.gen) + ",\"rounds\":" + h.rounds +
+                // the run's search estimate (the app's RouteEstimate from LongRule.runS): the wait window's „· etwa 1–2 min“
+                // over the legs as routed: support points cut a long leg into short ones (owner 2026-11-27)
+                (chain.longRule?.runS(chain.routedPoints(act, sac), act)?.takeIf { it > 0 && !it.isInfinite() }
+                    ?.let { ",\"estimateS\":" + num(it, 1) } ?: "") + "}"
+            is WebPlanChain.Head.Ask -> "{\"what\":\"ASK\"" + WebPlanRules.longLeg(h.ask, parseNames(names)) + "}"
+            WebPlanChain.Head.None -> "{\"what\":\"NONE\"}"
+        }
+    }
+
+    /** The answer to the long-plan question for the plan [points] (RouteRun.LongAnswer): yes = not asked again for them. */
+    fun runLongAnswer(yes: Boolean, points: String) = chain.longAnswer(yes, parsePoints(points))
+
+    /**
+     * The run [gen] came back: [outcome] "ok", "failed", "slow" (the time limit after [rounds] periods – the question is open).
+     * [names] = the run's named stops, lines "index<TAB>name" (as for [plan]): they keep their place in the chain's snap too.
+     */
+    fun runEnd(gen: Int, outcome: String, rounds: Int, names: String = "") {
+        if (gen / EPOCH != epoch) { Problems.trace("plan", "the end of a run of an earlier chain – ignored ($outcome)"); return }
+        chain.end(gen % EPOCH, outcome, rounds, parseNames(names)) { lastResultFor(it) }
+    }
+
+    /**
+     * One step of the idle settling of the run last taken (the app's PlanRecalcSlice.routeTaken, §8.15): the next leg of a plan
+     * with detour points routed on its own so each device ends on the same line; at the end the line again from the cache.
+     * "more" (call again), the page's plan JSON of the settled line, or "null" (nothing to settle, an edit came first, a leg
+     * missing from the cache: the line stays). One leg a call, like [detourAt]: a menu or a hold waits one leg at most; an
+     * edit replaces the worker still in it (client.ts).
+     */
+    fun settleStep(names: String): String {
+        val t0 = System.currentTimeMillis()
+        return try {
+            when (val st = chain.settleStep(engine())) {
+                WebPlanChain.SettleStep.More -> "more"
+                is WebPlanChain.SettleStep.Done -> {
+                    val res = st.res?.withNamed(parseNames(names).filterValues { it.isNotBlank() }.keys) ?: return "null"
+                    lastResult = res
+                    planJson(res, parseNames(names), System.currentTimeMillis() - t0, null, lastReach)
+                }
+            }
+        } catch (e: Exception) {
+            chain.stopSettle()
+            Problems.warn("routing", "Settling the plan's line failed – the line stays as it is", e)
+            "null"
+        }
+    }
+
+
+    /** The plan [points] was said yes to earlier on this page (RouteRun.RoutedBefore): not asked again. */
+    fun runRoutedBefore(points: String) = chain.routedBefore(parsePoints(points))
+
+    /** The answer to "Weiter warten?" (PlanRunSlice.answerSlowPlan): the next [runHead] has one period more. */
+    fun runSlowAnswer(wait: Boolean) = chain.slowAnswer(wait)
+
+    /** "Plan anyway" / "Calculate" of the not-routed line (PlanRunSlice.planAnyway) on the plan [points]. */
+    fun runPlanAnyway(points: String) = chain.planAnyway(parsePoints(points))
 
     // ---- map gestures: the app's MapGestures (hold rules, point menu) ----
 
@@ -595,12 +1022,11 @@ object Engine {
             else -> a.toString()
         }
 
-    /** The point menu's entries ([MapGestures.pointMenu]) as JSON names: MAKE_START, LOOP_START, GOOGLE, DELETE. */
     /**
      * A held place's add entries – the app's PlaceAddMenu (owner 2026-11-07 / 2026-11-15 / 2026-11-17): `{"main":[…],"more":[],
      * "stop":i,"why":…}`, items START_HERE / GO_HERE / SET_DESTINATION / ADD_STOP / NEW_DESTINATION; [stop] = where
-     * „Einfügen“ puts it (WaypointInsertion stopOnly: the best place on the route, never behind the goal); [keepOld] =
-     * whether „Neues Ziel“ keeps the old goal as the last stop ([PlaceAddMenu.keepsOldGoal], owner 2026-11-14 „beim Planen
+     * „Als Stopp“ puts it (WaypointInsertion stopOnly: the best place on the route, never behind the goal); [keepOld] =
+     * whether „Als Ziel“ keeps the old goal as the last stop ([PlaceAddMenu.keepsOldGoal], owner 2026-11-14 „beim Planen
      * anhängen, unterwegs ersetzen“). The planner has no tour: the route ahead is the whole plan, the new goal appends.
      * While planning (2+ points, no round trip) the rows are decided as a hold on the empty map – the app's openPoiMenu /
      * PlaceMenuMeasure (owner 2026-11-17: „wenn ich da nicht einfügen muss, dann braucht das auch im Menü nicht angezeigt zu
@@ -610,29 +1036,44 @@ object Engine {
      */
     fun placeMenu(points: String, lat: Double, lon: Double, roundTrip: Boolean, lineSnapM: Double = 30.0,
                   activity: String = "", sac: Int = 2): String {
-        val pam = com.onpath.app.domain.PlaceAddMenu
         val w = parsePoints(points)
         val p = GeoPoint(lat, lon)
-        val route = lastPlanFor(w)?.points
-        var why = ""
-        val m = if (!roundTrip && w.size >= 2) {
-            val lineDp = lineDp(w, p, route, lineSnapM)
-            val straight = pam.detours(w, p)!!
-            val act = activityOrNull(activity)
-            if (pam.planningHold(lineDp, straight) == com.onpath.app.domain.PlaceAddMenu.HoldAction.ON_LINE || act == null) {
-                why = "line ${lineDp.toInt()} dp, straight: insert +${straight.insertM.toInt()} m, append ${straight.appendM.toInt()} m"
-                pam.planningPlaceMenu(lineDp, straight)
-            } else {
-                val o = measureOrStraight(w, p, straight, act, sac)
-                why = "line ${lineDp.toInt()} dp, ${o.describe()}"
-                pam.planningPlaceMenu(lineDp, o.detours)
-            }
-        } else pam.menu(w.size, touring = false, zone = if (w.size < 2) null else pam.zone(w, p, loop = roundTrip))
-        val stop = if (w.size < 2) w.size else WaypointInsertion.decide(w, p, route, 30.0, stopOnly = true).index
+        // the app's PlaceMenusState.openPoiMenu → placeMenu: the rows decided (measured on the paths while planning)
+        val q = WebPlaceAdd(w, lastPlanFor(w), activityOrNull(activity), sac)
+        val poi = WebPlaceAdd.poi(lat, lon, "", "")
+        val why = q.traced { q.menus.openPoiMenu(poi, lineSnapM) }
+        val m = q.menus.placeMenu(poi)
+        // where „Als Stopp“ puts it: the app's addPoiAsStop (its default 30 m on the line)
+        val stop = if (w.size < 2) w.size else q.add.insertionFor(p, 30.0, stopOnly = true).index
         fun list(items: List<com.onpath.app.domain.PlaceAddMenu.Item>) = items.joinToString(",", "[", "]") { str(it.name) }
-        val keepOld = pam.keepsOldGoal(touring = false)
+        val keepOld = com.onpath.app.domain.PlaceAddMenu.keepsOldGoal(touring = false)
         // "more" stays empty (owner 2026-11-15: every entry in "main") – kept for the planner's reader
         return "{\"main\":" + list(m.main) + ",\"more\":[],\"stop\":" + stop + ",\"keepOld\":" + keepOld + ",\"why\":" + str(why) + "}"
+    }
+
+    /**
+     * An add from a menu or the place card, decided by the app's PlaceAddState on the plan [points] shown now: [op] =
+     * "holdStop" / "holdGoal" (the hold menu's „Als Stopp“ / „Als Ziel“ – holdAsStop / holdAsNewDestination), "poiStop" /
+     * "poiGoal" (a held place's rows – addPoiAsStop / poiAsNewDestination), "SMART" / "START" / "DESTINATION" (the place
+     * card – addPlace). `{"points":"…"}` = the plan to commit (one Undo step), `{"pointMenu":i}` = the place is point i
+     * already (its menu opens instead), `{"points":null}` = nothing changed.
+     */
+    fun placeEdit(op: String, points: String, lat: Double, lon: Double, lineSnapM: Double, title: String, kind: String): String {
+        val w = parsePoints(points)
+        val p = GeoPoint(lat, lon)
+        val q = WebPlaceAdd(w, lastPlanFor(w), null, 2)
+        when (op) {
+            "holdStop", "holdGoal" -> {
+                q.add.holdAddMenu = com.onpath.app.ui.plan.PlaceAddState.HoldAdd(p, com.onpath.app.domain.PlaceAddMenu.Menu(emptyList()), lineSnapM)
+                if (op == "holdStop") q.add.holdAsStop() else q.add.holdAsNewDestination()
+            }
+            "poiStop" -> q.add.addPoiAsStop(WebPlaceAdd.poi(lat, lon, title, kind))
+            "poiGoal" -> q.add.poiAsNewDestination(WebPlaceAdd.poi(lat, lon, title, kind))
+            else -> q.add.addPlace(WebPlaceAdd.place(lat, lon, title, kind), WebPlaceAdd.role(op))
+        }
+        q.pointMenu?.let { return "{\"pointMenu\":$it}" }
+        val after = q.points
+        return "{\"points\":" + (if (after == w) "null" else str(after.joinToString(";") { num(it.lat, 6) + "," + num(it.lon, 6) })) + "}"
     }
 
     /** How far [p] is from the drawn line in dp ([lineSnapM] = metres in 24 dp): the last route for [w], else the straight legs. */
@@ -735,8 +1176,8 @@ object Engine {
     /**
      * A click (the app's hold) on the empty map in Plan – the app's AppViewModel.holdOnMap / measureHold (F-PLAN-15, owner
      * 2026-11-15 / 2026-11-17). `{"action":"ADD","index":i}` = the point goes in at [i] at once;
-     * `{"action":"ASK","main":[…],"stop":i}` = the small menu „Einfügen“ / „Neues Ziel“ ([main] in the app's order, the
-     * cheaper first; [stop] = where „Einfügen“ puts it, never behind the goal). Fewer than 2 points: the smart insertion; a
+     * `{"action":"ASK","main":[…],"stop":i}` = the small menu „Als Stopp“ / „Als Ziel“ ([main] in the app's order, the
+     * cheaper first; [stop] = where „Als Stopp“ puts it, never behind the goal). Fewer than 2 points: the smart insertion; a
      * round trip: the zone decides ([PlaceAddMenu.asksOnHold]); planning: [PlaceAddMenu.planningHold] – on the line
      * ([lineSnapM] = 24 dp on screen in metres) the smart insertion; else appending and inserting on the real paths for
      * [activity] / [sac] ([measurePaths], at most ~1.5 s, straight lines on any failure; owner „Always real paths“): the
@@ -745,44 +1186,19 @@ object Engine {
      */
     fun holdOnMap(points: String, lat: Double, lon: Double, roundTrip: Boolean, lineSnapM: Double, activity: String = "",
                   sac: Int = 2): String {
-        val pam = com.onpath.app.domain.PlaceAddMenu
         val w = parsePoints(points)
         val p = GeoPoint(lat, lon)
-        val n = w.size
-        val route = lastPlanFor(w)?.points
-        fun add(i: Int, why: String) = "{\"action\":\"ADD\",\"index\":" + i + ",\"why\":" + str(why) + "}"
-        fun smart() = WaypointInsertion.decide(w, p, route, lineSnapM).index
-        fun ask(m: com.onpath.app.domain.PlaceAddMenu.Menu, why: String) = "{\"action\":\"ASK\",\"main\":" +
-            m.main.joinToString(",", "[", "]") { str(it.name) } + ",\"stop\":" +
-            WaypointInsertion.decide(w, p, route, lineSnapM, stopOnly = true).index + ",\"why\":" + str(why) + "}"
-        if (n < 2) return add(smart(), "plan $n → ${n + 1}")
-        if (roundTrip) {
-            // a round trip: the zone on the plan decides (a loop is never dropped by one hold)
-            val zone = pam.zone(w, p, loop = true)
-            return if (!pam.asksOnHold(zone)) add(smart(), "clear case $zone: set at once")
-            else ask(pam.menu(n, touring = false, zone = zone), "in doubt (zone $zone, $n points)")
+        val q = WebPlaceAdd(w, lastPlanFor(w), activityOrNull(activity), sac)
+        val why = q.traced { q.add.holdOnMap(p, lineSnapM) } // the app's PlaceAddState: a point at once or the small menu
+        q.add.holdAddMenu?.let { a ->
+            val stop = q.add.insertionFor(p, lineSnapM, stopOnly = true).index
+            return "{\"action\":\"ASK\",\"main\":" + a.menu.main.joinToString(",", "[", "]") { str(it.name) } +
+                ",\"stop\":" + stop + ",\"why\":" + str(why) + "}"
         }
-        // planning: „die kürzere gewinnt; nur fast gleich → fragen“ – on the line at once, else on the real paths
-        val lineDp = lineDp(w, p, route, lineSnapM)
-        val straight = pam.detours(w, p)!!
-        if (pam.planningHold(lineDp, straight) == com.onpath.app.domain.PlaceAddMenu.HoldAction.ON_LINE)
-            return add(smart(), "on the line, set at once (line ${lineDp.toInt()} dp, $n points)")
-        val act = activityOrNull(activity)
-        val o = if (act != null) measureOrStraight(w, p, straight, act, sac) else Measured(straight, false, 0, "no activity")
-        val d = o.detours
-        val why = "line ${lineDp.toInt()} dp, ${o.describe()}" +
-            (if (o.onPaths) "; straight +${straight.insertM.toInt()} / ${straight.appendM.toInt()} m" else
-                ", insert +${d.insertM.toInt()} m" + (d.earlyInsertM?.let { " (earlier legs +${it.toInt()} m)" } ?: "") +
-                    ", append ${d.appendM.toInt()} m") + ", $n points"
-        Problems.trace("plan", "Hold beside the plan: $why")
-        return when (pam.planningHold(lineDp, d)) {
-            com.onpath.app.domain.PlaceAddMenu.HoldAction.ON_LINE -> add(smart(), "on the line, set at once ($why)") // not reached: on the line is set before measuring
-            com.onpath.app.domain.PlaceAddMenu.HoldAction.NEW_GOAL -> add(n, "appending clearly shorter, the new goal at once ($why)")
-            com.onpath.app.domain.PlaceAddMenu.HoldAction.STOP ->
-                add(WaypointInsertion.decide(w, p, route, lineSnapM, stopOnly = true).index.coerceIn(0, n),
-                    "inserting clearly shorter, a stop at once ($why)")
-            com.onpath.app.domain.PlaceAddMenu.HoldAction.ASK -> ask(pam.planningMenu(d), "in doubt ($why)")
-        }
+        // the add the shared code made: [p] went in at one place (a new goal is appended while planning)
+        val after = q.points
+        val i = after.indices.firstOrNull { after[it] == p && w.getOrNull(it) != p } ?: w.size
+        return "{\"action\":\"ADD\",\"index\":" + i + ",\"why\":" + str(why) + "}"
     }
 
     /**
@@ -800,11 +1216,15 @@ object Engine {
         com.onpath.app.domain.LocateDistance.label(plan = true, located = located, me = if (located) GeoPoint(lat, lon) else null,
             view = com.onpath.app.domain.LocateDistance.View(south, west, north, east)) ?: ""
 
-    fun pointMenu(index: Int, count: Int, isPlace: Boolean, roundTrip: Boolean, points: String = ""): String {
+    /**
+     * The point menu's entries ([MapGestures.pointMenu]) as JSON names in their groups (owner 2026-11-26): MAKE_START,
+     * LOOP_START · KEEP (Merken – [keep]: the page can keep this place), GOOGLE · DELETE.
+     */
+    fun pointMenu(index: Int, count: Int, isPlace: Boolean, roundTrip: Boolean, points: String = "", keep: Boolean = false): String {
         // the loop's first point ([PlanEdits.loopStart]): with stops on the way before a round trip, ① of the loop reads
         // "Start here" (drops the stops) and the later loop points "Start & finish here" – the app's MapOverlays call
         val loopStart = if (points.isBlank()) 0 else PlanEdits.loopStart(parsePoints(points)) ?: 0
-        return MapGestures.pointMenu(index, count, isPlace, roundTrip, loopStart).joinToString(",", "[", "]") { str(it.name) }
+        return MapGestures.pointMenu(index, count, isPlace, roundTrip, loopStart, keep).joinToString(",", "[", "]") { str(it.name) }
     }
 
     /** Why "Go here" is disabled ([MapGestures.fromMeBlocked]), or "" when the position can be used. */
@@ -898,6 +1318,7 @@ external fun planProgress(text: String)
 @JSExport fun putFile(relPath: String, data: Int8Array) = Engine.putFile(relPath, data.copyToJavaArray())
 
 @JSExport fun partsNeeded(points: String, activity: String): String = Engine.partsNeeded(points, activity)
+@JSExport fun sameRouteCase(code: String): String = Engine.sameRouteCase(code)
 
 @JSExport fun putLayout(tile: String, index: Int8Array, tail: Int8Array) =
     Engine.putLayout(tile, index.copyToJavaArray(), tail.copyToJavaArray())
@@ -914,6 +1335,10 @@ external fun planProgress(text: String)
     return try { Engine.plan(points, activity, sac, pinned, names, rounds) } finally { Engine.progressSink = null }
 }
 
+/** The plan from the legs routed already, the rest straight (Abbrechen / a crashed run – Engine.planKept). */
+@JSExport fun planKept(points: String, activity: String, sac: Int, pinned: String, names: String): String =
+    Engine.planKept(points, activity, sac, pinned, names)
+
 @JSExport fun historySnap(routed: String, snapped: String) = Engine.historySnap(routed, snapped)
 
 // the browser's leg store (WebLegStore, worker.ts legs*): which legs to read, hand them over, take the new ones
@@ -922,12 +1347,31 @@ external fun planProgress(text: String)
 @JSExport fun legsTaken(): String = Engine.legStore.taken().joinToString(",", "[", "]") { Engine.str(it) }
 @JSExport fun legText(name: String): String = Engine.legStore.text(name)
 @JSExport fun legsLast(): String = Engine.lastLegs
+/** The browser store's bounds = the phone's leg store ([com.onpath.app.data.LegFiles]): `{"files":3000,"bytes":41943040}` (legstore.ts). */
+@JSExport fun legLimits(): String =
+    "{\"files\":${com.onpath.app.data.LegFiles.MAX_FILES},\"bytes\":${com.onpath.app.data.LegFiles.MAX_BYTES}}"
 
 /** The routing fingerprint + loaded rd5 dates, the app's Diagnostics line (the page's window.__diag). */
 @JSExport fun routingInfo(): String = Engine.routingInfo()
 
-@JSExport fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String): String =
-    Engine.planCode(points, activity, sac, pinned, names, title)
+// the detour hint (the app's PlanDetourCheck), point by point – Engine.detourStart
+@JSExport fun detourStart(): String = Engine.detourStart()
+@JSExport fun detourAt(i: Int): String = Engine.detourAt(i)
+@JSExport fun detourGaps(names: String): String = Engine.detourGaps(names)
+
+// [trails] = the plan's marked-trails level (-1 = none, an old plan's), [ends] = the open day ends as planParse gave them ("" = none)
+@JSExport fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String, trails: Int): String =
+    Engine.planCode(points, activity, sac, pinned, names, title, anchors, trails)
+
+@JSExport fun anchorsNow(): String = Engine.anchorsNow()
+
+@JSExport fun historyReplace(before: String, after: String) = Engine.historyReplace(before, after)
+
+@JSExport fun anchorsCounting(points: String, activity: String, sac: Int): String = Engine.anchorsCounting(points, activity, sac)
+
+@JSExport fun anchorsLive(points: String, kept: String): String = Engine.anchorsLive(points, kept)
+
+@JSExport fun planArrive(points: String, json: String) = Engine.planArrive(points, json)
 
 @JSExport fun planParse(text: String): String = Engine.planParse(text)
 
@@ -940,6 +1384,8 @@ external fun planProgress(text: String)
     Engine.placeMenu(points, lat, lon, roundTrip, lineSnapM, activity, sac)
 @JSExport fun holdOnMap(points: String, lat: Double, lon: Double, roundTrip: Boolean, lineSnapM: Double, activity: String, sac: Int): String =
     Engine.holdOnMap(points, lat, lon, roundTrip, lineSnapM, activity, sac)
+@JSExport fun placeEdit(op: String, points: String, lat: Double, lon: Double, lineSnapM: Double, title: String, kind: String): String =
+    Engine.placeEdit(op, points, lat, lon, lineSnapM, title, kind)
 @JSExport fun placeBeside(ax: Double, ay: Double, w: Int, h: Int, left: Int, top: Int, right: Int, bottom: Int, gap: Int, column: Int): String =
     Engine.placeBeside(ax, ay, w, h, left, top, right, bottom, gap, column)
 @JSExport fun locateLabel(located: Boolean, lat: Double, lon: Double, south: Double, west: Double, north: Double, east: Double): String = Engine.locateLabel(located, lat, lon, south, west, north, east)
@@ -951,7 +1397,11 @@ external fun planProgress(text: String)
 @JSExport fun search(text: String, lat: Double, lon: Double, route: String, category: String): String =
     WebSearch.search(text, lat, lon, route, category)
 
-@JSExport fun searchOnline(text: String, photonJson: String, category: String): String = WebSearch.online(text, photonJson, category)
+/** The online search's requests in order (the app's PhotonProvider.requests): the normal one, the places-only one. */
+@JSExport fun photonUrls(text: String, lat: Double, lon: Double): String =
+    com.onpath.app.search.PhotonProvider.requests(text, lat, lon).joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
+
+@JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String): String = WebSearch.online(text, photonJson, category, placesJson)
 
 /** The six search chips (the app's SearchKinds.Category): [[name, label], …]. */
 @JSExport fun searchCategories(): String = WebSearch.categories()
@@ -960,15 +1410,19 @@ external fun planProgress(text: String)
 
 // kept places (WebKept.kt – the app's search/SavedPlaces, owner 2026-11-15 „Orte merken“) and „Zuletzt gesucht“
 @JSExport fun keptState(home: String, favourites: String, code: String): String = WebKept.state(home, favourites, code)
+/** A named route point's kept-place line (its „Merken“ in the point menu, owner 2026-11-26 – the app's Place.ofRoutePoint). */
+@JSExport fun routePointCode(name: String, lat: Double, lon: Double): String =
+    WebKept.encode(com.onpath.app.search.Place.ofRoutePoint(name, lat, lon))
 @JSExport fun keptApply(home: String, favourites: String, op: String, code: String): String = WebKept.apply(home, favourites, op, code)
-@JSExport fun keptStart(home: String, favourites: String, recent: String, all: Boolean, lat: Double, lon: Double): String =
-    WebKept.start(home, favourites, recent, all, lat, lon)
+@JSExport fun keptStart(home: String, favourites: String, recent: String, all: Boolean, lat: Double, lon: Double, fresh: Boolean): String =
+    WebKept.start(home, favourites, recent, all, lat, lon, fresh)
+@JSExport fun keptStarTapped(code: String, on: Boolean): String { WebKept.starTapped(code, on); return "" }
 @JSExport fun recentAdd(recent: String, code: String): String = WebKept.addRecent(recent, code)
 
 @JSExport fun insertIndex(points: String, lat: Double, lon: Double, lineSnapM: Double): Int =
     Engine.insertIndex(points, lat, lon, lineSnapM)
 
-@JSExport fun historyRecord(points: String) = Engine.historyRecord(points)
+@JSExport fun historyRecord(before: String, after: String) = Engine.historyRecord(before, after)
 
 @JSExport fun historyStep(op: String, points: String): String = Engine.historyStep(op, points)
 
@@ -981,8 +1435,8 @@ external fun planProgress(text: String)
 @JSExport fun gesture(menuOpen: Boolean, marker: Int, poi: Boolean, planEmpty: Boolean): String =
     Engine.gesture(menuOpen, marker, poi, planEmpty)
 
-@JSExport fun pointMenu(index: Int, count: Int, isPlace: Boolean, roundTrip: Boolean, points: String): String =
-    Engine.pointMenu(index, count, isPlace, roundTrip, points)
+@JSExport fun pointMenu(index: Int, count: Int, isPlace: Boolean, roundTrip: Boolean, points: String, keep: Boolean): String =
+    Engine.pointMenu(index, count, isPlace, roundTrip, points, keep)
 
 @JSExport fun fromMeBlocked(status: String, hasFix: Boolean): String = Engine.fromMeBlocked(status, hasFix)
 
@@ -1000,12 +1454,31 @@ external fun planProgress(text: String)
 
 // plan rules before routing (WebPlanRules.kt) and GPX import (WebImport.kt)
 @JSExport fun longRoute(points: String, activity: String, multiDay: Boolean): String = WebPlanRules.longRoute(points, activity, multiDay)
-@JSExport fun planCancel(cause: String, canUndo: Boolean, canRedo: Boolean): String = WebPlanRules.onCancel(cause, canUndo, canRedo)
+@JSExport fun planCancel(cause: String, points: String, activity: String, sac: Int, why: String): String = Engine.planCancel(cause, points, activity, sac, why)
+@JSExport fun runHead(points: String, activity: String, sac: Int, askLong: Boolean, pinned: String, names: String): String = Engine.runHead(points, activity, sac, askLong, pinned, names)
+/** The browser's routing factor and memory (RouteCost, owner 2026-11-27); returns the factor in use. */
+@JSExport fun costSet(factor: Double, memoryMb: Int): Double = Engine.costSet(factor, memoryMb)
+/** The browser's routing factor as learned so far (the page keeps it). */
+@JSExport fun costFactor(): Double = Engine.routeFactor
+@JSExport fun runLongAnswer(yes: Boolean, points: String) = Engine.runLongAnswer(yes, points)
+@JSExport fun runEnd(gen: Int, outcome: String, rounds: Int, names: String) = Engine.runEnd(gen, outcome, rounds, names)
+@JSExport fun runSlowAnswer(wait: Boolean) = Engine.runSlowAnswer(wait)
+
+@JSExport fun settleStep(names: String): String = Engine.settleStep(names)
+
+
+@JSExport fun runPlanAnyway(points: String) = Engine.runPlanAnyway(points)
+@JSExport fun runRoutedBefore(points: String) = Engine.runRoutedBefore(points)
+/** Builds the app's plan-editing chain once (WebPlanChain.probe – TeaVM check of PlanEditState / PlaceAddState / HoldPaths). */
+@JSExport fun planChainProbe(): String = WebPlanChain.probe()
 @JSExport fun gpxRead(data: Int8Array, fileName: String, activity: String, sac: Int): String =
     WebImport.read(data.copyToJavaArray(), fileName, activity, sac)
 @JSExport fun planFromTrack(track: String, activity: String, sac: Int): String =
     // the wait box's share done (TrackToPlan's calls of its most calls, multi-day tours stage 3): "37 %" via planProgress
     WebImport.planFromTrack(track, activity, sac) { done, max -> planProgress("${(100 * done / max.coerceAtLeast(1)).coerceIn(0, 100)} %") }
+// the track panel's „Als Plan übernehmen“: the app's TrackToPlanState on the page's points (WebTrackToPlan.kt)
+@JSExport fun trackToPlan(plan: String, segments: String, waypoints: String, activity: String, sac: Int): String =
+    WebTrackToPlan.plan(plan, segments, waypoints, activity, sac) { done, max -> planProgress("${(100 * done / max.coerceAtLeast(1)).coerceIn(0, 100)} %") }
 // the app's texts for map areas on demand and waits (WebMaps.kt, web-planner.md §17)
 @JSExport fun mapTexts(): String = WebMaps.texts()
 // ---- plan sync (WebSync.kt, docs/design/web-sync.md) ----
@@ -1080,6 +1553,8 @@ external fun planProgress(text: String)
 @JSExport fun poiKinds(): String = WebUi.poiKinds()
 // pace setting (WebPace.kt – the app's Settings → Pace)
 @JSExport fun paceSet(hike: String, bike: String): String = WebPace.set(hike, bike)
+/** „Markierten Wegen folgen“ for every route of the engine (Engine.setMarkedTrails): 0 Weniger · 1 Standard · 2 Mehr. */
+@JSExport fun markedTrailsSet(level: Int): Int = Engine.setMarkedTrails(level)
 @JSExport fun paceChoices(activity: String): String = WebPace.choices(activity)
 @JSExport fun planTime(points: String, activity: String, sac: Int): String = WebPace.planTime(points, activity, sac)
 /** The big profile's marked range: length, time and climb of the last plan between two distances (WebPace.rangeStats). */
@@ -1098,8 +1573,9 @@ external fun planProgress(text: String)
 
 // ---- multi-day tours (WebDays.kt, docs/design/multi-day-tours.md stages 2 + 3, session „mehrtage“ 2026-11-17) ----
 // [tour] = the page's tour text (WebDays.parseTour), "" = a normal plan
-@JSExport fun planCodeTour(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String): String =
-    WebDays.planCode(points, activity, sac, pinned, names, title, tour)
+@JSExport fun planCodeTour(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String,
+                          trails: Int, ends: String): String =
+    WebDays.planCode(points, activity, sac, pinned, names, title, tour, anchors, trails, ends)
 @JSExport fun daysView(points: String, activity: String, sac: Int, pinned: String, names: String, tour: String): String =
     WebDays.view(points, activity, sac, pinned, names, tour)
 @JSExport fun daysRule(op: String, points: String, activity: String, sac: Int, pinned: String, names: String, tour: String,
@@ -1117,12 +1593,22 @@ fun main() {}
 
 // ---- the wait window (form A) and the sign beside (form B): WebWait.kt, the page's second engine (waitengine.ts) ----
 @JSExport fun waitStart(shares: String, check: String, part: String) = WebWait.start(shares, check, part)
+/** The search estimate of the run the page starts (runHead's estimateS; < 0 = none): the route wait's line. */
+@JSExport fun waitEstimate(seconds: Double) = WebWait.estimate(seconds)
 @JSExport fun waitTick(now: Double, areas: String, dlDone: Double, dlTotal: Double, map: Boolean, routing: Boolean, join: Double,
                        routeDone: Int, routeTotal: Int, checking: Boolean, names: String, points: Int, paused: Boolean): String =
     WebWait.tick(now, areas, dlDone, dlTotal, map, routing, join, routeDone, routeTotal, checking, names, points, paused)
 @JSExport fun waitEnd(now: Double, finished: Boolean): String = WebWait.end(now, finished)
 @JSExport fun signTick(now: Double, areas: String): Int = WebSign.tick(now, areas)
 @JSExport fun signSeed(percent: Int) = WebSign.seed(percent)
+/** The three faces of waiting (the app's WaitForm): "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began. */
+@JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean, map: Boolean): String =
+    WebWaitFaces.form(waitedMs, background, menu, question, paused, map)
+/** "LOOP_MS,BOX_MS" (WaitForm) – the page's timers. */
+@JSExport fun waitLimits(): String = WebWaitFaces.limits()
+/** The pill's top (WaitPillPlace): the middle of the visible map, never over the own position. */
+@JSExport fun waitPillTop(top: Int, bottom: Int, width: Int, pillW: Int, pillH: Int, hasDot: Boolean, dotX: Double, dotY: Double, gap: Int): Int =
+    WebWaitFaces.pillTop(top, bottom, width, pillW, pillH, hasDot, dotX, dotY, gap)
 
 // ---- live tracking, the viewer page (WebLive.kt, docs/design/live-tracking.md §14.5) ----
 @JSExport fun liveKeys(link: String): String = WebLive.keys(link)

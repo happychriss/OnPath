@@ -4,7 +4,9 @@ Owner decisions (private plan "App + browser, version 2", 2026-10-26): pair once
 a QR code, the app scans it once); phone and browser share a secret key that **never goes to the server**; plans are
 encrypted on the device and pass through a small **mailbox** (Cloudflare Worker + D1) both ways; the server sees no
 content, no names, no e-mail; an offline phone syncs when it is back; **the newer version wins, the older stays as a
-copy**; unpair on both sides. Not in phase 2: login, payment, quotas, recorded tracks, multi-day plans.
+copy**; unpair on both sides. Not in phase 2: login, payment, quotas, recorded tracks, multi-day plans. (Multi-day plans came later: they sync as
+plans with their days; a day changed on the phone with the same start and goal goes back into the trip –
+`docs/design/multi-day-tours.md` §0, MD-3 / MD-8.)
 
 Status: **live** – the mailbox runs in the planner host (`plan.onpath.earth/sync/v1`), the phone side is in the app
 (`plansync/`, Settings → Browser sync, §11), the shared code in `app/.../sync/` (compiled by the web engine,
@@ -171,7 +173,8 @@ whose field-8 day is newer than the phone's file is fetched again at once (`refr
 without field 8 the plan's tiles older than 7 days are checked when it is opened.
 
 **Browser:** writes its engine's fingerprint and the dates of the rd5 it routed with; a plan from the phone whose field
-7 differs gets the same kind of grey line ("Auf dem Handy mit anderer Routenberechnung geplant – …"). The browser
+7 differs shows no line (owner 2026-11-29: „da habe ich ja auch nichts von“) – the page routes it with its own engine
+from the points, as every plan. The browser
 always reads current rd5 files (proxy, cached ≤ 1 day), so it has no refresh to do.
 
 ### 5.3 Favourite – the star (owner 2026-11-13) – format fixed, built on the app side
@@ -485,7 +488,7 @@ the server's busy quiet time wins; a pass is ~2 requests, so ≤ 8 a minute per 
 pull to refresh on My routes → Planned when paired = a pass at once, the spinner until it ends, nothing while quiet or
 during a tour), `PlanSyncPass` (saved routes and imported GPX tracks ⇄
 items; a delete from outside → recycle bin, never a hard delete), `HttpMailbox`, `SyncFiles` (`files/sync/`, atomic,
-excluded from Android backup so a restored phone does not reuse an old mailbox). Pairing: ☰ → Pair with browser opens
+excluded from Android backup so a restored phone does not reuse an old mailbox). Pairing (Meine Touren → Geplant or the Settings card, Chriss 2026-11-30; before that ☰) – Kamera öffnen opens
 the camera; the `#pair=` link reaches the app's plan-link filter (`#p=` stays a plan), `SyncKeys.check` digits, Pair /
 Cancel. Settings → Browser sync: state, Sync now, Unpair. Tests: `CorePlanSyncTest`, `SyncFilesTest`, `SyncTrackTest`,
 and against the real `sync.js` in Node (`tools/sync/e2e.sh`).

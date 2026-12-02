@@ -31,15 +31,38 @@ async function run(lang, viewport, shotPrefix) {
   const pins = () => page.evaluate(() => document.querySelectorAll('.pin').length);
   const view = () => page.evaluate(() => { const v = window.__days.lastView; return v ? { days: v.days, ends: v.ends.map((e) => e.kind), canRemove: v.canRemove } : null; });
   const waitView = (f, what) => page.waitForFunction(f, null, { timeout: 60_000 }).catch(() => check(false, 'waited for ' + what));
+  /** One day more / fewer through the „N Tage ✎“ chip's days box ([btn] = #dbPlus / #dbMinus), then Fertig. */
+  const daysStep = async (btn) => {
+    await page.click('#toDays');
+    await page.waitForSelector('dialog.daysbox[open]');
+    const before = await page.textContent('#dbN');
+    await page.click(btn);
+    await page.waitForFunction((b) => document.getElementById('dbN')?.textContent !== b, before, { timeout: 10_000 }).catch(() => {});
+    await page.click('#dbDone');
+    await page.waitForFunction(() => !document.querySelector('dialog.daysbox'), null, { timeout: 10_000 }).catch(() => {});
+  };
   const clickLngLat = async (lon, lat) => {
     const p = await page.evaluate(([lo, la]) => { const r = window.__map.getCanvas().getBoundingClientRect();
       const q = window.__map.project([lo, la]); return [q.x + r.left, q.y + r.top]; }, [lon, lat]);
-    await page.mouse.click(p[0], p[1]);
+    await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1]);
   };
   const menuItem = async (label) => { await page.waitForSelector('.holdpopup .pointmenu', { timeout: 10_000 });
     await page.locator('.holdpopup .pointmenu button', { hasText: label }).first().click(); };
 
   await page.goto(url + `index.html?lang=${lang}&waitMs=0`);
+  // the three faces of waiting (Chriss 2026-11-29): a plan run shows no run bar, the route is never faded and the sheet
+  // has no wait line – the pill / the box is the one sign. Recorded through every run of this smoke.
+  await page.evaluate(() => {
+    const w = window; w.__planBar = { runs: 0, bar: 0, faded: 0, line: 0 };
+    setInterval(() => {
+      if (document.body.dataset.planning !== '1') return;
+      w.__planBar.runs++;
+      if (document.getElementById('runbar')) w.__planBar.bar++;
+      const o = w.__map?.getLayer('planned-route') ? w.__map.getPaintProperty('planned-route', 'line-opacity') : null;
+      if (o === 0.45) w.__planBar.faded++; // the old busy fade (a marked day's 0.35 is another thing)
+      const line = document.querySelector('#summary .subline.waitline'); if (line && line.getClientRects().length) w.__planBar.line++;
+    }, 30);
+  });
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const T = await page.evaluate(() => window.__texts ?? null);
 
@@ -58,7 +81,7 @@ async function run(lang, viewport, shotPrefix) {
   const bar = await page.locator('#trackPanel .trimbar.from').boundingBox();
   const plot = await page.locator('#trackPanel .profplot').boundingBox();
   await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
-  await page.mouse.down();
+  await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.down();
   await page.mouse.move(plot.x + plot.width * 0.2, bar.y + bar.height / 2, { steps: 5 });
   await page.mouse.up();
   const trim = await page.evaluate(() => window.__trim);
@@ -101,6 +124,51 @@ async function run(lang, viewport, shotPrefix) {
   await waitView(() => window.__days.lastView?.days === 3, 'the overview with 3 days');
   check(await page.locator('#tourOverview .today').count() === 3, 'the overview: one row per day');
   check(await page.locator('.dayend.proposal').count() === 2, 'two grey moons on the map');
+  check(await page.$eval('#roundTrip', (b) => b.hidden) && await page.$eval('#reverse', (b) => !b.hidden), 'a multi-day tour has no „Rundtour“ switch, „Umkehren“ stays (owner 2026-11-27)');
+  // the night markers say their day (owner 2026-11-26, „Variante 1 · Tag N“): a white pill „☾ Tag 1“, „☾ Tag 2“
+  const pillTexts = await page.$$eval('.dayend.proposal .daypill.open', (ps) => ps.map((p) => p.textContent.trim()).join('|'));
+  check(pillTexts === (lang === 'de' ? 'Tag 1|Tag 2' : 'Day 1|Day 2'), `the undecided nights are white „Tag N“ pills (${pillTexts})`);
+  // the day rows (owner 2026-11-21, variant A): bold „Tag 1“, the day's km · ↑ m · time on its right, a grey „von – nach“
+  // under it only when both places are known – never a km position, never „Start“ / „Ziel“, no third line
+  // the table of days (owner 2026-11-27): km · Σ km · ↑ m · time as cells with their units, right edges in one line, a total row
+  const dayRows = () => page.$$eval('#tourOverview .today', (ls) => ls.map((l) => ({ day: l.querySelector('.dn')?.textContent ?? '',
+    vals: [...l.querySelectorAll('.ck, .cs, .cu, .ct')].map((c) => c.textContent).join(' | '), places: l.querySelector('.dpl')?.textContent ?? null, lines: l.querySelectorAll('.txt > span').length })));
+  const rowsNow = await dayRows();
+  console.log('day rows:', JSON.stringify(rowsNow));
+  check(rowsNow.map((r) => r.day).join('|') === (lang === 'de' ? 'Tag 1|Tag 2|Tag 3' : 'Day 1|Day 2|Day 3'), `the rows say „${lang === 'de' ? 'Tag' : 'Day'} n“ (${rowsNow.map((r) => r.day).join('|')})`);
+  check(rowsNow.every((r) => /^[\d.,]+ km \| Σ [\d.,]+ km \| ↑ [\d.,]+ m \| (\d+ h \d\d|\d+ min)$/.test(r.vals)), `each row: km | Σ km | ↑ m | time (${rowsNow.map((r) => r.vals).join(' / ')})`);
+  const edges = await page.$$eval('#tourOverview .today .ct, #tourOverview .todtotal .ct', (cs) => cs.map((c) => Math.round(c.getBoundingClientRect().right)));
+  const cut = await page.$$eval('#tourOverview .today, #tourOverview .todtotal', (rs) => rs.filter((r) => r.scrollWidth > r.clientWidth + 1).length);
+  check(edges.length === 4 && new Set(edges).size === 1 && cut === 0, `the time column lines up, the total row too, nothing cut (${edges.join(',')}; ${cut} rows too wide)`);
+  const total = await page.$eval('#tourOverview .todtotal', (r) => [...r.children].map((c) => c.textContent.trim()).filter(Boolean).join(' ')).catch(() => '');
+  check(new RegExp(`^${lang === 'de' ? 'Gesamt' : 'Total'} [\\d.,]+ km ↑ [\\d.,]+ m`).test(total), `a total row (${total})`);
+  check(await page.$eval('#pointsSection', (s) => getComputedStyle(s).display === 'none'), 'the table shows no points (the Points list steps back)');
+  // the panel with a tour (owner's sketch 2026-11-27): head with title + Speichern + save state, „Gesamte Reise“, Umkehren in
+  // the activity row, „Planung“ before the chips, „Höhenprofil · gesamte Reise“ with the day borders
+  const panel = await page.evaluate(() => {
+    const vis = (el) => !!el && getComputedStyle(el).display !== 'none' && !el.hidden;
+    return { head: vis(document.getElementById('tourHead')), save: document.getElementById('toSave')?.textContent.trim() ?? '',
+      state: document.getElementById('toState')?.textContent.trim() ?? '', whole: document.querySelector('#tourHead .thwhole')?.textContent.trim() ?? '',
+      summary: vis(document.getElementById('summary')), revInHead: !!document.querySelector('.sheethead #reverse'),
+      loop: vis(document.getElementById('roundTrip')), label: document.querySelector('.tochips .tolabel')?.textContent ?? '',
+      prof: document.getElementById('profTitle')?.textContent ?? '', profShown: vis(document.getElementById('profTitle')),
+      profVisible: vis(document.getElementById('profile')),
+      borders: document.querySelectorAll('#profile .dayborder').length,
+      order: [...document.getElementById('sheet').children].filter(vis).map((e) => e.id || e.className).join(' > ') };
+  });
+  console.log('panel:', JSON.stringify(panel));
+  const de = lang === 'de';
+  check(panel.head && panel.save === (de ? 'Speichern' : 'Save') && /^(Nicht gespeichert|Gespeichert|Geändert · nicht gespeichert|Not saved|Saved|Changed · not saved)$/.test(panel.state)
+    && new RegExp(`^${de ? 'Gesamte Reise' : 'Whole trip'}[\\d.,]+ k?m · .+ · ↑ [\\d.,]+ m · ↓ [\\d.,]+ m$`).test(panel.whole) && !panel.summary,
+    `the panel's head: title + Speichern, the save state, „Gesamte Reise“ (${panel.state} / ${panel.whole})`);
+  check(panel.revInHead && !panel.loop && panel.label === (de ? 'Planung' : 'Planning'), 'Umkehren in the activity row, no Rundtour, „Planung“ before the chips');
+  // the sheet's profile title goes with the sheet's profile (desktop: the big one along the map replaces it)
+  check(panel.prof === (de ? 'Höhenprofil · gesamte Reise' : 'Elevation profile · whole trip') && panel.borders >= 1 && panel.profShown === panel.profVisible,
+    `„Höhenprofil · gesamte Reise“ with the day borders (${panel.prof}, ${panel.borders})`);
+  const overRows = await page.$$eval('#tourOverview .today.over', (rs) => rs.map((r) => r.querySelectorAll('.cu.over, .ct.over').length));
+  check(overRows.every((n) => n >= 1), `a day over its limits: only the exceeded values marked (${JSON.stringify(overRows)})`);
+  check(rowsNow.every((r) => r.lines <= 2 && (r.places == null || (/ – /.test(r.places) && !/\bkm \d|^(Start|Ziel|Destination) –|– (Start|Ziel|Destination)$/.test(r.places)))),
+    'at most the grey places line under it, never a km position or Start / Ziel');
   // each day end says which day of how many ends there (owner 2026-11-20): „Ende Tag 1 von 3“, „Ende Tag 2 von 3“
   const endDays = (sel) => page.$$eval(sel, (els) => els.map((e) => {
     const m = /(\d+)\D+(\d+)/.exec(e.title ?? ''); return m && (e.getAttribute('aria-label') ?? '').includes(m[0]) ? [Number(m[1]), Number(m[2])] : null; }));
@@ -126,12 +194,16 @@ async function run(lang, viewport, shotPrefix) {
   const onLine = await lineOf();
   const pointsBefore = await page.evaluate(() => window.__state.points.length);
   await clickLngLat(spot[1], spot[0]);
-  await menuItem(lang === 'de' ? 'Übernachtung hier' : 'Overnight stop here');
+  await menuItem(lang === 'de' ? 'Als Übernachtung' : 'Set as overnight stop');
   await waitView(() => window.__days.lastView?.ends.some((e) => e.kind === 'OVERNIGHT'), 'a blue moon');
   await settled();
   let v = await view();
+  // map → day (owner 2026-11-29: showing, not opening): the click on the route marks the day of that stretch, the list stays
+  check(await page.locator('#tourOverview .dayview').count() === 0 && await page.evaluate(() => window.__days.selected != null),
+    'a click on the route shows the day of that stretch (the list stays)');
+  await page.evaluate(() => window.__days.unshow()); // the whole trip again (Escape / a second tap)
   check(v.days === 3 && v.ends.filter((k) => k === 'PROPOSAL').length === 1, `Übernachtung hier: N stays 3, one grey left (${v.ends})`);
-  check(await page.locator('.pin.night .daysym.blue').count() === 1, 'the night point is drawn as a blue moon');
+  check(await page.locator('.pin.night .daypill.blue').count() === 1, 'the night point is drawn as a blue pill');
   await page.waitForFunction(() => /\d/.test(document.querySelector('.pin.night')?.getAttribute('aria-label') ?? ''), null, { timeout: 10_000 }).catch(() => {});
   const blueAt = v.ends.indexOf('OVERNIGHT') + 1;
   const dayEnds = [...await endDays('.dayend.proposal'), ...await endDays('.pin.night')].map((x) => x && x[0]).sort();
@@ -142,9 +214,10 @@ async function run(lang, viewport, shotPrefix) {
     await page.waitForSelector('.holdpopup .menuhead', { timeout: 10_000 });
     const head = await page.textContent('.holdpopup .menuhead');
     check(head.includes(lang === 'de' ? 'von 3' : 'of 3'), `the grey moon's menu head says the day: "${head}"`);
-    // a grey moon not wanted (owner 2026-11-20: one left between two blue ones): „Ein Tag weniger“ right there (R5)
+    // a grey moon's menu (owner 2026-11-26): „Als Übernachtung“ · „Hotel hinterlegen“, no „Ein Tag weniger“ (gone 2026-11-20)
     const greyRows = await page.$$eval('.holdpopup .pointmenu button', (bs) => bs.map((b) => b.textContent.trim()));
-    check(greyRows.some((r) => r.includes(lang === 'de' ? 'Ein Tag weniger' : 'One day fewer')), `the grey moon's menu offers one day fewer (${greyRows.join(' | ')})`);
+    check(greyRows.join('|') === (lang === 'de' ? 'Als Übernachtung|Hotel hinterlegen' : 'Set as overnight stop|Add hotel'),
+      `the grey moon's menu: overnight stop · hotel, no day fewer (${greyRows.join(' | ')})`);
     await shot('3b-grey-menu');
     await page.keyboard.press('Escape');
   }
@@ -170,33 +243,140 @@ async function run(lang, viewport, shotPrefix) {
   await page.click('#hotelRes button');
   await waitView(() => window.__days.lastView?.ends.some((e) => e.kind === 'HOTEL'), 'a green bed');
   await settled();
-  check(await page.locator('.pin.night .daysym.green').count() === 1, 'Hotel: the night is a green bed');
+  check(await page.locator('.pin.night .daypill.green').count() === 1, 'Hotel: the night is a green pill (bed)');
   check(await page.evaluate(() => Object.values(window.__days.h.tour().nights)[0]?.hotel?.name === 'Gasthof Test'), 'the hotel keeps its name');
+  const hotelRows = await dayRows();
+  console.log('day rows with the hotel:', JSON.stringify(hotelRows));
+  // „von – nach“, or a hotel at the day's only known end: „ab Gasthof Test“ / „bis Gasthof Test“ (owner 2026-11-21)
+  const hotelLine = (s) => s.split(' – ').length === 2 || /^(ab|bis|from|to) Gasthof Test$/.test(s);
+  check(hotelRows.every((r) => r.places == null || hotelLine(r.places)), `the hotel day: its places line is „von – nach“, „ab / bis Hotel“ or none (${hotelRows.map((r) => r.places).join(' | ')})`);
+  check(hotelRows.some((r) => r.places != null && r.places.includes('Gasthof Test')), 'the hotel day: the hotel\'s name is on a places line');
 
   // 7 · Hotel entfernen (R4: the night stays, blue)
   await page.click('.pin.night');
   await menuItem(lang === 'de' ? 'Hotel entfernen' : 'Remove hotel');
   await waitView(() => window.__days.lastView?.ends.some((e) => e.kind === 'OVERNIGHT') && !window.__days.lastView?.ends.some((e) => e.kind === 'HOTEL'), 'blue again');
-  check(await page.locator('.pin.night .daysym.blue').count() === 1, 'Hotel entfernen: the night stays as a blue moon');
+  check(await page.locator('.pin.night .daypill.blue').count() === 1, 'Hotel entfernen: the night stays as a blue pill');
 
   // 8 · N − / + (R5): − takes the last grey one, then − is not possible
   await settled();
   if (viewport.width <= 700) { // the overview is in the full sheet
     for (let k = 0; k < 3 && await page.$eval('#sheet', (s) => s.dataset.step) !== 'points'; k++) await page.click('#sheetStep');
   }
-  await page.click('#toMinus');
+  // the settings are chips under the name now (owner 2026-11-27 variant 2): „N Tage ✎“ opens the days box
+  check(await page.locator('#toMinus, #toPlus').count() === 0 && await page.locator('#toDays').count() === 1,
+    'no − / + in the overview: a „N Tage ✎“ chip instead');
+  check(await page.locator('#toLimit').count() === 1 && await page.locator('#toHours, #toAscent').count() === 0, 'no day limit set: a dashed „+ Tageslimit“ chip');
+  await shot('3c-chips-no-limit');
+  await daysStep('#dbMinus');
   await waitView(() => window.__days.lastView?.days === 2, '2 days');
   v = await view();
-  check(v.days === 2 && !v.canRemove && await page.$eval('#toMinus', (b) => b.disabled), 'N − : 2 days, − greyed (no grey moon left)');
-  await page.click('#toPlus');
+  check(v.days === 2 && !v.canRemove, 'N − in the days box: 2 days (no grey moon left)');
+  await page.click('#toDays');
+  await page.waitForSelector('dialog.daysbox[open]');
+  check(await page.$eval('#dbMinus', (b) => b.disabled) && await page.$eval('#dbFewer', (e) => !e.hidden),
+    'the days box: − greyed and says why („Erst eine Übernachtung entfernen“)');
+  await page.click('#dbBack');
+  await daysStep('#dbPlus');
   await waitView(() => window.__days.lastView?.days === 3, '3 days again');
   check((await view()).days === 3, 'N + : 3 days again');
 
-  // 9 · a day row highlights that day
+  // while the planner computes: no run bar, no faded route, no wait line in the sheet (Chriss 2026-11-29: the three faces –
+  // was the bar after 300 ms and the route at 45 %, owner 2026-11-27 variant A)
+  await settled();
+  const pbar = await page.evaluate(() => ({ ...window.__planBar, now: window.__map.getPaintProperty('planned-route', 'line-opacity') }));
+  check(pbar.runs > 0 && pbar.bar === 0 && pbar.faded === 0 && pbar.line === 0 && (pbar.now ?? 1) === 1,
+    `while the planner computes: no run bar, the route not faded, no wait line (${JSON.stringify(pbar)})`);
+  // 9 · a tap on a day row only SHOWS that day, the pencil in front OPENS it (owner 2026-11-29 „option a“): the list stays,
+  // the row is marked, the plan does not change; a second tap or Escape shows the whole trip again
+  const ptsBefore = await page.evaluate(() => JSON.stringify(window.__state.points));
+  const pens = await page.$$eval('#tourOverview .todays > li', (ls) => ls.map((li) => { const pen = li.querySelector('button.dayedit'), row = li.querySelector('button.today');
+    const a = pen?.getBoundingClientRect(), d = row?.querySelector('.dn')?.getBoundingClientRect();
+    return { w: Math.round(a?.width ?? 0), h: Math.round(a?.height ?? 0), front: !!(a && d && a.right <= d.left), outside: !!pen && !row?.contains(pen),
+      label: pen?.getAttribute('aria-label') ?? '' }; }));
+  check(pens.length === 3 && pens.every((x) => x.w >= 40 && x.h >= 40 && x.front && x.outside && /2|1|3/.test(x.label)),
+    `a pencil in front of every day, 40 px, its own button (${JSON.stringify(pens)})`);
+  const shownRow = async () => page.evaluate(() => ({ rows: document.querySelectorAll('#tourOverview .today').length, open: !!document.getElementById('toAll'),
+    pressed: [...document.querySelectorAll('#tourOverview .today')].map((r) => r.getAttribute('aria-pressed')).join(','),
+    pts: JSON.stringify(window.__state.points), range: window.__days.selected ?? null }));
   await page.click('#tourOverview .today[data-day="2"]');
+  let sh = await shownRow();
+  check(sh.rows === 3 && !sh.open && sh.pressed === 'false,true,false' && sh.pts === ptsBefore && sh.range === 2,
+    `a tap on Tag 2 shows it: the list stays, the row is marked, the plan unchanged (${JSON.stringify({ ...sh, pts: sh.pts === ptsBefore })})`);
+  await page.click('#tourOverview .today[data-day="2"]');
+  sh = await shownRow();
+  check(sh.rows === 3 && sh.pressed === 'false,false,false' && sh.range === null, `a second tap: the whole trip again (${JSON.stringify({ ...sh, pts: undefined })})`);
+  await page.click('#tourOverview .today[data-day="3"]');
+  await page.keyboard.press('Escape');
+  sh = await shownRow();
+  check(sh.pressed === 'false,false,false' && sh.range === null && !sh.open, `Escape: the whole trip again (${JSON.stringify({ ...sh, pts: undefined })})`);
+  // keyboard: the pencil and the row are two stops
+  await page.focus('#tourOverview .todays > li:nth-child(2) button.dayedit');
+  await page.keyboard.press('Tab');
+  check(await page.evaluate(() => document.activeElement?.matches('#tourOverview .today[data-day="2"]')), 'Tab: from the pencil to its row (two stops)');
+  // the pencil opens the day (the day view): marked on the map and in the profile
+  await page.click('#tourOverview .todays > li:nth-child(2) button.dayedit');
   const range = await page.evaluate(() => window.__profileRange ?? null);
-  check(await page.locator('#tourOverview .today.sel').count() === 1, 'a day row is selected (its part marked on the map and in the profile)');
+  check(await page.locator('#tourOverview .dayview[data-day="2"]').count() === 1, 'a day row opens that day (its part marked on the map and in the profile)');
   void range;
+  const dv = await page.evaluate(() => { const a = document.getElementById('toAll')?.getBoundingClientRect(); const box = document.getElementById('tourOverview')?.getBoundingClientRect();
+    const title = document.querySelector('#tourOverview .dvtitle')?.getBoundingClientRect();
+    return { all: a?.height ?? 0, full: !!(a && box && a.width >= box.width - 2), above: !!(a && title && a.bottom <= title.top + 1),
+    pos: (document.querySelector('#tourOverview .dvtitle')?.textContent ?? '').replace(/\D+/g, '/').replace(/^\/|\/$/g, ''), add: document.getElementById('q')?.placeholder ?? '', button: !!document.getElementById('toAdd'),
+    pts: document.querySelectorAll('#points > li').length, shown: [...document.querySelectorAll('#points > li')].filter((li) => getComputedStyle(li).display !== 'none').length,
+    list: getComputedStyle(document.getElementById('pointsSection')).display !== 'none' }; });
+  // owner 2026-11-28: „‹ Alle Tage“ full width, 44 px, on top where the eye goes; under it „Tag 2 von 3“ with ‹ ›
+  check(dv.all >= 44 && dv.full && dv.above && dv.pos === '2/3' && new RegExp(lang === 'de' ? 'Ort zu Tag 2 hinzufügen' : 'day 2').test(dv.add) && !dv.button,
+    `the day view: a full-width 44 px „‹ ${lang === 'de' ? 'Alle Tage' : 'All days'}“ on top, „${lang === 'de' ? 'Tag 2 von 3' : 'Day 2 of 3'}“; one search field (owner 2026-11-29): the top field reads „add a place to day 2“, no second one in the day (${JSON.stringify(dv)})`);
+  check(dv.list && dv.shown >= 1 && dv.shown <= dv.pts, `the day's own points in the list (${dv.shown} of ${dv.pts})`);
+  const dprof = await page.evaluate(() => ({ title: document.getElementById('profTitle')?.textContent ?? '', day: !!document.querySelector('#profile[data-day]'),
+    axis: document.querySelector('#profile .axis span:last-child')?.textContent ?? '', borders: document.querySelectorAll('#profile .dayborder').length,
+    km: document.querySelector('#tourOverview .dvstats b')?.textContent ?? '' }));
+  const kmOf = (x) => { const m = x.match(/([\d.,]+)\s*(k?m)/); return m ? parseFloat(m[1].replace(',', '.')) / (m[2] === 'm' ? 1000 : 1) : NaN; };
+  const dayKm = kmOf(dprof.km), axisKm = kmOf(dprof.axis);
+  check(dprof.title === (lang === 'de' ? 'Höhenprofil · Tag 2' : 'Elevation profile · Day 2') && dprof.day && dprof.borders === 0 && Math.abs(dayKm - axisKm) <= 0.15,
+    `„Höhenprofil · Tag 2“: only that day's profile, 0 … its km (${JSON.stringify(dprof)})`);
+  await shot('3e-day-view');
+  await page.click('#toNext'); await page.waitForTimeout(200);
+  check(await page.locator('#tourOverview .dayview[data-day="3"]').count() === 1, '› goes to day 3');
+  await page.click('#toPrev'); await page.waitForTimeout(200);
+  check(await page.locator('#tourOverview .dayview[data-day="2"]').count() === 1, '‹ back to day 2');
+  const look = await page.evaluate(() => ({ range: window.__map.getPaintProperty('profile-range', 'line-color'),
+    rest: window.__map.getPaintProperty('planned-route', 'line-opacity') }));
+  check(look.range === '#1E3FAE' && look.rest === 0.35, `the day in route blue, the other days faded – no yellow (owner 2026-11-27 variant 3) (${JSON.stringify(look)})`);
+  // the space bar after the click keeps the day (owner 2026-11-27): the row keeps no focus to be clicked again
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(300);
+  const kept = await page.evaluate(() => ({ sel: document.querySelectorAll('#tourOverview .dayview').length,
+    // the day in the profile: the sheet's profile is the day's own (owner's sketch 2026-11-27) or the big one shades it
+    shade: !!document.querySelector('#profile[data-day]') || [...document.querySelectorAll('.profrange')].some((d) => !d.hidden && d.style.width && d.style.width !== '0.00%'),
+    rest: window.__map.getPaintProperty('planned-route', 'line-opacity') }));
+  check(kept.sel === 1 && kept.shade && kept.rest === 0.35, `after the space bar the day stays marked on the map and in the profile (${JSON.stringify(kept)})`);
+  // Space held = the eye: the path under the route shows, the day's mark leaves the map but stays in the profile
+  await page.keyboard.down(' ');
+  await page.waitForTimeout(200);
+  const peek = await page.evaluate(() => ({ range: window.__map.getLayoutProperty('profile-range', 'visibility'),
+    route: window.__map.getLayoutProperty('planned-route', 'visibility'),
+    shade: !!document.querySelector('#profile[data-day]') || [...document.querySelectorAll('.profrange')].some((d) => !d.hidden) }));
+  await page.keyboard.up(' ');
+  await page.waitForTimeout(200);
+  const peekBack = await page.evaluate(() => window.__map.getLayoutProperty("profile-range", "visibility"));
+  check(peek.range === 'none' && peek.route === 'none' && peek.shade && peekBack === "visible",
+    `space held: route and the day's mark hidden on the map, the profile keeps the day (${JSON.stringify(peek)}, after: ${peekBack})`);
+  await page.click('#toAll'); // „‹ Alle Tage“: the table again
+  check(await page.evaluate(() => window.__map.getPaintProperty('planned-route', 'line-opacity')) === 1 &&
+    await page.locator('#tourOverview .today').count() === 3, '„Alle Tage“: the table again, the whole route full');
+  const qAll = await page.evaluate(() => document.getElementById('q')?.placeholder ?? '');
+  check(!/Tag \d|day \d/i.test(qAll), `„Alle Tage“: the search field its own words again (${qAll})`);
+  // map → day (owner 2026-11-27): a click on day 3's stretch of the route opens day 3
+  const d3 = await page.evaluate(() => { const v = window.__days.lastView, r = v.rows[2], ends = v.ends;
+    return { from: r.fromM, to: r.toM, last: ends[ends.length - 1] }; });
+  void d3;
+  await page.evaluate(() => { const p = window.__map.getSource('planned-route').serialize().data.features.flatMap((f) => f.geometry.coordinates);
+    const [lo, la] = p[Math.floor(p.length * 0.92)]; window.__days.openDayAt(la, lo); });
+  sh = await shownRow();
+  check(sh.rows === 3 && !sh.open && sh.pressed === 'false,false,true', `a click on the last day's stretch shows that day (owner 2026-11-29: showing, not opening) (${JSON.stringify({ ...sh, pts: undefined })})`);
+  await page.click('#tourOverview .today[data-day="3"]');
 
   // 10 · Speichern as every plan: the saved code carries the days and the night
   await page.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 30_000 }).catch(() => {});
@@ -209,7 +389,7 @@ async function run(lang, viewport, shotPrefix) {
   const back = await page.evaluate(() => window.__engine.parse(location.href));
   check(back?.tour?.days === 3 && Object.keys(back.tour.nights).length === 1, `the plan in the address carries the tour (${JSON.stringify(back?.tour)?.slice(0, 80)})`);
   // a night change after Save asks for Save again
-  await page.click('#toPlus');
+  await daysStep('#dbPlus');
   await page.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 30_000 }).catch(() => {});
   check(await page.$eval('#menuSavePlan', (b) => b.dataset.state) === 'dark', 'a day more after Save: Speichern again');
   await page.evaluate(() => document.getElementById('undo').click()); // (a phone: the full sheet may cover the undo pill)
@@ -221,7 +401,7 @@ async function run(lang, viewport, shotPrefix) {
   if (viewport.width <= 700) {
     for (let k = 0; k < 3 && await page.$eval('#sheet', (s) => s.dataset.step) !== 'small'; k++) await page.click('#sheetStep');
   }
-  const overnight = lang === 'de' ? 'Übernachtung hier' : 'Overnight stop here';
+  const overnight = lang === 'de' ? 'Als Übernachtung' : 'Set as overnight stop';
   const menuRows = () => page.$$eval('.holdpopup .pointmenu button', (bs) => bs.map((b) => b.textContent.trim()));
   const pressPin = (k) => page.evaluate((k) => document.querySelectorAll('.pin')[k].dispatchEvent(new MouseEvent('click', { bubbles: true })), k);
   await pressPin(0);
@@ -236,7 +416,7 @@ async function run(lang, viewport, shotPrefix) {
     await page.waitForTimeout(1200);
     const at = await page.evaluate(() => { const pts = window.__days.h.routedPlan().legs.flatMap((l) => l.points); return pts[Math.floor(pts.length * 0.8)]; });
     await clickLngLat(at[1], at[0]);
-    await menuItem(lang === 'de' ? 'Einfügen' : 'Insert');
+    await menuItem(lang === 'de' ? 'Als Stopp' : 'Set as stop');
     await page.waitForFunction((n) => document.querySelectorAll('.pin').length > n, n0, { timeout: 30_000 }).catch(() => {});
     await settled();
     await waitView(() => window.__days.lastView?.ends.length === 2, 'the overview after Einfügen');
@@ -254,7 +434,7 @@ async function run(lang, viewport, shotPrefix) {
   v = await view();
   check(v.days === 3 && v.ends.filter((k) => k === 'OVERNIGHT').length === 2 && !v.ends.includes('PROPOSAL'),
     `the point is an Übernachtung: N stays 3, the grey one goes (${v.ends})`);
-  check(await page.locator('.pin.night .daysym.blue').count() === 2, 'the point is drawn as a blue moon');
+  check(await page.locator('.pin.night .daypill.blue').count() === 2, 'the point is drawn as a blue pill');
   // the grey one goes from the map too (owner 2026-11-20: a grey moon left between two blue ones) – no stale marker
   check(await page.locator('.dayend.proposal').count() === 0, 'no grey moon left on the map');
   await page.evaluate(() => document.getElementById('undo').click());
@@ -287,7 +467,7 @@ async function run(lang, viewport, shotPrefix) {
   check(!(await page.$('dialog.longroute')), 'a far point in a multi-day tour: no long-route question');
   const t0 = Date.now();
   if (viewport.width > 700) await shot('5-wait-box');
-  check(await page.locator('#waitwin .wwbar i').count() === 1, 'the wait window: one bar');
+  check(await page.locator('#waitwin .wwbar').count() === 1 && !/\d+ %/.test(await page.locator('#waitwin').textContent()), 'the wait window: one bar, no percent');
   check(await page.locator('#waitwin .wwcancel', { hasText: lang === 'de' ? 'Abbrechen' : 'Cancel' }).count() === 1, 'the wait window keeps Cancel');
   await settled();
   const waited = Date.now() - t0;
@@ -317,12 +497,77 @@ async function run(lang, viewport, shotPrefix) {
   // (the imported GPX tracks are saved routes too – one day, no „N Tage“)
   const savedStats = await statsOf('#planList li.saved:not([data-zuletzt])');
   check(savedStats.filter((s) => daysRe(3).test(s)).length === 1 && savedStats.filter((s) => !daysRe(3).test(s)).every((s) => !/ (Tage|days)/.test(s)), `the saved multi-day route's row: „3 ${lang === 'de' ? 'Tage' : 'days'} · …“ (${savedStats.join(' | ')})`);
+  const badges = await page.$$eval('#planList li.saved:not([data-zuletzt]) .daysbadge', (b) => b.map((x) => x.textContent));
+  check(badges.length === 1 && daysRe(3).test(badges[0]), `the app's badge „3 ${lang === 'de' ? 'Tage' : 'days'}“ on the multi-day route's picture, none on the others (${badges.join(' | ')})`);
+  // only the words, no calendar sign (the app's DaysBadge since dbeaf787a, Meine Touren V1 2026-11-30)
+  const badgeSigns = await page.$$eval('#planList li.saved:not([data-zuletzt]) .daysbadge svg, #planList li.saved:not([data-zuletzt]) .daysbadge .ic', (s) => s.length);
+  check(badgeSigns === 0, `the badge has no calendar sign, like the app (${badgeSigns})`);
   if (viewport.width > 700) await shot('6-my-routes');
   await page.click('#closePlans');
   if (viewport.width <= 700) { // the overview is in the full sheet (step 11 left it small)
     for (let k = 0; k < 3 && await page.$eval('#sheet', (s) => s.dataset.step) !== 'points'; k++) await page.click('#sheetStep');
   }
-  await page.click('#toPlus');
+  // a day limit through „+ Tageslimit“: chips „6 h / Tag“ and „1000 m ↑ / Tag“, each opens the box at its field
+  await page.click('#toLimit');
+  await page.waitForSelector('dialog.daysbox[open]');
+  check(await page.evaluate(() => document.activeElement?.id) === 'dbHours', '„+ Tageslimit“ opens the days box at the hours');
+  await page.fill('#dbHours', '6'); await page.fill('#dbAscent', '1000');
+  await page.waitForTimeout(500);
+  await page.click('#dbDone');
+  await page.waitForSelector('#toHours', { timeout: 20_000 }).catch(() => {});
+  const chips = await page.$$eval('.tochips .tochip', (cs) => cs.map((c) => c.textContent.trim()));
+  check(chips.length === 3 && /^6 h \/ (Tag|day)$/.test(chips[1]) && /^1[.,]?000 m ↑ \/ (Tag|day)$/.test(chips[2]), `the limit chips (${chips.join(' | ')})`);
+  // owner 2026-11-28: „Planung“ and the chips in one row at the sheet's 384 px – even with long values („12 Tage … 1.500 m“)
+  const row = await page.evaluate(() => {
+    const tops = () => [...document.querySelectorAll('.tochips > *')].map((e) => { const r = e.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 4) * 2; });
+    const now = tops();
+    const d = document.getElementById('toDays'), a = document.getElementById('toAscent');
+    const keep = [d?.firstChild?.textContent, a?.textContent];
+    if (d?.firstChild) d.firstChild.textContent = d.firstChild.textContent.replace(/^\d+/, '12');
+    if (a) a.textContent = a.textContent.replace(/^[\d.,]+/, '1.500');
+    const long = tops();
+    if (d?.firstChild) d.firstChild.textContent = keep[0]; if (a) a.textContent = keep[1];
+    return { now, long, w: Math.round(document.getElementById('sheet').getBoundingClientRect().width) };
+  });
+  if (viewport.width > 700) check(new Set(row.now).size === 1 && new Set(row.long).size === 1,
+    `„Planung“ + chips in one row at ${row.w} px, also with long values (${JSON.stringify(row)})`);
+  await shot('3d-chips-limits');
+  // the activity chip „Wandern · T2“ in one line next to Teilen · Umkehren (owner's glitch 2026-11-28: it wrapped)
+  const chipLines = await page.evaluate(() => { const sp = document.querySelector('#activityChip span'); if (!sp) return -1;
+    const r = sp.getBoundingClientRect(), lh = parseFloat(getComputedStyle(sp).lineHeight) || 20; return Math.round(r.height / lh); });
+  check(chipLines === 1, `the activity chip in one line (${chipLines} lines)`);
+  await page.click('#toAscent');
+  await page.waitForSelector('dialog.daysbox[open]');
+  check(await page.evaluate(() => document.activeElement?.id) === 'dbAscent', 'the ascent chip opens the days box at the ascent');
+  await page.click('#dbBack');
+  // a short day limit, then another activity: the days follow the limits (owner 2026-11-27: Hilden → München on foot
+  // 40 days, on the bike still 40 – PlanDays.followLimits); back on foot they come back
+  await page.click('#toHours');
+  await page.waitForSelector('dialog.daysbox[open]');
+  await page.fill('#dbHours', '0.25'); await page.waitForTimeout(800);
+  await page.click('#dbDone');
+  await page.waitForTimeout(1500);
+  await waitView(() => (window.__days.lastView?.days ?? 0) > 2, 'days for 15 min a day');
+  const footDays = await page.evaluate(() => window.__days.lastView?.days ?? 0);
+  await page.click('#activityChip'); await page.click('#activityMenu [data-group=bike]'); await shot('3f-activity-c'); await page.click('#activityMenu [data-act=BIKE_TOURING]');
+  // the days as the view shows them once they are worked out for the bike route (read in the same wait: the follow-up
+  // run of followLimits clears the view for a moment – a later read could see none)
+  const bikeDays = await page.waitForFunction((n) => { const d = window.__days.lastView?.days ?? n; return d > 0 && d < n ? d : false; }, footDays, { timeout: 60_000 })
+    .then((h) => h.jsonValue(), () => { check(false, 'waited for fewer days on the bike'); return 0; });
+  check(bikeDays < footDays, `another activity: the days follow the limits (on foot ${footDays}, by bike ${bikeDays})`);
+  await page.click('#activityChip'); await page.click('#activityMenu [data-group=hike]'); await page.click('#activityMenu [data-sac="2"]');
+  const backDays = await page.waitForFunction((n) => ((window.__days.lastView?.days ?? 0) === n ? n : false), footDays, { timeout: 60_000 })
+    .then((h) => h.jsonValue(), () => { check(false, 'waited for the foot days again'); return 0; });
+  check(backDays === footDays, `back on foot: ${footDays} days again (${backDays})`);
+  await page.click('#toHours');
+  await page.waitForSelector('dialog.daysbox[open]');
+  await page.fill('#dbHours', '6'); await page.waitForTimeout(800);
+  await page.click('#dbDone');
+  await page.waitForTimeout(1500);
+  await page.click('#toDays');
+  await page.waitForSelector('dialog.daysbox[open]');
+  for (let k = 0; k < 6 && !/^4\b/.test(await page.textContent('#dbN')); k++) { await page.click(/^[123]\b/.test(await page.textContent('#dbN')) ? '#dbPlus' : '#dbMinus'); await page.waitForTimeout(200); }
+  await page.click('#dbDone');
   await waitView(() => window.__days.lastView?.days === 4, '4 days before + New');
   if (viewport.width <= 700) await page.click('#menuBtn'); // a phone: Neu is in Plan ▾
   await page.click('#newPlan');

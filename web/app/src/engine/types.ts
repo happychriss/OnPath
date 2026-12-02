@@ -2,25 +2,35 @@ import type { Tour } from '../tourtext';
 export type Activity = 'BIKE_TOURING' | 'BIKE_TREKKING' | 'EBIKE' | 'MTB' | 'EMTB' | 'HIKE';
 
 export type EngineRequest =
-  | { id: number; type: 'config'; base: string; segments: string; packed?: boolean; lang?: string; slowMs?: number }
-  | { id: number; type: 'route' | 'plan'; points: string; activity: Activity; sac: number; pinned?: string; names?: string; rounds?: number }
+  | { id: number; type: 'config'; base: string; segments: string; packed?: boolean; lang?: string; slowMs?: number; slowDetourMs?: number;
+      /** The browser's JS heap limit in MB (Chromium's performance.memory.jsHeapSizeLimit); 0 = not told (Firefox, Safari). */
+      heapMb?: number }
+  // [kept] = only the legs routed already, the rest straight (Abbrechen / a crashed run – WebApi.planKept): nothing downloaded
+  | { id: number; type: 'route' | 'plan'; points: string; activity: Activity; sac: number; pinned?: string; names?: string; rounds?: number; kept?: boolean }
+  /** Legs a stopped worker had routed (its progress replies): into the browser's leg store of the fresh worker. */
+  | { id: number; type: 'legsGive'; legs: [string, string][] }
   | { id: number; type: 'encode'; plan: SharedPlan }
   | { id: number; type: 'parse'; text: string }
   | { id: number; type: 'edit'; op: string; points: string; index: number; to: number }
   | { id: number; type: 'rows'; points: string; names: string }
   | { id: number; type: 'searchAreas'; areas: { key: string; dir: string }[] }
   | { id: number; type: 'search'; text: string; lat: number; lon: number; route: string; category: string }
-  | { id: number; type: 'searchOnline'; text: string; photon: string; category: string }
+  | { id: number; type: 'searchOnline'; text: string; photon: string; category: string; places?: string }
   | { id: number; type: 'placePreview'; points: string; lat: number; lon: number }
   | { id: number; type: 'prefetch'; lat: number; lon: number }
   | { id: number; type: 'call'; fn: string; args: (string | number | boolean)[] }
   | { id: number; type: 'insert'; points: string; lat: number; lon: number; lineSnapM: number }
   | { id: number; type: 'gpxRead'; data: Uint8Array; fileName: string; activity: Activity; sac: number }
-  | { id: number; type: 'planFromTrack'; points: string; activity: Activity; sac: number }
+  // [segments] / [waypoints] / [plan] given = the track panel's „Als Plan übernehmen“ (WebTrackToPlan: the app's
+  // TrackToPlanState); [isPlan] = an exported plan GPX (its points come back as they are – no routing data needed)
+  | { id: number; type: 'planFromTrack'; points: string; activity: Activity; sac: number; plan?: string; segments?: string;
+      waypoints?: string; isPlan?: boolean }
   // round-trip suggestions (suggest.ts): the wish as JSON (WebSuggest.kt), [cells] = the map store root (cells/f2/…)
   | { id: number; type: 'suggest'; wish: string; cells: string }
   /** The page dropped plan [target] (superseded): skip it if it has not started routing yet. No answer. */
-  | { id: number; type: 'drop'; target: number };
+  | { id: number; type: 'drop'; target: number }
+  /** Abbrechen (owner 2026-11-27 „Laden stoppt auch“): every routing-data download stops, the map view's prefetch too. */
+  | { id: number; type: 'stopLoads' };
 
 /** A plan as it travels in a QR code or link (the app's SharedPlan / PlanCode). */
 export interface SharedPlan {
@@ -28,6 +38,14 @@ export interface SharedPlan {
   pinned: number[]; names: Record<string, string>; title: string | null;
   /** A multi-day tour (WebDays.kt): days, limits, night marks; null / missing = a normal plan. */
   tour?: Tour | null;
+  /** The hidden via points with their profile (the engine's text, detour-stitch.md §8.16): carried along, never read here. */
+  anchors?: string | null;
+  /** Its own „Markierten Wegen folgen“ level 0..2 (PlanCode tag 8); null / missing = this browser's setting. */
+  trails?: number | null;
+  /** The open day ends it came with (PlanCode tag 9, the engine's text): carried along for a plan that is not open, never read here. */
+  ends?: string | null;
+  /** This is the open plan: the worker takes its anchors as they are by then, [anchors] only if the plan has moved on. */
+  live?: boolean;
 }
 
 export interface PlanResult {
@@ -81,15 +99,25 @@ export interface EngineReply { id: number; ok: boolean; result?: RouteResult; pl
   unsupported?: boolean;
   /** A plan the page dropped (superseded): never routed, or its worker was stopped (client.ts restart). */
   cancelled?: boolean;
+  /**
+   * A plan refused before anything was downloaded: its routing data needs more memory than this browser's JS heap has
+   * (Chromium – an engine out of memory there takes the whole tab down, the page cannot catch it).
+   */
+  memory?: boolean;
   /** After a call that changed the undo / redo history: the history as text (Engine.historyExport), for a fresh worker. */
   history?: string;
+  /** With [history]: the open plan's anchors as the engine keeps them now ("" = none). */
+  anchors?: string;
   /** Problems the worker met itself (the leg store's IndexedDB) – for the page's problem log (diag.ts). */
   notes?: { area: string; message: string; detail: string }[] }
 /** What a plan waits for: the routing data under it ([bytes] still to download when it started, [done] of them
  * received so far – sizes from the rd5 files' index), then the router. */
 export type Progress = { phase: 'download'; bytes: number; done: number } | { phase: 'route' }
   /** A plan: [done] of [total] legs to route (the wait window's steps); a GPX track's fit: [text] "37 %". */
-  | { phase: 'legs'; text: string; done?: number; total?: number };
+  | { phase: 'legs'; text: string; done?: number; total?: number;
+      /** The legs finished since the last report (leg store name, text): kept by the page – a stopped or crashed worker's
+       *  finished legs stay (owner 2026-11-29 12:52) */
+      legs?: [string, string][] };
 
 /** One row of the Points list (the app's PlanPoints.rows). */
 export interface PointRow { i: number; role: 'START' | 'STOP' | 'GOAL'; name: string; legM: number | null; approx: boolean; loop: boolean;
@@ -110,7 +138,7 @@ export interface Hit {
 /** The place card's "Add to route" line (the app's AddPreview). */
 /** What adding a place does (the app's AddPreview / placeCardUi): button text, reason, index; or its role when planned. */
 export interface PlacePreview {
-  index?: number; existing?: number; label?: string; subtitle: string; addIsStart?: boolean; addIsDestination?: boolean;
+  index?: number; existing?: number; /** WaypointInsertion.Kind: START, DESTINATION, VIA_ON_LINE, VIA_BEST_FIT, ON_THE_WAY */ kind?: string; label?: string; subtitle: string; addIsStart?: boolean; addIsDestination?: boolean;
   /** Where adding it would join the route (WaypointInsertion.joinPoint) – the candidate's dashed preview line; null without a route. */
   join?: [number, number] | null;
 }

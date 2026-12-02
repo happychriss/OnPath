@@ -40,6 +40,33 @@ class RoutesGoWaitTest : RoutesFlowBase() {
         assertEquals("started exactly once", listOf("go"), started)
     }
 
+    /**
+     * Owner's Pixel 8, 2026-11-29 19:43: „Los geht's“ on München → Hilden took the line with 11 straight legs while the routing
+     * data was loading, and asked „Teile dieser Route wurden nicht gefunden“. It waits for the line calculated with the data.
+     */
+    @Test fun straightPartsWhileTheirDataLoadsAreWaitedForNotStarted() {
+        val app = App().also { it.routingNow = true }
+        val started = ArrayList<String>()
+        app.go.goFromRoutes(planned("Alm"), start = app.startsInto(started, "go")); app.settle()
+        val straight = PlannedRoute(listOf(PlannedLeg(listOf(a, c), true)), 4_000.0, 0.0, 0.0, 3_000.0, null)
+        Snapshot.withMutableSnapshot { app.dataLoading = true }
+        app.lineIs(routing = false, route = straight); app.settle()
+        assertTrue("the data is on its way: nothing started, nothing dropped", started.isEmpty() && traces().none { it.contains("no tour started") })
+        Snapshot.withMutableSnapshot { app.dataLoading = false }
+        app.lineIs(routing = true, route = straight); app.settle()
+        assertTrue(started.isEmpty())
+        app.lineIs(routing = false, route = route3()); app.settle()
+        assertEquals(listOf("go"), started)
+    }
+
+    @Test fun straightPartsWithNothingLoadingStartAsBefore() {
+        val app = App().also { it.routingNow = true }
+        val started = ArrayList<String>()
+        app.go.goFromRoutes(planned("Alm"), start = app.startsInto(started, "go")); app.settle()
+        app.lineIs(routing = false, route = PlannedRoute(listOf(PlannedLeg(listOf(a, c), true)), 4_000.0, 0.0, 0.0, 3_000.0, null)); app.settle()
+        assertEquals("the start path asks about the straight parts itself", listOf("go"), started)
+    }
+
     @Test fun aLineThatNeverComesEndsTheWaitWithoutAStart() {
         val app = App().also { it.routingNow = true }
         val started = ArrayList<String>()

@@ -9,8 +9,18 @@ object LiveStatusLine {
     const val NO_CONTACT_MS = 10 * 60_000L
     /** From here "no contact" turns from grey to amber. */
     const val NO_CONTACT_LONG_MS = 60 * 60_000L
-    /** Standing still shorter than this still reads as "on the way". */
-    const val PAUSE_MS = 5 * 60_000L
+    /** Standing still shorter than this still reads as "on the way" (owner 2026-11-26: „Macht gerade Pause“ from 10 min). */
+    const val PAUSE_MS = 10 * 60_000L
+    /** The phone's battery below this (per cent) is the line itself – „Akku 12 %“ (owner 2026-11-26). */
+    const val LOW_BATTERY_PCT = 15
+    /**
+     * „Etwas später als geplant“ (owner 2026-11-26: „in 30 % der Zeit ankommen“): the arrival the phone now expects is later
+     * than the planned one by more than this share of the planned time still to go (planned arrival − the last place's
+     * time) …
+     */
+    const val LATE_SHARE = 0.3
+    /** … and by at least this much – near the end a few minutes are no news. */
+    const val LATE_MIN_MS = 15 * 60_000L
 
     enum class Key {
         /** "Diese Tour wird nicht mehr geteilt." – the box is gone (stopped or expired); nothing else is shown. */
@@ -19,15 +29,19 @@ object LiveStatusLine {
         BROKEN,
         /** The box is not there yet or holds no head: "noch keine Daten". */
         NO_DATA,
-        /** "Tour beendet 16:42" ([Line.atMs]; [Line.arrived] adds "am Ziel"). */
+        /** "Angekommen · 16:52" when [Line.arrived], else "Tour beendet · 16:42" ([Line.atMs]). */
         ENDED,
-        /** "Kein Kontakt seit 25 Min. – ohne Netz normal. Letzter Ort 14:02" ([Line.minutes], [Line.atMs]; [Line.amber] after an hour). */
+        /** "Seit 25 Min. keine Meldung" – the fact only, no guess why ([Line.minutes], [Line.atMs]; [Line.amber] after an hour). */
         NO_CONTACT,
-        /** "Abseits der geplanten Route (150 m)" ([Line.metres]). */
+        /** "Akku 12 %" ([Line.percent]) – below [LOW_BATTERY_PCT]; it explains a phone that may go silent. */
+        LOW_BATTERY,
+        /** "Gerade etwas abseits der Route" ([Line.metres]). */
         OFF_ROUTE,
-        /** "Pause seit 12 Min." ([Line.minutes]). */
+        /** "Macht gerade Pause" ([Line.minutes] = how long). */
         PAUSE,
-        /** "Unterwegs · zuletzt vor 2 Min." ([Line.minutes]). */
+        /** "Etwas später als geplant · Ankunft ca. 17:10" ([Line.atMs] = the expected arrival) – [late]. */
+        LATE,
+        /** "Alles okay, unterwegs" ([Line.minutes] = since the last contact). */
         MOVING,
     }
 
@@ -37,10 +51,12 @@ object LiveStatusLine {
         val minutes: Int? = null,
         /** Metres off the route (OFF_ROUTE). */
         val metres: Int? = null,
-        /** A clock time to show (phone clock, ms): the end (ENDED) or the last place's time (NO_CONTACT). */
+        /** A clock time to show (phone clock, ms): the end (ENDED), the last place's time (NO_CONTACT), the arrival (LATE). */
         val atMs: Long? = null,
         val amber: Boolean = false,
         val arrived: Boolean = false,
+        /** The phone's battery in per cent (LOW_BATTERY). */
+        val percent: Int? = null,
     )
 
     /**
@@ -62,6 +78,8 @@ object LiveStatusLine {
         val quiet = maxOf(NO_CONTACT_MS, head.nextS.coerceIn(0, 3600) * 2000L)
         if (sinceLastWriteMs > quiet)
             return Line(Key.NO_CONTACT, minutes = ago, atMs = head.fix?.timeMs, amber = sinceLastWriteMs >= NO_CONTACT_LONG_MS)
+        val battery = head.batteryPct
+        if (battery != null && battery < LOW_BATTERY_PCT) return Line(Key.LOW_BATTERY, percent = battery, amber = true)
         if (!head.arrived && head.offRouteM != null && head.state == LiveState.RECORDING)
             return Line(Key.OFF_ROUTE, metres = head.offRouteM, amber = true)
         val still = head.stillS
@@ -70,6 +88,21 @@ object LiveStatusLine {
             val pause = (still ?: 0) * 1000L + sinceLastWriteMs.coerceAtLeast(0)
             if (head.state == LiveState.PAUSED || pause >= PAUSE_MS) return Line(Key.PAUSE, minutes = (pause / 60_000L).toInt())
         }
+        if (late(head)) return Line(Key.LATE, atMs = head.arrivalMs, amber = true)
         return Line(Key.MOVING, minutes = ago)
+    }
+
+    /**
+     * The expected arrival later than the planned one by more than [LATE_SHARE] of the planned time still to go, and by at
+     * least [LATE_MIN_MS]. Both times are the phone's own clock, so its skew cancels; no planned arrival (an older app, no
+     * plan), no arrival now, arrived or no place → never late.
+     */
+    fun late(head: LiveHead): Boolean {
+        val planned = head.plannedArrivalMs ?: return false
+        val now = head.arrivalMs ?: return false
+        val at = head.fix?.timeMs ?: return false
+        if (head.arrived || head.state != LiveState.RECORDING) return false
+        val delay = now - planned
+        return delay >= LATE_MIN_MS && delay > LATE_SHARE * (planned - at).coerceAtLeast(0)
     }
 }

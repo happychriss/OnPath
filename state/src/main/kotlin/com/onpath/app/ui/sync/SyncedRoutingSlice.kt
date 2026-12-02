@@ -14,9 +14,6 @@ import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.app.ui.plan.PlanRouteSlice
 import com.onpath.app.ui.routes.PlannedRow
 import com.onpath.app.ui.routes.SaveStore
-import com.onpath.strings.Res
-import com.onpath.strings.Txt
-import com.onpath.strings.sync_routing_other
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.withContext
@@ -33,13 +30,15 @@ interface SyncedRoutingHost {
     fun setSaved(name: String?, id: Long, points: List<GeoPoint>?)
     /** The route changed in the database: the backup of it. */
     fun tourChanged(id: Long)
+    /** Routing data along [points] is wanted (a plan from the browser could not be routed yet). */
+    fun loadRoutingData(points: List<GeoPoint>) = Unit
 }
 
 /**
  * Routes that come from the browser, on the phone (cut out of `AppViewModel`, rebuild phase 2 piece 15; the rule about what
  * may be stored is [SyncedRouting.storable], when a pass runs is [SyncDriver]): the routing of the plans that came
  * ([routeSyncedPlans], on the background routing dispatcher; the ones without routing data wait for the data and are routed
- * by [routeWaiting]), what opening a synced plan says ([syncRoutingCheck]: the grey line, tiles to check) and the open plan
+ * by [routeWaiting]), what opening a synced plan says ([syncRoutingCheck]: the log, tiles to check) and the open plan
  * following its saved route when the browser renamed or deleted it ([followSyncedSavedPlan]).
  */
 class SyncedRoutingSlice(
@@ -51,12 +50,11 @@ class SyncedRoutingSlice(
     private val io: CoroutineDispatcher,
 ) {
     /**
-     * A saved route opened as the plan: when it is a synced plan, the grey line if the browser routed it with another
-     * fingerprint, and its tiles checked for newer routing data (field 8 newer than the phone's, or without field 8
+     * A saved route opened as the plan: when it is a synced plan, a log line if the browser routed it with another
+     * fingerprint (no line on screen, Chriss 2026-11-29), and its tiles checked for newer routing data (field 8 newer than the phone's, or without field 8
      * older than 7 days – plansync/SyncRouting.opened).
      */
     fun syncRoutingCheck(t: Tour, pts: List<GeoPoint>) {
-        planRoute.syncRoutingNote = null
         if (t.uuid.isEmpty()) return
         scope.launchSafe("app", "syncRoutingCheck") {
             val o = withContext(io) {
@@ -65,10 +63,7 @@ class SyncedRoutingSlice(
                 }
             } ?: return@launchSafe
             if (plan.linkId != t.id || plan.points.toList() != pts) return@launchSafe // another plan or edited meanwhile
-            if (o.otherRouting) {
-                Problems.info("sync", "Opened plan was routed in the browser with another routing fingerprint – grey line shown")
-                planRoute.syncRoutingNote = Txt.s(Res.string.sync_routing_other)
-            }
+            if (o.otherRouting) Problems.info("sync", "Opened plan was routed in the browser with another routing fingerprint")
             if (o.refresh.isNotEmpty()) host.refreshRoutingTiles(o.refresh, "opened a synced plan")
         }
     }
@@ -81,7 +76,7 @@ class SyncedRoutingSlice(
             val read = withContext(io) { runCatching { store.getTour(id) } }
             val t = read.getOrElse { Problems.warn("db", "Saved route not read after a browser change; the plan stays linked", it); return@launchSafe }
             if (plan.linkId != id) return@launchSafe
-            if (t == null || t.deletedMs != null) host.setSaved(null, -1, null) else if (t.name != plan.linkName) host.setSaved(t.name, id, plan.savedPoints)
+            if (t == null || t.deletedMs != null) host.setSaved(null, -1, null) else if (t.name != plan.linkName) plan.relinking { host.setSaved(t.name, id, plan.savedPoints) } // a rename is no save
         }
     }
 
@@ -95,9 +90,11 @@ class SyncedRoutingSlice(
 
     /**
      * Routes from the browser are saved with their points as the line; here they get the real route (the router, the
-     * pace) like a route saved on the phone. No routing data there yet: the points stay – opening the route routes it.
+     * pace) like a route saved on the phone. No routing data there yet: the points stay, the data is asked for
+     * ([SyncedRoutingHost.loadRoutingData]) and the route is routed when it arrives ([routeWaiting]) or when it is opened.
+     * [routed] hears each route whose line was stored (a trip from a plan link: its open day sheet follows).
      */
-    fun routeSyncedPlans(ids: List<Long>) {
+    fun routeSyncedPlans(ids: List<Long>, routed: (Long) -> Unit = {}) {
         if (ids.isEmpty()) return
         scope.launchSafe("app", "routeSyncedPlans") {
             for (id in ids.distinct()) {
@@ -107,12 +104,14 @@ class SyncedRoutingSlice(
                 if (t.kind != TourKind.PLANNED || t.waypoints.size < 2 || t.deletedMs != null) continue
                 val act = planRoute.activityOrNull(t.activity) ?: Activity.HIKE
                 val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
+                // an unknown activity is routed as a hike: detour points that lie on another profile do not count and are not stored
+                val anchors = com.onpath.app.routing.AnchorSet.of(t.anchors, planRoute.activityOrNull(t.activity), t.sac).forProfile(act, t.sac)
                 val f = planRoute.planFactors(act)
                 val r = withContext(planRoute.threads.background) {
                     try {
-                        val eng = planRoute.routingEngine()
+                        val eng = planRoute.routingEngine(t.trails)
                         if (eng is com.onpath.app.routing.StraightLineEngine) null
-                        else planRoute.withModelTime(Planner(eng, com.onpath.app.routing.RouteCancel(), legs = planRoute.legCache).plan(pts, act, t.sac, t.pinned), act, f)
+                        else planRoute.withModelTime(Planner(eng, com.onpath.app.routing.RouteCancel(), legs = planRoute.legCacheOf(t.trails)).plan(com.onpath.app.routing.PlanAnchors.expand(pts, anchors, t.pinned), act, t.sac), act, f)
                     } catch (e: Exception) {
                         Problems.warn("sync", "A route from the browser could not be routed; it keeps its points until opened", e); null
                     }
@@ -121,6 +120,7 @@ class SyncedRoutingSlice(
                 if (!SyncedRouting.storable(r)) {
                     Problems.trace("sync", "Route \"${t.name}\" from the browser: no routing data there yet – points kept, routed later")
                     syncRoutingLater += id
+                    host.loadRoutingData(com.onpath.app.routing.PlanAnchors.expand(pts, anchors, t.pinned).points)
                     continue
                 }
                 val ok = withContext(io) {
@@ -128,14 +128,14 @@ class SyncedRoutingSlice(
                         // changed again meanwhile (a newer sync, or the user's own save of another activity / T level / pins
                         // with the same stops): leave it as it is – the write would put the old values back
                         val now = store.getTour(id)
-                        now != null && now.waypoints == t.waypoints && now.activity == t.activity && now.sac == t.sac && now.pinned == t.pinned &&
+                        now != null && now.waypoints == t.waypoints && now.activity == t.activity && now.sac == t.sac && now.pinned == t.pinned && now.anchors == t.anchors && now.trails == t.trails &&
                             store.replacePlanned(id, PlannedRow(act.name, t.sac, r.distanceM, r.ascentM, r.descentM,
                             r.durationS, listOf(r.points.map { TrackPoint(it.lat, it.lon, it.ele) }), t.waypoints, t.pinned,
-                            planRoute.difficultyOf(r, act)))
+                            planRoute.difficultyOf(r, act), anchors = anchors))
                             .also { if (it) { planRoute.plannedTimes.remove(id); planRoute.storePlanTimes(id, r, act) } }
                     } catch (e: Exception) { Problems.error("db", "A routed route from the browser could not be saved", e); false }
                 }
-                if (ok) host.tourChanged(id)
+                if (ok) { host.tourChanged(id); routed(id) }
             }
             host.refreshTours()
         }

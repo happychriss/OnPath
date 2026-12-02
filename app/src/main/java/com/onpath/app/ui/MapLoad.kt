@@ -28,96 +28,6 @@ import com.onpath.app.ui.progress.WaitWindowUi
 import com.onpath.app.ui.progress.WaitWindowView
 
 /**
- * The wait window while the user waits for the map of a place (form A, owner 2026-11-19 „ich muss warten“): the first map
- * of their area, a point set / searched / tapped where there is no detailed map, a route computed while the visible map
- * has none ([MapLoadWait]), routing data. One frame: "Karte für deine Gegend", ONE bar 0–100 over all steps with its
- * number – each step its learned share ([StepShares]), never back, never standing ([OneBar]) –, at most 3 step rows
- * „vorbereitet · lädt Karte + Routendaten · einfügen“ (missing routing data is part of the loading step, never a 4th
- * row), the time left once it can be estimated, Cancel. Closes by itself only when everything is there; Cancel stops it
- * ([MapLoadCancel]). Background loads (the map for here when the app opens, route corridor, on tour, newer versions)
- * show the sign beside the map instead (form B).
- */
-data class MapLoadUi(
-    /** What happens: the running step (PREPARING / LOADING / FINISHING) or why it waits / failed. */
-    val kind: Kind,
-    /** 0..100 over all steps ([OneBar]): never back, never standing, 100 only when everything is there. */
-    val percent: Int,
-    /** Estimated seconds left; null = not estimable yet (no line). */
-    val secondsLeft: Int?,
-    /** Failure: plain reason. */
-    val reason: String? = null,
-    val retryable: Boolean = false,
-    /** How many regions (map cells – never called that on screen) the window waits for; 0 = only routing data. */
-    val regions: Int = 1,
-    val bytes: Long? = null,
-    /** Routing data loads too: part of the loading step („lädt Karte + Routendaten“). */
-    val routing: Boolean = false,
-    /** Of [regions]: already on the phone. */
-    val regionsDone: Int = 0,
-    /** The step the wait is in when it pauses (offline, Wi-Fi) – its rows stay where they were; null = by [kind]. */
-    val at: LoadStep? = null,
-    /** The running step is past its own estimate ([OneBar.late]): "dauert etwas länger…" instead of a frozen number. */
-    val late: Boolean = false,
-) {
-    /** FINISHING: everything is downloaded and is joined into the map / written into the routing file. */
-    enum class Kind { PREPARING, LOADING, FINISHING, OFFLINE, WIFI, FAILED }
-
-    val title: String get() = if (kind == Kind.FAILED) Txt.s(Res.string.maps_load_failed) else Txt.s(Res.string.wait_title_map)
-
-    /** Offline / waiting for Wi-Fi: the bar stands grey and the line says why. */
-    val paused: Boolean get() = kind == Kind.OFFLINE || kind == Kind.WIFI
-
-    /** The running step (the step rows' ● and where the bar's part ends). */
-    val step: LoadStep get() = at ?: when (kind) {
-        Kind.PREPARING -> LoadStep.PREPARE
-        Kind.FINISHING -> LoadStep.JOIN
-        else -> LoadStep.DOWNLOAD
-    }
-
-    /** The line under the bar: time left, or why it waits / what failed. */
-    val line: String? get() = when (kind) {
-        Kind.OFFLINE -> OFFLINE_TEXT
-        Kind.WIFI -> WIFI_TEXT
-        Kind.FAILED -> reason
-        else -> if (late) TimeLeft.LATE else secondsLeft?.let(TimeLeft::text)
-    }
-
-    /**
-     * The step rows: „vorbereitet · lädt Karte + Routendaten · einfügen“ (routing data only: „lädt Routendaten ·
-     * einfügen“) – never more than 3 ([WaitSteps]).
-     */
-    val steps: List<WaitStep> get() {
-        val load = when {
-            regions == 0 -> Txt.s(Res.string.wait_step_loading_routing)
-            routing -> Txt.s(Res.string.wait_step_loading_map_routing)
-            else -> Txt.s(Res.string.wait_step_loading_map)
-        }
-        val now = step
-        fun label(s: LoadStep): Pair<String, String?> = when (s) {
-            LoadStep.PREPARE -> (if (now == s) LoadPhase.PREPARING.text else if (now > s) Txt.s(Res.string.wait_step_prepared)
-                else Txt.s(Res.string.wait_step_prepare)) to null
-            LoadStep.DOWNLOAD -> if (now == s) load to LoadPhase.LOADING.text
-                else (if (now > s) Txt.s(Res.string.wait_step_loaded) else Txt.s(Res.string.wait_step_load)) to null
-            LoadStep.JOIN -> (if (now == s) LoadPhase.FINISHING.text else Txt.s(Res.string.wait_step_join)) to null
-        }
-        val all = if (regions == 0) listOf(LoadStep.DOWNLOAD, LoadStep.JOIN) else LoadStep.entries
-        return WaitSteps.of(all.map(::label), all.indexOf(now))
-    }
-
-    /** The window's look ([WaitWindowView]). */
-    val window: WaitWindowUi get() = WaitWindowUi(
-        when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
-        title, percent, if (kind == Kind.FAILED) emptyList() else steps, line, paused = paused, bar = kind != Kind.FAILED)
-
-    companion object {
-        val OFFLINE_TEXT: String get() = Txt.s(Res.string.maps_offline_text)
-        val WIFI_TEXT: String get() = Txt.s(Res.string.maps_wifi_text)
-        /** One-time load over mobile data while "Maps only on Wi-Fi" waits (window and question box; setting unchanged). */
-        val LOAD_ON_MOBILE: String get() = Txt.s(Res.string.maps_load_on_mobile)
-    }
-}
-
-/**
  * One wait for the map of a place, updated about every second (owner 2026-11-19 „each step measures itself“): the server
  * prepares the regions – its own time left ([PrepareProgress]) –, the bytes download – real bytes of the map and the
  * routing data –, the map is joined in – the bytes of the pieces in ([MapCells.joining]) – and the routing file is
@@ -128,11 +38,15 @@ data class MapLoadUi(
  */
 class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS: Int = DEFAULT_BUILD_S) {
     private val bar = OneBar()
+    /** The time left as said: only down, +10 s at first (owner 2026-11-27). */
+    private val countdown = com.onpath.app.domain.Countdown()
     private val clock = StepClock()
     private val prep = PrepareProgress(defaultBuildS)
     /** Routing data of this wait: its size and whether it was seen loading (gone = there). */
     private var routingBytes = 0L
     private var routingSeen = false
+    /** Sizes of the areas waited for as said so far (the phone, the download, the server). */
+    private val seen = HashMap<CellId, Long>()
     /** Download rate (bytes / s), measured over the whole wait. */
     private var rateAt = -1L
     private var rateBytes = 0L
@@ -150,11 +64,13 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
     /**
      * The window for [focus] (the regions waited for, [sizes] = installed sizes), [routing] (null = no routing data
      * waited for, or there), [joining] (what is joined into the map now) at [now] (uptime ms). Everything there: one
-     * last picture at 100 %, then null.
+     * last picture at 100 %, then null. [known] = the server's size of a region (null = not said yet); [besideLeft] = bytes
+     * that load beside the wait on the same line (region packages, routing data not waited for): they cost its time.
      */
     fun update(
         focus: Collection<CellId>, states: Map<CellId, CellState>, sizes: Map<CellId, Long>,
         routing: RoutingDataLoader.Status?, joining: MapCells.Joining?, now: Long,
+        known: (CellId) -> Long? = { null }, besideLeft: Long = 0L,
     ): MapLoadUi? {
         if (ended) return null
         // a gap (the screen was off, the window was hidden): the rates start their measuring afresh
@@ -171,7 +87,9 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
                 secondsLeft = null, late = false, at = null)
         }
         val map = focus.isNotEmpty()
-        fun size(c: CellId) = MapLoads.knownBytes(states[c], sizes[c]) ?: MapLoads.ESTIMATED_REGION_BYTES
+        focus.forEach { c -> (MapLoads.knownBytes(states[c], sizes[c]) ?: known(c))?.let { seen[c] = it } }
+        fun size(c: CellId) = seen[c] ?: MapLoads.ESTIMATED_REGION_BYTES
+        val sized = focus.all { it in seen }
         val mapBytes = focus.sumOf(::size)
         // prepare: per region the server's time left (re-anchored with each new estimate), never back
         val prepFrac = if (!map) 1.0 else focus.map { c ->
@@ -210,7 +128,19 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         fun share(s: LoadStep) = shares.of(s) / sum
         val frac = mapOf(LoadStep.PREPARE to prepFrac, LoadStep.DOWNLOAD to dlFrac, LoadStep.JOIN to joinFrac)
         val raw = steps.sumOf { share(it) * frac.getValue(it) }
-        val step = steps.firstOrNull { frac.getValue(it) < DONE } ?: LoadStep.JOIN
+        val many = focus.size > 1
+        // several areas: the step that really runs (the batch being joined, else a download, else the server prepares) – an
+        // area not asked for yet must not hold the window at „wird vorbereitet“ (Chriss 2026-11-29, München → Hilden)
+        val busy = open.map(::st)
+        val unprepared = busy.any { it.preparing }
+        val step = (if (!many) null else when {
+            busy.any { it == CellState.Installing } -> LoadStep.JOIN
+            busy.any { it is CellState.Downloading } -> LoadStep.DOWNLOAD
+            unprepared -> LoadStep.PREPARE
+            else -> null
+        }) ?: steps.firstOrNull { frac.getValue(it) < DONE } ?: LoadStep.JOIN
+        val done = if (!many) null else setOfNotNull(LoadStep.PREPARE.takeIf { !unprepared },
+            LoadStep.DOWNLOAD.takeIf { !unprepared && dlFrac >= DONE })
         // where the running step's part ends – with what later steps already did (routing data loads while the map is prepared)
         val stepEnd = steps.takeWhile { it != step }.sumOf { share(it) } + share(step) +
             steps.dropWhile { it != step }.drop(1).sumOf { share(it) * frac.getValue(it) }
@@ -220,7 +150,9 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         val kind = when {
             (map && openStates.isNotEmpty() && openStates.all { it is CellState.Failed }) || (!map && rp == RoutingDataLoader.Phase.FAILED) ->
                 MapLoadUi.Kind.FAILED
-            openStates.any { it is CellState.Offline } || rp == RoutingDataLoader.Phase.OFFLINE -> MapLoadUi.Kind.OFFLINE
+            openStates.any { it is CellState.Offline && !it.serverSide } || rp == RoutingDataLoader.Phase.OFFLINE -> MapLoadUi.Kind.OFFLINE
+            // the server answered "busy" / its own error: online, it waits for the server – said as such, never "no internet"
+            openStates.any { it is CellState.Offline } -> MapLoadUi.Kind.SERVER
             openStates.none { it is CellState.Queued || it is CellState.Building || it == CellState.Requested || it == CellState.None ||
                 it is CellState.Downloading || it == CellState.Installing } &&
                 (openStates.any { it is CellState.WaitingForWifi } || rp == RoutingDataLoader.Phase.WIFI) &&
@@ -229,15 +161,26 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
             step == LoadStep.JOIN -> MapLoadUi.Kind.FINISHING
             else -> MapLoadUi.Kind.LOADING
         }
-        val running = kind != MapLoadUi.Kind.FAILED && kind != MapLoadUi.Kind.OFFLINE && kind != MapLoadUi.Kind.WIFI
+        val running = kind != MapLoadUi.Kind.FAILED && kind != MapLoadUi.Kind.OFFLINE && kind != MapLoadUi.Kind.WIFI && kind != MapLoadUi.Kind.SERVER
         // paused: no step time, and the rates measure afresh afterwards
         if (running) { measureRate(mapGot + rGot, now); measureJoin(joinFrac, now); joining?.let { j -> measureJoinSpeed(j.done, now) } }
         else { rateAt = -1L; joinAt = -1L; speedAt = -1L }
         clock.at(step, now, running)
+        // a number only from facts: every size said, every area's build time said by the server
+        val told = when {
+            many && step != LoadStep.PREPARE && unprepared -> false
+            step == LoadStep.DOWNLOAD && map && !sized -> false
+            step == LoadStep.PREPARE -> busy.filter { it.preparing }.all { (it as? CellState.Queued)?.etaS != null || (it as? CellState.Building)?.etaS != null }
+            else -> true
+        }
+        // what comes after the running step: the rest of the bytes, then every batch written into the store
+        val joinS = (sizes.filterKeys { it !in seen }.values.sum() + mapBytes) / joinBytesPerS
+        val loadS = rate?.takeIf { it > 0 }?.let { (allBytes - mapGot - rGot + besideLeft) / it }
         // the step's own time left: the server's estimate, the bytes at the measured rate, the pieces at their pace
         val stepLeftS: Int? = when (step) {
             LoadStep.PREPARE -> focus.mapNotNull { c -> prep.leftS(c.id, st(c), now) }.maxOrNull()
-            LoadStep.DOWNLOAD -> rate?.takeIf { it > 0 }?.let { ((allBytes - mapGot - rGot) / it).toInt() }
+                ?.let { it + ((allBytes + besideLeft) / lastRate + joinS).toInt() }
+            LoadStep.DOWNLOAD -> if (!sized) null else loadS?.let { (it + joinS * (1 + (it / BATCH_S).toInt())).toInt() }
             // the pieces at their pace; not reported (yet): the map's size – the store is rewritten with the new areas –
             // at this phone's measured join speed ([joinBytesPerS])
             LoadStep.JOIN -> joinRate?.takeIf { it > 0 }?.let { ((1 - joinFrac) / it).toInt() }
@@ -245,14 +188,19 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         }
         val pct = bar.next(raw, stepEnd, stepLeftS?.let { it * 1000L }, now, paused = !running,
             stepStart = steps.takeWhile { it != step }.sumOf { share(it) })
-        val left = if (running) TimeLeft.seconds(bar.share, clock.elapsed, stepLeftS) else null
+        val left = countdown.next(if (running && told) TimeLeft.seconds(bar.share, clock.elapsed, stepLeftS) else null, now, paused = !running)
+            ?.takeIf { running && told }
         val failed = openStates.filterIsInstance<CellState.Failed>()
         return MapLoadUi(kind, pct, left,
-            reason = if (kind != MapLoadUi.Kind.FAILED) null else if (!map) RoutingLoads.FAILED_TEXT
+            reason = if (kind == MapLoadUi.Kind.SERVER) openStates.firstNotNullOfOrNull { (it as? CellState.Offline)?.message }
+                else if (kind != MapLoadUi.Kind.FAILED) null else if (!map) RoutingLoads.FAILED_TEXT
                 else if (failed.any { it.retryable }) Txt.s(Res.string.maps_load_failed_retry) else failed.firstOrNull()?.message,
             retryable = kind == MapLoadUi.Kind.FAILED && (!map || failed.any { it.retryable }),
-            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.size - open.size,
-            at = step.takeIf { !running }, late = running && bar.late).also { last = it }
+            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.size - open.size, failed = busy.count { it is CellState.Failed },
+            at = step.takeIf { !running }, late = running && countdown.expired && !many, done = done,
+            // both numbers are sizes the server named – never a guess
+            gotBytes = (mapGot + rGot).takeIf { sized && map && (!routingSeen || rTotal > 0) },
+            building = openStates.any { it is CellState.Queued || it is CellState.Building }).also { last = it }
     }
 
     /** How long each step of this wait really ran – what [StepShares.learn] learns from. */
@@ -277,7 +225,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         if (rateAt < 0 || bytes < rateBytes) { rateAt = now; rateBytes = bytes; return }
         val dt = (now - rateAt) / 1000.0
         if (dt < 2) return
-        if (bytes > rateBytes) { val r = (bytes - rateBytes) / dt; rate = rate?.let { it * 0.7 + r * 0.3 } ?: r }
+        if (bytes > rateBytes) { val r = (bytes - rateBytes) / dt; rate = (rate?.let { it * 0.7 + r * 0.3 } ?: r).also { lastRate = it.coerceIn(MIN_RATE_BPS, MAX_RATE_BPS) } }
         rateAt = now; rateBytes = bytes
     }
 
@@ -301,118 +249,87 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
          * field's Galaxy S10 wrote 495 MB in about 20 s); bounded. For a join that cannot report: its time from the map's size.
          */
         @Volatile var joinBytesPerS: Double = 20.0 * 1_048_576
+        /** The last measured download rate (bytes / s), for a wait that has not downloaded yet; start 1 MB/s. */
+        @Volatile var lastRate: Double = 1.0 * 1_048_576
+        private const val MIN_RATE_BPS = 0.1 * 1_048_576
+        private const val MAX_RATE_BPS = 20.0 * 1_048_576
+        /** Finished areas are joined at least this often while more load ([MapCells.MAX_BATCH_MS]). */
+        private const val BATCH_S = MapCells.MAX_BATCH_MS / 1000
+        /** The server has not got it ready (or was not asked yet). */
+        private val CellState.preparing get() = this == CellState.None || this == CellState.Requested || this is CellState.Queued || this is CellState.Building
+
         private const val MIN_JOIN_BPS = 1.0 * 1_048_576
         private const val MAX_JOIN_BPS = 500.0 * 1_048_576
     }
 }
 
-/** Sizes of map regions for the question before a tap's download, and for the windows. Pure. */
-object MapLoads {
-    /** "2 regions · ≈ 18 MB" (the tap question). */
-    fun askText(regions: Int, bytes: Long): String = Txt.p(Res.plurals.maps_ask_text, regions, regions, mb(bytes))
-
-    /** Size of a region when the server has not said it yet. */
-    const val ESTIMATED_REGION_BYTES = 9L * 1_048_576
-
-    /** Known size of a region (installed, downloading, waiting for Wi-Fi), else null. */
-    fun knownBytes(s: CellState?, installed: Long?): Long? = installed
-        ?: (s as? CellState.Downloading)?.totalBytes?.takeIf { it > 0 }
-        ?: (s as? CellState.WaitingForWifi)?.bytes
-
-    /** Total size: known sizes, [ESTIMATED_REGION_BYTES] for the rest. */
-    fun estimate(cells: Collection<CellId>, states: Map<CellId, CellState>, sizes: Map<CellId, Long>): Long =
-        cells.sumOf { knownBytes(states[it], sizes[it]) ?: ESTIMATED_REGION_BYTES }
+/** Which areas the window still waits for when the plan's route changes (Chriss 2026-11-29 20:13). Pure. */
+object RouteWaitRule {
+    /** Of [waited]: the areas no route asked for (a searched place, a point), and those of the route that [keep] still needs. */
+    fun left(waited: Set<CellId>, route: (CellId) -> Boolean, keep: Set<CellId>): Set<CellId> = waited.filterTo(HashSet()) { !route(it) || it in keep }
 }
 
-/**
- * When the user waits for a map job in the modal. Pure, unit-tested.
- *
- * Field bug 2026-11-08 (owner, fresh install): the location granted in the phone setup gave the first fix, the map for
- * here started loading (T3) and – the empty world map counting as "the view has no detailed map" – the modal opened
- * over the setup guide: the user had to wait inside the onboarding. The map for here (opening the app, the first start
- * too) loads in the background only; and no modal ever covers the phone setup.
- */
-object MapLoadWait {
-    /**
-     * [job] opens / joins the modal: the user's own point / search / tap ([CellJob.own]), or a job loaded while the
-     * visible map has no detailed map – but never the map for here ([CellWhy.HERE]: the user only opened the app).
-     */
-    fun waits(job: com.onpath.app.cells.CellJob, viewWithoutDetail: Boolean): Boolean =
-        job.own != null || (viewWithoutDetail && job.why != com.onpath.app.cells.CellWhy.HERE)
-
-    /** The modal to show: none while the phone setup (welcome page / guide) is open – the map loads on behind it. */
-    fun shown(ui: MapLoadUi?, setupOpen: Boolean): MapLoadUi? = if (setupOpen) null else ui
-}
-
-/**
- * Modal → Cancel: **Cancel = stop** (owner). The regions the modal waited for stop loading (installed ones stay; the
- * server may finish its build – the next request is then quick), no card follows for that job, the searched place's
- * ring goes when a search / shared place started it and its map is still missing (map there = the ring stays), a point
- * the user set stays in the plan, the map stays where it is.
- * Setting a point or searching there again loads anew. Pure, unit-tested.
- */
-object MapLoadCancel {
-    data class Outcome(
-        /** Regions to drop from the queue (not installed). */
-        val stop: List<CellId>,
-        /** Remove the candidate marker (searched / shared place). */
-        val clearSearchMark: Boolean,
-        /** The plan sheet's card for this job goes too (no "waiting for Wi-Fi" afterwards). */
-        val closeCard: Boolean,
-    )
-
-    /**
-     * [waitedFor]: the modal's regions; [job] / [jobWaited]: the card's job and whether the modal waited for it;
-     * [installed]: regions on the phone; [bySearch]: a search / shared place opened (or joined) the modal.
-     */
-    fun decide(
-        waitedFor: Set<CellId>, job: com.onpath.app.cells.CellJob?, jobWaited: Boolean, installed: Set<CellId>,
-        bySearch: Boolean,
-    ): Outcome {
-        val closeCard = job != null && jobWaited
-        val all = LinkedHashSet<CellId>(waitedFor)
-        if (closeCard) all += job!!.cells
-        // the ring goes only when Cancel really stops the searched place's map (field 2026-11-07, S10: the map for the
-        // place was there, the window still showed – Cancel then took the destination too). The map is there / only
-        // routing data was waited for: the found place stays until the user acts on it.
-        val stopsItsMap = waitedFor.any { it !in installed }
-        return Outcome(all.filter { it !in installed }, bySearch && stopsItsMap, closeCard)
-    }
+/** What loads beside a wait on the same line and so costs its time (Chriss 2026-11-29: „alles Laufende zählt“). Pure. */
+object MapBeside {
+    /** Bytes still to come of the region packages of [focus] and of [routing] (routing data the window does not wait for). */
+    fun left(focus: Collection<CellId>, state: (CellId) -> CellState, known: (CellId) -> Long?, routing: RoutingDataLoader.Status?): Long =
+        CellId.packagesFor(focus).sumOf { p ->
+            when (val s = state(p)) {
+                is CellState.Downloading -> if (s.totalBytes > 0) s.totalBytes - s.doneBytes else known(p) ?: 0L
+                CellState.Requested, is CellState.Queued, is CellState.Building -> known(p) ?: 0L
+                else -> 0L
+            }.coerceAtLeast(0L)
+        } + (routing?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }?.let { it.totalBytes - it.doneBytes } ?: 0L).coerceAtLeast(0L)
 }
 
 class MapLoadCallbacks(
     val onCancel: () -> Unit = {}, val onRetry: () -> Unit = {}, val onClose: () -> Unit = {},
     /** "Load now over mobile data" while it waits for Wi-Fi (once; the setting stays). */
     val onLoadOnMobile: () -> Unit = {},
+    /** „Einstellung ändern“: Settings → Offline maps (the window makes room and comes back). */
+    val onSetting: () -> Unit = {},
+    /** The window shows / went (after its no-flash gate): the other map notices stay away meanwhile (owner 2026-11-27). */
+    val onShown: (Boolean) -> Unit = {},
 )
 
 
 /**
  * The window over the map. [ui] null = nothing to wait for. No flash (owner rule): it appears only when the wait lasts
- * ≥ 1 s, a step shows ≥ 2.5 s (the bar keeps moving), a tap answers at once ([NoFlash]).
+ * as long as [com.onpath.app.ui.progress.WaitForm] says (the loop before it, [MapWaitTitle]); a failure at once, a pause (offline, Wi-Fi,
+ * the server) after 1 s; a step shows ≥ 2.5 s (the bar keeps moving), a tap answers at once ([NoFlash]).
  */
 @Composable
 fun MapLoadModal(ui: MapLoadUi?, cb: MapLoadCallbacks) {
-    val gate = remember { NoFlash<MapLoadUi.Kind>(urgent = { it == MapLoadUi.Kind.FAILED }) }
+    val waited = com.onpath.app.ui.progress.rememberWaited(ui != null)
+    val box = ui?.opensBox(waited) == true
+    // [urgent]: a failure, and everything once the wait is long enough for the box (a step's change must not start the time anew)
+    val urgent = androidx.compose.runtime.rememberUpdatedState(box)
+    val gate = remember { NoFlash<MapLoadUi.Kind>(showDelayMs = com.onpath.app.ui.progress.WaitForm.PAUSE_MS, urgent = { it == MapLoadUi.Kind.FAILED || urgent.value }) }
     val lastRef = remember { arrayOfNulls<MapLoadUi>(1) }
+    val opened = remember { booleanArrayOf(false) } // once open it stays through its steps
     if (ui != null) lastRef[0] = ui
-    val kind = rememberNoFlash(ui?.kind, gate) ?: return
-    val shown = (ui ?: lastRef[0])?.copy(kind = kind) ?: return
+    val gated = rememberNoFlash(ui?.takeIf { box || it.paused || it.kind == MapLoadUi.Kind.FAILED || opened[0] }?.kind, gate)
+    opened[0] = gated != null && ui != null
+    androidx.compose.runtime.SideEffect { com.onpath.app.ui.progress.MapWaitTitle.now = ui?.takeIf { gated == null && !it.asked }?.title }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.onpath.app.ui.progress.MapWaitTitle.now = null } }
+    androidx.compose.runtime.LaunchedEffect(gated != null) { cb.onShown(gated != null) }
+    val kind = gated ?: return
+    val shown = (ui ?: lastRef[0])?.copy(kind = kind, why = com.onpath.app.ui.progress.RouteWhy.text()) ?: return
     fun acted(f: () -> Unit): () -> Unit = { gate.userActed(android.os.SystemClock.uptimeMillis()); f() }
-    val c = MapLoadCallbacks(acted(cb.onCancel), acted(cb.onRetry), acted(cb.onClose), acted(cb.onLoadOnMobile))
-    WaitWindowDialog(shown.window, mapLoadButtons(shown, c))
+    val c = MapLoadCallbacks(acted(cb.onCancel), acted(cb.onRetry), acted(cb.onClose), acted(cb.onLoadOnMobile), acted(cb.onSetting))
+    WaitWindowDialog(shown.window, mapLoadButtons(shown, c), c.onSetting)
 }
 
 /** The window's content (also used by the screenshot tests, which cannot show a Dialog window). */
 @Composable
-fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window, mapLoadButtons(ui, cb))
+fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window, mapLoadButtons(ui, cb), onSetting = cb.onSetting)
 
-/** Cancel (+ "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
+/** „Im Hintergrund laden“ – the window goes, nothing stops (+ "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
 @Composable
 private fun mapLoadButtons(ui: MapLoadUi, cb: MapLoadCallbacks): List<WaitButton> = if (ui.kind == MapLoadUi.Kind.FAILED)
     listOfNotNull(WaitButton(str(Res.string.common_close), cb.onClose),
         if (ui.retryable) WaitButton(str(Res.string.common_try_again), cb.onRetry) else null)
-else listOfNotNull(WaitButton(str(Res.string.common_cancel), cb.onCancel),
+else listOfNotNull(WaitButton(str(Res.string.maps_to_background), cb.onCancel),
     if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, cb.onLoadOnMobile) else null)
 
 /** A tap on the world map where there is no detailed map: never a silent download from a tap (owner). */

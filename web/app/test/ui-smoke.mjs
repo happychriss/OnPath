@@ -44,7 +44,7 @@ const clickAt = async (lon, lat) => {
     }
     return [q.x, q.y];
   }, [lon, lat]);
-  await page.mouse.click(p[0], p[1]);
+  await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1]);
 };
 await clickAt(11.1600, 46.6700);
 // the first click on an empty plan asks like the app's first hold: Start here · Go here
@@ -71,7 +71,7 @@ await page.waitForTimeout(200);
 const c1 = await cursorNow();
 const label1 = await page.locator('#bigProfile .proflabel').textContent();
 tcheck(c1 && c1.at && c1.m > 0, `bottom profile: pointer → cursor on the route (${JSON.stringify(c1)})`);
-tcheck(/\d+ m · .+ · -?\d+ %/.test(label1 ?? '') && await page.locator('#bigProfile .proflabel').isVisible(), `bottom profile label "${label1}"`);
+tcheck(/^[\d.,]+\s?k?m · .+ · ↑ \d+\s?m · -?\d+ %$/.test(label1 ?? '') && await page.locator('#bigProfile .proflabel').isVisible(), `bottom profile label "${label1}"`);
 // the dot is a DOM marker on the map (no map redraw per move – 3D + big profile were slow, owner 2026-11-06)
 const dot = () => page.evaluate(() => { const d = document.querySelector('.profdot'); return !!d && !d.hidden && d.getBoundingClientRect().width > 0; });
 tcheck(await dot(), 'the dot on the map follows the profile');
@@ -83,23 +83,23 @@ tcheck(axis.length === 2 && /km$/.test(axis[1]), `profile axis "0 … total km" 
 const steep = await page.evaluate(() => window.__map.getLayoutProperty('profile-steep', 'visibility') ?? 'none');
 tcheck(steep !== 'visible', `the route stays plan blue beside the bottom profile (${steep})`);
 // the app's profile look (variant A, owner 2026-11-12): the area in the route blue fading out (gradients only, no
-// coloured strips), steepness colours only on the thin line – < 5 % route blue, amber, orange, red – and in the legend
+// coloured strips), steepness colours only on the thin line – one green in steps since 2026-11-26 – and in the legend
 const colours = await page.evaluate(async () => ({
   legend: [...document.querySelectorAll('#bigProfile .bplegend i')].map((i) => getComputedStyle(i).backgroundColor),
   line: [...new Set((await window.__map.getSource('profile-steep').getData()).features.map((f) => f.properties.colour))],
   fills: [...new Set([...document.querySelectorAll('#bigProfile .profplot > svg path:not(.pfline)')].map((p) => p.getAttribute('fill')))],
   strokes: [...new Set([...document.querySelectorAll('#bigProfile .profplot > svg path.pfline')].map((p) => p.getAttribute('stroke')))],
   stops: [...new Set([...document.querySelectorAll('#bigProfile .profplot > svg stop')].map((p) => p.getAttribute('stop-color')))] }));
-const APP = ['#1E3FAE', '#F2B33D', '#EF7C1A', '#D32F2F'];
-tcheck(JSON.stringify(colours.legend) === JSON.stringify(['rgb(30, 63, 174)', 'rgb(242, 179, 61)', 'rgb(239, 124, 26)', 'rgb(211, 47, 47)'])
+const APP = ['#8DBF9E', '#5A9C74', '#2F7A52', '#17492F']; // one green in steps (app 2026-11-26)
+tcheck(JSON.stringify(colours.legend) === JSON.stringify(['rgb(141, 191, 158)', 'rgb(90, 156, 116)', 'rgb(47, 122, 82)', 'rgb(23, 73, 47)'])
   && colours.line.every((c) => APP.includes(c)) && colours.fills.length > 0 && colours.fills.every((c) => /^url\(#/.test(c))
-  && colours.strokes.length > 0 && colours.strokes.every((c) => APP.includes(c)) && JSON.stringify(colours.stops) === '["#1E3FAE"]',
-  `profile = the app's look: route-blue fill, steepness only on the line (${JSON.stringify(colours)})`);
+  && colours.strokes.length > 0 && colours.strokes.every((c) => APP.includes(c)) && JSON.stringify(colours.stops) === '["#8DBF9E"]',
+  `profile = the app's look: the flat green fill, steepness only on the line (${JSON.stringify(colours)})`);
 // a marked range (owner 2026-11-06): press and drag in the big profile → length · time · climb, the stretch on the map;
 // a click clears it
 const bigSvg = await page.locator('#bigProfile .profplot > svg').boundingBox();
 await page.mouse.move(bigSvg.x + bigSvg.width * 0.2, bigSvg.y + bigSvg.height * 0.5);
-await page.mouse.down();
+await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.down();
 await page.mouse.move(bigSvg.x + bigSvg.width * 0.45, bigSvg.y + bigSvg.height * 0.5, { steps: 5 });
 await page.mouse.move(bigSvg.x + bigSvg.width * 0.7, bigSvg.y + bigSvg.height * 0.5, { steps: 5 });
 await page.mouse.up();
@@ -113,7 +113,7 @@ const m = /^([\d.,]+) (k?m) · (.+) · ↑ (\d+) m ↓ (\d+) m$/.exec(marked.tex
 tcheck(!!m && parseFloat(m[1].replace(',', '.')) > 0 && /\d/.test(m[3]) && marked.shade && marked.line >= 2 && marked.r
   && Math.abs(Math.abs(marked.r[1] - marked.r[0]) - marked.total * 0.5) < marked.total * 0.05,
   `marked range: "${marked.text}", shaded, on the map (${JSON.stringify({ ...marked, text: undefined })})`);
-await page.mouse.click(bigSvg.x + bigSvg.width * 0.5, bigSvg.y + bigSvg.height * 0.5);
+await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(bigSvg.x + bigSvg.width * 0.5, bigSvg.y + bigSvg.height * 0.5);
 await page.waitForTimeout(200);
 const cleared = await page.evaluate(async () => ({ label: document.querySelector('#bigProfile .bprange')?.hidden,
   shade: document.querySelector('#bigProfile .profrange')?.hidden, line: (await window.__map.getSource('profile-range').getData())?.features?.length ?? -1 }));
@@ -141,7 +141,7 @@ tcheck(on3d.terrain === 'terrain' && on3d.pitch > 55 && on3d.pressed === 'true' 
 tcheck(/rechte Maustaste|right mouse button/.test(await page.locator('#threeDNote .turnhint').innerText()), '3D note says how to turn and tilt (mouse)');
 const nBefore = await page.evaluate(() => window.__state.points.length);
 const mapBox = await page.locator('#map').boundingBox();
-await page.mouse.click(mapBox.x + mapBox.width * 0.75, mapBox.y + mapBox.height * 0.5);
+await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(mapBox.x + mapBox.width * 0.75, mapBox.y + mapBox.height * 0.5);
 await page.waitForTimeout(500);
 tcheck(await page.evaluate(() => window.__state.points.length) === nBefore && await page.locator('.pointmenu').count() === 0, '3D is view only: a click adds no point');
 // the flyover (owner 2026-11-06, D): ▶ Abfliegen → the camera moves along the route with a calm direction and the
@@ -190,6 +190,41 @@ const off3d = await page.evaluate(() => ({ terrain: window.__map.getTerrain(), p
 tcheck(!off3d.terrain && off3d.pitch === 0 && off3d.max === 0 && !off3d.note, `3D off: flat again ${JSON.stringify(off3d)}`);
 tcheck(await page.evaluate(() => window.__fly.status.state) === 'idle' && await page.locator('#flyBar').isHidden(), 'flyover: leaving 3D stops it and hides its buttons');
 if (terrainFails.length) errors.push('terrain view: ' + terrainFails.join('; '));
+// the side panel (owner 2026-11-28, proposal v2): search on top of the panel; the tab „‹“ slides it out, the map shows
+// the whole route in the freed room, the tab „›“ at the left edge brings it back; remembered over a reload; a phone has none
+const panelFails = [];
+// the page may be between a reload and its first render: wait for the sheet before reading it (CI 2026-11-28 read null)
+const pstate = async () => { await page.waitForFunction(() => !!document.getElementById('sheet'), null, { timeout: 30_000 }).catch(() => {}); return pstateNow(); };
+const pstateNow = () => page.evaluate(() => {
+  const s = document.getElementById('sheet'), tab = document.getElementById('sheetTab');
+  if (!s) return { sheet: false, searchIn: '', tab: false, tabLeft: -1, expanded: null, inView: false, n: 0, out: 0, z: 0, sheetRight: -1, missing: true };
+  const m = window.__map, b = m?.getBounds();
+  const pts = m?.getSource('planned-route')?.serialize().data.features.flatMap((f) => f.geometry.coordinates) ?? [];
+  return { sheet: getComputedStyle(s).display !== 'none', searchIn: document.getElementById('searchbox')?.parentElement?.id ?? '',
+    tab: !!tab && !tab.hidden && getComputedStyle(tab).display !== 'none', tabLeft: Math.round(tab?.getBoundingClientRect().left ?? -1),
+    expanded: tab?.getAttribute('aria-expanded'), inView: pts.length > 0 && pts.every(([lo, la]) => b.contains([lo, la])), n: pts.length, out: pts.filter(([lo, la]) => !b.contains([lo, la])).length, z: m ? Math.round(m.getZoom() * 10) / 10 : -1, bp: !document.getElementById("bigProfile").hidden,
+    sheetRight: Math.round(s.getBoundingClientRect().right) };
+});
+const pp0 = await pstate();
+if (!(pp0.sheet && pp0.searchIn === 'sheet' && pp0.tab && pp0.expanded === 'true' && Math.abs(pp0.tabLeft - pp0.sheetRight) <= 14)) panelFails.push(`open: ${JSON.stringify(pp0)}`);
+await page.click('#sheetTab'); await page.waitForTimeout(1500);
+const pp1 = await pstate();
+// the map took the whole-route view of the room it has now: the same camera „Show whole route“ gives (fitRoute)
+await page.click('#fitRoute'); await page.waitForTimeout(1500);
+const ppf = await pstate();
+if (!(!pp1.sheet && pp1.searchIn === 'topbar' && pp1.tab && pp1.tabLeft <= 2 && pp1.expanded === 'false' && pp1.n > 0 && Math.abs(pp1.z - ppf.z) < 0.1 && pp1.z < pp0.z)) panelFails.push(`collapsed: ${JSON.stringify(pp1)} (whole route: z ${ppf.z})`);
+await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 }).catch(() => {}); await page.waitForFunction(() => !!window.__map && !!document.getElementById("sheetTab"), null, { timeout: 60_000 }).catch(() => {}); await page.waitForTimeout(2000);
+const pp2 = await pstate();
+if (!(!pp2.sheet && pp2.tab && pp2.tabLeft <= 2)) panelFails.push(`after reload still collapsed: ${JSON.stringify(pp2)}`);
+await page.click('#sheetTab'); await page.waitForTimeout(800);
+const pp3 = await pstate();
+if (!(pp3.sheet && pp3.searchIn === 'sheet')) panelFails.push(`reopened: ${JSON.stringify(pp3)}`);
+await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(800);
+const pp4 = await pstate();
+if (!(!pp4.tab && pp4.searchIn === 'topbar')) panelFails.push(`phone: no side tab, search in the bar: ${JSON.stringify(pp4)}`);
+await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(500);
+console.log('side panel:', panelFails.length ? 'FAIL' : 'ok', JSON.stringify({ pp0, pp1 }));
+if (panelFails.length) errors.push('side panel: ' + panelFails.join('; '));
 // colours (owner 2026-10-29, colour rule 2026-11-06): see below; text keeps WCAG AA (4.5:1; icons 3:1) on its background in light and dark
 const greens = () => page.evaluate(() => {
   const rgb = (c) => (c.match(/[\d.]+/g) ?? []).map(Number);
@@ -207,15 +242,15 @@ const greens = () => page.evaluate(() => {
 });
 const contrastFails = [];
 const light = await greens();
-// the app's colour rule (b873458a, owner 2026-11-06): the brand's word stays the navigation green, plain buttons and icons
-// are walnut (the theme's primary)
-const appGreen = 'rgb(36, 95, 70)', walnut = 'rgb(74, 63, 55)';
-for (const [sel, want] of [['.product', appGreen], ['#menuPlans .ic', walnut], ['.chip .ic', walnut]]) {
+// the app's colour rule 1 (owner 2026-11-27 „ein Grün für alles“, was walnut since 2026-11-06): the brand's word, plain
+// buttons and icons all in the one green (the theme's primary)
+const appGreen = 'rgb(36, 95, 70)';
+for (const [sel, want] of [['.product', appGreen], ['#menuPlans .ic', appGreen], ['.chip .ic', appGreen]]) {
   const g = light.find((x) => x.sel === sel);
   if (g && g.color !== want) contrastFails.push(`${sel} is ${g.color}, not ${want}`);
 }
 const prim = light.find((x) => x.sel === 'button.primary');
-if (prim && prim.fill !== walnut) contrastFails.push(`button.primary fill ${prim.fill}, not walnut`);
+if (prim && prim.fill !== appGreen) contrastFails.push(`button.primary fill ${prim.fill}, not the one green`);
 for (const x of light) if (x.ratio < x.min) contrastFails.push(`${x.sel} ${x.color} contrast ${x.ratio.toFixed(2)} < ${x.min}`);
 // always light like the app (owner 2026-10-30): a dark system setting changes nothing
 await page.emulateMedia({ colorScheme: 'dark' });

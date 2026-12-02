@@ -29,7 +29,7 @@ abstract class VoiceStepScreenshotTest {
     private val step = SetupGuide(Purpose.FIRST_SETUP, listOf(CheckId.LOCATION, CheckId.PRECISE, CheckId.VIBRATION, CheckId.VOICE), index = 3)
 
     private fun shot(phone: PhoneState, test: VoiceSetup.VoiceTest? = null, guide: SetupGuide = step) =
-        paparazzi.snapshot { OnPathTheme { SetupGuideScreen(guide, false, phone, emptyMap(), SetupCallbacks(), test) } }
+        paparazzi.snapshot { OnPathTheme { SetupGuideScreen(guide, phone, emptyMap(), SetupCallbacks(), test) } }
 
     /** The owner's S10 after "Load voice" and back: Samsung's engine still without the voice, the tap answered. */
     @Test fun samsungMissingVoiceTestedAgain() = shot(
@@ -51,12 +51,6 @@ abstract class VoiceStepScreenshotTest {
 
     /** A voice is there but the engine never started speaking: the note and the speech settings. */
     @Test fun testStayedSilent() = shot(s10.copy(voice = VoiceStatus.READY), VoiceSetup.VoiceTest(VoiceSetup.Outcome.SILENT))
-}
-
-class VoiceStepScreenshotEnglishTest : VoiceStepScreenshotTest() {
-    private val before = Locale.getDefault()
-    @Before fun english() = Locale.setDefault(Locale.US)
-    @After fun back() = Locale.setDefault(before)
 }
 
 class VoiceStepScreenshotGermanTest : VoiceStepScreenshotTest() {

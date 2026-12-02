@@ -4,6 +4,8 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.OfflineCorridor
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,6 +35,9 @@ class CellTriggersTest {
             return added
         }
         override fun installedAmong(cells: List<CellId>) = cells.filter { it in installed }
+        var size: Long? = null
+        override fun knownSize(c: CellId): Long? = size
+        override fun noMapYet() = installed.isEmpty() && region == null
         override fun markUsed(cells: Collection<CellId>) { used += cells.filter { it in installed } }
         val kept = ArrayList<Set<CellId>>()
         override fun keepCorridor(keep: Collection<CellId>): List<CellId> {
@@ -120,13 +125,60 @@ class CellTriggersTest {
     @Test fun t3NeedsAUsableFix() {
         val f = FakeCells()
         val t = CellTriggers(f)
-        assertNull(t.appOpened(middle, 2000f))
+        assertNull(t.appOpened(middle, 5000f))
         val job = t.appOpened(middle, 40f)!!
         assertEquals(CellWhy.HERE, job.why)
         assertEquals(listOf(meran), job.cells)
         assertEquals(CellReason.POINT, f.requests.single().second)
         // no accuracy known (some network fixes): still enough to pick the cell
         assertEquals(CellWhy.HERE, CellTriggers(FakeCells()).appOpened(middle, null)!!.why)
+    }
+
+    /**
+     * The first map (Chriss 2026-11-29 22:10: „drinnen reicht auch der ungefähre Standort“): nothing on the phone yet and only
+     * Android's approximate position (±2 km) → the own area and its neighbours are asked for.
+     */
+    @Test fun theFirstMapComesOnAnApproximatePosition() {
+        val f = FakeCells()
+        val job = CellTriggers(f).appOpened(nearEdge, 2000f)!!
+        assertEquals(listOf(meran, east), job.cells)
+        assertEquals(CellWhy.HERE, job.why)
+        assertNull("beyond the limit the neighbours are not sure to cover the place",
+            CellTriggers(FakeCells()).appOpened(nearEdge, CellTriggers.FIRST_MAP_MAX_ACCURACY_M + 1))
+    }
+
+    /** With a map on the phone the usual limit holds: only the FIRST map may come on an approximate position. */
+    @Test fun laterMapsStillNeedAUsableFix() =
+        assertNull(CellTriggers(FakeCells(installed = mutableSetOf(CellId(540, 350)))).appOpened(nearEdge, 2000f))
+
+    /**
+     * The limit covers the place: an accuracy is the 68 % radius (Android), twice it about 95 % – from the limit on, that
+     * circle would reach past the neighbours the app asks for ([CellTriggers.NEAR_M]).
+     */
+    @Test fun withinTheLimitTheAreasCoverTheWholeCircle() {
+        val r = 2 * CellTriggers.FIRST_MAP_MAX_ACCURACY_M.toDouble()
+        for (p in listOf(nearEdge, middle, GeoPoint(meran.bbox[1] + 0.001, meran.bbox[0] + 0.001))) {
+            val got = CellTriggers(FakeCells()).appOpened(p, CellTriggers.FIRST_MAP_MAX_ACCURACY_M)!!.cells
+            for (deg in 0 until 360 step 5) {
+                val a = Math.toRadians(deg.toDouble())
+                val at = GeoPoint(p.lat + r * 0.99 * Math.cos(a) / 111_320, p.lon + r * 0.99 * Math.sin(a) / (111_320 * Math.cos(Math.toRadians(p.lat))))
+                assertTrue("$deg°", CellId.at(at) in got)
+            }
+        }
+    }
+
+    /**
+     * The very first place (Chriss 2026-11-29 22:28: „allererster Ort baut immer die Detailkarte“): no detailed map on the phone
+     * → built and loaded at once, whatever the server says; at a later foreign place only what is ready comes unasked.
+     */
+    @Test fun theVeryFirstPlaceIsNeverAsked() {
+        val first = CellTriggers(FakeCells())
+        assertTrue("must be built", first.hereUnasked(listOf(meran, east), emptySet()))
+        assertTrue("server status unknown", first.hereUnasked(listOf(meran), null))
+        val later = CellTriggers(FakeCells(installed = mutableSetOf(CellId(540, 350))))
+        assertFalse(later.hereUnasked(listOf(meran, east), setOf(meran)))
+        assertFalse(later.hereUnasked(listOf(meran), null))
+        assertTrue(later.hereUnasked(listOf(meran), setOf(meran)))
     }
 
     @Test fun t4AsksTheMissingCorridorAndMarksUsed() {
@@ -287,15 +339,98 @@ class CellTriggersTest {
         assertEquals(before, f.requests.size)
     }
 
-    /** A huge corridor never asks for hundreds of regions: the first stretch only. */
-    @Test fun t4CorridorIsCappedToItsFirstStretch() {
+    /** Meran → Hamburg, ~900 km straight: far more corridor cells than 300 MB. */
+    private val far = (0..90).map { GeoPoint(46.67 + it * 0.0894, 11.16 - it * 0.0127) }
+
+    /** Chriss 2026-11-29 22:18 / 22:28 (a1, 300 MB): the 30-region cap falls; a large route asks once, then loads ALL of its corridor. */
+    @Test fun aLargeRouteAsksOnceAndThenLoadsEverything() {
         val f = FakeCells()
-        // Meran → Hamburg, ~900 km straight: far more corridor cells than the cap
-        val line = (0..90).map { GeoPoint(46.67 + it * 0.0894, 11.16 - it * 0.0127) }
-        assertTrue(CellId.alongLine(line, OfflineCorridor.MAX_M).size > CellTriggers.CORRIDOR_MAX_CELLS)
-        val job = CellTriggers(f).routeComputed(line)!!
-        assertEquals(CellTriggers.CORRIDOR_MAX_CELLS, (job.cells + job.margin).size)
-        assertTrue("the stretch at the start loads first", CellId.at(line.first()) in job.cells)
+        val t = CellTriggers(f)
+        val corridor = CellId.alongLine(far, OfflineCorridor.MAX_M, max = CellTriggers.CORRIDOR_LIMIT)
+        assertNull("nothing loads before the answer", t.routeComputed(far, corridor))
+        assertTrue(f.requests.isEmpty())
+        val ask = t.routeAsk!!
+        assertEquals(corridor.size * TourCorridor.CELL_BYTES, ask.bytes)
+        val job = t.answerRouteAsk(load = true)!!
+        assertEquals(corridor.toSet(), (job.cells + job.margin).toSet())
+        assertNull(t.routeAsk)
+        f.queued.clear() // the same route, a little changed: not asked again
+        assertNotNull(t.routeComputed(far.dropLast(1), activity = null))
+        assertNull(t.routeAsk)
+    }
+
+    @Test fun laterLoadsNothingAndIsNotAskedAgainForThisRoute() {
+        val f = FakeCells()
+        val t = CellTriggers(f)
+        t.routeComputed(far)
+        assertNull(t.answerRouteAsk(load = false))
+        assertNull(t.routeComputed(far.dropLast(1)))
+        assertNull("once", t.routeAsk)
+        assertTrue(f.requests.isEmpty())
+        assertTrue("a tour on it keeps the answer", t.tourStarted(far).isEmpty())
+        val other = far.map { GeoPoint(it.lat, it.lon - 8.0) }
+        t.routeComputed(other)
+        assertNotNull("another route asks again", t.routeAsk)
+        t.planRoute(null)
+        assertNull("the plan was cleared: no question", t.routeAsk)
+    }
+
+    /** Pixel 7, 2026-11-30 (Göttingen → Dresden): after "Später" and a restart of the app the question came again for the same route. */
+    @Test fun theAnswerSurvivesARestart() {
+        for (load in listOf(false, true)) {
+            var kept: String? = null
+            val memory = object : RouteAnswers { override var stored: String? get() = kept
+                set(v) { kept = v } }
+            CellTriggers(FakeCells(), answers = memory).also { it.routeComputed(far); it.answerRouteAsk(load) }
+            val f = FakeCells()
+            val again = CellTriggers(f, answers = memory) // the app was started again
+            again.routeComputed(far.dropLast(1))
+            assertNull("not asked again", again.routeAsk)
+            assertEquals("Später stays Später, Laden loads on", load, f.requests.isNotEmpty())
+            again.routeComputed(far.map { GeoPoint(it.lat, it.lon - 8.0) })
+            assertNotNull("another route is asked about", again.routeAsk)
+        }
+    }
+
+    @Test fun anUnreadableStoredAnswerIsNoAnswer() {
+        for (bad in listOf("", "later", "later|x,10-1", "whatever|10-543-361")) {
+            val t = CellTriggers(FakeCells(), answers = object : RouteAnswers { override var stored: String? = bad })
+            t.routeComputed(far)
+            assertNotNull(bad, t.routeAsk)
+        }
+    }
+
+    /** Below 300 MB everything loads without a word; known sizes count, an area on its way or on the phone does not. */
+    @Test fun aNormalRouteNeverAsks() {
+        val line = (0..40).map { GeoPoint(46.67 + it * 0.02, 11.16) } // ~90 km
+        val f = FakeCells()
+        assertNotNull(CellTriggers(f).routeComputed(line))
+        val small = FakeCells().apply { size = 1_000_000L }
+        val t = CellTriggers(small)
+        t.routeComputed(far.take(60))
+        assertNull("many small areas stay below", t.routeAsk)
+    }
+
+    /** MD-11: a day of a multi-day trip is never asked about. */
+    @Test fun aTripsDayIsNeverAsked() {
+        val f = FakeCells()
+        val t = CellTriggers(f)
+        assertNotNull(t.routeComputed(far, ask = false))
+        assertNull(t.routeAsk)
+    }
+
+    /** A followed track (GPX, recording) is asked like a route – one rule, never silently a part (captain 2026-11-29 22:50). */
+    @Test fun aLargeFollowedTrackIsAskedLikeARouteAndLoadsAllOfIt() {
+        val f = FakeCells()
+        val t = CellTriggers(f)
+        assertTrue("never a silent part", t.tourStarted(far).isEmpty())
+        assertTrue(f.requests.isEmpty())
+        t.routeComputed(far)
+        assertNotNull(t.routeAsk)
+        t.answerRouteAsk(load = true)
+        f.queued.clear()
+        assertEquals(CellId.alongLine(far, OfflineCorridor.MAX_M).toSet(), t.tourStarted(far).toSet())
+        assertEquals("its requests belong to what is followed now", CellId.alongLine(far, OfflineCorridor.MAX_M).toSet(), f.kept.last())
     }
 
     /**

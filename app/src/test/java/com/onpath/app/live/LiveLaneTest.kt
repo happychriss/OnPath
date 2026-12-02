@@ -87,8 +87,8 @@ class LiveLaneTest {
     private class Box : LiveBoxes, LiveBox {
         @Volatile var hang = false
         @Volatile var code = 200
-        val release = CountDownLatch(1)
-        val entered = CountDownLatch(1)
+        @Volatile var release = CountDownLatch(1)
+        @Volatile var entered = CountDownLatch(1)
         val claims = AtomicInteger(); val deletes = AtomicInteger()
         val pushes = CopyOnWriteArrayList<Pair<List<String>, Boolean>>()
         val blobs = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
@@ -166,7 +166,10 @@ class LiveLaneTest {
         val writer = thread {
             try { for (i in 20 until 520) rec.appendPoint(tour, i, if (i < 300) 0 else 1, point(i), 5f) } catch (e: Throwable) { failed.set(e) }
         }
-        writer.join(10_000)
+        // what proves it is that the writer finishes AT ALL while the lane still hangs (a lock held by the lane would stop
+        // it for good) – not how fast: under a full gate's load 500 SQLite commits took over 10 s once (2026-11-28), so
+        // the bound is generous; the lane is checked to hang still afterwards
+        writer.join(120_000)
         assertFalse("the recorder finished while the server hangs", writer.isAlive)
         assertNull("no write failed or waited for a lock", failed.get())
         assertFalse("and the lane still hangs", l.idle(100))
@@ -314,6 +317,64 @@ class LiveLaneTest {
         assertEquals("no upload after stop", n, box.pushes.size)
     }
 
+    /**
+     * Review 2026-11-20: "Teilen" and "Teilen beenden" change what the app shows at once – the link reaches the share
+     * sheet and the sign goes off before the server answered (a weak network takes up to 25 s a request).
+     */
+    @Test fun startAndStopShowBeforeTheServerAnswers() {
+        val rec = recorder()
+        val tour = rec.insertTour(TourKind.RECORDED, "t", "HIKE", 2, state = "active")
+        rec.appendPoint(tour, 0, 0, point(0), 5f)
+        val points = JdbcLivePoints(dbPath()).also { closers += it }
+        state.set(recState(tour))
+        box.hang = true
+        val l = lane(points)
+        l.start(tour, "")
+        assertTrue("the lane is inside the claim", box.entered.await(5, TimeUnit.SECONDS))
+        assertNotNull("the link is shown while the claim hangs", snapshots.lastOrNull()?.link)
+        assertTrue(snapshots.last().sharing)
+
+        box.release.countDown()
+        until("the first upload") { box.pushes.isNotEmpty() }
+        assertTrue(l.idle())
+        box.release = CountDownLatch(1); box.entered = CountDownLatch(1)
+        l.stop()
+        assertTrue("the lane is inside the delete", box.entered.await(5, TimeUnit.SECONDS))
+        assertFalse("the sign is off while the delete hangs", snapshots.last().sharing)
+        assertNull(snapshots.last().link)
+    }
+
+    /**
+     * Privacy (review 2026-11-20): stopped offline, shared again, then the tour is interrupted – the first link's box is
+     * still deleted when the network is back, although nothing of the running share may be uploaded now.
+     */
+    @Test fun aStopKeptBehindANewShareIsDeletedEvenWhileTheTourIsInterrupted() {
+        val rec = recorder()
+        val tour = rec.insertTour(TourKind.RECORDED, "t", "HIKE", 2, state = "active")
+        rec.appendPoint(tour, 0, 0, point(0), 5f)
+        val points = JdbcLivePoints(dbPath()).also { closers += it }
+        state.set(recState(tour))
+        val l = lane(points)
+        l.start(tour, "")
+        until("the first upload") { box.pushes.isNotEmpty() }
+        val n = box.pushes.size
+
+        box.code = 0
+        l.stop()
+        until("a delete was tried") { box.deletes.get() == 1 }
+        l.start(tour, "")
+        assertTrue(l.idle())
+        state.set(null) // the service is gone, the tour not ended
+        l.stateChanged()
+        box.code = 200
+        net.onBack?.invoke()
+        offset.addAndGet(120_000); l.stateChanged()
+        until("the old box was deleted") { box.deletes.get() >= 2 && store.text?.contains("onpath-live-delete") == false }
+        assertTrue(l.idle())
+        assertEquals("nothing of the interrupted tour uploaded", n, box.pushes.size)
+        assertNotNull("the new share is kept for Continue", snapshots.last().link)
+    }
+
     /** A killed process: a new lane reads the stored share and goes on with the same link, no second claim needed. */
     @Test fun aNewProcessGoesOnWithTheStoredShare() {
         val rec = recorder()
@@ -337,6 +398,32 @@ class LiveLaneTest {
     }
 
     /** Parts beside the lane that throw (the snapshot's reader, the network watch) never stop it. */
+    /**
+     * An Error (OutOfMemoryError …) inside a lane task is swallowed by the executor's wrapper unless the lane's own guard
+     * catches it: it must reach the problem log as an error, and the lane must take and run the next task.
+     */
+    @Test fun anErrorInALaneTaskIsReportedAndTheLaneGoesOn() {
+        val rec = recorder()
+        val tour = rec.insertTour(TourKind.RECORDED, "t", "HIKE", 2, state = "active")
+        rec.appendPoint(tour, 0, 0, point(0), 5f)
+        val points = JdbcLivePoints(dbPath()).also { closers += it }
+        state.set(recState(tour))
+        com.onpath.app.debug.Problems.clear()
+        val track = DbLiveTrack(points, state::get, { 80 }, System::currentTimeMillis)
+        val uploader = LiveUploader(box, track, store, random = { size -> ByteArray(size) { (it + 3).toByte() } })
+        val calls = AtomicInteger()
+        val l = LiveLane(uploader, state::get, track::over, clock, System::currentTimeMillis, net) {
+            if (calls.incrementAndGet() == 1) throw OutOfMemoryError("test")
+        }
+        lane = l
+        l.attach(); l.start(tour, "")
+        assertTrue("the lane still takes work", l.idle())
+        until("the box is claimed after the Error") { box.claims.get() >= 1 }
+        assertTrue("reported as an error", com.onpath.app.debug.Problems.snapshot().any {
+            it.area == "live" && it.level == com.onpath.app.debug.Problems.Level.ERROR
+        })
+    }
+
     @Test fun aThrowingNeighbourNeverStopsTheLane() {
         val rec = recorder()
         val tour = rec.insertTour(TourKind.RECORDED, "t", "HIKE", 2, state = "active")

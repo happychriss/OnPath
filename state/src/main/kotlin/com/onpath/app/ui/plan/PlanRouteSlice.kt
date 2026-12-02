@@ -21,6 +21,7 @@ import com.onpath.app.routing.LegCache
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Rd5Parts
 import com.onpath.app.routing.RoutingEngine
+import com.onpath.app.routing.withTrails
 import com.onpath.app.time.PlanTimesStore
 import com.onpath.app.time.TourTimes
 import com.onpath.app.ui.TimeDetailsUi
@@ -40,6 +41,8 @@ interface RouterPort {
     val isRealRouter: Boolean
     /** The routing fingerprint (BRouter, profiles, PLANNER_VERSION); may throw. */
     fun fingerprint(): String
+    /** [fingerprint] for legs routed with the marked-trails level [trails] (a plan's own). */
+    fun fingerprint(trails: Int): String = fingerprint()
     /** The folder of the stored legs ([LegFiles]). */
     val legsDir: File
     /** The version of one routing data part (a stored leg counts only with the same one). */
@@ -61,6 +64,10 @@ interface TimesStore {
 interface PlanRoutePrefs {
     var activity: Activity
     var sac: Int
+    /** The open plan's marked-trails level; null = not known (a plan from before: the device's). */
+    var planTrails: Int?
+        get() = null
+        set(_) {}
 }
 
 /** What [PlanRouteSlice] reads of / asks from the rest of the app (main thread). */
@@ -136,8 +143,42 @@ class PlanRouteSlice(
     var activity by mutableStateOf(prefs.activity)
     var sac by mutableStateOf(prefs.sac)
 
+    /**
+     * „Markierten Wegen folgen“ of the open plan ([com.onpath.app.routing.MarkedTrails]; Chriss 2026-11-29: it belongs to the plan,
+     * like [activity] and [sac]): every request of the plan and its legs use it; a plan without one uses the device's.
+     */
+    val trails: Int get() = planTrails ?: deviceTrails
+
+    /** The level the open plan brought along; null = none (a new plan, an old one): the device's setting. */
+    @Volatile var planTrails: Int? = prefs.planTrails?.takeIf { it in com.onpath.app.routing.MarkedTrails.LESS..com.onpath.app.routing.MarkedTrails.MORE }
+        set(v) { field = v; prefs.planTrails = v }
+
     /** What started the routing run: Cancel takes back only that ([RunCause]). */
     val runCauses = RunCause()
+
+    /** The levels of plans that left the map in this run, newest last: Undo brings a plan back with its own ([planStepped]). */
+    private val leftTrails = LinkedHashMap<List<GeoPoint>, Int?>()
+
+    /** A new plan takes the place of [before] (Neu planen, a track's plan): it has no level of its own, the device's counts. */
+    fun newPlan(before: List<GeoPoint>) {
+        rememberTrails(before)
+        planTrails = null
+    }
+
+    /** Undo / Redo went from [before] to [now]: another plan comes back with the level it had. */
+    fun planStepped(before: List<GeoPoint>, now: List<GeoPoint>) {
+        if (now.isEmpty()) { if (before.isNotEmpty()) newPlan(before); return }
+        if (now !in leftTrails) return
+        val back = leftTrails[now]
+        rememberTrails(before)
+        planTrails = back
+    }
+
+    private fun rememberTrails(points: List<GeoPoint>) {
+        if (points.isEmpty()) return
+        leftTrails.remove(points); leftTrails[points] = planTrails
+        while (leftTrails.size > 8) leftTrails.remove(leftTrails.keys.first())
+    }
 
     /**
      * The activity chosen in the picker: the route is planned again; Cancel while it is calculated puts the previous
@@ -171,30 +212,68 @@ class PlanRouteSlice(
 
     @Volatile var engine: RoutingEngine? = null
 
+    /**
+     * Called (on the routing thread) right before the leg cache is cleared for a new engine: the idle settling (§8.15) stops
+     * there – it routed on the old data. The cache's own epoch still catches a leg that is written in the gap.
+     */
+    @Volatile var beforeClear: (() -> Unit)? = null
+
+    /**
+     * The routing data changed (new or removed parts, an invalid engine): the engine goes and with it the trust in what is
+     * routed on it right now – the settling stops and the cache's epoch moves on at once; the cache itself is cleared with the
+     * next engine ([routingEngine]). Any thread.
+     */
+    fun dropEngine() { engine = null; beforeClear?.invoke(); legCache.newData() }
+
+    /** A tour is being recorded (the idle settling does not run then). */
+    val touring: Boolean get() = host.touring
+
     /** The router (on the routing thread); only a real one is kept, so a failed start is retried next time. */
     @Synchronized // two routing threads ([RoutingThreads.background]): one engine
     fun routingEngine(): RoutingEngine =
+        routerEngine().withTrails(trails)
+
+    /** [routingEngine] for a plan of another level than the open one (a synced route, a tour's plan); null = the device's. */
+    fun routingEngine(level: Int?): RoutingEngine = routerEngine().withTrails(level ?: deviceTrails)
+
+    private val deviceTrails: Int get() = com.onpath.app.routing.MarkedTrails.of(host.settings.markedTrails)
+
+    @Synchronized
+    private fun routerEngine(): RoutingEngine =
         engine ?: router.create().also {
             // a new engine = new routing data (or a failed start): the legs of the old one are routed again
-            if (router.isRealRouter) { engine = it; legCache.clear() }
+            if (router.isRealRouter) { engine = it; beforeClear?.invoke(); legs.clear() }
         }
 
     /**
      * Legs of earlier plan runs (owner 2026-11-05, docs/design/long-bike-routes.md): an edit routes only the legs it
      * changed; the plan, the tour's follow line and browser plans share it. Cleared with the engine ([routingEngine]).
      */
-    val legCache = LegCache(store = LegFiles(
-        router.legsDir, fingerprint = { legFingerprint },
+    private val legs = LegCache(store = LegFiles(
+        router.legsDir, fingerprint = ::legFingerprint,
         partVersion = { router.partVersion(it) }))
+
+    /** [legs] of the open plan's level; another plan's: [legCacheOf]. */
+    val legCache: LegCache get() = legs.withTrails(trails)
+    fun legCacheOf(level: Int?): LegCache = legs.withTrails(level ?: deviceTrails)
 
     /**
      * The routing fingerprint (BRouter, profiles, PLANNER_VERSION) the phone routes with – stored legs ([legCache]'s
      * store, data/LegFiles) count only with the same one. Read on a routing thread at the first leg.
      */
-    private val legFingerprint: String? by lazy {
-        try { router.fingerprint() } catch (e: Exception) {
+    private fun legFingerprint(level: Int): String? =
+        try { router.fingerprint(level) } catch (e: Exception) { // the router caches it per „Markierte Wege“ level
             Problems.warn("routing", "Routing fingerprint not computed – stored legs are routed again", e); null
         }
+
+    /**
+     * „Markierten Wegen folgen“ changed (Settings → Plan): the legs in memory were routed with the old level – they go
+     * (stored legs carry the fingerprint, which holds the level), and the plan routes again with the new one.
+     */
+    fun markedTrailsChanged() {
+        planTrails = null // as ever, the setting counts for the open plan too
+        beforeClear?.invoke(); legs.clear()
+        host.recalc()
     }
 
     // ---------------- time estimate (docs/plan-time-estimate.md) ----------------
@@ -205,6 +284,9 @@ class PlanRouteSlice(
     /** The pace setting for planning with [a] (learning per tour only: nothing from earlier tours). */
     fun planFactors(a: Activity = activity): com.onpath.app.time.Factors =
         com.onpath.app.time.TimeEstimate.planFactors(a, host.settings)
+
+    /** What makes the route's times – activity, T level, pace, marked trails: a change lets a multi-day tour's days follow its limits. */
+    fun dayProfile(): String = "$activity|$sac|${planFactors()}|$trails"
 
     /** Route sheet ⋯ → Time details (debug view of the estimate); null = closed. */
     var timeDetails by mutableStateOf<TimeDetailsUi?>(null)
@@ -309,12 +391,6 @@ class PlanRouteSlice(
      * dismissed by time.
      */
     var routeChangedNotice by mutableStateOf<String?>(null)
-    /**
-     * Grey INFO line in the plan sheet: the open plan came from the browser, routed there with another routing
-     * fingerprint ("Planned in the browser with other routing – the route may differ slightly"). Nothing to do; it goes
-     * with the next edit of the plan or another plan (docs/design/routing-fingerprint.md).
-     */
-    var syncRoutingNote by mutableStateOf<String?>(null)
     /** The route before the activity / T level change whose result is still pending (null = none). */
     var activityBefore: PlannedRoute? = null
     /** The list of spots (tap on the amber line) is open. */
@@ -339,7 +415,6 @@ class PlanRouteSlice(
     /** A plan edit (points changed): the "route changed" notice and its pending comparison go. */
     fun planChanged() {
         routeChangedNotice = null; activityBefore = null; host.routeEvent(RouteRun.Event.CompareActivity(false))
-        syncRoutingNote = null // edited here: the route is the phone's own now
     }
 
     /** Spots worth knowing on the current route ([RouteWarnings.detect]); none while it is being calculated. */

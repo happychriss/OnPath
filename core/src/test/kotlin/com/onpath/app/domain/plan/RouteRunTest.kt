@@ -274,6 +274,21 @@ class RouteRunTest {
         assertTrue(left.on(recalc(far)).state.phase is Phase.AskLong)
     }
 
+    @Test fun aPlanBeyondADayIsRoutedWithoutTheQuestionWhenTheHostSaysNever() {
+        val step = RouteRun().on(Event.Recalc(far, Activity.HIKE, planMode = true, newPlan = false, askLong = false))
+        assertTrue(step.state.routing)
+        assertTrue(step.effects.none { it is Effect.LongAsked })
+        assertEquals(1, step.effects.filterIsInstance<Effect.StartRouting>().size)
+    }
+
+    @Test fun aYesToTheLongPlanSurvivesAFreshRunWhenItsPointsAreGivenBack() {
+        // the planner drops its worker (and its RouteRun) on a superseded run: it gives longOk back with RoutedBefore
+        val yes = RouteRun().on(recalc(far)).state.on(Event.LongAnswer(planAnyway = true, points = far)).state
+        val fresh = RouteRun().on(Event.RoutedBefore(yes.longOk!!)).state
+        assertEquals(yes.longOk, fresh.longOk)
+        assertTrue(fresh.on(recalc(far)).state.routing)
+    }
+
     @Test fun aSavedRouteRoutedBeforeIsNotAskedAbout() {
         assertTrue(RouteRun().after(Event.RoutedBefore(far), recalc(far)).state.routing)
     }
@@ -359,5 +374,75 @@ class RouteRunTest {
                 assertEquals(1, listOf(s.routing, s.longAsk != null, s.slowAsk != null, s.notRouted != null, s.phase == Phase.Idle).count { it })
             }
         }
+    }
+
+    // ---------------- the injected rules (owner 2026-11-27: the app's phone rule; the planner keeps the day rule) ----------------
+
+    @Test fun theDefaultIsTodaysDayRuleAndAsksAtTheLimit() {
+        val run = RouteRun()
+        assertEquals(com.onpath.app.routing.LongRule.DAY, run.longRule)
+        assertTrue(run.askSlow)
+        val ask = run.on(recalc(far)).state.phase as Phase.AskLong
+        assertEquals(Phase.AskLong(LongRoute.estimateS(far, Activity.HIKE)), ask)
+    }
+
+    /**
+     * Support points (owner 2026-11-27, „Lange Browser-Touren auf dem Handy“): the question weighs the legs as routed
+     * ([Event.Recalc.longPoints]) – a long visible leg cut by support points is not asked about; a long routed leg is,
+     * named by its visible leg ([Event.Recalc.longLegs]).
+     */
+    @Test fun theQuestionWeighsTheRoutedLegsBetweenSupportPoints() {
+        // asks when a leg is longer than 1° of latitude (~111 km)
+        val rule = com.onpath.app.routing.LongRule { pts, _ ->
+            pts.zipWithNext().withIndex().firstOrNull { (_, ab) -> kotlin.math.abs(ab.first.lat - ab.second.lat) > 1.0 }
+                ?.let { com.onpath.app.routing.LongAsk(300.0, it.index, 200.0) } }
+        val s = GeoPoint(48.0, 11.0); val e = GeoPoint(51.0, 11.0)
+        val supports = listOf(s, GeoPoint(48.8, 11.0), GeoPoint(49.6, 11.0), GeoPoint(50.4, 11.0), e)
+        val run = RouteRun(longRule = rule)
+        assertTrue("visible leg only: asked", run.on(Event.Recalc(listOf(s, e), Activity.HIKE, true, false)).state.phase is Phase.AskLong)
+        assertTrue("cut by support points: routed at once",
+            run.on(Event.Recalc(listOf(s, e), Activity.HIKE, true, false, longPoints = supports, longLegs = listOf(0, 0, 0, 0))).state.routing)
+        // one routed leg still long: asked, named by its visible leg
+        val partly = listOf(GeoPoint(46.0, 11.0), s, GeoPoint(49.6, 11.0), e)
+        val ask = run.on(Event.Recalc(listOf(GeoPoint(46.0, 11.0), s, e), Activity.HIKE, true, false,
+            longPoints = partly, longLegs = listOf(0, 1, 1))).state.phase as Phase.AskLong
+        assertEquals(0, ask.leg)
+        val ask2 = run.on(Event.Recalc(listOf(GeoPoint(46.0, 11.0), s, e), Activity.HIKE, true, false,
+            longPoints = listOf(GeoPoint(46.0, 11.0), GeoPoint(47.0, 11.0), s, GeoPoint(49.6, 11.0), e), longLegs = listOf(0, 0, 1, 1))).state.phase as Phase.AskLong
+        assertEquals("the second routed leg of the second visible leg (48 → 49.6) is long: named as visible leg 1", 1, ask2.leg)
+    }
+
+    @Test fun anInjectedRuleDecidesTheQuestionAndItsLeg() {
+        val rule = com.onpath.app.routing.LongRule { pts, _ -> if (pts.size > 2) com.onpath.app.routing.LongAsk(45.0, 1, 120.0) else null }
+        val run = RouteRun(longRule = rule)
+        assertTrue("far, but the rule does not ask", run.on(recalc(far)).state.routing)
+        val step = run.on(recalc(listOf(a, b, c)))
+        assertEquals(Phase.AskLong(45.0, 1, 120.0), step.state.phase)
+        assertEquals(com.onpath.app.routing.LongAsk(45.0, 1, 120.0), step.state.longAskLeg)
+        // said yes: not asked again for these points
+        val yes = step.state.on(Event.LongAnswer(true, listOf(a, b, c))).state
+        assertTrue(yes.on(recalc(listOf(a, b, c))).state.routing)
+    }
+
+    @Test fun beyondCapacityIsAskedEvenAfterYes() {
+        val rule = com.onpath.app.routing.LongRule { _, _ -> com.onpath.app.routing.LongAsk(Double.POSITIVE_INFINITY, 0, 480.0) }
+        val yes = RouteRun(longRule = rule, longOk = near)
+        assertTrue(yes.on(recalc(near)).state.longAskLeg!!.beyond)
+    }
+
+    @Test fun withoutSlowAskARunInPlanKeepsTheStraightLegsAtTheLimit() {
+        val start = RouteRun(askSlow = false).on(recalc(near)).effects.single() as Effect.StartRouting
+        assertFalse(start.askAtLimit)
+    }
+
+    /** The app's not-routed notice after „Zwischenziel setzen“: „Berechnen“ asks again with the estimate – never a blind yes. */
+    @Test fun withoutSlowAskCalculateAgainAsksInsteadOfPlanningAnyway() {
+        val rule = com.onpath.app.routing.LongRule { pts, _ -> if (pts == far) com.onpath.app.routing.LongAsk(240.0, 0, 120.0) else null }
+        val asked = RouteRun(longRule = rule, askSlow = false).on(recalc(far)).state
+        val left = asked.on(Event.LongAnswer(planAnyway = false, points = far)).state.on(Event.Unrouted(NotRouted.LONG)).state
+        val again = left.on(Event.PlanAnyway(far))
+        assertEquals(listOf(Effect.Rerun(sameCause = false)), again.effects)
+        assertNull("no yes taken", again.state.longOk)
+        assertTrue("the question comes again", again.state.on(recalc(far)).state.phase is Phase.AskLong)
     }
 }

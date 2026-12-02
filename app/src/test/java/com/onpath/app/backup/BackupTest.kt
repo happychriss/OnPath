@@ -106,6 +106,26 @@ class BackupTest {
         assertSameLine(track, back.segments)
     }
 
+    /**
+     * Owner 2026-11-27: a tour that rode one day of a multi-day route keeps that through backup and restore – the day travels in
+     * the plan of the record (key "day"), and the restore's write of the plan (Backups.restore: insertTour, then setTourPlan)
+     * gives the tour back its planUuid / planDay.
+     */
+    @Test fun aTourThatRodeADayKeepsTheRouteAndTheDayThroughBackupAndRestore() {
+        val rode = followed.copy(sourceUuid = "uuid-hilden", day = 3)
+        val back = BackupCodec.decode(BackupCodec.encode(tourMeta.copy(plan = rode), track))!!.meta
+        assertEquals(3, back.plan!!.day)
+        assertEquals("uuid-hilden", back.plan!!.sourceUuid)
+        assertNull("a whole route's copy carries no day", BackupCodec.decode(BackupCodec.encode(tourMeta.copy(plan = followed), track))!!.meta.plan!!.day)
+        com.onpath.app.testkit.JdbcTours().use { db ->
+            val id = db.insertTour(TourKind.RECORDED, back.name, back.activity, back.sac, track, uuid = back.uuid)
+            db.setTourPlan(id, back.plan!!)
+            val t = db.getTour(id)!!
+            assertEquals("uuid-hilden" to 3, t.planUuid to t.planDay)
+            assertEquals(3, db.getTourPlan(id)!!.day)
+        }
+    }
+
     /** Files written before the plan copy (and "Nur aufzeichnen" tours) read back without one. */
     @Test fun anOlderRecordHasNoPlanAndAPlannedRouteNeverCarriesOne() {
         assertNull(BackupCodec.decode(BackupCodec.encode(tourMeta, track))!!.meta.plan)
@@ -413,5 +433,15 @@ class BackupTest {
         assertEquals(2, store.files.size)
         assertEquals(before["h0"], store.files["h0"])
         assertNotNull(store.files.values.firstOrNull { it.first == "2026-10-21 Tour 2.gpx" })
+    }
+
+    /** Chriss 2026-11-29: a plan's marked-trails level is in its backup; a record from before (no key) is restored without one. */
+    @Test fun aPlansMarkedTrailsLevelSurvivesTheBackup() {
+        val withLevel = planMeta.copy(trails = com.onpath.app.routing.MarkedTrails.MORE)
+        assertEquals(2, BackupCodec.decode(BackupCodec.encode(withLevel, planLine))!!.meta.trails)
+        val old = BackupCodec.encode(planMeta, planLine)
+        assertFalse(old.contains("\"trails\""))
+        val back = BackupCodec.decode(old)!!.meta
+        assertNull(back.trails); assertEquals(planMeta.waypoints, back.waypoints)
     }
 }

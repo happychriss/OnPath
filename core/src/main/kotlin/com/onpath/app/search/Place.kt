@@ -61,6 +61,14 @@ data class Place(
 
     companion object {
         fun fromPoi(p: Poi): Place = Place(p.id, p.name, p.kind, p.lat, p.lon, p.ele, source = Source.POI, poi = p)
+
+        /**
+         * A named route point as a place to keep („Merken“ in the point menu, owner 2026-11-26). The point keeps only its
+         * name and spot, so the kind is "other"; [SavedPlaces.same] matches it by name + spot, so a POI kept from its own
+         * menu shows „Gemerkt“ here too.
+         */
+        fun ofRoutePoint(name: String, lat: Double, lon: Double): Place =
+            Place("pt:%.6f,%.6f".format(java.util.Locale.ROOT, lat, lon), name, "other", lat, lon)
     }
 }
 
@@ -107,25 +115,30 @@ object SearchKinds {
     }
 
     /**
-     * Category chips in the search view, in order, with one short word each (owner 2026-10-31: Orte · Essen · Sehenswert
-     * · Wasser · Bahn · Parken). [kinds] is THE table of which search kinds a chip shows – every kind is in at most one
-     * chip (`SearchTextRulesTest.theOwnersSixChips`); kinds in none (shops, toilets, bivouacs, trails …) are found by text only. Pure, also
+     * Category chips in the search view, in order, with one short word each (owner 2026-11-27: Orte · Sehenswert · Essen
+     * · Wasser · Bahn · Parken · Schlafen). [kinds] is THE table of which search kinds a chip shows – every kind is in at most one
+     * chip, huts excepted (Essen + Schlafen; `SearchTextRulesTest.theOwnersChips`); kinds in none (shops, toilets, bivouacs, trails …) are found by text only. Pure, also
      * compiled by the web planner.
      */
     enum class Category(private val res: StringResource, val kinds: Set<String>) {
         /** Towns, villages, streets and addresses (the offline address hits come along). */
         PLACES(Res.string.search_cat_places, setOf("place", "street", "address")),
-        /** Restaurants, inns, cafés, beer gardens (OSM biergarten → bar), snack bars, huts / Almen. */
-        FOOD(Res.string.search_cat_food, setOf("restaurant", "cafe", "bar", "fast_food", "hut")),
         /** Worth a look: peaks, passes, viewpoints, castles, ruins, churches, chapels, caves, museums, waterfalls. */
         SIGHTS(Res.string.search_cat_sights,
             setOf("peak", "saddle", "viewpoint", "castle", "ruins", "church", "chapel", "cave", "museum", "waterfall")),
+        /** Restaurants, inns, cafés, beer gardens (OSM biergarten → bar), snack bars, huts / Almen. */
+        FOOD(Res.string.search_cat_food, setOf("restaurant", "cafe", "bar", "fast_food", "hut")),
         /** Drinking water, fountains, springs. */
         WATER(Res.string.search_cat_water, setOf("water", "spring")),
         /** Train stations, bus stops, cable cars / lifts. */
         TRANSIT(Res.string.search_cat_transit, setOf("train", "bus", "lift")),
         /** Car parks (hiking car parks included). */
         PARKING(Res.string.search_cat_parking, setOf("parking")),
+        /**
+         * Places to stay (owner 2026-11-26, „Schlafen“ last 2026-11-27): [PoiKinds.LODGING]. Huts are also in [FOOD] (a hut feeds and
+         * beds you) – the one kind in two chips; [of] keeps giving FOOD for it (FOOD comes first).
+         */
+        SLEEP(Res.string.search_cat_sleep, PoiKinds.LODGING),
         ;
         /** Chip text in the app's language. */
         val label: String get() = Txt.s(res)
@@ -142,7 +155,9 @@ object SearchKinds {
         "bivouac", "viewpoint", "train", "lift" -> 8.0
         "place" -> when (sub) { "city", "town" -> 14.0; "village" -> 10.0; "suburb" -> 6.0; "hamlet" -> 4.0; else -> 2.0 }
         "saddle", "waterfall", "castle" -> 6.0
-        "trail", "shelter", "camping", "spring", "ruins", "museum" -> 4.0
+        "trail", "shelter", "camping", "spring", "ruins", "museum", "hostel" -> 4.0
+        "guest_house" -> 3.0
+        "hotel" -> 2.0
         "restaurant", "cafe", "water" -> 3.0
         "bus", "church", "chapel" -> 2.0
         "parking", "toilets" -> 0.0

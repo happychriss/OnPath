@@ -204,12 +204,6 @@
     "priority": 1,
     "confidence": "sicher"
   },
-  "plan_spots_tap": {
-    "area": "Route hints",
-    "context": "Line under the title of the route hint list",
-    "priority": 1,
-    "confidence": "sicher"
-  },
   "plan_warn_show_spots": {
     "area": "Route hints",
     "context": "Accessibility: what tapping the amber hint line does",
@@ -233,27 +227,6 @@
     "area": "Plan sheet",
     "context": "Wait line with Cancel when every section is routed and times / warnings are worked out (the bar runs, no progress)",
     "priority": 2,
-    "confidence": "sicher"
-  },
-  "plan_progress_km": {
-    "area": "Plan sheet",
-    "context": "Planner's routing wait box, under a thin progress bar: %1$s = km of the legs already routed, %2$s = the plan's whole length in km (routed legs real, the rest estimated), %3$s = time since the calculation started (m:ss, ticking)",
-    "max": 40,
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Owner 2026-11-18 (München–Venedig): '210 von 564 km · 0:42' instead of only 'Abschnitt 2 von 2'"
-  },
-  "plan_hint_first_point": {
-    "area": "Plan sheet",
-    "context": "Plan sheet with no points yet (first use). \"☰ → Start recording\" names the menu path (keep it equal to plan_menu_start_recording) – since 2026-11-07 no longer shown in the empty sheet (the guide replaced it); still the no-route line text and the web planner mirror",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Owner answer 2026-10-26: kept exactly as the owner wrote it"
-  },
-  "plan_hint_destination": {
-    "area": "Plan sheet",
-    "context": "Plan sheet with one point",
-    "priority": 1,
     "confidence": "sicher"
   },
   "plan_not_routed_long": {
@@ -310,6 +283,18 @@
   "plan_gap_point": {
     "area": "Plan sheet",
     "context": "Unnamed point inside the red gap line (\"Last 180 m to point 3\"). %1$d = point number",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "plan_reach_level_detour": {
+    "area": "Plan sheet",
+    "context": "Red line on a hike: this plan point is only reached from a harder T level, and the chosen level also makes a long detour. The owner's words 2026-11-24. %1$s = the extra distance (\"17.4 km\"), %2$s = the point's sign (\"②\"), %3$s = activity with T level (\"Hike T2\")",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "plan_detour": {
+    "area": "Plan sheet",
+    "context": "Red line on a hike: the chosen T level makes this plan point a long detour (the next harder level is clearly shorter). The owner's words, chosen from a picture 2026-11-21; its reason added 2026-11-24 („Grund dazu“). %1$s = the point's sign (\"②\"), %2$s = the extra distance (\"2.8 km\"), %3$s = the shorter level, activity with T level (\"Hike T2\")",
     "priority": 2,
     "confidence": "sicher"
   },
@@ -414,25 +399,6 @@
   "plan_carry_on_for": {
     "area": "Plan sheet",
     "context": "TalkBack name of that button: %1$s = the activity ('Hike')",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "plan_bar_save": {
-    "area": "Plan sheet",
-    "context": "Left half of the blue outlined group 'Save | New plan' at the plan sheet's bottom: save the plan as a route (opens the name dialog). One line, short",
-    "priority": 1,
-    "confidence": "sicher",
-    "max": 12
-  },
-  "plan_discard_title": {
-    "area": "Plan sheet",
-    "context": "Title of the question after ✕ Close plan while the plan has unsaved changes",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "plan_discard": {
-    "area": "Plan sheet",
-    "context": "Button of that question: closes the plan, the unsaved changes are lost (Cancel beside it)",
     "priority": 2,
     "confidence": "sicher"
   },
@@ -755,16 +721,10 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "plan_navigate_anyway": {
-    "area": "Dialogs",
-    "context": "Button of that dialog",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "plan_fix_route": {
-    "area": "Dialogs",
-    "context": "Button of that dialog",
-    "priority": 2,
+  "plan_search_goal": {
+    "area": "Plan card (only the start set)",
+    "context": "The search field in the plan card when only the start point is set; a tap opens the search for the destination.",
+    "priority": 1,
     "confidence": "sicher"
   },
   "plan_search_hint": {
@@ -790,12 +750,6 @@
     "area": "Top bar",
     "context": "☰ menu item: record without a route",
     "priority": 1,
-    "confidence": "sicher"
-  },
-  "plan_menu_check_updates": {
-    "area": "Top bar",
-    "context": "☰ menu item",
-    "priority": 2,
     "confidence": "sicher"
   },
   "plan_map_credits": {
@@ -886,25 +840,18 @@
     "confidence": "sicher",
     "max": 30
   },
-  "plan_new_route": {
-    "area": "Map (Plan)",
-    "context": "Title of the menu after the first hold on the map",
-    "priority": 1,
-    "confidence": "sicher"
-  },
   "plan_start_here": {
     "area": "Map (Plan)",
-    "context": "Hold menu item: this spot is the start",
+    "context": "Menu row (new place on an empty plan, a stop in the plan): the place / point becomes the start. Owner's words 2026-11-26 (docs/team/items/2026-11-26-context-menus-wording.md): Start · Stopp · Ziel, every route action „Als …“.",
     "priority": 1,
     "confidence": "sicher",
     "max": 24
   },
   "plan_go_here": {
     "area": "Map (Plan)",
-    "context": "Hold menu item: route from my position to this spot",
+    "context": "Menu row on an empty plan: route from my position to this spot (the line under it: plan_from_my_position or why it is off). Owner's words 2026-11-26 (docs/team/items/2026-11-26-context-menus-wording.md): Start · Stopp · Ziel, every route action „Als …“.",
     "priority": 1,
-    "confidence": "bitte prüfen",
-    "doubt": "Alternative \"Hierher navigieren\" / \"Ziel hier\"",
+    "confidence": "sicher",
     "max": 24
   },
   "plan_open_google_maps": {
@@ -922,13 +869,7 @@
   },
   "plan_start_finish_here": {
     "area": "Map (Plan)",
-    "context": "Point menu item of a round trip",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "plan_same_round_trip": {
-    "area": "Map (Plan)",
-    "context": "Grey line under it",
+    "context": "Menu row on a round-trip point: the loop starts (and ends) here; one row, no line under it in the app (owner 2026-11-27: „Als Start der Rundtour“).",
     "priority": 2,
     "confidence": "sicher"
   },
@@ -1284,24 +1225,6 @@
     "priority": 1,
     "confidence": "sicher"
   },
-  "plan_save_ask_title": {
-    "area": "Plan",
-    "context": "Title when ✕ Neu planen is tapped with unsaved changes",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "plan_save_ask_text_named": {
-    "area": "Plan",
-    "context": "Text of \"Save plan?\" for a saved route that was changed",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "plan_save_ask_text": {
-    "area": "Plan",
-    "context": "Text of \"Save plan?\" for a new plan",
-    "priority": 1,
-    "confidence": "sicher"
-  },
   "plan_round_trip_on_desc": {
     "area": "Plan sheet",
     "context": "Screen reader only: the Round trip button while the plan is a round trip (a switch that is on); a tap takes the way back to the start out again",
@@ -1329,66 +1252,17 @@
   },
   "plan_add_as_stop": {
     "area": "Plan place menu",
-    "context": "Menu entry of a held place (POI / found pin) with a plan of 2+ points: insert it at the best place on the route ahead, the goal stays. No number (owner 2026-11-07). The owner's word „Einfügen“ (2026-11-15) – never reword.",
+    "context": "Menu row of a held place / spot with a plan of 2+ points: insert it at the best place on the route ahead, the goal stays. No number. Owner's words 2026-11-26 (docs/team/items/2026-11-26-context-menus-wording.md): Start · Stopp · Ziel, every route action „Als …“.",
     "priority": 1,
     "confidence": "sicher",
     "max": 28
   },
   "plan_make_destination": {
     "area": "Plan place menu",
-    "context": "Menu entry of a held place with a plan of 2+ points: the route goes on there (planning: the old goal stays as a stop; on a tour it replaces it). The owner's word „Neues Ziel“ (2026-11-15) – never reword.",
+    "context": "Menu row of a held place / spot with a plan of 2+ points: the route goes on there (new goal). Owner's words 2026-11-26 (docs/team/items/2026-11-26-context-menus-wording.md): Start · Stopp · Ziel, every route action „Als …“.",
     "priority": 1,
     "confidence": "sicher",
     "max": 28
-  },
-  "plan_guide_find_title": {
-    "area": "Plan sheet",
-    "context": "Empty start sheet guide, step 1 title (tappable: opens the search)",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Owner 2026-11-07: variant A of the empty-sheet guide"
-  },
-  "plan_guide_find_line": {
-    "area": "Plan sheet",
-    "context": "Empty start sheet guide, step 1 line",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Owner 2026-11-07: variant A of the empty-sheet guide"
-  },
-  "plan_guide_adjust_title": {
-    "area": "Plan sheet",
-    "context": "Empty start sheet guide, step 2 title",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Owner 2026-11-07: variant A of the empty-sheet guide"
-  },
-  "plan_guide_adjust_line": {
-    "area": "Plan sheet",
-    "context": "Empty start sheet guide, step 2 line",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Owner 2026-11-07: variant A of the empty-sheet guide"
-  },
-  "plan_guide_go_title": {
-    "area": "Plan sheet",
-    "context": "Empty start sheet guide, step 3 title (plain text, not a button; same word as the start button)",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Owner 2026-11-07: variant A of the empty-sheet guide"
-  },
-  "plan_guide_go_line": {
-    "area": "Plan sheet",
-    "context": "Empty start sheet guide, step 3 line",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Owner 2026-11-07: variant A of the empty-sheet guide"
-  },
-  "plan_guide_my_routes": {
-    "area": "Plan sheet",
-    "context": "Empty start sheet guide, small link under the steps: opens My tours",
-    "priority": 1,
-    "confidence": "sicher",
-    "decided": "Owner 2026-11-07: variant A of the empty-sheet guide"
   },
   "plan_menu_help": {
     "area": "Plan menu",
@@ -1420,5 +1294,69 @@
     "context": "Wait window step row: a section of the route when its points have no names",
     "priority": 2,
     "confidence": "sicher"
+  },
+  "plan_from_my_position": {
+    "area": "Map (Plan)",
+    "context": "Grey line under „Als Ziel“ on an empty plan: the route starts at my GPS position. Owner's words 2026-11-26 (docs/team/items/2026-11-26-context-menus-wording.md): Start · Stopp · Ziel, every route action „Als …“.",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 28
+  },
+  "plan_offline_pill_loading": {
+    "area": "Plan",
+    "context": "Plan's mode pill after „PLANEN · “ while map / ways for the route still load (owner 2026-11-27)",
+    "priority": 2,
+    "confidence": "sicher",
+    "max": 22
+  },
+  "plan_offline_pill_missing": {
+    "area": "Plan",
+    "context": "Plan's mode pill after „PLANEN · “ when something for the route is missing and nothing loads (owner 2026-11-27)",
+    "priority": 2,
+    "confidence": "sicher",
+    "max": 24
+  },
+  "plan_est_seconds": {
+    "area": "Plan (estimates)",
+    "context": "Estimated search time range; numbers low/high.",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_est_minutes": {
+    "area": "Plan (estimates)",
+    "context": "Estimated search time range; numbers low/high.",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_est_hours": {
+    "area": "Plan (estimates)",
+    "context": "Estimated search time range; numbers low/high.",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_est_short_s": {
+    "area": "Plan (estimates)",
+    "context": "Estimated search time range; numbers low/high.",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_est_short_min": {
+    "area": "Plan (estimates)",
+    "context": "Estimated search time range; numbers low/high.",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_est_short_h": {
+    "area": "Plan (estimates)",
+    "context": "Estimated search time range; numbers low/high.",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "plan_hold_pill": {
+    "area": "Map",
+    "context": "Quiet pill at a short tap on the empty map (Chriss 2026-11-28)",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 30
   }
 }

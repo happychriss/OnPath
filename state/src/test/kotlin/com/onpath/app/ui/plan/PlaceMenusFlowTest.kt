@@ -310,7 +310,7 @@ class PlaceMenusFlowTest {
     @Test fun aPlaceMenuOnASmallPlanOpensAtOnceAfterTheOtherMenusClosed() {
         val app = App(listOf(a))
         app.menus.openPointMenu(0)
-        app.add.holdAddMenu = PlaceAddSlice.HoldAdd(b, PlaceAddMenu.menu(2, false, null), 30.0)
+        app.add.holdAddMenu = PlaceAddState.HoldAdd(b, PlaceAddMenu.menu(2, false, null), 30.0)
         app.add.firstPointMenu = c
         val traced = app.trace().size
         app.menus.openPoiMenu(hut)
@@ -505,7 +505,7 @@ class PlaceMenusFlowTest {
         val app = App(listOf(a, b, c))
         app.menus.planPoi = hut
         app.picked = place("n1", "Hütte")
-        app.add.holdAddMenu = PlaceAddSlice.HoldAdd(beside, PlaceAddMenu.menu(3, false, PlaceAddMenu.Zone.GOAL), 30.0)
+        app.add.holdAddMenu = PlaceAddState.HoldAdd(beside, PlaceAddMenu.menu(3, false, PlaceAddMenu.Zone.GOAL), 30.0)
         assertTrue(app.menus.mapOverlayOpen)
         app.menus.closeMapOverlays("a tap")
         assertNull(app.menus.planPoi)
@@ -521,7 +521,7 @@ class PlaceMenusFlowTest {
         app.menus.poiMenu = hut; assertTrue(app.menus.mapOverlayOpen); app.menus.poiMenu = null
         app.menus.openPointMenu(1); assertTrue(app.menus.mapOverlayOpen); app.menus.closePointMenu("test")
         app.add.firstPointMenu = a; assertTrue(app.menus.mapOverlayOpen); app.add.firstPointMenu = null
-        app.add.holdAddMenu = PlaceAddSlice.HoldAdd(beside, PlaceAddMenu.menu(3, false, null), 30.0); assertTrue(app.menus.mapOverlayOpen); app.add.holdAddMenu = null
+        app.add.holdAddMenu = PlaceAddState.HoldAdd(beside, PlaceAddMenu.menu(3, false, null), 30.0); assertTrue(app.menus.mapOverlayOpen); app.add.holdAddMenu = null
         app.menus.planPoi = hut; assertTrue(app.menus.mapOverlayOpen); app.menus.planPoi = null
         assertFalse(app.menus.mapOverlayOpen)
     }
@@ -789,7 +789,6 @@ class PlaceMenusFlowTest {
     @Test fun aFavouriteIsKeptStoredBackedUpAndSentInThatOrderAndToggledOffAgain() {
         val app = App(listOf(a))
         assertFalse(app.kept.isFavouritePlace(hut))
-        assertFalse(app.kept.isHomePlace(hut))
         assertEquals(listOf("store.saved home=- favs=-"), app.log) // read once, then from the cache
         app.log.clear()
         app.kept.toggleFavouritePlace(hut)
@@ -805,6 +804,10 @@ class PlaceMenusFlowTest {
         assertEquals("Place menu: \"Hütte\" no longer a favourite", problems.traced("search").last())
     }
 
+    /**
+     * The newest favourite comes first; Zuhause stays the planner's (2026-11-28: the app's menu has no home row) – its
+     * setHome (the planner's WebKept) replaces or removes the home without touching the favourites.
+     */
     @Test fun theNewestFavouriteComesFirstAndHomeIsReplacedOrRemovedWithoutTouchingTheFavourites() {
         val app = App(listOf(a))
         val cafeFav = cafe
@@ -812,32 +815,30 @@ class PlaceMenusFlowTest {
         app.kept.toggleFavouritePlace(cafeFav)
         assertEquals(listOf("n2", "n1"), app.stored.favourites.map { it.id })
         app.log.clear()
-        app.kept.toggleHomePlace(hut)
+        app.kept.setHome(Place.fromPoi(hut))
         assertEquals("n1", app.stored.home?.id)
         assertEquals(listOf("n2", "n1"), app.stored.favourites.map { it.id })
         assertEquals("Place menu: \"Hütte\" set as home", problems.traced("search").last())
-        assertTrue(app.kept.isHomePlace(hut)); assertFalse(app.kept.isHomePlace(cafeFav))
-        app.kept.toggleHomePlace(cafeFav) // another place becomes home: the old home is replaced
+        app.kept.setHome(Place.fromPoi(cafeFav)) // another place becomes home: the old home is replaced
         assertEquals("n2", app.stored.home?.id)
         assertEquals(listOf("n2", "n1"), app.stored.favourites.map { it.id })
-        app.kept.toggleHomePlace(cafeFav) // the place that is home: removed
+        app.kept.setHome(null)
         assertNull(app.stored.home)
-        assertEquals("Place menu: \"Café Ost\" no longer home", problems.traced("search").last())
+        assertEquals("Place menu: home removed", problems.traced("search").last())
         assertEquals(3, app.log.count { it.startsWith("backup") })
         assertEquals(3, app.log.count { it.startsWith("sync") })
     }
 
     @Test fun theFoundPlacesPinIsKeptWithItsAddressAndIsAskedAboutOnlyWhenThereIsOne() {
         val app = App(listOf(a))
-        app.kept.toggleFavouritePlace(hut)
+        assertFalse(app.kept.isFavouritePlace(hut))
         assertNull(app.reads["isCandidate"]) // no pin: the candidate is not asked
         val pin = place("photon:7", "Hütte", "hut", b, address = "Weg 1, Meran")
         app.mark = pin; app.candidateIds += "n1"
-        app.kept.toggleHomePlace(hut)
-        assertEquals(pin, app.stored.home) // the pin's own place (address), not the POI's
-        assertEquals(Place.fromPoi(hut), app.stored.favourites.single())
-        assertEquals(1, app.reads["isCandidate"])
-        // the pin (id photon:7) and the kept POI (id n1) are the same place: the same name within 100 m (SavedPlaces.same)
+        app.kept.toggleFavouritePlace(hut)
+        assertEquals(pin, app.stored.favourites.single()) // the pin's own place (address), not the POI's
+        assertTrue(app.reads["isCandidate"]!! >= 1)
+        // the pin (id photon:7) and the POI (id n1) are the same place: the same name within 100 m (SavedPlaces.same)
         assertTrue(app.kept.isFavouritePlace(hut))
     }
 
@@ -866,7 +867,7 @@ class PlaceMenusFlowTest {
         app.kept.setFavourite(p, false); app.kept.setFavourite(p, false)
         assertTrue(app.stored.favourites.isEmpty())
         app.kept.setHome(p)
-        assertTrue(app.stored.isHome(p)); assertTrue(app.kept.isHomePlace(hut))
+        assertTrue(app.stored.isHome(p))
         assertEquals("Place menu: \"Hütte\" set as home", problems.traced("search").last())
         app.kept.setHome(null)
         assertFalse(app.stored.isHome(p))

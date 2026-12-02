@@ -35,24 +35,12 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "maps_wifi_only": {
+  "maps_on_mobile": {
     "area": "Settings → Offline maps",
     "context": "Switch title",
     "priority": 2,
     "confidence": "sicher",
     "max": 36
-  },
-  "maps_wifi_only_on": {
-    "area": "Settings → Offline maps",
-    "context": "Line under the switch when it is on",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "maps_wifi_only_off": {
-    "area": "Settings → Offline maps",
-    "context": "Line under the switch when it is off",
-    "priority": 2,
-    "confidence": "sicher"
   },
   "maps_update_now": {
     "area": "Settings → Offline maps",
@@ -441,12 +429,6 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "maps_areas_count": {
-    "area": "Background downloads",
-    "context": "Part of a line: \"3 areas\" (joined with MB and % by \" · \")",
-    "priority": 2,
-    "confidence": "sicher"
-  },
   "maps_bg_chip_cd": {
     "area": "Background downloads",
     "context": "Accessibility text of the blue loading chip: %1$s = \"Meran +1 · 34 %\"",
@@ -468,12 +450,6 @@
   "maps_bg_newer_ready": {
     "area": "Background downloads",
     "context": "Dialog line: %1$d = minutes until the newer map is ready",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "maps_bg_maps_stay": {
-    "area": "Background downloads",
-    "context": "Dialog line: Cancel all keeps the installed maps",
     "priority": 2,
     "confidence": "sicher"
   },
@@ -604,7 +580,7 @@
   },
   "maps_wifi_text": {
     "area": "Map loading window",
-    "context": "Line when it waits for Wi-Fi; quotes the Settings switch \"Download maps only on Wi-Fi\" (keep in step with maps_wifi_only)",
+    "context": "Line when it waits for Wi-Fi",
     "priority": 2,
     "confidence": "sicher"
   },
@@ -655,12 +631,6 @@
     "area": "Notification",
     "context": "Android notification channel name (Settings → Apps → OnPath → Notifications)",
     "priority": 3,
-    "confidence": "sicher"
-  },
-  "maps_notif_progress": {
-    "area": "Notification",
-    "context": "Text of the notification while the map loads with the screen off: %1$d = percent",
-    "priority": 2,
     "confidence": "sicher"
   },
   "maps_notif_preparing": {
@@ -1028,6 +998,24 @@
     "confidence": "sicher",
     "max": 30
   },
+  "wait_title_map_route": {
+    "area": "Wait window / background loads",
+    "context": "Wait window title while several map areas along a route load (owner's words 2026-11-29, DE; EN a proposal)",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "wait_why_map_route": {
+    "area": "Wait window / background loads",
+    "context": "Sentence under the wait window's title while the maps along a route load (night answer 2026-11-30, the owner chooses; DE/EN proposals)",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
+  "wait_why_map_route_long": {
+    "area": "Wait window / background loads",
+    "context": "Second version of the sentence under the title (Developer tools switch), the owner chooses",
+    "priority": 2,
+    "confidence": "unsicher"
+  },
   "wait_title_map": {
     "area": "Wait window / background loads",
     "context": "Wait window (form A) title while the user waits for the map of a place (first map, a new place, routing data)",
@@ -1100,12 +1088,6 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "wait_loading_pct": {
-    "area": "Wait window / background loads",
-    "context": "One of the three progress texts everywhere (wird vorbereitet / lädt 34 % / fast fertig): notification, Offline maps",
-    "priority": 2,
-    "confidence": "sicher"
-  },
   "maps_phase_done": {
     "area": "Wait window / background loads",
     "context": "Background loads details: one load of the action is done",
@@ -1116,6 +1098,18 @@
     "area": "Wait window / background loads",
     "context": "Wait window: the running step is past its own estimate (instead of a frozen time left)",
     "priority": 2,
+    "confidence": "sicher"
+  },
+  "maps_bg_areas_count": {
+    "area": "Map loading",
+    "context": "Background loading: the map areas counted – under the bar in the details, in the notification, read by TalkBack on the sign (owner / VISION 2026-11-27: facts, no percent). %1$d done, %2$d all",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "maps_bytes_count": {
+    "area": "Map loading",
+    "context": "Settings: routing data loading – real bytes of a size known beforehand (captain / VISION 2026-11-27: facts, never an estimated percent). %1$d MB done, %2$d MB all",
+    "priority": 1,
     "confidence": "sicher"
   }
 }

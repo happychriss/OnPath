@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
@@ -33,8 +32,9 @@ fun SearchHost(vm: AppViewModel) {
                 onGoogle = { q -> openGoogle(ctx, GoogleSearchLink.url(q)) },
                 onClearRecent = s::clearRecent,
                 onAllFavourites = s::showAllFavourites,
+                // the ★ of a favourite row: stored at once (sync tombstone, backup), the row stays until the search is left
+                onFavourite = { p, on -> vm.keptPlaces.setFavourite(p, on); s.favouriteTapped(p, on) },
             ),
-            modifier = Modifier.statusBarsPadding(),
         )
     }
 }

@@ -21,19 +21,21 @@ class UxReviewFixesTest {
         // .chosenInPlanDuringATourTheQuestionIsAskedInNavigateAfterTheCommand (the slice's own lines, test clean-up G09, 2026-11-19)
     }
 
-    /** Problem 10: on a first start the restore offer waits for the welcome / phone setup guide and the loading modal. */
+    /** Owner 2026-11-27: the restore question only when Documents/OnPath is on the phone – a new user never sees it. */
+    @Test fun restoreIsOfferedOnlyWhenAnOldBackupFolderIsThere() {
+        assertTrue(RestoreOfferRule.offer(offeredBefore = false, toursInApp = 0, folderThere = true))
+        assertFalse("a new user: no folder", RestoreOfferRule.offer(offeredBefore = false, toursInApp = 0, folderThere = false))
+        assertFalse("asked once", RestoreOfferRule.offer(offeredBefore = true, toursInApp = 0, folderThere = true))
+        assertFalse("tours in the app already", RestoreOfferRule.offer(offeredBefore = false, toursInApp = 3, folderThere = true))
+    }
+
     @Test fun firstStartDialogsComeOneAfterTheOther() {
-        assertTrue(RestoreOfferRule.show(offer = true, recording = false, locationAsking = false, loadModalOpen = false))
-        assertFalse("location request open", RestoreOfferRule.show(true, recording = false, locationAsking = true, loadModalOpen = false))
-        assertFalse("loading modal open", RestoreOfferRule.show(true, recording = false, locationAsking = false, loadModalOpen = true))
-        assertFalse("during a tour", RestoreOfferRule.show(true, recording = true, locationAsking = false, loadModalOpen = false))
-        assertFalse("nothing to offer", RestoreOfferRule.show(false, recording = false, locationAsking = false, loadModalOpen = false))
         val main = File("src/main/java/com/onpath/app/MainActivity.kt").readText()
-        assertTrue(main.contains("RestoreOfferRule.show(vm.restoreOffer"))
-        assertTrue(main.contains("vm.locationAsking || vm.setup.setupOpen, vm.mapData.loadModalOpen"))
-        // no system dialog at the first screen: the welcome page, location only from the guide after its explanation
-        assertTrue(main.contains("else vm.setup.setupWelcome = true"))
-        assertTrue(main.contains("vm.locationAsking = true\n                    permissionLauncher.launch"))
+        // no system dialog at the first screen: the guide's first missing step (Chriss 2026-11-30: no welcome page before it),
+        // Android's dialog only after its explanation; the phone is read before, so the steps are the real ones
+        val first = main.substringAfter("if (!vm.prefs.setupWelcomeSeen) {").substringBefore("    }\n\n")
+        assertTrue(first.indexOf("refreshPhone()") in 0 until first.indexOf("vm.setup.firstStart()"))
+        assertTrue("the quiet voice check only with a page there", first.contains("if (vm.setup.setupOpen && vm.setup.voiceUsed"))
     }
 
 }

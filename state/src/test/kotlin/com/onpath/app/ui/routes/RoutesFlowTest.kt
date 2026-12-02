@@ -185,9 +185,10 @@ class RoutesFlowTest : RoutesFlowBase() {
         val order = app.log.filter { !it.contains("store.") }
         assertEquals(listOf(
             "test: markSeen ${t.id}",
-            "main: pref activity BIKE_TREKKING",
             "main: onTheWay false",
             "main: event NewPlan",
+            // the new activity only after the old plan went under Zuletzt: it is kept with its own
+            "main: pref activity BIKE_TREKKING",
             "main: change 3 points; shown=null; drafts=1; activity=BIKE_TREKKING/T3; pins=1; routesOpen=false",
             "main: place name Start",
             "main: saved Alm ${t.id}",
@@ -233,6 +234,16 @@ class RoutesFlowTest : RoutesFlowBase() {
         assertFalse(app.log.any { it.contains("standIn") || it.contains("RoutedBefore") })
         assertTrue(problems.traced("routes").any { it.contains("no stored line for these points – routed") })
         assertEquals("it still becomes the plan", 3, app.plan.points.size)
+    }
+
+    /** MD-0 / MD-2 (owner 2026-11-28): a whole multi-day route never becomes the plan – any way it arrives, its day sheet opens. */
+    @Test fun aMultiDayRouteOpensItsDaySheetNeverTheWholeTripAsThePlan() {
+        val app = App()
+        val t = planned("Drei Tage").copy(days = com.onpath.app.data.MultiDay(3))
+        app.slice.openTour(t); app.settle()
+        assertTrue(app.log.toString(), app.log.any { it.endsWith(": days of ${t.id}") })
+        assertEquals("nothing of it is the plan", 0, app.plan.points.size)
+        assertFalse(app.log.any { it.contains(": opened ") || it.contains("store.loadSegments") })
     }
 
     @Test fun aPlannedRouteWithOnlyOnePointIsShownAsATrackNotLoadedAsAPlan() {
@@ -780,6 +791,61 @@ class RoutesFlowTest : RoutesFlowBase() {
         assertEquals(1, app.log.size); assertTrue(app.log.single().contains("undoStep"))
     }
 
+    // ---- opening is no edit: no Undo to the plan before (Chriss 2026-11-29, owner's Pixel 19:57: an Undo of the 652 km plan
+    // put the plan before it, 800 km away, on the map)
+
+    @Test fun anOpenedRouteIsNoUndoStepTheOldPlanIsUnderZuletztNotBehindUndo() {
+        val app = App()
+        app.draw(c, b)
+        app.go.requestOpen(planned("Alm")); app.settle()
+        assertEquals(listOf(a, b, c), app.plan.points.toList())
+        assertFalse("no Undo across the opened route", app.plan.canUndo)
+        assertFalse(app.plan.canRedo)
+        assertEquals("the plan before is under Zuletzt", 1, app.drafts().size)
+        app.plan.edit { removeAt(1) }
+        assertEquals("an edit of the opened route is taken back", listOf(a, b, c), app.plan.undo()?.also { app.plan.replace(it) })
+        assertFalse("and nothing behind it", app.plan.canUndo)
+    }
+
+    @Test fun aDayOfAMultiDayTripIsNoUndoStepEither() {
+        val app = App()
+        app.draw(c, b)
+        // a day opens as a stand-in of the trip without days (MultiDaySlice.DayStart.standIn)
+        app.slice.openTour(planned("Drei Tage", via = arrayOf(a, b)).copy(days = null, uuid = "")); app.settle()
+        assertEquals(listOf(a, b), app.plan.points.toList())
+        assertFalse("an Undo must not write another plan's points back into the day", app.plan.canUndo)
+    }
+
+    @Test fun anOpenedPlanLinkIsNoUndoStep() {
+        val app = App()
+        app.draw(c, b)
+        app.go.openSharedPlan(sharedPlan(), "a test"); app.settle()
+        assertFalse(app.plan.canUndo)
+        assertFalse(app.plan.canRedo)
+    }
+
+    @Test fun aRouteOpenedDuringATourIsNoUndoStepButRueckgaengigOnTheLineBringsTheOldPlanBackWithItsPins() {
+        val app = App().also { it.touring = true; it.recordingId = 99; it.mode = AppMode.NAVIGATE }
+        app.draw(c, b); app.plan.pin(c)
+        app.go.requestOpen(planned("Alm")); app.settle()
+        assertFalse("Undo in Plan never swaps the running tour's plan", app.plan.canUndo)
+        app.plan.prunePinned()
+        assertTrue("the old plan's pin stays while Rückgängig can bring it back", c in app.plan.pinned)
+        app.go.undoNewPlan()
+        assertEquals(listOf(c, b), app.plan.points.toList())
+        assertFalse("Redo does not cross to the other plan", app.plan.canRedo)
+    }
+
+    @Test fun rueckgaengigOfAFollowedTrackDoesNotReachAnEarlierOpenedRoute() {
+        val app = App().also { it.touring = true; it.recordingId = 99; it.mode = AppMode.NAVIGATE }
+        app.draw(c, b)
+        app.go.requestOpen(planned("Alm")); app.settle()
+        app.go.requestOpen(recorded("Ride")); app.settle()
+        app.plan.edit { clear() } // the host follows the track: the plan leaves the map in one step
+        app.go.undoNewPlan()
+        assertEquals("the plan from right before the track", listOf(a, b, c), app.plan.points.toList())
+    }
+
     // ---- "Los geht's" in My routes
 
     @Test fun losGehtsDuringATourIsFolgenAndStartsNothing() {
@@ -1165,6 +1231,17 @@ class RoutesFlowTest : RoutesFlowBase() {
         assertEquals(mapOf(0 to "Start", 1 to "Mitte"), back.names); assertEquals(listOf(a, b, c), back.points)
     }
 
+    /** The link of a saved route of an activity this app does not know is a hike's: detour points lying on another profile are not in it (review finding 3). */
+    @Test fun aSharedRouteOfAnUnknownActivityCarriesNoDetourPoints() {
+        val app = App()
+        val own = mapOf(1 to com.onpath.app.routing.Anchors(before = listOf(GeoPoint(46.690, 11.130)))) // exact to 1e-6, as a link keeps them
+        app.go.shareRoute(planned("Alm", activity = "SKI_TOURING").copy(anchors = own))
+        app.go.shareRoute(planned("Wald", activity = "HIKE").copy(anchors = own))
+        fun anchorsOf(i: Int) = (com.onpath.app.routing.PlanLinks.fromText(app.links[i].first) as com.onpath.app.routing.PlanLinks.Found.Plan).plan.anchors
+        assertEquals(emptyMap<Int, com.onpath.app.routing.Anchors>(), anchorsOf(0))
+        assertEquals("a known hike keeps them", own, anchorsOf(1))
+    }
+
     // ---- test clean-up G04 (2026-11-19): SavePathsTest.planFromATrackIsOneUndoStep as a flow
 
     /** Making a plan of a track replaces the plan in ONE edit of the view model (`host.change` = one Undo step), also through the router path. */
@@ -1174,5 +1251,21 @@ class RoutesFlowTest : RoutesFlowBase() {
         app.log.clear()
         app.go.planFromTour(recorded("Ride")); app.settle()
         assertEquals("one change of the plan = one Undo step: ${app.log}", 1, app.log.count { it.contains(": change ") })
+    }
+
+    /** Chriss 2026-11-29: an opened plan routes with the marked-trails level it carries; a new plan with the device's; Undo brings it back. */
+    @Test fun anOpenedPlanBringsItsMarkedTrailsLevel() {
+        val app = App()
+        val t = planned("Mehr", via = arrayOf(a, b, c)).let { x -> x.copy(trails = com.onpath.app.routing.MarkedTrails.MORE) }
+        assertEquals("the device's", com.onpath.app.routing.MarkedTrails.STANDARD, app.planRoute.trails)
+        app.slice.openTour(t); app.settle()
+        assertEquals(com.onpath.app.routing.MarkedTrails.MORE, app.planRoute.trails)
+        val old = app.plan.points.toList()
+        app.planRoute.newPlan(old)
+        assertEquals(com.onpath.app.routing.MarkedTrails.STANDARD, app.planRoute.trails)
+        app.planRoute.planStepped(emptyList(), old)
+        assertEquals("Undo of Neu planen", com.onpath.app.routing.MarkedTrails.MORE, app.planRoute.trails)
+        app.planRoute.planStepped(old, old.take(2))
+        assertEquals("a step inside the plan keeps it", com.onpath.app.routing.MarkedTrails.MORE, app.planRoute.trails)
     }
 }

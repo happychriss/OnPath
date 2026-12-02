@@ -19,7 +19,13 @@ export class EngineClient {
   /** What a fresh worker must be told first: the page's config, the pace levels, the undo / redo history. */
   private cfg: NoId<EngineRequest> | null = null;
   private pace: (string | number | boolean)[] | null = null;
+  /** The browser's routing factor + memory (costSet): a fresh worker is told them before any plan. */
+  private cost: (string | number | boolean)[] | null = null;
+  /** „Markierten Wegen folgen“ (markedTrailsSet): a fresh worker is told it before any plan. */
+  private trails: (string | number | boolean)[] | null = null;
   private history = '';
+  /** The open plan's anchors as of the engine's last history answer: what the page's plan code carries ("" = none). */
+  anchors = '';
   /** For the tests and the diagnostics: how often a long plan was stopped, and how long the last fresh worker took. */
   readonly restarts = { count: 0, lastMs: 0 };
   /** For the tests: the last answered plan's stats (its legs routed / from the browser's store – legcache-smoke). */
@@ -37,10 +43,14 @@ export class EngineClient {
       for (const n of r.notes ?? []) problem(n.area, n.message, n.detail || undefined);
       if (r.progress) {
         if (r.progress.phase !== 'download' && this.plans.get(r.id) === 0) this.plans.set(r.id, performance.now());
+        // a finished leg: kept here until the run answers – a stopped or crashed worker's legs go to the fresh one ([restart])
+        if (r.progress.phase === 'legs' && r.progress.legs?.length) this.keptLegs.push(...r.progress.legs);
         this.rearm.get(r.id)?.();
         this.progress.get(r.id)?.(r.progress); return; // not the answer yet
       }
+      if (this.plans.has(r.id)) this.keptLegs = []; // the run answered: its legs are in this worker's store
       if (r.history != null) this.history = r.history;
+      if (r.anchors != null) this.anchors = r.anchors;
       this.waiting.get(r.id)?.(r);
       this.waiting.delete(r.id);
       this.progress.delete(r.id);
@@ -50,18 +60,49 @@ export class EngineClient {
     };
     // robust first: a crashed worker (failed engine load, a trap the worker could not catch) must never leave the
     // page waiting forever – every open request gets a plain failure the caller already shows
-    const failAll = (why: string) => {
-      if (w !== this.worker) return;
-      console.error('[engine] ' + why); // reported like the app's Problems log (console in the browser)
-      for (const [id, resolve] of this.waiting) resolve({ id, ok: false, error: t('web_engine_stopped') });
-      this.waiting.clear(); this.sent.clear(); this.plans.clear(); this.progress.clear();
-    };
-    w.onerror = (e) => failAll('worker error: ' + (e.message || 'unknown'));
-    w.onmessageerror = () => failAll('worker message could not be read');
+    w.onerror = (e) => { if (w === this.worker) this.failAll('worker error: ' + (e.message || 'unknown')); };
+    w.onmessageerror = () => { if (w === this.worker) this.failAll('worker message could not be read'); };
   }
+
+  /** When the worker crashed last ([failAll]): a worker that crashes again at once is not started over and over. */
+  private crashTimes: number[] = [];
+
+  /**
+   * The worker crashed (out of memory in Firefox, a trap it could not catch): every open request gets a plain failure the
+   * caller shows, and – robust first, owner 2026-11-29 – a fresh worker is started with the page's config, the history
+   * and a stopped run's finished legs ([restart]): the plan stays, the page goes on (main.ts shows the legs routed so far).
+   * At most [CRASH_RESTARTS] in a minute (a worker that cannot even load stays down; its error line says why).
+   */
+  private failAll(why: string) {
+    console.error('[engine] ' + why); // reported like the app's Problems log (console in the browser)
+    const open = [...this.waiting];
+    this.waiting.clear(); this.sent.clear(); this.plans.clear(); this.progress.clear(); this.rearm.clear();
+    for (const [id, resolve] of open) resolve({ id, ok: false, error: t('web_engine_stopped') });
+    const now = performance.now();
+    this.crashTimes = this.crashTimes.filter((at) => now - at < 60_000);
+    if (this.crashTimes.length >= EngineClient.CRASH_RESTARTS) { console.error('[engine] crashed again – not started once more'); return; }
+    this.crashTimes.push(now);
+    this.restart([]);
+  }
+  private static readonly CRASH_RESTARTS = 3;
+  /** Finished legs of the running plan (its progress replies) – given to a fresh worker after a stop or a crash. */
+  private keptLegs: [string, string][] = [];
+  /** A fresh worker got a stopped run's finished legs ([restart]) and nobody asked for its kept plan yet. */
+  private keptGiven = false;
+  /** Whether the last stop / crash left finished legs (main.ts then asks for the plan from them – planKept); asked once. */
+  takeKeptGiven(): boolean { const k = this.keptGiven; this.keptGiven = false; return k; }
+
+  /** Tests only: the worker dies as it does out of memory (terminated, its error) – the page's crash path ([failAll]). */
+  crashForTest() { const w = this.worker; w.terminate(); w.onerror?.(new ErrorEvent('error')); }
 
   /** No answer at all after this long (routing has its own, shorter time limit in the engine) = the worker hangs. */
   private static readonly NO_ANSWER_MS = 180_000;
+  /**
+   * A plan's watchdog: one long leg reports nothing until it is done (Budapest 966 km straight: 128 s on hp, a slower
+   * computer twice that) – the engine's own time limit (twice the leg's estimate) ends it first, the wait window's
+   * [Abbrechen] at any time (owner 2026-11-29: the planner starts what it can route).
+   */
+  private static readonly NO_ANSWER_PLAN_MS = 20 * 60_000;
   /** A dropped plan still routing this long after the drop blocks the one worker: it is stopped ([restart]). */
   static readonly DROP_GRACE_MS = 1000;
 
@@ -70,23 +111,65 @@ export class EngineClient {
     if (onProgress) this.progress.set(id, onProgress);
     if (req.type === 'config') this.cfg = req;
     if (req.type === 'call' && req.fn === 'paceSet') this.pace = req.args;
+    if (req.type === 'call' && req.fn === 'markedTrailsSet') this.trails = req.args;
+    if (req.type === 'call' && req.fn === 'costSet') this.cost = req.args;
     // a GPX track's fit routes for minutes on a long tour (multi-day tours stage 3): stoppable like a plan (dropPlans)
     if (req.type === 'plan' || req.type === 'planFromTrack') this.plans.set(id, 0);
+    // a step of the detour check (WebApi.detourAt, the app's PlanDetourCheck) or of the idle settling (WebApi.settleStep, the
+    // app's PlanSettle – one leg a step as well): the next edit stops it at once like the app's detourCheck.stop() / stopSettle()
+    // – it counts as routing for longer than the grace already, so dropPlans replaces a worker still in it
+    if (req.type === 'call' && EngineClient.STEPS.includes(req.fn)) this.plans.set(id, performance.now() - EngineClient.DROP_GRACE_MS);
+    // … and so does every request an edit, a link, Neu or Undo begins with (they come before the plan's dropPlans and would
+    // wait behind the step). A hold's measure, a menu or a tap on the map does not: it waits one step at most, and the
+    // check gives way to a hold by itself (main.ts checkDetours, settleLine)
+    else this.stopSteps([...(EngineClient.endsDetour(req) ? ['detourAt'] : []), ...(EngineClient.endsSettle(req) ? ['settleStep'] : [])]);
     return new Promise((resolve) => {
       const noAnswer = () => {
         if (!this.waiting.delete(id)) return;
         this.sent.delete(id); this.plans.delete(id); this.rearm.delete(id);
         console.error(`[engine] no answer to "${req.type}" in ${EngineClient.NO_ANSWER_MS / 1000} s`);
         resolve({ id, ok: false, error: t('web_engine_no_answer') });
+        // a plan with no answer still holds the one worker: a fresh one, the plan and its finished legs stay (as after a crash)
+        if (req.type === 'plan') this.restart([]);
       };
-      let timer = setTimeout(noAnswer, EngineClient.NO_ANSWER_MS);
-      this.rearm.set(id, () => { clearTimeout(timer); timer = setTimeout(noAnswer, EngineClient.NO_ANSWER_MS); });
+      const limit = req.type === 'plan' ? EngineClient.NO_ANSWER_PLAN_MS : EngineClient.NO_ANSWER_MS;
+      let timer = setTimeout(noAnswer, limit);
+      this.rearm.set(id, () => { clearTimeout(timer); timer = setTimeout(noAnswer, limit); });
       this.waiting.set(id, (r) => { clearTimeout(timer); resolve(r); });
       const full = { ...req, id } as EngineRequest;
       this.sent.set(id, full);
       this.worker.postMessage(full);
     });
   }
+
+  /** The background steps an edit stops (detour check, idle settling): one leg each, never waited for. */
+  private static readonly STEPS = ['detourAt', 'settleStep'];
+
+  /** A request that begins a new plan or an edit (the app's newRunStarts → detourCheck.stop()). */
+  private static endsDetour(req: NoId<EngineRequest>): boolean {
+    if (req.type === 'plan' || req.type === 'edit' || req.type === 'parse' || req.type === 'planFromTrack' || req.type === 'gpxRead') return true;
+    return req.type === 'call' && ['historyRecord', 'historyImport', 'historyStep', 'planCancel', 'runHead'].includes(req.fn);
+  }
+
+  /**
+   * A request that begins a run of a changed plan (the app's PlanRecalcState.begin → stopSettle()): the settling of the plan
+   * before it would only be dropped. A link read, a GPX file opened or fitted (parse, gpxRead, planFromTrack – a suggestion
+   * fits tracks while the plan stays) may leave the plan as it is: they wait their one leg instead of throwing the settle away.
+   */
+  private static endsSettle(req: NoId<EngineRequest>): boolean {
+    if (req.type === 'plan' || req.type === 'edit') return true;
+    return req.type === 'call' && ['historyRecord', 'historyImport', 'historyStep', 'planCancel', 'runHead'].includes(req.fn);
+  }
+
+  /** The steps [fns] still in the worker are stopped at once: one fresh worker ([restart]); their promises answer {cancelled}. */
+  private stopSteps(fns: string[]) {
+    if (!fns.length) return;
+    const ids = [...this.plans.keys()].filter((i) => { const r = this.sent.get(i); return r?.type === 'call' && fns.includes(r.fn); });
+    if (ids.length) this.restart(ids);
+  }
+
+  /** Abbrechen (owner 2026-11-27 „Laden stoppt auch“): the routing-data downloads stop – the plans' and the map view's. */
+  stopLoads() { this.worker.postMessage({ type: 'stopLoads', id: 0 } as EngineRequest); }
 
   /**
    * The page dropped every running plan (a newer edit, Neu, Abbrechen – the app's cancelRun). BRouter in the worker
@@ -96,7 +179,9 @@ export class EngineClient {
    * {cancelled: true} – the page ignores it as it ignores every superseded plan.
    */
   dropPlans() {
-    const ids = [...this.plans.keys()];
+    // not a settling step: it waits one leg at most, and every change of the plan ends it by its first request ([endsSettle]) –
+    // a GPX import's Cancel (gpximport.ts) must not throw away the settling of the plan it leaves as it is
+    const ids = [...this.plans.keys()].filter((i) => { const r = this.sent.get(i); return !(r?.type === 'call' && r.fn === 'settleStep'); });
     if (!ids.length) return;
     for (const target of ids) this.worker.postMessage({ type: 'drop', id: 0, target } as EngineRequest);
     const blocking = () => ids.some((i) => { const at = this.plans.get(i) ?? 0; return at > 0 && performance.now() - at >= EngineClient.DROP_GRACE_MS; });
@@ -133,11 +218,15 @@ export class EngineClient {
     });
     if (this.history) internal({ type: 'call', fn: 'historyImport', args: [this.history] });
     if (this.pace) internal({ type: 'call', fn: 'paceSet', args: this.pace });
+    if (this.trails) internal({ type: 'call', fn: 'markedTrailsSet', args: this.trails });
+    if (this.cost) internal({ type: 'call', fn: 'costSet', args: this.cost });
+    // the stopped run's finished legs (owner 2026-11-29 12:52): into the fresh worker's leg store before anything else plans
+    if (this.keptLegs.length) { internal({ type: 'legsGive', legs: this.keptLegs }); this.keptLegs = []; this.keptGiven = true; }
     for (const id of [...this.sent.keys()].sort((a, b) => a - b)) this.worker.postMessage(this.sent.get(id)!);
   }
 
   /** [base] = where engine/ and brouter/ are served; [segments] = rd5 files with HTTP range support. */
-  configure(base: string, segments: string, packed = false, lang = 'en', slowMs = 0) { return this.ask({ type: 'config', base, segments, packed, lang, slowMs }); }
+  configure(base: string, segments: string, packed = false, lang = 'en', slowMs = 0, slowDetourMs = 0, heapMb = 0) { return this.ask({ type: 'config', base, segments, packed, lang, slowMs, slowDetourMs, heapMb }); }
 
   route(points: [number, number][], activity: Activity, sac: number) {
     return this.ask({ type: 'route', points: enc(points), activity, sac });
@@ -147,8 +236,17 @@ export class EngineClient {
    *  [rounds] ≥ 1 = a plan the user started: at the time limit the reply's plan is {slow: rounds} (SlowPlan); 0 = never asks. */
   plan(points: [number, number][], activity: Activity, sac: number, pinned: number[] = [], onProgress?: (p: Progress) => void, names = '', rounds = 0) {
     this.dropPlans(); // a new plan supersedes every running one (the page keeps the newest)
+    this.keptGiven = false; // legs of a run dropped by this one are in the store – no kept plan is asked for them
     return this.ask({ type: 'plan', points: enc(points), activity, sac, pinned: pinned.join(','), names, rounds }, onProgress)
       .then((r) => { if (r.ok && r.stats && r.plan) { this.lastPlanStats = r.stats; this.lastPlan = r.plan; } return r; });
+  }
+
+  /**
+   * The plan from the legs routed already – the rest straight dashed (WebApi.planKept): after Abbrechen or a crashed run the
+   * finished legs stay (owner 2026-11-29 12:52). Nothing is downloaded or routed.
+   */
+  planKept(points: [number, number][], activity: Activity, sac: number, pinned: number[] = [], names = '') {
+    return this.ask({ type: 'plan', points: enc(points), activity, sac, pinned: pinned.join(','), names, kept: true });
   }
 
   /** The plan code (QR code, link) – the app's PlanCode. */
@@ -181,8 +279,21 @@ export class EngineClient {
   }
 
   /** Offline + online hits for the last query, given Photon's answer (the app's merge). */
-  async searchOnline(text: string, photon: string, category = ''): Promise<Hit[] | null> {
-    const r = await this.ask({ type: 'searchOnline', text, photon, category });
+  /**
+   * The online search (the app's PhotonProvider.search): the shared code's requests fetched here – the normal one must
+   * answer, the places-only one may fail – then merged and ranked in the engine. null = the normal request failed.
+   */
+  async searchOnlineFetch(text: string, lat: number, lon: number, category = ''): Promise<Hit[] | null> {
+    const [main, places] = JSON.parse(await this.call('photonUrls', text, lat, lon)) as string[];
+    const placesAsk = places ? fetch(places).then((p) => (p.ok ? p.text() : ''), () => '') : Promise.resolve('');
+    const r = await fetch(main);
+    if (!r.ok) return null;
+    const body = await r.text();
+    return this.searchOnline(text, body, category, await placesAsk);
+  }
+
+  async searchOnline(text: string, photon: string, category = '', places = ''): Promise<Hit[] | null> {
+    const r = await this.ask({ type: 'searchOnline', text, photon, category, places });
     return r.ok && r.text ? JSON.parse(r.text) : null;
   }
 
@@ -218,8 +329,16 @@ export class EngineClient {
   }
 
   /** The app's TrackToPlan for [track] (routing data along it fetched first): {points} or {error}. */
-  async planFromTrack(track: [number, number][], activity: Activity, sac: number, onProgress?: (p: Progress) => void): Promise<string> {
-    const r = await this.ask({ type: 'planFromTrack', points: enc(track), activity, sac }, onProgress);
+  /**
+   * A track → plan points: [track] fitted with our router ({points} or {error}); with [panel] the track panel's „Als Plan
+   * übernehmen“ – the app's TrackToPlanState on the page's [panel.plan] points (WebTrackToPlan: {points, names, pinned,
+   * keepDraft} or {error}).
+   */
+  async planFromTrack(track: [number, number][], activity: Activity, sac: number, onProgress?: (p: Progress) => void,
+    panel?: { plan: [number, number][]; segments: [number, number][][]; waypoints: object[]; isPlan: boolean }): Promise<string> {
+    const r = await this.ask({ type: 'planFromTrack', points: enc(track), activity, sac, ...(panel ? {
+      plan: enc(panel.plan), segments: JSON.stringify(panel.segments), waypoints: JSON.stringify(panel.waypoints), isPlan: panel.isPlan } : {}) },
+    onProgress);
     if (r.cancelled) return JSON.stringify({ cancelled: true });
     if (!r.ok || r.text == null) throw new Error(r.error ?? 'track not planned');
     return r.text;

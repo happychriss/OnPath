@@ -21,7 +21,7 @@ class WebKeptTest {
 
     @Test fun theLineIsTheAppsSearchStoreLine() {
         assertEquals("n1\tWaldcafé\tcafe\t\t51.000000\t7.000000\t\t\tPOI\t\t\t", cafe)
-        assertEquals("-0.000100", WebKept.fixed6(-0.0001))
+        assertTrue(code("m", "Minus", -0.0001, -12.5).contains("\t-0.000100\t-12.500000\t"))
         val p = WebKept.decode(code("x", "Hütte", 46.123456789, 11.5, "hut", 2100))!!
         assertEquals(46.123457, p.lat, 1e-9); assertEquals(2100, p.ele)
         assertNull(WebKept.decode("broken"))
@@ -73,6 +73,23 @@ class WebKeptTest {
         // Zuhause's grey part: the place's name · distance
         assertTrue(s, s.substringBefore("\"favourites\"").contains("\"subtitle\":\"Waldcafé · 0 m\""))
         assertTrue(WebKept.start("", six.joinToString("\n"), "", true, 51.0, 7.0).contains("\"more\":0"))
+    }
+
+    /**
+     * The ★ on a favourite row (owner 2026-11-28 15:10, the app's SearchState.favouriteTapped): tapped off, the place is no
+     * favourite any more but its row stays – with an empty star, not under „Zuletzt gesucht“ – until the search opens again.
+     */
+    @Test fun aStarTappedOffKeepsItsRowUntilTheSearchOpensAgain() {
+        fun row(json: String, title: String) = Regex("\\{[^{}]*\"title\":\"$title\"[^{}]*\\}").find(json.substringAfter("\"favourites\"").substringBefore("\"more\""))?.value
+        val two = listOf(cafe, ruin).joinToString("\n")
+        assertTrue(row(WebKept.start("", two, "", false, 51.0, 7.0, fresh = true), "Burgruine")!!.contains("\"starred\":true"))
+        WebKept.starTapped(ruin, false)
+        val after = WebKept.start("", cafe, "", false, 51.0, 7.0, fresh = false) // the ruin let go in the kept places
+        assertTrue(after, row(after, "Burgruine")!!.contains("\"starred\":false") && !after.substringAfter("\"recent\":").contains("Burgruine"))
+        WebKept.starTapped(ruin, true)
+        assertTrue(row(WebKept.start("", two, "", false, 51.0, 7.0, fresh = false), "Burgruine")!!.contains("\"starred\":true"))
+        WebKept.starTapped(ruin, false)
+        assertTrue("opened again: the row is gone", row(WebKept.start("", cafe, "", false, 51.0, 7.0, fresh = true), "Burgruine") == null)
     }
 
     @Test fun recentFirstNoRepeatsAtMostTwenty() {

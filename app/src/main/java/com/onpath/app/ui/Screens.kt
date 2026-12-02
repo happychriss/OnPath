@@ -4,7 +4,6 @@ import com.onpath.app.domain.RouteShape
 import com.onpath.app.domain.RoutesTab
 import com.onpath.app.ui.routes.RouteRowActions
 import com.onpath.app.domain.routes.RouteSort
-import com.onpath.app.ui.routes.RouteSortChips
 import kotlinx.coroutines.launch
 
 import androidx.compose.ui.semantics.heading
@@ -66,9 +65,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -87,6 +83,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -207,102 +204,17 @@ fun DataActions(routingMissing: Boolean, busy: String?, onImport: () -> Unit, on
 // ------------------------------------------------------------------ activity picker
 
 /**
- * Activity picker (the activity button on the map, owner 2026-11-05): each row = name + one short line
- * ([Activity.line]); ONE tap chooses and closes – no confirm. Hike has its T1–T5 chips (SAC level) right under its row,
- * and under them the chosen level's name and description ("T2 · Bergwandern: …", owner 2026-11-08, father's feedback:
- * on a small phone the chips showed only "T1 … T5", and a tap on a T closed at once without saying what it means). A
- * chip = Hike with that level at once (the route is planned again); the picker stays open so its description can be
- * read, and "Fertig" closes it. The Hike row itself keeps the last level. Both are remembered across sessions.
+ * Activity picker (the activity button on the map): since 2026-11-27 the sheet of variant C ([ActivityPickerSheet] in
+ * ActivityPicker.kt – Rad | Wandern, then the group's cards; one tap chooses and closes). Kept here under its old name
+ * for its callers.
  */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun ActivityDialog(
     current: Activity,
     onSelect: (Activity) -> Unit, onDismiss: () -> Unit,
     sac: Int = com.onpath.app.data.LastActivity.DEFAULT_SAC,
     onSac: (Int) -> Unit = {},
-) {
-    // a T chip chose Hike + a level and the picker stayed open for its description: the way out says "Done"
-    var levelPicked by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        // one tap on an activity chooses (owner 2026-11-05): no Done button, only a way out without a change
-        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(str(if (levelPicked) Res.string.common_done else Res.string.common_cancel)) } },
-        title = { Text(str(Res.string.routes_activity_title)) },
-        text = {
-            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                Activity.entries.forEach { a ->
-                    val sel = a == current
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(OnPathShapes.Small)
-                            .background(if (sel) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                            .clickable { onSelect(a); onDismiss() }.padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(a.icon, null, tint = if (sel) OnPathColors.Green else MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.width(14.dp))
-                        // name + one short explaining line ("Gravel bike" / "Gravel tracks welcome")
-                        Column(Modifier.padding(vertical = 6.dp)) {
-                            Text(a.label, style = MaterialTheme.typography.bodyLarge, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
-                            Text(a.line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    if (a == Activity.HIKE) SacChips(if (sel) sac else 0) { level -> onSelect(Activity.HIKE); onSac(level); levelPicked = true }
-                }
-            }
-        },
-    )
-}
-
-/**
- * Hike's T1–T5 under its row: one tap = Hike with that level; [selected] 0 = none marked. Under the chips the selected
- * level's line "T2 · Bergwandern: …" ([SacScale.line], owner 2026-11-08) – always there while a level is chosen, so a
- * "T2" never stands without its word, on every phone width and font size (it wraps, never cut).
- */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-internal fun SacChips(selected: Int, onPick: (Int) -> Unit) {
-    // a T tapped on a small phone / large font: the picker scrolls so its line is in view (not on the first showing)
-    val lineInView = androidx.compose.runtime.remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
-    var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(selected) }
-    androidx.compose.runtime.LaunchedEffect(selected) {
-        if (selected != shown && SacScale.lineLevel(selected) != null) lineInView.bringIntoView()
-        shown = selected
-    }
-    androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth()) {
-        SacChipRow(selected, onPick)
-        SacScale.lineLevel(selected)?.let { l ->
-            Text(SacScale.line(l), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 12.dp, end = 4.dp, bottom = 8.dp).bringIntoViewRequester(lineInView))
-        }
-    }
-}
-
-@Composable
-private fun SacChipRow(selected: Int, onPick: (Int) -> Unit) {
-    // one row of five equal chips (never a lone T5 on a second line). Not Material's FilterChip: its fixed 8 dp label
-    // padding cut the number on a 360 dp phone at font 1.3 – only "T" was left (owner 2026-11-08, father's S10); the
-    // same chip look (outlined, the chosen one filled) with the whole width for "T2"
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        SacScale.levels.forEach { l ->
-            val desc = str(Res.string.routes_sac_button_desc, l.level, l.name)
-            val sel = l.level == selected
-            androidx.compose.material3.Surface(
-                selected = sel, onClick = { onPick(l.level) }, shape = OnPathShapes.Small,
-                color = if (sel) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-                contentColor = if (sel) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                border = if (sel) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = desc },
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("T${l.level}", style = MaterialTheme.typography.bodyMedium, maxLines = 1, softWrap = false,
-                        fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal)
-                }
-            }
-        }
-    }
-}
+) = ActivityPickerSheet(current, onSelect, onDismiss, sac, onSac)
 
 /**
  * SAC hiking scale (Swiss Alpine Club), short official descriptions. Chosen in the activity picker with Hike: the
@@ -310,24 +222,20 @@ private fun SacChipRow(selected: Int, onPick: (Int) -> Unit) {
  */
 internal object SacScale {
     /** [name] / [text] in the app's language (strings_routes.xml; German = the SAC's own German wording). */
-    class Level(val level: Int, private val nameRes: StringResource, private val textRes: StringResource) {
+    class Level(val level: Int, private val nameRes: StringResource, private val textRes: StringResource, private val shortRes: StringResource) {
         val name: String get() = Txt.s(nameRes)
         val text: String get() = Txt.s(textRes)
+        /** One short line under the name in the picker (owner 2026-11-26 night). */
+        val short: String get() = Txt.s(shortRes)
     }
     val levels = listOf(
-        Level(1, Res.string.routes_sac_1_name, Res.string.routes_sac_1_text),
-        Level(2, Res.string.routes_sac_2_name, Res.string.routes_sac_2_text),
-        Level(3, Res.string.routes_sac_3_name, Res.string.routes_sac_3_text),
-        Level(4, Res.string.routes_sac_4_name, Res.string.routes_sac_4_text),
-        Level(5, Res.string.routes_sac_5_name, Res.string.routes_sac_5_text),
+        Level(1, Res.string.routes_sac_1_name, Res.string.routes_sac_1_text, Res.string.routes_sac_1_short),
+        Level(2, Res.string.routes_sac_2_name, Res.string.routes_sac_2_text, Res.string.routes_sac_2_short),
+        Level(3, Res.string.routes_sac_3_name, Res.string.routes_sac_3_text, Res.string.routes_sac_3_short),
+        Level(4, Res.string.routes_sac_4_name, Res.string.routes_sac_4_text, Res.string.routes_sac_4_short),
+        Level(5, Res.string.routes_sac_5_name, Res.string.routes_sac_5_text, Res.string.routes_sac_5_short),
     )
     fun of(level: Int): Level = levels[level.coerceIn(1, 5) - 1]
-
-    /** The level whose description stands under the chips: the selected one; none while no level is chosen (0). */
-    fun lineLevel(selected: Int): Int? = selected.takeIf { it in 1..5 }
-
-    /** "T2 · Bergwandern: Durchgehender Weg, …" – the level's number, name and SAC description. */
-    fun line(level: Int): String = of(level).let { Txt.s(Res.string.routes_sac_line, it.level, it.name, it.text) }
 }
 
 // ------------------------------------------------------------------ manage routes
@@ -378,7 +286,7 @@ fun RoutesScreen(
     /** Routes from the browser not opened yet (tour uuid → mark): a "New" / "Changed" tag after the name (plansync/SyncMarks). */
     marks: Map<String, SyncMark> = emptyMap(),
     /** The search box's text at the start (screenshots). */
-    initialQuery: String = "",
+    initialQuery: String = "", onQuery: (String) -> Unit = {},
     /** Zuletzt → Speichern: the plan becomes saved (owner 2026-11-06). */
     onSaveDraft: (Tour) -> Unit = {},
     /** Zuletzt → Löschen: to the recycle bin, no question. */
@@ -449,6 +357,8 @@ fun RoutesScreen(
      * "Alle". A pick holds until My routes closes ([com.onpath.app.ui.routes.ActivityFilter]).
      */
     initialActivity: Activity? = null,
+    /** A saved multi-day route's card / Gemacht's „Tag 3 von …“: that route's day sheet (owner 2026-11-27, DayPickSlice) by uuid. */
+    onDays: (String) -> Unit = {},
 ) {
     var tab by remember { mutableStateOf(initialTab) }
     var sort by remember { mutableStateOf(initialSort) }
@@ -467,6 +377,7 @@ fun RoutesScreen(
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val listFirstKey = remember { arrayOfNulls<Any>(1) }
     var rename by remember { mutableStateOf(initialRename) }
+    BrowserLanded { tab = RoutesTab.PLANNED; onTab(tab); act = null; favOnly = false; onFavouritesOnly(false); query = ""; onQuery("") }
     Box(Modifier.fillMaxSize()) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.systemBarsPadding()) {
@@ -484,41 +395,28 @@ fun RoutesScreen(
                     if (iconOnly) IconButton(onClick = { if (busy == null) onImport() }, Modifier.size(48.dp)) {
                         if (busy == Busy.IMPORT) CircularProgressIndicator(Modifier.size(18.dp).semantics { contentDescription = importingLabel }, strokeWidth = 2.dp)
                         else Icon(Icons.Filled.UploadFile, importLabel)
-                    } else TextButton(onClick = { if (busy == null) onImport() }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    } else TextButton(onClick = { if (busy == null) onImport() }, modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = importLabel }) {
                         if (busy == Busy.IMPORT) BusyContent(importingLabel)
-                        else { Icon(Icons.Filled.UploadFile, null); Spacer(Modifier.width(6.dp)); Text(importLabel) }
+                        else { Icon(Icons.Filled.UploadFile, null); Spacer(Modifier.width(6.dp)); Text(str(Res.string.routes_gpx)) }
                     }
                 }) else null,
                 menu = { RoutesMenu(onExportAll, onRecycleBin, canExport = tours.isNotEmpty() && busy == null) },
             )
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) {
-                RoutesTab.entries.forEachIndexed { i, t ->
-                    SegmentedButton(
-                        selected = tab == t,
-                        onClick = { tab = t; onTab(t) },
-                        shape = SegmentedButtonDefaults.itemShape(i, RoutesTab.entries.size),
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(str(if (t == RoutesTab.PLANNED) Res.string.routes_tab_planned else Res.string.routes_tab_done)) }
-                }
-            }
+            // „Geplant 12 · Gemacht 8“: the sliding switch (owner 2026-11-27, variant 1); drafts count as no route
+            com.onpath.app.ui.routes.RoutesTabSwitch(tab, RoutesTab.entries.associateWith { t -> RoutesTab.filter(tours, t).count { !it.draft } },
+                { t -> tab = t; onTab(t) }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
             if (tours.isNotEmpty()) {
-                RoutesSearchField(query, { query = it }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-                // the sort chips (owner 2026-11-12, variant C): a new order starts at the top of the list
                 val scope = androidx.compose.runtime.rememberCoroutineScope()
-                RouteSortChips(sort, { sort = it; onSort(it); scope.launch { listState.scrollToItem(0) } },
-                    Modifier.padding(bottom = 8.dp),
-                    // favourites C (owner 2026-11-13): "☆ Favoriten" first – on, both tabs show only the starred ones
-                    leading = { Row(verticalAlignment = Alignment.CenterVertically) {
-                        com.onpath.app.ui.routes.FavouriteChip(favOnly) {
-                            favOnly = it; onFavouritesOnly(it); scope.launch { listState.scrollToItem(0) }
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        com.onpath.app.ui.routes.ActivityFilterChip(act) { act = it; scope.launch { listState.scrollToItem(0) } }
-                    } })
+                val top: () -> Unit = { scope.launch { listState.scrollToItem(0) } }
+                val setFav: (Boolean) -> Unit = { favOnly = it; onFavouritesOnly(it); top() }
+                // search, ☆ and the sliders sign in one box (Chriss 2026-11-30); what is set stands under it with × (F-PLAN-27)
+                com.onpath.app.ui.routes.RoutesSearchBox(query, { query = it; onQuery(it) }, favOnly, setFav, act, { act = it; top() },
+                    sort, { sort = it; onSort(it); top() }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+                com.onpath.app.ui.routes.RoutesActiveFilters(favOnly, setFav, act, { act = it; top() }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
             }
             if (busy == Busy.EXPORT) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically) { BusyContent(Busy.EXPORT.text) }
-            note?.let { NoticeLine(it, Modifier.padding(horizontal = 20.dp)) }
+            note?.let { NoticeLine(it, Modifier.padding(horizontal = 20.dp)) }; if (tours.isEmpty()) { LocalRestoreRow.current?.invoke(); BrowserRow(tab, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
             // "Zuletzt" = exactly one row (owner 2026-11-12, [LivePlanRows]): the plan on the map ("In Bearbeitung"), else
             // the draft or saved route worked on last – a saved one with the "Gespeichert" tag, and under Gespeichert too
             val tabbed = remember(tours, tab) { RoutesTab.filter(tours, tab) }
@@ -541,26 +439,25 @@ fun RoutesScreen(
             PullToSync(if (tab == RoutesTab.PLANNED) onPull else null, pulling) {
             if (saved.isEmpty() && !hasRecent) {
                 // a list of one so the empty Planned tab can be pulled too
-                LazyColumn(Modifier.fillMaxSize()) { item {
-                    Box(Modifier.fillParentMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                        Text(if (query.isNotBlank()) str(Res.string.routes_search_none, query.trim())
+                LazyColumn(Modifier.fillMaxSize()) { if (tours.isNotEmpty()) item { BrowserRow(tab, Modifier.padding(horizontal = 12.dp)) }; item {
+                    Box(Modifier.fillParentMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { // the spinner runs: not known yet
+                        if (!pulling) Text(if (query.isNotBlank()) str(Res.string.routes_search_none, query.trim())
                             else if (favOnly) str(Res.string.routes_fav_none)
                             else if (act != null && tabbed.any { !it.draft }) str(Res.string.routes_act_none, act!!.chip)
                             else str(if (tab == RoutesTab.PLANNED) Res.string.routes_empty_planned else Res.string.routes_empty_done),
                             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                } }
+                    } } }
             } else {
                 // Gespeichert / Gemacht (owner 2026-11-07 09:40, variant A): tile + name + facts + ›, every action in ⋮ –
                 // the same card for a saved route under Zuletzt ([tag] "Gespeichert"), where the ✓ mark is left to Gespeichert
-                val savedCard: @Composable (Tour, RouteTag?, Boolean) -> Unit = { t, tag, justSaved ->
+                val savedCard: @Composable (Tour, RouteTag?, Boolean, Boolean) -> Unit = { t, tag, justSaved, recent ->
                     val row = RouteRowActions.of(RouteRowActions.Section.SAVED, t.kind, recording = t.id == recordingId,
                         hasRides = !t.rides?.rides.isNullOrEmpty(), hasDistance = TrackLine.hasDistance(t.distanceM),
                         waypoints = t.waypoints.size, touring = touring, hasPlan = t.hasPlan)
                     fun has(a: RouteRowActions.Action) = a in row.menu
-                    TourCard(t, tag = tag, row = row, onOpen = { overview = t }, justSaved = justSaved, line = line(t),
+                    TourCard(t, nowMs = liveNowMs, recent = recent, tag = tag, row = row, onOpen = { if (com.onpath.app.ui.routes.DayPick.opens(t)) onDays(t.uuid) else overview = t }, justSaved = justSaved, line = line(t),
                         recording = t.id == recordingId, thumb = com.onpath.app.ui.routes.rememberThumb(t, thumbs, thumbVersion),
-                        onFavourite = { onFavourite(t, it) },
+                        onFavourite = { onFavourite(t, it) }, onDays = onDays,
                         onRename = { rename = t }, onExport = { onExport(t) },
                         onCopy = if (has(RouteRowActions.Action.COPY)) ({ onCopy(t) }) else null,
                         onShare = if (has(RouteRowActions.Action.SHARE)) ({ onShare(t) }) else null,
@@ -586,15 +483,16 @@ fun RoutesScreen(
                 }
                 androidx.compose.runtime.LaunchedEffect(firstKey) { scrollTop?.let { listState.scrollToItem(it) } }
                 LazyColumn(state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // the browser (Chriss 2026-11-30, V1): the first row, it scrolls away with the list
+                    if (BrowserRowUi.shows(tab)) item(key = "browser") { BrowserRow(tab) }
                     if (hasRecent) {
-                        item(key = "h-recent") { SectionHeader(str(Res.string.routes_section_recent)) }
                         liveTour?.let { lt -> item(key = "live") {
                             // the plan on the map: a tap goes back to it; Speichern while it can be saved; a saved route
                             // as it is carries "Gespeichert" beside "In Bearbeitung" (owner 2026-11-12)
                             val row = RouteRowActions.of(RouteRowActions.Section.LIVE, lt.kind,
                                 canSaveLive = live?.canSave == true && live.unsaved)
-                            TourCard(lt, tag = RouteTag.LIVE, tag2 = if (recent.saved) RouteTag.SAVED else null, row = row,
+                            TourCard(lt, recent = true, tag = RouteTag.LIVE, tag2 = if (recent.saved) RouteTag.SAVED else null, row = row,
                                 onOpen = onLiveOpen, onRename = {}, onExport = {}, onDelete = null,
                                 menu = false, footer = if (RouteRowActions.Action.SAVE in row.inline) ({ DraftActions(onLiveSave, null) }) else null,
                                 line = line(lt))
@@ -605,16 +503,16 @@ fun RoutesScreen(
                                 // and "Planen" first (owner 2026-11-07: "es muss klar sein, dass man diese Routen bearbeiten kann"),
                                 // "Los geht's" in ⋮
                                 val row = RouteRowActions.of(RouteRowActions.Section.DRAFT, t.kind, waypoints = t.waypoints.size, touring = touring)
-                                TourCard(t, tag = null, row = row, onOpen = { overview = t }, onRename = { rename = t }, onExport = { onExport(t) },
+                                TourCard(t, recent = true, tag = null, row = row, onOpen = { overview = t }, onRename = { rename = t }, onExport = { onExport(t) },
                                     onDelete = null, footer = { DraftActions({ onSaveDraft(t) }, { onDeleteDraft(t) },
                                         onPlan = if (RouteRowActions.Action.PLAN in row.inline) ({ onOpen(t) }) else null) },
                                     line = line(t), onGo = if (RouteRowActions.Action.GO in row.menu) ({ onGo(t) }) else null,
                                     thumb = com.onpath.app.ui.routes.rememberThumb(t, thumbs, thumbVersion))
-                            } else savedCard(t, RouteTag.SAVED, false)
+                            } else savedCard(t, RouteTag.SAVED, false, true)
                         } }
-                        if (saved.isNotEmpty()) item(key = "h-saved") { SectionHeader(str(Res.string.routes_section_saved)) }
                     }
-                    items(saved, key = { it.id }) { t -> savedCard(t, RouteTag.of(t, marks), t.id == justSavedId) }
+                    com.onpath.app.ui.routes.savedHeader(this, hasRecent && saved.isNotEmpty(), if (tab == RoutesTab.PLANNED) Res.string.routes_section_saved else Res.string.routes_tab_done, com.onpath.app.ui.routes.ActivityFilter.hidden(shown, favOnly, act), act) { act = null }
+                    items(saved, key = { it.id }) { t -> savedCard(t, RouteTag.of(t, marks), t.id == justSavedId, false) }
                 }
             }
             }
@@ -682,31 +580,20 @@ private fun PullToSync(onPull: (() -> Unit)?, pulling: Boolean, content: @Compos
         modifier = Modifier.fillMaxSize()) { content() }
 }
 
-/** Meine Touren's search box: one line, a magnifier, ✕ clears (owner 2026-11-06). */
-@Composable
-private fun RoutesSearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
-    OutlinedTextField(value = query, onValueChange = onQuery, singleLine = true, modifier = modifier.fillMaxWidth(),
-        placeholder = { Text(str(Res.string.routes_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = { Icon(Icons.Filled.Search, null) },
-        trailingIcon = if (query.isNotEmpty()) ({
-            IconButton(onClick = { onQuery("") }, Modifier.size(48.dp)) { Icon(Icons.Filled.Close, str(Res.string.search_clear_query)) }
-        }) else null,
-        shape = OnPathShapes.Pill,
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search))
-}
-
-
-
 /**
  * A My routes row – L1 (owner 2026-11-13, after the map sketches): a square map tile left (the route on the offline map,
  * [thumb]; without a picture the line on paper, without a line the kind's sign), then the name (+ tags), the activity
  * ("Wandern · T2" with its sign, the app's own labels) and the facts; at the right ⋮ over the star ([onFavourite]; filled
- * gold = favourite). A tap on the row opens the large overview. The date line went (the tab says the kind, the sort chips
- * how new); no › any more – the tile shows what a tap opens.
+ * gold = favourite). A tap on the row opens the large overview. A done
+ * tour's date stands in the activity line; no › any more – the tile shows what a tap opens.
  */
 @Composable
 private fun TourCard(
     t: Tour, tag: RouteTag?, row: RouteRowActions.Row, onOpen: (() -> Unit)?, onRename: () -> Unit, onExport: () -> Unit,
+    /** Today, for a done tour's date (screenshots: a fixed day). */
+    nowMs: Long = System.currentTimeMillis(),
+    /** The one row under Zuletzt: its card is blue and says so (Chriss 2026-11-30). */
+    recent: Boolean = false,
     /** A second tag after [tag] (the plan on the map that is a saved route as it is: "Gespeichert"). */
     tag2: RouteTag? = null,
     /** ⋮ → Löschen; null = not in ⋮ (a draft deletes on its row, the tour being recorded never). */
@@ -729,6 +616,8 @@ private fun TourCard(
     thumb: androidx.compose.ui.graphics.ImageBitmap? = null,
     /** The star under ⋮ (owner 2026-11-13); null = none (Zuletzt's draft, the plan on the map). */
     onFavourite: ((Boolean) -> Unit)? = null,
+    /** A multi-day route's day sheet by uuid (Gemacht's „Tag 3 von …“, owner 2026-11-27). */
+    onDays: (String) -> Unit = {},
 ) {
     val (icon, color) = when (t.kind) {
         TourKind.PLANNED -> Icons.Filled.Route to OnPathColors.Route
@@ -741,11 +630,13 @@ private fun TourCard(
     val loop = remember(t, line) { com.onpath.app.domain.routes.RoundTrip.of(t, line) }
     val openLabel = str(Res.string.routes_open_row, t.name) + (if (loop) ", " + str(Res.string.plan_round_trip) else "")
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Surface(onClick = { onOpen?.invoke() }, enabled = onOpen != null, shape = OnPathShapes.Card, color = OnPathColors.CardPaper,
+    Surface(onClick = { onOpen?.invoke() }, enabled = onOpen != null, shape = OnPathShapes.Card, color = if (recent) OnPathColors.RecentCard else OnPathColors.CardPaper,
         modifier = Modifier.fillMaxWidth().warmShadow(OnPathShadow.LOW, OnPathShapes.Card)
             .semantics { onClick(label = openLabel) { onOpen?.invoke(); onOpen != null } }) {
         Column {
-            Row(Modifier.fillMaxWidth().padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+            if (recent) Text(str(Res.string.routes_section_recent), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                color = OnPathColors.PlanAccent, modifier = Modifier.padding(start = 12.dp, top = 8.dp).semantics { heading() })
+            Row(Modifier.fillMaxWidth().padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 0.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 // the map tile: decorative (the row says what it opens); smaller at a large font – the words need the room
                 val tile = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= LARGE_FONT_TILE_SCALE) MAP_TILE_LARGE_FONT else MAP_TILE
@@ -767,6 +658,7 @@ private fun TourCard(
                             Icon(icon, contentDescription = t.kind.label, tint = color.copy(alpha = pale.icon))
                         }
                     })
+                    com.onpath.app.ui.routes.DaysBadge(t, Modifier.align(Alignment.TopStart)) // a multi-day route: „8 Tage“ (owner 2026-11-27)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -774,22 +666,21 @@ private fun TourCard(
                     RouteTitle(t.name, tag, tag2)
                     // a done tour with its average (owner 2026-11-16): "… · 10,3 km/h", the time beside the activity
                     val facts = RouteRowActions.rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
-                    ActivityLine(t, loop, facts.time)
+                    ActivityLine(t, loop, facts.time, date = if (t.kind == TourKind.RECORDED) RouteRowDate.text(t.createdMs, nowMs) else null)
                     // a multi-day tour (stage 4, sketch round 2 step 9): "6 Tage · 564 km · …"
                     val days = t.days?.let { plural(Res.plurals.multiday_days_count, it.days, it.days) + " · " }.orEmpty()
                     Text(instrument(days + facts.line, MaterialTheme.typography.bodySmall, muted), style = MaterialTheme.typography.bodySmall)
                     // its map areas are not all on the phone (§7: no dialog by itself – the question comes when it is opened)
                     if (t.days != null && t.mapsMissing == true) Tag(str(Res.string.multiday_maps_missing), Modifier.padding(top = 4.dp))
+                    com.onpath.app.ui.routes.DayOfLine(t, onDays) // Gemacht: „Tag 3 von …“ (owner 2026-11-27)
                     if (recording) Text(str(Res.string.routes_recording_now), style = MaterialTheme.typography.bodySmall, color = OnPathColors.Rec)
                     if (justSaved) Text(str(Res.string.routes_just_saved), style = MaterialTheme.typography.labelLarge,
                         color = OnPathColors.ActionEdit, modifier = Modifier.padding(top = 2.dp))
                 }
-                // ⋮ over the star (the approved L1 picture); each 48 dp
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (menu) TourItemMenu(t, onRename, onExport, onDelete, onEditRides, onCopy, onShare, onPlanFrom, onPlan, onGo)
-                    else Spacer(Modifier.width(8.dp))
-                    onFavourite?.let { com.onpath.app.ui.routes.FavouriteStar(t.favourite, t.name, it) }
-                }
+                // the star beside ⋮ (Chriss 2026-11-30, K1: „doch noch kompakt“); each 48 dp
+                onFavourite?.let { com.onpath.app.ui.routes.FavouriteStar(t.favourite, t.name, it) }
+                if (menu) TourItemMenu(t, onRename, onExport, onDelete, onEditRides, onCopy, onShare, onPlanFrom, onPlan, onGo)
+                else Spacer(Modifier.width(8.dp))
             }
             // the card's whole width from its tile's edge (Planen · Speichern · Löschen need it in German; at a large font they stack)
             footer?.let { Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) { it() } }
@@ -797,11 +688,11 @@ private fun TourCard(
     }
 }
 
-/** The L1 row's map tile (owner 2026-11-13: 84 dp, the sketch's square; [com.onpath.app.map.ThumbRules.TILE_DP]). */
-private val MAP_TILE = com.onpath.app.map.ThumbRules.TILE_DP.dp
+/** The row's map tile (Chriss 2026-11-30: compacter cards; the picture is made at ThumbRules.TILE_DP, shown smaller). */
+private val MAP_TILE = 60.dp
 /** From this font scale the tile is [MAP_TILE_LARGE_FONT] (the picture scaled down whole). */
 private const val LARGE_FONT_TILE_SCALE = 1.5f
-private val MAP_TILE_LARGE_FONT = 64.dp
+private val MAP_TILE_LARGE_FONT = 56.dp
 
 /**
  * "Wandern · T2" / "Fahrrad" / "Gravel" … with the activity's sign (the app's chip labels), then "· ↻ Rundtour" for a
@@ -811,26 +702,29 @@ private val MAP_TILE_LARGE_FONT = 64.dp
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun ActivityLine(t: Tour, loop: Boolean, time: String? = null) {
+private fun ActivityLine(t: Tour, loop: Boolean, time: String? = null, date: String? = null) {
     val a = t.activity?.let { n -> Activity.entries.firstOrNull { it.name == n } }
-    if (a == null && !loop && time == null) return
+    if (a == null && !loop && time == null && date == null) return
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val small = MaterialTheme.typography.bodySmall
+    // a separator ends its piece: a piece that wraps never starts with „ · “
     androidx.compose.foundation.layout.FlowRow {
+        val words = listOfNotNull(date, time)
         if (a != null) Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
             val text = if (a == Activity.HIKE && t.sac in 1..5) str(Res.string.activity_chip_with_level, a.chip, t.sac) else a.chip
             Icon(a.icon, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(text, style = small, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text + (if (loop || words.isNotEmpty()) " · " else ""), style = small, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (loop) Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
-            if (a != null) Text(" · ", style = small, color = muted)
             Icon(Icons.Outlined.Loop, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(3.dp))
-            Text(str(Res.string.plan_round_trip), style = small, color = muted, maxLines = 1)
+            Text(str(Res.string.plan_round_trip) + (if (words.isNotEmpty()) " · " else ""), style = small, color = muted, maxLines = 1)
         }
-        if (time != null) Text((if (a != null || loop) " · " else "") + time, style = small, color = muted, maxLines = 1, softWrap = false,
-            modifier = Modifier.align(Alignment.CenterVertically))
+        words.forEachIndexed { i, w ->
+            Text(w + (if (i < words.lastIndex) " · " else ""), style = small, color = muted, maxLines = 1, softWrap = false,
+                modifier = Modifier.align(Alignment.CenterVertically))
+        }
     }
 }
 
@@ -842,11 +736,6 @@ data class DraftLook(val icon: Float, val circle: Float) {
         fun of(draft: Boolean) = if (draft) DraftLook(icon = 0.35f, circle = 0.05f) else DraftLook(icon = 1f, circle = 0.12f)
     }
 }
-
-/** "ZULETZT" / "GESPEICHERT" over the parts of My routes → Planned. */
-@Composable
-private fun SectionHeader(text: String) = Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
-    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, top = 6.dp).semantics { heading() })
 
 /** A draft's own buttons: blue "💾 Speichern" (plan colour, the ☰ Save sign) and red "🗑 Löschen" (recycle bin, no question). */
 @Composable
@@ -923,12 +812,12 @@ private fun RoutesMenu(onExportAll: () -> Unit, onRecycleBin: () -> Unit, canExp
  * Share plan (planned), Delete (asks first; not for the tour being recorded).
  */
 @Composable
-private fun TourItemMenu(t: Tour, onRename: () -> Unit, onExport: () -> Unit, onDelete: (() -> Unit)?, onEditRides: (() -> Unit)? = null,
+internal fun TourItemMenu(t: Tour, onRename: () -> Unit, onExport: () -> Unit, onDelete: (() -> Unit)?, onEditRides: (() -> Unit)? = null,
                          onCopy: (() -> Unit)? = null, onShare: (() -> Unit)? = null, onPlanFrom: (() -> Unit)? = null,
                          onPlan: (() -> Unit)? = null, onGo: (() -> Unit)? = null) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }, Modifier.size(48.dp)) {
+        IconButton(onClick = { open = true }, Modifier.size(width = 40.dp, height = 48.dp)) {
             Icon(Icons.Filled.MoreVert, str(Res.string.routes_options_desc, t.name), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -983,21 +872,6 @@ fun NameDialog(title: String, initial: String, onDone: (String) -> Unit, onDismi
         text = { OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true, label = { Text(str(Res.string.routes_name_label)) }) },
         confirmButton = { TextButton(onClick = { onDone(text) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(confirmLabel) } },
         dismissButton = { TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } },
-    )
-}
-
-/**
- * A recording was interrupted (app or phone restarted without the service): Delete · Continue · Save, like End tour.
- * Delete asks once more, then the tour goes to the recycle bin. Stays until answered.
- */
-@Composable
-fun UnfinishedDialog(t: Tour, onContinue: () -> Unit, onSave: () -> Unit, onDelete: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text(str(Res.string.routes_unfinished_title)) },
-        text = { DialogText(str(Res.string.routes_unfinished_text, Format.distance(t.distanceM), Format.duration(t.durationS))) },
-        confirmButton = { DeleteApartButtons(onDelete, str(Res.string.routes_unfinished_continue), onContinue,
-            str(Res.string.common_save), onSave) },
     )
 }
 

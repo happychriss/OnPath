@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material.icons.outlined.RecordVoiceOver
 import androidx.compose.material.icons.outlined.Vibration
-import androidx.compose.material.icons.outlined.Hiking
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -75,9 +74,8 @@ data class SetupCallbacks(
     /** The brand page's „Mehr Infos ›“: the detailed help on onpath.earth (OnPathLinks.phoneSetupHelp). */
     val onMoreHelp: (Brand) -> Unit = {},
     val onBrandDone: () -> Unit = {},
-    /** The end page's button, Back, or "Later" on the welcome. */
+    /** The end page's button, Back. */
     val onClose: () -> Unit = {},
-    val onWelcomeNow: () -> Unit = {},
 )
 
 /** Brand names as phones show them (not translated). */
@@ -154,7 +152,7 @@ fun checkDo(id: CheckId, phone: PhoneState, denied: Boolean): String = when (id)
         else -> str0(Res.string.setup_voice_do)
     }
     CheckId.BATTERY -> str0(Res.string.setup_bat_do)
-    // the brand's steps (setup_brand_samsung …) moved to the website's help: „Mehr Infos ›“ on the page
+    // the brand's steps moved to the website's help: „Mehr Infos ›“ on the page
     CheckId.BRAND -> ""
     CheckId.BATTERY_SAVER -> str0(Res.string.setup_saver_do)
     CheckId.UNUSED_RESET -> str0(Res.string.setup_unused_do)
@@ -192,11 +190,11 @@ fun voiceTestNote(t: VoiceSetup.VoiceTest?): String? = when (t?.outcome) {
 }
 
 /**
- * The welcome page (first start) or the guide: one step per page – large icon, "Step 2 of 3", title, why, what to do,
+ * The guide: one step per page (the first start begins with the welcome on the first one) – large icon, "Step 2 of 3", title, why, what to do,
  * one main button and "Later" (docs/design/onboarding-phone-check.md §4.2). Full screen, scrolls at large font sizes.
  */
 @Composable
-fun SetupGuideScreen(guide: SetupGuide?, welcome: Boolean, phone: PhoneState, taken: Map<CheckId, Taken>, cb: SetupCallbacks,
+fun SetupGuideScreen(guide: SetupGuide?, phone: PhoneState, taken: Map<CheckId, Taken>, cb: SetupCallbacks,
                      voiceTest: VoiceSetup.VoiceTest? = null) {
     // at a large font size (older users) the buttons scroll with the text, so neither squeezes the other
     val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
@@ -205,8 +203,6 @@ fun SetupGuideScreen(guide: SetupGuide?, welcome: Boolean, phone: PhoneState, ta
             .then(if (large) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
             Column(if (large) Modifier else Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 when {
-                    welcome -> Page(Icons.Outlined.Hiking, null, str(Res.string.setup_welcome_title),
-                        str(Res.string.setup_welcome_text), null)
                     guide == null -> Unit
                     guide.finished -> {
                         val end = guide.end(phone)
@@ -222,8 +218,11 @@ fun SetupGuideScreen(guide: SetupGuide?, welcome: Boolean, phone: PhoneState, ta
                         val id = guide.current!!
                         guide.justDone?.let { DoneLine(checkTitle(it, phone)) }
                         taken[id]?.let { NoteBox(str(if (it == Taken.BY_PHONE) Res.string.setup_taken_phone else Res.string.setup_taken_off)) }
-                        val counter = if (guide.steps.size > 1) str(Res.string.setup_step_of, guide.stepNumber, guide.steps.size) else null
-                        Page(checkIcon(id), counter, checkTitle(id, phone), checkWhy(id, phone),
+                        val counter = if (guide.shownCount > 1) str(Res.string.setup_step_of, guide.shownNumber, guide.shownCount) else null
+                        // put off: the same page says once what that means (Chriss 2026-11-29), then OK goes on
+                        if (guide.note == id) Page(checkIcon(id), counter, checkTitle(id, phone), str(Res.string.setup_notif_none), null)
+                        else if (guide.firstPage) FirstPage(id, counter, phone, guide)
+                        else Page(checkIcon(id), counter, checkTitle(id, phone), checkWhy(id, phone),
                             checkDo(id, phone, id in guide.denied).takeIf { it.isNotEmpty() && (id != CheckId.VIBRATION || phone.hasVibrator) })
                         if (id == CheckId.VIBRATION && guide.vibrationPlayed && guide.vibrationAnswer == Felt.NO) {
                             NoteBox(str(Res.string.setup_vib_not_felt))
@@ -246,7 +245,7 @@ fun SetupGuideScreen(guide: SetupGuide?, welcome: Boolean, phone: PhoneState, ta
                     }
                 }
             }
-            Buttons(guide, welcome, phone, cb, voiceTest)
+            Buttons(guide, phone, cb, voiceTest)
         }
     }
 }
@@ -268,6 +267,20 @@ private fun Page(icon: ImageVector, counter: String?, title: String, why: String
     }
 }
 
+/**
+ * The first page of the first start (Chriss 2026-11-30, picture B): the welcome and its sentence, then the first missing
+ * step in bold with its words – the location says what it is for on the map.
+ */
+@Composable
+private fun FirstPage(id: CheckId, counter: String?, phone: PhoneState, guide: SetupGuide) {
+    Page(checkIcon(id), counter, str(Res.string.setup_welcome_title), str(Res.string.setup_welcome_text), null)
+    Text(checkTitle(id, phone), style = OnPathSetupType.title, fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 28.dp).semantics { heading() })
+    Text(if (id == CheckId.LOCATION) str(Res.string.setup_first_loc_why) else checkWhy(id, phone), style = OnPathSetupType.body, modifier = Modifier.padding(top = 12.dp))
+    checkDo(id, phone, id in guide.denied).takeIf { it.isNotEmpty() }?.let {
+        Text(it, style = OnPathSetupType.body, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp)) }
+}
+
 @Composable
 private fun DoneLine(what: String) {
     Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -285,16 +298,13 @@ private fun NoteBox(text: String, top: androidx.compose.ui.unit.Dp = 12.dp) {
 }
 
 @Composable
-private fun Buttons(guide: SetupGuide?, welcome: Boolean, phone: PhoneState, cb: SetupCallbacks, voiceTest: VoiceSetup.VoiceTest?) {
+private fun Buttons(guide: SetupGuide?, phone: PhoneState, cb: SetupCallbacks, voiceTest: VoiceSetup.VoiceTest?) {
     val big = Modifier.fillMaxWidth().heightIn(min = 56.dp)
     Column(Modifier.fillMaxWidth().padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when {
-            welcome -> {
-                Button(onClick = cb.onWelcomeNow, modifier = big) { Text(str(Res.string.setup_welcome_now)) }
-                TextButton(onClick = cb.onClose, modifier = big) { Text(str(Res.string.setup_later)) }
-            }
             guide == null -> Unit
             guide.finished -> Button(onClick = cb.onClose, modifier = big) { Text(str(Res.string.setup_close)) }
+            guide.note != null -> Button(onClick = cb.onLater, modifier = big) { Text(str(Res.string.common_ok)) }
             else -> when (val id = guide.current!!) {
                 CheckId.VIBRATION -> when {
                     !phone.hasVibrator -> Button(onClick = cb.onLater, modifier = big) { Text(str(Res.string.setup_continue)) }

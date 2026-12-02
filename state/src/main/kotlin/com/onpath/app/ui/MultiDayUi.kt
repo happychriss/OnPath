@@ -1,23 +1,13 @@
 package com.onpath.app.ui
 
-import com.onpath.app.routing.DayEndKind
-import com.onpath.app.routing.GeoPoint
-
-// The multi-day overview's screen models, moved unchanged from MultiDaySheet.kt (a Composable file) – rebuild phase 2 piece 20.
-
-/** One row of a multi-day tour's overview: day [n], from – to, km, hm, its end ([end] null = the finish). */
-data class DayRowUi(val n: Int, val from: String, val to: String, val distanceM: Double, val ascentM: Double,
-                    val end: DayEndKind?, val over: Boolean)
+// The multi-day screen model of the plan sheet (rebuild phase 2 piece 20). Since 2026-11-28 (MD-1) the plan sheet shows no
+// whole-trip overview any more – only the followed day's head.
 
 /**
- * The plan sheet's overview of a multi-day tour (sketch round 2, phone step 11): [name] · N days, the height profile with
- * the day borders ([borders]: share of the route + kind), one row per day; [selected] = the picked day(s).
+ * A followed day's head line in the plan sheet (MD-2 / MD-4 / MD-12): „Tag 4 von 6“ (plain information – no „‹ Alle Tage“ on the
+ * phone, owner 2026-11-28 10:20), and [leavesTrip]: the day leaves its trip (start / goal, activity or T level changed) – the
+ * line saying why before saving.
  */
-data class DaysUi(val name: String?, val count: Int, val profile: List<GeoPoint>, val borders: List<Pair<Float, DayEndKind>>,
-                  val rows: List<DayRowUi>, val selected: IntRange?)
-
-/**
- * A followed day's head line in the plan sheet: "Tag 4 von 6", "‹ Alle Tage" when the whole tour can come back (no tour
- * running), and the day's missing maps ([mapsBytes], §7: said before the start; tap = load).
- */
-data class DayHeadUi(val label: String, val canLeave: Boolean, val mapsBytes: Long?)
+data class DayHeadUi(val label: String, val leavesTrip: Boolean = false,
+                     /** The line that says why it leaves the trip (MD-4 start / goal, MD-12 activity / T level); null = MD-4's. */
+                     val leaveNote: String? = null)

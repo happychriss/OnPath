@@ -37,7 +37,6 @@
     <string name="suggest_pill_town">%1$s % im Ort</string>
     <string name="suggest_pill_doubled">Stück doppelt</string>
     <string name="suggest_pill_crosses">kreuzt sich</string>
-    <string name="suggest_pill_map_edge">am Rand des Kartengebiets</string>
     <string name="suggest_toward">Richtung %1$s</string>
     <string name="suggest_dir_n">Norden</string>
     <string name="suggest_dir_ne">Nordosten</string>
@@ -100,7 +99,7 @@
     <string name="suggest_form_doubled">doppelt</string>
     <string name="suggest_form_crosses">kreuzt sich</string>
     <!-- the planner's round-trip panel (web/app/src/suggest.ts, docs/design/tour-suggestions.md §7 stage 3) -->
-    <string name="suggest_ui_from_here">Rundtour von hier</string>
+    <string name="suggest_ui_from_here">Rundtouren vorschlagen</string>
     <string name="suggest_ui_activity">Aktivität</string>
     <string name="suggest_ui_time">Zeit</string>
     <string name="suggest_ui_ascent">Höhenmeter</string>
@@ -115,8 +114,6 @@
     <string name="suggest_ui_ascent_range">%1$s–%2$s m</string>
     <string name="suggest_ui_ascent_from">ab %1$s m</string>
     <string name="suggest_ui_ascent_any">egal</string>
-    <string name="suggest_ui_wait">Runden werden gesucht …</string>
-    <string name="suggest_ui_loading">Kartendaten werden geladen … %1$s %</string>
     <string name="suggest_ui_change">Wunsch ändern</string>
     <string name="suggest_ui_take">Übernehmen</string>
     <string name="suggest_ui_badge_signed">Ausgeschildert · %1$s</string>
@@ -126,6 +123,7 @@
     <string name="suggest_ui_taking">Plan wird erstellt …</string>
     <string name="suggest_ui_more">Ganzen Text zeigen</string>
     <string name="suggest_ui_less">weniger</string>
+    <string name="suggest_ui_more_mark">mehr</string>
     <string name="suggest_ui_test_on">Tourvorschläge: an</string>
     <string name="suggest_ui_test_off">Tourvorschläge: aus</string>
     <string name="suggest_ui_loading_routing">Wegedaten werden geladen …</string>

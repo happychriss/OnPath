@@ -30,6 +30,7 @@ abstract class PlanChipLargeFontTest {
     }
 
     @Test fun plan() = shots.plan()
+    /** The recording pill and the credit top right never overlap (owner 2026-11-27). */
     @Test fun planChipLongHike() = shots.planChipLongHike()
     @Test fun planChipLongBikeTour() = shots.planChipLongBikeTour()
     @Test fun planUnsaved() = shots.planUnsaved()
@@ -46,6 +47,10 @@ abstract class PlanChipLargeFontTest {
     @Test fun planCollapsedGap() = shots.planCollapsedGap()
     @Test fun planReachHike() = shots.planReachHike()
     @Test fun planReachOnFoot() = shots.planReachOnFoot()
+    @Test fun planDetourHike() = shots.planDetourHike()
+    @Test fun planDetourHikeMore() = shots.planDetourHikeMore()
+    @Test fun planReachHikeDetour() = shots.planReachHikeDetour()
+    @Test fun planReachHikeDetourMore() = shots.planReachHikeDetourMore()
     @Test fun planPointsFull() = shots.planPointsFull()
     @Test fun planPointsFullUndo() = shots.planPointsFullUndo()
     @Test fun planRoundTripOn() = shots.planRoundTripOn()

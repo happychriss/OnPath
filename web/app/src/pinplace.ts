@@ -12,7 +12,7 @@ import { slice } from './slices';
 export type PinMenuKind = 'ABOVE' | 'BELOW' | 'CARD';
 /** [panPx] > 0: the map moves its content down by this much first, so the menu fits above the pin. */
 export interface PinMenuDecision { kind: PinMenuKind; panPx: number }
-export type PinRow = 'START_HERE' | 'GO_HERE' | 'ADD' | 'ADD_STOP' | 'NEW_DESTINATION' | 'FAVOURITE' | 'HOME' | 'GOOGLE' | 'REMOVE_PIN';
+export type PinRow = 'START_HERE' | 'GO_HERE' | 'ADD' | 'ADD_STOP' | 'NEW_DESTINATION' | 'OVERNIGHT' | 'FAVOURITE' | 'HOME' | 'GOOGLE' | 'REMOVE_PIN';
 
 let sizes: { gap: number; tipRoom: number } | null = null;
 /**
@@ -48,8 +48,8 @@ export const cardPan = (headY: number, tipY: number, cardTop: number, top: numbe
  * add row), [pin] = the found place's pin (the menu ends with "Remove pin"), [keep] = the place can be kept („☆ Merken“,
  * „⌂ Als Zuhause festlegen“ after the route rows). Without the instance: the add rows alone.
  */
-export function pinRows(main: string[], pin: boolean, keep = false): PinRow[] {
-  return slice<PinRow[]>('pinMenuRows', main.join(','), pin, keep) ?? main.map((i): PinRow => (i === 'SET_DESTINATION' ? 'ADD' : i as PinRow));
+export function pinRows(main: string[], pin: boolean, keep = false, fromMe = true): PinRow[] {
+  return slice<PinRow[]>('pinMenuRows', main.join(','), pin, keep, fromMe) ?? main.map((i): PinRow => (i === 'SET_DESTINATION' ? 'ADD' : i as PinRow));
 }
 
 /** The app's PlaceAddMenu.Menu.emphasised: the likelier add row, shown strong (tinted); null with one point or none. */

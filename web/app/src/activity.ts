@@ -13,6 +13,15 @@ export interface PaceChoices {
   levels: { key: string; label: string; meaning: string }[];
 }
 
+/**
+ * „Markierten Wegen folgen“ (the app's Settings → Planen, core MarkedTrails, owner 2026-11-27): the level 0 Weniger ·
+ * 1 Standard · 2 Mehr and where a pick goes (main.ts: engine + localStorage, the plan routes again).
+ */
+export interface TrailsHost {
+  level(): number;
+  pick(level: number): Promise<void>;
+}
+
 /** Where the pace section gets its rows and where a pick goes (main.ts: engine + localStorage). */
 export interface PaceHost {
   choices(a: Activity): Promise<PaceChoices>;
@@ -20,10 +29,11 @@ export interface PaceHost {
 }
 
 const SAC_KEYS = [
-  ['routes_sac_1_name', 'routes_sac_1_text'], ['routes_sac_2_name', 'routes_sac_2_text'], ['routes_sac_3_name', 'routes_sac_3_text'],
-  ['routes_sac_4_name', 'routes_sac_4_text'], ['routes_sac_5_name', 'routes_sac_5_text'],
+  ['routes_sac_1_name', 'routes_sac_1_text', 'routes_sac_1_short'], ['routes_sac_2_name', 'routes_sac_2_text', 'routes_sac_2_short'],
+  ['routes_sac_3_name', 'routes_sac_3_text', 'routes_sac_3_short'], ['routes_sac_4_name', 'routes_sac_4_text', 'routes_sac_4_short'],
+  ['routes_sac_5_name', 'routes_sac_5_text', 'routes_sac_5_short'],
 ];
-const SAC = SAC_KEYS.map(([n, d]) => [t(n), t(d)]);
+const SAC = SAC_KEYS.map(([n, d, s]) => [t(n), t(d), t(s)]);
 
 /**
  * A drop-down anchored to the activity chip (owner 2026-10-28: no dialog, no Done): a click on an activity picks it and
@@ -34,13 +44,13 @@ export class ActivityPicker {
   private box: HTMLDivElement;
   private act: Activity = 'HIKE';
   private sac = 2;
-  /** A T chip was tapped since the list opened: it stays open and offers „Fertig“. */
-  private levelPicked = false;
+  /** The group the switch shows: Wandern (true) or Rad (false) – opens on the current activity's group. */
+  private hike = true;
   private anchor: HTMLElement | null = null;
 
   private pace: PaceChoices | null = null;
 
-  constructor(private onPick: (a: Activity, sac: number) => void, private paceHost?: PaceHost) {
+  constructor(private onPick: (a: Activity, sac: number) => void, private paceHost?: PaceHost, private trailsHost?: TrailsHost) {
     this.box = document.createElement('div');
     this.box.className = 'actmenu';
     this.box.id = 'activityMenu';
@@ -59,10 +69,30 @@ export class ActivityPicker {
         this.paceHost.pick(group, pace).catch((err) => console.warn('pace not set', err));
         return;
       }
+      const trails = t.closest<HTMLElement>('[data-trails]')?.dataset.trails;
+      if (trails != null && this.trailsHost) {
+        // a setting, not a pick: the list stays open, the plan routes again (main.ts)
+        const l = Number(trails);
+        this.drawTrails(l);
+        this.box.querySelector<HTMLElement>(`[data-trails="${l}"]`)?.focus();
+        this.trailsHost.pick(l).catch((err) => console.warn('marked trails not set', err));
+        return;
+      }
+      const g = t.closest<HTMLElement>('[data-group]')?.dataset.group;
+      if (g) {
+        // the switch only shows the other group (the app's GroupSwitch) – nothing is picked yet
+        this.hike = g === 'hike';
+        const pace = this.pace;
+        this.draw();
+        if (pace) { this.pace = pace; this.drawPace(); }
+        this.place();
+        this.box.querySelector<HTMLElement>(`[data-group="${g}"]`)?.focus();
+        return;
+      }
       const s = t.closest<HTMLElement>('[data-sac]')?.dataset.sac;
       const a = t.closest<HTMLElement>('[data-act]')?.dataset.act as Activity | undefined;
-      if (t.closest('#actDone')) { this.close(); this.anchor?.focus(); return; }
-      if (s) this.pickLevel(Number(s));
+      // ONE tap on a card chooses and closes (the app's variant C, owner 2026-11-05 / 2026-11-27): a T level = Hike with it
+      if (s) this.pick('HIKE', Number(s));
       else if (a) this.pick(a, this.sac);
     });
     this.box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { this.close(); this.anchor?.focus(); } });
@@ -81,7 +111,7 @@ export class ActivityPicker {
   toggle(anchor: HTMLElement, a: Activity, sac: number) {
     if (this.isOpen) { this.close(); return; }
     this.anchor = anchor;
-    this.act = a; this.sac = sac; this.levelPicked = false;
+    this.act = a; this.sac = sac; this.hike = a === 'HIKE';
     this.draw();
     this.loadPace(a);
     document.body.append(this.box);
@@ -117,21 +147,6 @@ export class ActivityPicker {
 
   private pick(a: Activity, sac: number) { this.close(); this.onPick(a, sac); }
 
-  /**
-   * A T chip (app 2a54f2e4, owner 2026-11-08, father's feedback): Hike with that level at once (the plan routes again),
-   * but the list stays open so the level's line „T2 · Bergwandern: …“ can be read; the way out says „Fertig“.
-   */
-  private pickLevel(level: number) {
-    const was = this.act;
-    this.act = 'HIKE'; this.sac = level; this.levelPicked = true;
-    this.onPick('HIKE', level);
-    const pace = this.pace;
-    this.draw();
-    if (was === 'HIKE' && pace) { this.pace = pace; this.drawPace(); } else this.loadPace('HIKE');
-    this.place(); // the line and „Fertig“ make the list taller
-    this.box.querySelector<HTMLElement>(`[data-sac="${level}"]`)?.focus();
-  }
-
   /** The pace section of the current activity's group (Hiking, or Cycling · <bike>), from the engine. */
   private loadPace(a: Activity) {
     if (!this.paceHost) return;
@@ -143,34 +158,59 @@ export class ActivityPicker {
     }).catch((err) => console.warn('pace choices not loaded', err));
   }
 
+  /** One row of three under the pace (the app's Settings → Planen, same words): „Wanderrouten folgen“ on foot,
+   *  „Radrouten folgen“ on a bike (the app's Planen row title, owner 2026-11-27). */
+  private drawTrails(level = this.trailsHost?.level() ?? 1) {
+    if (!this.trailsHost) return;
+    let sec = this.box.querySelector<HTMLDivElement>('#trailsRow');
+    if (!sec) { sec = document.createElement('div'); sec.id = 'trailsRow'; sec.className = 'pacerow'; this.box.insertBefore(sec, this.box.querySelector('.actdone')); }
+    const words = ['settings_trails_less', 'settings_trails_standard', 'settings_trails_more'].map((k) => t(k));
+    const title = t(this.act === 'HIKE' ? 'settings_trails_hike' : 'settings_trails_bike');
+    sec.innerHTML = `<div class="pacehead"><b>${esc(title)}</b></div>
+      <div class="seg" role="group" aria-label="${esc(title)}">${words.map((w, i) =>
+        `<button data-trails="${i}" role="menuitemradio" aria-checked="${i === level}" class="${i === level ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>`;
+  }
+
   private drawPace() {
     let sec = this.box.querySelector<HTMLDivElement>('#paceRow');
     if (!this.pace) { sec?.remove(); return; }
-    if (!sec) { sec = document.createElement('div'); sec.id = 'paceRow'; sec.className = 'pacerow'; this.box.insertBefore(sec, this.box.querySelector('.actdone')); }
+    if (!sec) { sec = document.createElement('div'); sec.id = 'paceRow'; sec.className = 'pacerow'; this.box.insertBefore(sec, this.box.querySelector('#trailsRow') ?? this.box.querySelector('.actdone')); }
     const c = this.pace, on = c.levels.find((l) => l.key === c.selected) ?? c.levels[2];
     sec.innerHTML = `<div class="pacehead"><b>${esc(c.title)}</b> <span class="muted small">${esc(c.groupLabel)}</span></div>
       <div class="seg" role="group" aria-label="${esc(c.title + ' – ' + c.groupLabel)}">${c.levels.map((l) =>
         `<button data-pace="${l.key}" role="menuitemradio" aria-checked="${l.key === on.key}" class="${l.key === on.key ? 'on' : ''}" title="${esc(l.label + ' – ' + l.meaning)}">${esc(l.label)}</button>`).join('')}</div>
-      <div class="muted small" id="paceMeaning">${esc(on.label)} · ${esc(on.meaning)}</div>
-      <div class="muted small">${esc(c.intro)}</div>`;
+      <div class="muted small" id="paceMeaning">${esc(on.label)} · ${esc(on.meaning)}</div>`; // no intro (the app's PaceSection, owner 2026-11-27)
   }
 
+  /**
+   * The app's activity picker, variant C (owner 2026-11-27, ui/ActivityPicker.kt on feat/next-round-2): „Aktivität“, a
+   * switch Rad | Wandern, under it only that group's cards – the five bikes (icon, name, one line) or the five hiking
+   * levels (T badge, name, one short line, read before the click); the chosen card has a green edge on light green.
+   * Pace and „Wanderrouten / Radrouten folgen“ stay below (the planner keeps them in the same list).
+   */
   private draw() {
     this.pace = null;
-    this.box.innerHTML = this.rows.map((r) => {
-      const on = r.key === this.act;
-      const row = `<button data-act="${r.key}" role="menuitemradio" aria-checked="${on}" class="${on ? 'on' : ''}">
+    const hikeRow = this.row('HIKE');
+    const half = (g: 'bike' | 'hike', label: string) => {
+      const on = (g === 'hike') === this.hike;
+      return `<button data-group="${g}" role="tab" aria-selected="${on}" class="${on ? 'on' : ''}">${activityIcon(g === 'hike' ? 'HIKE' : 'BIKE_TOURING')}<span>${esc(label)}</span></button>`;
+    };
+    const cards = this.hike
+      ? [1, 2, 3, 4, 5].map((n) => {
+        const [name, text, short] = SAC[n - 1];
+        const sel = this.act === 'HIKE' && n === this.sac;
+        return `<button data-sac="${n}" role="menuitemradio" aria-checked="${sel}" class="actcard${sel ? ' on' : ''}" title="T${n} · ${esc(name)} – ${esc(text)}" aria-label="${esc(t('routes_sac_button_desc', n, name))}">
+          <span class="tbadge">T${n}</span><span class="txt"><b>${esc(name)}</b><span class="muted small">${esc(short)}</span></span></button>`;
+      }).join('')
+      : this.rows.filter((r) => r.key !== 'HIKE').map((r) => {
+        const on = r.key === this.act;
+        return `<button data-act="${r.key}" role="menuitemradio" aria-checked="${on}" class="actcard${on ? ' on' : ''}">
           ${activityIcon(r.key)}<span class="txt"><b>${esc(r.label)}</b><span class="muted small">${esc(r.line)}</span></span></button>`;
-      if (r.key !== 'HIKE') return row;
-      const [name, text] = SAC[this.sac - 1];
-      return row + `<div id="sacRow" class="sacrow">
-          <div class="seg" role="group" aria-label="${esc(t('routes_sac_title'))}">${[1, 2, 3, 4, 5].map((n) => {
-            const [name, text] = SAC[n - 1];
-            const sel = this.act === 'HIKE' && n === this.sac;
-            return `<button data-sac="${n}" role="menuitemradio" aria-checked="${sel}" class="${sel ? 'on' : ''}" title="T${n} · ${esc(name)} – ${esc(text)}">T${n}</button>`;
-          }).join('')}</div>
-          <div class="muted small sacline">${esc(t('routes_sac_line', this.sac, name, text))}</div></div>`;
-    }).join('') + (this.levelPicked ? `<div class="actdone"><button id="actDone" class="textbtn">${esc(t('common_done'))}</button></div>` : '');
+      }).join('');
+    this.box.innerHTML = `<div class="acthead"><b>${esc(t('routes_activity_title'))}</b></div>
+      <div class="actswitch" role="tablist">${half('bike', t('web_activity_group_bike'))}${half('hike', hikeRow?.label ?? 'Hike')}</div>
+      <div class="actcards">${cards}</div>`;
+    this.drawTrails();
   }
 }
 

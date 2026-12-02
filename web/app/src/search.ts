@@ -10,11 +10,12 @@
 import * as maplibregl from 'maplibre-gl';
 import type { EngineClient } from './engine/client';
 import type { Hit } from './engine/types';
-import { icon } from './icons';
+import { icon, type IconName } from './icons';
 import { t } from './i18n';
 import { NO_PADDING, offsetTo, pointTarget } from './cardanchor';
-import { holdMenu, type MenuItem } from './menus';
+import { holdMenu, placeRowGroup, type MenuItem } from './menus';
 import { problem } from './diag';
+import { starHtml } from './routefilter';
 import type { KeptStore, SearchRecent } from './keptplaces';
 import { HOME_ROW_SHOWN, shownMenuRows } from './pinmenu';
 import { cardPan, decidePinMenu, pinRows, pinSizes, type PinMenuDecision } from './pinplace';
@@ -25,10 +26,30 @@ export type PlaceRole = 'SMART' | 'START' | 'DESTINATION' | 'REMOVE';
 export interface PinRows { head: string; main: MenuItem[];
   /** „☆ Merken“ / „⌂ Als Zuhause festlegen“ (the app's PinMenuItems FAVOURITE, HOME) – empty when the place cannot be kept. */
   keep: MenuItem[];
-  google: MenuItem }
+  google: MenuItem;
+  /** „Als Ziel“ from my position can be used now (the app's fromMeBlocked == null): it goes on top of an empty plan's rows. */
+  fromMe?: boolean }
+
+/**
+ * A held place's rows in the app's order (PinMenuItems.of in the engine – the shared code decides it, owner 2026-11-26):
+ * Route (the add rows, „Rundtour ab hier“ always last of them, a multi-day tour's „Als Übernachtung“ after them) · Ort (Merken, Google) · Entfernen ([remove]: the found place's „Nadel entfernen“, not
+ * red), each with its group so the menu draws a thin line between them. [adds] wraps an add row (the pin goes with an add).
+ */
+export function placeItems(rows: PinRows, remove: MenuItem | null, adds: (m: MenuItem) => MenuItem = (m) => m): MenuItem[] {
+  const byKey = new Map(rows.main.map((m) => [m.key ?? '', m] as const));
+  const order = shownMenuRows(pinRows(rows.main.map((m) => m.key ?? ''), remove != null, rows.keep.length > 0, rows.fromMe ?? false));
+  const out: MenuItem[] = [];
+  for (const r of order) {
+    const add = byKey.get(r);
+    const it = r === 'GOOGLE' ? rows.google : r === 'REMOVE_PIN' ? remove : r === 'FAVOURITE' ? rows.keep[0] : r === 'HOME' ? rows.keep[1]
+      : add ? adds(add) : null;
+    if (it) out.push({ ...it, divider: false, group: placeRowGroup(r) });
+  }
+  return out;
+}
 
 /** The empty search's lists (the engine's keptStart – SavedPlaces.start): each row's subtitle is its grey part. */
-interface StartLists { home: Hit | null; favourites: Hit[]; more: number; recent: Hit[] }
+interface StartLists { home: Hit | null; favourites: (Hit & { starred?: boolean })[]; more: number; recent: Hit[] }
 
 export interface SearchHost {
   map: maplibregl.Map;
@@ -64,14 +85,10 @@ export interface PlaceCard { close(): void; isOpen(): boolean; removePin(): void
 
 const phone = () => matchMedia('(max-width: 700px)').matches;
 
-const DEBOUNCE_MS = 350; // the app's SearchSession.DEBOUNCE_MS
+/** A category's sign (the app's SearchScreen Category.sign). */
+const SIGN: Record<string, IconName> = { PLACES: 'place', SIGHTS: 'landscape', FOOD: 'restaurant', WATER: 'waterDrop', TRANSIT: 'train', PARKING: 'localParking', SLEEP: 'hotel' };
 
-/** Photon request exactly as the app's PhotonProvider.url (rough position, 2 decimals ≈ 1 km). */
-export function photonUrl(q: string, lat: number, lon: number, limit = 20): string {
-  const f = (v: number) => (Math.round(v * 100) / 100).toFixed(2);
-  return `https://photon.komoot.io/api/?q=${encodeURIComponent(q.trim())}&lat=${f(lat)}&lon=${f(lon)}` +
-    `&zoom=12&location_bias_scale=0.3&limit=${limit}&lang=de`;
-}
+const DEBOUNCE_MS = 350; // the app's SearchState.DEBOUNCE_MS (shared; the keystroke timer needs it at once, so the page keeps the number)
 
 /**
  * [box] holds the search pill and its results; [card] is the bottom card the found place's menu becomes where it fits
@@ -100,17 +117,20 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   /** The chip picked (the app's SearchKinds.Category name), '' = none; the six chips with their labels from the engine. */
   let category = '';
   /** [name, label, kinds] – the kinds are the app's SearchKinds.Category.kinds. */
-  let chips: [string, string, string[]][] | null = null;
-  const loadChips = async () => { chips ??= JSON.parse(await host.engine.call('searchCategories')) as [string, string, string[]][]; return chips; };
+  let chips: [string, string, string[], string][] | null = null;
+  const loadChips = async () => { chips ??= JSON.parse(await host.engine.call('searchCategories')) as [string, string, string[], string][]; return chips; };
   /** The app's chip row (Orte · Essen · Sehenswert · Wasser · Bahn · Parken): one scrolling row, a click picks / unpicks. */
-  const chipRow = () => `<div class="searchchips" role="toolbar">${(chips ?? []).map(([k, label]) =>
-    `<button class="chip${k === category ? ' on' : ''}" data-cat="${k}" aria-pressed="${k === category}">${esc(label)}</button>`).join('')}</div>`;
+  // since 2026-11-27 the app's row of round coloured signs (SearchScreen CategorySign – the map's POI colours, a word under
+  // each; the chosen one with a green ring, the others paler): the same filter, the same order (SearchKinds.Category)
+  const chipRow = () => `<div class="searchchips signs${category ? ' picked' : ''}" role="toolbar">${(chips ?? []).map(([k, label, , color]) =>
+    `<button class="chip${k === category ? ' on' : ''}" data-cat="${k}" aria-pressed="${k === category}"><span class="disc" style="background:${color}">${icon(SIGN[k] ?? 'place', 22)}</span><span class="word">${esc(label)}</span></button>`).join('')}</div>`;
   /**
    * A chip tap shows at once, before the engine answers (owner's bug 2026-11-19 „München“ + „Orte“: a slow answer left
    * the chip looking dead): the chip lights up (the app's FilterChip selected = ui.category) and the rows on screen are
    * filtered by their kind; unpicked, they all show again. The engine's answer then replaces the list.
    */
   const showChip = () => {
+    results.querySelector('.searchchips')?.classList.toggle('picked', !!category);
     results.querySelectorAll<HTMLButtonElement>('.searchchips .chip').forEach((c) => {
       const on = c.dataset.cat === category;
       c.classList.toggle('on', on); c.setAttribute('aria-pressed', String(on));
@@ -139,6 +159,8 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
 
   /** „Alle Favoriten ›“ was clicked: every favourite until the search is opened again (the app's showAllFavourites). */
   let allFavourites = false;
+  /** The search opened again: the favourites tapped off go from the lists (the app's driver clears SearchUi.unstarred). */
+  let opening = true;
   /** One compact row (the app's CompactRow): the sign, the name, the grey part beside it – cut first. */
   const compactRow = (k: string, sign: string, name: string, line: string) => `
       <button class="hit compact" data-k="${k}">${sign}<b>${esc(name)}</b><span class="muted">${esc(line)}</span></button>`;
@@ -147,8 +169,9 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     let s: StartLists = { home: null, favourites: [], more: 0, recent: [] };
     try {
       const k = host.kept.list(), c = host.map.getCenter();
+      const fresh = opening; opening = false;
       s = JSON.parse(await host.engine.call('keptStart', k.home ?? '', k.favourites.join('\n'), host.recent.list().join('\n'),
-        allFavourites, c.lat, c.lng)) as StartLists;
+        allFavourites, c.lat, c.lng, fresh)) as StartLists;
     } catch (e) { problem('search', 'Kept places: the empty search\'s lists not built – the hint only', e); }
     if (my !== gen) return;
     const rows: Hit[] = [];
@@ -158,7 +181,11 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     if (s.home && HOME_ROW_SHOWN) html += compactRow(add(s.home), `<span class="sign home">${icon('home')}</span>`, t('search_home'), s.home.subtitle) + '<div class="menudivider"></div>';
     if (s.favourites.length) {
       html += `<div class="smallhead"><span class="sign fav">${icon('star', 14)}</span><span role="heading" aria-level="3">${esc(t('search_favourites'))}</span></div>`;
-      html += s.favourites.map((h) => compactRow(add(h), `<span class="sign fav">${icon('star')}</span>`, h.title, h.subtitle)).join('');
+      // the star on the right (owner 2026-11-28 15:10, the app's search like My routes): a click lets the place go, the
+      // row stays with an empty star until the search opens again (the shared SearchState: starred / favouriteTapped),
+      // a second click keeps it again; the star never picks the row
+      html += s.favourites.map((h) => `<div class="favrow">${compactRow(add(h), `<span class="sign fav">${icon('star')}</span>`, h.title, h.subtitle)}${
+        h.code ? starHtml(h.starred !== false, h.title).replace('class="favstar', `data-code="${esc(h.code)}" class="favstar`) : ''}</div>`).join('');
       if (s.more > 0) html += `<button class="textbtn allfavs">${esc(t('search_all_favourites'))}</button>`;
     }
     if (s.recent.length) {
@@ -173,6 +200,18 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     results.querySelectorAll<HTMLButtonElement>('.hit.compact').forEach((b) => { b.onclick = () => pickRow(rows[Number(b.dataset.k)]); });
     const again = () => { q.focus(); void renderStart(++gen); };
     results.querySelector<HTMLButtonElement>('.allfavs')?.addEventListener('click', (e) => { e.stopPropagation(); allFavourites = true; again(); });
+    results.querySelectorAll<HTMLButtonElement>('.favrow .favstar').forEach((b) => {
+      b.onclick = async (e) => {
+        e.stopPropagation();
+        const code = b.dataset.code!, keep = b.getAttribute('aria-pressed') !== 'true';
+        // as the app's SearchHost: the row's star first (SearchState.favouriteTapped), then the kept places – their change
+        // draws the lists again, where the row keeps its place with the new star
+        try {
+          await host.engine.call('keptStarTapped', code, keep);
+          await (keep ? host.kept.keep(code) : host.kept.unkeep(code));
+        } catch (err) { problem('search', 'Kept places: the star\'s change was not stored', err); }
+      };
+    });
     results.querySelector<HTMLButtonElement>('.clearrecent')?.addEventListener('click', (e) => { e.stopPropagation(); host.recent.clear(); again(); });
     wireChips();
   };
@@ -200,11 +239,12 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     timer = setTimeout(async () => {
       let mixed: Hit[] | null = null;
       try {
-        const r = await fetch(photonUrl(text, c.lat, c.lng));
+        // the shared code's requests (PhotonProvider.requests: normal + places only – owner 2026-11-27 „Berlin“ from Hilden)
+        const answer = await host.engine.searchOnlineFetch(text, c.lat, c.lng, category);
         // a newer search (a chip clicked, a key typed) came meanwhile: this answer must not reach the engine's list
         // (owner's bug 2026-11-19 – the app cancels it, SearchSession.run)
         if (my !== gen) return;
-        if (r.ok) mixed = await host.engine.searchOnline(text, await r.text(), category);
+        mixed = answer;
       } catch { /* expected: offline or Photon unreachable – the offline rows stay (the app is silent too) */ }
       if (my !== gen) return;
       const list = mixed ?? offline;
@@ -271,13 +311,10 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   };
   /** The rows in the app's order (PinMenuItems), then placed: [decided] keeps the place of a menu that is open already. */
   const showMenu = (h: Hit, rows: PinRows, decided: PinMenuDecision | null) => {
-    const byKey = new Map(rows.main.map((m) => [m.key ?? '', m] as const));
     const remove: MenuItem = { icon: 'wrongLocation', label: t('plan_remove_pin'), act: () => removePin() };
     // an add takes the place: its pin goes (the app: the mark stays until the place is added)
     const adds = (m: MenuItem): MenuItem => ({ ...m, act: (b) => { removePin(); m.act(b); } });
-    const items = shownMenuRows(pinRows(rows.main.map((m) => m.key ?? ''), true, rows.keep.length > 0)).map((r) =>
-      r === 'GOOGLE' ? rows.google : r === 'REMOVE_PIN' ? remove : r === 'FAVOURITE' ? rows.keep[0] : r === 'HOME' ? rows.keep[1]
-        : adds(byKey.get(r)!));
+    const items = placeItems(rows, remove, adds);
     const map = host.map, c = map.getContainer();
     const at = map.project([h.lon, h.lat]);
     const { top, bottom } = host.menuRoom(at.x);
@@ -368,7 +405,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
 
   q.addEventListener('input', () => { run(); });
   // the chips and the kept places to start from; opened again (the list was closed): five favourites again
-  q.addEventListener('focus', () => { if (!q.value.trim() && !category) { if (results.hidden) allFavourites = false; run(); } });
+  q.addEventListener('focus', () => { if (!q.value.trim() && !category) { if (results.hidden) { allFavourites = false; opening = true; } run(); } });
   // a place kept or let go (also in another tab) while the empty search shows: its lists follow
   host.kept.onChange(() => { if (!results.hidden && !q.value.trim() && !category) void renderStart(++gen); });
   q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { q.value = ''; run(); } });

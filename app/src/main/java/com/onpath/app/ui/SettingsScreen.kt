@@ -29,17 +29,21 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material.icons.outlined.Route
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.SaveAlt
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
@@ -191,37 +195,45 @@ fun SettingsScreen(
      */
     onTheWay: Boolean = false,
     onAllSettings: () -> Unit = {},
+    /** ← on a page (the app: [SettingsSlice.settingsBack] – the pairing window opened from outside closes); null = [onPage] up. */
+    onUp: (() -> Unit)? = null,
 ) {
-    val topics = SettingsPage.entries.filter {
+    // live sharing's row and page ([LocalLiveShare]); null while sharing is not offered
+    val live = LocalLiveShare.current
+    // every page this phone shows (sub pages and aliases too – the on-the-way list and the rows inside pages use them)
+    val available = SettingsPage.entries.filter {
         when (it) {
             SettingsPage.OFFLINE_MAPS -> offlineMaps != null
             SettingsPage.BACKUP -> backup != null
             SettingsPage.SYNC -> sync != null
+            SettingsPage.LIVE -> live != null
+            SettingsPage.BACKUP_SYNC -> backup != null
             SettingsPage.UPDATES -> update != null
             SettingsPage.DIAGNOSTICS -> diagnostics
             SettingsPage.PHONE -> phoneChecks != null
             else -> true
         }
     }
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    // the page drawn: an alias shows the page that holds it ([SettingsPage.landing])
+    val shown = page?.landing
+    Surface(Modifier.fillMaxSize(), color = SettingsGround) {
         Column(Modifier.systemBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { if (page != null) onPage(null) else onBack() }, Modifier.size(56.dp)) {
+                IconButton(onClick = { if (page != null) onUp?.invoke() ?: onPage(page.up) else onBack() }, Modifier.size(56.dp)) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, str(Res.string.common_back))
                 }
-                Text(page?.title ?: str(Res.string.common_settings), style = MaterialTheme.typography.titleLarge)
+                Text(if (shown == SettingsPage.SYNC) pairWindowTitle(sync) else shown?.title ?: str(Res.string.common_settings), style = MaterialTheme.typography.titleLarge)
             }
             note?.let { NoticeLine(it, Modifier.padding(horizontal = 24.dp)) }
             if (page == null && onTheWay) CompositionLocalProvider(LocalSectionTitle provides false) {
                 LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { LocalSettingsFirst.current?.invoke() // live sharing's rows ([LiveShareLayer]) – first on the way
-                        NavigationSection(settings, onChange, onPhoneSetup = { onPage(SettingsPage.PHONE) },
-                            onTestVibration = { onPhoneFix(com.onpath.app.setup.CheckId.VIBRATION) },
-                            onTestVoice = { onPhoneFix(com.onpath.app.setup.CheckId.VOICE) },
+                        // V1 (Chriss 2026-11-28 10:59, picture einstellungen-unterwegs): only what one changes on the way
+                        OnTheWaySection(settings, onChange, activity, onPhoneSetup = { onPage(SettingsPage.PHONE) },
                             phoneChecks = phoneChecks, phone = phone)
                     }
-                    val more = SettingsSummary.onTheWay(topics)
+                    val more = SettingsSummary.onTheWay(available)
                     item { SettingsGroupHeader(str(Res.string.settings_group_on_the_way)) }
                     item {
                         SettingsCard {
@@ -236,33 +248,31 @@ fun SettingsScreen(
                 }
             } else if (page == null) {
                 LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp)) {
-                    // two groups (owner): what the user sets, then the smaller "App" group; Phone setup on top (no
-                    // heading) while a tour needs something from the phone (owner 2026-10-30)
-                    SettingsSummary.groups(topics, phoneChecks).forEachIndexed { gi, (kind, group) ->
+                    // six topics in two groups (owner 2026-11-27): what the user sets, then the smaller "App" group;
+                    // Navigation on top (no heading) while Phone setup – a row on it – has a step open (owner 2026-10-30)
+                    SettingsSummary.groups(available, phoneChecks).forEachIndexed { gi, (kind, group) ->
                         val app = kind == TopicGroup.APP
+                        // the browser's own card above "Your settings" (owner 2026-11-28, P1): status + the pairing window
+                        val card = kind == TopicGroup.YOURS && sync != null
+                        if (card) sync?.let { sy -> item { PairTopicCard(sy, top = if (gi > 0) 20.dp else 4.dp) { onPage(SettingsPage.SYNC) } } }
+                        if (kind == TopicGroup.YOURS) live?.let { l -> item { Column { Spacer(Modifier.height(12.dp)); l.row { onPage(SettingsPage.LIVE) } } } }
                         if (kind != TopicGroup.URGENT) item {
-                            Text(str(if (app) Res.string.settings_group_app else Res.string.settings_group_yours), style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 16.dp, top = if (gi > 0) 20.dp else 4.dp, bottom = 6.dp))
+                            Column { SettingsGroupHeader(str(if (app) Res.string.settings_group_app else Res.string.settings_group_yours),
+                                top = if (gi > 0 || card) 20.dp else 4.dp)
+                                Spacer(Modifier.height(8.dp)) }
                         } else item { Spacer(Modifier.height(4.dp)) }
                         item {
-                            Surface(shape = OnPathShapes.Card, color = OnPathColors.CardPaper, modifier = Modifier.warmShadow(OnPathShadow.LOW, OnPathShapes.Card)) {
-                                Column {
+                            SettingsCard {
+                                run {
                                     group.forEachIndexed { i, t ->
                                         if (i > 0) HorizontalDivider(Modifier.padding(start = 64.dp))
                                         val s = when (t) {
-                                            SettingsPage.PACE -> SettingsSummary.pace(settings, activity)
-                                            SettingsPage.POI -> SettingsSummary.poi(settings.hiddenPoiKinds)
-                                            SettingsPage.MAP -> SettingsSummary.map(settings)
-                                            SettingsPage.NAVIGATION -> SettingsSummary.navigation(settings)
-                                            SettingsPage.OFFLINE_MAPS -> SettingsSummary.offlineMaps(offlineMaps!!)
-                                            SettingsPage.BACKUP -> SettingsSummary.backup(backup!!, now)
-                                            SettingsPage.SYNC -> SettingsSummary.sync(sync!!)
-                                            SettingsPage.UPDATES -> SettingsSummary.updates(update!!, version)
-                                            SettingsPage.DIAGNOSTICS -> SettingsSummary.diagnostics(problems, diagnosticsSeenMs)
+                                            SettingsPage.PLAN -> SettingsSummary.plan(settings, activity)
+                                            SettingsPage.MAP -> SettingsSummary.mapPage(settings, offlineMaps)
+                                            SettingsPage.NAVIGATION -> SettingsSummary.navigationPage(settings, phoneChecks)
+                                            SettingsPage.BACKUP -> backup?.let { SettingsSummary.backup(it, now) } ?: Summary("")
                                             SettingsPage.PRIVACY -> SettingsSummary.privacy
-                                            SettingsPage.PHONE -> SettingsSummary.phone(phoneChecks!!)
-                                            SettingsPage.ABOUT -> SettingsSummary.about
+                                            else -> SettingsSummary.aboutPage(version, update, problems.takeIf { diagnostics }, diagnosticsSeenMs)
                                         }
                                         TopicRow(t, s, small = app) { onPage(t) }
                                     }
@@ -274,10 +284,33 @@ fun SettingsScreen(
             } else CompositionLocalProvider(LocalSectionTitle provides false) {
                 LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    when (page) {
-                        SettingsPage.PACE -> item { PaceSection(settings, onChange, activity) } // PaceSettings.kt
+                    when (shown!!) {
+                        // Plan (owner 2026-11-27): your pace, following marked trails, the vibration while planning
+                        SettingsPage.PLAN, SettingsPage.PACE -> {
+                            item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                SettingsGroupHeader(SettingsPage.PACE.title)
+                                PaceSection(settings, onChange, activity) // PaceSettings.kt
+                            } }
+                            item { SettingsCard {
+                                MarkedTrailsRow(settings, onChange, activity) // PaceSettings.kt
+                                SwitchRow(str(Res.string.settings_map_vibrate), null, settings.planVibrate) { onChange(settings.copy(planVibrate = it)) }
+                            } }
+                        }
+                        // Map: its switches, then Points of interest and Offline maps as rows to their own pages
+                        SettingsPage.MAP -> {
+                            item { MapSection(settings, onChange, themes) }
+                            item {
+                                SettingsCard {
+                                    TopicRow(SettingsPage.POI, SettingsSummary.poi(settings.hiddenPoiKinds)) { onPage(SettingsPage.POI) }
+                                    if (offlineMaps != null) {
+                                        HorizontalDivider(Modifier.padding(start = 64.dp))
+                                        TopicRow(SettingsPage.OFFLINE_MAPS, SettingsSummary.offlineMaps(offlineMaps)) { onPage(SettingsPage.OFFLINE_MAPS) }
+                                    }
+                                }
+                            }
+                        }
                         SettingsPage.POI -> item { PoiSection(settings, onChange, initiallyExpanded) }
-                        SettingsPage.MAP -> item { MapSection(settings, onChange, themes) }
+                        SettingsPage.OFFLINE_MAPS -> if (offlineMaps != null) item { OfflineMapsSection(offlineMaps, offlineMapsCb) }
                         SettingsPage.NAVIGATION -> item {
                             NavigationSection(settings, onChange, onPhoneSetup = { onPage(SettingsPage.PHONE) },
                                 onTestVibration = { onPhoneFix(com.onpath.app.setup.CheckId.VIBRATION) },
@@ -288,12 +321,11 @@ fun SettingsScreen(
                             com.onpath.app.ui.setup.PhoneSetupSection(phoneChecks, phone, onPhoneFix,
                                 onTestVibration = { onPhoneFix(com.onpath.app.setup.CheckId.VIBRATION) })
                         }
-                        SettingsPage.OFFLINE_MAPS -> if (offlineMaps != null) item { OfflineMapsSection(offlineMaps, offlineMapsCb) }
-                        SettingsPage.BACKUP -> if (backup != null) item { BackupSection(backup, backupCb) }
-                        SettingsPage.SYNC -> if (sync != null) item { SyncSection(sync, syncCb, now) }
-                        SettingsPage.UPDATES -> if (update != null) item {
-                            Section(SettingsPage.UPDATES.title) { UpdateSectionContent(update, version, onCheckUpdate, onInstallUpdate) }
-                        }
+                        // the pairing window „Mit Browser verbinden“ (owner 2026-11-28, A-018): only the browser part
+                        SettingsPage.SYNC -> if (sync != null) pairWindow(sync, syncCb, now)
+                        SettingsPage.LIVE -> live?.let { l -> item { l.page() } }
+                        // Backup (owner 2026-11-28: the browser has its own window; „Sicherung & Browser“ is an alias of it)
+                        SettingsPage.BACKUP_SYNC, SettingsPage.BACKUP -> if (backup != null) item { BackupSection(backup, backupCb) }
                         SettingsPage.DIAGNOSTICS -> if (diagnostics) {
                             item { DiagnosticsSection(diagnosticsBusy, onExportDiagnostics, problems, onClearProblems, language.active, routingInfo, problemsOpen) }
                             if (devTools) item {
@@ -302,9 +334,31 @@ fun SettingsScreen(
                             }
                         }
                         SettingsPage.PRIVACY -> item { PrivacySection() }
-                        SettingsPage.ABOUT -> {
-                            item { AboutSection(version, devTools, onUnlockDevTools) }
-                            item { AboutLinksSection() }
+                        // About OnPath (owner 2026-11-27, slimmed): one card with logo, version (7 taps → developer tools) and the
+                        // update state with its one button; then Help ↗, Diagnostics ›, Legal & credits ›
+                        SettingsPage.ABOUT, SettingsPage.UPDATES -> {
+                            item {
+                                AboutSection(version, devTools, onUnlockDevTools) {
+                                    if (update != null) UpdateSectionContent(update, version, onCheckUpdate, onInstallUpdate, compact = true)
+                                }
+                            }
+                            item {
+                                SettingsCard {
+                                    HelpLinkRow()
+                                    if (diagnostics) {
+                                        HorizontalDivider(Modifier.padding(start = 64.dp))
+                                        TopicRow(SettingsPage.DIAGNOSTICS, SettingsSummary.diagnostics(problems, diagnosticsSeenMs), small = true) {
+                                            onPage(SettingsPage.DIAGNOSTICS)
+                                        }
+                                    }
+                                    HorizontalDivider(Modifier.padding(start = 64.dp))
+                                    TopicRow(SettingsPage.LEGAL, SettingsSummary.legal, small = true) { onPage(SettingsPage.LEGAL) }
+                                }
+                            }
+                        }
+                        // Legal & credits: the website's pages, the source, the credits and the licences
+                        SettingsPage.LEGAL -> {
+                            item { LegalLinksSection() }
                             item { CreditsSection() }
                             item { LicencesSection(licences, licencesOpen) }
                         }
@@ -339,6 +393,8 @@ private fun AllSettingsRow(onClick: () -> Unit) {
 
 private val SettingsPage.icon: ImageVector
     get() = when (this) {
+        SettingsPage.PLAN -> Icons.Outlined.Route
+        SettingsPage.BACKUP_SYNC -> Icons.Outlined.SaveAlt
         SettingsPage.PACE -> Icons.Outlined.Timer
         SettingsPage.POI -> Icons.Outlined.Place
         SettingsPage.MAP -> Icons.Outlined.Map
@@ -346,10 +402,12 @@ private val SettingsPage.icon: ImageVector
         SettingsPage.OFFLINE_MAPS -> Icons.Outlined.CloudDownload
         SettingsPage.BACKUP -> Icons.Outlined.SaveAlt
         SettingsPage.SYNC -> Icons.Outlined.Sync
+        SettingsPage.LIVE -> Icons.Outlined.Share
         SettingsPage.PRIVACY -> Icons.Outlined.Lock
         SettingsPage.PHONE -> Icons.Outlined.PhoneAndroid
         SettingsPage.UPDATES -> Icons.Outlined.SystemUpdate
         SettingsPage.DIAGNOSTICS -> Icons.Outlined.BugReport
+        SettingsPage.LEGAL -> Icons.Outlined.Gavel
         SettingsPage.ABOUT -> Icons.Outlined.Info
     }
 
@@ -361,10 +419,11 @@ private val SettingsPage.icon: ImageVector
 private fun TopicRow(t: SettingsPage, s: Summary, small: Boolean = false, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = if (small) 56.dp else 64.dp).clickable(role = Role.Button, onClick = onClick)
         .padding(horizontal = 16.dp, vertical = if (small) 6.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        // a topic that blocks tours (Phone setup): the red ✗-mark of the phone checks instead of its icon
-        val blocking = s.attention == Summary.Attention.PROBLEM && t == SettingsPage.PHONE
-        // steps open (owner 2026-11-08): a small amber dot on the phone icon, the row on top with "N steps open"
-        val open = s.attention == Summary.Attention.WARNING && t == SettingsPage.PHONE
+        // a topic that blocks tours (Phone setup, a row of Navigation): the red ✗-mark of the phone checks instead of its icon
+        val phoneRow = t == SettingsPage.PHONE || t == SettingsPage.NAVIGATION
+        val blocking = s.attention == Summary.Attention.PROBLEM && phoneRow
+        // steps open (owner 2026-11-08): a small amber dot on the icon, the row on top with "N steps open"
+        val open = s.attention == Summary.Attention.WARNING && phoneRow
         Box {
             Icon(if (blocking) Icons.Outlined.ErrorOutline else t.icon, null,
                 tint = when { blocking -> OnPathColors.Error; open -> OnPathColors.Green; small -> MaterialTheme.colorScheme.onSurfaceVariant; else -> OnPathColors.Green },
@@ -433,11 +492,11 @@ private fun PoiSection(settings: AppSettings, onChange: (AppSettings) -> Unit, i
     }
 }
 
-/** Map: contours, hill shading, map direction (Plan and Navigate) and – for planning – the vibration on hold. */
+/** Map: contours, hill shading, map direction (Plan and Navigate); the vibration while planning is on the Plan page. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun MapSection(settings: AppSettings, onChange: (AppSettings) -> Unit, themes: List<String>) {
-    Section(SettingsPage.MAP.title) {
+    SettingsCard {
         // value rows (owner 2026-11-06 23:05): the choice opens as a sheet ([ChoiceRow])
         if (themes.size > 1) ChoiceRow(str(Res.string.settings_map_style), null,
             themes.map { Choice(it, com.onpath.app.map.StyleLoader.label(it)) }, settings.mapTheme,
@@ -447,11 +506,6 @@ private fun MapSection(settings: AppSettings, onChange: (AppSettings) -> Unit, t
         ChoiceRow(str(Res.string.settings_map_direction), null,
             listOf(Choice(true, str(Res.string.settings_map_travel)), Choice(false, str(Res.string.settings_map_north))),
             settings.navHeadingUp, onPick = { onChange(settings.copy(navHeadingUp = it)) })
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
-        Text(str(Res.string.settings_map_planning), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = OnPathColors.Green,
-            modifier = Modifier.padding(start = 16.dp, top = 2.dp))
-        SwitchRow(str(Res.string.settings_map_vibrate), str(Res.string.settings_map_vibrate_sub),
-            settings.planVibrate) { onChange(settings.copy(planVibrate = it)) }
     }
 }
 
@@ -471,15 +525,20 @@ internal fun NavigationSection(settings: AppSettings, onChange: (AppSettings) ->
     val warning = settings.offRouteWarning
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (place != SettingRows.PhoneRow.LAST) SettingsCard { PhoneSetupRow(place, missing, onPhoneSetup) }
+        // „Akku sparen“ first (Chriss 2026-11-28, picture akku-varianten A, R-10): reachable during the tour via ⚙
+        SettingsGroupHeader(str(Res.string.settings_group_battery))
+        SettingsCard {
+            BatterySaveSwitch()
+        }
         SettingsGroupHeader(str(Res.string.settings_group_offroute))
         SettingsCard {
-            SwitchRow(str(Res.string.settings_nav_offroute), str(Res.string.settings_nav_offroute_sub), warning) {
+            SwitchRow(str(Res.string.settings_nav_offroute), null, warning) {
                 onChange(settings.copy(offRouteWarning = it))
             }
             ChoiceRow(str(Res.string.settings_nav_warn_after), null,
                 AppSettings.OFF_ROUTE_CHOICES.map { Choice(it, str(Res.string.settings_nav_meters, it)) }, settings.offRouteM,
                 onPick = { onChange(settings.copy(offRouteM = it)) }, enabled = warning, indent = true)
-            SwitchRow(str(Res.string.settings_nav_vibrate_off), str(Res.string.settings_nav_vibrate_off_sub),
+            SwitchRow(str(Res.string.settings_nav_vibrate_off), null,
                 settings.offRouteVibrate && warning, enabled = warning, indent = true) {
                 onChange(settings.copy(offRouteVibrate = it))
             }
@@ -487,11 +546,7 @@ internal fun NavigationSection(settings: AppSettings, onChange: (AppSettings) ->
         // how the turns are told – either / or (owner 2026-11-01): off / vibration / voice; one test of the chosen kind
         SettingsGroupHeader(str(Res.string.settings_group_junctions))
         SettingsCard {
-            ChoiceRow(str(Res.string.settings_nav_guide), str(Res.string.settings_nav_guide_sub),
-                listOf(Choice(com.onpath.app.data.JunctionGuide.OFF, str(Res.string.settings_nav_guide_off)),
-                    Choice(com.onpath.app.data.JunctionGuide.VIBRATION, str(Res.string.settings_nav_guide_vibration)),
-                    Choice(com.onpath.app.data.JunctionGuide.VOICE, str(Res.string.settings_nav_guide_voice))),
-                settings.junctionGuide, onPick = { onChange(settings.copy(junctionGuide = it)) })
+            JunctionGuideRow(settings, onChange)
             when (SettingRows.testFor(settings.junctionGuide)) {
                 com.onpath.app.setup.CheckId.VIBRATION -> TestButton(str(Res.string.setup_nav_test_vibration), onTestVibration)
                 com.onpath.app.setup.CheckId.VOICE -> TestButton(str(Res.string.settings_nav_voice_test), onTestVoice)
@@ -518,10 +573,14 @@ internal fun NavigationSection(settings: AppSettings, onChange: (AppSettings) ->
 /** The one test button of the junction cue ("Vibration testen" / "Stimme testen"), Walnuss like every neutral action. */
 @Composable
 private fun TestButton(text: String, onClick: () -> Unit) =
-    TextButton(onClick = onClick, modifier = Modifier.padding(start = 6.dp).heightIn(min = 48.dp)) {
-        Icon(Icons.Filled.PlayArrow, null, tint = OnPathColors.Walnut, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(text, color = OnPathColors.Walnut)
+    // variant B (2026-11-27): an outlined button on its own tile – it looked like half a row before
+    Box(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)) {
+        androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = Modifier.heightIn(min = 40.dp),
+            contentPadding = PaddingValues(start = 14.dp, end = 18.dp)) {
+            Icon(Icons.Filled.PlayArrow, null, tint = OnPathColors.Green, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(text, color = OnPathColors.Green)
+        }
     }
 
 /**
@@ -538,7 +597,7 @@ private fun HoldTimeRow(settings: AppSettings, onChange: (AppSettings) -> Unit) 
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = OnPathColors.Walnut)
+            Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink)
         }
         Text(str(Res.string.settings_nav_lock_sub), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -546,6 +605,7 @@ private fun HoldTimeRow(settings: AppSettings, onChange: (AppSettings) -> Unit) 
             value = settings.navHoldMs.toFloat(),
             onValueChange = { v -> val ms = hs.snap(v); if (ms != settings.navHoldMs) onChange(settings.copy(navHoldMs = ms)) },
             valueRange = 0f..hs.MAX_MS.toFloat(), steps = hs.SLIDER_STEPS,
+            colors = settingsSliderColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                 .holdSliderSemantics(title, value))
     }
@@ -560,14 +620,15 @@ private fun Modifier.holdSliderSemantics(title: String, value: String): Modifier
  * in the line under the title; in the sheet every option with its line.
  */
 @Composable
-private fun BikeScreenRow(settings: AppSettings, onChange: (AppSettings) -> Unit) {
+internal fun BikeScreenRow(settings: AppSettings, onChange: (AppSettings) -> Unit) {
 
     val options = listOf(
         Choice(com.onpath.app.data.BikeScreen.ALWAYS, str(Res.string.settings_nav_bike_screen_always), str(Res.string.settings_nav_bike_screen_always_sub)),
         Choice(com.onpath.app.data.BikeScreen.SMART, str(Res.string.settings_nav_bike_screen_smart), str(Res.string.settings_nav_bike_screen_smart_sub)),
         Choice(com.onpath.app.data.BikeScreen.PHONE, str(Res.string.settings_nav_bike_screen_phone), str(Res.string.settings_nav_bike_screen_phone_sub)))
+    // the menu only the words: the chosen one's line already stands under the title (variant B, 2026-11-27)
     ChoiceRow(str(Res.string.settings_nav_bike_screen), options.first { it.value == settings.bikeScreen }.line, options,
-        settings.bikeScreen, onPick = { onChange(settings.copy(bikeScreen = it)) })
+        settings.bikeScreen, onPick = { onChange(settings.copy(bikeScreen = it)) }, menuLines = false)
 }
 
 /** Diagnostics: the problem report button (no switch), then the problem list. */
@@ -590,209 +651,6 @@ private fun DiagnosticsSection(busy: Boolean, onExport: () -> Unit,
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             ProblemList(problems, onClearProblems, problemsOpen)
         }
-    }
-}
-
-/** Developer tools → app language: the phone's, or fixed to English / Deutsch; kept across restarts. */
-data class LanguageUi(
-    val choice: com.onpath.app.data.LanguageChoice = com.onpath.app.data.LanguageChoice.SYSTEM,
-    val active: String = "English (phone language)",
-    val onChoose: (com.onpath.app.data.LanguageChoice) -> Unit = {},
-)
-
-@Composable
-private fun LanguageRow(l: LanguageUi) {
-    Text("App language", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val all = com.onpath.app.data.LanguageChoice.entries
-    androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        all.forEachIndexed { i, c ->
-            SegmentedButton(
-                selected = c == l.choice, onClick = { if (c != l.choice) l.onChoose(c) },
-                shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, all.size),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(c.label, style = MaterialTheme.typography.bodyMedium) }
-        }
-    }
-}
-
-/**
- * Diagnostics → "Developer tools" (closed at first): map server, routing data by hand, the map areas list, the map
- * data import and the data folder / file checks / map package.
- */
-@Composable
-private fun DeveloperTools(
-    initiallyOpen: Boolean, mapServer: String, mapCells: MapCellsDebug?, dataBusy: String?, onDownloadRouting: () -> Unit, onImportData: () -> Unit,
-    checks: List<DataFiles.Check>, mapPackage: DataFiles.PackageCheck?, dataDir: String,
-    onTimeFormulas: (() -> Unit)? = null,
-    testStyle: TestStyleUi? = null,
-    language: LanguageUi = LanguageUi(),
-    demo: DemoUi? = null,
-    suggestTest: SuggestTestUi? = null,
-) {
-    var open by remember { mutableStateOf(initiallyOpen) }
-    Surface(shape = OnPathShapes.Card, color = OnPathColors.CardPaper, modifier = Modifier.warmShadow(OnPathShadow.LOW, OnPathShapes.Card)) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) { open = !open }.padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("Developer tools", style = MaterialTheme.typography.titleSmall, color = OnPathColors.Green, modifier = Modifier.weight(1f))
-                Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, if (open) "Close" else "Open")
-            }
-            if (open) Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Map server: $mapServer", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                // by hand: the 1° routing parts at the map centre (they normally load with the map)
-                OutlinedButton(onClick = onDownloadRouting, enabled = dataBusy == null,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Download routing data (map centre)") }
-                if (dataBusy != null) Text(dataBusy, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                mapCells?.let { MapCellsDebugList(it) }
-                // the formulas behind the plan sheet's time
-                OutlinedButton(onClick = { onTimeFormulas?.invoke() }, enabled = onTimeFormulas != null,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Time estimate of the route (formulas)") }
-                if (onTimeFormulas == null) Text("Plan a route first.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                testStyle?.let { TestStyleRow(it) }
-                demo?.let { DemoRow(it) }
-                // the round-trip suggestions (docs/design/tour-suggestions.md §7 stage 4): on by default since 2026-11-18, an off-switch as the planner's ?debug one
-                suggestTest?.let { t -> SwitchRow(str(Res.string.suggest_ui_test), null, t.on, onChange = t.onChange) }
-                LanguageRow(language)
-                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                Text("Map data", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                Text("Import a map package or a map style file (.zip, .pmtiles, .geojson, .rd5, onpath-*.json) from this phone.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                // routing data is part of the map (owner): no own button here, see above
-                DataActions(routingMissing = false, busy = dataBusy, onImport = onImportData, onDownloadRouting = {})
-                HorizontalDivider(Modifier.padding(vertical = 4.dp))
-                Text("Data folder", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(dataDir, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                checks.forEach { c ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(if (c.present) Icons.Filled.CheckCircle else Icons.Filled.RemoveCircleOutline, null,
-                            tint = if (c.present) OnPathColors.Good else OnPathColors.Bad, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("${c.name} – ${c.hint}" + if (c.present) "" else " (missing)", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-                if (mapPackage != null) {
-                    Text("Map package: ${mapPackage.region} · ${mapPackage.area}" +
-                        (mapPackage.osmDate?.let { " · OSM ${it.take(10)}" } ?: ""), style = MaterialTheme.typography.bodySmall)
-                    if (!mapPackage.ok) Text("From another package (map has gaps there): ${mapPackage.mismatched.joinToString()}. " +
-                        "Import every part of the map package again.", style = MaterialTheme.typography.bodySmall, color = OnPathColors.Bad)
-                }
-            }
-        }
-    }
-}
-
-/** Developer tools → „Tourvorschläge“: the round-trip suggestions on / off ([com.onpath.app.ui.suggest.SuggestSlice.on]). */
-data class SuggestTestUi(val on: Boolean, val onChange: (Boolean) -> Unit)
-
-/**
- * Developer tools: the map test style (StyleLoader.DEV_STYLE, pushed by tools/dev/push_style.sh). [status] null = no
- * test style file (only the reload action shows).
- */
-data class TestStyleUi(val status: String?, val onRemove: () -> Unit, val onReload: () -> Unit)
-
-@Composable
-private fun TestStyleRow(t: TestStyleUi) {
-    HorizontalDivider(Modifier.padding(vertical = 4.dp))
-    Text("Map style", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-    if (t.status != null) Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(t.status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-        TextButton(onClick = t.onRemove, modifier = Modifier.heightIn(min = 48.dp)) { Text("Remove") }
-    } else Text("No test style (tools/dev/push_style.sh puts one in ${com.onpath.app.map.StyleLoader.DEV_STYLE}).",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    OutlinedButton(onClick = t.onReload, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Reload map style") }
-}
-
-/**
- * Developer tools → Demo location (recording/DemoLocation): simulated GPS fixes for screenshots. [state] null = off;
- * [rideLabel] = what a ride would follow ("planned route", a shown track), null = nothing to ride.
- */
-data class DemoUi(
-    val state: com.onpath.app.recording.DemoLocation.State?,
-    val rideLabel: String?,
-    val onRide: () -> Unit = {},
-    val onPlace: () -> Unit = {},
-    val onFactor: (Int) -> Unit = {},
-    val onPause: (Boolean) -> Unit = {},
-    val onStop: () -> Unit = {},
-    /** Recorded tours to ride again at their recorded times (label, start) – debugging a field tour. */
-    val recorded: List<Pair<String, () -> Unit>> = emptyList(),
-)
-
-@Composable
-private fun DemoRow(d: DemoUi) {
-    HorizontalDivider(Modifier.padding(vertical = 4.dp))
-    Text("Demo location", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-    val st = d.state
-    if (st == null) {
-        Text("Simulated GPS for screenshots: real GPS is ignored while it runs, the map shows DEMO, tours are named " +
-            "\"${com.onpath.app.recording.DemoLocation.TOUR_PREFIX}…\". Ends with Stop or an app restart.",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(onClick = d.onRide, enabled = d.rideLabel != null, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text("Demo: ride the ${d.rideLabel ?: "planned route"}")
-        }
-        if (d.rideLabel == null) Text("Plan a route or open a track first.", style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        OutlinedButton(onClick = d.onPlace, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Demo: stand at the map centre") }
-        if (d.recorded.isNotEmpty()) Text("Ride a recorded tour again (its own times; plan and start navigation first):",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        for ((label, start) in d.recorded) {
-            OutlinedButton(onClick = start, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Demo: $label") }
-        }
-        return
-    }
-    val where = when (st.kind) {
-        com.onpath.app.recording.DemoLocation.Kind.RIDE -> "riding the ${st.label}: " +
-            "${"%.1f".format(java.util.Locale.ROOT, st.alongM / 1000)} of ${"%.1f".format(java.util.Locale.ROOT, st.lengthM / 1000)} km" +
-            when { st.ended -> " – at the end"; st.paused -> " – standing"; else -> " at ${st.factor}×" }
-        com.onpath.app.recording.DemoLocation.Kind.PLACE -> "standing at the ${st.label}"
-    }
-    Text("DEMO on – $where", style = MaterialTheme.typography.bodySmall, color = OnPathColors.Warn)
-    if (st.kind == com.onpath.app.recording.DemoLocation.Kind.RIDE) {
-        val all = com.onpath.app.recording.DemoLocation.FACTORS
-        androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            all.forEachIndexed { i, f ->
-                SegmentedButton(selected = f == st.factor, onClick = { d.onFactor(f) },
-                    shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, all.size),
-                    modifier = Modifier.heightIn(min = 48.dp)) { Text("$f×", style = MaterialTheme.typography.bodyMedium) }
-            }
-        }
-        if (!st.ended) OutlinedButton(onClick = { d.onPause(!st.paused) }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(if (st.paused) "Go on" else "Stand still")
-        }
-    }
-    OutlinedButton(onClick = d.onStop, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Stop demo – real GPS again") }
-}
-
-/** Data of the "Map areas (debug)" block: installed areas, areas in progress, two actions (end-to-end test only). */
-data class MapCellsDebug(
-    /** id, version, bytes */
-    val installed: List<Triple<String, String, Long>>,
-    /** id → state line (CellState.label) for areas not simply installed */
-    val active: List<Pair<String, String>>,
-    /** "store g000007" or "no areas – data folder" */
-    val store: String,
-    val onRequestAtCentre: () -> Unit,
-    val onDelete: (String) -> Unit,
-)
-
-@Composable
-private fun MapCellsDebugList(d: MapCellsDebug) {
-    Text("Map areas (debug)", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-    Text("Map files: ${d.store}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (d.installed.isEmpty()) Text("No areas installed.", style = MaterialTheme.typography.bodySmall)
-    d.installed.forEach { (id, version, bytes) ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("$id · $version · ${"%.1f".format(java.util.Locale.ROOT, bytes / 1_048_576.0)} MB", style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-            TextButton(onClick = { d.onDelete(id) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Delete") }
-        }
-    }
-    if (d.installed.isNotEmpty()) Text("Total ${"%.1f".format(java.util.Locale.ROOT, d.installed.sumOf { it.third } / 1_048_576.0)} MB",
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    d.active.forEach { (id, s) -> Text("$id: $s", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
-    OutlinedButton(onClick = d.onRequestAtCentre, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Text("Request map area at map centre")
     }
 }
 
@@ -839,180 +697,15 @@ object ProblemFold {
     }
 }
 
-/**
- * Privacy: what leaves the phone, to whom, when – checked against the code's network calls
- * (CellApi, Rd5PartStore / SegmentDownloader, PhotonProvider, AppUpdater, ShortLinkResolver, AndroidPlaceGeocoder,
- * link-outs) and the backup rules (res/xml/backup_rules.xml, data_extraction_rules.xml). Says the same as the
- * website's privacy notice (onpath.earth/datenschutz: hosting, device backup, pairing). Keep in step.
- */
-@Composable
-private fun PrivacySection() {
-    Section(SettingsPage.PRIVACY.title) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(str(Res.string.settings_privacy_lead), fontWeight = FontWeight.SemiBold)
-            Text(str(Res.string.settings_privacy_tracks), style = MaterialTheme.typography.bodyMedium)
-            Text(str(Res.string.settings_privacy_device_backup), style = MaterialTheme.typography.bodyMedium)
-            HorizontalDivider()
-            Text(str(Res.string.settings_privacy_what), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            Text(str(Res.string.settings_privacy_ip), style = MaterialTheme.typography.bodySmall)
-            PRIVACY_FLOWS.forEach { f ->
-                Column {
-                    Text(f.what, style = MaterialTheme.typography.bodyMedium)
-                    Text("→ ${f.to} · ${f.whenText}", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Text(str(Res.string.settings_privacy_google), style = MaterialTheme.typography.bodySmall)
-            // plan sync (docs/design/web-sync.md §12 – the website's privacy notice says the same)
-            HorizontalDivider()
-            Text(str(Res.string.settings_privacy_sync_title), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            Text(str(Res.string.settings_privacy_sync_text), style = MaterialTheme.typography.bodySmall)
-            HorizontalDivider()
-        }
-        PrivacyNoticeLink()
-    }
-}
-
-/** One thing that leaves the phone: what, to whom, when. */
-data class PrivacyFlow(val what: String, val to: String, val whenText: String)
-
-/** In the app's language (strings_settings.xml); service names stay as they are. */
-val PRIVACY_FLOWS: List<PrivacyFlow> get() = listOfNotNull(
-    PrivacyFlow(Txt.s(Res.string.settings_privacy_maps_what), Txt.s(Res.string.settings_privacy_maps_to),
-        Txt.s(Res.string.settings_privacy_when_maps)),
-    PrivacyFlow(Txt.s(Res.string.settings_privacy_routing_what), "brouter.de", Txt.s(Res.string.settings_privacy_when_maps)),
-    PrivacyFlow(Txt.s(Res.string.settings_privacy_search_what), Txt.s(Res.string.settings_privacy_search_to, "komoot"),
-        Txt.s(Res.string.settings_privacy_search_when)),
-    // update/AppUpdater – the Play build (A-003) has no own updater: no row there
-    PrivacyFlow(Txt.s(Res.string.settings_privacy_update_what), "GitHub", Txt.s(Res.string.settings_privacy_update_when))
-        .takeIf { com.onpath.app.BuildConfig.SELF_UPDATE },
-    // search/ShortLinkResolver: redirects only, the Google page is never loaded (A-020)
-    PrivacyFlow(Txt.s(Res.string.settings_privacy_link_what), "Google", Txt.s(Res.string.settings_privacy_link_when)),
-    // search/AndroidPlaceGeocoder: last step for a shared place (A-020)
-    PrivacyFlow(Txt.s(Res.string.settings_privacy_geocoder_what), Txt.s(Res.string.settings_privacy_geocoder_to),
-        Txt.s(Res.string.settings_privacy_geocoder_when)),
-    PrivacyFlow(Txt.s(Res.string.settings_privacy_tap_what), "Google Maps", Txt.s(Res.string.settings_privacy_tap_when)),
-    PrivacyFlow(Txt.s(Res.string.settings_privacy_web_what), Txt.s(Res.string.settings_privacy_web_to),
-        Txt.s(Res.string.settings_privacy_web_when)),
-    PrivacyFlow(Txt.s(Res.string.settings_privacy_diag_what), Txt.s(Res.string.settings_privacy_diag_to),
-        Txt.s(Res.string.settings_privacy_diag_when)),
-    // plan sync with the web planner (plansync/HttpMailbox → plan.onpath.earth/sync/v1, only when paired)
-    PrivacyFlow(Txt.s(Res.string.settings_privacy_sync_what), Txt.s(Res.string.settings_privacy_sync_to),
-        Txt.s(Res.string.settings_privacy_sync_when)),
-)
-
-/**
- * About: logo, version, licence; then the links to the website (AboutLinks), the full credits (the map's
- * "© OpenStreetMap" opens this page) and the licences.
- */
-@Composable
-private fun AboutSection(version: String, devTools: Boolean = false, onUnlockDevTools: () -> Unit = {}) {
-    var taps by remember { mutableStateOf(0) }
-    Section(SettingsPage.ABOUT.title) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            // big logo + name on top (owner 2026-11-07)
-            Column(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                OnPathLogo(80.dp)
-                Spacer(Modifier.height(12.dp))
-                Text(Brand.NAME, style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold,
-                    letterSpacing = Brand.Tracking), color = OnPathColors.Walnut)
-            }
-            // tapped 7 times: Developer tools in Diagnostics (the Android convention); remembered
-            Text("${Brand.NAME} $version", textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).wrapContentHeight(Alignment.CenterVertically)
-                    .clickable(enabled = !devTools, indication = null,
-                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }) {
-                        taps++
-                        if (DevToolsUnlock.unlocked(taps)) onUnlockDevTools()
-                    })
-            if (devTools && taps > 0) Text(str(Res.string.settings_about_devtools_on), style = MaterialTheme.typography.bodySmall,
-                color = OnPathColors.Green)
-            Text(str(Res.string.settings_about_licence), style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(bottom = 4.dp))
-        }
-    }
-}
-
-/** About → the full credits, under the links. */
-@Composable
-private fun CreditsSection() {
-    Section(str(Res.string.settings_about_credits)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(str(Res.string.settings_about_credits), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-            MAP_CREDITS.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-    }
-}
-
-/**
- * About → Licences (A-020): every open-source part with version and licence, the texts from the APK's assets – all
- * offline (data/Licences). Closed: one row; open: the ODbL line, then one block per project.
- */
-@Composable
-private fun LicencesSection(given: List<com.onpath.app.data.Licences.Entry>?, initiallyOpen: Boolean) {
-    var open by remember { mutableStateOf(initiallyOpen) }
-    val assets = androidx.compose.ui.platform.LocalContext.current.assets
-    Section(str(Res.string.settings_licences)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable { open = !open }.padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(str(Res.string.settings_licences), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                Text(str(Res.string.settings_licences_sum), style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null)
-        }
-        if (open) {
-            val entries = remember(given) { given ?: com.onpath.app.data.Licences.load(assets) }
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(str(Res.string.settings_licences_lead), style = MaterialTheme.typography.bodySmall)
-                Text(str(Res.string.settings_licences_odbl), style = MaterialTheme.typography.bodySmall)
-                entries.forEach { e ->
-                    HorizontalDivider()
-                    LicenceEntry(e) { asset -> com.onpath.app.data.Licences.text(assets, asset) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LicenceEntry(e: com.onpath.app.data.Licences.Entry, read: (String) -> String?) {
-    var shown by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(e.project.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-        Text(e.project.licence.title, style = MaterialTheme.typography.bodySmall, color = OnPathColors.Green)
-        Text(e.libraries.joinToString(", "), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        e.project.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-        if (e.project.url.isNotEmpty()) Text(e.project.url, style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        e.project.text?.let { asset ->
-            TextButton(onClick = { shown = !shown }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(str(if (shown) Res.string.settings_licences_text_hide else Res.string.settings_licences_text))
-            }
-            if (shown) {
-                val text = remember(asset) { read(asset) }
-                text?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-            }
-        }
-    }
-}
-
-/** Full credits (Settings → About); the map shows only "© OpenStreetMap" and opens these on a tap. */
-val MAP_CREDITS: List<String> get() = listOf(
-    Res.string.settings_credit_osm, Res.string.settings_credit_omt, Res.string.settings_credit_terrain,
-    Res.string.settings_credit_ne, Res.string.settings_credit_brouter, Res.string.settings_credit_icons,
-    Res.string.settings_credit_maplibre,
-).map { Txt.s(it) }
-
 /** False inside a topic page: the page's top bar already names the topic, the card does not repeat it. */
 internal val LocalSectionTitle = compositionLocalOf { true }
 
 @Composable
 internal fun Section(title: String, content: @Composable () -> Unit) {
-    Surface(shape = OnPathShapes.Card, color = OnPathColors.CardPaper, modifier = Modifier.warmShadow(OnPathShadow.LOW, OnPathShapes.Card)) {
+    // on a settings page (no section titles there) flat like the tiles of [SettingsCard] – variant B has no shadows
+    val settingsPage = !LocalSectionTitle.current
+    Surface(shape = OnPathShapes.Card, color = OnPathColors.CardPaper,
+        modifier = if (settingsPage) Modifier else Modifier.warmShadow(OnPathShadow.LOW, OnPathShapes.Card)) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
             if (LocalSectionTitle.current) Text(title, style = MaterialTheme.typography.titleSmall, color = OnPathColors.Green,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
@@ -1023,7 +716,7 @@ internal fun Section(title: String, content: @Composable () -> Unit) {
 
 /** A switch row; [indent] = depends on the switch above it, [enabled] false = greyed (38 %) and not tappable. */
 @Composable
-private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, enabled: Boolean = true, indent: Boolean = false,
+internal fun SwitchRow(title: String, subtitle: String?, checked: Boolean, enabled: Boolean = true, indent: Boolean = false,
                       onChange: (Boolean) -> Unit) {
     val a = if (enabled) 1f else 0.38f
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
@@ -1035,6 +728,32 @@ private fun SwitchRow(title: String, subtitle: String?, checked: Boolean, enable
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = a))
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+        SettingsSwitch(checked, enabled)
     }
 }
+
+/**
+ * The settings' switch (variant B, 2026-11-27): the accent green with a ✓ in the thumb, Android's standard – the dark
+ * Walnuss tracks were the heaviest things on the page.
+ */
+@Composable
+internal fun SettingsSwitch(checked: Boolean, enabled: Boolean = true) =
+    Switch(checked = checked, onCheckedChange = null, enabled = enabled,
+        thumbContent = if (checked) { { Icon(Icons.Filled.Check, null, Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)) } } else null,
+        colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = OnPathColors.Green,
+            checkedThumbColor = androidx.compose.ui.graphics.Color.White, checkedIconColor = OnPathColors.Green))
+
+/** The settings' slider: the same green as the switches, a light sage for the rest of the track. */
+@Composable
+internal fun settingsSliderColors() = androidx.compose.material3.SliderDefaults.colors(thumbColor = OnPathColors.Green,
+    activeTrackColor = OnPathColors.Green, activeTickColor = androidx.compose.ui.graphics.Color.White,
+    inactiveTrackColor = SettingsGround, inactiveTickColor = OnPathColors.Green)
+
+/** „Hinweise an Abzweigungen“ – a value row like every choice (owner 2026-11-27): Aus · Vibration · Stimme in its menu. */
+@Composable
+internal fun JunctionGuideRow(settings: AppSettings, onChange: (AppSettings) -> Unit) =
+    ChoiceRow(str(Res.string.settings_nav_guide), null,
+        listOf(Choice(com.onpath.app.data.JunctionGuide.OFF, str(Res.string.settings_nav_guide_off)),
+            Choice(com.onpath.app.data.JunctionGuide.VIBRATION, str(Res.string.settings_nav_guide_vibration)),
+            Choice(com.onpath.app.data.JunctionGuide.VOICE, str(Res.string.settings_nav_guide_voice))),
+        settings.junctionGuide, onPick = { onChange(settings.copy(junctionGuide = it)) })

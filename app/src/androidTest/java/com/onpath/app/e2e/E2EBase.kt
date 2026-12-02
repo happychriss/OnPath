@@ -132,7 +132,7 @@ abstract class E2EBase {
     protected fun startPlanWithTwoPoints() {
         val (w, h) = mapSize()
         hold(w * 0.35f, h * 0.40f)
-        clickText("Start here")
+        clickText("Set as start")
         waitUntil("first point") { waypointCount() == 1 }
         hold(w * 0.65f, h * 0.45f)
         waitUntil("second point by a hold") { waypointCount() == 2 }
@@ -237,7 +237,8 @@ abstract class E2EBase {
         val prefix = com.onpath.app.map.MapController.POSITION_LAYER_PREFIX
         val dot = ids.indexOfFirst { it.startsWith(prefix) }
         if (dot < 0) { shot("no-position-$where"); throw AssertionError("$where: no position layers – $ids") }
-        val above = ids.drop(dot).filterNot { it.startsWith(prefix) }
+        // the plan points' copy over the dot is the one exception (owner 2026-11-26, shown in Plan only)
+        val above = ids.drop(dot).filterNot { it.startsWith(prefix) || it == com.onpath.app.map.PointsOverDot.LAYER }
         if (above.isNotEmpty()) { shot("dot-covered-$where"); throw AssertionError("$where: above the position dot: $above") }
     }
 
@@ -324,7 +325,7 @@ abstract class E2EBase {
         // a hold beside a plan is measured on the paths first (owner 2026-11-17, HoldPaths – at most its time limit): wait
         // for its decision
         if (launched) waitHoldMeasured()
-        // a hold on the empty map in doubt asks „Einfügen“ / „Neues Ziel“ (owner 2026-11-15): the tests that set points by
+        // a hold on the empty map in doubt asks „Als Stopp“ / „Als Ziel“ (owner 2026-11-15): the tests that set points by
         // a hold take the likelier row, as a user following the suggestion does
         if (takeAddMenu && launched) scenario.onActivity { a ->
             val v = vm(a)

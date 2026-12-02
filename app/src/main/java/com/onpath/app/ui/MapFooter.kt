@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.filled.FitScreen
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -23,7 +24,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -31,11 +31,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -67,10 +67,22 @@ import com.onpath.app.recording.GpsStatus
  */
 @Composable
 fun MapFooter(scale: Pair<String, Dp>?, onCredits: () -> Unit = {}, demo: Boolean = false,
+              /** The OnPath logo left of the scale (owner 2026-11-27, variant C – Plan only): a tap opens About OnPath; null = none. */
+              onLogo: (() -> Unit)? = null,
+              /** false: no scale / credit here (Plan draws them top right, [MapCreditTop]); only the buttons. */
+              credits: Boolean = true,
+              /** Navigate: the map buttons sit this much higher than the scale, closer to the thumb (owner 2026-11-27). */
+              fabsLift: Dp = 0.dp,
               fabs: @Composable ColumnScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+        if (!credits) Spacer(Modifier.weight(1f)) else Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onLogo != null) {
+                    val label = str(Res.string.settings_page_about)
+                    OnPathLogo(MAP_LOGO_DP.dp, Modifier.clickable(onClickLabel = label, onClick = onLogo)
+                        .semantics { contentDescription = label })
+                    Spacer(Modifier.width(6.dp))
+                }
                 scale?.let { (label, width) -> ScaleBar(label, width) }
                 // simulated GPS (Developer tools → Demo): said honestly, also in screenshots – beside the scale, so the
                 // credit below keeps the whole width
@@ -89,7 +101,7 @@ fun MapFooter(scale: Pair<String, Dp>?, onCredits: () -> Unit = {}, demo: Boolea
                         .background(Color(0xB3FFFFFF)).padding(horizontal = 5.dp, vertical = 3.dp))
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.End, content = fabs)
+        Column(Modifier.padding(bottom = fabsLift), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.End, content = fabs)
     }
 }
 
@@ -98,6 +110,9 @@ fun MapFooter(scale: Pair<String, Dp>?, onCredits: () -> Unit = {}, demo: Boolea
  * the same in every language. Non-breaking spaces keep "© OpenStreetMap ·" together; a wrap goes before "OpenMapTiles".
  */
 const val MAP_CREDIT = "©\u00A0OpenStreetMap\u00A0· OpenMapTiles"
+
+/** The map footer's OnPath logo (owner 2026-11-27, variant C): small, beside the scale bar. */
+const val MAP_LOGO_DP = 26
 
 /** The credit line's largest font scale (the phone's own scale up to this; the rest of the screen takes it all). */
 const val CREDIT_MAX_FONT = 1.3f
@@ -167,32 +182,60 @@ fun MapControls(
     locateLabel: String? = null,
     /** Screenshot tests: the tooltip of this control (its index from the top) is open. */
     tipShown: Int = -1,
+    /** Navigate: the share button on top of the tour bubble (live sharing, [LocalTourShare]); null = not offered, ⚙ alone. */
+    tourShare: (@Composable (Dp) -> Unit)? = LocalTourShare.current,
 ) {
-    val size = MAP_FAB
-    val tint = if (plan) OnPathColors.PlanAccent else MaterialTheme.colorScheme.onSurfaceVariant
+    // Navigate: the column gives way to a short screen ([ControlsRoom]); Plan stays as it is
+    val tier = if (onSettings != null) LocalControlsTier.current else ControlsTier.FULL
+    val size = tier.slot
+    // Navigate is green (Daumen-Karte, owner 2026-11-26: "alle Zeichen grün"), Plan blue
+    val tint = if (plan) OnPathColors.PlanAccent else OnPathColors.NavAccent
+    val onTint = if (plan) OnPathColors.Route else OnPathColors.NavAccent
     // the light sage over the map in both modes (owner 2026-11-12, [OnPathColors.MapGround]); Plan differs by its blue icons
     val bg = OnPathColors.MapGround
     // every control says its name on a long press (owner 2026-11-03, novice fix: "what does the eye do?")
     val tips = buildList<Pair<String, @Composable () -> Unit>> {
-        val locate: Pair<String, @Composable () -> Unit> = locateTip(gps) to { LocateControl(gps, following, onLocate, size, tint, dot = PlanGps.showDot(plan), greyed = locateGreyed, label = locateLabel) }
-        if (onSettings != null) add(str(Res.string.nav_settings_cd) to { IconControl(Icons.Outlined.Settings, Res.string.nav_settings_cd, onSettings, size, tint) })
-        if (compass != null) add(compassText(compass) to { CompassControl(compass, size) })
-        if (plan) add(locate) // Plan: the always-there buttons first – the column grows only downwards
-        // eye and whole route are always there (owner 2026-11-06: "ausgrauen statt ausblenden – dann springt nichts und
-        // man sieht, was man tun könnte"): grey without a route, the long press still says what they do
-        add(str(Res.string.plan_hold_hide_route) to { EyeControl(onPeek, peeking, size, tint, enabled = showEye) })
+        val locate: Pair<String, @Composable () -> Unit> = locateTip(gps) to { LocateControl(gps, following, onLocate, size, tint, onTint = onTint, dot = PlanGps.showDot(plan), greyed = locateGreyed, label = locateLabel) }
+        // Navigate (owner 2026-11-24): the "tour" bubble on top – share (only while sharing is offered) and ⚙ – over the map bubble
+        if (onSettings != null) {
+            if (tourShare != null) add(str(Res.string.live_share) to { tourShare(size) })
+            add(str(Res.string.nav_settings_cd) to { IconControl(Icons.Outlined.Settings, Res.string.nav_settings_cd, onSettings, size, tint) })
+        }
+        if (compass != null) add(compassText(compass) to { CompassControl(compass, size, onTint, north = if (plan) OnPathColors.CompassNorth else OnPathColors.NavAccent) })
+        // one order in both modes (owner 2026-11-26, Daumen-Karte): compass · locate · whole route · eye – the eye always at
+        // the bottom; eye and whole route are always there, greyed when they cannot act (owner 2026-11-06)
+        add(locate)
         add(str(Res.string.plan_show_whole_route) to { IconControl(Icons.Filled.FitScreen, Res.string.plan_show_whole_route,
             onFitRoute ?: {}, size, tint, enabled = onFitRoute != null) })
-        if (!plan) add(locate) // Navigate: locate at the bottom, as before
+        add(str(Res.string.plan_hold_hide_route) to { EyeControl(onPeek, peeking, size, tint, enabled = showEye) })
     }
     val items = tips.mapIndexed { i, (text, control) -> @Composable { MapTip(text, i == tipShown) { control() } } }
-    Surface(shape = RoundedCornerShape(MAP_FAB / 2), color = bg, modifier = Modifier.floatShadow(RoundedCornerShape(MAP_FAB / 2))) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            items.forEachIndexed { i, item ->
-                if (i > 0) GroupDivider()
-                item()
+    // Navigate: two bubbles with a gap, the tour's (share, ⚙) above the map's (compass, eye, ⛶, locate); on a short screen
+    // 48 dp slots and a 6 dp gap, then the tour bubble side by side to the left of the map bubble's top ([ControlsTier])
+    val tourCount = if (onSettings != null) (if (tourShare != null) 2 else 1) else 0
+    val bubble = RoundedCornerShape(size / 2)
+    val parts = listOf(items.take(tourCount), items.drop(tourCount)).filter { it.isNotEmpty() }
+    val bubbles = parts.map { part ->
+        @Composable {
+            Surface(shape = bubble, color = bg, modifier = Modifier.floatShadow(bubble)) {
+                if (tier == ControlsTier.SIDE && part.size == tourCount && tourCount > 0) Row(verticalAlignment = Alignment.CenterVertically) {
+                    part.forEachIndexed { i, item ->
+                        if (i > 0) androidx.compose.material3.VerticalDivider(Modifier.height(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        item()
+                    }
+                } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    part.forEachIndexed { i, item ->
+                        if (i > 0) GroupDivider()
+                        item()
+                    }
+                }
             }
         }
+    }
+    if (tier == ControlsTier.SIDE && bubbles.size == 2) Row(horizontalArrangement = Arrangement.spacedBy(tier.gap), verticalAlignment = Alignment.Top) {
+        bubbles.forEach { it() }
+    } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(tier.gap)) {
+        bubbles.forEach { it() }
     }
 }
 
@@ -203,8 +246,8 @@ private fun iconSize(size: Dp): Dp = 28.dp
  * the map"): "↶ Rückgängig | ↷ Wiederholen" – sign and word together, in the plan blue like the column. Shown only while
  * there is something to undo or redo ([MapControlsEnabled.undoPill]); then both halves are there, the one that cannot act
  * greyed. It stands right above the map column, right-aligned with it ([PlanControlsLayer], owner 2026-11-08 evening:
- * not "mitten im Bild"); always one row – where the room is short (360 dp, a large font) "↷" goes without its word
- * first, then "↶" ([UndoPillShape]); TalkBack hears both names in every case.
+ * not "mitten im Bild"); always one row – two round signs since 2026-11-08 (815b2c0b0);
+ * TalkBack hears both names in every case.
  *
  * [inSheet] (owner 2026-11-18, answer 4: "Undo auch im vollen Punkte-Blatt"): the full points sheet hides the map
  * controls, so the same two buttons stand side by side at the right of the sheet's "Punkte" title ([PointsSection]) –
@@ -234,21 +277,6 @@ fun UndoPill(onUndo: (() -> Unit)?, onRedo: (() -> Unit)?, inSheet: Boolean = fa
 
 /** One undo / redo button in the full points sheet: the 48 dp touch target, the height of the "Punkte" title row. */
 val SHEET_UNDO = 48.dp
-
-/**
- * The undo pill's words for the room it has: both ("↶ Rückgängig | ↷ Wiederholen"), only Undo's ("↶ Rückgängig | ↷"),
- * or signs only – Undo keeps its word longest (the father read the signs alone as "turn the map").
- */
-object UndoPillShape {
-    enum class Words { BOTH, UNDO, NONE }
-
-    fun words(undoWord: Int, undoSign: Int, redoWord: Int, redoSign: Int, line: Int, maxWidth: Int): Words = when {
-        undoWord + line + redoWord <= maxWidth -> Words.BOTH
-        undoWord + line + redoSign <= maxWidth -> Words.UNDO
-        else -> Words.NONE
-    }
-}
-
 
 /**
  * A map control's name on a long press (Material 3 plain tooltip, owner 2026-11-03): the signs alone (eye, ⛶, ↶ ↷)
@@ -302,7 +330,7 @@ private fun GroupDivider() =
     HorizontalDivider(Modifier.width(28.dp), color = MaterialTheme.colorScheme.outlineVariant)
 
 @Composable
-private fun CompassControl(c: CompassSpec, size: Dp) {
+private fun CompassControl(c: CompassSpec, size: Dp, onTint: Color = OnPathColors.Route, north: Color = OnPathColors.CompassNorth) {
     val what = when {
         c.headingUp == true -> str(Res.string.plan_compass_heading)
         kotlin.math.abs(c.bearing) > 1f -> str(Res.string.plan_compass_turned)
@@ -312,8 +340,8 @@ private fun CompassControl(c: CompassSpec, size: Dp) {
         Modifier.size(size).clip(CircleShape).clickable(onClick = c.onClick).semantics { contentDescription = what },
         contentAlignment = Alignment.Center,
     ) {
-        if (c.headingUp == true) Icon(Icons.Filled.Navigation, null, tint = OnPathColors.Route, modifier = Modifier.size(iconSize(size)))
-        else NorthNeedle(Modifier.size(40.dp).rotate(-c.bearing))
+        if (c.headingUp == true) Icon(Icons.Filled.Navigation, null, tint = onTint, modifier = Modifier.size(iconSize(size)))
+        else NorthNeedle(Modifier.size(40.dp).rotate(-c.bearing), north)
     }
 }
 
@@ -345,6 +373,8 @@ private fun EyeControl(onPeek: (Boolean) -> Unit, peekingPreview: Boolean, size:
 @Composable
 private fun LocateControl(status: GpsStatus, following: Boolean, onClick: () -> Unit, size: Dp,
                           tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+                          /** The icon's colour while following: the route blue in Plan, green in Navigate. */
+                          onTint: Color = OnPathColors.Route,
                           /** The GPS colour dot – Navigate only; Plan is quiet about GPS (owner 2026-11-06 23:35, [PlanGps]). */
                           dot: Boolean = true, greyed: Boolean = false,
                           /** The distance to me while I am off the map ([LocateDistance]); the icon steps up to make room. */
@@ -360,7 +390,7 @@ private fun LocateControl(status: GpsStatus, following: Boolean, onClick: () -> 
         Icon(if (following) Icons.Filled.GpsFixed else Icons.Filled.GpsNotFixed, null,
             tint = when {
                 greyed -> MapControlState.tint(tint, enabled = false)
-                following -> OnPathColors.Route
+                following -> onTint
                 else -> tint
             },
             modifier = Modifier.size(iconSize(size) * (if (label != null) 0.8f else 1f))
@@ -374,4 +404,60 @@ private fun LocateControl(status: GpsStatus, following: Boolean, onClick: () -> 
                 .border(2.dp, OnPathColors.CardWhite, CircleShape).padding(2.dp).background(gpsColor(status), CircleShape),
         )
     }
+}
+
+/**
+ * Plan's map credit and scale, top right (owner 2026-11-27, layout 2 – the bottom stays free for the plan card): the
+ * credit on top (the longer line), the scale right-aligned under it; DEMO beside the scale. A tap on the credit opens
+ * Legal & credits. Reads the camera's scale itself, so a zoom recomposes only this block.
+ */
+@Composable
+internal fun MapCreditTop(cam: MapCameraState, demo: Boolean, onCredits: () -> Unit,
+                          /** The route's offline state (owner 2026-11-27: map information, top right); null = no route. */
+                          offline: com.onpath.app.domain.OfflineReady.State? = null, onOffline: () -> Unit = {},
+                          modifier: Modifier = Modifier, trip: com.onpath.app.ui.plan.TripMaps.Ui? = null, onTripMobile: () -> Unit = {},
+                          /** A map loads in the background ([mapBackgroundLabel]): its label in place of the route's own – one sign at this place. */
+                          label: (@Composable () -> Unit)? = null) {
+    Column(modifier, horizontalAlignment = Alignment.End) {
+        // quiet while all is there (Apple: the normal state quiet, the exception visible) – amber when incomplete
+        if (label != null) label() else if (trip != null) TripMapsLabel(trip, onTripMobile, onOffline) else offline?.let { st ->
+            val warn = st == com.onpath.app.domain.OfflineReady.State.MISSING
+            val ink = if (warn) OnPathColors.Warn else Color(0xFF333333)
+            Row(Modifier.padding(bottom = 4.dp).clip(OnPathShapes.Small).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOffline)
+                .background(Color(0xB3FFFFFF)).padding(horizontal = 5.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(OfflineSign.of(st) ?: Icons.Filled.Check, null, tint = ink, modifier = Modifier.size(12.dp))
+                Spacer(Modifier.width(3.dp))
+                Text(com.onpath.app.domain.OfflineReady.pillWord(st), style = MaterialTheme.typography.labelSmall, color = ink, maxLines = 1)
+            }
+        }
+        val d = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, CREDIT_MAX_FONT))) {
+            Text(MAP_CREDIT, style = MaterialTheme.typography.labelSmall, color = Color(0xFF333333), maxLines = 2,
+                modifier = Modifier.clip(OnPathShapes.Small)
+                    .clickable(onClickLabel = str(Res.string.plan_map_credits), onClick = onCredits)
+                    .background(Color(0xB3FFFFFF)).padding(horizontal = 5.dp, vertical = 3.dp))
+        }
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (demo) Text("DEMO", style = MaterialTheme.typography.labelSmall, color = Color.White, maxLines = 1,
+                modifier = Modifier.padding(end = 6.dp).clip(OnPathShapes.Small).background(OnPathColors.Warn)
+                    .padding(horizontal = 5.dp, vertical = 3.dp))
+            cam.scale?.let { (label, width) -> ScaleBar(label, width) }
+        }
+    }
+}
+
+/**
+ * Plan's credit block, top right (owner 2026-11-27: „OpenStreetMap etwas höher, die Aufnahme darunter“): it stands
+ * [TOP_DP] under the status bar and is Plan's top element – boxes, the recording pill, the notice pill and the download
+ * chip start 12 dp under its bottom ([blockDp], via [creditBlockDp]). The height follows the font (the credit's
+ * own cap [CREDIT_MAX_FONT], the scale's labelSmall 15 sp line), so nothing overlaps at any width or font size. Pure.
+ */
+object CreditPlace {
+    const val TOP_DP = 4
+    /**
+     * The block's bottom below the status bar: top + the offline line (15 sp + 6 dp + 4 dp, always reserved so nothing
+     * moves when a route comes) + credit line (15 sp + 6 dp) + 4 dp + scale (15 sp + 6 dp) + 2 dp air.
+     */
+    fun blockDp(fontScale: Float): Int =
+        TOP_DP + 10 + 6 + 4 + 6 + 2 + kotlin.math.ceil(15f * fontScale + 15f * minOf(fontScale, CREDIT_MAX_FONT) + 15f * fontScale).toInt()
 }

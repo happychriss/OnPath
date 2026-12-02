@@ -1,42 +1,67 @@
 # How the owner likes to work (for every Claude session)
 
+**Read first: `docs/team/captains-guide.md`** – §5 „Working with the owner“ is the general part; this file holds the
+owner's own words, standing permissions and the OnPath details. Project sheet: [`project.md`](project.md).
+
 Shared by every session (donald, laptop, captain, cloud-web). Product rules (UX, texts, what the app does) are in
 `docs/project-status.md` "Decisions"; this file is about **how we work together**. It is the home of the rules for
 **questions to the owner** – other files link here.
 
 ## Talking with the owner
-- **One question at a time**, with a short table of options and a recommendation first; the owner answers tersely.
-  Owner 2026-11-01, the general motto: open questions always as a **question box with answer options, one after the
-  other**, each with 2–3 lines of background – never a list of questions in prose. Ask in your own chat (owner
-  2026-11-07: no more question issues – he always answered in the chat). Not answered when the session stops → one line
+- **Question box** (guide §5; owner 2026-11-24, emphatic: „fragen immer über die fragen box, sonst sehe ich das
+  nicht!!!“): in Claude Code the box is AskUserQuestion. This overrides older „ask in plain text“ words in handoffs /
+  the backlog.
+- **Pull requests: the sessions merge, not the owner** (owner 2026-11-24: „ich mag nicht selber mergen, das kannst du!“, then
+  „allgemein, wenn alles grün“): the role that built a pull request (or the captain) merges it once every check is green and a
+  second model read it, then one line „For the captain“. Exceptions that still ask him in a box: secrets and signing keys,
+  outside contributions (forks), anything red or unclear.
+- **Questions** (guide §5; owner 2026-11-01): the owner answers tersely. Ask in
+  your own chat (owner 2026-11-07: no more question issues – he always answered in the chat). Not answered when the session stops → one line
   under "Waiting for the owner" in `docs/team/backlog.md` (who, date, question, recommendation); whoever acts on the answer
   deletes it. "Nie warten": take the recommendation, note it, go on.
 - **No numbers toward the owner** (owner 2026-11-02: "sowas wie #19 kann ich mir nicht merken"): in the chat and in
   push messages name a question, commit or item by a short description ("die Frage zum Startknopf"), never by
   its number alone. Numbers stay in the backlog and commit messages for the sessions; the owner may answer
   with a word ("Startknopf: A").
+- **Planner: deploy when done, no asking** (owner 2026-11-27: „man kann den Planer deployen, wenn es fertig ist – wir haben noch nicht so viele Benutzer“; permission in hp's `.claude/settings.local.json`): a finished planner change with green tests goes online at once, without a question. Planner only – an app release still needs his word.
 - **Planner deploys in the test phase** (owner 2026-11-06): the planner goes online right after the affected local tests – GitHub's full run continues behind it; a red run is fixed and deployed again (`docs/team/roles/cloud-plan.md`).
 - **No Fragenregister any more** (owner 2026-11-17: „brauchen wir nicht mehr“): the page is not written any more; answer in the chat only.
-- **The owner does not relay between sessions** (owner 2026-11-17): a word for the captain goes into the backlog under "For the captain" (`← [role] …`) – the captain reads it whenever the owner next writes to it; never ask the owner to pass a message on.
-- Plain words, short updates, outcome first. No diffs or file dumps in the terminal; quiet tool calls, one-line results.
+- **The owner does not relay between sessions** (owner 2026-11-17, guide §1): a word for the captain goes into the backlog under "For the captain" (`← [role] …`).
+- No diffs or file dumps in the terminal; quiet tool calls, one-line results.
 - Never name internals toward the owner as product words ("cells", "routing data") – it's "map areas", "the map".
 - Komoot is the UX reference (the owner is a long-time Komoot user).
 
 ## Product rules
+- **Before variants go to the owner** (2026-11-27, frontend-design review; the two checks: guide §5): „would any other
+  task look the same?“ is fine for controls, which follow the platform; not for colour, type, pictures.
+- **Text pass questions** (same source; texts still change only as a question to the owner): does an action keep its name
+  up to the confirmation („Anhalten“ → „Angehalten“)? does an error say what happened and what to do now, without an
+  apology? does every empty state invite the next step (like „Ziel suchen“)?
+- **Frontend-design skill on web surfaces** (planner, tracker, website): only its typography, structure-as-information,
+  motion and writing parts apply; its stance (own identity, aesthetic risk) does not – controls follow the platform and
+  the app, character only through colour and type (`VISION.md`).
+- **Vision first** (owner 2026-11-27, guide §5): name the line in the commit or reply. Ask only real choices of taste
+  or product (pictures, words, numbers).
+- **Build what was asked** (owner 2026-11-28, „mehr implementiert als angefordert … unnötig kompliziert“, case „Tag 3–4“):
+  the rule is guide §4 (check 2 „asked for?“, scenarios not clearly covered are a question, design-doc rows). Here:
+  „Vision first“ never adds features, it only answers how.
 One place: `docs/project-status.md` "Decisions" (no disappearing messages, the owner's chosen words stay, hold-only
 gestures, re-routing only after asking, core-feature bugs test first, public text tone, private material in
 `happychriss/onpath.private`).
+- **App and planner alike** (owner 2026-11-27, `VISION.md`): in the main controls both behave the same and look as alike as
+  they can, unless decided otherwise. Every UI change on one side gets a parity line for the other side's role in the
+  backlog (`→ [laptop]` / `→ [donald]`, what, which commit) – or says why the other side differs. The coordinator and the
+  captain check it when they hand out or close a task. Exception (owner 2026-11-27): „Der Planer ist der Planer, er plant
+  Routen“ – ridden tours and ticked ridden days stay phone-only.
 
 ## How sessions work
 - **The owner must notice when a session waits** (owner 2026-11-02): on donald / the laptop the Claude push is on
   (`/config`: "Push when actions required" + "Push when Claude decides" – `docs/team/roles/multi-agent-lernen.md` §2); an
   open question outlives the session only as a line under "Waiting for the owner" in `docs/team/backlog.md`.
-- **Main session talks and distributes; work runs in background agents** (builds, checks, merges, installs). The
-  main session keeps the overview of all agents (task → state → next step), stops stuck ones, and reports without
-  being asked. **The chat stays responsive** (owner 2026-11-01): a request that takes longer than ~2 minutes and stands
-  on its own goes to a background agent – preferably a fork, which keeps the whole conversation – and the session
-  answers at once "läuft: …"; talk, decisions, questions and small changes are done directly (a fresh agent would lose
-  the context, and for small things it is slower). A request that needs the same files, Gradle or the same device as a
+- **Main session and background agents** (guide §5; owner 2026-11-01): the main session keeps the overview of all
+  agents (task → state → next step), stops stuck ones, and reports without being asked. A request over ~2 minutes goes
+  to a background agent – preferably a fork, which keeps the whole conversation – and the session answers at once
+  "läuft: …"; talk, decisions, questions and small changes are done directly. A request that needs the same files, Gradle or the same device as a
   running agent waits: "wartet auf X". Not "everything in the background" – that costs context.
 - **Keep the owner's computer usable:** Gradle only through `tools/ci/gate.sh` or `tools/dev/gradle_slot.sh` (three
   builds per computer, one while the emulator runs; `gate.sh` uses `--max-workers=2`, nice + ionice); other heavy jobs
@@ -46,7 +71,7 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
 - **Code first for bugs:** when diagnostics exist, find the cause by reading the code and reproduce it in a JVM test.
   Use the phone only briefly to confirm, say how long, say when it is free again, and restore the owner's app state
   before handing it back (a long trial-and-error session on the phone was not OK).
-- **Night jobs – the standing rules** (owner 2026-11-20 ~00:05, „merken wir uns für weitere Nachtjobs“): when the owner
+- **Night jobs – the standing rules** (guide §5; owner 2026-11-20 ~00:05, „merken wir uns für weitere Nachtjobs“): when the owner
   goes to bed with work running, without him repeating it: (1) **no AskUserQuestion boxes** – a box blocks the session
   all night; every role answers its own questions with its recommendation and logs one line `Q … → A … (role, time)` in
   the night's `docs/team/items/<date>-night-answers.md`; (2) work through, never stop with „done“ while the backlog has
@@ -54,8 +79,31 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   „For the captain“, each session's state), wakes stopped sessions with their next step, unblocks a session stuck on a
   box (interrupt + its recommendation as the answer), logs a line only when it acted; (4) **a German morning report** at
   ~06:30 in `docs/team/items/<date>-morning-report.md` (plain words: done, release candidate ready?, the night's
-  answers, what needs his word, who works on what). Publishing needs **his own word in the chat of the role that publishes** (owner 2026-11-20: never relayed by the
-  captain) – so a night ends with the release ready to the last step.
+  answers, what needs his word, who works on what). Without „Nachtregel gilt“ (below), publishing needs **his own word
+  in the chat of the role that publishes** (owner 2026-11-20: never relayed by the captain) – so such a night ends with
+  the release ready to the last step.
+- **„Nachtregel gilt“ – the night release rule** (owner 2026-11-26, from the night 26./27.11.: „dann muss ich nicht jeden
+  einzeln freigeben“). It is on from the moment the owner **himself** writes „Nachtregel gilt“ – in a role's thread, or to
+  the captain, who then passes **his message itself** (quoted / attached, never paraphrased) to every role's thread. It
+  holds until he writes again in the morning or says it ends. On top of the night-job rules above it allows, without a
+  further question:
+  - **Code:** write code on branches, test, commit, push. A red test is a bug to find and fix – keep going, don't stop.
+  - **Merge + app release:** merge to `main` and publish the app when `tools/ci/gate.sh --full` is green (plus the
+    release round the plan names). Anything red stays out and goes into the morning report; core red → nothing is published.
+  - **Website:** switch the website branch live together with the release.
+  - **Planner + map:** deploy the planner and the map when green; a map rebuild is allowed once the extraction it uses
+    is tested.
+  - **Pixel:** when it is on USB, a session may end a running tour to install a test build – the tour is saved, never
+    deleted, and the session checks in the log that it was saved.
+  - **Taste questions:** decide by `VISION.md`; when it is close, build both variants behind a debug switch and say so in
+    the morning report.
+  - **Tokens:** at most one helper per session, targeted tests, `--full` only before the merge, no screenshot loops.
+  - **Versions:** plain – the next number, no historical in-between versions.
+  - **Search:** never from `/`; `/mnt/DATEN` is off limits.
+  - **Morning:** the report reaches the owner through the captain.
+
+  **Never under the night rule:** force-push or history rewrite, deleting user data (tours, tracks, settings on the
+  phone or the server), anything with money or accounts (stores, payments, sign-ups, keys, secrets).
 - **Tokens (owner 2026-11-20, all four chosen):** (1) a session writes a handoff at **~350k context** and the captain
   starts a fresh one – every step re-reads the whole context, a 560k session costs ~4× a 150k one per step;
   (2) **new sessions on Opus**, Fable only for the routing port (Fable costs 2× Opus, 4× Sonnet); (3) **helpers on
@@ -64,11 +112,23 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   Rundgang per update**.
 - **Don't weaken CI gates** without the owner's explicit words. Releases are batched unless the owner asks.
 
-## The owner's phone (Pixel 8, adb)
+## The phones (Pixel 7 = test device on USB at donald, adb; Pixel 8 = the owner's own phone)
+- **The Pixel 7 is a test device (owner 2026-11-30 07:47 and 22:15: „du kannst immer installieren, löschen, unterbrechen,
+  bitte merken und verteilen“):** any role may install, wipe, uninstall, delete tours / sessions / the OnPath backup and
+  interrupt a running app there at any time, without asking. Before deleting, name the device by its model
+  (`adb devices -l` → model Pixel 7; serials are in the project memory, not in this public repo) – anything else, or
+  two phones on USB: stop. Only OnPath and its files, nothing else on the phone. A backup to
+  `~/onpath-cells-work/` first is still good practice. If the permission check refuses a step (it refused
+  `adb uninstall` on 2026-11-30), do not go around it: say what the owner has to do himself. Two sessions never use the
+  phone at once – agree who has it.
+- **The Pixel 8 is the owner's own phone with his real tours:** never install, clear or delete anything there; it gets
+  releases through the update only.
+- The lines below are the careful way for a phone with real data; on the Pixel 7 they are no longer limits.
 - Install builds with `adb install -r` (**no wipe** – tours and maps stay) unless the owner asks for a fresh install.
   Never `pm clear` / uninstall by accident (that also deletes the map data in `Android/data/…/files/onpath/`).
-- Check first that no tour is recording (`adb shell dumpsys activity services com.onpath.app` → RecordingService);
-  if one runs, don't install.
+- Check first whether a tour is recording (`adb shell dumpsys activity services com.onpath.app` → RecordingService).
+  **On USB at donald any session may save and end a running tour to install a test build** (owner 2026-11-26, again
+  2026-11-27 „ja, angleichen“) – saved, never deleted; check in the log that it was saved. Not on USB: don't install.
 - Don't drive the phone (`adb input`) while the owner uses it, e.g. on a hike.
 - Map files pushed with `adb push` belong to the shell user – fix permissions so the app can write them.
 - Debug builds must include the world overview: `-Ponpath.overviewAssets=<dir with overview/*.pmtiles>`; with the
@@ -76,11 +136,8 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   `assets/overview/*.pmtiles`.
 
 ## Setup work (owner 2026-11-05, after the setup audit – lessons in `docs/team/roles/multi-agent-lernen.md` §4)
-- **Research and check before building**: docs, existing solutions, the sessions' real transcripts; prove platform
-  facts with a small test. Never sell an assumption as a fact.
-- No new mechanism without a real case; unused for a week → removed. Hooks / `gate.sh` / locks hit every session at
-  once → test every combination before the push. Measure before asking the owner. One file per topic. At most one
-  setup change per day.
+The rule is guide §5 „Setup work“. In addition: never sell an assumption as a fact. Hooks / `gate.sh` / locks hit
+every session at once → test every combination before the push.
 
 ## Worktrees and agents
 - Sub-agents (owner 2026-11-01: split work over 3–4 when it costs little overhead): one worktree per editing agent,

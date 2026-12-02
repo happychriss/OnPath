@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.drop
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -183,6 +184,13 @@ fun StepSheet(
      * tap AND drag); null = "Größe ändern".
      */
     handleLabel: String? = null,
+    /**
+     * The Daumen-Karte (owner 2026-11-26): a card floating 12 dp over the bottom edge, rounded all round
+     * ([OnPathShapes.Thumb]); the caller puts it above the navigation bar. False = the classic edge-to-edge sheet.
+     */
+    floating: Boolean = false,
+    /** Left of the handle, in its strip: the mode tab ("PLANEN") on the card's top edge; null = none. */
+    handleStart: (@Composable () -> Unit)? = null,
     bottomBar: @Composable ColumnScope.() -> Unit,
     body: @Composable StepSheetScope.() -> Unit,
 ) {
@@ -274,9 +282,11 @@ fun StepSheet(
     Layout(
         contents = listOf(
             {
-                Surface(shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = surface, modifier = Modifier.edgeShadow(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), up = true).warmShadow(OnPathShadow.HIGH, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))) {
-                    // Plan's blue top edge (owner 2026-11-03): a stripe along the top, clipped by the rounded shape
-                    if (accent != null) Box(Modifier.fillMaxWidth().height(SHEET_EDGE)) {
+                val sheetShape = if (floating) OnPathShapes.Thumb else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                Surface(shape = sheetShape, color = surface, modifier = if (floating) Modifier else Modifier.edgeShadow(sheetShape, up = true).warmShadow(OnPathShadow.HIGH, sheetShape)) {
+                    // Plan's blue top edge (owner 2026-11-03): a stripe along the top, clipped by the rounded shape – not on
+                    // the floating card (its tab says the mode)
+                    if (accent != null && !floating) Box(Modifier.fillMaxWidth().height(SHEET_EDGE)) {
                         Box(Modifier.fillMaxWidth().height(SHEET_EDGE).background(accent))
                     }
                 }
@@ -284,17 +294,7 @@ fun StepSheet(
             {
                 Column(Modifier.fillMaxWidth().onPlaced { state.bodyCoords = it; state.updateStops() }
                     .padding(horizontal = 16.dp)) {
-                    // Material drag handle (32 × 4 dp) in a full-width 24 dp tall strip (owner 2026-10-31: less air; the
-                    // whole sheet can be dragged, and the rolled-up row is one big tap target). A tap steps the sheet
-                    // (owner 2026-11-06 23:42: tap AND drag); TalkBack hears a button with what the tap does.
-                    val handleSays = handleLabel ?: str(Res.string.plan_resize_panel)
-                    Box(Modifier.fillMaxWidth().height(HANDLE_HEIGHT)
-                        .clickable(onClickLabel = handleSays, role = androidx.compose.ui.semantics.Role.Button, onClick = onHandleTap)
-                        .semantics { contentDescription = handleSays },
-                        contentAlignment = Alignment.Center) {
-                        Box(Modifier.width(32.dp).height(4.dp).clip(CircleShape)
-                            .background(accent ?: MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)))
-                    }
+                    HandleStrip(handleLabel ?: str(Res.string.plan_resize_panel), accent, onHandleTap, handleStart)
                     sheetScope.body()
                 }
             },
@@ -308,12 +308,14 @@ fun StepSheet(
                 // the foot: [foot] + navigation bar + a little air, opaque in every step (the bar slides out behind it)
                 Column(Modifier.fillMaxWidth().background(surface)
                     .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
-                    .navigationBarsPadding().padding(bottom = FOOT_AIR)) {
+                    .then(if (floating) Modifier else Modifier.navigationBarsPadding()).padding(bottom = if (floating) THUMB_FOOT_AIR else FOOT_AIR)) {
                     if (foot != null) Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp), content = foot)
                 }
             },
         ),
         modifier = modifier.fillMaxWidth()
+            // floating: the shadow follows the shown height, the clip keeps the body (laid out at full height) inside it
+            .then(if (floating) Modifier.warmShadow(OnPathShadow.HIGH, OnPathShapes.Thumb).clip(OnPathShapes.Thumb) else Modifier)
             .nestedScroll(nested)
             .draggable(
                 state = rememberDraggableState { drag(it) },
@@ -348,8 +350,28 @@ private val SHEET_EDGE = 3.dp
 
 /** Height of the grab-handle strip at the sheet's top. */
 internal val HANDLE_HEIGHT = 24.dp
+
+/**
+ * Material drag handle (32 × 4 dp) in a full-width strip at least [HANDLE_HEIGHT] tall (owner 2026-10-31: less air; the whole
+ * sheet can be dragged, and the rolled-up row is one big tap target). A tap steps the sheet (owner 2026-11-06 23:42: tap AND
+ * drag); TalkBack hears [says]. [start] (the PLANEN tab) sits left of the handle; at a large font the strip grows with it –
+ * a fixed 24 dp cut the tab's text (2026-11-28, PlanModeTabTest).
+ */
+@Composable
+internal fun HandleStrip(says: String, accent: Color?, onTap: () -> Unit, start: (@Composable () -> Unit)?) {
+    Box(Modifier.fillMaxWidth().heightIn(min = HANDLE_HEIGHT)
+        .clickable(onClickLabel = says, role = androidx.compose.ui.semantics.Role.Button, onClick = onTap)
+        .semantics { contentDescription = says },
+        contentAlignment = Alignment.Center) {
+        Box(Modifier.width(32.dp).height(4.dp).clip(CircleShape)
+            .background(accent ?: MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)))
+        if (start != null) Box(Modifier.align(Alignment.CenterStart)) { start() }
+    }
+}
 /** Air under the bottom bar (above the navigation bar). */
 private val FOOT_AIR = 10.dp
+/** Air under the floating card's foot (the card has its own 12 dp to the screen's edge). */
+private val THUMB_FOOT_AIR = 12.dp
 
 /** Frame times while the sheet moves → events trace. Not in previews / tests. */
 @Composable

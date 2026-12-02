@@ -2,9 +2,8 @@
    the map below it; one top bar (search field + the map toolbar), the plan sheet – a bottom sheet on a phone, a side panel on
    a wide screen. Colours from the app's theme (ui/Theme OnPathColors); the header from onpath.earth (site colours). */
 :root {
-  /* the app's colour rule (owner 2026-11-06, onpath.private#36, ui/Theme OnPathColors / ActionButtons): walnut for every
-     button without a meaning of its own (the theme's primary – here still named --green*), plan actions blue, the
-     navigation green only for what goes to the navigation (the web has none: the logo's word only); paper is the ground
+  /* the app's colour rule (owner 2026-11-27 rule 1, ui/Theme OnPathColors / ActionButtons): one green (--green*, the
+     theme's primary) for every button without a meaning of its own, plan actions blue, red only deletes; paper is the ground
      of every surface, also of what floats over the map (--card: search pill, place / pin card, message boxes, map strip,
      notes – the shadow lifts them off the map); white only for fields one types into (app 2026-11-06 evening).
      Palette D „wie die Webseite“ (app 0.17.9, owner 2026-11-12): the website's paper #FAFAF6, its sage page #EEF0E8, the
@@ -14,7 +13,10 @@
   /* ink blue (the app's ActionEdit, owner 2026-11-06 23:00 variant C – no light blue surfaces), EditTonal / OnEditTonal */
   --go: #245F46; --lifted: #E4E8DD; /* the app's PaperDeep (a lifted row) */ --goal: #A32020; /* the app's PointGoal */
   --bg: var(--paper); --fg: #243C31; --muted: #5f645e; --line: #D2DACD; --surface2: #EEF0E8; /* the app's Line / PaperDim */
-  --green: var(--walnut); --green-fg: var(--walnut); --green-light: var(--walnut-light); --route: #1E3FAE;
+  /* one green for everything (owner 2026-11-27, colour rule 1 „ein Grün für alles“ – the app's Theme primary = OnPathColors.Green,
+     was walnut): buttons, switches, selections, bars; plan blue only where a button plans, red only deletes. --walnut stays
+     only for the few small text labels the app still sets in Walnut (MapFooter's scale) */
+  --green: #245F46; --green-fg: #245F46; --green-light: var(--walnut-light); --route: #1E3FAE;
   /* selected chips / segments and the activity chip: the app's GreenLight with Ink (Theme secondaryContainer, palette D) */
   --chip: #E1EAD5; --chip-fg: #243C31;
   --warn: #9A5B00; --warn-bg: #FFF0D2; --error: #C62828; --error-bg: #FDE0DC;
@@ -56,6 +58,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--route); out
 .iconbtn { border: none; background: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; padding: 0; color: var(--muted); }
 .iconbtn:hover { background: var(--surface2); }
 .textbtn { border: none; background: none; color: var(--green-fg); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; padding: 8px 6px; border-radius: var(--r-small); }
+/* „Berechnen“ on a not-routed plan (owner 2026-11-27: „muss dicker – gar nicht erkennbar als Button“): Plan's go button –
+   filled plan ink blue with white words (ui-style.md, the app's ActionButtons.planGo), on the line's end like the app */
+#planAnyway { background: var(--plan); color: #fff; font-weight: 700; min-height: 40px; padding: 0 18px; border-radius: 20px;
+  margin: 6px 0 0 8px; vertical-align: middle; }
+#planAnyway:hover { background: var(--plan-dark); }
 .textbtn:hover:not(:disabled) { background: var(--green-light); }
 .row { display: flex; gap: 8px; } .row.end { justify-content: flex-end; }
 button.primary { background: var(--green); color: #fff; border: none; border-radius: 26px; font-weight: 600; }
@@ -69,6 +76,10 @@ button.wide.twoline { justify-content: flex-start; text-align: left; }
 /* ---- top bar: ONE unit – search field (flexible) | eye compass locate | Map content; undo / redo a pill below it ---- */
 .topbar { position: absolute; z-index: 5; top: 12px; left: 12px; width: min(860px, calc(100% - 24px)); height: 52px; box-sizing: border-box;
   display: flex; align-items: center; background: var(--map-ground); border-radius: 26px; box-shadow: var(--float-shadow), inset 0 0 0 1px var(--edge-line); }
+/* while the wait window shows, only it moves (owner 2026-11-27: „nur das Wartefenster bewegt sich“): every other
+   animation – the locate button's spin, the position dot's pulse, spinners, busy lines, chips – stands still meanwhile */
+body[data-loadover="1"] *:not(#waitwin):not(#waitwin *), body[data-loadover="1"] *::before, body[data-loadover="1"] *::after { animation-play-state: paused !important; }
+body[data-loadover="1"] #waitwin *, body[data-loadover="1"] #waitwin *::before, body[data-loadover="1"] #waitwin *::after { animation-play-state: running !important; }
 .topbar .tool:hover:not(:disabled), .undopill .tool:hover:not(:disabled) { background: var(--paper-deep); }
 #searchbox { flex: 1; min-width: 220px; position: relative; align-self: stretch; }
 .barsep { flex: none; width: 1px; height: 28px; background: var(--line); }
@@ -96,6 +107,12 @@ button.wide.twoline { justify-content: flex-start; text-align: left; }
 /* the empty search's kept places (owner 2026-11-15, the app's SearchScreen compact sketch): ⌂ Zuhause, ★ FAVORITEN,
    ZULETZT GESUCHT – one-line rows ≥ 48 px: the sign 24, the name 16 medium, the grey part 14 beside it (cut first) */
 .hit.compact { min-height: 48px; padding: 4px 4px; gap: 0; }
+/* a favourite row: the row + its star on the right (owner 2026-11-28, the app's search like My routes' star) */
+.favrow { display: flex; align-items: center; }
+.favrow .hit.compact { flex: 1 1 0; min-width: 0; }
+.favrow .favstar { flex: none; width: 44px; height: 44px; color: var(--muted); }
+.favrow .favstar .ic { fill: currentColor; }
+.favrow .favstar.on { color: #B07D00; /* OnPathColors.Favourite */ }
 .hit.compact .sign { flex: none; width: 24px; height: 24px; display: grid; place-items: center; margin-right: 16px; color: var(--muted); }
 .hit.compact .sign .ic, .smallhead .sign .ic { fill: currentColor; }
 .hit.compact .sign.home { color: var(--plan); /* OnPathColors.ActionEdit */ }
@@ -180,7 +197,7 @@ body.undo-crowded .undopill { display: none; }
 #sheet > * { flex: none; }
 /* the three steps (the app's PlanSize): small = summary row + route lines, profile = + profile, points = + Points */
 /* the steps (sheetstep.ts, owner 2026-11-07 proposal A): wide = everything, phone = small or points */
-#sheet[data-step="small"] > #profile, #sheet[data-step="small"] > #savedLine, #sheet[data-step="small"] > #breakdown, #sheet[data-step="small"] > #routingNote,
+#sheet[data-step="small"] > #profile, #sheet[data-step="small"] > #savedLine, #sheet[data-step="small"] > #breakdown,
 #sheet[data-step="small"] > #planActions, #sheet:not([data-step="points"]) > #pointsSection { display: none; }
 @media (min-width: 701px) {
   /* the side panel collapses with the chevron (owner 2026-11-07: „einfach zuklappen“); the handle is the phone's */
@@ -195,8 +212,9 @@ body.undo-crowded .undopill { display: none; }
 #pointsSection > .pointshead { flex: none; }
 .savedline { display: flex; gap: 6px; align-items: center; margin-top: -4px; } .savedline .ic { color: var(--green-fg); }
 /* head: chip · Share · chevron in one line, then time + distance (never wrapped), then ↑/↓ + badge */
-.sheethead { position: relative; display: grid; grid-template-columns: auto 1fr auto auto; gap: 2px 2px; align-items: center; }
-#activityChip { grid-row: 1; grid-column: 1; }
+/* the app's PlanSpacing (owner 2026-11-27 „Abstände ein bisschen größer“, planplatz2): +8 under the head, +10 before the plan row */
+.sheethead { margin-top: 8px; position: relative; display: grid; grid-template-columns: auto 1fr auto auto; gap: 2px 2px; align-items: center; }
+#activityChip { grid-row: 1; grid-column: 1; white-space: nowrap; } /* „Wandern · T2“ never breaks (owner 2026-11-28) */
 #share, #sheetStep { grid-row: 1; height: 40px; } #sheetStep { width: 40px; }
 /* Share = icon + text next to the chevron (owner 2026-10-30), always there */
 .sharebtn { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; border-radius: 20px; padding: 0 10px; color: var(--green-fg); font: inherit; font-weight: 600; }
@@ -221,7 +239,8 @@ body.undo-crowded .undopill { display: none; }
 #profile .profplot > svg { width: 100%; height: 90px; display: block; } .axis { display: flex; justify-content: space-between; font-size: 11px; }
 .pointshead { display: flex; align-items: center; gap: 4px; } .pointshead b { flex: 1; font-size: 15px; }
 /* the app's PlanActions: ✕ Close · ⇅ Reverse · ↻ Round trip under the summary, icon + word, spread evenly, wrapping */
-.planactions { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 4px; margin: -2px 0 2px; }
+.planactions { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 4px; margin: 8px 0 2px; }
+.planactions.none { display: none; }
 .planactions .textbtn { white-space: nowrap; min-height: 40px; color: var(--fg); font-weight: 500; } /* the app: onSurface, not green */
 /* a switch that is on (the app's PlanAction on=: "↻ Rundtour" on a round trip, #40): filled plan blue, the sign is ✓ */
 .planactions .textbtn.on { background: var(--plan); color: #fff; border-radius: 20px; padding: 8px 12px; }
@@ -236,7 +255,8 @@ dialog.share #exportGpx { margin-top: 8px; }
 .num { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 12px; flex: none; }
 .leg { font-size: 13px; white-space: nowrap; }
 .status { font-size: 12px; min-height: 1.4em; } .status.error { color: var(--error); }
-.pin { width: 26px; height: 26px; border-radius: 50%; color: #fff; font: 700 12px/26px system-ui, sans-serif; text-align: center; cursor: pointer;
+/* the size follows the zoom like the app's PointMarkSize (owner 2026-11-27, variant 2): --pin-px from main.ts pinSize */
+.pin { width: var(--pin-px, 26px); height: var(--pin-px, 26px); border-radius: 50%; color: #fff; font: 700 calc(var(--pin-px, 26px) * .46)/var(--pin-px, 26px) system-ui, sans-serif; text-align: center; cursor: pointer;
   /* no white ring (app MapController.marker, owner 2026-11-01) – the colour sets the point apart from the blue route */
   box-shadow: 0 1px 4px rgba(0,0,0,.35); background: var(--route); }
 
@@ -248,13 +268,18 @@ dialog.share #exportGpx { margin-top: 8px; }
 .holdpopup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color: var(--bg); }
 .holdpopup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--bg); }
 .pointmenu { display: flex; flex-direction: column; min-width: 220px; padding-bottom: 4px; }
-/* the thin line before a held place's kept-place rows (the app's PoiMenu HorizontalDivider, outlineVariant) */
+/* no title (the empty map, the multi-day line – owner 2026-11-26): a little air above the first row */
+.pointmenu.nohead { padding-top: 4px; }
+/* the thin line between two groups Route · Ort · Entfernen (owner 2026-11-26; the app's HorizontalDivider, outlineVariant) */
 .menudivider { height: 1px; background: var(--line); margin: 2px 16px; flex: none; }
 .menuhead { display: flex; gap: 10px; align-items: center; padding: 12px 16px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
 .pointmenu button { display: flex; gap: 16px; align-items: center; border: none; background: none; padding: 10px 16px; min-height: 48px; text-align: left; font-size: 15px; }
+/* a row that leaves the planner (Google Maps): the open-in-new sign after the label, as in the app (owner 2026-11-27) */
+.pointmenu .leaves { display: flex; margin-left: auto; color: var(--muted); }
+.pointmenu .leaves .ic { fill: currentColor; }
 .pointmenu button:hover:not(:disabled) { background: var(--surface2); }
 .pointmenu button.danger { color: var(--error); }
-/* the likelier add row („Einfügen“ / „Neues Ziel“, owner 2026-11-15) – the app's HoldMenuItem strong: EditTonal behind,
+/* the likelier add row („Als Stopp“ / „Als Ziel“, owner 2026-11-15 / 2026-11-26) – the app's HoldMenuItem strong: EditTonal behind,
    the label OnEditTonal semibold, the icon ActionEdit, inset 6 / 2 with the small corner */
 .pointmenu button.strong { margin: 2px 6px; padding: 10px 10px; border-radius: var(--r-small); background: var(--plan-light); color: var(--plan-ink); font-weight: 600; }
 .pointmenu button.strong:hover { background: var(--plan-light); filter: brightness(.97); }
@@ -266,11 +291,6 @@ dialog.share #exportGpx { margin-top: 8px; }
 .pointmenu.holdadd .menuhead { display: none; }
 .holdring { box-sizing: border-box; border-radius: 50%; border: 2.5px solid var(--plan); box-shadow: 0 0 0 1.25px #fff, inset 0 0 0 1.25px #fff;
   background: radial-gradient(circle, var(--plan) 0 3px, transparent 3.5px); pointer-events: none; }
-/* while the engine measures a held spot's paths: the app's RoutingRing (MapOverlays, holdMeasuring) – 42 px, a 4 px blue
-   arc turning on a white track, shown after RoutingSpot.DELAY_MS */
-.measurering { box-sizing: border-box; width: 42px; height: 42px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, 0.85);
-  border-top-color: var(--plan); animation: measureturn 0.9s linear infinite; pointer-events: none; }
-@keyframes measureturn { to { transform: rotate(360deg); } }
 /* a row's label wraps to two lines, never cut (app 6714ad6f: "Als Zwischenstopp" / "In Google Maps öffnen") */
 .pointmenu button .txt > span:first-child { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 
@@ -281,9 +301,32 @@ dialog.share #exportGpx { margin-top: 8px; }
 .actmenu > button b { color: var(--fg); font-weight: 500; font-size: 15px; }
 .actmenu > button:hover { background: var(--surface2); }
 .actmenu > button.on { background: var(--green-light); } .actmenu > button.on b { font-weight: 700; } .actmenu > button.on .ic { color: var(--green-fg); }
-.sacrow { padding: 0 10px 8px 48px; }
-.sacrow .seg { margin: 4px 0 6px; }
-.sacrow .seg button { padding: 6px 0; }
+.sacrow { padding: 0 10px 8px 48px; display: flex; flex-direction: column; gap: 2px; }
+/* five rows „Bergwandern (T2)“ over a short line (the app's SacChips, owner 2026-11-26 night) */
+.sacrow .sacpick { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 48px; padding: 6px 12px;
+  border: none; border-radius: 8px; background: none; text-align: left; cursor: pointer; }
+.sacrow .sacpick:hover { background: rgba(0, 0, 0, .05); }
+.sacrow .sacpick.on { background: var(--green-light); } .sacrow .sacpick.on b { font-weight: 700; }
+.sacrow .sacpick b { font-weight: 500; }
+/* variant C (the app's ActivityPicker, owner 2026-11-27): „Aktivität“, a switch Rad | Wandern (the shown half white and
+   raised on the deeper sage, like iOS's segmented control), only that group's cards; the chosen card: green edge on light green */
+.actmenu .acthead { padding: 6px 8px 4px; } .actmenu .acthead b { font-size: 18px; }
+.actmenu .actswitch { display: flex; background: var(--paper-deep); border-radius: 14px; padding: 3px; margin: 4px 2px 8px; }
+.actmenu .actswitch button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: none;
+  border-radius: 11px; background: none; color: var(--muted); font-weight: 600; font-size: 15px; }
+.actmenu .actswitch button.on { background: #fff; color: var(--green); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+.actmenu .actswitch .ic, .actmenu .actswitch svg { fill: currentColor; }
+.actmenu .actcards { display: flex; flex-direction: column; gap: 6px; padding: 0 2px; }
+.actmenu .actcard { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 8px 14px; border-radius: 16px;
+  border: 2px solid transparent; background: var(--paper-dim); text-align: left; color: var(--fg); }
+.actmenu .actcard:hover { background: var(--paper-deep); }
+.actmenu .actcard .ic, .actmenu .actcard > svg { fill: var(--green); flex: none; }
+.actmenu .actcard .txt { display: flex; flex-direction: column; gap: 1px; }
+.actmenu .actcard b { font-weight: 600; font-size: 15px; }
+.actmenu .actcard.on { background: var(--green-light); border-color: var(--green); }
+.actmenu .tbadge { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 8px;
+  background: var(--paper-deep); font-weight: 700; font-size: 14px; }
+.actmenu .actcard.on .tbadge { background: var(--green); color: #fff; }
 /* the pace section (the app's Settings → Pace) under the activities: a setting, the list stays open */
 .pacerow { border-top: 1px solid var(--line); margin-top: 4px; padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 4px; }
 .pacerow .pacehead b { font-weight: 600; font-size: 14px; }
@@ -300,6 +343,7 @@ dialog.share .qr svg { display: block; width: 100%; height: auto; }
 dialog.share input { width: 100%; box-sizing: border-box; font: inherit; font-size: .85rem; padding: 6px 8px; margin: 4px 0 10px; }
 dialog.share .row button { padding: 8px 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--bg); }
 dialog.share .row button.primary { border: none; background: var(--green); }
+dialog.pairapp .row a.openapp { padding: 10px 18px; border-radius: 22px; background: var(--green); color: #fff; font-weight: 600; text-decoration: none; }
 /* the app's DecisionDialog: Verwerfen apart on the left (error text), Abbrechen · Speichern (filled, plan blue) right */
 dialog.discard .row button.danger { margin-right: auto; color: var(--error); }
 dialog.discard .row button.primary { background: var(--plan); }
@@ -413,11 +457,24 @@ dialog.pair .check b { letter-spacing: .08em; }
 .mapnote .line { font-size: 12px; color: var(--muted); margin: 2px 0 0 22px; }
 .mapnote .x, .mapnote button, .mapnote a { pointer-events: auto; }  /* clicks on the strip's text reach the map below */
 .mapnote .x { flex: none; border: none; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; margin: -2px -4px 0 0; }
+/* the loop of a short wait (waitfaces.ts – the app's WaitPill, Chriss 2026-11-29 „ja zum Kreisel“): ONE white pill with a
+   spinner in the middle of the visible map, in the box's words; covers no press (the map stays usable), goes when the box comes */
+.waitpill { position: fixed; z-index: 15; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px;
+  width: max-content; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 18px 10px 14px; border-radius: 999px; background: #fff; color: var(--fg);
+  box-shadow: var(--shadow-low); font-size: 16px; line-height: 1.3; pointer-events: none; }
+.waitpill[hidden] { display: none; }
+.waitpill .wpspin { flex: none; box-sizing: border-box; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid var(--plan-light);
+  border-top-color: var(--plan); animation: spin 1s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .waitpill .wpspin { animation-duration: 3s; } }
+/* the round-trip search takes the map's presses until it ends (the app's PressBlocker; waitfaces.ts SuggestWaitBox) */
+.suggestblock { position: absolute; inset: 0; z-index: 4; }
 /* the wait window (form A, loadoverlay.ts – the app's WaitWindowView, owner 2026-11-19): one card over the free map's
    middle – sign + title, ONE bar with its number, at most 3 step rows with ticks, the time left beside Cancel */
 .waitwin { position: fixed; z-index: 16; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 32px)); box-sizing: border-box;
   padding: 18px 12px 6px 20px; background: var(--paper); border-radius: var(--r-card); box-shadow: var(--shadow-high); color: var(--fg); }
 .waitwin.done { pointer-events: none; }
+/* the veil under it while it waits (modal like the app's Dialog); under the message cards (z 15), over map, bar and sheet */
+.waitveil { position: fixed; inset: 0; z-index: 14; background: rgba(0,0,0,.32); touch-action: none; }
 .waitwin .wwhead { display: flex; align-items: center; gap: 10px; padding-right: 8px; }
 .waitwin .wwsign { flex: none; width: 24px; height: 24px; color: var(--go); } .waitwin .wwsign svg { width: 24px; height: 24px; display: block; }
 .waitwin.paused .wwsign { color: var(--muted); }
@@ -426,7 +483,12 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwbar { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
 .waitwin .wwbar > i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--green); transition: width .45s linear; }
 .waitwin.paused .wwbar > i { background: var(--muted); }
-.waitwin .wwpct { flex: none; min-width: 3.4em; text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* the route as the app's step bar: one piece per leg, the running one with a calm indeterminate stripe (no number) */
+.waitwin .wwbar.pieces { display: flex; gap: 3px; background: none; border-radius: 0; overflow: visible; }
+.waitwin .wwbar.pieces .pc { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; position: relative; }
+.waitwin .wwbar.pieces .pc > i { display: block; height: 100%; width: 0; background: var(--green); transition: width .45s linear; }
+.waitwin .wwbar.pieces .pc.run::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 2px; background: var(--green); opacity: .6; animation: wwrun 1.6s ease-in-out infinite; }
+@keyframes wwrun { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .waitwin .wwsteps { list-style: none; margin: 12px 0 0; padding: 0 8px 0 0; display: flex; flex-direction: column; gap: 4px; }
 .waitwin .wwsteps li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); min-width: 0; }
 .waitwin .wwsteps li .lab { min-width: 0; overflow-wrap: anywhere; }
@@ -441,41 +503,11 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwcancel { flex: none; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: transparent; color: var(--green);
   font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .waitwin .wwcancel:hover { background: var(--paper-deep); }
-@media (prefers-reduced-motion: reduce) { .waitwin .wwbar > i { transition: none; } }
-/* the sign beside the map (form B, besidesign.ts – the app's BesideSign): a small pill, a ring and ONE percent; covers nothing */
-.besidesign { position: absolute; z-index: 6; right: 12px; top: var(--beside-top, 72px); display: inline-flex; align-items: center; gap: 7px;
-  min-height: 32px; padding: 5px 12px 5px 6px; border: 0; border-radius: 999px; background: var(--tag-bg); color: var(--tag-fg);
-  font: inherit; font-size: 12px; font-weight: 600; box-shadow: var(--shadow-low); cursor: pointer; }
-.besidesign::before { content: ''; position: absolute; inset: -8px 0; } /* the tap target ≥ 48 px, the pill looks small */
-.besidesign[hidden] { display: none; }
-.besidesign svg { width: 18px; height: 18px; transform: rotate(-90deg); }
-.besidesign circle { fill: none; stroke-width: 2.4; } .besidesign .track { stroke: color-mix(in srgb, var(--tag-fg) 18%, transparent); }
-.besidesign .arc { stroke: var(--tag-fg); stroke-dasharray: 50.27; stroke-dashoffset: calc(50.27 * (1 - var(--p, 0))); transition: stroke-dashoffset .4s; }
-.besidesign.spin svg { animation: spin 1.2s linear infinite; } .besidesign.spin .arc { stroke-dashoffset: 37.7; }
-.besidesign .pct { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.besidedetails { position: absolute; z-index: 7; right: 12px; top: calc(var(--beside-top, 72px) + 44px); width: min(340px, calc(100% - 24px)); box-sizing: border-box;
-  padding: 16px 12px 6px 20px; background: var(--paper); border-radius: var(--r-card); box-shadow: var(--shadow-high); color: var(--fg); }
-.besidedetails .bdtitle { font-size: 18px; font-weight: 600; padding-right: 8px; }
-.besidedetails .bdprog { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-right: 8px; }
-.besidedetails .bdbar { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.besidedetails .bdbar > i { display: block; height: 100%; background: var(--green); }
-.besidedetails .pct { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.besidedetails .bdrows { list-style: none; margin: 12px 0 0; padding: 0 8px 0 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
-.besidedetails .bdrows li:not(:first-child) { color: var(--muted); }
-.besidedetails .bdbuttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; margin-top: 6px; }
-.besidedetails button { min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: transparent; color: var(--green); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
-.besidedetails .bdcancel { color: var(--error); }
+@media (prefers-reduced-motion: reduce) { .waitwin .wwbar > i, .waitwin .wwbar.pieces .pc > i { transition: none; } .waitwin .wwbar.pieces .pc.run::after { animation: none; transform: none; } }
 /* one wait at a time (onewait.ts, owner 2026-11-13): body[data-wait] names the one that shows – the others step back */
 body[data-wait]:not([data-wait=""]):not([data-wait="strip"]) #mapnotes .mapnote.busy,
 #mapnotes .mapnote.busy ~ .mapnote.busy,
-body[data-wait]:not([data-wait=""]):not([data-wait="sheet"]) #summary .subline.waitline,
 body[data-wait]:not([data-wait=""]):not([data-wait="status"]) #status.busy { display: none; }
-.spinner { flex: none; width: 10px; height: 10px; margin-top: 3px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--plan);
-  animation: spin .9s linear infinite; }
-.status.busy::before { content: ""; display: inline-block; vertical-align: -2px; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%;
-  border: 2px solid var(--line); border-top-color: var(--plan); animation: spin .9s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner, .status.busy::before { animation-duration: 3s; } }
 @media (max-width: 700px) { .mapnotes { top: 122px; left: 12px; right: 12px; width: auto; max-width: none; } }
 @media (min-width: 701px) and (max-width: 1011px) { body.undo-shown:not(.three-d) .mapnotes { max-width: calc(100% - var(--sheet-w) - 164px); } } /* clear of the undo pill under the bar */
 @media (max-width: 700px) { body.undo-shown:not(.three-d):not(.undo-crowded) .mapnotes { right: 128px; } } /* the undo pill keeps its place */
@@ -672,7 +704,6 @@ dialog.phone .unpairline .textbtn.danger { color: var(--error); }
 .infoline[hidden], .breakdown[hidden] { display: none; }
 /* way types & surfaces in the profile step only (the app keeps them in Route details): the Points step stays the list */
 #sheet[data-step="small"] > #breakdown { display: none; }
-.infoline .spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--plan); border-radius: 50%; animation: spin 1s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 /* way types & surfaces (the app's RouteBreakdown): one line, a click shows two bars with their legend */
 .breakdown .bdhead { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; width: 100%; border: 0; background: none; padding: 6px 2px;
@@ -688,6 +719,20 @@ dialog.phone .unpairline .textbtn.danger { color: var(--error); }
 .searchchips .chip { flex: none; min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 16px; background: #fff;
   font: inherit; font-size: 13px; color: var(--fg); cursor: pointer; }
 .searchchips .chip.on { background: var(--green-light); border-color: var(--green); color: var(--green); font-weight: 700; }
+/* the app's CategorySign row (2026-11-27): a 38 px disc in the map's POI colour + a word under it; the chosen one a green
+   ring and a bold green word, the others paler */
+.searchchips.signs { gap: 2px; justify-content: space-between; }
+/* the app's CategoryRow: all seven side by side when each keeps max(40 px, its bold word + 2 px) with ≥ 2 px between them
+   (the long word borrows room from the short ones), else a row to swipe – never a cut word (owner 2026-11-29) */
+.searchchips.signs { margin: 0 -6px; }
+.searchchips.signs .chip { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 40px; min-height: 0; padding: 3px 1px; border: 0; background: none; border-radius: 12px; }
+.searchchips.signs .chip .disc { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 2px transparent; }
+.searchchips.signs .chip .disc .ic { fill: #fff; }
+.searchchips.signs .chip .word { font-size: 11px; color: var(--fg); white-space: nowrap; }
+.searchchips.signs .chip.on { background: none; }
+.searchchips.signs .chip.on .disc { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--green); }
+.searchchips.signs .chip.on .word { color: var(--green); font-weight: 700; }
+.searchchips.signs.picked .chip:not(.on) .disc { opacity: .45; }
 
 /* "New route for MTB – check it": a grey INFO line you can tap (the whole route then shows) */
 .changedline { border: 0; background: none; font: inherit; font-size: 13px; text-align: left; cursor: pointer; width: 100%; }
@@ -720,9 +765,9 @@ kbd { display: inline-block; min-width: 1.4em; padding: 1px 6px; border: 1px sol
 .profbig[aria-pressed="true"] { background: var(--plan-light); }
 #profile .profplot.opens svg { cursor: zoom-in; }
 /* the marked range in the big profile (owner 2026-11-06) */
-.profrange { position: absolute; top: 0; bottom: 0; background: rgba(255, 213, 79, .45); border-left: 2px solid #E0A800; border-right: 2px solid #E0A800; pointer-events: none; }
+.profrange { position: absolute; top: 0; bottom: 0; background: rgba(30, 63, 174, .12); border-left: 2px solid #1E3FAE; border-right: 2px solid #1E3FAE; pointer-events: none; }
 .bpplot svg.marking { cursor: col-resize; }
-.bprange { font-weight: 700; font-size: 14px; color: var(--fg); background: #FFF3C4; border-radius: var(--r-small); padding: 2px 8px; white-space: nowrap; }
+.bprange { font-weight: 700; font-size: 14px; color: var(--fg); background: var(--plan-light); border-radius: var(--r-small); padding: 2px 8px; white-space: nowrap; }
 .bigprofile { position: absolute; z-index: 2; left: calc(var(--sheet-w) + 24px); right: 72px; bottom: 56px; box-sizing: border-box;
   background: var(--map-ground); border-radius: var(--r-card); box-shadow: var(--float-shadow); padding: 8px 16px 10px; --surface2: var(--paper-deep); }
 .bphead { display: flex; align-items: center; gap: 16px; margin-bottom: 4px; }
@@ -771,7 +816,7 @@ dialog.plans .plansearch input { flex: 1; min-width: 0; border: none; outline: n
 dialog.plans .plansearch input::-webkit-search-cancel-button { display: none; }
 dialog.plans .plansearch .iconbtn { width: 36px; height: 36px; }
 dialog.plans .plansearch .iconbtn[hidden] { display: none; }
-/* Meine Touren's sort chips (the app's RouteSortChips, owner 2026-11-12 variant C – Material filter chips): one row that
+/* Meine Touren's sort chips (the app's former RouteSortChips – the planner keeps them, captain 2026-11-30 –, owner 2026-11-12 variant C – Material filter chips): one row that
    scrolls sideways under the search, 32 px high, the chosen one GreenLight with ✓ (and ↓ / ↑ for its direction) */
 dialog.plans .sortchips:not([hidden]) { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 4px; padding: 2px 0 6px; scrollbar-width: thin; }
 dialog.plans .sortchip { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 32px; min-height: 32px; padding: 0 12px;
@@ -792,6 +837,7 @@ dialog.plans > .row.spread { margin-top: 16px; }
    pale, its Speichern (plan blue, tonal) · Löschen (red) on the card, „✓ Gerade gespeichert“ under a plan just saved */
 .planlist li.sectionhead { display: block; border-top: none; padding: 10px 8px 2px; font-size: 12px; font-weight: 700; letter-spacing: .04em; color: var(--muted); }
 .planlist li.sectionhead + li { border-top: none; }
+.planlist li.sectionhead .showall { float: right; margin: -8px 0 -6px; min-height: 32px; padding: 0 8px; border: none; background: none; color: var(--plan); font: inherit; font-weight: 600; letter-spacing: 0; text-transform: none; cursor: pointer; }
 .planlist .justsavedline { color: var(--plan); font-weight: 600; font-size: 13px; }
 
 /* ---- plan sheet A (owner 2026-11-07, „Punkte zuerst“): the points list on top, + Ziel hinzufügen, the facts in one row ---- */
@@ -834,6 +880,8 @@ body.undo-crowded #pointsSection .pointshead { display: flex; min-height: 48px; 
   border-radius: var(--r-card); box-shadow: var(--shadow-low); }
 .planlist li.tourrow.current { box-shadow: var(--shadow-low), inset 0 0 0 1.5px var(--plan-edge); background: var(--card-paper); }
 .planlist .rowmain { display: flex; align-items: center; gap: 4px; min-width: 0; }
+/* the app's DaysBadge: a plan-blue pill top-left on a multi-day route's picture */
+.planlist .daysbadge { position: absolute; left: 3px; top: 3px; display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; background: var(--plan); color: #fff; font: 700 10px/14px system-ui, sans-serif; white-space: nowrap; pointer-events: none; }
 .planlist .tile { flex: none; position: relative; width: 52px; height: 52px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--r-small); }
 .planlist .tileface { position: absolute; left: 0; top: 0; width: 52px; height: 52px; border-radius: var(--r-small); background: var(--paper-dim);
   display: grid; place-items: center; overflow: hidden; }
@@ -867,6 +915,11 @@ body.undo-crowded #pointsSection .pointshead { display: flex; min-height: 48px; 
   #sheet[data-step="points"] { overflow-y: auto; overscroll-behavior: contain; }
   #sheet[data-step="points"] > #pointsSection { flex: none; }
 }
+/* every width (2026-11-25, a laptop 800 px tall: the detour line + the warnings squeezed a 3-point list to two rows, the
+   goal hidden inside it): a short list (up to 4 points) keeps every row, the sheet scrolls as one when it must; a longer
+   list still scrolls inside itself */
+#sheet[data-step="points"] { overflow-y: auto; overscroll-behavior: contain; }
+#sheet[data-step="points"] > #pointsSection:not(:has(#points > li:nth-child(5))) { flex: none; }
 
 /* Meine Touren → Papierkorb (recent.ts, the app's RecycleBinScreen): the keep line, a row's deletion line, Wiederherstellen */
 .planlist li.binkeep, .planlist li.binempty { display: block; border-top: none; padding: 4px 8px 8px; }
@@ -904,6 +957,13 @@ dialog.plans .favchip .star.on { color: #B07D00; }
 dialog.plans .favchip.on { padding: 0 12px 0 8px; }
 dialog.plans .actchip { padding-right: 6px; }
 dialog.plans .actchip.on { padding: 0 6px 0 8px; }
+/* a set filter (the app's SetFilterChip, Chriss 2026-11-28): dark green, white words and sign, × at the end; the sort chips stay light */
+dialog.plans .setchip { flex: none; display: inline-flex; align-items: center; height: 32px; border-radius: 8px; background: var(--green); color: #fff; }
+dialog.plans .setchip .sortchip.setbody { height: 32px; border: none; background: none; color: #fff; padding: 0 2px 0 8px; gap: 8px; }
+dialog.plans .setchip .setbody .ic, dialog.plans .setchip .setbody svg { fill: #fff; }
+dialog.plans .setchip .favchip .star.on { color: #B07D00; } dialog.plans .setchip .favchip .star.on svg { fill: currentColor; }
+dialog.plans .setclear { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; border: none; background: none; color: #fff; cursor: pointer; border-radius: 0 8px 8px 0; padding: 0; }
+dialog.plans .setclear svg { fill: currentColor; } dialog.plans .setclear:hover, dialog.plans .setchip .setbody:hover { background: rgba(255,255,255,.14); }
 .actfilter { position: fixed; top: 0; left: 0; right: auto; min-width: 230px; z-index: 6; }
 .actfilter[hidden] { display: none; }
 .actfilter .actpick { min-height: 48px; padding: 0 16px; gap: 16px; }
@@ -912,3 +972,29 @@ dialog.plans .actchip.on { padding: 0 6px 0 8px; }
 .actfilter .actpick .alabel { flex: 1; font-weight: 500; }
 .actfilter .radio { width: 20px; height: 20px; box-sizing: border-box; border: 2px solid var(--muted); border-radius: 50%; flex: none; }
 .actfilter .radio.on { border-color: var(--fg); background: radial-gradient(circle, var(--fg) 0 4px, transparent 5px); }
+
+/* the server builds the map first: one sentence under the title (the app's WaitWindow note, owner 2026-11-27) */
+.waitwin .wwnote { font-size: 14px; color: var(--muted, #5f6368); margin: -2px 0 8px; }
+
+/* ---- the side panel on wide screens (sheetpanel.ts, owner 2026-11-28 „ok, so bauen“) ---- */
+/* the search on top of the panel: its hits in the panel's flow (Google Maps' side panel), the bar keeps the tools */
+#sheet > #searchbox { order: -1; flex: none; min-width: 0; align-self: stretch; }
+#sheet > #searchbox .searchrow { height: 44px; border-radius: 22px; background: var(--paper-deep); padding: 0 6px 0 14px; }
+#sheet > #searchbox #results { position: static; min-width: 0; margin-top: 8px; box-shadow: none; background: var(--card); max-height: 50vh; }
+body.search-in-sheet .topbar { width: auto; }
+body.search-in-sheet .topbar .barsep { display: none; }
+/* a multi-day tour (owner's mockup 2026-11-28): head + days first, then the route type row, then profile and way types */
+body.tourpanel #sheet > .sheethead, body.tourpanel #sheet > #planActions { order: 1; }
+body.tourpanel #sheet > #profTitle, body.tourpanel #sheet > #profile, body.tourpanel #sheet > #infoline, body.tourpanel #sheet > #changedLine,
+body.tourpanel #sheet > #breakdown, body.tourpanel #sheet > #status, body.tourpanel #sheet > #apphint { order: 2; }
+/* slid out: a tab „‹“ on the panel's right edge, collapsed a tab „›“ at the left edge; the map's room grows */
+.sheettab { position: absolute; z-index: 3; top: 92px; left: calc(12px + var(--sheet-w)); width: 24px; height: 56px; /* near the panel's head, not mid-map where route points lie */
+  border: none; border-radius: 0 12px 12px 0; background: var(--map-ground); box-shadow: var(--float-shadow); color: var(--fg);
+  display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.sheettab svg { fill: currentColor; }
+.sheettab:hover { background: var(--paper-deep); }
+.sheettab[hidden] { display: none; }
+body.sheet-hidden #sheet { display: none; }
+body.sheet-hidden .sheettab { left: 0; }
+body.sheet-hidden { --sheet-w: 0px; }
+body.sheet-hidden .sheettab { left: 0; }

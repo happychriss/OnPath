@@ -5,10 +5,19 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import com.onpath.app.data.AnchorsJson
 import com.onpath.app.domain.PlanGuidance
+import com.onpath.app.domain.PlanHistory
 import com.onpath.app.domain.RouteRules
 import com.onpath.app.domain.plan.PlanSession
+import com.onpath.app.routing.Activity
+import com.onpath.app.routing.AnchorProfile
+import com.onpath.app.routing.AnchorSet
+import com.onpath.app.routing.Anchors
+import com.onpath.app.routing.ExpandedPlan
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlanAnchors
+import com.onpath.app.routing.VisibleLines
 
 /**
  * Where the plan on the map is kept between two runs of the app (the preferences in the app, a map in tests): its
@@ -20,6 +29,20 @@ interface PlanStore {
     var savedName: String?
     var savedId: Long
     var savedPoints: List<GeoPoint>?
+    /**
+     * The plan's hidden via points with their profile as [AnchorsJson.writeSet] (null = none, docs/design/detour-stitch.md). A store that does not keep
+     * them only loses speed and the exact line after a restart: the legs are routed in full.
+     */
+    var anchorsJson: String?
+        get() = null
+        set(_) {}
+    /**
+     * The detour points the saved route had ([AnchorsJson.writeSet] for [savedPoints]; "" = it had none; null = never written, an old
+     * install: the plan's loaded ones count as saved). A store that does not keep them loses only the "unsaved" mark after a restart.
+     */
+    var savedAnchorsJson: String?
+        get() = null
+        set(_) {}
 }
 
 /**
@@ -30,20 +53,41 @@ interface PlanStore {
  * document. The route line is not here (domain/plan/RouteRun), nor what an edit means for a running tour, the map or
  * the routing – the view model does that around [edit] / [undo] / [redo]. Testable on the JVM (PlanDocumentTest).
  */
-class PlanDocument(private val store: PlanStore) {
+class PlanDocument(
+    private val store: PlanStore,
+    /**
+     * The Undo / Redo steps: a fresh one in the app (a new run starts without history); the planner hands in the
+     * history it keeps outside (it must survive a fresh routing worker) – its steps show at once ([canUndo]).
+     */
+    history: PlanHistory = PlanHistory(),
+) {
 
     /** The plan's points, in order – Compose state: the map, the sheet and My routes' live row follow it. */
     val points: SnapshotStateList<GeoPoint> = mutableStateListOf<GeoPoint>().apply { addAll(store.points) }
-    private val session = PlanSession(points, store.pinned)
+    private var anchorsStored: String? = store.anchorsJson
+    private val session = PlanSession(points, store.pinned, history, AnchorsJson.readSet(anchorsStored, points))
 
     // ---------------- the points and their history ----------------
 
-    var canUndo by mutableStateOf(false)
+    /** The lines a new point's stitch is decided from ([PlanSession.stitchLines]); the route's owner sets it, default none. */
+    var stitchLines: ((before: List<GeoPoint>) -> VisibleLines?)?
+        get() = session.stitchLines
+        set(v) { session.stitchLines = v }
+
+    var canUndo by mutableStateOf(session.canUndo)
         private set
-    var canRedo by mutableStateOf(false)
+    var canRedo by mutableStateOf(session.canRedo)
         private set
     private fun history() { canUndo = session.canUndo; canRedo = session.canRedo }
-    private fun stored() { store.points = points.toList() }
+    private fun stored() {
+        store.points = points.toList()
+        val json = AnchorsJson.writeSet(points, session.anchorSet)
+        if (json != anchorsStored) { anchorsStored = json; store.anchorsJson = json; anchorRev++ }
+    }
+
+    /** Counts every change of the detour points (also those that keep the points): what a state observer reads to hear them. */
+    var anchorRev by mutableStateOf(0)
+        private set
 
     /** One undoable change: records the step, applies [block], stores the points; returns the points before it. */
     fun edit(block: MutableList<GeoPoint>.() -> Unit): List<GeoPoint> = session.edit(block).also { history(); stored() }
@@ -67,24 +111,37 @@ class PlanDocument(private val store: PlanStore) {
      * The router put the points [routed] onto their ways ([snapped], same size): the plan's points move there – no Undo
      * step, the marker, the stored plan and the route line agree. Undo / Redo follow with [snappedHistory].
      */
-    fun moveSnapped(routed: List<GeoPoint>, snapped: List<GeoPoint>) {
+    fun moveSnapped(routed: List<GeoPoint>, snapped: List<GeoPoint>, runProfile: AnchorProfile? = null) {
+        val clean = savedAnchors?.let { it == session.anchorSet } ?: false
         for (i in snapped.indices) if (snapped[i] != routed[i]) points[i] = snapped[i]
+        if (runProfile != null) session.snapDropsAnchors(routed, snapped, runProfile)
         stored()
+        // the saved detour points follow a snap only while they matched: a plan that differs from its save keeps differing
+        if (clean && savedAnchors != session.anchorSet) { savedAnchors = session.anchorSet; storeSavedAnchors() }
     }
 
-    /** Undo / Redo show the snapped points too ([moves] old → new). */
-    fun snappedHistory(moves: Map<GeoPoint, GeoPoint>) { session.snapped(moves); onSnapped?.invoke(moves) }
+    /**
+     * Undo / Redo show the snapped points too ([moves] old → new). [runProfile] = the profile of the run that snapped: detour points
+     * of another profile (in a step, in the multi-day tour) lose the moved points, here as in [moveSnapped]; null = untouched.
+     */
+    fun snappedHistory(moves: Map<GeoPoint, GeoPoint>, runProfile: AnchorProfile? = null) { session.snapped(moves, runProfile); onSnapped?.invoke(moves, runProfile) }
 
     /** Multi-day tours (ui/plan/MultiDaySlice): the night marks are kept by value and follow a snap ([snappedHistory]). */
-    var onSnapped: ((Map<GeoPoint, GeoPoint>) -> Unit)? = null
+    var onSnapped: ((Map<GeoPoint, GeoPoint>, AnchorProfile?) -> Unit)? = null
     /** Multi-day tours: the plan belongs to another saved route now ([setSaved]; -1 = none). */
     var onLinked: ((Long) -> Unit)? = null
 
-    /**
-     * Undo / Redo start afresh – a multi-day tour's day becomes the plan, or the whole tour again: an Undo across that
-     * would put the other plan's points into this one.
-     */
-    fun forgetHistory() { session.forgetHistory(); history() }
+    /** Opening a route is no edit: Undo / Redo start afresh ([PlanSession.forgetHistory]). */
+    fun forgetHistory(keep: Boolean = false) { session.forgetHistory(keep); history() }
+
+    /** "Rückgängig" on the "Neuer Plan" line: the replaced plan is the next Undo step again ([PlanSession.recallHistory]). */
+    fun recallHistory(): Boolean = session.recallHistory().also { history() }
+
+    /** No [recallHistory] any more. */
+    fun dropKeptHistory() = session.dropKeptHistory()
+
+    /** Redo starts empty ([PlanSession.forgetRedo]). */
+    fun forgetRedo() { session.forgetRedo(); history() }
 
     /** Every point reachable by Undo or Redo. */
     fun historyPoints(): Set<GeoPoint> = session.historyPoints()
@@ -115,6 +172,42 @@ class PlanDocument(private val store: PlanStore) {
     /** Forget pinned marks of points neither planned nor reachable by Undo / Redo (stored when some went). */
     fun prunePinned() { if (session.prunePinned()) store.pinned = session.pinned }
 
+    // ---------------- hidden via points (docs/design/detour-stitch.md) ----------------
+
+    /** The hidden via points with their profile: they follow every edit, Undo brings them back; this stage never makes new ones. */
+    val anchorSet: AnchorSet get() = session.anchorSet
+
+    /**
+     * Support points on the long legs of the route just taken (owner 2026-11-27, [com.onpath.app.routing.PlanStitch.withSupports]):
+     * no Undo step, stored and saved with the plan like detour points; a saved plan that matched its save keeps matching.
+     */
+    fun addSupports(lines: com.onpath.app.routing.VisibleLines): Boolean {
+        val clean = savedAnchors?.let { it == session.anchorSet } ?: false
+        if (!session.addSupports(lines)) return false
+        stored()
+        if (clean) { savedAnchors = session.anchorSet; storeSavedAnchors() }
+        return true
+    }
+
+    /** The anchors that count for [activity] / [sac]: what is routed, saved and shared (none under another profile). */
+    fun anchorsFor(activity: Activity, sac: Int): Map<Int, Anchors> = session.anchorsFor(activity, sac)
+
+    /** The list the router takes for [activity] / [sac]: the points with the anchors that count and the pins. */
+    fun expanded(activity: Activity, sac: Int): ExpandedPlan =
+        PlanAnchors.expand(points.toList(), anchorsFor(activity, sac), session.pinnedIndices())
+
+    /** Anchors that count for [activity] / [sac] exist: what the "Ganz neu berechnen" row reads (detours and cut points alike). */
+    fun hasDetours(activity: Activity, sac: Int): Boolean = anchorsFor(activity, sac).isNotEmpty()
+
+    /**
+     * Drops every anchor in one undoable step ([PlanSession.clearAnchors]), stored at once; false = none, no step. Whoever calls
+     * it routes the plan again ([PlanEditState.recalcFromScratch]).
+     */
+    fun clearDetours(): Boolean = session.clearAnchors().also { if (it) { history(); stored() } }
+
+    /** The next change that makes the plan exactly [list] (a plan being loaded) brings [set] with it. */
+    fun arriving(list: List<GeoPoint>, set: AnchorSet) = session.arriving(list, set)
+
     // ---------------- the saved route the plan belongs to ----------------
 
     /** Name, tour id and points the plan was last saved or loaded as; the plan is unsaved when its points differ. */
@@ -134,13 +227,40 @@ class PlanDocument(private val store: PlanStore) {
     val savedName: String? get() = linkName.takeIf { linked }
     /** The saved route's tour id, while the plan still belongs to it; -1 = none. */
     val savedId: Long get() = if (linked) linkId else -1L
-    /** The plan has a route worth keeping that differs from the last save / load (RouteRules.isUnsaved). */
-    val unsaved: Boolean get() = RouteRules.isUnsaved(points, savedPoints)
+    /**
+     * The detour points the plan had when it was saved / loaded ([setSaved]; after a restart: those loaded with it): a plan whose
+     * points are the saved ones but whose detour points differ ("Ganz neu berechnen") is not saved – no detour points on either
+     * side changes nothing.
+     */
+    private var savedAnchors: AnchorSet? = when {
+        store.savedPoints == null -> null
+        else -> store.savedAnchorsJson?.let { j -> if (j.isEmpty()) AnchorSet.NONE else AnchorsJson.readSet(j, store.savedPoints!!) } ?: session.anchorSet
+    }
+    private fun storeSavedAnchors() {
+        val pts = savedPoints; val set = savedAnchors
+        store.savedAnchorsJson = if (pts == null || set == null) null else AnchorsJson.writeSet(pts, set) ?: ""
+    }
+    /**
+     * The plan has a route worth keeping that differs from the last save / load (RouteRules.isUnsaved), its points or its detour
+     * points (they are saved with the route).
+     */
+    val unsaved: Boolean get() {
+        val own = RouteRules.isUnsaved(points, savedPoints)
+        if (own) return true
+        val saved = savedAnchors
+        return anchorRev >= 0 && saved != null && linked && session.anchorSet != saved
+    }
+
+    private var relink = false
+    /** Runs [block] (the snap's / a rename's [setSaved]): that is no save – the saved detour points stay what they were. */
+    fun relinking(block: () -> Unit) { relink = true; try { block() } finally { relink = false } }
 
     /** The plan was saved / loaded as the route [id] called [name] with [points] – or belongs to none (null, -1, null). */
     fun setSaved(name: String?, id: Long, points: List<GeoPoint>?) {
         linkName = name; linkId = id; savedPoints = points
+        if (!relink || points == null) savedAnchors = if (points != null) session.anchorSet else null
         store.savedName = name; store.savedId = id; store.savedPoints = points
+        storeSavedAnchors()
         onLinked?.invoke(id)
     }
 }

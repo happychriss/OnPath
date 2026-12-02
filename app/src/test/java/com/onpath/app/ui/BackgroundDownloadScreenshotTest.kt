@@ -40,7 +40,7 @@ abstract class BackgroundDownloadScreenshotTest {
     private val ui: BackgroundDownloadUi get() {
         val p = BackgroundProgress(com.onpath.app.domain.ActionPercent())
         fun g(stages: List<Pair<String, LoadPhase>>) = LoadNames.groups(stages.map { (n, ph) -> LoadEntry(LoadWhy.ROUTE, n, bytes = 9 * mb, phase = ph) })
-        fun item(k: String, f: Double) = com.onpath.app.domain.ActionPercent.Item(k, 9 * mb, f)
+        fun item(k: String, f: Double) = com.onpath.app.domain.ActionPercent.Item("cell:$k", 9 * mb, f) // map areas: counted
         p.update(listOf(item("a", 0.0), item("b", 0.0), item("c", 0.0)), 3, 0, groups = g(listOf("Meran" to LoadPhase.LOADING,
             "Brixen" to LoadPhase.PREPARING, "Klausen" to LoadPhase.PREPARING)))
         return p.update(listOf(item("b", 0.02), item("c", 0.0)), 2, 0, groups = g(listOf("Brixen" to LoadPhase.LOADING,
@@ -55,7 +55,6 @@ abstract class BackgroundDownloadScreenshotTest {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
-                    PlanTopBar({}, PlanMenu(onUpdates = {}), Modifier.fillMaxWidth())
                     BackgroundDownloadChip(u, onClick = {},
                         modifier = Modifier.align(Alignment.TopEnd).padding(top = MessagePlacement.CHIP_TOP_DP.dp, end = 12.dp))
                 }
@@ -75,6 +74,27 @@ abstract class BackgroundDownloadScreenshotTest {
             }
         }
     }
+
+    private fun navBelow(nav: NavUi) = paparazzi.snapshot {
+        OnPathTheme {
+            Box(Modifier.fillMaxSize()) {
+                MapPlaceholder(Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
+                    NavigateOverlay(nav, footer = {}, onSlideToPlan = {}, download = ui)
+                }
+            }
+        }
+    }
+    private val walking = NavUi(toGo = ToGo(7_420.0, 512.0, 2.9 * 3600, 12.0, descentM = 310.0), recordedM = 5_320.0,
+        elapsedS = 5025, activity = Activity.HIKE)
+
+    /** „Akku sparen an“ (Chriss 2026-11-28 12:56, picture akku-pille A): the quiet pill left under the card, the download right. */
+    @Test fun navigateBatterySaving() = navBelow(walking.copy(batterySaving = true))
+
+    /** All at once – off route, no GPS, the download, saving: the pill sits below them and pushes none of them away. */
+    @Test fun navigateBatterySavingWithAll() = navBelow(walking.copy(batterySaving = true, waitingGps = true, fixAgeS = 250,
+        toGo = walking.toGo!!.copy(state = com.onpath.app.time.EstimateState.PAUSED, pausedBecause = com.onpath.app.time.PauseReason.NO_GPS.text),
+        offRoute = OffRouteUi(com.onpath.app.navigation.NavPrompt.Searching, com.onpath.app.navigation.RouteHint(120.0, 45.0, com.onpath.app.routing.GeoPoint(46.68, 11.13)))))
 
     /** Tap on the sign: the ONE bar, one line per load (fertig · lädt · wird vorbereitet), Cancel all (red) · Close. */
     @Test fun details() = sheet(ui)
@@ -124,18 +144,11 @@ abstract class BackgroundDownloadScreenshotTest {
             LoadEntry(LoadWhy.REFRESH, town = "Bozen", bytes = 7 * mb),
         ))
         return BackgroundProgress(com.onpath.app.domain.ActionPercent()).update(
-            listOf(com.onpath.app.domain.ActionPercent.Item("a", 22 * mb, 0.34)), 3, 0, newer = 3, newerEtaMin = 4, groups = groups)!!
+            listOf(com.onpath.app.domain.ActionPercent.Item("cell:a", 22 * mb, 0.34)), 3, 0, newer = 3, newerEtaMin = 4, groups = groups)!!
     }
 
     /** Its details: newer version, being prepared, about N min. */
     @Test fun detailsNewerMap() = sheet(newer)
-}
-
-/** The same in English. */
-class BackgroundDownloadEnglishScreenshotTest : BackgroundDownloadScreenshotTest() {
-    private val before = Locale.getDefault()
-    @Before fun english() = Locale.setDefault(Locale.US)
-    @After fun back() = Locale.setDefault(before)
 }
 
 /** The same in German. */

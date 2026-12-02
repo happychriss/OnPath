@@ -18,15 +18,20 @@ data class SetupGuide(
     /** The step's test (vibration, or the voice's test sentence): played, and the user's answer. */
     val vibrationPlayed: Boolean = false,
     val vibrationAnswer: Felt = Felt.UNKNOWN,
+    /** Put off: its page says once what that means, with one OK ([putOff]); null = none. */
+    val note: CheckId? = null,
 ) {
     val current: CheckId? get() = steps.getOrNull(index)
     val finished: Boolean get() = index >= steps.size
 
     fun next(done: CheckId? = current): SetupGuide = copy(index = index + 1, justDone = done, vibrationPlayed = false,
-        vibrationAnswer = Felt.UNKNOWN)
+        vibrationAnswer = Felt.UNKNOWN, note = null)
 
-    /** "Later": go on without it. */
-    fun putOff(): SetupGuide = current?.let { copy(later = later + it).next(done = null) } ?: this
+    /** "Later": go on without it – the notifications before a tour say one sentence first ([note], Chriss 2026-11-29). */
+    fun putOff(): SetupGuide = current?.let {
+        if (purpose == Purpose.BEFORE_TOUR && it == CheckId.NOTIFICATIONS && note == null) copy(later = later + it, note = it)
+        else copy(later = later + it).next(done = null)
+    } ?: this
 
     fun denied(id: CheckId): SetupGuide = copy(denied = denied + id)
 
@@ -42,21 +47,46 @@ data class SetupGuide(
         while (true) {
             val id = g.current ?: return g
             // fine now, or no longer relevant (precise without any location: the location step asks for both)
-            if (PhoneCheck.isOk(id, s) || !PhoneCheck.applies(id, s, vibrationOn, voiceOn)) g = g.next(done = id.takeIf { PhoneCheck.isOk(it, s) })
+            val ok = PhoneCheck.guideOk(purpose, id, s)
+            if (ok || !PhoneCheck.applies(id, s, vibrationOn, voiceOn)) g = g.next(done = id.takeIf { ok }).joined(s, voiceOn)
             else return g
         }
     }
+
+    /**
+     * The first start (Chriss 2026-11-30: no welcome page, the first missing step is the first page) opens before the quiet
+     * voice check has answered. A missing voice joins when the user goes on from a page – „Schritt 1 von N“ never changes
+     * while its page stands.
+     */
+    fun joined(s: PhoneState, voiceOn: Boolean): SetupGuide =
+        if (purpose != Purpose.FIRST_SETUP || CheckId.VOICE in steps || !PhoneCheck.applies(CheckId.VOICE, s, voiceOn = voiceOn) ||
+            PhoneCheck.guideOk(purpose, CheckId.VOICE, s)) this
+        else copy(steps = steps + CheckId.VOICE)
+
+    /** The very first page of the first start: it carries the welcome. */
+    val firstPage: Boolean get() = purpose == Purpose.FIRST_SETUP && index == 0
 
     enum class End { ALL_SET, SOME_LATER, TOUR_NOT_READY }
 
     fun end(s: PhoneState): End = when {
         purpose == Purpose.BEFORE_TOUR && !PhoneCheck.tourReady(s) -> End.TOUR_NOT_READY
-        later.isNotEmpty() || steps.any { !PhoneCheck.isOk(it, s) } -> End.SOME_LATER
+        later.isNotEmpty() || steps.any { !PhoneCheck.guideOk(purpose, it, s) } -> End.SOME_LATER
         else -> End.ALL_SET
     }
 
     /** "Step 2 of 3" – counted over the steps the guide started with. */
     val stepNumber: Int get() = (index + 1).coerceAtMost(steps.size)
+
+    /**
+     * „Schritt 1 von 2“ as the user sees it: location and precise location after it are ONE ask of Android (the precise
+     * page comes only when „ungefähr“ was chosen), so they count as one step – the first start reads as one step
+     * (shorter setup, owner 2026-11-27). [shownCount] ≤ 1: no counter.
+     */
+    private val preciseFollowsLocation: Boolean get() =
+        steps.indexOf(CheckId.LOCATION).let { l -> l >= 0 && steps.indexOf(CheckId.PRECISE) == l + 1 }
+    val shownCount: Int get() = steps.size - if (preciseFollowsLocation) 1 else 0
+    val shownNumber: Int get() =
+        (stepNumber - if (preciseFollowsLocation && index >= steps.indexOf(CheckId.PRECISE)) 1 else 0).coerceIn(1, maxOf(1, shownCount))
 
     companion object {
         /** A guide for [purpose], or null when nothing is missing. */

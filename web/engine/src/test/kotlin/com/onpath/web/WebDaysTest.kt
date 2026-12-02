@@ -1,7 +1,11 @@
 package com.onpath.web
 
 import com.onpath.app.routing.Activity
+import com.onpath.app.routing.DayEnd
 import com.onpath.app.routing.DayEndKind
+import com.onpath.app.routing.DayRowText
+import com.onpath.app.routing.Hotel
+import com.onpath.app.routing.NightMark
 import com.onpath.app.routing.DayLine
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlanCode
@@ -35,7 +39,7 @@ class WebDaysTest {
         assertTrue(json, json.contains("\"tour\":{\"days\":4,\"limits\":{\"timeMin\":360,\"ascentM\":1200}"))
         assertTrue(json, json.contains("\"2\":{\"hotel\":{\"name\":\"Gasthof Krone\""))
         // a normal plan: no tour
-        assertTrue(Engine.planParse("p=" + WebDays.planCode(pts, "HIKE", 2, "", "", "", "")).endsWith("\"tour\":null}"))
+        assertTrue(Engine.planParse("p=" + WebDays.planCode(pts, "HIKE", 2, "", "", "", "")).contains("\"tour\":null,"))
     }
 
     @Test fun brokenTourLinesAreLeftOut() {
@@ -61,6 +65,79 @@ class WebDaysTest {
         // a plan point's „Übernachtung hier“: never the start, the finish or a point with a mark; else needs the line
         for (n in listOf(0, 3, 1, 2)) assertEquals("null", WebDays.rule("addNightAt", pts, "BIKE_TOURING", 2, "", "", t3, n, 0.0, 0.0, ""))
         assertEquals("{\"routed\":false}", WebDays.view("46.1,11.1;46.2,11.1", "HIKE", 2, "", "", t3))
+    }
+
+    /**
+     * „Als Übernachtung“ for a found place / POI (owner 2026-11-26 22:56, replacing „Hotel für diese Tour“): the place goes
+     * in where a stop fits and becomes a night (the shared PlanDays.nightAtPlace) – a lodging with its hotel (green bed),
+     * else a blue moon; N stays while a grey proposal goes, else N + 1. No routed line needed.
+     */
+    @Test fun aPlaceBecomesANightWhereItIsPutIn() {
+        fun rule(tour: String, stop: Int, lat: Double, lon: Double, text: String) =
+            WebDays.rule("placeNight", pts, "BIKE_TOURING", 2, "", "", tour, stop, lat, lon, text)
+        val hotel = "Gasthof Linde\tDorfstr. 1\t\tguest_house"
+        val inn = "Aussichtspunkt\t\t\tviewpoint"
+        // near a grey proposal (3 days, no night yet): a hotel between ① and ② – the grey one goes, N stays
+        val near = rule("d\t3", 1, 46.625, 11.21, hotel)
+        assertTrue(near, near.contains("\"points\":[[46.600000,11.200000],[46.625000,11.210000],[46.650000,11.200000]"))
+        assertTrue(near, near.contains("\"pinned\":[1]") && near.contains("\"1\":\"Gasthof Linde\""))
+        assertTrue(near, near.contains("\"tour\":{\"days\":3") && near.contains("\"nights\":{\"1\":{\"hotel\":{\"name\":\"Gasthof Linde\""))
+        assertTrue(near, near.contains("\"dayAdded\":false") && near.contains("\"index\":1"))
+        // not a lodging: a blue moon (no hotel)
+        val moon = rule("d\t3", 1, 46.625, 11.21, inn)
+        assertTrue(moon, moon.contains("\"nights\":{\"1\":{\"hotel\":null}}") && moon.contains("\"days\":3"))
+        assertTrue(moon, moon.contains("\"pinned\":[1]") && moon.contains("\"1\":\"Aussichtspunkt\""))
+        // between two nights (no grey left): the later night follows its point, N + 1
+        val t3 = "d\t3\nn\t1\tO\nn\t2\tO"
+        val between = rule(t3, 2, 46.675, 11.21, hotel)
+        assertTrue(between, between.contains("\"days\":4") && between.contains("\"dayAdded\":true"))
+        assertTrue(between, between.contains("\"nights\":{\"1\":{\"hotel\":null},\"2\":{\"hotel\":{\"name\":\"Gasthof Linde\"") && between.contains("\"3\":{\"hotel\":null}"))
+        // before the first night and after the last one
+        val before = rule(t3, 1, 46.62, 11.21, inn)
+        assertTrue(before, before.contains("\"nights\":{\"1\":{\"hotel\":null},\"2\":{\"hotel\":null},\"3\":{\"hotel\":null}}"))
+        val after = rule(t3, 3, 46.73, 11.21, hotel)
+        assertTrue(after, after.contains("\"points\":[[46.600000,11.200000],[46.650000,11.200000],[46.700000,11.200000],[46.730000,11.210000],[46.750000,11.200000]]"))
+        assertTrue(after, after.contains("\"3\":{\"hotel\":{\"name\":\"Gasthof Linde\"") && after.contains("\"index\":3"))
+        // the place IS a night already: nothing changes (its own menu has „Hotel hinterlegen“ / „Übernachtung entfernen“)
+        assertEquals("null", rule(t3, 2, 46.65, 11.2, hotel))
+        // a plan point there without a mark takes the night
+        val onPoint = rule("d\t3", 2, 46.65, 11.2, hotel)
+        assertTrue(onPoint, onPoint.contains("\"points\":[[46.600000,11.200000],[46.650000,11.200000],[46.700000,11.200000],[46.750000,11.200000]]") && onPoint.contains("\"index\":1"))
+        assertEquals("null", rule(t3, 2, 46.65, 11.2, inn))
+        assertEquals("null", rule("d\t3\nn\t1\tH\tKrone\t\t", 2, 46.65, 11.2, hotel))
+        assertEquals("null", rule(t3, 1, 46.6, 11.2, hotel))
+        assertEquals("null", rule(t3, 0, 46.55, 11.2, hotel))
+        assertEquals("null", rule(t3, 4, 46.8, 11.2, hotel))
+    }
+
+    /**
+     * The day rows' grey „von – nach“ (owner 2026-11-21, variant A): raw names only, both ends or no line. A grey
+     * proposal with no place near it is unknown – it never borrows the finish's name (a first draft did).
+     */
+    @Test fun theDayRowsPlacesAreRawNamesAndOnlyWhenBothEndsAreKnown() {
+        val g = { la: Double -> GeoPoint(la, 11.2) }
+        val plan = SharedPlan(listOf(g(46.6), g(46.65), g(46.7), g(46.75)), Activity.HIKE, 2, emptySet(),
+            mapOf(0 to "Lermoos", 3 to "Biberwier"), null, 4, com.onpath.app.routing.DayLimits.NONE,
+            mapOf(1 to NightMark(Hotel("Gasthof Krone", null, null)), 2 to NightMark.OVERNIGHT), null)
+        val hotel = DayEnd(DayEndKind.HOTEL, 5000.0, 10, g(46.65), 1)
+        val blue = DayEnd(DayEndKind.OVERNIGHT, 10000.0, 20, g(46.7), 2)
+        val grey = DayEnd(DayEndKind.PROPOSAL, 12000.0, 25, GeoPoint(46.72, 11.2), null)
+        val near = { q: GeoPoint -> if (q.lat == 46.7) "Ehrwald" else null }
+        val rows = WebDays.rowPlaces(plan, listOf(hotel, blue, grey, null), plan.points.first(), plan.points.last(), near)
+        assertEquals(DayRowText.places("Lermoos", "Gasthof Krone", false, true), rows[0])
+        assertEquals("a point with no name of its own: the place near it", DayRowText.places("Gasthof Krone", "Ehrwald", true, false), rows[1])
+        assertNull("a grey proposal with no place: unknown, no second line (not the finish's name)", rows[2])
+        assertNull(rows[3])
+        // no names anywhere: no line, never „Start“ / „Ziel“ or a km position
+        val bare = WebDays.rowPlaces(plan.copy(names = emptyMap(), nights = emptyMap()), listOf(blue, null), plan.points.first(), plan.points.last()) { null }
+        assertEquals(listOf(null, null), bare)
+        // a blank name falls through to the next source
+        val blank = WebDays.rowPlaces(plan.copy(names = mapOf(0 to "  ", 3 to "Biberwier")), listOf(null), plan.points.first(), plan.points.last()) { "Garmisch" }
+        assertEquals(DayRowText.places("Garmisch", "Biberwier"), blank[0])
+        // a hotel at the day's only known end (owner 2026-11-21): „ab Gasthof Krone“, as the app's isHotel
+        val fromHotel = WebDays.rowPlaces(plan, listOf(hotel, grey, null), plan.points.first(), plan.points.last()) { null }
+        assertEquals(DayRowText.places("Gasthof Krone", null, true, false), fromHotel[1])
+        assertTrue("„ab …“ is a line, not nothing", fromHotel[1] != null && fromHotel[1]!!.contains("Gasthof Krone"))
     }
 
     @Test fun aPastedHotelLink() {

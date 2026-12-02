@@ -7,7 +7,6 @@ import com.onpath.app.domain.PlanStatus
 import com.onpath.app.domain.RouteRules
 import com.onpath.strings.*
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Loop
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
@@ -27,8 +26,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -36,31 +36,22 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.TouchApp
-import androidx.compose.ui.text.withStyle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.FiberManualRecord
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.BookmarkAdd
-import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.Search
 import com.onpath.app.data.RoutingDataNotice
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -86,9 +77,7 @@ import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.PlanPointRow
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.platform.LocalConfiguration
 
 /** Everything the plan panel can ask for; defaults keep previews and tests short. */
@@ -131,16 +120,14 @@ class PlanCallbacks(
     /** Tour controls at the top of the sheet (only while a tour records). */
     val onPause: (Boolean) -> Unit = {},
     val onEndTour: () -> Unit = {},
-    /** The empty sheet's guide, step 1 "Ziel finden ›": opens the search ([EmptyGuide]). */
+    /** Opens the search. */
     val onSearch: () -> Unit = {},
     /** The empty sheet's guide, "Meine Touren öffnen". */
     val onMyRoutes: () -> Unit = {},
-    /** Multi-day tour (stage 4): a day row tapped / held (several days in a row), "Tag n fahren", "‹ Alle Tage", the day's maps. */
-    val onDayTap: (Int) -> Unit = {},
-    val onDayHold: (Int) -> Unit = {},
-    val onRideDays: () -> Unit = {},
-    val onAllDays: () -> Unit = {},
-    val onLoadDayMaps: () -> Unit = {},
+    /** The ☰ app menu in the card's top row (Daumen-Karte, owner 2026-11-26: it moved down from the top band). */
+    val menu: PlanMenu = PlanMenu(),
+    /** A tap on the PLANEN tab with a route: the offline state explained in one line. */
+    val onOffline: () -> Unit = {},
 )
 
 /** Recording status shown at the top of the plan sheet during a tour. */
@@ -187,16 +174,14 @@ data class PlanUi(
     val warnCount: Int = 0,
     /** "New route for … – check it" after an activity change: one grey INFO line (not a warning). */
     val changedText: String? = null,
-    /** "Planned in the browser with other routing – …" (a synced plan, another routing fingerprint): grey INFO, no tap. */
-    val syncRoutingText: String? = null,
     /** A tap on the open map: "Gedrückt halten, um hier einen Punkt zu setzen." in the summary step (owner 2026-11-03). */
     val tapHint: Boolean = false,
     /** A tap on the plan's mode pill: the offline state explained in one line ([OfflineReady.explain]); null = none. */
     val offlineInfo: String? = null,
-    /** A multi-day tour's overview (its days, stage 4); null for a normal plan. */
-    val days: DaysUi? = null,
     /** A followed day of a multi-day tour ("Tag 4 von 6"); null otherwise. */
     val dayHead: DayHeadUi? = null,
+    /** The route's offline state on the PLANEN tab ("Ohne Netz ✓ / ⟳ / ⚠"); null = no route. */
+    val offline: com.onpath.app.domain.OfflineReady.State? = null,
 ) {
     /** What Start does (the shown track has its own panel): navigate the line, wait for it, or only record. */
     val start: PlanStart get() = PlanStart.of(trackPoints = null, hasRoute = route != null, pointCount = pointCount)
@@ -217,7 +202,7 @@ data class PlanUi(
  * the route details only. The ONE filled primary button rides on the sheet's bottom edge from the summary step on.
  */
 @Composable
-fun PlanPanel(ui: PlanUi, cb: PlanCallbacks, sheetState: StepSheetState? = null) {
+fun PlanPanel(ui: PlanUi, cb: PlanCallbacks, sheetState: StepSheetState? = null, modifier: Modifier = Modifier) {
     val state = sheetState ?: rememberStepSheetState(PlanSize.entries.size, ui.shownSize.step)
     val scroll = rememberScrollState()
     val size = ui.shownSize
@@ -239,11 +224,15 @@ fun PlanPanel(ui: PlanUi, cb: PlanCallbacks, sheetState: StepSheetState? = null)
         // geht's" was small at the edge): "▶ Los geht's" from two points, during a tour "▲ Weiter geht's" (2026-11-06, C)
         foot = when (PlanFoot.of(ui)) {
             PlanFoot.Kind.BACK -> ({ BackToNavigationButton({ goClick(ui, cb) }) })
-            // a multi-day tour's overview: "Tag 4 fahren" (the picked day becomes the plan)
-            PlanFoot.Kind.GO -> if (ui.days != null) ({ RideDaysButton(ui.days.selected, cb.onRideDays) }) else ({ GoButton(ui, cb) })
+            PlanFoot.Kind.GO -> ({ GoButton(ui, cb) })
             PlanFoot.Kind.NONE -> null
         },
         bottomBar = { PlanBar() },
+        // the Daumen-Karte (owner 2026-11-26): the sheet floats 12 dp over the bottom edge, PLANEN on its top edge
+        floating = true,
+        handleStart = { PlanModeLabel(editing = ui.tourRunning, recElapsedS = ui.tour?.takeIf { !it.paused }?.elapsedS, onEnd = cb.onEndTour) },
+        modifier = modifier.navigationBarsPadding()
+            .padding(start = OnPathShapes.THUMB_EDGE_DP.dp, end = OnPathShapes.THUMB_EDGE_DP.dp, bottom = OnPathShapes.THUMB_EDGE_DP.dp),
     ) {
         // the pulled-up sheet has ONE fixed height (owner): deleting / adding / moving points (or the routing
         // bar) never makes its top edge jump; the scrolling area takes what is left
@@ -297,55 +286,49 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
     val full = ui.shownSize == PlanSize.FULL
     // What the rolled-up step hides is not for TalkBack / tests (it lies under the sheet's bottom edge)
     val belowStep = if (ui.collapsed) Modifier.clearAndSetSemantics { } else Modifier
-    Box(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().then(belowStep)) { SummaryLines(ui, cb) }
-        // the rolled-up row lies over the summary's first line and fades with the bar sliding in (one body, no rebuild)
-        CollapsedRow(ui, cb, barShown, with(sheet) { Modifier.stepEnd(PlanSize.COLLAPSED.step) })
-    }
-    // the empty plan's first step belongs to the summary step: the sheet opens at it, so a first start sees how to begin
-    // (owner 2026-11-02: "beim ersten Öffnen … sieht man es gar nicht"; 2026-11-07: the 3-step guide, EmptyGuide)
-    val guide = EmptyGuide.shows(ui.pointCount, ui.tour != null || ui.tourRunning)
-    if (ui.pointCount == 0) Box(Modifier.fillMaxWidth().padding(top = 6.dp).then(belowStep)) {
-        // during a tour (owner 2026-11-12, TourStillRunning): only a new destination – the search, or hold the map →
-        // Hierhin (every route during a tour starts where you are); "Weiter geht's" below goes back to the tour
-        if (guide) EmptyGuideFirst(cb.onSearch) else TourNewTargetRow(cb.onSearch)
-    }
+    // the card's top row (Daumen-Karte, owner 2026-11-26, [ThumbHead]): empty – search field + ☰ + chips; with a plan –
+    // activity · time · km · ↑↓ + 🔍 + ☰ in the same row. The rolled-up step is this row (over the foot's button)
+    Spacer(Modifier.height(PlanSpacing.UNDER_TAB)) // room under the PLANEN tab (owner 2026-11-27, PlanSpacing)
+    ThumbHead(ui, cb)
+    Spacer(with(sheet) { Modifier.stepEnd(PlanSize.COLLAPSED.step) })
+    // „Berechnen“ / „Trotzdem planen“ tapped (owner 2026-11-27): only that button spins while its run goes, no sentence
+    var calcAsked by remember { mutableStateOf<NotRouted?>(null) }
+    if (!ui.routing && calcAsked != null) androidx.compose.runtime.SideEffect { calcAsked = null }
+    Column(Modifier.fillMaxWidth().then(belowStep)) { SummaryLines(ui, cb, calcAsked) { calcAsked = it } }
+    // no step guide any more (owner 2026-11-26: the search card says how to begin)
+    val guide = false
+    // an empty plan during a tour shows no „Tour läuft noch“ sheet: emptying it goes back to Navigate (owner 2026-11-27)
     // a tap on the open map (hold-only): the same hand says how to set a point – in the step the sheet opens at
-    else if (ui.tapHint) Box(Modifier.fillMaxWidth().padding(top = 6.dp).then(belowStep)) { TapHoldHint() }
-    // without a route, what to do next ("Halte die Karte gedrückt, um das Ziel zu setzen.") belongs to the summary step
-    // too – below it, the low sheet hid it behind its foot (the navigation bar; Meran pictures D04)
-    if (route == null) Box(Modifier.fillMaxWidth().then(belowStep)) { SubLine(ui, route) }
-    // a multi-day tour: "München – Venedig · 6 Tage"; a followed day: "Tag 4 von 6" (stage 4)
-    if (ui.days != null) Box(Modifier.fillMaxWidth().then(belowStep)) { DaysTitle(ui.days) }
-    if (ui.dayHead != null) Box(Modifier.fillMaxWidth().then(belowStep)) { DayHeadLine(ui.dayHead, cb.onAllDays, cb.onLoadDayMaps) }
+    if (ui.tapHint) Box(Modifier.fillMaxWidth().padding(top = 6.dp).then(belowStep)) { TapHoldHint() }
+    // without a route, the calculation's state belongs to the summary step too – below it, the low sheet hid it behind
+    // its foot (the navigation bar; Meran pictures D04)
+    if (route == null && !(ui.routing && calcAsked != null)) Box(Modifier.fillMaxWidth().then(belowStep)) { SubLine(ui, route) }
+    // a followed day of a multi-day tour: „Tag 4 von 6“ (MD-2: another day via Meine Touren; no whole trip here, MD-1)
+    if (ui.dayHead != null) Box(Modifier.fillMaxWidth().then(belowStep)) { DayHeadLine(ui.dayHead) }
     if (ui.offlineInfo != null && ui.pointCount > 0)
-        Box(Modifier.fillMaxWidth().padding(top = 6.dp).then(belowStep)) { OfflineInfoLine(ui.offlineInfo) }
+        Box(Modifier.fillMaxWidth().padding(top = 6.dp).then(belowStep)) { OfflineInfoLine(ui.offlineInfo, ui.offline) }
     // the summary step ends under the summary lines
     Spacer(with(sheet) { Modifier.stepEnd(PlanSize.MINI.step) })
     var viewport by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
     Column(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned { viewport = it }.then(belowStep)
         .verticalScroll(scroll, enabled = full)) {
-        if (guide) EmptyGuideRest(cb.onMyRoutes)
         if (route != null) SavedLine(ui)
         // while a route is calculated the old profile stays where it is, faded and still (owner 2026-11-06: the sheet
         // went down and up on Reverse / Round trip – the profile, the badge and the lines vanished and came back)
-        // a multi-day tour: the profile with its day borders and one row per day (stage 4) in place of the plain profile
-        if (route != null && ui.days != null) DaysOverview(ui.days, cb.onDayTap, cb.onDayHold, cb.onHighlight)
-        else if (route != null) {
+        if (route != null) {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp).calculating(ui.routing)
                 .semantics { contentDescription = Txt.s(Res.string.plan_elevation_profile) }) {
                 // stable callbacks: a new PlanCallbacks (every sheet recomposition) must not recompose the profile
                 val highlight = cb.onHighlight
                 // the gradient legend lives on Route details only
-                if (factsOneLine(route)) Box {
+                Box {
                     ElevationProfile(route.points, height = PROFILE_HEIGHT, gradient = true,
                         onHighlight = highlight, onRelease = remember(highlight) { { highlight(null) } })
-                    // the difficulty sits on the profile's top right while the facts keep one line (else it ends them)
+                    // the difficulty sits on the profile's top right (the facts are in the card's top row)
                     DifficultyBadge(rememberRating(route, ui.activity),
                         Modifier.align(Alignment.TopEnd)
                             .clickable(enabled = !ui.routing, role = Role.Button, onClickLabel = str(Res.string.plan_show_route_details), onClick = cb.onDetails))
-                } else ElevationProfile(route.points, height = PROFILE_HEIGHT, gradient = true,
-                    onHighlight = highlight, onRelease = remember(highlight) { { highlight(null) } })
+                }
             }
         }
         Spacer(with(sheet) { Modifier.height(4.dp).stepEnd(PlanSize.COMPACT.step) { scroll.value.toFloat() } })
@@ -367,11 +350,13 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
 
 /** The plan head ([PlanHead]: plan row · facts), then the route state lines under it (ERROR, WARNING, INFO). */
 @Composable
-private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks) {
+private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks, calcAsked: NotRouted? = null, onCalcAsked: (NotRouted) -> Unit = {}) {
     val route = ui.route
     PlanHead(ui, cb)
     // a long calculation: the wait window over the map (form A, owner 2026-11-19 – progress/RouteWait.kt) with Cancel
-    if (!ui.routing && route == null && ui.pointCount >= 2 && ui.notRouted != null) NotRoutedBar(ui.notRouted, cb.onPlanAnyway)
+    val notRouted = if (ui.routing) calcAsked else ui.notRouted
+    if (route == null && ui.pointCount >= 2 && notRouted != null)
+        NotRoutedBar(notRouted, busy = ui.routing) { onCalcAsked(notRouted); cb.onPlanAnyway() }
     // route state, one line per kind: ERROR, WARNING, INFO
     val loadingNotice = RoutingDataNotice.isNotice(ui.error)
     val routeError = ui.error?.takeIf { !loadingNotice }
@@ -382,22 +367,20 @@ private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks) {
         routeError != null -> ErrorLine(routeError)
     }
     ui.warnText?.let { Box(Modifier.calculating(ui.routing)) { WarnLine(it, cb.onWarnings) } }
-    if (loadingNotice) InfoLine(ui.error!!, spinner = ui.error == RoutingDataNotice.LOADING)
+    if (loadingNotice) InfoLine(ui.error!!)
     ui.changedText?.let { Box(Modifier.calculating(ui.routing)) { InfoLine(it, onTap = cb.onRouteChanged) } }
-    ui.syncRoutingText?.let { Box(Modifier.calculating(ui.routing)) { InfoLine(it) } }
 }
 
 /**
  * The plan head (owner 2026-11-05, R5): the plan row [✕ Neu planen] [⇅ Umkehren] [↻ Rundtour] as light blue pills with
  * words (signs only when the words do not fit; from one point on), a hairline, then the route's facts: time (big, tap =
  * Time details) · km · ↑ ↓ – the difficulty on the profile's top right while the facts keep one line, else at the end of
- * their second line, never on the curve. The activity is a button on the map ([ActivityMapButton]); Save is in ☰.
+ * their second line, never on the curve. The activity is a chip in the card's top row ([ThumbHead]); Save is in ☰.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun PlanHead(ui: PlanUi, cb: PlanCallbacks) {
     val canClear = RouteRules.canClear(ui.pointCount)
-    val two = ui.pointCount >= 2
     val clear = str(Res.string.plan_close_plan)
     val rev = str(Res.string.plan_reverse)
     val loop = str(Res.string.plan_round_trip)
@@ -405,59 +388,88 @@ private fun PlanHead(ui: PlanUi, cb: PlanCallbacks) {
     val tm = androidx.compose.ui.text.rememberTextMeasurer()
     val density = androidx.compose.ui.platform.LocalDensity.current
     val style = MaterialTheme.typography.labelMedium
-    if (ui.pointCount >= 1) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val wordW = with(density) { listOf(clear, rev, loop).sumOf { tm.measure(it, style).size.width }.toDp() }
-        // three pills (12 + 20 + 6 + word + 12) + room between
-        val words = PlanRow.wordsFit(wordW.value, maxWidth.value)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (words) Arrangement.SpaceBetween else Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically) {
-            if (words) {
-                PlanAction(Icons.Filled.Close, clear, canClear, cb.onClear)
-                PlanAction(Icons.Outlined.SwapVert, rev, two && ui.canReverse, cb.onReverse)
-                PlanAction(Icons.Outlined.Loop, loop, ui.roundTrip || (two && ui.canRoundTrip), cb.onRoundTrip, on = ui.roundTrip, onDesc = loopOn)
-            } else {
-                PlanIconPill(Icons.Filled.Close, clear, canClear, cb.onClear)
-                PlanIconPill(Icons.Outlined.SwapVert, rev, two && ui.canReverse, cb.onReverse)
-                PlanIconPill(Icons.Outlined.Loop, if (ui.roundTrip) loopOn else loop, ui.roundTrip || (two && ui.canRoundTrip), cb.onRoundTrip,
-                    on = ui.roundTrip)
+    // a pill that cannot act is not there (owner 2026-11-27: „Was man nicht braucht, ist auch nicht sichtbar“)
+    val pills = PlanRow.pills(ui.pointCount, ui.canReverse, ui.roundTrip, ui.canRoundTrip, multiDay = ui.dayHead != null)
+    if (pills.isNotEmpty()) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(top = PlanSpacing.ABOVE_PILLS)) {
+        fun word(p: PlanRow.Pill) = when (p) { PlanRow.Pill.CLEAR -> clear; PlanRow.Pill.REVERSE -> rev; PlanRow.Pill.LOOP -> loop }
+        val wordW = with(density) { pills.sumOf { tm.measure(word(it), style).size.width }.toDp() }
+        // the pills (12 + 20 + 6 + word + 12 each) + room between
+        val words = PlanRow.wordsFit(wordW.value, maxWidth.value, pills.size)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = when {
+                !words -> Arrangement.SpaceEvenly
+                pills.size == 3 -> Arrangement.SpaceBetween
+                else -> Arrangement.spacedBy(8.dp)
+            }, verticalAlignment = Alignment.CenterVertically) {
+            for (p in pills) when (p) {
+                PlanRow.Pill.CLEAR -> if (words) PlanAction(Icons.Filled.Close, clear, canClear, cb.onClear)
+                    else PlanIconPill(Icons.Filled.Close, clear, canClear, cb.onClear)
+                PlanRow.Pill.REVERSE -> if (words) PlanAction(Icons.Outlined.SwapVert, rev, true, cb.onReverse)
+                    else PlanIconPill(Icons.Outlined.SwapVert, rev, true, cb.onReverse)
+                PlanRow.Pill.LOOP -> if (words) PlanAction(Icons.Outlined.Loop, loop, true, cb.onRoundTrip, on = ui.roundTrip, onDesc = loopOn)
+                    else PlanIconPill(Icons.Outlined.Loop, if (ui.roundTrip) loopOn else loop, true, cb.onRoundTrip, on = ui.roundTrip)
             }
         }
     }
-    // the hairline under the plan row; while a route is calculated the bar runs in its place (same 7 dp – nothing moves);
-    // its number is the wait window's when it takes a while (progress/RouteWait.kt)
+    // the hairline under the plan row (a route being calculated: the pill on the map, then the box – WaitForm)
     if (ui.pointCount >= 1) Box(Modifier.fillMaxWidth().padding(top = 3.dp, bottom = 1.dp).height(3.dp), contentAlignment = Alignment.Center) {
-        if (ui.routing) RoutingBar(Modifier.fillMaxWidth().height(3.dp).clip(CircleShape))
-        else HorizontalDivider(thickness = 1.dp, color = OnPathColors.PlanAccent.copy(alpha = 0.18f))
-    }
-    val route = ui.route
-    if (route == null) { Title(ui, null, cb.onTimeDetails); return }
-    val oneLine = factsOneLine(route)
-    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.align(Alignment.CenterVertically)) { Title(ui, route, cb.onTimeDetails) }
-        Text(instrument("↑ ${Format.meters(route.ascentM)}  ↓ ${Format.meters(route.descentM)}", MaterialTheme.typography.bodyLarge),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.align(Alignment.CenterVertically))
-        // the facts wrap anyway (a large font): the difficulty goes at the end of their second line, off the profile
-        if (!oneLine) DifficultyBadge(rememberRating(route, ui.activity),
-            Modifier.align(Alignment.CenterVertically).calculating(ui.routing)
-                .clickable(enabled = !ui.routing, role = Role.Button, onClickLabel = str(Res.string.plan_show_route_details), onClick = cb.onDetails))
+        HorizontalDivider(thickness = 1.dp, color = OnPathColors.PlanAccent.copy(alpha = 0.18f))
     }
 }
 
-/** Time + km + ↑ ↓ fit on one line of the sheet (then the difficulty sits on the profile, else in the facts). */
+/**
+ * The Daumen-Karte's top row (owner 2026-11-26, picture page B1): one fixed row in the thumb's reach. Empty plan: the
+ * search field "Wohin soll’s gehen?" + ☰, under it the activity and "Meine Touren" as chips; only the start: [ThumbGoalRow].
+ * With a route: the activity, the facts (time · km · ↑ ↓; a tap on the time = Time details) + 🔍 (add a goal) + ☰.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun factsOneLine(route: PlannedRoute): Boolean {
-    val tm = androidx.compose.ui.text.rememberTextMeasurer()
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val t = MaterialTheme.typography
-    val w = with(density) {
-        // measured as drawn: big digits, small units (Instrument)
-        (tm.measure(instrument(Format.duration(route.durationS), t.titleLarge), t.titleLarge).size.width +
-            tm.measure(instrument(Format.distance(route.distanceM), t.titleMedium), t.titleMedium).size.width +
-            tm.measure(instrument("↑ ${Format.meters(route.ascentM)}  ↓ ${Format.meters(route.descentM)}", t.bodyLarge), t.bodyLarge).size.width).toDp()
+private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
+    if (ui.pointCount == 0) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            ThumbSearchField(cb.onSearch, Modifier.weight(1f))
+            Spacer(Modifier.width(8.dp))
+            AppMenuButton(cb.menu, square = true)
+        }
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            ThumbActivityChip(ui.activity, ui.sac, cb.onActivity, words = true)
+            ThumbChip(Icons.Outlined.FolderOpen, str(Res.string.plan_menu_my_routes), cb.onMyRoutes)
+        }
+        return
     }
-    // the sheet's 16 dp sides; 8 dp inside the title, 10 dp between the pieces
-    return PlanRow.factsOneLine(w.value, LocalConfiguration.current.screenWidthDp.toFloat())
+    val route = ui.route; if (ui.pointCount == 1 && route == null) return ThumbGoalRow(ui.activity, ui.sac, cb.onActivity, cb.onSearch) { AppMenuButton(cb.menu, square = true) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        ThumbActivityChip(ui.activity, ui.sac, cb.onActivity, words = false)
+        Spacer(Modifier.width(8.dp))
+        androidx.compose.foundation.layout.FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (route == null) Spacer(Modifier.height(40.dp)) // no title (owner 2026-11-26: „Neuer Plan“ goes)
+            // with a route: time · km · ↑ as pieces that wrap between them, never "…" (a tap on the time = Time details)
+            else {
+                Text(instrument(Format.duration(route.durationS), MaterialTheme.typography.titleLarge),
+                    style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false,
+                    modifier = Modifier.align(Alignment.CenterVertically).heightIn(min = 40.dp).clip(MaterialTheme.shapes.small)
+                        .clickable(role = Role.Button, onClickLabel = str(Res.string.plan_time_details), onClick = cb.onTimeDetails)
+                        .wrapContentHeight(Alignment.CenterVertically).calculating(ui.routing))
+                Text(instrument(Format.distance(route.distanceM), MaterialTheme.typography.titleMedium),
+                    style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                    softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
+            }
+            if (route != null) Text(instrument("↑${Format.meters(route.ascentM)}", MaterialTheme.typography.bodyLarge),
+                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
+            // rolled up the warning line is hidden: its ⚠ count stays in the row
+            if (ui.collapsed && !ui.routing && ui.warnText != null && ui.warnCount > 0) Row(Modifier.align(Alignment.CenterVertically),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Amber, modifier = Modifier.size(20.dp))
+                Text("${ui.warnCount}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                    color = OnPathColors.Amber, modifier = Modifier.padding(start = 2.dp))
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        ThumbSquare(Icons.Outlined.Search, str(Res.string.plan_search_hint), cb.onSearch)
+        Spacer(Modifier.width(8.dp))
+        AppMenuButton(cb.menu, square = true)
+    }
 }
 
 /**
@@ -477,100 +489,6 @@ private fun Modifier.calculating(on: Boolean): Modifier = if (!on) this else thi
             while (true) awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial).changes.forEach { it.consume() }
         }
     }
-
-/** The plan head's fit rules (pure, dp). */
-object PlanRow {
-    /** Three pills with words (each 12 + 20 + 6 + word + 12 dp) fit the row – else signs only. */
-    fun wordsFit(wordsWidthDp: Float, maxWidthDp: Float): Boolean = 150f + wordsWidthDp <= maxWidthDp
-
-    /** Time + km + ↑ ↓ ([textWidthDp] together, 18 dp between them) fit one line of the sheet (16 dp sides). */
-    fun factsOneLine(textWidthDp: Float, screenWidthDp: Float): Boolean = textWidthDp + 18f <= screenWidthDp - 32f
-}
-
-/**
- * The rolled-up sheet (owner 2026-11-07, variant A): the facts centred `4 h 36 min · 12,5 km · ↑842 ↓310  ⚠2` – the
- * hints' ⚠ count at their end – over the full-width green button in the sheet's foot ([PlanFoot]). No activity sign (it
- * is on the map). A large font wraps between the values, never inside one. A tap on the row opens the summary step;
- * laid over the summary and faded by [barShown] (1 = the summary's bar is fully in → gone).
- */
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@Composable
-private fun CollapsedRow(ui: PlanUi, cb: PlanCallbacks, barShown: () -> Float, stop: Modifier) {
-    val on = ui.collapsed
-    val route = ui.route
-    val variant = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(Modifier.fillMaxWidth().graphicsLayer { alpha = 1f - barShown() }
-        .background(OnPathColors.PlanTint)
-        .then(if (on) Modifier.clickable(role = Role.Button, onClickLabel = str(Res.string.plan_sheet_expand)) {
-            cb.onResize(PlanSize.MINI)
-        } else Modifier.clearAndSetSemantics { })) {
-        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            horizontalArrangement = Arrangement.Center, verticalArrangement = Arrangement.Center) {
-            val mid = Modifier.align(Alignment.CenterVertically)
-            when {
-                route != null -> CollapsedFacts.pieces(route.durationS, route.distanceM, route.ascentM, route.descentM)
-                    .forEachIndexed { i, piece ->
-                        val st = if (i == 0) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge
-                        // one value never breaks (no-break spaces inside, one line each); the line wraps between them
-                        Text(if (i == 0) instrument(piece, st) else Instrument.styled(piece, st, numberWeight = FontWeight.Normal),
-                            style = st, color = if (i == 0) Color.Unspecified else variant, maxLines = 1, softWrap = false,
-                            modifier = mid)
-                    }
-                ui.routing -> Text(PlanStatus.CALCULATING, style = MaterialTheme.typography.bodyMedium, color = variant, modifier = mid)
-                else -> Text(str(EmptyPlanTitle.of(ui)), style = MaterialTheme.typography.titleMedium, modifier = mid)
-            }
-            if (!ui.routing && ui.warnText != null && ui.warnCount > 0) Row(mid.padding(start = 8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Amber, modifier = Modifier.size(20.dp))
-                Text("${ui.warnCount}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                    color = OnPathColors.Amber, modifier = Modifier.padding(start = 2.dp))
-            }
-        }
-        Spacer(stop)
-    }
-}
-
-/** The rolled-up row's pieces (pure). */
-object CollapsedFacts {
-    /**
-     * "4 h 36 min", " · 12,5 km", " · ↑842 ↓310" – each piece whole (no-break spaces inside), so a large font wraps the
-     * line between the values only, never inside one.
-     */
-    fun pieces(durationS: Double, distanceM: Double, ascentM: Double, descentM: Double): List<String> = listOf(
-        Format.duration(durationS).replace(' ', '\u00A0'),
-        "\u00A0·\u00A0" + Format.distance(distanceM).replace(' ', '\u00A0'),
-        "\u00A0·\u00A0" + elevation(ascentM, descentM),
-    )
-
-    /** "↑842 ↓310" – metres without the unit, the short form the owner chose for the rolled-up row (2026-11-05). */
-    fun elevation(ascentM: Double, descentM: Double): String =
-        "↑${Math.round(ascentM)}\u00A0↓${Math.round(descentM)}"
-}
-
-/**
- * The activity as a round button on the map (owner 2026-11-05, R5), top left under the search pill: the plan's light blue
- * like the map buttons, a green activity sign, for Hike a bold "T2" badge under it; tap = the activity picker. TalkBack:
- * "Aktivität: Wandern · T2. Tippen zum Ändern".
- */
-@Composable
-fun ActivityMapButton(activity: Activity, sac: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val name = com.onpath.app.data.LastActivity.chipText(activity, sac)
-    Column(modifier.semantics(mergeDescendants = true) { contentDescription = Txt.s(Res.string.plan_activity_chip_desc, name) },
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(onClick = onClick, shape = CircleShape, color = OnPathColors.PlanTint,
-            modifier = Modifier.size(48.dp).floatShadow(CircleShape)) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(activity.icon, null, tint = OnPathColors.Green, modifier = Modifier.size(26.dp))
-            }
-        }
-        if (activity == Activity.HIKE) Surface(shape = CircleShape, color = OnPathColors.PlanTint,
-            modifier = Modifier.padding(top = 3.dp).floatShadow(CircleShape)) {
-            // the T level reads at a glance (owner 2026-11-07: ≈ 1.5×, bold) – it decides which ways the route may take
-            Text("T$sac", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = PillBlueInk,
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 2.dp))
-        }
-    }
-}
 
 /** The plan row's sign-only buttons (a large font): a light blue circle (40 dp) in a 48 dp touch target, TalkBack names it. */
 @Composable
@@ -602,13 +520,6 @@ private fun GoButton(ui: PlanUi, cb: PlanCallbacks) {
         Text(goLabel(ui), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false,
             modifier = Modifier.clearAndSetSemantics { })
     }
-}
-
-/** The bar in the plan row's hairline while a route is calculated: it runs (the number is the wait window's). */
-@Composable
-private fun RoutingBar(modifier: Modifier) {
-    // planning is blue (owner's colour rule 2026-11-06) – not the walnut base colour
-    LinearProgressIndicator(modifier, color = OnPathColors.ActionEdit, trackColor = OnPathColors.ActionEdit.copy(alpha = 0.18f))
 }
 
 /** The large profile of the profile step. */
@@ -646,16 +557,6 @@ object PlanFoot {
     val HEIGHT = 56.dp
 }
 
-/** The plan has no route on purpose: says why, and calculates it on request (stays until then – no timeout). */
-@Composable
-private fun NotRoutedBar(why: NotRouted, onPlanAnyway: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(PlanStatus.notRoutedText(why), style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        androidx.compose.material3.TextButton(colors = ActionButtons.editText(), onClick = onPlanAnyway) { Text(PlanStatus.notRoutedAction(why)) }
-    }
-}
-
 /**
  * ERROR line: the route does not do what was asked – a plan point it does not reach ("② erst ab T2 erreichbar") or a
  * leg the router could not do ("Point 1 → 2: no path found"). Red ✕ + bold red text, in the summary (visible in the
@@ -677,20 +578,19 @@ private fun ErrorLine(text: String, onShow: (() -> Unit)? = null) {
 }
 
 /**
- * INFO line: good to know, nothing to do – grey text, no box, a small spinner while something loads. Tappable when
+ * INFO line: good to know, nothing to do – grey text, no box. Tappable when
  * [onTap] is set (then a ›).
  */
 @Composable
-internal fun InfoLine(text: String, spinner: Boolean = false, onTap: (() -> Unit)? = null) {
+internal fun InfoLine(text: String, onTap: (() -> Unit)? = null, maxLines: Int = 2) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).clip(MaterialTheme.shapes.small)
         .then(if (onTap != null) Modifier.clickable(role = Role.Button) { onTap() } else Modifier)
         .padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (spinner) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp, color = grey)
-        else Icon(Icons.Outlined.Info, null, tint = grey, modifier = Modifier.size(18.dp))
+        Icon(Icons.Outlined.Info, null, tint = grey, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = grey,
-            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            maxLines = maxLines, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (onTap != null) Icon(Icons.Filled.ChevronRight, null, tint = grey, modifier = Modifier.size(20.dp))
     }
 }
@@ -736,10 +636,6 @@ private fun SavedLine(ui: PlanUi) {
 @Composable
 private fun Title(ui: PlanUi, route: PlannedRoute?, onTimeDetails: () -> Unit) {
     if (route == null) {
-        // an empty plan during a tour: "● Tour läuft noch" instead of "Neuer Plan" (owner 2026-11-12, TourStillRunning)
-        if (TourStillRunning.shows(ui.pointCount, ui.tour != null || ui.tourRunning)) {
-            TourStillRunningTitle(paused = ui.tour?.paused == true); return
-        }
         Text(str(EmptyPlanTitle.of(ui)), style = MaterialTheme.typography.titleLarge, maxLines = 1)
         return
     }
@@ -784,9 +680,10 @@ private fun TapHoldHint() {
  * ANZEIGE line – it stays until the plan changes, the pill is tapped again or the mode changes ([AppViewModel.offlineInfo]).
  */
 @Composable
-private fun OfflineInfoLine(text: String) {
+private fun OfflineInfoLine(text: String, state: com.onpath.app.domain.OfflineReady.State?) {
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.semantics(mergeDescendants = true) {}) {
-        Icon(Icons.Filled.CloudDone, null, tint = OnPathColors.PlanAccent, modifier = Modifier.padding(top = 1.dp).size(24.dp))
+        // the sign says what the line says – the pill's own ⚠ / ⟳ (Pixel 7, 2026-11-30: a cloud with a tick beside „nicht alle Karten“)
+        Icon(OfflineSign.of(state) ?: Icons.Filled.CloudDone, null, tint = if (state == com.onpath.app.domain.OfflineReady.State.MISSING) OnPathColors.Warn else OnPathColors.PlanAccent, modifier = Modifier.padding(top = 1.dp).size(24.dp))
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
     }
@@ -797,10 +694,9 @@ private fun OfflineInfoLine(text: String) {
 private fun SubLine(ui: PlanUi, route: PlannedRoute?) {
     if (route != null) return
     if (ui.notRouted != null && !ui.routing && ui.pointCount >= 2) return // the not-routed notice says it
-    if (ui.pointCount == 0) return // the hint sits in the summary step (FirstPointHint, PlanBody)
-    // "Calculating the route…" only while a request runs (not after Cancel)
-    Text(PlanStatus.noRouteLine(ui.pointCount, ui.routing, ui.notRouted),
-        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // "Calculating the route…" only while a request runs (not after Cancel); no line with 0 / 1 point (owner 2026-11-27)
+    val line = PlanStatus.noRouteLine(ui.pointCount, ui.routing, ui.notRouted) ?: return
+    Text(line, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 internal fun stopColor(i: Int, count: Int): Color = when {

@@ -19,13 +19,13 @@ export interface Head {
   kind: 'head'; state: 'recording' | 'paused' | 'ended'; fix: Fix | null; gpsLost: boolean; arrived: boolean; offRouteM: number | null;
   distanceM: number; ascentM: number; movingS: number; startedMs: number; toGoM: number | null; arrivalMs: number | null;
   stillS: number | null; batteryPct: number | null; activity: string; name: string; counter: number; nextS: number; chunks: number | null;
-  distanceText: string; movingText: string; ascentText: string; toGoText: string | null;
+  batteryLow: boolean; toGoText: string | null;
 }
 export interface Route { kind: 'route'; line: [number, number][] }
 /** points: [segment, lat, lon, ele | null, timeMs] */
 export interface Chunk { kind: 'chunk'; n: number; points: [number, number, number, number | null, number][] }
-export interface StatusLine { key: 'stopped' | 'broken' | 'no_data' | 'ended' | 'no_contact' | 'off_route' | 'pause' | 'moving';
-  minutes: number | null; metres: number | null; atMs: number | null; amber: boolean; arrived: boolean }
+export interface StatusLine { key: 'stopped' | 'broken' | 'no_data' | 'ended' | 'no_contact' | 'low_battery' | 'off_route' | 'pause' | 'late' | 'moving';
+  minutes: number | null; metres: number | null; atMs: number | null; amber: boolean; arrived: boolean; percent: number | null }
 
 /** Loads the engine once; [base] = the site's root (where engine/ lies). */
 export async function loadEngine(base: string, lang: string): Promise<LiveEngine> {

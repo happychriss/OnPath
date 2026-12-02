@@ -17,6 +17,7 @@ them weekly). This note says how they are made visible.
   – simpler and safer than `RouterClassHash`'s normalising, which follows WayClass.java for another purpose).
 - `BROUTER_VERSION = "1.7.11-beta-onpath1"` (BRouter 1.7.11-beta with OnPath's one jar patch, `docs/design/web-planner.md` §22)
   – `RoutingFingerprintTest` fails when the jars in `app/libs` are another version.
+- `trails=<0|1|2>` in the header (2026-11-27): the „Markierten Wegen folgen“ level (`MarkedTrails`, Settings → Plan) – another level is another fingerprint, so stored legs route again and a synced plan from another level shows the hint. `PLANNER_VERSION` 5 since then.
 - `PLANNER_VERSION = 2` (2 = the short-trip detour retry, 2026-10-31) – raised by hand with every change that can give another route for the same points, activity
   and data: Planner passes / splits, `WaypointSnap` rules, the profile parameters and via handling in `BRouterEngine`.
   Not raised for refactors that keep every route (e.g. `PlanResult`).
@@ -89,13 +90,9 @@ because its own routing differs (`RouteItems.samePlan`) – the item keeps the b
 
 ## 3. What the app does with them (built)
 
-**Grey line when a synced plan is opened** (My routes → a planned route; `AppViewModel.syncRoutingCheck` →
-`PlanSync.opened` → `SyncRouting.opened`): when the linked plan item was saved by another device and its field 7
-differs from the phone's fingerprint (both `isComparable`), the plan sheet shows one grey INFO line, no box, no tap:
-EN "Planned in the browser with other routing – the route may differ slightly", DE „Im Browser mit anderer
-Routenberechnung geplant – Route kann leicht abweichen“ (`sync_routing_other`). Nothing when either side is unknown,
-for a plan this phone saved itself (with an older app version), or for an unsynced route. It goes with the next edit of
-the plan (`planChanged`) or another plan.
+**A synced plan routed with another fingerprint** (My routes → a planned route; `syncRoutingCheck` → `PlanSync.opened` →
+`SyncRouting.opened`): only a line in the problem log when both fingerprints are comparable and differ. The grey line in the
+plan sheet is gone (Chriss 2026-11-29: nothing to do with it).
 
 **Newer routing data at once** (instead of the 35-day rule of `checkRoutingData`):
 - A pass brings a new or changed plan (`PlanSyncPass.import`) whose field 8 names a tile with a **newer** day than the

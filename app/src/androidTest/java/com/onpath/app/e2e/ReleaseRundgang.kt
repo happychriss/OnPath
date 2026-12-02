@@ -323,7 +323,7 @@ class ReleaseRundgang : E2EBase() {
             launch { demoAt(THEATRE) }
             // the phone's camera reads the browser's QR code: a pairing link opened in OnPath
             scenario.onActivity { a ->
-                a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PairCode.link(PlanSync.SERVER, secret))).setPackage(a.packageName)
+                a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PairCode.link(com.onpath.app.routing.PlanLinks.LINK_BASE, secret))).setPackage(a.packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             assertNotNull("check digits ${keys.check} shown", findFresh(By.textContains(keys.check.take(3)), 10_000))
@@ -436,7 +436,9 @@ class ReleaseRundgang : E2EBase() {
         scenario.onActivity { vm(it).placeMenus.closeMapOverlays("rundgang: tap elsewhere") }
         waitUntil("c) the menu closed", 5_000) { read { it.placeMenus.poiMenu } == null }
         assertNotNull("c) the pin stays when its menu closes", read { it.searchFlow.searchMark })
-        val chip = findFresh(By.desc(Txt.s(Res.string.plan_pin_chip_desc, name)), 10_000)
+        // 30 s like a) and b): the chip is drawn only once the pin stands inside the visible map; on a loaded emulator
+        // the camera may still be on its way after the share (flaky 2026-11-19: red / green on the same commit with 10 s)
+        val chip = findFresh(By.desc(Txt.s(Res.string.plan_pin_chip_desc, name)), 30_000)
         assertNotNull("c) the name chip \"$name ›\" under the pin – ${seenDescriptions()}", chip)
         shot("3-pin-and-chip")
         chip!!.click()
@@ -515,7 +517,7 @@ class ReleaseRundgang : E2EBase() {
             browser.hello(web, "Chrome on Linux", System.currentTimeMillis(), com.onpath.app.sync.SyncItem.ROLE_BROWSER)
             assertTrue("browser waits", browserRound(browser) is SyncRound.Outcome.Done)
             scenario.onActivity { a ->
-                a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PairCode.link(PlanSync.SERVER, secret))).setPackage(a.packageName)
+                a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PairCode.link(com.onpath.app.routing.PlanLinks.LINK_BASE, secret))).setPackage(a.packageName)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
             assertNotNull("check digits ${keys.check} shown", findFresh(By.textContains(keys.check.take(3)), 10_000))

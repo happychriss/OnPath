@@ -38,6 +38,8 @@ import kotlinx.coroutines.withContext
 interface RoutesHost : Say {
     /** A tour is being recorded. */
     val touring: Boolean
+    /** Routing data is loading now. */
+    val routingDataLoading: Boolean get() = false
     /** The id of the tour being recorded, null = none. */
     val recordingTourId: Long?
     val mode: AppMode
@@ -59,6 +61,11 @@ interface RoutesHost : Say {
     fun saved(name: String?, id: Long, points: List<GeoPoint>?)
     /** A planned route was opened as the plan (its multi-day state follows). */
     fun opened(t: Tour, pts: List<GeoPoint>)
+    /**
+     * A multi-day route was to be opened as the plan (Zuletzt, „Wiederherstellen“, Gemacht's plan, …): its day sheet in My
+     * routes opens instead – the phone takes one day of a trip, never the whole plan (MD-0 / MD-2, owner 2026-11-28).
+     */
+    fun openDays(t: Tour)
     /** A synced plan opened: its routing fingerprint is checked against ours. */
     fun syncRoutingCheck(t: Tour, pts: List<GeoPoint>)
     /** The stored line of the loaded route, shown at once by the next route run in place of the first routing. */
@@ -81,6 +88,8 @@ interface RoutesHost : Say {
     fun syncChanged(why: String)
 
     // ---- Routes II (piece 14) ----
+    /** Planned route [id] was saved with its points as the line (a plan link with days): routed in the background like a route from the browser. */
+    fun routeSavedPlan(id: Long)
     /** The plan's route (null = none yet); read when a "Los geht's" waits for its line and for the ⋮ menu. */
     val route: PlannedRoute?
     /** A route run is going on. */
@@ -139,9 +148,14 @@ class RoutesSlice(
             val times = store.tourTimes()
             val list = routes.load { t -> host.withMaps(planRoute.withModelTime(t)).let { m ->
                 // a recorded tour's followed plan: a round trip for certain when its points end at its start (RoundTrip)
-                if (m.kind == TourKind.RECORDED && m.hasPlan) m.copy(roundTrip = runCatching { store.planPoints(m.id) }
+                if (m.kind == TourKind.RECORDED && m.hasPlan) runCatching { store.planPoints(m.id) }
                     .onFailure { e -> Problems.warn("routes", "The followed plan's points of tour ${m.id} not read – its row guesses from the track", e) }
-                    .getOrNull()?.let { w -> com.onpath.app.routing.PlanEdits.isRoundTrip(w.map { GeoPoint(it.lat, it.lon) }) })
+                    .getOrNull()?.map { GeoPoint(it.lat, it.lon) }.let { w ->
+                        // a day of a multi-day route: its ends as ridden (DayPick.matches – the ✓ only while the route's day still has them)
+                        val ends = w?.takeIf { m.planDay != null && it.size >= 2 }?.let { it.first() to it.last() }
+                        m.copy(roundTrip = w?.let { com.onpath.app.routing.PlanEdits.isRoundTrip(it) },
+                            planEnds = ends, planReached = ends?.let { reachedGoal(m, it.second) })
+                    }
                 else m
             }.let { m ->
                 // rides taken out: the overview recomputes the times from the kept points – the row does not know them
@@ -149,9 +163,42 @@ class RoutesSlice(
                 if (m.kind == TourKind.RECORDED && asRecorded)
                     m.copy(avgKmh = com.onpath.app.time.TourReview.averageFromTimes(times[m.id], m.distanceM))
                 else m
-            } }
+            } }.let { l ->
+                // Gemacht's "Tag 3 von …" (owner 2026-11-27): the multi-day route's name – its own while in My routes, else the plan copy's
+                DayPick.named(l, { id -> runCatching { store.getTourPlan(id)?.name }
+                    .onFailure { e -> Problems.warn("routes", "The followed plan's name of tour $id not read – its day line without the route", e) }.getOrNull() },
+                    ::dayEndsOf)
+            }
             withContext(main) { routes.show(list, load); host.kickThumbs() }
         }
+    }
+
+    /** Recorded tours that rode a day: did the track reach the day's goal (MD-5) – by tour id and length, a done track does not change. */
+    private val reachedGoals = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    /** Blocking (IO): recorded tour [t] reached [goal] ([DayPick.reached] over its track); null = its track not read (reported). */
+    private fun reachedGoal(t: Tour, goal: GeoPoint): Boolean? {
+        if (t.state == "active") return null
+        val key = "${t.id}|${t.distanceM}|${goal.lat},${goal.lon}"
+        reachedGoals[key]?.let { return it }
+        return runCatching { DayPick.reached(store.loadSegments(t.id).flatten().map { it.toGeo() }, goal) }
+            .onFailure { Problems.warn("routes", "The track of tour ${t.id} not read – its day shows neither done nor begun", it) }
+            .getOrNull()?.also { reachedGoals[key] = it }
+    }
+
+    /** The day ends of the multi-day routes, worked out along their stored lines – kept while the route is unchanged (the list is read every 15 s). */
+    private val dayEnds = java.util.concurrent.ConcurrentHashMap<String, Map<Int, Pair<GeoPoint, GeoPoint>>>()
+
+    /** Blocking (IO): the start and end of each day of [route] as the day sheet shows it ([DayPick.dayEnds]); null = not worked out (reported). */
+    private fun dayEndsOf(route: Tour): Map<Int, Pair<GeoPoint, GeoPoint>>? {
+        val key = "${route.uuid}|${route.distanceM}|${route.waypoints.hashCode()}|${route.days}|${route.activity}"
+        dayEnds[key]?.let { return it }
+        return runCatching {
+            val line = store.loadSegments(route.id).flatten().map { it.toGeo() }
+            val act = planRoute.activityOrNull(route.activity) ?: planRoute.activity
+            DayPick.days(route, line, act, planRoute.planFactors(act))?.let { (d, _) -> DayPick.dayEnds(line, DayPick.rows(route, d, emptyList())) }
+        }.onFailure { Problems.warn("routes", "Days of the multi-day route ${route.id} not worked out – its ridden days are not shown", it) }
+            .getOrNull()?.also { dayEnds[key] = it }
     }
 
     /**
@@ -161,6 +208,10 @@ class RoutesSlice(
     fun openTour(t: Tour, duringTour: Boolean = false, trackThen: TrackThen = TrackThen.SHOW,
                  /** A stand-in with no stored route behind it (a recorded tour's followed plan): its line. */
                  lineOf: List<List<TrackPoint>>? = null, planned: (() -> Unit)? = null) {
+        if (t.kind == TourKind.PLANNED && t.days != null && t.waypoints.size >= 2) {
+            Problems.trace("routes", "Multi-day route ${t.id} to open – its day sheet instead of the whole trip as the plan")
+            host.openDays(t); return
+        }
         Problems.trace("routes", "Tour ${t.id} on the map (${if (duringTour) "during the tour, " else ""}then $trackThen)")
         host.syncMarkSeen(t)
         scope.launchSafe("app", "openTour") {
@@ -168,10 +219,6 @@ class RoutesSlice(
             routes.open = false
             if (RouteRules.replacesPlan(t.kind, t.waypoints.size)) {
                 // Back into planning with its via points (recalculated with the current engine).
-                if (!duringTour) {
-                    planRoute.activityOrNull(t.activity)?.let { planRoute.activity = it; host.rememberActivity(it) } // unknown: the current one stays
-                    planRoute.sac = t.sac
-                }
                 shown = null
                 val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
                 // stop names and POI pins saved with the plan come back too – the pins
@@ -181,10 +228,26 @@ class RoutesSlice(
                 host.loadedOnTheWay(duringTour && host.touring)
                 // saved routes load without routing again (owner 2026-11-07): its legs from the leg store, else its line
                 // as a stand-in while the run routes; a route routed before is no "very long plan" question again
-                if (!duringTour) loadStoredLine(t, pts, segs)
+                // what it is routed with: its own activity and T level, during a tour the tour's. Its detour points count only on
+                // the profile it was saved with ([com.onpath.app.routing.AnchorSet])
+                val savedAct = planRoute.activityOrNull(t.activity)
+                val own = savedAct
+                val act = if (duringTour) planRoute.activity else own ?: planRoute.activity
+                val level = if (duringTour) planRoute.sac else t.sac
+                val anchors = com.onpath.app.routing.AnchorSet.of(t.anchors.filterKeys { it in pts.indices }, savedAct, t.sac)
+                if (!duringTour) loadStoredLine(t, pts, segs, anchors.forProfile(act, level), act, level)
                 if (!duringTour) host.routeEvent(RouteRun.Event.NewPlan) // a new plan: its first route may raise the sheet ([SheetRise])
+                // the plan it replaces goes under Zuletzt first: with its own activity, T level and detour points (no question, Chriss 2026-11-29)
                 save.keepAsDraft("replaced by \"${t.name}\"")
+                if (!duringTour) {
+                    own?.let { planRoute.activity = it; host.rememberActivity(it) } // unknown: the current one stays
+                    planRoute.sac = level
+                }
+                planRoute.planTrails = t.trails
+                plan.arriving(pts, anchors)
                 host.change { clear(); addAll(pts) }
+                // opening is no edit (Chriss 2026-11-29): no Undo to the plan before; during a tour the "Neuer Plan" line still can
+                plan.forgetHistory(keep = duringTour)
                 t.waypoints.forEachIndexed { i, w -> w.name?.let { host.rememberPlaceName(pts[i], it) } }
                 // a stand-in (no stored route behind it): an unsaved plan – Los geht's saves it like every new plan
                 if (t.id >= 0) host.saved(t.name, t.id, pts) else host.saved(null, -1L, null); host.opened(t, pts)
@@ -198,9 +261,15 @@ class RoutesSlice(
                 // track panel; an unknown / missing activity keeps the current one
                 val choice = SportType.openChoice(t.activity, t.sac, planRoute.activity, planRoute.sac, touring = host.touring)
                 // before the track is shown: an activity change clears the panel's line, this one sets it
+                // the plan's own activity / T level are noted before the switch: when this track later replaces the plan, the plan goes
+                // under Zuletzt with them and its detour points (the keep itself waits for the success of the take, TrackToPlanState)
+                val before = planRoute.activity to planRoute.sac
                 if (choice.switch) {
+                    // a chain of tracks keeps the first note while the plan is unchanged; else the plan as it is now (its route before the switch re-routes it)
+                    val own = switched?.takeIf { it.to == before && it.points == plan.points.toList() }?.from ?: leavingNow()
                     if (choice.pick.activity == Activity.HIKE) { planRoute.sac = choice.pick.sac.coerceIn(1, 5); host.rememberSac(planRoute.sac) }
                     planRoute.selectActivity(choice.pick.activity, userChange = false)
+                    switched = ProfileSwitch(t.id, own, planRoute.activity to planRoute.sac, plan.points.toList())
                 }
                 // rides (vehicle detection): the tour as chosen; rides not counted beside it, dropped parts not drawn
                 val lines = com.onpath.app.rides.RideView.lines(segs, t.rides).filter { it.part != com.onpath.app.rides.RideView.Part.DROPPED }
@@ -225,19 +294,23 @@ class RoutesSlice(
      * Saved routes load without routing again (owner 2026-11-07, [com.onpath.app.routing.StoredLine],
      * docs/design/long-bike-routes.md "Saved routes"): every leg fresh in the leg store → the plan run takes them (no
      * router run, the same line); else the stored legs / the saved line [segs] as a stand-in for the next run ([RoutesHost.standIn]).
-     * The saved line counts only when [t]'s activity and T level are the ones the plan is routed with. Either way the
+     * The saved line counts only when [t]'s activity and T level are the ones the plan will be routed with ([act], [level]). Either way the
      * route was routed before: no "very long plan" question for it ([RouteRun.longOk]).
      */
-    private suspend fun loadStoredLine(t: Tour, pts: List<GeoPoint>, segs: List<List<TrackPoint>>) {
+    private suspend fun loadStoredLine(t: Tour, pts: List<GeoPoint>, segs: List<List<TrackPoint>>, anchors: Map<Int, com.onpath.app.routing.Anchors>,
+                                       act: Activity, level: Int) {
         if (pts.size < 2) return
-        val act = planRoute.activity; val level = planRoute.sac
         val lineFits = planRoute.activityOrNull(t.activity) == act && (act != Activity.HIKE || t.sac == level)
         val line = if (lineFits) segs.flatten().map { it.toGeo() } else emptyList()
         val pins = t.pinned.filter { it in pts.indices }.toSet()
+        val legs = planRoute.legCacheOf(t.trails)
         val found = withContext(io) {
             try {
-                val fresh = (0 until pts.size - 1).all { planRoute.legCache.lookup(pts[it], pts[it + 1], act, level) != null }
-                fresh to if (fresh) null else com.onpath.app.routing.StoredLine.preview(pts, act, level, pins, planRoute.legCache, line)
+                // one list of legs: with detour points those of the expanded plan (detour-stitch.md §8.1)
+                val expanded = com.onpath.app.routing.PlanAnchors.expand(pts, anchors, pins)
+                val fresh = com.onpath.app.routing.StoredLine.allFresh(expanded, act, level, legs)
+                fresh to if (fresh) null else if (expanded.hasAnchors) com.onpath.app.routing.StoredLine.preview(expanded, act, level, legs, line)
+                    else com.onpath.app.routing.StoredLine.preview(pts, act, level, pins, legs, line)
             } catch (e: Exception) {
                 Problems.warn("routing", "The stored line of \"${t.name}\" could not be read – the route is calculated", e); false to null
             }
@@ -265,78 +338,48 @@ class RoutesSlice(
      * A track is being turned into a plan ([planFromShown]): a modal box with Cancel over everything (owner 2026-11-01 –
      * nothing else at the same time; review routing M3: minutes for a long track, points set meanwhile were overwritten).
      */
-    var planFromTrackBusy by mutableStateOf(false)
-        private set
-    private var planFromTrackCancel: com.onpath.app.routing.RouteCancel? = null
+    val planFromTrackBusy: Boolean get() = trackToPlan.busy
 
-    fun cancelPlanFromTrack() {
-        Problems.trace("plan", "Track → plan cancelled by the user")
-        planFromTrackCancel?.cancel()
-        planFromTrackBusy = false
-    }
+    fun cancelPlanFromTrack() = trackToPlan.cancel()
 
-    /**
-     * The track sheet's "Als Plan übernehmen" (owner; routing/TrackToPlan): our router and the current activity re-trace
-     * the track; the result replaces the plan (Undo brings it back). An unsaved plan asks first ([unlessUnsaved], P3).
-     */
-    fun planFromShown() = unlessUnsaved("Track → plan") { planFromShownNow() }
+    /** The track sheet's "Als Plan übernehmen" ([TrackToPlanState.planFromShown]). */
+    fun planFromShown() = trackToPlan.planFromShown()
 
-    /**
-     * Something else takes the plan's place (a track or a plan followed during a tour, "Als Plan
-     * übernehmen"): no question any more (owner 2026-11-06) – the replaced plan goes under Zuletzt ([SaveSlice.keepAsDraft]).
-     */
-    fun unlessUnsaved(what: String, go: () -> Unit) { Problems.trace("plan", "$what: the plan on the map goes under Zuletzt if not saved"); go() }
+    /** See [com.onpath.app.ui.routes.unlessUnsaved] (RoutesOpenState.kt). */
+    fun unlessUnsaved(what: String, go: () -> Unit) = com.onpath.app.ui.routes.unlessUnsaved(what, go)
 
-    private fun planFromShownNow() {
-        val sh = shown ?: return
-        val track = sh.segments.flatten().takeIf { it.size >= 2 } ?: return
-        // an exported OnPath plan (gpx/PlanGpx): its <wpt> are the route points – the plan comes back exactly, with names
-        com.onpath.app.gpx.PlanGpx.stopsOf(track, sh.waypoints)?.let { stops ->
-            Problems.trace("plan", "Track → plan: the file's ${stops.size} route points (a plan GPX), no fitting")
-            val pts = stops.map { GeoPoint(it.lat, it.lon) }
-            closeShown()
-            // pinned route points come back pinned (review routing L1)
-            plan.pin(com.onpath.app.gpx.PlanGpx.pinnedOf(stops).map { pts[it] })
-            save.keepAsDraft("replaced by a track's plan")
-            host.change { clear(); addAll(pts) }
-            stops.forEachIndexed { i, w -> w.name?.let { host.rememberPlaceName(pts[i], it) } }
-            return
-        }
-        planFromLine(track, host.routingParts(track, planRoute.activity), planRoute.activity, planRoute.sac) { if (it) closeShown() }
-    }
+    private fun planFromShownNow() = trackToPlan.planFromShownNow()
+
+    /** The plan ([points]) as it was before the track of [trackId] switched its profile to [to] ([from]); a chain of tracks keeps the first. */
+    private class ProfileSwitch(val trackId: Long?, val from: OwnProfile, val to: Pair<Activity, Int>, val points: List<GeoPoint>)
+    private var switched: ProfileSwitch? = null
+
+    /** The plan's own profile and route now: a caller that switches the profile before a take ([planFromLine], the round trip) takes it first. */
+    fun leavingNow() = OwnProfile(planRoute.activity, planRoute.sac, host.route)
 
     /** [track] → a plan (routing/TrackToPlan) with [act] / [level], [parts] = its routing data; [done] true just before the plan replaces the old one, false when nothing changes. */
-    fun planFromLine(track: List<GeoPoint>, parts: List<String>, act: Activity, level: Int, done: (Boolean) -> Unit) {
-        if (planFromTrackBusy) return done(false)
-        // routing data along the track first: without it every leg fails
-        val missing = try { host.ensureRoutingData(parts) } catch (e: Exception) {
-            Problems.warn("routing", "Routing data along the track not checked; planning from the track anyway", e); emptyList()
-        }
-        if (missing.isNotEmpty()) { sayError(Txt.s(Res.string.plan_from_track_wait), NoticePlace.MAP); return done(false) }
-        planFromTrackBusy = true
-        val cancel = com.onpath.app.routing.RouteCancel().also { planFromTrackCancel = it }
-        scope.launchSafe("app", "planFromLine") {
-            val t0 = elapsedMs()
-            val r = withContext(planRoute.threads.background) {
-                try {
-                    val eng = planRoute.routingEngine()
-                    if (eng is com.onpath.app.routing.StraightLineEngine) null
-                    else com.onpath.app.routing.TrackToPlan.fit(track, eng, act, level, cancel = cancel)
-                } catch (e: Exception) {
-                    if (!cancel.isCancelled) Problems.error("routing", "Track could not be turned into a plan", e); null
-                }
-            }
-            if (planFromTrackCancel === cancel) planFromTrackCancel = null
-            if (cancel.isCancelled) return@launchSafe done(false) // the user cancelled: nothing changes
-            planFromTrackBusy = false
-            if (r == null || r.points.size < 2) { sayError(Txt.s(Res.string.plan_from_track_failed), NoticePlace.MAP); return@launchSafe done(false) }
-            Problems.trace("plan", "Track → plan: ${track.size} track points → ${r.points.size} route points, follows ${(r.follows * 100).toInt()} %, " +
-                "${r.calls} routing calls, ${r.failedLegs} legs without a route, ${elapsedMs() - t0} ms")
-            done(true)
-            save.keepAsDraft("replaced by a track's plan")
-            host.change { clear(); addAll(r.points) }
-        }
-    }
+    fun planFromLine(track: List<GeoPoint>, parts: List<String>, act: Activity, level: Int, leaving: OwnProfile? = null, done: (Boolean) -> Unit) =
+        trackToPlan.planFromLine(track, parts, act, level, leaving, done)
+
+    private val trackToPlan = TrackToPlanState(plan, save, object : TrackToPlanPorts {
+        override fun newPlan(before: List<GeoPoint>) = planRoute.newPlan(before)
+        override fun say(text: String, kind: NoticeKind, place: NoticePlace) = host.say(text, kind, place)
+        override val shown: ShownTrack? get() = this@RoutesSlice.shown
+        override fun closeShown() = this@RoutesSlice.closeShown()
+        override val activity: Activity get() = planRoute.activity
+        override val sac: Int get() = planRoute.sac
+        override fun routingParts(track: List<GeoPoint>, act: Activity) = host.routingParts(track, act)
+        override fun ensureRoutingData(parts: List<String>) = host.ensureRoutingData(parts)
+        override fun change(block: MutableList<GeoPoint>.() -> Unit) = host.change(block)
+        override fun rememberPlaceName(p: GeoPoint, name: String) = host.rememberPlaceName(p, name)
+        /**
+         * Only for the track still shown, the profile it switched to (the user may have changed it since: then the plan's current one counts)
+         * and the plan it was taken of (an edited plan is routed on the current profile: it goes under Zuletzt as it is).
+         */
+        override fun leavingProfile(): OwnProfile? =
+            switched?.takeIf { it.trackId == shown?.tourId && it.to == (planRoute.activity to planRoute.sac) && it.points == plan.points.toList() }
+                ?.from.also { switched = null }
+    }, CoroutineTrackFitter(scope, planRoute), elapsedMs)
 
     fun deleteTour(t: Tour) {
         // never the tour being recorded: the service keeps writing into it (the list hides Delete for it too)
@@ -353,6 +396,28 @@ class RoutesSlice(
                 if (tour.finishedTour?.id == t.id) tour.closeFinished()
                 refreshTours()
             }
+        }
+    }
+}
+
+/**
+ * The app's [TrackFitter]: a coroutine on [scope] that re-traces the track on the routing background thread (the straight-line
+ * engine gives null; a failure is reported unless the user cancelled), then calls `got` on the scope's thread.
+ */
+class CoroutineTrackFitter(private val scope: CoroutineScope, private val planRoute: PlanRouteSlice) : TrackFitter {
+    override fun fit(track: List<GeoPoint>, act: Activity, level: Int, cancel: com.onpath.app.routing.RouteCancel,
+                     got: (com.onpath.app.routing.TrackToPlan.Result?) -> Unit) {
+        scope.launchSafe("app", "planFromLine") {
+            val r = withContext(planRoute.threads.background) {
+                try {
+                    val eng = planRoute.routingEngine(null) // a new plan: the device's marked-trails level
+                    if (eng is com.onpath.app.routing.StraightLineEngine) null
+                    else com.onpath.app.routing.TrackToPlan.fit(track, eng, act, level, cancel = cancel)
+                } catch (e: Exception) {
+                    if (!cancel.isCancelled) Problems.error("routing", "Track could not be turned into a plan", e); null
+                }
+            }
+            got(r)
         }
     }
 }

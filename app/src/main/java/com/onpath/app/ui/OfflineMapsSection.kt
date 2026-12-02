@@ -54,7 +54,7 @@ data class OfflineMapsUi(
     val clearAllBlocked: String? = null,
     /** What the last Clean up / Clear all removed – a plain line on the page until it is left ([OfflineResult]). */
     val result: String? = null,
-    /** Something loads: the action's ONE percent (form B, the sign beside the map's number); null = nothing loads. */
+    /** Something loads: the action's ONE percent (the sign beside the map's number); null = nothing loads. */
     val action: Int? = null,
 )
 
@@ -130,8 +130,12 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
             // no intro: the page shows what is there
             if (!ui.available) Text(str(Res.string.maps_not_available), style = small, color = variant)
             ui.result?.let { Text(it, style = body, fontWeight = FontWeight.Medium) }
-            // what loads (form B, owner 2026-11-19): the same sign and number as beside the map, tap → its details
-            ui.action?.let { com.onpath.app.ui.progress.BesideSign(it, cb.onLoads, Modifier.align(Alignment.End)) }
+            // what loads (owner 2026-11-19): the same sign and number as in Navigate, tap → its details
+            ui.action?.let {
+                val (done, all) = BackgroundAction.shared.areas()
+                com.onpath.app.ui.progress.BesideSign(com.onpath.app.ui.progress.BesideCount.fraction(done, all),
+                    com.onpath.app.ui.progress.BesideCount.line(done, all), cb.onLoads, Modifier.align(Alignment.End))
+            }
             if (ui.areas.isEmpty()) Text(str(Res.string.maps_no_areas), style = body)
             ui.areas.forEach { a ->
                 HorizontalDivider(Modifier.padding(vertical = 2.dp))
@@ -175,14 +179,10 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
                 style = small, color = variant)
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .toggleable(value = ui.wifiOnly, role = Role.Switch, onValueChange = cb.onWifiOnly).padding(horizontal = 16.dp),
+            .toggleable(value = MobileDataSwitch.shown(ui.wifiOnly), role = Role.Switch, onValueChange = { cb.onWifiOnly(MobileDataSwitch.stored(it)) }).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(str(Res.string.maps_wifi_only), style = body)
-                Text(if (ui.wifiOnly) str(Res.string.maps_wifi_only_on)
-                    else str(Res.string.maps_wifi_only_off), style = small, color = variant)
-            }
-            Switch(checked = ui.wifiOnly, onCheckedChange = null)
+            Text(str(Res.string.maps_on_mobile), style = body, modifier = Modifier.weight(1f))
+            SettingsSwitch(MobileDataSwitch.shown(ui.wifiOnly))
         }
         if (ui.available && ui.areas.isNotEmpty()) Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             OutlinedButton(onClick = cb.onUpdateNow, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.maps_update_now)) }

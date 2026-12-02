@@ -4,21 +4,20 @@
     <string name="search_placeholder">Search places or addresses</string>
     <string name="search_clear_query">Clear</string>
     <string name="search_clear_recent">Clear</string>
-    <string name="search_intro">Find huts, peaks, villages, trails and addresses. The offline map is searched first; online results are added when you are connected.</string>
     <string name="search_recent">Recent</string>
     <string name="search_recent_shared">Shared</string>
     <string name="search_nothing_of_kind">Nothing of this kind in the offline map.</string>
     <string name="search_no_match">No match in the offline map – try online results or Google Maps.</string>
     <string name="search_online_attribution">Online results © OpenStreetMap</string>
     <string name="search_searching_online">Searching online…</string>
-    <string name="search_in_google">Search “%1$s” in Google Maps</string>
-    <string name="search_google_line">Opens Google Maps – found it? Share → OnPath to go there</string>
+    <string name="search_google_maps">Google Maps</string>
     <string name="search_preparing">Preparing offline search…</string>
     <string name="search_near_route">near your route</string>
     <string name="search_online">online</string>
 
     <string name="search_cat_places">Places</string>
     <string name="search_cat_food">Food</string>
+    <string name="search_cat_sleep">Sleep</string>
     <string name="search_cat_sights">Sights</string>
     <string name="search_cat_water">Water</string>
     <string name="search_cat_transit">Transit</string>
@@ -44,7 +43,7 @@
     <string name="search_card_set_start">Set as start</string>
     <string name="search_card_on_the_way">Add as a stop on the way</string>
     <string name="search_card_set_destination">Set as destination</string>
-    <string name="search_card_new_destination">New destination</string>
+    <string name="search_card_new_destination">Set as destination</string>
     <string name="search_add_on_route">on your route</string>
     <string name="search_add_fits_best">fits best there</string>
     <string name="search_card_as_start">As start</string>

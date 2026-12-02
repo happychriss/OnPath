@@ -26,7 +26,7 @@ crons = ["* * * * *"]
 [vars]
 ENVIRONMENT = "dev"
 FORMATS = "2"
-CELL_SCHEMA = "9"   # = tools/cells/cells.py CELL_SCHEMA; older published cells are rebuilt when asked
+CELL_SCHEMA = "10"   # = tools/cells/cells.py CELL_SCHEMA; older published cells are rebuilt when asked
 CELL_SCHEMA_SERVE = "3"   # older cells of at least this schema stay "ready" while rebuilt (the style works with them)
 PACKAGE_SCHEMA = "1"   # = tools/cells/build_package.sh PACKAGE_SCHEMA (region packages, z7 ids; map-hosting.md §7i)
 BUILDS_ENABLED = "false"
@@ -50,7 +50,7 @@ routes = [{ pattern = "__MAPS_HOST_TEST__", custom_domain = true }]
 [env.test.vars]
 ENVIRONMENT = "test"
 FORMATS = "2"
-CELL_SCHEMA = "9"   # = tools/cells/cells.py CELL_SCHEMA; older published cells are rebuilt when asked
+CELL_SCHEMA = "10"   # = tools/cells/cells.py CELL_SCHEMA; older published cells are rebuilt when asked
 CELL_SCHEMA_SERVE = "3"   # older cells of at least this schema stay "ready" while rebuilt (the style works with them)
 PACKAGE_SCHEMA = "1"   # = tools/cells/build_package.sh PACKAGE_SCHEMA (region packages, z7 ids; map-hosting.md §7i)
 BUILDS_ENABLED = "true"
@@ -62,6 +62,14 @@ MAX_EXEC_PER_HOUR = "16"
 MAX_EXEC_PER_DAY = "60"
 MAX_QUEUE = "200"
 RATE_LIMIT_PER_MIN = "30"
+NEW_CELLS_PER_IP_DAY = "150"   # new map areas (first builds) per IP and UTC day; 429 quota "ip-day" with retry_at
+
+# status polls + manifests per IP and minute (api.js readLimited) – a Workers rate-limit binding, so a poll costs no
+# D1 write; build requests keep RATE_LIMIT_PER_MIN (D1). Namespace ids are per account: 7301–7306 are web/host's.
+[[env.test.ratelimits]]
+name = "READ_RATE"
+namespace_id = "7311"
+simple = { limit = 120, period = 60 }
 
 [[env.test.r2_buckets]]
 binding = "BUCKET"
@@ -82,7 +90,7 @@ routes = [{ pattern = "__MAPS_HOST_PRODUCTION__", custom_domain = true }]
 [env.production.vars]
 ENVIRONMENT = "production"
 FORMATS = "2"
-CELL_SCHEMA = "9"   # = tools/cells/cells.py CELL_SCHEMA; older published cells are rebuilt when asked
+CELL_SCHEMA = "10"   # = tools/cells/cells.py CELL_SCHEMA; older published cells are rebuilt when asked
 CELL_SCHEMA_SERVE = "3"   # older cells of at least this schema stay "ready" while rebuilt (the style works with them)
 PACKAGE_SCHEMA = "1"   # = tools/cells/build_package.sh PACKAGE_SCHEMA (region packages, z7 ids; map-hosting.md §7i)
 BUILDS_ENABLED = "true"
@@ -94,6 +102,14 @@ MAX_EXEC_PER_HOUR = "16"
 MAX_EXEC_PER_DAY = "80"
 MAX_QUEUE = "300"
 RATE_LIMIT_PER_MIN = "30"
+NEW_CELLS_PER_IP_DAY = "150"   # new map areas (first builds) per IP and UTC day; 429 quota "ip-day" with retry_at
+
+# status polls + manifests per IP and minute (api.js readLimited) – a Workers rate-limit binding, so a poll costs no
+# D1 write; build requests keep RATE_LIMIT_PER_MIN (D1). Namespace ids are per account: 7301–7306 are web/host's.
+[[env.production.ratelimits]]
+name = "READ_RATE"
+namespace_id = "7312"
+simple = { limit = 120, period = 60 }
 
 [[env.production.r2_buckets]]
 binding = "BUCKET"

@@ -37,6 +37,7 @@ import com.onpath.app.setup.Need
 import com.onpath.app.setup.PhoneState
 import com.onpath.app.setup.ResetStatus
 import com.onpath.app.setup.Taken
+import com.onpath.app.setup.VoiceStatus
 import com.onpath.app.ui.OnPathColors
 import com.onpath.strings.*
 import org.jetbrains.compose.resources.StringResource
@@ -77,7 +78,7 @@ internal fun rowState(c: Check, phone: PhoneState): StringResource = when {
     notOnThisPhone(c, phone) -> Res.string.setup_state_none
     c.ok -> Res.string.setup_state_ok
     c.id == CheckId.VIBRATION && phone.vibrationFelt == Felt.UNKNOWN -> Res.string.setup_state_untested
-    c.id == CheckId.VOICE && phone.voiceHeard == Felt.UNKNOWN -> Res.string.setup_state_untested
+    c.id == CheckId.VOICE && phone.voice == VoiceStatus.UNKNOWN -> Res.string.setup_state_untested
     else -> Res.string.setup_state_missing
 }
 

@@ -24,6 +24,10 @@ export function config(env) {
     maxQueue: num(env.MAX_QUEUE, 300),
     maxAttempts: num(env.MAX_ATTEMPTS, 3),
     rateLimitPerMin: num(env.RATE_LIMIT_PER_MIN, 30),
+    // status + manifests per IP and minute when the READ_RATE binding is missing (local dev; api.js readLimited)
+    readRateLimitPerMin: num(env.READ_RATE_LIMIT_PER_MIN, 120),
+    // new map areas (first builds) per IP and UTC day – the cost guard per household (queue.js requestCells); 0 = off
+    newCellsPerIpDay: num(env.NEW_CELLS_PER_IP_DAY, 150),
     refreshDays: num(env.REFRESH_DAYS, 35),
     jobTimeoutS: num(env.JOB_TIMEOUT_S, 3600),
     avgCellS: num(env.AVG_CELL_S, 330), // raw cuts: 300–370 s per cell (map-hosting.md §7e)
@@ -36,7 +40,7 @@ export function config(env) {
     buildRev: env.BUILD_REV || "",
     // content schema the current pipeline builds (tools/cells/cells.py CELL_SCHEMA); older published cells are
     // rebuilt when someone asks for them
-    cellSchema: num(env.CELL_SCHEMA, 9),
+    cellSchema: num(env.CELL_SCHEMA, 10),
     // older published cells of at least this schema are still served ("ready" + updating) while their rebuild runs:
     // the style works with them, they only look less good (4 = POI priority "pr"); below it the map lacks data
     cellSchemaServe: num(env.CELL_SCHEMA_SERVE, 3),

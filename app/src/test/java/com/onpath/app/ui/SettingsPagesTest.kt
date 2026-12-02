@@ -42,7 +42,10 @@ import com.onpath.strings.setup_vib_none
 import com.onpath.strings.setup_vib_not_felt
 import com.onpath.strings.setup_vib_sound_settings
 import com.onpath.strings.setup_vib_why
+import com.onpath.strings.setup_first_loc_why
 import com.onpath.strings.setup_welcome_text
+import com.onpath.strings.sync_card_off
+import com.onpath.strings.sync_card_on
 import com.onpath.strings.sync_paired_plan
 import com.onpath.strings.sync_unpaired_plan
 import com.onpath.strings.sync_unpaired_plan_offline
@@ -117,6 +120,13 @@ class SettingsPagesTest {
         assertEquals("short title, short value (\"Warnen nach · 40 m\") -> side by side", false, stacked(40f, 70f))
     }
 
+    @Test fun `a settings group is one tile per row with a small gap between them (variant B)`() {
+        assertEquals("three rows: each its own tile, 2 px apart", listOf(0 to 56, 58 to 114, 116 to 172),
+            SettingRows.tileSpans(listOf(56, 56, 56), gap = 2))
+        assertEquals("one row: one tile, no gap", listOf(0 to 48), SettingRows.tileSpans(listOf(48), gap = 2))
+        assertEquals("no rows: no tiles", emptyList<Pair<Int, Int>>(), SettingRows.tileSpans(emptyList(), gap = 2))
+    }
+
     /**
      * Navigate → ⚙ "on the way" (owner 2026-11-07): the Navigation page first, then only the topics that make sense while
      * riding, in a fixed order; a topic this phone does not show (e.g. Offline maps without the cell store) is left out;
@@ -124,12 +134,13 @@ class SettingsPagesTest {
      */
     @Test fun theWayTopicsInTheirOrderAndNothingElse() {
         val all = SettingsPage.entries.toList()
-        assertEquals(listOf(SettingsPage.MAP, SettingsPage.POI, SettingsPage.PACE, SettingsPage.OFFLINE_MAPS), SettingsSummary.onTheWay(all))
-        assertEquals(listOf(SettingsPage.MAP, SettingsPage.POI, SettingsPage.PACE), SettingsSummary.onTheWay(all.filter { it != SettingsPage.OFFLINE_MAPS }))
+        // V1 (Chriss 2026-11-28 10:59): Karte · Interessante Orte; Dein Tempo and Offline-Karten via „Alle Einstellungen“
+        assertEquals(listOf(SettingsPage.MAP, SettingsPage.POI), SettingsSummary.onTheWay(all))
+        assertEquals(listOf(SettingsPage.MAP), SettingsSummary.onTheWay(all.filter { it != SettingsPage.POI }))
         val way = SettingsSummary.onTheWay(all)
         assertFalse(SettingsPage.NAVIGATION in way) // it is the list itself
         listOf(SettingsPage.BACKUP, SettingsPage.SYNC, SettingsPage.UPDATES, SettingsPage.DIAGNOSTICS, SettingsPage.PRIVACY,
-            SettingsPage.ABOUT, SettingsPage.PHONE).forEach { assertFalse("$it", it in way) }
+            SettingsPage.ABOUT, SettingsPage.PHONE, SettingsPage.PACE, SettingsPage.OFFLINE_MAPS).forEach { assertFalse("$it", it in way) }
     }
 
     // ---- from SettingsSummaryTest.kt ----
@@ -175,61 +186,14 @@ class SettingsPagesTest {
     }
 
     @Test fun backup() {
-        fun b(last: Long, err: String? = null) = BackupUi("Documents/OnPath", last, 3, err, false)
-        assertEquals(Summary("Last backup today 15:40"), SettingsSummary.backup(b(now - 40 * 60_000), now, utc))
-        assertEquals(Summary("Last backup yesterday 16:20"), SettingsSummary.backup(b(now - 24 * 3_600_000), now, utc))
-        assertEquals(Summary("Last backup 12 Oct 16:20"), SettingsSummary.backup(b(now - 10 * 24 * 3_600_000), now, utc))
-        assertEquals(Summary("No backup yet"), SettingsSummary.backup(b(0), now, utc))
-        assertEquals(Summary("Last backup failed", Summary.Attention.PROBLEM), SettingsSummary.backup(b(now, "storage full"), now, utc))
-    }
-
-    @Test fun updates() {
+        fun e(last: Long) = Problems.Entry(Problems.Level.ERROR, "a", "m", null, 0, last, 1)
+        assertEquals(Summary("0.10.0 – up to date · Credits, license"),
+            SettingsSummary.aboutPage("0.10.0 (build 1000)", AppViewModel.UpdateState.UpToDate, listOf(e(100)), seenMs = 200))
+        assertEquals(Summary("0.10.0 · Credits, license"), SettingsSummary.aboutPage("0.10.0 (build 1000)", null, null))
+        assertEquals(Summary.Attention.PROBLEM, SettingsSummary.aboutPage("0.10.0", AppViewModel.UpdateState.UpToDate, listOf(e(300)), seenMs = 200).attention)
         val rel = AppUpdater.Release("0.10.1", "", "", 0, "")
-        assertEquals(Summary("0.10.0 – up to date"), SettingsSummary.updates(AppViewModel.UpdateState.UpToDate, "0.10.0 (build 1000)"))
         assertEquals(Summary("Update available: 0.10.1", Summary.Attention.ACCENT),
-            SettingsSummary.updates(AppViewModel.UpdateState.Available(rel), "0.10.0"))
-        assertEquals(Summary.Attention.PROBLEM, SettingsSummary.updates(AppViewModel.UpdateState.Failed("x"), "0.10.0").attention)
-        assertEquals(Summary("0.10.0"), SettingsSummary.updates(AppViewModel.UpdateState.Idle, "0.10.0"))
-    }
-
-    /** Grey "For bug reports" (owner); red only while a serious problem is newer than the last visit. */
-    @Test fun diagnostics() {
-        fun e(l: Problems.Level, last: Long = 100) = Problems.Entry(l, "a", "m${l.name}", null, 0, last, 1)
-        assertEquals(Summary("For bug reports"), SettingsSummary.diagnostics(emptyList()))
-        assertEquals(Summary("For bug reports · 2 notes"), SettingsSummary.diagnostics(listOf(e(Problems.Level.WARN), e(Problems.Level.INFO))))
-        assertEquals(Summary("1 new problem", Summary.Attention.PROBLEM),
-            SettingsSummary.diagnostics(listOf(e(Problems.Level.WARN), e(Problems.Level.ERROR)), seenMs = 50))
-        // looked at: grey again
-        assertEquals(Summary("For bug reports · 2 notes"),
-            SettingsSummary.diagnostics(listOf(e(Problems.Level.WARN), e(Problems.Level.ERROR)), seenMs = 200))
-    }
-
-    /** Developer tools only after 7 taps on the version (remembered) – also in the debug builds testers get (Arch H1). */
-    @Test fun developerTools() {
-        assertFalse(DevToolsUnlock.unlocked(6))
-        assertTrue(DevToolsUnlock.unlocked(7))
-        assertFalse(DevToolsUnlock.shown(unlocked = false))
-        assertTrue(DevToolsUnlock.shown(unlocked = true))
-        // the slice shows them only after the unlock (SettingsFlowTest.developerToolsAreHiddenUntilUnlockedAndStayUnlocked); a debug
-        // flag can only come back in :app (no BuildConfig in :state): the forwarder and the store adapter. A missing anchor fails.
-        val vm = File("src/main/java/com/onpath/app/ui/AppViewModel.kt").readText()
-        assertTrue("anchor: val devToolsShown", vm.contains("val devToolsShown"))
-        assertFalse(vm.substringAfter("val devToolsShown").substringBefore("\n").contains("DEBUG"))
-        assertTrue("anchor: the store adapter", vm.contains("override var devToolsUnlocked") && vm.contains("override var diagnosticsSeenMs"))
-        assertFalse(vm.substringAfter("override var devToolsUnlocked").substringBefore("override var diagnosticsSeenMs").contains("DEBUG"))
-        // tester review 2026-11-07: Settings hides them unless told otherwise (a caller that forgets the flag shows nothing)
-        val screen = File("src/main/java/com/onpath/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen.contains("    devTools: Boolean = false,\n"))
-        assertTrue(screen.contains("private fun AboutSection(version: String, devTools: Boolean = false,"))
-        assertTrue(File("src/main/java/com/onpath/app/MainActivity.kt").readText().contains("devTools = vm.settingsSlice.devToolsShown,"))
-    }
-
-    /** "Your settings" first, then the smaller "App" group. */
-    @Test fun twoGroups() {
-        assertEquals(listOf(SettingsPage.PACE, SettingsPage.POI, SettingsPage.MAP, SettingsPage.NAVIGATION, SettingsPage.OFFLINE_MAPS,
-            SettingsPage.BACKUP, SettingsPage.SYNC), SettingsPage.entries.filter { !it.app })
-        assertEquals(listOf(SettingsPage.PHONE, SettingsPage.UPDATES, SettingsPage.PRIVACY, SettingsPage.DIAGNOSTICS, SettingsPage.ABOUT),
-            SettingsPage.entries.filter { it.app })
+            SettingsSummary.aboutPage("0.10.0", AppViewModel.UpdateState.Available(rel), emptyList()))
     }
 
     /**
@@ -258,31 +222,28 @@ class SettingsPagesTest {
      */
     @Test fun phoneSetupPlaceInList() {
         val all = SettingsPage.entries.toList()
+        val top = all.filter { it.top }
         val good = PhoneState(sdk = 35, location = LocationGrant.PRECISE,
             vibrationFelt = Felt.YES)
         fun groups(s: PhoneState?) = SettingsSummary.groups(all, s?.let { PhoneCheck.all(it) })
-        val normal = listOf(TopicGroup.YOURS to all.filter { !it.app }, TopicGroup.APP to all.filter { it.app })
+        val normal = listOf(TopicGroup.YOURS to top.filter { !it.app }, TopicGroup.APP to top.filter { it.app })
 
-        // all fine / no phone checks at all: the usual two groups, Phone setup first in "App"
+        // all fine / no phone checks at all: the usual two groups of the six
         assertEquals(normal, groups(good))
         assertEquals(normal, groups(null))
         assertEquals(false, SettingsSummary.phoneNeeded(PhoneCheck.all(good.copy(notificationsOn = false))))
-        // recommended steps open: on top too (amber), not in "App"
-        val onTop = listOf(TopicGroup.URGENT to listOf(SettingsPage.PHONE), TopicGroup.YOURS to all.filter { !it.app },
-            TopicGroup.APP to all.filter { it.app && it != SettingsPage.PHONE })
+        // a step open: Navigation (it holds Phone setup) on top, not in "Your settings"
+        val onTop = listOf(TopicGroup.URGENT to listOf(SettingsPage.NAVIGATION),
+            TopicGroup.YOURS to top.filter { !it.app && it != SettingsPage.NAVIGATION }, TopicGroup.APP to top.filter { it.app })
         assertEquals(onTop, groups(good.copy(notificationsOn = false, backgroundRestricted = true)))
         // a Samsung after „Später“ on the brand page: the one open step keeps it on top – the reminder lives here
         assertEquals(onTop, groups(good.copy(manufacturer = "samsung")))
         assertEquals(normal, groups(good.copy(manufacturer = "samsung", brandDone = true)))
 
-        // a tour need (no location access): Phone setup alone on top, not in "App" any more
+        // a tour need (no location access): Navigation alone on top
         val noLoc = good.copy(location = LocationGrant.NONE)
         assertEquals(true, SettingsSummary.phoneNeeded(PhoneCheck.all(noLoc)))
-        assertEquals(listOf(TopicGroup.URGENT to listOf(SettingsPage.PHONE), TopicGroup.YOURS to all.filter { !it.app },
-            TopicGroup.APP to all.filter { it.app && it != SettingsPage.PHONE }), groups(noLoc))
-        // the topic hidden (older screens): nothing on top
-        assertEquals(listOf(TopicGroup.YOURS to all.filter { !it.app }, TopicGroup.APP to all.filter { it.app && it != SettingsPage.PHONE }),
-            SettingsSummary.groups(all - SettingsPage.PHONE, PhoneCheck.all(noLoc)))
+        assertEquals(onTop, groups(noLoc))
     }
 
     /** The open steps (owner 2026-11-08): required + recommended not done; optional ones never count. */
@@ -303,19 +264,19 @@ class SettingsPagesTest {
     // ---- from SyncSettingsTest.kt ----
     // Settings → Browser sync: the list line and the status line of the last pass follow the Messages rules.
     @Test fun listLine() {
-        assertEquals(Summary("Not paired · your plans in the web planner too"), SettingsSummary.sync(SyncUi()))
-        assertEquals(Summary("Paired with Chrome on Linux"), SettingsSummary.sync(SyncUi(paired = true, peer = "Chrome on Linux")))
-        assertEquals(Summary("Paired with a browser"), SettingsSummary.sync(SyncUi(paired = true)))
-        // offline is no problem worth red; a refused / unreadable / not saved pass is
-        assertEquals(Summary.Attention.NONE, SettingsSummary.sync(SyncUi(paired = true, problem = SyncProblem.Offline)).attention)
-        assertEquals(Summary.Attention.PROBLEM, SettingsSummary.sync(SyncUi(paired = true, problem = SyncProblem.NewerApp(1))).attention)
-        // a scanned code waits for an answer
-        assertEquals(Summary("Pair with this browser?", Summary.Attention.ACCENT), SettingsSummary.sync(SyncUi(askCheck = "395 514")))
+        // the browser card on the Settings list (owner 2026-11-28 11:14): one line – Not connected / Connected (amber with a problem)
+        assertEquals(PairCardState.OFF, PairCardState.of(SyncUi()))
+        assertEquals(PairCardState.OFF, PairCardState.of(SyncUi(paired = true, browser = com.onpath.app.plansync.BrowserLink.UNPAIRED)))
+        assertEquals(PairCardState.ON, PairCardState.of(SyncUi(paired = true, peer = "Chrome on Linux")))
+        assertEquals(PairCardState.ON, PairCardState.of(SyncUi(paired = true, problem = SyncProblem.Offline)))
+        assertEquals(PairCardState.TROUBLE, PairCardState.of(SyncUi(paired = true, problem = SyncProblem.NewerApp(1))))
+        assertEquals("Not connected", Txt.s(Res.string.sync_card_off))
+        assertEquals("Connected", Txt.s(Res.string.sync_card_on))
     }
 
     /**
      * After Pair (owner 2026-10-30): a pairing made – the first one or another browser joining (A-017) – goes straight
-     * back to the Plan screen with "Paired. …" + OK; already paired or a failure stays on the pairing step, no note.
+     * back to the Plan screen with "Connected. …" + OK; already paired or a failure stays on the pairing step, no note.
      */
     @Test fun pairLanding() {
         val onSync = PairLanding.Screens(settingsOpen = true, settingsPage = SettingsPage.SYNC, routesOpen = false, note = null)
@@ -324,13 +285,20 @@ class SettingsPagesTest {
         assertEquals(plan, PairLanding.after(PairResult.JOINED, onSync))
         // Settings opened over My routes: both close, the Plan map shows
         assertEquals(plan, PairLanding.after(PairResult.JOINED, onSync.copy(routesOpen = true)))
+        // started in Meine Touren (Chriss 2026-11-30 21:15): back there, said in a line of that page, not on the map
+        val inRoutes = onSync.copy(routesOpen = true)
+        val routes = PairLanding.Screens(settingsOpen = false, settingsPage = null, routesOpen = true, note = SyncNote.PAIRED)
+        assertEquals(routes, PairLanding.after(PairResult.PAIRED, inRoutes, fromRoutes = true))
+        assertEquals(routes, PairLanding.after(PairResult.JOINED, inRoutes, fromRoutes = true))
+        assertEquals("Meine Touren is closed meanwhile: the map", plan, PairLanding.after(PairResult.PAIRED, onSync, fromRoutes = true))
+        assertEquals(inRoutes, PairLanding.after(PairResult.JOIN_FAILED, inRoutes, fromRoutes = true))
         // nothing made: stay where the user is, no note
         assertEquals(onSync, PairLanding.after(PairResult.ALREADY, onSync))
         assertEquals(onSync, PairLanding.after(PairResult.NOT_STORED, onSync))
         assertEquals(onSync, PairLanding.after(PairResult.JOIN_FAILED, onSync))
         // a failure never leaves an older note behind
         assertEquals(onSync, PairLanding.after(PairResult.JOIN_FAILED, onSync.copy(note = SyncNote.PAIRED)))
-        assertEquals("Paired. What you save in the browser comes to your phone – everything is kept there.",
+        assertEquals("Connected. What you save in the browser comes to your phone – everything is kept there.",
             Txt.s(Res.string.sync_paired_plan))
         val before = Locale.getDefault()
         Locale.setDefault(Locale.GERMANY)
@@ -342,25 +310,29 @@ class SettingsPagesTest {
 
     /**
      * After Unpair (owner 2026-10-30: as simple as pairing): the one question, then straight back to the Plan screen
-     * with "Unpaired. …" + OK; the server not reached → the same strip asks to unpair the browser too; the phone could
+     * with "Disconnected. …" + OK; the server not reached → the same strip asks to unpair the browser too; the phone could
      * not forget the pairing → stay on Browser sync (its red line), no strip.
      */
     @Test fun unpairLanding() {
         val onSync = PairLanding.Screens(settingsOpen = true, settingsPage = SettingsPage.SYNC, routesOpen = false, note = null)
         fun plan(n: SyncNote) = PairLanding.Screens(settingsOpen = false, settingsPage = null, routesOpen = false, note = n)
-        // the mailbox ended (or was gone already): Plan + "Unpaired. …"
+        // the mailbox ended (or was gone already): Plan + "Disconnected. …"
         assertEquals(plan(SyncNote.UNPAIRED), PairLanding.afterUnpair(200, onSync))
         assertEquals(plan(SyncNote.UNPAIRED), PairLanding.afterUnpair(404, onSync))
         assertEquals(plan(SyncNote.UNPAIRED), PairLanding.afterUnpair(410, onSync.copy(routesOpen = true)))
         // offline (-1) or another answer: unpaired on the phone anyway – the strip with the extra sentence
         assertEquals(plan(SyncNote.UNPAIRED_OFFLINE), PairLanding.afterUnpair(-1, onSync))
         assertEquals(plan(SyncNote.UNPAIRED_OFFLINE), PairLanding.afterUnpair(503, onSync))
-        // an older "Paired. …" never stays behind
+        // started in Meine Touren: back there
+        assertEquals(PairLanding.Screens(false, null, routesOpen = true, note = SyncNote.UNPAIRED), PairLanding.afterUnpair(200, onSync.copy(routesOpen = true), fromRoutes = true))
+        assertEquals(PairLanding.Screens(false, null, routesOpen = true, note = SyncNote.UNPAIRED_OFFLINE), PairLanding.afterUnpair(-1, onSync.copy(routesOpen = true), fromRoutes = true))
+        assertEquals(plan(SyncNote.UNPAIRED), PairLanding.afterUnpair(200, onSync, fromRoutes = true))
+        // an older "Connected. …" never stays behind
         assertEquals(plan(SyncNote.UNPAIRED), PairLanding.afterUnpair(200, onSync.copy(note = SyncNote.PAIRED)))
         // not forgotten here: stay, no strip
         assertEquals(onSync, PairLanding.afterUnpair(PairLanding.UNPAIR_NOT_STORED, onSync.copy(note = SyncNote.PAIRED)))
-        assertEquals("Unpaired. Your plans stay on your phone.", Txt.s(Res.string.sync_unpaired_plan))
-        assertEquals("Unpaired. Your plans stay on your phone – the browser couldn't be reached, unpair it there too.",
+        assertEquals("Disconnected. Your plans stay on your phone.", Txt.s(Res.string.sync_unpaired_plan))
+        assertEquals("Disconnected. Your plans stay on your phone – the browser couldn't be reached, disconnect it there too.",
             Txt.s(Res.string.sync_unpaired_plan_offline))
         val before = Locale.getDefault()
         Locale.setDefault(Locale.GERMANY)
@@ -409,69 +381,48 @@ class SettingsPagesTest {
         } finally { TimeZone.setDefault(zone) }
     }
 
-    /** The ☰ item and its amber dot (owner 2026-10-30): only for a problem worth a look – never for plain offline. */
+    /** The amber of the browser row (Chriss 2026-11-30; before, the dot on ☰ – owner 2026-10-30): only for a problem worth a look – never for plain offline. */
     @Test fun menuDotRule() {
         val now = 1_761_150_000_000L
         val h = 3_600_000L
         val ok = SyncState(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 48 * h, checkedMs = now - 59_990)
-        assertNull(SyncMenuUi.attention(ok))
-        assertNull("not paired", SyncMenuUi.attention(SyncState()))
-        assertNull("offline is never a dot", SyncMenuUi.attention(ok.copy(problem = SyncProblem.Offline, lastOkMs = now - 30 * h, checkedMs = now)))
-        assertEquals(SyncAttention.FULL, SyncMenuUi.attention(ok.copy(problem = SyncProblem.Refused(507, "full"))))
-        assertEquals(SyncAttention.REFUSED, SyncMenuUi.attention(ok.copy(problem = SyncProblem.Refused(503, null))))
-        assertEquals(SyncAttention.STORAGE, SyncMenuUi.attention(ok.copy(problem = SyncProblem.Storage)))
-        assertEquals(SyncAttention.ENDED, SyncMenuUi.attention(SyncState(ended = true)))
+        assertNull(SyncTrouble.attention(ok))
+        assertNull("not paired", SyncTrouble.attention(SyncState()))
+        assertNull("offline is never a dot", SyncTrouble.attention(ok.copy(problem = SyncProblem.Offline, lastOkMs = now - 30 * h, checkedMs = now)))
+        assertEquals(SyncAttention.FULL, SyncTrouble.attention(ok.copy(problem = SyncProblem.Refused(507, "full"))))
+        assertEquals(SyncAttention.REFUSED, SyncTrouble.attention(ok.copy(problem = SyncProblem.Refused(503, null))))
+        assertEquals(SyncAttention.STORAGE, SyncTrouble.attention(ok.copy(problem = SyncProblem.Storage)))
+        assertEquals(SyncAttention.ENDED, SyncTrouble.attention(SyncState(ended = true)))
         // the last pass (online) ended > 6 h after the last good one: a look
         val stale = ok.copy(lastOkMs = now - 7 * h, checkedMs = now)
-        assertEquals(SyncAttention.STALE, SyncMenuUi.attention(stale))
-        assertNull("6 h are not yet over", SyncMenuUi.attention(stale.copy(lastOkMs = now - 5 * h)))
+        assertEquals(SyncAttention.STALE, SyncTrouble.attention(stale))
+        assertNull("6 h are not yet over", SyncTrouble.attention(stale.copy(lastOkMs = now - 5 * h)))
         assertNull("no pass since the good one 7 h ago (background, a tour, another screen)",
-            SyncMenuUi.attention(ok.copy(lastOkMs = now - 7 * h, checkedMs = now - 7 * h + 10)))
-        assertNull("no pass yet in this run of the app", SyncMenuUi.attention(ok.copy(lastOkMs = now - 7 * h, checkedMs = 0)))
-        assertNull("paired 1 h ago, nothing good yet: wait", SyncMenuUi.attention(ok.copy(lastOkMs = 0, sinceMs = now - h, checkedMs = now)))
-        assertEquals(SyncAttention.STALE, SyncMenuUi.attention(ok.copy(lastOkMs = 0, sinceMs = now - 7 * h, checkedMs = now)))
+            SyncTrouble.attention(ok.copy(lastOkMs = now - 7 * h, checkedMs = now - 7 * h + 10)))
+        assertNull("no pass yet in this run of the app", SyncTrouble.attention(ok.copy(lastOkMs = now - 7 * h, checkedMs = 0)))
+        assertNull("paired 1 h ago, nothing good yet: wait", SyncTrouble.attention(ok.copy(lastOkMs = 0, sinceMs = now - h, checkedMs = now)))
+        assertEquals(SyncAttention.STALE, SyncTrouble.attention(ok.copy(lastOkMs = 0, sinceMs = now - 7 * h, checkedMs = now)))
         // newer app / not saved: the Settings page says it, no dot (owner's list)
-        assertNull(SyncMenuUi.attention(ok.copy(problem = SyncProblem.NewerApp(1))))
-    }
-
-    @Test fun menuItemLines() {
-        val now = 1_761_150_000_000L
-        val ok = SyncState(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 86_400_000, checkedMs = now - 60_000)
-        assertEquals(SyncMenuUi(true, "Pixel 8 ↔ Chrome on Linux · synced 1 min ago", null), SyncMenuUi.of(ok, "Pixel 8", now))
-        assertEquals("Pixel 8 ↔ browser", SyncMenuUi.of(ok.copy(peer = null, lastOkMs = 0, checkedMs = 0), "Pixel 8", now).line)
-        assertEquals(SyncMenuUi(true, "Browser sync is full", SyncAttention.FULL),
-            SyncMenuUi.of(ok.copy(problem = SyncProblem.Refused(507, null)), "Pixel 8", now))
-        assertEquals(SyncMenuUi(false, "Pairing ended in the browser", SyncAttention.ENDED), SyncMenuUi.of(SyncState(ended = true), "Pixel 8", now))
-        assertEquals(SyncMenuUi(), SyncMenuUi.of(SyncState(), "Pixel 8", now))
+        assertNull(SyncTrouble.attention(ok.copy(problem = SyncProblem.NewerApp(1))))
     }
 
     /**
-     * Field bug 2026-10-31: the browser unpaired itself, the phone still has its pairing. ☰ reads "Pair with browser"
-     * again with the grey "Unpaired in the browser" – no amber, no dot (the user's own action), and no "1 min ago" of
+     * Field bug 2026-10-31: the browser unpaired itself, the phone still has its pairing. ☰ reads "Connect to browser"
+     * again with the grey "Disconnected in the browser" – no amber, no dot (the user's own action), and no "1 min ago" of
      * the phone's own pass as if the browser was seen. Just paired, no browser hello yet: [waitingForTheBrowser].
      */
     @Test fun unpairedInTheBrowser() {
         val now = 1_761_150_000_000L
         val ok = SyncState(paired = true, peer = null, lastOkMs = now - 60_000, sinceMs = now - 86_400_000, checkedMs = now - 60_000)
         val gone = ok.copy(browser = BrowserLink.UNPAIRED)
-        assertEquals(SyncMenuUi(false, "Unpaired in the browser", null), SyncMenuUi.of(gone, "Pixel 8", now))
-        assertNull(SyncMenuUi.attention(gone))
+        assertNull(SyncTrouble.attention(gone))
         // a real problem still wins (amber, the page)
-        assertEquals(SyncAttention.FULL, SyncMenuUi.of(gone.copy(problem = SyncProblem.Refused(507, null)), "Pixel 8", now).warning)
+        assertEquals(SyncAttention.FULL, SyncTrouble.attention(gone.copy(problem = SyncProblem.Refused(507, null))))
         // Settings list line + the page's state
         val ui = SyncUi.of(gone, askCheck = null)
         assertTrue(ui.unpairedInBrowser)
-        assertEquals(Summary("Unpaired in the browser"), SettingsSummary.sync(ui))
-        assertEquals(Summary("Unpaired in the browser"), SettingsSummary.sync(ui.copy(problem = SyncProblem.Offline)))
         assertEquals(false, SyncUi.of(ok.copy(browser = BrowserLink.WAITING), null).unpairedInBrowser)
         assertEquals(false, SyncUi.of(SyncState(browser = BrowserLink.UNPAIRED), null).unpairedInBrowser)
-        // German
-        val before = Locale.getDefault()
-        try {
-            Locale.setDefault(Locale.GERMAN)
-            assertEquals("Im Browser getrennt", SyncMenuUi.of(gone, "Pixel 8", now).line)
-            assertEquals("Pixel 8 ↔ Chrome · abgeglichen vor 1 min", SyncMenuUi.of(ok.copy(peer = "Chrome"), "Pixel 8", now).line)
-        } finally { Locale.setDefault(before) }
     }
 
     /**
@@ -483,45 +434,14 @@ class SettingsPagesTest {
         val now = 1_761_150_000_000L
         val ok = SyncState(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 86_400_000, checkedMs = now - 60_000)
         val waiting = ok.copy(browser = BrowserLink.WAITING)
-        assertEquals(SyncMenuUi(true, "Waiting for the browser …", null, waiting = true), SyncMenuUi.of(waiting, "Pixel 8", now))
-        assertEquals(SyncMenuUi(true, "Waiting for the browser …", null, waiting = true),
-            SyncMenuUi.of(waiting.copy(afterTour = true), "Pixel 8", now))
-        assertNull(SyncMenuUi.attention(waiting))
+        assertNull(SyncTrouble.attention(waiting))
         // a real problem still wins (amber)
-        assertEquals(SyncAttention.FULL, SyncMenuUi.of(waiting.copy(problem = SyncProblem.Refused(507, null)), "Pixel 8", now).warning)
-        // connected during a tour: the routes come after it
-        assertEquals(SyncMenuUi(true, "Plans sync after the tour", null), SyncMenuUi.of(ok.copy(afterTour = true), "Pixel 8", now))
+        assertEquals(SyncAttention.FULL, SyncTrouble.attention(waiting.copy(problem = SyncProblem.Refused(507, null))))
         // Settings: list line + the page's state
         val ui = SyncUi.of(waiting.copy(afterTour = true), askCheck = null)
         assertTrue(ui.waiting); assertTrue(ui.afterTour)
-        assertEquals(Summary("Waiting for the browser …"), SettingsSummary.sync(ui))
-        assertEquals(Summary("Waiting for the browser …"), SettingsSummary.sync(ui.copy(problem = SyncProblem.Offline)))
         assertEquals(false, SyncUi.of(ok, null).waiting)
         assertEquals(false, SyncUi.of(SyncState(afterTour = true), null).afterTour)
-        val before = Locale.getDefault()
-        try {
-            Locale.setDefault(Locale.GERMAN)
-            assertEquals("Wartet auf den Browser …", SyncMenuUi.of(waiting, "Pixel 8", now).line)
-            assertEquals("Pläne gleichen sich nach der Tour ab", SyncMenuUi.of(ok.copy(afterTour = true), "Pixel 8", now).line)
-        } finally { Locale.setDefault(before) }
-    }
-
-    /**
-     * The ☰ item is one plain line (owner 2026-11-07): "Browser-Kopplung" while paired here (also waiting for the browser
-     * or with a problem), "Mit Browser koppeln" when not paired or the browser unpaired itself; the state only in the icon.
-     */
-    @Test fun menuLabelIsOnePlainLine() {
-        val now = 1_000_000_000_000L
-        val ok = SyncState(paired = true, peer = "Chrome", lastOkMs = now - 60_000, checkedMs = now, sinceMs = now - 3_600_000)
-        assertTrue(SyncMenuUi.of(ok, "Pixel 8", now).labelPaired)
-        assertTrue(SyncMenuUi.of(ok.copy(browser = BrowserLink.WAITING), "Pixel 8", now).labelPaired)
-        assertTrue(SyncMenuUi.of(ok.copy(problem = SyncProblem.Storage), "Pixel 8", now).labelPaired)
-        assertEquals(false, SyncMenuUi.of(SyncState(), "Pixel 8", now).labelPaired)
-        assertEquals(false, SyncMenuUi.of(ok.copy(browser = BrowserLink.UNPAIRED), "Pixel 8", now).labelPaired)
-        // the pairing ended in the browser: "pair" again, but amber (the reason is read out, not shown)
-        val ended = SyncMenuUi.of(SyncState(ended = true), "Pixel 8", now)
-        assertEquals(false, ended.labelPaired)
-        assertEquals(SyncAttention.ENDED, ended.warning)
     }
 
     /** "Verbunden seit …" (owner 2026-11-07): today with its time, yesterday with its time, else whole calendar days. */
@@ -603,6 +523,7 @@ class SettingsPagesTest {
         assertEquals("For the dot on the map and your track. Your location and tours stay on your phone.", Txt.s(Res.string.setup_loc_why))
         assertEquals("On the next screen: choose “Precise” and “While using the app”.", Txt.s(Res.string.setup_loc_do))
         assertFalse(Txt.s(Res.string.setup_welcome_text).contains("later"))
+        assertEquals("For your position on the map. Your location and tours stay on your phone.", Txt.s(Res.string.setup_first_loc_why))
         val old = Locale.getDefault()
         Locale.setDefault(Locale.GERMANY)
         try {
@@ -610,8 +531,9 @@ class SettingsPagesTest {
             assertTrue(Txt.s(Res.string.setup_bat_do).contains("„Uneingeschränkt“"))
             assertEquals("Für den Punkt auf der Karte und deine Spur. Standort und Touren bleiben auf deinem Handy.", Txt.s(Res.string.setup_loc_why))
             assertEquals("Auf der nächsten Seite: „Genau“ und „Bei Nutzung der App“ wählen.", Txt.s(Res.string.setup_loc_do))
-            assertEquals("OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs. Dafür braucht OnPath ein paar " +
-                "Einstellungen am Handy – etwa eine Minute.", Txt.s(Res.string.setup_welcome_text))
+            // the first start without a welcome page (Chriss 2026-11-30): the first sentence stays, his words for the location
+            assertEquals("OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs.", Txt.s(Res.string.setup_welcome_text))
+            assertEquals("Für deine Position auf der Karte. Standort und Touren bleiben auf deinem Handy.", Txt.s(Res.string.setup_first_loc_why))
         } finally { Locale.setDefault(old) }
     }
 }

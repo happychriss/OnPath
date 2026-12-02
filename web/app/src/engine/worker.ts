@@ -6,6 +6,7 @@ import type { EngineRequest, EngineReply, RouteStats } from './types';
 import { fetchPacked } from '../b64';
 import { tourText } from '../tourtext';
 import { LegStoreIdb } from './legstore';
+import { dataFits, heapNeedMb } from './heapfit';
 
 declare const __BUILD_ID__: string;
 const BUILD = typeof __BUILD_ID__ === 'string' ? __BUILD_ID__ : 'dev';
@@ -20,8 +21,13 @@ interface WasmEngine {
   writeParts(): void;
   route(points: string, activity: string, sac: number): string;
   plan(points: string, activity: string, sac: number, pinned: string, names: string, rounds: number): string;
+  planKept(points: string, activity: string, sac: number, pinned: string, names: string): string;
   historySnap(routed: string, snapped: string): void;
-  planCode(points: string, activity: string, sac: number, pinned: string, names: string, title: string): string;
+  planCode(points: string, activity: string, sac: number, pinned: string, names: string, title: string, anchors: string, trails: number): string;
+  anchorsNow(): string;
+  historyReplace(before: string, after: string): void;
+  anchorsLive(points: string, kept: string): string;
+  planArrive(points: string, json: string): void;
   planParse(text: string): string;
   edit(op: string, points: string, index: number, to: number): string;
   rows(points: string, names: string): string;
@@ -29,21 +35,23 @@ interface WasmEngine {
   searchAddArea(key: string, dir: string): number;
   searchHasArea(key: string): boolean;
   search(text: string, lat: number, lon: number, route: string, category: string): string;
-  searchOnline(text: string, photonJson: string, category: string): string;
+  searchOnline(text: string, photonJson: string, category: string, placesJson: string): string;
   searchCategories(): string;
   searchReset(): void;
   keptState(home: string, favourites: string, code: string): string;
+  routePointCode(name: string, lat: number, lon: number): string;
   keptApply(home: string, favourites: string, op: string, code: string): string;
-  keptStart(home: string, favourites: string, recent: string, all: boolean, lat: number, lon: number): string;
+  keptStart(home: string, favourites: string, recent: string, all: boolean, lat: number, lon: number, fresh: boolean): string;
+  keptStarTapped(code: string, on: boolean): string;
   recentAdd(recent: string, code: string): string;
   insertIndex(points: string, lat: number, lon: number, lineSnapM: number): number;
-  historyRecord(points: string): void;
+  historyRecord(before: string, after: string): void;
   historyStep(op: string, points: string): string;
   historyState(): string;
   historyExport(): string;
   historyImport(text: string): void;
   gesture(menuOpen: boolean, marker: number, poi: boolean, planEmpty: boolean): string;
-  pointMenu(index: number, count: number, isPlace: boolean, roundTrip: boolean, points: string): string;
+  pointMenu(index: number, count: number, isPlace: boolean, roundTrip: boolean, points: string, keep: boolean): string;
   fromMeBlocked(status: string, hasFix: boolean): string;
   googleMaps(name: string, lat: number, lon: number, label: string): string;
   poiMenu(kind: string, name: string, ele: string, lat: number, lon: number): string;
@@ -51,33 +59,55 @@ interface WasmEngine {
   activities(): string;
   problems(): string;
   longRoute(points: string, activity: string, multiDay: boolean): string;
-  planCancel(cause: string, canUndo: boolean, canRedo: boolean): string;
+  planCancel(cause: string, points: string, activity: string, sac: number, why: string): string;
+  runHead(points: string, activity: string, sac: number, askLong: boolean, pinned: string): string;
+  runLongAnswer(yes: boolean, points: string): void;
+  runEnd(gen: number, outcome: string, rounds: number, names: string): void;
+  settleStep(names: string): string;
+  runSlowAnswer(wait: boolean): void;
+  runPlanAnyway(points: string): void;
+  runRoutedBefore(points: string): void;
   gpxRead(data: Int8Array, fileName: string, activity: string, sac: number): string;
   planFromTrack(track: string, activity: string, sac: number): string;
+  trackToPlan(plan: string, segments: string, waypoints: string, activity: string, sac: number): string;
   paceSet(hike: string, bike: string): string;
   paceChoices(activity: string): string;
   planTime(points: string, activity: string, sac: number): string;
   rangeStats(points: string, activity: string, sac: number, fromM: number, toM: number): string;
   mapTexts(): string;
   suggest(op: string, json: string): string;
-  planCodeTour(points: string, activity: string, sac: number, pinned: string, names: string, title: string, tour: string): string;
+  planCodeTour(points: string, activity: string, sac: number, pinned: string, names: string, title: string, tour: string, anchors: string,
+    trails: number, ends: string): string;
   legsWanted(points: string, activity: string, sac: number): string;
   legGive(name: string, text: string): void;
+  /** The phone's leg store bounds (LegFiles.MAX_FILES / MAX_BYTES): `{"files":…,"bytes":…}`. */
+  legLimits(): string;
   legsTaken(): string;
   legText(name: string): string;
   legsLast(): string;
+  detourStart(): string;
+  detourAt(i: number): string;
+  detourGaps(names: string): string;
 }
 
 /** Small synchronous calls the page may make by name (the app's pure UI rules – see client.ts). */
-const CALLS = new Set(['historyRecord', 'historySnap', 'historyStep', 'historyState', 'historyImport', 'gesture', 'pointMenu', 'placeMenu', 'holdOnMap', 'placeBeside', 'locateLabel', 'fromMeBlocked', 'googleMaps', 'poiMenu', 'gpx', 'activities',
+const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'historyRecord', 'historySnap', 'historyStep', 'historyState', 'historyImport', 'gesture', 'pointMenu', 'placeMenu', 'placeEdit', 'holdOnMap', 'placeBeside', 'locateLabel', 'fromMeBlocked', 'googleMaps', 'poiMenu', 'gpx', 'activities',
   // web UI rules (WebUi.kt): route name proposal (Save), POI kind filters (Map content)
   'routeName', 'poiKinds', 'poiFilter',
+  // the online search's requests (the app's PhotonProvider.requests – the page sends exactly these)
+  'photonUrls',
   // the app's map look per activity (map/ActivityLayers.kt): layer visibility + hiking band filter
   'activityLayers',
   // the app's pace setting (WebPace.kt): set the two levels, the drop-down's pace section, the last plan's time again
   'paceSet', 'paceChoices', 'planTime', 'rangeStats',
   // the app's plan rules before routing (WebPlanRules.kt): long-route question, what Cancel does
   'longRoute', 'planCancel',
+  // the route run's head (the app's PlanRecalcState.begin + RouteRun in WebPlanChain): asked before each run
+  'runHead', 'runLongAnswer', 'runEnd', 'runSlowAnswer', 'runPlanAnyway', 'runRoutedBefore',
+  // the browser's routing speed + memory for the long-leg question (RouteCost, owner 2026-11-27)
+  'costSet', 'costFactor',
+  // the idle settling of a plan with detour points (WebApi.settleStep – the app's PlanSettle, one leg a call)
+  'settleStep',
   // the app's texts for map areas on demand and waits (WebMaps.kt)
   'mapTexts',
   // plan sync (WebSync.kt – the app's com.onpath.app.sync)
@@ -91,16 +121,18 @@ const CALLS = new Set(['historyRecord', 'historySnap', 'historyStep', 'historySt
   'syncSetFavourite', 'syncPlanFacts',
   // sync fields 7 / 8 (web-sync.md §5.2): Save with this engine's routing; the diagnostics line
   'syncSaveRouted', 'routingInfo',
+  // the detour hint (WebApi detourStart / detourAt / detourGaps – the app's PlanDetourCheck), point by point after a route
+  'detourStart', 'detourAt', 'detourGaps',
   // the app's search chips and a fresh search (WebSearch.kt: SearchKinds.Category, SearchSession's kept list)
   'searchCategories', 'searchReset',
   // kept places and „Zuletzt gesucht“ (WebKept.kt – the app's SavedPlaces / SearchStore.addRecent, owner 2026-11-15)
-  'keptState', 'keptApply', 'keptStart', 'recentAdd',
+  'keptState', 'routePointCode', 'keptApply', 'keptStart', 'keptStarTapped', 'recentAdd',
   // kept places ⇄ the sync (web-sync.md §5.4: the shared PlaceSync)
   'syncPlacesExport', 'syncPlacesImport', 'syncPlacesChanged', 'syncPlaceItems', 'syncPlacesForget',
   // the phone unpaired itself (its hello deleted – the app's guard)
   'syncPhoneGone',
   // the app's shared rules wired since main 2e50efbc: mailbox restart (M4), save as copy (H3), route names, route fit
-  'syncRestart', 'saveKeepsOtherEdit', 'planNewRouteName', 'planCopyName', 'routeFirst', 'routeFitAfterPlace',
+  'syncRestart', 'saveKeepsOtherEdit', 'planNewRouteName', 'planCopyName', 'routeFirst', 'routeFitAfterPlace', 'markedTrailsSet',
   // multi-day tours (WebDays.kt, stages 2 + 3): days, rules R1–R7, a pasted hotel, the trim and the append of a GPX track
   'daysView', 'daysRule', 'hotelText', 'trackCut', 'trackAppend']);
 
@@ -113,6 +145,12 @@ let packed = false; // preview host: rd5 published as <name>.b64.txt (see packed
 /** Tests only (?slowRoute=ms): the router held this long before it routes and at every leg – a slow router, blocking the
  * worker like BRouter on a 600 km plan (robust-smoke 9: the calculation phase of the load card, Cancel). 0 = off. */
 let slowMs = 0;
+/** Tests only (?slowDetour=ms): each step of the detour check held this long – a check that runs long (stop-smoke). */
+let slowDetourMs = 0;
+/** The browser's JS heap limit in MB (config heapMb – Chromium's jsHeapSizeLimit); 0 = not known (Firefox, Safari). */
+let heapMb = 0;
+/** Routing data bytes put into the engine by this worker (they stay in its memory): the memory check counts them too. */
+let loadedBytes = 0;
 const hold = () => { if (!slowMs) return; const end = performance.now() + slowMs; while (performance.now() < end) { /* expected: a test's slow router */ } };
 const loadMs = { engine: 0 };
 
@@ -131,6 +169,8 @@ function getEngine(): Promise<WasmEngine> {
     const { exports } = await TeaVM.wasmGC.load(new URL('engine/onpath-web-engine.wasm?v=' + BUILD, base).href);
     exports.init('/onpath');
     exports.setLanguage(lang); // the page's language (i18n.ts) for the app's texts the engine writes
+    try { const l = JSON.parse(exports.legLimits()); legStore.setLimits(Number(l.files), Number(l.bytes)); }
+    catch (e) { note('routing', 'Leg store: no bounds from the engine – legs are not stored', e); }
     const list: string[] = await (await fetch(new URL('brouter/index.json?v=' + BUILD, base))).json();
     await Promise.all(list.map(async (f) => {
       const buf = await (await fetch(new URL('brouter/' + f + '?v=' + BUILD, base))).arrayBuffer();
@@ -159,6 +199,9 @@ function keep<T>(cache: Map<string, Promise<T>>, key: string, p: Promise<T>): Pr
 class Transient extends Error {}
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** The page stopped this download on purpose (Abbrechen, a newer edit – owner 2026-11-27 „Laden stoppt auch“). */
+const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === 'AbortError';
+
 /** fetch with one retry after 1.5 s when the network fails or the server is busy (429 / 5xx). */
 async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
@@ -168,7 +211,7 @@ async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
       if (r.status === 429 || r.status >= 500) throw new Transient(`${url}: HTTP ${r.status}`);
       return r;
     } catch (e) {
-      if (e instanceof Transient || attempt > 0) throw e;
+      if (e instanceof Transient || attempt > 0 || isAbort(e)) throw e; // an abort (Abbrechen) is never tried again
       await pause(1500); // expected: offline for a moment – once more
     }
   }
@@ -182,12 +225,12 @@ const whole = new Map<string, Promise<Uint8Array | null>>();
  * Bytes [from, to] of a file. Uses an HTTP range request; a server that ignores ranges (answers 200 with the whole
  * file, e.g. a simple static host for a small test area) still works – the file is kept once and sliced.
  */
-async function range(url: string, from: number, to: number, onBytes?: (n: number) => void): Promise<{ bytes: Uint8Array; total: number } | null> {
+async function range(url: string, from: number, to: number, onBytes?: (n: number) => void, signal?: AbortSignal): Promise<{ bytes: Uint8Array; total: number } | null> {
   if (packed && !whole.has(url)) keep(whole, url, fetchPacked(url));
   let all = await whole.get(url);
   if (whole.has(url) && !all) return null;
   if (!all) {
-    const r = await fetchRetry(url, { headers: { Range: `bytes=${from}-${to}` } });
+    const r = await fetchRetry(url, { headers: { Range: `bytes=${from}-${to}` }, signal });
     if (r.status === 404) return null;
     if (r.status === 206) {
       const total = Number((r.headers.get('Content-Range') ?? '').split('/')[1] ?? NaN);
@@ -235,15 +278,15 @@ const byteListeners = new Set<() => void>();
 const heard = () => { for (const f of byteListeners) f(); };
 
 /** The tile's part layout (its head and tail go to the engine once); null when there is no such file. */
-function layout(e: WasmEngine, tile: string): Promise<number[] | null> {
+function layout(e: WasmEngine, tile: string, signal?: AbortSignal): Promise<number[] | null> {
   let p = layoutLoads.get(tile);
   if (!p) {
     p = (async () => {
       const url = new URL(tile, segments).href;
-      const head = await range(url, 0, 199);
+      const head = await range(url, 0, 199, undefined, signal);
       if (!head) return null; // no data there: BRouter answers "no routing data"
       const ends = partEnds(head.bytes);
-      const tail = await range(url, ends[24], head.total - 1);
+      const tail = await range(url, ends[24], head.total - 1, undefined, signal);
       e.putLayout(tile, new Int8Array(head.bytes.buffer), new Int8Array(tail?.bytes.buffer ?? new ArrayBuffer(0)));
       return ends;
     })();
@@ -253,11 +296,27 @@ function layout(e: WasmEngine, tile: string): Promise<number[] | null> {
 }
 
 /**
+ * The routing data bytes [points] still need (parts not in the engine yet – sizes from the files' own index; the small
+ * layouts are fetched for it). For the memory check before a plan (heapfit.ts).
+ */
+async function newDataBytes(e: WasmEngine, points: string, activity: string, signal?: AbortSignal): Promise<number> {
+  const need: [string, number][] = JSON.parse(e.partsNeeded(points, activity));
+  const ends = await Promise.all(need.map(([tile]) => layout(e, tile, signal).catch(() => null)));
+  let sum = 0;
+  need.forEach(([tile, i], k) => {
+    const en = ends[k];
+    if (!en || partSettled.has(tile + '#' + i)) return;
+    sum += Math.max(0, en[i] - (i === 0 ? 200 : en[i - 1]));
+  });
+  return sum;
+}
+
+/**
  * Fetches the parts [points] need that the engine does not have yet (each part once, also when a prefetch and a plan
  * ask at the same time). Returns bytes downloaded by this call.
  */
 async function ensureParts(e: WasmEngine, points: string, activity: string, onNeed?: (bytes: number, done: number) => void,
-  given?: [string, number][]): Promise<number> {
+  given?: [string, number][], signal?: AbortSignal): Promise<number> {
   // the phone's corridor for the activity (OfflineCorridor: 10 km on foot, 20 km by bike; '' = not known → the largest);
   // [given] = the parts a caller worked out itself (round-trip suggestions: all within reach of the start)
   const need: [string, number][] = given ?? JSON.parse(e.partsNeeded(points, activity));
@@ -266,7 +325,7 @@ async function ensureParts(e: WasmEngine, points: string, activity: string, onNe
     // what is still to download (the layouts are small and fetched first), so the page can say how far it is (the load
     // overlay's percent): the sizes come from the files' own index – an honest total, no guess. A part another request
     // is downloading (the prefetch) counts too: this plan waits for it as well.
-    const ends = await Promise.all(need.map(([tile]) => layout(e, tile).catch(() => null)));
+    const ends = await Promise.all(need.map(([tile]) => layout(e, tile, signal).catch(() => null)));
     const open = new Map<string, number>();
     need.forEach(([tile, i], k) => {
       const en = ends[k], key = tile + '#' + i;
@@ -291,16 +350,18 @@ async function ensureParts(e: WasmEngine, points: string, activity: string, onNe
       partGot.set(k, 0);
       p = (async () => {
         try {
-          const ends = await layout(e, tile);
+          // a layout another (now stopped) run was loading: fetched again for this run, not lost
+          const ends = await layout(e, tile, signal).catch((err) => (isAbort(err) && !signal?.aborted ? layout(e, tile, signal) : Promise.reject(err)));
           if (!ends) return 0;
           const start = i === 0 ? 200 : ends[i - 1];
           if (ends[i] <= start) return 0; // empty part (sea / no ways)
-          const part = await range(new URL(tile, segments).href, start, ends[i] - 1, (n) => { partGot.set(k, (partGot.get(k) ?? 0) + n); heard(); });
+          const part = await range(new URL(tile, segments).href, start, ends[i] - 1, (n) => { partGot.set(k, (partGot.get(k) ?? 0) + n); heard(); }, signal);
           if (!part) return 0;
           if (!e.putPart(tile, i, new Int8Array(part.bytes.buffer))) {
             partLoads.delete(k); // a later plan may try again
             throw new Error(`${tile} part ${i} does not fit its index (${part.bytes.length} bytes, expected ${ends[i] - start})`);
           }
+          loadedBytes += part.bytes.length;
           return part.bytes.length;
         } finally { partSettled.add(k); partGot.delete(k); heard(); }
       })();
@@ -309,7 +370,8 @@ async function ensureParts(e: WasmEngine, points: string, activity: string, onNe
       p.catch(() => { partSettled.delete(k); });
       return p.catch((err) => noPart(tile, i, err));
     }
-    return p.then(() => 0, (err) => noPart(tile, i, err)); // someone else's download – counted there
+    // someone else's download – counted there; one a stopped run started (Abbrechen) is fetched again for this run
+    return p.then(() => 0, (err) => (isAbort(err) && !signal?.aborted ? ensureParts(e, '', '', undefined, [[tile, i]], signal) : noPart(tile, i, err)));
   })).finally(stop);
   return sizes.reduce((a, b) => a + b, 0);
 }
@@ -320,6 +382,7 @@ async function ensureParts(e: WasmEngine, points: string, activity: string, onNe
  * TypeError…". The next plan tries the part again (it is not kept as failed).
  */
 function noPart(tile: string, i: number, err: unknown): number {
+  if (isAbort(err)) return 0; // expected: the page stopped the run (Abbrechen) – a half part is not kept, the next run fetches it
   console.warn(`[Problems] WARN routing: ${tile} part ${i} not downloaded – planned without it`, err);
   return 0;
 }
@@ -380,15 +443,22 @@ function legsOut(e: WasmEngine) {
 
 /** Plans the page dropped (a newer edit, Neu, Abbrechen) while they still waited for routing data: never routed. */
 const dropped = new Set<number>();
+/** The routing-data downloads of each plan still waiting for them: a drop stops them (owner 2026-11-27 „Laden stoppt auch“). */
+const loads = new Map<number, AbortController>();
 /** The calls that change the undo / redo history: their reply carries it, for a fresh worker (client.ts restart). */
-const HISTORY = new Set(['historyRecord', 'historySnap', 'historyStep', 'historyImport']);
+// planCancel: its Undo / Redo is a step; the run* calls: the route run's memory travels with it („Plan anyway“, why not routed,
+// an open „Weiter warten?“ – WebPlanChain.runExport)
+const HISTORY = new Set(['planArrive', 'historyReplace', 'historyRecord', 'historySnap', 'historyStep', 'historyImport', 'planCancel',
+  'runHead', 'runLongAnswer', 'runEnd', 'runSlowAnswer', 'runPlanAnyway', 'runRoutedBefore']);
 
 self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
   const req = ev.data;
-  if (req.type === 'drop') { dropped.add(req.target); return; } // no answer: the page already stopped waiting
+  if (req.type === 'drop') { dropped.add(req.target); loads.get(req.target)?.abort(); return; } // no answer: the page already stopped waiting
+  if (req.type === 'stopLoads') { for (const c of loads.values()) c.abort(); return; }
   try {
     if (req.type === 'config') {
-      base = req.base; segments = req.segments; packed = !!req.packed; lang = req.lang ?? 'en'; slowMs = req.slowMs ?? 0;
+      base = req.base; segments = req.segments; packed = !!req.packed; lang = req.lang ?? 'en'; slowMs = req.slowMs ?? 0; slowDetourMs = req.slowDetourMs ?? 0;
+      heapMb = req.heapMb ?? 0;
       let e: WasmEngine;
       try { e = await getEngine(); } catch (err) {
         // the browser cannot compile the engine (Safari < 18.2 has no WasmGC): no reload helps – the page says so
@@ -401,13 +471,24 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       return;
     }
     const e = await getEngine();
+    if (req.type === 'legsGive') {
+      // a stopped / crashed worker's finished legs (the page kept them from its progress replies): into the browser's leg
+      // store, so the next plan (planKept, or a new run) reads them instead of routing them again
+      try { await legStore.write(req.legs); } catch (err) { note('routing', 'Leg store: a stopped run\'s legs not kept – routed again', err); }
+      reply({ id: req.id, ok: true });
+      return;
+    }
     if (req.type === 'encode') {
       const p = req.plan;
       const names = Object.entries(p.names).map(([i, n]) => `${i}\t${n.replace(/[\t\n]/g, ' ')}`).join('\n');
       const pts = p.points.map(([la, lo]) => `${la.toFixed(6)},${lo.toFixed(6)}`).join(';');
+      const anchors = p.live ? e.anchorsLive(pts, p.anchors ?? '') : p.anchors ?? '';
       // a multi-day tour carries its days and night marks (tourText, WebDays.parseTour)
-      reply({ id: req.id, ok: true, code: p.tour ? e.planCodeTour(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '', tourText(p.tour))
-        : e.planCode(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '') });
+      // its own marked-trails level (-1 = none, an old plan's); the open plan's day ends are worked out from its line, a stored one's carried
+      const trails = p.trails ?? -1;
+      reply({ id: req.id, ok: true, code: p.tour ? e.planCodeTour(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '', tourText(p.tour), anchors,
+        trails, p.live ? '' : p.ends ?? '')
+        : e.planCode(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '', anchors, trails) });
       return;
     }
     if (req.type === 'parse') {
@@ -423,18 +504,28 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       return;
     }
     if (req.type === 'search') { reply({ id: req.id, ok: true, text: e.search(req.text, req.lat, req.lon, req.route, req.category ?? '') }); return; }
-    if (req.type === 'searchOnline') { reply({ id: req.id, ok: true, text: e.searchOnline(req.text, req.photon, req.category ?? '') }); return; }
+    if (req.type === 'searchOnline') { reply({ id: req.id, ok: true, text: e.searchOnline(req.text, req.photon, req.category ?? '', req.places ?? '') }); return; }
     if (req.type === 'call') {
       if (!CALLS.has(req.fn)) throw new Error(`unknown engine call ${req.fn}`);
       const fn = (e as unknown as Record<string, (...a: unknown[]) => unknown>)[req.fn];
+      // the long-leg question counts a leg kept in the browser as routed: the stored legs are read first (as before a plan)
+      if (req.fn === 'runHead') await legsIn(e, String(req.args[0]), String(req.args[1]), Number(req.args[2]));
+      if (req.fn === 'detourAt' && slowDetourMs) { const end = performance.now() + slowDetourMs; while (performance.now() < end) { /* expected: a test's slow check */ } }
       const out = fn(...req.args);
-      reply({ id: req.id, ok: true, text: out == null ? '' : String(out), history: HISTORY.has(req.fn) ? e.historyExport() : undefined });
-      if (req.fn === 'historySnap') legsOut(e); // the legs kept under the snapped points (the plan as saved)
+      reply({ id: req.id, ok: true, text: out == null ? '' : String(out), history: HISTORY.has(req.fn) ? e.historyExport() : undefined,
+        anchors: HISTORY.has(req.fn) ? e.anchorsNow() : undefined });
+      // the legs kept under the snapped points (the plan as saved), each settled leg; after a run's end the pieces its
+      // support points cut from a long leg (owner 2026-11-27 – a reload routes them from the browser's store)
+      if (req.fn === 'historySnap' || req.fn === 'settleStep' || req.fn === 'runEnd') legsOut(e);
       return;
     }
     if (req.type === 'prefetch') {
       // the routing data around the map view, while the user looks at the map (the first plan then starts at once)
-      const bytes = await ensureParts(e, `${req.lat.toFixed(6)},${req.lon.toFixed(6)}`, ''); // no plan yet: the largest corridor
+      const ctl = new AbortController(); // Abbrechen stops it too (stopLoads)
+      loads.set(req.id, ctl);
+      let bytes = 0;
+      try { bytes = await ensureParts(e, `${req.lat.toFixed(6)},${req.lon.toFixed(6)}`, '', undefined, undefined, ctl.signal); } // no plan yet: the largest corridor
+      finally { loads.delete(req.id); }
       reply({ id: req.id, ok: true, stats: { bytesFetched: bytes } as RouteStats });
       return;
     }
@@ -448,8 +539,39 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       return;
     }
     if (req.type === 'suggest') { await suggest(e, req); return; }
+    if (req.type === 'planFromTrack' && req.segments != null && req.isPlan) {
+      // an exported plan GPX: the app's TrackToPlanState takes its own points – nothing to route, no routing data
+      reply({ id: req.id, ok: true, text: e.trackToPlan(req.plan ?? '', req.segments, req.waypoints ?? '[]', req.activity, req.sac),
+        problems: JSON.parse(e.problems()) });
+      return;
+    }
+    if (req.type === 'plan' && req.kept) {
+      // only the legs routed already (the leg store – a stopped run's legs were given to it), the rest straight: nothing
+      // downloaded, nothing routed (Abbrechen / a crashed run, owner 2026-11-29 12:52). Only the files' small layouts: a
+      // stored leg is used only while its data has the version it had (WebLegStore – the layout says the tile's date)
+      try { await newDataBytes(e, req.points, req.activity); } catch (err) { note('routing', 'Kept legs: the routing data\'s dates not read', err); }
+      await legsIn(e, req.points, req.activity, req.sac);
+      reply({ id: req.id, ok: true, plan: JSON.parse(e.planKept(req.points, req.activity, req.sac, req.pinned ?? '', req.names ?? '')),
+        problems: JSON.parse(e.problems()) });
+      return;
+    }
     const t0 = performance.now();
-    const fetched = await ensureParts(e, req.points, req.activity ?? '', (bytes, done) => reply({ id: req.id, ok: true, progress: { phase: 'download', bytes, done } }));
+    const ctl = new AbortController();
+    loads.set(req.id, ctl);
+    let fetched = 0;
+    try {
+      if (req.type === 'plan' && heapMb > 0) {
+        // Chromium: the routing data must fit the JS heap – out of memory there takes the whole tab down (heapfit.ts)
+        const more = await newDataBytes(e, req.points, req.activity ?? '', ctl.signal);
+        if (!dataFits(loadedBytes + more, heapMb)) {
+          note('routing', `Plan refused before its download: ${Math.round((loadedBytes + more) / 1e6)} MB routing data need ` +
+            `~${Math.round(heapNeedMb(loadedBytes + more))} MB of a ${heapMb} MB heap`);
+          reply({ id: req.id, ok: false, error: 'memory', memory: true });
+          return;
+        }
+      }
+      fetched = await ensureParts(e, req.points, req.activity ?? '', (bytes, done) => reply({ id: req.id, ok: true, progress: { phase: 'download', bytes, done } }), undefined, ctl.signal);
+    } finally { loads.delete(req.id); }
     if (dropped.delete(req.id)) { reply({ id: req.id, ok: false, error: 'dropped', cancelled: true }); return; } // superseded while downloading
     if (req.type === 'plan') reply({ id: req.id, ok: true, progress: { phase: 'route' } });
     if (req.type === 'planFromTrack') {
@@ -459,9 +581,13 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       const gp = globalThis as unknown as { onpathPlanProgress?: (text: string) => void };
       gp.onpathPlanProgress = (text) => reply({ id: req.id, ok: true, progress: { phase: 'legs', text } }); // "37 %"
       try {
-      reply({ id: req.id, ok: true, text: e.planFromTrack(req.points, req.activity, req.sac), stats: { bytesFetched: fetched } as RouteStats,
+      reply({ id: req.id, ok: true, text: req.segments != null
+        ? e.trackToPlan(req.plan ?? '', req.segments, req.waypoints ?? '[]', req.activity, req.sac)
+        : e.planFromTrack(req.points, req.activity, req.sac), stats: { bytesFetched: fetched } as RouteStats,
         problems: JSON.parse(e.problems()) });
       } finally { gp.onpathPlanProgress = undefined; }
+      // its legs into the browser like a plan's (owner 2026-11-26: a tour made from a track, opened again, routed every leg)
+      legsOut(e);
       return;
     }
     // the plan's legs kept in the browser (a reopened tour, a reload): read before routing – the router then skips them
@@ -477,7 +603,17 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
     const g = globalThis as unknown as { onpathPlanProgress?: (text: string) => void };
     g.onpathPlanProgress = req.type === 'plan' ? (text) => {
       const j = JSON.parse(text) as { done: number; total: number };
-      reply({ id: req.id, ok: true, progress: { phase: 'legs', text: '', done: j.done, total: j.total } });
+      // the legs finished so far go to the page with the report (a message leaves even while the router goes on): a run
+      // stopped (Abbrechen) or crashed later keeps them (owner 2026-11-29 12:52); queued for the store as after the run
+      let legs: [string, string][] | undefined;
+      if (j.done > 0) {
+        try {
+          const names: string[] = JSON.parse(e.legsTaken());
+          legs = names.map((n) => [n, e.legText(n)] as [string, string]).filter(([, t]) => t);
+          if (legs.length) { const l = legs; legsWriting = legsWriting.then(() => legStore.write(l)); } else legs = undefined;
+        } catch (err) { note('routing', 'Leg store: a finished leg not taken – routed again next time', err); }
+      }
+      reply({ id: req.id, ok: true, progress: { phase: 'legs', text: '', done: j.done, total: j.total, legs } });
       hold();
     } : undefined;
     let json: string;

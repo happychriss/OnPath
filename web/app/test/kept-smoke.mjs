@@ -69,10 +69,11 @@ const emptySearch = async (page) => {
     const out = { home: null, favs: [], more: false, recent: [], heads: [], hint: !!document.querySelector('#results .pad') };
     if (!box) return out;
     let part = '';
-    for (const el of box.children) {
+    for (let el of box.children) {
       if (el.classList.contains('smallhead')) { part = el.querySelector('[role=heading]').textContent; out.heads.push(getComputedStyle(el).textTransform === 'uppercase' ? part.toUpperCase() : part); continue; }
       if (el.classList.contains('allfavs')) { out.more = el.textContent; continue; }
-      if (!el.classList.contains('hit')) continue;
+      if (el.classList.contains('favrow')) el = el.querySelector('.hit'); // a favourite row: the row + its star
+      if (!el?.classList.contains('hit')) continue;
       const row = { name: el.querySelector('b').textContent, line: el.querySelector('.muted').textContent, h: el.getBoundingClientRect().height,
         oneLine: el.querySelector('b').getBoundingClientRect().height < 30 };
       if (el.querySelector('.sign.home')) out.home = row;
@@ -92,7 +93,7 @@ const emptySearch = async (page) => {
 
   const vellau = await pickFirst(page, 'Vellau');
   let rows = await menuRows(page);
-  check(rows.join('|') === 'Start here|Round trip from here|Go here|Add to favourites|Open in Google Maps|Remove pin',
+  check(rows.join('|') === 'Set as start|Set as destination|Suggest round trips|Add to favourites|Google Maps|Remove pin',
     `found place's menu: the kept-place row after the route rows, before Google (${rows.join(' · ')})`);
   check(!rows.includes('Set as home') && !rows.includes('Remove home'), 'Zuhause off: no „Set as home“ in the found place\'s menu');
   check(await page.evaluate((sel) => [...document.querySelectorAll(sel)].some((d) =>
@@ -140,6 +141,20 @@ const emptySearch = async (page) => {
   const all = await page.$$eval('#results .hit.compact .sign.fav', (e) => e.length);
   check(all === 1 + more.length && await page.locator('#results .allfavs').count() === 0, `„All favourites ›“: all ${all} shown`);
 
+  // the star on a favourite row (owner 2026-11-28 15:10, the app's search like My routes): a click lets the place go – the
+  // row stays (an empty star) until the search closes – a second click keeps it again; the star never picks the row
+  const kept = () => page.evaluate(() => JSON.parse(localStorage.getItem('onpath.keptPlaces')).favourites.length);
+  const before = await kept();
+  const star = page.locator('#results .favrow .favstar').first();
+  check(await star.count() === 1 && await star.getAttribute('aria-pressed') === 'true', 'a favourite row has a gold star on the right (pressed)');
+  await star.click();
+  await page.waitForTimeout(400);
+  check(await kept() === before - 1 && await star.getAttribute('aria-pressed') === 'false' && await page.locator(MENU).count() === 0
+    && await page.locator('#results .favrow').count() === all, `star clicked: no favourite any more, the row stays, nothing picked (${before} → ${await kept()})`);
+  await star.click();
+  await page.waitForTimeout(400);
+  check(await kept() === before && await star.getAttribute('aria-pressed') === 'true', 'a second click keeps it again');
+
   // a home stored before (or synced from the phone) stays – it is only not shown (the app's KeptPlacesE2ETest)
   const homeCode = await page.evaluate(() => {
     const k = JSON.parse(localStorage.getItem('onpath.keptPlaces'));
@@ -180,10 +195,10 @@ const emptySearch = async (page) => {
   });
   if (poi) {
     const mb = await page.locator('#map canvas').first().boundingBox();
-    await page.mouse.click(mb.x + poi.x, mb.y + poi.y);
+    await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(mb.x + poi.x, mb.y + poi.y);
     await page.waitForSelector('.holdpopup:not(.pinmenu) .pointmenu', { timeout: 15_000 }).catch(() => {});
     const pr = await page.$$eval('.holdpopup:not(.pinmenu) .pointmenu button', (b) => b.map((x) => x.querySelector('.txt > span')?.textContent?.trim()));
-    check(pr.slice(-2).join('|') === 'Add to favourites|Open in Google Maps' && !pr.includes('Set as home'), `a map POI (${poi.name}): the same rows, no „Set as home“ (${pr.join(' · ')})`);
+    check(pr.slice(-2).join('|') === 'Add to favourites|Google Maps' && !pr.includes('Set as home'), `a map POI (${poi.name}): the same rows, no „Set as home“ (${pr.join(' · ')})`);
   } else console.log('note: no named POI in view – the map POI check skipped');
   await ctx.close();
 }

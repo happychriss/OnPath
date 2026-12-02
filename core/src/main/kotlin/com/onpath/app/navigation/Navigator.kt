@@ -64,7 +64,11 @@ sealed interface NavPrompt {
      * [distanceM] / [bearingDeg] = straight line to the route's first point (follow the rider in steps).
      * [searching]: "Guide me" was tapped, the way there is being computed.
      */
-    data class FarStart(val id: Int, val distanceM: Double, val bearingDeg: Double, val searching: Boolean = false) : NavPrompt
+    data class FarStart(val id: Int, val distanceM: Double, val bearingDeg: Double, val searching: Boolean = false,
+                        val maxM: Double = FarLead.BIKE_M) : NavPrompt {
+        /** „Hinführen“ is not offered: further than [maxM], the activity's ([FarLead], Chriss 2026-11-29). */
+        val tooFar: Boolean get() = distanceM > maxM
+    }
 
     /** "Guide me" found no way: "No way to the route found – recording continues" · OK (the red note). */
     data class LeadFailed(val id: Int) : NavPrompt
@@ -86,8 +90,8 @@ val NavPrompt.offRoute: Boolean get() =
     this !is NavPrompt.FarStart && this !is NavPrompt.LeadFailed && this !is NavPrompt.MidStart &&
         (this as? NavPrompt.Question)?.switch == null
 
-/** Straight-line direction to the nearest route point ahead (arrow mode). */
-data class RouteHint(val distanceM: Double, val bearingDeg: Double, val target: GeoPoint)
+/** Straight-line direction to the nearest route point ahead (arrow mode). [alongM]: metres past where the route was left; null = the way to the start. */
+data class RouteHint(val distanceM: Double, val bearingDeg: Double, val target: GeoPoint, val alongM: Double? = null)
 
 /** Navigation state the service publishes for the UI (RecState.nav). */
 data class NavState(
@@ -107,6 +111,7 @@ data class NavState(
     val shownAlongM: Double? = null,
     /** Where to turn round: the U-turn sign on the map (asked turn-round question, or taken until turned). */
     val uTurnAt: GeoPoint? = null,
+    val quiet: Boolean = false, // "Ohne Route weiter" answered, the route never reached: no far-start question
 )
 
 /**
@@ -151,6 +156,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         private set
 
     private var original = NavLine(session.original)
+    private val beside = StopsBesideRoute() // stops the route cannot reach: passed by at the line's nearest place (C5)
     val detector = OffRouteDetector(offRouteM).apply { headingRule = session.activity != Activity.HIKE }
     private var leftAtM = session.leftAtM
     private var jobId = 0
@@ -206,7 +212,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     val state: NavState
         get() = NavState(session.active, session.version, if (session.rerouted) session.original else null, prompt, toRoute,
             detector.lastDistanceM, session, detector.progressM, detector.shownAlongM,
-            (prompt as? NavPrompt.Question)?.takeIf { it.turnRound && it.switch == null }?.line?.firstOrNull() ?: turnRoundAt)
+            (prompt as? NavPrompt.Question)?.takeIf { it.turnRound && it.switch == null }?.line?.firstOrNull() ?: turnRoundAt, quiet)
 
     /** An activity switch is being asked (check sheet → chosen activity). */
     private val switchAsked: Boolean get() = (prompt as? NavPrompt.Question)?.switch != null
@@ -324,8 +330,10 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
             is Rerouter.Found -> takeLine(outcome.line, outcome.legM, outcome.resumeAlongM, skipStop = null, turnRound = false)
                 .also { session = session.copy(lead = true) }
             is Rerouter.Failed -> {
-                if (outcome.reason != Rerouter.Reason.CANCELLED) prompt = NavPrompt.LeadFailed(++questionId)
-                Step()
+                if (outcome.reason == Rerouter.Reason.CANCELLED) return Step()
+                prompt = NavPrompt.LeadFailed(++questionId)
+                // the search failed: no new one by itself after a plan edit – only when the user asks again
+                withdrawLead()
             }
         }
         return when (outcome) {
@@ -411,7 +419,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     fun leadThere(id: Int): Step {
         val f = lastFix ?: return Step()
         when (val pr = prompt) {
-            is NavPrompt.FarStart -> { if (pr.id != id || pr.searching) return Step(); prompt = pr.copy(searching = true) }
+            is NavPrompt.FarStart -> { if (pr.id != id || pr.searching || pr.tooFar) return Step(); prompt = pr.copy(searching = true) }
             // "Zu ① führen" (owner 2026-11-03): the same way there as "Guide me" – to point 1, then the whole plan
             is NavPrompt.MidStart -> { if (pr.id != id || pr.searching) return Step(); prompt = pr.copy(searching = true) }
             else -> return Step()
@@ -461,7 +469,8 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         val start = original.points.first()
         val d = Geo.distance(f.point, start)
         val b = Geo.bearing(f.point, start)
-        prompt = NavPrompt.FarStart(++questionId, d, b, searching = true)
+        if (d > FarLead.maxM(session.activity)) return Step() // too far to lead: the question says so on the next fix
+        prompt = NavPrompt.FarStart(++questionId, d, b, searching = true, maxM = FarLead.maxM(session.activity))
         toRoute = RouteHint(d, b, start)
         return Step(job = leadJob(f))
     }
@@ -473,7 +482,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         val jid = ++jobId
         runningJob = jid; refreshing = false; vibrateOnResult = false; jobFrom = f.point
         return Job(jid, Rerouter.Request(f.point, original, 0.0, session.stops, session.visited, session.activity,
-            session.sac, perRequestMs = LEAD_REQUEST_MS, totalMs = LEAD_TOTAL_MS, toStart = true))
+            session.sac, perRequestMs = LEAD_REQUEST_MS, totalMs = LEAD_TOTAL_MS, toStart = true, trails = session.trails))
     }
 
     /**
@@ -487,12 +496,32 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     private fun onOriginal(f: OffRouteDetector.Fix): Boolean =
         original.match(f.point, 0.0, original.lengthM)?.let { it.distanceM <= detector.offDistance(f.accuracyM) } == true
 
-    /** "Just record" for far-start question [id]: quiet until the route is first reached, then the usual flow. */
+    /** "Just record" for far-start question [id]: quiet until the route is first reached ([FarLead.PROVISIONAL_ID]: on the Wi-Fi position). */
     fun justRecord(id: Int): Step {
-        val pr = prompt as? NavPrompt.FarStart ?: return Step()
-        if (pr.id != id) return Step()
+        val pr = prompt as? NavPrompt.FarStart
+        if (id == FarLead.PROVISIONAL_ID) { if (session.reached || (pr == null && prompt != null)) return Step() }
+        else if (pr?.id != id) return Step()
         quiet = true
-        return clearPrompt()
+        return clearPrompt() + withdrawLead()
+    }
+
+    /** "Guide me" is no longer wished: the next plan edit must not start a search the user declined ([NavSession.needsLead]). */
+    private fun withdrawLead(): Step {
+        if (!session.lead) return Step()
+        session = session.copy(lead = false)
+        return Step(sessionChanged = true)
+    }
+
+    /**
+     * "Cancel" while the way to the start is searched (far-start question [id]): the search stops and the same question
+     * is asked again (Just record / Guide me). The recording goes on, nothing is said; a late result is ignored.
+     */
+    fun cancelLead(id: Int): Step {
+        val pr = prompt as? NavPrompt.FarStart ?: return Step()
+        if (pr.id != id || !pr.searching) return Step()
+        prompt = pr.copy(searching = false)
+        runningJob = -1
+        return Step(cancelJob = true) + withdrawLead()
     }
 
     /** OK on "No way to the route found – recording continues" ([id]): quiet like "Just record". */
@@ -514,7 +543,8 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
             is NavPrompt.FarStart -> {
                 toRoute = RouteHint(d, b, start)
                 // the numbers follow the rider in steps (no flicker from GPS noise); same question, nothing said again
-                if (abs(d - pr.distanceM) >= LIVE_STEP_M || sector(b) != sector(pr.bearingDeg)) prompt = pr.copy(distanceM = d, bearingDeg = b)
+                val max = FarLead.maxM(session.activity) // the activity may have been switched
+                if (abs(d - pr.distanceM) >= LIVE_STEP_M || sector(b) != sector(pr.bearingDeg) || max != pr.maxM) prompt = pr.copy(distanceM = d, bearingDeg = b, maxM = max)
             }
             is NavPrompt.LeadFailed -> toRoute = RouteHint(d, b, start)
             null -> if (away && !quiet && navigating && (now || farFixes >= OffRouteDetector.REJOIN_FIXES)) showFarStart(f.point)
@@ -527,7 +557,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         val start = original.points.first()
         val d = Geo.distance(p, start)
         val b = Geo.bearing(p, start)
-        prompt = NavPrompt.FarStart(++questionId, d, b)
+        prompt = NavPrompt.FarStart(++questionId, d, b, maxM = FarLead.maxM(session.activity))
         toRoute = RouteHint(d, b, start)
     }
 
@@ -602,8 +632,9 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         val id = ++jobId
         runningJob = id; refreshing = refresh; this.vibrateOnResult = vibrateOnResult
         jobFrom = f.point
-        return Job(id, Rerouter.Request(f.point, original, leftAtM, session.stops, session.visited, session.activity, session.sac,
-            recent = recent.toList()))
+        // a stop passed by is behind the rider (never a target), though not "reached"
+        return Job(id, Rerouter.Request(f.point, original, leftAtM, session.stops, session.visited + session.passedBy,
+            session.activity, session.sac, recent = recent.toList(), trails = session.trails))
     }
 
     /** A new question: remember its way back and the cost from where it was asked; then catch up with the rider. */
@@ -687,50 +718,39 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
      */
     private fun markVisited(p: GeoPoint, accuracyM: Double): Step {
         val s = session
-        if (s.stops.isEmpty() || accuracyM > NavSession.VISITED_MAX_ACCURACY_M) return Step()
+        if (s.stops.isEmpty()) return Step()
         val radius = NavSession.visitedM(s.activity)
+        // a fix worse than the clean one (noise ±20 m) must be closer by the excess: 25 m hike at accuracy 20 → 15 m (2026-11-25)
+        val reach = maxOf(radius - com.onpath.app.routing.ArrivalGate.noiseM(accuracyM), NavSession.VISITED_NOW_M)
         var v: MutableSet<Int>? = null
-        for (i in s.stops.indices) {
+        if (accuracyM <= NavSession.VISITED_MAX_ACCURACY_M) for (i in s.stops.indices) {
             if (i in s.visited) continue
             // owner 2026-11-03 ("every tour starts at point 1 and skips nothing"): a stop counts only in plan order
-            if (!inOrder(s, i, v ?: s.visited)) continue
+            if (!s.inOrder(i, v ?: s.visited, detector.progressM)) continue
             val d = Geo.distance(p, s.stops[i].point)
             val closest = stopClosest[s.stops[i].point]
-            if (d <= radius) stopClosest[s.stops[i].point] = minOf(closest ?: d, d)
+            if (d <= reach) stopClosest[s.stops[i].point] = minOf(closest ?: d, d)
             val reached = d <= NavSession.VISITED_NOW_M ||
-                (closest != null && closest <= radius && d > closest + NavSession.VISITED_AWAY_M)
+                (closest != null && closest <= reach && d > closest + NavSession.VISITED_AWAY_M)
             if (reached) (v ?: s.visited.toMutableSet().also { v = it }).add(i)
         }
-        val nv = v ?: return Step()
-        session = s.copy(visited = nv)
+        val nv = v ?: s.visited
+        val now = if (s.rerouted) detector.line ?: original else original
+        val by = beside.passedNow(s, original, now, p, accuracyM, detector.progressM, nv) { s.inOrder(it, nv, detector.progressM) }
+        if (v == null && by.isEmpty()) return Step()
+        session = s.copy(visited = nv, passedBy = s.passedBy + by)
         return Step(sessionChanged = true)
     }
 
     /**
-     * Stop [i] may count as reached now (owner 2026-11-03): before the route is reached only point 1 (a lead passing a
-     * later point – or a round trip's closing point at the start – reaches nothing); after it, a later stop only when
-     * every stop before it is reached / left out, or the progress along the planned line got there (a stop passed
-     * 40–50 m beside the way stays behind, not ahead). A round trip's way back to point 1 is never reached at the start.
-     */
-    private fun inOrder(s: NavSession, i: Int, visited: Set<Int>): Boolean {
-        if (i == 0) return true
-        if (!s.reached) return false
-        if ((0 until i).all { it in visited || it in s.skipped }) return true
-        return !s.rerouted && detector.progressM >= s.stops[i].alongM - NavSession.visitedM(s.activity)
-    }
-
-    /** Nearest point of the original ahead of where the user left it (never back to a passed part). */
-    /**
-     * Arrow + distance to the route: the line followed now from where it was left (owner 2026-11-01, Rosellen replay:
-     * on a re-routed line the arrow pointed 530 m back to where the ORIGINAL was left, the new line 50 m away).
+     * Arrow + distance to the nearest point ahead of where the line followed now was left, never a passed part (owner
+     * 2026-11-01, Rosellen replay: on a re-routed line the arrow pointed 530 m back to where the ORIGINAL was left).
      */
     private fun hint(p: GeoPoint): RouteHint? {
-        val active = detector.line
-        val m = if (session.rerouted && active != null && active.isUsable)
-            active.match(p, detector.leftAtM, detector.leftAtM + HINT_AHEAD_M)
-        else original.match(p, leftAtM, leftAtM + HINT_AHEAD_M)
-        m ?: return null
-        return RouteHint(m.distanceM, Geo.bearing(p, m.point), m.point)
+        val active = detector.line?.takeIf { session.rerouted && it.isUsable }
+        val from = if (active != null) detector.leftAtM else leftAtM
+        val m = (active ?: original).match(p, from, from + HINT_AHEAD_M) ?: return null
+        return RouteHint(m.distanceM, Geo.bearing(p, m.point), m.point, m.alongM - from)
     }
 
     companion object {

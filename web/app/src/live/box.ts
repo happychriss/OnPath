@@ -17,8 +17,13 @@ export interface BoxState {
   ended: number | null;
   /** ms since the phone's last upload, by the server's clock plus the time since that answer; null = no answer yet. */
   sinceLastWrite: () => number | null;
+  /** When the phone last uploaded, by the server's clock (ms) – the viewer's own clock may be wrong; null = no answer yet. */
+  lastWriteMs: number | null;
   /** The last question failed (offline, 429, 5xx): the page says so quietly. */
   unreachable: boolean;
+  /** Why, so the page says the true thing (owner 2026-11-27): 'busy' = the server answered 429 / 503 (it is there, but
+   *  busy), 'offline' = this device has no network, 'server' = no answer / another error. */
+  why: 'busy' | 'offline' | 'server' | null;
 }
 
 const ASK_FLOOR_MS = 5_000; // a tab flipped back and forth does not ask each time (LivePolicy.VIEWER_FLOOR_MS)
@@ -33,8 +38,10 @@ export class LiveBox {
   private ended: number | null = null;
   private dead: 'gone' | 'broken' | null = null;
   private unreachable = false;
+  private why: BoxState['why'] = null;
   /** server now − lastWrite at the last answer, and when (this page's steady clock) that answer came */
   private age: { ms: number; at: number } | null = null;
+  private lastWrite: number | null = null;
   private emptyAsks = 0;
   private retryAfter = -1;
   private timer = 0;
@@ -56,7 +63,7 @@ export class LiveBox {
     const max = this.head?.chunks;
     const chunks = [...this.chunks.values()].filter((c) => max == null || c.n < max).sort((a, b) => a.n - b.n);
     return { dead: this.dead, head: this.head, headBlob: this.headBlob, route: this.route, chunks, ended: this.ended,
-      sinceLastWrite: () => (this.age ? this.age.ms + (performance.now() - this.age.at) : null), unreachable: this.unreachable };
+      sinceLastWrite: () => (this.age ? this.age.ms + (performance.now() - this.age.at) : null), lastWriteMs: this.lastWrite, unreachable: this.unreachable, why: this.unreachable ? this.why : null };
   }
 
   private get over() { return this.dead != null || this.ended != null || this.head?.state === 'ended'; }
@@ -70,8 +77,13 @@ export class LiveBox {
     clearTimeout(this.timer);
     if (wait > 0) this.timer = window.setTimeout(() => void this.ask(), wait); else void this.ask();
   }
-  /** Tests only: a question right now, whatever the pacing says. */
-  askNow() { clearTimeout(this.timer); return this.ask(); }
+  /** Tests only: a question right now, whatever the pacing says – after a question still on its way (the page's first
+   *  one at start), which may have left before the test's upload and would make this one a no-op. */
+  async askNow() {
+    clearTimeout(this.timer);
+    while (this.asking) await new Promise((r) => setTimeout(r, 20));
+    return this.ask();
+  }
   private pause() { clearTimeout(this.timer); this.timer = 0; }
 
   private plan() {
@@ -96,11 +108,12 @@ export class LiveBox {
         if (r.status === 410) { this.dead = 'gone'; this.forget(); break; }
         if (r.status === 404) { this.unreachable = false; break; } // not there yet (or long gone): "no data yet"
         if (r.status === 401 || r.status === 403) { this.dead = 'broken'; break; }
-        if (!r.ok) { this.unreachable = true; this.retryAfter = Math.max(0, Number(r.headers.get('retry-after') ?? 0) * 1000 || 0); break; }
+        if (!r.ok) { this.unreachable = true; this.why = r.status === 429 || r.status === 503 ? 'busy' : 'server'; this.retryAfter = Math.max(0, Number(r.headers.get('retry-after') ?? 0) * 1000 || 0); break; }
         const j = await r.json() as { rev: number; now: number; lastWrite: number; ended: number | null; more?: boolean;
           items: { name: string; rev: number; blob: string }[] };
         this.unreachable = false;
         this.age = { ms: Math.max(0, j.now - j.lastWrite), at: performance.now() };
+        this.lastWrite = j.lastWrite;
         if (j.ended != null) this.ended = j.ended;
         if (j.rev > this.since) fresh = true;
         for (const it of j.items) if (!this.take(it.name, it.blob)) { this.dead = 'broken'; break; }
@@ -108,7 +121,7 @@ export class LiveBox {
         more = !!j.more && this.dead == null;
       }
     } catch { // expected: offline or the server not reachable – said quietly, asked again later
-      this.unreachable = true; this.retryAfter = 0;
+      this.unreachable = true; this.retryAfter = 0; this.why = navigator.onLine === false ? 'offline' : 'server';
     }
     this.emptyAsks = fresh ? 0 : this.emptyAsks + 1;
     this.asking = false;

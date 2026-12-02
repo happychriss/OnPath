@@ -15,9 +15,7 @@
         <item quantity="one">%1$d more area is loading.</item>
         <item quantity="other">%1$d more areas are loading.</item>
     </plurals>
-    <string name="maps_wifi_only">Download maps only on Wi-Fi</string>
-    <string name="maps_wifi_only_on">Nothing loads on mobile data, not even where you are</string>
-    <string name="maps_wifi_only_off">Where you are loads on mobile data; other areas ask first</string>
+    <string name="maps_on_mobile">Download maps on mobile data too</string>
     <string name="maps_update_now">Update maps now</string>
     <string name="maps_update_now_note">Monthly by itself; this loads now.</string>
     <string name="maps_clean_up">Clean up</string>
@@ -110,6 +108,13 @@
     <string name="maps_row_area_south">Area to the south</string>
     <string name="maps_row_area_south_east">Area to the south-east</string>
     <string name="maps_overview_only">Overview map only</string>
+    <string name="maps_to_background">Load in the background</string>
+    <string name="maps_sign_loading">Map loading …</string>
+    <string name="maps_sign_done">Map loaded</string>
+    <string name="maps_sign_wifi">Map waits for Wi-Fi</string>
+    <string name="maps_sign_offline">Map waits for a connection</string>
+    <string name="maps_sign_server">Map waits for the server</string>
+    <string name="maps_sign_failed">Map not loaded</string>
     <string name="maps_overview_load">Load detailed map</string>
     <string name="maps_update_loading">Loading the newer map…</string>
     <string name="maps_update_preparing">Newer map for this area being prepared</string>
@@ -119,18 +124,15 @@
     <string name="maps_btn_allow_location">Allow location</string>
     <string name="maps_btn_load">Load</string>
     <string name="maps_here_ask">Detailed map for here? · %1$d MB</string>
-    <string name="maps_here_ask_detail">Takes a few minutes to prepare.</string>
+    <string name="maps_here_ask_detail">There is no OnPath map for this area yet. Making it takes a few minutes.</string>
 
     <!-- Background downloads: chip and details -->
-    <plurals name="maps_areas_count">
-        <item quantity="one">%1$d area</item>
-        <item quantity="other">%1$d areas</item>
-    </plurals>
     <string name="maps_bg_chip_cd">Loading map: %1$s</string>
+    <string name="maps_bg_areas_count">%1$d of %2$d map areas</string>
+    <string name="maps_bytes_count">%1$d of %2$d MB</string>
     <string name="maps_bg_chip_click">Show background downloads</string>
     <string name="maps_bg_dialog_title">Loading in the background</string>
     <string name="maps_bg_newer_ready">Newer map ready in about %1$d min.</string>
-    <string name="maps_bg_maps_stay">The maps you have stay.</string>
     <string name="maps_group_areas">%1$s (%2$d areas)</string>
     <string name="maps_name_near">near %1$s</string>
     <string name="maps_name_area">map area</string>
@@ -147,6 +149,10 @@
     <string name="maps_phase_preparing">being prepared</string>
     <string name="maps_phase_waiting">waiting</string>
     <string name="wait_title_map">Map for your area</string>
+    <string name="wait_title_map_place">Map for this place</string>
+    <string name="wait_title_map_route">Maps along the route</string>
+    <string name="wait_why_map_route">The new route still needs maps.</string>
+    <string name="wait_why_map_route_long">The route changed. It still needs maps.</string>
     <string name="wait_step_prepare">prepare</string>
     <string name="wait_step_prepared">prepared</string>
     <string name="wait_step_load">load</string>
@@ -159,20 +165,33 @@
     <string name="wait_left_minute">about 1 minute left</string>
     <string name="wait_left_minutes">about %1$d minutes left</string>
     <string name="wait_late">taking a bit longer…</string>
-    <string name="wait_loading_pct">loading %1$d %</string>
+    <string name="wait_running_since">running for %1$s</string>
+    <string name="wait_running_since_est">running for %1$s · %2$s</string>
+    <string name="wait_step_map_loaded">Map loaded</string>
     <string name="maps_phase_done">done</string>
 
     <!-- Loading window (modal) -->
     <string name="maps_load_preparing">Preparing the map for your area</string>
     <string name="maps_load_failed">The map for your area could not be loaded</string>
+    <string name="maps_load_failed_place">The map for this place could not be loaded</string>
     <string name="maps_load_loading">Loading the map for your area</string>
     <string name="maps_about_mb">about %1$d MB</string>
     <string name="maps_offline_text">No internet connection – the map will load as soon as you're online.</string>
-    <string name="maps_wifi_text">The map will load when you're on Wi-Fi (Settings: “Download maps only on Wi-Fi”).</string>
+    <string name="maps_wifi_text">The map will load when you're on Wi-Fi.</string>
     <string name="maps_load_on_mobile">Load now over mobile data</string>
     <string name="maps_time_lt_minute">Less than a minute left</string>
     <string name="maps_time_one_minute">About 1 minute left</string>
     <string name="maps_time_minutes">About %1$d minutes left</string>
+    <plurals name="maps_areas_failed">
+        <item quantity="one">%1$d map area could not be loaded</item>
+        <item quantity="other">%1$d map areas could not be loaded</item>
+    </plurals>
+    <plurals name="maps_areas_failed_of">
+        <item quantity="one">%1$d of %2$d map areas could not be loaded</item>
+        <item quantity="other">%1$d of %2$d map areas could not be loaded</item>
+    </plurals>
+    <string name="maps_on_mobile_now">Loading over mobile data.</string>
+    <string name="maps_change_setting">Change setting</string>
     <string name="maps_load_failed_retry">Something went wrong while preparing it. Please try again.</string>
     <plurals name="maps_ask_text">
         <item quantity="one">%1$d map area · ≈ %2$d MB</item>
@@ -180,8 +199,7 @@
     </plurals>
     <string name="maps_ask_title">Load the map for this area?</string>
     <string name="maps_notif_channel">Loading maps</string>
-    <string name="maps_notif_progress">%1$s – you can put the phone aside</string>
-    <string name="maps_notif_preparing">Preparing – you can put the phone aside</string>
+    <string name="maps_notif_preparing">Preparing</string>
 
     <!-- State of one map area (rows, Offline maps list) -->
     <string name="maps_state_not_on_phone">not on the phone</string>

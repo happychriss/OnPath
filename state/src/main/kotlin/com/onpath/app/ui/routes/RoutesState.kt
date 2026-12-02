@@ -66,6 +66,7 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
 
     /** The last chosen tab (Planned / Done); kept while the app runs, Planned after a restart. */
     var tab by mutableStateOf(RoutesTab.PLANNED)
+    var query by mutableStateOf("") // the search text, kept like [tab] (Pixel review 2026-11-06)
 
     /** The order of the saved routes / done tours ([RouteSort]) while My routes is open; "Neueste zuerst" at each opening. */
     var sort by mutableStateOf(RouteSort.DEFAULT)
@@ -132,6 +133,14 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
     }
 
     /**
+     * The tour that holds the plan the last [keepDraft] kept – a new or updated draft, or the saved route / draft that took the
+     * Zuletzt place as it is; -1 = nothing kept (one point, a saved route in the recycle bin, a failure). Read right after
+     * [keepDraft] on the same thread (the planner's page keeps its name by it, WebState "kept").
+     */
+    var keptAs: Long = -1L
+        internal set
+
+    /**
      * A plan with the points [key] leaves the map (cleared, replaced by a loaded route / link / track): what stays under
      * Zuletzt? One point is no plan – nothing. Saved as it is ([unsaved] false; [savedId] = the saved route or the draft
      * it was loaded from): that tour takes the place (a draft back out of the bin when needed; gone for good → kept
@@ -141,11 +150,14 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
      * writes the plan over it (name and date stay; false = gone), a draft that waits in the bin comes back out first; a
      * changed SAVED route is never overwritten, its change is a draft. [update] null = the caller cannot update (it
      * keeps a new draft). [insert] writes the new draft (the view model knows name, route and times); the one draft
-     * before it goes to the recycle bin ([takePlace]). Returns the id written (new or updated), null = nothing written
-     * (blocking).
+     * before it goes to the recycle bin ([takePlace]). [days] = the plan's multi-day tour (null = a normal plan): a tour
+     * with the same points but other days, limits or nights is another plan – it never takes the place of this one (a
+     * 4-day plan on a saved 3-day route's points is kept, field bug 2026-11-27 in the planner). Returns the id written
+     * (new or updated), null = nothing written (blocking).
      */
     fun keepDraft(key: List<Pair<Double, Double>>, unsaved: Boolean, savedId: Long = -1L, update: ((Long) -> Boolean)? = null,
-                  insert: () -> Long): Long? {
+                  days: com.onpath.app.data.MultiDay? = null, insert: () -> Long): Long? {
+        keptAs = -1L
         if (key.size < 2) return null
         if (!unsaved) {
             if (savedId < 0) return null // saved as it is, nowhere known: nothing to keep (as before)
@@ -159,11 +171,11 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
             // "as it is" is the plan's word (its link's points): a draft whose ROW holds other points (updated from another
             // version of this plan, review 2026-11-20) is written below – the plan on the map is never dropped for it
             val stale = own != null && own.draft && update != null && keyOf(own) != key
-            if (own != null && !stale) { takePlace(own.id); return null }
+            if (own != null && !stale) { keptAs = own.id; takePlace(own.id); return null }
             if (own == null) Problems.trace("routes", "Zuletzt: the plan's tour $savedId is gone for good – kept as a new plan")
         }
-        val same = store.listTours().firstOrNull { it.kind == TourKind.PLANNED && keyOf(it) == key }
-        if (same != null) { takePlace(same.id); return null }
+        val same = store.listTours().firstOrNull { it.kind == TourKind.PLANNED && keyOf(it) == key && it.days == days }
+        if (same != null) { keptAs = same.id; takePlace(same.id); return null }
         if (!Drafts.keeps(key.size, unsaved = true)) return null
         if (savedId >= 0 && update != null) {
             val binned = store.listDeleted().firstOrNull { it.id == savedId && it.draft }
@@ -174,14 +186,14 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
                 }
                 if (ok) {
                     Problems.trace("routes", "Zuletzt: the changed plan updates its entry $savedId")
-                    takePlace(savedId)
+                    keptAs = savedId; takePlace(savedId)
                     return savedId
                 }
                 if (binned != null) store.setDeleted(savedId, clock()) // not updated: back where it was, the plan is kept below
             }
         }
         val id = insert()
-        takePlace(id)
+        keptAs = id; takePlace(id)
         return id
     }
 
@@ -278,6 +290,9 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
         val segs = runCatching { store.loadSegments(t.id) }
             .onFailure { Problems.warn("routes", "The line of tour ${t.id} for its preview could not be read", it) }
             .getOrDefault(emptyList())
+            // a recorded tour as its ride choice reads it (rides not counted and a cut-off end are not drawn) – "Fahrten bearbeiten";
+            // a lone kept point (where a gondola at the start began) is no line: start and goal stay on the drawn line
+            .let { all -> t.rides?.let { r -> com.onpath.app.rides.RideView.keptSegments(all, r).filter { it.size >= 2 }.ifEmpty { all } } ?: all }
             .map { s -> s.map { GeoPoint(it.lat, it.lon) } }.filter { it.isNotEmpty() }
         return segs.ifEmpty { listOf(t.waypoints.map { GeoPoint(it.lat, it.lon) }) }
     }

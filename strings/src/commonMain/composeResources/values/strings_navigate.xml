@@ -112,6 +112,7 @@
     <string name="nav_far_detail">%1$s (direct) · on the way</string>
     <string name="nav_far_searching">Finding a way to the start…</string>
     <string name="nav_far_lead">Guide me</string>
+    <string name="nav_far_too_far">Too far to guide you there</string>
     <string name="nav_far_record">Go on without a route</string>
     <string name="nav_mid_title">You are in the middle of the route.</string>
     <string name="nav_mid_text">The tour starts at ①.</string>
@@ -178,13 +179,19 @@
     <string name="nav_save_recording">Save tour</string>
     <string name="nav_action_pause">Stop</string>
     <string name="nav_route_back_title">No destination ahead any more.</string>
-    <string name="nav_route_back_text">The tour goes on. Undo brings the point back.</string>
     <string name="nav_route_back">Back to the start</string>
     <string name="nav_just_record">Go on without a route</string>
     <string name="nav_long_route_foot">%1$s on foot. Calculating and loading its maps takes long.</string>
     <string name="nav_long_route_bike">%1$s by bike. Calculating and loading its maps takes long.</string>
     <string name="nav_long_route_title">This route is very long</string>
-    <string name="nav_plan_anyway">Plan anyway</string>
+    <string name="nav_long_leg_title">Long route: %1$s</string>
+    <string name="nav_long_leg_text">%1$s, %2$s km in one go. With a stop on the way it is faster.</string>
+    <string name="nav_long_leg_text_plain">%1$s, %2$s km in one go.</string>
+    <string name="nav_long_leg_points">Point %1$d → %2$d</string>
+    <string name="nav_too_long_title">Route too long to calculate</string>
+    <string name="nav_too_long_text">Pick a closer destination. Then plan on from there.</string>
+    <string name="nav_phone_too_long_title">Route is too long</string>
+    <string name="nav_phone_too_long_text">Plan on in the browser, or add stops along the route.</string>
 
     <!-- activity check sheet -->
     <string name="nav_check_checking">Checking the rest of the route…</string>
@@ -212,7 +219,11 @@
         <item quantity="one">Part of this tour looks like a ride (bus, car or lift). What should count?</item>
         <item quantity="other">%1$d parts of this tour look like rides (bus, car or lift). What should count?</item>
     </plurals>
-    <string name="nav_rides_kept_note">All ridden points are kept – you can change this later in My tours (⋮ → Edit rides).</string>
+    <string name="nav_ride_q_end">You rode at the end</string>
+    <string name="nav_ride_q_along">You rode along the way</string>
+    <string name="nav_ride_q_several">%1$d rides · %2$s</string>
+    <string name="nav_ride_q_without">Save without the ride</string>
+    <string name="nav_ride_q_with">Save with the ride</string>
     <string name="nav_row_on_foot">On foot</string>
     <string name="nav_row_by_bike">By bike</string>
     <string name="nav_row_vehicle">Bus / car</string>
@@ -248,9 +259,11 @@
     <string name="nav_time_moving">Moving time</string>
     <string name="nav_time_with_breaks">With breaks</string>
     <string name="nav_time_pace_level">Pace level</string>
-    <string name="nav_notif_off">Notifications off</string>
-    <string name="nav_notif_off_line">No turns and no “New route?” on the lock screen</string>
-    <string name="nav_notif_off_click">Set up notifications</string>
+    <string name="nav_battery_title">The battery may not last to the goal</string>
+    <string name="nav_battery_line">About %1$s to go – at the use so far the battery (%2$d %) lasts about %3$s. Saving: GPS less often, live sharing slower, it stays on.</string>
+    <string name="nav_battery_no">No thanks</string>
+    <string name="nav_battery_save">Save</string>
+    <string name="nav_battery_saving">Saving battery</string>
 
     <!-- rest view while cycling (smart screen) -->
     <string name="nav_rest_destination">Destination</string>
@@ -260,7 +273,6 @@
     <string name="nav_turn_round">Turn round</string>
     <string name="nav_delete_tour_short">Delete</string>
     <string name="nav_delete_tour">Delete tour</string>
-    <string name="nav_free_tour">Free tour · recording only</string>
     <string name="nav_stop_arrive">at %1$s</string>
     <string name="nav_hold_hint">Press and hold</string>
     <string name="nav_stopped_since_head">Stopped since %1$s</string>

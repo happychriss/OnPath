@@ -8,8 +8,7 @@ import type { EngineClient } from './engine/client';
 import type { Activity, Hit, PlanResult } from './engine/types';
 import type { MenuItem } from './menus';
 import { icon } from './icons';
-import { photonUrl } from './search';
-import { t, tp } from './i18n';
+import { t, tp, locale } from './i18n';
 import { tourText, type Tour } from './tourtext';
 import './multiday.css';
 
@@ -25,11 +24,18 @@ export interface DayPlan {
 }
 
 type EndKind = 'PROPOSAL' | 'OVERNIGHT' | 'HOTEL';
+/** WebDays' DayTable.Cells: km · Σ km · ↑ m · time with units; the exceeded values of a day over its limits. */
+interface Cells { km: string; sum: string | null; up: string; time: string; overTime: boolean; overAscent: boolean }
 /** WebDays.view. */
 interface DaysView {
   routed: boolean; days: number; canRemove: boolean; suggested: number | null; suggestedText: string | null; countText: string;
   totals: string; perDay: string; limits: string | null; totalM: number;
-  rows: { n: number; title: string; stats: string; fromM: number; toM: number; kind: EndKind | null; plan: number | null; endText: string; over: string | null }[];
+  rows: { n: number; day: string; places: string | null; stats: string; fromM: number; toM: number; kind: EndKind | null; plan: number | null; over: boolean;
+    /** The day table's cells (the shared DayTable, owner 2026-11-27). */
+    cells: Cells; overLine: string | null; km: string; up: string; down: string; time: string;
+    /** The plan points of this day (the open day's list). */
+    points: number[] }[];
+  total: Cells; totalLabel: string;
   ends: { night: number; kind: EndKind; lat: number; lon: number; plan: number | null; alongM: number; name: string }[];
 }
 
@@ -41,6 +47,8 @@ export interface DaysHost {
   namesText(): string;
   activity(): Activity;
   sac(): number;
+  /** What makes the route's times: activity, T level, pace, marked trails – one string (a change re-splits the days). */
+  profile(): string;
   title(): string | null;
   setTitle(title: string | null): void;
   tour(): Tour | null;
@@ -55,10 +63,20 @@ export interface DaysHost {
   suggestName(): Promise<string>;
   searchAreas(): Promise<void>;
   markRange(r: [number, number] | null): void;
+  /** The map shows the whole route again (a shown day let go). */
+  fitAll?(): void;
   fitPadding(): maplibregl.PaddingOptions;
   openMenu(at: maplibregl.LngLat, items: MenuItem[], head: string): void;
-  /** „Einfügen“ at a spot on the route – the page's normal add. */
+  /** „Als Stopp“ at a spot on the route – the page's normal add. */
   addPoint(at: maplibregl.LngLat): void;
+  /** The plan's save state for the panel's head: never saved / saved / changed since; Save possible. */
+  saveState(): { everSaved: boolean; unsaved: boolean; canSave: boolean };
+  /** The header's Save (the same path, its name dialog the first time). */
+  save(): void;
+  /** „672,4 km · 35 h 05 · ↑ 1.808 m · ↓ 1.321 m“ of the whole plan, or null without a route. */
+  wholeTrip(): string | null;
+  /** The sheet's small profile: only the range [r] metres (an open day), or the whole route (null). */
+  dayProfile(r: [number, number] | null): void;
 }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -69,6 +87,17 @@ const clean = (s: string | null | undefined) => (s ?? '').replace(/[\t\n]/g, ' '
 export function endSymbol(kind: EndKind, size = 26): string {
   const cls = kind === 'PROPOSAL' ? 'grey' : kind === 'OVERNIGHT' ? 'blue' : 'green';
   return `<span class="daysym ${cls}" style="width:${size}px;height:${size}px">${icon(kind === 'HOTEL' ? 'bed' : 'moon', Math.round(size * 0.62))}</span>`;
+}
+
+/**
+ * A night's marker on the map (owner 2026-11-26, „Variante 1 · Tag N“): a pill with the symbol and „Tag N“ (N = the day
+ * that ends there) – undecided = an opaque white pill with a dark moon outline (the light-grey dashed circle was barely
+ * visible), Übernachtung = blue with a white moon, Hotel = green with a white bed. [day] null = not worked out yet: the
+ * symbol alone (nightTitles sets the day once the view is there).
+ */
+export function endPill(kind: EndKind, day: number | null): string {
+  const cls = kind === 'PROPOSAL' ? 'open' : kind === 'OVERNIGHT' ? 'blue' : 'green';
+  return `<span class="daypill ${cls}">${icon(kind === 'HOTEL' ? 'bed' : 'moon', 15)}<span class="daytxt">${day ? esc(t('multiday_day_n', day)) : ''}</span></span>`;
 }
 
 export class MultiDay {
@@ -82,13 +111,25 @@ export class MultiDay {
   private proposals: maplibregl.Marker[] = [];
   /** The day row picked: that day highlighted on the map and in the profiles. */
   private selected: number | null = null;
+  /** The selected day is open for editing (the day view), not only shown on the map (owner 2026-11-29: tap shows, pencil opens). */
+  private opened = false;
   private box: HTMLElement;
   private guide: HTMLElement;
+  /** The panel's head with a tour (owner's sketch 2026-11-27): title + Speichern, the save state, „Gesamte Reise“. */
+  private head0: HTMLElement;
+  /** „Höhenprofil · gesamte Reise“ / „Höhenprofil · Tag N“ over the sheet's profile. */
+  private profTitle: HTMLElement;
 
   constructor(private h: DaysHost, private sheet: HTMLElement) {
     this.box = document.createElement('div');
     this.box.id = 'tourOverview'; this.box.className = 'touroverview'; this.box.hidden = true;
     (sheet.querySelector('#savedLine') ?? sheet.firstElementChild)!.after(this.box);
+    this.head0 = document.createElement('div');
+    this.head0.id = 'tourHead'; this.head0.className = 'tourhead'; this.head0.hidden = true;
+    (sheet.querySelector('.sheethead') ?? this.box).before(this.head0);
+    this.profTitle = document.createElement('div');
+    this.profTitle.id = 'profTitle'; this.profTitle.className = 'proftitle'; this.profTitle.hidden = true;
+    sheet.querySelector('#profile')?.before(this.profTitle);
     this.guide = document.createElement('div');
     this.guide.id = 'tourGuide'; this.guide.className = 'tourguide'; this.guide.hidden = true;
     (sheet.querySelector('#handle') ?? sheet.firstElementChild)?.after(this.guide); // under the grab handle
@@ -96,6 +137,9 @@ export class MultiDay {
     const watch = (el: Element | null) => { if (el) new MutationObserver(() => this.borders()).observe(el, { childList: true }); };
     watch(document.getElementById('profile'));
     watch(document.querySelector('#bigProfile .bpplot'));
+    // the Points list is drawn anew on every plan change: an open day keeps only its rows
+    const pts = document.getElementById('points');
+    if (pts) new MutationObserver(() => this.pointsForDay()).observe(pts, { childList: true });
     (window as unknown as { __days: unknown }).__days = this; // for the browser tests
   }
 
@@ -105,6 +149,8 @@ export class MultiDay {
   /** My routes opened a saved route: append it instead of opening it (once). */
   takeAppend(): boolean { const a = this.appendSaved && this.guideOpen && this.h.points().length >= 2; this.appendSaved = false; return a; }
   get lastView(): DaysView | null { return this.view; }
+  /** The profile the shown days were worked out for (activity, T level, pace, marked trails); '' = none yet. */
+  private profileSeen = '';
 
   // ---- engine calls ----
 
@@ -140,9 +186,9 @@ export class MultiDay {
     if (!this.guideOpen) { g.innerHTML = ''; return; }
     const pts = this.h.points(), has = pts.length >= 2, plan = this.h.routedPlan();
     const way = (id: string, ic: 'fileOpen' | 'folder', label: string, line: string) =>
-      `<button class="tgway" id="${id}">${icon(ic, 20)}<span class="txt"><b>${esc(label)}</b><span class="muted small">${esc(line)}</span></span></button>`;
+      `<button class="tgway" id="${id}">${icon(ic, 20)}<span class="txt"><b>${esc(label)}</b>${line ? `<span class="muted small">${esc(line)}</span>` : ''}</span></button>`;
     const ways = way(has ? 'tgGpxMore' : 'tgGpx', 'fileOpen', t('days_load_gpx'), t('days_load_gpx_line')) +
-      way(has ? 'tgSavedMore' : 'tgSaved', 'folder', t('days_open_saved'), t('days_open_saved_line'));
+      way(has ? 'tgSavedMore' : 'tgSaved', 'folder', t('days_open_saved'), ''); // „Aus Meine Touren.“ gone (owner 2026-11-27, hint list 15)
     g.innerHTML = `<div class="tghead"><b>${esc(t('days_plan_tour'))}</b>
         <button class="iconbtn" id="tgClose" aria-label="${esc(t('common_close'))}" title="${esc(t('common_close'))}">${icon('close', 20)}</button></div>
       <div class="tgstep"><span class="tgnum ${has ? 'done' : ''}">${has ? icon('check', 16) : '1'}</span><b>${esc(t('days_step_route'))}</b></div>
@@ -164,7 +210,7 @@ export class MultiDay {
   // ---- the days box ----
 
   /** „Weiter: Tage festlegen“ / „Als Mehrtagestour planen“ / the overview's name or limits: one box, everything under each other. */
-  async daysBox() {
+  async daysBox(focus?: 'days' | 'hours' | 'ascent') {
     if (document.querySelector('dialog.daysbox')) return;
     if (!this.h.routedPlan()) { this.h.status(t('plan_calculating')); return; }
     const now = this.h.tour();
@@ -179,6 +225,7 @@ export class MultiDay {
       <div class="dbrow"><span class="dblabel">${esc(t('days_days'))}</span><span class="stepper">
         <button id="dbMinus" class="iconbtn" aria-label="${esc(t('days_fewer'))}" title="${esc(t('days_fewer'))}">−</button><b id="dbN"></b>
         <button id="dbPlus" class="iconbtn" aria-label="${esc(t('days_more'))}" title="${esc(t('days_more'))}">+</button></span></div>
+      <div class="muted small" id="dbFewer" hidden>${esc(t('days_remove_first'))}</div>
       <div class="muted small" id="dbSuggest"></div>
       <div class="dbper" id="dbPer"></div>
       <div class="row end"><button id="dbBack">${esc(t('common_back'))}</button><button class="primary" id="dbDone">${esc(t('common_done'))}</button></div>`;
@@ -205,6 +252,7 @@ export class MultiDay {
       n = Math.max(1, nights + 1, Math.min(99, n));
       $('dbN').textContent = tp('days_count', n, n);
       $<HTMLButtonElement>('dbMinus').disabled = n <= Math.max(1, nights + 1);
+      $('dbFewer').hidden = !(nights > 0 && n <= nights + 1); // why fewer days are not possible (R5)
       const v = await this.days(tourOf());
       if (my !== ask || !v) return;
       $('dbSuggest').textContent = v.suggestedText ?? '';
@@ -225,6 +273,7 @@ export class MultiDay {
     };
     d.addEventListener('close', () => d.remove());
     d.showModal();
+    if (focus) $(focus === 'days' ? 'dbPlus' : focus === 'hours' ? 'dbHours' : 'dbAscent').focus();
     await show(false);
   }
 
@@ -234,8 +283,16 @@ export class MultiDay {
   render() {
     this.renderGuide();
     const tour = this.h.tour(), plan = this.h.routedPlan();
-    if (!tour || !plan) { this.box.hidden = true; this.clearSymbols(); this.view = null; this.viewFor = ''; this.borders(); if (!tour) this.select(null); return; }
-    const key = enc(this.h.points()) + '|' + tourText(tour) + '|' + this.h.activity() + this.h.sac() + '|' + this.h.namesText() + '|' + plan.distanceM;
+    if (!tour || !plan) { this.box.hidden = true; this.clearSymbols(); this.view = null; this.viewFor = ''; this.borders(); if (!tour) { this.select(null); this.profileSeen = ''; } return; }
+    // the activity, T level, pace or marked trails changed (the new route is there): with day limits the number of days
+    // follows them (owner 2026-11-27: Hilden → München on foot 40 days, on the bike still 40 – PlanDays.followLimits)
+    const profile = this.h.profile();
+    if (this.profileSeen && profile !== this.profileSeen) {
+      this.profileSeen = profile;
+      void this.rule('followLimits').then((p) => (p ? this.take(p) : undefined), (e) => console.warn('[Problems] WARN days: the days did not follow the limits', e));
+    }
+    this.profileSeen = profile;
+    const key = enc(this.h.points()) + '|' + tourText(tour) + '|' + profile + '|' + this.h.namesText() + '|' + plan.distanceM;
     if (key === this.viewFor && this.view) { this.box.hidden = false; return; }
     const my = ++this.viewAsk;
     // the day ends are named after the places nearby (the planner's place index of the map areas along the route)
@@ -249,34 +306,202 @@ export class MultiDay {
   private overview() {
     const v = this.view, tour = this.h.tour();
     this.box.hidden = !v || !tour;
-    if (!v || !tour) return;
+    this.layout(!!(v && tour));
+    if (!v || !tour) { if (!tour && this.selected != null) this.select(null); this.pointsForDay(); return; }
+    this.renderHead();
+    this.profileHead(this.selected != null ? v.rows[this.selected - 1] ?? null : null);
     if (this.selected != null && this.selected > v.rows.length) this.select(null);
-    this.box.innerHTML = `<div class="tohead"><button class="toname" id="toName" title="${esc(t('days_box_title'))}">${esc(this.h.title() || t('days_multi_day_tour'))}</button>
-        <span class="stepper"><button id="toMinus" class="iconbtn" ${v.canRemove ? '' : 'disabled'} aria-label="${esc(t('days_fewer'))}" title="${esc(v.canRemove ? t('days_fewer') : t('days_remove_first'))}">−</button>
-        <b id="toCount">${esc(v.countText)}</b>
-        <button id="toPlus" class="iconbtn" aria-label="${esc(t('days_more'))}" title="${esc(t('days_more'))}">+</button></span></div>
-      <div class="tototals muted">${esc(v.totals)}</div>
-      ${v.limits ? `<button class="tolimits muted small" id="toLimits">${esc(v.limits)}</button>` : ''}
-      ${v.canRemove ? '' : `<div class="tohint muted small">${esc(t('days_remove_first'))}</div>`}
-      <ol class="todays">${v.rows.map((r) => `<li><button class="today${r.over ? ' over' : ''}${this.selected === r.n ? ' sel' : ''}" data-day="${r.n}" aria-pressed="${this.selected === r.n}">
-          <span class="dn">${r.n}</span><span class="txt"><b>${esc(r.title)}</b><span class="muted small">${esc(r.stats)}</span>
-          ${r.over ? `<span class="overline small">${esc(r.over)}</span>` : r.endText ? `<span class="muted small">${esc(r.endText)}</span>` : ''}</span>
-          ${r.kind ? endSymbol(r.kind, 22) : `<span class="daysym goal">${icon('flag', 14)}</span>`}</button></li>`).join('')}</ol>`;
+    // the tour's settings as chips under its name (owner 2026-11-27, variant 2 – replacing the − N Tage + stepper and the
+    // grey limits line): each chip opens the days box at its field; no limit set → a dashed „+ Tageslimit“
+    const lim = tour.limits ?? { timeMin: null, ascentM: null };
+    const num = (x: number) => x.toLocaleString(locale, { maximumFractionDigits: 1 });
+    const chip = (id: string, text: string, cls = '') => `<button class="tochip${cls}" id="${id}">${text}</button>`;
+    this.box.innerHTML = `<div class="tochips"><span class="tolabel">${esc(t('days_planning'))}</span>${chip('toDays', `${esc(v.countText)} ${icon('edit', 14)}`)}${
+        lim.timeMin ? chip('toHours', esc(t('days_chip_hours', num(lim.timeMin / 60)))) : ''}${
+        lim.ascentM ? chip('toAscent', esc(t('days_chip_ascent', num(lim.ascentM)))) : ''}${
+        !lim.timeMin && !lim.ascentM ? chip('toLimit', esc(t('web_days_chip_add_limit')), ' add') : ''}</div>
+      ${this.opened && this.selected != null && v.rows[this.selected - 1] ? this.dayHtml(v, v.rows[this.selected - 1]) : this.tableHtml(v)}`;
     const b = (id: string) => this.box.querySelector<HTMLButtonElement>('#' + id);
-    b('toName')!.onclick = () => { void this.daysBox(); };
-    if (b('toLimits')) b('toLimits')!.onclick = () => { void this.daysBox(); };
-    b('toMinus')!.onclick = async () => this.take(await this.rule('setDays', v.days - 1), t('days_remove_first'));
-    b('toPlus')!.onclick = async () => this.take(await this.rule('setDays', v.days + 1));
+    b('toDays')!.onclick = () => { void this.daysBox('days'); };
+    for (const [id, f] of [['toHours', 'hours'], ['toAscent', 'ascent'], ['toLimit', 'hours']] as const) {
+      const c = b(id); if (c) c.onclick = () => { void this.daysBox(f); };
+    }
     this.box.querySelectorAll<HTMLButtonElement>('.today').forEach((row) => {
-      row.onclick = () => { const n = Number(row.dataset.day); this.select(this.selected === n ? null : n, true); };
+      // a tap on a day row SHOWS that day (owner 2026-11-29): its part marked on the map and in the profile, the list stays;
+      // the same row again shows the whole trip
+      row.onclick = () => { this.showDay(Number(row.dataset.day)); };
+      // a mouse click does not leave the focus on the row: the space bar (the map's keys) must not click it again and
+      // drop the day (owner 2026-11-27 – the day stays marked); the keyboard still reaches the rows with Tab
+      row.onmousedown = (e) => e.preventDefault();
     });
+    // the pencil in front of a day OPENS it for editing (the day view)
+    this.box.querySelectorAll<HTMLButtonElement>('.dayedit').forEach((pen) => {
+      pen.onclick = () => { this.openDay(Number(pen.dataset.day), true); };
+      pen.onmousedown = (e) => e.preventDefault();
+    });
+    const all = b('toAll'); if (all) { all.onclick = () => this.openDay(null); all.onmousedown = (e) => e.preventDefault(); }
+    const step = (id: string, d: number) => {
+      const x = b(id); if (!x) return;
+      x.onclick = () => { if (this.selected != null) this.openDay(this.selected + d, true); };
+      x.onmousedown = (e) => e.preventDefault();
+    };
+    step('toPrev', -1); step('toNext', 1);
+    // the rows may have new distances: the selected day marks its part again
+    this.remark();
+    this.pointsForDay();
   }
+
+  /**
+   * The panel with a tour (owner's sketch 2026-11-27, „Alle Tage“ / „Einzeltag“): the head (title + Speichern, save
+   * state, „Gesamte Reise“) on top, then activity · Teilen · Umkehren in one row, „Planung“ + chips, the table or the
+   * open day with its points right under it, then the warnings, „Höhenprofil · …“ and the way types. Without a tour the
+   * sheet is as before (its summary, the Umkehren / Rundtour row, the saved line).
+   */
+  private layout(on: boolean) {
+    if (document.body.classList.contains('tourpanel') === on) return;
+    document.body.classList.toggle('tourpanel', on);
+    this.head0.hidden = !on;
+    const rev = document.getElementById('reverse'), share = document.getElementById('share');
+    const actions = document.getElementById('planActions'), pts = document.getElementById('pointsSection');
+    const prof = document.getElementById('profile');
+    if (on) {
+      if (rev && share) share.after(rev);
+      if (pts) this.box.after(pts);
+    } else {
+      if (rev && actions) actions.prepend(rev);
+      if (pts && prof) this.profTitle.before(pts);
+      this.profTitle.hidden = true;
+      this.h.dayProfile(null);
+    }
+  }
+
+  /** „Höhenprofil · gesamte Reise“ / „Höhenprofil · Tag N“ and the sheet's profile: the whole trip or the open day only. */
+  private profileHead(r: DaysView['rows'][number] | null) {
+    const tourOn = document.body.classList.contains('tourpanel');
+    this.profTitle.hidden = !tourOn;
+    if (!tourOn) return;
+    this.profTitle.textContent = r ? t('days_profile_day', r.day) : t('days_profile_whole_trip');
+    this.h.dayProfile(r ? [r.fromM, r.toM] : null);
+  }
+
+  /** The head's save state and numbers again (main.ts after every Save / change: renderSaved). */
+  renderHead() {
+    if (this.head0.hidden) return;
+    const st = this.h.saveState();
+    const state = !st.everSaved ? t('days_not_saved') : st.unsaved ? t('days_changed') : t('web_saved_short');
+    const whole = this.h.wholeTrip();
+    this.head0.innerHTML = `<div class="thtop"><button class="toname" id="toName" title="${esc(t('days_box_title'))}">${esc(this.h.title() || t('days_multi_day_tour'))}</button>
+        <button class="tosave" id="toSave" ${st.canSave ? '' : 'disabled'}>${icon('save', 18)}<span>${esc(t('common_save'))}</span></button></div>
+      <div class="thstate muted small" id="toState">${esc(state)}</div>
+      ${whole ? `<div class="thwhole"><b>${esc(t('days_whole_trip'))}</b><span>${esc(whole)}</span></div>` : ''}`;
+    this.head0.querySelector<HTMLButtonElement>('#toName')!.onclick = () => { void this.daysBox(); };
+    this.head0.querySelector<HTMLButtonElement>('#toSave')!.onclick = () => this.h.save();
+  }
+
+  /**
+   * The table of days (owner 2026-11-27, `docs/design/img/profilauswahl/mehrtage-tabelle.png`): per day „Tag N“ with the
+   * grey „von → nach“ under it, then km · Σ km · ↑ m · time in aligned columns (units behind the numbers), the night's
+   * symbol (owner 2026-11-29: a pencil in front opens the day, no › – a tap on the row only shows it); a day over its limits in warn yellow with only the exceeded values bold; a total row. No points here.
+   */
+  private tableHtml(v: DaysView): string {
+    const cells = (c: Cells) => `<span class="ck">${esc(c.km)}</span><span class="cs">${esc(c.sum ?? '')}</span>` +
+      `<span class="cu${c.overAscent ? ' over' : ''}">${esc(c.up)}</span><span class="ct${c.overTime ? ' over' : ''}">${esc(c.time)}</span>`;
+    return `<ol class="todays">${v.rows.map((r) => `<li><button class="dayedit" data-day="${r.n}" aria-label="${esc(t('routes_open_row', r.day))}" title="${esc(t('routes_open_row', r.day))}">${icon('edit', 18)}</button><button class="today${r.over ? ' over' : ''}${r.n === this.selected ? ' sel' : ''}" data-day="${r.n}" aria-pressed="${r.n === this.selected}" aria-label="${esc(r.day)}${r.places ? ' · ' + esc(r.places) : ''}">
+          <span class="txt"><b class="dn">${esc(r.day)}</b>${r.places ? `<span class="dpl muted small">${esc(r.places)}</span>` : ''}</span>
+          ${cells(r.cells)}
+          ${r.kind ? endSymbol(r.kind, 22) : `<span class="daysym goal">${icon('flag', 14)}</span>`}</button></li>`).join('')}</ol>
+      <div class="todtotal"><b class="dn">${esc(v.totalLabel)}</b>${cells(v.total)}<span></span></div>`;
+  }
+
+  /**
+   * One day open (owner 2026-11-27, `mehrtage-tag-geoeffnet.png`): a large „‹ Alle Tage“, ‹ 2/3 ›, the day's numbers, the
+   * fact line when it is over its limits, „Ort zu Tag N hinzufügen“; the day's points show in the Points list below.
+   */
+  private dayHtml(v: DaysView, r: DaysView['rows'][number]): string {
+    const n = v.rows.length;
+    // back where the eye goes (owner 2026-11-28, the platform's back with the parent's name): „‹ Alle Tage“ full width on
+    // top, under it „Tag N von M“ with round ‹ ›
+    return `<button class="dvall" id="toAll">${icon('chevronLeft', 20)}<span>${esc(t('multiday_all_days'))}</span></button>
+      <div class="dvhead"><b class="dvtitle">${esc(t('web_day_of', r.n, n))}</b>
+        <span class="dvnav"><button class="iconbtn" id="toPrev" ${r.n <= 1 ? 'disabled' : ''} aria-label="${esc(t('multiday_day_n', Math.max(1, r.n - 1)))}">${icon('chevronLeft', 20)}</button>
+        <button class="iconbtn" id="toNext" ${r.n >= n ? 'disabled' : ''} aria-label="${esc(t('multiday_day_n', Math.min(n, r.n + 1)))}">${icon('chevronRight', 20)}</button></span></div>
+      <div class="dayview" data-day="${r.n}">${r.places ? `<span class="dpl muted small">${esc(r.places)}</span>` : ''}
+        <div class="dvstats"><b>${esc(r.km)} · ${esc(r.time)}</b><span class="dvsep"></span><span>${esc(r.up)} · ${esc(r.down)}</span></div>
+        ${r.overLine ? `<div class="dvover" id="toOver">${icon('clock', 16)}<span>${esc(r.time)} · ${esc(r.overLine)}</span></div>` : ''}</div>`;
+  }
+
+  /** Day [n] open (null = the table again): its part marked, the box shows the day, the Points list only its points. */
+  openDay(n: number | null, fit = false) {
+    const max = this.view?.rows.length ?? 0;
+    const k = n == null || max === 0 ? null : Math.max(1, Math.min(max, n));
+    this.opened = k != null;
+    this.select(k, fit);
+    this.overview();
+  }
+
+  /**
+   * Day [n] shown in the list (owner 2026-11-29 „auf den Tag draufklicke … den Streckenausschnitt sehen, aber noch nicht in
+   * den Tag“): the map shows its stretch, the other days pale, the row marked; the plan does not change. The shown day
+   * again (or Escape, [unshow]) = the whole trip.
+   */
+  showDay(n: number) {
+    if (this.opened) { this.openDay(n, true); return; }
+    if (n === this.selected) { this.unshow(); return; }
+    this.select(n, true);
+  }
+
+  /** The whole trip again in the list (a second tap, Escape); false = nothing was shown. */
+  unshow(): boolean {
+    if (this.opened || this.selected == null) return false;
+    this.select(null);
+    this.h.fitAll?.();
+    return true;
+  }
+
+  /**
+   * The Points list with the tour (owner 2026-11-27): the table shows no points; an open day shows only its own –
+   * body.tourtable hides the list, `.offday` the other days' rows (again after every redraw of the list).
+   */
+  private pointsForDay() {
+    const v = this.view, tour = this.h.tour();
+    const day = v && tour && this.opened && this.selected != null ? v.rows[this.selected - 1] : null;
+    document.body.classList.toggle('tourtable', !!(v && tour) && !day);
+    // one search field (owner 2026-11-29 „eines reicht“): while a day is open the page's search is worded for it – a place
+    // found there goes where it fits on the route (into this day when it lies along it)
+    const q = document.getElementById('q') as HTMLInputElement | null;
+    // (without a tour the page words it itself – main.ts: „Ziel suchen“ with only a start)
+    if (q && v && tour) { const w = day && this.selected != null ? t('days_add_to_day', this.selected) : t('search_placeholder'); q.placeholder = w; q.setAttribute('aria-label', w); }
+    const keep = new Set(day?.points ?? []);
+    document.querySelectorAll<HTMLElement>('#points > li').forEach((li) => li.classList.toggle('offday', !!day && !keep.has(Number(li.dataset.i))));
+  }
+
+  /** A click on the route of a multi-day tour (map → day, owner 2026-11-27): that day opens. */
+  openDayAt(lat: number, lon: number) {
+    const plan = this.h.routedPlan(), v = this.view;
+    if (!plan || !v) return;
+    let along = 0, best = Infinity, at = 0, prev: [number, number] | null = null;
+    for (const leg of plan.legs) for (const [la, lo] of leg.points) {
+      if (prev) along += metres(prev, [la, lo]);
+      prev = [la, lo];
+      const d = metres([la, lo], [lat, lon]);
+      if (d < best) { best = d; at = along; }
+    }
+    const r = v.rows.find((x) => at >= x.fromM - 1 && at <= x.toM + 1);
+    // owner 2026-11-29: showing, not opening – an open day follows the click to the other day
+    if (r && r.n !== this.selected) { if (this.opened) this.openDay(r.n); else this.select(r.n); }
+  }
+
+  /** A selected day marks its part again (a new profile starts unmarked – main.ts after routeProfile.update). */
+  remark() { if (this.selected != null) this.select(this.selected); }
 
   /** Day [n] highlighted on the map and in the profiles ([fit]: the map shows it), or none. */
   select(n: number | null, fit = false) {
     this.selected = n;
+    if (n == null) this.opened = false;
     const r = n != null ? this.view?.rows[n - 1] : null;
     this.h.markRange(r ? [r.fromM, r.toM] : null);
+    // the sheet's profile: the whole trip with the day borders, an open day only its own part (owner's sketch 2026-11-27)
+    this.profileHead(r ?? null);
     this.box.querySelectorAll<HTMLButtonElement>('.today').forEach((row) => {
       const on = Number(row.dataset.day) === n; row.classList.toggle('sel', on); row.setAttribute('aria-pressed', String(on));
     });
@@ -300,7 +525,7 @@ export class MultiDay {
       if (e.kind !== 'PROPOSAL') continue;
       const el = document.createElement('div');
       el.className = 'dayend proposal';
-      el.innerHTML = endSymbol('PROPOSAL');
+      el.innerHTML = endPill('PROPOSAL', e.night);
       // which day of how many ends here (owner 2026-11-20): a grey one left between two blue moons is the day count's
       // – „Ende Tag 2 von 4“ says so; the click (a phone: the tap) shows it in the menu's head too
       const label = `${this.endOfDay(e.night)} · ${t('days_open_night')}`;
@@ -312,12 +537,11 @@ export class MultiDay {
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         if (Date.now() - dragged < 300) return;
-        const days = this.view?.days ?? 0;
+        // a grey night (owner 2026-11-26): „Als Übernachtung“ · „Hotel hinterlegen“, nothing to remove – „Ein Tag weniger“
+        // went (owner 2026-11-20: „eigentlich sollte der jetzt ja weg sein“; the overview's „−“ does it)
         this.h.openMenu(new maplibregl.LngLat(e.lon, e.lat), [
-          { icon: 'moon', label: t('days_overnight_here'), act: async () => this.take(await this.rule('addNight', 0, e.lat, e.lon)) },
-          { icon: 'bed', label: t('days_set_hotel'), act: () => { void this.hotelDialog(e.night, -1, [e.lat, e.lon]); } },
-          // not needed (owner 2026-11-20: „eigentlich sollte der jetzt ja weg sein“): R5 „−“, the overview's own button
-          { icon: 'close', label: t('days_fewer'), act: async () => this.take(await this.rule('setDays', days - 1), t('days_remove_first')) },
+          { icon: 'moon', label: t('days_overnight_here'), group: 'ROUTE', act: async () => this.take(await this.rule('addNight', 0, e.lat, e.lon)) },
+          { icon: 'bed', label: t('days_set_hotel'), group: 'ROUTE', act: () => { void this.hotelDialog(e.night, -1, [e.lat, e.lon]); } },
         ], this.head('PROPOSAL', t('days_night_n', e.night), `${this.endOfDay(e.night)} · ${t('days_open_night')}`));
       });
       this.proposals.push(m);
@@ -346,7 +570,10 @@ export class MultiDay {
   /** The night points' labels once the days are worked out (the points are drawn before the view is there). */
   private nightTitles() {
     document.querySelectorAll<HTMLElement>('.pin.night[data-plan]').forEach((el) => {
-      const label = this.nightLabel(Number(el.dataset.plan));
+      const i = Number(el.dataset.plan), label = this.nightLabel(i), night = this.nightNo(i);
+      // „Tag N“ in the pill once the days are worked out
+      const txt = el.querySelector<HTMLElement>('.daytxt');
+      if (txt && night) txt.textContent = t('multiday_day_n', night);
       if (!label) return;
       el.title = t('web_marker_title', label); el.setAttribute('aria-label', label);
     });
@@ -359,7 +586,9 @@ export class MultiDay {
     const v = this.view, prof = this.h.routedPlan()?.profile;
     const total = prof && prof.dist.length ? prof.dist[prof.dist.length - 1] : 0;
     for (const plot of document.querySelectorAll<HTMLElement>('#profile .profplot, #bigProfile .profplot')) {
-      const want = v && this.h.tour() && total > 0 ? v.ends.map((e) => `${((e.alongM / total) * 100).toFixed(2)}`).join(',') : '';
+      // a day's own profile (0 … its km) has no other days' borders
+      const dayOnly = !!plot.closest('#profile[data-day]');
+      const want = !dayOnly && v && this.h.tour() && total > 0 ? v.ends.map((e) => `${((e.alongM / total) * 100).toFixed(2)}`).join(',') : '';
       if ((plot.dataset.days ?? '') === want) continue;
       plot.dataset.days = want;
       plot.querySelectorAll('.dayborder').forEach((x) => x.remove());
@@ -380,22 +609,29 @@ export class MultiDay {
     return n ? (n.hotel ? 'HOTEL' : 'OVERNIGHT') : null;
   }
 
+  /** The day that ends at plan point [i]'s night (its „Tag N“), null when not worked out yet. */
+  nightDay(i: number): number | null { return this.nightNo(i) || null; }
+
   /** The night number of plan point [i] (its day end), from the last view. */
   private nightNo(i: number): number { return this.view?.ends.find((e) => e.plan === i)?.night ?? 0; }
 
-  /** The menu of a blue moon / green bed (owner 2026-11-17): blue „Hotel hinterlegen“ · „Übernachtung entfernen“; green „Hotel ändern“ · „Hotel entfernen“ · „Übernachtung entfernen“. */
+  /**
+   * The menu of a blue moon / green bed (owner 2026-11-17, groups 2026-11-26): blue „Hotel hinterlegen“ | „Übernachtung
+   * entfernen“ (red); green „Hotel ändern“ | „Hotel entfernen“ (the bed, not red – the night stays) · „Übernachtung
+   * entfernen“ (red).
+   */
   nightMenu(i: number): { items: MenuItem[]; head: string } | null {
     const kind = this.nightOf(i);
     if (!kind) return null;
     const night = this.nightNo(i), hotel = this.h.tour()?.nights[String(i)]?.hotel;
     const pt = this.h.points()[i];
     const items: MenuItem[] = kind === 'HOTEL' ? [
-      { icon: 'bed', label: t('days_change_hotel'), act: () => { void this.hotelDialog(night, i, pt); } },
-      { icon: 'moon', label: t('days_remove_hotel'), act: async () => this.take(await this.rule('removeHotel', i)) },
-      { icon: 'delete', label: t('days_remove_overnight'), danger: true, act: async () => this.take(await this.rule('removeNight', i)) },
+      { icon: 'bed', label: t('days_change_hotel'), group: 'ROUTE', act: () => { void this.hotelDialog(night, i, pt); } },
+      { icon: 'bed', label: t('days_remove_hotel'), group: 'REMOVE', act: async () => this.take(await this.rule('removeHotel', i)) },
+      { icon: 'delete', label: t('days_remove_overnight'), danger: true, group: 'REMOVE', act: async () => this.take(await this.rule('removeNight', i)) },
     ] : [
-      { icon: 'bed', label: t('days_set_hotel'), act: () => { void this.hotelDialog(night, i, pt); } },
-      { icon: 'delete', label: t('days_remove_overnight'), danger: true, act: async () => this.take(await this.rule('removeNight', i)) },
+      { icon: 'bed', label: t('days_set_hotel'), group: 'ROUTE', act: () => { void this.hotelDialog(night, i, pt); } },
+      { icon: 'delete', label: t('days_remove_overnight'), danger: true, group: 'REMOVE', act: async () => this.take(await this.rule('removeNight', i)) },
     ];
     const title = hotel?.name || (night ? t('days_night_n', night) : t(kind === 'HOTEL' ? 'days_hotel' : 'days_overnight'));
     const line = night ? `${this.endOfDay(night)} · ${t(kind === 'HOTEL' ? 'days_hotel' : 'days_overnight')}` : '';
@@ -419,46 +655,32 @@ export class MultiDay {
   }
 
   /**
-   * „Übernachtung hier“ as the first row of a normal plan point's menu in a multi-day tour (owner 2026-11-18): R1 on
+   * „Als Übernachtung“ as the first row of a normal plan point's menu in a multi-day tour (owner 2026-11-18): R1 on
    * that point – one undo step, the grey proposals spread anew. Never on the start or the last point (no marks there);
    * a point with a night has its night menu instead. Null = not offered.
    */
   pointNightItem(i: number): MenuItem | null {
     const n = this.h.points().length;
     if (!this.isTour || i <= 0 || i >= n - 1 || this.nightOf(i)) return null;
-    return { icon: 'moon', label: t('days_overnight_here'), act: async () => this.take(await this.rule('addNightAt', i)) };
+    return { icon: 'moon', label: t('days_overnight_here'), group: 'ROUTE', act: async () => this.take(await this.rule('addNightAt', i)) };
   }
 
-  /** A click on the route of a multi-day tour: „Übernachtung hier“ and the normal „Einfügen“. */
+  /** A click on the route of a multi-day tour: no title, „Als Übernachtung“ · „Als Stopp“ (the normal add – owner 2026-11-26). */
   routeMenu(at: maplibregl.LngLat) {
     this.h.openMenu(at, [
-      { icon: 'moon', label: t('days_overnight_here'), act: async () => this.take(await this.rule('addNight', 0, at.lat, at.lng)) },
-      { icon: 'addLocation', label: t('plan_add_as_stop'), act: () => this.h.addPoint(at) },
+      { icon: 'moon', label: t('days_overnight_here'), group: 'ROUTE', act: async () => this.take(await this.rule('addNight', 0, at.lat, at.lng)) },
+      { icon: 'addLocation', label: t('plan_add_as_stop'), group: 'ROUTE', act: () => this.h.addPoint(at) },
     ], '');
   }
 
-  /** „Hotel für diese Tour“ in a found place's menu (scenario F): which night – the nearest offered. */
-  async hotelForTour(hit: Hit) {
-    const near = await this.rule('nearest', 0, hit.lat, hit.lon);
-    const k = (near as unknown as { night?: number } | null)?.night ?? 1;
-    const ends = this.view?.ends ?? [];
-    if (!ends.length) return;
-    const d = document.createElement('dialog');
-    d.className = 'share nightpick';
-    d.innerHTML = `<h2>${esc(t('days_which_night'))}</h2><div class="nightlist">${ends.map((e) => `<label class="nightrow">
-        <input type="radio" name="night" value="${e.night}" ${e.night === k ? 'checked' : ''}>${endSymbol(e.kind, 20)}
-        <span>${esc(e.night === k ? t('days_night_nearest', e.night) : t('days_night_n', e.night))} · ${esc(e.name)}</span></label>`).join('')}</div>
-      <div class="row end"><button id="npCancel">${esc(t('common_cancel'))}</button><button class="primary" id="npTake">${esc(t('days_hotel_for_tour'))}</button></div>`;
-    document.body.append(d);
-    d.querySelector<HTMLButtonElement>('#npCancel')!.onclick = () => d.close();
-    d.querySelector<HTMLButtonElement>('#npTake')!.onclick = async () => {
-      const n = Number(d.querySelector<HTMLInputElement>('input[name=night]:checked')?.value ?? k);
-      d.close();
-      const e = ends.find((x) => x.night === n);
-      if (e) await this.setHotel(e.plan ?? -1, [e.lat, e.lon], hit.lat, hit.lon, hit.name ?? hit.title, hit.address ?? hit.subtitle, null);
-    };
-    d.addEventListener('close', () => d.remove());
-    d.showModal();
+  /**
+   * „Als Übernachtung“ in a found place's / POI's menu (owner 2026-11-26 22:56): the place goes into the plan where a stop
+   * fits ([stop] – the engine's placeMenu) and becomes a night; a lodging (core PoiKinds.isLodging on the hit's kind, in the engine) is that night's hotel at once
+   * (the green bed), anything else a blue moon. One undo step.
+   */
+  async placeNight(hit: Hit, stop: number) {
+    const text = [clean(hit.name ?? hit.title), clean(hit.address), '', clean(hit.kind)].join('\t'); // the engine: PoiKinds.isLodging
+    await this.take(await this.rule('placeNight', stop, hit.lat, hit.lon, text));
   }
 
   private async setHotel(index: number, end: LatLon, lat: number, lon: number, name: string | null, address: string | null, link: string | null) {
@@ -507,8 +729,7 @@ export class MultiDay {
       if (s.length < 3) return;
       let mixed: Hit[] | null = null;
       try {
-        const r = await fetch(photonUrl(s, end[0], end[1]));
-        if (r.ok) mixed = await this.h.engine.searchOnline(s, await r.text(), '');
+        mixed = await this.h.engine.searchOnlineFetch(s, end[0], end[1]);
       } catch { /* expected: offline or Photon unreachable – the offline rows stay */ }
       if (my !== gen) return;
       const all = mixed ?? offline;

@@ -271,12 +271,6 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "msg_check_no_route_followed": {
-    "area": "Navigate: switch activity",
-    "context": "Note at the top of the activity switch sheet during a tour without a followed route.",
-    "priority": 2,
-    "confidence": "sicher"
-  },
   "msg_check_waiting_gps": {
     "area": "Navigate: switch activity",
     "context": "Note in the activity switch sheet until GPS has a position (the rest of the route is checked from there).",
@@ -421,13 +415,6 @@
     "doubt": "'Rides' = 'Fahrten' – must match the Rides dialog wording",
     "max": 40
   },
-  "msg_unfinished_save_title": {
-    "area": "Tour",
-    "context": "Title of the dialog that saves a tour left unfinished (the app was closed during recording).",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 40
-  },
   "msg_update_tour_title": {
     "area": "Settings → Updates",
     "context": "Dialog title: Install tapped while a tour records.",
@@ -486,13 +473,6 @@
     "context": "Result line on Settings → Offline maps: after 'Update maps now'. %1$d = number of map areas.",
     "priority": 2,
     "confidence": "sicher"
-  },
-  "msg_maps_checking_wifi": {
-    "area": "Offline maps",
-    "context": "Result line on Settings → Offline maps: after 'Update maps now' when maps load only on Wi-Fi. %1$d = number of map areas.",
-    "priority": 2,
-    "confidence": "bitte prüfen",
-    "doubt": "The quoted setting must match its German label in Settings → Offline maps"
   },
   "msg_route_changed_elsewhere": {
     "area": "Plan · Save",

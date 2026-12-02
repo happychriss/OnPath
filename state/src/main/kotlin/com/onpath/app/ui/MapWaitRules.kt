@@ -1,0 +1,197 @@
+package com.onpath.app.ui
+
+import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellState
+import com.onpath.app.domain.LoadStep
+import com.onpath.app.domain.TimeLeft
+import com.onpath.app.domain.WaitStep
+import com.onpath.app.domain.WaitStepState
+import com.onpath.app.domain.WaitSteps
+import com.onpath.app.ui.progress.WaitForm
+import com.onpath.app.ui.progress.WaitSign
+import com.onpath.app.ui.progress.WaitWindowUi
+import com.onpath.strings.*
+
+/**
+ * The wait window while the user waits for the map of a place (owner 2026-11-19 „ich muss warten“): the first map
+ * of their area, a point set / searched / tapped where there is no detailed map, a route computed while the visible map
+ * has none ([MapLoadWait]), routing data. One frame: "Karte für deine Gegend", ONE bar 0–100 over all steps with its
+ * number – each step its learned share ([StepShares]), never back, never standing ([OneBar]) –, at most 3 step rows
+ * „vorbereitet · lädt Karte + Routendaten · einfügen“ (missing routing data is part of the loading step, never a 4th
+ * row), the time left once it can be estimated, Cancel. Closes by itself only when everything is there; Cancel hides it, the
+ * loading goes on (Chriss 2026-11-29). Background loads (the map for here when the app opens, route corridor, on tour, newer versions)
+ * show a small sign instead (Plan: top right, [MapBackground]).
+ */
+data class MapLoadUi(
+    /** What happens: the running step (PREPARING / LOADING / FINISHING) or why it waits / failed. */
+    val kind: Kind,
+    /** 0..100 over all steps ([OneBar]): never back, never standing, 100 only when everything is there. */
+    val percent: Int,
+    /** Estimated seconds left; null = not estimable yet (no line). */
+    val secondsLeft: Int?,
+    /** Failure: plain reason. */
+    val reason: String? = null,
+    val retryable: Boolean = false,
+    /** How many regions (map cells – never called that on screen) the window waits for; 0 = only routing data. */
+    val regions: Int = 1,
+    val bytes: Long? = null,
+    /** Routing data loads too: part of the loading step („lädt Karte + Routendaten“). */
+    val routing: Boolean = false,
+    /** Of [regions]: already on the phone. */
+    val regionsDone: Int = 0,
+    /** The step the wait is in when it pauses (offline, Wi-Fi) – its rows stay where they were; null = by [kind]. */
+    val at: LoadStep? = null,
+    /** The running step is past its own estimate ([OneBar.late]): "dauert etwas länger…" instead of a frozen number. */
+    val late: Boolean = false,
+    /** The wait is for the user's own area (first map, own position); false = a searched / set / tapped place (owner 2026-11-27: Madrid is not „deine Gegend“). */
+    val here: Boolean = true,
+    /** The server builds the map for this place first (queued / building): the window says so (owner 2026-11-27, Hinweistext 12). */
+    val building: Boolean = false,
+    /** A day of a multi-day trip: the other days' maps follow in the background (MD-11, Chriss 2026-11-29) – its own line says so. */
+    val multiDay: Boolean = false,
+    /** Of [bytes]: on the phone already; null = a size is not known (no MB shown, never a guess). */
+    val gotBytes: Long? = null,
+    /** Of [regions]: could not be loaded – neither done nor counted ([count]). */
+    val failed: Int = 0,
+    /** With several areas: the steps finished for all of them (a batch is joined while more load); null = those before [step]. */
+    val done: Set<LoadStep>? = null,
+    /** Loads over mobile data now: the window says so and leads to the setting (Chriss 2026-11-29). */
+    val mobile: Boolean = false,
+    /** The areas lie along a route („Karten entlang der Route“, Chriss 2026-11-29). */
+    val route: Boolean = false,
+    /** Why a route waits (night answer 2026-11-30, the owner chooses the sentence); shown while its maps load. */
+    val why: String? = null,
+    /** Map areas are missing (a place, a point, a tap, a route, the first map at the start), not only routing data: the box comes without the pill before it ([com.onpath.app.ui.progress.WaitForm]). */
+    val asked: Boolean = false,
+) {
+    /**
+     * FINISHING: everything is downloaded and is joined into the map / written into the routing file. SERVER: online, the
+     * map server is busy or failed – retried by itself, [reason] says it („Der Kartenserver ist ausgelastet …“).
+     */
+    enum class Kind { PREPARING, LOADING, FINISHING, OFFLINE, SERVER, WIFI, FAILED }
+
+    val title: String get() = when {
+        kind == Kind.FAILED && regionsDone > 0 && failed > 0 -> Txt.p(Res.plurals.maps_areas_failed_of, failed, failed, regions)
+        kind == Kind.FAILED -> Txt.s(if (here) Res.string.maps_load_failed else Res.string.maps_load_failed_place)
+        route && regions > 1 -> Txt.s(Res.string.wait_title_map_route)
+        else -> Txt.s(if (here) Res.string.wait_title_map else Res.string.wait_title_map_place)
+    }
+
+    /** The box opens now, [waitedMs] after the wait began – not for a map that is there by then ([percent] 100 only then). */
+    fun opensBox(waitedMs: Long): Boolean = percent < 100 && WaitForm.of(waitedMs, map = asked) == WaitForm.BOX
+
+    /** Offline / waiting for Wi-Fi: the bar stands grey and the line says why. */
+    val paused: Boolean get() = kind == Kind.OFFLINE || kind == Kind.WIFI || kind == Kind.SERVER
+
+    /** The running step (the step rows' ● and where the bar's part ends). */
+    val step: LoadStep get() = at ?: when (kind) {
+        Kind.PREPARING -> LoadStep.PREPARE
+        Kind.FINISHING -> LoadStep.JOIN
+        else -> LoadStep.DOWNLOAD
+    }
+
+    /** The line under the bar: time left, or why it waits / what failed. */
+    val line: String? get() = when (kind) {
+        Kind.OFFLINE -> OFFLINE_TEXT
+        Kind.SERVER -> reason
+        Kind.WIFI -> WIFI_TEXT
+        Kind.FAILED -> reason
+        else -> if (late) TimeLeft.LATE else secondsLeft?.let(TimeLeft::text)
+    }
+
+    /**
+     * The step rows: „vorbereitet · lädt Karte + Routendaten · einfügen“ (routing data only: „lädt Routendaten ·
+     * einfügen“) – never more than 3 ([WaitSteps]).
+     */
+    val steps: List<WaitStep> get() {
+        val load = when {
+            regions == 0 -> Txt.s(Res.string.wait_step_loading_routing)
+            routing -> Txt.s(Res.string.wait_step_loading_map_routing)
+            else -> Txt.s(Res.string.wait_step_loading_map)
+        }
+        val now = step
+        fun past(s: LoadStep) = done?.contains(s) ?: (now > s)
+        fun label(s: LoadStep): Pair<String, String?> = when (s) {
+            LoadStep.PREPARE -> (if (now == s) LoadPhase.PREPARING.text else if (past(s)) Txt.s(Res.string.wait_step_prepared)
+                else Txt.s(Res.string.wait_step_prepare)) to null
+            LoadStep.DOWNLOAD -> if (now == s) load to LoadPhase.LOADING.text
+                else (if (past(s)) Txt.s(Res.string.wait_step_loaded) else Txt.s(Res.string.wait_step_load)) to null
+            LoadStep.JOIN -> (if (now == s) LoadPhase.FINISHING.text else Txt.s(Res.string.wait_step_join)) to null
+        }
+        val all = if (regions == 0) listOf(LoadStep.DOWNLOAD, LoadStep.JOIN) else LoadStep.entries
+        val rows = WaitSteps.of(all.map(::label), all.indexOf(now))
+        return if (done == null) rows else rows.mapIndexed { i, r ->
+            if (all[i] == now) r else r.copy(state = if (past(all[i])) WaitStepState.DONE else WaitStepState.LATER) }
+    }
+
+    /** „28 von 45 Kartenbereichen · 290 von 470 MB“ (Chriss 2026-11-29, option 2): one area only its MB, MB only when known. */
+    val count: String? get() {
+        if (kind == Kind.FAILED) return null
+        val areas = if (regions > 1) Txt.s(Res.string.maps_bg_areas_count, regionsDone.coerceIn(0, regions), (regions - failed).coerceAtLeast(0)) else null
+        val all = bytes
+        val got = gotBytes
+        val mb = if (all == null || got == null || all <= 0 || kind == Kind.PREPARING && regions <= 1) null
+            else Txt.s(Res.string.maps_bytes_count, (got.coerceIn(0, all) / MB).toInt(), ((all + MB - 1) / MB).toInt())
+        return listOfNotNull(areas, mb).joinToString(" · ").ifEmpty { null }
+    }
+
+    /** The window's look ([WaitWindowView]). */
+    val window: WaitWindowUi get() = WaitWindowUi(
+        when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
+        title, percent, if (kind == Kind.FAILED) emptyList() else steps, line, paused = paused, bar = kind != Kind.FAILED,
+        note = listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, if (building && kind == Kind.PREPARING) BUILD_TEXT else null,
+            why?.takeIf { route && regions > 1 && !multiDay && kind != Kind.FAILED && !paused })
+            .joinToString(" ").ifEmpty { null }, count = count,
+        hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
+        mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null)
+
+    companion object {
+        private const val MB = 1_048_576L
+        val OFFLINE_TEXT: String get() = Txt.s(Res.string.maps_offline_text)
+        val WIFI_TEXT: String get() = Txt.s(Res.string.maps_wifi_text)
+        /** „Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.“ */
+        val BUILD_TEXT: String get() = Txt.s(Res.string.maps_here_ask_detail)
+        /** „Weitere Kartendaten lade ich im Hintergrund.“ (MD-11, Chriss 2026-11-29) */
+        val MULTIDAY_TEXT: String get() = Txt.s(Res.string.multiday_maps_rest)
+        /** One-time load over mobile data while "Maps only on Wi-Fi" waits (window and question box; setting unchanged). */
+        val LOAD_ON_MOBILE: String get() = Txt.s(Res.string.maps_load_on_mobile)
+    }
+}
+
+/** Sizes of map regions for the question before a tap's download, and for the windows. Pure. */
+object MapLoads {
+    /** "2 regions · ≈ 18 MB" (the tap question). */
+    fun askText(regions: Int, bytes: Long): String = Txt.p(Res.plurals.maps_ask_text, regions, regions, mb(bytes))
+
+    /** Size of a region when the server has not said it yet. */
+    const val ESTIMATED_REGION_BYTES = 9L * 1_048_576
+
+    /** Known size of a region (installed, downloading, waiting for Wi-Fi), else null. */
+    fun knownBytes(s: CellState?, installed: Long?): Long? = installed
+        ?: (s as? CellState.Downloading)?.totalBytes?.takeIf { it > 0 }
+        ?: (s as? CellState.WaitingForWifi)?.bytes
+
+    /** Total size: known sizes, [ESTIMATED_REGION_BYTES] for the rest. */
+    fun estimate(cells: Collection<CellId>, states: Map<CellId, CellState>, sizes: Map<CellId, Long>): Long =
+        cells.sumOf { knownBytes(states[it], sizes[it]) ?: ESTIMATED_REGION_BYTES }
+}
+
+/**
+ * When the user waits for a map job in the modal. Pure, unit-tested.
+ *
+ * Field bug 2026-11-08 (owner, fresh install): the location granted in the phone setup gave the first fix, the map for
+ * here started loading (T3) and – the empty world map counting as "the view has no detailed map" – the modal opened
+ * over the setup guide: the user had to wait inside the onboarding. The map for here (opening the app, the first start
+ * too) loads in the background only; and no modal ever covers the phone setup.
+ */
+object MapLoadWait {
+    /**
+     * [job] opens / joins the modal: the user's own point / search / tap ([CellJob.own]), or a job loaded while the
+     * visible map has no detailed map – but never the map for here ([CellWhy.HERE]: the user only opened the app).
+     */
+    fun waits(job: com.onpath.app.cells.CellJob, viewWithoutDetail: Boolean): Boolean =
+        job.own != null || (viewWithoutDetail && job.why != com.onpath.app.cells.CellWhy.HERE)
+
+    /** The modal to show: none while the phone setup (welcome page / guide) is open – the map loads on behind it. */
+    fun shown(ui: MapLoadUi?, setupOpen: Boolean): MapLoadUi? = if (setupOpen) null else ui
+}

@@ -16,9 +16,32 @@ class MapLoadServiceTest {
         assertFalse(MapLoadService.loading(CellState.Offline("no connection")))
     }
 
-    /** The notification says the sign's number (one action, [com.onpath.app.ui.BackgroundAction]) – "loading 34 %". */
-    @Test fun theNotificationSaysTheActionsNumber() {
-        assertEquals("loading 34 % – you can put the phone aside", MapLoadService.text(34))
-        assertEquals("Preparing – you can put the phone aside", MapLoadService.text(null))
+    /**
+     * The notification says the sign's facts (one action, [com.onpath.app.ui.BackgroundAction]): the map areas counted –
+     * „3 of 7 map areas“, never a percent (VISION 2026-11-27); nothing counted yet: "Preparing".
+     */
+    @Test fun theNotificationSaysTheAreasCounted() {
+        assertEquals("3 of 7 map areas", MapLoadService.text(3 to 7))
+        assertEquals("Preparing", MapLoadService.text(0 to 0))
+        assertEquals("Preparing", MapLoadService.text(null))
+    }
+
+    /** The action counts map areas only (routing data is no area); an area that left it is done. */
+    @Test fun theActionCountsAreasOnly() {
+        val a = com.onpath.app.domain.ActionPercent()
+        a.update(listOf(com.onpath.app.domain.ActionPercent.Item("cell:1", 10, 0.2), com.onpath.app.domain.ActionPercent.Item("cell:2", 10, 0.5),
+            com.onpath.app.domain.ActionPercent.Item("routing", 10, 0.1)))
+        assertEquals(0 to 2, a.areas())
+        a.update(listOf(com.onpath.app.domain.ActionPercent.Item("cell:2", 10, 0.9)))
+        assertEquals("cell:1 left: done", 1 to 2, a.areas())
+    }
+
+    /** Routing data in Settings (captain 2026-11-28): real bytes of a known size – „12 of 40 MB“ – never a percent. */
+    @Test fun manualLoadSaysRealBytes() {
+        val mb = 1_048_576L
+        assertEquals("12 of 40 MB", com.onpath.app.ui.progress.BesideCount.bytes(12 * mb + 5, 40 * mb))
+        assertEquals("written: all of it", "40 of 40 MB", com.onpath.app.ui.progress.BesideCount.bytes(39 * mb, 40 * mb, writing = true))
+        assertEquals(null, com.onpath.app.ui.progress.BesideCount.bytes(5, 0))
+        assertEquals("1 of 7 map areas", com.onpath.app.ui.progress.BesideCount.line(1, 7))
     }
 }

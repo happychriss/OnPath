@@ -112,6 +112,16 @@ test("Android App Links: assetlinks.json, 200, JSON, no redirect (A-016)", async
   assert.equal((await handle(new Request(H + "/.well-known/other"), env)).status, 404);
 });
 
+test("plan links under /p/ (owner 2026-11-28): /p and /p/… go to the planner page, the query kept (the #fragment stays in the browser)", async () => {
+  for (const [path, to] of [["/p", "/"], ["/p/", "/"], ["/p/?lang=de", "/?lang=de"], ["/p/index.html", "/"]]) {
+    const r = await handle(new Request(H + path, { redirect: "manual" }), env);
+    assert.equal(r.status, 302, path);
+    assert.equal(new URL(r.headers.get("location")).pathname + new URL(r.headers.get("location")).search, to, path);
+  }
+  // other paths that start with p are not plan links
+  assert.notEqual((await handle(new Request(H + "/privacy"), env)).status, 302);
+});
+
 test("version.json (the deployed build, version.ts): never cached, an open tab sees a new planner", async () => {
   const r = await handle(new Request(H + "/version.json"), env);
   assert.equal(r.status, 200);
@@ -125,4 +135,17 @@ test("the per-IP limits never see a plain IP: a daily salted hash is the key (ow
   await handle(new Request(H + "/data/cells/f2/10/543/361/current.json", { headers: { "cf-connecting-ip": "203.0.113.7" } }), e);
   assert.equal(keys.length, 1);
   assert.ok(!keys[0].includes("203.0.113.7") && /^[0-9a-f]{16,}$/.test(keys[0]), keys[0]);
+});
+
+test("security headers: on every worker answer and equal to web/app/public/_headers (pages carry the CSP from there)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { SECURITY_HEADERS } = await import("../src/index.js");
+  const file = readFileSync(new URL("../../app/public/_headers", import.meta.url), "utf8");
+  const fromFile = Object.fromEntries([...file.matchAll(/^\s+([A-Za-z-]+):\s*(.*)$/gm)].map((m) => [m[1].toLowerCase(), m[2].trim()]));
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) assert.equal(fromFile[k], v, k + " differs from _headers");
+  assert.match(fromFile["content-security-policy"], /default-src 'self'.*frame-ancestors 'none'/);
+  for (const p of ["/data/cells/f2/10/543/361/current.json", "/segments/nope", "/.well-known/x", "/version.json", "/page"]) {
+    const r = await handle(new Request(H + p), env);
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) assert.equal(r.headers.get(k), v, p + " " + k);
+  }
 });

@@ -1,46 +1,126 @@
 /* The live tour's viewer page (docs/design/live-tracking.md §3) – made for a phone screen, fine on a wide one.
-   Colours: the app's palette (the planner's style.css names). */
-:root {
-  --paper: #FAFAF6; --sage: #EEF0E8; --fg: #243C31; --muted: #5f645e; --line: #D2DACD; --go: #245F46;
-  --warn: #9A5B00; --warn-bg: #FFF0D2; --grey: #676B66; --shadow: rgba(59,42,30,.22);
+   Owner 2026-11-26, design „A“: the map fills the screen, a small pill on top, a soft rounded sheet below (like the
+   location apps people know) – friendly, not technical. Colours (owner 2026-11-29, „1:1 wie OnPath“): the app's tokens
+   (ui/Theme OnPathColors, docs/design/ui-style.md) under their names – Green for the person and „all well“, PointGoal red
+   for the arrival, Rec orange for the way walked, Position blue for the last place. From 900 px (owner 2026-11-27, variant A) the browser layout:
+   the map on the left, the same sheet as a panel on the right, the OnPath logo on top of it (as Google Maps / Komoot on the web). Colours: the app's palette (the planner's style.css names). */
+:root { /* OnPathColors: Paper, PaperDim, Ink, InkMuted, Line, Green, GreenLight, Warn, WarnContainer, Grey, PointGoal, Position, Rec */
+  --paper: #FAFAF6; --sage: #EEF0E8; --fg: #243C31; --muted: #4A4F4A; --line: #D2DACD; --go: #245F46; --go-light: #E1EAD5;
+  --warn: #9A5B00; --warn-bg: #FFF0D2; --grey: #676B66; --goal: #A32020; --position: #1A73E8; --rec: #EF6C00;
+  --shadow: rgba(36,60,49,.16);
 }
-html, body { margin: 0; height: 100%; }
-body { font-family: Manrope, system-ui, sans-serif; color: var(--fg); background: var(--paper); font-size: 15px; -webkit-text-size-adjust: 100%; }
-#live { display: flex; flex-direction: column; height: 100dvh; max-width: 720px; margin: 0 auto; }
-#top { padding: 12px 16px 10px; border-bottom: 1px solid var(--line); background: var(--paper); }
-#title { font-size: 13px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.status { display: flex; gap: 10px; align-items: baseline; margin-top: 4px; font-size: 18px; font-weight: 700; line-height: 1.3; }
-.status .dot { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--go); transform: translateY(-1px); }
-.status[data-tone="calm"] .dot { background: #4F7F9E; }
-.status[data-tone="grey"] .dot { background: var(--grey); }
-.status[data-tone="grey"] { color: var(--fg); }
-.status[data-tone="amber"] .dot { background: #D98A00; }
-.status[data-tone="amber"] { color: var(--warn); }
-.status[data-tone="plain"] .dot { display: none; }
-#mapbox { position: relative; flex: 1 1 auto; min-height: 180px; background: var(--sage); }
+/* no pull-to-refresh (owner 2026-11-29: a pull on the sheet reloaded the page) – the page never scrolls as a whole */
+html, body { margin: 0; height: 100%; overscroll-behavior: none; }
+body { font-family: Manrope, system-ui, sans-serif; color: var(--fg); background: var(--sage); font-size: 15px; -webkit-text-size-adjust: 100%; }
+#live { display: flex; flex-direction: column; height: 100dvh; max-width: 720px; margin: 0 auto; background: var(--sage); }
+
+/* the map: everything above the sheet */
+#mapbox { position: relative; flex: 1 1 auto; min-height: 200px; background: var(--sage); }
 #mapbox[hidden] { display: none; }
 #map { position: absolute; inset: 0; }
-.topos { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); border: none; border-radius: 22px; padding: 10px 18px;
-  background: var(--paper); color: var(--fg); font: inherit; font-weight: 700; box-shadow: 0 2px 8px var(--shadow); }
-.livedot { width: 18px; height: 18px; border-radius: 50%; background: #1E3FAE; border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.45); }
+/* no fixed start place: until the tour's route or first place is known the map stays hidden, a line says why (map.ts) */
+#mapbox:not([data-view]) #map { visibility: hidden; }
+.mapwait { position: absolute; inset: 0 0 20px; display: flex; align-items: center; justify-content: center; padding: 0 24px; text-align: center; color: var(--muted); font-weight: 600; }
+#mapbox[data-view] .mapwait { display: none; }
+.topos { position: absolute; left: 50%; bottom: 36px; transform: translateX(-50%); border: none; border-radius: 22px; padding: 10px 18px;
+  background: var(--paper); color: var(--fg); font: inherit; font-weight: 700; box-shadow: 0 2px 10px var(--shadow); cursor: pointer; }
+.livedot { width: 18px; height: 18px; border-radius: 50%; background: var(--position); border: 3px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.4); }
 .livedot[data-look="quiet"] { background: var(--grey); }
+/* the plan's start and goal (the app's point signs: start green, goal dark red with a flag, no white ring) */
+.livept { width: 14px; height: 14px; border-radius: 50%; background: var(--go); display: flex; align-items: center; justify-content: center; }
+.livept.goal { width: 22px; height: 22px; background: var(--goal); }
+.livept svg { width: 14px; height: 14px; }
 .livedot[data-look="ended"] { background: var(--fg); }
-#facts { padding: 10px 16px 6px; border-top: 1px solid var(--line); background: var(--paper); }
-#facts[hidden] { display: none; }
-.row { padding: 3px 0; color: var(--fg); }
-.row[hidden] { display: none; }
-.row.strong { font-size: 17px; font-weight: 700; }
-#battery[data-low="1"] { color: var(--warn); font-weight: 600; }
-#place { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; color: var(--muted); }
-#placeText { color: var(--fg); font-variant-numeric: tabular-nums; }
-.acts { display: inline-flex; gap: 14px; }
-.act { border: none; background: none; padding: 6px 0; font: inherit; font-weight: 700; color: var(--go); text-decoration: none; cursor: pointer; }
-.note { margin: 0; padding: 6px 16px; background: var(--warn-bg); color: var(--warn); font-size: 13px; }
+
+/* the pill on top of the map: the countdown to the phone's next planned upload (owner 2026-11-25 „V1“), or when it last reported */
+#count { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 2;
+  display: flex; align-items: center; gap: 8px; max-width: calc(100% - 32px); box-sizing: border-box;
+  padding: 7px 14px; border-radius: 999px; background: rgba(250,250,246,.94); box-shadow: 0 1px 8px var(--shadow);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  font-size: 13px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#count[hidden] { display: none; }
+#count .pdot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--go); }
+#count[data-kind="quiet"] .pdot { background: var(--grey); }
+#count[data-overdue="1"] { color: var(--warn); }
+#count[data-overdue="1"] .pdot { background: var(--warn); }
+#countText { overflow: hidden; text-overflow: ellipsis; }
+
+/* the sheet */
+#sheet { position: relative; z-index: 3; margin-top: -20px; padding: 18px 16px calc(10px + env(safe-area-inset-bottom));
+  background: var(--paper); border-radius: 22px 22px 0 0; box-shadow: 0 -4px 18px var(--shadow); }
+.who { display: flex; align-items: center; gap: 12px; }
+.avatar { position: relative; flex: none; width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--go); color: #fff; font-size: 20px; font-weight: 700; }
+.avatar svg { width: 26px; height: 26px; }
+.avatar .badge { position: absolute; right: -1px; bottom: -1px; width: 13px; height: 13px; border-radius: 50%; border: 2.5px solid var(--paper); background: var(--go); }
+.whotext { min-width: 0; }
+/* the OnPath logo on the phone (owner 2026-11-29, variant A): small, at the right end of the name row; from 900 px the
+   panel's logo with the name takes its place */
+.mark { flex: none; margin-left: auto; display: flex; align-self: flex-start; }
+.mark svg { width: 28px; height: 28px; }
+body[data-dead="1"] .mark { display: none; }
+#title { font-size: 21px; font-weight: 700; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { margin-top: 2px; font-size: 16px; font-weight: 600; line-height: 1.3; color: var(--go); }
+.status[data-tone="calm"], .status[data-tone="grey"], .status[data-tone="plain"] { color: var(--muted); } /* the app: a paused sign is grey */
+.status[data-tone="amber"] { color: var(--warn); }
+.who[data-tone="calm"] .badge { background: var(--grey); }
+.who[data-tone="grey"] .badge { background: var(--grey); }
+.who[data-tone="amber"] .badge { background: var(--warn); }
+.who[data-tone="plain"] .badge { display: none; }
+.who[data-tone="grey"] .avatar, .who[data-tone="plain"] .avatar { background: var(--grey); }
+
+.note { margin: 12px 0 0; padding: 8px 12px; border-radius: 12px; background: var(--warn-bg); color: var(--warn); font-size: 13px; font-weight: 600; }
 .note[hidden] { display: none; }
-#foot { padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); background: var(--sage); }
-/* stopped / broken link: only the sentence */
+
+.list { margin-top: 14px; background: var(--sage); border-radius: 16px; padding: 0 14px; } /* the app's facts box: sage inside a paper surface */
+.list[hidden] { display: none; }
+.li { display: flex; align-items: center; gap: 12px; min-height: 52px; }
+.li[hidden] { display: none; }
+.li:not([hidden]) ~ .li:not([hidden]) { border-top: 1px solid var(--line); }
+.ic { flex: none; width: 30px; height: 30px; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; }
+.ic svg { width: 18px; height: 18px; }
+.ic.go { background: var(--goal); } .ic.bat { background: var(--grey); } .ic.pin { background: var(--position); } /* arrival = the goal's red flag */
+#battery[data-low="1"] .ic.bat { background: var(--warn); }
+#battery[data-low="1"] .val { color: var(--warn); font-weight: 600; }
+.lbl { flex: 1 1 auto; font-weight: 600; }
+.val { text-align: right; color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; padding: 8px 0; }
+.val .sub { display: block; font-size: 12px; margin-top: 1px; color: var(--muted); opacity: .85; user-select: all; }
+
+.acts { display: flex; gap: 10px; margin-top: 12px; }
+.acts[hidden] { display: none; }
+.btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; box-sizing: border-box;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--paper); color: var(--go); font: inherit; font-weight: 700; text-decoration: none; cursor: pointer;
+  white-space: nowrap; } /* the app's text buttons: Green words, no fill */
+.btn svg { flex: none; width: 18px; height: 18px; }
+.btn span { overflow: hidden; text-overflow: ellipsis; }
+.btn:active { background: var(--go-light); }
+.btn .out { display: flex; flex: none; opacity: .7; } .btn .out[hidden] { display: none; } .btn .out svg { width: 15px; height: 15px; }
+
+#foot { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+
+/* stopped / broken link / no data: only the sentence, in the middle */
 body[data-dead="1"] #live { justify-content: center; }
-body[data-dead="1"] #top { border: none; text-align: center; padding: 24px; }
-body[data-dead="1"] .status { justify-content: center; font-size: 19px; }
-body[data-dead="1"] #title { margin-bottom: 8px; }
-body[data-dead="1"] #foot { display: none; }
+body[data-dead="1"] #sheet { margin: 0; box-shadow: none; background: none; text-align: center; padding: 24px; }
+body[data-dead="1"] .avatar, body[data-dead="1"] #foot { display: none; }
+body[data-dead="1"] .who { justify-content: center; }
+body[data-dead="1"] .status { font-size: 19px; color: var(--fg); }
+body[data-dead="1"] #title { font-size: 14px; color: var(--muted); margin-bottom: 8px; }
+
+/* the browser layout (owner 2026-11-27, variant A): map left, the sheet as a panel on the right, the logo on top of it */
+.brand { display: none; }
+@media (min-width: 900px) {
+  #live { flex-direction: row; max-width: none; }
+  #mapbox { min-height: 0; }
+  #sheet { flex: 0 0 380px; display: flex; flex-direction: column; margin: 0; border-radius: 0; overflow: auto; box-sizing: border-box;
+    padding: 18px 24px 16px; box-shadow: -2px 0 16px var(--shadow); }
+  .mark { display: none; }
+  .brand { display: inline-flex; align-self: flex-end; align-items: center; gap: 8px; margin-bottom: 22px;
+    color: var(--fg); text-decoration: none; font-size: 20px; font-weight: 700; letter-spacing: -.03em; }
+  .brand svg { flex: none; width: 30px; height: 30px; }
+  #title { font-size: 22px; }
+  .acts { flex-direction: column; } .acts .btn { flex: none; } /* one under the other: „In Karten öffnen ↗“ in full */
+  #foot { margin-top: auto; padding-top: 16px; }
+  /* stopped / broken link: the sentence in the middle of the whole window, the logo stays */
+  body[data-dead="1"] #sheet { flex: 1 1 auto; justify-content: center; }
+  body[data-dead="1"] .brand { position: absolute; top: 18px; right: 24px; margin: 0; }
+}

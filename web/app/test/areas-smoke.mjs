@@ -37,7 +37,7 @@ const fails = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 const errors = [];
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-async function open(ctxOpts, at, serverOpts) {
+async function open(ctxOpts, at, serverOpts, before = null) {
   const log = [];
   const { server, url } = await serve({ dist, segments, dataDir: store, log, ...serverOpts });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ...ctxOpts });
@@ -54,13 +54,15 @@ async function open(ctxOpts, at, serverOpts) {
       // one message at a time: no map note beside the wait window (owner 2026-11-19 – „Nur Übersicht …“ while that map loads)
       const note = [...document.querySelectorAll('#mapnotes .mapnote')].find((n) => n.getClientRects().length && getComputedStyle(n).display !== 'none');
       if (o && note && window.__beside.length < 5) window.__beside.push(note.textContent);
-      const ot = o && `[busy] ${o.querySelector('.wwtitle')?.textContent} · ${o.querySelector('.wwpct')?.textContent}`;
+      if (o && /\d+ %/.test(o.textContent)) window.__shownPct = (window.__shownPct ?? 0) + 1; // a number on screen (never – VISION 2026-11-27)
+      const ot = o && `[busy] ${o.querySelector('.wwtitle')?.textContent} · ${o.dataset.pct} %`;
       if (ot && window.__statusLog.at(-1) !== ot) window.__statusLog.push(ot);
       if (!o && window.__statusLog.length && window.__statusLog.at(-1) !== '[gone]' && window.__statusLog.at(-1).includes(' %')) window.__statusLog.push('[gone]');
       const rows = o && [...o.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.textContent).join(', ') + ' | ' + o.querySelector('.wwline')?.textContent;
       if (rows && window.__winLog.at(-1) !== rows) window.__winLog.push(rows);
     }).observe(document.body, { subtree: true, childList: true, characterData: true }));
   });
+  await before?.(page);
   await page.goto(url + 'index.html?waitMs=0&at=' + at); // waitMs=0: the route's wait box at once (no 1 s delay)
   await page.waitForFunction(() => window.__map?.isStyleLoaded() && document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   return { page, ctx, server, log };
@@ -130,6 +132,10 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
     { maps: (req) => { if (req.method === 'POST') ids.push(req.headers.get('x-onpath-browser')); return handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }); } });
   page = opened.page;
   const { ctx, server, log } = opened;
+  // the page's first map done first: on a slow runner the area otherwise joins that map's window at 55–94 %, where the
+  // doorman's 40 % cannot show (run 45062448790, the open question about a bar standing at 94 %) – this block is about its own bar
+  await idle(page);
+  await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 });
   // the window's line every 50 ms from its first appearance (the „3 minutes“ flash before the server's estimate)
   await page.evaluate(() => { window.__lines = []; window.__lTimer = setInterval(() => {
     const w = document.getElementById('waitwin');
@@ -144,7 +150,9 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
     if (window.__bLog.at(-1)?.s !== s) window.__bLog.push({ t: Math.round(performance.now() - t0), s }); }, 100); });
   const win = () => page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { title: w.querySelector('.wwtitle').textContent, pct: +w.dataset.pct,
     rows: [...w.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.textContent), line: w.querySelector('.wwline').textContent } : null; });
-  const came = await page.waitForFunction(() => !!document.getElementById('waitwin') && document.querySelectorAll('#waitwin .wwsteps li').length > 0, null, { timeout: 30_000 }).then(() => true, () => false);
+  // this area's window, by its own first row: the page's first map may still have a window of its own that is closing
+  // (CI 2026-11-21: a window was there, one call later none, then this one)
+  const came = await page.waitForFunction(() => { const r = document.querySelector('#waitwin .wwsteps li'); return r?.className === 'now' && r.textContent === 'being prepared'; }, null, { timeout: 30_000 }).then(() => true, () => false);
   const w1 = await win();
   check(came && w1?.title === 'Map for your area' && w1.rows[0] === 'now:being prepared', `the own area is requested: the wait window ${JSON.stringify(w1)}`);
   const bLog = await page.evaluate(() => { clearInterval(window.__bTimer); return window.__bLog; });
@@ -156,6 +164,10 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   {
     const at = answeredAt;
     const lines = await page.evaluate(() => { clearInterval(window.__lTimer); return window.__lines; });
+    // once up, this area's window stays: no gap in it (what a first map's closing window must not be mistaken for)
+    const ownAt = lines.findIndex((x) => x.rows.startsWith('now:being prepared'));
+    const gaps = ownAt < 0 ? -1 : lines.slice(ownAt).filter((x) => !x.rows).length;
+    check(gaps === 0, `the area's window stays up once it is there (${gaps} samples without it, of ${lines.length - ownAt})`);
     // no time text (a stalled bar may say „taking a bit longer…“ – that is no number; CI 2026-11-20 on two cores: the
     // page's first map still loading said „about 5 seconds left“ by its tiles' assumed size)
     const early = lines.filter((x) => at != null && x.t < at && /left/.test(x.line));
@@ -166,8 +178,10 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
     `one request through the proxy: ${JSON.stringify(asked)}`);
   check(ids.length === 1 && /^[0-9a-f]{32}$/.test(ids[0] ?? ''), `the request carries the browser's random id (quotas): ${ids[0]}`);
   const p0 = (await win())?.pct ?? 0;
+  // it moves on with the doorman's 40 % – unless a slow runner's time-based bar already stands that high (84 / 94 % on CI
+  // before the answer came): then it may only stand (never back: checked below over the whole window)
   const moved = await page.waitForFunction((a) => +(document.getElementById('waitwin')?.dataset.pct ?? 0) > a, p0, { timeout: 15_000 }).then(() => true, () => false);
-  check(moved, `polling: the doorman's 40 % moves the bar (from ${p0} %)`);
+  check(moved || p0 >= 80, `polling: the doorman's 40 % moves the bar (from ${p0} %${moved ? '' : ', it stood – already that high'})`);
   const gone = await page.waitForFunction(() => !document.getElementById('waitwin') && document.getElementById('mapnotes').hidden, null, { timeout: 20_000 }).then(() => true, () => false);
   check(gone, 'ready: the window closes by itself (no "done" message)');
   // the window of the own area (the last one – the page's first map may have had its own before)
@@ -180,6 +194,63 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await page.evaluate(() => window.__map.jumpTo({ center: [11.6, 48.15], zoom: 14 })); // moves and rests inside the same area again
   await page.waitForTimeout(5000);
   check(asked.length === 1, `the area is asked for once (dedupe; ${asked.length} requests)`);
+  await ctx.close(); server.close();
+}
+
+// ---- B2: an area joins a window that is really still running. The first map's wait is held open at 30 % through the page's
+//      own wait (a job like its tiles', which not every test machine has data for) until the area has joined, so the order
+//      is forced on any machine. One window all along, its number never back, 100 at the end. ----
+{
+  const GRAZ = { latitude: 47.0707, longitude: 15.4395 };
+  const vx = Math.floor(((GRAZ.longitude + 180) / 360) * 1024);
+  const vy = Math.floor(((1 - Math.log(Math.tan((GRAZ.latitude * Math.PI) / 180) + 1 / Math.cos((GRAZ.latitude * Math.PI) / 180)) / Math.PI) / 2) * 1024);
+  let polls = 0;
+  const doorman = { fetch: async (req) => {
+    const u = new URL(req.url);
+    if (u.pathname === '/v1/cells/request') {
+      const b = await req.json();
+      return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 290 })), poll_s: 5 });
+    }
+    const ids = u.searchParams.get('ids').split(',');
+    if (++polls >= 2) {
+      writeFakeCell(store, vx, vy, 'web-test-b2');
+      return Response.json({ cells: ids.map((id) => ({ id, state: 'ready', version: 'web-test-b2' })), poll_s: 60 });
+    }
+    return Response.json({ cells: ids.map((id) => ({ id, state: 'building', step: 'base', progress: 0.4, eta_s: 110 })), poll_s: 5 });
+  } };
+  const { page, ctx, server } = await open({ geolocation: { ...GRAZ, accuracy: 20 }, permissions: ['geolocation'] }, '11.16,46.67,12',
+    { maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  await idle(page);
+  await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 });
+  await page.evaluate(() => window.__wait.overlay().job('held', 30, 100, 'map', true));
+  const up = await page.waitForFunction(() => document.getElementById('waitwin') && window.__wait.overlay().isOpen('held'), null, { timeout: 15_000 }).then(() => true, () => false);
+  check(up, 'B2: a map wait is running, its window is up');
+  await page.evaluate(() => {
+    window.__b2 = { el: document.getElementById('waitwin'), pcts: [], gaps: 0, other: 0 };
+    window.__b2t = setInterval(() => {
+      const w = document.getElementById('waitwin'), b = window.__b2;
+      if (!w) { if (!b.closed) b.gaps++; return; }
+      if (w !== b.el) b.other++;
+      b.pcts.push(+w.dataset.pct);
+    }, 25);
+  });
+  const before = await page.evaluate(() => +document.getElementById('waitwin').dataset.pct);
+  // the wait window is modal since 56abfc513 (its veil takes clicks): the locate button's own action, as a fix would start it
+  await page.evaluate(() => document.getElementById('locate').click());
+  const joined = await page.waitForFunction(() => { const r = document.querySelector('#waitwin .wwsteps li'); return r?.className === 'now' && r.textContent === 'being prepared'; }, null, { timeout: 30_000 }).then(() => true, () => false);
+  // a join that comes within the first 25 ms leaves no sample yet (CI flaked with „()“): the window's number now is one
+  const during = await page.evaluate(() => { const w = document.getElementById('waitwin'); if (w) window.__b2.pcts.push(+w.dataset.pct);
+    return { running: window.__wait.overlay().isOpen('held'), title: document.querySelector('#waitwin .wwtitle')?.textContent, ...window.__b2, el: undefined }; });
+  check(joined && during.running, `B2: the area joined while that wait was still running (from ${before} %)`);
+  check(during.title === 'Map for your area', `B2: the joined window says the area's title ("${during.title}")`);
+  check(during.gaps === 0 && during.other === 0, `B2: one window through the join (${during.gaps} samples without it, ${during.other} in another)`);
+  check(during.pcts.length > 0 && during.pcts.every((v, i) => v >= before && (!i || v >= during.pcts[i - 1])), `B2: the number never goes back at the join (${[...new Set(during.pcts)].join(' ')})`);
+  await page.evaluate(() => window.__wait.overlay().finish('held'));
+  const gone = await page.waitForFunction(() => { if (document.getElementById('waitwin')) return false; window.__b2.closed = true; return document.getElementById('mapnotes').hidden; }, null, { timeout: 40_000 }).then(() => true, () => false);
+  const end = await page.evaluate(() => { clearInterval(window.__b2t); return { pcts: window.__b2.pcts, other: window.__b2.other }; });
+  check(gone, 'B2: ready: the window closes by itself');
+  check(end.other === 0 && end.pcts.every((v, i) => !i || v >= end.pcts[i - 1]), `B2: never back to the end (${[...new Set(end.pcts)].join(' ')})`);
+  check(end.pcts.at(-1) === 100, `B2: 100 at the end (${end.pcts.at(-1)})`);
   await ctx.close(); server.close();
 }
 
@@ -210,12 +281,30 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await ctx.close(); server.close();
 }
 
+// ---- C3: the map server busy (429, no quota): said as busy – never „No internet connection“ (owner 2026-11-27, the app's fix) ----
+{
+  const { page, ctx, server } = await open({ geolocation: { latitude: 48.2082, longitude: 16.3738, accuracy: 20 }, permissions: ['geolocation'] }, '11.16,46.67,12',
+    { maps: () => Response.json({ error: 'busy' }, { status: 429, headers: { 'retry-after': '60' } }) });
+  await page.click('#locate');
+  const said = await page.waitForFunction(() => {
+    const w = document.getElementById('waitwin');
+    const t = (w?.querySelector('.wwline')?.textContent ?? '') + ' ' + document.getElementById('mapnotes').innerText;
+    return /busy/.test(t) ? t : null;
+  }, null, { timeout: 20_000 }).then((h) => h.jsonValue(), () => null);
+  const all = await page.evaluate(() => (document.getElementById('waitwin')?.innerText ?? '') + ' ' + document.getElementById('mapnotes').innerText);
+  check(!!said && /The map server is busy/.test(said) && !/No internet|online/.test(all), `429: the true words, no "no internet" ("${(said ?? all).trim().slice(0, 120)}")`);
+  await ctx.close(); server.close();
+}
+
 // ---- D: the sheet's waits while planning (zoom 8: no prefetch, so the plan downloads its routing data) ----
 {
   const { page, ctx, server } = await open({}, '11.25,46.6,8', {});
+  // the window comes 400 ms into a map's wait and a faster route rightly shows none (no flash): the routing data takes
+  // a moment here, as it does on the network – on a fast machine this server's answer alone can beat the 400 ms
+  await page.route(/\.rd5/, async (r) => { await new Promise((f) => setTimeout(f, 700)); await r.continue().catch(() => {}); });
   const clickAt = async (lon, lat) => {
     const p = await page.evaluate(([lo, la]) => { const q = window.__map.project([lo, la]); return [q.x, q.y]; }, [lon, lat]);
-    await page.mouse.click(p[0], p[1]);
+    await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1]);
   };
   await clickAt(11.16, 46.67);
   await page.waitForSelector('.pointmenu');
@@ -228,22 +317,20 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   const beside = await page.evaluate(() => window.__beside);
   check(beside.length === 0, `no map note while the wait window shows – it comes back after if still true (${JSON.stringify(beside)})`);
   // the routing data from this test server comes in a moment: the window may first show at its route step already
-  check(seen.some((t) => /^\[busy\] (Map for your area|Calculating the route) · \d+ %$/.test(t)), `the plan's wait: the window with a percent ("${seen.find((t) => t.includes('%')) ?? 'not seen'}")`);
+  check(seen.some((t) => /^\[busy\] (Map for your area|Map for this place|Calculating the route) · \d+ %$/.test(t)) && !(await page.evaluate(() => window.__shownPct ?? 0)), `the plan's wait: the window, its bar moving, never a number on screen (VISION 2026-11-27) ("${seen.find((t) => t.includes('%')) ?? 'not seen'}")`);
   console.log(`(the window's rows: ${(await page.evaluate(() => window.__winLog)).slice(0, 6).join(' ; ')})`);
   const lastWin = seen.slice(seen.lastIndexOf('[gone]', seen.length - 2) + 1);
   const pcts = lastWin.map((x) => /· (\d+) %$/.exec(x)?.[1]).filter(Boolean).map(Number);
   check(pcts.every((v, i) => !i || v >= pcts[i - 1]), `the window's percent never goes back (${pcts.join(' ')})`);
-  check(seen.filter((t) => / %$/.test(t)).every((t) => /^\[busy\] (Map for your area|Calculating the route) · \d+ %$/.test(t)),
-    `one window: the map's title, then the route's – a percent all the way (${JSON.stringify([...new Set(seen.filter((t) => t.includes('%')).map((t) => t.replace(/ · \d+ %/, '')))])})`);
+  check(seen.filter((t) => / %$/.test(t)).every((t) => /^\[busy\] (Map for your area|Map for this place|Calculating the route) · \d+ %$/.test(t)),
+    `one window: the map's title, then the route's (${JSON.stringify([...new Set(seen.filter((t) => t.includes('%')).map((t) => t.replace(/ · \d+ %/, '')))])})`);
   await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 10_000 }).catch(() => {});
   check(!(await page.evaluate(() => document.getElementById('status').classList.contains('busy') || !!document.getElementById('waitwin'))), 'after the plan: no spinner, no window left');
   await ctx.close(); server.close();
 }
 
-// ---- E: the map areas along a loaded route (T4) load beside the map (form B, owner 2026-11-19 „B: einfach nur
-//      Prozent, muss aber passen für die gesamte Aktion“) while the view has its map: one small sign – a ring and ONE
-//      percent over all of them, never back – no window over the map; tap → the details (title, the bar, what loads, Cancel all · Close); Cancel all
-//      takes the sign away ----
+// ---- E: the map areas along a loaded route (T4) load in the background while the view has its map: no sign, no
+//      window, no pill (Chriss 2026-11-29, the three faces of waiting – nobody waits for them; was form B's sign) ----
 {
   const doorman = { fetch: async (req) => {
     const u = new URL(req.url);
@@ -267,25 +354,28 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
     await page.waitForTimeout(1500);
     if (await page.evaluate(() => window.__map.getZoom() < 10 && !window.__map.isMoving())) break;
   }
-  const came = await page.waitForFunction(() => window.__wait.beside() >= 0, null, { timeout: 60_000 }).then(() => true, () => false);
-  const pcts = [];
-  for (let k = 0; k < 12; k++) { pcts.push(await page.evaluate(() => window.__wait.beside())); await page.waitForTimeout(1000); } // the page polls every 5 s at the most
-  const sign = await page.evaluate(() => { const b = document.getElementById('besidesign'), r = b.getBoundingClientRect(), m = document.getElementById('map').getBoundingClientRect();
-    return { text: b.textContent, label: b.getAttribute('aria-label'), w: r.width, h: r.height, inMap: r.left >= m.left && r.right <= m.right && r.top >= m.top && r.bottom <= m.bottom }; });
-  check(came && /^\d{1,3} %$/.test(sign.text) && sign.inMap, `the route's areas: the sign beside the map – a ring and one percent (${JSON.stringify(sign)})`);
-  check(pcts.every((v, i) => !i || v >= pcts[i - 1]) && pcts.at(-1) > pcts[0], `its percent moves on, never back (${pcts.join(' ')})`);
-  check(!(await page.evaluate(() => !!document.getElementById('waitwin'))) && !(await strip(page)).includes('Preparing'), 'no window and no strip line for them (they load beside)');
-  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '-sign.png' });
-  await page.click('#besidesign');
-  const d = await page.evaluate(() => { const x = document.querySelector('.besidedetails'); return x && { title: x.querySelector('.bdtitle').textContent,
-    rows: [...x.querySelectorAll('.bdrows li')].map((l) => l.textContent), pct: x.querySelector('.pct').textContent,
-    buttons: [...x.querySelectorAll('button')].map((b) => b.textContent) }; });
-  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '-details.png' });
-  check(!!d && d.title === 'Loading in the background' && d.rows.length > 0 && /^\d+ %$/.test(d.pct) && d.buttons.join() === 'Cancel all,Close',
-    `tap: the details – title, the bar, what loads, Cancel all · Close (${JSON.stringify(d)})`);
-  await page.click('.besidedetails .bdcancel');
-  check(await page.waitForFunction(() => window.__wait.beside() < 0 && !document.querySelector('.besidedetails'), null, { timeout: 5_000 }).then(() => true, () => false),
-    'Cancel all: the sign goes');
+  // the areas load in the background – the doorman is asked again and again – and nothing shows for them: no sign beside
+  // the map, no window, no pill (Chriss 2026-11-29: nobody waits for them, the app's Plan map; was form B's ring + details)
+  const signs = () => page.evaluate(() => { const e = document.getElementById('waitpill');
+    return { sign: !!document.getElementById('besidesign'), win: !!document.getElementById('waitwin'), pill: !!e && !e.hidden }; });
+  await page.waitForFunction(() => { const e = document.getElementById('waitpill'); return !document.getElementById('waitwin') && !(e && !e.hidden); }, null, { timeout: 30_000 }).catch(() => {});
+  const c0 = calls;
+  const looks = [];
+  for (let k = 0; k < 12; k++) { looks.push(await signs()); await page.waitForTimeout(1000); } // the page polls every 5 s at the most
+  check(calls > c0, `the route's areas load in the background (${calls - c0} doorman calls in 12 s)`);
+  check(looks.every((l) => !l.sign && !l.win && !l.pill) && !(await strip(page)).includes('Preparing'),
+    `no sign, no window, no pill and no strip line for them (${[...new Set(looks.map((l) => JSON.stringify(l)))].join(' ')})`);
+  // a late answer about a spot the map has already left (CI 2026-11-21 on two cores): at zoom 11 the page asks whether
+  // this spot has a detailed map; the view is back at zoom 9 before the answer comes. The old answer must not bring a
+  // window (or a pill) over a view that has its map
+  let held = 0;
+  await page.route(/current\.json/, async (r) => { held++; await new Promise((f) => setTimeout(f, 1500)); await r.continue().catch(() => {}); });
+  await page.evaluate(() => { const m = window.__map; m.jumpTo({ center: [11.9, 47.2], zoom: 11 }); m.jumpTo({ zoom: 9 }); });
+  await page.waitForTimeout(3500);
+  await page.unroute(/current\.json/);
+  const late = await signs();
+  check(held > 0 && !late.win && !late.pill && !late.sign, `a late answer about a spot already left: nothing shows (${JSON.stringify({ held, ...late })})`);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '-background.png' });
   await ctx.close(); server.close();
 }
 

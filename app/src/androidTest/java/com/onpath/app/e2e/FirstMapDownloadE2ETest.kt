@@ -78,8 +78,8 @@ class FirstMapDownloadE2ETest : E2EBase() {
             var s: Sample? = null
             scenario.onActivity { a ->
                 val v = vm(a)
-                // the server must build it first: the question box asks – Load, as the user would
-                if (v.mapData.hereAsk != null) { asked = true; v.mapData.answerHereAsk(true) }
+                // the very first place is never asked, also when the server must build it first (Chriss 2026-11-29 22:28)
+                if (v.mapData.hereAsk != null) asked = true
                 val now = SystemClock.uptimeMillis()
                 val states = v.cells.states.value
                 val st = states[own] ?: if (v.cells.installed.value.any { it.id == own }) CellState.Ready("") else CellState.None
@@ -103,6 +103,7 @@ class FirstMapDownloadE2ETest : E2EBase() {
         val readyMs = samples.last().atMs
         shot("map-ready")
 
+        assertTrue("the very first place was asked about", !asked)
         // the wait window (form A) showed, its ONE bar never went back and never stood longer than 15 s
         val shown = samples.filter { it.ui != null }
         assertTrue("the first-map wait window never showed (sign beside: ${samples.any { it.sign }}) – ${trail(samples)}", shown.isNotEmpty())
@@ -136,6 +137,20 @@ class FirstMapDownloadE2ETest : E2EBase() {
             ok
         }
         shot("planned")
+
+        // „Abbrechen“ in the loading window only hides it: the map loads on in the background (Chriss 2026-11-29 22:10; Pixel 7
+        // 2026-11-30 01:34: after it nothing came any more, also with a network)
+        val trento = GeoPoint(46.0700, 11.1200)
+        val there = CellId.at(trento)!!
+        scenario.onActivity { a -> vm(a).planEdit.clearPlan(); vm(a).placeAdd.addPoint(trento) }
+        fun window(): MapLoadUi? { var u: MapLoadUi? = null; scenario.onActivity { a -> val v = vm(a); u = v.mapData.mapLoadUi(v.cells.states.value, SystemClock.uptimeMillis()) }; return u }
+        fun thereState(): CellState { var s: CellState = CellState.None; scenario.onActivity { a -> s = vm(a).cells.state(there) }; return s }
+        waitUntil("the loading window for the second area", 20_000L, onTimeout = { shot("no-second-window"); state() }) { window() != null }
+        scenario.onActivity { vm(it).mapData.cancelLoadModal() }
+        assertTrue("Abbrechen closes the window", window() == null)
+        waitUntil("the second area loads on after Abbrechen", 5 * 60_000L, onTimeout = { shot("second-area-stopped"); "state ${thereState().label()}; ${state()}" }) { thereState() is CellState.Ready }
+        assertTrue("the window stays away", window() == null)
+        shot("second-area-there")
 
         // "perf" (MainStall: the main thread blocked at a frame) is the emulator's speed, not the first map: GitHub's
         // software-rendered emulator stalls on the plan sheet's first frames (first run of the job, 2026-11-20)

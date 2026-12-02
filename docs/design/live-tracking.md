@@ -29,7 +29,7 @@ Sketches only – before anything is built the owner gets real pictures (≤ 3 v
 **Start sharing.** While a tour records, Navigate's menu has **„Live teilen“**. A tap opens Android's share sheet at
 once with one text:
 
-    Verfolge meine Tour live: https://plan.onpath.earth/live/#t=AQEIDxYd…
+    Verfolge meine Tour: https://plan.onpath.earth/live/#t=AQEIDxYd…
 
 He picks Signal or WhatsApp and the person – done. No dialog before, no account, no setup. (Android share sheet =
 `Intent.ACTION_SEND`, text/plain; no Google service involved.) The box on the server is created in the background; if
@@ -39,11 +39,13 @@ there is no network right then, the link still works – it shows „noch keine 
 
 | Sign | Meaning |
 | --- | --- |
-| „Live“ with a green dot | the last upload went through (age < 5 min) |
-| „Live“ with a grey dot + „wartet auf Netz“ | no network; the way is kept and goes up later by itself |
+| „Standort“ with a green dot | the last upload went through (age < 12 min: uploads come every 2 min moving, every 10 min at rest – plus slack; a share from before a killed app is grey until its first upload) |
+| „Standort“ with a grey dot + „wartet auf Netz“ | no network; the way is kept and goes up later by itself |
 | nothing | not sharing |
 
-The tour notification gets „· Live“ in its line. A tap on the sign: **„Link nochmal teilen“** (same link, a second
+(Owner 2026-11-20: no „Live“ as a word – the entry is „Standort teilen“ / „Share location“, the sign „● Standort“ /
+„● Location“, inside the turn card – proposal C; a tour without a turn card gets a pill.) The tour notification gets
+„· Standort“ in its line (not built). A tap on the sign: **„Link nochmal teilen“** (same link, a second
 person) and **„Teilen beenden“**.
 
 **End.** „Teilen beenden“ deletes everything on the server at once; the link then says „Diese Tour wird nicht mehr
@@ -58,45 +60,62 @@ dot and a line in the Problems log – nothing else.
 `https://plan.onpath.earth/live/` – a page of its own beside the planner, made for a phone screen (she opens it from
 the chat), works on a desktop too. No app, no login. German / English by the browser's language.
 
+Look (owner 2026-11-26, design „A“ of three, chosen from pictures): friendly and calm like the location apps people
+know – not a navigation or hiking app. Only what matters to the family now (VISION.md); no distance walked / time /
+ascent any more.
+
 ```
 ┌──────────────────────────────────────┐
-│ Christians Tour · Wandern            │
-│ ● Unterwegs · zuletzt vor 2 Min.     │   ← the one line that matters
-├──────────────────────────────────────┤
+│      ( ● Live · nächster Punkt in 1:12 )   ← pill: countdown / „gleich …“ / „Letzte Meldung 14:32“
 │                                      │
-│      our map (same look as the app)  │
+│      our map (same look as the app), full height
 │      ─── planned route (if any)      │
 │      ━━━ the way so far              │
 │        ◉ last place                  │
-│                                      │
-├──────────────────────────────────────┤
-│ 12,4 km · 3:10 h · ↑ 640 m           │
-│ noch 6,2 km · Ankunft ca. 16:40      │   ← only when he follows a plan
-│ Handy-Akku 43 %                      │
-│ Letzter Ort 14:02 · 46.6890, 11.1400 │   ← tap: copy / open in a map app
+╭──────────────────────────────────────╮   ← a soft rounded sheet
+│ (C) Christian                        │   ← initial (no name: a person symbol, „Geteilter Standort“)
+│     Alles okay, unterwegs            │   ← the one sentence that matters
+│ ┌──────────────────────────────────┐ │
+│ │ ⚑ Ankunft   ca. 16:40 · noch 4,2 km │   ← only when he follows a plan
+│ │ ▭ Akku                       64 %│ │   ← no contact: „41 % · um 14:32“
+│ │ ◉ Zuletzt              vor 2 Min.│ │
+│ │            14:02 · 46.68900, 11.14000 │   ← the last place as text, always
+│ └──────────────────────────────────┘ │
+│ [ Koordinaten ]  [ In Karten öffnen ] │
+│   Kein Notruf-Dienst – im Notfall 112.│
 └──────────────────────────────────────┘
 ```
 
-The status line, in this order of priority (calm words – a dead zone in the mountains is normal and must not frighten):
+The status sentence, in this order of priority – **the fact only, never a guess why** (owner 2026-11-26: „nur was die
+Tatsache ist“; a dead zone in the mountains is normal and must not frighten):
 
-| State | Line |
+| State | Sentence |
 | --- | --- |
-| moving, fresh | „● Unterwegs · zuletzt vor 2 Min.“ (green) |
-| paused / standing > 5 min | „● Pause seit 12 Min.“ |
-| away from the planned route (the app's own off-route alarm) | „● Abseits der geplanten Route (150 m)“ (amber) |
-| no upload for > 10 min | „● Kein Kontakt seit 25 Min. – ohne Netz normal. Letzter Ort 14:02“ (grey, amber after 60 min) |
-| tour ended | „Tour beendet 16:42“ (+ „am Ziel“ when the plan's end was reached) |
+| tour ended | „Angekommen · 16:52“ (green) when the plan's end was reached, else „Tour beendet · 16:42“ |
+| no upload for > 10 min (and > twice the phone's interval) | „Seit 25 Min. keine Meldung“ (grey, amber after 60 min) |
+| phone battery below 15 % | „Akku 12 %“ (amber) |
+| away from the planned route (the app's own off-route alarm) | „Gerade etwas abseits der Route“ (amber) |
+| paused / standing ≥ 10 min | „Macht gerade Pause“ (calm blue) |
+| the arrival now later than the planned one by > 30 % of the planned time still to go and ≥ 15 min | „Etwas später als geplant · Ankunft ca. 17:10“ (amber) – only with the phone's planned arrival (head field 18 `plannedArrivalMs`, fixed at the start of each followed line, kept per tour across app restarts in `files/live/planned.txt`); an older app sends none → never |
+| moving, fresh | „Alles okay, unterwegs“ (green) |
 | sharing stopped / expired | „Diese Tour wird nicht mehr geteilt.“ (nothing else, no map) |
 | link broken / key wrong | „Dieser Link funktioniert nicht.“ |
 
+Both arrival times are the phone's clock, so its skew cancels; „the planned time still to go“ = planned arrival − the last
+place's time (LiveStatusLine.late).
+
 - **„Wie es mir geht“** in version 1 = what the phone knows by itself: moving or pausing, on the route or not, how far,
   phone battery, when last heard. A deliberate sign from him („Alles gut 👍“, a short text) is a later step (§11).
-- **The last place** is always on the page with its time and coordinates as text – what one reads to the mountain rescue.
-  A tap copies it; „In Karten-App öffnen“ is a `geo:` link.
+- **The last place** is always on the page with its coordinates as text – what one reads to the mountain rescue. One
+  moment for "when" (owner 2026-11-26, night): the last upload on the server's clock – the status line, the pill
+  („Letzte Meldung 10:00“) and the row („vor 25 Min.“) all count from it; only a place clearly older than that upload
+  (> 10 min and > two intervals, a lost GPS) says its own time („Position von 09:30“).
+  „Koordinaten“ copies it; „In Karten öffnen“ is a `geo:` link.
 - **After a gap the whole way appears**, not a straight jump: the phone uploads everything it recorded meanwhile.
 - A small fixed line at the bottom: „Kein Notruf-Dienst – im Notfall 112.“
 - The page asks the server **only when something new can be there**: the phone's head says when its next upload is due
-  (2 min moving, 10 min standing), the page asks shortly after that; at once when the tab comes back; nothing while
+  (2 min moving, 10 min standing), the page asks 3 s after that, so the point moves when the countdown reaches 0 (owner
+  2026-11-26), and every 5 s for 15 s more if the phone is a little late; at once when the tab comes back; nothing while
   hidden; slower and slower while there is no contact; never again after the end (§5.1).
 - Age („vor 2 Min.“) is computed from the **server's** clock (the answer carries the server's time and the time of the
   last upload), so a wrong clock on either phone does not matter.
@@ -129,7 +148,7 @@ name in the additional data so the server cannot move a blob elsewhere):
 
 | Item | Content | Size | Written |
 | --- | --- | --- | --- |
-| `h` head | version, state (recording / paused / ended / arrived), last fix (lat, lon, ele, time, accuracy), GPS lost, off-route metres, distance, ascent, moving time, to go + arrival (when following), battery %, activity, display name, upload counter | ~80 bytes | every upload (replaced) |
+| `h` head | version, state (recording / paused / ended / arrived), last fix (lat, lon, ele, time, accuracy), GPS lost, off-route metres, distance, ascent, moving time, to go + arrival (when following), planned arrival (fixed at the start), battery %, activity, display name, upload counter | ~80 bytes | every upload (replaced) |
 | `r` route | the followed line, thinned (≤ 2000 points), delta-coded like `TrackCode` | ≤ 12 KB | at start, again after a re-route or a new plan |
 | `t<n>` track chunk | the recorded points since the last chunk: segment marks, lat / lon / ele / time as deltas | ~7 bytes a point; ≤ 16 KB a chunk | appended, never changed |
 
@@ -159,7 +178,7 @@ server and plan sync. So live tracking counts every request:
 | Who | Rule | Requests |
 | --- | --- | --- |
 | Phone | one `push` per upload (blocks + head together) | 30 an hour moving, 6 standing |
-| Viewer page | no fixed tick. The head carries `nextS` (seconds to the phone's next planned upload); the page asks `nextS` + 10 s after the last upload it saw. Nothing new → again after 1, 2, 5, then every 10 min („kein Kontakt“). Tab hidden → nothing. Ended / stopped → never again | ≤ 30 an hour while watched and moving, ~6 an hour in a dead zone |
+| Viewer page | no fixed tick. The head carries `nextS` (seconds to the phone's next planned upload); the page asks `nextS` + 3 s after the last upload it saw (the countdown's 0, owner 2026-11-26), then every 5 s for 15 s while the upload is late. Later still → by how late: after 1, 2, 5, then every 10 min („keine Meldung“). Tab hidden → nothing. Ended / stopped → never again | ≤ 30 an hour while watched and moving (+ up to 4 per late upload), ~6 an hour in a dead zone (≤ 13 in its first hour) |
 | Both | 429 / 5xx → wait as told, at least 1 min; no retry storms | – |
 
 A ten-hour tour with the page open the whole day: about 300 + 300 = **600 requests** (0.6 % of a day's budget); looked at
@@ -482,8 +501,9 @@ beside the daily one (until then a finished tour can stay up to ~36 h instead of
 ### 14.5 Viewer page (`web/app`)
 
 - `live/index.html` – a second Vite entry; `src/live/main.ts` (boot: read `#t=`, strip it from the address, keep the
-  code in memory only – a reload needs the link again; to be shown to the owner with the pictures, the alternative is
-  keeping it in the tab's session storage), `src/live/box.ts` (the `GET` loop paced by the head's `nextS`, §5.1 –
+  code in memory and in the tab's session storage – a reload keeps the tour, another tab never sees it, closing the tab
+  forgets it; owner 2026-11-29 after a pull-to-refresh said „Dieser Link funktioniert nicht.“; no pull-to-refresh, no
+  sheet handle), `src/live/box.ts` (the `GET` loop paced by the head's `nextS`, §5.1 –
   the wait is one tested Kotlin function `LivePolicy.viewerNext`; at once on `visibilitychange` / `online`, stops for
   good on 410 or after the end), `src/live/view.ts` (status line, numbers,
   last place with copy / `geo:`), `src/live/map.ts` (MapLibre with the planner's map-area loader and style; the way, the

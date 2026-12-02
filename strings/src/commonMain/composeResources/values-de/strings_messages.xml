@@ -44,7 +44,6 @@
     <string name="msg_name_date_pattern">d. MMM, HH:mm</string>
     <string name="msg_date_pattern_area">d. MMM yyyy</string>
     <string name="msg_recording_not_started">Die Tour ist nicht gestartet. Erlaube OnPath den genauen Standort und Benachrichtigungen und versuche es dann noch einmal.</string>
-    <string name="msg_check_no_route_followed">Du folgst keiner Route – die neue Aktivität gilt für die Tour und den Plan.</string>
     <string name="msg_check_waiting_gps">Warten auf GPS…</string>
     <string name="msg_check_nothing_left">Von der Route ist nichts mehr zu prüfen</string>
     <string name="msg_check_cannot_route">Routen können gerade nicht geprüft werden</string>
@@ -67,7 +66,6 @@
     <string name="msg_no_folder_picker">Dieses Handy hat keine Ordnerauswahl – Wiederherstellen und Ordnerwahl sind nicht möglich.</string>
     <string name="msg_something_wrong">Etwas ist schiefgegangen. Es wurde unter Einstellungen → Diagnose notiert.</string>
     <string name="msg_rides_title">Fahrten in „%1$s“</string>
-    <string name="msg_unfinished_save_title">Nicht beendete Tour speichern?</string>
     <string name="msg_update_tour_title">Du bist unterwegs</string>
     <string name="msg_update_tour_text">Beim Installieren des Updates wird OnPath geschlossen und die Tour stoppt. Deine Tour bis hierhin bleibt erhalten – öffne OnPath danach und tippe auf „Fortsetzen“. Besser: nach der Tour installieren.</string>
     <string name="msg_update_after_tour">Nach der Tour</string>
@@ -79,10 +77,6 @@
     <plurals name="msg_maps_checking">
         <item quantity="one">%1$d Kartengebiet wird auf eine neuere Version geprüft.</item>
         <item quantity="other">%1$d Kartengebiete werden auf eine neuere Version geprüft.</item>
-    </plurals>
-    <plurals name="msg_maps_checking_wifi">
-        <item quantity="one">%1$d Kartengebiet wird auf eine neuere Version geprüft. Einstellung: „Karten nur über WLAN laden“.</item>
-        <item quantity="other">%1$d Kartengebiete werden auf eine neuere Version geprüft. Einstellung: „Karten nur über WLAN laden“.</item>
     </plurals>
     <string name="msg_route_changed_elsewhere">Inzwischen im Browser geändert – als „%1$s“ gespeichert, die andere Fassung bleibt.</string>
     <string name="msg_plan_link_unreadable">Dieser Plan-Link ist nicht lesbar. Teile oder kopiere den ganzen Link noch einmal.</string>

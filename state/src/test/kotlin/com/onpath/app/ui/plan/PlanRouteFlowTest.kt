@@ -505,16 +505,14 @@ class PlanRouteFlowTest {
         assertNull(none.fitted)
     }
 
-    @Test fun aPlanEditDropsTheChangedNoticeThePendingComparisonAndTheBrowserNote() {
+    @Test fun aPlanEditDropsTheChangedNoticeAndThePendingComparison() {
         val app = App().also { it.route = plainRoute(); it.touring = true }
         app.slice.selectActivity(Activity.MTB)
         app.slice.routeChangedNotice = "New route"
-        app.slice.syncRoutingNote = "Planned in the browser with other routing"
         app.log.clear()
         app.slice.planChanged()
         assertNull(app.slice.routeChangedNotice)
         assertNull(app.slice.activityBefore)
-        assertNull(app.slice.syncRoutingNote)
         assertEquals(listOf("event compare false"), app.log)
     }
 }

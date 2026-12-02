@@ -36,7 +36,6 @@ import com.onpath.app.ui.routes.PlannedRow
 import com.onpath.app.ui.routes.SaveStore
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
-import com.onpath.strings.sync_routing_other
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExecutorCoroutineDispatcher
@@ -97,9 +96,10 @@ class SyncedRoutingFlowTest {
 
     /** A browser plan as the pass stores it: its via points, a line that is only those points, its own uuid. */
     private fun fromBrowser(name: String = "Alm", vararg via: GeoPoint = arrayOf(a, b, c), kind: TourKind = TourKind.PLANNED,
-                            uuid: String = "uuid-$name", activity: String? = "HIKE", sac: Int = 2, pinned: Set<Int> = emptySet()): Tour {
+                            uuid: String = "uuid-$name", activity: String? = "HIKE", sac: Int = 2, pinned: Set<Int> = emptySet(),
+                            anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(), trails: Int? = null): Tour {
         val id = db.insertTour(kind, name, activity, sac, listOf(via.map { TrackPoint(it.lat, it.lon, 0.0) }),
-            via.map { GpxWaypoint(it.lat, it.lon, null) }, uuid = uuid, pinned = pinned)
+            via.map { GpxWaypoint(it.lat, it.lon, null) }, uuid = uuid, pinned = pinned, anchors = anchors, trails = trails)
         return db.getTour(id)!!
     }
 
@@ -142,7 +142,9 @@ class SyncedRoutingFlowTest {
         val router = object : RouterPort {
             override fun create(): RoutingEngine {
                 if (createFails) throw IllegalStateException("router could not start")
-                return if (straight) com.onpath.app.routing.StraightLineEngine() else object : RoutingEngine by engine {
+                return if (straight) com.onpath.app.routing.StraightLineEngine() else object : RoutingEngine by engine, com.onpath.app.routing.TrailsRouter {
+                    override fun lastLockWaitMs() = engine.lastLockWaitMs()
+                    override fun routerFor(level: Int): RoutingEngine { log += "$where: router call level $level"; return this }
                     override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int) = engine.route(waypoints, activity, sacLimit).copy(ascentM = ascent, descentM = descent).also { hit() }
                     override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: com.onpath.app.routing.RouteLimits) =
                         engine.route(waypoints, activity, sacLimit, limits).copy(ascentM = ascent, descentM = descent).also { hit() }
@@ -191,7 +193,7 @@ class SyncedRoutingFlowTest {
                     "stops=${row.stops.size} pins=${row.pins}"
                 if (failReplace) throw IllegalStateException("database or disk is full")
                 return db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.stops,
-                    row.pins, difficulty = row.difficulty, days = row.days)
+                    row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors)
             }
             override fun rename(id: Long, name: String) = db.rename(id, name)
             override fun setFavourite(id: Long, favourite: Boolean) = db.setFavourite(id, favourite)
@@ -212,6 +214,7 @@ class SyncedRoutingFlowTest {
                 log += "$where: saved $name $id ${points?.size}"; plan.setSaved(name, id, points)
             }
             override fun tourChanged(id: Long) { log += "$where: backup $id" }
+            override fun loadRoutingData(points: List<GeoPoint>) { log += "$where: routing data for ${points.size}" }
         }
         val slice = SyncedRoutingSlice(plan, planRoute, store, host, scope, io)
 
@@ -234,9 +237,11 @@ class SyncedRoutingFlowTest {
     @Test fun aPlanFromTheBrowserIsRoutedOnTheBackgroundThreadAndStoredWithItsRealLine() {
         val t = fromBrowser()
         val app = rig()
-        app.slice.routeSyncedPlans(listOf(t.id))
+        val routed = ArrayList<Long>()
+        app.slice.routeSyncedPlans(listOf(t.id), routed = { routed += it })
         assertTrue("nothing runs before its thread is let go", app.log.isEmpty())
         app.settle()
+        assertEquals("the caller hears the stored line (a plan link's trip: its day sheet follows)", listOf(t.id), routed)
         // the order of effects and the thread of each: read on io, routed on bg (never main, never the user's routing thread),
         // read again and written on io, backup and list on main
         val stored = db.getTour(t.id)!!
@@ -254,6 +259,19 @@ class SyncedRoutingFlowTest {
         assertEquals(t.waypoints, stored.waypoints)
         assertEquals("Alm", stored.name); assertEquals("uuid-Alm", stored.uuid)
         assertEquals(listOf("io: times 1 ${stored.distanceM.toLong()}"), app.planGroups)
+    }
+
+    /** An activity name this app does not know: the route is routed as a hike, so detour points of another profile do not belong to it (review finding 3). */
+    @Test fun aPlanOfAnUnknownActivityIsRoutedAndStoredWithoutItsDetourPoints() {
+        val mid = GeoPoint((a.lat + b.lat) / 2, (a.lon + b.lon) / 2)
+        val t = fromBrowser("Alm", activity = "SKI_TOURING", anchors = mapOf(1 to com.onpath.app.routing.Anchors(before = listOf(mid))))
+        assertEquals(1, db.getTour(t.id)!!.anchors.size)
+        val app = rig()
+        app.slice.routeSyncedPlans(listOf(t.id))
+        app.settle()
+        assertTrue("it was routed and stored", app.said("store.replacePlanned").isNotEmpty())
+        assertEquals("routed as a hike", "HIKE", db.getTour(t.id)!!.activity)
+        assertEquals(emptyMap<Int, com.onpath.app.routing.Anchors>(), db.getTour(t.id)!!.anchors)
     }
 
     @Test fun aPlanEditedAgainMeanwhileIsNotOverwrittenAndNotBackedUp() {
@@ -358,14 +376,14 @@ class SyncedRoutingFlowTest {
         app.slice.routeSyncedPlans(listOf(t.id))
         app.settle()
         // straight legs are no route: nothing stored, nothing backed up, the list is read again
-        assertEquals(listOf("io: store.getTour 1", "main: refreshTours"), app.calls())
+        assertEquals(listOf("io: store.getTour 1", "main: routing data for 3", "main: refreshTours"), app.calls())
         assertEquals(3, db.loadSegments(t.id).single().size)
         assertEquals(0.0, db.getTour(t.id)!!.distanceM, 0.0)
         assertTrue(problems.traced("sync").any { it.contains("no routing data there yet") })
         // data arrives, but not for this region: it waits again (never lost)
         app.log.clear()
         app.slice.routeWaiting(); app.settle()
-        assertEquals(listOf("io: store.getTour 1", "main: refreshTours"), app.calls())
+        assertEquals(listOf("io: store.getTour 1", "main: routing data for 3", "main: refreshTours"), app.calls())
         // the data is there now: routed and stored, once
         app.engine.fail = { null }
         app.log.clear()
@@ -377,6 +395,26 @@ class SyncedRoutingFlowTest {
         app.log.clear()
         app.slice.routeWaiting(); app.settle()
         assertTrue(app.log.isEmpty())
+    }
+
+    /**
+     * Owner's Pixel 8, 2026-11-29 19:37: München → Hilden came from the browser, its routing data was not there – the row showed
+     * a straight line until it was opened, nothing asked for the data. Now it is asked for along the plan's points when the
+     * plan comes; a plan that could be routed asks for nothing.
+     */
+    @Test fun aPlanThatCannotBeRoutedYetAsksForItsRoutingData() {
+        val t = fromBrowser()
+        val app = rig { engine.fail = { "No detailed map here yet." } }
+        app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
+        assertEquals(listOf("main: routing data for 3"), app.said("routing data"))
+        app.engine.fail = { null }
+        app.log.clear()
+        app.slice.routeWaiting(); app.settle()
+        assertEquals("routed: nothing more is asked", emptyList<String>(), app.said("routing data"))
+        val other = rig()
+        val u = fromBrowser("second")
+        other.slice.routeSyncedPlans(listOf(u.id)); other.settle()
+        assertEquals(emptyList<String>(), other.said("routing data"))
     }
 
     @Test fun aRouteThatWaitsIsKeptOnlyOnceNoMatterHowOftenItCame() {
@@ -494,14 +532,12 @@ class SyncedRoutingFlowTest {
 
     // ---------------- opening a synced plan ----------------
 
-    @Test fun openingASyncedPlanRoutedElsewhereShowsTheGreyLineAndChecksItsTiles() {
+    @Test fun openingASyncedPlanRoutedElsewhereIsLoggedAndItsTilesChecked() {
         val t = fromBrowser()
-        val app = rig { open(t); openedAnswer = SyncRouting.Opened(otherRouting = true, refresh = listOf("E10_N45")); planRoute.syncRoutingNote = "old" }
+        val app = rig { open(t); openedAnswer = SyncRouting.Opened(otherRouting = true, refresh = listOf("E10_N45")) }
         app.slice.syncRoutingCheck(t, app.plan.points.toList())
-        assertNull("the old note goes at once, before the check runs", app.planRoute.syncRoutingNote)
         app.settle()
         assertEquals(listOf("io: opened uuid-Alm 3", "main: tiles [E10_N45] (opened a synced plan)"), app.log)
-        assertEquals(Txt.s(Res.string.sync_routing_other), app.planRoute.syncRoutingNote)
         assertTrue(problems.said("sync").any { it.contains("another routing fingerprint") })
     }
 
@@ -509,7 +545,6 @@ class SyncedRoutingFlowTest {
         val t = fromBrowser()
         val app = rig { open(t); openedAnswer = SyncRouting.Opened(otherRouting = false, refresh = listOf("E10_N45")) }
         app.slice.syncRoutingCheck(t, app.plan.points.toList()); app.settle()
-        assertNull(app.planRoute.syncRoutingNote)
         assertEquals(1, app.said("tiles").size)
     }
 
@@ -518,7 +553,6 @@ class SyncedRoutingFlowTest {
         val app = rig { open(t); openedAnswer = SyncRouting.Opened(otherRouting = false, refresh = emptyList()) }
         app.slice.syncRoutingCheck(t, app.plan.points.toList()); app.settle()
         assertEquals(listOf("io: opened uuid-Alm 3"), app.log)
-        assertNull(app.planRoute.syncRoutingNote)
     }
 
     @Test fun aPlanThatIsNoSyncedPlanAsksNothing() {
@@ -526,7 +560,6 @@ class SyncedRoutingFlowTest {
         val app = rig { open(t); openedAnswer = null }
         app.slice.syncRoutingCheck(t, app.plan.points.toList()); app.settle()
         assertEquals(listOf("io: opened uuid-Alm 3"), app.log)
-        assertNull(app.planRoute.syncRoutingNote)
         // a route without a uuid never reaches the sync files
         val own = fromBrowser("own", uuid = "")
         app.log.clear()
@@ -542,21 +575,20 @@ class SyncedRoutingFlowTest {
         app.slice.syncRoutingCheck(t, pts)
         app.plan.edit { add(GeoPoint(46.72, 11.08)) }
         app.settle()
-        assertNull(app.planRoute.syncRoutingNote); assertTrue(app.said("tiles").isEmpty())
+        assertTrue(app.said("tiles").isEmpty())
         // another saved route is the plan by then
         app.plan.edit { removeAt(lastIndex) }
         app.slice.syncRoutingCheck(t, pts)
         app.plan.setSaved("Other", 77, pts)
         app.settle()
-        assertNull(app.planRoute.syncRoutingNote); assertTrue(app.said("tiles").isEmpty())
+        assertTrue(app.said("tiles").isEmpty())
     }
 
-    @Test fun anUnreadableSyncFolderIsAWarningAndNoNote() {
+    @Test fun anUnreadableSyncFolderIsAWarning() {
         val t = fromBrowser()
         val app = rig { open(t); openedFails = true }
         app.slice.syncRoutingCheck(t, app.plan.points.toList()); app.settle()
         assertTrue(problems.said("sync").any { it.contains("Routing of the opened synced plan not compared") })
-        assertNull(app.planRoute.syncRoutingNote)
         assertTrue(app.said("tiles").isEmpty())
     }
 
@@ -703,5 +735,16 @@ class SyncedRoutingFlowTest {
         d.onReport(SyncReport(false, SyncPassResult(SyncRound.Outcome.Ended, placesChanged = true, newerData = listOf("E10_N45")), ended = true))
         app.settle()
         assertEquals(listOf("test: ended", "test: places", "test: newer [E10_N45]"), app.log)
+    }
+
+    /** Chriss 2026-11-29 (day 4): a plan is routed with the marked-trails level it brought, not with the phone's setting. */
+    @Test fun aPlanFromTheBrowserIsRoutedWithItsOwnMarkedTrailsLevel() {
+        val more = fromBrowser("Mehr", trails = com.onpath.app.routing.MarkedTrails.MORE)
+        val none = fromBrowser("Alt")
+        val app = rig()
+        app.slice.routeSyncedPlans(listOf(more.id, none.id)); app.settle()
+        assertEquals(listOf(2, com.onpath.app.routing.MarkedTrails.STANDARD), app.said("router call level").map { it.takeLast(1).toInt() })
+        assertEquals("the level stays with the plan", 2, db.getTour(more.id)!!.trails)
+        assertEquals("its legs are not the other level's", 1, app.planRoute.legCacheOf(2).let { if (it.has(a, b, com.onpath.app.routing.Activity.HIKE, 2)) 1 else 0 })
     }
 }

@@ -1,0 +1,67 @@
+package com.onpath.app.ui
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellReason
+import com.onpath.app.cells.CellState
+import com.onpath.app.cells.MapCells
+import com.onpath.app.data.RoutingDataLoader
+import com.onpath.app.debug.Problems
+import com.onpath.app.domain.StepShares
+
+/** The areas the user sent to the background (F-PLAN-33), and their progress window. Main thread. */
+class MapBackgroundState(
+    private val cellsOf: () -> MapCells,
+    private val routingData: () -> RoutingDataLoader,
+    shares: () -> StepShares,
+    /** The area was asked for by a route. */
+    private val ofRoute: (CellId) -> Boolean,
+    /** The map for here is what loads. */
+    private val here: () -> Boolean,
+) {
+    private val cells get() = cellsOf()
+    /** Waited for in a window that the user hid; also what still loaded when the app was closed. */
+    var areas by mutableStateOf(emptySet<CellId>()); private set
+    /** The sign was tapped: the progress window is open. */
+    var open by mutableStateOf(false)
+    /** Loading → done, for the green ten seconds. */
+    val done = MapBackground.Done()
+    private val waits = MapWaits(shares, learn = {})
+    private var focus = emptySet<CellId>()
+
+    fun hide(ids: Collection<CellId>) { areas = areas + ids }
+    /** The hidden window's run goes on in the sign's window. */
+    fun takeOver(window: MapWaits) = window.handOver(waits, KEY)
+    /** Nothing loads any more: the next window measures its own run. */
+    fun rest() { waits.drop(); focus = emptySet() }
+    fun clear() { areas = emptySet(); open = false }
+    /** The user touched the map: the grey „Karte geladen“ goes. */
+    fun touched(now: Long) { if (areas.isNotEmpty() && MapBackground.sign(areas, cells::state, { c -> cells.installed.value.any { it.id == c } }) == MapBackground.Sign.DONE && !done.green(now)) clear() }
+
+    /** The sign's window ([MapBackgroundWindow]): everything that loads for the user now – never an installed area's newer version; null = all there. */
+    fun windowUi(states: Map<CellId, CellState>, now: Long): MapLoadUi? {
+        val sizes = cells.installed.value.associate { it.id to it.totalBytes }
+        fun st(c: CellId) = states[c] ?: CellState.None
+        val pending = states.filter { (c, s) -> c !in sizes && s != CellState.None && s !is CellState.Ready && s != CellState.Downloaded }.keys
+        if (pending.isEmpty()) { rest(); return null }
+        // what is there meanwhile stays in it ("3 of 9"), what was dropped leaves it
+        focus = MapBackground.kept(focus + areas + pending, ::st) { it in sizes }
+        val r = routingData().status?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }
+        return waits.tick(KEY, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, 0L) }
+            ?.copy(here = here(), mobile = !cells.unmetered(), route = focus.count(ofRoute) * 2 > focus.size)
+    }
+
+    /** Waiting for Wi-Fi: the areas load now over mobile data, once. */
+    fun onMobile() = safe("mobile") { cells.approveMobile(cells.waitingForMobileApproval().map { it.first }.filter { it in focus }) }
+
+    /** Failed: the areas are asked for again. */
+    fun retry() = safe("retry") { cells.request(focus.filter { cells.state(it) is CellState.Failed }, CellReason.POINT) }
+
+    private companion object { const val KEY = "background" }
+
+    private inline fun safe(what: String, block: () -> Unit) {
+        try { block() } catch (e: Exception) { Problems.error("cells", "Background map window ($what) failed; planning goes on", e) }
+    }
+}

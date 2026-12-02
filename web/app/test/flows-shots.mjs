@@ -149,8 +149,8 @@ const W = {
   B12: { de: ['Als Mehrtagestour planen', 'Gasthof Hochmuth', 'Pfelders'], en: ['Plan as multi-day tour', 'Gasthof Hochmuth', 'Pfelders'] },
   B13: { de: ['Tage festlegen', 'Meraner Höhenweg', 'pro Tag', 'Fertig'], en: ['Set the days', 'Meraner Höhenweg', 'per day', 'Done'] },
   B14: { de: ['Meraner Höhenweg', '5 Tage', 'Eishof', 'Pfelders'], en: ['Meraner Höhenweg', '5 days', 'Eishof', 'Pfelders'] },
-  C01: { de: ['Handy verbinden', 'Wie funktioniert das?'], en: ['Pair phone', 'How does it work?'] },
-  C02: { de: ['Handy verbinden', 'Prüfe:', 'die App zeigt dieselben Ziffern'], en: ['Pair phone', 'Check:', 'the app shows the same digits'] },
+  C01: { de: ['Handy verbinden', 'Wie funktioniert das?'], en: ['Connect phone', 'How does it work?'] },
+  C02: { de: ['Handy verbinden', 'Prüfe:', 'die App zeigt dieselben Ziffern'], en: ['Connect phone', 'Check:', 'the app shows the same digits'] },
   C06: { de: ['Pixel 8', 'Gespeichert'], en: ['Pixel 8', 'Saved'] },
 };
 const tick = async (page) => { await page.waitForTimeout(1500); await settle(page); };
@@ -339,7 +339,7 @@ async function multiDayShots(ctx, lang) {
     for (const name of ['Unterstell', 'Eishof', 'Pfelders']) {
       const n0 = await nights('OVERNIGHT');
       await pressPin(name);
-      await menuItem(de ? 'Übernachtung hier' : 'Overnight stop here');
+      await menuItem(de ? 'Als Übernachtung' : 'Set as overnight stop');
       await p.waitForFunction((n) => (window.__days.lastView?.ends.filter((e) => e.kind === 'OVERNIGHT').length ?? 0) > n, n0, { timeout: 60_000 });
       await settled();
     }

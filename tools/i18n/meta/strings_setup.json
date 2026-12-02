@@ -7,16 +7,10 @@
   },
   "setup_welcome_text": {
     "area": "Phone setup",
-    "context": "Welcome page text: offline map + guidance, a few phone settings, about a minute – OWNER-CHOSEN WORDS 2026-11-08 evening (no 'or later' sentence: the Later button says it); never reword",
+    "context": "First start, first page: the welcome sentence over the first missing step (Chriss 2026-11-30, picture B)",
     "priority": 1,
     "confidence": "sicher",
-    "decided": "Owner 2026-11-08 evening (setup texts, father feedback build)"
-  },
-  "setup_welcome_now": {
-    "area": "Phone setup",
-    "context": "Welcome page: start the guide",
-    "priority": 1,
-    "confidence": "sicher"
+    "decided": "Chriss 2026-11-30 (first start B); the sentence is the first one of his words of 2026-11-08"
   },
   "setup_later": {
     "area": "Phone setup",
@@ -158,6 +152,12 @@
     "priority": 1,
     "confidence": "sicher"
   },
+  "setup_notif_none": {
+    "area": "Phone setup",
+    "context": "Notifications step, once, after 'Later' (owner's yes 2026-11-29 to the German sentence; EN a proposal). One button OK follows.",
+    "priority": 2,
+    "confidence": "sicher"
+  },
   "setup_notif_title": {
     "area": "Phone setup",
     "context": "Step N1 title",
@@ -268,49 +268,9 @@
     "priority": 1,
     "confidence": "bitte prüfen"
   },
-  "setup_brand_why": {
-    "area": "Phone setup",
-    "context": "Step B2: why; %1$s = brand – short text, owner-approved 2026-11-08",
-    "priority": 1,
-    "confidence": "bitte prüfen"
-  },
-  "setup_brand_samsung": {
-    "area": "Phone setup",
-    "context": "Step B2 Samsung: numbered steps (labels approximate, One UI)",
-    "priority": 1,
-    "confidence": "bitte prüfen",
-    "doubt": "Menu names of the phone in German not checked on such a phone"
-  },
-  "setup_brand_xiaomi": {
-    "area": "Phone setup",
-    "context": "Step B2 Xiaomi / Redmi / POCO",
-    "priority": 1,
-    "confidence": "bitte prüfen",
-    "doubt": "Menu names of the phone in German not checked on such a phone"
-  },
-  "setup_brand_huawei": {
-    "area": "Phone setup",
-    "context": "Step B2 Huawei / Honor",
-    "priority": 1,
-    "confidence": "bitte prüfen",
-    "doubt": "Menu names of the phone in German not checked on such a phone"
-  },
-  "setup_brand_oneplus": {
-    "area": "Phone setup",
-    "context": "Step B2 OnePlus / Oppo / realme",
-    "priority": 1,
-    "confidence": "bitte prüfen",
-    "doubt": "Menu names of the phone in German not checked on such a phone"
-  },
   "setup_open_app_settings": {
     "area": "Phone setup",
     "context": "Step B1/B2: open Android's app info of OnPath",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "setup_more_help": {
-    "area": "Phone setup",
-    "context": "Step B2: link to dontkillmyapp.com for this brand",
     "priority": 1,
     "confidence": "sicher"
   },
@@ -544,5 +504,12 @@
     "context": "Settings list: Phone setup summary in amber while recommended steps are open (row moved to the top with an amber dot, owner 2026-11-08), %1$d = number of open steps",
     "priority": 1,
     "confidence": "sicher"
+  },
+  "setup_first_loc_why": {
+    "area": "Phone setup",
+    "context": "First start, first page (Chriss 2026-11-30): why the location – his words; elsewhere setup_loc_why",
+    "priority": 1,
+    "confidence": "sicher",
+    "decided": "Owner 2026-11-08 evening (setup texts, father feedback build)"
   }
 }

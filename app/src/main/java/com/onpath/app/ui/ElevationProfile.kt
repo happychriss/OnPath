@@ -74,6 +74,8 @@ fun ElevationProfile(
         return
     }
     val steep = remember(data, gradient) { if (gradient) data.steepness() else null }
+    // the gradient profile is one green in steps (owner 2026-11-26, variant A): light = flat, strong = steep
+    @Suppress("NAME_SHADOWING") val color = if (gradient) OnPathColors.ProfileFlat else color
     val cache = remember(data, steep, color) { ProfileCache(data, steep, color) }
     var cursor by remember { mutableStateOf<Int?>(null) }
     // the gesture survives new data (a GPS fix shortens the remaining profile mid-drag)
@@ -82,6 +84,7 @@ fun ElevationProfile(
     val highlight by androidx.compose.runtime.rememberUpdatedState(onHighlight)
     val release by androidx.compose.runtime.rememberUpdatedState(onRelease)
     val measurer = rememberTextMeasurer()
+    val leftWord = str(com.onpath.strings.Res.string.profile_scrub_left, "%1\$s")
     val labelStyle = remember { TextStyle(fontSize = 12.sp, color = Color(0xFF555A55)) }
     // the sign's number is sized with the sign (map furniture), not with the font setting
     val fs = androidx.compose.ui.platform.LocalDensity.current.fontScale
@@ -172,7 +175,10 @@ fun ElevationProfile(
             drawLine(Color(0xFF333333), Offset(cx, top), Offset(cx, bottom), 1.5f)
             drawCircle(Color.White, 6.dp.toPx(), Offset(cx, cy))
             drawCircle(color, 4.dp.toPx(), Offset(cx, cy))
-            val t = measurer.measure(instrument("${data.ele[i].toInt()} m · ${Format.distance(data.dist[i])}", labelStyle), labelStyle)
+            // "1,2 km · noch 3,4 km · ↑ 200 m · 8 %" (owner 2026-11-26, [ProfileScrub])
+            val said = "${Format.distance(data.dist[i])} · ${leftWord.replace("%1\$s", Format.distance(data.total - data.dist[i]))} · " +
+                "↑ ${ProfileScrub.ascentTo(data, i).toInt()} m · ${ProfileScrub.gradeAt(data, i)} %"
+            val t = measurer.measure(instrument(said, labelStyle), labelStyle)
             val tx = (cx - t.size.width / 2).coerceIn(left, (size.width - t.size.width).coerceAtLeast(left))
             drawRect(Color(0xEEFFFFFF), Offset(tx - 4, top), androidx.compose.ui.geometry.Size(t.size.width + 8f, t.size.height.toFloat()))
             drawText(t, topLeft = Offset(tx, top))
@@ -273,7 +279,8 @@ internal class ProfileCache(private val data: ProfileData, private val steep: Li
     }
 }
 
-private val STEEP_COLORS = listOf(Color(0xFFF2B33D), Color(0xFFEF7C1A), Color(0xFFD32F2F))
+// one green in steps (owner 2026-11-26, variant A – was amber / orange / red): tokens in OnPathColors
+private val STEEP_COLORS get() = listOf(OnPathColors.ProfileModerate, OnPathColors.ProfileSteep, OnPathColors.ProfileVerySteep)
 
 private fun steepColor(s: RouteSummary.Steepness, flat: Color) = when (s) {
     RouteSummary.Steepness.FLAT -> flat
@@ -297,29 +304,6 @@ fun GradientLegend(flat: Color = OnPathColors.Route) {
     }
 }
 
-/**
- * Indices of the points to draw for [columns] pixel columns: all when there are few, else per column the first, the
- * lowest, the highest and the last point, in order (the line looks the same at that width). Pure, unit-tested.
- */
-internal fun columnIndices(dist: DoubleArray, ele: DoubleArray, total: Double, columns: Int): IntArray {
-    val n = dist.size
-    if (n <= 4 * columns || total <= 0) return IntArray(n) { it }
-    val out = ArrayList<Int>(4 * columns + 2)
-    var i = 0
-    while (i < n) {
-        val col = (dist[i] / total * columns).toInt().coerceIn(0, columns - 1)
-        var lo = i; var hi = i; var j = i
-        while (j + 1 < n && (dist[j + 1] / total * columns).toInt().coerceIn(0, columns - 1) == col) {
-            j++
-            if (ele[j] < ele[lo]) lo = j
-            if (ele[j] > ele[hi]) hi = j
-        }
-        for (k in listOf(i, minOf(lo, hi), maxOf(lo, hi), j)) if (out.isEmpty() || out.last() < k) out += k
-        i = j + 1
-    }
-    return out.toIntArray()
-}
-
 /** A stop on the profile: metres from the profile's start, its number, the goal. */
 data class ProfileMark(val distanceM: Double, val number: Int, val goal: Boolean)
 
@@ -332,56 +316,6 @@ internal fun eleAt(data: com.onpath.app.routing.ProfileData, d: Double): Double 
     while (hi - lo > 1) { val mid = (lo + hi) / 2; if (dist[mid] <= d) lo = mid else hi = mid }
     val t = (d - dist[lo]) / (dist[hi] - dist[lo]).coerceAtLeast(1e-9)
     return data.ele[lo] + t * (data.ele[hi] - data.ele[lo])
-}
-
-/** Which heights the profile's left axis writes (pure, `ProfileAxisTest`). */
-internal object ProfileAxis {
-    /**
-     * [min] and [max] at the drawn heights [yMin] / [yMax] (pixels, y down) with labels [textH] high: both when they
-     * keep a label's height and a bit apart and differ as written (whole metres), else only [max].
-     */
-    fun labels(min: Double, max: Double, yMin: Float, yMax: Float, textH: Float): List<Double> =
-        if (min.toInt() != max.toInt() && kotlin.math.abs(yMin - yMax) >= textH * 1.2f) listOf(min, max) else listOf(max)
-}
-
-/**
- * The profile's fill (owner 2026-11-06, polish 8): [BASE_ALPHA] of the line's colour at the top fading to nothing, and
- * where the way is steep up to [MAX_EXTRA_ALPHA] more. The slope is taken over [WINDOW_M] around each point (so a DEM
- * bump or a short ramp does not paint a stripe) and turned into [LEVELS] fine steps from 5 % (nothing) to 15 % and more
- * (all) – neighbouring steps differ by a few per cent of colour, the fill shades along the way. Pure, unit-tested.
- */
-internal object ProfileFill {
-    const val BASE_ALPHA = 0.30f
-    const val MAX_EXTRA_ALPHA = 0.22f
-    const val LEVELS = 8
-    const val WINDOW_M = 300.0
-    private const val FROM_PCT = 5.0
-    private const val TO_PCT = 15.0
-
-    fun alpha(level: Int): Float = MAX_EXTRA_ALPHA * level / (LEVELS - 1)
-
-    /** Per point its level 0..[LEVELS]-1: the absolute slope over [WINDOW_M] centred on it, 5 % → 0, ≥ 15 % → top. */
-    fun levels(dist: DoubleArray, ele: DoubleArray): IntArray {
-        val n = minOf(dist.size, ele.size)
-        val out = IntArray(n)
-        if (n < 2) return out
-        var a = 0; var b = 0
-        for (i in 0 until n) {
-            // the window [dist[i] - W/2, dist[i] + W/2], clamped to the profile
-            while (dist[a] < dist[i] - WINDOW_M / 2 && a < i) a++
-            while (b + 1 < n && dist[b + 1] <= dist[i] + WINDOW_M / 2) b++
-            if (b < i) b = i
-            var lo = a; var hi = b
-            // at the ends the window is too short: widen it to the full width where the profile allows
-            while (dist[hi] - dist[lo] < WINDOW_M && (lo > 0 || hi < n - 1)) { if (lo > 0) lo--; if (hi < n - 1) hi++ }
-            val run = dist[hi] - dist[lo]
-            if (run <= 0) continue
-            val pct = kotlin.math.abs(ele[hi] - ele[lo]) / run * 100
-            val share = ((pct - FROM_PCT) / (TO_PCT - FROM_PCT)).coerceIn(0.0, 1.0)
-            out[i] = Math.round(share * (LEVELS - 1)).toInt()
-        }
-        return out
-    }
 }
 
 /** The goal's flag (Material "flag", 24-unit grid) centred on (cx, cy), [size] px high – profile and map draw the same. */

@@ -28,6 +28,8 @@ The whole picture flow for every helper (also without git): `onpath.private/mark
    words the step shows ("Angehalten seit", "Planen" …) before `shot`.
 4. Copy the PNGs into `onpath.private/marketing/bilder/aktuell/` (same names), one line per file in `liste.md`, commit
    "Erneuert nach 0.17.6: E01, E04, E06 (DE + EN)".
+4b. `tools/dev/pictures_diff.sh <folder>` – each new PNG through the website's own steps, compared pixel by pixel with
+   the picture on onpath.earth: gleich / geändert / neu / fehlt; look only at the changed ones (`--out` copies them).
 5. `tools/dev/website_publish.sh <onpath.earth checkout> <png…>` – WebP with the site's own names and sizes
    (help pictures through the site's `scripts/help_shots.py`, home pictures in `assets/app/` replaced in place); then
    in onpath.earth `python3 build.py`, `python3 scripts/check_site.py`, `node --check assets/app.js`, commit, push.
@@ -200,11 +202,16 @@ Gasthaus Giggelberg (night 1: Hotel, green bed) → Hochganghaus → Leiteralm �
 moon) → Saltaus, 41,3 km. Planned in the browser as a rule; for the pictures the days went into the saved route as the
 sync stores them (`onpath.private` `liste.md`, Note M).
 
+**Changes with the multi-day rebuild (owner 2026-11-28, `docs/design/multi-day-tours.md` §0):** the phone no longer
+shows the whole trip in the plan sheet (MD-1) – M01 shows today's build and is replaced after the rebuild by the day list
+in Meine Touren (`DayPickGermanTest_daySheet`) and one day in the plan sheet; the site must not present the phone as the
+place to plan a multi-day tour. M02 and M03 (one day followed, its nights on the map) stay.
+
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
-| M01 | `M01-handy-mehrtagestour-tagesuebersicht` | plan sheet fully up, day 2 picked: profile with the day borders, one row per day (bed / moon / goal), "Tag 2 fahren" | mehrtage-tage · – (new) | `MultiDayGermanTest_overview` `MultiDayEnglishTest_overview` | `ui/MultiDaySheet.kt`, `ui/PlanPanel.kt`, `ui/ElevationProfile.kt` |
-| M02 | `M02-handy-tag-2-von-3-unterwegs` | Navigate on day 2 (flight mode): status card "Tag 2 von 3", next turn, arrival at the day's end | mehrtage-unterwegs · – (new) | `MultiDayGermanTest_dayFollowed` `MultiDayEnglishTest_dayFollowed` | `ui/NavigateScreen.kt`, `ui/MultiDayFlow.kt` |
-| M03 | `M03-handy-mehrtagestour-naechte-karte` | the plan on the map, day 2 picked: green bed at the hotel, blue moon at the Übernachtung | mehrtage-karte · – (new) | `MultiDayGermanTest_signs` `MultiDayEnglishTest_signs` | `ui/MapScreen.kt` (day ends on the map), `ui/plan/MultiDaySlice.kt` |
+| M01 | `M01-handy-mehrtagestour-tagesuebersicht` | plan sheet fully up, day 2 picked: profile with the day borders, one row per day (bed / moon / goal), "Tag 2 starten" | mehrtage-tage · – (new) | `MultiDayGermanTest_overview` | `ui/MultiDaySheet.kt`, `ui/PlanPanel.kt`, `ui/ElevationProfile.kt` |
+| M02 | `M02-handy-tag-2-von-3-unterwegs` | Navigate on day 2 (flight mode): status card "Tag 2 von 3", next turn, arrival at the day's end | mehrtage-unterwegs · – (new) | `MultiDayGermanTest_dayFollowed` | `ui/NavigateScreen.kt`, `ui/MultiDayFlow.kt` |
+| M03 | `M03-handy-mehrtagestour-naechte-karte` | the plan on the map, day 2 picked: green bed at the hotel, blue moon at the Übernachtung | mehrtage-karte · – (new) | `MultiDayGermanTest_signs` | `ui/MapScreen.kt` (day ends on the map), `ui/plan/MultiDaySlice.kt` |
 
 ## N – Round trip from here (planner + app)
 
@@ -219,6 +226,23 @@ downloaded by the app (real suggest file).
 | N02 | `N02-web-rundtour-kartenreihe` | planner: the card row along the map's bottom, the chosen card's loop alone on the map | web-rundtour · – (new) | – | `suggest.ts`, `suggest.css` |
 | N03 | `N03-handy-rundtour-von-hier` | phone: a place's menu, „Rundtour von hier“ right under „Hier starten“ (empty plan only) | rundtour-menue · – (new) | – | `domain/PinMenuPlace.kt`, `ui/MapOverlays.kt` |
 | N04 | `N04-handy-rundtour-kartenreihe` | phone: „5 Rundtouren“, one card in front, the next looking in, the chosen loop on the map | rundtour-karten · – (new) | `cards` | `ui/suggest/SuggestSheet.kt`, `ui/suggest/SuggestSlice.kt` |
+
+## O – Standort teilen (app + viewer page; flight mode only for O05)
+
+Live location sharing (on for everyone since 2026-11-24). Meran scenario: Wandern T2, Vellau → Leiteralm, simulated position
+near the Korblift valley station, name "Anna" (demo), the sharing started for real against the production live box and ended
+with "Teilen beenden" afterwards (O04 needs the real viewer page). The link holds a secret: never in git, logs or a picture –
+O02 shows the share sheet with the link text blurred. The Android share sheet follows the system language (English on the AVD),
+not the app language.
+
+| Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
+| --- | --- | --- | --- | --- | --- |
+| O01 | `O01-handy-tour-bubble-teilen` | Navigate during the tour: the tour bubble (share button + ⚙) above the map bubble, not sharing | – (new) | `LiveSign*ScreenshotTest_freeTourOff` `_plannedLive` (button states) | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
+| O02 | `O02-handy-standort-teilen-link` | Android share sheet after "Standort teilen": "Verfolge meine Tour: …", the link text blurred, no contacts | – (new) | – | `ui/LiveShareUi.kt`, `ui/LiveShareWiring.kt` |
+| O03 | `O03-handy-teilen-aktiv` | Navigate while sharing: the share button inverted (green filled) | – (new) | `LiveSign*ScreenshotTest_plannedLive` | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
+| O04 | `O04-web-geteilter-standort` | the viewer page from the link, phone size (412 × 915 css px, ×2.625): "Unterwegs · gerade eben", the dot moved along the route, distance, time, battery, last place | – (new) | – | `web/app/src/live/` |
+| O05 | `O05-handy-wartet-auf-netz` | flight mode: the grey share button + the pill "Standort · wartet auf Netz" under the status card (the sign turns grey 12 min after the last good upload) | – (new) | `LiveSign*ScreenshotTest_plannedWaiting` | `ui/LiveShareUi.kt`, `ui/MapFooter.kt` |
+| O06 | `O06-handy-teilen-beendet` | ⚙ Navigate settings right after "Teilen beenden": the sharing card back to "Standort teilen" + "Name auf der Seite". The grey line "Das Teilen wurde beendet. Der Link gilt nicht mehr." shows only when the SERVER ended the sharing (`LiveShareScreenshotTest_endedByServer`), not after the user's own stop – so it is not in this picture | – (new) | `LiveShare*ScreenshotTest_entryWithName` (`_endedByServer` for the line) | `ui/LiveShareUi.kt` |
 
 ## Store (Google Play) – made from the flows, no extra shots
 

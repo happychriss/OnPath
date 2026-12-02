@@ -1621,20 +1621,21 @@ def labels():
 # Tiers ("more at closer zoom"); within a tier the order is the placement priority (first = most important).
 # Collision is on, so dense areas thin out; place/peak labels (above) win over POIs.
 # Format 2: the app puts a POI into vector tiles only from the zoom its kind is drawn (cells/PoiTiles.kt minZoom: train
-# z10, tier 1 z12, rest z14) – drawing a kind earlier needs that table changed too (PoiTilesStyleTest fails otherwise).
+# z10, every other kind z13 – Chriss 2026-11-29, app and planner alike) – drawing a kind earlier needs that table changed too (PoiTilesStyleTest fails otherwise).
 POI_TIERS = [
     # tier, icon minzoom, label minzoom (unused since 2026-11-17: every POI name from POI_NAME_ZOOM, see pois()), kinds
-    # restaurants and cafés with huts and lifts from z12 (owner): a hike is planned around where you can eat
+    # every kind from z13 (Chriss 2026-11-29 „Beide ab 13“; before: huts, restaurants … z12, others z14 / z15)
     # shelters right after huts (owner 2026-11-06: "Unterstände verschwinden zwischendurch beim Zoomen" – in tier 2 they
     # lost the collision to every tier-1 POI, water, bars and snack bars; a roof in the rain matters on foot and by bike)
-    (1, 12, 14, ["hut", "bivouac", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "lift", "castle"]),
-    # bars / snack bars and bus stops from z14
-    (2, 14, 15, ["water", "bar", "fast_food", "camping", "church", "ruins", "cave", "museum", "chapel"]),
-    (3, 15, 16, ["picnic", "toilets", "info", "bike_shop", "charging", "shop", "parking"]),
+    (1, 13, 14, ["hut", "bivouac", "shelter", "restaurant", "cafe", "viewpoint", "spring", "waterfall", "lift", "castle"]),
+    # places to stay (owner 2026-11-26, „Übernachten“) next to camping; hidden by default (PoiKinds.defaultHidden)
+    (2, 13, 15, ["water", "bar", "fast_food", "camping", "hotel", "guest_house", "hostel", "church", "ruins", "cave",
+                 "museum", "chapel"]),
+    (3, 13, 16, ["picnic", "toilets", "info", "bike_shop", "charging", "shop", "parking"]),
 ]
 # Bus stops have their own two layers (see pois()): zoomed out one symbol per stop name (the pair of stops on both
 # sides of the road merged by extract_pois.py), from BUS_DETAIL_ZOOM every stop on its own.
-BUS_ZOOM = 14
+BUS_ZOOM = 13
 BUS_DETAIL_ZOOM = 16
 # Density limit for city POIs (owner 2026-11-13, central London; app cells/PoiDensity.kt): where more than 24
 # restaurants / cafés / bars / snack bars / shops share one map tile of the zoom shown, the POI tiles give the less

@@ -149,6 +149,23 @@ class WaitProgressTest {
         assertEquals("a new action starts at its own 0", 0, a.update(listOf(ActionPercent.Item("x", mb, 0.0))))
     }
 
+    /** Chriss 2026-11-29 („7 von 7“): cancelled, failed and no longer needed areas are neither done nor counted; offline ones wait. */
+    @Test fun onlyWhatIsInTheMapCountsAsDone() {
+        val a = ActionPercent()
+        val keys = (1..7).map { "cell:$it" }
+        fun left(open: List<String>, fate: Map<String, ActionPercent.Fate>) =
+            a.update(open.map { ActionPercent.Item(it, 10, 0.5) }) { fate[it] ?: ActionPercent.Fate.IN }
+        left(keys, emptyMap())
+        assertEquals(0 to 7, a.areas())
+        val fate = mapOf("cell:2" to ActionPercent.Fate.DROPPED, "cell:3" to ActionPercent.Fate.DROPPED, "cell:4" to ActionPercent.Fate.WAITING)
+        left(keys.drop(4), fate) // 1 is in, 2 cancelled, 3 failed, 4 offline
+        assertEquals("1 in of 5 that still count", 1 to 5, a.areas())
+        left(keys.drop(5), fate)
+        assertEquals(2 to 5, a.areas())
+        left(listOf("cell:7", "cell:2"), fate) // asked for again: it counts again, not done
+        assertEquals(3 to 6, a.areas())
+    }
+
     /** One area by its steps: the server's own progress, the bytes, the pieces in – each inside its share. */
     @Test fun cellProgressBySteps() {
         val s = StepShares.DEFAULT

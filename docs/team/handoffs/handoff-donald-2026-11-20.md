@@ -32,3 +32,23 @@ of „For the roles“): fresh session at ~350k context; helpers on Sonnet (set 
   `emulator -avd Rundgang … -wipe-data` (owner's yes 2026-11-20 morning); never a second emulator.
 - Branches `ci/donald-*`, `ci/legsplit-app`, `ci/neutral-test-points`, `try/*` are left on GitHub – delete only via
   `tools/dev/prune_branches.sh` after the owner's yes to the list.
+
+## Fresh session, 2026-11-20 ~14:45–17:00 (what changed since the list above)
+- 0.18.4's release run green (published, planner deployed).
+- **Pull request 18** (first-map E2E job with the TEST key) open – its job ran green on the branch (the first try was red only on a
+  main-thread stall warning of GitHub's emulator, now not counted: 8e0abce7f). Owner merges.
+- On main, not released yet (next 0.18.x): place menu never silently not opened (26c61cc88, CorePoiTapE2ETest green on GitHub
+  – the first try timed out once on the cold runner, the rerun green); a failed region package asked once per run (7a51d2913);
+  an interrupted tour whose start read fails once is read again (cc95c7f3b + review fixes 027653dc1); NoStaleDownloadsTest flake (2342a23e9).
+- Website pictures: app side only I02 (onpath.private f0442c4); planner pictures → [laptop], build-in → [cloud-web] (backlog line).
+- Open for donald: the pin menu over the search bar (needs the emulator – no camera event after `panBy`), the interrupted-tour
+  rest (both reads fail), I03 picture, the rest of Next.
+- **0.18.5 released** ~16:40 (b2454f04a): the batch above + the interrupted-tour rest (0ef237e65: both start reads failed → the next
+  tour start reads once more). Change E2E on GitHub green (CorePoiTap only on rerun – runner slow; Next item for the test).
+- Evening: found-place menu below the search bar (5d3be63e5 – `MapController.panBy` eases the camera; MapLibre's `scrollBy`
+  sends no camera event at all), CorePoiTap held once more after a slow-runner timeout (80b260cf3), POI-name check
+  `tools/check_poi_names.py` (8273568d6; style clean since d91d04d23; before/after renders in `~/onpath-cells-work/poi-names-check/`).
+  Ship with the next 0.18.x together with tracking's „Standort teilen“ (hidden behind the developer tools – captain 17:45).
+- **0.18.6 released** ~19:35 (a68d79933): full E2E green twice (101/101 on 36db9f14 and bc5577e9), release run green.
+  Next for the fresh session: the rest of „Next“ top-down (I03 picture, very short recordings, the green line, colour rests …).
+  PR 18 still waits for the owner. Helper worktree `agent-adb75876…` is locked (stopped agent) – harmless.

@@ -35,7 +35,7 @@ object WebLive {
      * The sealed item [blob] (Base64url, as the server gives it) stored as [name], opened with the link's key:
      * head → {kind:"head", state:"recording"|"paused"|"ended", fix:{lat,lon,ele,time,accuracy}|null, gpsLost, arrived,
      *   offRouteM, distanceM, ascentM, movingS, startedMs, toGoM, arrivalMs, stillS, batteryPct, activity, name,
-     *   counter, nextS, chunks, distanceText, movingText, ascentText, toGoText (the app's Format)};
+     *   counter, nextS, chunks, batteryLow (LiveStatusLine.LOW_BATTERY_PCT), toGoText (the app's Format)};
      * route → {kind:"route", line:[[lat,lon],…]} (empty = the plan was dropped);
      * chunk → {kind:"chunk", n, points:[[seg,lat,lon,ele|null,timeMs],…]}.
      * "null" = not ours, damaged, moved, or a newer format.
@@ -63,10 +63,9 @@ object WebLive {
         ",\"distanceM\":" + h.distanceM + ",\"ascentM\":" + h.ascentM + ",\"movingS\":" + h.movingS + ",\"startedMs\":" + h.startedMs +
         ",\"toGoM\":" + num(h.toGoM) + ",\"arrivalMs\":" + num(h.arrivalMs) + ",\"stillS\":" + num(h.stillS) +
         ",\"batteryPct\":" + num(h.batteryPct) + ",\"activity\":" + str(h.activity) + ",\"name\":" + str(h.name) +
-        ",\"counter\":" + h.counter + ",\"nextS\":" + h.nextS + ",\"chunks\":" + num(h.chunks) +
+        ",\"counter\":" + h.counter + ",\"nextS\":" + h.nextS + ",\"chunks\":" + num(h.chunks) + ",\"plannedArrivalMs\":" + num(h.plannedArrivalMs) +
         // the numbers as the app writes them (data/Format, in the page's language – setLanguage)
-        ",\"distanceText\":" + str(Format.distance(h.distanceM.toDouble())) + ",\"movingText\":" + str(Format.durationShort(h.movingS.toDouble())) +
-        ",\"ascentText\":" + str(Format.meters(h.ascentM.toDouble())) +
+        ",\"batteryLow\":" + ((h.batteryPct ?: 100) < LiveStatusLine.LOW_BATTERY_PCT) +
         ",\"toGoText\":" + (h.toGoM?.let { str(Format.distance(it.toDouble())) } ?: "null") + "}"
 
     private fun head(link: String, headBlob: String): LiveHead? {
@@ -76,8 +75,8 @@ object WebLive {
     }
 
     /**
-     * The status line (LiveStatusLine – §3's table and its priority): {key, minutes, metres, atMs, amber, arrived}, key =
-     * "stopped" | "broken" | "no_data" | "ended" | "no_contact" | "off_route" | "pause" | "moving".
+     * The status line (LiveStatusLine – §3's table and its priority): {key, minutes, metres, atMs, amber, arrived, percent},
+     * key = "stopped" | "broken" | "no_data" | "ended" | "no_contact" | "low_battery" | "off_route" | "pause" | "moving".
      * [headBlob] = the newest head as the server gave it ("" = none yet); [sinceLastWriteMs] = the server's `now` minus
      * its `lastWrite` plus the time since that answer; [endedMs] = the server's end mark, < 0 = none.
      * A link without a key, or a head that does not open with it, is "broken" whatever [broken] says.
@@ -87,7 +86,7 @@ object WebLive {
         val bad = broken || LiveKeys.of(link) == null || (headBlob.isNotEmpty() && h == null)
         val l = LiveStatusLine.of(h, gone, bad, sinceLastWriteMs.toLong(), endedMs.takeIf { it >= 0 }?.toLong())
         return "{\"key\":" + str(l.key.name.lowercase()) + ",\"minutes\":" + num(l.minutes) + ",\"metres\":" + num(l.metres) +
-            ",\"atMs\":" + num(l.atMs) + ",\"amber\":" + l.amber + ",\"arrived\":" + l.arrived + "}"
+            ",\"atMs\":" + num(l.atMs) + ",\"amber\":" + l.amber + ",\"arrived\":" + l.arrived + ",\"percent\":" + num(l.percent) + "}"
     }
 
     /**
@@ -114,7 +113,7 @@ object WebLive {
     /**
      * A sealed head. [fields] = "key=value" joined by "&" (missing = the default): state (recording / paused / ended),
      * lat, lon, ele, time, accuracy, gpsLost, arrived, offRouteM, distanceM, ascentM, movingS, startedMs, toGoM,
-     * arrivalMs, stillS, batteryPct, activity, name, counter, nextS, chunks.
+     * arrivalMs, stillS, batteryPct, activity, name, counter, nextS, chunks, plannedArrivalMs.
      */
     fun sealHead(link: String, fields: String, nonce: String): String {
         val f = fields.split('&').mapNotNull { p -> p.indexOf('=').takeIf { it > 0 }?.let { p.substring(0, it) to p.substring(it + 1) } }.toMap()
@@ -128,7 +127,7 @@ object WebLive {
             distanceM = int("distanceM") ?: 0, ascentM = int("ascentM") ?: 0, movingS = int("movingS") ?: 0,
             startedMs = long("startedMs") ?: 0, toGoM = int("toGoM"), arrivalMs = long("arrivalMs"), stillS = int("stillS"),
             batteryPct = int("batteryPct"), activity = f["activity"] ?: "", name = f["name"] ?: "", counter = int("counter") ?: 0,
-            nextS = int("nextS") ?: LivePolicy.MOVING_S, chunks = int("chunks"),
+            nextS = int("nextS") ?: LivePolicy.MOVING_S, chunks = int("chunks"), plannedArrivalMs = long("plannedArrivalMs"),
         )
         return seal(link, LiveItem.HEAD, LiveItem.head(h), nonce)
     }

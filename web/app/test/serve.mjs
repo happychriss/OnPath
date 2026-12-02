@@ -12,17 +12,21 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
  * [sync] = (Request) => Promise<Response> for /sync/ (the host's mailbox on a fake D1, see sync-smoke.mjs).
  * [live] = the same for /live/v1/ (the live tracking box, see live-smoke.mjs).
  * [maps] = the same for /maps/ (map areas on demand: the host's proxy with a fake doorman, see areas-smoke.mjs).
+ * [headers] = response headers added to every answer (the security headers of public/_headers, csp-smoke.mjs).
  * [log] = an array that gets every request path (what the page fetched).
  * [intercept] = (req, res) => true when it answered the request itself (faults: 404, 429, slow – see cells-smoke.mjs).
  */
-export function serve({ dist, segments, mapDir = null, dataDir = null, extra = {}, port = 0, sync = null, maps = null, live = null, log = null, intercept = null }) {
+export function serve({ dist, segments, mapDir = null, dataDir = null, extra = {}, port = 0, sync = null, maps = null, live = null, log = null, intercept = null, headers = null }) {
   const server = http.createServer((req, res) => {
+    for (const [k, v] of Object.entries(headers ?? {})) res.setHeader(k, v); // e.g. the host's security headers (csp-smoke.mjs)
     log?.push(req.url);
     if (intercept?.(req, res)) return;
     if (sync && req.url.startsWith('/sync/')) { forward(sync, req, res); return; }
     if (maps && req.url.startsWith('/maps/')) { forward(maps, req, res); return; }
     if (live && req.url.startsWith('/live/v1/')) { forward(live, req, res); return; } // the live box (live-smoke.mjs)
     const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    // plan links under /p/ go to the page (web/host/src/index.js, owner 2026-11-28)
+    if (url === '/p' || url.startsWith('/p/')) { res.writeHead(302, { Location: '/' + (new URL(req.url, 'http://x').search) }).end(); return; }
     let file;
     if (url.startsWith('/segments/')) file = path.join(segments, path.basename(url));
     else if (url.startsWith('/map/') && mapDir) file = path.join(mapDir, path.basename(url));

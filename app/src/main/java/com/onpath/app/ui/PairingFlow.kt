@@ -3,7 +3,6 @@ package com.onpath.app.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.onpath.app.data.Prefs
 import com.onpath.app.debug.Problems
 import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
@@ -13,13 +12,12 @@ import kotlinx.coroutines.withContext
 
 /**
  * Pairing with a browser (A-007 / A-017, docs/design/web-sync.md) – the pairing half of the browser sync, out of
- * AppViewModel (review Arch 3, owner 2026-11-01), the same code: ☰ → Pair, the camera, a scanned link's question, Pair /
+ * AppViewModel (review Arch 3, owner 2026-11-01), the same code: Pair (My routes, Settings), the camera, a scanned link's question, Pair /
  * Cancel / Unpair and where the app lands afterwards. The sync itself, its passes and the routing of plans from the
  * browser stay in the ViewModel. [screens] = what pairing reads and changes of the app's screens.
  */
 class PairingFlow(
     private val sync: com.onpath.app.plansync.PlanSync,
-    private val prefs: Prefs,
     private val scope: CoroutineScope,
     private val screens: Screens,
 ) {
@@ -39,39 +37,31 @@ class PairingFlow(
 
     fun syncNoteOk() { screens.syncNote = null }
 
-    /** ☰ → Pair with browser, the first time: the step line + Open camera as a question box on the Plan map ([PairEntry]). */
-    var pairHint by mutableStateOf(false)
+    /** The window was opened from the row in Meine Touren (Chriss 2026-11-30 21:15): pairing and unpairing end there again. */
+    private var fromRoutes = false
+
+    /** That window is open right now, over Meine Touren: the camera's link comes back into it. */
+    val startedInRoutes: Boolean get() = fromRoutes && screens.showSettings && screens.routesOpen
+
+    fun openFromRoutes() { fromRoutes = true; screens.openSettings(SettingsPage.SYNC) }
+
+    /** Just paired or unpaired, back in Meine Touren: the page shows everything, Geplant in front ([landedShown]). */
+    var landed by mutableStateOf<SyncNote?>(null)
         private set
 
-    /** ☰ → Pair with browser: camera at once (paired / a problem → Settings → Browser sync; first time the step line). */
-    fun startPairing(start: (String) -> Unit) {
-        val step = PairEntry.step(sync.state.value, prefs.pairHintSeen)
-        Problems.info("sync", "Pair with browser from the menu: $step")
-        when (step) {
-            PairEntry.Step.SETTINGS -> screens.openSettings(SettingsPage.SYNC)
-            PairEntry.Step.HINT -> pairHint = true
-            PairEntry.Step.CAMERA -> openPairCamera(start, fromSettings = false)
-        }
-    }
+    fun landedShown() { landed = null }
 
-    fun pairHintCamera(start: (String) -> Unit) { pairHint = false; openPairCamera(start, fromSettings = false) }
-    fun pairHintCancel() { pairHint = false }
-
-    /**
-     * The camera for the pairing code. No camera app: from the map → Settings → Browser sync (its steps) with the line;
-     * on that page → the line there.
-     */
-    fun openPairCamera(start: (String) -> Unit, fromSettings: Boolean) {
-        val opened = PairEntry.openCamera(start) { e ->
+    /** „Kamera öffnen“ in the pairing window. No camera app → its line there. */
+    fun openPairCamera(start: (String) -> Unit) {
+        PairEntry.openCamera(start) { e ->
             Problems.warn("sync", "No camera app to scan the pairing code", e)
-            if (!fromSettings) screens.openSettings(SettingsPage.SYNC)
             screens.say(Txt.s(Res.string.sync_no_camera), NoticeKind.ERROR, NoticePlace.SETTINGS)
         }
-        if (opened) prefs.pairHintSeen = true
     }
 
     /** A pairing link (camera / QR code, a tapped link): Settings → Browser sync shows the check digits and asks. */
     fun receivePairing(secret: ByteArray, via: String) {
+        if (!startedInRoutes) fromRoutes = false // a link by itself, not the camera of the window opened there
         screens.openSettings(SettingsPage.SYNC)
         scope.launch {
             val current = withContext(Dispatchers.IO) {
@@ -125,8 +115,8 @@ class PairingFlow(
 
     /** Pair ended (main thread): made → back to the Plan map with "Paired. …" + OK (owner 2026-10-30); else stay. */
     private fun pairEnded(r: PairResult) {
-        val s = PairLanding.after(r, landingNow())
-        Problems.info("sync", "Pair ended: $r" + if (s.note != null) " – back to the Plan map with the note" else "")
+        val s = PairLanding.after(r, landingNow(), fromRoutes)
+        Problems.info("sync", "Pair ended: $r" + if (s.note != null) " – back to ${if (s.routesOpen) "Meine Touren" else "the Plan map"} with the note" else "")
         landOn(s)
     }
 
@@ -136,7 +126,14 @@ class PairingFlow(
         if (screens.settingsPage != s.settingsPage) screens.settingsPage = s.settingsPage
         if (screens.showSettings != s.settingsOpen) screens.showSettings = s.settingsOpen
         if (screens.routesOpen != s.routesOpen) screens.routesOpen = s.routesOpen
-        screens.syncNote = s.note
+        // in Meine Touren the note is a line of that page (nothing over the list); on the map the box until OK
+        val inRoutes = s.note != null && s.routesOpen
+        screens.syncNote = s.note.takeIf { !inRoutes }
+        if (inRoutes) {
+            fromRoutes = false
+            landed = s.note
+            screens.say(syncNoteText(s.note), if (s.note == SyncNote.UNPAIRED_OFFLINE) NoticeKind.ERROR else NoticeKind.INFO, NoticePlace.ROUTES)
+        }
     }
 
     fun cancelPair() { pairAsk = null; screens.syncNote = null; Problems.info("sync", "Pairing cancelled") }
@@ -150,7 +147,7 @@ class PairingFlow(
         screens.syncNote = null
         sync.unpair { status ->
             if (status == PairLanding.UNPAIR_NOT_STORED) screens.say(Txt.s(Res.string.sync_unpair_failed), NoticeKind.ERROR, NoticePlace.SETTINGS)
-            landOn(PairLanding.afterUnpair(status, landingNow()))
+            landOn(PairLanding.afterUnpair(status, landingNow(), fromRoutes))
         }
     }
 }

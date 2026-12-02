@@ -49,6 +49,8 @@ interface SettingsHost {
     val tourRecording: Boolean
     /** The recording service reads the settings again (voice, units). */
     fun recordingSettingsChanged()
+    /** „Markierten Wegen folgen“ changed: legs routed with the old level go, the plan routes again. */
+    fun markedTrailsChanged()
 }
 
 /**
@@ -72,7 +74,7 @@ class SettingsSlice(
     private var settingsShown by mutableStateOf(false)
     var showSettings: Boolean
         get() = settingsShown
-        set(v) { if (!v) { notices.settingsNote = null; settingsOnTheWay = false }; settingsShown = v } // the line lasts until Settings is left
+        set(v) { if (!v) { notices.settingsNote = null; settingsOnTheWay = false; openedAt = null }; settingsShown = v } // the line lasts until Settings is left
     /**
      * Settings opened from Navigate's ⚙ (owner 2026-11-07): the on-the-way list (Navigation page + the topics for the
      * way + "Alle Einstellungen"); the tour and the mode are not touched. False after "Alle Einstellungen" or closing.
@@ -87,7 +89,8 @@ class SettingsSlice(
             if (v != SettingsPage.OFFLINE_MAPS) host.clearOfflineResult() // the result line lasts until the page is left
             if (v != page) notices.settingsNote = null
             if (v == SettingsPage.DIAGNOSTICS || page == SettingsPage.DIAGNOSTICS) markDiagnosticsSeen()
-            if (v == SettingsPage.SYNC) host.syncEndedSeen() // "ended in the browser" seen: the ☰ item is no longer amber
+            // "ended in the browser" seen: the ☰ item is no longer amber (the sync is a section of Backup & browser)
+            if (v?.showsSync == true && page?.showsSync != true) host.syncEndedSeen()
             if (v == SettingsPage.DIAGNOSTICS && v != page) loadRoutingInfo()
             page = v
         }
@@ -135,19 +138,32 @@ class SettingsSlice(
     }
 
     /** Opens Settings, at [page] if given (map credits → About). */
-    fun openSettings(page: SettingsPage? = null) { settingsPage = page; showSettings = true }
+    fun openSettings(page: SettingsPage? = null) { settingsPage = page; showSettings = true; openedAt = page }
+
+    /**
+     * The page Settings was opened at from outside (☰, a link); null = the list. The pairing window opened that way is a
+     * window of its own (owner 2026-11-28, A-018): back closes it, to where the user was – not to the Settings list.
+     */
+    private var openedAt: SettingsPage? = null
 
     /** Navigate → ⚙ (owner 2026-11-07): Settings in the on-the-way list; back returns to Navigate, the tour runs on. */
     fun openSettingsOnTheWay() {
         Problems.trace("ui", "Navigate ⚙: settings on the way")
-        settingsPage = null; showSettings = true; settingsOnTheWay = true
+        settingsPage = null; showSettings = true; settingsOnTheWay = true; openedAt = null
     }
 
     /** On-the-way list → "Alle Einstellungen": the whole topic list (back from it closes Settings). */
     fun showAllSettings() { settingsOnTheWay = false; settingsPage = null }
 
-    /** Back in Settings: a topic page returns to the list, the list closes Settings. */
-    fun settingsBack() { if (settingsPage != null) settingsPage = null else showSettings = false }
+    /**
+     * Back in Settings: a sub page returns to its page ([SettingsPage.up]), a topic page to the list, the list closes
+     * Settings; the pairing window opened from outside ([openedAt]) closes Settings.
+     */
+    fun settingsBack() {
+        val p = settingsPage
+        // a window of its own opened from outside (the pairing window, live sharing's page from Navigate) closes Settings
+        if (p != null && !((p == SettingsPage.SYNC || p == SettingsPage.LIVE) && openedAt == p)) settingsPage = p.up else showSettings = false
+    }
 
     /** Relief switched off by the app once / set by hand ([com.onpath.app.map.ReliefAuto]). */
     private var reliefAuto = store.reliefAuto
@@ -183,9 +199,11 @@ class SettingsSlice(
             reliefAuto = com.onpath.app.map.ReliefAuto.userSet(reliefAuto); store.reliefAuto = reliefAuto
             Problems.trace("map", "Relief ${if (s.hillshade) "on" else "off"} by hand – the app no longer switches it by itself")
         }
+        val trailsChanged = s.markedTrails != settings.markedTrails
         settings = s; store.settings = s
         host.mapsWifiOnly(s.mapsWifiOnly)
         if (paceChanged) host.retime()
+        if (trailsChanged) host.markedTrailsChanged() // after the store: the engines read the stored level
         if (host.tourRecording) host.recordingSettingsChanged()
     }
 }

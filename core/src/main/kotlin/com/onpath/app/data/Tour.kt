@@ -2,6 +2,7 @@ package com.onpath.app.data
 
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.rides.RideRecord
+import com.onpath.app.routing.Anchors
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.routes_kind_imported
@@ -76,4 +77,45 @@ data class Tour(
      * reads the list; null = not known / not a multi-day tour. Not stored.
      */
     val mapsMissing: Boolean? = null,
+    /**
+     * Planned: the hidden via points by index of [waypoints] (docs/design/detour-stitch.md §3); empty = none. As JSON:
+     * [AnchorsJson]. Backed up and synced (tag 7 of the plan code).
+     */
+    val anchors: Map<Int, Anchors> = emptyMap(),
+    /**
+     * Planned: „Markierten Wegen folgen“ it is routed with ([com.onpath.app.routing.MarkedTrails], Chriss 2026-11-29: part of the
+     * plan like activity and T level); null = not known (saved before schema 12): the device's. Stored, backed up, synced.
+     */
+    val trails: Int? = null,
+    /**
+     * Recorded: the multi-day route (its stable [uuid]) and day (1-based, [planDay]) this tour rode – set when the day was
+     * loaded from the day sheet / "Tag n fahren" and then recorded (owner 2026-11-27). Read from the plan copy beside the
+     * row ([TourPlan.day], `tour_plan.day`, schema 11); null = no day of a multi-day route (every tour before schema 11).
+     * A day is done (✓) while a recorded tour not in the bin references it and reached the day's goal ([planReached]);
+     * one that stopped before stays tied to the day as „angefangen“ (`DayPick.ridden` / `DayPick.started` in :state, MD-5).
+     * The day stays remembered while the plan's start and goal stay (points between may change – `MultiDaySlice.followedDay`,
+     * owner 2026-11-28). A copy of the route ("Speichern als Kopie", a re-import, a day saved as its own tour) gets a new
+     * [uuid] and so carries none of the ridden days – on purpose.
+     */
+    val planUuid: String? = null,
+    val planDay: Int? = null,
+    /**
+     * Recorded with [planUuid]: the multi-day route's name for Gemacht's "Tag 3 von …" – set when My routes reads the list
+     * (the route's own name while it is in My routes, else the plan copy's); null = not known there. Not stored.
+     */
+    val planName: String? = null,
+    /** Recorded with [planUuid]: the multi-day route is in My routes (its day sheet can open). Not stored. */
+    val planOpens: Boolean = false,
+    /**
+     * Recorded with [planDay]: the start and end of the day as it was ridden – the first and last point of its plan copy
+     * ([TourPlan.waypoints]); set when My routes reads the list, null = not known. The ✓ counts only while the route's day
+     * still starts and ends there (owner 2026-11-27, `DayPick.matches` in :state). Not stored.
+     */
+    val planEnds: Pair<com.onpath.app.routing.GeoPoint, com.onpath.app.routing.GeoPoint>? = null,
+    /**
+     * Recorded with [planDay]: the recording reached the day's goal (the end of [planEnds]) – it came within 200 m of it after
+     * leaving it (MD-5, owner 2026-11-28: a day is done only when navigated to its goal); false = stopped before („angefangen“);
+     * null = not known. Set when My routes reads the list (`DayPick.reached` over the recorded track). Not stored.
+     */
+    val planReached: Boolean? = null,
 )

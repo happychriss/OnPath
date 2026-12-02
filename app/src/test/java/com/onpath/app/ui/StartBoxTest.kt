@@ -1,0 +1,190 @@
+package com.onpath.app.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import com.android.resources.Density
+import com.onpath.app.ui.tour.StartBox
+import com.onpath.app.ui.tour.StartMaps
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.util.Locale
+
+/** The one box before a tour starts and a large route's question (Chriss 2026-11-29 22:14 / 22:25 / 22:28): words, buttons, where they hang. */
+class StartBoxTest {
+    private val before = Locale.getDefault()
+    @Before fun german() = Locale.setDefault(Locale.GERMANY)
+    @After fun back() = Locale.setDefault(before)
+
+    private fun of(straight: Boolean, maps: StartMaps?) = startMessage(StartBox(straight, maps), {}, {})
+
+    @Test fun missingMapsAreOneSentenceWithAYellowLosGehts() {
+        val m = of(false, StartMaps.MISSING)
+        assertEquals("Es sind noch nicht alle Karten für die Route geladen.", m.title)
+        assertNull("no second line, no „5 von 9“", m.detail)
+        assertEquals(listOf("Abbrechen", "Los geht’s"), m.buttons.map { it.label })
+        assertEquals(ButtonTone.WARN, m.tone)
+        assertNotNull("with a warning sign", m.buttons.last().icon)
+    }
+
+    @Test fun straightPartsAndMapsAreOneBox() {
+        val m = of(true, StartMaps.MISSING)
+        assertEquals("Teile dieser Route wurden nicht gefunden", m.title)
+        assertEquals("Die gestrichelten Teile sind gerade Linien, keine Wege.\nEs sind noch nicht alle Karten für die Route geladen.", m.detail)
+        assertEquals(listOf("Abbrechen", "Los geht’s"), m.buttons.map { it.label })
+        assertEquals("the maps came meanwhile: only the straight parts are left",
+            "Die gestrichelten Teile sind gerade Linien, keine Wege.", of(true, StartMaps.READY).detail)
+    }
+
+    @Test fun allThereIsThePlansOwnBlueButton() {
+        val m = of(false, StartMaps.READY)
+        assertEquals("Offline verfügbar", m.title)
+        assertEquals(listOf("Los geht’s"), m.buttons.map { it.label })
+        assertEquals(ButtonTone.EDIT, m.tone)
+        assertNull(m.buttons.single().icon)
+    }
+
+    @Test fun theLargeRoutesQuestionNamesTheSize() {
+        val m = routeAskMessage(420L * 1_048_576, {}, {})
+        assertEquals("Karten für die Tour laden?", m.title)
+        assertEquals("Ohne Karten geht die Tour unterwegs nicht offline. Etwa 420 MB.", m.detail)
+        assertEquals(listOf("Später", "Laden"), m.buttons.map { it.label })
+    }
+
+    private fun answer(known: com.onpath.app.domain.OfflineReady.Result?, limitMs: Long = 2_000, check: () -> com.onpath.app.domain.OfflineReady.Result?): Boolean {
+        var out: Boolean? = null
+        kotlinx.coroutines.runBlocking { RouteOffline.missing(this, known, check, { out = it }, limitMs) }
+        return out!!
+    }
+    private fun result(s: com.onpath.app.domain.OfflineReady.State) = com.onpath.app.domain.OfflineReady.Result(s, 0.0, false, 0)
+    private val ready = result(com.onpath.app.domain.OfflineReady.State.READY)
+
+    /** Captain 2026-11-29 22:50: what Plan knows answers at once; unknown, failed or too slow = the box, never a silent start. */
+    @Test fun anUnknownStateShowsTheBoxAndAKnownOneCostsNothing() {
+        assertFalse(answer(ready) { error("never asked") })
+        assertTrue(answer(result(com.onpath.app.domain.OfflineReady.State.LOADING)) { error("never asked") })
+        assertFalse(answer(null) { ready })
+        assertTrue("it cannot tell", answer(null) { null })
+        assertTrue("too slow", answer(null, limitMs = 50) { Thread.sleep(400); ready })
+    }
+
+    /** Pixel 7, 2026-11-30: the box half over „Nur Übersichtskarte · Detailkarte laden“ – one sign at a place, in every combination. */
+    @Test fun nothingElseStandsWhereTheBoxStands() {
+        val yesNo = listOf(false, true)
+        for (m in yesNo) for (p in yesNo) for (strip in yesNo) for (overview in yesNo) {
+            val open = PlanTop.of(true, "message".takeIf { m }, "pill".takeIf { p }, strip, overview)
+            val what = "message $m pill $p strip $strip overview $overview"
+            assertNull(what, open.message); assertNull(what, open.pill)
+            assertFalse(what, open.strip); assertFalse(what, open.overview)
+            assertTrue("$what: the box stands there, the waiting sign keeps away", open.boxStands)
+            val closed = PlanTop.of(false, "message".takeIf { m }, "pill".takeIf { p }, strip, overview)
+            assertEquals("$what, box closed: at most one of them", listOf(closed.message != null, closed.pill != null, closed.strip).count { it },
+                if (m || p || strip) 1 else 0)
+            assertEquals(what, overview, closed.overview)
+            assertEquals(what, m || p, closed.boxStands)
+        }
+    }
+
+    /**
+     * Pixel 7, 2026-11-30 (picture 18): „Nur Übersichtskarte · Detailkarte laden“ stood while the white pill waited for that very map.
+     * Its state is the waiting rule's own ([com.onpath.app.ui.progress.WaitForm]); when the wait is over the pill comes back.
+     */
+    @Test fun theOverviewPillGoesWhileTheUserWaitsForTheMap() {
+        val yesNo = listOf(false, true)
+        for (form in com.onpath.app.ui.progress.WaitForm.entries) for (box in yesNo) for (m in yesNo) for (p in yesNo) for (overview in yesNo) {
+            val placed = PlanTop.of(box, "message".takeIf { m }, "pill".takeIf { p }, overview = overview, mapWait = form)
+            val what = "$form box $box message $m pill $p overview $overview"
+            assertEquals(what, overview && !box && form == com.onpath.app.ui.progress.WaitForm.NOTHING, placed.overview)
+            assertEquals("$what: the wait moves nothing else", PlanTop.of(box, "message".takeIf { m }, "pill".takeIf { p }).boxStands, placed.boxStands)
+        }
+        val pill = File("src/main/java/com/onpath/app/ui/progress/WaitPill.kt").readText()
+        assertTrue("one source: the rule itself", pill.contains("if (MapWaitTitle.now == null) WaitForm.NOTHING else WaitForm.of(waited)"))
+        assertTrue("gone with the wait", pill.contains("onDispose { MapWaitTitle.form = WaitForm.NOTHING }"))
+    }
+
+    /** The box said „Offline verfügbar“ while the word top right still said „lädt …“ (Pixel 7, 2026-11-30): one answer for both. */
+    @Test fun theBoxAndTheWordTopRightReadTheSameState() {
+        val vm = File("src/main/java/com/onpath/app/ui/AppViewModel.kt").readText()
+        assertTrue(vm.contains("if (line === this@AppViewModel.route?.points) mapData.knownOffline(line, activity)?.let { offlineReady = it }; done(missing)"))
+    }
+
+    /** The screen draws only what [PlanTop] lets through (with or without the strip). */
+    @Test fun theScreenAsksPlanTop() {
+        val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
+        assertTrue(map.contains("PlanTop.of(vm.tourSession.startBox != null, "))
+        for ((draw, from) in listOf("    MessageSlot(" to "placed.message", "MapNoticePill(" to "placed.pill"))
+            Regex(Regex.escape(draw) + "(\\w+(\\.\\w+)?)").findAll(map).forEach { assertEquals(draw, from, it.groupValues[1]) }
+        if (map.contains("BackgroundDownloadChip(")) assertTrue(map.substringBefore("BackgroundDownloadChip(").takeLast(200).contains("placed.strip"))
+        assertTrue(map.substringBefore("OverviewPill(onLoad").takeLast(700).contains("PlanTop.of<Any, Any>(vm.tourSession.startBox != null, null, null, overview = true, mapWait = com.onpath.app.ui.progress.MapWaitTitle.form).overview"))
+        assertTrue(map.contains("vm.mapData.topBoxShown = placed.boxStands"))
+        assertTrue("what hangs below moves under the box", File("src/main/java/com/onpath/app/ui/StartBox.kt").readText().contains("onBottomDp = { vm.mapData.backgroundStripBottomDp = it }"))
+    }
+
+    @Test fun theSignBesideTheOfflineLineSaysTheSame() {
+        assertEquals(androidx.compose.material.icons.Icons.Filled.Warning, OfflineSign.of(com.onpath.app.domain.OfflineReady.State.MISSING))
+        assertEquals(androidx.compose.material.icons.Icons.Filled.Sync, OfflineSign.of(com.onpath.app.domain.OfflineReady.State.LOADING))
+        assertNull(OfflineSign.of(com.onpath.app.domain.OfflineReady.State.READY))
+        assertTrue(File("src/main/java/com/onpath/app/ui/PlanPanel.kt").readText().contains("OfflineSign.of(state) ?: Icons.Filled.CloudDone"))
+    }
+
+    @Test fun wiring() {
+        val ui = "src/main/java/com/onpath/app/ui"
+        assertTrue(File("$ui/RouteDialogs.kt").readText().contains("StartBoxHost(vm)"))
+        assertTrue(File("$ui/MapScreen.kt").readText().contains("vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes"))
+        val flow = File("$ui/MapDataFlow.kt").readText()
+        assertTrue("a build that cannot load maps never asks", flow.contains("if (!cells.downloadsAvailable) done(false)"))
+        assertTrue("the answer survives a restart", flow.contains("answers = com.onpath.app.cells.StoredRouteAnswers(app)"))
+        assertTrue("MD-11: a trip's day is never asked", flow.contains("ask = cells.tourCells.isEmpty()"))
+        val check = File("$ui/RouteOffline.kt").readText()
+        assertTrue("the whole margin", check.contains("cells.cellsAlong(line, OfflineCorridor.marginM(activity))"))
+        assertTrue("a cut-off corridor is said", check.contains("cutOff = along.size >= CellTriggers.CORRIDOR_LIMIT"))
+        assertFalse("one check, not two", flow.contains("OfflineReady.of("))
+    }
+}
+
+/** The boxes drawn; the large font is the subclass. */
+open class StartBoxScreenshotTest {
+    private val before = Locale.getDefault()
+    @Before fun german() = Locale.setDefault(Locale.GERMANY)
+    @After fun back() = Locale.setDefault(before)
+    open val scale = 1f
+
+    @get:Rule
+    val paparazzi = Paparazzi(
+        deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2800, xdpi = 428, ydpi = 428, density = Density.create(420)),
+        showSystemUi = false,
+    )
+
+    @Test fun boxes() {
+        paparazzi.unsafeUpdateConfig(paparazzi.let { DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2800, xdpi = 428, ydpi = 428,
+            density = Density.create(420), fontScale = scale) })
+        paparazzi.snapshot {
+            OnPathTheme {
+                Column(Modifier.background(Color(0xFFE8EEDC)).fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for (b in listOf(StartBox(false, StartMaps.MISSING), StartBox(true, StartMaps.MISSING), StartBox(false, StartMaps.READY)))
+                        MessageCard(startMessage(b, {}, {}))
+                    MessageCard(routeAskMessage(420L * 1_048_576, {}, {}))
+                }
+            }
+        }
+    }
+}
+
+class StartBoxLargeFontScreenshotTest : StartBoxScreenshotTest() { override val scale = 2f }

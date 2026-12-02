@@ -1,6 +1,7 @@
 package com.onpath.app.ui
 
 import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -56,16 +57,46 @@ class OverviewHintRuleTest {
         assertEquals(null, OverviewHintRule.centre(listOf(51.0, 6.0)))
     }
 
-    // the pill covers nothing: right of the 48 dp activity button (at 12 dp), on its row, below the download strip
-    @Test fun pillSitsBesideTheActivityButton() {
-        assertTrue(OverviewPillPlace.startDp(activityButtonShown = true) >= 12 + 48 + 8)
-        assertEquals(OverviewPillPlace.EDGE_DP, OverviewPillPlace.startDp(activityButtonShown = false))
-        assertEquals(OverviewPillPlace.HEIGHT_DP, 48) // as high as the activity button: one row
+    // the pill covers nothing: beside the loading sign (at 12 dp), the same gap right, so it stays in the middle
+    @Test fun pillSitsBesideTheLoadingSign() {
+        assertTrue(OverviewPillPlace.SIDE_DP >= OverviewPillPlace.EDGE_DP + OverviewPillPlace.SIGN_DP)
+        assertEquals(OverviewPillPlace.HEIGHT_DP, 48)
+    }
+
+    /** Chriss 2026-11-29: „oben, mittig fester Platz“ – the sign that starts and stops moved the pill up and down. */
+    @Test fun pillStaysWhereItIsWhenTheLoadingSignComes() {
+        val screen = java.io.File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
+        val pill = screen.substringAfter("            OverviewPill(").substringBefore("\n        }")
+        assertTrue(pill, pill.contains("Alignment.TopCenter"))
+        assertTrue("only a box in its place moves it", pill.contains("vm.mapData.topBoxShown") && !pill.contains("backgroundStripShown"))
+        assertTrue(screen.contains("vm.mapData.topBoxShown = placed.boxStands"))
+        assertTrue("the loading sign alone moves nothing", !PlanTop.of<Any, Any>(false, null, null, strip = true).boxStands)
+    }
+
+    /** Chriss 2026-11-29 „2b“: a tap on the pill loads at once, the size stands in the loading window – no question. */
+    @Test fun aTapOnThePillLoadsWithoutAQuestion() {
+        val screen = java.io.File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
+        assertTrue(screen.contains("OverviewPill(onLoad = { OverviewHintRule.centre(cam.hintKey)?.let(vm.mapData::loadArea) }"))
+        val flow = java.io.File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
+        assertTrue(flow.substringAfter("fun loadArea(").substringBefore("\n    }").contains("CellWhy.TAPPED"))
+        assertTrue("a tap on the map still asks", flow.substringAfter("fun mapTapped(").substringBefore("\n    }").contains("loadAsk = LoadAsk("))
     }
 
     @Test fun pillGoesBelowTheDownloadStrip() {
         assertEquals(120, OverviewPillPlace.topDp(rowTopDp = 120, stripBottomDp = null))
         assertEquals(150 + MessagePlacement.GAP_DP, OverviewPillPlace.topDp(rowTopDp = 120, stripBottomDp = 150))
         assertEquals(120, OverviewPillPlace.topDp(rowTopDp = 120, stripBottomDp = 90)) // a short strip: the row stays
+    }
+
+    /** Field bug 2026-11-27: „Nur Übersichtskarte · Detailkarte laden“ while those very areas were loading (Rabland, Madrid). */
+    @Test fun noOfferToLoadWhatIsAlreadyOnItsWay() {
+        val other = CellId(542, 361)
+        val missing = setOf(cell, other)
+        assertTrue(OverviewHintRule.coming(missing, mapOf(cell to CellState.Downloading(1, 10), other to CellState.Queued(2, 60))))
+        assertTrue("a busy server: still on its way",
+            OverviewHintRule.coming(missing, mapOf(cell to CellState.Offline("busy", serverSide = true), other to CellState.Requested)))
+        assertFalse("one area nobody asked for: the offer is real", OverviewHintRule.coming(missing, mapOf(cell to CellState.Downloading(1, 10))))
+        assertFalse("failed: the offer comes back", OverviewHintRule.coming(missing, mapOf(cell to CellState.Failed("x"), other to CellState.Requested)))
+        assertFalse("nothing missing: nothing to say", OverviewHintRule.coming(emptySet(), emptyMap()))
     }
 }

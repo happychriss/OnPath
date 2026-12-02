@@ -84,6 +84,7 @@ class SettingsFlowTest {
             override val tourRecording: Boolean get() = recordingRunning
             override fun recordingSettingsChanged() { log += "recording told"; storedAtCall += "recording:" + prefs.inner.settings.contours + "/" + slice.settings.contours }
             override fun mapsWifiOnly(on: Boolean) { log += "wifi only $on"; storedAtCall += "wifi:" + prefs.inner.settings.mapsWifiOnly + "/" + slice.settings.mapsWifiOnly }
+            override fun markedTrailsChanged() { log += "trails changed"; storedAtCall += "trails:" + prefs.inner.settings.markedTrails }
         }
         init { slice = SettingsSlice(board, prefs, host, CoroutineScope(Job() + Dispatchers.Unconfined), io) { now } }
     }
@@ -107,6 +108,41 @@ class SettingsFlowTest {
         assertNull("a topic page returns to the list", app.slice.settingsPage); assertTrue(app.slice.showSettings)
         app.slice.settingsBack()
         assertFalse("the list closes Settings", app.slice.showSettings)
+    }
+
+    /** Six topics (owner 2026-11-27): a sub page opened directly (☰ Handy-Einrichtung) goes back to its page, then the list. */
+    @Test fun aSubPageGoesBackToItsPageThenToTheList() {
+        val app = App()
+        app.slice.openSettings(SettingsPage.PHONE)
+        app.slice.settingsBack()
+        assertEquals(SettingsPage.NAVIGATION, app.slice.settingsPage)
+        app.slice.settingsBack()
+        assertNull(app.slice.settingsPage); assertTrue(app.slice.showSettings)
+        app.slice.openSettings(SettingsPage.BACKUP) // an alias: drawn as Backup & browser, back to the list
+        app.slice.settingsBack()
+        assertNull(app.slice.settingsPage); assertTrue(app.slice.showSettings)
+    }
+
+    /**
+     * The pairing window (owner 2026-11-28 10:54, A-018): opened from outside (☰, a link) it is a window of its own –
+     * back closes it, to where the user was; reached from the list, back returns to the list.
+     */
+    @Test fun thePairWindowOpenedFromOutsideClosesOnBack() {
+        val app = App()
+        app.slice.openSettings(SettingsPage.SYNC)
+        assertEquals(SettingsPage.SYNC, app.slice.settingsPage)
+        app.slice.settingsBack()
+        assertFalse("back closes the window, not the Settings list", app.slice.showSettings)
+        // reached from the list: back to the list
+        app.slice.openSettings()
+        app.slice.settingsPage = SettingsPage.SYNC
+        app.slice.settingsBack()
+        assertNull(app.slice.settingsPage); assertTrue(app.slice.showSettings)
+        // opened from outside again after the list: closes again
+        app.slice.showSettings = false
+        app.slice.openSettings(SettingsPage.SYNC)
+        app.slice.settingsBack()
+        assertFalse(app.slice.showSettings)
     }
 
     @Test fun theLineAtTheTopLastsUntilThePageChangesOrSettingsIsLeft() {
@@ -147,6 +183,10 @@ class SettingsFlowTest {
         assertEquals(1, app.log.count { it == "sync ended seen" })
         app.slice.settingsPage = SettingsPage.MAP
         assertEquals("only entering the page counts", 1, app.log.count { it == "sync ended seen" })
+        app.slice.settingsPage = SettingsPage.BACKUP_SYNC // since 2026-11-28 the backup alone: no sync on it
+        assertEquals("the backup page does not count", 1, app.log.count { it == "sync ended seen" })
+        app.slice.settingsPage = SettingsPage.SYNC // the window again, from the card
+        assertEquals(2, app.log.count { it == "sync ended seen" })
     }
 
     @Test fun navigatesSettingsOnTheWayAndBackToNavigate() {
@@ -177,6 +217,18 @@ class SettingsFlowTest {
         App().slice.updateSettings(AppSettings(contours = false, mapsWifiOnly = true))
         val again = App()
         assertFalse(again.slice.settings.contours); assertTrue(again.slice.settings.mapsWifiOnly)
+    }
+
+    /** „Markierten Wegen folgen“: a new level drops the legs and routes the plan again – after it is stored (the engines read it there). */
+    @Test fun aNewMarkedTrailsLevelRoutesAgainAfterItIsStored() {
+        val app = App()
+        app.slice.updateSettings(app.slice.settings.copy(contours = !app.slice.settings.contours))
+        assertTrue("another setting does not", "trails changed" !in app.log)
+        app.slice.updateSettings(app.slice.settings.copy(markedTrails = com.onpath.app.routing.MarkedTrails.MORE))
+        assertEquals(1, app.log.count { it == "trails changed" })
+        assertTrue(app.storedAtCall.contains("trails:2"))
+        app.slice.updateSettings(app.slice.settings.copy(markedTrails = com.onpath.app.routing.MarkedTrails.MORE))
+        assertEquals("the same level again: nothing", 1, app.log.count { it == "trails changed" })
     }
 
     @Test fun aNewPaceRetimesAndOtherSettingsDoNot() {

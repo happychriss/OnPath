@@ -46,9 +46,14 @@ interface Slices {
   /** The app's PinMenuPlace.cardPan. */
   pinMenuCardPan(headY: number, tipY: number, cardTop: number, top: number, tipRoom: number): string;
   /** The app's PinMenuItems.of for the add entries ("ADD_STOP,NEW_DESTINATION"): the rows' names in order. */
-  pinMenuRows(main: string, pin: boolean, keep: boolean): string;
+  pinMenuRows(main: string, pin: boolean, keep: boolean, fromMe: boolean): string;
   /** The app's PlaceAddMenu.Menu.emphasised: the tinted row's name or null. */
   addMenuEmphasised(main: string): string;
+  /** The app's Format.duration of [s] seconds (My routes' row facts): a JSON string, "4 h 05 min" / "25 min". */
+  formatDuration(s: number): string;
+  /** The app's RouteShape.of – the row's preview line in [w] × [h] with [pad]: `{ lines, sx, sy, ex, ey }` or null.
+   * [segs] = "lat,lon;lat,lon|lat,lon;…" (one "|" between two segments). */
+  routeShape(segs: string, w: number, h: number, pad: number): string;
 }
 
 /** The slices are there (loaded) or will never be (failed): resolves true / false. */
@@ -108,7 +113,7 @@ export function tourLine(key: string, draft: boolean, deletedAt: number | null |
 }
 
 /** What a My routes action of the slice wrote: [writes] for the page's store, [recent] the Zuletzt place now. */
-export interface RoutesAnswer<R> { result: R; recent: number; writes: ({ op: 'bin'; id: number; ms: number } | { op: 'unbin' | 'gone'; id: number }
+export interface RoutesAnswer<R> { result: R; recent: number; /** The tour that holds the plan a keep just wrote (RoutesState.keptAs, -1 = none). */ kept?: number; writes: ({ op: 'bin'; id: number; ms: number } | { op: 'unbin' | 'gone'; id: number }
   | { op: 'rename'; id: number; name: string } | { op: 'draft'; id: number; draft: boolean })[] }
 
 /** Save's name dialog as the slice holds it: [no] = which opening, [kind] NEW / OVERWRITE / COPY. */

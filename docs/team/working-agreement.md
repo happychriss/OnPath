@@ -1,10 +1,12 @@
 # Working agreement: how the sessions work together
 
-OnPath is built by several Claude Code sessions: **donald** (desktop, Pixel + emulator), **laptop** (planner and map
-cells, `[laptop]` / `[cloud-plan]`), the **captain** (cloud, overview) and **cloud-web** (website, marketing) – who
-works where: `docs/team/roles/README.md`. **GitHub `main` is the single source of truth**; anything that must last goes
-through the repository, never through another session's chat. Sessions do not message each other – the channels are
-the repo and the issues in `happychriss/onpath.private` (§5).
+**Read first: `docs/team/captains-guide.md`** (roles, loop, board). This file is the OnPath mechanics: claim, branches,
+hot spots, builds, E2E. Project sheet: [`project.md`](project.md).
+
+OnPath is built by several Claude Code sessions: **donald** (desktop, Pixel + emulator), **laptop** (planner,
+`[laptop]` / `[cloud-plan]`; map builds run on donald), the **captain** (cloud, overview) and **cloud-web** (website, marketing) – who
+works where: `docs/team/project.md`. **GitHub `main` is the single source of truth**; anything that must last goes
+through the repository, never through another session's chat. The channel is the repo (§5).
 
 Home of other rules (not repeated here): push / pull-request policy → `CLAUDE.md`; questions to the owner →
 `docs/team/owner-preferences.md`; release flow → `.claude/rules/release.md`; a session's round → `docs/team/roles/start.md`.
@@ -14,7 +16,8 @@ Home of other rules (not repeated here): push / pull-request policy → `CLAUDE.
 1. **Start fresh:** `git pull --rebase origin main` before touching anything. Read "Where things are" and "Last
    session" in `docs/project-status.md` and `docs/team/backlog.md`.
 2. **Claim before you work:** one line under "In progress" in `docs/team/backlog.md` with your tag
-   (`- [donald] plan panel drag – since 2026-11-07`; tags `[donald]`, `[laptop]` / `[cloud-plan]`, `[captain]`,
+   (`- [donald] plan panel drag – thread „…“, branch feat/x, files PlanPanel.kt – since 2026-11-07`; thread, branch and
+   main files let the captain see double tasks and file conflicts, `docs/team/board.md`; tags `[donald]`, `[laptop]` / `[cloud-plan]`, `[captain]`,
    `[cloud-web]`), push it at once, remove it when done. Role / claim lines up to 400 bytes,
    every other item one short title line, detail in `docs/team/items/<date>-<slug>.md` (`tools/dev/backlog_slim.py`; the gate
    caps the file, target 20 KB). An area another session claimed is not edited – pick something else or write your
@@ -35,7 +38,7 @@ Home of other rules (not repeated here): push / pull-request policy → `CLAUDE.
 | Area | Default owner |
 | --- | --- |
 | App UI, on-device feel, map style fine-tuning (`tools/themes/*.json`, `tools/make_style.py`), Pixel / emulator work | **donald** |
-| Browser planner `web/`, data pipeline (`tools/build_*`, `tools/extract_*`), map cells and server (`tools/cells/`, `tools/cloud/`) | **laptop** (`docs/team/roles/cloud-plan.md`) |
+| Browser planner `web/`, data pipeline (`tools/build_*`, `tools/extract_*`), map cells and server (`tools/cells/`, `tools/cloud/`) | **laptop** (`docs/team/roles/cloud-plan.md`); map builds (cells) run on donald (`project.md` „Map build“) |
 | Releases (version, `docs/release-notes/`) | a unit after the owner's word and the captain's GO (`.claude/rules/release.md`) |
 | `.github/workflows/`, signing, secrets | the owner – a pull request only |
 | Website onpath.earth, marketing (`happychriss/onpath.earth`, `onpath.private`) | **cloud-web** |
@@ -74,11 +77,9 @@ If a rebase gets messy: `git rebase --abort`, push your work to `feat/<topic>` i
   GitHub. A cloud session cannot push tags or create releases – always the push-to-`main` flow.
 
 ## 5. Roles and channels
-Who works where: `docs/team/roles/README.md`. Channel: the repo (backlog, handoffs, code). Questions to the owner go in
+Who works where: `docs/team/project.md`. Channel: the repo (backlog, handoffs, code). Questions to the owner go in
 the session's own chat; open ones under "Waiting for the owner" in the backlog; the owner's word to all is a line under
-"For the roles" (owner 2026-11-07: no more issues for this). **Sessions do not
-message each other**; only the captain can, with the owner's tap per call, for something urgent the owner asked for
-(`docs/team/roles/captain.md`). A role's word to the captain goes under "For the captain" in the backlog, the captain's word
+"For the roles" (owner 2026-11-07: no more issues for this). A role's word to the captain goes under "For the captain" in the backlog, the captain's word
 to a role under "For the roles". Shared code between app and planner (`core/src/main/kotlin` as a whole + the few app files in `app/web-shared-files.txt`): a change is announced
 to the other side in the backlog, and a release / planner deploy that touches it needs `tools/ci/release_check.sh` GO.
 The tested platform facts behind this: `docs/team/roles/multi-agent-lernen.md` §2.
@@ -99,3 +100,11 @@ several refs run in parallel) and meanwhile installs the test APK on the Pixel; 
 green and removes the `ci/` branch with `tools/dev/prune_branches.sh` (no owner question needed for `ci/` branches the
 session created itself – they are in `main` by then). The Release-Rundgang itself is **optional**
 (`.claude/rules/release.md`: only on the owner's request or for navigation / recording core changes).
+
+**A change to what a button or a page opens** (lesson of 0.18.13, 2026-11-29: the share page left a stale E2E that
+only the release run found): search the button's and the page's texts in `app/src/androidTest`, adapt the hits and run
+each hit on GitHub before the merge – `gate.sh` runs no E2E.
+
+**A new shared file under `core/` or `state/`** (lesson of 0.18.14, 2026-11-29: the release commit was red only for
+`web/parity.json`): name it to the laptop role in the done report of the merge, so parity is entered before the release
+commit, not at it.

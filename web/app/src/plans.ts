@@ -11,7 +11,7 @@ import { fitShape, shapeOf, shapeSvg, type Seg } from './routeshape';
 import { recentPlans, binnedPlans, afterSaved, toBin, restoreRecent, savedRestored, renameRecent, recentRow, daysLeft, zuletztReady, BIN_DAYS, type RecentPlan } from './recent';
 import { sortRoutes, sortChipsHtml, sortChoice, searchNames, type SortText } from './routesort';
 import { slice, slicesReady, numOf, type SaveAsk, type SaveWrite } from './slices';
-import { filterSaved, favouritesPill, favChipHtml, actChipHtml, actMenuHtml, starHtml, activityLineHtml } from './routefilter';
+import { filterSaved, keepActivity, favouritesPill, favChipHtml, actChipHtml, actMenuHtml, starHtml, activityLineHtml } from './routefilter';
 import { thumbKey, type RouteThumbs } from './routethumbs';
 import type { Activity } from './engine/types';
 import type { ActivityRow } from './activity';
@@ -297,7 +297,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   search.addEventListener('input', () => { query = search.value; $('planSearchClear').hidden = !query; render(); });
   $('planSearchClear').onclick = (e) => { e.preventDefault(); search.value = ''; query = ''; $('planSearchClear').hidden = true; search.focus(); render(); };
   $('plansImportGpx').onclick = () => { d.close(); host.importGpx(); };
-  // the chips (the app's RouteSortChips with its leading „☆ Favoriten“ and the activity filter – Favourites.kt,
+  // the chips (the app's former RouteSortChips with its leading „☆ Favoriten“ and the activity filter – Favourites.kt,
   // ActivityFilter.kt): a new order or filter starts at the top of the list; every choice filters at once
   const chips = $('planSort');
   const actMenu = $('actFilterMenu');
@@ -309,6 +309,9 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   const closeActMenu = () => { actMenu.hidden = true; chips.querySelector('.actchip')?.setAttribute('aria-expanded', 'false'); };
   chips.addEventListener('click', (e) => {
     const el = e.target as HTMLElement;
+    // a set filter's ×: the filter goes (Favoriten off, the activity „Alle“)
+    if (el.closest('.favclear')) { favouritesPill.set(false); drawChips(); chips.querySelector<HTMLButtonElement>('.favchip')?.focus(); toTop(); return; }
+    if (el.closest('.actclear')) { closeActMenu(); openAct = null; drawChips(); chips.querySelector<HTMLButtonElement>('.actchip')?.focus(); toTop(); return; }
     if (el.closest('.favchip')) {
       favouritesPill.set(!favouritesPill.get());
       drawChips(); chips.querySelector<HTMLButtonElement>('.favchip')?.focus();
@@ -407,14 +410,16 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
     const thumbKeyOf = it.lineKey && it.segs ? thumbKey(it.lineKey, it.segs) : null;
     const pic = thumbKeyOf ? host.thumbs?.cached(thumbKeyOf) ?? null : null;
     // a round trip says so to the screen reader too (the app's ", Rundtour" in the row's label)
-    // a multi-day tour (app 73e83067, its TourCard): „6 Tage · 564 km · …“ – N from the plan code's tour part
+    // a multi-day tour (app 73e83067, its TourCard): „6 Tage · 564 km · …“ – N from the plan code's tour part; on the picture
+    // the app's DaysBadge (owner 2026-11-27): a plan-blue pill „📅 8 Tage“ top-left. A tap opens the tour with its day table –
+    // the planner's day pick (one click on a day = that day, its ›)
     const nDays = f?.days ?? 0;
     const tourDays = nDays > 0 ? tp('multiday_days_count', nDays, nDays) + (it.stats ? ' · ' : '') : '';
     const openLabel = t('routes_open_row', it.title) + (f?.roundTrip ? ', ' + t('plan_round_trip') : '');
     // the app's L1 row (21c0eac1): map tile, name, activity line („Wandern · T2 · ↻ Rundtour“), facts; ⋮ over the star
     const star = p && it.section === 'saved' ? starHtml(!!p.favourite, it.title) : '';
     li.innerHTML = `<div class="rowmain">
-      <button class="tile" tabindex="-1" aria-hidden="true">${tileHtml(it.segs, it.kind, it.section === 'draft', pic)}</button>
+      <button class="tile" tabindex="-1" aria-hidden="true">${tileHtml(it.segs, it.kind, it.section === 'draft', pic)}${nDays > 0 ? `<span class="daysbadge">${esc(tp('multiday_days_count', nDays, nDays))}</span>` : ''}</button>
       <button class="open" title="${esc(openLabel)}" aria-label="${esc(openLabel)}"><span class="txt"><span class="nameline"><span class="name">${esc(it.title)}</span>${tag}</span>
         ${f ? activityLineHtml(f.activity, f.sac, f.roundTrip, actRows()) : ''}${it.stats || tourDays ? `<span class="stats">${esc(tourDays + (it.stats ? statsText(it.stats) : ''))}</span>` : ''}${marked ? `<span class="justsavedline">${esc(t('routes_just_saved'))}</span>` : ''}</span></button>
       ${where}
@@ -632,6 +637,22 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
       : favouritesPill.get() ? t('routes_fav_none')
       : openAct && all.length ? t('routes_act_none', actChip)
       : t('routes_empty_planned');
+    // what the activity hides (the app's ActivityFilter.hidden + savedHeader, owner 2026-11-27 variant A): the header
+    // says „GESPEICHERT · NUR WANDERN“ and „1 weitere mit Rad“ on the right – a click shows Alle
+    const hiddenList = openAct ? filterSaved(searchPlans(all, query), favouritesPill.get(), null).filter((p) => !keepActivity(p.activity, openAct)) : [];
+    const savedHead = () => {
+      const li = sectionHead(t('routes_section_saved') + (hiddenList.length ? ' · ' + t('routes_only', actChip) : ''));
+      if (hiddenList.length) {
+        const acts = [...new Set(hiddenList.map((p) => p.activity ?? ''))];
+        const one = acts.length === 1 && acts[0] ? actRows().find((r) => r.key === acts[0])?.chip ?? acts[0] : null;
+        const n = hiddenList.length;
+        const more = Object.assign(document.createElement('button'), { type: 'button', className: 'showall',
+          textContent: one ? tp('routes_more_with', n, n, one) : tp('routes_more', n, n) });
+        more.onclick = () => { openAct = null; drawChips(); toTop(); };
+        li.append(more);
+      }
+      return li;
+    };
     ul.innerHTML = plans.length || recent.length || liveItem || placeSaved.length ? '' : `<li class="muted emptyline">${esc(empty)}</li>`;
     if (recent.length || liveItem || placeSaved.length) {
       ul.append(sectionHead(t('routes_section_recent')));
@@ -650,8 +671,9 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
         li.dataset.zuletzt = '1';
         ul.append(li);
       }
-      if (plans.length) ul.append(sectionHead(t('routes_section_saved')));
     }
+    // the header over the saved rows: with Zuletzt above, or whenever the activity hides some
+    if ((plans.length && (recent.length || liveItem || placeSaved.length)) || hiddenList.length) ul.append(savedHead());
     for (const p of plans) {
       const it = savedItem(p);
       ul.append(row(it, rowActions('saved', it.kind), folder, paired, { tags: tagOf(p), mark: true }));
@@ -687,7 +709,7 @@ export function phoneDialog(sync: PlanSync, page: string) {
     <div class="row wrap" id="phoneRow"><button id="pairPhone" class="primary" hidden>${esc(t('web_pair_phone'))}</button><button id="pairAgain" class="primary" hidden>${esc(t('web_pair_again'))}</button><button id="syncNow" hidden>${esc(t('web_plans_sync_now'))}</button></div>
     <button id="howToggle" class="textbtn quiet howtoggle" aria-expanded="false" aria-controls="howBox">${esc(t('web_phone_how_link'))}</button>
     <div id="howBox" class="howbox" hidden>
-      <ul class="how"><li>${esc(t('web_phone_why'))}</li><li>${esc(t('web_phone_how_2'))}</li><li>${esc(t('web_phone_how_3'))}</li></ul>
+      <ul class="how"><li>${esc(t('web_phone_why'))}</li></ul>
       <p class="muted small privacy">${esc(t('web_phone_privacy'))} <a href="${esc(t('web_url_privacy'))}" target="_blank" rel="noopener">${esc(t('web_phone_more'))}</a></p>
     </div>
     <div id="phoneWinMore" class="phonemore"><button id="pairOther" class="textbtn quiet" hidden>${esc(t('web_pair_other'))}</button></div>
@@ -1016,6 +1038,54 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
   // until the phone answered: look every 3 s (the app scans, then writes its hello or its JOIN into the mailbox)
   poll = window.setInterval(() => sync.syncNow(), 3000);
   sync.syncNow();
+}
+
+/** An Android phone browser (a #pair= link there belongs in the app: the camera app / a chat opened it in the browser). */
+export const isAndroidPhone = (ua = navigator.userAgent) => /Android/i.test(ua);
+
+/**
+ * „In OnPath öffnen“ for a link opened in an Android browser – a chain of tries so it opens BOTH the app 0.18.12 (its App
+ * Link filter: plan.onpath.earth, path „/“ only) and newer apps (path „/p“ only, owner 2026-11-28 plan links under /p/):
+ *   1. no `openapp` in the address: the intent on „/“ (0.18.12 – never worse for it); no app takes it → Chrome opens
+ *      the fallback, this page with `openapp=p`;
+ *   2. `openapp=p`: the same card, its intent on „/p/“; no app takes it → the fallback with `openapp=none`;
+ *   3. `openapp=none`: neither filter took it – no button (it would do nothing), the in-app way stays.
+ * An intent with a package that no activity of it resolves makes Chrome open S.browser_fallback_url (no Play Store).
+ */
+export type OpenAppStep = { intent: string | null };
+
+export function openAppStep(href: string): OpenAppStep {
+  const u = new URL(href);
+  const step = u.searchParams.get('openapp');
+  if (step === 'none') return { intent: null };
+  const next = new URL(href);
+  next.searchParams.set('openapp', step === 'p' ? 'none' : 'p');
+  const path = step === 'p' ? '/p/' : '/';
+  return { intent: `intent://plan.onpath.earth${path}${u.hash}#Intent;scheme=https;package=com.onpath.app;S.browser_fallback_url=${encodeURIComponent(next.href)};end` };
+}
+
+/** The pairing link as an Android intent for OnPath – step 1 of [openAppStep] (kept for its callers). */
+export function openInAppIntent(link: string): string {
+  return openAppStep(link).intent!;
+}
+
+/**
+ * A pairing link opened in a PHONE browser: do not join the browser – "Open in OnPath" and the way inside the app.
+ * [plan]: a plan link (#p=) on a phone (owner/captain 2026-11-28) – the same card and chain, the plan stays open behind it;
+ * at step 3 (no app) there is no card at all (the plan is simply shown in the browser) – returns null then.
+ */
+export function openInAppDialog(link: string, plan = false): HTMLDialogElement | null {
+  const { intent } = openAppStep(link);
+  if (plan && !intent) return null;
+  const button = intent ? `<a class="openapp primary" role="button" href="${esc(intent)}">${esc(t('web_openapp_title'))}</a>` : '';
+  const close = plan ? `<button class="planappclose">${esc(t('common_close'))}</button>` : '';
+  const way = plan ? '' : `<p class="muted small">${t('web_openapp_way', `<b>${esc(t('web_pair_menu_path'))}</b>`)}</p>`;
+  const d = dialog(plan ? 'planapp' : 'pairapp', `<h2>${esc(t('web_openapp_title'))}</h2>
+    <p>${esc(t('web_openapp_text'))}</p>
+    ${way}
+    ${button || close ? `<div class="row end">${close}${button}</div>` : ''}`);
+  d.querySelector<HTMLButtonElement>('.planappclose')?.addEventListener('click', () => d.close());
+  return d;
 }
 
 /** A pairing link opened in a browser (normally the phone app scans it): pair this browser instead? */

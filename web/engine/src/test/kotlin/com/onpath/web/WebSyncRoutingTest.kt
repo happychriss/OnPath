@@ -50,6 +50,19 @@ class WebSyncRoutingTest {
         assertEquals(mapOf("E10_N45" to DAY), SyncRoutingData.parse(item.routingData))
     }
 
+    @Test fun markedTrailsLevelIsTheAppsAndChangesTheFingerprint() {
+        val standard = engineWithProfiles()
+        val read = { n: String -> File(app, "app/src/main/assets/brouter/$n").readBytes() }
+        assertEquals(2, Engine.setMarkedTrails(2))
+        val more = Engine.routingFingerprint()
+        assertEquals("Mehr: the app's fingerprint with the same level", RoutingFingerprint.of(read, trails = 2), more)
+        assertFalse("another level, another fingerprint (legs of the old level route again)", more == standard)
+        assertEquals("a broken level reads as Standard (MarkedTrails.of)", 1, Engine.setMarkedTrails(7))
+        assertEquals(standard, Engine.routingFingerprint())
+        Engine.setMarkedTrails(2); Engine.init(Files.createTempDirectory("onpath-web-fp2").toFile().path)
+        assertEquals("a fresh engine starts at Standard until the page sets its level", 1, Engine.markedTrails)
+    }
+
     @Test fun aMoveIntoAnotherFolderKeepsTheFields() {
         engineWithProfiles()
         val out = SyncLedger.read(WebSync.save(SyncLedger.empty().write(), ID, plan, "Vom Handy", 1.0, phone, "r1-0123456789ab", "E10_N45:20700"))
@@ -60,15 +73,12 @@ class WebSyncRoutingTest {
         assertNull(bare.routing); assertNull(bare.routingData)
     }
 
-    @Test fun theGreyLineOnlyForAPhonePlanWithOtherRouting() {
-        val fp = engineWithProfiles()
-        fun other(routing: String, from: String) = WebSync.list(
-            WebSync.save(SyncLedger.empty().write(), ID, plan, "x", 1.0, from, routing, ""), device).contains("\"otherRouting\":true")
-        assertTrue("phone, other fingerprint", other("r1-0123456789ab", phone))
-        assertFalse("phone, the same fingerprint", other(fp, phone))
-        assertFalse("saved here", other("r1-0123456789ab", device))
-        assertFalse("an older app (no field 7)", other("", phone))
-        assertFalse("not comparable", other("r2-whatever", phone))
+    @Test fun noGreyLineForAPhonePlanWithOtherRouting() {
+        engineWithProfiles()
+        val listed = WebSync.list(WebSync.save(SyncLedger.empty().write(), ID, plan, "x", 1.0, phone, "r1-0123456789ab", ""), device)
+        assertFalse("owner 2026-11-29: no line for a phone plan with other routing – nothing tells the page to show one",
+            listed.contains("otherRouting"))
+        assertTrue("field 7 is still read (the page routes with its own engine either way)", listed.contains("\"routing\":\"r1-0123456789ab\""))
     }
 
     private companion object {

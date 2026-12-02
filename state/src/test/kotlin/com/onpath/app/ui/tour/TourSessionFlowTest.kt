@@ -109,6 +109,7 @@ class TourSessionFlowTest {
     private val client = FakeRecordingClient()
     private val db = JdbcTours()
     private val log = ArrayList<String>()
+    private var tourStartsSeen = 0
     private val said = ArrayList<Triple<String, NoticeKind, NoticePlace>>()
 
     // ---------------- threads: main (inline, virtual time), io (held, virtual time), the plan copy's, the routing's ----------------
@@ -216,7 +217,6 @@ class TourSessionFlowTest {
         override fun tourTimes() = error("not used")
         override fun listTours(): List<Tour> = error("not used")
         override fun getTourPlan(id: Long) = error("not used")
-        override fun insertDraftPlanned(name: String, row: PlannedRow): Long = error("not used")
     }
     private val routesStore = object : RoutesStore {
         override fun listTours() = db.listTours()
@@ -269,6 +269,11 @@ class TourSessionFlowTest {
         override fun resumeNavigation() { session.continueNavigation() }
     }
 
+    private var mapsMissingNow = false
+    private var mapsHold = false
+    private var mapsDone: ((Boolean) -> Unit)? = null
+    private val mapsAsked = ArrayList<String>()
+    private val mapsFresh = ArrayList<Boolean>()
     private val sessionHost = object : TourSessionHost {
         override val errorCard: String? get() = board.errorCard
         override val route: PlannedRoute? get() = routeNow
@@ -285,6 +290,11 @@ class TourSessionFlowTest {
         override fun closeMenusForNavigate() {
             assertMain("closeMenusForNavigate")
             log += "closeMenus [followMe=${map.followMe} zoom=${session.navStartZoom}]"
+        }
+        override fun loadMissingMaps(line: List<GeoPoint>, activity: Activity) { assertMain("loadMissingMaps"); log += "loadMissingMaps(${ids(line)})" }
+        override fun mapsMissing(line: List<GeoPoint>, activity: Activity, fresh: Boolean, done: (Boolean) -> Unit) {
+            mapsAsked += ids(line); mapsFresh += fresh
+            if (mapsHold) mapsDone = done else done(mapsMissingNow)
         }
         override fun secureTourCorridor(line: List<GeoPoint>, last: GeoPoint?, activity: Activity) {
             assertMain("secureTourCorridor")
@@ -408,7 +418,6 @@ class TourSessionFlowTest {
             override fun stops(points: List<GeoPoint>) = PlanGpx.stops(points) { names[points[it]] }
             override fun difficulty(route: PlannedRoute?, activity: Activity): String? = route?.let { "MODERATE" }
             override fun days(points: List<GeoPoint>): MultiDay? = null
-            override fun keepWhole(): Boolean = false
             override fun overwriteWhole(name: String, then: (() -> Unit)?): Boolean = false
             override suspend fun proposeName(points: List<GeoPoint>, route: PlannedRoute?): String? {
                 log += "proposeName [${st()} corridor=${log.any { it.startsWith("secureTourCorridor") }} sent=${client.actions}]"; return null
@@ -624,6 +633,16 @@ class TourSessionFlowTest {
         assertEquals("abcde", filesNow())
     }
 
+    /** Owner's Pixel 2026-11-29 19:55: the question stayed open after the route was complete – it no longer holds then. */
+    @Test fun theQuestionAboutStraightPartsIsNotShownOnceTheRouteIsComplete() {
+        create(); routeNow = routeFor(plan.points.toList(), straight = true)
+        ui { session.startNavigation() }
+        assertTrue(session.straightOpen)
+        routeNow = routeFor(plan.points.toList(), straight = false)
+        assertFalse("the route has no straight part any more", session.straightOpen)
+        assertEquals("and nothing starts by itself", emptyList<String>(), actions())
+    }
+
     @Test fun recordOnlyNeverAsksAboutStraightLegsAndFollowsNothing() {
         create(); routeNow = routeFor(plan.points.toList(), straight = true)
         ui { follow.followPlanned() } // something was followed before: it goes
@@ -634,6 +653,93 @@ class TourSessionFlowTest {
         assertEquals("nothing is followed (cleared before START)", "-", last.files.follow?.let { ids(it.second) } ?: "-")
         assertNull("the shown track closed before START", last.shown)
         assertEquals(listOf("START"), actions())
+    }
+
+    /** Chriss 2026-11-29 22:14 / 22:25: maps of the route or its margin missing → one box; „Los geht's“ in it starts, Abbrechen stays in Plan. */
+    @Test fun missingMapsAskBeforeTheStartAndLosGehtsStarts() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        ui { session.startNavigation() }
+        assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertEquals(listOf("a.b.c.d.e"), mapsAsked)
+        assertTrue("what is missing is asked for while the box is open", log.any { it.startsWith("loadMissingMaps(a.b.c.d.e") })
+        assertEquals("nothing sent", emptyList<String>(), actions())
+        assertEquals(AppMode.PLAN, session.mode)
+        ui { session.startCancelled() }
+        assertNull(session.startBox)
+        assertEquals(emptyList<String>(), actions())
+        ui { session.startNavigation() }
+        ui { session.startConfirmed() }
+        assertNull(session.startBox)
+        assertEquals(listOf("START"), actions())
+        assertEquals("abcde", filesNow())
+    }
+
+    @Test fun allMapsThereStartsAtOnceWithoutABox() {
+        create(); routeNow = routeFor(plan.points.toList())
+        ui { session.startNavigation() }
+        assertNull(session.startBox)
+        assertEquals(listOf("START"), actions())
+    }
+
+    /** Straight parts and missing maps: one box, not two. */
+    @Test fun straightPartsAndMissingMapsAreOneBox() {
+        create(); routeNow = routeFor(plan.points.toList(), straight = true); mapsMissingNow = true
+        ui { session.startNavigation() }
+        assertEquals(StartBox(straight = true, maps = StartMaps.MISSING), session.startBox)
+        ui { session.startConfirmed() }
+        assertNull("no second box", session.startBox)
+        assertEquals(listOf("START"), actions())
+    }
+
+    /** Loading finishes while the box is open: it says so; the tour never starts by itself. */
+    @Test fun loadedWhileTheBoxIsOpenNeverStartsByItself() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        ui { session.startNavigation() }
+        ui { session.recheckMaps() }
+        assertEquals("the start takes what Plan knows, the open box looks again", listOf(false, true), mapsFresh)
+        assertEquals(StartMaps.MISSING, session.startBox?.maps)
+        mapsMissingNow = false
+        ui { session.recheckMaps() }
+        assertEquals(StartMaps.READY, session.startBox?.maps)
+        assertEquals(emptyList<String>(), actions())
+        ui { session.startConfirmed() }
+        assertEquals(listOf("START"), actions())
+    }
+
+    /** The plan changed under the open box, or while the maps were looked up: the old answer never counts. */
+    @Test fun anotherRouteClosesTheBoxAndTheOldAnswerDoesNotCount() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        ui { session.startNavigation() }
+        routeNow = routeFor(plan.points.toList())
+        assertNull("another route: the box is gone", session.startBox)
+        mapsHold = true
+        ui { session.startNavigation() }
+        ui { session.startNavigation() } // a second tap while it is looked up
+        assertEquals("looked up once more only", 2, mapsAsked.size)
+        assertEquals(emptyList<String>(), actions())
+        ui { mapsDone!!(false) }
+        assertEquals(listOf("START"), actions())
+    }
+
+    /** A followed track is looked up too, and its margin is asked for (a tour on a GPX goes without a network as well). */
+    @Test fun aFollowedTrackIsCheckedAndSecuresItsCorridor() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        shownNow = ShownTrack(null, "Shown track", listOf(listOf(far, a, b)), emptyList(), 1.0, 0.0, 0.0, 1.0)
+        ui { session.startNavigation() }
+        assertEquals(listOf("fab"), mapsAsked)
+        assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertTrue("its maps load while the box is open – Abbrechen leaves them loading", log.any { it.startsWith("loadMissingMaps(") })
+        ui { session.startConfirmed() }
+        assertTrue(log.any { it.startsWith("secureTourCorridor(3 points, last=b") })
+        assertEquals(listOf("START"), actions())
+    }
+
+    /** A tour is never refused: record only and a running tour never look maps up. */
+    @Test fun recordOnlyAndARunningTourNeverAskAboutMaps() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
+        ui { session.startNavigation(recordOnly = true) }
+        assertEquals(listOf("START"), actions())
+        assertTrue(mapsAsked.isEmpty())
     }
 
     /** Rule 2: with a track shown the start follows that track (not the plan), closes it as "shown", then START. */
@@ -670,6 +776,20 @@ class TourSessionFlowTest {
         assertFalse("and it was closed when the service was told", last.saveOpen)
         assertEquals(AppMode.PLAN, last.mode)
         assertEquals("NAVIGATING off", mapOf<String, Any>(RecordingWire.EXTRA_ON to false), client.sent.last().extras)
+    }
+
+    /** The plan's detour check holds the router: it stops before the recording starts, and on any way into Navigate. */
+    @Test fun aTourStartStopsTheRoutingBesideThePlan() {
+        create()
+        planRun.besideRoute = object : com.onpath.app.ui.plan.BesideRoute {
+            override fun holdMeasures(running: Boolean) = Unit
+            override fun stop() { tourStartsSeen++ }
+        }
+        routeNow = routeFor(plan.points.toList())
+        ui { session.startNavigation() }
+        assertEquals(1, tourStartsSeen)
+        ui { session.enter(AppMode.NAVIGATE) }
+        assertEquals(2, tourStartsSeen)
     }
 
     /** Rule 15: entering Navigate closes the menus THEN follows the position; the zoom is taken once per start; Plan clears it. */
@@ -711,7 +831,7 @@ class TourSessionFlowTest {
         runningTour()
         planEdit.planSize = PlanSize.FULL
         ui { session.enter(AppMode.PLAN) }
-        assertEquals("the sheet is one row", PlanSize.backInPlan(PlanSize.FULL, true), planEdit.planSize)
+        assertEquals("the sheet is at its summary step", PlanSize.ON_ARRIVAL, planEdit.planSize)
         assertTrue("the size was stepped when the service was told", last.size != PlanSize.FULL)
         assertEquals(listOf("NAVIGATING"), actions())
         main.advance(500); stepIo()
@@ -808,10 +928,10 @@ class TourSessionFlowTest {
         val before = Triple(session.mode, filesNow(), plan.points.toList())
         ui {
             session.takeNewRoute(1); session.takeViaRoute(2); session.keepOriginalRoute(3); session.leadToStart(4)
-            session.justRecord(5); session.joinHere(6); session.leadFailedOk(7)
+            session.justRecord(5); session.joinHere(6); session.leadFailedOk(7); session.cancelLead(8)
         }
         assertEquals(listOf(RecordingCommand.takeRoute(1), RecordingCommand.takeVia(2), RecordingCommand.keepRoute(3), RecordingCommand.leadThere(4),
-            RecordingCommand.justRecord(5), RecordingCommand.joinHere(6), RecordingCommand.leadFailedOk(7)), client.sent.toList())
+            RecordingCommand.justRecord(5), RecordingCommand.joinHere(6), RecordingCommand.leadFailedOk(7), RecordingCommand.cancelLead(8)), client.sent.toList())
         assertEquals("the app is as it was", before, Triple(session.mode, filesNow(), plan.points.toList()))
     }
 
@@ -920,8 +1040,10 @@ class TourSessionFlowTest {
         assertEquals("the start mode of the nothing-found case", AppMode.PLAN, session.mode)
         assertTrue("`enter(Plan)` ran", log.any { it.startsWith("clearHints [mode=PLAN") })
         assertNull("no question for a tour that could not be read", ctl.unfinished)
-        assertFalse("the hold is released", ctl.unfinishedPending)
+        assertTrue("held while it is read once more after the sticky wait", ctl.unfinishedPending)
         assertTrue("reported", problems.said("app").any { it.contains("Active tour could not be read") })
+        advance(1_500)
+        assertFalse("the hold is released", ctl.unfinishedPending)
         assertEquals("nothing sent to the service", emptyList<String>(), actions())
         advance(5_000)
         assertNull(ctl.unfinished)
@@ -942,24 +1064,115 @@ class TourSessionFlowTest {
         assertEquals(mapOf<String, Any>(RecordingWire.EXTRA_ON to true), client.sent.last().extras)
     }
 
-    /** L2: an interrupted row exists but cannot be read – no question, the row is not touched, no command; asked at the next start. */
+    /**
+     * [umbau]'s finding 2026-11-19: an interrupted tour whose read failed once at start got no question – and a new tour then
+     * closed it as „done“ (`RecordingService` START → `finishOtherActive`). Now the read is tried once more after the sticky
+     * wait, with the start hold kept: found → Navigate and its question, as on a normal start.
+     */
+    @Test fun anInterruptedTourWhoseReadFailsOnceIsReadAgainAndAsked() {
+        val id = unfinishedId
+        create()
+        var reads = 0
+        onFindActive = { if (++reads == 1) throw java.io.IOException("database busy") }
+        ui { session.start() }
+        stepIo()
+        assertTrue("the start mode is known at once", map.startModeKnown)
+        assertNull(ctl.unfinished)
+        assertTrue("no new tour while it is read again", ctl.unfinishedPending)
+        advance(1_500); stepIo()
+        assertEquals("read again", 2, reads)
+        assertEquals("asked after the second read", id, ctl.unfinished!!.id)
+        assertEquals(AppMode.NAVIGATE, session.mode)
+        assertFalse(ctl.unfinishedPending)
+        assertEquals("the row is untouched", "active", db.getTour(id)!!.state)
+        assertTrue(problems.said("app").any { it.contains("Active tour could not be read at start") })
+    }
+
+    /** Review 2026-11-20: switching to Navigate after the second read throws – reported, and the question still comes. */
+    @Test fun aThrowingEnterAfterTheSecondReadStillAsks() {
+        val id = unfinishedId
+        create()
+        var reads = 0
+        onFindActive = { if (++reads == 1) throw java.io.IOException("database busy") }
+        ui { session.start() }
+        stepIo()
+        failClearHints = true
+        advance(1_500); stepIo()
+        assertEquals(id, ctl.unfinished!!.id)
+        assertFalse(ctl.unfinishedPending)
+        assertTrue(problems.said("app").any { it.contains("Entering Navigate for the tour read again failed") })
+    }
+
+    /** The service comes back by itself during the wait (sticky): the second read finds its tour – no question, no command. */
+    @Test fun aServiceBackDuringTheSecondWaitIsNotAskedAbout() {
+        create(); routeNow = routeFor(plan.points.toList())
+        var reads = 0
+        onFindActive = { if (++reads == 1) throw java.io.IOException("database busy") }
+        ui { session.start() }
+        stepIo()
+        serviceTakes()
+        advance(1_500); stepIo()
+        assertNull(ctl.unfinished)
+        assertFalse(ctl.unfinishedPending)
+        assertEquals("not read again: the service owns its tour", 1, reads)
+    }
+
+    /** L2: the read fails twice – no question, the row is not touched, no command; asked at the next start. */
     @Test fun anInterruptedTourThatCouldNotBeReadIsAskedAtTheNextStart() {
         val id = unfinishedId
         create()
-        rows.failOn += "findActiveRecording"
+        onFindActive = { throw java.io.IOException("database busy") }
         assertFalse("the opposite first", map.startModeKnown)
         ui { session.start() }
-        stepIo(); advance(5_000)
+        stepIo(); advance(1_500); stepIo(); advance(5_000)
         assertTrue(map.startModeKnown)
         assertNull("no question for a tour that could not be read", ctl.unfinished)
         assertEquals("the row is still active", "active", db.getTour(id)!!.state)
         assertEquals("no command", emptyList<String>(), actions())
         assertFalse(ctl.unfinishedPending)
+        assertTrue(problems.said("app").any { it.contains("Active tour could not be read again") })
         // the next start (the failure is over): the question for that tour comes
-        rows.failOn -= "findActiveRecording"
+        onFindActive = null
         ui { session.start() }
         stepIo(); advance(1_500)
         assertEquals("asked at the next start", id, ctl.unfinished!!.id)
+    }
+
+    /**
+     * Review 2026-11-20 (the rest of [umbau]'s finding): both start reads failed, then the user starts a new tour – the active
+     * tour is read once more before START (which would close it as „done“, `finishOtherActive`): found → its question, no START.
+     */
+    @Test fun bothStartReadsFailedThenANewTourReadsOnceMoreAndAsks() {
+        val id = unfinishedId
+        create(); routeNow = routeFor(plan.points.toList())
+        var fail = true
+        onFindActive = { if (fail) throw java.io.IOException("database busy") }
+        ui { session.start() }
+        stepIo(); advance(1_500); stepIo()
+        assertNull(ctl.unfinished)
+        assertFalse(ctl.unfinishedPending)
+        fail = false
+        ui { session.startNavigation() }
+        assertTrue("held while it reads", ctl.unfinishedPending)
+        assertEquals("nothing sent before the read", emptyList<String>(), actions())
+        stepIo()
+        assertEquals("its question instead of a new tour", id, ctl.unfinished!!.id)
+        assertEquals("no START", emptyList<String>(), actions())
+        assertFalse(ctl.unfinishedPending)
+        assertEquals("the row is untouched", "active", db.getTour(id)!!.state)
+    }
+
+    /** The same, but the read before the tour fails again or finds nothing: the tour starts (a tour is never refused) – once. */
+    @Test fun bothStartReadsFailedAndTheReadBeforeTheTourFailsTooTheTourStarts() {
+        create(); routeNow = routeFor(plan.points.toList())
+        onFindActive = { throw java.io.IOException("database busy") }
+        ui { session.start() }
+        stepIo(); advance(1_500); stepIo()
+        ui { session.startNavigation() }
+        stepIo()
+        assertEquals("the tour starts", listOf("START"), actions())
+        assertFalse(ctl.unfinishedPending)
+        assertTrue(problems.said("app").any { it.contains("Active tour could not be read before a new tour") })
     }
 
     /** L2: `enter(start)` itself throws – reported, and the start mode is still known. */
@@ -999,6 +1212,7 @@ class TourSessionFlowTest {
         stepIo()
         assertTrue(map.startModeKnown)
         assertTrue(problems.said("app").any { it.contains("stray cancellation") })
+        advance(1_500) // read once more after the sticky wait (fails the same way)
         assertFalse(ctl.unfinishedPending)
     }
 

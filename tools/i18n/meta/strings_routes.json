@@ -78,13 +78,6 @@
     "priority": 1,
     "confidence": "sicher"
   },
-  "routes_sac_title": {
-    "area": "Activity picker",
-    "context": "Small label above the T1–T5 row, shown when Hike is chosen",
-    "priority": 1,
-    "confidence": "sicher",
-    "max": 32
-  },
   "routes_sac_button_desc": {
     "area": "Activity picker",
     "context": "Content description (accessibility) of one T-level button: 'T3 · Demanding mountain hiking'. %1$d = level 1-5, %2$s = level name",
@@ -474,12 +467,6 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "routes_sac_line": {
-    "area": "Activity picker",
-    "context": "Under the T1–T5 chips (owner 2026-11-08): the chosen level's name and description; %1$d = level, %2$s = SAC name, %3$s = SAC description",
-    "priority": 1,
-    "confidence": "sicher"
-  },
   "routes_review_distance": {
     "area": "My routes – look back at a done tour",
     "context": "Label under the big distance value at the top of a done tour's overview (owner 2026-11-15, round 3 of the tour analysis).",
@@ -658,6 +645,72 @@
     "area": "My routes – the overview's „More“",
     "context": "Screen reader text of the time bar: %1$s = start clock time, %2$s = end clock time („10:12“) (owner 2026-11-19).",
     "priority": 2,
+    "confidence": "sicher"
+  },
+  "routes_sac_badge": {
+    "area": "Activity picker",
+    "context": "The hiking level's badge in front of its card: SAC scale T1 … T5 (owner 2026-11-27 variant C)",
+    "priority": 2,
+    "max": 3,
+    "confidence": "sicher"
+  },
+  "routes_act_chip_free": {
+    "area": "My routes",
+    "context": "The activity filter chip when no activity is chosen (light, ▾ opens the list of activities). Chriss 2026-11-28",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 14
+  },
+  "routes_filter_clear": {
+    "area": "My routes",
+    "context": "Screen reader label of the × on a set filter chip; %1$s = the filter (\"Wandern\", \"Favoriten\")",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "routes_gpx": {
+    "area": "Meine Touren",
+    "context": "Title row of My tours, beside the import sign: imports a GPX file (said aloud: routes_import_gpx)",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 6
+  },
+  "routes_browser_plan": {
+    "area": "Meine Touren",
+    "context": "Card in Planned while no browser is connected (Chriss 2026-11-30, V1): the planner on the computer",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 24
+  },
+  "routes_browser_connect": {
+    "area": "Meine Touren",
+    "context": "Same card, the action: opens the pairing window",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 22
+  },
+  "routes_browser_connected": {
+    "area": "Meine Touren",
+    "context": "Row in Planned while a browser is connected; under it „synced 3 min ago“",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 24
+  },
+  "routes_filter_open": {
+    "area": "Meine Touren",
+    "context": "Spoken only: the sliders sign in the search box opens activity and sorting",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "routes_done_date": {
+    "area": "Meine Touren",
+    "context": "Date pattern of a done tour (java SimpleDateFormat), this year",
+    "priority": 3,
+    "confidence": "sicher"
+  },
+  "routes_done_date_year": {
+    "area": "Meine Touren",
+    "context": "Date pattern of a done tour (java SimpleDateFormat), another year",
+    "priority": 3,
     "confidence": "sicher"
   }
 }

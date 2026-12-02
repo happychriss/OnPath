@@ -295,7 +295,7 @@ class PlanSync(
         })
     }
 
-    /** Settings → Browser sync was opened: an "ended in the browser" was seen – the ☰ item is no longer amber. */
+    /** Settings → Browser sync was opened: an "ended in the browser" was seen – My routes' browser row says it no longer. */
     fun endedSeen() {
         if (!_state.value.ended) return
         worker.execute(exclusive { safely("ended note") { files.clearEnded() }; safely("state") { refreshState() } })

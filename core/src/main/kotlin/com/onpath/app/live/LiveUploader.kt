@@ -123,6 +123,26 @@ data class LiveShare(
     }
 }
 
+/**
+ * A stopped share's box that still has to be deleted after another share was started (review 2026-11-20: dropping it
+ * left the first link showing the way up to the stop for up to 48 h). Kept as its own line beside the share.
+ */
+data class LiveLeftover(val boxId: String, val writeToken: String, val sinceMs: Long = 0L) {
+    /** `onpath-live-delete <box> <token> <since>`; [sinceMs] = wall clock when it was left over (0 = not known yet). */
+    fun toText(): String = "$MAGIC $boxId $writeToken $sinceMs"
+
+    companion object {
+        private const val MAGIC = "onpath-live-delete"
+
+        /** The leftover in [line], or null when it is none – never throws. */
+        fun parse(line: String): LiveLeftover? {
+            val f = line.trim().split(' ')
+            return if (f.size >= 3 && f[0] == MAGIC && f[1].isNotEmpty() && f[2].isNotEmpty() &&
+                f[1].all(B64::isCodeChar) && f[2].all(B64::isCodeChar)) LiveLeftover(f[1], f[2], f.getOrNull(3)?.toLongOrNull()?.coerceAtLeast(0) ?: 0L) else null
+        }
+    }
+}
+
 /** What the app shows of the sharing. */
 sealed class LiveStatus {
     /** Not sharing. */
@@ -154,10 +174,19 @@ class LiveUploader(
     /** n random bytes from the platform's secure random. */
     private val random: (Int) -> ByteArray,
     private val aead: Aead = AesGcm,
+    /** The wall clock (ms) – only for the age of a leftover box that has to survive a restart. */
+    private val wall: () -> Long = System::currentTimeMillis,
 ) {
     private var share: LiveShare? = null
+    /** Boxes of stopped shares still to delete, oldest first (a share started again while its stop was on the way). */
+    private var leftovers: List<LiveLeftover> = emptyList()
     private var loaded = false
     private var box: LiveBox? = null
+    // the leftovers' own pacing: a box that cannot be deleted never holds up the running share
+    private var leftoverTryMs: Long? = null
+    private var leftoverFailures = 0
+    private var leftoverRetryAfterMs: Long? = null
+    private var leftoverClientErrors = 0
 
     private var lastOkMs: Long? = null
     private var lastTryMs: Long? = null
@@ -178,7 +207,10 @@ class LiveUploader(
     val tourId: Long? get() = current()?.tourId
 
     /** True while there is anything left to do for the server – the lane keeps calling [step] until it is false. */
-    val pending: Boolean get() = current() != null
+    val pending: Boolean get() = current() != null || leftovers.isNotEmpty()
+
+    /** An older share's box is still to be deleted – the steps do that beside the running share, on their own back-off. */
+    val cleaning: Boolean get() { current(); return leftovers.isNotEmpty() }
 
     /** The link of the running share, or null. */
     val link: String? get() = current()?.takeIf { !it.stopping && !it.ending }?.let { LiveCode.link(it.secret) }
@@ -201,13 +233,24 @@ class LiveUploader(
     fun start(tourId: Long, name: String): String {
         val old = current()
         if (old != null && old.tourId == tourId && !old.stopping && !old.ending) return LiveCode.link(old.secret)
-        // an older share that is still ending or stopping is dropped here: its box goes by the server's own clean-up
+        // an older share that is still stopping keeps its delete (privacy: the old link must not show the way to the stop
+        // for days); one still ending is dropped – its box keeps the way the user meant to share and goes by the
+        // server's own clean-up
+        if (old != null && old.stopping) leftovers = leftovers + LiveLeftover(LiveKeys(old.secret).boxId, old.writeToken, wall())
         val s = LiveShare(random(LiveCode.SECRET_BYTES), B64.encode(random(32)), tourId, name.trim().take(LiveItem.MAX_NAME))
         reset()
         stoppedByServer = false
         event = true
         put(s)
         return LiveCode.link(s.secret)
+    }
+
+    /** A new name on the sharing page (Chriss 2026-11-28 14:11): the next upload's head carries it; the link stays. */
+    fun rename(name: String) {
+        val s = current() ?: return
+        if (s.stopping || s.ending) return
+        event = true
+        put(s.copy(name = name.trim().take(LiveItem.MAX_NAME)))
     }
 
     /** The tour ended: the next good steps send what is left and the last head with "ended"; then the share is forgotten. */
@@ -231,8 +274,21 @@ class LiveUploader(
     fun acknowledge() { stoppedByServer = false }
 
     /** When the next [step] is due (ms, the caller's clock); null = nothing to do. A step before that does nothing. */
-    fun nextDueMs(): Long? {
-        val s = current() ?: return null
+    fun nextDueMs(shareActive: Boolean = true): Long? {
+        val s = current()
+        if (s == null && leftovers.isEmpty()) return null
+        val own = if (s != null && shareActive) shareDueMs(s) else null
+        val old = if (leftovers.isNotEmpty()) leftoverDueMs() else null
+        return if (own != null && old != null) minOf(own, old) else own ?: old
+    }
+
+    private fun leftoverDueMs(): Long {
+        val t = leftoverTryMs ?: return 0L
+        return if (leftoverFailures > 0) LivePolicy.nextUpload(null, t, true, false, false, false, leftoverFailures, leftoverRetryAfterMs)
+        else t + CATCH_UP_MS
+    }
+
+    private fun shareDueMs(s: LiveShare): Long {
         // the end's final head and a stop's delete do not wait for the 30-s event floor: the recording service lets its
         // wake lock go at the end, a step half a minute later may not run until the phone next wakes. A failed try
         // (back-off, the server's retry-after) still holds – that is the branch below.
@@ -241,18 +297,24 @@ class LiveUploader(
     }
 
     /**
-     * Does what is due at [nowMs] – at most one request: claim the box, or one push (the route when it changed, up to
+     * Does what is due at [nowMs] – at most one request for the share (and one more for an old box's delete): claim the box, or one push (the route when it changed, up to
      * [CHUNKS_PER_PUSH] chunks from the cursor, the head), or the delete after [stop].
      *
      * @param event something the viewer should see soon happened (pause, resume, off-route alarm, arrived)
      * @param networkBack Android reported the network back
+     * @param shareActive false = the shared tour does not record here (interrupted): only the old boxes' deletes may go
      */
-    fun step(nowMs: Long, event: Boolean = false, networkBack: Boolean = false): LiveStatus {
+    fun step(nowMs: Long, event: Boolean = false, networkBack: Boolean = false, shareActive: Boolean = true): LiveStatus {
         try {
             if (event) this.event = true
             if (networkBack && failures > 0) this.networkBack = true
+            if (networkBack && leftoverFailures > 0) leftoverRetryAfterMs = null
+            current()
+            // an old box's delete runs beside the running share, on its own back-off – never in front of it
+            if (leftovers.isNotEmpty() && nowMs >= leftoverDueMs()) deleteLeftover(leftovers.first(), nowMs)
+            if (!shareActive) return status
             val s = current() ?: return status
-            val due = nextDueMs() ?: return status
+            val due = shareDueMs(s)
             if (nowMs < due) return status
             val b = box ?: guard("open the box") { boxes.open(LiveKeys(s.secret).boxId, s.writeToken) }?.also { box = it }
             if (b == null) { failed(nowMs, LiveReply(0)); return status }
@@ -318,7 +380,8 @@ class LiveUploader(
             val state = if (s.ending) LiveState.ENDED else base.state
             moving = state == LiveState.RECORDING && base.stillS == null
             paused = state == LiveState.PAUSED
-            lowBattery = (base.batteryPct ?: 100) < LOW_BATTERY_PCT
+            // „Akku sparen“ (R-10): the slow rate like a low battery – the sharing stays on
+            lowBattery = (base.batteryPct ?: 100) < LOW_BATTERY_PCT || com.onpath.app.domain.tour.BatterySave.on
             headBytes = LiveItem.head(base.copy(
                 state = state, name = s.name, counter = s.counter + 1, chunks = chunk,
                 nextS = LivePolicy.intervalS(moving, paused, lowBattery),
@@ -350,6 +413,40 @@ class LiveUploader(
         if (r.ok || r.gone) forget() else failed(now, r)
     }
 
+    /** A stopped share's box from before the running one: deleted first, retried like the running share's delete. */
+    private fun deleteLeftover(l: LiveLeftover, now: Long) {
+        // the server forgets an idle box after 48 h by itself – a box that could not be deleted that long is let go
+        if (l.sinceMs > 0 && wall() - l.sinceMs >= LEFTOVER_MAX_MS) {
+            Problems.warn("live", "Live sharing: an old box could not be deleted for two days – given up")
+            dropLeftover(l); return
+        }
+        val b = guard("open an old box") { boxes.open(l.boxId, l.writeToken) }
+        val r = if (b == null) LiveReply(0) else call("delete an old box") { b.delete() }
+        leftoverTryMs = now
+        when {
+            r.ok || r.gone -> dropLeftover(l)
+            r.code in 400..499 && !r.busy -> {
+                // a lasting refusal (400 / 401 / 405 …): asking again never helps – after a few answers it is dropped
+                if (++leftoverClientErrors >= LEFTOVER_CLIENT_ERRORS) {
+                    Problems.warn("live", "Live sharing: the server keeps refusing to delete an old box (${r.code}) – given up")
+                    dropLeftover(l)
+                } else leftoverFailed(r)
+            }
+            else -> leftoverFailed(r)
+        }
+    }
+
+    private fun dropLeftover(l: LiveLeftover) {
+        leftovers = leftovers - l
+        leftoverFailures = 0; leftoverRetryAfterMs = null; leftoverClientErrors = 0
+        save()
+    }
+
+    private fun leftoverFailed(r: LiveReply) {
+        leftoverFailures++
+        leftoverRetryAfterMs = if (r.busy) (r.retryAfterS ?: 0).coerceAtLeast(0) * 1000L else null
+    }
+
     // ---- bookkeeping ----
 
     private fun tried(now: Long) {
@@ -375,7 +472,7 @@ class LiveUploader(
     private fun forget() {
         share = null
         reset()
-        write(null)
+        save()
     }
 
     private fun reset() {
@@ -388,8 +485,16 @@ class LiveUploader(
         if (!loaded) {
             loaded = true
             val text = guard("read the saved state") { store.read() }
-            share = LiveShare.parse(text)
-            if (share == null && !text.isNullOrBlank()) Problems.warn("live", "Live sharing: the saved state is unreadable – sharing is off")
+            val lines = text.orEmpty().lines().filter { it.isNotBlank() }
+            // the share's line first, then one line per box still to delete (an older state is the share's line alone)
+            share = lines.firstOrNull()?.let(LiveShare::parse)
+            val parsed = lines.map { it to LiveLeftover.parse(it) }
+            leftovers = parsed.mapNotNull { it.second }.map { if (it.sinceMs <= 0) it.copy(sinceMs = wall()) else it }
+            val damaged = parsed.withIndex().count { (i, p) -> p.second == null && !(i == 0 && share != null) }
+            if (share == null && leftovers.isEmpty() && !text.isNullOrBlank())
+                Problems.warn("live", "Live sharing: the saved state is unreadable – sharing is off")
+            else if (damaged > 0)
+                Problems.warn("live", "Live sharing: $damaged line(s) of the saved state are unreadable and were dropped")
         }
         return share
     }
@@ -397,11 +502,12 @@ class LiveUploader(
     /** The memory copy is the truth for this process; the store is written through (a failed write is reported, not fatal). */
     private fun put(s: LiveShare) {
         share = s
-        write(s.toText())
+        save()
     }
 
-    private fun write(text: String?) {
-        guard("save the state") { store.write(text) }
+    private fun save() {
+        val lines = listOfNotNull(share?.toText()) + leftovers.map { it.toText() }
+        guard("save the state") { store.write(lines.joinToString("\n").ifEmpty { null }) }
     }
 
     private fun call(what: String, f: () -> LiveReply): LiveReply = guard(what, f) ?: LiveReply(0)
@@ -423,5 +529,9 @@ class LiveUploader(
         const val CATCH_UP_MS = 1_000L
         /** Below this the phone uploads rarely (§5). */
         const val LOW_BATTERY_PCT = 15
+        /** The server forgets an idle box after 48 h (web/host/src/live.js LIMITS.idleMs): an old box is not chased longer. */
+        const val LEFTOVER_MAX_MS = 48L * 3_600_000L
+        /** A box whose delete is refused with a 4xx this often in a row is given up. */
+        const val LEFTOVER_CLIENT_ERRORS = 3
     }
 }

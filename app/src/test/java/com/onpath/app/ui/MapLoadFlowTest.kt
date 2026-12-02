@@ -101,13 +101,13 @@ class MapLoadFlowTest {
         p.update(listOf(ActionPercent.Item("a", mb, 0.1)), 2, 0, groups = groups("Bad Waldsee" to LoadPhase.LOADING, "Meran" to LoadPhase.PREPARING))
         val ui = p.update(listOf(ActionPercent.Item("a", mb, 0.5)), 1, 0, groups = groups("Meran" to LoadPhase.FINISHING))!!
         assertEquals(listOf("Around Bad Waldsee" to "done", "Around Meran" to "almost done"), ui.rows.map { it.name to it.state })
-        assertEquals("The maps you have stay.", ui.notes.last())
+        assertTrue("no \"The maps you have stay\" (owner 2026-11-27)", ui.notes.isEmpty())
         // a name change does not restart the 10 s wait nor hide the sign (the gate keys on nothing but presence)
         val gate = backgroundGate()
         gate.update(ui, 0)
         assertNotNull(gate.update(ui.copy(rows = emptyList()), 10_000).shown)
         val src = java.io.File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue("Plan shows the sign under ☰", "BackgroundDownloadChip(" in src)
+        assertFalse("no sign over the Plan map for a background load (Chriss 2026-11-29)", "BackgroundDownloadChip(" in src)
     }
 
     /** Owner: appears only after a background download ran > 10 s (2 s is too hectic), stays until all is done. */
@@ -142,7 +142,7 @@ class MapLoadFlowTest {
         val onlyNewer = BackgroundProgress(ActionPercent()).update(listOf(ActionPercent.Item("cell:${a.id}", 10 * mb, 0.0)), 1, 0,
             newer = 1, newerEtaMin = 6)!!
         assertEquals("Newer map ready in about 6 min.", onlyNewer.notes.first())
-        assertEquals(listOf("The maps you have stay."), BackgroundDownloadUi(3, 1, 0, 10).notes)
+        assertEquals(emptyList<String>(), BackgroundDownloadUi(3, 1, 0, 10).notes)
         // MapScreen no longer reads cell states (no "Loading the newer map…" veil): download ticks don't recompose it
         val src = java.io.File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
         assertTrue("MapScreen must not collect cell states", "cells.states.collectAsState" !in src && "MapUpdateLayer" !in src)
@@ -151,7 +151,7 @@ class MapLoadFlowTest {
     /** The sign and the notification feed the same action: the same number (owner 2026-11-19). */
     @Test fun theNotificationSaysTheSameNumber() {
         val svc = java.io.File("src/main/java/com/onpath/app/cells/MapLoadService.kt").readText()
-        assertTrue(svc.contains("BackgroundAction.shared.update(items)"))
+        assertTrue(svc.contains("BackgroundAction.shared.update(items, "))
         assertTrue(java.io.File("src/main/java/com/onpath/app/ui/BackgroundDownloads.kt").readText()
             .contains("class BackgroundProgress(private val action: ActionPercent = BackgroundAction.shared)"))
     }
@@ -348,62 +348,16 @@ class MapLoadFlowTest {
         for (g in all) assertTrue(g.line, listOf("cell", "routing", "tile").none { it in g.line.lowercase() })
     }
 
-    // ---- from MapLoadCancelTest.kt ----
-    // Modal → Cancel = stop (owner).
-
-    @Test fun searchedPlaceStopsItsCellsAndRemovesTheRing() {
-        val job = CellJob(listOf(own, east), own, CellWhy.SEARCHED)
-        val o = MapLoadCancel.decide(setOf(own, east), job, jobWaited = true, installed = emptySet(), bySearch = true)
-        assertEquals(listOf(own, east), o.stop)
-        assertTrue(o.clearSearchMark)
-        assertTrue(o.closeCard) // no "waiting for Wi-Fi" card afterwards
-    }
-
-    @Test fun pointSetStopsLoadingButKeepsThePoint() {
-        val job = CellJob(listOf(own, east), own, CellWhy.PLANNED)
-        val o = MapLoadCancel.decide(setOf(own, east), job, jobWaited = true, installed = emptySet(), bySearch = false)
-        assertEquals(listOf(own, east), o.stop)
-        assertFalse(o.clearSearchMark) // nothing about points: they stay in the plan
-        assertTrue(o.closeCard)
-    }
-
-    @Test fun installedRegionsStay() {
-        val job = CellJob(listOf(own, east, north), own, CellWhy.PLANNED)
-        val o = MapLoadCancel.decide(setOf(own, east), job, jobWaited = true, installed = setOf(east), bySearch = false)
-        assertEquals(listOf(own, north), o.stop) // the card's whole job stops, installed ones are kept
-    }
-
-    @Test fun cardNotWaitedForStaysAndItsCellsGoOn() {
-        val corridor = CellJob(listOf(north), null, CellWhy.PLANNED)
-        val o = MapLoadCancel.decide(setOf(own), corridor, jobWaited = false, installed = emptySet(), bySearch = true)
-        assertEquals(listOf(own), o.stop)
-        assertFalse(o.closeCard)
-    }
-
     /**
-     * Field 2026-11-07 (S10, a far destination): the map for the searched place was already there – the window was still
-     * up (it stays readable for a moment, or waited for routing data) – and Cancel took the destination too. Cancel stops
-     * nothing of its map then: the found place stays.
+     * „Abbrechen“ only hides the window (Chriss 2026-11-29 22:10; Pixel 7, 2026-11-30 01:34: it stopped the areas, nothing came any
+     * more). End to end with the real server: FirstMapDownloadE2ETest.
      */
-    @Test fun mapAlreadyThereKeepsTheSearchedPlace() {
-        val job = CellJob(listOf(own, east), own, CellWhy.SEARCHED)
-        val o = MapLoadCancel.decide(setOf(own, east), job, jobWaited = true, installed = setOf(own, east), bySearch = true)
-        assertEquals(emptyList<CellId>(), o.stop)
-        assertFalse("map there: the pin stays", o.clearSearchMark)
-    }
-
-    @Test fun onlyRoutingDataWaitedForKeepsTheSearchedPlace() {
-        // the map regions arrived (the modal no longer waits for them), routing data still loads in the same window
-        val job = CellJob(listOf(own), own, CellWhy.SEARCHED)
-        val o = MapLoadCancel.decide(emptySet(), job, jobWaited = true, installed = setOf(own), bySearch = true)
-        assertFalse(o.clearSearchMark)
-    }
-
-    @Test fun partlyLoadedSearchStillRemovesTheRing() {
-        val job = CellJob(listOf(own, east), own, CellWhy.SEARCHED)
-        val o = MapLoadCancel.decide(setOf(own, east), job, jobWaited = true, installed = setOf(east), bySearch = true)
-        assertEquals(listOf(own), o.stop)
-        assertTrue("Cancel = stop: its map stops, the ring goes (owner)", o.clearSearchMark)
+    @Test fun abbrechenHidesTheWindowAndStopsNothing() {
+        val flow = File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
+        val body = flow.substringAfter("fun cancelLoadModal()").substringBefore("\n    }\n")
+        for (stop in listOf("cells.cancel", "routingData.cancel", "cancelCellLoading", "clearSearchRing")) assertFalse(stop, body.contains(stop))
+        assertTrue(body.contains("hideLoadModal()"))
+        assertTrue("the card's job stays: its areas still belong to the user", !body.contains("cellJob = null"))
     }
 
     // ---- from MapLoadWaitTest.kt ----
@@ -452,7 +406,12 @@ class MapLoadFlowTest {
         assertTrue(here, here.contains("?.copy(own = null)"))
         assertTrue(here, here.contains("routingFor(listOf(at), wait = false)"))
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue(map.contains("MapLoadModal(MapLoadWait.shown(loadUi, vm.setup.setupOpen),"))
+        assertTrue(map.contains("MapLoadModal(MapLoadWait.shown(loadUi, vm.setup.setupOpen || vm.settingsSlice.showSettings),"))
+        // one notice (owner 2026-11-27): while the window shows, the quiet pill, the failure box and the overview pill stay away
+        assertTrue(map.contains("onShown = { vm.mapData.loadWindowShown = it }"))
+        assertTrue(map.contains("firstCard == null && !vm.mapData.loadWindowShown }"))
+        assertTrue(map.contains("it.kind != MessageKind.FRAGE && !vm.mapData.loadWindowShown"))
+        assertTrue(map.contains("overviewView && !viewComing && !vm.mapData.loadWindowShown"))
     }
 
     // ---- from MapNoticeTest.kt ----

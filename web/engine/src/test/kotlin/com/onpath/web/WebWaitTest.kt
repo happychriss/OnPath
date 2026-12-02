@@ -115,12 +115,26 @@ class WebWaitTest {
             map = 6_000, legs = 1, legMs = 120_000, checkMs = 4_000))
     }
 
-    @Test fun equalLegsGiveATimeOnceOneIsDone() {
-        // three legs of 20 s each: after the first the time left is the legs' measured pace – an honest number shows
+    @Test fun theRoutePartSaysHowLongItRunsLikeTheApp() {
+        // the app's RouteWaitUi line (owner 2026-11-27 „realistischer … transparenter“): how long it runs, no time left
+        WebWait.estimate(-1.0)
         val seen = run(fresh(), map = 0, legs = 3, legMs = 20_000, checkMs = 3_000)
         assertHonest("three legs of 20 s", seen)
-        assertTrue("a number once a leg is done: ${seen.map { it.second }.distinct()}",
-            seen.filter { it.first in 21_000..39_000 }.any { claimedS(it.second) != null })
+        assertEquals("running for 0:42", seen.first { it.first == 42_000L }.second)
+        assertTrue("no estimate without one: ${seen.map { it.second }.distinct()}", seen.none { it.second?.contains("about") == true })
+    }
+
+    @Test fun aLongRunsEstimateShowsInTheLine() {
+        // the run head's estimate (the app's RouteEstimate from LongRule.runS): above 5 s it reads „· about 1–2 min“
+        WebWait.estimate(90.0)
+        try {
+            val u = fresh().let { w -> w.tick(WebWait.Tick(0, route = WebWait.Route(0, 1, false, null))); w.tick(WebWait.Tick(42_000, route = WebWait.Route(0, 1, false, null))) }
+            assertTrue("estimate in the line: ${u.line}", u.line!!.startsWith("running for 0:42 · ") && u.line!!.contains("about"))
+            // a short run (4 s estimate): no estimate shown
+            WebWait.estimate(4.0)
+            val v = fresh().let { w -> w.tick(WebWait.Tick(0, route = WebWait.Route(0, 1, false, null))); w.tick(WebWait.Tick(3_000, route = WebWait.Route(0, 1, false, null))) }
+            assertEquals("running for 0:03", v.line)
+        } finally { WebWait.estimate(-1.0) }
     }
 
     @Test fun aLegLongerThanTheOnesBeforeDropsTheNumber() {
@@ -263,5 +277,58 @@ class WebWaitTest {
         }
         assertTrue(seen.last() in 1..99)
         assertFalse(WebSign.tick(61_000.0, "a\tready\t1\t-1\nb\tready\t1\t-1") >= 0)
+    }
+
+    // ---- the three faces of waiting (Chriss 2026-11-29, the app's WaitForm – one rule, one place for the limits) ----
+
+    @Test fun aWaitUnderPoint4SecondsShowsNothing() {
+        assertEquals("NOTHING", WebWaitFaces.form(0.0, false, false, false))
+        assertEquals("NOTHING", WebWaitFaces.form(399.0, false, false, false))
+    }
+
+    @Test fun aWaitBetweenPoint4And5SecondsShowsOnlyThePill() {
+        assertEquals("LOOP", WebWaitFaces.form(400.0, false, false, false))
+        assertEquals("LOOP", WebWaitFaces.form(4_999.0, false, false, false))
+    }
+
+    @Test fun aLongerWaitShowsOnlyTheBox() {
+        assertEquals("BOX", WebWaitFaces.form(5_000.0, false, false, false))
+        assertEquals("BOX", WebWaitFaces.form(64_394.0, false, false, false))
+    }
+
+    @Test fun noPillOverAMenuOrBesideAQuestionNothingForBackgroundLoads() {
+        assertEquals("NOTHING", WebWaitFaces.form(2_000.0, false, true, false))
+        assertEquals("BOX", WebWaitFaces.form(6_000.0, false, true, false))
+        assertEquals("NOTHING", WebWaitFaces.form(2_000.0, false, false, true))
+        assertEquals("NOTHING", WebWaitFaces.form(60_000.0, true, false, false))
+    }
+
+    @Test fun aMapTheUserWaitsForOpensTheBoxAt400MsWithoutThePill() {
+        // the app's MapLoadUi.asked (Chriss 2026-11-30 21:43): WaitForm.of(…, map = true) – nothing, then the box, never the loop
+        assertEquals("NOTHING", WebWaitFaces.form(399.0, false, false, false, false, true))
+        assertEquals("BOX", WebWaitFaces.form(400.0, false, false, false, false, true))
+        assertEquals("BOX", WebWaitFaces.form(400.0, false, false, false, true, true)) // offline too
+        assertEquals("NOTHING", WebWaitFaces.form(3_000.0, false, false, true, false, true)) // a question goes first
+    }
+
+    @Test fun aPausedWaitOpensTheBoxAfterPauseMsNotBefore() {
+        // offline / the server busy: the user can do something about it – the box after WaitForm.PAUSE_MS (1 s), the pill before
+        assertEquals("NOTHING", WebWaitFaces.form(399.0, false, false, false, true))
+        assertEquals("LOOP", WebWaitFaces.form(999.0, false, false, false, true))
+        assertEquals("BOX", WebWaitFaces.form(1_000.0, false, false, false, true))
+        assertEquals("LOOP", WebWaitFaces.form(1_000.0, false, false, false, false))
+        assertEquals("NOTHING", WebWaitFaces.form(3_000.0, false, false, true, true)) // a question goes first
+    }
+
+    @Test fun theLimitsAreTheAppsNotThePagesOwn() {
+        assertEquals("${com.onpath.app.ui.progress.WaitForm.LOOP_MS},${com.onpath.app.ui.progress.WaitForm.BOX_MS}", WebWaitFaces.limits())
+        assertEquals("400,5000", WebWaitFaces.limits())
+    }
+
+    @Test fun thePillStandsInTheMiddleAndNeverOnTheOwnPosition() {
+        // a map of 1080 px, y 300..1300, pill 480 x 120 (the app's WaitFormTest)
+        assertEquals(740, WebWaitFaces.pillTop(300, 1300, 1080, 480, 120, false, 0.0, 0.0, 40))
+        assertEquals(800 - 40 - 120, WebWaitFaces.pillTop(300, 1300, 1080, 480, 120, true, 540.0, 800.0, 40))
+        assertEquals(340 + 40, WebWaitFaces.pillTop(300, 400, 1080, 480, 120, true, 540.0, 340.0, 40))
     }
 }

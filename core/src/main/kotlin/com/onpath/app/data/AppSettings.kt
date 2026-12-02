@@ -70,8 +70,8 @@ data class AppSettings(
     /** Screen while cycling: always on / smart rest view (default) / like the phone. */
     val bikeScreen: BikeScreen = BikeScreen.SMART,
     /**
-     * How the turns are told ([JunctionGuide], default the voice). The voice speaks only once the phone setup's test
-     * sentence was heard (Prefs.voiceHeard); until then it vibrates.
+     * How the turns are told ([JunctionGuide], default the voice). The voice speaks as soon as it is ready (Chriss 2026-11-29;
+     * recording/VoiceReady); trouble with it or the media volume at 0 → it vibrates.
      */
     val junctionGuide: JunctionGuide = JunctionGuide.VOICE,
     /** Navigate: the dot sits on the followed route while within ~25 m of it (owner, like Komoot; default on). */
@@ -90,11 +90,22 @@ data class AppSettings(
     val bikePace: com.onpath.app.time.Pace = com.onpath.app.time.Pace.DEFAULT,
     /** Settings → Offline maps: map areas download only on Wi-Fi, not even the own area on mobile data (F-OFF-03). */
     val mapsWifiOnly: Boolean = false,
+    /**
+     * Settings → Plan → "Marked trails" (owner 2026-11-27): how strongly routes follow marked hiking and cycling trails –
+     * [MARKED_TRAILS_LESS], [MARKED_TRAILS_STANDARD] (default) or [MARKED_TRAILS_MORE]; every engine routes with it
+     * ([com.onpath.app.routing.MarkedTrails], the BRouter profile parameters) and it is part of the routing fingerprint.
+     */
+    val markedTrails: Int = MARKED_TRAILS_STANDARD,
 ) {
     /** The hold lock is on ([navHoldMs] above 0): the tour's buttons fire only when held. */
     val navLock: Boolean get() = HoldSetting.locked(navHoldMs)
 
     companion object {
         val OFF_ROUTE_CHOICES = listOf(25, 40, 75)
+        const val MARKED_TRAILS_LESS = com.onpath.app.routing.MarkedTrails.LESS
+        const val MARKED_TRAILS_STANDARD = com.onpath.app.routing.MarkedTrails.STANDARD
+        const val MARKED_TRAILS_MORE = com.onpath.app.routing.MarkedTrails.MORE
+        /** A stored value outside 0..2 (a newer or broken store) reads as the default. */
+        fun markedTrailsOf(stored: Int): Int = com.onpath.app.routing.MarkedTrails.of(stored)
     }
 }

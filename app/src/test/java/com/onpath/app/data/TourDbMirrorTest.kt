@@ -29,7 +29,7 @@ class TourDbMirrorTest {
     @Test fun replacePlannedWritesTheSameColumnsUnderTheSameGuard() {
         val app = columns(body("    fun replacePlanned(", "    fun replaceImported(")) - "tour_id"
         val set = jdbc.substringAfter("fun replacePlanned(").substringAfter("UPDATE tours SET ").substringBefore("\" +").split(",").map { it.substringBefore("=").trim() }.toSet()
-        val withDays = set + "days" // appended by the days / clearDays branch
+        val withDays = set + "days" + "trails" // appended by the days / clearDays and the trails branch
         assertEquals(app, withDays)
         assertTrue(tourDb.contains("\"id=? AND kind=? AND deleted_at IS NULL\", arrayOf(id.toString(), TourKind.PLANNED.name)"))
         assertTrue(jdbc.contains("\" WHERE id=? AND kind=? AND deleted_at IS NULL\""))
@@ -40,26 +40,21 @@ class TourDbMirrorTest {
         val vm = sourceFile("ui/AppViewModel.kt").readText().replace(Regex("\\s+"), " ")
         assertTrue(vm.contains("db.insertTour(kind = TourKind.PLANNED, name = name, activity = row.activity, sac = row.sac, " +
             "distance = row.distanceM, ascent = row.ascentM, descent = row.descentM, duration = row.durationS, " +
-            "segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days)"))
+            "segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails)"))
         assertTrue(vm.contains("db.replacePlanned(id = id, activity = row.activity, sac = row.sac, " +
             "distance = row.distanceM, ascent = row.ascentM, descent = row.descentM, duration = row.durationS, " +
-            "segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days)"))
+            "segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails)"))
     }
 
     /**
-     * The multi-day slice keeps a followed day's whole tour under Zuletzt (piece 20, `MultiDaySliceTest` writes it through
-     * JdbcTours.insertTour with `draft = true`): TourDb's insertTour writes the draft flag as 1 / 0 in the column of that name,
-     * JdbcTours the same, and the view model's adapter hands the row's fields – and the flag – by name.
+     * A draft kept under Zuletzt (`draft = true`): TourDb's insertTour writes the draft flag as 1 / 0 in the column of that name,
+     * JdbcTours the same.
      */
     @Test fun theMultiDayDraftIsTheSameInsertWithTheDraftFlag() {
         val insert = body("    fun insertTour(", "    /** My routes: everything not in the recycle bin.")
         assertTrue(insert.contains("put(\"draft\", if (draft) 1 else 0)"))
         assertTrue(jdbc.contains("if (draft) 1 else 0"))
         assertTrue(jdbc.contains("draft: Boolean = false"))
-        val vm = sourceFile("ui/AppViewModel.kt").readText().replace(Regex("\\s+"), " ")
-        assertTrue(vm.contains("override fun insertDraftPlanned(name: String, row: com.onpath.app.ui.routes.PlannedRow) = db.insertTour(kind = TourKind.PLANNED, name = name, " +
-            "activity = row.activity, sac = row.sac, distance = row.distanceM, ascent = row.ascentM, descent = row.descentM, duration = row.durationS, " +
-            "segments = row.segments, waypoints = row.stops, pinned = row.pins, difficulty = row.difficulty, draft = true, days = row.days)"))
     }
 
     /** The activity switched during a recording (piece 16b's flows write it through JdbcTours): the same two columns, the same WHERE. */

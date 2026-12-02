@@ -401,6 +401,71 @@ test("rate limit: no plain IP stored or logged; key = daily salted hash; same co
   assert.notEqual(await ipKey({ APP_KEYS: "k1,k2" }, "203.0.113.8", t), a, "other IP");
 });
 
+test("read calls (status, manifest) count apart from build requests: binding READ_RATE, no D1 row per poll", async () => {
+  // owner report 2026-12-02: a household (phone + planner) polling status hit the 30/min of the build requests
+  const hits = new Map();
+  const READ_RATE = { async limit({ key }) { hits.set(key, (hits.get(key) ?? 0) + 1); return { success: hits.get(key) <= 120 }; } };
+  const env = testEnv({ RATE_LIMIT_PER_MIN: "30", READ_RATE });
+  const ip = { "cf-connecting-ip": "203.0.113.9" };
+  const post = () => handle(req("/v1/cells/request", { method: "POST", body: { cells: [MERAN] }, headers: ip }), env, ctx(), fakeGoogle());
+  const status = () => handle(req(`/v1/cells/status?ids=${MERAN}`, { headers: ip }), env, ctx(), fakeGoogle());
+  for (let i = 0; i < 60; i++) assert.equal((await status()).status, 200, `status poll ${i + 1} in one minute`);
+  assert.equal((await handle(req("/v1/cells/10/545/361/manifest", { headers: ip }), env, ctx(), fakeGoogle())).status !== 429, true);
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS n FROM ratelimit").first()).n, 0, "polls write no D1 row");
+  assert.ok([...hits.keys()].every((k) => /^ip:[0-9a-f]{32}$/.test(k)), "binding key: the salted hash, no plain IP");
+  for (let i = 0; i < 30; i++) assert.equal((await post()).status, 200, `build request ${i + 1}: the polls did not use them up`);
+  assert.equal((await post()).status, 429, "31st build request in the minute");
+  assert.equal((await status()).status, 200, "status still answers while requests are over");
+  // the read limit itself holds
+  for (let i = 0; i < 70; i++) await status();
+  assert.equal((await status()).status, 429, "over the read limit");
+});
+
+test("new map areas per IP and day: over the quota → 429 that says when it goes again; other IPs unaffected", async () => {
+  const env = testEnv({ NEW_CELLS_PER_IP_DAY: "3", RATE_LIMIT_PER_MIN: "1000" });
+  const t = Date.parse("2026-12-02T21:00:00Z");
+  const post = (cells, reason = "point", ip = "203.0.113.9") => handle(req("/v1/cells/request",
+    { method: "POST", body: { cells, reason }, headers: { "cf-connecting-ip": ip } }), env, ctx(), fakeGoogle());
+  const realNow = Date.now;
+  Date.now = () => t;
+  try {
+    assert.equal((await post([MERAN, BOZEN])).status, 200, "2 new");
+    assert.equal((await post([MERAN])).status, 200, "the same area again is no new build");
+    assert.equal((await post(["10-545-361"])).status, 200, "3rd new: at the quota now");
+    const r = await post(["10-546-361"]);
+    assert.equal(r.status, 429);
+    const b = await r.json();
+    assert.equal(b.quota, "ip-day");
+    assert.equal(b.retry_at, "2026-12-03T00:00:00.000Z", "the answer says when new areas go again (next UTC day)");
+    assert.equal(r.headers.get("retry-after"), String(3 * 3600));
+    assert.equal((await post(["10-546-361"], "point", "198.51.100.4")).status, 200, "another IP has its own quota");
+    const rows = env.DB.raw.prepare("SELECT * FROM buildquota").all();
+    assert.ok(rows.every((x) => /^ip:[0-9a-f]{32}$/.test(x.key)) && !JSON.stringify(rows).includes("203.0.113"), "no plain IP");
+    Date.now = () => t + 4 * 3600_000; // next UTC day
+    assert.equal((await post(["10-546-361"])).status, 200, "a new day, a new quota");
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("new-area quota: the reason sent along never unlocks more (it is the client's word)", async () => {
+  const env = testEnv({ NEW_CELLS_PER_IP_DAY: "1", RATE_LIMIT_PER_MIN: "1000" });
+  const post = (cell, reason) => handle(req("/v1/cells/request", { method: "POST", body: { cells: [cell], reason } }), env, ctx(), fakeGoogle());
+  assert.equal((await post(MERAN, "point")).status, 200);
+  for (const reason of ["point", "near", "corridor", "ahead", "refresh", "test"]) {
+    assert.equal((await post("10-546-361", reason)).status, 429, `reason ${reason} still counts`);
+  }
+});
+
+test("read calls without the binding (local dev): their own D1 counter with READ_RATE_LIMIT_PER_MIN", async () => {
+  const env = testEnv({ RATE_LIMIT_PER_MIN: "2", READ_RATE_LIMIT_PER_MIN: "5" });
+  const status = () => handle(req(`/v1/cells/status?ids=${MERAN}`), env, ctx(), fakeGoogle());
+  for (let i = 0; i < 5; i++) assert.equal((await status()).status, 200);
+  assert.equal((await status()).status, 429);
+  const post = () => handle(req("/v1/cells/request", { method: "POST", body: { cells: [MERAN] } }), env, ctx(), fakeGoogle());
+  assert.equal((await post()).status, 200, "requests count on their own");
+});
+
 test("rate-limit rows older than 2 minutes go with the cron housekeeping", async () => {
   const env = testEnv({ RATE_LIMIT_PER_MIN: "5" });
   const t = Date.parse("2026-10-30T12:00:00Z");
@@ -437,7 +502,7 @@ test("cell of an older content schema: rebuilt with the asked priority, not serv
   const row = await env.DB.prepare("SELECT job, priority FROM cells WHERE id = ?").bind(MERAN).first();
   assert.deepEqual({ ...row }, { job: "queued", priority: 0 });
   // a current-schema cell is just touched
-  await env.DB.prepare("UPDATE cells SET version = '2026-10-19-s9', job = NULL WHERE id = ?").bind(MERAN).run();
+  await env.DB.prepare("UPDATE cells SET version = '2026-10-19-s10', job = NULL WHERE id = ?").bind(MERAN).run();
   const k = await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, Date.parse("2026-10-21"));
   assert.equal(k.cells[0].state, "ready");
   assert.equal(k.cells[0].updating, undefined);
@@ -447,7 +512,7 @@ test("cell of an older content schema: rebuilt with the asked priority, not serv
 test("cell of an older but servable schema (s3, no POI priority): rebuilt, served as ready meanwhile", async () => {
   const env = testEnv();
   const cfg = config(env);
-  assert.equal(cfg.cellSchema, 9);
+  assert.equal(cfg.cellSchema, 10);
   assert.equal(cfg.cellSchemaServe, 3);
   await env.DB.prepare(`INSERT INTO cells (id, format, version, osm_date, size, priority, requests)
       VALUES (?, 2, '2026-10-19-s3', '2026-10-19', 5, 3, 1)`).bind(MERAN).run();
@@ -461,8 +526,8 @@ test("cell of an older but servable schema (s3, no POI priority): rebuilt, serve
 
 for (const [old, why] of [["s4", "router classes of the old bike profiles"], ["s5", "no town flag / path links"],
     ["s6", "no cycle network filter / route labels / bicycle streets / footbridges"],
-    ["s7", "no layer routelines (every signed route whole)"], ["s8", "no suggest file (tour suggestions)"]]) {
-  test(`cell of schema ${old.slice(1)} (${why}): rebuilt to s9, served as ready meanwhile`, async () => {
+    ["s7", "no layer routelines (every signed route whole)"], ["s8", "no suggest file (tour suggestions)"], ["s9", "no lodging POIs (hotel, guest house, hostel)"]]) {
+  test(`cell of schema ${old.slice(1)} (${why}): rebuilt to s10, served as ready meanwhile`, async () => {
     const env = testEnv();
     const cfg = config(env);
     await env.DB.prepare(`INSERT INTO cells (id, format, version, osm_date, size, priority, requests)
@@ -490,44 +555,44 @@ async function publishCurrent(env, id, version, osmDate, size = 4321) {
 const NOW = Date.parse("2026-10-26T12:00:00Z");
 const row = async (env, id) => ({ ...(await env.DB.prepare("SELECT version, osm_date, size, job FROM cells WHERE id = ?").bind(id).first()) });
 
-test("fast lane: a current version published outside a job is taken at request time (s8 → s9, no build)", async () => {
+test("fast lane: a current version published outside a job is taken at request time (s9 → s10, no build)", async () => {
   const env = testEnv();
   const cfg = config(env);
   const g = fakeGoogle();
   await env.DB.prepare(`INSERT INTO cells (id, format, version, osm_date, size, priority, requests)
       VALUES (?, 2, '2026-10-20-s6', '2026-10-20', 5, 3, 1)`).bind(MERAN).run();
-  await publishCurrent(env, MERAN, "2026-10-25-s9", "2026-10-25");
-  await publishCurrent(env, BOZEN, "2026-10-25-s9", "2026-10-25"); // never asked for before
+  await publishCurrent(env, MERAN, "2026-10-25-s10", "2026-10-25");
+  await publishCurrent(env, BOZEN, "2026-10-25-s10", "2026-10-25"); // never asked for before
   const j = await requestCells(env, cfg, { cells: [MERAN, BOZEN], reason: "refresh" }, NOW);
   for (const c of j.cells) {
     assert.equal(c.state, "ready", c.id);
-    assert.equal(c.version, "2026-10-25-s9");
+    assert.equal(c.version, "2026-10-25-s10");
     assert.equal(c.updating, undefined);
   }
-  assert.deepEqual(await row(env, MERAN), { version: "2026-10-25-s9", osm_date: "2026-10-25", size: 4321, job: null });
-  assert.deepEqual(await row(env, BOZEN), { version: "2026-10-25-s9", osm_date: "2026-10-25", size: 4321, job: null });
+  assert.deepEqual(await row(env, MERAN), { version: "2026-10-25-s10", osm_date: "2026-10-25", size: 4321, job: null });
+  assert.deepEqual(await row(env, BOZEN), { version: "2026-10-25-s10", osm_date: "2026-10-25", size: 4321, job: null });
   await pump(env, cfg, NOW + 1000, g);
   assert.equal(g.calls.filter((x) => x.url.endsWith(":run")).length, 0); // nothing to build
 });
 
-test("fast lane: a rebuild on the same OSM date (job_build.py rebuild number, 2026-10-25.2-s9) is taken over the old name", async () => {
+test("fast lane: a rebuild on the same OSM date (job_build.py rebuild number, 2026-10-25.2-s10) is taken over the old name", async () => {
   const env = testEnv();
   const cfg = config(env);
-  assert.equal(schemaOf("2026-10-25.2-s9"), 9);
+  assert.equal(schemaOf("2026-10-25.2-s10"), 10);
   await env.DB.prepare(`INSERT INTO cells (id, format, version, osm_date, size, priority, requests)
-      VALUES (?, 2, '2026-10-25-s9', '2026-10-25', 5, 3, 1)`).bind(MERAN).run();
-  await publishCurrent(env, MERAN, "2026-10-25.2-s9", "2026-10-25");
+      VALUES (?, 2, '2026-10-25-s10', '2026-10-25', 5, 3, 1)`).bind(MERAN).run();
+  await publishCurrent(env, MERAN, "2026-10-25.2-s10", "2026-10-25");
   const j = await requestCells(env, cfg, { cells: [MERAN], reason: "refresh" }, NOW);
   assert.equal(j.cells[0].state, "ready");
-  assert.equal(j.cells[0].version, "2026-10-25.2-s9");
-  assert.deepEqual(await row(env, MERAN), { version: "2026-10-25.2-s9", osm_date: "2026-10-25", size: 4321, job: null });
+  assert.equal(j.cells[0].version, "2026-10-25.2-s10");
+  assert.deepEqual(await row(env, MERAN), { version: "2026-10-25.2-s10", osm_date: "2026-10-25", size: 4321, job: null });
 });
 
 test("fast lane: an old-schema or OSM-old published version is not taken – the cell is built", async () => {
   const env = testEnv();
   const cfg = config(env);
   await publishCurrent(env, MERAN, "2026-10-25-s5", "2026-10-25"); // older schema
-  await publishCurrent(env, BOZEN, "2026-01-02-s9", "2026-01-02"); // older than REFRESH_DAYS
+  await publishCurrent(env, BOZEN, "2026-01-02-s10", "2026-01-02"); // older than REFRESH_DAYS
   const j = await requestCells(env, cfg, { cells: [MERAN, BOZEN], reason: "point" }, NOW);
   assert.deepEqual(j.cells.map((c) => c.state), ["queued", "queued"]);
   assert.equal((await row(env, MERAN)).job, "queued");
@@ -542,19 +607,19 @@ test("fast lane: the pump takes a version published while the cell waited in the
   await pump(env, cfg, NOW + 1000, g); // the only slot builds `busy`
   await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, NOW + 2000);
   assert.equal((await row(env, MERAN)).job, "queued");
-  await publishCurrent(env, MERAN, "2026-10-25-s9", "2026-10-25");
-  await publishCurrent(env, busy, "2026-10-25-s9", "2026-10-25");
+  await publishCurrent(env, MERAN, "2026-10-25-s10", "2026-10-25");
+  await publishCurrent(env, busy, "2026-10-25-s10", "2026-10-25");
   await pump(env, cfg, NOW + 3000, g);
-  assert.deepEqual(await row(env, MERAN), { version: "2026-10-25-s9", osm_date: "2026-10-25", size: 4321, job: null });
+  assert.deepEqual(await row(env, MERAN), { version: "2026-10-25-s10", osm_date: "2026-10-25", size: 4321, job: null });
   assert.equal((await row(env, busy)).job, "building"); // the running job finishes and publishes itself
   const s = await statusFor(env, cfg, [MERAN], 2, NOW + 4000);
   assert.equal(s.cells[0].state, "ready");
   // also while builds are switched off
   const off = testEnv({ BUILDS_ENABLED: "false" });
   await requestCells(off, config(off), { cells: [BOZEN], reason: "point" }, NOW);
-  await publishCurrent(off, BOZEN, "2026-10-25-s9", "2026-10-25");
+  await publishCurrent(off, BOZEN, "2026-10-25-s10", "2026-10-25");
   await pump(off, config(off), NOW + 1000, g);
-  assert.equal((await row(off, BOZEN)).version, "2026-10-25-s9");
+  assert.equal((await row(off, BOZEN)).version, "2026-10-25-s10");
 });
 
 // ------------------------------------------------------------------------------------------------ background lane
@@ -586,7 +651,7 @@ test("pre-warm: after a schema bump the recently used cells of an older schema a
       size, job, priority, last_request, requests) VALUES (?, 2, ?, '2026-10-20', 5, ?, 0, ?, 1)`).bind(id, version, job, lastRequest).run();
   await ins("10-530-341", "2026-10-20-s5", NOW - 2 * 86_400_000);  // used 2 days ago, old schema → rebuilt
   await ins("10-531-341", "2026-10-20-s5", NOW - 40 * 86_400_000); // not used for 40 days → left alone
-  await ins("10-532-341", "2026-10-20-s9", NOW - 86_400_000);      // current → left alone
+  await ins("10-532-341", "2026-10-20-s10", NOW - 86_400_000);      // current → left alone
   await ins("10-533-341", "2026-10-20-s5", NOW - 86_400_000, "failed");
   await pump(env, cfg, NOW, g);
   const st = async (id) => ({ ...(await env.DB.prepare("SELECT job, priority FROM cells WHERE id = ?").bind(id).first()) });
@@ -731,10 +796,10 @@ test("package: request (with cells) → queued → built → ready → manifest"
   assert.equal((await handle(req("/v1/cells/9/66/42/manifest?format=2"), env, ctx(), g)).status, 400);
 });
 
-test("package schema is its own: a package s1 is current while CELL_SCHEMA = 9; below PACKAGE_SCHEMA it is rebuilt, served meanwhile", async () => {
+test("package schema is its own: a package s1 is current while CELL_SCHEMA = 10; below PACKAGE_SCHEMA it is rebuilt, served meanwhile", async () => {
   const env = testEnv();
   const cfg = config(env);
-  assert.equal(cfg.cellSchema, 9);
+  assert.equal(cfg.cellSchema, 10);
   assert.equal(cfg.packageSchema, 1);
   await env.DB.prepare(`INSERT INTO cells (id, format, version, osm_date, size, priority, requests)
       VALUES (?, 2, '2026-10-25-s1', '2026-10-25', 5, 3, 1)`).bind(DUS).run();

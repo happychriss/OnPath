@@ -45,7 +45,6 @@
     <string name="msg_name_date_pattern">d MMM, HH:mm</string>
     <string name="msg_date_pattern_area">d MMM yyyy</string>
     <string name="msg_recording_not_started">The tour did not start. Allow precise location and notifications for OnPath, then try again.</string>
-    <string name="msg_check_no_route_followed">No route is followed – the new activity applies to the tour and the plan.</string>
     <string name="msg_check_waiting_gps">Waiting for GPS…</string>
     <string name="msg_check_nothing_left">Nothing left of the route to check</string>
     <string name="msg_check_cannot_route">Can't check routes right now</string>
@@ -68,7 +67,6 @@
     <string name="msg_no_folder_picker">This phone has no folder picker – restore and folder choice are not possible.</string>
     <string name="msg_something_wrong">Something went wrong. It was noted in Settings → Diagnostics.</string>
     <string name="msg_rides_title">Rides in “%1$s”</string>
-    <string name="msg_unfinished_save_title">Save the unfinished tour?</string>
     <string name="msg_update_tour_title">You are on the way</string>
     <string name="msg_update_tour_text">Installing the update closes OnPath and the tour stops. Your tour so far is kept – open OnPath afterwards and tap Continue. Better: install after the tour.</string>
     <string name="msg_update_after_tour">After the tour</string>
@@ -80,10 +78,6 @@
     <plurals name="msg_maps_checking">
         <item quantity="one">Checking %1$d map area for a newer version.</item>
         <item quantity="other">Checking %1$d map areas for a newer version.</item>
-    </plurals>
-    <plurals name="msg_maps_checking_wifi">
-        <item quantity="one">Checking %1$d map area for a newer version. Settings: “Download maps only on Wi-Fi”.</item>
-        <item quantity="other">Checking %1$d map areas for a newer version. Settings: “Download maps only on Wi-Fi”.</item>
     </plurals>
     <string name="msg_route_changed_elsewhere">Changed in the browser meanwhile – saved as “%1$s”, the other version stays.</string>
     <string name="msg_plan_link_unreadable">This plan link can't be read. Share or copy the whole link again.</string>

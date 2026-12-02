@@ -4,6 +4,7 @@ import com.onpath.app.time.Factors
 import com.onpath.app.time.RouteTimes
 import com.onpath.app.time.TimeEstimate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -219,6 +220,21 @@ class PlanDaysTest {
         assertEquals(6, days(tour.copy(limits = five)).suggestedDays)
     }
 
+    /** Owner 2026-11-27 (Hilden → München on foot 40 days, on the bike still 40): another profile, N follows the limits. */
+    @Test fun anotherProfileTheDaysFollowTheLimits() {
+        val five = DayLimits(maxTimeMin = 300)
+        val onFoot = tour.copy(limits = five, days = 6)
+        val faster = line(600, stepS = 90.0) // the same way, half the time (the bike)
+        val pa = WaypointInsertion.routeIndices(onFoot.points, faster.points)
+        assertEquals(3, PlanDays.followLimits(onFoot, faster, pa).days) // 15 h at 5 h a day
+        val marked = onFoot.copy(nights = mapOf(1 to NightMark.OVERNIGHT, 2 to NightMark.OVERNIGHT, 3 to NightMark.OVERNIGHT))
+        assertEquals(4, PlanDays.followLimits(marked, faster, pa).days) // never fewer than the night marks + 1
+        assertEquals(marked.nights, PlanDays.followLimits(marked, faster, pa).nights)
+        val own = onFoot.copy(limits = DayLimits.NONE, days = 9)
+        assertSame(own, PlanDays.followLimits(own, faster, pa)) // without limits N is the user's own
+        assertSame(onFoot, PlanDays.followLimits(onFoot, ride, at)) // the same times: unchanged
+    }
+
     @Test fun greysKeepTheDaysWithinTheLimitsWherePossible() {
         // 2000 m up in the first 100 km, flat after: equal days by time would put 2000 m on day 1
         val l = line(400) { k -> if (k < 100) 20.0 else 0.0 }
@@ -349,5 +365,65 @@ class PlanDaysTest {
         assertTrue((1 until l.timeS.size).all { l.timeS[it] >= l.timeS[it - 1] && l.upM[it] >= l.upM[it - 1] })
         val f = Factors(1.2, 1.2, 1.2)
         assertEquals(RouteTimes.of(pts, Activity.HIKE).total(f), DayLine.of(pts, Activity.HIKE, f).timeS.last(), 1e-6)
+    }
+
+    // detour anchors follow their points through every edit (docs/design/detour-stitch.md §2)
+
+    private val q1 = GeoPoint(46.5, 11.0)
+    private val q2 = GeoPoint(46.6, 11.0)
+    private val q3 = GeoPoint(46.7, 11.0)
+    private val q4 = GeoPoint(46.8, 11.0)
+
+    @Test fun anchorsFollowAnEditOfTheRoute() {
+        val plan = tour.copy(anchors = mapOf(2 to Anchors(listOf(q1), listOf(q2))))
+        // a point in front is deleted: the anchors move to index 1 and keep both sides
+        assertEquals(mapOf(1 to Anchors(listOf(q1), listOf(q2))), PlanDays.afterEdit(plan, plan.points.drop(1)).anchors)
+        // the next point is deleted: the `after` side goes
+        assertEquals(mapOf(2 to Anchors(listOf(q1))), PlanDays.afterEdit(plan, plan.points.filterIndexed { i, _ -> i != 3 }).anchors)
+        // its own point is deleted: gone
+        assertTrue(PlanDays.afterEdit(plan, plan.points.filterIndexed { i, _ -> i != 2 }).anchors.isEmpty())
+    }
+
+    @Test fun reversingARouteReversesItsAnchors() {
+        val w = listOf(GeoPoint(46.1, 11.0), GeoPoint(46.2, 11.0), GeoPoint(46.3, 11.0), GeoPoint(46.4, 11.0), GeoPoint(46.9, 11.0))
+        val plan = SharedPlan(w, Activity.HIKE, anchors = mapOf(3 to Anchors(listOf(q1, q2), listOf(q3))))
+        assertEquals(mapOf(1 to Anchors(listOf(q3), listOf(q2, q1))), PlanDays.afterEdit(plan, w.reversed()).anchors)
+        // a plan equal to its own reverse is no edit
+        val sym = listOf(w[0], w[1], w[0])
+        val symPlan = SharedPlan(sym, Activity.HIKE, anchors = mapOf(1 to Anchors(listOf(q1), listOf(q2))))
+        assertEquals(symPlan.anchors, PlanDays.afterEdit(symPlan, sym).anchors)
+    }
+
+    @Test fun aHotelThatMovesAPointTakesItsAnchorsAndTheNeighboursFacingSide() {
+        val plan = PlanDays.addNight(tour, ride.points, at, 150).plan.copy(
+            anchors = mapOf(1 to Anchors(listOf(q1), listOf(q2)), 2 to Anchors(listOf(q3), listOf(q4))))
+        val e = PlanDays.setHotel(plan, 1, Hotel("Post"), GeoPoint(47.3502, 11.0105))
+        // point 1 moved: its anchors are gone; point 2 lost its `before` (its neighbour moved), kept `after`
+        assertEquals(mapOf(2 to Anchors(after = listOf(q4))), e.plan.anchors)
+    }
+
+    @Test fun removingAHotelThatMovesItsPointDropsTheAnchorsToo() {
+        val north = (0..100).map { GeoPoint(46.0 + it * 0.009, 11.0) }
+        val out = (1..5).map { GeoPoint(46.9, 11.0 + it * 0.013) }
+        val back = out.reversed().drop(1) + north.last()
+        val on = (1..100).map { GeoPoint(46.9 + it * 0.009, 11.0) }
+        val pts = north + out + back + on
+        val plan = SharedPlan(listOf(pts.first(), out.last(), pts.last()), Activity.BIKE_TOURING, names = mapOf(1 to "Post"), days = 2,
+            nights = mapOf(1 to NightMark(Hotel("Post"))), anchors = mapOf(1 to Anchors(listOf(q1), listOf(q2))))
+        val p = PlanDays.removeHotel(plan, 1, pts, WaypointInsertion.routeIndices(plan.points, pts))
+        assertEquals(north.last(), p.points[1])
+        assertTrue(p.anchors.isEmpty())
+    }
+
+    /** Owner 2026-11-26 night: „Als Übernachtung“ for a held place – a lodging is a hotel at once, anything else blue. */
+    @Test fun aPlaceAsOvernightEndsThatDay() {
+        val hut = PlanDays.nightAtPlace(tour, 2, lodging = true, name = "Gasthof Krone")
+        assertEquals(Hotel("Gasthof Krone"), hut.plan.nights[2]?.hotel)
+        val cafe = PlanDays.nightAtPlace(tour, 2, lodging = false, name = "Café")
+        assertEquals(NightMark.OVERNIGHT, cafe.plan.nights[2])
+        // start, finish and a point with a mark stay as they are
+        assertEquals(tour, PlanDays.nightAtPlace(tour, 0, lodging = true, name = "X").plan)
+        assertEquals(tour, PlanDays.nightAtPlace(tour, tour.points.lastIndex, lodging = true, name = "X").plan)
+        assertEquals(cafe.plan, PlanDays.nightAtPlace(cafe.plan, 2, lodging = true, name = "X").plan)
     }
 }

@@ -86,7 +86,7 @@ const savedKey = (id: string) => 's:' + id;
 const placeNum = (p = zuletztPlace()) => (p ? numOf(p.kind === 'draft' ? draftKey(p.id) : savedKey(p.id)) : -1);
 
 /** A saved route as the store shows it to the slice: [points] its key (empty = never the same points), [deletedAt] in the bin. */
-interface SavedLine { id: string; points?: string; deletedAt?: number | null; at?: number }
+interface SavedLine { id: string; points?: string; deletedAt?: number | null; at?: number; title?: string }
 
 /**
  * The store's list: the saved routes first (a saved twin wins over a draft – never a draft beside it), then the drafts
@@ -96,7 +96,7 @@ interface SavedLine { id: string; points?: string; deletedAt?: number | null; at
 function lines(list: RecentPlan[], saved: SavedLine[] = [], blank: string | null = null): string {
   const drafts = [...list].sort((a, b) => b.at - a.at);
   return [
-    ...saved.map((s) => tourLine(savedKey(s.id), false, s.deletedAt, s.at ?? 0, '', s.points ?? '')),
+    ...saved.map((s) => tourLine(savedKey(s.id), false, s.deletedAt, s.at ?? 0, s.title ?? '', s.points ?? '')),
     ...drafts.map((r) => tourLine(draftKey(r.id), true, r.deletedAt, r.at, r.title, r.id === blank ? '' : r.points)),
   ].join('\n');
 }

@@ -46,9 +46,20 @@ class WebWait(private var shares: StepShares, private var check: Double, private
 
     /** The window: title, sign (map / route), the bar's percent, at most 3 rows, the line under them. */
     data class Ui(val title: String, val route: Boolean, val percent: Int, val steps: List<WaitStep>, val line: String?,
-                  val paused: Boolean, val late: Boolean)
+                  val paused: Boolean, val late: Boolean,
+                  /** A sentence under the title – the server builds the map for this place first (the app's MapLoadUi.note, owner 2026-11-27, Hinweistext 12). */
+                  val note: String? = null,
+                  /**
+                   * The bar in pieces like the app's step bar (WaitWindowUi.pieces, owner 2026-11-27 „ein Stück pro fertigem
+                   * Abschnitt, keine Prozent“): one per visible leg once the route part runs, 0 = one plain bar (map loads).
+                   */
+                  val pieces: Int = 0, val piecesDone: Int = 0,
+                  /** Real progress of the pieces (WaitWindowUi.pieceFill): 1 while „prüfen“ runs, -1 = not measured (the running piece's calm indeterminate bar). */
+                  val pieceFill: Float = -1f)
 
     private val bar = OneBar()
+    /** The map part's time left as said: only down, +10 s at first (the app's MapLoad, owner 2026-11-27). */
+    private val countdown = com.onpath.app.domain.Countdown()
     private val clock = StepClock()
     private val prep = PrepareProgress()
     // what this wait had (it never forgets a part: a done part counts as done)
@@ -175,7 +186,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             inMap -> TimeLeft.seconds(raw, now - startMs, stepLeftS)
             checking -> TimeLeft.seconds(raw, now - startMs, stepLeftS)
             else -> legsLeftS(legs, done, now)
-        }
+        }.let { raw -> if (inMap && running) countdown.next(raw, now, paused = t.paused) else raw }
         val overLeg = running && !inMap && !checking && done > 0 && left == null
         // the rows: the map steps' words as the app's MapLoadUi, the legs as the app's RouteWait
         val load = when {
@@ -203,14 +214,24 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             names.forEach { labels += it to null }
             labels += (if (checking) Txt.s(Res.string.wait_step_checking) else Txt.s(Res.string.wait_step_check)) to null
         }
-        val late = running && bar.late
+        val late = running && (bar.late || (inMap && countdown.expired))
         val line = when {
             t.paused -> Txt.s(Res.string.maps_offline_text)
+            // the route part: the app's RouteWaitUi line – how long it runs, with the run's estimate above 5 s („läuft seit
+            // 0:42 · etwa 1–2 min“, owner 2026-11-27); the planner's estimate comes from its run head ([estimate])
+            !inMap && startMs >= 0 -> com.onpath.app.ui.progress.RouteWaitUi(pct, emptyList(), null,
+                elapsedS = ((now - startMs) / 1000).toInt(), estimateS = estimateS).line
             late || overLeg -> TimeLeft.LATE
             else -> left?.let(TimeLeft::text)
         }
         val title = if (inMap) Txt.s(Res.string.wait_title_map) else Txt.s(Res.string.wait_title_route)
-        return Ui(title, !inMap, pct, WaitSteps.shown(WaitSteps.of(labels, cur)), line, t.paused, late || overLeg).also { last = it }
+        val building = inMap && mapStep == LoadStep.PREPARE && t.areas.any { it.state == "queued" || it.state == "building" }
+        return Ui(title, !inMap, pct, WaitSteps.shown(WaitSteps.of(labels, cur)), line, t.paused, late || overLeg,
+            note = if (building) com.onpath.app.ui.MapLoadUi.BUILD_TEXT else null,
+            // the route part: one piece per visible leg, the finished ones full, all of them while checking; the router tells
+            // the planner nothing within a leg, so the running piece is never filled by time (VISION: honest waiting)
+            pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs else done,
+            pieceFill = if (checking) 1f else -1f).also { last = it }
     }
 
     /**
@@ -249,7 +270,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
 
     /** The last window shown, at 100 % (the wait is over: a moment of the full bar before it goes). */
     fun full(now: Long): Ui? = last?.let { it.copy(percent = bar.next(1.0, 1.0, null, now, finished = true), line = null, late = false,
-        steps = it.steps.map { s -> s.copy(state = WaitStepState.DONE) }) }
+        steps = it.steps.map { s -> s.copy(state = WaitStepState.DONE) }, piecesDone = it.pieces, pieceFill = 1f) }
 
     data class Learned(val shares: StepShares, val check: Double, val routePart: Double)
 
@@ -313,14 +334,24 @@ class WebWait(private var shares: StepShares, private var check: Double, private
          * The legs' names "Algund → Leiter Alm" (the app's RouteWait.legLabels): from the Points list's names ([names]: plan
          * index → name) when the router works on every leg of the [points] ([total] = points − 1); else null (counted).
          */
-        fun legLabels(names: Map<Int, String>, points: Int, total: Int): List<String>? {
-            if (total != points - 1 || points < 2) return null
-            fun name(i: Int) = (names[i] ?: if (i == points - 1) names[0] else null)?.takeIf { it.isNotBlank() }
-            return (0 until total).map { i -> "${name(i) ?: return null} → ${name(i + 1) ?: return null}" }
-        }
+        fun legLabels(names: Map<Int, String>, points: Int, total: Int): List<String>? =
+            // the app's own rule (web-ready ui/progress/WaitRules.kt): the names as Points list rows (role / length unused)
+            com.onpath.app.ui.progress.RouteWait.legLabels(names.map { (i, n) ->
+                com.onpath.app.routing.PlanPointRow(i, com.onpath.app.routing.PointRole.STOP, n, null, false)
+            }, points, total)
 
         // ---- the page's one wait (one window at a time) ----
         private var current: WebWait? = null
+
+        /**
+         * The search estimate of the run the page starts (WebApi.runHead's `estimateS`, the app's RouteEstimate): seconds;
+         * null = none. Kept until the next run head; read by the route part's line.
+         */
+        var estimateS: Double? = null
+            private set
+
+        /** [seconds] < 0 = none. */
+        fun estimate(seconds: Double) { estimateS = seconds.takeIf { it >= 0 && !it.isInfinite() } }
 
         /** A new wait with the learned values as stored ("v1:…", "r1:…", "p1:…"; anything else = the start values). */
         fun start(shares: String, check: String, part: String) {
@@ -362,7 +393,13 @@ class WebWait(private var shares: StepShares, private var check: Double, private
                 append("{\"label\":").append(Engine.str(s.label)).append(",\"state\":").append(Engine.str(s.state.name.lowercase())).append('}')
             }
             append("],\"line\":").append(u.line?.let { Engine.str(it) } ?: "null")
-            append(",\"paused\":").append(u.paused).append(",\"late\":").append(u.late).append('}')
+            append(",\"paused\":").append(u.paused).append(",\"late\":").append(u.late)
+            append(",\"note\":").append(u.note?.let { Engine.str(it) } ?: "null")
+            // the bar as drawn: the app's WaitWindowUi rules (at most MAX_PIECES, legs share a piece beyond them)
+            val w = com.onpath.app.ui.progress.WaitWindowUi(com.onpath.app.ui.progress.WaitSign.ROUTE, u.title, u.percent, u.steps, u.line,
+                pieces = u.pieces, piecesDone = u.piecesDone, pieceFill = u.pieceFill)
+            append(",\"pieces\":").append(w.shownPieces).append(",\"filled\":").append(w.filledPieces)
+            append(",\"running\":").append(w.runningPiece ?: -1).append('}')
         }
     }
 }
@@ -402,4 +439,22 @@ object WebSign {
 
     /** The window handed over at [percent] (a wait turned into a background load). */
     fun seed(percent: Int) = action.seed(percent)
+}
+
+/**
+ * The three faces of waiting (Chriss 2026-11-29, docs/team/items/2026-11-29-three-ways-of-waiting.md) for the page: the app's
+ * own rule and limits ([com.onpath.app.ui.progress.WaitForm], web-ready) – nothing, the loop (the white pill), the box. The
+ * page holds no number of its own: it asks here what shows and where the pill stands ([com.onpath.app.ui.progress.WaitPillPlace]).
+ */
+object WebWaitFaces {
+    /** "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began – WaitForm.of; [map]: a map the user waits for (MapLoadUi.asked). */
+    fun form(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean = false, map: Boolean = false): String =
+        com.onpath.app.ui.progress.WaitForm.of(waitedMs.toLong(), background = background, menu = menu, question = question, paused = paused, map = map).name
+
+    /** "LOOP_MS,BOX_MS" – when the page looks again (its timers), never its own values. */
+    fun limits(): String = "${com.onpath.app.ui.progress.WaitForm.LOOP_MS},${com.onpath.app.ui.progress.WaitForm.BOX_MS}"
+
+    /** The pill's top in CSS px: the middle of the visible map [top]..[bottom], clear of the own position ([hasDot] at [dotX], [dotY]). */
+    fun pillTop(top: Int, bottom: Int, width: Int, pillW: Int, pillH: Int, hasDot: Boolean, dotX: Double, dotY: Double, gap: Int): Int =
+        com.onpath.app.ui.progress.WaitPillPlace.topPx(top, bottom, width, pillW, pillH, if (hasDot) dotX.toFloat() to dotY.toFloat() else null, gap)
 }

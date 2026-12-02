@@ -16,6 +16,7 @@ import com.onpath.strings.wait_step_suggest_read
 import com.onpath.strings.wait_title_suggest
 import com.onpath.strings.suggest_ui_from_here
 import com.onpath.strings.suggest_ui_less
+import com.onpath.strings.suggest_ui_more_mark
 import com.onpath.strings.suggest_ui_take
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -69,14 +70,16 @@ class RoundTripSuggestE2ETest : E2EBase() {
         // folds it back; a swipe to another card folds it too
         val less = Txt.s(Res.string.suggest_ui_less)
         assertTrue("folded at first", findFresh(By.text(less), 1_000) == null)
+        // owner 2026-11-28 15:36 (variant A): „⌄ mehr“ ends the cut text line; the whole text block takes the tap
+        assertNotNull("„⌄ mehr“ on the cut card", findFresh(By.text(Txt.s(Res.string.suggest_ui_more_mark)), 5_000))
         findFresh(By.text(LONG), 5_000)!!.click()
         assertNotNull("the card grew: „weniger“ under its text", findFresh(By.text(less), 5_000))
         shot("suggest-card-grown")
         assertEquals("the map keeps the chosen loop", 0, read { it.suggest.chosen })
         findFresh(By.text(less), 2_000)!!.click()
         waitUntil("„weniger“ folded it back", 5_000) { findFresh(By.text(less), 500) == null }
-        findFresh(By.text(LONG), 5_000)!!.click()
-        assertNotNull("grown again", findFresh(By.text(less), 5_000))
+        findFresh(By.text("Runde am Hang"), 5_000)!!.click()
+        assertNotNull("a tap on the title grows it too (variant A)", findFresh(By.text(less), 5_000))
 
         // the cards sit side by side in one row (sketch 8): a swipe to the left brings the second card to the front
         val first = findFresh(By.text("Runde am Hang"), 5_000)!!.visibleBounds
@@ -138,8 +141,8 @@ class RoundTripSuggestE2ETest : E2EBase() {
         waitUntil("the wish sheet", 5_000) { read { it.suggest.wishOpen } }
         val start = read { it.suggest.wish!!.at }
         clickText(Txt.s(Res.string.common_ok))
-        assertNotNull("the wait window", findFresh(By.text(Txt.s(Res.string.wait_title_suggest)), 5_000))
-        assertNotNull("its steps", findFresh(By.text(Txt.s(Res.string.wait_step_suggest_read)), 2_000))
+        assertNotNull("the wait window", findFresh(By.text(Txt.s(Res.string.wait_title_suggest)), 5_000)) // the pill, then (5 s) the box
+        assertNotNull("its steps", findFresh(By.text(Txt.s(Res.string.wait_step_suggest_read)), 8_000))
         shot("suggest-wait")
 
         // a tap and a hold on the map: nothing happens – no menu, no point, the same search for the same start
@@ -158,6 +161,49 @@ class RoundTripSuggestE2ETest : E2EBase() {
         assertEquals("the map as before: no point", 0, waypointCount())
         assertEquals("no loop on the map", null, read { it.suggest.loop })
         release.complete(Unit)
+    }
+
+    /**
+     * Chriss 2026-11-29 (WaitForm, F-PLAN-32): a wait between 0.4 and 5 s shows exactly the white pill – its words, ONE
+     * spinner on the whole screen, no box – and goes with the wait; the box never opens for it.
+     */
+    @Test fun aShortWaitShowsExactlyThePillAndNoOtherSign() {
+        launch()
+        scenario.onActivity { a ->
+            val s = vm(a).suggest
+            val real = s.host
+            s.host = object : SuggestHost by real {
+                override suspend fun suggest(ask: SuggestAsk, lapped: (String, Double) -> Unit): SuggestCards {
+                    kotlinx.coroutines.delay(4_000) // longer than the loop's 0.4 s, shorter than the box's 5 s
+                    return answer(ask.lat, ask.lon)
+                }
+            }
+        }
+        val (w, h) = mapSize()
+        hold(w * 0.45f, h * 0.35f, takeAddMenu = false)
+        waitUntil("the first-point menu", 5_000) { read { it.placeAdd.firstPointMenu } != null }
+        clickText(Txt.s(Res.string.suggest_ui_from_here))
+        waitUntil("the wish sheet", 5_000) { read { it.suggest.wishOpen } }
+        val boxSeen = java.util.concurrent.atomic.AtomicBoolean(false)
+        val over = java.util.concurrent.atomic.AtomicBoolean(false)
+        val watch = kotlin.concurrent.thread {
+            while (!over.get()) { if (com.onpath.app.ui.progress.WaitMotion.windowOpen) boxSeen.set(true); Thread.sleep(20) }
+        }
+        try {
+            clickText(Txt.s(Res.string.common_ok))
+            waitUntil("the search runs", 3_000) { read { it.suggest.searching } }
+            val pill = findFresh(By.text(Txt.s(Res.string.wait_title_suggest)), 3_500)
+            val spinners = device.findObjects(By.clazz("android.widget.ProgressBar")).size
+            val still = read { it.suggest.searching }
+            shot("suggest-pill")
+            assertNotNull("the white pill", pill)
+            assertTrue("seen while the search still ran", still)
+            assertEquals("one spinner on the screen: the pill's", 1, spinners)
+            assertTrue("no step of the box", device.findObject(By.text(Txt.s(Res.string.wait_step_suggest_read))) == null)
+            waitUntil("the cards", 10_000) { read { it.suggest.phase } == SuggestPhase.CARDS }
+            assertTrue("the pill is gone with the wait", findFresh(By.text(Txt.s(Res.string.wait_title_suggest)), 500) == null)
+        } finally { over.set(true); watch.join() }
+        assertTrue("the box never opened", !boxSeen.get())
     }
 
     private companion object {

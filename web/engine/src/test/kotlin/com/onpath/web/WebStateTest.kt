@@ -123,4 +123,17 @@ class WebStateTest {
     @Test fun theFirstRouteFitWaitsTheAppsSettleTime() {
         assertEquals(com.onpath.app.ui.WholeRoute.SETTLE_MS.toString(), WebRules.settleMs())
     }
+
+    // ---------------- Zuletzt: where a keep put the plan (RoutesState.keptAs) ----------------
+
+    @Test fun aKeptPlanSaysWhereItIsKept() {
+        // a new draft: the entry the old plan lives under = the draft just written
+        val r = WebState.keep("", -1.0, T0, "9,9;10,10", unsaved = true, savedId = -1.0, newId = 7.0)
+        assertEquals("7", field(r, "kept"))
+        // saved as it is: the saved route itself holds it
+        val saved = WebState.keep(line(50, false, 100, "S", ""), -1.0, T0, "1,1;2,2", false, 50.0, 9.0)
+        assertEquals("50", field(saved, "kept"))
+        // one point is no plan: nothing kept, nothing to ask
+        assertEquals("-1", field(WebState.keep("", -1.0, T0, "1,1", true, -1.0, 9.0), "kept"))
+    }
 }

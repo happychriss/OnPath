@@ -91,7 +91,7 @@ object NavText {
         NavPrompt.Kept -> Txt.s(Res.string.nav_state_kept)
         // "south-west (direct) · recording" – a bearing, not a path
         is NavPrompt.FarStart -> if (p.searching) Txt.s(Res.string.nav_far_searching)
-            else Txt.s(Res.string.nav_far_detail, compass(p.bearingDeg))
+            else Txt.s(Res.string.nav_far_detail, compass(p.bearingDeg)) + if (p.tooFar) "\n" + Txt.s(Res.string.nav_far_too_far) else ""
         is NavPrompt.LeadFailed -> Txt.s(Res.string.nav_lead_failed)
         is NavPrompt.MidStart -> Txt.s(if (p.searching) Res.string.nav_far_searching else Res.string.nav_mid_text)
     }
@@ -198,7 +198,7 @@ object NavText {
         return Txt.s(names[(((deg % 360 + 360) % 360) / 45.0).roundToInt() % 8])
     }
 
-    private fun round10(m: Double) = (m / 10).roundToInt() * 10.0
+    fun round10(m: Double) = (m / 10).roundToInt() * 10.0
 
     /** A stop's name longer than this is said as "stop 3" (the skip button wraps to at most two lines). */
     const val NAME_MAX = 16

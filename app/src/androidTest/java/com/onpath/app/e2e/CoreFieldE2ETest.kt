@@ -17,7 +17,7 @@ import com.onpath.strings.nav_change_plan
 import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_arrived_title
 import com.onpath.strings.nav_keep_recording
-import com.onpath.strings.plan_guide_find_title
+import com.onpath.strings.plan_hint_first_point_question
 import com.onpath.strings.nav_hold_hint
 import com.onpath.strings.nav_status_paused
 import com.onpath.strings.nav_settings_cd
@@ -47,6 +47,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -90,7 +91,11 @@ class CoreFieldE2ETest : E2EBase() {
 
     private fun fix() { for (p in PROVIDERS) sh("cmd location providers set-test-provider-location $p --location $lat,$lon --accuracy 4") }
 
-    private companion object { val PROVIDERS = listOf("gps", "network") }
+    private companion object {
+        val PROVIDERS = listOf("gps", "network")
+        /** A hold this far from every point is a map hold, not a point's (a point catches 48 dp – MapGestures.MARKER_RADIUS_DP). */
+        const val MIN_DP = 80f
+    }
 
     private fun follow() { scenario.onActivity { vm(it).map.followMe = true }; pause(1_500, "the camera follows me") }
 
@@ -105,7 +110,8 @@ class CoreFieldE2ETest : E2EBase() {
         // (seen 2026-11-19 on a slow emulator) is measured again on the snapped plan (PlaceAddFlowTest
         // .aMeasureForAPlanChangedMeanwhileIsMeasuredAgainOnThePlanNowShown) – it took a few seconds longer there
         routeSettled()
-        hold(w * 0.30f, h * 0.30f)
+        val (sx, sy) = openSpotAwayFromPoints(w, h)
+        hold(sx, sy)
         waitUntil("a stop added", 20_000) { waypointCount() == 3 }
         routeSettled() // route + snapping
         follow() // the map keeps following while the user edits (camera moves under the finger)
@@ -175,6 +181,20 @@ class CoreFieldE2ETest : E2EBase() {
             pause(100, "poll interval of routeSettled")
         }
         pause(700, "snapping + camera, as before")
+    }
+
+    /**
+     * A spot on the open upper map at least [MIN_DP] from every plan point, so a hold there adds a stop instead of
+     * opening a point's menu. The fixed spot (0.30 w, 0.30 h) broke when brouter.de's routing data of 2026-11-24 snapped
+     * „Hierhin“ elsewhere – the point then lay 16–21 dp from it (runs 45508818926, 45512283913; same commit green before).
+     */
+    private fun openSpotAwayFromPoints(w: Float, h: Float): Pair<Float, Float> {
+        val minPx = MIN_DP * androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
+        val points = (0 until waypointCount()).map { waypointOnScreen(it) }
+        val spots = listOf(0.30f to 0.30f, 0.70f to 0.30f, 0.30f to 0.40f, 0.70f to 0.40f, 0.50f to 0.40f, 0.20f to 0.35f, 0.80f to 0.35f)
+            .map { (fx, fy) -> w * fx to h * fy }
+        return spots.firstOrNull { (x, y) -> points.all { (px, py) -> kotlin.math.hypot(x - px, y - py) >= minPx } }
+            ?: throw AssertionError("no open spot ${MIN_DP.toInt()} dp away from the points $points – ${state()}")
     }
 
     /**
@@ -473,7 +493,7 @@ class CoreFieldE2ETest : E2EBase() {
             waitUntil("the map is empty", 10_000) { waypointCount() == 0 }
             assertEquals("back in Plan", AppMode.PLAN, mode())
             scenario.onActivity { vm(it).closeSavedTour() } // the "Tour gespeichert" box
-            assertNotNull("the empty sheet's guide", findFresh(By.text(Txt.s(Res.string.plan_guide_find_title)), 10_000))
+            assertNotNull("the empty card's search field (Daumen-Karte)", findFresh(By.desc(Txt.s(Res.string.plan_hint_first_point_question)), 10_000))
             shot("start-after-arrival")
         } finally {
             InstrumentationRegistry.getInstrumentation().runOnMainSync { com.onpath.app.recording.DemoLocation.stop("E2E arrival done") }
@@ -676,7 +696,7 @@ class CoreFieldE2ETest : E2EBase() {
         var menu: com.onpath.app.domain.PlaceAddMenu.Menu? = null
         scenario.onActivity { label = vm(it).placeMenus.poiAddLabel(poi); menu = vm(it).placeMenus.placeMenu(poi) }
         assertFalse("never a new start during a tour: \"$label\"", label == Txt.s(Res.string.search_card_set_start))
-        // beside the middle: a clear stop – the menu offers „Einfügen“ first (owner 2026-11-07 / 2026-11-15), no start
+        // beside the middle: a clear stop – the menu offers „Als Stopp“ first (owner 2026-11-07 / 2026-11-15), no start
         assertEquals("the menu: $menu", com.onpath.app.domain.PlaceAddMenu.Item.ADD_STOP, menu?.emphasised)
         scenario.onActivity { vm(it).placeAdd.addPoiAsStop(poi) }
         waitUntil("3 points, the place between start and goal", 10_000) {
@@ -693,7 +713,7 @@ class CoreFieldE2ETest : E2EBase() {
     }
 
     /**
-     * Owner 2026-11-14: while planning (no tour), "Als neues Ziel" goes on forward – the place is the new goal and the old
+     * Owner 2026-11-14: while planning (no tour), "Als Ziel" goes on forward – the place is the new goal and the old
      * goal stays as the last stop („beim Planen anhängen, unterwegs ersetzen“); one Undo brings the plan before back.
      */
     @Test fun aPlaceMadeTheDestinationWhilePlanningKeepsTheOldGoalAsAStop() {
@@ -764,7 +784,7 @@ class CoreFieldE2ETest : E2EBase() {
     }
 
     /**
-     * Owner 2026-11-07 11:20: during a tour, a place past the goal → its menu says "Als neues Ziel" first; tapped, the plan
+     * Owner 2026-11-07 11:20: during a tour, a place past the goal → its menu says "Als Ziel" first; tapped, the plan
      * ends there (the old goal is dropped), one Undo brings the old goal back. The recording goes on throughout.
      */
     @Test fun aPlaceMadeTheDestinationDuringATourEndsThePlanThereUndoBringsTheGoalBack() {
@@ -783,7 +803,7 @@ class CoreFieldE2ETest : E2EBase() {
         var menu: com.onpath.app.domain.PlaceAddMenu.Menu? = null
         scenario.onActivity { menu = vm(it).placeMenus.placeMenu(poi) }
         assertEquals("the menu: $menu", com.onpath.app.domain.PlaceAddMenu.Item.NEW_DESTINATION, menu?.main?.firstOrNull())
-        assertTrue("„Einfügen“ is shown too: $menu", com.onpath.app.domain.PlaceAddMenu.Item.ADD_STOP in menu!!.main)
+        assertTrue("„Als Stopp“ is shown too: $menu", com.onpath.app.domain.PlaceAddMenu.Item.ADD_STOP in menu!!.main)
         scenario.onActivity { vm(it).placeAdd.poiAsNewDestination(poi) }
         waitUntil("the plan ends at the place, the old goal dropped", 10_000) {
             val w = waypointList()
@@ -808,9 +828,9 @@ class CoreFieldE2ETest : E2EBase() {
      * A tour following a plan changed on the way (owner 2026-11-06: "Los geht's" saved the two-point plan – a third point
      * set during the tour makes it unsaved again – it goes under Zuletzt when it leaves the map). Returns the planned route saved at the start.
      *
-     * The third point is a stop: on a tour a hold in doubt asks „Einfügen“ / „Neues Ziel“ (owner 2026-11-15, F-PLAN-15 –
-     * the zone; here GOAL_FIRST), and „Neues Ziel“ replaces the goal on a tour (owner 2026-11-14, `keepsOldGoal`) – the
-     * plan would stay at two points. This fixture needs a third point, so it takes „Einfügen“ itself, not the likelier row.
+     * The third point is a stop: on a tour a hold in doubt asks „Als Stopp“ / „Als Ziel“ (owner 2026-11-15, F-PLAN-15 –
+     * the zone; here GOAL_FIRST), and „Als Ziel“ replaces the goal on a tour (owner 2026-11-14, `keepsOldGoal`) – the
+     * plan would stay at two points. This fixture needs a third point, so it takes „Als Stopp“ itself, not the likelier row.
      */
     private fun tourWithAnUnsavedPlan(): Long {
         val planId = startOnANewPlan()
@@ -1169,7 +1189,7 @@ class CoreFieldE2ETest : E2EBase() {
             val gear = findFresh(By.desc(Txt.s(Res.string.nav_settings_cd)), 10_000)
             assertNotNull("⚙ in Navigate's map controls", gear)
             gear!!.click()
-            assertNotNull("the Navigation page's first group", findFresh(By.text(Txt.s(Res.string.settings_group_offroute).uppercase()), 10_000))
+            assertNotNull("the Navigation page's first group", findFresh(By.text(Txt.s(Res.string.settings_group_offroute)), 10_000))
             var onTheWay = false
             scenario.onActivity { onTheWay = vm(it).settingsSlice.showSettings && vm(it).settingsSlice.settingsOnTheWay }
             assertTrue("settings on the way", onTheWay)
@@ -1312,19 +1332,21 @@ class CoreFieldE2ETest : E2EBase() {
             clickText(resumeWord)
             waitUntil("resumed by a tap on Weiter in the window", 10_000) { !paused() }
             waitUntil("locked at once after Weiter: Anhalten is a held button", 5_000) { lockedLook(pauseWord) }
-            // 2 held Anhalten again → a tap on Planen goes to Plan; back with "Weiter geht's" the bar is locked
-            holdButton(pauseWord, ms = holdMs + 1_000)
-            waitUntil("paused again", 10_000) { paused() }
-            clickText(planWord)
+            // 2 the pause has no Planen any more (owner 2026-11-26): a held Planen goes to Plan; back with "Weiter geht's"
+            // the bar is locked
+            holdButton(planWord, ms = holdMs + 1_000)
             waitUntil("Plan", 10_000) { mode() == AppMode.PLAN }
             scenario.onActivity { vm(it).tourSession.continueNavigation(force = true) }
             waitUntil("back in Navigate", 10_000) { mode() == AppMode.NAVIGATE }
-            waitUntil("back from Plan the bar is locked: Weiter and Tour beenden held", 5_000) {
-                lockedLook(resumeWord) && lockedLook(endWord)
+            waitUntil("back from Plan the bar is locked: Anhalten and Planen held", 5_000) {
+                lockedLook(pauseWord) && lockedLook(planWord)
             }
-            // 3 a held Weiter resumes and leaves the moving bar locked too (no window after it)
-            holdButton(resumeWord, ms = holdMs + 1_000)
-            waitUntil("resumed by a held Weiter", 10_000) { !paused() }
+            // 3 held Anhalten, Weiter in the window resumes and leaves the moving bar locked too
+            holdButton(pauseWord, ms = holdMs + 1_000)
+            waitUntil("paused for step 3", 10_000) { paused() }
+            assertNull("the pause has no Planen (owner 2026-11-26)", findFresh(By.text(planWord), 1_000))
+            clickText(resumeWord)
+            waitUntil("resumed by Weiter", 10_000) { !paused() }
             waitUntil("locked after a held Weiter: Anhalten is a held button", 5_000) { lockedLook(pauseWord) }
             // 4 held Anhalten → Beenden is a plain button in the window – a tap, no hold
             holdButton(pauseWord, ms = holdMs + 1_000)
@@ -1449,7 +1471,8 @@ class CoreFieldE2ETest : E2EBase() {
         walking = false
         pause(800, "the walker thread stops feeding")
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
-        com.onpath.app.data.Prefs(ctx).voiceHeard = com.onpath.app.setup.Felt.YES
+        // as on a fresh phone: the test sentence was never confirmed (Chriss 2026-11-29, VoiceReady)
+        com.onpath.app.data.Prefs(ctx).voiceHeard = com.onpath.app.setup.Felt.UNKNOWN
         scenario.onActivity {
             vm(it).settingsSlice.updateSettings(vm(it).settingsSlice.settings.copy(junctionGuide = com.onpath.app.data.JunctionGuide.VOICE,
                 offRouteWarning = true, offRouteM = 40))
@@ -1489,9 +1512,18 @@ class CoreFieldE2ETest : E2EBase() {
             assertNotNull("step 1: the \"$offRoute\" card on Navigate", findFresh(card, 10_000))
             // told either – or: said with a voice, vibrated without one (GitHub's emulator has no voice – 2d06b5e6: a
             // voiceless tour vibrates; E2E 2026-11-07 waited for a sentence that is never said there)
-            val said = "To say: " + com.onpath.app.navigation.VoiceText.of(com.onpath.app.navigation.Phrase.OffRoute)
+            // the sentence is the plain one or carries the side and the metres ("… Die Route liegt rechts, 40 Meter."):
+            // both start alike; what follows is exactly one of the two (the side sentence of any side, a number, a unit)
+            val plain = com.onpath.app.navigation.VoiceText.of(com.onpath.app.navigation.Phrase.OffRoute())
+            val first = plain.substringBefore('.') + "."
+            val said = "To say: $first"
+            val sideHeads = com.onpath.app.navigation.RouteSide.values().map {
+                com.onpath.app.navigation.VoiceText.of(com.onpath.app.navigation.Phrase.OffRoute(it, 40.0)).substringAfter("$first ").substringBefore("40")
+            }
+            fun validRest(rest: String) = rest == plain.substringAfter("$first ") ||
+                sideHeads.any { h -> rest.startsWith(h) && Regex("[0-9.,]+ \\D+\\.").matches(rest.removePrefix(h)) }
             val buzz = com.onpath.app.recording.GuidanceGate.OFF_ROUTE_VIBRATED
-            fun saidNow() = com.onpath.app.debug.Problems.events().any { it.area == "voice" && it.message == said }
+            fun saidNow() = com.onpath.app.debug.Problems.events().any { it.area == "voice" && it.message.startsWith("$said ") && validRest(it.message.removePrefix("$said ")) }
             fun vibratedNow() = com.onpath.app.debug.Problems.events().firstOrNull { it.area == "navigation" && it.message.startsWith(buzz) }
             waitUntil("step 1 told: \"$said\" with a voice, \"$buzz\" without", 10_000) { saidNow() || vibratedNow() != null }
             val vibrated = vibratedNow()

@@ -11,13 +11,15 @@
 // before they come); the routing data's bytes (sizes from the rd5 files' own index, worker.ts ensureParts); the engine's
 // files while it starts (ENGINE_UNITS); a shared link before its routing data is known (LINK_UNITS); the routing data
 // written into the engine (join); the legs the router works on and the check (the engine's Planner reports each leg).
-// While it shows it is the only wait (onewait.ts): the map strip's spinners and the sheet's wait line step back. It
-// goes by itself when everything is there (a moment at 100 %); Cancel stops a route, and a map that loads on goes on
-// beside the map (form B, besidesign.ts – „A turns into B by itself“).
+// When it comes: the three faces of waiting (waitfaces.ts, the app's WaitForm – Chriss 2026-11-29): nothing under 0.4 s,
+// the white pill in the window's words up to 5 s, then the window; never two signs at once. It goes by itself when
+// everything is there (a moment at 100 %); Cancel stops a route, and a map that loads on goes on loading quietly (no
+// sign for background loads on the map, as on the Plan map in the app).
 import type * as maplibregl from 'maplibre-gl';
 import { t } from './i18n';
 import { readProgress, writeProgress } from './progressmemory';
 import { waitStart, waitTick, waitEnd, waitEngineReady, waitEngineSettled, type WaitUi } from './waitengine';
+import type { WaitFaces } from './waitfaces';
 
 export const TILE_UNITS = 40_000; // a typical vector tile, bytes
 export const ENGINE_UNITS = 3_000_000; // the Wasm engine and its profiles
@@ -29,7 +31,7 @@ export const TICK_MS = 500;
 const ENGINE_WAIT_MS = 15_000;
 
 /** One map area the server prepares for this wait (areas.ts states). */
-export interface AreaIn { id: string; state: string; progress: number; eta?: number }
+export interface AreaIn { id: string; state: string; progress: number; eta?: number; /** an 'offline' area: why, in plain words (no network / the server busy / not reachable) */ message?: string }
 /** The route run of this wait: [total] 0 = its legs not known yet; [join] = the routing data written (0..1), null = none / done. */
 export interface PlanIn {
   done: number; total: number; checking: boolean; join: number | null; names: string; points: number;
@@ -42,7 +44,7 @@ type Kind = 'map' | 'routing' | 'engine';
 interface Job { done: number; total: number; kind: Kind; opens: boolean }
 
 /** The ring's / the window's icons (the app's CloudDownload / Route / CloudOff, 24 px). */
-const ICON = {
+export const ICON = {
   map: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4 0-2.05 1.53-3.76 3.56-3.97l1.07-.11.5-.95A5.469 5.469 0 0 1 12 6c2.62 0 4.88 1.86 5.39 4.43l.3 1.5 1.53.11A2.98 2.98 0 0 1 22 15c0 1.65-1.35 3-3 3zm-5.55-8h-2.9v3H8l4 4 4-4h-2.55z"/></svg>',
   route: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 15.18V7c0-2.21-1.79-4-4-4s-4 1.79-4 4v10c0 1.1-.9 2-2 2s-2-.9-2-2V8.82C8.16 8.4 9 7.3 9 6c0-1.66-1.34-3-3-3S3 4.34 3 6c0 1.3.84 2.4 2 2.82V17c0 2.21 1.79 4 4 4s4-1.79 4-4V7c0-1.1.9-2 2-2s2 .9 2 2v8.18c-1.16.41-2 1.51-2 2.82 0 1.66 1.34 3 3 3s3-1.34 3-3c0-1.3-.84-2.4-2-2.82zM6 7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm12 12c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg>',
   offline: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 15c0-2.64-2.05-4.78-4.65-4.96A7.49 7.49 0 0 0 12 4c-1.33 0-2.57.36-3.65.97l1.49 1.49C10.51 6.17 11.23 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19a2.996 2.996 0 0 1 1.66 5.49l1.42 1.42A4.982 4.982 0 0 0 24 15zM4.41 3.86 3 5.27l2.77 2.77h-.42A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h11.73l2 2 1.41-1.41L4.41 3.86zM6 18c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73l8 8H6z"/></svg>',
@@ -51,6 +53,9 @@ const ICON = {
 export class LoadOverlay {
   private jobs = new Map<string, Job>();
   private areaList: AreaIn[] = [];
+  /** The map waited for is the user's own area (first map, own position); false = a searched / set place – „Karte für
+   *  diesen Ort“, not „deine Gegend“ (owner 2026-11-27, the app's MapLoadUi.here). */
+  private here = true;
   private planIn: PlanIn | null = null;
   private onCancelPlan: (() => void) | null = null;
   /** A wait runs (the engine's WebWait ticks from its first moment, also before the window shows). */
@@ -72,19 +77,28 @@ export class LoadOverlay {
   /** A new wait takes the window over that is up (a map area joined a wait that had none). */
   private carry = false;
   private el: HTMLElement | null = null;
+  /** The veil over the page while the window waits (the app's WaitWindowDialog: back and a tap outside do nothing –
+   * Cancel is the way out). Under the message cards: a FRAGE asked meanwhile stays answerable. */
+  private veil: HTMLElement | null = null;
 
   /**
-   * [delayMs]: a map wait shorter than this shows nothing (no flash); [planDelayMs]: the same for a route alone (the
-   * app's slow route); [onVisible]: the page's other waits step back; [at]: where the window's centre goes (the free
-   * map's middle); [onHandover]: Cancel while map areas load on – their percent goes on beside the map (form B).
+   * [faces]: when the window comes – the three faces of waiting (waitfaces.ts, the app's WaitForm: nothing, the pill in
+   * the window's words, the window from 5 s; a paused wait after WaitForm.PAUSE_MS); [testBoxMs]: the browser tests' `?waitMs=` –
+   * the window after exactly this long, no pill (null = the faces); [onVisible]: the page's other waits step back; [at]:
+   * where the window's centre goes (the free map's middle); [onHandover]: Cancel while map areas load on – they go on
+   * loading quietly (the app shows no sign for background loads on the Plan map, Chriss 2026-11-29).
    */
-  constructor(private delayMs: number, private planDelayMs: number, private onVisible: (on: boolean) => void,
+  constructor(private faces: WaitFaces, private testBoxMs: number | null, private onVisible: (on: boolean) => void,
     private at: () => { x: number; y: number; top: number; bottom: number }, private onHandover: (percent: number) => void = () => {}) {}
 
   get shown() { return this.visible; }
-  /** The window is coming (its delay runs) – onewait.ts brings it at once when two other waits would show meanwhile. */
-  get due() { return !this.visible && !!this.showTimer; }
-  showNow() { if (!this.due) return; clearTimeout(this.showTimer); this.showTimer = 0; this.show(); }
+  /** The window is coming (its pill / delay runs) – onewait.ts brings it at once when two other waits would show meanwhile. */
+  get due() { return !this.visible && (!!this.showTimer || this.facing); }
+  showNow() { if (!this.due) return; clearTimeout(this.showTimer); this.showTimer = 0; this.boxWanted = true; this.show(); }
+  /** The wait runs on the faces' clock (waitfaces.ts 'load'). */
+  private facing = false;
+  /** The faces said: the box now (it opens as soon as there is something to show – a route's first report). */
+  private boxWanted = false;
   /** Called when the window becomes due (the arbiter decides again). */
   onDue: (() => void) | null = null;
   /** The window now (for the tests and the diagnostics). */
@@ -114,7 +128,8 @@ export class LoadOverlay {
   isOpen(id: string) { const j = this.jobs.get(id); return !!j && j.done < j.total; }
 
   /** The map areas the server prepares that this wait waits for (the user's own point / search; [] = none). */
-  areas(list: AreaIn[]) {
+  areas(list: AreaIn[], here = true) {
+    this.here = here;
     const open = (l: AreaIn[]) => l.some((a) => a.state !== 'ready' && a.state !== 'failed');
     // a map area to prepare joins a wait that had none (the page's first map, tiles): a wait of its own – its
     // „vorbereiten“ step would otherwise stand before steps already done (the app's MapWait is one per place)
@@ -151,14 +166,40 @@ export class LoadOverlay {
     else if (!this.soon) this.soon = window.setTimeout(() => { this.soon = 0; this.tick(); }, 100);
     if (this.dismissed) return;
     const mapOpens = this.openJobs().some((j) => j.opens) || this.areasOpen();
-    if (!this.visible && !this.showTimer && (mapOpens || this.planIn?.known)) {
-      this.showTimer = window.setTimeout(() => {
-        this.showTimer = 0;
-        if (this.open && !this.dismissed && (this.openJobs().some((j) => j.opens) || this.areasOpen() || this.planIn?.known)) this.show();
-      }, mapOpens ? this.delayMs : this.planDelayMs);
+    if (this.visible) return;
+    if (this.testBoxMs != null) {
+      if (!this.showTimer && (mapOpens || this.planIn?.known)) {
+        this.showTimer = window.setTimeout(() => {
+          this.showTimer = 0;
+          if (this.open && !this.dismissed && this.boxable()) this.show();
+        }, this.testBoxMs);
+        this.onDue?.();
+      }
+      return;
+    }
+    // the faces' clock starts with the wait the user waits for: a map that opens the window, or the route run (from its
+    // start, the app's RouteWait – its window waits for the run's first report: before it nothing is known to show)
+    if (!this.facing && (mapOpens || this.planIn)) {
+      this.facing = true;
+      this.faces.start('load', {
+        text: () => (this.planIn && !this.planIn.known && !this.mapOpens()) ? t('wait_title_route') : this.ui?.title ?? null,
+        box: () => { this.boxWanted = true; if (this.boxable()) this.show(); },
+        boxShown: () => this.visible,
+        paused: () => !!this.ui?.paused,
+        map: () => this.mapAsked(),
+      });
       this.onDue?.();
     }
+    if (this.boxWanted && this.boxable()) this.show();
   }
+  /** Map areas the user waits for (not only routing data, not a route run) – the app's MapLoadUi.asked. */
+  private mapAsked() { return !this.planIn && (this.areasOpen() || this.openJobs().some((j) => j.opens && j.kind === 'map')); }
+  private mapOpens() { return this.openJobs().some((j) => j.opens) || this.areasOpen(); }
+  /** There is something for the window to show: a map that opens it, a route run that reported – or one that the faces
+   *  gave the box (from 5 s, the app's RouteWait): then its legs, not known yet, are its steps. */
+  private boxable() { return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn); }
+  /** The faces' clock stops (the wait ended, Cancel). */
+  private unface() { if (this.facing) { this.facing = false; this.faces.stop('load'); } this.boxWanted = false; }
 
   private begin() {
     // the last wait's full bar still shows: it goes now – the new wait gets its own window (never 100 → 0 in one)
@@ -181,6 +222,7 @@ export class LoadOverlay {
     clearInterval(this.tickTimer); this.tickTimer = 0;
     clearTimeout(this.soon); this.soon = 0;
     clearTimeout(this.showTimer); this.showTimer = 0;
+    this.unface();
     const r = this.started ? waitEnd(performance.now(), finished) : { full: null } as ReturnType<typeof waitEnd>;
     this.started = false;
     this.areaList = this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed');
@@ -203,7 +245,7 @@ export class LoadOverlay {
     }
     const jobs = [...this.jobs.values()];
     const sum = (k: (j: Job) => boolean, f: (j: Job) => number) => jobs.filter(k).reduce((s, j) => s + f(j), 0);
-    const p = this.planIn?.known ? this.planIn : null;
+    const p = this.planIn?.known || (this.boxWanted && this.planIn) ? this.planIn : null;
     const areas = this.areaList.map((a) => `${a.id}\t${a.state}\t${a.progress}\t${a.eta ?? -1}`).join('\n');
     // while the server still prepares an area its map cannot come yet: the tiles loading now are the overview's, not
     // the area's download (it comes when the area is ready – the cells' sources reload)
@@ -216,6 +258,12 @@ export class LoadOverlay {
       p?.done ?? 0, p ? p.total : -1, !!p?.checking, p?.names ?? '', p?.points ?? 0,
       (typeof navigator !== 'undefined' && navigator.onLine === false) || this.areaList.some((a) => a.state === 'offline'));
     this.ui = ui ?? this.fallback(jobs, p);
+    // paused while the browser is online: the map server answered busy / failed – said as such, never „Keine
+    // Internetverbindung“ (owner 2026-11-27, the app's MapLoadUi.Kind.SERVER); the area's own words
+    const said = typeof navigator !== 'undefined' && navigator.onLine === false ? null
+      : this.areaList.find((a) => a.state === 'offline' && a.message && a.message !== t('maps_err_no_connection'))?.message;
+    if (this.ui.paused && said) this.ui = { ...this.ui, line: said };
+    if (!this.here && this.ui.title === t('wait_title_map')) this.ui = { ...this.ui, title: t('wait_title_map_place') };
     // the engine came while the plain bar showed: never back from what was drawn
     if (this.ui.percent < this.drawn) this.ui = { ...this.ui, percent: this.drawn };
     if (this.visible) this.draw();
@@ -246,6 +294,7 @@ export class LoadOverlay {
     this.hideTimer = 0;
     this.visible = false;
     this.el?.remove(); this.el = null;
+    this.modal(false);
     this.onVisible(false);
   }
 
@@ -273,8 +322,8 @@ export class LoadOverlay {
       el.className = 'waitwin';
       el.setAttribute('role', 'status');
       el.setAttribute('aria-live', 'polite');
-      el.innerHTML = '<div class="wwhead"><span class="wwsign"></span><span class="wwtitle"></span></div>'
-        + '<div class="wwprog"><div class="wwbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="wwpct"></span></div>'
+      el.innerHTML = '<div class="wwhead"><span class="wwsign"></span><span class="wwtitle"></span></div><div class="wwnote" hidden></div>'
+        + '<div class="wwprog"><div class="wwbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>'
         + '<ul class="wwsteps"></ul><div class="wwfoot"><span class="wwline"></span><button type="button" class="wwcancel"></button></div>';
       el.querySelector<HTMLButtonElement>('.wwcancel')!.onclick = () => this.cancel();
       document.body.append(el);
@@ -283,12 +332,29 @@ export class LoadOverlay {
     const s = el.querySelector<HTMLElement>('.wwsign')!;
     if (s.dataset.sign !== sign) { s.dataset.sign = sign; s.innerHTML = ICON[sign]; }
     el.querySelector('.wwtitle')!.textContent = u.title;
+    const note = el.querySelector<HTMLElement>('.wwnote')!;
+    note.hidden = !u.note; note.textContent = u.note ?? '';
     el.dataset.pct = String(u.percent);
     el.classList.toggle('paused', u.paused);
+    // no number (VISION 2026-11-27: honest waiting, never a made-up percent): the route as the app's step bar – one piece
+    // per visible leg, the finished ones full, the running one with a calm indeterminate bar; the map as one plain bar
     const bar = el.querySelector<HTMLElement>('.wwbar')!;
-    bar.setAttribute('aria-valuenow', String(u.percent));
-    bar.querySelector('i')!.style.width = `${u.percent}%`;
-    el.querySelector('.wwpct')!.textContent = `${u.percent} %`; // the app's "34 %" in every language
+    const pieces = u.pieces ?? 0;
+    bar.classList.toggle('pieces', pieces > 0);
+    if (pieces > 0) {
+      bar.removeAttribute('aria-valuenow');
+      const filled = u.filled ?? 0;
+      if (bar.children.length !== pieces || !bar.firstElementChild?.classList.contains('pc')) bar.innerHTML = '<span class="pc"><i></i></span>'.repeat(pieces);
+      [...bar.children].forEach((pc, i) => {
+        const f = Math.max(0, Math.min(1, filled - i));
+        (pc.firstElementChild as HTMLElement).style.width = `${(f * 100).toFixed(1)}%`;
+        pc.classList.toggle('run', i === (u.running ?? -1));
+      });
+    } else {
+      if (!bar.querySelector(':scope > i')) bar.innerHTML = '<i></i>';
+      bar.setAttribute('aria-valuenow', String(u.percent));
+      bar.querySelector('i')!.style.width = `${u.percent}%`;
+    }
     const ul = el.querySelector('.wwsteps')!;
     const rows = u.steps.slice(0, 3); // never more than 3 (the engine's WaitSteps.shown already keeps it so)
     while (ul.children.length > rows.length) ul.lastElementChild!.remove();
@@ -300,11 +366,39 @@ export class LoadOverlay {
       li.querySelector('.lab')!.textContent = r.label;
     });
     el.querySelector('.wwline')!.textContent = u.line ?? '';
-    el.querySelector('.wwcancel')!.textContent = t('common_cancel');
+    // „Im Hintergrund laden“ while only maps load (the window goes, they load on – F-PLAN-33); „Abbrechen“ while a route runs: it stops it
+    el.querySelector('.wwcancel')!.textContent = this.planIn ? t('common_cancel') : t('maps_to_background');
     el.querySelector<HTMLButtonElement>('.wwcancel')!.hidden = !this.active; // the last picture at 100 %: nothing to cancel
     el.classList.toggle('done', !this.active); // … and it lets a click through to the map while it goes
+    this.modal(this.active);
     this.place(el);
   }
+
+  /**
+   * Modal like the app's window (owner 2026-11-22 / 2026-11-24): while it waits, a veil takes every tap, drag and wheel
+   * meant for the map, the bar and the sheet, and keys go nowhere but to the window and the message cards; Escape does
+   * nothing. At 100 % (its last moment) and when it goes, the page is free again at once.
+   */
+  private modal(on: boolean) {
+    if (on === !!this.veil) return;
+    if (on) {
+      const v = this.veil = document.createElement('div');
+      v.className = 'waitveil';
+      v.setAttribute('aria-hidden', 'true');
+      for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'click', 'dblclick', 'contextmenu', 'wheel'] as const)
+        v.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+      document.body.append(v);
+      document.addEventListener('keydown', this.keys, true);
+    } else {
+      this.veil!.remove(); this.veil = null;
+      document.removeEventListener('keydown', this.keys, true);
+    }
+  }
+  private keys = (e: KeyboardEvent) => {
+    const at = e.target instanceof Element ? e.target : null;
+    if (at?.closest('#waitwin, #msgcards, dialog[open]')) return;
+    e.preventDefault(); e.stopPropagation();
+  };
 
   /** In the free map's middle, whole on screen: under the top bar, over the sheet when there is room. */
   private place(el: HTMLElement) {

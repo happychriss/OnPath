@@ -10,6 +10,12 @@ object PlanLinks {
     /** The web planner's host – also the App Link host (`/.well-known/assetlinks.json` lives there). */
     const val HOST = "plan.onpath.earth"
     const val BASE = "https://$HOST/"
+    /**
+     * Where the app's plan and pairing links point (owner 2026-11-28 14:44): `/p/` – only this path opens OnPath
+     * (AndroidManifest), the planner page „/“ stays in the browser. Old links (`/#p=`, `/#pair=`) are read the same.
+     * [BASE] stays the host's root (the sync mailbox's server).
+     */
+    const val LINK_BASE = "https://$HOST/p/"
     /** What marks a plan link anywhere (any host: a planner copy, a test page, a link shortener's target). */
     private const val MARK = "#p="
     /** What marks a pairing link (plan sync, docs/design/web-sync.md §4) – never a plan, and a plan link is never one. */
@@ -30,7 +36,7 @@ object PlanLinks {
     }
 
     /** The link for [plan] (Share plan). */
-    fun link(plan: SharedPlan): String = PlanCode.link(BASE, plan)
+    fun link(plan: SharedPlan): String = PlanCode.link(LINK_BASE, plan)
 
     /**
      * A link opened in OnPath (VIEW): a pairing link (`#pair=`) → [Found.Pairing]; a planner link or any link with
@@ -64,6 +70,15 @@ object PlanLinks {
         else -> null
     }
 
+    /**
+     * A link of the planner's host opened in OnPath ([via] OPENED) that OnPath cannot use – no plan ([found] null or
+     * [Found.Broken]: the planner page itself), a pairing code it can't read – goes on to the browser (owner's Pixel
+     * 2026-11-28: the planner page opened OnPath with an error). A plan or pairing link it reads stays in the app.
+     */
+    fun toBrowser(via: Via?, data: String?, found: Found?): Boolean =
+        via == Via.OPENED && data != null && isPlannerLink(data) &&
+            (found == null || found == Found.Broken || found == Found.BrokenPairing)
+
     /** A link to the planner's host (http or https, any path). */
     fun isPlannerLink(u: String): Boolean =
         Regex("""^https?://${Regex.escape(HOST)}(?::\d+)?(?:[/?#]|$)""", RegexOption.IGNORE_CASE).containsMatchIn(u.trim())
@@ -72,7 +87,9 @@ object PlanLinks {
         PlanCode.parse(s)?.takeIf { it.points.isNotEmpty() }?.let { Found.Plan(it) } ?: Found.Broken
 
     /** What a plan from a link puts into the app's plan: the points, the pinned points and the names by point. */
-    data class Load(val points: List<GeoPoint>, val pinned: Set<GeoPoint>, val names: Map<GeoPoint, String>)
+    data class Load(val points: List<GeoPoint>, val pinned: Set<GeoPoint>, val names: Map<GeoPoint, String>,
+                    /** The hidden via points by index into [points] (docs/design/detour-stitch.md). */
+                    val anchors: Map<Int, Anchors> = emptyMap())
 
     fun load(plan: SharedPlan): Load {
         val pts = plan.points
@@ -80,16 +97,18 @@ object PlanLinks {
             pts,
             plan.pinned.mapNotNull { pts.getOrNull(it) }.toSet(),
             plan.names.mapNotNull { (i, n) -> pts.getOrNull(i)?.let { it to n } }.toMap(),
+            plan.anchors,
         )
     }
 
     /** The current plan as it is shared: names and pinned points by index ([pinned] / [names] from the app's plan). */
     fun share(points: List<GeoPoint>, activity: Activity, sac: Int, pinned: Set<Int>, names: (GeoPoint) -> String?,
-              title: String?): SharedPlan =
+              title: String?, anchors: Map<Int, Anchors> = emptyMap(), trails: Int? = null): SharedPlan =
         SharedPlan(
             points.map { GeoPoint(it.lat, it.lon) }, activity, sac.coerceIn(1, 5),
             pinned.filter { it in points.indices }.toSet(),
             points.indices.mapNotNull { i -> names(points[i])?.let { i to it } }.toMap(),
             title,
+            anchors = anchors.filterKeys { it in points.indices }, trails = trails,
         )
 }

@@ -41,7 +41,8 @@ class PoiTilesTest {
         assertEquals(setOf(10, 11, 12, 13, 14), byZoom.keys)
         assertEquals(listOf("n1"), byZoom.getValue(10).map { it.props["id"] })
         assertEquals(listOf("n1"), byZoom.getValue(11).map { it.props["id"] })
-        assertEquals(setOf("n1", "n2"), byZoom.getValue(12).map { it.props["id"] }.toSet())
+        assertEquals(listOf("n1"), byZoom.getValue(12).map { it.props["id"] })
+        assertEquals(setOf("n1", "n2", "n3"), byZoom.getValue(13).map { it.props["id"] }.toSet())
         assertEquals(setOf("n1", "n2", "n3"), byZoom.getValue(14).map { it.props["id"] }.toSet())
         // every tile belongs to the POIs' owner cell
         PmTiles.Reader(out).use { rd ->
@@ -95,7 +96,7 @@ class PoiTilesTest {
             JSONObject().put("type", "Feature").put("properties", JSONObject().put("kind", "cafe")), // no geometry: skipped
         ))
         assertEquals(2, r!!.features); assertEquals(1, r.skipped)
-        assertEquals(6, PmTiles.verify(out)) // z12, z13, z14 for each
+        assertEquals(4, PmTiles.verify(out)) // z13, z14 for each
         PmTiles.Reader(out).use { rd ->
             assertEquals(setOf(cell, other), rd.entries().map { e -> PmTiles.tileIdToZxy(e.tileId).let { (z, x, y) -> CellId.ofTile(z, x, y) } }.toSet())
         }
@@ -112,7 +113,7 @@ class PoiTilesTest {
         val (out, _) = build(file(*(rest + hut).toTypedArray()))
         val byZoom = MvtTestDecoder.featuresByZoom(out)
         val top = (n - PoiDensity.CAP until n).map { "r$it" }.toSet()
-        for (z in 12..13) assertEquals("z$z", top + "h", byZoom.getValue(z).map { it.props["id"] }.toSet())
+        for (z in 13..13) assertEquals("z$z", top + "h", byZoom.getValue(z).map { it.props["id"] }.toSet())
         val z14 = byZoom.getValue(14).associateBy { it.props["id"] }
         assertEquals(n + 1, z14.size) // the z14 tile is over-zoomed up to z18: every POI, the later ones with "dz"
         for (i in 0 until n) assertEquals("r$i", if ("r$i" in top) null else PoiDensity.ALL_FROM.toLong(), z14.getValue("r$i").props["dz"])
@@ -121,12 +122,8 @@ class PoiTilesTest {
 
     @Test fun zoomTable() {
         assertEquals(10, PoiTiles.minZoom("train"))
-        assertEquals(12, PoiTiles.minZoom("restaurant"))
-        // owner 2026-11-06: shelters vanished while zooming – tier 1 now, placed right after huts
-        assertEquals(12, PoiTiles.minZoom("shelter"))
-        assertEquals(14, PoiTiles.minZoom("bus"))
-        assertEquals(14, PoiTiles.minZoom("something_new"))
-        assertEquals(14, PoiTiles.minZoom(null))
+        // Chriss 2026-11-29: every kind at the same zoom
+        for (k in listOf("restaurant", "shelter", "bus", "toilets", "something_new", null)) assertEquals(13, PoiTiles.minZoom(k))
     }
 }
 

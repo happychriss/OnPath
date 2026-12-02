@@ -1,0 +1,166 @@
+package com.onpath.app.cells
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+/**
+ * The one-time rebuild of the POI tiles after an app update ([PoiTiles.VERSION]; captain 2026-11-29): it holds up neither
+ * the start, a download nor a tour, the old map stays until the new one is complete, and a rebuild that was cut off
+ * (app killed, empty battery) starts again from the beginning.
+ */
+class PoiTilesRebuildTest {
+    @get:Rule val tmp = TemporaryFolder()
+    private lateinit var server: FakeDoorman
+    private var scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val a = CellId(543, 361)
+    private val b = CellId(544, 361)
+    private lateinit var data: File
+    /** Runs when a generation is written (the store asks for the free space first). */
+    @Volatile private var onWrite: () -> Unit = {}
+
+    @Before fun setUp() { server = FakeDoorman(tmp.newFolder("server")); data = tmp.newFolder("data"); server.buildPolls = 0 }
+    @After fun tearDown() { scope.cancel(); server.close() }
+
+    private fun waitFor(what: String, cond: () -> Boolean) {
+        val end = System.currentTimeMillis() + 15_000
+        while (!cond()) { if (System.currentTimeMillis() > end) fail("timeout waiting for $what"); Thread.sleep(20) }
+    }
+
+    @Volatile private var free: Long? = null
+    private fun cells() = MapCells(CellStore(data, freeSpace = { onWrite(); free ?: it.usableSpace }), CellApi(server.url, server.key, "0.8.0", 2000, 2000),
+        object : NetworkStatus { override fun connected() = true; override fun unmetered() = true }, scope, "0.8.0",
+        batchMs = 50L, pollDelayMs = { 30L }, backgroundPollMs = 30L, regionPackages = false)
+
+    /** a on the phone, its tiles as an older app wrote them. */
+    private fun oldStore(): Int {
+        server.publish(a, "v1"); server.publish(b, "v1")
+        val mc = cells().also { it.start() }
+        mc.request(listOf(a), CellReason.POINT)
+        waitFor("a loaded") { mc.state(a) == CellState.Ready("v1") }
+        scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val cur = mc.store.current()!!
+        val json = File(cur.dir, CellStore.STORE_JSON)
+        json.writeText(JSONObject(json.readText()).put("poiTilesVersion", PoiTiles.VERSION - 1).toString())
+        CellStore.forget(mc.store.storeDir)
+        return cur.number
+    }
+
+    private fun needs() = CellStore(data).also { CellStore.forget(it.storeDir) }.needsPoiTiles()
+
+    @Test fun theOldMapIsThereWhileTheNewIsWrittenThenTheNewOne() {
+        val old = oldStore()
+        var seen: Int? = null; var oldThere = false
+        lateinit var mc: MapCells
+        onWrite = { if (seen == null) { seen = mc.generation.value; oldThere = File(mc.store.storeDir, "g%06d".format(old)).isDirectory } }
+        mc = cells() // assigned before the worker runs: its write asks for mc (red on GitHub 2026-11-30: start() first, the worker was faster)
+        mc.start()
+        waitFor("rebuilt") { mc.generation.value == old + 1 }
+        assertEquals("the map shown while it is written", old, seen)
+        assertTrue(oldThere)
+        assertFalse(needs())
+        assertEquals(CellState.Ready("v1"), mc.state(a))
+    }
+
+    @Test fun aDownloadGoesFirst() {
+        val old = oldStore()
+        var downloadedFirst: Boolean? = null
+        onWrite = { if (downloadedFirst == null) downloadedFirst = server.log.any { it.contains("/files/cells/f2/${b.path}/") } }
+        val mc = cells()
+        mc.request(listOf(b), CellReason.POINT)
+        mc.start()
+        waitFor("b loaded") { mc.state(b) == CellState.Ready("v1") }
+        assertEquals("the user's download is not held up by the rebuild", true, downloadedFirst)
+        Thread.sleep(300)
+        assertEquals("the join brought the new tiles: written once, not twice", old + 1, mc.generation.value)
+        assertFalse(needs())
+    }
+
+    @Test fun notDuringATour() {
+        val old = oldStore()
+        val mc = cells()
+        mc.holdUpdates = true
+        mc.start()
+        Thread.sleep(500)
+        assertEquals(old, mc.generation.value)
+        assertTrue(needs())
+        mc.holdUpdates = false
+        waitFor("rebuilt after the tour") { mc.generation.value == old + 1 }
+    }
+
+    @Test fun aTourThatStartsMeanwhileKeepsItsMap() {
+        val old = oldStore()
+        val mc = cells()
+        onWrite = { mc.holdUpdates = true }
+        mc.start()
+        waitFor("written") { !needs() }
+        Thread.sleep(300)
+        assertEquals("the map does not switch under the user's feet", old, mc.generation.value)
+        onWrite = {}
+        mc.holdUpdates = false
+        waitFor("shown after the tour") { mc.generation.value == old + 1 }
+    }
+
+    @Test fun cutOffItStartsAgainFromTheBeginning() {
+        val old = oldStore()
+        val store = File(File(data, "cells"), "store")
+        // the app was killed half-way: the half generation and its work files are left
+        val half = File(store, "g%06d.tmp".format(old + 1)).apply { File(this, ".poi-work").mkdirs() }
+        File(half, PoiTiles.FILE).writeText("half a file"); File(half, "base.pmtiles").writeText("half a file")
+        assertEquals("the old map stays the current one", old, CellStore(data).current()!!.number)
+        val mc = cells().also { it.start() }
+        waitFor("rebuilt") { mc.generation.value == old + 1 }
+        assertFalse(needs())
+        assertFalse(half.exists())
+        PmTiles.verify(File(CellStore(data).current()!!.dir, PoiTiles.FILE))
+    }
+
+    @Test fun aFailedRebuildLeavesTheMapAndIsNotTriedInALoop() {
+        val old = oldStore()
+        var tries = 0
+        onWrite = { tries++; throw IllegalStateException("disk") }
+        val mc = cells().also { it.start() }
+        waitFor("tried") { tries > 0 }
+        Thread.sleep(300)
+        val first = tries
+        Thread.sleep(500)
+        assertEquals("not again in this run", first, tries)
+        assertEquals(old, mc.generation.value)
+        onWrite = {}
+        scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val next = cells().also { it.start() }
+        waitFor("rebuilt at the next start") { next.generation.value == old + 1 }
+    }
+
+    /** Captain 2026-11-29: the rebuild needs room for a second store – too little: the old map stays, nothing half written, said, tried again. */
+    @Test fun tooLittleSpaceKeepsTheOldMapSaysSoAndTriesAgainAtTheNextStart() {
+        val old = oldStore()
+        com.onpath.app.debug.Problems.init(tmp.newFolder("problems")); com.onpath.app.debug.Problems.clear()
+        free = 1_000_000L
+        val mc = cells().also { it.start() }
+        waitFor("tried and said") { com.onpath.app.debug.Problems.snapshot().any { it.area == "cells" && it.message.contains("could not get POI tiles now") } }
+        assertEquals("the old map", old, mc.generation.value)
+        assertEquals(CellState.Ready("v1"), mc.state(a))
+        val store = File(File(data, "cells"), "store")
+        assertTrue("nothing half written: ${store.list()?.toList()}", store.list().orEmpty().none { it.endsWith(".tmp") })
+        PmTiles.verify(File(CellStore(data).current()!!.dir, PoiTiles.FILE))
+        // the app goes on: another area is refused for the same reason, the old map still there – and with room again at the next start
+        scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        free = null
+        val next = cells().also { it.start() }
+        waitFor("rebuilt at the next start") { next.generation.value == old + 1 }
+        assertFalse(needs())
+    }
+}
