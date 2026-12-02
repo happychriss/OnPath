@@ -31,7 +31,7 @@ Where app and planner serve the same situation, their main controls behave the s
 
 ## No surprises
 
-A new route comes only after asking.
+A new route comes only after asking. One exception: when newer map data has arrived, an open plan is calculated again and the app says so, so you can check the route; never during a tour.
 Nothing flashes, and nothing that waits for your answer disappears by itself.
 What Plan shows is exactly what Navigate follows.
 
