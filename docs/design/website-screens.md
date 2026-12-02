@@ -28,6 +28,8 @@ The whole picture flow for every helper (also without git): `onpath.private/mark
    words the step shows ("Angehalten seit", "Planen" …) before `shot`.
 4. Copy the PNGs into `onpath.private/marketing/bilder/aktuell/` (same names), one line per file in `liste.md`, commit
    "Erneuert nach 0.17.6: E01, E04, E06 (DE + EN)".
+4b. `tools/dev/pictures_diff.sh <folder>` – each new PNG through the website's own steps, compared pixel by pixel with
+   the picture on onpath.earth: gleich / geändert / neu / fehlt; look only at the changed ones (`--out` copies them).
 5. `tools/dev/website_publish.sh <onpath.earth checkout> <png…>` – WebP with the site's own names and sizes
    (help pictures through the site's `scripts/help_shots.py`, home pictures in `assets/app/` replaced in place); then
    in onpath.earth `python3 build.py`, `python3 scripts/check_site.py`, `node --check assets/app.js`, commit, push.
