@@ -37,7 +37,7 @@ abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
             }
         }
     }
-    /** The seconds between „Verbunden“ and the first tour (Chriss 2026-11-30 21:15): the pull's spinner, never „Noch keine Pläne“. */
+    /** The seconds between „Verbunden“ and the first tour (Chriss 2026-11-30 21:15): one ring in the browser row in place of › (captain 2026-12-02, A) – it covers nothing; never „Noch keine Pläne“. */
     private fun justPaired(s: SyncState, list: List<Tour>) = paparazzi.snapshot {
         OnPathTheme {
             CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(s, now) {}) {

@@ -3,7 +3,7 @@
 <resources>
     <string name="setup_welcome_title">Welcome to OnPath</string>
     <string name="setup_welcome_text">OnPath shows your map offline and guides you on the way.</string>
-    <string name="setup_first_loc_why">For your position on the map. Your location and tours stay on your phone.</string>
+    <string name="setup_first_loc_why">For your position on the map. Your location and tours stay on your phone unless you share them or plan on a computer.</string>
     <string name="setup_later">Later</string>
     <string name="setup_step_of">Step %1$d of %2$d</string>
     <string name="setup_continue">Continue</string>
@@ -17,7 +17,7 @@
     <string name="setup_taken_phone">Your phone removed this because OnPath was not used for some months. That is normal – set it up again here.</string>
     <string name="setup_taken_off">This was switched off since you last used OnPath.</string>
     <string name="setup_loc_title">Your location</string>
-    <string name="setup_loc_why">For the dot on the map and your track. Your location and tours stay on your phone.</string>
+    <string name="setup_loc_why">For the dot on the map and your track. Your location and tours stay on your phone unless you share them or plan on a computer.</string>
     <string name="setup_loc_do">On the next screen: choose “Precise” and “While using the app”.</string>
     <string name="setup_loc_denied">No problem – the map and planning work without it. Only the dot on the map and tours need your location.</string>
     <string name="setup_loc_blocked">Android does not ask again. Tap Continue → Permissions → Location and allow it while using the app, precise.</string>
