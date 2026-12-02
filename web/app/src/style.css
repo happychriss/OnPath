@@ -816,7 +816,7 @@ dialog.plans .plansearch input { flex: 1; min-width: 0; border: none; outline: n
 dialog.plans .plansearch input::-webkit-search-cancel-button { display: none; }
 dialog.plans .plansearch .iconbtn { width: 36px; height: 36px; }
 dialog.plans .plansearch .iconbtn[hidden] { display: none; }
-/* Meine Touren's sort chips (the app's RouteSortChips, owner 2026-11-12 variant C – Material filter chips): one row that
+/* Meine Touren's sort chips (the app's former RouteSortChips – the planner keeps them, captain 2026-11-30 –, owner 2026-11-12 variant C – Material filter chips): one row that
    scrolls sideways under the search, 32 px high, the chosen one GreenLight with ✓ (and ↓ / ↑ for its direction) */
 dialog.plans .sortchips:not([hidden]) { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 4px; padding: 2px 0 6px; scrollbar-width: thin; }
 dialog.plans .sortchip { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 32px; min-height: 32px; padding: 0 12px;

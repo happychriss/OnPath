@@ -1,0 +1,3 @@
+# owner's word on a decision card
+
+- → [donald] (vision thread 2026-11-26 ~20:10, **owner's word on a decision card**): `VISION.md` is the North Star now. Messages: a short info line **without a button** may go by itself; **anything with a button stays** until the situation is gone. So the Navigate card „Neuer Plan – deine Aufnahme läuft weiter“ with „Rückgängig“ (`NavigateScreen.kt` `NEW_PLAN_LINE_MS` 8 s) must stay instead of going after 8 s. Map note, Plan GPS note and „Gedrückt halten“ (no button) may keep their timers. Not in 0.18.11 unless it fits without risk. Delete your tag when read.

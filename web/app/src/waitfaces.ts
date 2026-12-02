@@ -17,6 +17,8 @@ export interface WaitSource {
   boxShown?: () => boolean;
   /** The wait stands (offline, the server busy): its box comes after WaitForm.PAUSE_MS (WaitForm.of(…, paused = true) – the app's MapLoadModal). */
   paused?: () => boolean;
+  /** A map the user waits for (the app's MapLoadUi.asked, Chriss 2026-11-30): its box at 0.4 s, no pill before it. */
+  map?: () => boolean;
 }
 
 /** Clear of the own position (its ring and arrow) – the app's DOT_GAP, 28 dp. */
@@ -69,7 +71,7 @@ export class WaitFaces {
       const ms = now - w.since;
       // the box: from the app's BOX_MS (also over a menu – WaitForm.of), a paused wait (offline, the server busy) after PAUSE_MS
       if (!w.boxed && w.src.box) {
-        const f = waitForm(ms, false, false, false, !!w.src.paused?.());
+        const f = waitForm(ms, false, false, false, !!w.src.paused?.(), !!w.src.map?.());
         if (f === 'BOX') { w.boxed = true; w.src.box(); }
       }
       if (w.src.boxShown?.()) anyBox = true;
@@ -82,7 +84,7 @@ export class WaitFaces {
         const w = this.waits.get(id)!;
         if (w.src.boxShown?.()) continue;
         const ms = lim ? Math.min(now - w.since, lim[1] - 1) : now - w.since;
-        if (waitForm(ms, false, menu, question) !== 'LOOP') continue;
+        if (waitForm(ms, false, menu, question, false, !!w.src.map?.()) !== 'LOOP') continue;
         const tx = w.src.text();
         if (tx) { words = tx; break; }
       }

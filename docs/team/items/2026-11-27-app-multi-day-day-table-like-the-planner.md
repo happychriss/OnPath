@@ -1,0 +1,3 @@
+# [donald] App: multi-day day table like the planner (owner 2026-11-27)…
+
+- **[donald] App: multi-day day table like the planner (owner 2026-11-27)…** → [detail](items/2026-11-27-app-day-table.md) – only for the day list in Meine Touren (MD-2); no whole-trip day table in the plan sheet (MD-1, owner 2026-11-28).

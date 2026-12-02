@@ -297,7 +297,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   search.addEventListener('input', () => { query = search.value; $('planSearchClear').hidden = !query; render(); });
   $('planSearchClear').onclick = (e) => { e.preventDefault(); search.value = ''; query = ''; $('planSearchClear').hidden = true; search.focus(); render(); };
   $('plansImportGpx').onclick = () => { d.close(); host.importGpx(); };
-  // the chips (the app's RouteSortChips with its leading „☆ Favoriten“ and the activity filter – Favourites.kt,
+  // the chips (the app's former RouteSortChips with its leading „☆ Favoriten“ and the activity filter – Favourites.kt,
   // ActivityFilter.kt): a new order or filter starts at the top of the list; every choice filters at once
   const chips = $('planSort');
   const actMenu = $('actFilterMenu');
