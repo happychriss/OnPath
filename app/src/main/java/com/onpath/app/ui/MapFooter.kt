@@ -8,8 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -26,7 +24,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -34,7 +31,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -250,8 +246,8 @@ private fun iconSize(size: Dp): Dp = 28.dp
  * the map"): "↶ Rückgängig | ↷ Wiederholen" – sign and word together, in the plan blue like the column. Shown only while
  * there is something to undo or redo ([MapControlsEnabled.undoPill]); then both halves are there, the one that cannot act
  * greyed. It stands right above the map column, right-aligned with it ([PlanControlsLayer], owner 2026-11-08 evening:
- * not "mitten im Bild"); always one row – where the room is short (360 dp, a large font) "↷" goes without its word
- * first, then "↶" ([UndoPillShape]); TalkBack hears both names in every case.
+ * not "mitten im Bild"); always one row – two round signs since 2026-11-08 (815b2c0b0);
+ * TalkBack hears both names in every case.
  *
  * [inSheet] (owner 2026-11-18, answer 4: "Undo auch im vollen Punkte-Blatt"): the full points sheet hides the map
  * controls, so the same two buttons stand side by side at the right of the sheet's "Punkte" title ([PointsSection]) –
@@ -281,21 +277,6 @@ fun UndoPill(onUndo: (() -> Unit)?, onRedo: (() -> Unit)?, inSheet: Boolean = fa
 
 /** One undo / redo button in the full points sheet: the 48 dp touch target, the height of the "Punkte" title row. */
 val SHEET_UNDO = 48.dp
-
-/**
- * The undo pill's words for the room it has: both ("↶ Rückgängig | ↷ Wiederholen"), only Undo's ("↶ Rückgängig | ↷"),
- * or signs only – Undo keeps its word longest (the father read the signs alone as "turn the map").
- */
-object UndoPillShape {
-    enum class Words { BOTH, UNDO, NONE }
-
-    fun words(undoWord: Int, undoSign: Int, redoWord: Int, redoSign: Int, line: Int, maxWidth: Int): Words = when {
-        undoWord + line + redoWord <= maxWidth -> Words.BOTH
-        undoWord + line + redoSign <= maxWidth -> Words.UNDO
-        else -> Words.NONE
-    }
-}
-
 
 /**
  * A map control's name on a long press (Material 3 plain tooltip, owner 2026-11-03): the signs alone (eye, ⛶, ↶ ↷)

@@ -822,12 +822,6 @@
     "priority": 3,
     "confidence": "sicher"
   },
-  "nav_plan_anyway": {
-    "area": "Tour card (Plan)",
-    "context": "Button: plan the very long route",
-    "priority": 3,
-    "confidence": "sicher"
-  },
   "nav_check_checking": {
     "area": "Activity check sheet",
     "context": "Row status while the rest of the route is checked for that activity",
@@ -1345,18 +1339,6 @@
   "nav_phone_too_long_text": {
     "area": "Plan (long route question)",
     "context": "App only: text of that note, for a far new destination and for a leg of a plan (owner 2026-11-29 19:00, DE his words; EN a proposal).",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "nav_add_stop": {
-    "area": "Plan (long route question)",
-    "context": "Button: close the question, points stay unrouted, the user adds a stop on the way.",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "nav_wait": {
-    "area": "Plan (long route question)",
-    "context": "Button: route the long leg and wait.",
     "priority": 1,
     "confidence": "sicher"
   },

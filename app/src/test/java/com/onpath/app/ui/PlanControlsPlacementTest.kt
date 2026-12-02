@@ -45,11 +45,4 @@ class PlanControlsPlacementTest {
         assertEquals((width - end - 168) to (bottom + gap), ControlsPlacement.pill(bottom, width - end, 168, gap))
         assertEquals(width - end - 189, ControlsPlacement.pillMaxWidth(width, end, 189))
     }
-
-    /** Short room: "↷" loses its word first, then "↶" – always one row of 48 dp. */
-    @Test fun theUndoPillDropsWordsWhenNarrow() {
-        assertEquals(UndoPillShape.Words.BOTH, UndoPillShape.words(330, 150, 360, 150, 3, 800))
-        assertEquals(UndoPillShape.Words.UNDO, UndoPillShape.words(330, 150, 360, 150, 3, 690))
-        assertEquals(UndoPillShape.Words.NONE, UndoPillShape.words(330, 150, 360, 150, 3, 400))
-    }
 }

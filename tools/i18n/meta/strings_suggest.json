@@ -36,7 +36,6 @@
   "suggest_pill_town": {"area": "Tour suggestions · card (not shown yet, stage 3c)", "context": "hint pill: share through built-up areas; %1$s = percent – words accepted by the owner 2026-11-17", "priority": 1, "confidence": "sicher"},
   "suggest_pill_doubled": {"area": "Tour suggestions · card (not shown yet, stage 3c)", "context": "hint pill: part of the loop is on the same way twice – words accepted by the owner 2026-11-17", "priority": 1, "confidence": "sicher"},
   "suggest_pill_crosses": {"area": "Tour suggestions · card (not shown yet, stage 3c)", "context": "hint pill: the loop meets its own way – words accepted by the owner 2026-11-17", "priority": 2, "confidence": "sicher"},
-  "suggest_pill_map_edge": {"area": "Tour suggestions · card (not shown yet, stage 3c)", "context": "hint pill: the loop reaches the edge of the map data – words accepted by the owner 2026-11-17", "priority": 2, "confidence": "sicher"},
   "suggest_toward": {"area": "Tour suggestions · card (not shown yet, stage 3c)", "context": "card title when nothing has a name; %1$s = a direction word (suggest_dir_*)", "priority": 2, "confidence": "bitte prüfen"},
   "suggest_dir_n": {"area": "Tour suggestions · card (not shown yet, stage 3c)", "context": "a direction word, in 'heading …' and 'Forest in the …'", "priority": 3, "confidence": "sicher"},
   "suggest_dir_ne": {"area": "Tour suggestions · card (not shown yet, stage 3c)", "context": "a direction word, in 'heading …' and 'Forest in the …'", "priority": 3, "confidence": "sicher"},

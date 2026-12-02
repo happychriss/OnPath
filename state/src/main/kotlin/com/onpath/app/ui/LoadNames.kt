@@ -57,7 +57,7 @@ data class LoadGroup(
     val bytes: Long,
     val phase: LoadPhase,
 ) {
-    /** "Along your route to Gasthof Taser Alm (2 areas)" – the line's name in the details of form B. */
+    /** "Along your route to Gasthof Taser Alm (2 areas)" – the line's name in the background sign's details. */
     val name: String get() {
         val cap = label.replaceFirstChar { it.uppercase() }
         return if (areas > 1) Txt.s(Res.string.maps_group_areas, cap, areas) else cap

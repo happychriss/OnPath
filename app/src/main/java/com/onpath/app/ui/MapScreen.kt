@@ -475,7 +475,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     val message = if (vm.searchFlow.searchOpen) null else Messages.pick(listOf(
         // stay until answered: the plan run reached its time limit (owner 2026-11-03)
         vm.planRun.slowPlanAsk?.let { slowPlanMessage(onAnswer = vm.planRun::answerSlowPlan) },
-        // ☰ → Pair with browser, the first time (owner 2026-10-30): the one step, then the camera
+        // Pair with browser (My routes, Settings), the first time (owner 2026-10-30): the one step, then the camera
         mapBox?.takeIf { it.kind == MessageKind.FRAGE },
         // opening the app asks for the map of here, it never loads by itself, e.g. in a car (owner)
         here?.let { hereAskMessage(it.bytes, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
@@ -504,7 +504,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
     if (placed.pill != null) {
         MapNoticePill(placed.pill, Modifier.align(Alignment.TopCenter).modeEdge(ModeEdge.TOP).statusBarsPadding()
             .padding(top = top.dp, start = 16.dp, end = 16.dp).measured(top))
-    } // background loads show no sign on the Plan map (Chriss 2026-11-29: nobody waits for them) – Settings → Offline maps lists them
+    } // background loads show no sign on the Plan map (Chriss 2026-11-29: nobody waits for them), only a map sent there does (F-PLAN-33) – Settings → Offline maps lists them
     BackgroundDownloadDetails(vm, bg)
 }
 

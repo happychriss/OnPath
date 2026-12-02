@@ -25,7 +25,7 @@ import com.onpath.app.ui.progress.BesideSign
 import com.onpath.app.ui.progress.BesideCount
 
 /**
- * What loads in the background right now (owner: downloads must be visible and stoppable) – form B, "ich kann
+ * What loads in the background right now (owner: downloads must be visible and stoppable) – "ich kann
  * weitermachen" (owner 2026-11-19): map regions along the plan's route or a multi-day tour, the map ahead on a tour,
  * newer versions, routing data – anything the user is not waiting for in the wait window. [percent] = ONE number over
  * the whole action, every load of it together ([ActionPercent], each by its steps' learned shares), never back – the
@@ -133,8 +133,8 @@ object BackgroundAction {
 }
 
 /**
- * The sign beside the map (form B): a ring only – filled by the map areas counted, no number (VISION 2026-11-27). Plan: under the ☰
- * button; Navigate: under the status card; Settings → Offline maps. Tap → the details ([BackgroundDownloadSheet]).
+ * The sign beside the map: a ring only – filled by the map areas counted, no number (VISION 2026-11-27). Navigate: under the
+ * status card; Settings → Offline maps. Plan has its own sign top right ([MapBackground]). Tap → the details ([BackgroundDownloadSheet]).
  */
 @Composable
 fun BackgroundDownloadChip(ui: BackgroundDownloadUi, onClick: () -> Unit, modifier: Modifier = Modifier) =

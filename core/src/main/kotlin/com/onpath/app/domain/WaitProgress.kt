@@ -374,7 +374,7 @@ class PrepareProgress(private val defaultS: Int = DEFAULT_S) {
 }
 
 /**
- * Form B's ONE number (owner 2026-11-19, „einfach nur Prozent, muss aber passen für die gesamte Aktion“): every load of
+ * The background sign's ONE number (owner 2026-11-19, „einfach nur Prozent, muss aber passen für die gesamte Aktion“): every load of
  * the action together – each item weighted by its size, an item that leaves counts as done – 0..100, never back. The
  * action ends when nothing loads ([update] with no items). Thread-safe (the sign and the notification share one).
  */
@@ -396,7 +396,7 @@ class ActionPercent {
     private var lastRaw = -1.0
 
     /**
-     * The wait window (form A) closed while its loads go on (owner 2026-11-19 „A turns into B by itself“): the sign
+     * The wait window closed while its loads go on (owner 2026-11-19 „A turns into B by itself“): the sign
      * goes on from the window's [percent] – never below it, and moving with the rest of the action from there.
      */
     @Synchronized

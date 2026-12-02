@@ -13,14 +13,14 @@ import com.onpath.app.ui.progress.WaitWindowUi
 import com.onpath.strings.*
 
 /**
- * The wait window while the user waits for the map of a place (form A, owner 2026-11-19 „ich muss warten“): the first map
+ * The wait window while the user waits for the map of a place (owner 2026-11-19 „ich muss warten“): the first map
  * of their area, a point set / searched / tapped where there is no detailed map, a route computed while the visible map
  * has none ([MapLoadWait]), routing data. One frame: "Karte für deine Gegend", ONE bar 0–100 over all steps with its
  * number – each step its learned share ([StepShares]), never back, never standing ([OneBar]) –, at most 3 step rows
  * „vorbereitet · lädt Karte + Routendaten · einfügen“ (missing routing data is part of the loading step, never a 4th
  * row), the time left once it can be estimated, Cancel. Closes by itself only when everything is there; Cancel hides it, the
  * loading goes on (Chriss 2026-11-29). Background loads (the map for here when the app opens, route corridor, on tour, newer versions)
- * show the sign beside the map instead (form B).
+ * show a small sign instead (Plan: top right, [MapBackground]).
  */
 data class MapLoadUi(
     /** What happens: the running step (PREPARING / LOADING / FINISHING) or why it waits / failed. */

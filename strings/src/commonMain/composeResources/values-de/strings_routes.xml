@@ -13,7 +13,6 @@
     <string name="routes_data_download_paths">Wege für die Routenplanung laden (≈ 10 MB)</string>
 
     <string name="routes_activity_title">Aktivität</string>
-    <string name="routes_sac_title">Wanderschwierigkeit (SAC)</string>
     <string name="routes_sac_button_desc">T%1$d · %2$s</string>
     <string name="routes_sac_1_name">Wandern</string>
     <string name="routes_sac_1_text">Gut angelegter Weg, flach oder leicht geneigt. Keine Absturzgefahr. Turnschuhe genügen.</string>

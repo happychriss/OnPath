@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handle } from "../src/index.js";
-import { MAX_IDS, purgeQuota } from "../src/maps.js";
+import { MAX_IDS, MAX_STATUS_IDS, purgeQuota } from "../src/maps.js";
 import { fakeD1 } from "./fake-d1.js";
 
 const KEY = "test-key-123";
@@ -63,6 +63,17 @@ test("only the two calls, only their methods, only zoom-10 ids and known reasons
     assert.ok([400, 413].includes((await handle(post(bad), env)).status), JSON.stringify(bad).slice(0, 40));
   assert.equal((await handle(new Request(H + "/maps/v1/cells/status?ids=10-1-1,abc"), env)).status, 400);
   assert.equal(d.seen.length, 0, "nothing bad reached the doorman");
+});
+
+test("status takes up to 40 areas in one call (fewer calls per IP); a build request stays at 12", async () => {
+  const d = fakeDoorman();
+  const env = { MAP_KEY: KEY, DOORMAN: d.binding };
+  const ids = (n) => Array.from({ length: n }, (_, i) => `10-1-${i}`).join(",");
+  assert.equal(MAX_STATUS_IDS, 40);
+  assert.equal((await handle(new Request(H + "/maps/v1/cells/status?ids=" + ids(40)), env)).status, 200);
+  assert.equal((await handle(new Request(H + "/maps/v1/cells/status?ids=" + ids(41)), env)).status, 400);
+  assert.equal((await handle(post({ cells: ids(13).split(",") }), env)).status, 400);
+  assert.equal(d.seen.length, 1, "only the 40-area status reached the doorman");
 });
 
 test("no key (owner step not done): 503 not available, nothing sent", async () => {

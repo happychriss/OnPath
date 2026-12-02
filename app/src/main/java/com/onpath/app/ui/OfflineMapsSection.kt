@@ -54,7 +54,7 @@ data class OfflineMapsUi(
     val clearAllBlocked: String? = null,
     /** What the last Clean up / Clear all removed – a plain line on the page until it is left ([OfflineResult]). */
     val result: String? = null,
-    /** Something loads: the action's ONE percent (form B, the sign beside the map's number); null = nothing loads. */
+    /** Something loads: the action's ONE percent (the sign beside the map's number); null = nothing loads. */
     val action: Int? = null,
 )
 
@@ -130,7 +130,7 @@ fun OfflineMapsSection(ui: OfflineMapsUi, cb: OfflineMapsCallbacks, initialConfi
             // no intro: the page shows what is there
             if (!ui.available) Text(str(Res.string.maps_not_available), style = small, color = variant)
             ui.result?.let { Text(it, style = body, fontWeight = FontWeight.Medium) }
-            // what loads (form B, owner 2026-11-19): the same sign and number as beside the map, tap → its details
+            // what loads (owner 2026-11-19): the same sign and number as in Navigate, tap → its details
             ui.action?.let {
                 val (done, all) = BackgroundAction.shared.areas()
                 com.onpath.app.ui.progress.BesideSign(com.onpath.app.ui.progress.BesideCount.fraction(done, all),
