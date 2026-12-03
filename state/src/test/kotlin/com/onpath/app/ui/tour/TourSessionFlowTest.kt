@@ -876,6 +876,38 @@ class TourSessionFlowTest {
         assertEquals(AppMode.NAVIGATE, session.mode)
     }
 
+    /**
+     * The core promise (Chriss 2026-12-03 22:30, docs/design/save-paths.md): „Los geht's“ saves the plan under Geplant; replanning
+     * on the tour and „Weiter“ never change that saved route – the tour's copy of the plan it followed (`tour_plan`) has the new
+     * version. A second „Los geht's“ while the tour records is „Weiter“ too and saves nothing.
+     */
+    @Test fun replanningOnTourWithWeiterKeepsTheSavedRouteAndTheCopyHasTheNewVersion() {
+        create(); ui { follow.start() }
+        routeNow = routeFor(plan.points.toList())
+        ui { session.startNavigation() }
+        stepIo()
+        val saved = planned().single()
+        fun pts(w: List<com.onpath.app.gpx.GpxWaypoint>) = ids(w.map { GeoPoint(it.lat, it.lon) })
+        assertEquals("„Los geht's“ saved the plan as it was", "abcde", pts(saved.waypoints))
+        serviceTakes(); stepPc()
+        assertEquals("the copy starts as the plan at the start", "abcde", pts(db.getTourPlan(tour7)!!.waypoints))
+        // replan on the tour: a point out, the new route, „Weiter“
+        ui { session.enter(AppMode.PLAN) }
+        ui { planEdit.removePoint(3) }
+        routeNow = routeFor(plan.points.toList())
+        ui { session.continueNavigation() }
+        stepPc(); stepIo()
+        // „Los geht's“ again while recording: it is „Weiter“
+        ui { session.enter(AppMode.PLAN) }
+        ui { session.startNavigation() }
+        stepPc(); stepIo()
+        assertEquals("no second saved route", 1, planned().size)
+        val after = db.getTour(saved.id)!!
+        assertEquals("the saved route under Geplant is unchanged", "abcde", pts(after.waypoints))
+        assertEquals(saved.distanceM, after.distanceM, 0.0)
+        assertEquals("the tour's copy is the plan as replanned", "abce", pts(db.getTourPlan(tour7)!!.waypoints))
+    }
+
     /** Rule 22: an edited plan still routing: the result is followed when it is there ("follow next"), meanwhile only Navigate. */
     @Test fun continueOnAPlanStillRoutingAsksTheRunToFollowTheResultAndEntersNavigate() {
         runningTour()
