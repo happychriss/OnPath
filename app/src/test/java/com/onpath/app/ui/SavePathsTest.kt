@@ -89,7 +89,7 @@ class SavePathsTest {
      * buttons over a shown track. F1 as decided after the pictures (onpath.private#33, "zu kompliziert"): during a tour a
      * done tour / track tapped in My routes is followed at once (owner 2026-11-06 22:05, was "Dieser Tour folgen?") – no track sheet, the plan
      * sheet never shows a foreign tour as a status; "Als Plan übernehmen" lives in the row's ⋮. Without a tour the track
-     * sheet keeps green "Tour nachfahren" and blue "Als Plan übernehmen".
+     * sheet keeps green "Dieser Tour folgen" and blue "Als Plan übernehmen".
      */
     @Test fun aTrackTappedDuringATourOnlyAsksToFollow() {
         assertEquals(OpenAsk.FOLLOW_DURING_TOUR, RouteRules.openAsk(TourKind.RECORDED, 0, navigating = true, listOf(a, b), null))

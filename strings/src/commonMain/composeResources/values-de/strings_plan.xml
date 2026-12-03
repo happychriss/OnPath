@@ -213,7 +213,7 @@
     <string name="plan_stat_descent">Abstieg</string>
     <string name="plan_stat_time">Zeit</string>
     <string name="plan_close_track">Tour schließen</string>
-    <string name="plan_navigate_track_for">Tour nachfahren · %1$s</string>
+    <string name="plan_navigate_track_for">Dieser Tour folgen · %1$s</string>
     <string name="plan_busy_import">GPX wird importiert…</string>
     <string name="plan_busy_export">Export wird vorbereitet…</string>
     <string name="plan_busy_backup">Wird gesichert…</string>
