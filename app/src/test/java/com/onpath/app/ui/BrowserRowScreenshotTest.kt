@@ -47,6 +47,14 @@ abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
     }
     @Test fun justPairedWaiting() = justPaired(on.copy(browser = com.onpath.app.plansync.BrowserLink.WAITING, lastOkMs = 0, sinceMs = now), emptyList())
     @Test fun justPairedWithTours() = justPaired(on, tours.take(2))
+    /** Variant B (captain 2026-12-03, for Chriss to choose): the ring stays, the row says „Pläne kommen …“ until the tours are here. */
+    @Test fun justPairedPlansComingB() = paparazzi.snapshot {
+        OnPathTheme {
+            CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(on.copy(lastOkMs = now), now, arriving = true) {}) {
+                RoutesScreen(emptyList(), {}, {}, {}, {}, {}, liveNowMs = now, note = Notice(Txt.s(Res.string.sync_paired_plan), NoticeKind.INFO), onPull = {}, pulling = true)
+            }
+        }
+    }
     /** Tours there, but the filter hides all of them and nothing is under Zuletzt (device test 2026-11-30): the row stays. */
     @Test fun filteredToNothing() = paparazzi.snapshot {
         OnPathTheme {

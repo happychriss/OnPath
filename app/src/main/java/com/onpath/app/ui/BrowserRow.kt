@@ -53,7 +53,7 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
     companion object {
         fun shows(tab: RoutesTab) = tab == RoutesTab.PLANNED
 
-        fun of(s: SyncState, now: Long): BrowserRowUi {
+        fun of(s: SyncState, now: Long, arriving: Boolean = false): BrowserRowUi {
             SyncTrouble.attention(s)?.let { return BrowserRowUi(Kind.PROBLEM, Txt.s(Res.string.sync_menu_paired), SyncTrouble.reason(it)) }
             if (!s.paired || s.browser == BrowserLink.UNPAIRED)
                 return BrowserRowUi(Kind.OFFER, Txt.s(Res.string.routes_browser_plan), Txt.s(Res.string.routes_browser_connect))
@@ -62,6 +62,7 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
                 return BrowserRowUi(Kind.CONNECTED, Txt.s(Res.string.sync_menu_paired), Txt.s(Res.string.sync_waiting_browser))
             return BrowserRowUi(Kind.CONNECTED, Txt.s(Res.string.routes_browser_connected), when {
                 s.afterTour -> Txt.s(Res.string.sync_during_tour)
+                arriving -> Txt.s(Res.string.sync_plans_coming)
                 s.lastOkMs > 0 -> Txt.s(Res.string.sync_menu_synced, syncAgo(s.lastOkMs, now))
                 else -> null
             })
@@ -70,7 +71,9 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
 }
 
 /** The sync state and what a tap does; null = no browser row (screenshots of other things). [now] fixed = screenshots. */
-class BrowserEntry(val state: SyncState, val now: Long? = null, val landed: SyncNote? = null, val onLanded: () -> Unit = {}, val onOpen: () -> Unit)
+class BrowserEntry(val state: SyncState, val now: Long? = null, val landed: SyncNote? = null, val onLanded: () -> Unit = {},
+    /** Picture of variant B (captain 2026-12-03, not wired): just paired, the browser's plans not here yet. */
+    val arriving: Boolean = false, val onOpen: () -> Unit)
 
 val LocalBrowserEntry = compositionLocalOf<BrowserEntry?> { null }
 
@@ -102,7 +105,7 @@ fun BrowserRow(tab: RoutesTab, modifier: Modifier = Modifier, busy: Boolean = fa
     val now by produceState(e.now ?: System.currentTimeMillis(), e.now, e.state) {
         while (e.now == null) { value = System.currentTimeMillis(); delay(30_000) }
     }
-    val ui = BrowserRowUi.of(e.state, now)
+    val ui = BrowserRowUi.of(e.state, now, e.arriving)
     if (ui.kind == BrowserRowUi.Kind.OFFER) Offer(ui, e.onOpen, modifier) else State(ui, e.onOpen, modifier, busy, still = e.now != null)
 }
 
