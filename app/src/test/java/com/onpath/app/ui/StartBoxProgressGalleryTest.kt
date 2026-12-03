@@ -17,10 +17,9 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * PICTURES ONLY (captain 2026-12-03, Chriss 21:59 „lässt einen ahnungslos zurück“): the box before „Los geht’s“ while the
- * route's maps load, in two variants for Chriss to choose. 1: a bar in the box, the time under it when it is known.
- * 2: the box as today plus one line „3 von 7 …“. States: loading, loading without a time, done, no network. The texts
- * for „done“ and „no network“ are proposals (A / B), not product texts yet.
+ * The box before „Los geht’s“ while the route's maps load (Chriss 2026-12-03 21:59 „lässt einen ahnungslos zurück“,
+ * 22:50 „ich mag V1A“): a bar in the box with the count, the time under it when it is known; all here (sentence A) and
+ * no network (sentence B, grey bar). DE, EN, font 2.0.
  */
 abstract class StartBoxProgressGallery(fontScale: Float = 1f, private val boxWidth: Dp = 366.dp) {
     @get:Rule val paparazzi = ShotGallery.paparazzi(fontScale)
@@ -29,40 +28,27 @@ abstract class StartBoxProgressGallery(fontScale: Float = 1f, private val boxWid
         Box(Modifier.padding(start = MessagePlacement.GAP_DP.dp).width(boxWidth)) { MessageCard(m) }
     }
 
-    private fun missing(progress: MessageProgress?, title: String = Txt.s(Res.string.plan_maps_not_all)) = Message(MessageKind.FRAGE, title,
-        buttons = listOf(MessageButton(Txt.s(Res.string.common_cancel)) {}, MessageButton(Txt.s(Res.string.plan_bar_go)) {}.apply { icon = Icons.Filled.Warning }),
-        tone = ButtonTone.WARN, progress = progress)
-    private fun ready(title: String) = Message(MessageKind.FRAGE, title, buttons = listOf(MessageButton(Txt.s(Res.string.plan_bar_go)) {}), tone = ButtonTone.EDIT)
-    private val de get() = Locale.getDefault().language == "de"
+    private fun load(percent: Int, line: String?, paused: Boolean = false, offline: String? = null) =
+        com.onpath.app.ui.tour.StartBoxLoad(percent, line, paused, offline)
+    private fun box(maps: com.onpath.app.ui.tour.StartMaps, straight: Boolean = false, l: com.onpath.app.ui.tour.StartBoxLoad? = null) =
+        startMessage(com.onpath.app.ui.tour.StartBox(straight, maps), {}, {}, l)
     private fun count(done: Int, all: Int) = Txt.s(Res.string.maps_bg_areas_count, done, all)
-    private fun time(min: Int) = Txt.s(Res.string.maps_time_minutes, min)
-    private val doneA get() = if (de) "Alle Karten für die Route sind geladen." else "All maps for the route are loaded."
-    private val doneB get() = if (de) "Fertig – die Route ist offline verfügbar." else "Done – the route is available offline."
-    private val offA get() = if (de) "Kein Netz – die übrigen Karten laden, sobald du wieder online bist." else "No connection – the other maps load as soon as you are online."
-    private val offB get() = if (de) "Offline: 3 von 7 Karten da, der Rest kommt mit Netz." else "Offline: 3 of 7 maps here, the rest comes with a connection."
+    private val missing = com.onpath.app.ui.tour.StartMaps.MISSING
 
-    @Test fun variant1() = paparazzi.snapshot {
+    /** Loading with the time, without a reliable time, with the straight parts too. */
+    @Test fun loading() = paparazzi.snapshot {
         Gallery {
-            cell("V1 loading") { Slot(missing(MessageProgress(43, "${count(3, 7)} · ${time(2)}"))) }
-            cell("V1 loading, no time yet") { Slot(missing(MessageProgress(12, count(1, 7)))) }
+            cell("loading") { Slot(box(missing, l = load(43, "${count(3, 7)} · ${com.onpath.app.domain.TimeLeft.text(120)}"))) }
+            cell("loading, no time yet") { Slot(box(missing, l = load(12, count(1, 7)))) }
+            cell("straight parts + loading") { Slot(box(missing, straight = true, l = load(43, count(3, 7)))) }
         }
     }
 
-    @Test fun variant1End() = paparazzi.snapshot {
+    /** All came while it was open (sentence A, blue „Los geht’s“), and no network (sentence B, grey bar). */
+    @Test fun doneAndOffline() = paparazzi.snapshot {
         Gallery {
-            cell("V1 done (A)") { Slot(ready(doneA)) }
-            cell("V1 done (B)") { Slot(ready(doneB)) }
-            cell("V1 no network (A)") { Slot(missing(MessageProgress(43, count(3, 7), paused = true), offA)) }
-            cell("V1 no network (B)") { Slot(missing(MessageProgress(43, null, paused = true), offB)) }
-        }
-    }
-
-    @Test fun variant2() = paparazzi.snapshot {
-        Gallery {
-            cell("V2 loading") { Slot(missing(MessageProgress(null, count(3, 7)))) }
-            cell("V2 loading, no time yet") { Slot(missing(MessageProgress(null, count(1, 7)))) }
-            cell("V2 done (A)") { Slot(ready(doneA)) }
-            cell("V2 no network (A)") { Slot(missing(MessageProgress(null, count(3, 7)), offA)) }
+            cell("all here") { Slot(box(com.onpath.app.ui.tour.StartMaps.READY)) }
+            cell("no network") { Slot(box(missing, l = load(43, null, true, Txt.s(Res.string.plan_maps_offline_count, 3, 7)))) }
         }
     }
 }

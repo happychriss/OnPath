@@ -272,4 +272,6 @@
     <string name="plan_slow_wait">Weiter warten</string>
     <string name="plan_menu_record_without_plan">Nur aufzeichnen</string>
     <string name="plan_menu_help">Hilfe</string>
+    <string name="plan_maps_all_here">Alle Karten für die Route sind geladen.</string>
+    <string name="plan_maps_offline_count">Offline: %1$d von %2$d Karten da, der Rest kommt mit Netz.</string>
 </resources>
