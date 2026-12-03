@@ -441,7 +441,7 @@
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "e04870f7b1a2cd62166e664f3781f6a9d0fa10e3"
+      "blob": "bb27aff4990f02283cb8b8ddcb061710e85672c2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/RouteReveal.kt",
