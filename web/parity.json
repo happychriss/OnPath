@@ -3913,6 +3913,14 @@
         "waitedMs >= (if (paused) PAUSE_MS else BOX_MS) -> BOX",
         "waitedMs >= LOOP_MS && !menu -> LOOP"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/recording/PlanWalkWatch.kt": {
+      "blob": "0a0a72e59589fd9fb981edfa40540a139b91f4d1",
+      "perf": [
+        "/** Fixes worse than this are ignored (as [PauseWatch.MAX_ACCURACY_M]). */",
+        "const val MAX_ACCURACY_M = PauseWatch.MAX_ACCURACY_M",
+        "if (reminded || accuracyM.isNaN() || accuracyM > MAX_ACCURACY_M) return false"
+      ]
     }
   },
   "refs": {
