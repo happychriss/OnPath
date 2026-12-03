@@ -54,7 +54,7 @@
         "web/app/src/position.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "60a3c1d4f4a524b405c692249da51360bbf05a57"
+      "blob": "3e4950222a35d2a5fa7694bcd685d71cc6f5d91a"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/recording/GpsStatus.kt",
