@@ -128,7 +128,7 @@ fun MapHost(
         var idleListener: MapView.OnDidBecomeIdleListener? = null
         var frameListener: MapView.OnDidFinishRenderingFrameListener? = null
         mapView.getMapAsync { map ->
-            idleListener = MapView.OnDidBecomeIdleListener { shownPois.onMapIdle(map, mapView) }.also { mapView.addOnDidBecomeIdleListener(it) }
+            idleListener = MapView.OnDidBecomeIdleListener { vm.mapData.onMapIdle(); shownPois.onMapIdle(map, mapView) }.also { mapView.addOnDidBecomeIdleListener(it) }
             frameListener = MapView.OnDidFinishRenderingFrameListener { fully, _, _ -> shownPois.onMapFrame(map, mapView, fully) }
                 .also { mapView.addOnDidFinishRenderingFrameListener(it) }
             val (lat, lon, zoom) = vm.initialCamera()

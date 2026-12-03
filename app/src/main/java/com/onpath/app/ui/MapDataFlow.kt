@@ -224,9 +224,18 @@ class MapDataFlow(
 
     /** The map style loaded from [dir]: when it is a cell store generation, older generations can go (R-16). */
     fun onMapStyleLoaded(dir: java.io.File?) {
-        val gen = com.onpath.app.cells.CellStore.generationOf(dir) ?: return
+        val gen = com.onpath.app.cells.CellStore.generationOf(dir)
+        styledGen = gen ?: cells.generation.value // a style not from the map store: nothing of the store to wait for
+        gen ?: return
         scope.launch(Dispatchers.IO) { cells.confirmLoaded(gen) }
     }
+
+    /** The map is idle (drawn): the style loaded last is on screen ([readyHold]). */
+    fun onMapIdle() { if (styledGen > drawnGen) drawnGen = styledGen }
+    @Volatile private var styledGen = -1
+    @Volatile private var drawnGen = -1
+    /** The wait window stays at 100 until the map drew the new map store (no white between them, Chriss 2026-12-03). */
+    private val readyHold = MapReadyHold()
 
     /** The map could not load from [dir]: if that is a cell store generation, go back to the previous one. */
     fun rollbackMapCells(dir: java.io.File?): Boolean {
@@ -363,11 +372,11 @@ class MapDataFlow(
         val ui = mapWaits.tick(key, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, MapBeside.left(focus, cells::state, cells::knownSize, if (r == null) routingData.status else null)) }
             ?.copy(here = here, asked = focus.isNotEmpty(), multiDay = many, mobile = !cells.unmetered(), route = focus.count { loadTags[it]?.why == LoadWhy.ROUTE } * 2 > focus.size)
         if (ui == null && key == "modal") { loadModalFor = emptySet(); multiDayModal = false } // everything there
-        return ui
+        return readyHold.next(ui, now, behind = drawnGen < cells.generation.value)
     }
 
     /** Modal (failed) → Close: the modal goes; the card shows the failure with Retry. */
-    fun hideLoadModal() { loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop() }
+    fun hideLoadModal() { loadModalFor = emptySet(); routingModal = false; multiDayModal = false; mapWaits.drop(); readyHold.drop() }
     private fun leaveRoute(keep: Set<com.onpath.app.cells.CellId>) { if (loadModalFor.isNotEmpty()) { loadModalFor = RouteWaitRule.left(loadModalFor, { loadTags[it]?.why == LoadWhy.ROUTE }, keep); if (loadModalFor.isEmpty()) { multiDayModal = false; mapWaits.drop() } } }
     /* a trip's other days load behind the window ([loadTourMaps], MD-11) */ private var multiDayModal by mutableStateOf(false); val background = MapBackgroundState(cellsOf, { routingData }, { progressMemory.shares }, { loadTags[it]?.why == LoadWhy.ROUTE }, { cellJob?.why == com.onpath.app.cells.CellWhy.HERE }) // sent to the background (F-PLAN-33)
 
@@ -509,7 +518,7 @@ class MapDataFlow(
     fun cancelLoadModal() {
         Problems.trace("cells", "Loading window hidden, ${loadModalFor.size} region(s)${if (routingModal) " + routing data" else ""} load on")
         // the first map of the area too ([firstMapWait]): the same areas do not open it again
-        background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false
+        background.hide(loadModalFor + (if (firstMapWait) cellJob?.cells.orEmpty() else emptyList())); background.takeOver(mapWaits); firstMapHidden = firstMapHidden + cellJob?.cells.orEmpty(); firstMapWait = false; readyHold.drop()
         hideLoadModal()
     }
 
