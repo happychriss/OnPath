@@ -31,7 +31,12 @@ Das Pixel 8 wurde nicht angefasst.
 - `nav_notif_paused_in_plan` („Weiterfahren“): „tippen zum Weiter“ ist kein Deutsch, braucht deinen Satz.
 - Wanderer „fahren“ noch in: „✓ gefahren 2.12.“, „Tour nachfahren“.
 - Die Datenschutzseite der App hat einen anderen Standortsatz als der erste Start.
-- „Etwas ist schiefgegangen“ kam einmal beim Standort-Teilen, obwohl der Link ging; Ursache ungelesen.
+- „Etwas ist schiefgegangen“ beim Bilderlauf: kein Fehler beim Teilen; die Meldung kam von einem absichtlich falschen
+  GPX-Import des Bild-Helfers (file://, keine Leserechte).
+- **Neu, Kartenbau:** auf dem Emulator zweimal „g000020 unreadable“ – eine leere JSON-Datei beim Einbau einer Karte;
+  die App nahm die ältere Fassung, nichts ging verloren. Ursache nicht untersucht.
+- **Planer ausgeliefert**: Build 74863118e0ee, alle Jobs grün. Der Rauchtest am Live-Planer wurde übersprungen (das
+  Access-Token fehlt): belegt ist, dass der neue Stand draußen ist, nicht, dass er dort läuft. Bitte einmal öffnen.
 - 145 Zweige stehen noch; 69 gemergte hast du selbst gelöscht. Die Rollen dürfen nicht löschen.
 - Echter Kartenserver: unberührt. Alle Tester hängen am Test-Kartenserver, weil das Release die Debug-Variante ist.
 
