@@ -104,37 +104,54 @@ class SyncDriverTest {
         assertEquals(listOf("tours []"), host.log)
     }
 
-    /** Paired: the spinner runs until the first tours come – the pairing's own pass (it finds nothing yet) does not end it. */
-    @Test fun afterPairingTheSpinnerWaitsForTheFirstToursAndAsksEveryFewSeconds() {
+    /**
+     * Paired (Chriss 2026-12-03: „abgeglichen gerade eben“ while the ring went on ~10 s): the ring ends with the first
+     * answer, with or without tours – the row then says the truth. Asking every few seconds goes on quietly; tours that
+     * come a moment later are in the list at once, the ring does not come back.
+     */
+    @Test fun afterPairingTheRingEndsWithTheFirstAnswerAndAskingGoesOnQuietly() {
         driver.awaitFirst()
         assertTrue(driver.pulling)
-        driver.onReport(done(manual = true)) // the pairing's own pass
-        assertTrue("the browser has not sent its tours yet", driver.pulling)
+        driver.onReport(done(manual = true)) // the pairing's own pass: no tours yet
+        assertFalse("the first answer ends the ring", driver.pulling)
         assertEquals(SyncDriver.FIRST_MS, wake())
         assertEquals(listOf("first tours"), engine.asked)
         driver.onReport(brought())
-        assertFalse("they are here", driver.pulling)
-        assertEquals(listOf("tours []"), host.log)
+        assertEquals("the browser's tours are in the list", listOf("tours []"), host.log)
+        assertFalse("the ring did not come back", driver.pulling)
+        assertTrue("nothing more is asked for them", sleepers.isEmpty())
     }
 
-    /** The browser has no tours: the spinner does not run on for the whole time. */
-    @Test fun aBrowserWithoutToursEndsTheWait() {
+    /** The browser has no tours: no ring after the first answer, and the quiet asking stops after a few empty passes. */
+    @Test fun aBrowserWithoutToursEndsTheAskingToo() {
         engine.state.value = SyncState(paired = true, browser = com.onpath.app.plansync.BrowserLink.CONNECTED)
         driver.awaitFirst()
-        repeat(SyncDriver.FIRST_EMPTY_PASSES) { assertTrue(driver.pulling); driver.onReport(done()) }
+        driver.onReport(done())
+        assertFalse(driver.pulling)
+        repeat(SyncDriver.FIRST_EMPTY_PASSES - 1) { assertTrue("still asks", sleepers.isNotEmpty()); driver.onReport(done()) }
+        assertTrue("asking ended", sleepers.isEmpty())
         assertFalse(driver.pulling)
     }
 
-    /** Not seen yet, its empty passes say nothing; the net under it ends the wait. */
-    @Test fun whileTheBrowserIsNotSeenOnlyTheTimeEndsTheWait() {
+    /** Not seen yet: the ring ends with the first answer too; the quiet asking runs until its time. */
+    @Test fun whileTheBrowserIsNotSeenTheRingEndsWithTheFirstAnswer() {
         engine.state.value = SyncState(paired = true, browser = com.onpath.app.plansync.BrowserLink.WAITING)
         driver.awaitFirst()
-        repeat(20) { driver.onReport(done()) }
-        assertTrue(driver.pulling)
+        driver.onReport(done())
+        assertFalse(driver.pulling)
+        var t = 0L
+        while (sleepers.isNotEmpty() && t < 2 * SyncDriver.PULL_SPIN_MAX_MS) t += wake()
+        assertTrue("at most the pull's time", t <= SyncDriver.PULL_SPIN_MAX_MS)
+        assertFalse(driver.pulling)
+    }
+
+    /** No answer at all: the net under it still ends the ring. */
+    @Test fun withoutAnyAnswerTheTimeEndsTheRing() {
+        driver.awaitFirst()
         var t = 0L
         while (driver.pulling && t < 2 * SyncDriver.PULL_SPIN_MAX_MS) t += wake()
         assertFalse(driver.pulling)
-        assertTrue("at most the pull's time", t <= SyncDriver.PULL_SPIN_MAX_MS)
+        assertTrue(t <= SyncDriver.PULL_SPIN_MAX_MS)
     }
 
     /** Offline, or a tour records: no spinner that promises something. */

@@ -38,15 +38,17 @@ abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
         }
     }
     /** The seconds between „Verbunden“ and the first tour (Chriss 2026-11-30 21:15): one ring in the browser row in place of › (captain 2026-12-02, A) – it covers nothing; never „Noch keine Pläne“. */
-    private fun justPaired(s: SyncState, list: List<Tour>) = paparazzi.snapshot {
+    private fun justPaired(s: SyncState, list: List<Tour>, ring: Boolean = true) = paparazzi.snapshot {
         OnPathTheme {
             CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(s, now) {}) {
-                RoutesScreen(list, {}, {}, {}, {}, {}, liveNowMs = now, note = Notice(Txt.s(Res.string.sync_paired_plan), NoticeKind.INFO), onPull = {}, pulling = true)
+                RoutesScreen(list, {}, {}, {}, {}, {}, liveNowMs = now, note = Notice(Txt.s(Res.string.sync_paired_plan), NoticeKind.INFO), onPull = {}, pulling = ring)
             }
         }
     }
     @Test fun justPairedWaiting() = justPaired(on.copy(browser = com.onpath.app.plansync.BrowserLink.WAITING, lastOkMs = 0, sinceMs = now), emptyList())
-    @Test fun justPairedWithTours() = justPaired(on, tours.take(2))
+    @Test fun justPairedWithTours() = justPaired(on, tours.take(2), ring = false)
+    /** Paired, the first answer came without tours (Chriss 2026-12-03): no ring beside „abgeglichen gerade eben“. */
+    @Test fun justPairedNoTours() = justPaired(on.copy(lastOkMs = now), emptyList(), ring = false)
     /** Tours there, but the filter hides all of them and nothing is under Zuletzt (device test 2026-11-30): the row stays. */
     @Test fun filteredToNothing() = paparazzi.snapshot {
         OnPathTheme {

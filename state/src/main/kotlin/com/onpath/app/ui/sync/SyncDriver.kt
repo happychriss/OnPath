@@ -105,14 +105,17 @@ class SyncDriver(
         pullTimeout = scope.launchSafe("app", "pullSync timeout") { sleep(PULL_SPIN_MAX_MS); pulling = false }
     }
 
-    /** Just paired in Meine Touren ([awaitFirst]): the pull's spinner runs until the browser's first tours are here. */
+    /** Just paired in Meine Touren ([awaitFirst]): a pass every few seconds until the browser's first tours are here. */
     private var awaiting = false
     private var emptyPasses = 0
 
     /**
-     * Just paired, Meine Touren in front (Chriss 2026-11-30 21:15): the spinner runs and a pass comes every [FIRST_MS] until
-     * the first tours are here – the browser sends them a moment after it saw the phone. Ends too when the browser is there
-     * and has nothing ([FIRST_EMPTY_PASSES]), when a pass does not reach the server, and after [PULL_SPIN_MAX_MS].
+     * Just paired, Meine Touren in front (Chriss 2026-11-30 21:15): a pass comes every [FIRST_MS] until the first tours
+     * are here – the browser sends them a moment after it saw the phone. The ring shows only until the first answer
+     * (Chriss 2026-12-03: „abgeglichen gerade eben“ beside a ring that went on ~10 s; captain: the row and the ring never
+     * disagree) – the asking goes on quietly, tours that come later are in the list at once. The asking ends when the
+     * browser is there and has nothing ([FIRST_EMPTY_PASSES]), when a pass does not reach the server, and after
+     * [PULL_SPIN_MAX_MS] – that time also ends a ring no answer ended.
      */
     fun awaitFirst() {
         if (!SyncPoll.pullStarts(engine.state.value.paired, recording = isRecording(), quiet = engine.quiet())) return
@@ -131,6 +134,7 @@ class SyncDriver(
     private fun endWait() { awaiting = false; pulling = false; pullTimeout?.cancel() }
 
     private fun awaited(r: SyncReport) {
+        if (SyncPoll.ok(r) != null) pulling = false // the first answer ends the ring; the asking goes on quietly
         val seen = engine.state.value.browser == BrowserLink.CONNECTED
         when {
             r.result?.toursChanged == true || r.ended || SyncPoll.ok(r) == false || !engine.state.value.paired -> endWait()
