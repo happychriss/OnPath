@@ -381,7 +381,7 @@ class CoreFieldE2ETest : E2EBase() {
     /**
      * Chriss 2026-12-03 22:30–22:37, option A („Geplant ändert sich nur beim Speichern“, replaces the owner's rule of 2026-11-07
      * that updated the route in place): a saved plan changed and started again with "Los geht's" leaves THAT route as it was
-     * saved; the tour's copy (tour_plan) is the changed plan; after the end the plan is not under Entwurf – it is with the tour.
+     * saved; the tour's copy (tour_plan) is the changed plan; a short recording (0 m here) is not kept, so its plan goes under Entwurf.
      */
     @Test fun losGehtsWithAChangedSavedPlanKeepsItAndTheTourHasTheChange() {
         val planId = startOnANewPlan()
@@ -412,9 +412,14 @@ class CoreFieldE2ETest : E2EBase() {
         scenario.onActivity { vm(it).tourEnd.endTour() }
         waitUntil("the tour has ended", 20_000) { !recording() }
         waitUntil("back at the start", 10_000) { waypointCount() == 0 }
-        var draftWithChange = true
-        scenario.onActivity { draftWithChange = vm(it).routes.tours.any { t -> t.draft && t.waypoints.map { w -> w.lat to w.lon } == key(changed) } }
-        assertFalse("the changed plan is not under Entwurf – it is with the tour", draftWithChange)
+        // the emulator stands still: a 0 m tour is a short recording – it goes to the recycle bin, nothing was walked, so the
+        // changed plan was dropped and IS an Entwurf („Entwurf hat nur, was du verworfen hast“); a tour kept in Gemacht holds
+        // it instead (TourSessionFlowTest.losGehtsOnAChangedSavedRouteKeepsItTheCopyHasTheChangeAndTheEndMakesNoDraft)
+        waitUntil("the short tour's changed plan is under Entwurf", 10_000) {
+            var d = false
+            scenario.onActivity { d = vm(it).routes.tours.any { t -> t.draft && t.waypoints.map { w -> w.lat to w.lon } == key(changed) } }
+            d
+        }
         assertEquals("the saved route is still as it was saved", key(old), db.getTour(planId)!!.waypoints.map { it.lat to it.lon })
         db.deleteTour(planId)
     }
