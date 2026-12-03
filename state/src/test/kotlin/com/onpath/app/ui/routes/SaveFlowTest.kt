@@ -403,8 +403,11 @@ class SaveFlowTest {
         assertEquals("rename: both see the new name", listOf("backup:Third", "sync:Third"), app.namesAtCall)
     }
 
-    /** `overwriteSaved`'s own guard: "Los geht's" reads the old version on io (saving still false) while Save's overwrite starts. */
-    @Test fun anOverwriteWhileLosGehtsStillReadsTheOldVersionWritesOnce() {
+    /**
+     * The old guard (an overwrite while "Los geht's" still read the version before) has nothing left to guard since Chriss
+     * 2026-12-03: "Los geht's" on a changed saved route reads and writes nothing; Save's overwrite after it writes once.
+     */
+    @Test fun losGehtsOnAChangedSavedRouteWaitsForNothingAndSaveStillOverwritesOnce() {
         val maker = App()
         maker.draw(a, b); maker.saveAs(proposalName)
         val io = ManualExecutor("io")
@@ -413,7 +416,7 @@ class SaveFlowTest {
         app.plan.edit { add(c) }
         app.log.clear()
         app.save.atTourStart()
-        assertEquals("the read of the version before waits on io", 1, io.size)
+        assertEquals("nothing waits on io", 0, io.size)
         app.save.request(); app.save.confirm(proposalName)
         io.runAll()
         val id = planned().single().id
@@ -689,27 +692,27 @@ class SaveFlowTest {
     }
 
     /**
-     * From PlanAutoSaveTest.aSavedPlanChangedSinceUpdatesTheOriginal (deleted in the test clean-up G04, 2026-11-19; the rule line stays in TourEndPathsTest):
-     * Owner 2026-11-07: a loaded saved plan changed and started with "Los geht's" updates the ORIGINAL route (like
-     * ☰ Plan speichern) – no "Name (2)" copies; the version before goes under Zuletzt.
+     * Chriss 2026-12-03 22:30–22:37, option A („Geplant ändert sich nur beim Speichern“) – replaces the owner's rule of 2026-11-07
+     * (the original was updated, its version before went under Zuletzt): a loaded saved plan changed and started with "Los geht's"
+     * leaves the saved route as it was – no write, no "Name (2)", no Entwurf; the plan stays unsaved on the map (the tour's copy has it).
      */
-    @Test fun losGehtsOnASavedPlanChangedSinceUpdatesTheOriginalAndKeepsTheVersionBefore() {
+    @Test fun losGehtsOnASavedPlanChangedSinceLeavesTheRouteAsItWasSaved() {
         val maker = App()
         maker.draw(a, b); maker.saveAs(proposalName)
         val original = planned().single()
         val app = App()
         app.open(original)
         app.plan.edit { add(c) }
+        app.log.clear()
         app.save.atTourStart()
         val stored = planned().single()
-        assertEquals("the original route is updated – no \"Name (2)\"", listOf(proposalName), planned().map { it.name })
+        assertEquals("no other route", listOf(proposalName), planned().map { it.name })
         assertEquals(original.id, stored.id)
-        assertEquals(listOf(a, b, c), stored.points())
-        assertEquals(listOf(a, b, c), lineOf(stored.id))
-        val kept = drafts().single()
-        assertEquals("the version before goes under Zuletzt", proposalName, kept.name)
-        assertEquals(listOf(a, b), kept.points())
-        assertFalse(app.plan.unsaved)
+        assertEquals("the saved route stays as it was saved", listOf(a, b), stored.points())
+        assertEquals(listOf(a, b), lineOf(stored.id))
+        assertEquals("no Entwurf", emptyList<Tour>(), drafts())
+        assertEquals("no backup or sync write", emptyList<String>(), app.log.filter { it.startsWith("backup") || it.startsWith("sync") })
+        assertTrue("the plan on the map is still the changed one", app.plan.unsaved)
     }
 
     @Test fun losGehtsOnASavedPlanAsItIsDoesNothingAndOnNoPlanNothingEither() {

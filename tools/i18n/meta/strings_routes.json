@@ -403,7 +403,7 @@
   },
   "routes_section_recent": {
     "area": "My routes",
-    "context": "Section header in My routes → Planned: plans kept by themselves when they left the map (owner 2026-11-06); shown in capitals",
+    "context": "Section header in My routes → Planned: the one plan kept by itself when it was dropped from the map (owner 2026-11-06; „Entwurf“ / „Draft“ instead of „Zuletzt“, Chriss 2026-12-03: Entwurf has only what was dropped); shown in capitals",
     "priority": 2,
     "confidence": "sicher"
   },

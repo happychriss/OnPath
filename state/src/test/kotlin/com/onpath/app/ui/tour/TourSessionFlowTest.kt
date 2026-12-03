@@ -216,7 +216,7 @@ class TourSessionFlowTest {
         override fun planPoints(id: Long) = error("not used")
         override fun tourTimes() = error("not used")
         override fun listTours(): List<Tour> = error("not used")
-        override fun getTourPlan(id: Long) = error("not used")
+        override fun getTourPlan(id: Long) = db.getTourPlan(id)
     }
     private val routesStore = object : RoutesStore {
         override fun listTours() = db.listTours()
@@ -230,6 +230,8 @@ class TourSessionFlowTest {
     private val routes = RoutesState(routesStore, clock = { 5_000L })
 
     private fun planned() = db.listTours().filter { it.kind == TourKind.PLANNED && !it.draft }
+    /** Every time the plan went under Entwurf (`PlanEditHost.keepAsDraft`), with its reason. */
+    private val keptDrafts = ArrayList<String>()
     private fun filesNow() = if (::files.isInitialized) ids(files.load().follow?.second?.filter { it in letters }) else "-"
     /** What the app holds, for a log line: the mode, Save's dialog, the files, the recording. */
     private fun st() = "mode=${session.mode} save=${save.ask != null} files=${filesNow()} rec=${client.state.value?.tourId}"
@@ -364,7 +366,7 @@ class TourSessionFlowTest {
             override fun menuAction(what: String): Int? = null
             override fun setRoutingSpot(spot: GeoPoint?) = Unit
             override fun loadMapsForNewPoints(before: List<GeoPoint>) = Unit
-            override fun keepAsDraft(why: String) = Unit
+            override fun keepAsDraft(why: String) { keptDrafts += why }
             override fun routeLine(): List<GeoPoint>? = routeNow?.points
             override fun recalc() = editsHost.replan()
             override fun restoreActivity(c: PlanStatus.Cause.ActivityChange) = Unit
@@ -472,7 +474,8 @@ class TourSessionFlowTest {
             override fun tourChanged(id: Long) = Unit
             override fun clearInterruptedNote() = Unit
             override val planPoints: Int get() = plan.points.size
-            override fun clearPlan() { log += "clearPlan"; planEdit.clearPlan() }
+            override val planPointList get() = plan.points.toList()
+            override fun clearPlan(keepDraft: Boolean) { log += "clearPlan"; if (keepDraft) planEdit.clearPlan() else planEdit.clearPlanKeptByTour() }
             override var routeBackAsk: Boolean
                 get() = planEdit.routeBackAsk
                 set(v) { planEdit.routeBackAsk = v }
@@ -906,6 +909,37 @@ class TourSessionFlowTest {
         assertEquals("the saved route under Geplant is unchanged", "abcde", pts(after.waypoints))
         assertEquals(saved.distanceM, after.distanceM, 0.0)
         assertEquals("the tour's copy is the plan as replanned", "abce", pts(db.getTourPlan(tour7)!!.waypoints))
+    }
+
+    /**
+     * The save concept (Chriss 2026-12-03 22:30–22:37, option A with Entwurf): Geplant changes only by saving – „Los geht's“ on a
+     * saved route changed before the start leaves that route as it is; Gemacht has what was walked (the tour's copy in
+     * `tour_plan` is the changed plan); Entwurf has only what was dropped – after the tour's end the plan does not go there.
+     */
+    @Test fun losGehtsOnAChangedSavedRouteKeepsItTheCopyHasTheChangeAndTheEndMakesNoDraft() {
+        create(); ui { follow.start() }
+        fun pts(w: List<com.onpath.app.gpx.GpxWaypoint>) = ids(w.map { GeoPoint(it.lat, it.lon) })
+        val stops = plan.points.toList().map { com.onpath.app.gpx.GpxWaypoint(it.lat, it.lon, null) }
+        val saved = db.insertTour(TourKind.PLANNED, "Rosellen", "HIKE", 3, waypoints = stops, uuid = "uuid-rosellen")
+        ui { routes.show(routes.load()); plan.setSaved("Rosellen", saved, plan.points.toList()) }
+        // changed before the start: d out
+        ui { planEdit.removePoint(3) }
+        routeNow = routeFor(plan.points.toList())
+        ui { session.startNavigation() }
+        stepIo()
+        serviceTakes(); stepPc()
+        assertEquals("no other saved route", listOf(saved), planned().map { it.id })
+        assertEquals("the saved route stays as it was saved", "abcde", pts(db.getTour(saved)!!.waypoints))
+        assertEquals("the tour's copy is the plan walked", "abce", pts(db.getTourPlan(tour7)!!.waypoints))
+        // the end: saved, the plan leaves the map – not under Entwurf, it is with the tour
+        keptDrafts.clear()
+        ui { end.start() }
+        ui { end.endTour() }
+        client.finish(tour7)
+        stepIo(); stepPc(); stepIo()
+        assertEquals("the plan was cleared", 0, plan.points.size)
+        assertEquals("no Entwurf at the end: the plan is with the tour", emptyList<String>(), keptDrafts)
+        assertEquals("the saved route is still as it was saved", "abcde", pts(db.getTour(saved)!!.waypoints))
     }
 
     /** Rule 22: an edited plan still routing: the result is followed when it is there ("follow next"), meanwhile only Navigate. */

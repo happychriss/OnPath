@@ -64,7 +64,7 @@
     <string name="routes_saved_open">In My tours ›</string>
     <string name="routes_short_recording_title">Short recording (%1$s)</string>
     <string name="routes_short_recording_text">Moved to the recycle bin. It can be restored for %1$d days.</string>
-    <string name="routes_section_recent">Recent</string>
+    <string name="routes_section_recent">Draft</string>
     <string name="routes_section_saved">Saved</string>
     <string name="routes_only">only %1$s</string>
     <plurals name="routes_more_with">

@@ -328,8 +328,13 @@ open class PlanEditState(
      * running is cancelled and its result ignored (recalc → a new [RouteRun.gen]).
      * A followed copy of this plan goes too, unless a recording is using it right now.
      */
-    fun clearPlan() {
-        host.keepAsDraft("cleared")
+    fun clearPlan() = clear(keepDraft = true)
+
+    /** [clearPlan] at a tour's end whose tour keeps this plan (its `tour_plan` copy): not under Entwurf as well (Chriss 2026-12-03). */
+    fun clearPlanKeptByTour() = clear(keepDraft = false)
+
+    private fun clear(keepDraft: Boolean) {
+        if (keepDraft) host.keepAsDraft("cleared")
         Problems.trace("plan", "Clear route: plan ${waypoints.size} → 0 points" + if (host.touring()) " (tour running)" else "")
         val planLine = host.routeLine()
         host.newPlan(waypoints.toList())

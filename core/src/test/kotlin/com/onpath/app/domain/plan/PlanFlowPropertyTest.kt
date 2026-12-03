@@ -36,9 +36,8 @@ class PlanFlowPropertyTest {
         val storeShadow = LinkedHashMap<String, List<GeoPoint>>()
         /** The saved route the plan on the map belongs to (loaded or saved), null = none. */
         var linked: String? = null
-        /** Zuletzt: versions a tour start replaced (never lost). */
-        val drafts = ArrayList<List<GeoPoint>>()
-        var overwrites = 0
+        /** Tour starts with a changed saved plan: the saved route stayed as it was (Chriss 2026-12-03, option A). */
+        var keptAsSaved = 0
         var recording = false
         var followed: List<GeoPoint>? = null
         var endedByEmpty = false
@@ -155,15 +154,15 @@ class PlanFlowPropertyTest {
                     steps += "save $k"
                 }
                 Op.TOUR_START -> if (!recording) {
-                    // "Los geht's" with a loaded saved plan changed since: the route is updated in place, its version
-                    // before goes under Zuletzt (owner 2026-11-07 – no "Name (2)")
+                    // "Los geht's" with a loaded saved plan changed since: the saved route stays as it was saved (Chriss
+                    // 2026-12-03, option A – Geplant changes only by saving; the walked version is the tour's copy)
                     val k = linked
                     val stored = k?.let { store[it] }
-                    if (k != null && stored != null && n >= 2 && stored != points.toList() &&
-                        PlanAutoSave.atStart(n, unsaved = true, changesASavedPlan = true) == PlanAutoSave.AtStart.SAVE_OVERWRITE) {
-                        drafts += stored
-                        store[k] = points.toList(); storeShadow[k] = points.toList(); overwrites++
-                        steps += "tour start: \"$k\" updated, its version before under Zuletzt"
+                    if (k != null && stored != null && n >= 2 && stored != points.toList()) {
+                        assertEquals("a changed saved plan is not saved at the start", PlanAutoSave.AtStart.NOTHING,
+                            PlanAutoSave.atStart(n, unsaved = true, changesASavedPlan = true))
+                        keptAsSaved++
+                        steps += "tour start: \"$k\" stays as it was saved"
                     }
                     recording = true; endedByEmpty = false
                     followed = if (n >= 2) points.toList() else null
@@ -221,7 +220,7 @@ class PlanFlowPropertyTest {
         var flows = 0
         var fromHere = 0
         var emptied = 0
-        var overwrites = 0
+        var keptAsSaved = 0
         for (seed in 1..300) {
             val f = Flow(seed)
             try {
@@ -233,8 +232,8 @@ class PlanFlowPropertyTest {
                 throw AssertionError("seed $seed after: ${f.steps.takeLast(12).joinToString(" · ")}", e)
             }
             flows++
-            fromHere += f.fromHere; emptied += f.emptied; overwrites += f.overwrites
-            assertEquals("every version a tour start replaced is under Zuletzt", f.overwrites, f.drafts.size)
+            fromHere += f.fromHere; emptied += f.emptied; keptAsSaved += f.keptAsSaved
+            assertEquals("the saved routes are only what Save wrote", f.storeShadow, f.store)
         }
         val ms = (System.nanoTime() - t0) / 1_000_000
         assertTrue("300 flows of 120 steps in under 2 s (took $ms ms)", ms < 2_000)
@@ -242,8 +241,8 @@ class PlanFlowPropertyTest {
         // the flows really reach the one-point rule (both ways), not only plain edits
         assertTrue("one point left → position → point happened ($fromHere×)", fromHere > 0)
         assertTrue("one point left → the plan emptied happened ($emptied×)", emptied > 0)
-        // and the tour start with a changed saved plan (owner 2026-11-07: update in place)
-        assertTrue("a changed saved plan updated at the tour start ($overwrites×)", overwrites > 0)
+        // and the tour start with a changed saved plan (Chriss 2026-12-03: the saved route stays as it was)
+        assertTrue("a tour start with a changed saved plan happened ($keptAsSaved×)", keptAsSaved > 0)
     }
 
     @Test

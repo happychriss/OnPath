@@ -114,13 +114,14 @@ class SavePathsTest {
     }
 
     /**
-     * Owner 2026-11-07: a loaded saved plan changed and started with "Los geht's" updates the ORIGINAL route (like
-     * ☰ Plan speichern) – no "Name (2)" copies; the version before goes under Zuletzt.
+     * Chriss 2026-12-03 22:30–22:37 (option A, replaces the owner's rule of 2026-11-07 that updated the original): a loaded saved
+     * plan changed and started with "Los geht's" is NOT saved – the saved route stays as it was, the walked version is the
+     * tour's copy (tour_plan).
      * (The one-line rule of the deleted PlanAutoSaveTest; owner 2026-11-06: the tour and the plan are two things, like Komoot / Strava –
      * the behaviour is SaveFlowTest.losGehtsOnASavedPlanChangedSince… on the real slice.)
      */
-    @Test fun aSavedPlanChangedSinceUpdatesTheOriginal() =
-        assertEquals(PlanAutoSave.AtStart.SAVE_OVERWRITE, PlanAutoSave.atStart(points = 3, unsaved = true, changesASavedPlan = true))
+    @Test fun aSavedPlanChangedSinceIsNotSavedAtTheStart() =
+        assertEquals(PlanAutoSave.AtStart.NOTHING, PlanAutoSave.atStart(points = 3, unsaved = true, changesASavedPlan = true))
 
     /**
      * Ways 6 + 8 and following a track during a tour (owner 2026-11-06, "Zuletzt"): nothing asks to save any more – the
