@@ -15,7 +15,12 @@ RecordingService, MainActivity, strings).
 3. `fix/first-map-no-99` (Stand mit 801e7f181): erste Karte ohne 99-%-Stillstand. Test „erste Karte“ auf GitHub echt
    gelaufen und grün (Lauf 47222187738): längster Stillstand 7,8 s statt 19,5 s, Karte nach 47,6 s, das Fenster bleibt,
    bis die Karte gezeichnet ist. Captain-Go. PR 18 (der Test-Job) kann danach mit.
-4. `feat/save-concept` (1e262a6cb …): Speicherkonzept + „Entwurf“. Go erst nach Gerätetest auf GitHub und Planer-Proben.
+4. `feat/save-concept` (b9d2e0b4f): Speicherkonzept + „Entwurf“; eine gespeicherte Route steht nicht mehr unter Entwurf
+   (Annahme 6, nur App; der Planer zeigt sie bis HP noch). Gerätetest auf GitHub grün (35 Fälle, Lauf 47227574182),
+   Planer-Proben grün bis auf restore-smoke, das in keinem Lauf läuft. **Zum Wissen:** Im ersten Gerätelauf stand der
+   Emulator still, die Tour war 0 m kurz und der Plan ging richtig in den Entwurf; donald hat dort die Erwartung angepasst,
+   nicht die Regel. Den Fall „gegangene Tour, kein Entwurf“ prüft damit nur der Unit-Test TourSessionFlowTest, nicht das
+   Gerät. Captain-Go.
 5. `fix/pair-ring-ends` (25b133b4f): Kreis beim Koppeln, Variante B (Annahme 3): Kreis bis die Touren da sind, Zeile
    „Browser verbunden · Pläne kommen …“, kein „Noch keine Pläne“-Blitz. Captain-Go nach deinem Blick aufs Bild.
 
