@@ -27,4 +27,9 @@ RecordingService, MainActivity, strings).
 - **Lizenzfrage**: Die kleinen Routenbilder in Meine Touren haben keine eigene OSM-Quellenangabe (MapLibre meldet es bei
   jedem Bild; die Meldung ist jetzt nur noch INFO). Die Angabe steht auf der großen Karte und unter Einstellungen → Über.
   Reicht das, oder soll unter der Liste eine Zeile „© OpenStreetMap“ stehen?
-- Offline-Zeichen in der Navigation: Bilder zur Wahl.
+- **Offline-Zeichen in der Navigation**: Bilder auf `feat/nav-offline-sign` (6ee49b637), 16 Lagen je Sprache, auch große
+  Schrift. Heute zeigt die Navigation nur den Ladekreis unter der Statuskarte. A: Zeichen unten links über dem Maßstab,
+  Farben wie im Plan, immer da. B: Zeile in der Statuskarte („Offline: lädt …“); nutzt die Zeile von „Neue Route · war
+  13:15“, also Vorrang nötig. C: wie A, aber im guten Fall („Offline verfügbar“) nichts. **Empfehlung C**: das ruhigste
+  Bild, du hast gesagt, die Navigation soll ruhig aussehen; ein Zeichen erscheint nur, wenn etwas fehlt oder lädt, und der
+  Ladekreis fällt weg, also nie zwei Zeichen.
