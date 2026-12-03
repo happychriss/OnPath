@@ -25,6 +25,9 @@ object MapLibreLogLevel {
         "offline", "unable to resolve host", "no address associated", "failed to connect", "connection",
         "network", "timeout", "timed out", "unknownhost",
         "deprecated",
+        // a route's map picture (MapSnapshotter) is too small for MapLibre's credit line; the app shows the credit itself
+        // (MapFooter, Settings → About) – it was a WARN on every picture (E2E first map, 2026-12-03)
+        "could not generate attribution for snapshot",
     )
 
     /** MapLibre errors after which (part of) the map is not shown / wrong. */

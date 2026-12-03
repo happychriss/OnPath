@@ -124,6 +124,10 @@ class DiagnosticsRulesTest {
     // ---- from MapLibreLogLevelTest.kt ----
     private fun lvl(p: Priority, msg: String, t: Boolean = false) = MapLibreLogLevel.of(p, "Mbgl", msg, t)
 
+    /** The routes' map pictures are too small for MapLibre's own credit line; the app shows the credit itself (E2E 2026-12-03). */
+    @Test fun aSnapshotWithoutItsOwnCreditIsInfo() =
+        assertEquals(Level.INFO, lvl(Priority.WARN, "Could not generate attribution for snapshot size: 217 x 217. You are required to provide your own attribution for the used sources: ..."))
+
     @Test fun harmlessNotesAreInfo() {
         // the note the owner saw on the map (logged by MapLibre via Logger.e)
         assertEquals(Level.INFO, lvl(Priority.ERROR, "LocationComponent#paddingWhileTracking method call is ignored " +
