@@ -329,7 +329,7 @@
   },
   "sync_plans_coming": {
     "area": "Plan · ☰ menu",
-    "context": "Browser row in My routes, just paired: the browser's plans are on their way (variant B proposal, captain 2026-12-03 – not wired yet)",
+    "context": "Browser row in My routes, just paired: the browser's plans are on their way (variant B, captain 2026-12-03)",
     "priority": 1,
     "confidence": "sicher",
     "max": 26

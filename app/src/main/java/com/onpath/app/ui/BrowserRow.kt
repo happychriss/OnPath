@@ -72,7 +72,7 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
 
 /** The sync state and what a tap does; null = no browser row (screenshots of other things). [now] fixed = screenshots. */
 class BrowserEntry(val state: SyncState, val now: Long? = null, val landed: SyncNote? = null, val onLanded: () -> Unit = {},
-    /** Picture of variant B (captain 2026-12-03, not wired): just paired, the browser's plans not here yet. */
+    /** Just paired, the browser's plans not here yet (captain 2026-12-03, variant B): „Pläne kommen …“ beside the ring. */
     val arriving: Boolean = false, val onOpen: () -> Unit)
 
 val LocalBrowserEntry = compositionLocalOf<BrowserEntry?> { null }
@@ -84,7 +84,7 @@ val LocalBrowserEntry = compositionLocalOf<BrowserEntry?> { null }
 @Composable
 fun browserEntry(vm: AppViewModel) = BrowserEntry(vm.sync.state.collectAsState().value, landed = vm.pairing.landed,
     onLanded = { if (vm.pairing.landed == SyncNote.PAIRED) vm.syncDriver.awaitFirst(); vm.pairing.landedShown() },
-    onOpen = vm.pairing::openFromRoutes)
+    arriving = vm.syncDriver.awaitingTours, onOpen = vm.pairing::openFromRoutes)
 
 /** Just back in Meine Touren after pairing: [show] the whole list. */
 @Composable

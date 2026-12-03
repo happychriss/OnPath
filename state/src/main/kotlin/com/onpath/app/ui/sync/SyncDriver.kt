@@ -107,7 +107,11 @@ class SyncDriver(
 
     /** Just paired in Meine Touren ([awaitFirst]): the pull's spinner runs until the browser's first tours are here. */
     private var awaiting = false
+        set(v) { field = v; awaitingTours = v }
     private var emptyPasses = 0
+    /** Just paired and the browser's tours not here yet: the browser row says „Pläne kommen …“ beside the ring (captain 2026-12-03, variant B). */
+    var awaitingTours by mutableStateOf(false)
+        private set
 
     /**
      * Just paired, Meine Touren in front (Chriss 2026-11-30 21:15): the spinner runs and a pass comes every [FIRST_MS] until
