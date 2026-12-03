@@ -49,4 +49,26 @@ class TripDaysMatchPlannerTest {
             assertTrue("day ${a.number} ends ${off.toInt()} m from the planner's day end", off <= DayPick.SAME_END_M)
         }
     }
+
+    /**
+     * One day, one time (Chriss 2026-12-02 22:04: the same day showed 30 min on the phone and 35 in the planner): the route stored
+     * on the phone keeps its way attributes, so its day sheet times every day – and the trip – as the planner does.
+     */
+    @Test fun aStoredTripsDaysHaveThePlannersTimes() {
+        val planner = PlanDays.of(plan, DayLine.of(routed, plan.activity, Factors.ONE))
+        val sent = plan.copy(openEnds = PlanDays.openEnds(planner, WaypointInsertion.routeIndices(plan.points, routed)))
+        val got = PlanCode.decode(PlanCode.encode(sent))!!
+        com.onpath.app.testkit.JdbcTours().use { db ->
+            // the phone routes the trip itself and stores the line (SyncedRoutingSlice) – read back as the day sheet reads it
+            val id = db.insertTour(TourKind.PLANNED, "Trip", got.activity.name, got.sac,
+                segments = listOf(routed.map { com.onpath.app.gpx.TrackPoint.of(it) }), uuid = "u", days = MultiDay.of(got),
+                waypoints = got.points.map { GpxWaypoint(it.lat, it.lon, null) })
+            val stored = db.loadSegments(id).flatten().map { it.toGeo() }
+            val phone = DayPick.days(db.getTour(id)!!, stored, got.activity, Factors.ONE)!!.first
+            assertEquals(planner.days.size, phone.days.size)
+            for ((a, b) in planner.days.zip(phone.days))
+                assertEquals("day ${a.number}: the planner's time", a.timeS, b.timeS, 1.0)
+            assertEquals("the trip", planner.days.sumOf { it.timeS }, phone.days.sumOf { it.timeS }, 1.0)
+        }
+    }
 }

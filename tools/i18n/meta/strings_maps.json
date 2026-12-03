@@ -815,9 +815,21 @@
     "priority": 3,
     "confidence": "sicher"
   },
-  "maps_err_busy": {
+  "maps_err_pause": {
     "area": "Map download errors",
-    "context": "Shown in the amber strip / loading window / Offline maps when a map download fails",
+    "context": "Map loading: the map server's per-network limit of calls a minute was reached (429 code rate); %1$d = minutes until it goes on (owner 2026-12-02 choice 1B)",
+    "priority": 3,
+    "confidence": "sicher"
+  },
+  "maps_err_quota_day": {
+    "area": "Map download errors",
+    "context": "Map loading: the daily quota of new map areas per network is used up (429 quota ip-day); %1$d = the quota, %2$s = local clock time when it goes on (owner 2026-12-02 choice 2B)",
+    "priority": 3,
+    "confidence": "sicher"
+  },
+  "maps_err_queue_full": {
+    "area": "Map download errors",
+    "context": "Map loading: the map server's build queue is full (429 code queue); %1$d = minutes until the next try (owner 2026-12-02 choice 3A)",
     "priority": 3,
     "confidence": "sicher"
   },

@@ -281,7 +281,7 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await ctx.close(); server.close();
 }
 
-// ---- C3: the map server busy (429, no quota): said as busy – never „No internet connection“ (owner 2026-11-27, the app's fix) ----
+// ---- C3: a 429 without quota (a limit): said as a short pause with its minutes (owner 2026-12-02 1B) – never „No internet connection“ (owner 2026-11-27, the app's fix) ----
 {
   const { page, ctx, server } = await open({ geolocation: { latitude: 48.2082, longitude: 16.3738, accuracy: 20 }, permissions: ['geolocation'] }, '11.16,46.67,12',
     { maps: () => Response.json({ error: 'busy' }, { status: 429, headers: { 'retry-after': '60' } }) });
@@ -289,10 +289,10 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   const said = await page.waitForFunction(() => {
     const w = document.getElementById('waitwin');
     const t = (w?.querySelector('.wwline')?.textContent ?? '') + ' ' + document.getElementById('mapnotes').innerText;
-    return /busy/.test(t) ? t : null;
+    return /Short pause/.test(t) ? t : null;
   }, null, { timeout: 20_000 }).then((h) => h.jsonValue(), () => null);
   const all = await page.evaluate(() => (document.getElementById('waitwin')?.innerText ?? '') + ' ' + document.getElementById('mapnotes').innerText);
-  check(!!said && /The map server is busy/.test(said) && !/No internet|online/.test(all), `429: the true words, no "no internet" ("${(said ?? all).trim().slice(0, 120)}")`);
+  check(!!said && /Short pause loading maps – continues in 1 minute/.test(said) && !/No internet|online/.test(all), `429: the true words, no "no internet" ("${(said ?? all).trim().slice(0, 120)}")`);
   await ctx.close(); server.close();
 }
 

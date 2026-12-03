@@ -196,8 +196,10 @@ fun voiceTestNote(t: VoiceSetup.VoiceTest?): String? = when (t?.outcome) {
 @Composable
 fun SetupGuideScreen(guide: SetupGuide?, phone: PhoneState, taken: Map<CheckId, Taken>, cb: SetupCallbacks,
                      voiceTest: VoiceSetup.VoiceTest? = null) {
-    // at a large font size (older users) the buttons scroll with the text, so neither squeezes the other
-    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f
+    // at a large font size on a short screen (older users) the buttons scroll with the text, so neither squeezes the
+    // other; a usual phone keeps them at the bottom like at any font – a cut „Weiter“ looked broken (Chriss 2026-12-02)
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.3f &&
+        androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 640
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp)
             .then(if (large) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {

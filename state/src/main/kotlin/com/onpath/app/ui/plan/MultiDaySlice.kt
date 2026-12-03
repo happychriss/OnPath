@@ -34,6 +34,7 @@ import com.onpath.strings.msg_route_save_failed
 import com.onpath.strings.multiday_own_tour
 import com.onpath.strings.multiday_own_tour_activity
 import com.onpath.strings.multiday_own_tour_level
+import com.onpath.strings.multiday_own_tour_trails
 
 /**
  * What [MultiDaySlice] asks of the rest of the app (main thread unless it says otherwise). The names differ from the view
@@ -284,7 +285,7 @@ class MultiDaySlice(
         ?.let { it.tour.uuid to it.part.first }
 
     /** Why a followed day no longer belongs to its trip ([leaveReason]). */
-    enum class Leave { ENDS, ACTIVITY, LEVEL }
+    enum class Leave { ENDS, ACTIVITY, LEVEL, TRAILS }
 
     /**
      * Why the followed day leaves its trip: its start or goal moved (MD-4, [Leave.ENDS] – said first when more changed), or the
@@ -297,6 +298,8 @@ class MultiDaySlice(
             !c.endsKept(waypoints.toList()) -> Leave.ENDS
             activity != c.whole.activity -> Leave.ACTIVITY
             activity == com.onpath.app.routing.Activity.HIKE && sac != c.whole.sac -> Leave.LEVEL
+            // „Markierten Wegen folgen“ like the T level (Chriss 2026-12-02 21:55: another level is a new route, the day its own tour)
+            planRoute.trails != (c.whole.trails ?: planRoute.deviceTrails) -> Leave.TRAILS
             else -> null
         }
     }
@@ -312,6 +315,8 @@ class MultiDaySlice(
         Leave.ENDS -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour)
         Leave.ACTIVITY -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_activity)
         Leave.LEVEL -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_level)
+        // Chriss 2026-12-02 22:15 („genau“): the level is changed for the whole trip in the planner
+        Leave.TRAILS -> com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_trails)
         null -> null
     }
 
@@ -368,7 +373,7 @@ class MultiDaySlice(
         val line = if (stored.isNullOrEmpty()) points else DayFollow.spliceAt(stored, startAt, endAt, dayLine)
         val (up, down) = Geo.routeClimbAlong(line.map { it.ele }, com.onpath.app.routing.Planner.ELE_FILTER_M)
         val time = runCatching { com.onpath.app.time.TimeEstimate.planSeconds(line, act, f) }.getOrDefault(0.0)
-        return line.map { TrackPoint(it.lat, it.lon, it.ele) } to doubleArrayOf(Geo.length(line), up.lastOrNull() ?: 0.0, down.lastOrNull() ?: 0.0, time)
+        return line.map { TrackPoint.of(it) } to doubleArrayOf(Geo.length(line), up.lastOrNull() ?: 0.0, down.lastOrNull() ?: 0.0, time)
     }
 
     // ---- what the screens show -------------------------------------------------------------------------------------

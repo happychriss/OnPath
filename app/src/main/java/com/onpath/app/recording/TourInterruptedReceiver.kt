@@ -15,9 +15,9 @@ import com.onpath.app.debug.Problems
 
 /**
  * A tour was still recording when the phone restarted or OnPath was updated (owner: ending a recording must never
- * happen by accident). With "Allow all the time" location the recording simply continues; otherwise
- * Android does not let it start from here, so a notification says so and opens OnPath (which offers Continue).
- * The track so far is in the database either way. Never throws.
+ * happen by accident). OnPath has no background location, so Android does not let the recording start from here: a
+ * notification says so and opens OnPath, whose box „Unterbrochene Tour“ offers Speichern / Weiter / Tour löschen. The
+ * track so far is in the database. Never throws.
  */
 class TourInterruptedReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

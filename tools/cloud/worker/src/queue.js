@@ -231,7 +231,7 @@ export async function requestCells(env, cfg, body, now = Date.now(), { quotaKey 
   });
   if (adopted.length) log({ ev: "adopted", how: "request", format, cells: adopted });
   if (added && pending.n + added > cfg.maxQueue) {
-    throw new HttpError(429, "The map server is busy – please try again later.", { "retry-after": "600" });
+    throw new HttpError(429, "The map server is busy – please try again later.", { "retry-after": "600" }, { code: "queue" });
   }
   const fresh = want.filter((w, i) => !found[i] && !w.ready && !w.r?.version).length;
   if (fresh && quotaKey && cfg.newCellsPerIpDay > 0) {
@@ -241,7 +241,7 @@ export async function requestCells(env, cfg, body, now = Date.now(), { quotaKey 
       const until = (day + 1) * DAY;
       log({ ev: "quota", quota: "ip-day", asked: fresh }); // no key, no IP
       throw new HttpError(429, "Daily limit for new map areas reached.",
-        { "retry-after": String(Math.ceil((until - now) / 1000)) }, { quota: "ip-day", retry_at: new Date(until).toISOString() });
+        { "retry-after": String(Math.ceil((until - now) / 1000)) }, { code: "ip-day", quota: "ip-day", limit: cfg.newCellsPerIpDay, retry_at: new Date(until).toISOString() });
     }
     writes.push(db.prepare(`INSERT INTO buildquota (key, day, count) VALUES (?1, ?2, ?3)
         ON CONFLICT (key, day) DO UPDATE SET count = count + ?3`).bind(quotaKey, day, fresh));

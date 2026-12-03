@@ -6,7 +6,8 @@
 # 1200 wide, WebP quality 78) and is compared pixel by pixel with https://onpath.earth/assets/help/<name>-<lang>.webp.
 # Output: one line per picture – gleich / geändert (how much) / neu (no picture on the website yet) / fehlt (the website
 # names it, the folder has no PNG; a PNG no key names is „neu“ too). --out copies the PNGs of „geändert“ and „neu“ there. Needs gh, curl, Pillow.
-# „gleich“ allows the WebP coder's own noise: mean difference < 2 and fewer than 0.1 % of pixels more than 40 off.
+# „gleich“ allows the WebP coder's own noise: mean difference < 2 and at most 60 pixels more than 40 off (a changed word
+# is a few hundred).
 set -euo pipefail
 [ $# -ge 1 ] || { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 SRC=$1; shift; OUT=""; ONLY=""
@@ -74,7 +75,8 @@ def differ(new, old):
     n = sum(hist)
     mean = sum(i * c for i, c in enumerate(hist)) / n
     far = sum(hist[41:]) / n
-    return None if mean < 2 and far < 0.001 else f'{far:.1%} der Pixel, Mittel {mean:.1f}'
+    count = sum(hist[41:])  # a changed word is a few hundred pixels – far below any share of the picture
+    return None if mean < 2 and count <= 60 else f'{far:.2%} der Pixel ({count}), Mittel {mean:.1f}'
 
 counts = {}
 for name, (de_src, en_src, *_) in IMAGES.items():

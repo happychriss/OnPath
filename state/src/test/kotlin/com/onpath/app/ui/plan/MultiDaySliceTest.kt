@@ -58,6 +58,7 @@ import com.onpath.strings.multiday_day_of
 import com.onpath.strings.multiday_own_tour
 import com.onpath.strings.multiday_own_tour_activity
 import com.onpath.strings.multiday_own_tour_level
+import com.onpath.strings.multiday_own_tour_trails
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -121,10 +122,11 @@ class MultiDaySliceTest {
 
     /** The tour as My routes holds it: line, stops (D is the hotel), pins (D), days. */
     private fun insertTour(uuid: String = "u1", name: String = "Drei Tage", pinned: Set<Int> = setOf(3),
-                           activity: Activity = Activity.BIKE_TOURING, anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap()): Long = db.insertTour(TourKind.PLANNED, name, activity.name, 2,
+                           activity: Activity = Activity.BIKE_TOURING, anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
+                           trails: Int? = null): Long = db.insertTour(TourKind.PLANNED, name, activity.name, 2,
         segments = listOf(line.map { TrackPoint(it.lat, it.lon, it.ele) }),
         waypoints = pts.mapIndexed { i, p -> GpxWaypoint(p.lat, p.lon, if (i == 3) "Gasthof Post" else null) },
-        distance = 90_000.0, uuid = uuid, pinned = pinned, days = days, anchors = anchors)
+        distance = 90_000.0, uuid = uuid, pinned = pinned, days = days, anchors = anchors, trails = trails)
     private fun route(l: List<GeoPoint>) = PlannedRoute(listOf(PlannedLeg(l, false)), Geo.length(l), 0.0, 0.0, 3_600.0, null)
     private val cellsAll = listOf(CellId(543, 361), CellId(543, 362), CellId(544, 362))
     private val cellsDay = listOf(CellId(543, 362))
@@ -308,11 +310,11 @@ class MultiDaySliceTest {
             override fun loadSegments(id: Long): List<List<TrackPoint>> { gate("loadSegments"); return db.loadSegments(id) }
             override fun insertPlanned(name: String, row: PlannedRow): Long = db.insertTour(TourKind.PLANNED, name, row.activity, row.sac, row.segments, row.stops,
                 distance = row.distanceM, ascent = row.ascentM, descent = row.descentM, duration = row.durationS, pinned = row.pins,
-                difficulty = row.difficulty, days = row.days, anchors = row.anchors)
+                difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails)
             override fun replacePlanned(id: Long, row: PlannedRow): Boolean {
                 gate("replacePlanned"); replaced++
                 return db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.stops,
-                    row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors)
+                    row.pins, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails)
             }
             override fun rename(id: Long, name: String) { gate("rename"); db.rename(id, name) }
             override fun setFavourite(id: Long, favourite: Boolean) = db.setFavourite(id, favourite)
@@ -387,6 +389,7 @@ class MultiDaySliceTest {
             override val route: PlannedRoute? get() = routeNow
             override val activity: Activity get() = planRoute.activity
             override val sac: Int get() = planRoute.sac
+            override val trails: Int? get() = planRoute.trails // as the view model's save host
             override fun stops(points: List<GeoPoint>) = PlanGpx.stops(points) { names[points[it]] }
             override fun difficulty(route: PlannedRoute?, activity: Activity): String? = null
             override fun days(points: List<GeoPoint>) = multiDay.daysFor(points)
@@ -429,6 +432,7 @@ class MultiDaySliceTest {
             t.waypoints.forEach { w -> w.name?.let { names[GeoPoint(w.lat, w.lon)] = it } }
             routes.show(routes.load())
             plan.arriving(p, com.onpath.app.routing.AnchorSet.of(t.anchors, planRoute.activityOrNull(t.activity), t.sac)) // as the view model's openTour does
+            planRoute.planTrails = t.trails // as the view model's openTour does
             plan.replace(p); plan.pin(t.pinned.map { p[it] }); plan.setSaved(t.name, t.id, p)
             multiDay.opened(t, p)
         }
@@ -999,6 +1003,41 @@ class MultiDaySliceTest {
         ui { app.planEdit.change { set(lastIndex, X) } }; app.settle()
         assertEquals(MultiDaySlice.Leave.ENDS, app.multiDay.leaveReason())
         assertEquals(Txt.s(Res.string.multiday_own_tour), app.multiDay.leavesTripNote())
+    }
+
+    /**
+     * MD-12 for „Markierten Wegen folgen“ (Chriss 2026-12-02 21:55: another level is a new route – a day of a trip becomes its own
+     * tour): the setting changed on an opened day of a trip saved with „Mehr“ – it leaves the trip like another T level; Save makes
+     * its own tour with the new level, nothing goes into the trip's line, the trip keeps its level. Back on its level it belongs again.
+     */
+    @Test fun aDayWithAnotherMarkedTrailsLevelLeavesTheTripAndSaveMakesItsOwnTour() {
+        val id = insertTour(trails = com.onpath.app.routing.MarkedTrails.MORE)
+        val app = App(); app.rideDay(id, dayRoute = dayLine)
+        assertNull("opened with the trip's level", app.multiDay.leaveReason())
+        val before = db.getTour(id)!!; val lineBefore = app.storedLine(id)
+        ui { app.planRoute.markedTrailsChanged() }; app.settle() // Settings → „Standard“ (the device's): the open plan takes it
+        assertEquals(MultiDaySlice.Leave.TRAILS, app.multiDay.leaveReason())
+        assertTrue(app.multiDay.leavesTrip())
+        assertEquals(Txt.s(Res.string.multiday_own_tour_trails), app.multiDay.leavesTripNote())
+        assertNull("the recording no longer counts for the trip's day (as MD-4)", app.multiDay.followedDay())
+        app.saveAs("Mein Tag")
+        val after = db.getTour(id)!!
+        assertEquals("the trip keeps its level", com.onpath.app.routing.MarkedTrails.MORE, after.trails)
+        assertEquals(before.waypoints, after.waypoints); assertEquals(before.days, after.days)
+        assertEquals("nothing spliced into the trip's line", lineBefore, app.storedLine(id))
+        val own = app.planned().single { it.id != id }
+        assertEquals("Mein Tag", own.name); assertNull(own.days)
+        assertEquals("its own tour with the new level", com.onpath.app.routing.MarkedTrails.STANDARD, own.trails)
+    }
+
+    @Test fun aDayBackOnTheTripsMarkedTrailsLevelBelongsAgain() {
+        val id = insertTour(trails = com.onpath.app.routing.MarkedTrails.MORE)
+        val app = App(); app.rideDay(id, dayRoute = dayLine)
+        ui { app.planRoute.planTrails = com.onpath.app.routing.MarkedTrails.LESS }; app.settle()
+        assertEquals(MultiDaySlice.Leave.TRAILS, app.multiDay.leaveReason())
+        ui { app.planRoute.planTrails = com.onpath.app.routing.MarkedTrails.MORE }; app.settle()
+        assertNull("the trip's level again", app.multiDay.leaveReason())
+        assertEquals("u1" to 2, app.multiDay.followedDay())
     }
 
     /** MD-1: a followed day leaving the map unsaved goes under Zuletzt as the day – never the whole trip. */

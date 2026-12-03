@@ -13,7 +13,7 @@
     <string name="multiday_end_overnight">Übernachtung</string>
     <string name="multiday_end_hotel">Hotel</string>
     <string name="multiday_end_finish">Ziel</string>
-    <string name="daypick_question">Welchen Tag möchtest du fahren?</string>
+    <string name="daypick_question">Welchen Tag möchtest du öffnen?</string>
     <string name="daypick_ridden">✓ gefahren %1$s</string>
     <string name="daypick_started">angefangen %1$s</string>
     <string name="daypick_date">d.M.</string>
@@ -22,8 +22,9 @@
     <string name="daypick_touring">Beende zuerst die laufende Tour – dann lässt sich ein Tag laden.</string>
     <string name="daypick_days_failed">Die Tage dieser Tour lassen sich nicht berechnen – öffne sie im Planer im Browser.</string>
     <string name="multiday_own_tour">Start und Ziel geändert – wird als eigene Tour gespeichert</string>
-    <string name="multiday_own_tour_activity">Aktivität geändert – wird als eigene Tour gespeichert</string>
-    <string name="multiday_own_tour_level">Schwierigkeit geändert – wird als eigene Tour gespeichert</string>
+    <string name="multiday_own_tour_activity">Aktivität geändert – wird als eigene Tour gespeichert. Die ganze Reise änderst du im Planer.</string>
+    <string name="multiday_own_tour_level">Schwierigkeit geändert – wird als eigene Tour gespeichert. Die ganze Reise änderst du im Planer.</string>
+    <string name="multiday_own_tour_trails">Andere Wegewahl nur für diesen Tag – wird als eigene Tour gespeichert. Die ganze Reise änderst du im Planer.</string>
     <string name="multiday_maps_rest">Weitere Kartendaten lade ich im Hintergrund.</string>
     <string name="multiday_maps_days">Tag %1$s Karten geladen</string>
     <string name="multiday_days_to">%1$d bis %2$d</string>

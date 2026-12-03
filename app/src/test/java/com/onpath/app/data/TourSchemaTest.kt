@@ -78,7 +78,7 @@ class TourSchemaTest {
         assertTrue("days" in columns("tours"))
         assertEquals(1, count("SELECT COUNT(*) FROM tours WHERE id=1 AND days IS NULL"))
         exec("UPDATE tours SET rides='{}' WHERE id=1")
-        exec("INSERT INTO points VALUES (1, 50, 0, 46.6, 11.1, 600, 50000, 12.5)")
+        exec("INSERT INTO points(tour_id, seq, seg, lat, lon, ele, time, acc) VALUES (1, 50, 0, 46.6, 11.1, 600, 50000, 12.5)")
         assertEquals(1, count("SELECT COUNT(*) FROM points WHERE acc=12.5"))
     }
 
@@ -218,7 +218,7 @@ class TourSchemaTest {
             c.upgrade(5) // twice: nothing breaks
         }
         // the onOpen check (TourDb.addColumn over stepsFrom(9)) finds both columns of a version-10 database that lost one
-        assertEquals(listOf("tours.anchors", "tour_plan.anchors", "tour_plan.day", "tours.trails", "tour_plan.trails"), TourSchema.stepsFrom(9).map { "${it.table}.${it.column}" })
+        assertEquals(listOf("tours.anchors", "tour_plan.anchors", "tour_plan.day", "tours.trails", "tour_plan.trails", "points.way"), TourSchema.stepsFrom(9).map { "${it.table}.${it.column}" })
     }
 
     /**
@@ -296,7 +296,8 @@ class TourSchemaTest {
             assertTrue("difficulty" in c.columns("tours"))
             assertTrue("favourite" in c.columns("tours"))
             assertTrue("days" in c.columns("tours"))
-            assertEquals(12, TourSchema.VERSION)
+            assertEquals(13, TourSchema.VERSION)
+            assertTrue("way" in c.columns("points"))
             assertTrue("day" in c.columns("tour_plan"))
             assertTrue("anchors" in c.columns("tours"))
             assertTrue("anchors" in c.columns("tour_plan"))
@@ -357,6 +358,23 @@ class TourSchemaTest {
             assertEquals(1, c.count("SELECT COUNT(*) FROM tours WHERE name='Alt' AND trails IS NULL"))
             assertEquals(1, c.count("SELECT COUNT(*) FROM tour_plan WHERE trails IS NULL AND name='Waalweg'"))
             assertEquals(50, c.count("SELECT COUNT(*) FROM points WHERE tour_id=1"))
+        }
+    }
+
+    /**
+     * 12 → 13 (Chriss 2026-12-02 22:08): `points.way` – what the way of a routed line is like, so the phone times a stored day as
+     * the planner does. Every tour and point stays; the points from before have no way (timed as before, until routed again).
+     */
+    @Test fun upgradeFrom12AddsTheWayOfAPointAndLosesNothing() {
+        db().use { c ->
+            c.oldSchema(acc = true, rides = true)
+            c.upgrade(4); c.setPlan(1, plan)
+            c.exec("ALTER TABLE points DROP COLUMN way")
+            c.upgrade(12); c.upgrade(12)
+            assertTrue("way" in c.columns("points"))
+            assertEquals(50, c.count("SELECT COUNT(*) FROM points WHERE tour_id=1 AND way IS NULL AND ele=600"))
+            assertEquals(1, c.count("SELECT COUNT(*) FROM tours WHERE name='Waalweg' AND distance=5230.5 AND uuid='u1'"))
+            assertEquals(1, c.count("SELECT COUNT(*) FROM tour_plan WHERE name='Waalweg'"))
         }
     }
 }
