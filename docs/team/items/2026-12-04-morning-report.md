@@ -12,10 +12,12 @@ RecordingService, MainActivity, strings).
 1. `claude/project-thread-636ae7` (64a8a36c8): Erinnerung im Plan nach 150 m, Sperrbildschirm „Aufnahme läuft · du bist
    im Plan“, „✓ gemacht“, „Dieser Tour folgen“. Fast-Forward auf main 4c6c77ec6 möglich. Captain-Go gegeben.
 2. `feat/go-check-progress` (e34779961): Karten-Box V1A. Captain-Go nach Rebase + Gate.
-3. `fix/first-map-no-99`: erste Karte ohne 99-%-Stillstand (längster Stillstand 7,3 s statt 19,5 s). Go, sobald der
-   zweite E2E-Lauf grün ist.
+3. `fix/first-map-no-99` (Stand mit 801e7f181): erste Karte ohne 99-%-Stillstand. Test „erste Karte“ auf GitHub echt
+   gelaufen und grün (Lauf 47222187738): längster Stillstand 7,8 s statt 19,5 s, Karte nach 47,6 s, das Fenster bleibt,
+   bis die Karte gezeichnet ist. Captain-Go. PR 18 (der Test-Job) kann danach mit.
 4. `feat/save-concept` (1e262a6cb …): Speicherkonzept + „Entwurf“. Go erst nach Gerätetest auf GitHub und Planer-Proben.
-5. `fix/pair-ring-ends`: Kreis beim Koppeln, Variante B (Annahme 3).
+5. `fix/pair-ring-ends` (25b133b4f): Kreis beim Koppeln, Variante B (Annahme 3): Kreis bis die Touren da sind, Zeile
+   „Browser verbunden · Pläne kommen …“, kein „Noch keine Pläne“-Blitz. Captain-Go nach deinem Blick aufs Bild.
 
 ## Für dich zum Prüfen am Handy
 - Erinnerung im Plan: in den Plan, Bildschirm aus, 150 m gehen → einmal Vibration und Mitteilung. Nicht am Gerät geprüft.
