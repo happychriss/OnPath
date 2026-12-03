@@ -13,3 +13,8 @@ Chriss 03.12. 22:50: „wieder Nachtbetrieb, Handy wird abgenommen.“ Jede Zeil
 4. **Offline-Zeichen in der Navigation**: nur Bilder, keine Wahl ohne dich.
 5. **Website „Entwurf“ und Speicherkonzept** erst mit dem nächsten Release, damit die Seite nichts beschreibt, was man
    noch nicht laden kann.
+6. **Eine gespeicherte Route steht nicht mehr unter „Entwurf“.** Bisher zeigte der Platz auch eine gespeicherte Route,
+   an der zuletzt gearbeitet wurde (Tag „Gespeichert“). Nach deinem Satz „Entwurf hat nur, was du verworfen hast“ steht
+   sie nur unter Geplant. Eine verworfene Änderung an ihr bleibt Entwurf. Zurück = kleine Änderung.
+7. **Speicherkonzept geht erst auf main, wenn der Gerätetest (CoreFieldE2ETest, auf GitHub) und die drei Planer-Proben
+   grün gelaufen sind**, nicht nur kompiliert.
