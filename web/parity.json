@@ -150,13 +150,13 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt",
-      "what": "Save's writes (C18): request / saveRoute / overwriteSaved (sync changed the stored route → a copy and a line; deleted meanwhile → a new route) / copyRoute / rename / setFavourite – plans.ts save, overwrite, copy (moved here from AppViewModel, rebuild phase 2 piece 3); the app-only parts (backup file, the tour start's save, Zuletzt) are not in the planner · 318272deb checked: MD-4 (a followed day whose start/goal moved saves as its own route) and „Zuletzt keeps the day“ – app only: the planner has no followed day, it edits the whole trip; MD-12 (another activity / T level makes the day its own tour, leavesTripNote) app only too · 5a0480417 checked (owner 2026-11-29 „die Meldung kann weg“): keepAsDraft asks nothing any more – the planner's „Deinen alten Plan wiederherstellen?“ went too (aed2bd4d2); both: an unchanged saved route stays, a changed or new plan goes under Zuletzt (one place, Drafts.MAX) · 2026-11-29 c7c5dac6c checked: Save stores the plan's marked-trails level (SavePorts.trails) – the planner: every code it writes carries it (WebDays/Engine.planCode trails, PlanCode tag 8, main.ts sharedPlan) · 2026-12-02 18b699590 checked: a rename of the open route is no save (relinking keeps the saved profile) – the planner's rename never marks a plan saved either · 2026-12-02 schema 13 checked: the stored line keeps its way attributes (TrackPoint.of) so the phone's day times are the planner's – nothing to mirror: the planner routes its line itself and stores only plan codes · 2026-12-03 b33574e7b checked (save concept, Chriss 22:30–22:37 option A): „Los geht's“ no longer overwrites a saved route (updateSavedAtStart gone) – app only: the planner has no tour start; its Save is unchanged",
+      "what": "Save's writes (C18): request / saveRoute / overwriteSaved (sync changed the stored route → a copy and a line; deleted meanwhile → a new route) / copyRoute / rename / setFavourite – plans.ts save, overwrite, copy (moved here from AppViewModel, rebuild phase 2 piece 3); the app-only parts (backup file, the tour start's save, Zuletzt) are not in the planner · 318272deb checked: MD-4 (a followed day whose start/goal moved saves as its own route) and „Zuletzt keeps the day“ – app only: the planner has no followed day, it edits the whole trip; MD-12 (another activity / T level makes the day its own tour, leavesTripNote) app only too · 5a0480417 checked (owner 2026-11-29 „die Meldung kann weg“): keepAsDraft asks nothing any more – the planner's „Deinen alten Plan wiederherstellen?“ went too (aed2bd4d2); both: an unchanged saved route stays, a changed or new plan goes under Zuletzt (one place, Drafts.MAX) · 2026-11-29 c7c5dac6c checked: Save stores the plan's marked-trails level (SavePorts.trails) – the planner: every code it writes carries it (WebDays/Engine.planCode trails, PlanCode tag 8, main.ts sharedPlan) · 2026-12-02 18b699590 checked: a rename of the open route is no save (relinking keeps the saved profile) – the planner's rename never marks a plan saved either · 2026-12-02 schema 13 checked: the stored line keeps its way attributes (TrackPoint.of) so the phone's day times are the planner's – nothing to mirror: the planner routes its line itself and stores only plan codes · 2026-12-03 b33574e7b checked (save concept, Chriss 22:30–22:37 option A): „Los geht's“ no longer overwrites a saved route (updateSavedAtStart gone) – app only: the planner has no tour start; its Save is unchanged · 2026-12-03 checked: Recent.keepReplaced has an empty body now (no caller in the app) – kept only for WebTrackToPlan's stub (backlog)",
       "web": [
         "web/app/src/plans.ts",
         "web/app/src/main.ts",
         "web/app/src/recent.ts"
       ],
-      "blob": "9eb6ae6ee117857aa6d5929076e86099d0fd076d"
+      "blob": "5d00b8274510f9aac5ad187d977bd3902dd848f1"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ImportExport.kt",
@@ -3387,7 +3387,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt": {
-      "blob": "9eb6ae6ee117857aa6d5929076e86099d0fd076d",
+      "blob": "5d00b8274510f9aac5ad187d977bd3902dd848f1",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/RecentPlansState.kt": {
