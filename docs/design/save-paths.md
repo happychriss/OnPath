@@ -3,7 +3,8 @@
 **The core (Chriss 2026-12-03 22:30–22:37, option A with Entwurf):**
 1. **Geplant changes only by saving** (☰ Plan speichern, Entwurf → Speichern; „Los geht's“ saves only a plan never saved or an Entwurf).
 2. **Gemacht has what you walked:** the GPS track and the plan you really followed (its copy in `tour_plan`, every change on the way).
-3. **Entwurf has only what you dropped:** a plan that left the map unsaved – never the plan of a tour that just ended.
+3. **Entwurf has only what you dropped:** a plan that left the map unsaved – never the plan of a tour that just ended, never a
+   saved route (it is under Geplant; a change to it not saved yet is Entwurf – `LivePlanRows.of(…, showSaved = false)`, assumption 6).
 
 His words: „Im Prinzip ist es, hast du zu einer geplanten Tour, geplante Tour gewandert oder abgelaufen oder abgeradelt, dann wird
 sie unter gemacht gespeichert mit dem wirklichen Plan und dem GPX-Track.“ – „also, option A mit entwurf“. The section that

@@ -87,8 +87,11 @@ class LeavingPlan(
 interface Recent {
     /** The plan goes under Zuletzt; the id of the entry it updated, else null. */
     fun keep(plan: LeavingPlan, why: String): Long?
-    /** The version of a saved route that a tour start replaced. */
-    fun keepReplaced(old: Tour, segments: List<List<TrackPoint>>)
+    /**
+     * Unused since Chriss 2026-12-03 (a tour start never replaces a saved route): kept with an empty body only for the planner's
+     * stub (`WebTrackToPlan`) until the HP thread takes it out (backlog).
+     */
+    fun keepReplaced(old: Tour, segments: List<List<TrackPoint>>) = Unit
 }
 
 /**
