@@ -10,6 +10,15 @@ package com.onpath.app.ui
 class MapReadyHold {
     private var last: MapLoadUi? = null
     private var doneAt = -1L
+    @Volatile private var styled = -1
+    @Volatile private var drawn = -1
+
+    /** The map loaded the style of map store generation [gen] (a style not from the store: the newest generation). */
+    fun styled(gen: Int) { styled = gen }
+    /** The map is idle: what it loaded last is drawn. */
+    fun idle() { if (styled > drawn) drawn = styled }
+    /** [next] with the map store's newest generation [newest]: held while the map has not drawn it. */
+    fun next(ui: MapLoadUi?, now: Long, newest: Int): MapLoadUi? = next(ui, now, behind = drawn < newest)
 
     fun next(ui: MapLoadUi?, now: Long, behind: Boolean): MapLoadUi? {
         if (ui != null) { last = ui; doneAt = -1L; return ui }
