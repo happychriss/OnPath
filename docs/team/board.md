@@ -209,11 +209,12 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 **0.18.19 – scope (captain 2026-12-04 evening, from the owner's fresh-install tests on the Samsung S10):**
 - Navigate offline sign: tap opens nothing (window only in PlanBottom) + its state frozen during the tour (offlineReady / tripMaps computed only in PlanMode); also the tap with a place card open – donald, one branch, test first.
 - Wi-Fi line in Navigate: „Nur WLAN-Position (±%d m) – Navigation wartet auf GPS“ (owner 17:34, version 1) + the weak-GPS sister line – donald.
-- Share a multi-day tour: the link drops `Tour.days` (RoutesGoSlice.shareRoute) – donald, test first.
+- Share a multi-day tour keeps its days – on main ef5259684. Wi-Fi line – on main 3c69740e6.
+- Waiting for FF after the owner's „ok parity“ (18:36): nav-sign-window, copy-multi-day, mapload-late-join (word for the JOIN step: owner asked), join-measure (traces only; coalescing (b) after 0.18.19, needs a real tour).
 - Plan data complete: copy / plan export / plan a done day again keeps days and anchors (gap search case 1 only; 3 = GPX and 4 parked by the owner – `items/2026-12-04-gap-search.md`) – donald.
 - Samsung battery guide with the phone's own words (owner choice A/B pending) – donald reads the S10's menus first.
 - „Los geht's tut nichts“: cause still open; traces in 0.18.18-262769d; the S10 runs did not show it. 0.18.19 ships with the traces, not with a guess.
-- Not app: planner „Koppeln ohne Ordner“ (`items/2026-12-04-planner-pairing-model.md`, HP building); GPX extensions for anchors / trails / days = owner question.
+- Not app: planner „Koppeln ohne Ordner“ (`items/2026-12-04-planner-pairing-model.md`) LIVE 2026-12-04 18:37 UTC on ef5259684 (owner's word); GPX extensions for anchors / trails / days = owner question.
 - Backlog, not 0.18.19: main-thread blocks 1.7 s SettingsPage.<clinit> at the first Plan frame, 0.7 s Rd5Parts.forBox in loadTourMaps, 1 s speaker locale.
 
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
