@@ -3960,7 +3960,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/AddressFetch.kt": {
-      "blob": "ed1e61ba39d3462d5ead66f3d5e513effae4f90d",
+      "blob": "64e58cecc0b90aa658a17742f611e13dd847cc89",
       "perf": []
     }
   },

@@ -9,8 +9,12 @@ import java.io.File
  * keeps the map, but the area's address file is missing until its next version – a search there finds no house numbers.
  * At start the missing ones ([missing]: installed with addresses, file not there) are fetched again – only that one
  * file from the area's current manifest, size + sha256 checked by [download], like the suggest files
- * ([com.onpath.app.suggest.app.SuggestFetch]). Blocking (network); call from a background thread; the caller decides
- * about Wi-Fi. A failure is reported and tried again at the next start.
+ * ([com.onpath.app.suggest.app.SuggestFetch]) – and only when the server's version is the installed one (a newer one
+ * comes with the normal update, its own addresses with it). It is put in under the store's lock (the one [CellStore.apply]
+ * holds while it installs or removes areas), after a last look that the area is still installed in that version and its
+ * file still missing; otherwise the download is dropped. The search sees it at once: it reopens the address files when
+ * their folder changed (SearchSession.ensureAddresses, AddressIndex.signature). Blocking (network); call from a
+ * background thread; the caller decides about Wi-Fi. A failure is reported and tried again at the next start.
  */
 class AddressFetch(
     private val store: CellStore,
@@ -19,24 +23,30 @@ class AddressFetch(
 ) {
     constructor(store: CellStore, api: CellApi) : this(store, { api.manifest(it) }, { f, part -> api.download(f, part) })
 
-    enum class Outcome { FETCHED, NOT_ON_SERVER, FAILED }
+    enum class Outcome { FETCHED, NOT_ON_SERVER, OTHER_VERSION, CHANGED, FAILED }
 
     /** Every missing address file fetched once; what happened per area. */
     fun fetchMissing(check: () -> Unit = {}): Map<CellId, Outcome> {
         val out = LinkedHashMap<CellId, Outcome>()
-        for (id in missing(store)) { check(); out[id] = fetchOne(id) }
+        val installed = try { store.current() } catch (e: Exception) { Problems.warn("cells", "Installed map areas not read for the address fetch", e); null }
+        for (id in missing(store)) { check(); out[id] = fetchOne(id, installed?.cell(id)?.version ?: continue) }
         if (out.isNotEmpty()) Problems.info("cells", "Address files fetched again: ${out.entries.joinToString { "${it.key.id} ${it.value}" }}")
         return out
     }
 
-    private fun fetchOne(id: CellId): Outcome {
+    private fun fetchOne(id: CellId, version: String): Outcome {
         val dest = File(store.addressesDir, "${id.id}.sqlite")
         val part = File(store.addressesDir, ".${id.id}.sqlite.part")
         return try {
-            val f = manifest(id).files.firstOrNull { it.name == "addresses/${id.id}.sqlite" } ?: return Outcome.NOT_ON_SERVER
+            val m = manifest(id)
+            if (m.version != version) return Outcome.OTHER_VERSION
+            val f = m.files.firstOrNull { it.name == "addresses/${id.id}.sqlite" } ?: return Outcome.NOT_ON_SERVER
             store.addressesDir.mkdirs()
             download(f, part)
-            AtomicFiles.replace(part, dest)
+            synchronized(store) { // CellStore.apply's lock: no area installed or removed meanwhile
+                if (store.current()?.cell(id)?.version != version || dest.isFile) { part.delete(); return Outcome.CHANGED }
+                AtomicFiles.replace(part, dest)
+            }
             Outcome.FETCHED
         } catch (e: Exception) {
             part.delete()
