@@ -6,6 +6,7 @@ import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.DayEnd
+import com.onpath.app.routing.DayFacts
 import com.onpath.app.routing.DayLimits
 import com.onpath.app.routing.DayLine
 import com.onpath.app.routing.DayRowText
@@ -21,8 +22,10 @@ import com.onpath.app.routing.TourDays
 import com.onpath.app.routing.WaypointInsertion
 import com.onpath.app.search.RouteNamer
 import com.onpath.app.search.SharedPlaceParser
+import com.onpath.app.sync.PlanOverview
 import com.onpath.app.time.TimeEstimate
 import com.onpath.strings.*
+import kotlin.math.roundToInt
 
 /**
  * Multi-day tours in the browser planner (docs/design/multi-day-tours.md, stages 2 + 3, owner 2026-11-17): the page
@@ -381,6 +384,60 @@ object WebDays {
         // not routed here (a stored plan shared from Meine Touren): the ends it came with, as they are
         val l = line(p) ?: return p.copy(openEnds = carried)
         val at = pointAt(p, l)
-        return p.copy(openEnds = PlanDays.openEnds(PlanDays.of(l, at, n, p.limits, p.nights), at))
+        val days = PlanDays.of(l, at, n, p.limits, p.nights)
+        return p.copy(openEnds = PlanDays.openEnds(days, at), dayFacts = dayFacts(p, l, days))
+    }
+
+    /**
+     * The numbers of each day as this page worked them out (plan code tag 10, night decision 2026-12-04): a day that
+     * touches a stretch without a route (a straight leg: no way found, not routed) has none (rule 2); null = the line is
+     * not this plan's.
+     */
+    internal fun dayFacts(p: SharedPlan, l: DayLine, days: TourDays): List<DayFacts?>? {
+        val legs = Engine.lastPlanFor(p.points)?.legs ?: return null
+        val gaps = straightRanges(l, legs)
+        return days.days.map { d ->
+            if (gaps.any { (s, e) -> e > d.fromM + 1 && s < d.toM - 1 }) null
+            else DayFacts(d.distanceM.roundToInt(), d.ascentM.roundToInt(), d.descentM.roundToInt(), d.timeS.roundToInt())
+        }
+    }
+
+    /** The straight legs of [legs] as metres along [l] (from, to). */
+    private fun straightRanges(l: DayLine, legs: List<com.onpath.app.routing.PlannedLeg>): List<Pair<Double, Double>> {
+        val out = ArrayList<Pair<Double, Double>>()
+        var cursor = 0
+        for (leg in legs) {
+            val first = leg.points.firstOrNull() ?: continue
+            val last = leg.points.last()
+            val a = indexFrom(l, first, cursor)
+            val b = indexFrom(l, last, a)
+            if (leg.straight) out += l.distM[a] to l.distM[b]
+            cursor = b
+        }
+        return out
+    }
+
+    /** The first line index at or after [from] that is [g] (within 1 m), else [from]. */
+    private fun indexFrom(l: DayLine, g: GeoPoint, from: Int): Int {
+        for (i in from until l.points.size) if (Geo.distance(g, l.points[i]) < 1.0) return i
+        return from
+    }
+
+    /**
+     * The overview line for the sync item of [code] (field 12, [PlanOverview]): this page's routed line, a gap at every
+     * straight leg; null when the shown plan is not [code]'s (another plan, not routed yet) or nothing is routed.
+     */
+    fun overview(code: String): String? {
+        val p = PlanCode.decode(code) ?: return null
+        if ((p.days ?: 1) < 2) return null
+        val r = Engine.lastResultNear(p.points)?.takeIf { it.activity == p.activity && it.sac == p.sac } ?: return null
+        val segs = ArrayList<List<GeoPoint>>()
+        var cur = ArrayList<GeoPoint>()
+        for (leg in r.route.legs) {
+            if (leg.straight) { if (cur.size >= 2) segs += cur; cur = ArrayList(); continue }
+            for (g in leg.points) if (cur.isEmpty() || cur.last() != g) cur += g
+        }
+        if (cur.size >= 2) segs += cur
+        return PlanOverview.make(code, segs)
     }
 }
