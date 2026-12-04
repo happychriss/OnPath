@@ -2248,7 +2248,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": {
-      "blob": "a58eb260aba8abdee7ad9808eabb89cbd45df0f0",
+      "blob": "699fcb34f3d4f7a59829d539ab32b95f0cd71df8",
       "perf": [
         "/** Limits per day of a multi-day tour (owner 2026-11-17: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */",
         "*   is empty, it has over 8 anchors on a side or an anchor's lat or lon is over [MAX_ANCHOR_DELTA] (30°) from its point.",
@@ -2265,6 +2265,7 @@
         "const val MAX_ANCHORS_SIDE = 8",
         "const val MAX_ANCHORS = 500",
         "const val MAX_ANCHOR_DELTA = 30_000_000L",
+        "private const val MAX_FACT = 100_000_000L",
         "/** The code for [plan] (without \"p=\"). Points beyond [MAX_POINTS] and over-long names are cut. */",
         "val pts = plan.points.take(MAX_POINTS)",
         "// a plan must stay openable ([parse] refuses over MAX_TEXT): too long with anchors = without them",
@@ -2273,6 +2274,13 @@
         "varint(limit(plan.limits.maxTimeMin, MAX_LIMIT_MIN).toLong()); varint(limit(plan.limits.maxAscentM, MAX_LIMIT_ASCENT).toLong())",
         "clean(h.address, MAX_ADDRESS)?.let { b.field(HOTEL_ADDRESS, it.encodeToByteArray()) }",
         "clean(h.link, MAX_LINK)?.let { b.field(HOTEL_LINK, it.encodeToByteArray()) }",
+        "if (days < 2 || facts.size != days.coerceIn(1, MAX_DAYS)) return null",
+        "require(v.all { it in 0..MAX_FACT })",
+        "require(n in 0..MAX_POINTS.toLong())",
+        "require(len in 0..r.left().toLong() && tag in 0..Int.MAX_VALUE.toLong())",
+        "if (plan.days == null || ends.size >= MAX_DAYS) return null",
+        "val e = OpenEnd(after.coerceIn(0, MAX_POINTS.toLong()).toInt(), lat / SCALE, lon / SCALE)",
+        "if (after !in 0L until points - 1L || e.lat !in -90.0..90.0 || e.lon !in -180.0..180.0 || out.size >= MAX_DAYS ||",
         "if (i !in pts.indices || a.isEmpty || a.before.size > MAX_ANCHORS_SIDE || a.after.size > MAX_ANCHORS_SIDE) continue",
         "if (all.any { abs(micro(it.lat, 90.0) - la) > MAX_ANCHOR_DELTA || abs(micro(it.lon, 180.0) - lo) > MAX_ANCHOR_DELTA }) continue",
         "if (total + a.size > MAX_ANCHORS) break",
@@ -2902,11 +2910,12 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncItem.kt": {
-      "blob": "67a041756f9369f70f537aaf9ea0573b3530ba6e",
+      "blob": "d6b22b7e47c41a0ba581e77402468169fdb23bf3",
       "perf": [
         "* only, missing = unknown), 7 = routing fingerprint (ASCII, \"r1-\" + 12 hex, ≤ [MAX_ROUTING]; kind 1 plan only),",
         "* 8 = routing data dates (ASCII, [SyncRoutingData] text, ≤ [MAX_ROUTING_DATA]; kind 1 plan only) – 7 and 8 are no",
-        "* ≤ [MAX_PLACE] bytes; kind 5 place only, also on its tombstone – [SyncPlaces]). Unknown tags are skipped",
+        "* ≤ [MAX_PLACE] bytes; kind 5 place only, also on its tombstone – [SyncPlaces]), 12 = overview line ([PlanOverview] bytes,",
+        "* ≤ [PlanOverview.MAX_BYTES]; kind 1 plan only, derived – no content). Unknown tags are skipped",
         "const val ID_BYTES = 16",
         "const val DEVICE_BYTES = 8",
         "const val MAX_TITLE = 100",
@@ -2930,6 +2939,7 @@
         "clean(item.name, MAX_NAME)?.let { out.field(TAG_NAME, it.encodeToByteArray()) }",
         "item.track?.let(B64::decode)?.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let { out.field(TAG_TRACK, it) }",
         "item.pairCode?.takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(B64::isCodeChar) }",
+        "if (!item.deleted) item.overview?.let(B64::decode)?.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }",
         "val id = B64.encode(r.take(ID_BYTES))",
         "val device = B64.encode(r.take(DEVICE_BYTES))",
         "TAG_TITLE.toLong() -> title = clean(raw.decodeToString(), MAX_TITLE)",
@@ -2938,6 +2948,7 @@
         "TAG_TRACK.toLong() -> track = raw.takeIf { it.isNotEmpty() && it.size <= MAX_TRACK }?.let(B64::encode)",
         ".takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(B64::isCodeChar) }",
         "?.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt()",
+        "TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(B64::encode)",
         "/** A title as an item keeps it (no control characters, trimmed, at most [MAX_TITLE]) – to compare with a local name. */",
         "fun cleanTitle(s: String?): String? = clean(s, MAX_TITLE)",
         "byteArrayOf(BLOB_VERSION.toByte()) + keys.mailboxBytes + (B64.decode(itemId) ?: ByteArray(0))",
@@ -2953,7 +2964,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncLedger.kt": {
-      "blob": "7eeaf2fb9cb1f7acb22d85c9143faad8c2e022aa",
+      "blob": "ff26142d5bebc5c848377ffd513c190a9a61e785",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncLimits.kt": {
@@ -3958,6 +3969,21 @@
     "core/src/main/kotlin/com/onpath/app/cells/StoreCommit.kt": {
       "blob": "99f65a06ed5734062e8f4b51d55095ab663ff91b",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/sync/PlanOverview.kt": {
+      "blob": "7f9fa809c9db6faadd5fc2307130605d3325ac86",
+      "perf": [
+        "* [MAX_BYTES] even at 100 m (beyond ~2 800 km) = no overview line: the phone routes as before (the one fallback).",
+        "/** Room for the line in the sync item, so plan code + line stay under [SyncFormat.MAX_BLOB]. */",
+        "const val MAX_BYTES = 12_000",
+        "private const val MAX_POINTS = 200_000",
+        "private const val MAX_SEGMENTS = 1_000",
+        "fun make(planCode: String, segments: List<List<GeoPoint>>, maxBytes: Int = MAX_BYTES): String? {",
+        "val segs = segments.filter { it.size >= 2 }.take(MAX_SEGMENTS)",
+        "val n = r.varint().also { require(it in 1..MAX_SEGMENTS.toLong()) }.toInt()",
+        "val sizes = IntArray(n) { r.varint().also { v -> require(v in 2..MAX_POINTS.toLong()) }.toInt() }",
+        "require(sizes.sumOf { it.toLong() } <= MAX_POINTS)"
+      ]
     }
   },
   "refs": {
