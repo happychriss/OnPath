@@ -251,6 +251,8 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 **main 3fcf7471e (04.12. 21:15 UTC):** EN check for 0.18.19 done; the one finding (`plan_hold_pill` EN "Long-press to set a destination.") is on main. Still open before the 0.18.19 release steps: planner deploy (HP, waits for a green "Web planner" run) and the S10 measurement of the join with the main build (screen on vs. off).
 
+**S10 join measurement, main build a4de5062d (04.12. 21:16 UTC, donald):** +1 cell at ~1 GB, layout 1, rewrite: screen on/unlocked 16.2 s and 12.5 s (pois.geojson 3.3 s); screen off/locked 27.4 s and 26.9 s (pois.geojson ~14 s, POI tiles ~2.5 s, tile copying unchanged). Cause: locked phone runs on the efficiency cores / Doze, not the code; the fast text path hits all 495 660 places, no fallback line. Temperature 28–29 °C, no factor. Map looked at after the join: new cell and Cologne in full resolution. S10 now: main build, switch off, layout 1, only g000029, 116 cells. Owner told.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
