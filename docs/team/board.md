@@ -227,6 +227,8 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 - **Build notice from the start (owner 19:43 „das weiß man doch vorher“, wording B chosen 19:44):** with several areas the window hides the build notice and the time while ready areas load (MapWaitRules.kt:142 only at PREPARING; MapLoad.kt `told` false). Order sent for the thread that holds `fix/mapload-late-join`: notice in every running step, time includes the server's eta. DE „Für %1$d von %2$d Kartenbereichen gibt es noch keine OnPath-Karte. Das Erstellen dauert etwa %3$d Minuten.“ (no eta: „… ein paar Minuten.“); EN “There is no OnPath map yet for %1$d of %2$d map areas. Creating it takes about %3$d minutes.” First measure how close the server's eta_s is.
 
+- **Two computers (owner 19:46):** HP also does app work without a phone; donald at most two heavy runs at once (owner-preferences „Two computers“). Not checked yet: whether the HP has the JDK / Android SDK for `tools/ci/gate.sh`. First candidate for the HP: the build-notice order on `fix/mapload-late-join` (JVM tests + Paparazzi, no phone).
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |

@@ -68,6 +68,7 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   `nice -n 19 ionice -c3`, Docker `--cpus=2`, `OMP_NUM_THREADS=1`. E2E (owner 2026-11-06): the local emulator on donald
   only for the test(s) a change is about, one at a time via `tools/dev/device.sh`; whole E2E classes and the
   Release-Rundgang run on GitHub (`tools/ci/e2e_github.sh`) – `docs/team/working-agreement.md` "E2E".
+- **Two computers, use both** (owner 2026-12-04 19:46, after donald's sessions broke twice: „Kann man dann eigentlich nicht den HP nutzen parallel? Der steht ja jetzt nur rum … Du hast ja eigentlich 2 Geräte“): the HP laptop is not only for the planner; app work that needs no phone (code, JVM tests, gates, Paparazzi) may run there. On donald at most two heavy runs at the same time. Device tests (Pixel 7, S10, emulator) stay on donald.
 - **Code first for bugs:** when diagnostics exist, find the cause by reading the code and reproduce it in a JVM test.
   Use the phone only briefly to confirm, say how long, say when it is free again, and restore the owner's app state
   before handing it back (a long trial-and-error session on the phone was not OK).
