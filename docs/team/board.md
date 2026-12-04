@@ -218,6 +218,14 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 - Not app: planner „Koppeln ohne Ordner“ (`items/2026-12-04-planner-pairing-model.md`) LIVE 2026-12-04 18:37 UTC on ef5259684 (owner's word); GPX extensions for anchors / trails / days = owner question.
 - Backlog, not 0.18.19: main-thread blocks 1.7 s SettingsPage.<clinit> at the first Plan frame, 0.7 s Rd5Parts.forBox in loadTourMaps, 1 s speaker locale.
 
+**Restart point – donald rebooted by the owner 2026-12-04 19:40 UTC (sessions there broke twice):**
+- main: see `git log`; join step 1 (1a + 1c) is on main since 2c1c94dba.
+- `feat/join-cell-memo` (CellId.Finder for the join, owner's „ok parity“ 19:28): push state unknown at the reboot – check `git ls-remote`; if it is not on origin, it lives only in donald's worktree. After the push: captain reads the diff, then FF.
+- Append: `claude/project-thread-r9t82f` (last accepted 3a356bf9c, StoreLayout blocks). Next step, before any CellStore integration: proof on a device that MapLibre reads through `g…/../data-…` and takes the new header after a second join. Conditions for the go: line above.
+- Open measurements: +4 cells on the S10 with the fast point reader. Test server: cells Linz 10-552-354 and Wien 10-558-354/355 were „building“ for minutes at 19:18–19:27 UTC – load or fault not checked.
+- Owner's question „S10 eingefroren?“ (project chat, about 19:3x) not answered yet – whoever has the S10 on donald looks first (logcat / `Problems`), no guess.
+- `fix/mapload-late-join` waits for the owner's word for the join step (proposal 1 „Karten werden gespeichert …“).
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
