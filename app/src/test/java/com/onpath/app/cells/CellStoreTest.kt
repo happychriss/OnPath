@@ -469,4 +469,29 @@ class CellStoreTest {
         assertFalse(g3.poiTilesFailed)
         assertEquals(poiNames(g3.dir), poiTileNames(g3.dir))
     }
+
+    /**
+     * Repair of today's path (captain 2026-12-04): after the rename the generation is committed – a failure in what
+     * follows (addresses, suggest files, clean-up, trace) is reported and never makes the join fail.
+     */
+    @Test fun aFailureAfterTheRenameNeverFailsTheJoin() {
+        val data = tmp.newFolder("data")
+        val store = CellStore(data)
+        val g1 = store.apply(add = listOf(download(store, a, "2026-10-19")))
+        com.onpath.app.debug.Problems.clear()
+        store.afterCommit = { throw IllegalStateException("injected after the rename") }
+        val g2 = store.apply(add = listOf(download(store, b, "2026-10-19")))
+        store.afterCommit = null
+        assertEquals(g1.number + 1, g2.number)
+        assertEquals(g2.dir, store.mapDir())
+        assertEquals(listOf(a, b), store.installed().map { it.id }.sorted())
+        assertTrue(File(g2.dir, CellStore.STORE_JSON).isFile)
+        assertTrue(com.onpath.app.debug.Problems.snapshot().any {
+            it.area == "cells" && it.level >= com.onpath.app.debug.Problems.Level.WARN && it.message.contains(g2.dir.name)
+        })
+        // the next join works on top of it
+        val g3 = store.apply(remove = setOf(a))
+        assertEquals(listOf(b), store.installed().map { it.id })
+        assertEquals(g3.dir, store.mapDir())
+    }
 }
