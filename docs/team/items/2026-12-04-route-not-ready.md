@@ -1,0 +1,43 @@
+# One answer for "the route is not ready" (captain 2026-12-04, owner: "look at the whole thing – not too many rules")
+
+From the owner's 0.18.19 test on the Samsung S10 with a multi-day trip from the browser (München–Hilden). Five findings
+looked like five bugs; they are one gap seen from five sides: **the app and the planner have no single, honest state for
+"this stretch has no route (yet)", and one router serves the user and the background without an order.**
+
+## What happened (read from the S10's log and the code, nothing guessed unless marked)
+
+| Seen | Cause | Where |
+| --- | --- | --- |
+| "Die Tage dieser Tour lassen sich nicht berechnen" | the trip came without routing data, its stored line = its 6 stops; day ends fell on stops, a day had no length; four silent null exits | `SyncedRoutingSlice.kt:119–124`, `PlanDays.evenCuts`, `MultiDaySlice.prepareDay` |
+| Planner: days 1–3 with ↑0 m, nights on a straight line, 824 km | "kein Weg gefunden" puts in a straight line without height and the day table counts it like a way | `Planner.kt:231–232, 507`, `WebDays.kt:112–117`, `terrainview.ts:73, 234` |
+| Route took 63.6 s; "② nicht erreichbar" after ~35 s, three times | one router lock for everything; the background re-routing of the whole synced trip held it; the reach probe tried 7 profiles, each waited 5 s and ended BUSY | `BRouterEngine.kt:117–120, 504`, `PlanReach.kt:30, 68–75`, `SyncedRoutingSlice.kt:97–113`, `AppViewModel.kt:480` |
+| Windows change hectically, two signs at once | map box, route box and chip each decide for themselves; a new run hides the route box for 5 s; the map box closes at "downloaded" and reopens | `MapScreen.kt:545–552`, `RouteWait.kt:44`, `RouteRun.kt:223`, `MapLoad.kt:81`, `MapDataFlow.kt:188, 309–313` |
+| Planner: dotted leg, "Gespeichert", nothing asks | cancel / crash show "Berechnen" only in the sheet; "no way" has no button; saved compares stops only | `main.ts:2307–2357` |
+
+Not proven: why the router found no way for the owner's first leg (the Marienplatz guess is contradicted by HP's run).
+
+## Three rules, for the app and the planner alike
+
+1. **The user goes first at the router.** One router, two kinds of work. What the user is waiting for (the open plan,
+   re-routing during a tour) takes the router at once; background work (routing trips that came from the browser, the
+   reach probe) runs only while nobody waits, gives way when the user asks and starts again afterwards. Background work
+   never waits on the lock and never reports its own waiting as a result.
+2. **A stretch is routed, being worked out, or has no way – and only a routed stretch has numbers.** A stretch without a
+   route is drawn dotted and counts in no distance, ascent, time, day or night. "Being worked out" ends by itself (when
+   the data or the router is there) – no button; only a run that failed twice offers "Erneut versuchen". "Kein Weg" /
+   "nicht erreichbar" is said only when the router ran and said so, never from BUSY or missing data. A trip's day ends
+   that came from the browser are facts and stay; day ends are never invented on a straight line.
+3. **One waiting sign.** One place decides what is shown while the user waits for a plan or a day: one box with its steps
+   (maps → route), open until all of it is done; the chip is silent meanwhile. (The existing wait rule – nothing under
+   0.4 s, pill up to 5 s, then the box, never two signs – with one owner instead of three.)
+
+## Order of work
+
+1. Rule 1 (donald): the smallest change with the biggest effect – background routing and the reach probe give way.
+   Test first: a user route asked while a background route runs starts within 1 s; the probe on a busy router does not
+   wait and runs once later; "not reachable" never from BUSY.
+2. Rule 2: `fix/day-write-back` (donald, days from the browser's ends, no numbers from the stand-in line) and
+   `fix/planner-kept-straight` (HP, same state same answer). Wording: the owner's choice in HP's thread.
+3. Rule 3 (donald, hot files, claim first): the picture goes to the owner before anything is built.
+
+Out of scope: the map append, new texts beyond the ones the owner chooses, any change to recording or FixRules.
