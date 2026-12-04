@@ -71,6 +71,7 @@ class OneWait {
     private var pct = 0
     private var lastMap: MapLoadUi? = null
     private var lastRoute: RouteWaitUi? = null
+    private var lastContent: Content? = null
     private var shown = Shown.NONE
     private var shownAt = -1L
 
@@ -79,6 +80,9 @@ class OneWait {
 
     /** „Im Hintergrund laden“: the box goes for this wait; loading and routing go on, the chip takes over. */
     fun toBackground() { hidden = true }
+
+    /** „Abbrechen“ / „Schließen“: the wait is over, its box goes at once (nothing of it is held). */
+    fun stop() { end(); shown = Shown.NONE; shownAt = -1L }
 
     fun next(i: In, now: Long): Shown {
         val on = i.map != null || i.route != null || (i.blocked && start >= 0)
@@ -99,17 +103,21 @@ class OneWait {
         if (i.question) return show(Shown(Sign.NONE, chipSilent = true), now, force = true)
         val map = i.map
         val failed = map?.kind == MapLoadUi.Kind.FAILED
-        val form = when {
-            !on -> if (boxed) WaitForm.BOX else WaitForm.NOTHING // the gap after the last run / the end: the box shows its last picture
-            boxed || failed -> WaitForm.BOX
-            else -> WaitForm.of(now - start, paused = map?.paused == true, map = map?.asked == true)
-        }
-        if (sawMap && (day != null || sawRoute || map?.route == true || multiDay)) flow = true
+        // a day of a trip, or maps along a route: the flow's box (maps → join → route); a searched place stays the map's own window
+        if (sawMap && (day != null || map?.route == true || multiDay)) flow = true
         val content = when {
             failed -> Content.MAP
             flow -> Content.FLOW
-            sawMap -> Content.MAP
-            else -> Content.ROUTE
+            map != null -> Content.MAP
+            i.route != null -> Content.ROUTE // after a place's map: the route's window goes on from it („Karte geladen ✓“, WaitChain)
+            else -> lastContent ?: if (sawMap) Content.MAP else Content.ROUTE
+        }
+        lastContent = content
+        val form = when {
+            // the gap after the last run / the end: the box shows its last picture – a route's only briefly (it is simply done)
+            !on -> if (boxed && (content != Content.ROUTE || now - lastOn < ROUTE_HOLD_MS)) WaitForm.BOX else WaitForm.NOTHING
+            boxed || failed -> WaitForm.BOX
+            else -> WaitForm.of(now - start, paused = map?.paused == true, map = map?.asked == true)
         }
         val want = when (form) {
             WaitForm.BOX -> {
@@ -143,7 +151,7 @@ class OneWait {
 
     private fun end() {
         start = -1L; lastOn = -1L; sawMap = false; sawRoute = false; multiDay = false; day = null; hidden = false; boxed = false; flow = false
-        phase = 0; pct = 0; lastMap = null; lastRoute = null
+        phase = 0; pct = 0; lastMap = null; lastRoute = null; lastContent = null
     }
 
     private fun pillText(map: MapLoadUi?, day: Int?): String = when {
@@ -199,6 +207,8 @@ class OneWait {
         const val MIN_SHOW_MS = 1_000L
         /** A run that follows the last within this long is the same wait (rule 3); the box's last picture stands this long. */
         const val GAP_MS = 1_500L
+        /** A route's box after its run: it stands this long more (a new run soon after keeps it), then goes – the route is done. */
+        const val ROUTE_HOLD_MS = 600L
         /** The maps' part of the flow's bar (they take minutes, the day's route seconds). */
         private const val MAP_SHARE = 0.75
     }

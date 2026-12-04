@@ -168,6 +168,28 @@ class OneWaitTest {
         assertEquals("Karten entlang der Route", r.window!!.title)
     }
 
+    /** A searched place, then „Hierhin“: the map's own window, then the route's – one box on, never a flow title for a place. */
+    @Test fun aPlacesMapThenItsRouteIsOneBoxOn() {
+        val place = MapLoadUi(MapLoadUi.Kind.LOADING, 40, 20, regions = 1, asked = true, here = false)
+        val w = OneWait()
+        w.next(OneWait.In(map = place), 0)
+        assertEquals(OneWait.Content.MAP, w.next(OneWait.In(map = place), 500).content)
+        val r = w.next(OneWait.In(route = route()), 1_000)
+        assertEquals(OneWait.Sign.BOX, r.sign)
+        assertEquals(OneWait.Content.ROUTE, r.content)
+        // done: the route's box goes soon (≥ 1 s shown), it does not stand 1.5 s
+        w.next(OneWait.In(), 1_500)
+        assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(), 1_000 + OneWait.ROUTE_HOLD_MS + 100).sign)
+    }
+
+    /** „Abbrechen“ / „Schließen“: the box goes at once – no last picture, no second. */
+    @Test fun cancelClosesAtOnce() {
+        val w = OneWait()
+        for (t in 0L..6_000L step 100) w.next(OneWait.In(route = route()), t)
+        w.stop()
+        assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(), 6_100).sign)
+    }
+
     /** A question goes first: no sign beside it; the map wait the user asked for opens its box at 0.4 s without a pill; the route alone pills first. */
     @Test fun theFacesFollowWaitForm() {
         val w = OneWait()

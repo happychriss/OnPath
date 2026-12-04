@@ -80,13 +80,15 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
     val mapBox = shown.sign == OneWait.Sign.BOX && shown.content != OneWait.Content.ROUTE
     LaunchedEffect(mapBox) { vm.mapData.loadWindowShown = mapBox }
     val window = shown.window?.takeIf { shown.sign == OneWait.Sign.BOX } ?: return
-    val toBackground = { owner.toBackground(); vm.mapData.cancelLoadModal() }
+    // a tap answers at once (the owner's next look would come up to TICK_MS later)
+    val toBackground = { owner.toBackground(); shown = OneWait.Shown.NONE; vm.mapData.cancelLoadModal() }
+    val stop = { owner.stop(); shown = OneWait.Shown.NONE }
     val onSetting = { vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }
     val buttons = when (shown.content) {
-        OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel), vm.planRun::cancelRouting))
+        OneWait.Content.ROUTE -> listOf(WaitButton(str(Res.string.common_cancel)) { stop(); vm.planRun.cancelRouting() })
         else -> {
             val m = shown.map
-            val cb = MapLoadCallbacks(onCancel = toBackground, onRetry = vm.mapData::cellCardRetry, onClose = { owner.toBackground(); vm.mapData.hideLoadModal() },
+            val cb = MapLoadCallbacks(onCancel = toBackground, onRetry = vm.mapData::cellCardRetry, onClose = { stop(); vm.mapData.hideLoadModal() },
                 onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = onSetting)
             if (m != null && (shown.content == OneWait.Content.MAP || m.kind == MapLoadUi.Kind.WIFI)) mapLoadButtons(m, cb)
             else listOf(WaitButton(str(Res.string.maps_to_background), toBackground))
