@@ -171,7 +171,7 @@
     <string name="settings_privacy_act_update">Checking for updates once a day</string>
     <string name="settings_privacy_act_update_sum">A version request to GitHub</string>
     <string name="settings_privacy_act_search">Searching online</string>
-    <string name="settings_privacy_act_search_sum">Search text and a rough position (rounded to about 1 km) to the Photon search</string>
+    <string name="settings_privacy_act_search_sum">Search text and a rough position (rounded to about 3 km) to the Photon search</string>
     <string name="settings_privacy_act_sync">Connecting with your browser</string>
     <string name="settings_privacy_act_sync_sum">Encrypted: your planned tours and imported tracks</string>
     <string name="settings_privacy_act_live">Sharing your location</string>

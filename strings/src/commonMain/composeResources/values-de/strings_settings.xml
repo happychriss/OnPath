@@ -170,7 +170,7 @@
     <string name="settings_privacy_act_update">Einmal am Tag nach Updates schauen</string>
     <string name="settings_privacy_act_update_sum">Eine Versionsanfrage an GitHub</string>
     <string name="settings_privacy_act_search">Online suchen</string>
-    <string name="settings_privacy_act_search_sum">Suchtext und grobe Position (auf etwa 1 km gerundet) an die Photon-Suche</string>
+    <string name="settings_privacy_act_search_sum">Suchtext und grobe Position (auf etwa 3 km gerundet) an die Photon-Suche</string>
     <string name="settings_privacy_act_sync">Mit dem Browser verbinden</string>
     <string name="settings_privacy_act_sync_sum">Verschlüsselt: deine geplanten Touren und importierten Tracks</string>
     <string name="settings_privacy_act_live">Standort teilen</string>
