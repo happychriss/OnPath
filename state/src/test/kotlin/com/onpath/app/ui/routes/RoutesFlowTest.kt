@@ -1231,6 +1231,31 @@ class RoutesFlowTest : RoutesFlowBase() {
         assertEquals(mapOf(0 to "Start", 1 to "Mitte"), back.names); assertEquals(listOf(a, b, c), back.points)
     }
 
+    /**
+     * Chriss 2026-12-04 17:38 (Samsung): „Plan teilen“ of a multi-day tour shared only the points – its days, limits,
+     * nights (hotel) and description were lost. The link now carries them ([MultiDay.into]); a normal route stays as it was.
+     */
+    @Test fun aSharedMultiDayTourCarriesItsDaysNightsAndLimits() {
+        val app = App()
+        val days = com.onpath.app.data.MultiDay(days = 2, limits = com.onpath.app.routing.DayLimits(maxTimeMin = 360, maxAscentM = 900),
+            nights = mapOf(1 to com.onpath.app.routing.NightMark(com.onpath.app.routing.Hotel("Hütte", "Weg 1", "https://x.example"))),
+            description = "Zwei Tage\nüber die Alm")
+        app.go.shareRoute(planned("Zwei Tage").copy(days = days))
+        app.go.shareRoute(planned("Ein Tag"))
+        fun planOf(i: Int) = (com.onpath.app.routing.PlanLinks.fromText(app.links[i].first) as com.onpath.app.routing.PlanLinks.Found.Plan).plan
+        val multi = planOf(0)
+        assertEquals(2, multi.days); assertEquals(days.limits, multi.limits); assertEquals(days.nights, multi.nights)
+        assertEquals("Zwei Tage\nüber die Alm", multi.description); assertEquals(listOf(a, b, c), multi.points)
+        val plain = planOf(1)
+        assertEquals("a normal route has no days", null, plain.days)
+        assertEquals(com.onpath.app.routing.DayLimits.NONE, plain.limits); assertEquals(emptyMap<Int, com.onpath.app.routing.NightMark>(), plain.nights)
+        // the phone that opens the link saves the same tour with the same days (MD-2, SharedTripLinkTest)
+        val before = db.listTours().map { it.id }.toSet()
+        app.go.openSharedPlan(multi, "tapped"); app.settle()
+        val opened = db.listTours().single { it.id !in before }
+        assertEquals(days, opened.days)
+    }
+
     /** The link of a saved route of an activity this app does not know is a hike's: detour points lying on another profile are not in it (review finding 3). */
     @Test fun aSharedRouteOfAnUnknownActivityCarriesNoDetourPoints() {
         val app = App()
