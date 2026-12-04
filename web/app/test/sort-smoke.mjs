@@ -169,7 +169,7 @@ const ctx0 = await browser.newContext({ viewport: { width: 1280, height: 860 }, 
 P = await open(ctx0);
 await openList(P);
 check(!(await P.isVisible('#planSearch')) && !(await P.isVisible('#planSort')), 'an empty list: no search, no chips (as the app)');
-check((await P.$eval('#planList', (e) => e.innerText.trim())) === 'No plans yet.\nSave a plan or import a GPX file.', 'the app\'s empty text: ' + JSON.stringify(await P.$eval('#planList', (e) => e.innerText.trim())));
+check((await P.$eval('#planList', (e) => e.innerText.trim())) === 'No planned tours yet.\nSave a plan or import a GPX file.', 'the app\'s empty text: ' + JSON.stringify(await P.$eval('#planList', (e) => e.innerText.trim())));
 await ctx0.close();
 
 await browser.close(); server.close();

@@ -33,7 +33,7 @@
     <string name="routes_search_none">Nothing called “%1$s” here</string>
     <string name="routes_tab_planned">Planned</string>
     <string name="routes_tab_done">Done</string>
-    <string name="routes_empty_planned">No plans yet.\nSave a plan or import a GPX file.</string>
+    <string name="routes_empty_planned">No planned tours yet.\nSave a plan or import a GPX file.</string>
     <string name="routes_empty_done">No tours yet.</string>
     <string name="routes_kind_planned">Plan</string>
     <string name="routes_kind_recorded">Tour</string>
@@ -106,7 +106,7 @@
     <string name="routes_review_downhill">Downhill</string>
     <string name="routes_review_rank">no. %1$d by length of %2$d</string>
     <string name="routes_review_share">Share</string>
-    <string name="routes_review_export_track_line">the recorded way · “%1$s”</string>
+    <string name="routes_review_export_track_line">the recorded track · “%1$s”</string>
     <string name="routes_review_export_plan">Export plan</string>
     <string name="routes_review_export_plan_line">the planned route · “%1$s”</string>
     <string name="routes_more_planned">Planned</string>

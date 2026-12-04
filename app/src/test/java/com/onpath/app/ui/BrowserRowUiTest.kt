@@ -33,7 +33,7 @@ class BrowserRowUiTest {
         assertEquals("no pass yet: no time made up", null, BrowserRowUi.of(ok.copy(lastOkMs = 0, checkedMs = 0), now).line)
         // offline is never a warning
         assertEquals(BrowserRowUi.Kind.CONNECTED, BrowserRowUi.of(ok.copy(problem = SyncProblem.Offline), now).kind)
-        assertEquals("Pläne gleichen sich nach der Tour ab", BrowserRowUi.of(ok.copy(afterTour = true), now).line)
+        assertEquals("Geplante Touren gleichen sich nach der Tour ab", BrowserRowUi.of(ok.copy(afterTour = true), now).line)
     }
 
     /** Not seen yet: never „verbunden“. */
@@ -54,7 +54,7 @@ class BrowserRowUiTest {
     @Test fun everyProblemShowsItsReason() = german {
         val cases = mapOf(
             ok.copy(problem = SyncProblem.Refused(507, "full")) to "Browser-Abgleich ist voll",
-            ok.copy(problem = SyncProblem.Refused(503, null)) to "Der Sync-Server lehnt die Pläne ab",
+            ok.copy(problem = SyncProblem.Refused(503, null)) to "Der Sync-Server lehnt die geplanten Touren ab",
             ok.copy(problem = SyncProblem.Storage) to "Sync-Dateien nicht gespeichert – Speicher voll?",
             SyncState(ended = true) to "Verbindung im Browser beendet",
             ok.copy(lastOkMs = now - 7 * 3_600_000, checkedMs = now) to "Seit über 6 Stunden nicht abgeglichen")

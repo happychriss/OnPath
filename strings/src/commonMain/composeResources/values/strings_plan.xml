@@ -215,6 +215,7 @@
     <string name="plan_stat_time">Time</string>
     <string name="plan_close_track">Close tour</string>
     <string name="plan_navigate_track_for">Follow this tour · %1$s</string>
+    <string name="plan_navigate_gpx_for">Follow this track · %1$s</string>
     <string name="plan_busy_import">Importing GPX…</string>
     <string name="plan_busy_export">Preparing the export…</string>
     <string name="plan_busy_backup">Backing up…</string>

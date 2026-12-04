@@ -331,14 +331,14 @@ class SettingsPagesTest {
         assertEquals(plan(SyncNote.UNPAIRED), PairLanding.afterUnpair(200, onSync.copy(note = SyncNote.PAIRED)))
         // not forgotten here: stay, no strip
         assertEquals(onSync, PairLanding.afterUnpair(PairLanding.UNPAIR_NOT_STORED, onSync.copy(note = SyncNote.PAIRED)))
-        assertEquals("Disconnected. Your plans stay on your phone.", Txt.s(Res.string.sync_unpaired_plan))
-        assertEquals("Disconnected. Your plans stay on your phone – the browser couldn't be reached, disconnect it there too.",
+        assertEquals("Disconnected. Your planned tours stay on your phone.", Txt.s(Res.string.sync_unpaired_plan))
+        assertEquals("Disconnected. Your planned tours stay on your phone – the browser couldn't be reached, disconnect it there too.",
             Txt.s(Res.string.sync_unpaired_plan_offline))
         val before = Locale.getDefault()
         Locale.setDefault(Locale.GERMANY)
         try {
-            assertEquals("Getrennt. Deine Pläne bleiben auf dem Handy.", Txt.s(Res.string.sync_unpaired_plan))
-            assertEquals("Getrennt. Deine Pläne bleiben auf dem Handy – der Browser war nicht erreichbar, trenne ihn dort auch.",
+            assertEquals("Getrennt. Deine geplanten Touren bleiben auf dem Handy.", Txt.s(Res.string.sync_unpaired_plan))
+            assertEquals("Getrennt. Deine geplanten Touren bleiben auf dem Handy – der Browser war nicht erreichbar, trenne ihn dort auch.",
                 Txt.s(Res.string.sync_unpaired_plan_offline))
         } finally { Locale.setDefault(before) }
     }
@@ -355,9 +355,9 @@ class SettingsPagesTest {
         assertEquals(NoticeKind.INFO, syncProblemText(SyncProblem.Offline).second)
         assertNull(syncProblemText(SyncProblem.Refused(503, "sync is not set up on this server")).second)
         assertTrue(syncProblemText(SyncProblem.Refused(503, "x")).first.contains("HTTP 503"))
-        assertEquals("The browser sync is full – delete some plans or tracks, then try again.",
+        assertEquals("The browser sync is full – delete some planned tours or tracks, then try again.",
             syncProblemText(SyncProblem.Refused(507, "too many saved plans")).first)
-        assertEquals("1 synced plan comes from a newer app – update OnPath to see it.", syncProblemText(SyncProblem.NewerApp(1)).first)
+        assertEquals("1 synced planned tour comes from a newer app – update OnPath to see it.", syncProblemText(SyncProblem.NewerApp(1)).first)
         assertEquals(NoticeKind.ERROR, syncProblemText(SyncProblem.Storage).second)
     }
 

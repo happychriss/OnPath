@@ -22,6 +22,8 @@ data class ShownTrack(
     val note: String? = null,
     /** Grey INFO line after a GPX import that skipped parts of the file (the details are in Diagnostics); stays with the track. */
     val skippedNote: String? = null,
+    /** An imported GPX file (a track), not a done tour: the follow button says „Diesem Track folgen“ (Chriss 2026-12-04). */
+    val imported: Boolean = false,
 ) {
     val points: List<GeoPoint> get() = segments.flatten()
 }
