@@ -1296,7 +1296,7 @@ class MultiDaySliceTest {
     /**
      * Save while the trip is not routed yet (captain 2026-12-04): what lands in the database (and so in the sync, which sends the
      * stored trip) is the trip's own stops as its line and its days as they came – never the day sheet's stand-in line, never a
-     * day's route spliced into straight legs.
+     * day's route spliced into straight legs. Its numbers: none (captain 2026-12-05, two states only – it waits to be routed).
      */
     @Test fun saveOverATripNotRoutedYetKeepsItsStopsAsItsLineNeverTheStandIn() {
         routePrefs.activity = Activity.BIKE_TOURING
@@ -1311,8 +1311,16 @@ class MultiDaySliceTest {
         assertFalse(app.multiDay.leavesTrip())
         assertTrue(ui { app.multiDay.overwriteWhole("MV-MT", null) }); app.settle()
         assertEquals("written once", 1, app.replaced)
-        tripUnchanged(id, before)
-        assertEquals("its numbers as they were", before.distanceM, db.getTour(id)!!.distanceM, 0.0)
+        // two states only (captain 2026-12-05): no old values – no numbers, waiting to be routed, routed whole in the background
+        val after = db.getTour(id)!!
+        assertTrue("waits to be routed", after.days!!.routePending)
+        assertEquals("the days otherwise as they came", before.days, after.days!!.copy(routePending = false))
+        assertEquals("no numbers – not the old ones", listOf(0.0, 0.0, 0.0, 0.0), listOf(after.distanceM, after.ascentM, after.descentM, after.durationS))
+        assertEquals("the trip's stops", before.waypoints, after.waypoints)
+        assertEquals("its stops are its line", mvPts, db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) })
+        assertTrue("routed whole in the background", app.log.any { it.startsWith("routeWhole $id@main") })
+        val line = db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) }
+        assertTrue("the day sheet shows no numbers", com.onpath.app.ui.routes.DayPick.unrouted(after, line))
         assertTrue(app.log.contains("sync: multi-day tour saved"))
         // the day sheet still works the days out at the planner's ends
         for (n in 1..9) assertNotNull("day $n", app.prepare(id, n))

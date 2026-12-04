@@ -53,8 +53,11 @@ object RouteRowActions {
      * ([com.onpath.app.data.MultiDay.routePending], captain 2026-12-05) has none at all – never the old ones – so its card says
      * only „6 Tage“ until the background routing (or the browser) gives it numbers.
      */
-    fun cardFacts(t: com.onpath.app.data.Tour): RowFacts =
-        if (t.days?.routePending == true) RowFacts("", null) else rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
+    fun cardFacts(t: com.onpath.app.data.Tour): RowFacts = t.days.let { d ->
+        // also a browser trip with a day it sent no numbers for: its total is not known (rule 2)
+        if (d != null && (d.routePending || d.overviewLine && d.facts.orEmpty().let { f -> f.isEmpty() || null in f })) RowFacts("", null)
+        else rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
+    }
 
     /** [inline] on the row, [menu] in its ⋮ (in this order), [chevron] = "›" (a tap opens the overview). */
     data class Row(val inline: List<Action>, val menu: List<Action>, val chevron: Boolean, val opensOverview: Boolean)

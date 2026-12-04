@@ -838,7 +838,7 @@ class CorePlanSyncTest {
         phoneSync()
         assertEquals(listOf(a, c, c, d), store.byName("Drei Tage").waypoints.map { GeoPoint(it.lat, it.lon) })
         // the phone's store keeps the days (stage 4)
-        assertEquals(com.onpath.app.data.MultiDay.of(tour), store.byName("Drei Tage").days)
+        assertEquals("…and waits to be routed (no numbers until then, captain 2026-12-05)", com.onpath.app.data.MultiDay.of(tour)!!.copy(routePending = true), store.byName("Drei Tage").days)
     }
 
     /**

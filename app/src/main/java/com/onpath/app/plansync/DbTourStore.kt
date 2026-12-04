@@ -48,7 +48,7 @@ class DbTourStore(
     private fun lineOf(plan: PlanContent): List<List<TrackPoint>> = plan.line.map { s -> s.map { TrackPoint(it.lat, it.lon) } }
 
     /** Distance, ascent, descent, time: the planner's day numbers summed when every day has them, else the points' length only. */
-    private fun numbers(plan: PlanContent): DoubleArray = plan.factsTotal ?: doubleArrayOf(Geo.length(plan.points), 0.0, 0.0, 0.0)
+    private fun numbers(plan: PlanContent): DoubleArray = plan.numbers
 
     override fun addTrack(name: String, track: TrackContent): Tour {
         val (dist, up, down, dur) = stats(track)
