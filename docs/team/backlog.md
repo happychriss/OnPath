@@ -90,6 +90,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **[donald] Device test „Los geht's while map areas are joined“** (captain 2026-12-04, Pixel 7 17:27–17:31: taps on Los geht's left no trace while the trip's corridor was joined; cause not proven, traces since 4f0576675 / 4d7c57b4e): tap during a generation write + style reload, expect start or box. Needs real joins (map key) – the first-map job or an own job.
 - **[donald] First map: the bar stands at 99 % while the generation is written** (E2E run 46983792388, PR 18 stays red/open, captain 2026-12-02): download done at 22 s, 99 % from 37.0 s to ready 56.5 s (19.5 s > 15 s) – g000001 17 MB written in 24.6 s on GitHub's emulator; no 429. Not tonight.
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
 - **[laptop] Flaky: cells-smoke…** → [detail](items/2026-11-30-flaky-cells-smoke-d-429-one-line-in-the.md)
