@@ -257,6 +257,8 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 **S10 from empty (owner 04.12. 21:34 UTC):** "komplett leer": the app may be uninstalled from the S10 for the 0.18.19 test. Step 4 changes: donald uninstalls OnPath there, then installs the test build fresh; the owner no longer clears the data himself. A refused permission check is reported, not worked around.
 
+**CORRECTION to the 0.18.19 release steps (captain 04.12. 21:38 UTC):** step 3 was wrong – pushing the notes + version default to main IS the release (`release.yml` triggers on `app/build.gradle.kts` / `docs/release-notes/**`, creates tag and GitHub Release). The merge thread stopped the FF; the captain's go is withdrawn. `release/0.18.19-notes` f9f101829 stays a branch until the owner's test or word + captain's go (then: merge main in, delete `v0.18.18.md`). Test build for the S10 from main with `-PappVersion=0.18.19`, signed with the fixed test key if possible. Until then no push to main that touches the version line, release notes or release.yml.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
