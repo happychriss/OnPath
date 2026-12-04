@@ -88,3 +88,30 @@ No room for a due compaction: keep appending, try again at the next join.
 
 ## 8. Not in this build
 POI tiles from the server; per-cell POI files; moving the store off emulated storage.
+
+## 9. Amendments after reading the code (builder + captain, 2026-12-04 18:53 UTC) – these win over §1–§5
+1. **Freed tiles come from the region.** When a tile is owned by the region now and was not before (a cell removed, the
+   last package removed → z7–9 of the region back), the region package is one more appended input with
+   `keep` = "the region owns it now and did not before". The same for the POI tiles. T1 covers removing a cell and the
+   last package.
+2. **Reuse:** the predicate for the old entries is, per layer, "owned by a kept cell ∪ by a reuse cell of this layer"
+   (a reuse cell is in the added set, not the kept set).
+3. **`dataOffset`** is taken from the committed header H (no fixed 4096, no reserved head): the compaction stays
+   today's `merge`, byte for byte. The old directories at the front become a few KB of dead bytes. `dataLength` reaches
+   up to the start of the newly appended directories.
+4. **Commit and visibility.** The rename `gN.tmp` → `gN` stays the commit; the headers are written after it. Until
+   every header is written and synced, the new generation is **hidden in the process** (a volatile "generation P still
+   hidden", per store folder like the generation cache – `DataFiles` makes a new `CellStore` per call): `generations()`
+   and `current()` filter it out, so `mapDir()` keeps showing the old generation and MapLibre never reads an old header
+   under the new URL. A crash in between is done by the start-up redo. If writing the headers fails, `gN` is set aside
+   as in `rollback`, and the old generation's headers are written back. Headers of a generation that is not valid
+   never stay on disk. T2 has the case "`mapDir()` between rename and headers shows the old generation".
+5. **Numbers only go up**, for `g` and `data-` folders: a high-water mark in a small file in the store, written
+   atomically. A number is never given twice (MapLibre caches the header per URL string for the process). Test: after
+   `rollback` the next join gets a new number.
+6. **Cutting a tail** (§2.1): never below the largest committed length that any generation on disk, or `inUse`, names
+   for that `data-` folder.
+7. **`Generation.file(name)` everywhere** a tile archive of the store is read: `StyleLoader.load` / `fallback`
+   (each `.pmtiles` replaced on its own; `pois.geojson` stays in the `g` folder), `DataFiles.mapDir` and its check
+   list, `TerrainHeights`, `PoiTilesJoin`, `CellStore.reusable` / `downloadProblem` / `apply`, `Diagnostics`.
+   `SearchAreas` reads only `pois.geojson` (stays in the `g` folder).
