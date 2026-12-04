@@ -31,6 +31,20 @@ Not proven: why the router found no way for the owner's first leg (the Marienpla
    (maps → route), open until all of it is done; the chip is silent meanwhile. (The existing wait rule – nothing under
    0.4 s, pill up to 5 s, then the box, never two signs – with one owner instead of three.)
 
+## A multi-day trip on the phone: only the day (owner 2026-12-04 22:32 / 22:34)
+
+"warum hat das handy überhaupt die ganze route berechnet, das waren doch tagesrouten" – "der browser sollte die
+tageskilometer mitschicken … dann ist das handy nur noch für einen tag zuständig". Decided:
+
+- The phone never routes a whole multi-day trip (today `SyncedRoutingSlice.routeSyncedPlans` routes every planned route
+  from the browser in full, 877 km for this trip – that held the router).
+- The browser sends, per day, what it knows: distance, ascent, time and where the day ends (the ends travel already as
+  open ends; the numbers are new in the sync item – no line, as before). The phone's day sheet shows these numbers.
+- The phone routes only the day the user opens.
+- To check before building (HP + donald): the item format and its version (old app with new item, new app with old
+  item: days without numbers, rule 2), who owns the numbers when the trip is edited on the phone (a day changed on the
+  phone is the day's plan, the trip changes only by Save), parity line.
+
 ## Order of work
 
 1. Rule 1 (donald): the smallest change with the biggest effect – background routing and the reach probe give way.
