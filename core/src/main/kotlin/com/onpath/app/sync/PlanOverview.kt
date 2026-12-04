@@ -15,7 +15,7 @@ import kotlin.math.roundToLong
  * another key (points, days, nights, ends, activity, level or trails changed) drops it. A stretch without a route (rule 2:
  * no way found, not routed) is a gap: the line is cut into segments there, the straight piece is never in it.
  *
- * Format 1 (bytes): varint format (1), varint key, varint tolerance in metres, varint segment count, per segment its point
+ * Format 1 (bytes): varint format (1), the key ([PlanCode.ContentKey], five varints), varint tolerance in metres, varint segment count, per segment its point
  * count (varint), then per point lat and lon in 1e-5° as zigzag varint deltas to the point before (across segments).
  * Reading never throws: anything damaged is null (reported).
  *
@@ -61,9 +61,10 @@ object PlanOverview {
         return try {
             val r = In(b)
             if (r.varint() != FORMAT) return damaged("another format")
-            val key = r.varint()
-            if (key != PlanCode.contentKey(planCode)) {
-                Problems.trace("sync", "Overview line dropped: the plan changed since the planner worked it out")
+            val theirs = PlanCode.ContentKey(List(PlanCode.ContentKey.PARTS.size) { r.varint() })
+            val mine = PlanCode.contentKey(planCode)
+            if (theirs != mine) {
+                Problems.trace("sync", "Overview line dropped: ${theirs.changed(mine)} changed since the planner worked it out")
                 return null
             }
             val tol = r.varint().also { require(it in 0..10_000) }.toInt()
@@ -90,9 +91,9 @@ object PlanOverview {
         return null
     }
 
-    private fun encode(key: Long, tol: Int, segs: List<List<GeoPoint>>): ByteArray {
+    private fun encode(key: PlanCode.ContentKey, tol: Int, segs: List<List<GeoPoint>>): ByteArray {
         val out = Out()
-        out.varint(FORMAT); out.varint(key); out.varint(tol.toLong()); out.varint(segs.size.toLong())
+        out.varint(FORMAT); key.parts.forEach { out.varint(it) }; out.varint(tol.toLong()); out.varint(segs.size.toLong())
         segs.forEach { out.varint(it.size.toLong()) }
         var lat = 0L; var lon = 0L
         for (s in segs) for (p in s) {

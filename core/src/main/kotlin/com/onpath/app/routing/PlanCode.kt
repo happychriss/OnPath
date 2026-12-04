@@ -127,9 +127,10 @@ data class Hotel(val name: String? = null, val address: String? = null, val link
  * - 9 = open day ends (multi-day tours only): varint format (1), varint point count (another format or count ignores the
  *   tag), then per end in tour order: varint index of the plan point its leg starts at, lat and lon in 1e-5° as zigzag deltas
  *   to the end before. Damaged = the whole tag is ignored (reported), the plan stays.
- * - 10 = day numbers (multi-day tours only, derived – [SharedPlan.dayFacts]): varint format (1), varint key ([contentKey] of
- *   the code without this tag: a reader whose key differs drops the numbers – they belong to these points, days, nights,
- *   ends, activity, level and trails), varint day count (another than the plan's days ignores the tag), then per day one
+ * - 10 = day numbers (multi-day tours only, derived – [SharedPlan.dayFacts]): varint format (1), the key ([contentKey] of
+ *   the code without this tag, five varints – points, profile, days, detours, other: a reader whose key differs drops the
+ *   numbers and names the parts that changed – they belong to these points, days, nights, ends, activity, level and
+ *   trails), varint day count (another than the plan's days ignores the tag), then per day one
  *   varint flag (0 = no numbers, 1 = numbers) and with 1: varint metres, varint metres up, varint metres down, varint
  *   seconds. Damaged = ignored (reported), the plan stays. [withoutDerived] gives the code without it (sync compares that).
  *
@@ -262,7 +263,7 @@ object PlanCode {
         if (days < 2 || facts.size != days.coerceIn(1, MAX_DAYS)) return null
         val key = keyOf(before) ?: return null
         val b = Bytes()
-        b.varint(DAY_FACTS_FORMAT); b.varint(key); b.varint(facts.size.toLong())
+        b.varint(DAY_FACTS_FORMAT); key.parts.forEach { b.varint(it) }; b.varint(facts.size.toLong())
         for (f in facts) {
             if (f == null || listOf(f.distanceM, f.ascentM, f.descentM, f.timeS).any { it < 0 }) { b.varint(0); continue }
             b.varint(1); b.varint(f.distanceM.toLong()); b.varint(f.ascentM.toLong()); b.varint(f.descentM.toLong()); b.varint(f.timeS.toLong())
@@ -271,11 +272,12 @@ object PlanCode {
     }
 
     /** Reads tag 10 for a plan of [days] days whose code (without tag 10) has [key]; null = ignored. */
-    private fun readDayFacts(f: Reader, days: Int, key: Long?): List<DayFacts?>? {
+    private fun readDayFacts(f: Reader, days: Int, key: ContentKey?): List<DayFacts?>? {
         try {
             if (f.varint() != DAY_FACTS_FORMAT) return ignoredFacts("another format")
-            if (f.varint() != key) {
-                Problems.trace("plan", "Day numbers of a plan code dropped: the plan changed since they were worked out")
+            val theirs = ContentKey(List(ContentKey.PARTS.size) { f.varint() })
+            if (theirs != key) {
+                Problems.trace("plan", "Day numbers of a plan code dropped: ${theirs.changed(key)} changed since the planner worked them out")
                 return null
             }
             if (f.varint() != days.toLong()) return ignoredFacts("another day count")
@@ -303,11 +305,24 @@ object PlanCode {
     }
 
     /**
-     * The key of a plan code's line and days: FNV-1a (32 bit) over its bytes without the title, the point names, the
-     * description and the day numbers ([KEY_SKIPS]) – the same points, days, nights, ends, activity, level and trails give
-     * the same key on every device. Null = not a readable code. The sync item's overview line carries it too.
+     * The key of a plan code's line and days: FNV-1a (32 bit) per part over its bytes without the title, the point names,
+     * the description and the day numbers ([KEY_SKIPS]) – the same points, days, nights, ends, activity, level and trails
+     * give the same key on every device. Null = not a readable code. The sync item's overview line carries it too.
      */
-    fun contentKey(code: String): Long? = Base64Url.decode(code)?.let(::keyOf)
+    fun contentKey(code: String): ContentKey? = Base64Url.decode(code)?.let(::keyOf)
+
+    /**
+     * A plan code's key in parts ([PARTS]), so a reader that drops derived data can say WHAT changed (captain 2026-12-04):
+     * points = the points and pins, profile = activity, level and marked trails (tag 8), days = N, limits, nights and the
+     * open ends (tags 3, 4, 5, 9), detours = the anchors (tag 7), other = any other tag (a newer writer's).
+     */
+    data class ContentKey(val parts: List<Long>) {
+        /** The names of the parts that differ from [o] ("points, days"); "the whole code" when [o] is null. */
+        fun changed(o: ContentKey?): String =
+            if (o == null) "the whole code" else PARTS.indices.filter { parts.getOrNull(it) != o.parts.getOrNull(it) }.joinToString(", ") { PARTS[it] }
+
+        companion object { val PARTS = listOf("points", "profile", "days", "detours", "other") }
+    }
 
     /** [code] without its derived parts (tag 10): what sync compares as content. Not readable = [code] as it is. */
     fun withoutDerived(code: String): String {
@@ -332,23 +347,30 @@ object PlanCode {
         if (parts.second.any { it.first == TAG_DAY_FACTS }) return code
         val old = Base64Url.decode(before)?.let(::split) ?: return code
         val facts = old.second.lastOrNull { it.first == TAG_DAY_FACTS } ?: return code
-        if (keyOf(b) != Base64Url.decode(before)?.let(::keyOf)) return code
+        val now = keyOf(b)
+        val then = Base64Url.decode(before)?.let(::keyOf)
+        if (now != then) {
+            Problems.trace("plan", "Day numbers not passed on: ${now?.changed(then) ?: "the whole code"} changed")
+            return code
+        }
         val out = Bytes()
         b.forEach { out.byte(it.toInt()) }
         out.field(TAG_DAY_FACTS, facts.second)
         return Base64Url.encode(out.toArray())
     }
 
-    private fun keyOf(bytes: ByteArray): Long? {
+    private fun keyOf(bytes: ByteArray): ContentKey? {
         val (head, fields) = split(bytes) ?: return null
-        var h = 0x811c9dc5L
-        fun mix(v: Int) { h = ((h xor (v.toLong() and 0xff)) * 0x01000193L) and 0xffffffffL }
-        head.forEach { mix(it.toInt()) }
+        val h = LongArray(ContentKey.PARTS.size) { 0x811c9dc5L }
+        fun mix(k: Int, v: Int) { h[k] = ((h[k] xor (v.toLong() and 0xff)) * 0x01000193L) and 0xffffffffL }
+        mix(1, head[1].toInt()); mix(1, head[2].toInt()) // activity, level
+        for (i in 3 until head.size) mix(0, head[i].toInt()) // points, pins
         for ((tag, data) in fields) {
             if (tag in KEY_SKIPS) continue
-            mix(tag); mix(data.size); mix(data.size shr 8); data.forEach { mix(it.toInt()) }
+            val k = when (tag) { TAG_TRAILS -> 1; TAG_DAYS, TAG_LIMITS, TAG_NIGHT, TAG_OPEN_ENDS -> 2; TAG_ANCHORS -> 3; else -> 4 }
+            mix(k, tag); mix(k, data.size); mix(k, data.size shr 8); data.forEach { mix(k, it.toInt()) }
         }
-        return h
+        return ContentKey(h.toList())
     }
 
     /** A code's bytes cut into its fixed head and its fields (tag, payload); null = damaged. */

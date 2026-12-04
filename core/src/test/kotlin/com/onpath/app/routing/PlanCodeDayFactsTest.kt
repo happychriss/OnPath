@@ -57,6 +57,19 @@ class PlanCodeDayFactsTest {
         )) assertNotEquals(other.toString(), k, PlanCode.contentKey(PlanCode.encode(other)))
     }
 
+    /** The key in parts: a reader can say WHAT changed (captain 2026-12-04, for the diagnostics export). */
+    @Test fun theKeyNamesThePartsThatChanged() {
+        val k = PlanCode.contentKey(PlanCode.encode(plan))!!
+        fun change(o: SharedPlan) = PlanCode.contentKey(PlanCode.encode(o))!!.changed(k)
+        assertEquals("points", change(plan.copy(points = pts.take(3) + GeoPoint(47.31, 11.3), openEnds = ends)))
+        assertEquals("profile", change(plan.copy(activity = Activity.MTB)))
+        assertEquals("profile", change(plan.copy(trails = MarkedTrails.LESS)))
+        assertEquals("days", change(plan.copy(nights = emptyMap())))
+        assertEquals("days", change(plan.copy(openEnds = ends.take(1))))
+        assertEquals("", change(plan.copy(title = "x", dayFacts = null)))
+        assertEquals("the whole code", k.changed(null))
+    }
+
     /** The phone writes its plans itself, without numbers: the stored version's pass on while the line and days stay. */
     @Test fun carryDerivedPassesTheNumbersOnOnlyForTheSameLineAndDays() {
         val withNumbers = PlanCode.encode(plan)

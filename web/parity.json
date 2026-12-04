@@ -1831,7 +1831,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/RouteItems.kt": {
-      "blob": "921806869a3fc529b3f59aacbfed9531b13e0972",
+      "blob": "9172a2b84543020e9d8deead8f5900bd09bbf95a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/StuckOutbox.kt": {
@@ -2248,7 +2248,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": {
-      "blob": "699fcb34f3d4f7a59829d539ab32b95f0cd71df8",
+      "blob": "2fb031f0b42887d681fb1b9fbe7d583d6c600120",
       "perf": [
         "/** Limits per day of a multi-day tour (owner 2026-11-17: \"Natürlich bleiben die Grenzen pro Tag\"); null = no limit. */",
         "*   is empty, it has over 8 anchors on a side or an anchor's lat or lon is over [MAX_ANCHOR_DELTA] (30°) from its point.",
@@ -3971,7 +3971,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/sync/PlanOverview.kt": {
-      "blob": "7f9fa809c9db6faadd5fc2307130605d3325ac86",
+      "blob": "bec0e8fed9290e2e0fb2c0bf0c3015aa3298b7e3",
       "perf": [
         "* [MAX_BYTES] even at 100 m (beyond ~2 800 km) = no overview line: the phone routes as before (the one fallback).",
         "/** Room for the line in the sync item, so plan code + line stay under [SyncFormat.MAX_BLOB]. */",

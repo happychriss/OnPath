@@ -49,12 +49,16 @@ class FakeTourStore : TourStore {
 
     override fun addPlan(name: String, plan: PlanContent): Tour {
         write()
-        return savePlanned(name, plan.points, plan.activity, plan.sac, plan.names, plan.pinned, plan.multiDay)
+        // like DbTourStore.addPlan: the anchors and the marked-trails level are kept too
+        val t = savePlanned(name, plan.points, plan.activity, plan.sac, plan.names, plan.pinned, plan.multiDay)
+        update(t) { it.copy(anchors = plan.anchors, trails = plan.trails) }
+        return list.single { it.id == t.id }
     }
 
     override fun replacePlan(t: Tour, plan: PlanContent): Boolean {
         write()
-        update(t) { it.copy(activity = plan.activity.name, sac = plan.sac, waypoints = plan.stops, pinned = plan.pinned, days = plan.multiDay) }
+        update(t) { it.copy(activity = plan.activity.name, sac = plan.sac, waypoints = plan.stops, pinned = plan.pinned, days = plan.multiDay,
+            anchors = plan.anchors, trails = plan.trails) } // like DbTourStore.replacePlan
         lines[t.id] = listOf(plan.points.map { TrackPoint(it.lat, it.lon) })
         return true
     }
