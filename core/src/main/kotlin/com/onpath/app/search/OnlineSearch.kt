@@ -78,8 +78,8 @@ class PhotonProvider(
 
         fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String {
             val q = URLEncoder.encode(query.trim(), "UTF-8")
-            // The server gets only a rough position (2 decimals ≈ 1 km), never the exact GPS fix (owner; Settings →
-            // Privacy says ~1 km); results are ranked by the exact position on the phone (OnlineRanking / SearchRanking).
+            // The server gets only a rough position (a 0.03° grid ≈ 3 km, Chriss 2026-12-04), never the exact GPS fix
+            // (Settings → Privacy says ~3 km); results are ranked by the exact position on the phone (OnlineRanking / SearchRanking).
             // zoom 12 / scale 0.3: nearby first without losing far cities ("Innsbruck"). A lower zoom let DE/AT results
             // with higher importance win; a stronger bias dropped towns named in the query.
             return "$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=12&location_bias_scale=0.3&limit=$limit&lang=de"
@@ -106,8 +106,14 @@ class PhotonProvider(
 
         fun userAgent(version: String) = "OnPath-Android/$version (github.com/happychriss/OnPath)"
 
-        /** A coordinate rounded to 2 decimals (~1.1 km latitude) for the request; "46.68". */
-        fun coarse(v: Double): String = String.format(Locale.ROOT, "%.2f", Math.round(v * 100.0) / 100.0)
+        /**
+         * A coordinate on a grid of [GRID_DEG] (0.03°, Chriss 2026-12-04) for the request, written with 2 decimals; "46.68".
+         * A grid cell is 0.03° × 0.03° ≈ 11.1 km² × cos(latitude): at least 3 km² up to about 74.4° (35°–71° N: 9.1–3.6 km²).
+         */
+        fun coarse(v: Double): String = String.format(Locale.ROOT, "%.2f", Math.round(v / GRID_DEG) * GRID_DEG)
+
+        /** The search request's position grid in degrees (≈ 3.3 km north–south). */
+        const val GRID_DEG = 0.03
     }
 }
 

@@ -56,13 +56,13 @@ class OnlineSearchTest {
 
     @Test fun urlAndUserAgent() {
         val u = PhotonProvider("x").url("Meraner Hütte", 46.67312, 11.15771, 10)
-        assertEquals("https://photon.komoot.io/api/?q=Meraner+H%C3%BCtte&lat=46.67&lon=11.16&zoom=12&location_bias_scale=0.3&limit=10&lang=de", u)
+        assertEquals("https://photon.komoot.io/api/?q=Meraner+H%C3%BCtte&lat=46.68&lon=11.16&zoom=12&location_bias_scale=0.3&limit=10&lang=de", u)
         assertEquals("OnPath-Android/0.6.0 (github.com/happychriss/OnPath)", PhotonProvider.userAgent("0.6.0"))
         assertEquals("https://www.google.com/maps/search/?api=1&query=Spar%20Algund", GoogleSearchLink.url(" Spar Algund "))
     }
 
     @Test fun requestSendsOnlyARoughPosition() {
-        // owner: never the exact GPS fix – at most 2 decimals (~1 km) in the request
+        // never the exact GPS fix: a 0.03° grid (~3 km, Chriss 2026-12-04), written with at most 2 decimals
         val p = PhotonProvider("x")
         val precise = Regex("""[?&](lat|lon)=(-?\d+)(?:\.(\d+))?""")
         for ((lat, lon) in listOf(46.684213 to 11.144987, -33.868820 to 151.209290, 46.675 to 11.165, 0.0 to -0.004999, 89.999999 to 179.999999)) {
@@ -73,10 +73,25 @@ class OnlineSearchTest {
                 assertTrue("too precise: ${m.value}", (m.groupValues[3]).length <= 2)
                 val v = m.value.substringAfter('=').toDouble()
                 val exact = if (m.groupValues[1] == "lat") lat else lon
-                assertTrue("off by more than ~1 km: ${m.value}", kotlin.math.abs(v - exact) <= 0.005 + 1e-9)
+                assertTrue("off by more than half a grid cell: ${m.value}", kotlin.math.abs(v - exact) <= PhotonProvider.GRID_DEG / 2 + 1e-9)
+                assertEquals("on the grid: ${m.value}", 0.0, kotlin.math.abs(v / PhotonProvider.GRID_DEG - Math.round(v / PhotonProvider.GRID_DEG)), 1e-6)
             }
         }
         assertTrue(!p.url("x", 46.684213, 11.144987, 10).contains("46.684"))
+    }
+
+    @Test fun aGridCellIsAtLeast3SquareKilometresFrom35To71North() {
+        // a cell: 0.03° latitude × 0.03° longitude × cos(latitude); 1° ≈ 111.32 km (WGS84 mean, enough here)
+        fun areaKm2(lat: Double) = (PhotonProvider.GRID_DEG * 111.32) * (PhotonProvider.GRID_DEG * 111.32 * kotlin.math.cos(Math.toRadians(lat)))
+        for (lat in 35..71) assertTrue("at $lat°: ${areaKm2(lat.toDouble())} km²", areaKm2(lat.toDouble()) >= 3.0)
+        assertEquals(9.13, areaKm2(35.0), 0.01)
+        assertEquals(3.63, areaKm2(71.0), 0.01)
+        // the limit: above about 74.4° a cell is smaller than 3 km²
+        val limit = Math.toDegrees(kotlin.math.acos(3.0 / (PhotonProvider.GRID_DEG * 111.32).let { it * it }))
+        assertEquals(74.4, limit, 0.1)
+        assertTrue(areaKm2(75.0) < 3.0)
+        // a neighbour 1 km away often gets the same cell: Meran's centre and 1 km east
+        assertEquals(PhotonProvider.coarse(11.16), PhotonProvider.coarse(11.17))
     }
 
     @Test fun deduplicatesOnlineAgainstOffline() {

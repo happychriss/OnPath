@@ -2617,7 +2617,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "ecce17f7e654397a12b3c6250ef07cdd64b14ad9",
+      "blob": "5b55fe91364ce1c50bd26c9341d98cc20281787b",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
         "fun url(query: String, lat: Double, lon: Double, limit: Int): String = urlOf(baseUrl, query, lat, lon, limit)",
@@ -4120,7 +4120,8 @@
       "core/src/main/kotlin/com/onpath/app/domain/SharedPlaceMenu.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/domain/TakenPin.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/search/Place.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/search/SavedPlaces.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
+      "core/src/main/kotlin/com/onpath/app/search/SavedPlaces.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
+      "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": "engine: PhotonProvider.requests (the page builds no request itself) · 2026-12-04 the 0.03° position grid (~3 km, Chriss) – reason (3): shared code the planner compiles as is, the same rounding in both"
     },
     "web/app/src/slices.ts": {
       "core/src/main/kotlin/com/onpath/app/data/Format.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
