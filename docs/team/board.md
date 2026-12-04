@@ -265,6 +265,8 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 **S10 ready (04.12. 21:58 UTC):** uninstalling was refused by the permission check on donald and not worked around; the owner removed the app himself. 0.18.19 from the GitHub Release (checksum ok) installed fresh, empty, not started. Website: onpath.earth PR 25 merged (135416e), help "Orte suchen" + project page follow the 3 km fact (a1de026), live.
 
+**First finding of the owner's 0.18.19 test (S10, 04.12. 22:03 UTC):** indoors, Wi-Fi position only (±200 m), no GPS fix → "Als Ziel" was grey ("GPS wird gesucht…", `MapGestures.kt:103` `fromMeBlocked`), no way "from here to Benrath". An old rule, not new in 0.18.19. **Owner's card 22:04: "Ja, mit WLAN-Position planen"** – the route starts at the approximate position, the plan says so, the start moves to the real place when GPS comes. Order to donald: branch `fix/goal-wifi-position`, test first, hint wording to the owner.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
