@@ -355,7 +355,7 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
 private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks, calcAsked: NotRouted? = null, onCalcAsked: (NotRouted) -> Unit = {}) {
     val route = ui.route
     PlanHead(ui, cb)
-    // a long calculation: the wait window over the map (form A, owner 2026-11-19 – progress/RouteWait.kt) with Cancel
+    // a long calculation: the wait window over the map (form A, owner 2026-11-19 – progress/PlanWait.kt, one owner OneWait) with Cancel
     val notRouted = if (ui.routing) calcAsked else ui.notRouted
     if (route == null && ui.pointCount >= 2 && notRouted != null)
         NotRoutedBar(notRouted, busy = ui.routing) { onCalcAsked(notRouted); cb.onPlanAnyway() }

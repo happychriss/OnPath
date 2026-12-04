@@ -406,9 +406,12 @@ class MapLoadFlowTest {
         assertTrue(here, here.contains("?.copy(own = null)"))
         assertTrue(here, here.contains("routingFor(listOf(at), wait = false)"))
         val map = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue(map.contains("MapLoadModal(MapLoadWait.shown(loadUi, vm.setup.setupOpen || vm.settingsSlice.showSettings),"))
+        // one owner of the wait sign (variant A 2026-12-04): PlanWaitHost draws the one box, never over the setup / Settings
+        assertTrue(map.contains("com.onpath.app.ui.progress.PlanWaitHost(vm, "))
+        val host = File("src/main/java/com/onpath/app/ui/progress/PlanWait.kt").readText()
+        assertTrue(host.contains("val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
         // one notice (owner 2026-11-27): while the window shows, the quiet pill, the failure box and the overview pill stay away
-        assertTrue(map.contains("onShown = { vm.mapData.loadWindowShown = it }"))
+        assertTrue(host.contains("LaunchedEffect(mapBox) { vm.mapData.loadWindowShown = mapBox }"))
         assertTrue(map.contains("firstCard == null && !vm.mapData.loadWindowShown }"))
         assertTrue(map.contains("it.kind != MessageKind.FRAGE && !vm.mapData.loadWindowShown"))
         assertTrue(map.contains("overviewView && !viewComing && !vm.mapData.loadWindowShown"))

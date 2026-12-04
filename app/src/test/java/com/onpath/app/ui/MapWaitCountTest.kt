@@ -41,7 +41,8 @@ class MapWaitCountTest {
         w.update(all, states(9, 0), emptyMap(), null, null, 0)
         val ui = w.update(all, states(18, 0, CellState.Installing), emptyMap(), null, null, 1_000)!!
         assertEquals(MapLoadUi.Kind.FINISHING, ui.kind)
-        assertEquals("more areas still load: that row has no tick", WaitStepState.LATER, ui.steps[1].state)
+        // owner's variant A 2026-12-04: a row before the running one is never empty – while a batch is joined the loading row is ticked
+        assertEquals(WaitStepState.DONE, ui.steps[1].state)
         assertEquals(WaitStepState.DONE, ui.steps[0].state)
         val next = w.update(all, states(19, 0), emptyMap(), null, null, 30_000)!!
         assertEquals(MapLoadUi.Kind.LOADING, next.kind)
@@ -159,8 +160,8 @@ class MapWaitCountTest {
         for (k in listOf(MapLoadUi.Kind.WIFI, MapLoadUi.Kind.OFFLINE, MapLoadUi.Kind.FAILED)) assertNull("$k", ui(kind = k).copy(mobile = true).window.mobileLine)
         val flow = java.io.File("src/main/java/com/onpath/app/ui/MapDataFlow.kt").readText()
         assertTrue(flow.contains("mobile = !cells.unmetered()"))
-        val screen = java.io.File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue(screen.contains("onSetting = { vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }"))
-        assertTrue("the window makes room for the settings page", screen.contains("MapLoadWait.shown(loadUi, vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
+        val host = java.io.File("src/main/java/com/onpath/app/ui/progress/PlanWait.kt").readText()
+        assertTrue(host.contains("val onSetting = { vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }"))
+        assertTrue("the window makes room for the settings page", host.contains("val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
     }
 }

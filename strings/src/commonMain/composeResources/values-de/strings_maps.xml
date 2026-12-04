@@ -165,6 +165,9 @@
     <string name="wait_step_loading_map_routing">lädt Karte + Routendaten</string>
     <string name="wait_step_loading_routing">lädt Routendaten</string>
     <string name="wait_step_join">einfügen</string>
+    <!-- Vorschlag (Owner Variante A 2026-12-04): die eine Box, während ein Tag / eine Route mit fehlenden Karten vorbereitet wird -->
+    <string name="wait_title_day">Tag %1$d wird vorbereitet</string>
+    <string name="wait_step_route">Route berechnen</string>
     <string name="wait_left_seconds">noch etwa %1$d Sekunden</string>
     <string name="wait_left_minute">noch etwa 1 Minute</string>
     <string name="wait_left_minutes">noch etwa %1$d Minuten</string>
