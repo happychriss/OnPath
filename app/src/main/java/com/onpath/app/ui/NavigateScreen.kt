@@ -148,7 +148,7 @@ data class NavUi(
     /** Age of the last fix (s) – shown with "Waiting for GPS" so an old position is not taken for the current one. */
     val fixAgeS: Long? = null,
     /**
-     * Tour started indoors, no GPS fix yet: "Approximate position (Wi-Fi, ±80 m) – GPS comes outside" – the amber line
+     * Tour started indoors, no GPS fix yet: "Wi-Fi position only (±80 m) – navigation waits for GPS" – the amber line
      * instead of "No GPS" while what is left counts from the Wi-Fi / fused fix ([com.onpath.app.navigation.Provisional]).
      */
     val approx: String? = null,
@@ -744,12 +744,12 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
             }
         }
         if (ui.recordedM != null) ui.approx?.let {
-            // indoors at the start: what is left counts from a Wi-Fi fix – amber ⚠, the card's full width (owner)
+            // indoors at the start: counts from a Wi-Fi fix – amber ⚠, full width (owner); never cut: 3 lines at font 2.0
             Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Warn, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(it, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
-                    color = OnPathColors.Warn, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    color = OnPathColors.Warn, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
         ui.routeNote?.let {
@@ -877,7 +877,7 @@ internal fun movingLine(ui: NavUi): String? {
 }
 
 /** "No GPS · position 4 min old" (the age once it is a minute or more). */
-/** "Approximate position (Wi-Fi, ±80 m) – GPS comes outside" / "… (±80 m) – GPS still weak". */
+/** "Wi-Fi position only (±80 m) – navigation waits for GPS" / "GPS still weak (±70 m) – navigation waits for a better fix". */
 internal fun approxLine(fix: com.onpath.app.navigation.Provisional.Fix): String = Txt.s(
     if (fix.source == com.onpath.app.navigation.Provisional.Source.WIFI) Res.string.nav_approx_wifi else Res.string.nav_approx_weak_gps,
     fix.accuracyM)

@@ -41,6 +41,13 @@ class ProvisionalTest {
     @Test fun weakGpsTheServiceDropsIsProvisional() =
         assertEquals(Provisional.Fix(Provisional.Source.WEAK_GPS, 80), of(provider = "gps", acc = 80f))
 
+    /** Captain 2026-12-04: the „GPS still weak“ line only for a GPS fix worse than PointFilter's 50 m – never at 50 m. */
+    @Test fun weakGpsLineOnlyAboveFiftyMetres() {
+        assertEquals(50f, com.onpath.app.recording.PointFilter.MAX_ACCURACY_M)
+        assertNull(of(provider = "gps", acc = 50f))
+        assertEquals(Provisional.Fix(Provisional.Source.WEAK_GPS, 51), of(provider = "gps", acc = 50.6f))
+    }
+
     // battery: the fused request runs only from the start until the first GPS fix, never while paused or after the end
     @Test fun fusedIsAskedOnlyUntilTheFirstGpsFix() {
         assertTrue(Provisional.asksPosition(tourRunning = true, paused = false, serviceHadGps = false))
