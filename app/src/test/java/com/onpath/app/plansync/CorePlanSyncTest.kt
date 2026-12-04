@@ -125,6 +125,38 @@ class CorePlanSyncTest {
         assertNull(moved.overview)
     }
 
+    /**
+     * Night decision 2026-12-04 (phone reader): a trip that came without the planner's numbers (an older planner, routed as
+     * before) and is later worked out in the browser – a new version with only tag 10 and field 12 new – gets them on the phone:
+     * the overview line as its line, marked, the numbers; no "Changed" tag, nothing to route, nothing sent back.
+     */
+    @Test fun aTripWorkedOutLaterInTheBrowserGetsItsNumbersAndOverviewLineQuietly() {
+        val d = GeoPoint(46.72, 11.20)
+        val bare = SharedPlan(listOf(a, b, c, d), Activity.BIKE_TOURING, 2, days = 2, openEnds = listOf(com.onpath.app.routing.OpenEnd(1, 46.688, 11.15)))
+        browser.save(id(8), PlanCode.encode(bare), "Etsch", clock, web)
+        browserSync()
+        val first = phoneSync()
+        val t = store.byName("Etsch")
+        assertEquals("routed on the phone as before", listOf(t.id), first.toRoute)
+        assertFalse(RouteItems.browserTrip(t))
+        files.marks.remove(t.uuid) // opened
+        // the browser works it out: the same plan with its day numbers and overview line
+        val facts = listOf(com.onpath.app.routing.DayFacts(2_400, 90, 20, 2_000), com.onpath.app.routing.DayFacts(4_100, 130, 160, 3_100))
+        val code = PlanCode.encode(bare.copy(dayFacts = facts))
+        val line = com.onpath.app.sync.PlanOverview.make(code, listOf(listOf(a, b, GeoPoint(46.688, 11.15), c, d)))!!
+        browser.save(id(8), code, "Etsch", clock, web, overview = line)
+        browserSync()
+        val second = phoneSync()
+        val now = store.byName("Etsch")
+        assertTrue("kept as the browser's trip", RouteItems.browserTrip(now))
+        assertEquals(facts, RouteItems.browserFacts(now))
+        assertEquals(5, store.segments(now.id).flatten().size)
+        assertTrue("nothing to route", second.toRoute.isEmpty())
+        assertNull("no Changed tag", files.marks.of(now.uuid))
+        browserSync()
+        assertEquals("nothing came back", code, browserPlan("Etsch").plan)
+    }
+
     @Test fun renameAndDeleteOnThePhoneReachTheBrowser() {
         val t = store.savePlanned("Waalweg", listOf(a, b))
         phoneSync(); browserSync()

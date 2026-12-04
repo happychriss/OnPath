@@ -27,16 +27,28 @@ class DbTourStore(
     override fun segments(id: Long): List<List<TrackPoint>> = db.loadSegments(id)
 
     override fun addPlan(name: String, plan: PlanContent): Tour {
-        val id = db.insertTour(TourKind.PLANNED, name, plan.activity.name, plan.sac, Geo.length(plan.points), 0.0, 0.0, 0.0,
-            listOf(plan.points.map { TrackPoint(it.lat, it.lon) }), plan.stops, pinned = plan.pinned, days = plan.multiDay, anchors = plan.anchors, trails = plan.trails)
+        val n = numbers(plan)
+        val id = db.insertTour(TourKind.PLANNED, name, plan.activity.name, plan.sac, n[0], n[1], n[2], n[3],
+            lineOf(plan), plan.stops, pinned = plan.pinned, days = plan.multiDay, anchors = plan.anchors, trails = plan.trails)
         Backups.tourChanged(context, id)
         return db.getTour(id) ?: error("planned route $id not found after saving")
     }
 
-    override fun replacePlan(t: Tour, plan: PlanContent): Boolean =
-        db.replacePlanned(t.id, plan.activity.name, plan.sac, Geo.length(plan.points), 0.0, 0.0, 0.0,
-            listOf(plan.points.map { TrackPoint(it.lat, it.lon) }), plan.stops, plan.pinned, days = plan.multiDay, clearDays = plan.days == null, anchors = plan.anchors, trails = plan.trails)
+    override fun replacePlan(t: Tour, plan: PlanContent): Boolean {
+        val n = numbers(plan)
+        return db.replacePlanned(t.id, plan.activity.name, plan.sac, n[0], n[1], n[2], n[3],
+            lineOf(plan), plan.stops, plan.pinned, days = plan.multiDay, clearDays = plan.days == null, anchors = plan.anchors, trails = plan.trails)
             .also { if (it) Backups.tourChanged(context, t.id) }
+    }
+
+    /**
+     * The line kept: a trip the planner worked out keeps its overview line (segments, marked in its days – night decision
+     * 2026-12-04: the phone routes only the opened day), anything else its points until it is routed.
+     */
+    private fun lineOf(plan: PlanContent): List<List<TrackPoint>> = plan.line.map { s -> s.map { TrackPoint(it.lat, it.lon) } }
+
+    /** Distance, ascent, descent, time: the planner's day numbers summed when every day has them, else the points' length only. */
+    private fun numbers(plan: PlanContent): DoubleArray = plan.factsTotal ?: doubleArrayOf(Geo.length(plan.points), 0.0, 0.0, 0.0)
 
     override fun addTrack(name: String, track: TrackContent): Tour {
         val (dist, up, down, dur) = stats(track)

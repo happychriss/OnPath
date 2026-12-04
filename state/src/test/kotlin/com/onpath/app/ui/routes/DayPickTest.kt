@@ -227,4 +227,36 @@ class DayPickTest {
         assertFalse(DayPick.unrouted(t, routed))
         assertTrue(DayPick.daysLine(t, routed).line === routed)
     }
+
+
+    /**
+     * Night decision 2026-12-04: a trip stored with the planner's overview line (marked – never guessed by its point count) is no
+     * route of this phone: the day sheet shows the planner's numbers per day (km, ↑, time; a day above a limit by them), a day the
+     * planner sent none for shows none (rule 2), the total only when every day is known; a routed line keeps its own rows.
+     */
+    @Test fun theDaySheetShowsThePlannersNumbersPerDayAndNoneForADayWithout() {
+        val dense = (0..60).map { i -> GeoPoint(51.0 - i * 0.02, 7.0 + i * 0.02) }
+        val marked = route.copy(days = MultiDay(4, com.onpath.app.routing.DayLimits(maxTimeMin = 300, maxAscentM = 500),
+            facts = null, derivedKey = listOf(1L, 2L, 3L, 4L, 5L), overviewLine = true))
+        assertTrue("the mark decides, not the point count", DayPick.unrouted(marked, dense))
+        assertFalse(DayPick.unrouted(route.copy(days = MultiDay(4)), dense))
+        val rows = DayPick.rows(marked, days, emptyList())
+        val facts = listOf(com.onpath.app.routing.DayFacts(92_000, 620, 500, 19_000), null, com.onpath.app.routing.DayFacts(81_500, 300, 320, 17_000), com.onpath.app.routing.DayFacts(70_000, 200, 210, 15_000))
+        val shown = DayPick.withNumbers(marked, dense, rows, facts)
+        assertEquals(listOf(true, false, true, true), shown.map { it.known })
+        assertEquals(92_000.0, shown[0].distanceM, 0.0); assertEquals(620.0, shown[0].ascentM, 0.0); assertEquals(19_000.0, shown[0].timeS, 0.0)
+        assertEquals("above 300 min and 500 m by the planner's numbers", setOf(com.onpath.app.routing.DayLimitKind.TIME, com.onpath.app.routing.DayLimitKind.ASCENT), shown[0].over)
+        assertTrue("a day without numbers is flagged by none", shown[1].over.isEmpty())
+        assertEquals(81_500.0, shown[2].distanceM, 0.0)
+        val table = DayPick.table(shown)
+        assertEquals("the day without numbers shows none", listOf(true, false, true, true), table.lines.map { it.numbers })
+        assertFalse("no total with a day unknown", shown.all { it.known })
+        // no numbers at all (none came, or they no longer belong to the trip): no day shows any – never the line's values
+        assertTrue(DayPick.withNumbers(marked, dense, rows, null).none { it.known })
+        assertTrue("numbers for another day count are not shown", DayPick.withNumbers(marked, dense, rows, facts.take(3)).none { it.known })
+        // a line this phone routed: its own rows, every one known
+        val plain = route.copy(days = MultiDay(4))
+        assertEquals(rows, DayPick.withNumbers(plain, dense, rows, facts))
+        assertTrue(DayPick.table(rows).lines.all { it.numbers })
+    }
 }

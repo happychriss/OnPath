@@ -52,6 +52,7 @@ class FakeTourStore : TourStore {
         // like DbTourStore.addPlan: the anchors and the marked-trails level are kept too
         val t = savePlanned(name, plan.points, plan.activity, plan.sac, plan.names, plan.pinned, plan.multiDay)
         update(t) { it.copy(anchors = plan.anchors, trails = plan.trails) }
+        stored(t, plan)
         return list.single { it.id == t.id }
     }
 
@@ -59,8 +60,15 @@ class FakeTourStore : TourStore {
         write()
         update(t) { it.copy(activity = plan.activity.name, sac = plan.sac, waypoints = plan.stops, pinned = plan.pinned, days = plan.multiDay,
             anchors = plan.anchors, trails = plan.trails) } // like DbTourStore.replacePlan
-        lines[t.id] = listOf(plan.points.map { TrackPoint(it.lat, it.lon) })
+        stored(t, plan)
         return true
+    }
+
+    /** Like DbTourStore: the overview line of a trip the planner worked out (else the points) and its numbers. */
+    private fun stored(t: Tour, plan: PlanContent) {
+        lines[t.id] = plan.line.map { s -> s.map { TrackPoint(it.lat, it.lon) } }
+        val n = plan.factsTotal ?: doubleArrayOf(com.onpath.app.data.Geo.length(plan.points), 0.0, 0.0, 0.0)
+        update(t) { it.copy(distanceM = n[0], ascentM = n[1], descentM = n[2], durationS = n[3]) }
     }
 
     override fun addTrack(name: String, track: TrackContent): Tour {

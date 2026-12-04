@@ -1,6 +1,7 @@
 package com.onpath.app.data
 
 import com.onpath.app.debug.Problems
+import com.onpath.app.routing.DayFacts
 import com.onpath.app.routing.DayLimits
 import com.onpath.app.routing.Hotel
 import com.onpath.app.routing.NightMark
@@ -24,7 +25,25 @@ data class MultiDay(
     val description: String? = null,
     /** The planner's open day ends ([SharedPlan.openEnds]), kept as they came; null = none known. */
     val openEnds: List<OpenEnd>? = null,
+    /**
+     * The planner's day numbers ([SharedPlan.dayFacts], plan code tag 10) as they came with a synced trip (night decision
+     * 2026-12-04, route-not-ready): derived, never content – valid only while the trip's plan code still has [derivedKey]
+     * (`RouteItems.browserFacts` checks it, so any change of points, days, nights, ends, activity, level or trails drops them by
+     * itself). The phone shows them and never writes its own. Null = none.
+     */
+    val facts: List<DayFacts?>? = null,
+    /** The [PlanCode.ContentKey] parts of the plan code [facts] (and the overview line) came with; null = none. */
+    val derivedKey: List<Long>? = null,
+    /**
+     * The stored line is the planner's overview line (sync item field 12, [com.onpath.app.sync.PlanOverview]) – a thinned
+     * browser route, never a route this phone worked out: the phone routes only the opened day, numbers along this line are
+     * no route's (its heights are unknown). Set only by the sync's store; a write of a routed line clears it.
+     */
+    val overviewLine: Boolean = false,
 ) {
+    /** These days without the planner's derived data ([facts], [derivedKey], [overviewLine]). */
+    fun withoutDerived(): MultiDay = copy(facts = null, derivedKey = null, overviewLine = false)
+
     /** [plan] with these days (the points, pins and names are the plan's). */
     fun into(plan: SharedPlan): SharedPlan = plan.copy(days = days, limits = limits,
         nights = PlanDays.clean(plan.points, nights), description = description, openEnds = openEnds)
@@ -51,6 +70,16 @@ data class MultiDay(
                 ends.forEach { e -> put(JSONObject().put("after", e.after).put("lat", e.lat).put("lon", e.lon)) }
             })
         }
+        // the planner's derived data (route-not-ready): only together with the key they belong to
+        if (derivedKey != null) {
+            put("derivedKey", JSONArray().apply { derivedKey.forEach { put(it) } })
+            facts?.let { fs ->
+                put("facts", JSONArray().apply {
+                    fs.forEach { f -> put(f?.let { JSONObject().put("m", it.distanceM).put("up", it.ascentM).put("down", it.descentM).put("s", it.timeS) } ?: JSONObject.NULL) }
+                })
+            }
+            if (overviewLine) put("overviewLine", true)
+        }
     }.toString()
 
     companion object {
@@ -63,6 +92,22 @@ data class MultiDay(
                 }
             } catch (e: Exception) {
                 Problems.warn("db", "Stored open day ends of a multi-day route unreadable – worked out on this device", e); null
+            }
+        }
+
+        /** The stored planner's day numbers and their key; unreadable (reported) = none – the days stay, the trip is routed as before. */
+        private fun derived(o: JSONObject): Triple<List<DayFacts?>?, List<Long>?, Boolean> {
+            val k = o.optJSONArray("derivedKey") ?: return Triple(null, null, false)
+            return try {
+                val key = (0 until k.length()).map { k.getLong(it) }
+                val facts = o.optJSONArray("facts")?.let { a ->
+                    (0 until a.length()).map { i ->
+                        if (a.isNull(i)) null else a.getJSONObject(i).let { DayFacts(it.getInt("m"), it.getInt("up"), it.getInt("down"), it.getInt("s")) }
+                    }
+                }
+                Triple(facts, key, o.optBoolean("overviewLine", false))
+            } catch (e: Exception) {
+                Problems.warn("db", "Stored day numbers of a multi-day route unreadable – the trip goes without them", e); Triple(null, null, false)
             }
         }
 
@@ -86,7 +131,8 @@ data class MultiDay(
                                 h.optString("link").ifEmpty { null }))
                     }
                 }
-                MultiDay(days, limits, nights, o.optString("description").ifEmpty { null }, openEnds(o))
+                val (facts, key, overview) = derived(o)
+                MultiDay(days, limits, nights, o.optString("description").ifEmpty { null }, openEnds(o), facts, key, overview)
             } catch (e: Exception) {
                 Problems.warn("db", "Stored days of a multi-day route unreadable – shown as a normal route", e); null
             }
