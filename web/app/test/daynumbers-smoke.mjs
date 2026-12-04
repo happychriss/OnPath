@@ -34,6 +34,8 @@ async function saveAndRead(pts, days, title) {
   // a name box may ask first: take the title as it is
   await p.waitForSelector('dialog[open] button.primary', { timeout: 3_000 }).then(() => p.click('dialog[open] button.primary')).catch(() => {});
   await p.waitForFunction(() => /Saved|Gespeichert/.test(document.getElementById('toState')?.textContent ?? ''), null, { timeout: 20_000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  const savedState = await p.evaluate(() => document.getElementById('menuSavePlan')?.dataset.state);
   const got = await p.evaluate(async () => {
     const s = window.__sync, folder = s.dir.open;
     const ledger = await s.ledgerOf(folder);
@@ -42,13 +44,14 @@ async function saveAndRead(pts, days, title) {
     return it ? { n: items.length, derived: JSON.parse(await s.call('syncItemDerived', ledger, it.id)) } : { n: 0 };
   });
   await ctx.close();
-  return { legs, table, ...got };
+  return { legs, table, savedState, ...got };
 }
 
 try {
   // 1. Meran area, routed: three days with numbers, one stretch in the line
   const a = await saveAndRead([[46.6717, 11.1500], [46.6309, 11.1513], [46.5000, 11.3540], [46.4983, 11.3548]], 3, 'Three days');
   check(a.n === 1 && a.legs.every((s) => !s), `set-up: one saved trip, every leg routed (${JSON.stringify({ n: a.n, legs: a.legs })})`);
+  check(a.savedState === 'done', `after Save the trip shows as saved – the numbers never make it look changed (${a.savedState})`);
   const f = a.derived?.facts;
   check(Array.isArray(f) && f.length === 3 && f.every((d) => d && d.m > 0 && d.s > 0), `the phone reads three days with numbers (${JSON.stringify(f)})`);
   const km = a.table.map((t) => Number((t.match(/Day \d+ ([\d.]+) km/) ?? [])[1]));

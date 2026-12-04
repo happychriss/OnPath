@@ -359,9 +359,9 @@ object WebDays {
 
     /** The plan code of the page's plan with its tour (Save, the link, Zuletzt – the app's [PlanCode]). */
     fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String = "",
-                 trails: Int = -1, ends: String = ""): String =
+                 trails: Int = -1, ends: String = "", facts: Boolean = false): String =
         PlanCode.encode(Engine.withAnchors(withOpenEnds(plan(points, activity, sac, pinned, names, title, tour).copy(trails = Engine.trailsOf(trails)),
-            readEnds(ends)), anchors))
+            readEnds(ends), facts), anchors))
 
     /** The open ends as a small text for the page to carry ("after,lat,lon;…", 1e-6°), null for none. */
     fun endsText(ends: List<OpenEnd>?): String? = ends?.joinToString(";") { "${it.after},${Engine.num(it.lat, 6)},${Engine.num(it.lon, 6)}" }
@@ -378,14 +378,16 @@ object WebDays {
      * days, the phone takes them as they are – it sets none of its own). Only for a trip of 2+ days whose line is routed;
      * before that the receiver works the days out itself. The planner never reads them back: it always works them out.
      */
-    internal fun withOpenEnds(p: SharedPlan, carried: List<OpenEnd>? = null): SharedPlan {
+    internal fun withOpenEnds(p: SharedPlan, carried: List<OpenEnd>? = null, facts: Boolean = false): SharedPlan {
         val n = p.days ?: return p
         if (n < 2) return p
         // not routed here (a stored plan shared from Meine Touren): the ends it came with, as they are
         val l = line(p) ?: return p.copy(openEnds = carried)
         val at = pointAt(p, l)
         val days = PlanDays.of(l, at, n, p.limits, p.nights)
-        return p.copy(openEnds = PlanDays.openEnds(days, at), dayFacts = dayFacts(p, l, days))
+        // the day numbers only where the code leaves this page (Save, a link – [facts]): the page compares its own codes
+        // with each other (saved or not, Zuletzt twins), and derived numbers must never make two equal plans differ
+        return p.copy(openEnds = PlanDays.openEnds(days, at), dayFacts = if (facts) dayFacts(p, l, days) else null)
     }
 
     /**

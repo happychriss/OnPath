@@ -1602,8 +1602,8 @@ external fun planProgress(text: String)
 // ---- multi-day tours (WebDays.kt, docs/design/multi-day-tours.md stages 2 + 3, session „mehrtage“ 2026-11-17) ----
 // [tour] = the page's tour text (WebDays.parseTour), "" = a normal plan
 @JSExport fun planCodeTour(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String,
-                          trails: Int, ends: String): String =
-    WebDays.planCode(points, activity, sac, pinned, names, title, tour, anchors, trails, ends)
+                          trails: Int, ends: String, facts: Boolean): String =
+    WebDays.planCode(points, activity, sac, pinned, names, title, tour, anchors, trails, ends, facts)
 @JSExport fun daysView(points: String, activity: String, sac: Int, pinned: String, names: String, tour: String): String =
     WebDays.view(points, activity, sac, pinned, names, tour)
 @JSExport fun daysRule(op: String, points: String, activity: String, sac: Int, pinned: String, names: String, tour: String,
