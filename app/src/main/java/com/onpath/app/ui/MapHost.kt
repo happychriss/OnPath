@@ -51,6 +51,8 @@ fun MapHost(
     onReady: (MapController) -> Unit,
     onCamera: (MapLibreMap) -> Unit,
     modifier: Modifier = Modifier,
+    /** The tap's pill – the screen draws it over everything on the map (Chriss 2026-12-04). */
+    holdPill: HoldPillState = remember { HoldPillState() },
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -80,7 +82,6 @@ fun MapHost(
     val touchSlopPx = remember(context) { android.view.ViewConfiguration.get(context).scaledTouchSlop.toFloat() }
     val holdAt = remember { mutableStateOf<Offset?>(null) }
     val holdBuzz = remember { mutableStateOf(MapGestures.Buzz.NONE) }
-    val holdPill = remember { HoldPillState() } // „Halten, um hier zu planen“ at a tap (HoldHint, Chriss 2026-11-28)
 
     DisposableEffect(lifecycle, mapView) {
         var started = false
@@ -429,7 +430,6 @@ fun MapHost(
 
     Box(modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
-        HoldPill(holdPill)
         HoldRing(holdAt.value, onArmed = { armedHold.armed(); Haptics.play(mapView.context, holdBuzz.value, vm.settingsSlice.settings.planVibrate) })
     }
 }

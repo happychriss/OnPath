@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Offset
 import app.cash.paparazzi.DeviceConfig
 import app.cash.paparazzi.Paparazzi
@@ -25,7 +27,7 @@ import java.util.Locale
  * Maps last: empty plan with and without GPS, with a plan, read-only (Navigate). Pixel 8 (≈ 411 dp) and 360 dp, font 1.0
  * and 1.3, German.
  */
-abstract class HoldHintShots(dpi: Int, font: Float) {
+abstract class HoldHintShots(dpi: Int, font: Float, private val locale: Locale = Locale.GERMANY) {
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 2400, xdpi = dpi, ydpi = dpi,
@@ -33,7 +35,7 @@ abstract class HoldHintShots(dpi: Int, font: Float) {
         showSystemUi = false,
     )
     private val before = Locale.getDefault()
-    @Before fun german() = Locale.setDefault(Locale.GERMANY)
+    @Before fun german() = Locale.setDefault(locale)
     @After fun back() = Locale.setDefault(before)
 
     /** The glyph, not the sprite (loaded late, flaky in pictures). */
@@ -45,6 +47,15 @@ abstract class HoldHintShots(dpi: Int, font: Float) {
         MapPlaceholder(Modifier.fillMaxSize())
         HoldPill(HoldPillState().apply { show(Offset(430f, 960f)) })
         HoldPill(HoldPillState().apply { show(Offset(1070f, 1500f)) })
+    } } }
+
+    /** Over the map's controls (Chriss 2026-12-04): a tap beside the compass – the pill lies over it, as MapScreen draws it last. */
+    @Test fun pillOverTheControls() = paparazzi.snapshot { OnPathTheme { Box(Modifier.fillMaxSize()) {
+        MapPlaceholder(Modifier.fillMaxSize())
+        Box(Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 12.dp)) {
+            MapControls(CompassSpec(null, 0f) {}, showEye = true, onPeek = {}, gps = com.onpath.app.recording.GpsStatus.GOOD, following = false, onLocate = {}, onFitRoute = {}, plan = true)
+        }
+        HoldPill(HoldPillState().apply { show(Offset(1000f, 1080f)) })
     } } }
 
     private fun info(empty: Boolean, blocked: String? = null, menu: PlaceAddMenu.Menu? = null) = paparazzi.snapshot { OnPathTheme {
@@ -74,3 +85,5 @@ class HoldHintPixel8Test : HoldHintShots(420, 1.0f)
 class HoldHintPixel8LargeFontTest : HoldHintShots(420, 1.3f)
 class HoldHint360Test : HoldHintShots(480, 1.0f)
 class HoldHint360LargeFontTest : HoldHintShots(480, 1.3f)
+class HoldHintEnglishTest : HoldHintShots(420, 1.0f, Locale.US)
+class HoldHintLargestFontTest : HoldHintShots(420, 2.0f)
