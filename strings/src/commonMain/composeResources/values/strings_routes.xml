@@ -157,4 +157,5 @@
     <string name="routes_filter_open">Filter and sort</string>
     <string name="routes_done_date">MMM d</string>
     <string name="routes_done_date_year">MMM d, yyyy</string>
+    <string name="routes_map_pictures_credit">Map pictures © OpenStreetMap</string>
 </resources>
