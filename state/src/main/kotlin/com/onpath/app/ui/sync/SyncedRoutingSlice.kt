@@ -10,12 +10,17 @@ import com.onpath.app.plansync.SyncedRouting
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.Planner
+import com.onpath.app.routing.RouteCancel
+import com.onpath.app.routing.RouterGate
+import com.onpath.app.routing.inBackground
 import com.onpath.app.ui.plan.PlanDocument
 import com.onpath.app.ui.plan.PlanRouteSlice
 import com.onpath.app.ui.routes.PlannedRow
 import com.onpath.app.ui.routes.SaveStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /** What [SyncedRoutingSlice] asks of the app: the sync's files, the lists, the backup (everything else is a store or a slice). */
@@ -48,6 +53,10 @@ class SyncedRoutingSlice(
     private val host: SyncedRoutingHost,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher,
+    /** The router's gate (rule 1: the user first): this routing is background work and gives way. */
+    private val gate: RouterGate = RouterGate.shared,
+    /** Returns when the router is free for background work again ([RouterGate.free]); the routes that gave way go on then. */
+    private val routerFree: suspend () -> Unit = { do delay(RESUME_POLL_MS) while (!gate.free) },
 ) {
     /**
      * A saved route opened as the plan: when it is a synced plan, a log line if the browser routed it with another
@@ -83,6 +92,22 @@ class SyncedRoutingSlice(
     /** Routes from the browser that waited for routing data (review routing M5): routed again when data arrives. */
     private val syncRoutingLater = LinkedHashSet<Long>()
 
+    /** Routes that gave way to a user route (rule 1), with who hears their stored line: routed on when the router is free. */
+    private val gaveWay = LinkedHashMap<Long, (Long) -> Unit>()
+    private var resumeJob: Job? = null
+
+    /** [ids] gave way: they wait for a free router ([routerFree]), then they are routed again (finished legs come from the leg cache). */
+    private fun giveWay(ids: List<Long>, routed: (Long) -> Unit) {
+        ids.forEach { gaveWay.putIfAbsent(it, routed) }
+        if (resumeJob?.isActive == true) return
+        resumeJob = scope.launchSafe("app", "routeSyncedPlansLater") {
+            routerFree()
+            val later = gaveWay.toList(); gaveWay.clear()
+            Problems.trace("sync", "Router free again: ${later.size} route(s) from the browser routed on")
+            later.groupBy({ it.second }, { it.first }).forEach { (hear, ids) -> routeSyncedPlans(ids, hear) }
+        }
+    }
+
     /** Routing data arrived (after the batch): the routes that waited for it are routed now. */
     fun routeWaiting() {
         if (syncRoutingLater.isNotEmpty()) { val later = syncRoutingLater.toList(); syncRoutingLater.clear(); routeSyncedPlans(later) }
@@ -93,11 +118,17 @@ class SyncedRoutingSlice(
      * pace) like a route saved on the phone. No routing data there yet: the points stay, the data is asked for
      * ([SyncedRoutingHost.loadRoutingData]) and the route is routed when it arrives ([routeWaiting]) or when it is opened.
      * [routed] hears each route whose line was stored (a trip from a plan link: its open day sheet follows).
+     * Background work (rule 1, [RouterGate]; S10 field case 0.18.19: an 877-km trip held the router ~8 min, the user's
+     * route waited ~23 s): it gives way as soon as the user asks for a route – its cancel fires, finished legs stay in the
+     * leg cache, nothing is stored or taken for missing data – and goes on when the router is free ([giveWay]).
      */
     fun routeSyncedPlans(ids: List<Long>, routed: (Long) -> Unit = {}) {
         if (ids.isEmpty()) return
         scope.launchSafe("app", "routeSyncedPlans") {
-            for (id in ids.distinct()) {
+            val all = ids.distinct()
+            for ((k, id) in all.withIndex()) {
+                // the user has the router (a plan, a day, a re-route on a tour): these wait, nothing is started to be cancelled
+                if (!gate.free) { giveWay(all.drop(k), routed); break }
                 val t = withContext(io) {
                     runCatching { store.getTour(id) }.onFailure { Problems.warn("db", "A route from the browser not read; routed when opened", it) }.getOrNull()
                 } ?: continue
@@ -107,15 +138,22 @@ class SyncedRoutingSlice(
                 // an unknown activity is routed as a hike: detour points that lie on another profile do not count and are not stored
                 val anchors = com.onpath.app.routing.AnchorSet.of(t.anchors, planRoute.activityOrNull(t.activity), t.sac).forProfile(act, t.sac)
                 val f = planRoute.planFactors(act)
+                // background work (rule 1): its own cancel, fired by the router's gate as soon as the user asks for a route
+                val cancel = RouteCancel()
                 val r = withContext(planRoute.threads.background) {
                     try {
                         val eng = planRoute.routingEngine(t.trails)
                         if (eng is com.onpath.app.routing.StraightLineEngine) null
-                        else planRoute.withModelTime(Planner(eng, com.onpath.app.routing.RouteCancel(), legs = planRoute.legCacheOf(t.trails)).plan(com.onpath.app.routing.PlanAnchors.expand(pts, anchors, t.pinned), act, t.sac), act, f)
+                        else planRoute.withModelTime(Planner(eng.inBackground(), cancel, legs = planRoute.legCacheOf(t.trails)).plan(com.onpath.app.routing.PlanAnchors.expand(pts, anchors, t.pinned), act, t.sac), act, f)
                     } catch (e: Exception) {
-                        Problems.warn("sync", "A route from the browser could not be routed; it keeps its points until opened", e); null
+                        if (!cancel.isCancelled) Problems.warn("sync", "A route from the browser could not be routed; it keeps its points until opened", e)
+                        // expected (cancelled): it gave way to the user – its finished legs are in the leg cache, the rest follows when the router is free
+                        else Problems.trace("sync", "Route \"${t.name}\" from the browser gave way to a user route – routed on when the router is free")
+                        null
                     }
-                } ?: continue
+                }
+                if (r == null && cancel.isCancelled) { giveWay(all.drop(k), routed); break }
+                if (r == null) continue
                 // no routing data there yet (straight legs): keep the points, route it when the data arrives (review M5)
                 if (!SyncedRouting.storable(r)) {
                     Problems.trace("sync", "Route \"${t.name}\" from the browser: no routing data there yet – points kept, routed later")
@@ -139,5 +177,10 @@ class SyncedRoutingSlice(
             }
             host.refreshTours()
         }
+    }
+
+    private companion object {
+        /** How often routes that gave way look whether the router is free again (ms); the first look is after one period. */
+        const val RESUME_POLL_MS = 1_000L
     }
 }
