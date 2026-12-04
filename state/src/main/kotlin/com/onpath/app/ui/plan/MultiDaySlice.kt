@@ -17,6 +17,7 @@ import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.routing.AnchorProfile
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.PlanDays
 import com.onpath.app.routing.SharedPlan
 import com.onpath.app.domain.AppMode
 import com.onpath.app.ui.DayHeadUi
@@ -200,20 +201,28 @@ class MultiDaySlice(
      * detour points), its days as the sheet shows them, the day's part. Null when it cannot be worked out (reported) – the sheet
      * says so in a line, never the whole trip as the plan (MD-0).
      */
-    suspend fun prepareDay(t: Tour, line: List<GeoPoint>, n: Int): DayStart? {
-        val d = t.days ?: return null
-        if (line.size < 2 || t.waypoints.size < 2) return null
+    suspend fun prepareDay(t: Tour, stored: List<GeoPoint>, n: Int): DayStart? {
+        fun no(why: String): DayStart? {
+            Problems.warn("plan", "Day $n of the multi-day tour \"${t.name}\" not worked out: $why")
+            return null
+        }
+        val d = t.days ?: return no("the route has no days")
+        if (stored.size < 2 || t.waypoints.size < 2) return no("${stored.size} line point(s), ${t.waypoints.size} stop(s)")
         val act = planRoute.activityOrNull(t.activity) ?: planRoute.activity
         val f = planRoute.planFactors(act)
         return withContext(default) {
             runCatching {
                 val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
+                // a trip not routed yet (its line = its stops): its days along the stand-in line (field 2026-12-04, S10)
+                val line = PlanDays.standInLine(pts, stored, d.openEnds)
+                if (line !== stored) Problems.info("plan", "Multi-day tour \"${t.name}\" not routed yet (its line = its ${pts.size} stops): day $n worked out on straight legs until it is routed")
                 val names = t.waypoints.mapIndexedNotNull { i, w -> w.name?.takeIf { it.isNotBlank() }?.let { i to it } }.toMap()
                 val anchors = t.anchors.filterKeys { it in pts.indices }
                 val whole = d.into(SharedPlan(pts, act, t.sac, t.pinned.filter { it in pts.indices }.toSet(), names, t.name, anchors = anchors, trails = t.trails))
-                val v = flow.compute(whole, line, f, line) ?: return@runCatching null
-                if (n !in 1..v.days.days.size) return@runCatching null
-                val raw = DayFollow.part(whole, v.days, v.pointAt, v.line, n, n) ?: return@runCatching null
+                val v = flow.compute(whole, line, f, line) ?: return@runCatching no("its days not worked out along the line (${line.size} points)")
+                if (n !in 1..v.days.days.size) return@runCatching no("the trip has ${v.days.days.size} day(s)")
+                val raw = DayFollow.part(whole, v.days, v.pointAt, v.line, n, n)
+                    ?: return@runCatching no("the day has no stretch of its own on the line (${line.size} points for ${pts.size} stops)")
                 // the day's points as a route opens them (lat / lon only): the plan and the followed day are the same values
                 fun flat(p: GeoPoint) = GeoPoint(p.lat, p.lon)
                 val part = raw.copy(points = raw.points.map(::flat), startAdded = raw.startAdded?.let(::flat), endAdded = raw.endAdded?.let(::flat))

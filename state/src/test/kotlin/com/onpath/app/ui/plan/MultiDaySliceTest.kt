@@ -1204,4 +1204,97 @@ class MultiDaySliceTest {
         assertEquals(2, draft.sac)
         assertEquals("the day's points", 3, draft.waypoints.size)
     }
+
+    // ---------------------------------------------------------------- field 2026-12-04 (S10, 0.18.19): a trip without routing data
+
+    /** "MV-MT" as the browser sent it: 6 stops München → Hilden, 9 days, nights on stops 1–4, 4 open ends (BIKE_TOURING). */
+    private val mvPts = listOf(GeoPoint(48.136818, 11.574918), GeoPoint(48.811207, 10.642975), GeoPoint(49.252424, 10.242626),
+        GeoPoint(49.605727, 9.644817), GeoPoint(50.544987, 7.287551), GeoPoint(51.167442, 6.930727))
+    private val mvDays = MultiDay(9, com.onpath.app.routing.DayLimits(maxTimeMin = 240, maxAscentM = 400),
+        nights = (1..4).associateWith { NightMark.OVERNIGHT },
+        openEnds = listOf(com.onpath.app.routing.OpenEnd(0, 48.35583, 10.96589), com.onpath.app.routing.OpenEnd(3, 50.05, 8.55),
+            com.onpath.app.routing.OpenEnd(4, 50.75, 7.15), com.onpath.app.routing.OpenEnd(4, 50.95, 7.04)))
+
+    /** The trip as the sync stores it before the phone has routing data: its line = its bare stops (never routed). */
+    private fun insertBareTrip(): Long = db.insertTour(TourKind.PLANNED, "MV-MT", Activity.BIKE_TOURING.name, 2,
+        segments = listOf(mvPts.map { TrackPoint(it.lat, it.lon, null) }),
+        waypoints = mvPts.map { GpxWaypoint(it.lat, it.lon, null) }, distance = 0.0, uuid = "mv", days = mvDays)
+
+    private fun tripUnchanged(id: Long, before: Tour) {
+        val now = db.getTour(id)!!
+        assertEquals("the trip's stops", before.waypoints, now.waypoints)
+        assertEquals("the trip's days", before.days, now.days)
+        assertEquals("the trip's detour points", before.anchors, now.anchors)
+        assertEquals("the trip's line", mvPts, db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) })
+    }
+
+    /**
+     * Field 2026-12-04 (owner, S10, 0.18.19, logcat): "MV-MT" came from the browser while the phone had no routing data (its stored
+     * line = its bare stops); day 1 was opened, a tour started, reversed twice, ended; then day 2 in the day sheet failed with
+     * „Die Tage dieser Tour lassen sich nicht berechnen“. Every day of such a trip must open, before and after that flow, and
+     * the saved trip stays as it is.
+     */
+    @Test fun aTripWithoutRoutingDataOpensEveryDayAlsoAfterATourOnDayOneWithTwoReverses() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        val id = insertBareTrip()
+        val before = db.getTour(id)!!
+        val app = App()
+        // the reverse is not needed for it: day 2 right after the sync, before any tour
+        assertNotNull("day 2 right after the sync", app.prepare(id, 2))
+        // day 1 → a tour → reverse twice (as on the phone) → the tour ends
+        app.rideDay(id, n = 1)
+        assertTrue(app.multiDay.flow.following)
+        app.touringNow = true; app.modeNow = AppMode.NAVIGATE
+        ui { app.planEdit.reverseRoute() }; app.settle()
+        ui { app.planEdit.reverseRoute() }; app.settle()
+        app.touringNow = false; app.modeNow = AppMode.PLAN
+        tripUnchanged(id, before)
+        // day 2 from the day sheet (the field's failure), and every other day
+        assertNotNull("day 2 after the tour on day 1", app.prepare(id, 2))
+        for (n in 1..9) {
+            val s = app.prepare(id, n)
+            assertNotNull("day $n of the trip without routing data", s)
+            assertTrue("day $n goes somewhere", Geo.distance(s!!.part.points.first(), s.part.points.last()) > 1_000.0)
+        }
+        assertTrue(problems.said("routes", Problems.Level.WARN).none { it.contains("not worked out") })
+        tripUnchanged(id, before)
+    }
+
+    /**
+     * The owner's rule (2026-12-04): a saved ("Geplant") trip changes only when the user saves. Following a day, reversing it once,
+     * re-planning it during a tour and ending the tour writes nothing into the trip; the reversed day leaves the trip (its start and
+     * goal swapped: MD-4), so even a Save afterwards writes a copy, never the trip.
+     */
+    @Test fun followingReversingAndReplanningADayDuringATourNeverWritesIntoTheSavedTrip() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        val id = tourId
+        val before = db.getTour(id)!!
+        val app = App()
+        app.rideDay(id, n = 2, dayRoute = dayLine)
+        assertEquals("u1" to 2, app.multiDay.followedDay())
+        app.touringNow = true; app.modeNow = AppMode.NAVIGATE
+        // a single reverse
+        ui { app.planEdit.reverseRoute() }; app.settle()
+        assertEquals("DC", app.planIds())
+        assertEquals("a reversed day is no longer the trip's day (start and goal swapped)", MultiDaySlice.Leave.ENDS, app.multiDay.leaveReason())
+        assertNull("the recording gets no day of the trip", app.multiDay.followedDay())
+        // re-planned on the way: a point added
+        ui { app.planEdit.change { add(1, X) } }; app.settle()
+        app.touringNow = false; app.modeNow = AppMode.PLAN
+        assertEquals("nothing was written into the trip", 0, app.replaced)
+        assertTrue("no store write at all", app.log.none { it.startsWith("store.replacePlanned") || it.startsWith("store.rename") })
+        assertEquals("ABCDE", app.stored())
+        assertEquals(before.days, db.getTour(id)!!.days)
+        assertEquals(line, app.storedLine(id))
+        // a restart keeps the trip as it is
+        App(); assertEquals("ABCDE", app.stored())
+        // the user saves now: a copy of the day, the trip stays
+        app.saveAs("Mein Tag")
+        assertEquals("the trip as it was", "ABCDE", app.stored())
+        assertEquals(before.days, db.getTour(id)!!.days)
+        assertEquals(line, app.storedLine(id))
+        assertEquals("DXC", ids(app.planned().single { it.id != id }.waypoints.map { GeoPoint(it.lat, it.lon) }))
+        // and every day of the trip still opens
+        for (n in 1..3) assertNotNull("day $n", app.prepare(id, n))
+    }
 }

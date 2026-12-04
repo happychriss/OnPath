@@ -77,7 +77,9 @@ class DayPickSlice(
         job?.cancel()
         Problems.trace("routes", "Day sheet of the multi-day route \"${t.name}\" opened")
         job = scope.launchSafe("app", "dayPickOpen") {
-            val line = withContext(io) { store.loadSegments(t.id) }.flatten().map { it.toGeo() }
+            val stored = withContext(io) { store.loadSegments(t.id) }.flatten().map { it.toGeo() }
+            // a trip not routed yet (its line = its stops): the days along the stand-in line, as the day opens (prepareDay)
+            val line = com.onpath.app.routing.PlanDays.standInLine(t.waypoints.map { GeoPoint(it.lat, it.lon) }, stored, t.days?.openEnds)
             val act = planRoute.activityOrNull(t.activity) ?: planRoute.activity
             val f = planRoute.planFactors(act)
             val days = withContext(default) {
