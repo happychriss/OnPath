@@ -296,6 +296,47 @@ class SyncedRoutingFlowTest {
         app.settle()
         assertEquals(listOf(t.id), routed)
         assertTrue("routed now (${db.loadSegments(t.id).single().size})", db.loadSegments(t.id).single().size > 3)
+        assertTrue("nothing was started, so nothing was lost or counted", problems.said("sync").none { it.contains("gave way") })
+    }
+
+    /**
+     * The user asks for a route while a browser plan's legs are being routed: the next leg gives way (its cancel), the finished
+     * leg stays in the leg cache and is not routed again, and – never a silent endless restart – each time is said with its
+     * count, and so is the route that made it at last.
+     */
+    @Test fun aBrowserPlanCancelledMidRunKeepsItsFinishedLegsAndSaysHowOftenItGaveWay() {
+        val t = fromBrowser()
+        val app = rig()
+        app.engine.gate = app.gate
+        val userIn = java.util.concurrent.CountDownLatch(1); val userGo = java.util.concurrent.CountDownLatch(1)
+        var user: Thread? = null
+        app.onRoute = {
+            if (user == null) {
+                // the first leg is done: now the user asks for a route and has the router
+                user = Thread {
+                    app.gate.run(com.onpath.app.routing.RouteLimits(30_000), { true }, {}) { userIn.countDown(); userGo.await(30, java.util.concurrent.TimeUnit.SECONDS) }
+                }.apply { start() }
+                assertTrue(userIn.await(10, java.util.concurrent.TimeUnit.SECONDS))
+            }
+        }
+        val routed = ArrayList<Long>()
+        app.slice.routeSyncedPlans(listOf(t.id), routed = { routed += it })
+        app.settle()
+        assertTrue(app.said("store.replacePlanned").isEmpty())
+        assertTrue("giving way is no missing data", app.said("routing data for").isEmpty())
+        assertEquals(listOf("Route \"Alm\" from the browser gave way to a user route (1×) – routed on when the router is free"),
+            problems.said("sync").filter { it.contains("gave way") })
+        assertTrue(problems.said("sync", com.onpath.app.debug.Problems.Level.WARN).isEmpty())
+        val firstLeg = app.engine.calls.count { it.waypoints == listOf(a, b) }
+        assertEquals("the first leg was routed once", 1, firstLeg)
+
+        userGo.countDown(); user!!.join(10_000)
+        app.clock += com.onpath.app.routing.RouterGate.QUIET_MS
+        app.routerFree.complete(Unit)
+        app.settle()
+        assertEquals(listOf(t.id), routed)
+        assertEquals("the finished leg came from the leg cache", 1, app.engine.calls.count { it.waypoints == listOf(a, b) })
+        assertTrue(problems.said("sync").contains("Route \"Alm\" from the browser routed after giving way 1×"))
     }
 
     @Test fun aPlanOfAnUnknownActivityIsRoutedAndStoredWithoutItsDetourPoints() {

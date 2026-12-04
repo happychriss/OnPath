@@ -94,6 +94,8 @@ class SyncedRoutingSlice(
 
     /** Routes that gave way to a user route (rule 1), with who hears their stored line: routed on when the router is free. */
     private val gaveWay = LinkedHashMap<Long, (Long) -> Unit>()
+    /** How often each route gave way so far (main thread; gone when its line is stored). */
+    private val gaveWayTimes = HashMap<Long, Int>()
     private var resumeJob: Job? = null
 
     /** [ids] gave way: they wait for a free router ([routerFree]), then they are routed again (finished legs come from the leg cache). */
@@ -146,13 +148,17 @@ class SyncedRoutingSlice(
                         if (eng is com.onpath.app.routing.StraightLineEngine) null
                         else planRoute.withModelTime(Planner(eng.inBackground(), cancel, legs = planRoute.legCacheOf(t.trails)).plan(com.onpath.app.routing.PlanAnchors.expand(pts, anchors, t.pinned), act, t.sac), act, f)
                     } catch (e: Exception) {
+                        // expected when cancelled: it gave way to the user (said below, with its count) – finished legs are in the leg cache
                         if (!cancel.isCancelled) Problems.warn("sync", "A route from the browser could not be routed; it keeps its points until opened", e)
-                        // expected (cancelled): it gave way to the user – its finished legs are in the leg cache, the rest follows when the router is free
-                        else Problems.trace("sync", "Route \"${t.name}\" from the browser gave way to a user route – routed on when the router is free")
                         null
                     }
                 }
-                if (r == null && cancel.isCancelled) { giveWay(all.drop(k), routed); break }
+                if (r == null && cancel.isCancelled) {
+                    // never a silent endless restart: each time is said with its count (a leg that gave way starts again from zero)
+                    val n = (gaveWayTimes[id] ?: 0) + 1; gaveWayTimes[id] = n
+                    Problems.info("sync", "Route \"${t.name}\" from the browser gave way to a user route ($n×) – routed on when the router is free")
+                    giveWay(all.drop(k), routed); break
+                }
                 if (r == null) continue
                 // no routing data there yet (straight legs): keep the points, route it when the data arrives (review M5)
                 if (!SyncedRouting.storable(r)) {
@@ -173,7 +179,7 @@ class SyncedRoutingSlice(
                             .also { if (it) { planRoute.plannedTimes.remove(id); planRoute.storePlanTimes(id, r, act) } }
                     } catch (e: Exception) { Problems.error("db", "A routed route from the browser could not be saved", e); false }
                 }
-                if (ok) { host.tourChanged(id); routed(id) }
+                if (ok) { gaveWayTimes.remove(id)?.let { Problems.info("sync", "Route \"${t.name}\" from the browser routed after giving way $it×") }; host.tourChanged(id); routed(id) }
             }
             host.refreshTours()
         }
