@@ -249,11 +249,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt",
-      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only · 2026-12-04 join part traces – logging only, the planner has no map store · 2026-12-04 join faster (tile copies in runs, the store's POIs passed on as bytes) – app only, the planner has no map store · 2026-12-04 the join's POI owner via CellId.Finder – app only · 2026-12-04 append join (layout 2: data-NNNNNN folders, record per generation, start-up redo, prune of data folders; writers in StoreJoin.kt) – app only (reason 1, owner 2026-12-04): the planner has no map store",
+      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only · 2026-12-04 join part traces – logging only, the planner has no map store · 2026-12-04 join faster (tile copies in runs, the store's POIs passed on as bytes) – app only, the planner has no map store · 2026-12-04 the join's POI owner via CellId.Finder – app only · 2026-12-04 append join (layout 2: data-NNNNNN folders, record per generation, start-up redo, prune of data folders; writers in StoreJoin.kt) – app only (reason 1, owner 2026-12-04): the planner has no map store · 2026-12-04 review fixes: failures after the rename never fail a join, explicit start-up redo in cleanTemp, archiveFile reads store.json once per generation – app only (reason 1, owner 2026-12-04)",
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "16ebdf3240a1a5c3c176187ad47afd05347d93ce"
+      "blob": "2bcfc1a22040749f9cbdfb8279c2b052eaf4902a"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -714,14 +714,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "16ebdf3240a1a5c3c176187ad47afd05347d93ce",
+      "blob": "2bcfc1a22040749f9cbdfb8279c2b052eaf4902a",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
         "if (epoch.get() == e0) cache[key] = fresh // changed meanwhile: the next call lists and reads again",
-        "val rec = cache[mapDir.parentFile.absolutePath]?.byName?.get(mapDir.name)?.record ?: try {",
+        "val listed = cache[mapDir.parentFile.absolutePath]?.byName?.takeIf { mapDir.name in it }",
         "private val cache = java.util.concurrent.ConcurrentHashMap<String, Snapshot>()",
-        "fun forget(storeDir: File) { cache.remove(storeDir.absolutePath); redone.remove(storeDir.absolutePath) }"
+        "cache.remove(key); redone.remove(key); StoreLayout.Hidden.reset(storeDir)"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {

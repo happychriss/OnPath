@@ -509,8 +509,10 @@ class CellStore(
         }
     }
 
-    /** Startup clean-up: unfinished generations go; every complete one stays until the map confirms one. */
+    /** Startup clean-up: a join cut between rename and headers gets its headers first (map-join-append-spec §4);
+     *  unfinished generations go; every complete one stays until the map confirms one. */
     @Synchronized fun cleanTemp() {
+        redoAtStart()
         storeDir.listFiles { f -> TEMP.any { f.name.endsWith(it) } }.orEmpty().forEach { it.deleteRecursively() }
     }
 

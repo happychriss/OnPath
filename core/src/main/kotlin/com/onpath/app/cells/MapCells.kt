@@ -670,7 +670,6 @@ class MapCells(
 
     private fun recover() {
         try {
-            store.redoAtStart() // a join cut between rename and headers: its headers first (map-join-append-spec §4)
             store.cleanTemp()
             val cur = store.current()
             val pending = store.pendingDownloads()
