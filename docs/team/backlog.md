@@ -96,7 +96,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 ## Next
 - **[donald] Map store: `store.json` is written without fsync and not atomically** (captain 2026-12-03, robust first – own small job): `CellStore.apply` writes it with writeText before the folder rename; twice „g000020 unreadable“ (empty JSON) on the emulator, cause not proven. Use AtomicFiles (temp + fsync + rename).
 - **[donald] First map: the bar stands at 99 % while the generation is written** (E2E run 46983792388, PR 18 stays red/open, captain 2026-12-02): download done at 22 s, 99 % from 37.0 s to ready 56.5 s (19.5 s > 15 s) – g000001 17 MB written in 24.6 s on GitHub's emulator; no 429. Not tonight.
-- [laptop] **the level belongs to the whole trip** (Chriss 2026-12-02 22:15): in the planner a changed „Wander-/Radrouten folgen“ level on a multi-day trip recalculates and saves the whole trip, day ends stay; first check what the planner does today. The phone never changes a trip (a day with another level is saved as its own tour and points to the planner).
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
 - **[laptop] Parity: another level is a new route** (Chriss 2026-12-02 21:55; app on `claude/project-thread-636ae7`, thread „Tag 4 …“) → [detail](items/2026-11-30-parity-open-the-planner-counts-the-marke.md)
 - **[laptop] Flaky: cells-smoke…** → [detail](items/2026-11-30-flaky-cells-smoke-d-429-one-line-in-the.md)

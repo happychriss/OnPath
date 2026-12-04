@@ -268,9 +268,6 @@ fun NavigateOverlay(
     /** Finger on the elevation profile: that spot on the route (null never sent) / finger left. */
     onProfileScrub: (GeoPoint) -> Unit = {},
     onProfileRelease: () -> Unit = {},
-    /** A background download runs (after 10 s): small "⬇ Bozen · 40 %" chip under the status (name cut to fit); tap → details. */
-    download: BackgroundDownloadUi? = null,
-    onDownload: () -> Unit = {},
     /** The notifications question: Einschalten → phone setup step, Später → gone for this tour; the battery's answer (Sparen = true). */
     onBattery: (Boolean) -> Unit = {}, onBatterySaving: () -> Unit = {},
     /** An error without a screen of its own (AppViewModel.errorCard): the red box with OK. */
@@ -374,7 +371,7 @@ fun NavigateOverlay(
                     actions = null)
             }
             LocalNavBelowCard.current?.invoke() // live sharing's "waiting for network" pill ([LiveSignLayer])
-            NavBelowCardRow(ui.batterySaving, onBatterySaving, download, onDownload) // „Akku sparen an“ left, the download right
+            NavBelowCardRow(ui.batterySaving, onBatterySaving) // „Akku sparen an“ left
             sim?.let { Box(Modifier.align(Alignment.End)) { it() } }
         }
         Column(Modifier.align(Alignment.BottomCenter).modeEdge(ModeEdge.BOTTOM).fillMaxWidth()) {
@@ -1113,7 +1110,6 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
     androidx.activity.compose.BackHandler(enabled = vm.activityCheckSlice.activityCheck != null) { vm.activityCheckSlice.closeActivityCheck() }
     // developer tools: the Navigate "Sim" follows a changed line (plan edit, new route) from where it is
     LaunchedEffect(line) { vm.demo.navSimFollow(line) }
-    val bg = rememberBackgroundDownload(vm)
     val activity = androidx.compose.ui.platform.LocalContext.current as? com.onpath.app.MainActivity
     // Cycling, "Screen while cycling: Smart" (owner): far from the next turn the dim rest view covers the map (RestView.kt)
     val restEvents = remember(line, turns) { line?.let { RestEvents.of(it, turns) } ?: emptyList() }
@@ -1141,7 +1137,6 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
             onActivity = vm.activityCheckSlice::openActivityCheck, onChooseActivity = vm.activityCheckSlice::chooseActivity, onKeepActivity = vm.activityCheckSlice::closeActivityCheck,
             onHikeLevel = vm.activityCheckSlice::chooseHikeLevel,
             onProfileScrub = vm.map::navScrub, onProfileRelease = vm.map::navScrubEnd,
-            download = bg, onDownload = { vm.mapData.downloadDetailsOpen = true },
             onBattery = { answerBattery(vm, rec?.tourId, it) }, onBatterySaving = vm.settingsSlice::openSettingsOnTheWay,
             error = vm.notices.errorCard, onErrorOk = { vm.notices.errorCard = null }, onCover = onCover,
             sim = if (!vm.settingsSlice.devToolsShown) null else { {
@@ -1154,7 +1149,6 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         RestLayer(restTarget?.takeIf { rest }?.let { RestUi(it.event, it.distanceM, ui.toGo?.timeS, ui.arriveAt) },
             onTap = ScreenTouch::note)
     }
-    BackgroundDownloadDetails(vm, bg)
 }
 
 /** Moving time from the position ([remainingM] before the end) to the end of the line, rounded for display. */

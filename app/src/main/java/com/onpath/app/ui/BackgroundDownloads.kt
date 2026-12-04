@@ -133,14 +133,6 @@ object BackgroundAction {
 }
 
 /**
- * The sign beside the map: a ring only – filled by the map areas counted, no number (VISION 2026-11-27). Navigate: under the
- * status card; Settings → Offline maps. Plan has its own sign top right ([MapBackground]). Tap → the details ([BackgroundDownloadSheet]).
- */
-@Composable
-fun BackgroundDownloadChip(ui: BackgroundDownloadUi, onClick: () -> Unit, modifier: Modifier = Modifier) =
-    BesideSign(BesideCount.fraction(ui.areasDone, ui.areasTotal), BesideCount.line(ui.areasDone, ui.areasTotal), onClick, modifier)
-
-/**
  * Tap on the sign: the ONE bar of the action, what loads (one line each, the finished ones "fertig"), and "Cancel all"
  * (same as Settings → Offline maps; installed maps stay) – a bottom sheet (owner 2026-10-31: the details of a state are a
  * sheet, dialogs only for decisions). Drag down or Close closes it.
@@ -176,14 +168,6 @@ internal fun rememberBackgroundDownload(vm: AppViewModel): BackgroundDownloadUi?
     }
     val gate = androidx.compose.runtime.remember { backgroundGate() }
     return rememberNoFlash(target, gate)
-}
-
-/** The details sheet for [ui] while the user opened it (chip tap). */
-@androidx.compose.runtime.Composable
-internal fun BackgroundDownloadDetails(vm: AppViewModel, ui: BackgroundDownloadUi?) {
-    if (!vm.mapData.downloadDetailsOpen) return
-    if (ui == null) { androidx.compose.runtime.LaunchedEffect(Unit) { vm.mapData.downloadDetailsOpen = false }; return }
-    BackgroundDownloadSheet(ui, onCancelAll = vm.mapData::cancelAllDownloads, onClose = { vm.mapData.downloadDetailsOpen = false })
 }
 
 /**

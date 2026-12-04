@@ -45,7 +45,7 @@ class TripMapsWiringTest {
         val screen = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
         assertTrue(screen.contains("vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, mapBackgroundLabel(vm))"))
         assertTrue(screen.contains("vm.multiDay.tripMaps = withContext(Dispatchers.IO) { tripMapsUi(vm) }"))
-        assertTrue(File("src/main/java/com/onpath/app/ui/MapFooter.kt").readText().contains("if (trip != null) TripMapsLabel(trip, onTripMobile, onOffline) else offline?.let { st ->"))
+        assertTrue(File("src/main/java/com/onpath/app/ui/MapFooter.kt").readText().contains("if (trip != null) TripMapsLabel(trip, onTripMobile, onOffline) else offline?.let { OfflineStateLabel(it, onOffline) }"))
         assertTrue("the opened day's own gaps are said first", File("src/main/java/com/onpath/app/ui/TripMapsLabel.kt").readText()
             .contains("vm.offlineReady?.state != com.onpath.app.domain.OfflineReady.State.READY) null"))
     }

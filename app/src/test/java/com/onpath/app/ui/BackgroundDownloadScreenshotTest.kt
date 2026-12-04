@@ -47,40 +47,12 @@ abstract class BackgroundDownloadScreenshotTest {
             "Klausen" to LoadPhase.PREPARING)))!!
     }
 
-    /** Plan: the small light blue sign under ☰ – the ring and „34 %“, nothing else. */
-    @Test fun planChip() = planWith(ui)
-
-    private fun planWith(u: BackgroundDownloadUi) = paparazzi.snapshot {
-        OnPathTheme {
-            Box(Modifier.fillMaxSize()) {
-                MapPlaceholder(Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
-                    BackgroundDownloadChip(u, onClick = {},
-                        modifier = Modifier.align(Alignment.TopEnd).padding(top = MessagePlacement.CHIP_TOP_DP.dp, end = 12.dp))
-                }
-            }
-        }
-    }
-
-    /** Navigate: the same small chip under the status card, with the name when it fits. */
-    @Test fun navigateChip() = paparazzi.snapshot {
-        OnPathTheme {
-            Box(Modifier.fillMaxSize()) {
-                MapPlaceholder(Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
-                    NavigateOverlay(NavUi(toGo = ToGo(7_420.0, 512.0, 2.9 * 3600, 12.0, descentM = 310.0), recordedM = 5_320.0,
-                        elapsedS = 5025, activity = Activity.HIKE), footer = {}, onSlideToPlan = {}, download = ui)
-                }
-            }
-        }
-    }
-
     private fun navBelow(nav: NavUi) = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
                 Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
-                    NavigateOverlay(nav, footer = {}, onSlideToPlan = {}, download = ui)
+                    NavigateOverlay(nav, footer = {}, onSlideToPlan = {})
                 }
             }
         }
@@ -88,10 +60,10 @@ abstract class BackgroundDownloadScreenshotTest {
     private val walking = NavUi(toGo = ToGo(7_420.0, 512.0, 2.9 * 3600, 12.0, descentM = 310.0), recordedM = 5_320.0,
         elapsedS = 5025, activity = Activity.HIKE)
 
-    /** „Akku sparen an“ (Chriss 2026-11-28 12:56, picture akku-pille A): the quiet pill left under the card, the download right. */
+    /** „Akku sparen an“ (Chriss 2026-11-28 12:56, picture akku-pille A): the quiet pill left under the card (no download ring there since 2026-12-04). */
     @Test fun navigateBatterySaving() = navBelow(walking.copy(batterySaving = true))
 
-    /** All at once – off route, no GPS, the download, saving: the pill sits below them and pushes none of them away. */
+    /** All at once – off route, no GPS, saving: the pill sits below them and pushes none of them away. */
     @Test fun navigateBatterySavingWithAll() = navBelow(walking.copy(batterySaving = true, waitingGps = true, fixAgeS = 250,
         toGo = walking.toGo!!.copy(state = com.onpath.app.time.EstimateState.PAUSED, pausedBecause = com.onpath.app.time.PauseReason.NO_GPS.text),
         offRoute = OffRouteUi(com.onpath.app.navigation.NavPrompt.Searching, com.onpath.app.navigation.RouteHint(120.0, 45.0, com.onpath.app.routing.GeoPoint(46.68, 11.13)))))
