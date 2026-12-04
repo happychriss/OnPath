@@ -267,6 +267,12 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 **First finding of the owner's 0.18.19 test (S10, 04.12. 22:03 UTC):** indoors, Wi-Fi position only (±200 m), no GPS fix → "Als Ziel" was grey ("GPS wird gesucht…", `MapGestures.kt:103` `fromMeBlocked`), no way "from here to Benrath". An old rule, not new in 0.18.19. **Owner's card 22:04: "Ja, mit WLAN-Position planen"** – the route starts at the approximate position, the plan says so, the start moves to the real place when GPS comes. Order to donald: branch `fix/goal-wifi-position`, test first, hint wording to the owner.
 
+**More findings of the owner's 0.18.19 test (S10, 04.12. 22:09–22:11 UTC), all being read, nothing built yet:**
+- Windows change hectically ("Route wird geladen" → "Karte wird gebaut" → "Route wird geladen"), several overlays on top of each other on a screenshot. donald reads the S10 log: timeline, trigger per window, cause in file:line, against the wait rule (never two signs). First note: box "Karten entlang der Route" and "Offline: lädt …" at once; route 63.6 s (BRouter block).
+- Opening a tour while a tour runs: only a brown line at the top, the tap does nothing; the owner wants a pop-up. Probably the multi-day day sheet (`daypick_touring`), to be confirmed by a picture. Order to HP: list every such place, proposal on a picture (two wordings), a tap never stays unanswered; texts to the owner.
+- Planner: not deployed by the release run 47431297514 (red smoke areas-parity "a click on Save still saves the route with its new activity"); live stays d789d31d3 = same planner code. HP reads both red cases first (race in the test or a real bug); no deploy tonight.
+- Ready for FF tomorrow (captain read): `fix/address-refetch` 1ed032cd5; `fix/flows-shots-b14` 6886cb9b2 after merging main. `fix/main-thread-free` 60216f881: three points open (warm-up thread priority, parity line Rd5Parts.kt, launch order in MapDataFlow.kt:427).
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
