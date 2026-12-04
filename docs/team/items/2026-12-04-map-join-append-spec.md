@@ -1,0 +1,90 @@
+# Map store: append instead of rewrite – build spec (captain, 2026-12-04)
+
+Owner 2026-12-04 18:47 UTC: steps 1 and 2 of `2026-12-04-map-join-plan.md` ship together (0.18.19 waits for it); he
+tests it himself. This is the build order for step 2. Facts about MapLibre are in the plan §3 (v13.7.1 source):
+header cached per URL string, everything else read by offsets from that header, file opened by path per request.
+
+## 0. The one rule
+**A byte that a committed generation refers to never changes.** Tile data and directories are only appended; the only
+bytes ever rewritten are the 127 header bytes, and both the old and the new header are valid entry points. Everything
+below follows from this rule. Today's full rewrite stays in the code as the reference, the fallback and the compaction.
+
+## 1. Layout (store layout 2)
+```
+store/
+  data-000007/  base.pmtiles overlays.pmtiles terrain.pmtiles contours.pmtiles hillshade.pmtiles pois.pmtiles   (append-only)
+  g000009/      store.json  pois.geojson                                                                      (immutable, as today)
+```
+- `store.json` (generation): `"layout": 2`, `"data": "data-000007"`, and per tile archive `{ "length": committed
+  length, "header": 127 bytes hex }`; cells as today plus each cell's byte range in `pois.geojson`.
+- A generation's tile archives are addressed as `<store>/g000009/../data-000007/<name>` – a distinct URL string per
+  generation for the same file (MapLibre reads the new header), no links needed (the store is on emulated storage).
+  `Generation` gets `fun file(name): File`; nobody builds `File(gen.dir, "base.pmtiles")` any more (23 `mapDir()` uses,
+  16 `.dir` uses to go through). `StyleLoader` gets the two folders.
+- Never canonicalize these paths, never compare them as strings to find "the same file".
+
+## 2. Appending one archive (`PmTiles.append`)
+Input: the file, its committed length L and header H (from `store.json`, not from the file), a predicate for the old
+entries, the added inputs (as `merge` takes them).
+1. If the file is longer than max(L, the length of the generation MapLibre has loaded – `inUse`): cut it to that.
+2. New directory = old entries the predicate keeps ∪ the added inputs' kept tiles (later inputs win, identical tiles
+   of one input stored once, as today).
+3. Append: the new tiles' bytes (coalesced `transferTo`), then leaves, root, metadata. `fsync`.
+4. Return the new header: `dataOffset` fixed (the first byte after the reserved head, 4096), `dataLength` = start of
+   the new leaves − `dataOffset`, root / leaf / metadata offsets = where they were appended, `clustered = false`,
+   counts and zooms / bounds as `merge` computes them. **The header is not written here.**
+The predicate reproduces today's ownership exactly: an old tile stays when a kept cell owns it, or – no cell owned it
+before – when the region rule still gives it to the region under the new cell set. The oracle test (§6 T1) is the
+definition: after any sequence of joins, tile id → bytes equals what the full rewrite produces.
+`reuse` (a new cell version with the same file): the old entries of that cell stay – nothing is copied.
+`PmTiles.verify` gets a variant that takes the header as an argument.
+
+## 3. The join (`CellStore.apply`, append path)
+1. Append every archive (§2); POI tiles of the added cells are encoded on a second thread meanwhile.
+2. `pois.geojson`: written new into `gN.tmp/`, grouped by cell; kept cells' ranges copied as raw bytes from the
+   previous generation's file, only added cells parsed. (Previous generation without ranges: parsed once, as today.)
+3. `gN.tmp/store.json` (temp + fsync), rename `gN.tmp` → `gN`, sync the folders. **This rename is the commit**, as today.
+4. Write the 127-byte headers in place, `fsync` each.
+5. `changed()`, addresses / suggest files, prune – as today.
+Free space needed: the added inputs + the new `pois.geojson` + margin (not the whole store).
+
+## 4. Start-up, rollback, prune
+- **Redo** (before anything reads the store, and inside `rollback`): for the current generation, every archive whose
+  first 127 bytes differ from `store.json` gets them written again + `fsync`.
+- A generation is readable only if every archive is at least as long as its recorded length; else it is skipped and
+  reported, like an unreadable `store.json` today (the one before is then current, and redo gives it its headers).
+- `rollback(n)`: as today, then redo for the generation that is current now. Its bytes are all still there.
+- `prune`: a `g` folder goes as today; a `data-` folder goes when no remaining generation names it.
+
+## 5. Full rewrite = compaction and fallback
+Today's code path, writing a **new** `data-NNNNNN/` (never over a file a generation refers to). Taken when:
+- the store has layout 1 (first join after the update – one last slow join), or no archive yet;
+- the region package files changed, tile type / compression differ, or the POI tiles' `VERSION` changed;
+- dead bytes (file length − bytes the directory refers to − head) exceed 30 % of the archives **and** there is room;
+- the developer switch "Karte immer neu schreiben" is on;
+- **anything in the append path throws**: reported with `Problems.error`, the appended tail is cut, the join is done
+  again as a full rewrite in the same call. A join never fails because the append path did.
+No room for a due compaction: keep appending, try again at the next join.
+
+## 6. Tests first (JVM, `core`)
+- **T1 oracle**: seeded random sequences (add, add package, replace by a new version, reuse, remove, region present /
+  absent, duplicate tiles) run on an append store and on a rewrite store: after every step every layer's tile id →
+  bytes map, the POI feature set and `store.json`'s cells are equal. Also after a forced compaction.
+- **T2 crash at every step**: cut after the append of k of n archives; after `store.json` before the rename; after the
+  rename before / between the headers. Reopen: the current generation is the right one, every tile reads correctly,
+  the next join works.
+- **T3 old view stays valid**: a reader that took its header before a join (what MapLibre does) reads the same bytes
+  for every tile after one and after three more joins.
+- **T4 rollback**, **T5 layout 1 → 2**, **T6 space** (a join needs room for the added cells only), **T7 fallback**
+  (an injected exception in the append → the join succeeds as a rewrite, tail cut).
+- `StoreWriteCostTest`-style numbers in the report: +1 and +7 cells at 100 / 500 / 900 MB, append vs rewrite.
+
+## 7. On the phones (donald)
+- Pixel 7: 20 joins with `am force-stop` at a random moment in half of them; after each restart the map shows, every
+  installed area draws, the next join works. No app restart needed after a normal join (MapLibre shows the new areas).
+- Trace per join: mode (append / rewrite + why), bytes appended, dead bytes, each piece's time.
+- Before / after on the Pixel 7 and the S10 with the same areas; the S10 only on the owner's word.
+- Then the owner's real tour.
+
+## 8. Not in this build
+POI tiles from the server; per-cell POI files; moving the store off emulated storage.
