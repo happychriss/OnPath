@@ -25,7 +25,8 @@ class BackgroundRoutingRuleTest {
         // (the plan run's in `recalc`, which moved to PlanRecalcSlice, piece 9b; the position → ahead route moved to TourEdits, piece 18b: both given
         // the routing thread by name – PlanRecalcFlowTest sees the router called on the held routing thread only)
         val recalcSlice = com.onpath.app.testkit.sourceFile("ui/plan/PlanRecalcSlice.kt").readText()
-        assertEquals(1, Regex("withContext\\(routingDispatcher\\)").findAll(recalcSlice).count())
+        // two: the run, and the reach search of the same run once more when it gave way to a user route (rule 1, reachWhenFree)
+        assertEquals(2, Regex("withContext\\(routingDispatcher\\)").findAll(recalcSlice).count())
         // the engine and the leg cache are read on the routing thread too (the route itself is PlanRecalcState.route, plain)
         assertTrue(recalcSlice.substringAfter("withContext(routingDispatcher) {").substringBefore("}.also").contains("PlanRecalcState.route(run, planRoute.routingEngine(run.trails), planRoute.legCacheOf(run.trails), cancel,"))
         assertEquals(0, Regex("withContext\\(routingDispatcher\\)").findAll(vm).count())

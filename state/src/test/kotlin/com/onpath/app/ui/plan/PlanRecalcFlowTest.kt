@@ -166,9 +166,17 @@ class PlanRecalcFlowTest {
         /** A way of this many km (from, to, T level) instead of the kit's line: out to a bend and back. */
         var wayKm: ((GeoPoint, GeoPoint, Int) -> Double)? = null
         val threads = ArrayList<String>()
+        /** Background requests ([RouteLimits.background]: the reach search) give way as the gate does while a user route runs. */
+        var busyBackground = false
+        var backgroundAsked = 0
         override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult = route(waypoints, activity, sacLimit, RouteLimits(30_000))
         override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
             threads += thread()
+            if (limits.background) backgroundAsked++
+            if (limits.background && busyBackground) {
+                limits.cancel?.cancel()
+                throw RoutingException(com.onpath.app.routing.RouterGate.busyText(), kind = RoutingException.Kind.BUSY)
+            }
             onRoute(inner.calls.size + 1)
             if (timeLimit) throw RoutingException("too long", timedOut = true)
             if (failFor(waypoints)) throw IllegalStateException("leg fails")
@@ -186,6 +194,8 @@ class PlanRecalcFlowTest {
         }
     }
     private val engine = Engine()
+    /** What the router's gate says about background work ([com.onpath.app.routing.RouterGate.free]). */
+    private var routerFreeNow = true
     private var createFails = false
     private var realRouter = false
     @Volatile private var partV = "v1"
@@ -436,7 +446,7 @@ class PlanRecalcFlowTest {
             searchProgress = RouteSearchProgress { eng, t -> progressOf(eng, t).also { log += "${thread()}: searchProgress -> $it" } },
             say = Say { text, kind, place -> said += "$kind/$place: $text" }, host = host,
             scope = scope, routingDispatcher = planRoute.threads.routing, io = ioD, main = main, default = defaultD,
-            elapsedMs = { elapsed },
+            elapsedMs = { elapsed }, routerFree = { routerFreeNow },
         )
         client.onSend = { cmd -> log += "${thread()}: send ${cmd.action.substringAfterLast('.')} ${st()}" }
         created = true
@@ -1246,6 +1256,30 @@ class PlanRecalcFlowTest {
         assertEquals(1, reachNow!!.index)
     }
 
+    /**
+     * Rule 1 (S10 field case 0.18.19): the reach search is background work. On a busy router it stops at once (one try, not
+     * 7 × 5 s), the sheet keeps the plain gap line – never "nicht erreichbar" from BUSY – and it runs once more when the
+     * router is free, for the route still on the map.
+     */
+    @Test fun aBusyRouterLeavesThePlainGapAndTheReachSearchRunsOnceMoreWhenTheRouterIsFree() {
+        plan(a, b); create()
+        snapTo { p -> if (p == b) GeoPoint(p.lat + 0.007, p.lon) else p }
+        engine.busyBackground = true; routerFreeNow = false
+        recalcNow(); finishRun()
+        assertEquals("one try, then every other try stops", 1, engine.backgroundAsked)
+        assertNull("nothing said about the point yet", reachNow)
+        assertTrue(problems.said("routing", com.onpath.app.debug.Problems.Level.WARN).none { it.startsWith("What reaches point 2") })
+        assertTrue(problems.traced("routing").any { it.startsWith("Point 2: the reach search gave way to a user route") })
+        assertEquals("the route itself is taken", 1, log.count { it.contains("planResult=") })
+
+        advance(5_000); stepRouting()
+        assertEquals("not while the router is the user's", 1, engine.backgroundAsked)
+        engine.busyBackground = false; routerFreeNow = true
+        advance(1_000); stepRouting(); advance(0)
+        assertNotNull("worked out now that the router is free", reachNow)
+        assertEquals(1, reachNow!!.index)
+    }
+
     @Test fun whatReachesThePointCannotBeWorkedOutIsAWarningAndTheSheetSaysTheMissingMetres() {
         plan(a, b); create()
         snapTo { p -> if (p == b) GeoPoint(p.lat + 0.007, p.lon) else p }
@@ -1279,6 +1313,32 @@ class PlanRecalcFlowTest {
     private fun expandedNow() = com.onpath.app.routing.PlanAnchors.expand(plan.points.toList(), plan.anchorsFor(planRoute.activity, planRoute.sac), emptySet())
     private fun settledLegs() = expandedNow().let { e ->
         (0 until e.points.size - 1).count { planRoute.legCache.isExact(e.points[it], e.points[it + 1], planRoute.activity, planRoute.sac) }
+    }
+
+    /**
+     * Navigation is a core feature: at "Los geht's" the settling stops like the detour check ([BesideRoute.stop], the tour
+     * start's and Navigate's call) – a settling leg that has the router ends at once, so the recording service's re-route
+     * never waits for it (both are user requests at the router's gate; the lock is not fair).
+     */
+    @Test fun aTourStartStopsARunningSettlingAndTheServicesRerouteGetsTheRouterAtOnce() {
+        anchoredPlanTaken()
+        val gate = com.onpath.app.routing.RouterGate()
+        engine.inner.gate = gate
+        val reroutePts = listOf(settleStart, GeoPoint(settleStart.lat + 0.01, settleStart.lon))
+        engine.inner.holds = { it.waypoints != reroutePts }
+        engine.inner.hold() // the settling's leg searches until it is cancelled (the re-route itself is not held)
+        val settling = Thread { stepRouting() }.apply { start() }
+        assertTrue("a settling leg has the router", engine.inner.awaitHeld())
+        ui { planRun.besideRoute!!.stop() } // TourSession.startNavigation / enter(NAVIGATE)
+        val t0 = System.nanoTime()
+        val reroute = runCatching { engine.inner.route(reroutePts, Activity.BIKE_TOURING, 2, RouteLimits(2_000)) }
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        engine.inner.release()
+        settling.join(10_000)
+        assertTrue("the re-route got the router (${reroute.exceptionOrNull()})", reroute.isSuccess)
+        assertTrue("without waiting for the settling ($ms ms)", ms < 1_000)
+        assertTrue(problems.traced("routing").toString(), problems.traced("routing").any { it == "Settling stopped: a tour began" })
+        assertEquals("nothing settled", 0, settledLegs())
     }
 
     @Test fun anAnchoredPlanTakenSettlesOnTheRoutingThreadAndShowsTheSettledLineOnceQuietly() {

@@ -477,11 +477,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         arrivedNames += names
         arrivalGateJob = gated(routingArrivalGate, arrivalGateJob, busy = { mapData.routingLoading }) {
             val n = arrivedNames.size; arrivedNames.clear()
-            syncedRouting.routeWaiting()
             if (RoutingLoads.recalcOnArrival(tourSession.mode, recState.value != null, plan.points.size)) {
                 Problems.trace("routing", "Plan computed again after $n routing part(s) arrived")
                 recalc()
             }
+            syncedRouting.routeWaiting() // after the user's route (rule 1: the browser's routes give way to it at the router anyway)
         }
     }
 

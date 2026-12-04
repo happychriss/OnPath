@@ -216,7 +216,12 @@ class SyncedRoutingFlowTest {
             override fun tourChanged(id: Long) { log += "$where: backup $id" }
             override fun loadRoutingData(points: List<GeoPoint>) { log += "$where: routing data for ${points.size}" }
         }
-        val slice = SyncedRoutingSlice(plan, planRoute, store, host, scope, io)
+        /** The router's gate (rule 1); the engine runs through it only where a test says so ([FakeRoutingEngine.gate]). */
+        var clock = 0L
+        val gate = com.onpath.app.routing.RouterGate { clock }
+        /** "The router is free again" for the routes that gave way: completed by the test. */
+        val routerFree = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val slice = SyncedRoutingSlice(plan, planRoute, store, host, scope, io, gate = gate, routerFree = { routerFree.await() })
 
         /** The plan as the user left it: [pts] linked to saved route [t] (name, id, the points as saved). */
         fun open(t: Tour, pts: List<GeoPoint> = t.waypoints.map { GeoPoint(it.lat, it.lon) }) {
@@ -262,6 +267,78 @@ class SyncedRoutingFlowTest {
     }
 
     /** An activity name this app does not know: the route is routed as a hike, so detour points of another profile do not belong to it (review finding 3). */
+    /**
+     * Rule 1 (S10 field case 0.18.19, docs/team/items/2026-12-04-route-not-ready.md): the user goes first at the router. A
+     * browser plan routed while the user's route has the router gives way at once – no straight line taken for missing data,
+     * nothing stored, no routing data asked for – and is routed when the router is free again.
+     */
+    @Test fun aBrowserPlanGivesWayToTheUsersRouteAndIsRoutedWhenTheRouterIsFreeAgain() {
+        val t = fromBrowser()
+        val app = rig()
+        app.engine.gate = app.gate
+        val userIn = java.util.concurrent.CountDownLatch(1); val userGo = java.util.concurrent.CountDownLatch(1)
+        val user = Thread {
+            app.gate.run(com.onpath.app.routing.RouteLimits(30_000), { true }, {}) { userIn.countDown(); userGo.await(30, java.util.concurrent.TimeUnit.SECONDS) }
+        }.apply { start() }
+        assertTrue(userIn.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        val routed = ArrayList<Long>()
+        app.slice.routeSyncedPlans(listOf(t.id), routed = { routed += it })
+        app.settle()
+        assertTrue(app.calls().toString(), app.said("store.replacePlanned").isEmpty())
+        assertTrue("giving way is no missing data", app.said("routing data for").isEmpty())
+        assertTrue(routed.isEmpty())
+        assertEquals("its points stay", 3, db.loadSegments(t.id).single().size)
+        assertTrue(problems.said("sync", com.onpath.app.debug.Problems.Level.WARN).isEmpty())
+
+        userGo.countDown(); user.join(10_000)
+        app.clock += com.onpath.app.routing.RouterGate.QUIET_MS
+        app.routerFree.complete(Unit)
+        app.settle()
+        assertEquals(listOf(t.id), routed)
+        assertTrue("routed now (${db.loadSegments(t.id).single().size})", db.loadSegments(t.id).single().size > 3)
+        assertTrue("nothing was started, so nothing was lost or counted", problems.said("sync").none { it.contains("gave way") })
+    }
+
+    /**
+     * The user asks for a route while a browser plan's legs are being routed: the next leg gives way (its cancel), the finished
+     * leg stays in the leg cache and is not routed again, and – never a silent endless restart – each time is said with its
+     * count, and so is the route that made it at last.
+     */
+    @Test fun aBrowserPlanCancelledMidRunKeepsItsFinishedLegsAndSaysHowOftenItGaveWay() {
+        val t = fromBrowser()
+        val app = rig()
+        app.engine.gate = app.gate
+        val userIn = java.util.concurrent.CountDownLatch(1); val userGo = java.util.concurrent.CountDownLatch(1)
+        var user: Thread? = null
+        app.onRoute = {
+            if (user == null) {
+                // the first leg is done: now the user asks for a route and has the router
+                user = Thread {
+                    app.gate.run(com.onpath.app.routing.RouteLimits(30_000), { true }, {}) { userIn.countDown(); userGo.await(30, java.util.concurrent.TimeUnit.SECONDS) }
+                }.apply { start() }
+                assertTrue(userIn.await(10, java.util.concurrent.TimeUnit.SECONDS))
+            }
+        }
+        val routed = ArrayList<Long>()
+        app.slice.routeSyncedPlans(listOf(t.id), routed = { routed += it })
+        app.settle()
+        assertTrue(app.said("store.replacePlanned").isEmpty())
+        assertTrue("giving way is no missing data", app.said("routing data for").isEmpty())
+        assertEquals(listOf("Route \"Alm\" from the browser gave way to a user route (1×) – routed on when the router is free"),
+            problems.said("sync").filter { it.contains("gave way") })
+        assertTrue(problems.said("sync", com.onpath.app.debug.Problems.Level.WARN).isEmpty())
+        val firstLeg = app.engine.calls.count { it.waypoints == listOf(a, b) }
+        assertEquals("the first leg was routed once", 1, firstLeg)
+
+        userGo.countDown(); user!!.join(10_000)
+        app.clock += com.onpath.app.routing.RouterGate.QUIET_MS
+        app.routerFree.complete(Unit)
+        app.settle()
+        assertEquals(listOf(t.id), routed)
+        assertEquals("the finished leg came from the leg cache", 1, app.engine.calls.count { it.waypoints == listOf(a, b) })
+        assertTrue(problems.said("sync").contains("Route \"Alm\" from the browser routed after giving way 1×"))
+    }
+
     @Test fun aPlanOfAnUnknownActivityIsRoutedAndStoredWithoutItsDetourPoints() {
         val mid = GeoPoint((a.lat + b.lat) / 2, (a.lon + b.lon) / 2)
         val t = fromBrowser("Alm", activity = "SKI_TOURING", anchors = mapOf(1 to com.onpath.app.routing.Anchors(before = listOf(mid))))
