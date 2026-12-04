@@ -21,4 +21,9 @@ class BuildTimes {
         if (state is CellState.Failed || state is CellState.None) return null
         return "build ${cell}: first estimate ${s.firstEtaS?.let { "$it s" } ?: "none"}, took ${(now - s.at + 500) / 1000} s"
     }
+
+    /** Every area whose state changed from [before] to [after]: a finished build's line goes to the trace (Problems.trace). */
+    fun trace(before: Map<CellId, CellState>, after: Map<CellId, CellState>, now: Long) {
+        for ((c, st) in after) if (before[c] != st) seen(c, st, now)?.let { com.onpath.app.debug.Problems.trace("cells", it) }
+    }
 }
