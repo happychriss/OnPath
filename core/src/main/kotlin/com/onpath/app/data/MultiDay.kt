@@ -40,9 +40,16 @@ data class MultiDay(
      * no route's (its heights are unknown). Set only by the sync's store; a write of a routed line clears it.
      */
     val overviewLine: Boolean = false,
+    /**
+     * The trip was changed and saved on the phone while its line was the planner's (captain 2026-12-05, the one fallback): the
+     * planner's numbers and overview line are gone, the stored line is the trip's points and its distance / ascent / time are
+     * NOT known (stored as 0, shown as nothing – never the old ones) until the phone has routed the trip in the background
+     * (SyncedRoutingSlice clears it with the routed line) or the browser sends new numbers for it.
+     */
+    val routePending: Boolean = false,
 ) {
-    /** These days without the planner's derived data ([facts], [derivedKey], [overviewLine]). */
-    fun withoutDerived(): MultiDay = copy(facts = null, derivedKey = null, overviewLine = false)
+    /** These days without the planner's derived data ([facts], [derivedKey], [overviewLine]) and without [routePending]: a routed line's. */
+    fun withoutDerived(): MultiDay = copy(facts = null, derivedKey = null, overviewLine = false, routePending = false)
 
     /** [plan] with these days (the points, pins and names are the plan's). */
     fun into(plan: SharedPlan): SharedPlan = plan.copy(days = days, limits = limits,
@@ -80,6 +87,7 @@ data class MultiDay(
             }
             if (overviewLine) put("overviewLine", true)
         }
+        if (routePending) put("routePending", true)
     }.toString()
 
     companion object {
@@ -132,7 +140,8 @@ data class MultiDay(
                     }
                 }
                 val (facts, key, overview) = derived(o)
-                MultiDay(days, limits, nights, o.optString("description").ifEmpty { null }, openEnds(o), facts, key, overview)
+                MultiDay(days, limits, nights, o.optString("description").ifEmpty { null }, openEnds(o), facts, key, overview,
+                    o.optBoolean("routePending", false))
             } catch (e: Exception) {
                 Problems.warn("db", "Stored days of a multi-day route unreadable – shown as a normal route", e); null
             }

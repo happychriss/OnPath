@@ -394,6 +394,41 @@ class SyncedRoutingFlowTest {
         assertEquals("the days themselves stay", 2, d.days)
     }
 
+    /** [t] as MultiDaySlice saves it after a change on the phone: its points as the line, no numbers, waiting to be routed. */
+    private fun pending(t: Tour) {
+        db.replacePlanned(t.id, t.activity, t.sac, 0.0, 0.0, 0.0, 0.0, listOf(t.waypoints.map { TrackPoint(it.lat, it.lon, null) }), t.waypoints,
+            days = t.days!!.withoutDerived().copy(routePending = true))
+    }
+
+    /** Captain 2026-12-05: the changed trip is routed whole in the background as before; then it has numbers again and no mark. */
+    @Test fun aTripWaitingAfterAChangeOnThePhoneIsRoutedAndGetsItsNumbers() {
+        val t = workedOutTrip(); pending(t)
+        assertTrue(db.getTour(t.id)!!.days!!.routePending)
+        val app = rig()
+        app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
+        val now = db.getTour(t.id)!!
+        assertFalse("routed: no longer waiting", now.days!!.routePending)
+        assertTrue("numbers of the phone's route", now.distanceM > 0)
+        assertTrue(db.loadSegments(t.id).flatten().size > 3)
+    }
+
+    /** A browser entry with new numbers for the same trip, while the phone routes it: the browser's wins quietly, nothing written over it. */
+    @Test fun aBrowserEntryWithNumbersThatCameMeanwhileWinsQuietly() {
+        val worked = workedOutTrip(); val line = db.loadSegments(worked.id)
+        pending(worked)
+        val app = rig()
+        var reads = 0
+        app.failRead = { id ->
+            // the second read (before the write): the sync stored the browser's numbers and overview line meanwhile
+            if (id == worked.id && ++reads == 2) db.replacePlanned(id, worked.activity, worked.sac, worked.distanceM, 0.0, 0.0, 0.0, line, worked.waypoints, days = worked.days)
+            false
+        }
+        app.slice.routeSyncedPlans(listOf(worked.id)); app.settle()
+        assertTrue("nothing written over it", app.said("store.replacePlanned").isEmpty())
+        assertTrue(com.onpath.app.plansync.RouteItems.browserTrip(db.getTour(worked.id)!!))
+        assertEquals(line, db.loadSegments(worked.id))
+    }
+
     @Test fun noIdsNothingAtAll() {
         val app = rig()
         app.slice.routeSyncedPlans(emptyList())

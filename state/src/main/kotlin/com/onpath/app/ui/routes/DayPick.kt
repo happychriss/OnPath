@@ -38,7 +38,12 @@ data class DayPickUi(val tour: Tour, val line: List<GeoPoint>, val rows: List<Da
                       * line show. False = a trip not routed yet ([DayPick.unrouted]) or one with a day the planner sent no numbers for:
                       * no total (captain 2026-12-04, night decision).
                       */
-                     val routed: Boolean = true)
+                     val routed: Boolean = true,
+                     /**
+                      * The line's pieces as the sheet's picture draws them: the stored segments of an overview line (a gap = no route
+                      * there, never drawn as a line – rule 2), else [line].
+                      */
+                     val segments: List<List<GeoPoint>> = listOf(line))
 
 /**
  * The day sheet's rules (owner 2026-11-27, "ja"): the days of a stored multi-day route along its stored line (the same split the
@@ -62,7 +67,7 @@ object DayPick {
      * stores its stops as the line). Numbers along such a line are no route's.
      */
     fun unrouted(t: Tour, line: List<GeoPoint>): Boolean =
-        t.days != null && t.waypoints.size >= 2 && (overviewLine(t) || line.size <= t.waypoints.size)
+        t.days != null && t.waypoints.size >= 2 && (overviewLine(t) || t.days?.routePending == true || line.size <= t.waypoints.size)
 
     /**
      * The rows of a trip whose stored [line] is no route of this phone ([unrouted]) with the planner's day numbers [facts]
@@ -123,6 +128,8 @@ object DayPick {
     fun daysLine(t: Tour, stored: List<GeoPoint>): DaysLine {
         // the planner's overview line: its days on it (the open ends lie on it within its tolerance), never a stand-in
         if (!unrouted(t, stored)) return DaysLine(stored)
+        // flattened, a gap (no route there) is a straight piece: for the days and the map corridor of all days (MD-11, MapCleanup)
+        // that is a precaution – more areas, never fewer; it is never drawn (the pictures draw the stored segments, DayPickUi.segments)
         if (overviewLine(t) && stored.size >= 2) return DaysLine(dense(stored, OVERVIEW_STEP_M))
         val d = t.days ?: return DaysLine(stored)
         val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
