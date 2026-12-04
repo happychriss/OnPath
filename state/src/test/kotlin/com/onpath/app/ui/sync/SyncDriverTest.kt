@@ -117,7 +117,7 @@ class SyncDriverTest {
         assertEquals(listOf("tours []"), host.log)
     }
 
-    /** Variant B (captain 2026-12-03): while the ring waits for the browser's tours the row says „Pläne kommen …“ – never „abgeglichen“ beside a ring. */
+    /** Variant B (captain 2026-12-03): while the ring waits for the browser's tours the row says „Geplante Touren werden geladen …“ – never „abgeglichen“ beside a ring. */
     @Test fun whileTheRingWaitsForToursTheRowSaysTheyAreComing() {
         assertFalse(driver.awaitingTours)
         driver.awaitFirst()

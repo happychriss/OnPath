@@ -148,8 +148,8 @@
     <string name="web_sync_pair_cap">Too many new connections from this network today. Try again tomorrow.</string>
     <string name="web_sync_pair_offline">Connecting needs the internet. Check the connection and try again.</string>
     <string name="web_sync_not_a_code">This is not a connection code of OnPath.</string>
-    <string name="web_sync_unpaired">Disconnected. The plans of %1$s stay in this browser.</string>
-    <string name="web_sync_offline">Offline – your plans sync when the connection is back.</string>
+    <string name="web_sync_unpaired">Disconnected. The planned tours of %1$s stay in this browser.</string>
+    <string name="web_sync_offline">Offline – your planned tours sync when the connection is back.</string>
     <string name="web_sync_failed">Sync did not work this time – it tries again by itself.</string>
     <string name="web_eye_hotkey">Hold to hide the route – or hold the Space bar</string>
     <string name="web_name_share">OnPath plan</string>
@@ -171,7 +171,7 @@
     <string name="web_copy_failed">The copy was not saved – this browser could not store it. Please try again.</string>
     <string name="web_sync_gone">The connection was ended on the phone.</string>
     <string name="web_sync_answered">the sync server answered %1$d</string>
-    <string name="web_sync_unreadable">%1$d synced plans could not be read (made by a newer app?). They are left as they are.</string>
+    <string name="web_sync_unreadable">%1$d synced planned tours could not be read (made by a newer app?). They are left as they are.</string>
     <string name="web_device_name">%1$s on %2$s</string>
     <string name="web_device_browser">Browser</string>
 
@@ -187,9 +187,9 @@
     <string name="web_credit_maplibre">Map renderer: MapLibre GL JS (BSD licence)</string>
     <string name="web_credit_font">Typeface: Manrope, © The Manrope Project Authors,</string>
     <string name="web_phone_title">Phone</string>
-    <string name="web_phone_why">Your plans appear on the phone and here.</string>
+    <string name="web_phone_why">Your planned tours appear on the phone and here.</string>
     <string name="web_phone_fresh">Connected · synced %1$s</string>
-    <string name="web_phone_stale_why">Open OnPath on the phone, then the plans sync. Changes from here wait until then.</string>
+    <string name="web_phone_stale_why">Open OnPath on the phone, then the planned tours sync. Changes from here wait until then.</string>
     <string name="web_phone_browser_synced">Connected · this browser synced %1$s</string>
     <string name="web_ago_now">just now</string>
     <string name="web_phone_privacy">End-to-end encrypted, no account – the server sees no content.</string>
@@ -203,7 +203,7 @@
     <string name="web_copy_suffix">(copy)</string>
     <string name="web_save_also_phone">Save – to the phone too (%1$s)</string>
     <string name="web_save_title_local">Save the plan in this browser</string>
-    <string name="web_sync_full_hint">Mailbox full – too many saved plans. Delete some on the phone, then save again.</string>
+    <string name="web_sync_full_hint">Mailbox full – too many planned tours. Delete some on the phone, then save again.</string>
     <string name="web_sync_tour_cap">%1$d tours on the phone – delete some first.</string>
     <string name="web_phone_fill">%1$d of %2$d tours</string>
     <string name="web_phone_fill_use">Mailbox: %1$d of %2$d entries (deleted ones count too)</string>

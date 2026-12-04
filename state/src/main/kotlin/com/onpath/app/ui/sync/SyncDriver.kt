@@ -109,7 +109,7 @@ class SyncDriver(
     private var awaiting = false
         set(v) { field = v; awaitingTours = v }
     private var emptyPasses = 0
-    /** Just paired and the browser's tours not here yet: the browser row says „Pläne kommen …“ beside the ring (captain 2026-12-03, variant B). */
+    /** Just paired and the browser's tours not here yet: the browser row says „Geplante Touren werden geladen …“ beside the ring (captain 2026-12-03, variant B). */
     var awaitingTours by mutableStateOf(false)
         private set
 

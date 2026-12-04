@@ -134,8 +134,8 @@
     <string name="web_sync_pair_cap">Zu viele neue Verbindungen aus diesem Netz heute. Versuch es morgen noch einmal.</string>
     <string name="web_sync_pair_offline">Zum Verbinden braucht es Internet. Prüfe die Verbindung und versuch es noch einmal.</string>
     <string name="web_sync_not_a_code">Das ist kein Verbindungscode von OnPath.</string>
-    <string name="web_sync_unpaired">Getrennt. Die Pläne von %1$s bleiben in diesem Browser.</string>
-    <string name="web_sync_offline">Offline – deine Pläne werden abgeglichen, sobald du wieder Verbindung hast.</string>
+    <string name="web_sync_unpaired">Getrennt. Die geplanten Touren von %1$s bleiben in diesem Browser.</string>
+    <string name="web_sync_offline">Offline – deine geplanten Touren werden abgeglichen, sobald du wieder Verbindung hast.</string>
     <string name="web_sync_failed">Der Abgleich hat diesmal nicht geklappt – er versucht es von selbst wieder.</string>
     <string name="web_eye_hotkey">Halten, um die Route auszublenden – oder die Leertaste halten</string>
     <string name="web_name_share">OnPath-Plan</string>
@@ -157,7 +157,7 @@
     <string name="web_copy_failed">Die Kopie wurde nicht gespeichert – dieser Browser konnte sie nicht ablegen. Bitte noch einmal versuchen.</string>
     <string name="web_sync_gone">Die Verbindung wurde am Handy getrennt.</string>
     <string name="web_sync_answered">der Sync-Server antwortete %1$d</string>
-    <string name="web_sync_unreadable">%1$d abgeglichene Pläne konnten nicht gelesen werden (von einer neueren App?). Sie bleiben, wie sie sind.</string>
+    <string name="web_sync_unreadable">%1$d abgeglichene geplante Touren konnten nicht gelesen werden (von einer neueren App?). Sie bleiben, wie sie sind.</string>
     <string name="web_device_name">%1$s auf %2$s</string>
     <string name="web_device_browser">Browser</string>
 
@@ -172,9 +172,9 @@
     <string name="web_credit_maplibre">Kartendarstellung: MapLibre GL JS (BSD-Lizenz)</string>
     <string name="web_credit_font">Schrift: Manrope, © The Manrope Project Authors,</string>
     <string name="web_phone_title">Handy</string>
-    <string name="web_phone_why">Deine Pläne erscheinen auf dem Handy und hier.</string>
+    <string name="web_phone_why">Deine geplanten Touren erscheinen auf dem Handy und hier.</string>
     <string name="web_phone_fresh">Verbunden · abgeglichen %1$s</string>
-    <string name="web_phone_stale_why">Öffne OnPath auf dem Handy, dann werden die Pläne abgeglichen. Änderungen von hier warten so lange.</string>
+    <string name="web_phone_stale_why">Öffne OnPath auf dem Handy, dann werden die geplanten Touren abgeglichen. Änderungen von hier warten so lange.</string>
     <string name="web_phone_browser_synced">Verbunden · dieser Browser abgeglichen %1$s</string>
     <string name="web_ago_now">gerade eben</string>
     <string name="web_phone_privacy">Ende-zu-Ende verschlüsselt, kein Konto – der Server sieht keine Inhalte.</string>
@@ -188,7 +188,7 @@
     <string name="web_copy_suffix">(Kopie)</string>
     <string name="web_save_also_phone">Speichern – auch aufs Handy (%1$s)</string>
     <string name="web_save_title_local">Plan in diesem Browser speichern</string>
-    <string name="web_sync_full_hint">Postfach voll – zu viele gespeicherte Pläne. Lösch am Handy ein paar, dann noch einmal speichern.</string>
+    <string name="web_sync_full_hint">Postfach voll – zu viele geplante Touren. Lösch am Handy ein paar, dann noch einmal speichern.</string>
     <string name="web_sync_tour_cap">%1$d Touren auf dem Handy – lösche erst welche.</string>
     <string name="web_phone_fill">%1$d von %2$d Touren</string>
     <string name="web_phone_fill_use">Postfach: %1$d von %2$d Einträgen (gelöschte zählen mit)</string>

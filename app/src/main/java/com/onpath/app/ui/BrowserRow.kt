@@ -72,7 +72,7 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
 
 /** The sync state and what a tap does; null = no browser row (screenshots of other things). [now] fixed = screenshots. */
 class BrowserEntry(val state: SyncState, val now: Long? = null, val landed: SyncNote? = null, val onLanded: () -> Unit = {},
-    /** Just paired, the browser's plans not here yet (captain 2026-12-03, variant B): „Pläne kommen …“ beside the ring. */
+    /** Just paired, the browser's plans not here yet (captain 2026-12-03, variant B): „Geplante Touren werden geladen …“ beside the ring. */
     val arriving: Boolean = false, val onOpen: () -> Unit)
 
 val LocalBrowserEntry = compositionLocalOf<BrowserEntry?> { null }

@@ -67,5 +67,5 @@
     <string name="sync_last_label">Last synced</string>
     <string name="sync_last_never">never</string>
     <string name="sync_planner_label">Planner</string>
-    <string name="sync_plans_coming">Loading planned tours …</string>
+    <string name="sync_plans_coming">Loading planned tours …</string>
 </resources>
