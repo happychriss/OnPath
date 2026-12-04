@@ -129,6 +129,9 @@ object PmTilesAppend {
         require(cutTo >= committedLength) { "cutTo $cutTo below the committed length $committedLength" }
         val len0 = file.length()
         if (len0 < committedLength) throw IOException("${file.name}: $len0 bytes, the committed length is $committedLength")
+        // shorter than a length a generation or the map still uses: bytes a header points to are gone – never append
+        // there (the caller falls back to the full rewrite)
+        if (len0 < cutTo) throw IOException("${file.name}: $len0 bytes, a header in use needs $cutTo")
         val readers = ArrayList<PmTiles.Reader>()
         try {
             for (i in inputs) readers += PmTiles.Reader(i.file)
@@ -155,7 +158,7 @@ object PmTilesAppend {
 
             // cut a crash's tail; new data starts there
             if (len0 > cutTo) RandomAccessFile(file, "rw").use { it.setLength(cutTo); it.fd.sync() }
-            val start = minOf(len0, cutTo)
+            val start = cutTo
             val base = start - header.dataOffset // data offset of the first appended byte
             val newOffset = HashMap<Pair<Int, Long>, Long>()
             val copies = ArrayList<LongArray>() // input, source offset, length – in output order, adjacent ones joined

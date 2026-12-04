@@ -115,3 +115,19 @@ POI tiles from the server; per-cell POI files; moving the store off emulated sto
    (each `.pmtiles` replaced on its own; `pois.geojson` stays in the `g` folder), `DataFiles.mapDir` and its check
    list, `TerrainHeights`, `PoiTilesJoin`, `CellStore.reusable` / `downloadProblem` / `apply`, `Diagnostics`.
    `SearchAreas` reads only `pois.geojson` (stays in the `g` folder).
+8. **No cells = no region.** `apply` joins the region package only while at least one cell is installed, so the
+   region rule (for the old entries and for the freed-tiles input of 9.1) treats "no cells at all" as "the region
+   owns nothing". The archive-level oracle (`PmTilesAppendTest`) models it so; `CellStore` takes it over.
+9. **Root directory beyond the first 16 KiB – a deliberate departure from the PMTiles v3 spec.** After the first append
+   the root (and the leaves, the metadata) lie at the end of the file, not within the first 16 KiB. MapLibre Native
+   13.7.1 reads the root by `root_dir_offset` / `root_dir_bytes` from the header (plan §3), so it does not mind. Own
+   readers checked (2026-12-04): `PmTiles.Reader` / `entries()` / `verify` and `PmTilesAppend.View` / `verify` walk
+   from `header.rootOffset` (PmTiles.kt:111, PmTilesAppend.kt:88); `Diagnostics.pmtilesHeader` reads only the 127
+   header bytes; `OverviewTowns` (:54) reads the bundled overview, never the store. `ROOT_LIMIT` (PmTiles.kt:25) only
+   bounds the root's size when writing (`buildDirectories`), it assumes no position. The Python tools
+   (`tools/*.py`, `tools/cells/`) build server archives and never read the phone's store. A store archive copied off
+   the phone needs a reader that follows the header (the protomaps JS / Python readers do).
+10. **A file shorter than `cutTo`** (shorter than a length a generation or the map still uses): `append` throws before
+    writing anything; the caller falls back to the full rewrite (§5). Tested (`aFileShorterThanALengthInUseThrows`).
+    T3's reader also reads the way MapLibre does: the header kept once, every directory and tile read by
+    (offset, length), the file opened by path for each read (`readLikeMapLibre`).

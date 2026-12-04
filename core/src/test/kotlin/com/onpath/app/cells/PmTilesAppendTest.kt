@@ -157,6 +157,27 @@ class PmTilesAppendTest {
         return out
     }
 
+    /**
+     * Reads every tile the way MapLibre Native 13.7.1 does (pmtiles_file_source.cpp, local_file_request.cpp): the
+     * header taken once and kept, every directory and tile fetched by (offset, length) from it, the file opened by path
+     * for each single read and closed again.
+     */
+    private fun readLikeMapLibre(f: File, header: PmTiles.Header): Map<Long, List<Byte>> {
+        fun fetch(off: Long, len: Long): ByteArray = RandomAccessFile(f.path, "r").use { r ->
+            ByteArray(len.toInt()).also { r.seek(off); r.readFully(it) }
+        }
+        val out = HashMap<Long, List<Byte>>()
+        fun walk(off: Long, len: Long, depth: Int) {
+            for (e in PmTiles.decodeDirectory(PmTiles.decompress(fetch(off, len), header.internalCompression))) {
+                if (e.runLength == 0L) { walk(header.leafOffset + e.offset, e.length, depth + 1); continue }
+                val b = fetch(header.dataOffset + e.offset, e.length).toList()
+                for (id in e.tileId until e.tileId + e.runLength) out[id] = b
+            }
+        }
+        walk(header.rootOffset, header.rootLength, 0)
+        return out
+    }
+
     // ------------------------------------------------------------------------------------------- T1
 
     /** A random next state of the store: add a cell / package, replace by a new version, reuse, remove. */
@@ -247,6 +268,7 @@ class PmTilesAppendTest {
         val f = app.file!!
         val h0 = app.header!!
         val before = readAll(f, h0)
+        assertEquals(before, readLikeMapLibre(f, h0))
         val open = PmTiles.Reader(f) // holds the file open with the header on disk now (= h0)
         val openBefore = open.entries().associate { it.tileId to open.tileBytes(it).toList() }
         // replace one cell, remove one, add two: bytes of the old view are never touched
@@ -256,12 +278,30 @@ class PmTilesAppendTest {
         join(Step(cur + (cells[3] to cellFile(cells[3], r)), emptySet()))
         join(Step(cur + (p1 to cellFile(p1, r)), emptySet()))
         assertEquals(before, readAll(f, h0))
+        assertEquals(before, readLikeMapLibre(f, h0))
         assertEquals(openBefore, open.entries().associate { it.tileId to open.tileBytes(it).toList() })
         open.close()
         assertTrue("the append store grew", f.length() > h0.dataOffset + h0.dataLength)
     }
 
     // ------------------------------------------------------------------------------------------- details
+
+    /** The file is shorter than a length a generation or the map still uses: append throws and writes nothing. */
+    @Test fun aFileShorterThanALengthInUseThrows() {
+        val r = Random(6)
+        val f = File(tmp.root, "s.pmtiles")
+        PmTiles.merge(listOf(PmTiles.Input(cellFile(cells[0], r)) { _, _, _ -> true }), f)
+        val h = PmTilesAppend.readHeader(f); val l = f.length()
+        val add = cellFile(cells[1], r)
+        val bytes = f.readBytes()
+        try {
+            PmTilesAppend.append(f, l, h, { _, _, _ -> true }, listOf(PmTiles.Input(add) { z, x, y -> cells[1].ownsTile(z, x, y) }), cutTo = l + 4096)
+            org.junit.Assert.fail("append on a file shorter than cutTo must throw")
+        } catch (e: java.io.IOException) {
+            assertTrue(e.message!!, e.message!!.contains("needs ${l + 4096}"))
+        }
+        assertArrayEquals("nothing written", bytes, f.readBytes())
+    }
 
     @Test fun aTailBehindTheCommittedLengthIsCut() {
         val r = Random(5)
