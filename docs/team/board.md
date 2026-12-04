@@ -234,6 +234,9 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 - **0.18.19 test by the owner (19:59, his word for the S10):** when the release is ready, wipe the Samsung S10 like a new install (old release and all its data gone), then his stress test: a bike tour München–Hilden planned in the browser, paired fresh. Part of the release run: donald wipes + installs 0.18.19 on the S10 only then, not before. Check first: planner live with the pairing model (deployed 18:37 UTC on ef5259684, HP's report), and which map areas along München–Hilden the test server still has to build (7–11 min each today).
 
+- **On main 9609db7f1 (FF 20:13):** build notice from the first picture (wording B, minutes from the server's eta, trace of eta vs. real build time) together with mapload-late-join („dauert etwas länger…“ with several areas, an area counts once loaded). Planner changed alike → planner deploy waits for the owner's word in the HP thread. Still open from mapload-late-join: the owner's word for the join step's label (today's text stays until then).
+- **Play forms (private repo, A-012b):** draft checked by spot checks; four points being sharpened (map server code, IDs, „shared“ for the search, MapLoadService start). Owner asked 20:12: round the search position coarser (0.03°) or declare precise location. Nothing is entered in the console before the captain's check.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
