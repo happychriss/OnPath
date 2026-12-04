@@ -36,6 +36,10 @@ export type Place = { kind: 'draft'; id: string } | { kind: 'saved'; id: string 
 const KEY = 'onpath.recent';
 const PLACE = 'onpath.zuletzt';
 const TRIMMED = 'onpath.zuletztTrimmed';
+/** The unpair dialog's „Auch aus diesem Browser löschen“ (owner 2026-12-04): Zuletzt with its bin and the place go. */
+export function wipeRecent() {
+  for (const k of [KEY, PLACE]) { try { localStorage.removeItem(k); } catch (e) { console.warn('[Problems] WARN recent: not removed', e); } }
+}
 
 const warn = (what: string, e?: unknown) => console.warn(`[Problems] WARN plan: ${what}`, e ?? '');
 

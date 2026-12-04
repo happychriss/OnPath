@@ -32,7 +32,7 @@ import { keptStore, searchRecent, type KeptPlaces, type KeptRules } from './kept
 import { Position } from './position';
 import { PlanSync, shownTitle, type SavedPlan } from './sync';
 import { myPlansDialog, joinDialog, openInAppDialog, isAndroidPhone, saveRoute, saveRouteAs, phoneDialog, pairDialog, phonePill, appDate, datedName } from './plans';
-import { keepPlan, afterSaved, renameRecentIf, startUp as zuletztStartUp, type RecentPlan } from './recent';
+import { keepPlan, afterSaved, renameRecentIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
 import { fitsFirstRoute, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
@@ -1530,6 +1530,9 @@ const keptRules: KeptRules = {
 const kept = keptStore(keptRules);
 sync.keptPlaces(kept); // synced with the paired phone (web-sync.md §5.4); not paired: this browser only
 const recentSearch = searchRecent(keptRules);
+// the unpair dialog's „Auch aus diesem Browser löschen“ (owner 2026-12-04): once the map is empty (the folder's draft is
+// gone), Zuletzt with its bin and the recent searches go too
+sync.onWipe(async () => { await folderSwitch; wipeRecent(); recentSearch.clear(); });
 /** The app's OnPathColors.Favourite (My routes' star). */
 const FAVOURITE = '#B07D00';
 

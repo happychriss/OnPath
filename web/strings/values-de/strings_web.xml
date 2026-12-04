@@ -119,6 +119,28 @@
     <string name="web_pair_waiting">Warte auf das Handy…</string>
     <string name="web_pair_done">Verbunden mit %1$s.</string>
     <string name="web_unpair">Trennen</string>
+    <string name="web_unpair_text">Der Abgleich hört auf. Deine geplanten Touren bleiben hier und auf dem Handy.</string>
+    <string name="web_unpair_wipe">Auch aus diesem Browser löschen</string>
+    <string name="web_unpair_wipe_hint">Für einen fremden Computer: geplante Touren, Tracks, Favoriten, Zuhause, Zuletzt gesucht, der Entwurf und der Papierkorb gehen nur hier. Das Handy behält alles.</string>
+    <plurals name="web_unpair_unsent">
+        <item quantity="one">%1$d Tour ist noch nicht auf dem Handy und ginge verloren. Zum Löschen noch einmal tippen.</item>
+        <item quantity="other">%1$d Touren sind noch nicht auf dem Handy und gingen verloren. Zum Löschen noch einmal tippen.</item>
+    </plurals>
+    <string name="web_unpair_go">Trennen</string>
+    <string name="web_sync_unpaired_wiped">Getrennt. Deine geplanten Touren bleiben auf %1$s, in diesem Browser ist nichts mehr.</string>
+    <plurals name="web_pair_other_ask">
+        <item quantity="one">In diesem Browser ist %1$d geplante Tour. Sie geht auch auf das neue Handy.</item>
+        <item quantity="other">In diesem Browser sind %1$d geplante Touren. Sie gehen auch auf das neue Handy.</item>
+    </plurals>
+    <string name="web_pair_other_yes">Verbinden</string>
+    <plurals name="web_joined_line">
+        <item quantity="one">%1$d Tour von %2$s ist wieder in der Liste.</item>
+        <item quantity="other">%1$d Touren von %2$s sind wieder in der Liste.</item>
+    </plurals>
+    <plurals name="web_joined_paired">
+        <item quantity="one">Sie geht mit dem nächsten Speichern auch auf dein Handy.</item>
+        <item quantity="other">Sie gehen mit dem nächsten Speichern auch auf dein Handy.</item>
+    </plurals>
     <string name="web_join_title">Verbindungscode</string>
     <string name="web_join_text">Dieser Link verbindet ein Gerät mit deinen geplanten Touren. Meist scannst du ihn mit der OnPath-App auf dem Handy (Meine Touren → Geplant → Browser verbinden).</string>
     <string name="web_join_instead">Du kannst stattdessen auch diesen Browser verbinden – dann werden deine geplanten Touren auch hier abgeglichen.</string>

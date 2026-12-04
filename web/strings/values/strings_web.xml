@@ -133,6 +133,28 @@
     <string name="web_pair_waiting">Waiting for the phone…</string>
     <string name="web_pair_done">Connected to %1$s.</string>
     <string name="web_unpair">Disconnect</string>
+    <string name="web_unpair_text">The sync stops. Your planned tours stay here and on the phone.</string>
+    <string name="web_unpair_wipe">Also delete from this browser</string>
+    <string name="web_unpair_wipe_hint">For a shared computer: planned tours, tracks, favourites, home, recent searches, the draft and the bin go from here only. The phone keeps everything.</string>
+    <plurals name="web_unpair_unsent">
+        <item quantity="one">%1$d tour is not on the phone yet and would be lost. Tap again to delete.</item>
+        <item quantity="other">%1$d tours are not on the phone yet and would be lost. Tap again to delete.</item>
+    </plurals>
+    <string name="web_unpair_go">Disconnect</string>
+    <string name="web_sync_unpaired_wiped">Disconnected. Your planned tours stay on %1$s; nothing is left in this browser.</string>
+    <plurals name="web_pair_other_ask">
+        <item quantity="one">This browser holds %1$d planned tour. It goes to the new phone too.</item>
+        <item quantity="other">This browser holds %1$d planned tours. They go to the new phone too.</item>
+    </plurals>
+    <string name="web_pair_other_yes">Connect</string>
+    <plurals name="web_joined_line">
+        <item quantity="one">%1$d tour of %2$s is back in the list.</item>
+        <item quantity="other">%1$d tours of %2$s are back in the list.</item>
+    </plurals>
+    <plurals name="web_joined_paired">
+        <item quantity="one">It goes to your phone too with the next Save.</item>
+        <item quantity="other">They go to your phone too with the next Save.</item>
+    </plurals>
     <string name="web_join_title">Connection code</string>
     <string name="web_join_text">This link connects a device to your planned tours. Usually you scan it with the OnPath app on your phone (My tours → Planned → Connect browser).</string>
     <string name="web_join_instead">You can also connect this browser instead – then your planned tours sync here too.</string>
