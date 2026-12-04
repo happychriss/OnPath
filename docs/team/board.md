@@ -249,6 +249,8 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 - **main 5946071da (21:09):** `fix/store-commit-tail` is in (each step after the rename guarded on its own). Code for 0.18.19 complete except the EN line `plan_hold_pill` („goal“ → „destination“, captain's EN check, with the HP). Open before the release run: that line, planner deploy, S10 proof of layout 1.
 
+**main 3fcf7471e (04.12. 21:15 UTC):** EN check for 0.18.19 done; the one finding (`plan_hold_pill` EN "Long-press to set a destination.") is on main. Still open before the 0.18.19 release steps: planner deploy (HP, waits for a green "Web planner" run) and the S10 measurement of the join with the main build (screen on vs. off).
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
