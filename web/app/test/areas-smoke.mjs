@@ -198,12 +198,19 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   // 2026-12-04: the same situation, the same button); a tap asks for the area again
   const before = asked.length;
   const failCell = `10-${cellX + 3}-${cellY + 3}`;
-  await page.evaluate((id) => { const a = window.__areas; a.job = { why: 'point', own: id, ids: [id] }; a.states.set(id, { s: 'failed', reason: 'Test failure' }); a.hidden = false; a.show(); }, failCell);
+  await page.evaluate((id) => { const a = window.__areas; a.job = { why: 'point', own: id, ids: [id] }; a.states.set(id, { s: 'failed', reason: 'Test failure', retry: true }); a.hidden = false; a.show(); }, failCell);
   const note = await page.evaluate(() => { const n = document.querySelector('#mapnotes .mapnote.error'); return n ? { title: n.querySelector('.title')?.textContent, btn: n.querySelector('button.act')?.textContent } : null; });
   check(note?.title === 'Test failure' && note?.btn === 'Try again', `a failed area: the note with „Try again“ (${JSON.stringify(note)})`);
   if (note?.btn) await page.click('#mapnotes .mapnote.error button.act');
   await page.waitForTimeout(2000);
   check(asked.length > before && asked.at(-1)?.cells?.includes(failCell), `„Try again“ asks for the area again (${asked.length - before} requests)`);
+  // a failure asking again cannot mend (a refused request – the app's REFUSED / app too old): „Hide“ only, no promise
+  const hardCell = `10-${cellX + 5}-${cellY + 5}`;
+  await page.evaluate((id) => { const a = window.__areas; a.job = { why: 'point', own: id, ids: [id] }; a.states.set(id, { s: 'failed', reason: 'Hard failure', retry: false }); a.hidden = false; a.show(); }, hardCell);
+  // (the retried area's own wait window may still cover the notes for a moment)
+  await page.waitForFunction(() => !!document.querySelector('#mapnotes .mapnote.error'), null, { timeout: 15_000 }).catch(() => {});
+  const hard = await page.evaluate(() => { const n = document.querySelector('#mapnotes .mapnote.error'); return n ? { title: n.querySelector('.title')?.textContent, btn: n.querySelector('button.act')?.textContent ?? null } : null; });
+  check(hard?.title === 'Hard failure' && hard.btn === null, `a failure not worth asking again: no „Try again“ (${JSON.stringify(hard)})`);
   await ctx.close(); server.close();
 }
 
