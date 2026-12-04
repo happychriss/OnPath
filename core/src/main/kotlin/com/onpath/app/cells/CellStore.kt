@@ -332,7 +332,8 @@ class CellStore(
                 if (POIS in region) { inputs += GeoJsonMerge.Input(File(dataDir, POIS)) { lat, lon -> CellId.at(lat, lon)?.let { it !in allIds } ?: true }; owners += null }
                 cur?.dir?.let { File(it, POIS) }?.takeIf { it.isFile && keptIds.isNotEmpty() }?.let { f ->
                     // written by GeoJsonMerge itself: passed on as text, no tree (S10: 41 of 51 s)
-                    inputs += GeoJsonMerge.Input(f, own = true) { lat, lon -> CellId.at(lat, lon)?.let { it in keptIds } ?: false }; owners += null
+                    val cells = CellId.Finder() // the POIs lie cell by cell: the last cell's edges first (S10: 1.8 s)
+                    inputs += GeoJsonMerge.Input(f, own = true) { lat, lon -> cells.at(lat, lon)?.let { it in keptIds } ?: false }; owners += null
                 }
                 for (d in add) (reused(d, POIS) ?: File(d.dir, POIS)).takeIf { it.isFile }?.let { f ->
                     val c = d.manifest.cell

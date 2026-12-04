@@ -48,6 +48,30 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
     override fun compareTo(other: CellId): Int = compareValuesBy(this, other, { -it.z }, { it.y }, { it.x })
     override fun toString(): String = id
 
+    /**
+     * [at] for many points in a row (a store's POIs lie cell by cell: S10 2026-12-04, 1.8 s for 355 000 points): the
+     * last answer is kept with its cell's edges and given again while a point lies inside them – the same rule as
+     * [at] (`west ≤ lon < east` by the same x formula, `latOf(y + 1) < lat ≤ latOf(y)`); any other point asks [at].
+     * One per thread (it keeps state).
+     */
+    class Finder {
+        private var last: CellId? = null
+        private var south = 0.0
+        private var north = 0.0
+
+        fun at(lat: Double, lon: Double): CellId? {
+            val c = last
+            if (c != null && lat > south && lat <= north) {
+                val l = ((lon + 180.0) % 360.0 + 360.0) % 360.0
+                if (floor(l / 360.0 * CellId.N).toInt().coerceIn(0, CellId.N - 1) == c.x) return c
+            }
+            val n = CellId.at(lat, lon)
+            // only cells away from the map's top and bottom row: there [at] keeps its own edge rules
+            if (n != null && n.y in 1 until CellId.N - 1) { last = n; south = CellId.latOf(n.y + 1); north = CellId.latOf(n.y) } else last = null
+            return n
+        }
+    }
+
     companion object {
         const val Z = 10
         const val N = 1 shl Z
@@ -109,6 +133,7 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
         }
 
         fun at(p: GeoPoint): CellId? = at(p.lat, p.lon)
+
 
         /** Cell owning tile z/x/y (z ≥ 10), the region package owning it (z 7–9), null below zoom 7. */
         fun ofTile(z: Int, x: Int, y: Int): CellId? = when {
