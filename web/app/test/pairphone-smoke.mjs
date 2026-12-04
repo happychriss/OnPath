@@ -32,8 +32,8 @@ async function open(opts, lang) {
 
 for (const lang of ['de', 'en']) {
   const want = lang === 'de'
-    ? { title: 'In OnPath öffnen', path: '☰ → Mit Browser verbinden' }
-    : { title: 'Open in OnPath', path: '☰ → Connect to browser' };
+    ? { title: 'In OnPath öffnen', path: 'Meine Touren → Geplant → Browser verbinden' }
+    : { title: 'Open in OnPath', path: 'My tours → Planned → Connect browser' };
   // phone: the card, no join
   {
     const { ctx, P } = await open({ userAgent: ANDROID, viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true }, lang);

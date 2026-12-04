@@ -826,6 +826,7 @@ dialog.plans .sortchip.on { padding: 0 8px; border-color: transparent; backgroun
 dialog.plans .sortchip .ic { fill: currentColor; }
 dialog.plans .sortchip .dir { display: inline-flex; }
 dialog.plans .planlist > li.muted { white-space: pre-line; }
+dialog.plans .planlist > li.mapcredit { text-align: center; padding: 8px 8px 4px; }
 .row.spread { justify-content: space-between; align-items: center; }
 dialog.plans > .row.spread { margin-top: 16px; }
 .headmenu { right: auto; }

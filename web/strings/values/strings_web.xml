@@ -21,7 +21,7 @@
     <string name="web_product">Planner</string>
     <string name="web_pair_phone">Connect phone</string>
     <string name="web_nav_help">Help &amp; credits</string>
-    <string name="web_header_hint">No account · plans stay in this browser</string>
+    <string name="web_header_hint">No account · planned tours stay in this browser</string>
 
     <!-- the one moment for the app (in the Share dialog, on a shared link) -->
     <string name="web_app_hint">With the app: offline on the way, navigation, new route without signal.</string>
@@ -126,16 +126,16 @@
     <string name="web_pair_preparing">Preparing…</string>
     <string name="web_pair_qr">QR code for connecting</string>
     <string name="web_pair_how">Open OnPath on the phone → %1$s → scan this code with OnPath, not with the camera app.</string>
-    <string name="web_pair_menu_path">☰ → Connect to browser</string>
+    <string name="web_pair_menu_path">My tours → Planned → Connect browser</string>
     <string name="web_pair_check">Check: %1$s – the app shows the same digits.</string>
-    <string name="web_pair_privacy">Your saved plans and imported tracks are encrypted in this browser and on the phone before they go to the sync server (Cloudflare, EU): only your phone and your browser can read them – we can't. Recorded tours are never sent. Keep this code to yourself: whoever scans it sees your saved plans.</string>
+    <string name="web_pair_privacy">Your planned tours and imported tracks are encrypted in this browser and on the phone before they go to the sync server (Cloudflare, EU): only your phone and your browser can read them – we can't. Recorded tours are never sent. Keep this code to yourself: whoever scans it sees your saved plans.</string>
     <string name="web_pair_link">Connection link</string>
     <string name="web_pair_waiting">Waiting for the phone…</string>
     <string name="web_pair_done">Connected to %1$s.</string>
     <string name="web_unpair">Disconnect</string>
     <string name="web_join_title">Connection code</string>
-    <string name="web_join_text">This link connects a device to your saved plans. Usually you scan it with the OnPath app on your phone (☰ → Connect to browser).</string>
-    <string name="web_join_instead">You can also connect this browser instead – then your saved plans sync here too.</string>
+    <string name="web_join_text">This link connects a device to your planned tours. Usually you scan it with the OnPath app on your phone (My tours → Planned → Connect browser).</string>
+    <string name="web_join_instead">You can also connect this browser instead – then your planned tours sync here too.</string>
     <string name="web_join_ok">Connect this browser</string>
     <string name="web_openapp_title">Open in OnPath</string>
     <string name="web_openapp_text">This link belongs in the OnPath app, not in the browser.</string>
@@ -143,13 +143,13 @@
     <string name="web_join_paired">Connected · check digits %1$s</string>
     <string name="web_sync_no_phone_yet">no phone yet</string>
     <string name="web_sync_paired_with">Connected to %1$s</string>
-    <string name="web_sync_not_kept">This browser does not keep saved plans after the tab is closed (storage blocked).</string>
+    <string name="web_sync_not_kept">This browser does not keep planned tours after the tab is closed (storage blocked).</string>
     <string name="web_sync_pair_refused">The sync server refused a new connection (%1$d). Try again later.</string>
     <string name="web_sync_pair_cap">Too many new connections from this network today. Try again tomorrow.</string>
     <string name="web_sync_pair_offline">Connecting needs the internet. Check the connection and try again.</string>
     <string name="web_sync_not_a_code">This is not a connection code of OnPath.</string>
-    <string name="web_sync_unpaired">Disconnected. The plans of %1$s stay in this browser.</string>
-    <string name="web_sync_offline">Offline – your plans sync when the connection is back.</string>
+    <string name="web_sync_unpaired">Disconnected. The planned tours of %1$s stay in this browser.</string>
+    <string name="web_sync_offline">Offline – your planned tours sync when the connection is back.</string>
     <string name="web_sync_failed">Sync did not work this time – it tries again by itself.</string>
     <string name="web_eye_hotkey">Hold to hide the route – or hold the Space bar</string>
     <string name="web_name_share">OnPath plan</string>
@@ -171,7 +171,7 @@
     <string name="web_copy_failed">The copy was not saved – this browser could not store it. Please try again.</string>
     <string name="web_sync_gone">The connection was ended on the phone.</string>
     <string name="web_sync_answered">the sync server answered %1$d</string>
-    <string name="web_sync_unreadable">%1$d synced plans could not be read (made by a newer app?). They are left as they are.</string>
+    <string name="web_sync_unreadable">%1$d synced planned tours could not be read (made by a newer app?). They are left as they are.</string>
     <string name="web_device_name">%1$s on %2$s</string>
     <string name="web_device_browser">Browser</string>
 
@@ -182,14 +182,14 @@
     <string name="web_about_how_1">Click the map to set the start, then the destination and stops; click a point for its menu.</string>
     <string name="web_about_how_2">Search a place, then add it from its card. Drag ≡ in Points to change the order.</string>
     <string name="web_about_how_3">Undo / redo, the eye (hold: hide the route) and Map content are in the toolbar at the top.</string>
-    <string name="web_about_how_4">Share: a QR code the OnPath app scans – or connect the phone once (Connect phone, at the top) and save plans in My tours.</string>
+    <string name="web_about_how_4">Share: a QR code the OnPath app scans – or connect the phone once (Connect phone, at the top) and save your plan in My tours.</string>
     <string name="web_credit_photon">Search online: Photon by komoot (OpenStreetMap data)</string>
     <string name="web_credit_maplibre">Map renderer: MapLibre GL JS (BSD licence)</string>
     <string name="web_credit_font">Typeface: Manrope, © The Manrope Project Authors,</string>
     <string name="web_phone_title">Phone</string>
-    <string name="web_phone_why">Your plans appear on the phone and here.</string>
+    <string name="web_phone_why">Your planned tours appear on the phone and here.</string>
     <string name="web_phone_fresh">Connected · synced %1$s</string>
-    <string name="web_phone_stale_why">Open OnPath on the phone, then the plans sync. Changes from here wait until then.</string>
+    <string name="web_phone_stale_why">Open OnPath on the phone, then the planned tours sync. Changes from here wait until then.</string>
     <string name="web_phone_browser_synced">Connected · this browser synced %1$s</string>
     <string name="web_ago_now">just now</string>
     <string name="web_phone_privacy">End-to-end encrypted, no account – the server sees no content.</string>
@@ -203,7 +203,7 @@
     <string name="web_copy_suffix">(copy)</string>
     <string name="web_save_also_phone">Save – to the phone too (%1$s)</string>
     <string name="web_save_title_local">Save the plan in this browser</string>
-    <string name="web_sync_full_hint">Mailbox full – too many saved plans. Delete some on the phone, then save again.</string>
+    <string name="web_sync_full_hint">Mailbox full – too many planned tours. Delete some on the phone, then save again.</string>
     <string name="web_sync_tour_cap">%1$d tours on the phone – delete some first.</string>
     <string name="web_phone_fill">%1$d of %2$d tours</string>
     <string name="web_phone_fill_use">Mailbox: %1$d of %2$d entries (deleted ones count too)</string>
