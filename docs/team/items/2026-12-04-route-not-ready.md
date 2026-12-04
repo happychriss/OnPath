@@ -45,6 +45,12 @@ tageskilometer mitschicken … dann ist das handy nur noch für einen tag zustä
   item: days without numbers, rule 2), who owns the numbers when the trip is edited on the phone (a day changed on the
   phone is the day's plan, the trip changes only by Save), parity line.
 
+Format (HP's proposal, captain agreed 22:40 UTC): tag 10 "day numbers" in the plan code (per day: known flag, km, ↑, ↓,
+seconds; ~10 bytes a day), written with tag 9; version stays 1, old readers skip it (`PlanCode.kt:440`); a day with a
+straight leg = unknown. The numbers are derived data, not content: `sameContent` (`SyncItem.kt:88–90`) does not compare
+them, they lapse with any change of points / days / activity, the phone passes them on unchanged and never writes numbers
+for a day it did not route. First both sides read tag 10, then the planner writes it. Branch `feat/day-numbers`.
+
 ## Order of work
 
 1. Rule 1 (donald): the smallest change with the biggest effect – background routing and the reach probe give way.
