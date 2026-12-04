@@ -703,6 +703,10 @@ await R.evaluate((c) => window.__sync.save(c, 'Noch nicht gesendet'), CODE);
 const PLACE7 = 'addr:7\tHauptstraße 7\taddress\t\t46.671200\t11.150000\t\t\tPOI\t\tAlgund\t';
 await R.evaluate(async (pc) => { await window.__sync.places.merge(async () => ({ home: pc, favourites: [pc] }));
   localStorage.setItem('onpath.searchRecent', JSON.stringify([pc])); }, PLACE7);
+// the phone holds kept places too (the app's PlanSyncPass, web-sync.md §5.4): one round each way, both sides have them
+restPhone.kept = { home: null, favourites: [] };
+await R.evaluate(() => window.__sync.syncNow()); await restPhone.round(); await R.evaluate(() => window.__sync.syncNow()); await restPhone.round();
+check(restPhone.kept.home === PLACE7 && restPhone.kept.favourites.includes(PLACE7), 'set-up: the phone has the home and the favourite too');
 await phoneWin(R);
 await R.click('dialog.phone #unpair');
 await R.check('#unpairWipe');
@@ -724,6 +728,23 @@ check(wiped.tours === 0 && /^Disconnected\. Your planned tours stay on .+; nothi
   `the second tap: this browser is empty, the line says the phone keeps them (${JSON.stringify(wiped)})`);
 await restPhone.round();
 check((await restPhone.titles()).includes('Handyroute') && (await restPhone.titles()).includes('Nie gesendet'), 'the phone keeps everything it had');
+// the same phone paired again after the wipe (captain 2026-12-04): nothing of the wipe goes up as a delete – the phone
+// still has every tour, the favourite and the home; this browser gets them back
+const toursBefore = (await restPhone.titles()).sort();
+const pR3 = await showCode(R);
+await restPhone.redirect(pR3.code);
+await R.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+await R.click('#closePair').catch(() => {});
+for (let i = 0; i < 3; i++) { await R.evaluate(() => window.__sync.syncNow()); await restPhone.round(); }
+const back = await R.evaluate(async () => ({ tours: (await window.__sync.list()).map((p) => p.title).sort(), k: window.__sync.places.list() }));
+check(JSON.stringify((await restPhone.titles()).sort()) === JSON.stringify(toursBefore) && restPhone.kept.home === PLACE7 && restPhone.kept.favourites.includes(PLACE7),
+  `wipe, then the same phone again: the phone still has every tour, the favourite and the home (${JSON.stringify({ tours: await restPhone.titles(), kept: restPhone.kept })})`);
+check(JSON.stringify(back.tours) === JSON.stringify(toursBefore) && back.k.home === PLACE7 && back.k.favourites.includes(PLACE7),
+  `… and this browser has them back from the phone (${JSON.stringify(back)})`);
+// the line without a phone name says „on the phone“, never „stay on ,“
+check(await R.evaluate(() => window.__sync.wipedLine('')) === 'Disconnected. Your planned tours stay on the phone; nothing is left in this browser.'
+  && await R.evaluate(() => window.__sync.wipedLine(null)) === 'Disconnected. Your planned tours stay on the phone; nothing is left in this browser.',
+  'the wiped line without a phone name: „… stay on the phone …“');
 await ctxR.close();
 
 // ---- 14e. another phone and "Pair again" with a reinstalled phone (owner 2026-12-04, case 6): the question with the

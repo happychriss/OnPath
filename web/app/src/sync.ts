@@ -491,8 +491,11 @@ export class PlanSync {
     });
     if (wipe) await this.wipe();
     await this.refresh();
-    this.say(wipe ? t('web_sync_unpaired_wiped', name) : t('web_sync_unpaired', name), 'info');
+    this.say(wipe ? this.wipedLine(name) : t('web_sync_unpaired', name), 'info');
   }
+
+  /** The line after Unpair with „Auch aus diesem Browser löschen“; without a phone name: „auf dem Handy“ / „on the phone“. */
+  wipedLine(name: string | null): string { return t('web_sync_unpaired_wiped', name?.trim() ? name : t('web_sync_the_phone')); }
 
   /** Everything of this browser's lists goes (the unpair dialog's checkbox): tours, tracks, drafts, kept places, recent searches. */
   private async wipe() {

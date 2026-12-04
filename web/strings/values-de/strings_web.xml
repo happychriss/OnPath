@@ -128,6 +128,7 @@
     </plurals>
     <string name="web_unpair_go">Trennen</string>
     <string name="web_sync_unpaired_wiped">Getrennt. Deine geplanten Touren bleiben auf %1$s, in diesem Browser ist nichts mehr.</string>
+    <string name="web_sync_the_phone">dem Handy</string>
     <plurals name="web_pair_other_ask">
         <item quantity="one">In diesem Browser ist %1$d geplante Tour. Sie geht auch auf das neue Handy.</item>
         <item quantity="other">In diesem Browser sind %1$d geplante Touren. Sie gehen auch auf das neue Handy.</item>

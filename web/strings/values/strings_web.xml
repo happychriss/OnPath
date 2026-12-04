@@ -142,6 +142,7 @@
     </plurals>
     <string name="web_unpair_go">Disconnect</string>
     <string name="web_sync_unpaired_wiped">Disconnected. Your planned tours stay on %1$s; nothing is left in this browser.</string>
+    <string name="web_sync_the_phone">the phone</string>
     <plurals name="web_pair_other_ask">
         <item quantity="one">This browser holds %1$d planned tour. It goes to the new phone too.</item>
         <item quantity="other">This browser holds %1$d planned tours. They go to the new phone too.</item>
