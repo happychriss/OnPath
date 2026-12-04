@@ -301,6 +301,13 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 - **Why the planner did not route the owner's leg (HP 22:46 UTC):** the leg is ~20 km (captain's "280 km" was a counting mistake, corrected with the owner); it routes on HP's machine. Every unknown router error is named "kein Weg gefunden" and locked (`Planner.kt:535–545, 232, 607`) – shared code. Fix in `fix/planner-kept-straight` (JVM test first); HP also checks what the planner does with a broken routing file. `feat/long-legs`: measure only (382 km in 15 s in the browser; the phone took 4 min for 280 km).
 
+**Night state 04.12. 23:25 UTC (captain read each diff):**
+- `fix/router-user-first` a634477ef – RouterGate: a user request cancels background routing and takes the router; real BRouter cancel 0–2 ms on the JVM (467 km run), S10 not measured; the reach probe never waits; "nicht erreichbar" never from BUSY. Ready for the collect branch.
+- `feat/wait-one-box` 6c9e23e16 (+ build notice 6e9edf592) – OneWait: one decider, one box "Tag N wird vorbereitet" with steps; replayed on the S10 log 23:08–23:10: one box throughout. Pictures for the owner: project files `nacht-0512/`. Texts are proposals.
+- `feat/day-numbers` 478886352 (HP) – tag 10 + overview line (field 12, ~8.3 kB for 877 km), bound to the code's content key; open: round trip through the phone keeps the key, planner writes, smoke. Phone reader on `feat/day-numbers-phone` (donald).
+- `fix/day-write-back` 7f97a3d40 ready. `fix/planner-kept-straight` (HP): only a real "no route" is named so.
+- Plan: ONE collect branch `night/route-not-ready`, full gate + web build + reach smoke, ONE captain go, then the owner.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
