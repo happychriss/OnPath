@@ -16,8 +16,24 @@ class HoldHintWiringTest {
         assertTrue(h.contains("HoldHint.pillOnTap(edit, press, a, poi != null, marker, pts.isEmpty(),"))
         assertTrue("the pill sits at the tapped spot", h.contains("holdPill.show(Offset(screen.x, screen.y))"))
         assertTrue("gone at the next finger-down", h.contains("vm.map.onMapTouch(); holdPill.hide()"))
-        assertTrue("drawn over the map", h.contains("HoldPill(holdPill)"))
+        // Chriss 2026-12-04: over everything on the map – never behind the compass, the eye, ⛶, locate or undo
+        assertTrue("not inside the map host (under the controls)", !h.contains("HoldPill(holdPill)"))
+        val s = src("ui/MapScreen.kt")
+        val pill = s.indexOf("HoldPill(holdPill)")
+        assertTrue("drawn by the screen", pill > 0)
+        for (later in listOf("ModeSwitch(vm.tourSession.mode,", "MapCreditTop(cam,", "MapOverlayHost(vm, controller", "WaitPillHost(vm, controller"))
+            assertTrue("after $later", s.indexOf(later) in 1 until pill)
         assertTrue("counted where a press runs", h.contains("run(a, poi).also { count(a);") && h.contains("count(a); run(a, found)"))
+    }
+
+    /** Chriss 2026-12-04: on an empty plan a hold opens the first menu with „Hierhin“ – the pill says what it is for. */
+    @Test fun thePillsWords() {
+        val de = File("../strings/src/commonMain/composeResources/values-de/strings_plan.xml").readText()
+        val en = File("../strings/src/commonMain/composeResources/values/strings_plan.xml").readText()
+        assertTrue(de.contains("<string name=\"plan_hold_pill\">Länger drücken, um ein Ziel zu setzen.</string>"))
+        assertTrue(en.contains("<string name=\"plan_hold_pill\">Long-press to set a goal.</string>"))
+        assertTrue("only on an empty plan (its hold opens the first menu)", File("../core/src/main/kotlin/com/onpath/app/domain/HoldHint.kt").readText()
+            .contains("planEmpty && !loadAsked && holds < LEARNED_HOLDS"))
     }
 
     @Test fun thePlaceInfoListIsTheHoldMenusRows() {

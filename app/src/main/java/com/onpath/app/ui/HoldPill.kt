@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.onpath.app.domain.HoldHint
 
 /**
- * The „Halten, um hier zu planen“ pill (Chriss 2026-11-28, picture halten-lernen-abc (a)): shown at the tapped spot when
+ * The „Länger drücken, um ein Ziel zu setzen.“ pill (Chriss 2026-11-28, words 2026-12-04): shown at the tapped spot when
  * [HoldHint.pillOnTap] says so, gone by itself after [HoldHint.SHOW_MS] or at the next finger-down. `MapHost` owns one.
  */
 class HoldPillState {

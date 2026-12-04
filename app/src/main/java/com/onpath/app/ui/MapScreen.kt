@@ -171,7 +171,7 @@ fun MapScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) { val holdPill = remember { HoldPillState() } // the tap's pill, drawn last: over the map's controls
         MapHost(
             vm = vm,
             topInsetPx = topInsetPx,
@@ -186,7 +186,7 @@ fun MapScreen(
                     Problems.warn("map", "Visible map area unknown; overview hint hidden", e); null
                 }
             },
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize(), holdPill = holdPill,
         )
         // "Where I face" arrow at the dot in heading-up following (MapController.Facing): part of the map – under every layer
         if (!vm.screenRest) controller?.let { ctl -> FacingArrow(ctl.facing) { cam.bearing } } // (search, cards; Pixel 2026-11-28)
@@ -299,7 +299,7 @@ fun MapScreen(
         if (vm.tourSession.mode == AppMode.PLAN) vm.activityCheckSlice.activityCheck?.let {
             androidx.activity.compose.BackHandler { vm.activityCheckSlice.closeActivityCheck() }
             ActivitySwitchSheet(it, vm.activityCheckSlice::chooseActivity, vm.activityCheckSlice::closeActivityCheck, Modifier.align(Alignment.BottomCenter), onHikeLevel = vm.activityCheckSlice::chooseHikeLevel)
-        }
+        }; HoldPill(holdPill) // over everything on the map – never behind the compass (Chriss 2026-12-04)
     }
 
     if (showActivity) ActivityDialog(
