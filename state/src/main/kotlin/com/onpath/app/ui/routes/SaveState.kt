@@ -168,7 +168,10 @@ open class SaveState(
         }
     }
 
-    /** Save as copy from My routes: a new planned route [name] with the stored line, points and pins of route [id]. */
+    /**
+     * Save as copy from My routes: a new planned route [name] with the stored line, points and pins of route [id] – and
+     * of a multi-day tour its days (Chriss 2026-12-04: the copy is a multi-day tour too).
+     */
     private fun copyRoute(id: Long, name: String) {
         if (saving) return
         saving = true
@@ -176,7 +179,7 @@ open class SaveState(
             runCatching {
                 val t = store.getTour(id) ?: return@runCatching null
                 store.insertPlanned(name, PlannedRow(t.activity, t.sac, t.distanceM, t.ascentM, t.descentM, t.durationS,
-                    store.loadSegments(id), t.waypoints, pins = t.pinned, difficulty = t.difficulty, anchors = t.anchors, trails = t.trails))
+                    store.loadSegments(id), t.waypoints, pins = t.pinned, difficulty = t.difficulty, days = t.days, anchors = t.anchors, trails = t.trails))
                     .also { n -> host.copyTimes(id, n, t.distanceM) }
             }.onFailure { Problems.error("db", "Copying a planned route failed", it) }.getOrNull()
         }, always = { saving = false }) { newId ->

@@ -57,6 +57,46 @@ class MapBackgroundWiringTest {
         assertFalse(FirstMapCard.waits(here, states, emptyMap(), viewWithoutDetail = false, available = true))
     }
 
+    /**
+     * Samsung, 0.18.18 (Chriss 2026-12-04 18:29, „scheint zu hängen?“): the sign's tap in Navigate set `open`, but the window was drawn
+     * only in Plan – nothing showed, and it popped up later in Plan by itself. Now: drawn once for both modes, closed at every mode
+     * switch, every tap traced.
+     */
+    @Test fun theSignsWindowIsThereInNavigateToo() {
+        val screen = src("MapScreen.kt")
+        val plan = screen.substringAfter("private fun PlanBottom(").substringBefore("\n}\n")
+        assertFalse("not only in Plan", plan.contains("MapBackgroundWindow("))
+        assertTrue("drawn by the screen for both modes", screen.substringBefore("private fun PlanBottom(").contains("MapBackgroundWindow(vm, blocked = vm.mapData.loadWindowShown"))
+        val ui = src("MapBackgroundUi.kt")
+        assertFalse("every tap goes through tapped() (traced)", ui.contains("background.open = true"))
+        assertTrue(ui.contains("background.tapped(\"Plan\")") && ui.contains("background.tapped(\"Navigate\")"))
+        assertTrue("a mode switch closes it", ui.contains("data.background.modeChanged()"))
+    }
+
+    /**
+     * Samsung, 0.18.18 (Chriss 2026-12-04 18:42, „Offline lädt geht ziemlich lange“): the offline state was computed only while PlanMode
+     * was composed – in Navigate it stood at the last Plan answer for the whole tour. Now the screen computes it in both modes: in
+     * Navigate for the followed line, without the trip's line; a change is traced.
+     */
+    @Test fun theOfflineStateIsComputedInNavigateToo() {
+        val screen = src("MapScreen.kt")
+        val planMode = screen.substringAfter("private fun PlanMode(").substringBefore("\n}\n")
+        assertFalse("not only in Plan", planMode.contains("vm.offlineReady = "))
+        assertTrue("the screen runs it for both modes", screen.substringBefore("private fun PlanMode(").contains("OfflineStateLoop(vm)"))
+        val loop = src("MapBackgroundUi.kt").substringAfter("internal fun OfflineStateLoop(").substringBefore("\n}\n")
+        assertTrue("Navigate: the followed line", loop.contains("vm.tourFollow.followLine ?: vm.route?.points"))
+        assertTrue("Navigate: no trip line", loop.contains("vm.multiDay.tripMaps = if (nav) null"))
+        assertTrue("its pace as before", loop.contains("3_000 else 20_000"))
+        assertTrue("a change is traced", loop.contains("Problems.trace(\"cells\", \"Offline state of the"))
+    }
+
+    /** A mode switch closes the window (read from the source: building MapBackgroundState here made later Navigate pictures of the same JVM fail). */
+    @Test fun aModeSwitchClosesTheWindow() {
+        val st = src("MapBackgroundState.kt")
+        assertTrue(st.contains("fun modeChanged() { open = false }"))
+        assertTrue("a tap opens it, traced", st.contains("fun tapped(where: String) { Problems.trace(\"cells\", \"Map sign tapped in \$where: the loading window opens\"); open = true }"))
+    }
+
     @Test fun oneLabelTopRight() {
         assertTrue(src("MapFooter.kt").contains("if (label != null) label() else if (trip != null)"))
         assertTrue(src("MapBackgroundUi.kt").contains("WaitMotion.othersMove()"))
