@@ -700,6 +700,27 @@ class TourSessionFlowTest {
         assertFalse(session.startChecking)
     }
 
+    /**
+     * Captain 2026-12-04: the plan routed again with the same points (a new route object, e.g. while its maps are joined) between the
+     * tap and the answer – the tap ends in the box or the start, never in nothing; the box stays for the same plan.
+     */
+    @Test fun theSamePlanRoutedAgainStillEndsTheTap() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsHold = true
+        ui { session.startNavigation() }
+        routeNow = routeFor(plan.points.toList())
+        ui { mapsDone!!(true) }
+        assertEquals("the box for the same plan", StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertEquals("asked once, not again for the new object", 1, mapsAsked.size)
+        routeNow = routeFor(plan.points.toList())
+        assertEquals("routed again while it is open: the box stays", StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        ui { session.startCancelled() }
+        mapsHold = true
+        ui { session.startNavigation() }
+        routeNow = routeFor(plan.points.toList())
+        ui { mapsDone!!(false) }
+        assertEquals(listOf("START"), actions())
+    }
+
     @Test fun allMapsThereStartsAtOnceWithoutABox() {
         create(); routeNow = routeFor(plan.points.toList())
         ui { session.startNavigation() }

@@ -148,6 +148,11 @@ class TourSession(
     /** The maps' part of the box, and the route / track it was looked up for: another one closes it. */
     private var mapsAsk by mutableStateOf<StartMaps?>(null)
     private var mapsFor: Any? = null
+    /**
+     * What the start's check and box are about: a shown track by itself, a plan by its points and activity – not the route object, which
+     * a new routing (maps or ways arriving) replaces with the same plan (captain 2026-12-04: the box hid, the tap did nothing).
+     */
+    private fun startKey(): Any? = shown ?: route?.let { waypoints.toList() to activity }
     /** The running map check before the start: a token of its own per tap, so an answer that never came blocks no later tap (Pixel 7, 2026-12-04). */
     private var mapsChecking: Any? = null
     /** A map check before the start runs: the button says it is busy, a second tap asks again. */
@@ -159,7 +164,7 @@ class TourSession(
     private val CHECK_HANG_MS = 4_000L
     /** The box before the start; null = none. */
     val startBox: StartBox? get() {
-        val maps = mapsAsk?.takeIf { recState.value == null && mapsFor === (shown ?: route) }
+        val maps = mapsAsk?.takeIf { recState.value == null && mapsFor == startKey() }
         return if (straightOpen || maps != null) StartBox(straightOpen, maps) else null
     }
 
@@ -168,7 +173,7 @@ class TourSession(
      * parts and maps of the whole margin. All fine → the start; else the box. Never holds a tour up: one tap more.
      */
     private fun checkStart() {
-        val of: Any? = shown ?: route
+        val of: Any? = startKey()
         val line = shown?.points ?: route?.points
         val straight = shown == null && planHasStraightLegs()
         if (of == null || line == null || line.size < 2) { if (straight) straightAsk = true else startNavigation(force = true); return }
@@ -181,8 +186,9 @@ class TourSession(
             if (mapsChecking !== token) return@mapsMissing // a newer tap asked again: its answer counts
             mapsChecking = null; startChecking = false
             if (recState.value != null) return@mapsMissing
-            if (of !== (shown ?: route)) { checkStart(); return@mapsMissing } // the plan changed meanwhile: look again
+            if (of != startKey()) { Problems.trace("tour", "Los geht's: the plan changed during the map check – checked again"); checkStart(); return@mapsMissing }
             straightAsk = straight; mapsAsk = if (missing) StartMaps.MISSING else null; mapsFor = of
+            if (missing || straight) Problems.trace("tour", "Los geht's: box before the start (${if (missing) "maps missing" else ""}${if (missing && straight) ", " else ""}${if (straight) "straight parts" else ""})")
             if (missing) host.loadMissingMaps(line, activity)
             if (!straight && !missing) startNavigation(force = true)
         }
@@ -193,7 +199,7 @@ class TourSession(
         val of = mapsFor
         val line = shown?.points ?: route?.points ?: return
         if (startBox?.maps != StartMaps.MISSING) return
-        host.mapsMissing(line, activity, fresh = true) { missing -> if (!missing && mapsFor === of && mapsAsk == StartMaps.MISSING) mapsAsk = StartMaps.READY }
+        host.mapsMissing(line, activity, fresh = true) { missing -> if (!missing && mapsFor == of && mapsAsk == StartMaps.MISSING) mapsAsk = StartMaps.READY }
     }
 
     /** „Los geht's“ in the box. */
