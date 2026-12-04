@@ -44,7 +44,8 @@ class TripMapsWiringTest {
     @Test fun theLabelStandsWhereOfflineVerfuegbarStands() {
         val screen = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
         assertTrue(screen.contains("vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, mapBackgroundLabel(vm))"))
-        assertTrue(screen.contains("vm.multiDay.tripMaps = withContext(Dispatchers.IO) { tripMapsUi(vm) }"))
+        // computed by the screen's OfflineStateLoop since 2026-12-04 (Plan and Navigate; the trip's line in Plan only)
+        assertTrue(File("src/main/java/com/onpath/app/ui/MapBackgroundUi.kt").readText().contains("vm.multiDay.tripMaps = if (nav) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tripMapsUi(vm) }"))
         assertTrue(File("src/main/java/com/onpath/app/ui/MapFooter.kt").readText().contains("if (trip != null) TripMapsLabel(trip, onTripMobile, onOffline) else offline?.let { OfflineStateLabel(it, onOffline) }"))
         assertTrue("the opened day's own gaps are said first", File("src/main/java/com/onpath/app/ui/TripMapsLabel.kt").readText()
             .contains("vm.offlineReady?.state != com.onpath.app.domain.OfflineReady.State.READY) null"))
