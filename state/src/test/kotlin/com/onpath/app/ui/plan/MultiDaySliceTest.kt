@@ -1394,11 +1394,13 @@ class MultiDaySliceTest {
         val t = db.getTour(id)!!
         val stored = db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) }
         assertTrue(com.onpath.app.ui.routes.DayPick.unrouted(t, stored))
-        assertEquals("its days on the overview line itself (no stand-in)", stored, com.onpath.app.ui.routes.DayPick.daysLine(t, stored).line)
+        // thinned (${stored.size} points – on a straight road kilometres apart): its days on it made dense, never a stand-in
+        assertEquals("its days on the overview line itself", com.onpath.app.ui.routes.DayPick.dense(stored, com.onpath.app.ui.routes.DayPick.OVERVIEW_STEP_M),
+            com.onpath.app.ui.routes.DayPick.daysLine(t, stored).line)
         val app = App()
-        for (n in 1..9) assertNotNull("day $n " + problems.said(null, Problems.Level.WARN), app.prepare(id, n))
+        for (n in 1..9) assertNotNull("day $n", app.prepare(id, n))
         assertTrue(Geo.distance(GeoPoint(fieldEnd.lat, fieldEnd.lon), app.prepare(id, 1)!!.part.points.last()) <= com.onpath.app.routing.PlanDays.OPEN_END_MAX_M)
-        assertEquals("day 2 starts at that end and ends on the night stop", mvPts[1], app.prepare(id, 2)!!.part.points.last())
+        assertTrue("day 2 ends on the night stop (as the plan code keeps it, 1e-5°)", Geo.distance(mvPts[1], app.prepare(id, 2)!!.part.points.last()) < 2.0)
         assertTrue(problems.said("plan", Problems.Level.WARN).none { it.contains("not worked out") })
         assertTrue(problems.said("plan").any { it.contains("as the browser worked it out (its overview line") })
     }
@@ -1414,13 +1416,14 @@ class MultiDaySliceTest {
         val stored = db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) }
         val app = App()
         app.rideDay(id, n = 1)
-        assertTrue("the whole trip's corridor is the overview line (${stored.size} points)", app.log.contains("tourMaps(${stored.size})@default"))
+        val dense = com.onpath.app.ui.routes.DayPick.dense(stored, com.onpath.app.ui.routes.DayPick.OVERVIEW_STEP_M)
+        assertTrue("the whole trip's corridor is the overview line (${dense.size} points)", app.log.contains("tourMaps(${dense.size})@default"))
         assertEquals("every day's areas are kept for a restart", 9, app.multiDay.tripDays!!.size)
         assertEquals(app.multiDay.tripDays, App().multiDay.tripDays)
         // "Karten fehlen" in My routes asks for the stored line – the overview line
         app.log.clear()
         app.multiDay.withMaps(db.getTour(id)!!)
-        assertTrue(app.log.contains("tourMaps(${stored.size})@test") || app.log.any { it.startsWith("tourMaps(${stored.size})") })
+        assertTrue(app.log.any { it.startsWith("tourMaps(${stored.size})") })
         // the clean-up's keep set (MapDataFlow.prepareCleanup reads each saved route's stored line the same way)
         val keep = com.onpath.app.cells.MapCleanup.keep(com.onpath.app.cells.MapCleanup.Inputs(savedRoutes = listOf(stored),
             savedActivities = listOf(Activity.BIKE_TOURING)))

@@ -150,7 +150,7 @@ class CorePlanSyncTest {
         val now = store.byName("Etsch")
         assertTrue("kept as the browser's trip", RouteItems.browserTrip(now))
         assertEquals(facts, RouteItems.browserFacts(now))
-        assertEquals(5, store.segments(now.id).flatten().size)
+        assertEquals(com.onpath.app.sync.PlanOverview.read(code, line)!!.segments, store.segments(now.id).map { s -> s.map { GeoPoint(it.lat, it.lon) } })
         assertTrue("nothing to route", second.toRoute.isEmpty())
         assertNull("no Changed tag", files.marks.of(now.uuid))
         browserSync()

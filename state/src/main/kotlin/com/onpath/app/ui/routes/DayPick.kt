@@ -88,6 +88,27 @@ object DayPick {
     /** [t]'s stored line is the planner's overview line (sync item field 12; [com.onpath.app.data.MultiDay.overviewLine]). */
     fun overviewLine(t: Tour): Boolean = t.days?.overviewLine == true
 
+    /**
+     * The overview line is thinned (30–100 m tolerance, PlanOverview): on a straight road its points can lie kilometres apart,
+     * and the planner's open ends are found on a line by its points (PlanDays.OPEN_END_MAX_M, 200 m) – so its days are worked
+     * out on it with a point at least every this many metres (never stored).
+     */
+    const val OVERVIEW_STEP_M = 50.0
+
+    /** [line] with points put in on its straight pieces so that no two follow farther apart than [stepM]. Pure. */
+    fun dense(line: List<GeoPoint>, stepM: Double): List<GeoPoint> {
+        if (line.size < 2) return line
+        val out = ArrayList<GeoPoint>(line.size * 2)
+        out += line[0]
+        for (i in 1 until line.size) {
+            val a = line[i - 1]; val b = line[i]
+            val k = kotlin.math.ceil(com.onpath.app.data.Geo.distance(a, b) / stepM).toInt().coerceIn(1, 100_000)
+            for (j in 1 until k) { val f = j.toDouble() / k; out += GeoPoint(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f) }
+            out += b
+        }
+        return out
+    }
+
     /** What the days of a trip are worked out on: [line], or null with the reason [why] (said in My routes, never a guess). */
     data class DaysLine(val line: List<GeoPoint>?, val why: String? = null)
 
@@ -101,7 +122,8 @@ object DayPick {
      */
     fun daysLine(t: Tour, stored: List<GeoPoint>): DaysLine {
         // the planner's overview line: its days on it (the open ends lie on it within its tolerance), never a stand-in
-        if (!unrouted(t, stored) || overviewLine(t) && stored.size >= 2) return DaysLine(stored)
+        if (!unrouted(t, stored)) return DaysLine(stored)
+        if (overviewLine(t) && stored.size >= 2) return DaysLine(dense(stored, OVERVIEW_STEP_M))
         val d = t.days ?: return DaysLine(stored)
         val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
         val marks = PlanDays.clean(pts, d.nights).size
