@@ -2327,8 +2327,11 @@ function render() {
   } else {
     // the app's Format texts: "12.5 km", "↑ 842 m  ↓ 310 m  ·  max 954 m", "4 h 36 min" – length and ↑ ↓ big and first
     const [updown, ...rest] = p.texts.climb.split('·');
-    head.innerHTML = `<span class="big dist">${escapeHtml(p.texts.distance)}</span><span class="big updown">${escapeHtml(updown.trim())}</span>`;
-    sub.innerHTML = `<span class="time">${escapeHtml(p.texts.time)}</span>` +
+    // only a routed stretch has numbers (route-not-ready rule 2, captain 2026-12-04): a leg drawn straight (no way, not
+    // routed) leaves length, climb, time and difficulty out – the notice names the leg; what stands there: Chriss' choice
+    const straight = p.legs.some((l) => l.straight);
+    head.innerHTML = straight ? '' : `<span class="big dist">${escapeHtml(p.texts.distance)}</span><span class="big updown">${escapeHtml(updown.trim())}</span>`;
+    sub.innerHTML = straight ? '' : `<span class="time">${escapeHtml(p.texts.time)}</span>` +
       (rest.length ? `<span class="muted">${escapeHtml(rest.join('·').trim())}</span>` : '') +
       `<span class="badge ${p.level ?? ''}" ${p.because ? `title="${escapeHtml(p.because)}"` : ''}>${escapeHtml(p.difficulty)}</span>`;
     // the app's ElevationProfile: "No elevation data" when ProfileData has none

@@ -49,6 +49,16 @@ try {
     return { n: c.length, start: c.some(([lo, la]) => Math.abs(la - start[0]) < 0.02 && Math.abs(lo - start[1]) < 0.02) }; }, PTS[0]);
   check(range.n > 0, `the chosen day is marked on the map (${range.n} points)`);
   check(!range.start, `the chosen day does not draw the leg without a way as a solid line (${JSON.stringify(range)})`);
+  // the same points as a plain plan (no tour): the summary counts no straight line either – no length, climb or time
+  const plain = await p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way plain' }), PTS);
+  await p.goto(url + 'index.html?lang=en#p=' + plain);
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan, null, { timeout: 240_000 });
+  await p.waitForTimeout(1500);
+  const sum = await p.evaluate(() => ({ legs: window.__state.plan.legs.map((l) => l.straight),
+    text: document.querySelector('#summary')?.textContent.replace(/\s+/g, ' ').trim() ?? '' }));
+  check(JSON.stringify(sum.legs) === '[true,false]', `plain plan set-up: leg 1 has no way (${JSON.stringify(sum.legs)})`);
+  check(!/\d\s*km|↑\s*\d/.test(sum.text), `the plain plan's summary has no numbers while a leg has no way (${JSON.stringify(sum.text)})`);
 } finally {
   await browser.close(); server.close();
 }
