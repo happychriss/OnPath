@@ -81,11 +81,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 ## In progress
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), on main ac9fb59b0. Parity open: app only; planner keeps chips, „Handy verbinden“.
-- [laptop] **parity, after the step bar lands** (owner 2026-11-27): mirror the wait window's step bar in the planner – `web/engine/…/WebWait.kt` + `web/app/src/waitengine.ts` (same rule from WaitProgress / WaitRules).
-- [laptop] **parity, „nur eine Sache bewegt sich“** (owner 2026-11-27, captain: decoration off, live data on): while the planner's wait window is up, no other busy sign moves (spinners, running bars, rings at a point); position / direction stay live. App rule: `state/…/progress/WaitMotion.kt` + `OneMotionRuleTest` on `feat/wait-step-bar` (807028e2f).
-- [laptop] **parity, plan card with only the start** (owner 2026-11-27 „ja passt“): with one point and no route the card's top row is the activity + a wide search field „Ziel suchen“ (like the empty plan's „Wohin soll’s gehen?“) + ☰, instead of the small 🔍 square. App: `ui/ThumbCard.kt` `ThumbGoalRow`, string `plan_search_goal` (shared strings).
-- [laptop] **parity, search category row** (owner 2026-11-27): the round category signs stay under the field while typing – a category filters the typed text, a second tap undoes it (app `ui/search/SearchScreen.kt`); fits your „round category signs in the planner search“.
-- [laptop] **no parity, long-leg question** (owner 2026-11-27): the app's question is „Lange Strecke: etwa X“ / „…, N km am Stück.“ with [Abbrechen] [Berechnen], no „Zwischenziel setzen“, asked only when the range's low end is above 30 s… → [detail](items/2026-11-27-no-parity-long-leg-question.md)
 - [laptop] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
 - [anzeigen] **free – done** 2026-11-27 ~23:15: stage 2 multi-day days on main 13e6eb4b7 (schema 11, TourDbMigrationTest green on GitHub), stage 2b activity picker on main bec36c639 (checked on the Pixel 7). Waiting for new tasks.
 - [umbau] **free – done** 2026-11-26 ~22:30: detour writers + planner part on main 642904377; on main: full E2E 114/0, Web planner green (2 stale tests fixed d377e4846), SameRouteTest verify 112/112 + full 108/108. Nits for the laptop in the umbau handoff.
@@ -95,7 +90,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- **[donald] Map store: `store.json` is written without fsync and not atomically** (captain 2026-12-03, robust first – own small job): `CellStore.apply` writes it with writeText before the folder rename; twice „g000020 unreadable“ (empty JSON) on the emulator, cause not proven. Use AtomicFiles (temp + fsync + rename).
 - **[donald] First map: the bar stands at 99 % while the generation is written** (E2E run 46983792388, PR 18 stays red/open, captain 2026-12-02): download done at 22 s, 99 % from 37.0 s to ready 56.5 s (19.5 s > 15 s) – g000001 17 MB written in 24.6 s on GitHub's emulator; no 429. Not tonight.
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
 - **[laptop] Flaky: cells-smoke…** → [detail](items/2026-11-30-flaky-cells-smoke-d-429-one-line-in-the.md)

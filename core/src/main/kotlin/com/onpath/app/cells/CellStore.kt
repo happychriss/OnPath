@@ -360,8 +360,12 @@ class CellStore(
                     d.manifest.files.associate { it.name to it.sha256 }, contentOf(d, cur))
             }.sortedBy { it.id }
             val gen = Generation(number, final, cells.sortedBy { it.id }, region, files, now, poiTilesFailed)
-            File(tmp, STORE_JSON).writeText(toJson(gen).toString(1))
+            // on disk before the folder becomes a generation: temp + fsync + rename – a cut write never leaves a renamed generation
+            // with an empty store.json (emulator 2026-12-02, „g000020 unreadable“; backlog „store.json without fsync“)
+            AtomicFiles.writeText(File(tmp, STORE_JSON), toJson(gen).toString(1))
             if (!tmp.renameTo(final)) throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("rename ${tmp.name} failed"))
+            // the generation's folder and the store's entry for it on disk too (captain 2026-12-04); reported, never thrown
+            AtomicFiles.syncDir(final); AtomicFiles.syncDir(storeDir)
             changed()
             // the cells' addresses go where the search reads them; only after the generation is active
             for (d in add) installAddresses(d)

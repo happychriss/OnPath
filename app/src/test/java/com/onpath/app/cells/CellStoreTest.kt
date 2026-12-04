@@ -129,6 +129,30 @@ class CellStoreTest {
     }
 
     /**
+     * Robust first (backlog „Map store: store.json is written without fsync and not atomically“; emulator 2026-12-02: „g000020
+     * unreadable“, an EMPTY store.json – JSON „End of input at character 0“): the generation's store.json reaches the disk
+     * (temp file, fsync, rename – [com.onpath.app.data.AtomicFiles]) BEFORE its folder is renamed into a generation, so a cut
+     * write never leaves a renamed generation with an empty store.json. A plain `writeText` has no fsync: after a power loss
+     * or a killed emulator the renamed folder can hold a zero-length file. (A source pin: a power cut cannot be made here.)
+     */
+    @Test fun storeJsonIsOnDiskBeforeTheGenerationIsRenamed() {
+        val src = File("../core/src/main/kotlin/com/onpath/app/cells/CellStore.kt").readText()
+        val write = src.indexOf("AtomicFiles.writeText(File(tmp, STORE_JSON)")
+        val rename = src.indexOf("tmp.renameTo(final)")
+        assertTrue("store.json goes through AtomicFiles (temp + fsync + rename)", write >= 0)
+        assertTrue("…before the folder becomes a generation", write < rename)
+        assertFalse("no plain writeText of store.json", src.contains("File(tmp, STORE_JSON).writeText("))
+        assertTrue("the folders are synced after the rename", src.indexOf("AtomicFiles.syncDir(final); AtomicFiles.syncDir(storeDir)") > rename)
+        // and the store still works: a generation is written and read back
+        val data = tmp.newFolder("data")
+        val store = CellStore(data)
+        val g = store.apply(add = listOf(download(store, a, "v1")))
+        assertTrue(File(g.dir, CellStore.STORE_JSON).length() > 0)
+        assertEquals(g.number, CellStore(data).current()!!.number)
+        assertTrue("no temp file left", g.dir.listFiles()!!.none { it.name.endsWith(".tmp") })
+    }
+
+    /**
      * Half-written (.tmp) and set-aside (.bad) folders are not generations (a reader must not raise a false "unreadable"
      * ERROR while another install writes one) – but they still count for numbering.
      */

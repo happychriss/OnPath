@@ -249,15 +249,15 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt",
-      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+",
+      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only",
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "f026e6a9da6c106cda6f30c772fdaa64b83244de"
+      "blob": "0769ca7d34b67f6a8e411f7da0c2f148f7847ccd"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
-      "what": "CellCards.build / name / rowState – the map-area strip (title, rows, more, failed, offline) – shared code since 2026-11-20 ([umbau]) – stays a mirror (laptop 2026-11-21): areas.ts builds the strip on the page on every download tick, synchronously · 2026-12-04 (captain): a failed area's card has „Erneut versuchen“ (common_try_again) like the app's CellCardUi.Failed – areas.ts retry asks for the failed areas again (areas-smoke); the planner offers it for every failed area (it does not know the server's retryable)",
+      "what": "CellCards.build / name / rowState – the map-area strip (title, rows, more, failed, offline) – shared code since 2026-11-20 ([umbau]) – stays a mirror (laptop 2026-11-21): areas.ts builds the strip on the page on every download tick, synchronously · 2026-12-04 (captain): a failed area's card has „Erneut versuchen“ (common_try_again) like the app's CellCardUi.Failed – areas.ts retry asks for the failed areas again (areas-smoke); only when asking again may work, as the app's CellState.Failed.retryable: a server build failure yes, a refused request (HTTP 4xx – the app's REFUSED) no, then „Ausblenden“ alone",
       "web": [
         "web/app/src/areas.ts"
       ],
@@ -705,7 +705,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "f026e6a9da6c106cda6f30c772fdaa64b83244de",
+      "blob": "0769ca7d34b67f6a8e411f7da0c2f148f7847ccd",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
@@ -3949,7 +3949,8 @@
     },
     "web/app/src/areas.ts": {
       "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
-      "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy (2026-12-04)"
+      "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy (2026-12-04)",
+      "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": "look: CellState.Failed.retryable named – the page sets its own retry by the answer it got (server build failure vs a refused request), 2026-12-04"
     },
     "web/app/src/cells.ts": {
       "app/src/main/java/com/onpath/app/map/Overview.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
