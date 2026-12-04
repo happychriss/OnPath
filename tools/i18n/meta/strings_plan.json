@@ -1358,5 +1358,19 @@
     "priority": 1,
     "confidence": "sicher",
     "max": 30
+  },
+  "plan_maps_all_here": {
+    "area": "Route hints",
+    "context": "Box before „Los geht’s“: every map of the route came while it was open (Chriss 2026-12-03, sentence A)",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 30
+  },
+  "plan_maps_offline_count": {
+    "area": "Route hints",
+    "context": "Box before „Los geht’s“ without a network: %1$d maps of the route here, of %2$d (captain 2026-12-03, sentence B)",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 30
   }
 }

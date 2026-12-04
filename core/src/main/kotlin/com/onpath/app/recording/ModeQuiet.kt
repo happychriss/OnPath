@@ -31,10 +31,12 @@ object ModeQuiet {
         RECORDING_PROBLEM,
         /** Paused, but walked off: "resume?" – about the recording, not the guidance. */
         PAUSE_WALK_OFF,
+        /** In Plan with the screen off, walked on: „zurück zur Navigation?“ (Chriss 2026-12-03, [PlanWalkWatch]) – made for Plan. */
+        PLAN_WALK_REMINDER,
     }
 
     /** What the recording says about itself, also in Plan. */
-    private val RECORDING = setOf(Event.RECORDING_PROBLEM, Event.PAUSE_WALK_OFF)
+    private val RECORDING = setOf(Event.RECORDING_PROBLEM, Event.PAUSE_WALK_OFF, Event.PLAN_WALK_REMINDER)
 
     /** May [e] reach the user now? [planQuiet] = the app is in Plan during the tour. */
     fun allows(planQuiet: Boolean, e: Event): Boolean = !planQuiet || e in RECORDING

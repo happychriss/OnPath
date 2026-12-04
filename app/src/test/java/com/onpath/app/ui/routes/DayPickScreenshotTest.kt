@@ -24,7 +24,7 @@ import kotlin.math.sin
 
 /**
  * Saved multi-day routes in My routes (owner 2026-11-27, "ja"): the card's „8 Tage“ badge on its picture, Gemacht's
- * „Tag 3 von …“ line, and the day sheet – day 1 ridden (pill „Tag 1“, under it „✓ gefahren 2.12.“), day 2 begun and the next
+ * „Tag 3 von …“ line, and the day sheet – day 1 ridden (pill „Tag 1“, under it „✓ gemacht 2.12.“), day 2 begun and the next
  * (filled pill, „angefangen 3.12.“, MD-9), the rows' aligned columns km · ↑ m · time with the night signs and ›. German, at the
  * normal and the largest font (2.0); the day sheet also in English. The ridden / begun line is never cut: no „…“, no line
  * broken inside a word ([assertStatesWhole]); nor is a row's „von → nach“ ([assertWhole], „Augsburg → Münch…“ before).
@@ -80,7 +80,7 @@ abstract class DayPickScreenshotTest(fontScale: Float, private val locale: Local
         assertTrue("the long „Augsburg → München“ is among them", places.any { "München" in it.layoutInput.text.text && "Augsburg" in it.layoutInput.text.text })
     }
 
-    /** Day 1's „✓ gefahren …“ and day 2's „angefangen …“ were laid out, neither cut short nor broken inside a word. */
+    /** Day 1's „✓ gemacht …“ and day 2's „angefangen …“ were laid out, neither cut short nor broken inside a word. */
     private fun assertStatesWhole() {
         val texts = states.map { it.layoutInput.text.text }.distinct()
         assertEquals("both states drawn: $texts", 2, texts.size)

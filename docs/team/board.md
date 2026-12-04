@@ -172,6 +172,25 @@ up to the current features, pushed when ready (owner's explicit word 22:30); (6)
 
 **State 2026-12-03 00:35 UTC (captain).** **0.18.17 published** – tag `v0.18.17` on 74863118e, 00:12 UTC; website live on onpath.earth 3d4ac10. In it: changed activity / T level / level = not saved, a trip's day becomes its own tour; day times as in the planner (schema 13, `points.way`); doorman limits + messages; VISION texts; wait ring in the browser row; large-font first start; clean-up; gate runs the parity check. Open: PR 18 red (first map: bar stands at 99 % up to 20 s while the map is written – proposal in the morning report); HP's planner items; owner reads `items/2026-12-03-morning-report.md` and `items/2026-12-03-night-assumptions.md`.
 
+**Night run 03./04.12. (owner 22:50 „wieder Nachtbetrieb“; no phone at donald):** decisions of 03.12.: save concept
+„Geplant changes only when you save · Gemacht keeps plan + track · Entwurf holds only what you discarded“ (no overwrite at
+„Los geht's“, nothing to Entwurf at tour end, „Zuletzt“ → „Entwurf“; `feat/save-concept`) · reminder in Plan during a
+tour: 150 m, screen off only, once, „Du bist unterwegs – zurück zur Navigation?“ + „Weiter geht’s“; lock-screen line
+„Aufnahme läuft · du bist im Plan“ (`feat/plan-walk-reminder`) · „✓ gemacht 2.12.“, „Dieser Tour folgen · …“ · missing-maps
+box V1A: bar + „3 von 7 Kartenbereichen · Noch etwa 2 Minuten“, done „Alle Karten für die Route sind geladen.“, no network
+„Offline: 3 von 7 Karten da, der Rest kommt mit Netz.“ (captain's choice) (`feat/go-check-progress`) · first map without
+99 % stall + no white screen (`fix/first-map-no-99`) · pairing ring: captain decides variant B (ring stays, row says
+„Pläne kommen …“ until the tours are in, no „Noch keine Pläne“ flash) unless the owner picks otherwise (`fix/pair-ring-ends`)
+· navigation offline sign: pictures only, owner picks · website safety row live on main 0445a76. **No release tonight**:
+the save change touches „never lose a track“ and no phone is attached for a real update test; everything green goes to
+main, release after the owner tried it. Assumptions: `items/2026-12-04-night-assumptions.md`.
+
+**Words (owner 2026-12-04):** Plan = the one plan on the map („Plan speichern“, „Neuer Plan“); what is in the tab
+Geplant = „geplante Touren“ / „planned tours“ (sync lines, empty list, pairing row „Geplante Touren werden geladen …“);
+pairs „Touren und Pläne“ stay. Tour = the whole thing under Gemacht; **Track = its recorded line** (as in GPX);
+„Strecke“ only as a distance; „Weg“ stays for way choice / way type and the route as „berechneter Weg“. Website help
+documents the four words after the next release. Pairing ring: variant B approved. Navigation offline sign: variant A.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
