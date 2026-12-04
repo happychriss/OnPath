@@ -225,9 +225,13 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             else -> left?.let(TimeLeft::text)
         }
         val title = if (inMap) Txt.s(Res.string.wait_title_map) else Txt.s(Res.string.wait_title_route)
-        val building = inMap && mapStep == LoadStep.PREPARE && t.areas.any { it.state == "queued" || it.state == "building" }
+        // the build notice from the first picture, whatever map step runs (the app's MapLoadUi.buildNote, 2026-12-04): with
+        // several areas how many the server still builds and, when it gave a time for each, the longest one
+        val inBuild = t.areas.filter { it.state == "queued" || it.state == "building" }
+        val building = inMap && !t.paused && inBuild.isNotEmpty()
+        val buildEta = if (inBuild.all { it.etaS != null }) inBuild.mapNotNull { it.etaS }.maxOrNull() else null
         return Ui(title, !inMap, pct, WaitSteps.shown(WaitSteps.of(labels, cur)), line, t.paused, late || overLeg,
-            note = if (building) com.onpath.app.ui.MapLoadUi.BUILD_TEXT else null,
+            note = if (building) com.onpath.app.ui.MapLoadUi.buildNoteOf(t.areas.size, inBuild.size, buildEta) else null,
             // the route part: one piece per visible leg, the finished ones full, all of them while checking; the router tells
             // the planner nothing within a leg, so the running piece is never filled by time (VISION: honest waiting)
             pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs else done,

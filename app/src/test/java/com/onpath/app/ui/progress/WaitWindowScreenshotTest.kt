@@ -100,6 +100,13 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
         gotBytes = 887 * mb, here = false, route = true, late = true,
         done = setOf(com.onpath.app.domain.LoadStep.PREPARE, com.onpath.app.domain.LoadStep.DOWNLOAD)))
 
+    /**
+     * 3 of 4 areas there and loading, 1 still built by the server (Chriss 2026-12-04, S10 Linz / Wien, wording B): the build
+     * notice from the first picture with the server's time, whatever step runs.
+     */
+    @Test fun mapLoadingOneBuilt() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 18, 560, regions = 4, bytes = 80 * mb, regionsDone = 0,
+        building = true, buildingAreas = 1, buildEtaS = 520))
+
     /** A route of 4 legs: the 3rd runs – the last done, the running one, the next; „prüfen“ comes as the last window. */
     @Test fun route() = shot(points = 5) { Window(routeUi.window, listOf(WaitButton(str(Res.string.common_cancel)) {})) }
 
