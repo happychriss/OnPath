@@ -188,6 +188,8 @@ fun SettingsScreen(
     licences: List<com.onpath.app.data.Licences.Entry>? = null,
     /** About → Licences open from the start (screenshots). */
     licencesOpen: Boolean = false,
+    /** Privacy: every activity open from the start (screenshots). */
+    privacyOpen: Boolean = false,
     now: Long = System.currentTimeMillis(),
     /**
      * Opened from Navigate's ⚙ (owner 2026-11-07): the list is the Navigation page itself, then only the topics for
@@ -333,7 +335,7 @@ fun SettingsScreen(
                                     onTimeFormulas, testStyle, language, demo, suggestTest)
                             }
                         }
-                        SettingsPage.PRIVACY -> item { PrivacySection() }
+                        SettingsPage.PRIVACY -> item { PrivacySection(privacyOpen) }
                         // About OnPath (owner 2026-11-27, slimmed): one card with logo, version (7 taps → developer tools) and the
                         // update state with its one button; then Help ↗, Diagnostics ›, Legal & credits ›
                         SettingsPage.ABOUT, SettingsPage.UPDATES -> {
