@@ -28,5 +28,6 @@ class AppMultiDayHost(private val vm: AppViewModel, private val mapData: () -> M
     override fun syncChanged(why: String) = vm.sync.changed(why)
     override fun tourMaps(line: List<GeoPoint>): TourMapAreas? = mapData().tourMaps(line)
     override fun loadTourMaps(day: List<CellId>, rest: List<CellId>, dayLine: List<GeoPoint>, line: List<GeoPoint>) { mapData().loadTourMaps(day, rest, dayLine, line) }
-    override fun routeWhole(id: Long) = vm.routeTripWhole(id)
+    // a trip changed here lost the browser's numbers (MultiDay.routePending): routed whole in the background, as a synced trip is
+    override fun routeWhole(id: Long) = vm.syncedRouting.routeSyncedPlans(listOf(id), routed = vm.dayPick::routed)
 }
