@@ -27,7 +27,12 @@ data class DayPickRow(val n: Int, val from: String?, val to: String?, val distan
  * The day sheet of a saved multi-day route: the route, its stored line (display only), the rows and the next day not yet ridden
  * ([next], highlighted; null = every day ridden).
  */
-data class DayPickUi(val tour: Tour, val line: List<GeoPoint>, val rows: List<DayPickRow>, val next: Int?)
+data class DayPickUi(val tour: Tour, val line: List<GeoPoint>, val rows: List<DayPickRow>, val next: Int?,
+                     /**
+                      * The trip is routed: its km / ↑ m / time are a route's. False = not routed yet ([DayPick.unrouted]): the days are
+                      * known from the planner's day ends, but numbers along straight legs are no route's – the sheet shows none (captain 2026-12-04).
+                      */
+                     val routed: Boolean = true)
 
 /**
  * The day sheet's rules (owner 2026-11-27, "ja"): the days of a stored multi-day route along its stored line (the same split the
@@ -43,6 +48,46 @@ object DayPick {
         if (line.size < 2 || pts.size < 2) return null
         val at = WaypointInsertion.routeIndices(pts, line)
         return PlanDays.of(DayLine.of(line, activity, factors), at, d.days, d.limits, PlanDays.clean(pts, d.nights), d.openEnds) to at
+    }
+
+    /** [t]'s stored [line] is only its stops: a trip from the browser the phone has not routed yet (the sync stores its stops as the line). */
+    fun unrouted(t: Tour, line: List<GeoPoint>): Boolean = t.days != null && t.waypoints.size >= 2 && line.size <= t.waypoints.size
+
+    /** What the days of a trip are worked out on: [line], or null with the reason [why] (said in My routes, never a guess). */
+    data class DaysLine(val line: List<GeoPoint>?, val why: String? = null)
+
+    /**
+     * The line [t]'s days are worked out on (field 2026-12-04, S10 0.18.19). A routed [stored] line: itself. A trip not routed
+     * yet ([unrouted]): on its bare stops every day end sat ON a stop and a day between a stop and a grey end had no stretch
+     * (could not be opened) – so the stand-in is its stops with the planner's open day ends put in on their legs: the days end
+     * exactly where the browser put them. Only the planner's ends (captain 2026-12-04): a day end this phone placed on a straight
+     * line would be an invented place – when the trip's open ends are missing or do not fit, no day is worked out (null, [DaysLine.why]).
+     * Never stored, never synced; the numbers along it are no route's ([DayPickUi.routed]). Pure.
+     */
+    fun daysLine(t: Tour, stored: List<GeoPoint>): DaysLine {
+        if (!unrouted(t, stored)) return DaysLine(stored)
+        val d = t.days ?: return DaysLine(stored)
+        val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
+        val marks = PlanDays.clean(pts, d.nights).size
+        val need = maxOf(d.days, marks + 1) - 1 - marks
+        val ends = d.openEnds.orEmpty()
+        fun no(why: String) = DaysLine(null, "not routed yet and $why – no day end is guessed on a straight line")
+        if (ends.size != need) return no("${ends.size} open day end(s) from the planner for $need")
+        if (ends.any { it.after !in 0 until pts.lastIndex } || ends.zipWithNext().any { (a, b) -> b.after < a.after }) return no("its open day ends are not in order")
+        // the stored line's values where it holds one per stop (its heights)
+        val stops = if (stored.size == pts.size) stored else pts
+        val byLeg = ends.groupBy { it.after }
+        return DaysLine(stops.flatMapIndexed { i, p -> listOf(p) + byLeg[i].orEmpty().map { GeoPoint(it.lat, it.lon) } })
+    }
+
+    /**
+     * On a stand-in line ([daysLine]) every grey day end of [days] is one of [t]'s open ends from the planner (none worked out
+     * here). True on a routed line.
+     */
+    fun endsFromPlanner(t: Tour, stored: List<GeoPoint>, days: TourDays): Boolean {
+        if (!unrouted(t, stored)) return true
+        val given = t.days?.openEnds.orEmpty().map { it.lat to it.lon }.toSet()
+        return days.proposals.all { (it.point.lat to it.point.lon) in given }
     }
 
     /**
