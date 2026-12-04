@@ -757,7 +757,7 @@ class TourSessionFlowTest {
     @Test fun anotherRouteClosesTheBoxAndTheOldAnswerDoesNotCount() {
         create(); routeNow = routeFor(plan.points.toList()); mapsMissingNow = true
         ui { session.startNavigation() }
-        routeNow = routeFor(plan.points.toList())
+        ui { planEdit.removePoint(3) }; routeNow = routeFor(plan.points.toList()) // another plan (since 2026-12-04 a new route object with the same points is the same plan)
         assertNull("another route: the box is gone", session.startBox)
         mapsHold = true
         ui { session.startNavigation() }
