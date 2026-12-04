@@ -550,9 +550,9 @@ class ScreenshotTest {
     }
 
     /** Tour started indoors: what is left counts from the Wi-Fi fix, the amber line says how rough it is (owner). */
-    fun navigateApproximatePosition() = paparazzi.snapshot {
-        NavFrame(navUi.copy(recordedM = 0.0, elapsedS = 40, arriveAt = "16:40",
-            approx = approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WIFI, 80))))
+    fun navigateApproximatePosition(fix: com.onpath.app.navigation.Provisional.Fix =
+        com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WIFI, 80)) = paparazzi.snapshot {
+        NavFrame(navUi.copy(recordedM = 0.0, elapsedS = 40, arriveAt = "16:40", approx = approxLine(fix)))
     }
 
     /** „Akku reicht wohl nicht bis zum Ziel“ (Chriss 2026-11-28, picture akku-varianten, R-10): [Nein danke] [Sparen]. */
