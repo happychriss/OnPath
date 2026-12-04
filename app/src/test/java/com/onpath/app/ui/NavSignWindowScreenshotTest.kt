@@ -21,7 +21,7 @@ import java.util.Locale
 /** The offline sign's window over Navigate (Samsung, Chriss 2026-12-04): the stand of the loading, „OK“; German, normal and largest font. */
 abstract class NavSignWindowShots(font: Float) {
     @get:Rule
-    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 2280, xdpi = 420, ydpi = 420,
+    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1080, screenHeight = 2400, xdpi = 420, ydpi = 420,
         density = Density.create(420), fontScale = font), showSystemUi = false)
     private val before = Locale.getDefault()
     @Before fun german() = Locale.setDefault(Locale.GERMANY)
