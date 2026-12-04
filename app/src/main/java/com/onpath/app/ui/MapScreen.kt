@@ -299,7 +299,7 @@ fun MapScreen(
         if (vm.tourSession.mode == AppMode.PLAN) vm.activityCheckSlice.activityCheck?.let {
             androidx.activity.compose.BackHandler { vm.activityCheckSlice.closeActivityCheck() }
             ActivitySwitchSheet(it, vm.activityCheckSlice::chooseActivity, vm.activityCheckSlice::closeActivityCheck, Modifier.align(Alignment.BottomCenter), onHikeLevel = vm.activityCheckSlice::chooseHikeLevel)
-        }; HoldPill(holdPill) // over everything on the map – never behind the compass (Chriss 2026-12-04)
+        }; HoldPill(holdPill); MapBackgroundWindow(vm, blocked = vm.mapData.loadWindowShown || vm.setup.setupOpen || vm.settingsSlice.showSettings) // the pill over everything on the map, the sign's window in Plan and Navigate (Chriss 2026-12-04)
     }
 
     if (showActivity) ActivityDialog(
@@ -554,7 +554,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
     val rows = lastRows[0]?.takeIf { !legsReady } ?: vm.planPointRows().also { lastRows[0] = it }
     MapLoadModal(MapLoadWait.shown(loadUi, vm.setup.setupOpen || vm.settingsSlice.showSettings), MapLoadCallbacks(onCancel = vm.mapData::cancelLoadModal, onRetry = vm.mapData::cellCardRetry, onClose = vm.mapData::hideLoadModal,
         onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = { vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }, onShown = { vm.mapData.loadWindowShown = it }))
-    MapBackgroundWindow(vm, blocked = loadUi != null || vm.setup.setupOpen || vm.settingsSlice.showSettings); vm.mapData.loadAsk?.let { LoadAskDialog(it.regions, it.bytes, onLoad = { vm.mapData.answerLoadAsk(true) }, onNotNow = { vm.mapData.answerLoadAsk(false) }) }
+    vm.mapData.loadAsk?.let { LoadAskDialog(it.regions, it.bytes, onLoad = { vm.mapData.answerLoadAsk(true) }, onNotNow = { vm.mapData.answerLoadAsk(false) }) }
     // a route that takes a while: the wait window (form A, owner 2026-11-19) – the legs as steps, Cancel; not over a question
     com.onpath.app.ui.progress.RouteWaitWindow(com.onpath.app.data.progressMemoryOf(androidx.compose.ui.platform.LocalContext.current),
         vm.planRun.routing, slow = vm.planRun.routingSlow && vm.planRun.slowPlanAsk == null && vm.planRun.longRouteAsk == null, vm.planRun.routeProgress, vm.planRun.routeShare,

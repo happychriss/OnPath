@@ -57,6 +57,30 @@ class MapBackgroundWiringTest {
         assertFalse(FirstMapCard.waits(here, states, emptyMap(), viewWithoutDetail = false, available = true))
     }
 
+    /**
+     * Samsung, 0.18.18 (Chriss 2026-12-04 18:29, „scheint zu hängen?“): the sign's tap in Navigate set `open`, but the window was drawn
+     * only in Plan – nothing showed, and it popped up later in Plan by itself. Now: drawn once for both modes, closed at every mode
+     * switch, every tap traced.
+     */
+    @Test fun theSignsWindowIsThereInNavigateToo() {
+        val screen = src("MapScreen.kt")
+        val plan = screen.substringAfter("private fun PlanBottom(").substringBefore("\n}\n")
+        assertFalse("not only in Plan", plan.contains("MapBackgroundWindow("))
+        assertTrue("drawn by the screen for both modes", screen.substringBefore("private fun PlanBottom(").contains("MapBackgroundWindow(vm, blocked = vm.mapData.loadWindowShown"))
+        val ui = src("MapBackgroundUi.kt")
+        assertFalse("every tap goes through tapped() (traced)", ui.contains("background.open = true"))
+        assertTrue(ui.contains("background.tapped(\"Plan\")") && ui.contains("background.tapped(\"Navigate\")"))
+        assertTrue("a mode switch closes it", ui.contains("data.background.modeChanged()"))
+    }
+
+    @Test fun aModeSwitchClosesTheWindow() {
+        val s = MapBackgroundState({ error("not used") }, { error("not used") }, { com.onpath.app.domain.StepShares.DEFAULT }, { false }, { false })
+        s.tapped("Navigate")
+        assertTrue(s.open)
+        s.modeChanged()
+        assertFalse("a box tapped in the other mode never pops up", s.open)
+    }
+
     @Test fun oneLabelTopRight() {
         assertTrue(src("MapFooter.kt").contains("if (label != null) label() else if (trip != null)"))
         assertTrue(src("MapBackgroundUi.kt").contains("WaitMotion.othersMove()"))

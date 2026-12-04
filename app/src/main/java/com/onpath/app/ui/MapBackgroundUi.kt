@@ -79,7 +79,7 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
     // the box before „Los geht’s“ shows the loading itself (Chriss 2026-12-03, V1A): never two wait signs at once
     if (vm.tourSession.startBox != null) return null
     val label = MapBackground.label(route, sign, trip, data.topBoxShown, green) ?: return null
-    return { MapBackgroundLabel(label, { data.background.open = true }) }
+    return { MapBackgroundLabel(label, { data.background.tapped("Plan") }) }
 }
 
 /** Navigate: the Plan's offline sign over the scale (Chriss 2026-12-04, place A) – the one wait sign there (no ring under the card); null in Plan. */
@@ -87,13 +87,17 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
 internal fun navOfflineSign(vm: AppViewModel, mode: com.onpath.app.domain.AppMode): (@Composable () -> Unit)? {
     if (mode != com.onpath.app.domain.AppMode.NAVIGATE) return null
     val sign = mapBackgroundLabel(vm)
-    return { OfflineSignSlot(vm.offlineReady?.state, { vm.mapData.background.open = true }, vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, sign) }
+    return { OfflineSignSlot(vm.offlineReady?.state, { vm.mapData.background.tapped("Navigate") }, vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, sign) }
 }
 
 /** The sign tapped: the same wait window with where the loading stands; „OK“ closes it, the loading goes on. */
 @Composable
 internal fun MapBackgroundWindow(vm: AppViewModel, blocked: Boolean) {
     val data = vm.mapData
+    // drawn once for Plan and Navigate (MapScreen); a switch of the mode closes it – never one tapped open in the other mode
+    val mode = vm.tourSession.mode
+    val seenMode = remember { arrayOf(mode) }
+    if (seenMode[0] != mode) { seenMode[0] = mode; LaunchedEffect(mode) { data.background.modeChanged() } }
     if (!data.background.open) return
     if (blocked) { LaunchedEffect(Unit) { data.background.open = false }; return }
     var ui by remember { mutableStateOf<MapLoadUi?>(null) }
