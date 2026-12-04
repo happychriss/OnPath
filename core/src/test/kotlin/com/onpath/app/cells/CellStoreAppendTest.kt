@@ -4,6 +4,7 @@ import com.onpath.app.debug.Problems
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -717,5 +718,115 @@ class CellStoreAppendTest {
         Problems.clear()
         repeat(3) { assertEquals(File(g2.dir, "base.pmtiles"), CellStore.archiveFile(g2.dir, "base.pmtiles")) }
         assertTrue(Problems.snapshot().toString(), Problems.snapshot().none { it.area == "cells" })
+    }
+
+    // ------------------------------------------------------------------------------------------- redo fails for good
+
+    /**
+     * g1 {a} (rewrite → data-000001), g2 {a, b} appended, the join of c cut right after its rename (g3 committed, no
+     * header written), then a new process whose header writes fail: the start-up redo of g3 never succeeds.
+     */
+    private fun unredoableNewest(): Triple<CellStore, CellStore.Generation, CellStore.Generation> {
+        val data = tmp.newFolder(); CellFixtures.region(data)
+        val s = store(data, append = true)
+        val g1 = s.apply(add = listOf(download(s, a)))
+        val g2 = s.apply(add = listOf(download(s, b)))
+        assertEquals("append", lastMode(s))
+        StoreLayout.Faults.arm("afterRename")
+        try { s.apply(add = listOf(download(s, c))); fail("no crash") } catch (e: StoreLayout.CrashForTest) {
+            assertEquals("afterRename", e.point) // expected: the simulated crash
+        }
+        StoreLayout.Faults.disarm()
+        CellStore.forget(s.storeDir) // a new process …
+        StoreLayout.Faults.failRedo = true // … whose header writes fail
+        val after = store(data, append = true).also { it.redoAtStart() }
+        assertEquals("g3 is not shown while its headers are not back", g2.number, after.current()!!.number)
+        assertTrue(File(s.storeDir, "g%06d".format(g2.number + 1)).isDirectory)
+        return Triple(after, g1, g2)
+    }
+
+    private fun dataFolderBytes(s: CellStore, name: String): Map<String, List<Byte>> =
+        File(s.storeDir, name).listFiles()!!.associate { it.name to it.readBytes().toList() }
+
+    /**
+     * The start-up redo fails for good (captain 2026-12-04): the next join never appends – it writes in full into a
+     * NEW data folder, the unredoable newest generation is set aside, no byte of the shared data folder changes.
+     */
+    @Test fun aRedoThatFailsForGoodMakesTheNextJoinARewriteIntoANewDataFolder() {
+        val (s, _, g2) = unredoableNewest()
+        val r = ref()
+        r.s.apply(add = listOf(download(r.s, a))); r.s.apply(add = listOf(download(r.s, b)))
+        val shared = recordOf(g2)!!.data
+        val before = dataFolderBytes(s, shared)
+        Problems.clear()
+        val g4 = s.apply(add = listOf(download(s, d)))
+        assertEquals("rewrite: redo not done", lastMode(s))
+        assertTrue("a new data folder", recordOf(g4)!!.data != shared)
+        assertTrue(g4.number > g2.number + 1)
+        assertSame(r.s.apply(add = listOf(download(r.s, d))), g4)
+        assertEquals("not one byte of $shared changed", before, dataFolderBytes(s, shared))
+        assertFalse("g3 set aside", File(s.storeDir, "g%06d".format(g2.number + 1)).exists())
+        assertTrue(Problems.snapshot().toString(), Problems.snapshot().any { it.area == "cells" && it.level == Problems.Level.ERROR })
+        // g3 never comes back, also in a new process whose header writes work again
+        assertEquals(g4.number, restart(s).current()!!.number)
+    }
+
+    /** The same join cut before its rename: after the restart g2 is current and reads as the rewrite store's. */
+    @Test fun aCrashInThatRewriteLeavesThePreviousGenerationReadable() {
+        val (s, _, g2) = unredoableNewest()
+        val r = ref()
+        r.s.apply(add = listOf(download(r.s, a)))
+        val r2 = r.s.apply(add = listOf(download(r.s, b)))
+        var told = 0
+        try {
+            s.apply(add = listOf(download(s, d))) { _, _ -> if (++told == 3) throw StoreLayout.CrashForTest("rewrite") }
+            fail("no crash")
+        } catch (e: StoreLayout.CrashForTest) { assertEquals("rewrite", e.point) } // expected: the simulated crash
+        val after = restart(s)
+        after.cleanTemp()
+        val cur = after.current()!!
+        assertEquals(g2.number, cur.number)
+        assertSame(r2, cur)
+        for ((n, rec) in recordOf(cur)!!.archives) assertArrayEquals(n, rec.header.bytes(), PmTilesAppend.readHeader(fileOf(cur, n)).bytes())
+        // the next join works and matches
+        assertSame(r.s.apply(add = listOf(download(r.s, d))), after.apply(add = listOf(download(after, d))))
+    }
+
+    /** rollback never goes back to – or leaves behind – a generation whose headers could not be written. */
+    @Test fun rollbackNeverReturnsToAnUnredoableGeneration() {
+        val (s, g1, g2) = unredoableNewest()
+        val r = ref()
+        val r1 = r.s.apply(add = listOf(download(r.s, a)))
+        StoreLayout.Faults.failRedo = false // header writes work again; the map could not load g2
+        assertTrue(s.rollback(g2.number))
+        assertEquals(g1.number, s.current()!!.number)
+        assertFalse("g3 gone with the rollback", File(s.storeDir, "g%06d".format(g2.number + 1)).exists())
+        // a new process whose header writes work: still g1, never g3
+        val after = restart(s)
+        val cur = after.current()!!
+        assertEquals(g1.number, cur.number)
+        assertSame(r1, cur)
+    }
+
+    /** cutTo counts every generation on disk: one hidden from this process keeps its bytes. */
+    @Test fun aHiddenGenerationsBytesAreNeverCut() {
+        val data = tmp.newFolder(); CellFixtures.region(data)
+        val s = store(data, append = true)
+        val g1 = s.apply(add = listOf(download(s, a)))
+        val g2 = s.apply(add = listOf(download(s, b)))
+        val rec2 = recordOf(g2)!!
+        // by the data folder's own path: g2's folder goes with the prune after the join
+        fun file(n: String) = File(File(s.storeDir, rec2.data), n)
+        fun body(n: String, len: Long) = file(n).readBytes().copyOfRange(PmTiles.HEADER_SIZE, len.toInt()).toList()
+        val prefix = rec2.archives.mapValues { (n, ar) -> body(n, ar.length) }
+        StoreLayout.Hidden.hide(s.storeDir, g2.number)
+        try {
+            assertEquals(g1.number, s.current()!!.number)
+            s.appendJoin(g1, listOf(download(s, c)), emptySet(), System.currentTimeMillis(), { _, _ -> }, System.currentTimeMillis())
+        } finally { StoreLayout.Hidden.unhide(s.storeDir, g2.number) }
+        for ((n, ar) in rec2.archives) {
+            assertTrue(n, file(n).length() >= ar.length)
+            assertEquals("$n: g2's bytes", prefix[n], body(n, ar.length))
+        }
     }
 }

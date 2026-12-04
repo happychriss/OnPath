@@ -104,9 +104,11 @@ internal fun CellStore.appendJoin(cur: Generation, add: List<Download>, remove: 
     val number = numbers.next(StoreLayout.Kind.G, maxOnDisk(GEN))
     val tmp = File(storeDir, "%s%06d.tmp".format("g", number))
     val final = File(storeDir, "%s%06d".format("g", number))
-    // never cut below a length a generation on disk or the map's still uses (§9.6)
-    val inUseRec = inUse?.let { u -> generations().firstOrNull { it.number == u }?.record }
-    val cutTo = StoreLayout.inUseLength(rec.data, generations().mapNotNull { it.record }, inUseRec)
+    // never cut below a length a generation on disk or the map's still uses (§9.6) – every generation listed on disk,
+    // also one hidden from this process (§9.11), never only the visible ones
+    val onDisk = listed()
+    val inUseRec = inUse?.let { u -> onDisk.firstOrNull { it.number == u }?.record }
+    val cutTo = StoreLayout.inUseLength(rec.data, onDisk.mapNotNull { it.record }, inUseRec)
     fun fileOf(n: String) = StoreLayout.fileOf(cur.dir, rec.data, n)
     val touched = LinkedHashSet<String>()
     var committed = false
@@ -264,6 +266,43 @@ internal fun committedTail(gen: String, work: () -> Unit) {
     }
 }
 
+/** Sets generation [g] aside (renamed `.bad`, then deleted) – false, reported, when it cannot be renamed. */
+internal fun CellStore.setAside(g: Generation, why: String): Boolean {
+    val aside = File(storeDir, g.dir.name + ".bad")
+    aside.deleteRecursively()
+    if (!g.dir.renameTo(aside)) { Problems.error("cells", "Map store ${g.dir.name} ($why) could not be set aside"); return false }
+    changed()
+    aside.deleteRecursively()
+    return true
+}
+
+/**
+ * The start-up redo failed for good (spec §9.11): every layout-2 generation on disk newer than the current one is
+ * lost – set aside, its areas load again. One that cannot be renamed goes with the prune after the next commit.
+ */
+internal fun CellStore.setAsideUnredone() {
+    val cur = current()?.number ?: 0
+    for (g in listed()) if (g.number > cur && g.record != null) {
+        Problems.error("cells", "Map store ${g.dir.name}: its headers could not be written; set aside (its new areas load again)")
+        setAside(g, "headers not written")
+    }
+}
+
+/**
+ * Where [CellStore.rollback] goes back to: the newest generation on disk below [below] whose headers can be put back –
+ * one whose cannot is set aside too, and so is every generation on disk newer than the one returned (never back to,
+ * nor left behind, a generation that cannot be read right). Null: none left.
+ */
+internal fun CellStore.rollbackTarget(below: Int): Generation? {
+    while (true) {
+        val onDisk = listed()
+        val target = onDisk.lastOrNull { it.number < below }
+        for (g in onDisk) if (g.number > (target?.number ?: 0)) setAside(g, "newer than the one gone back to")
+        if (target == null || redoOf(target)) return target
+        if (!setAside(target, "headers not written")) return null
+    }
+}
+
 /** Highest number of the store's folders matching [re] (group 1), also unfinished / set aside ones; 0 when none. */
 internal fun CellStore.maxOnDisk(re: Regex): Int = storeDir.listFiles().orEmpty().maxOfOrNull { f ->
     re.matchEntire(f.name)?.groupValues?.get(1)?.toIntOrNull() ?: 0 } ?: 0
@@ -324,8 +363,10 @@ internal fun CellStore.afterCommit(add: List<Download>, remove: Set<CellId>, add
  */
 internal fun CellStore.rewrite(cur: Generation?, add: List<Download>, remove: Set<CellId>, now: Long,
                     progress: (Long, Long) -> Unit, t0: Long, layout2: Boolean, why: String): Generation {
-    // a layout-2 generation is read through its recorded headers: make sure the files carry them (§4)
-    cur?.let { redoOf(it) }
+    // a layout-2 generation is read through its recorded headers: make sure the files carry them (§4) – when they
+    // cannot be written, its tiles would be read through another generation's directory: nothing is written
+    if (cur != null && !redoOf(cur) && cur.record != null) throw StoreException(Txt.s(Res.string.maps_err_store_failed),
+        IOException("headers of ${cur.dir.name} could not be written"))
     val addIds = add.map { it.manifest.cell }.toSet()
     /** The current generation's file a download takes [n] from, null when it brought its own. */
     fun reused(d: Download, n: String): File? = if (d.reuse != null && n in d.reuse.names) cur?.file(n) else null

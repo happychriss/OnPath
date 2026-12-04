@@ -11,7 +11,7 @@ import java.io.File
  * import Faults or its members (a bare `arm(…)` after an import is a call too).
  */
 class FaultsNotInAppTest {
-    private val call = Regex("""Faults\s*\.\s*(arm\w*|observe|failRestore)\b""")
+    private val call = Regex("""Faults\s*\.\s*(arm\w*|observe|fail\w*)\b""")
     /** `import …Faults`, `import …Faults.arm`, `import …Faults.*`, `import …StoreLayout.*` (brings Faults), with or without `as`. */
     private val import = Regex("""^\s*import\s+[\w.]*(\bFaults\b|\bStoreLayout\s*\.\s*\*)""")
 

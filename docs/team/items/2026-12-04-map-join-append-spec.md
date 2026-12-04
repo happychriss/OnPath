@@ -131,3 +131,12 @@ POI tiles from the server; per-cell POI files; moving the store off emulated sto
     writing anything; the caller falls back to the full rewrite (§5). Tested (`aFileShorterThanALengthInUseThrows`).
     T3's reader also reads the way MapLibre does: the header kept once, every directory and tile read by
     (offset, length), the file opened by path for each read (`readLikeMapLibre`).
+11. **cutTo and every decision what is cut or deleted, or which number is given, count all generations on disk
+    (listed), never only the visible ones.** (Captain 2026-12-04.) A start-up redo that fails for good: the
+    generation it could not finish (newer than the visible current one) is lost – `apply` sets it aside and that
+    join is a full rewrite into a NEW data folder (`rewrite: redo not done`), so no byte of the shared data folder
+    changes; `rollback` goes back to the newest generation on disk whose headers can be put back and sets aside every
+    newer one; a rewrite whose current layout-2 generation cannot get its headers back writes nothing (plain error).
+    Tests: `aRedoThatFailsForGoodMakesTheNextJoinARewriteIntoANewDataFolder`,
+    `aCrashInThatRewriteLeavesThePreviousGenerationReadable`, `rollbackNeverReturnsToAnUnredoableGeneration`,
+    `aHiddenGenerationsBytesAreNeverCut`.

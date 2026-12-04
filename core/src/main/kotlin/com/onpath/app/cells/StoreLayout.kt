@@ -169,7 +169,7 @@ object StoreLayout {
             val want = a.header.bytes()
             val have = ByteArray(PmTiles.HEADER_SIZE)
             RandomAccessFile(f, "r").use { it.readFully(have) }
-            if (!have.contentEquals(want)) { PmTilesAppend.writeHeader(f, a.header); rewritten += n }
+            if (!have.contentEquals(want)) { Faults.redoing(); PmTilesAppend.writeHeader(f, a.header); rewritten += n }
         }
         return RedoResult(true, rewritten)
     }
@@ -239,14 +239,17 @@ object StoreLayout {
         @Volatile var observe: ((String) -> Unit)? = null
         /** Writing the old headers back ([restoreHeaders]) fails with an IOException. */
         @Volatile var failRestore: Boolean = false
+        /** Every header write of [redo] fails with an IOException (a store whose headers cannot be written for good). */
+        @Volatile var failRedo: Boolean = false
 
         fun arm(point: String) { armed = point }
         fun armFailure(point: String) { failing = point }
         /** [point] throws [ErrorForTest]: an Error the process lives on after. */
         fun armError(point: String) { erring = point }
-        fun disarm() { armed = null; failing = null; erring = null; observe = null; failRestore = false }
+        fun disarm() { armed = null; failing = null; erring = null; observe = null; failRestore = false; failRedo = false }
 
         internal fun restoring() { if (failRestore) throw IOException("injected failure writing the headers back") }
+        internal fun redoing() { if (failRedo) throw IOException("injected failure writing a header") }
 
         fun afterAppendPoint(k: Int) = "afterAppend:$k"
         fun afterHeaderPoint(k: Int) = "afterHeader:$k"

@@ -182,7 +182,7 @@ class CellStore(
     internal fun generations(): List<Generation> = visible(listed())
 
     /** Every complete, readable generation on disk, also a hidden one (see [generations]). */
-    private fun listed(): List<Generation> {
+    internal fun listed(): List<Generation> {
         val key = storeDir.absolutePath
         val epoch = epochs.computeIfAbsent(key) { AtomicInteger() }
         val e0 = epoch.get()
@@ -310,6 +310,9 @@ class CellStore(
             throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("map store g$h is still being finished"))
         }
         redoAtStart() // normally done at start already; a join never builds on a generation whose headers are not back
+        // failed for good (§9.11): the generation it could not finish is lost; this join writes in full, never appends
+        val redoFailed = storeDir.absolutePath !in redone
+        if (redoFailed) setAsideUnredone()
         val cur = current()
         val addIds = add.map { it.manifest.cell }.toSet()
         // every map layer of a download's manifest is in its folder, or left to the installed version – and that only
@@ -322,7 +325,7 @@ class CellStore(
             Problems.warn("cells", "Map append switch unreadable; the map store is written in full", e); false
         }
         if (!on) return rewrite(cur, add, remove, now, progress, t0, layout2 = false, why = "switch off")
-        var why = try { appendBlocker(cur, add, remove) } catch (e: Exception) {
+        var why = if (redoFailed) "redo not done" else try { appendBlocker(cur, add, remove) } catch (e: Exception) {
             Problems.error("cells", "Map store could not be checked for appending; written in full instead", e); "failure"
         }
         if (why == null) {
@@ -467,15 +470,12 @@ class CellStore(
         val gens = generations()
         val bad = gens.lastOrNull()?.takeIf { it.number == number } ?: return false
         if (gens.size < 2) return false
-        val aside = File(storeDir, bad.dir.name + ".bad")
-        aside.deleteRecursively()
-        if (!bad.dir.renameTo(aside)) { Problems.error("cells", "Broken map store ${bad.dir.name} could not be set aside"); return false }
-        changed() // layout 1: its number is used again by the next generation; layout 2 never (number mark, §9.5)
-        // a layout-2 store: the archives get the headers of the generation that is current again (§4)
-        generations().lastOrNull()?.let { redoOf(it) }
-        Problems.error("cells", "Map store ${bad.dir.name} did not load; went back to the previous one " +
-            "(cells ${bad.cellIds - gens[gens.size - 2].cellIds} must be loaded again)")
-        aside.deleteRecursively()
+        // layout 1: its number is used again by the next generation; layout 2 never (number mark, §9.5)
+        if (!setAside(bad, "did not load")) return false
+        // back to the newest generation on disk whose headers are put back (§4, §9.11) – never to one that cannot be read
+        val back = rollbackTarget(bad.number)
+        Problems.error("cells", "Map store ${bad.dir.name} did not load; went back to ${back?.dir?.name ?: "none"} " +
+            "(cells ${bad.cellIds - back?.cellIds.orEmpty()} must be loaded again)")
         return true
     }
 
