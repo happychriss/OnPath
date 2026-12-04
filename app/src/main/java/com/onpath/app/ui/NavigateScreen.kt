@@ -744,8 +744,7 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
             }
         }
         if (ui.recordedM != null) ui.approx?.let {
-            // indoors at the start: what is left counts from a Wi-Fi fix – amber ⚠, the card's full width (owner);
-            // never cut (captain 2026-12-04): two lines at font 1.0, three at the largest font 2.0 (NavApproxLineFontTest)
+            // indoors at the start: counts from a Wi-Fi fix – amber ⚠, full width (owner); never cut: 3 lines at font 2.0
             Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Warning, null, tint = OnPathColors.Warn, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
