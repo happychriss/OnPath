@@ -183,6 +183,7 @@ class PlanRecalcSlice(
         val cancel = RouteCancel()
         stopSettle()
         settleCancel.set(cancel)
+        planRun.besideRoute = besideRoute // a tour start stops it ([BesideRoute.stop]), as the detour check
         // the routing thread is the plan run's own: a run that starts waits behind a leg still routing for the time its cancel
         // takes, never works beside it – so the settling goes only while no run is going
         settleJob.set(scope.launchSafe("app", "settle") {
@@ -217,13 +218,18 @@ class PlanRecalcSlice(
     fun detours(): List<com.onpath.app.routing.PlanDetour> =
         if (planRun.routing || recalcHost.routeError != null) emptyList() else detourCheck.detoursFor(recalcHost.route, planDoc.points)
 
-    /** What a hold and a tour start reach through [PlanRunSlice.besideRoute]; handed over when a check starts. */
+    /** What a hold and a tour start reach through [PlanRunSlice.besideRoute]; handed over when a check or the settling starts. */
     private val besideRoute = object : BesideRoute {
         /** A hold's measure has the router first; when it is over, a check it stopped looks again at the same route. */
         override fun holdMeasures(running: Boolean) {
             if (running) detourCheck.pause() else if (detourCheck.takePaused()) checkDetours(recalcHost.planResult)
         }
-        override fun stop() = detourCheck.stop()
+        /** A tour starts (TourSession: "Los geht's", Navigate): the detour check and the settling end now – its re-route needs the router. */
+        override fun stop() {
+            detourCheck.stop()
+            if (settleJob.get()?.isActive == true) Problems.trace("routing", "Settling stopped: a tour began")
+            stopSettle()
+        }
     }
 
     /** The plan sheet's red line for a detour ("② macht 4,2 km Umweg"), null = none. */

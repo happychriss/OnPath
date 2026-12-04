@@ -1315,6 +1315,32 @@ class PlanRecalcFlowTest {
         (0 until e.points.size - 1).count { planRoute.legCache.isExact(e.points[it], e.points[it + 1], planRoute.activity, planRoute.sac) }
     }
 
+    /**
+     * Navigation is a core feature: at "Los geht's" the settling stops like the detour check ([BesideRoute.stop], the tour
+     * start's and Navigate's call) – a settling leg that has the router ends at once, so the recording service's re-route
+     * never waits for it (both are user requests at the router's gate; the lock is not fair).
+     */
+    @Test fun aTourStartStopsARunningSettlingAndTheServicesRerouteGetsTheRouterAtOnce() {
+        anchoredPlanTaken()
+        val gate = com.onpath.app.routing.RouterGate()
+        engine.inner.gate = gate
+        val reroutePts = listOf(settleStart, GeoPoint(settleStart.lat + 0.01, settleStart.lon))
+        engine.inner.holds = { it.waypoints != reroutePts }
+        engine.inner.hold() // the settling's leg searches until it is cancelled (the re-route itself is not held)
+        val settling = Thread { stepRouting() }.apply { start() }
+        assertTrue("a settling leg has the router", engine.inner.awaitHeld())
+        ui { planRun.besideRoute!!.stop() } // TourSession.startNavigation / enter(NAVIGATE)
+        val t0 = System.nanoTime()
+        val reroute = runCatching { engine.inner.route(reroutePts, Activity.BIKE_TOURING, 2, RouteLimits(2_000)) }
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        engine.inner.release()
+        settling.join(10_000)
+        assertTrue("the re-route got the router (${reroute.exceptionOrNull()})", reroute.isSuccess)
+        assertTrue("without waiting for the settling ($ms ms)", ms < 1_000)
+        assertTrue(problems.traced("routing").toString(), problems.traced("routing").any { it == "Settling stopped: a tour began" })
+        assertEquals("nothing settled", 0, settledLegs())
+    }
+
     @Test fun anAnchoredPlanTakenSettlesOnTheRoutingThreadAndShowsTheSettledLineOnceQuietly() {
         anchoredPlanTaken()
         assertTrue("the settling is queued on the routing thread", routingEx.size > 0)

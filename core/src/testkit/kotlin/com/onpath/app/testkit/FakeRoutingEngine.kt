@@ -38,6 +38,8 @@ class FakeRoutingEngine(private val stepM: Double = 10.0) : RoutingEngine {
     private val lock = java.util.concurrent.locks.ReentrantLock()
 
     @Volatile private var held: CountDownLatch? = null
+    /** Which requests [hold] holds (default: all). */
+    @Volatile var holds: (Call) -> Boolean = { true }
     @Volatile private var waiting = CountDownLatch(0)
 
     /** From now on every request waits inside the engine until [release]. */
@@ -60,9 +62,18 @@ class FakeRoutingEngine(private val stepM: Double = 10.0) : RoutingEngine {
     private fun routeNow(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
         val call = Call(waypoints.toList(), activity, sacLimit)
         calls += call
-        held?.let { g ->
+        held?.takeIf { holds(call) }?.let { g ->
             waiting.countDown()
-            if (!g.await(60, TimeUnit.SECONDS)) throw RoutingException("FakeRoutingEngine: held for a minute and never released")
+            if (gate == null) {
+                if (!g.await(60, TimeUnit.SECONDS)) throw RoutingException("FakeRoutingEngine: held for a minute and never released")
+            } else {
+                // with a gate it searches like BRouter: a cancel ends the held request at once (terminate())
+                val until = System.currentTimeMillis() + 60_000
+                while (!g.await(10, TimeUnit.MILLISECONDS)) {
+                    if (limits.cancel?.isCancelled == true) throw RoutingException(com.onpath.app.routing.RouterRules.CANCELLED)
+                    if (System.currentTimeMillis() > until) throw RoutingException("FakeRoutingEngine: held for a minute and never released")
+                }
+            }
         }
         if (limits.cancel?.isCancelled == true) throw RoutingException("cancelled")
         fail(call)?.let { throw RoutingException(it) }
