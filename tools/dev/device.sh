@@ -3,11 +3,14 @@
 # on USB and the emulator each get a machine-wide lock, like Gradle's (`gate.sh`, ~/onpath-cells-work/gradle.lock):
 #   tools/dev/device.sh pixel    [--try] [--max SEC] -- <command…>   run <command> while holding the Pixel
 #   tools/dev/device.sh emulator [--try] [--max SEC] -- <command…>   … the emulator (start, connectedAndroidTest, Rundgang)
+#   tools/dev/device.sh usb --serial S [--try] [--max SEC] -- <cmd…>   … any other phone on USB, by its serial (own lock each)
 #   tools/dev/device.sh status                                        who holds what, since when
 # Default: wait for the device (a line says who has it). --try: busy → exit 75 at once, so the agent does other work
 # first. --max SEC: give up after SEC seconds (exit 75). Exit: the command's, 75 = device busy, 3 = refused, 2 = usage.
-# Pixel extra (docs/team/owner-preferences.md "The owner's phone"): an install command (adb install / installDebug) is refused
-# while OnPath records a tour on the phone (RecordingService running) – exit 3.
+# Phones (docs/team/owner-preferences.md "The phones"): an install command (adb install / installDebug) is refused while OnPath
+# records a tour on THAT phone – asked with `adb -s <serial>` (the usb target's serial, else the command's `adb -s`); when it
+# cannot be asked (no serial, adb fails, two phones and `-d`) it is refused too, never let through (captain 2026-12-04). A serial
+# listed in ~/.config/onpath/device-never.txt (the owner's own phone; one per line, # comments) is never used – exit 3.
 # Env: ONPATH_AGENT = a short name for the status line (default: folder + branch), WORK (default ~/onpath-cells-work).
 set -uo pipefail
 dev=${1:-}; shift || true
@@ -16,7 +19,7 @@ usage() { sed -n '2,/^set -uo/p' "$0" | sed '$d; s/^# \{0,1\}//'; }
 who() { echo "${ONPATH_AGENT:-$(basename "$PWD")@$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo -)} (pid $$)"; }
 
 if [ "$dev" = status ]; then
-  for d in pixel emulator gradle; do
+  for d in pixel emulator gradle $(cd "$WORK" 2>/dev/null && ls usb-*.lock 2>/dev/null | sed 's/\.lock$//'); do
     f=$WORK/$d.lock
     if [ -f "$f" ] && command -v flock >/dev/null && ! flock -n "$f" true 2>/dev/null; then
       echo "$d: busy – $(cat "$f.info" 2>/dev/null || echo "held (no info)")"
@@ -24,13 +27,14 @@ if [ "$dev" = status ]; then
   done
   exit 0
 fi
-case "$dev" in pixel|emulator) ;; -h|--help|"") usage; exit 0 ;; *) echo "device: pixel | emulator | status" >&2; exit 2 ;; esac
+case "$dev" in pixel|emulator|usb) ;; -h|--help|"") usage; exit 0 ;; *) echo "device: pixel | emulator | usb --serial S | status" >&2; exit 2 ;; esac
 
-TRY=0 MAX=0
+TRY=0 MAX=0 SERIAL=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --try) TRY=1 ;;
     --max) MAX=${2:?}; shift ;;
+    --serial) SERIAL=${2:?}; shift ;;
     --) shift; break ;;
     *) break ;;
   esac
@@ -38,16 +42,34 @@ while [ $# -gt 0 ]; do
 done
 [ $# -gt 0 ] || { echo "device: no command after --" >&2; exit 2; }
 
-if [ "$dev" = pixel ] && [[ " $* " =~ (adb[^|]*[[:space:]]install|installDebug|installRelease) ]]; then
-  if command -v adb >/dev/null; then
-    if adb -d shell dumpsys activity services com.onpath.app 2>/dev/null | grep -q RecordingService; then
-      echo "device: refused – a tour is recording on the Pixel (RecordingService). No install now (owner rule)."; exit 3
-    fi
-  else echo "device: ⚠ adb not found – could not check for a running tour"; fi
+[ "$dev" = usb ] && [ -z "$SERIAL" ] && { echo "device: usb needs --serial <serial> (adb devices -l)" >&2; exit 2; }
+# the serials the command names (adb -s S / ANDROID_SERIAL=S)
+cmd_serials=$(printf '%s\n' "$*" | grep -oE -- '(-s[[:space:]]+|ANDROID_SERIAL=)[A-Za-z0-9._:-]+' | sed -E 's/^(-s[[:space:]]+|ANDROID_SERIAL=)//' | sort -u)
+never=$(grep -vE '^[[:space:]]*(#|$)' "$HOME/.config/onpath/device-never.txt" 2>/dev/null | tr -d '[:space:]' | grep -v '^$' || true)
+for s in $SERIAL $cmd_serials; do
+  if printf '%s\n' "$never" | grep -qxF -- "$s"; then echo "device: refused – this phone is never used by the agents (~/.config/onpath/device-never.txt)."; exit 3; fi
+done
+if [ "$dev" = usb ] && [ -n "$cmd_serials" ] && [ "$cmd_serials" != "$SERIAL" ]; then
+  echo "device: refused – the command names another phone than --serial."; exit 3
+fi
+if [ "$dev" != emulator ] && [[ " $* " =~ (adb[^|]*[[:space:]]install|installDebug|installRelease) ]]; then
+  target=${SERIAL:-$cmd_serials}
+  if [ -z "$target" ] || [ "$(printf '%s\n' "$target" | wc -l)" != 1 ]; then
+    echo "device: refused – an install needs exactly one phone serial (adb -s S / --serial S): could not check for a running tour."; exit 3
+  fi
+  if ! command -v adb >/dev/null; then echo "device: refused – adb not found: could not check for a running tour."; exit 3; fi
+  svc=$(adb -s "$target" shell dumpsys activity services com.onpath.app 2>/dev/null); src=$?
+  if [ $src != 0 ] || ! printf '%s' "$svc" | grep -q "ACTIVITY MANAGER"; then
+    echo "device: refused – could not ask $target whether a tour is recording."; exit 3
+  fi
+  if printf '%s' "$svc" | grep -q RecordingService; then
+    echo "device: refused – a tour is recording on that phone (RecordingService). No install now (owner rule)."; exit 3
+  fi
 fi
 
 mkdir -p "$WORK" 2>/dev/null
 LOCK=$WORK/$dev.lock
+[ "$dev" = usb ] && LOCK=$WORK/usb-$SERIAL.lock
 if ! command -v flock >/dev/null; then echo "device: ⚠ flock missing – running without the $dev lock"; exec "$@"; fi
 # an adb server started by the command would inherit fd 8 and keep the lock after we end: start it before
 command -v adb >/dev/null && { adb start-server >/dev/null 2>&1 || true; } # expected: adb missing → the command fails itself
