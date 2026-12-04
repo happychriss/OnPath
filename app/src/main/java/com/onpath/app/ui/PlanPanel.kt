@@ -182,6 +182,8 @@ data class PlanUi(
     val dayHead: DayHeadUi? = null,
     /** The route's offline state on the PLANEN tab ("Ohne Netz ✓ / ⟳ / ⚠"); null = no route. */
     val offline: com.onpath.app.domain.OfflineReady.State? = null,
+    /** „Los geht's“ checks the route's maps first: a spinner in the button. */
+    val starting: Boolean = false,
 ) {
     /** What Start does (the shown track has its own panel): navigate the line, wait for it, or only record. */
     val start: PlanStart get() = PlanStart.of(trackPoints = null, hasRoute = route != null, pointCount = pointCount)
@@ -515,7 +517,9 @@ private fun GoButton(ui: PlanUi, cb: PlanCallbacks) {
     val full = primaryLabel(ui)
     Button(colors = ActionButtons.planGo(), onClick = { goClick(ui, cb) }, enabled = ui.tourRunning || ui.canStart,
         modifier = Modifier.fillMaxWidth().heightIn(min = PlanFoot.HEIGHT).semantics { contentDescription = full }) {
-        Icon(goIcon(ui), null, Modifier.size(22.dp))
+        // the map check before the start runs (Pixel 7, 2026-12-04: a tap must never look like nothing)
+        if (ui.starting) androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), color = androidx.compose.ui.graphics.Color.White, strokeWidth = 2.5.dp)
+        else Icon(goIcon(ui), null, Modifier.size(22.dp))
         Spacer(Modifier.width(8.dp))
         Text(goLabel(ui), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false,
             modifier = Modifier.clearAndSetSemantics { })

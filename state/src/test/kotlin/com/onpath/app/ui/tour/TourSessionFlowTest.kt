@@ -677,6 +677,29 @@ class TourSessionFlowTest {
         assertEquals("abcde", filesNow())
     }
 
+    /**
+     * Pixel 7, 2026-12-04 („Jetzt gerade auf dem Handy passiert nichts bei Los geht's“): a check that does not answer must not make every
+     * later tap silent – a tap while it runs asks again, says it is checking, and only the newest answer counts.
+     */
+    @Test fun aCheckThatNeverAnswersDoesNotSwallowTheNextTap() {
+        create(); routeNow = routeFor(plan.points.toList()); mapsHold = true
+        var t = 1_000_000L; session.clock = { t }
+        ui { session.startNavigation() }
+        val lost = mapsDone!!
+        assertTrue("it says it is checking", session.startChecking)
+        t += 1_000; ui { session.startNavigation() }
+        assertEquals("a tap while it checks asks nothing new", 1, mapsAsked.size)
+        t += 4_000; ui { session.startNavigation() }
+        assertEquals("the check hung: the next tap asks again", 2, mapsAsked.size)
+        val newest = mapsDone!!
+        ui { lost(false) }
+        assertEquals("an old answer starts nothing", emptyList<String>(), actions())
+        mapsMissingNow = true
+        ui { newest(true) }
+        assertEquals(StartBox(straight = false, maps = StartMaps.MISSING), session.startBox)
+        assertFalse(session.startChecking)
+    }
+
     @Test fun allMapsThereStartsAtOnceWithoutABox() {
         create(); routeNow = routeFor(plan.points.toList())
         ui { session.startNavigation() }

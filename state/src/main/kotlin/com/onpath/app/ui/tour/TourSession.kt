@@ -148,7 +148,15 @@ class TourSession(
     /** The maps' part of the box, and the route / track it was looked up for: another one closes it. */
     private var mapsAsk by mutableStateOf<StartMaps?>(null)
     private var mapsFor: Any? = null
+    /** The running map check before the start: a token of its own per tap, so an answer that never came blocks no later tap (Pixel 7, 2026-12-04). */
     private var mapsChecking: Any? = null
+    /** A map check before the start runs: the button says it is busy, a second tap asks again. */
+    var startChecking by mutableStateOf(false); private set
+    private var checkAt = 0L
+    /** The clock of [checkStart] (tests set it). */
+    var clock: () -> Long = System::currentTimeMillis
+    /** A map check older than this (its own limit is 2 s) has hung: a new tap asks again. */
+    private val CHECK_HANG_MS = 4_000L
     /** The box before the start; null = none. */
     val startBox: StartBox? get() {
         val maps = mapsAsk?.takeIf { recState.value == null && mapsFor === (shown ?: route) }
@@ -164,11 +172,14 @@ class TourSession(
         val line = shown?.points ?: route?.points
         val straight = shown == null && planHasStraightLegs()
         if (of == null || line == null || line.size < 2) { if (straight) straightAsk = true else startNavigation(force = true); return }
-        if (mapsChecking === of) return
-        mapsChecking = of
+        // a tap while the check runs: it is checking (the button's spinner); one that did not answer in time blocks no later tap
+        if (mapsChecking != null && clock() - checkAt < CHECK_HANG_MS) { Problems.trace("tour", "Los geht's: the map check still runs"); return }
+        Problems.trace("tour", "Los geht's: maps of the route checked first" + if (mapsChecking != null) " (the last check did not answer – asked again)" else "")
+        val token = Any()
+        mapsChecking = token; startChecking = true; checkAt = clock()
         host.mapsMissing(line, activity, fresh = false) { missing ->
-            if (mapsChecking !== of) return@mapsMissing
-            mapsChecking = null
+            if (mapsChecking !== token) return@mapsMissing // a newer tap asked again: its answer counts
+            mapsChecking = null; startChecking = false
             if (recState.value != null) return@mapsMissing
             if (of !== (shown ?: route)) { checkStart(); return@mapsMissing } // the plan changed meanwhile: look again
             straightAsk = straight; mapsAsk = if (missing) StartMaps.MISSING else null; mapsFor = of
