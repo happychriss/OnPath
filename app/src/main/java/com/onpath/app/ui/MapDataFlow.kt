@@ -424,7 +424,7 @@ class MapDataFlow(
             }
             Problems.info("cells", "Multi-day tour: ${day.size} area(s) of the day, ${rest.size} behind it, ${asked.size} newly asked for")
         }
-        safeRouting("multi-day") { for (l in listOf(dayLine, line)) routingData.ensure(com.onpath.app.data.RoutingTiles.forLine(l, com.onpath.app.cells.TourCorridor.CORRIDOR_M)) }
+        scope.launch { val keys = com.onpath.app.data.CorridorKeys.offMain(listOf(dayLine, line), com.onpath.app.cells.TourCorridor.CORRIDOR_M) ?: return@launch; safeRouting("multi-day") { keys.forEach { routingData.ensure(it) } } } // the walk off the main thread (S10 2026-12-04: 675 ms), the day's parts first
         return asked
     }
 
