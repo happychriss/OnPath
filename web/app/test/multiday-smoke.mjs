@@ -395,6 +395,31 @@ async function run(lang, viewport, shotPrefix) {
   await page.evaluate(() => document.getElementById('undo').click()); // (a phone: the full sheet may cover the undo pill)
   await waitView(() => window.__days.lastView?.days === 3, 'undo of N +');
   check((await view()).days === 3, 'undo takes N + back');
+  // the „Wander-/Radrouten folgen“ level belongs to the whole trip (Chriss 2026-12-02 22:15): another level routes the
+  // whole trip again with it, the days and the night stay, the trip is to save; the level back = saved again
+  if (viewport.width > 700) {
+    const levelOf = () => page.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
+    const fpBefore = await page.evaluate(() => window.__engine.call('routingInfo'));
+    const pick = async (l) => {
+      await page.click('#activityChip');
+      await page.click(`#trailsRow [data-trails="${l}"]`);
+      await page.click('#activityChip');
+      await page.waitForFunction((l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, { timeout: 15_000 }).catch(() => {});
+      await page.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 120_000 }).catch(() => {});
+      await page.waitForTimeout(800);
+    };
+    const before = await page.evaluate(() => window.__engine.parse(location.hash.slice(1)));
+    await pick(2);
+    const after = await page.evaluate(() => window.__engine.parse(location.hash.slice(1)));
+    const fpMore = await page.evaluate(() => window.__engine.call('routingInfo'));
+    check(await levelOf() === 2 && fpMore !== fpBefore, `another level: the whole trip routes with it (level ${await levelOf()}, profile changed: ${fpMore !== fpBefore})`);
+    check(after?.tour?.days === before?.tour?.days && JSON.stringify(Object.keys(after?.tour?.nights ?? {})) === JSON.stringify(Object.keys(before?.tour?.nights ?? {})),
+      `another level: the days and the night stay (${before?.tour?.days} → ${after?.tour?.days})`);
+    check(await page.$eval('#menuSavePlan', (b) => b.dataset.state) === 'dark', 'another level on the saved trip: Speichern again');
+    await pick(1);
+    await page.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'done', null, { timeout: 30_000 }).catch(() => {});
+    check(await page.$eval('#menuSavePlan', (b) => b.dataset.state) === 'done', 'the saved level again: saved');
+  }
 
   // 11 · a normal point's menu (owner 2026-11-18): „Übernachtung hier“ first – not on the start; the point turns blue
   await page.keyboard.press('Escape');
