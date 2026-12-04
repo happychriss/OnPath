@@ -585,140 +585,6 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "settings_privacy_lead": {
-    "area": "Settings · Privacy",
-    "context": "First line of the privacy page (bold)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_tracks": {
-    "area": "Settings · Privacy",
-    "context": "Second paragraph of the privacy page: what stays on the phone, what goes to the paired browser (plan sync). Wording approved by the owner 2026-10-30",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_what": {
-    "area": "Settings · Privacy",
-    "context": "Heading of the list of data flows (what → to whom · when)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_maps_what": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 1: what is sent",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_maps_to": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 1: to whom (after →)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_when_maps": {
-    "area": "Settings · Privacy",
-    "context": "Data flows 1 and 2: when",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_routing_what": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 2: what is sent (to brouter.de)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_search_what": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 3: what is sent by the online place search",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_search_to": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 3: to whom. %1$s = name of the search service",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_search_when": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 3: when",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_update_what": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 4: what (to GitHub)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_update_when": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 4: when",
-    "priority": 2,
-    "confidence": "bitte prüfen",
-    "doubt": "Names the German button \"Nach Updates suchen\""
-  },
-  "settings_privacy_link_what": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 5: what (to Google)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_link_when": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 5: when",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_tap_what": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 6: what (to Google Maps)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_tap_when": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 6: when – names the button of the place card",
-    "priority": 2,
-    "confidence": "bitte prüfen",
-    "doubt": "Must match the German button label of the place card"
-  },
-  "settings_privacy_web_what": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 7: what",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_web_to": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 7: to whom",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_web_when": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 7: when",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_diag_what": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 8: what",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_diag_to": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 8: to whom",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_diag_when": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 8: when",
-    "priority": 2,
-    "confidence": "sicher"
-  },
   "settings_about_devtools_on": {
     "area": "Settings · About",
     "context": "After tapping the version 7 times",
@@ -863,37 +729,6 @@
     "confidence": "bitte prüfen",
     "doubt": "\"Abgleich\" vs \"Sync\"",
     "max": 28
-  },
-  "settings_privacy_sync_what": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 9: what (plan sync)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_sync_to": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 9: to whom",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_sync_when": {
-    "area": "Settings · Privacy",
-    "context": "Data flow 9: when",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "settings_privacy_sync_title": {
-    "area": "Settings · Privacy",
-    "context": "Heading of the plan sync paragraph (docs/design/web-sync.md §12; same text on the website)",
-    "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_sync_text": {
-    "area": "Settings · Privacy",
-    "context": "Plan sync paragraph (web-sync.md §12; the website's privacy notice says the same)",
-    "priority": 1,
-    "confidence": "bitte prüfen",
-    "doubt": "Must match the website text"
   },
   "settings_nav_junction_off": {
     "area": "Settings → Navigation",
@@ -1040,5 +875,197 @@
     "priority": 1,
     "confidence": "sicher",
     "max": 40
+  },
+  "settings_privacy_intro": {
+    "area": "Settings · Privacy",
+    "context": "Top of the privacy page, three sentences (captain 2026-12-04, privacy by activity)",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_auto": {
+    "area": "Settings · Privacy",
+    "context": "Sub-heading: activities that send something by themselves",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_yours": {
+    "area": "Settings · Privacy",
+    "context": "Sub-heading: activities that send something only when the user starts them",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_more": {
+    "area": "Settings · Privacy",
+    "context": "Sub-heading above device backup, IP address and the full notice",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_maps": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): loading maps; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_maps_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – loading maps",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_routing": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): loading route data (brouter.de); tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_routing_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – loading route data (brouter.de)",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_update": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): the daily update check; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_update_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – the daily update check",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_search": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): online search; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_search_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – online search",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_sync": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): pairing with the browser (plan sync); tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_sync_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – pairing with the browser (plan sync)",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_live": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): live location sharing; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_live_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – live location sharing",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_shared": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): sharing a place from Google Maps into OnPath; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_shared_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – sharing a place from Google Maps into OnPath",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_link": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): tapping a link out of the app; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_link_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – tapping a link out of the app",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_diag": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): sharing the diagnostics file; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_diag_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – sharing the diagnostics file",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_det_maps": {
+    "area": "Settings · Privacy",
+    "context": "Details under the row settings_privacy_act_maps (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_det_routing": {
+    "area": "Settings · Privacy",
+    "context": "Details under the row settings_privacy_act_routing (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_det_update": {
+    "area": "Settings · Privacy",
+    "context": "Details under the row settings_privacy_act_update (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_det_search": {
+    "area": "Settings · Privacy",
+    "context": "Details under the row settings_privacy_act_search (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_det_sync": {
+    "area": "Settings · Privacy",
+    "context": "Details under the row settings_privacy_act_sync (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_det_live": {
+    "area": "Settings · Privacy",
+    "context": "Details under the row settings_privacy_act_live (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_det_shared": {
+    "area": "Settings · Privacy",
+    "context": "Details under the row settings_privacy_act_shared (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_det_link": {
+    "area": "Settings · Privacy",
+    "context": "Details under the row settings_privacy_act_link (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_det_diag": {
+    "area": "Settings · Privacy",
+    "context": "Details under the row settings_privacy_act_diag (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_own_backup": {
+    "area": "Settings · Privacy",
+    "context": "Under „Außerdem“, before the device backup: the app's own backup folder (backup/Backups, captain 2026-12-04)",
+    "priority": 1,
+    "confidence": "sicher"
   }
 }

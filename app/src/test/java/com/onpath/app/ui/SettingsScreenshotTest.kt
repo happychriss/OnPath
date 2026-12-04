@@ -2,7 +2,10 @@ package com.onpath.app.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredHeight
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -48,7 +51,7 @@ class SettingsScreenshotTest {
     private fun Screen(page: SettingsPage?, offline: OfflineMapsUi = OfflineMapsUi(true, areas, wifiOnly = false,
         waiting = WaitingDownloads(2, 0, 60L * 1_048_576)), devTools: Boolean = false, seenMs: Long = now,
         demo: DemoUi? = null, sync: SyncUi = SyncUi(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 3 * 86_400_000L),
-        phone: com.onpath.app.setup.PhoneState? = null, licencesOpen: Boolean = false, problemsOpen: Boolean = false, mapsUnfolded: Boolean = false,
+        phone: com.onpath.app.setup.PhoneState? = null, licencesOpen: Boolean = false, privacyOpen: Boolean = false, problemsOpen: Boolean = false, mapsUnfolded: Boolean = false,
         onTheWay: Boolean = false, activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE) = OnPathTheme {
         SettingsScreen(
             AppSettings(hiddenPoiKinds = PoiKinds.defaultHidden, offRouteM = 40), {},
@@ -75,6 +78,7 @@ class SettingsScreenshotTest {
                 "org.maplibre.gl:android-sdk-geojson:6.0.1", "androidx.compose.ui:ui:1.7.6", "androidx.core:core:1.15.0",
                 "org.jetbrains.kotlin:kotlin-stdlib:2.2.10", "com.squareup.okhttp3:okhttp:4.12.0")),
             licencesOpen = licencesOpen,
+            privacyOpen = privacyOpen,
             now = now,
             onTheWay = onTheWay,
             activity = activity,
@@ -190,11 +194,34 @@ class SettingsScreenshotTest {
             screenWidth = 1024, screenHeight = 5200, xdpi = 428, ydpi = 428, density = Density.create(420)))
         paparazzi.snapshot { Screen(SettingsPage.LEGAL, licencesOpen = true) }
     }
-    /** Privacy (A-020) in full, down to the website link: device backup, IP line, update check, search, Google short link, address service. */
-    fun privacyFull() {
+    /** Privacy by activity (captain 2026-12-04), whole page down to the website link: rows closed. */
+    fun privacyFull() = privacyByAction(open = false, height = 4200)
+    /**
+     * Privacy by activity with every row open ([open]) – today's details under each activity; [height] in px for the whole
+     * page, [fontScale] for the large-font pictures.
+     */
+    fun privacyByAction(open: Boolean, height: Int, fontScale: Float = 1f) {
         paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
-            screenWidth = 1024, screenHeight = 6200, xdpi = 428, ydpi = 428, density = Density.create(420)))
-        paparazzi.snapshot { Screen(SettingsPage.PRIVACY) }
+            screenWidth = 1024, screenHeight = height, xdpi = 428, ydpi = 428, density = Density.create(420), fontScale = fontScale))
+        paparazzi.snapshot { Screen(SettingsPage.PRIVACY, privacyOpen = open) }
+    }
+    /**
+     * Piece [part] (from 0) of the same page drawn [height] px tall, seen through a phone-sized window of [window] px
+     * (pieces overlap by 200 px) – Paparazzi shrinks a picture taller than 1000 px, so a long page is shown in pieces.
+     */
+    fun privacyByActionPart(open: Boolean, height: Int, part: Int, fontScale: Float = 1f, window: Int = 2400) {
+        paparazzi.unsafeUpdateConfig(deviceConfig = DeviceConfig.PIXEL_5.copy(
+            screenWidth = 1024, screenHeight = window, xdpi = 428, ydpi = 428, density = Density.create(420), fontScale = fontScale))
+        paparazzi.snapshot {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            Box(Modifier.fillMaxSize()) {
+                Box(Modifier.wrapContentHeight(androidx.compose.ui.Alignment.Top, unbounded = true)
+                    .requiredHeight(with(d) { height.toDp() })
+                    .offset(y = with(d) { (-(window - 200) * part).toDp() })) {
+                    Screen(SettingsPage.PRIVACY, privacyOpen = open)
+                }
+            }
+        }
     }
 
     // Browser sync (plan sync with the web planner, A-007)
