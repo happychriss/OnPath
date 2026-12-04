@@ -759,8 +759,6 @@ class MapDataFlow(
     // ---------------- background downloads: visible and stoppable (owner) ----------------
 
     private val bgProgress = BackgroundProgress()
-    /** The strip / chip was tapped: what loads in the background, with "Cancel all". */
-    var downloadDetailsOpen by mutableStateOf(false)
     /** Plan: a message box, the quiet pill or the download chip is on screen (hints below the search bar move down). */
     var backgroundStripShown by mutableStateOf(false); var topBoxShown by mutableStateOf(false) // a message box / notice pill stands there (not only the sign)
     /** Bottom of that box / pill / chip below the status bar in dp (measured); hints go below it. */
@@ -850,7 +848,6 @@ class MapDataFlow(
         safeRouting("cancel all") { routingData.cancel() }
         loadModalFor = emptySet(); routingModal = false; multiDayModal = false; background.clear()
         cellJob = null
-        downloadDetailsOpen = false
     }
 
     /** Map cell triggers never break planning: a failure is logged, planning goes on. */

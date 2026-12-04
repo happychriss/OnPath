@@ -467,7 +467,6 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
         onAllowLocation = acted(onRequestLocation))
     // a map answer / problem (mobile data, failed, offline …) – no second map card in the plan sheet
     val notice = mapNotice(cellCard)
-    val bg = rememberBackgroundDownload(vm)
     val here = vm.mapData.hereAsk
     val syncNote = vm.syncNote
     val upd = vm.updates.update as? AppViewModel.UpdateState.Available
@@ -505,7 +504,6 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
         MapNoticePill(placed.pill, Modifier.align(Alignment.TopCenter).modeEdge(ModeEdge.TOP).statusBarsPadding()
             .padding(top = top.dp, start = 16.dp, end = 16.dp).measured(top))
     } // background loads show no sign on the Plan map (Chriss 2026-11-29: nobody waits for them), only a map sent there does (F-PLAN-33) – Settings → Offline maps lists them
-    BackgroundDownloadDetails(vm, bg)
 }
 
 /** The plan-blue "Weiter geht's" (owner 2026-11-06, C; blue since 2026-11-12): back to Navigate; a paused recording goes on (as "Weiter" did). */
