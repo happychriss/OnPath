@@ -67,6 +67,36 @@ routing data for the whole trip ≈170 MB (three files), for a day roughly 1–2
 cancel (LegCache, `Planner.kt:51–52, 152–167`), only the running leg is lost; the background run never cancels today
 (`SyncedRoutingSlice.kt:110–113`). Tag 10 is useful in both ways.
 
+### Night decision (captain 04.12. 22:50 UTC, on the owner's word 22:43: "gründlich, alle varianten durchdenken, welche möglichkeiten habe ich im browser, was kommt beim handy an, auch die änderung bauen, mit browser info fürs handy")
+
+One sentence: **what the browser already knows it sends along; the phone works out only what it needs itself – the opened
+day; where the information is missing the phone does what it does today, in the background (rule 1).**
+
+What a multi-day trip needs on the phone, and where it comes from:
+
+| Need | Today | From now on |
+| --- | --- | --- |
+| where each day ends | open ends (plan code tag 9) | unchanged |
+| km / ↑ / ↓ / time per day | whole-trip routing on the phone | **day numbers**, plan code tag 10 (travels in sync, link, QR) |
+| which maps and routing parts all days need (offline, MD-11), map clean-up, preview | the whole trip's routed line | **overview line**: the browser's routed line thinned out, in the sync item only (too big for a link / QR) |
+| the day's exact route, turn by turn | cut out of the whole line | the phone routes the opened day (as it already does when a day is opened as the plan) |
+
+Why this and not way X bare or way Y: bare X loses offline maps for the later days (robust and offline come first); Y keeps
+8 minutes of routing and 170 MB of routing data for something the browser has already worked out. The overview line gives
+the corridor, the clean-up guard and the preview with one thing and needs no key per day and no owner mark.
+
+Rules for the two new pieces (the same for both): derived data, not content (`sameContent` ignores them); they belong to
+the points – any change of points, days, activity or level drops them; the phone passes them on unchanged and never
+writes them. A day with a stretch that has no route has no numbers, and the overview line has a gap there (rule 2).
+
+Fallback, one path only: a trip without day numbers or overview line (old planner, link, QR, numbers dropped after an edit
+on the phone) is routed by the phone as today – in the background, giving way (rule 1), the opened day first. No third way.
+
+Read before write: the app and the planner first learn to read tag 10 and the overview line, then the planner writes them.
+
+Choices taken for the night on branches (the owner sees pictures on 05.12., his cards stay open): no-way legs = option 1
+(hint instead of the day table, dotted line, re-run by itself); wait box = A (one box with steps); wordings are proposals.
+
 ## Order of work
 
 1. Rule 1 (donald): the smallest change with the biggest effect – background routing and the reach probe give way.
