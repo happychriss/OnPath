@@ -107,8 +107,8 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
     fun setFavourite(id: Long, favourite: Boolean): Boolean { write(); return exec("UPDATE tours SET favourite=? WHERE id=?", if (favourite) 1 else 0, id) > 0 }
 
     private fun point(id: Long, seq: Int, seg: Int, p: TrackPoint, acc: Float?) =
-        exec("INSERT INTO points(tour_id, seq, seg, lat, lon, ele, time, acc) VALUES (?,?,?,?,?,?,?,?)", id, seq, seg, p.lat, p.lon, p.ele, p.timeMs,
-            acc?.takeIf { it.isFinite() }?.toDouble())
+        exec("INSERT INTO points(tour_id, seq, seg, lat, lon, ele, time, acc, way) VALUES (?,?,?,?,?,?,?,?,?)", id, seq, seg, p.lat, p.lon, p.ele, p.timeMs,
+            acc?.takeIf { it.isFinite() }?.toDouble(), p.way?.code())
 
     /** [TourDb.appendPoint]: throws when the write fails (a silent failure would lose the track unnoticed). */
     fun appendPoint(tourId: Long, seq: Int, seg: Int, p: TrackPoint, accuracyM: Float? = null) { write(); point(tourId, seq, seg, p, accuracyM) }
@@ -203,7 +203,7 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
     }
 
     /** [TourDb.loadSegments]. */
-    fun loadSegments(id: Long): List<List<TrackPoint>> = db.prepareStatement("SELECT seg, lat, lon, ele, time FROM points WHERE tour_id=? ORDER BY seq").use { st ->
+    fun loadSegments(id: Long): List<List<TrackPoint>> = db.prepareStatement("SELECT seg, lat, lon, ele, time, way FROM points WHERE tour_id=? ORDER BY seq").use { st ->
         st.setLong(1, id)
         st.executeQuery().use { r ->
             val out = ArrayList<MutableList<TrackPoint>>()
@@ -213,7 +213,7 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
                 if (seg != last) { out += ArrayList<TrackPoint>(); last = seg }
                 val ele = r.getDouble(4).takeIf { !r.wasNull() }
                 val time = r.getLong(5).takeIf { !r.wasNull() }
-                out.last() += TrackPoint(r.getDouble(2), r.getDouble(3), ele, time)
+                out.last() += TrackPoint(r.getDouble(2), r.getDouble(3), ele, time, com.onpath.app.routing.WayAttrs.parse(r.getString(6)))
             }
             out
         }

@@ -43,6 +43,13 @@ interface PlanStore {
     var savedAnchorsJson: String?
         get() = null
         set(_) {}
+    /**
+     * The profile the saved route had ([PlanDocument.profile]: activity, T level, marked-trails level); null = none written. A store
+     * that does not keep it loses only the "unsaved" mark of another profile after a restart.
+     */
+    var savedProfile: String?
+        get() = null
+        set(_) {}
 }
 
 /**
@@ -248,8 +255,20 @@ class PlanDocument(
         val own = RouteRules.isUnsaved(points, savedPoints)
         if (own) return true
         val saved = savedAnchors
-        return anchorRev >= 0 && saved != null && linked && session.anchorSet != saved
+        if (anchorRev >= 0 && saved != null && linked && session.anchorSet != saved) return true
+        // another activity, T level or marked-trails level is another route (Chriss 2026-11-29 21:43, 2026-12-02 21:55)
+        val was = savedProfile
+        return was != null && linked && profile()?.let { it != was } == true
     }
+
+    /**
+     * The plan's profile now as one text – activity, T level, marked-trails level, what decides the line; null = not known. The
+     * view model sets it ([com.onpath.app.ui.plan.PlanRouteSlice]); none set: the profile never makes the plan unsaved.
+     */
+    var profile: () -> String? = { null }
+
+    /** [profile] when the plan was last saved / loaded ([setSaved]; the snap's [relinking] keeps it). */
+    private var savedProfile: String? by mutableStateOf(store.savedProfile)
 
     private var relink = false
     /** Runs [block] (the snap's / a rename's [setSaved]): that is no save – the saved detour points stay what they were. */
@@ -259,7 +278,9 @@ class PlanDocument(
     fun setSaved(name: String?, id: Long, points: List<GeoPoint>?) {
         linkName = name; linkId = id; savedPoints = points
         if (!relink || points == null) savedAnchors = if (points != null) session.anchorSet else null
+        if (!relink || points == null) savedProfile = if (points != null) profile() else null
         store.savedName = name; store.savedId = id; store.savedPoints = points
+        store.savedProfile = savedProfile
         storeSavedAnchors()
         onLinked?.invoke(id)
     }

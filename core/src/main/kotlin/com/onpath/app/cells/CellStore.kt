@@ -53,6 +53,7 @@ class CellStore(
     /** Tests only: runs after the generation folders were listed and before they are read (a clean-up racing a reader). */
     var afterList: ((List<String>) -> Unit)? = null
     val root = File(dataDir, "cells")
+    private val poiJoin = PoiTilesJoin(dataDir)
     val storeDir = File(root, "store")
     val downloadDir = File(root, "download")
     val addressesDir = File(dataDir, "addresses")
@@ -273,8 +274,14 @@ class CellStore(
                 (cur?.dir?.let { File(it, PoiTiles.FILE).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() } + MARGIN
             val free = freeSpace(storeDir)
             if (free < need) throw StoreException(Txt.s(Res.string.maps_err_store_space, need / MB, free / MB))
-            // the pieces' bytes: what [need] counts without the margin; [inPieces] = the pieces that are in
-            val work = (need - MARGIN).coerceAtLeast(1L)
+            // the pieces' bytes: what [need] counts without the margin, the POI tiles by their cost ([poiWork]);
+            // [inPieces] = the pieces that are in
+            val poiEstimate = (cur?.dir?.let { File(it, PoiTiles.FILE).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() }
+            val poiWork = poiJoin.poiTilesWork(cur, region, keptIds, add)
+            // the POIs' GeoJSON is parsed and written again: it counts POI_MERGE_COST per byte (need counts it once)
+            val poiMergeBytes = (cur?.dir?.let { File(it, POIS).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() } +
+                (if (POIS in region) File(dataDir, POIS).length() else 0L)
+            val work = (need - MARGIN - poiEstimate + poiWork + (POI_MERGE_COST - 1) * poiMergeBytes).coerceAtLeast(1L)
             var inPieces = 0L
             var told = false
             fun tell(d: Long) { try { progress((inPieces + d).coerceAtMost(work), work) } catch (e: Exception) {
@@ -323,19 +330,20 @@ class CellStore(
                     val c = d.manifest.cell
                     inputs += GeoJsonMerge.Input(f) { lat, lon -> CellId.at(lat, lon) == c }; owners += c
                 }
+                val pin = inputs.sumOf { it.file.length() }
                 if (inputs.isNotEmpty()) {
                     val out = File(tmp, POIS)
-                    val r = GeoJsonMerge.merge(inputs, out)
+                    val r = GeoJsonMerge.merge(inputs, out) { b -> tell(minOf(b, pin) * POI_MERGE_COST) }
                     if (r.skipped > 0) Problems.warn("cells", "${r.skipped} points of interest without coordinates left out of the map")
                     files[POIS] = out.length()
                     r.bytesPerInput.forEachIndexed { i, b -> owners[i]?.let { c -> bytes.getOrPut(c) { HashMap() }[POIS] = b } }
                 }
-                inPieces += inputs.sumOf { it.file.length() }; tell(0)
+                inPieces += pin * POI_MERGE_COST; tell(0)
             }
             // POIs as vector tiles (PoiTiles): kept cells' tiles copied from the previous generation, the rest encoded
             // here. Robust first: a failure leaves the map with the GeoJSON POIs (style fallback), never without a map.
             val poiTilesFailed = try {
-                poiTiles(tmp, cur, region, keptIds, allIds, add)?.let { (size, per) ->
+                poiJoin.poiTiles(tmp, cur, region, keptIds, allIds, add) { d -> tell(minOf(d, poiWork)) }?.let { (size, per) ->
                     files[PoiTiles.FILE] = size
                     per.forEach { (c, b) -> bytes.getOrPut(c) { HashMap() }[PoiTiles.FILE] = b }
                 }
@@ -382,58 +390,6 @@ class CellStore(
         g.cells.isNotEmpty() && !g.poiTilesFailed && File(g.dir, POIS).isFile &&
             (!File(g.dir, PoiTiles.FILE).isFile || g.poiTilesVersion < PoiTiles.VERSION)
     } ?: false
-
-    /**
-     * Writes [tmp]/pois.pmtiles. Inputs like the tile layers: the region package's POIs outside every cell, the kept
-     * cells' tiles of the previous generation (its GeoJSON when it has no tiles yet), each added cell's GeoJSON.
-     * Returns (file size, bytes per added cell), null when there are no POIs.
-     */
-    private fun poiTiles(tmp: File, cur: Generation?, region: Map<String, String>, keptIds: Set<CellId>, allIds: Set<CellId>,
-                         add: List<Download>): Pair<Long, Map<CellId, Long>>? {
-        val work = File(tmp, ".poi-work")
-        val inputs = ArrayList<PmTiles.Input>()
-        val owners = ArrayList<CellId?>()
-        val parts = ArrayList<File>()
-        fun encode(src: File, keep: (Double, Double) -> Boolean): File? {
-            val f = File(tmp, ".poi-part-${parts.size}.pmtiles").also { parts += it }
-            return PoiTiles.build(listOf(PoiTiles.Input(src, keep)), f, work)?.let { f }
-        }
-        try {
-            if (POIS in region) encode(File(dataDir, POIS)) { lat, lon -> CellId.at(lat, lon)?.let { it !in allIds } ?: false }
-                ?.let { inputs += PmTiles.Input(it) { _, _, _ -> true }; owners += null }
-            val prev = cur?.dir?.takeIf { keptIds.isNotEmpty() }
-            // tiles of an older PoiTiles.VERSION are encoded again from the previous generation's GeoJSON
-            val prevTiles = prev?.let { File(it, PoiTiles.FILE) }?.takeIf { it.isFile && (cur?.poiTilesVersion ?: 0) >= PoiTiles.VERSION }
-            if (prevTiles != null) {
-                inputs += PmTiles.Input(prevTiles) { z, x, y -> CellId.ofTile(z, x, y)?.let { it in keptIds } ?: false }; owners += null
-            } else prev?.let { File(it, POIS) }?.takeIf { it.isFile }?.let { f ->
-                encode(f) { lat, lon -> CellId.at(lat, lon)?.let { it in keptIds } ?: false }
-                    ?.let { inputs += PmTiles.Input(it) { _, _, _ -> true }; owners += null }
-            }
-            for (d in add) {
-                val c = d.manifest.cell
-                val own = File(d.dir, POIS).takeIf { it.isFile }
-                // POIs left to the installed version: its tiles of the previous generation, as for a kept cell
-                val prevOf = if (own == null && d.reuse != null && POIS in d.reuse.names) cur?.dir else null
-                val tiles = prevOf?.let { File(it, PoiTiles.FILE) }?.takeIf { it.isFile && (cur?.poiTilesVersion ?: 0) >= PoiTiles.VERSION }
-                if (tiles != null) { inputs += PmTiles.Input(tiles) { z, x, y -> c.ownsTile(z, x, y) }; owners += c }
-                else (own ?: prevOf?.let { File(it, POIS) }?.takeIf { it.isFile })?.let { f ->
-                    encode(f) { lat, lon -> CellId.at(lat, lon) == c }
-                        ?.let { inputs += PmTiles.Input(it) { z, x, y -> c.ownsTile(z, x, y) }; owners += c }
-                }
-            }
-            if (inputs.isEmpty()) return null
-            val out = File(tmp, PoiTiles.FILE)
-            val r = PmTiles.merge(inputs, out, metadataJson = PoiTiles.METADATA) ?: return null
-            val size = PmTiles.verify(out).let { out.length() }
-            val per = HashMap<CellId, Long>()
-            r.bytesPerInput.forEachIndexed { i, b -> owners[i]?.let { per[it] = b } }
-            return size to per
-        } finally {
-            work.deleteRecursively()
-            parts.forEach { it.delete() }
-        }
-    }
 
     // ------------------------------------------------------------------------------------------- reuse for a new version
 
@@ -783,6 +739,14 @@ class CellStore(
         private const val MB = 1_048_576L
         /** Kept free besides the new generation (the phone needs room to work). */
         const val MARGIN = 32L * MB
+        /**
+         * A byte of POI GeoJSON encoded as tiles ([PoiTiles]) costs about this many bytes of map layers merged – the
+         * join's progress weights it so (measured on donald 2026-12-03, cell 10-531-342: 16 MB of layers in 170 ms,
+         * 3.2 MB of POIs in 313 ms → ~9). Without it the POI part was a few percent of the bar and stood at 99 %.
+         */
+        const val POI_COST = 9L
+        /** A byte of POI GeoJSON merged into the generation's pois.geojson (parsed + written once): a third of [POI_COST]. */
+        const val POI_MERGE_COST = 3L
 
         /**
          * Metadata of the joined archive: the first input's, with `vector_layers` united by id (a cell may lack a

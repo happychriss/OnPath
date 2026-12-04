@@ -9,8 +9,10 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [laptop] (donald 2026-12-03, Chriss 22:43 / 22:46): parity „app only“ – the Plan walk reminder during a tour (`PlanWalkWatch`, `ModeQuiet.PLAN_WALK_REMINDER`, `WalkReminders`; the planner records no tours), the lock-screen line `nav_notif_paused_in_plan` „Aufnahme läuft · du bist im Plan“, `daypick_ridden` „✓ gemacht“ / „✓ done“, `plan_navigate_track_for` „Dieser Tour folgen“ (the planner shows none of them). `PlanWalkWatch.kt` is a new shared file (recorded in parity.json).
+- → [laptop] (donald 2026-12-02, fix/texts-vision, Chriss 22:04–22:10): parity „app only“ for all of these – the location's second sentence („…, außer du teilst sie oder planst am Computer“, setup_first_loc_why + setup_loc_why), „Welchen Tag möchtest du öffnen?“, msg_update_tour_text „Weiter“, settings_sum_pace „passt sich unterwegs an“, the browser row's wait sign (variant A), the setup buttons at font 2.0. No key is used in web/; nothing for the planner. Read and keep.
 - → [laptop] (donald 2026-12-02, captain, HP off): `web/parity.json` – 9 mirror lines updated for the app clean-up e6ab2612d (Screens, MapFooter, TourBar, RoutesHead, ActivityFilter, SetFilterChip, Favourites, DayPickCard, MapWaitRules): only code without callers + comments, nothing visible, the planner needs nothing. Read and keep.
-- → [laptop] (donald 2026-12-02, captain go, HP off): web/ changed for the 429 limits – `web/host/src/maps.js` MAX_STATUS_IDS 40 (requests stay 12), `web/app/src/areas.ts` polls status in chunks of 40. No control changed, parity.json untouched. Doorman 429 can now carry quota "ip-day" + retry_at.
+- → [laptop] (donald 2026-12-02, captain go, HP off): web/ changed for the 429 limits – `web/host/src/maps.js` MAX_STATUS_IDS 40 (requests stay 12), `web/app/src/areas.ts` polls status in chunks of 40. No control changed, parity.json untouched. Doorman 429 carries code rate/queue/ip-day. Parity (owner 2026-12-02 1B/2B/3A): app CellApi.busyText = planner areas.ts busyText, texts maps_err_pause / _quota_day / _queue_full; maps_err_busy gone.
 - → [donald|laptop] **Web parity has one owner (captain 2026-11-28 10:32):** only the HP planner thread (one helper) updates `web/parity.json` / mirrors and deploys the planner. donald never pushes under `web/` – it names the mirrored app files it changed in its done report (parity line); a red parity step on `main` is HP's to clear, not donald's.
 - → [cloud-web] (donald 2026-11-28, multi-day rebuild 2c5c034fe): website picture **M01** shows the whole-trip overview in the phone's plan sheet – it is gone (the phone guides one day). Replace M01 with the day sheet (`DayPickGermanTest_daySheet`); donald puts the new picture in `onpath.private/marketing/bilder/aktuell/`. Delete your tag when read.
 - → [donald] [laptop] (captain 2026-11-27 ~21:50, **owner's word**): `feat/next-round-2` goes to `main` now, no release (the Suchkategorie thread merges).… → [detail](items/2026-11-27-owner-s-word.md)
@@ -74,7 +76,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - ← [cloud-web] **A-022 words Plan · Tour · Route (owner decision 2026-11-03)** – for **donald** (app texts, ~60 DE + EN, glossary, screenshots) and **cloud-plan** (planner texts): Plan = what you plan and save, Tour = what you do / did, Route =… → [detail](items/2026-11-03-a-022-words-plan-tour-route-owner-decisi.md)
 
 ## In progress
-- [donald „Kartenserver-Limit“] **429 limits** (Chriss 2026-12-02 21:45, captain go): 1 doorman status/manifest via rate-limit binding, 2 new-build quota per IP+day, 3 planner status 40 ids (web/, HP off today). Test doorman first; production only on Chriss' own word.
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), on main ac9fb59b0. Parity open: app only; planner keeps chips, „Handy verbinden“.
 - [laptop] **parity, after the step bar lands** (owner 2026-11-27): mirror the wait window's step bar in the planner – `web/engine/…/WebWait.kt` + `web/app/src/waitengine.ts` (same rule from WaitProgress / WaitRules).
@@ -91,11 +92,11 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- **[donald] Gate misses web parity** (2026-12-02): `tools/ci/gate.sh` never runs `node web/parity/check.mjs`, so an app change that touches a mirrored file goes green locally and turns „Web planner“ red on main (e6ab2612d). Run it in the gate when a mirrored / watched file changed.
+- **[donald] Map store: `store.json` is written without fsync and not atomically** (captain 2026-12-03, robust first – own small job): `CellStore.apply` writes it with writeText before the folder rename; twice „g000020 unreadable“ (empty JSON) on the emulator, cause not proven. Use AtomicFiles (temp + fsync + rename).
+- **[donald] First map: the bar stands at 99 % while the generation is written** (E2E run 46983792388, PR 18 stays red/open, captain 2026-12-02): download done at 22 s, 99 % from 37.0 s to ready 56.5 s (19.5 s > 15 s) – g000001 17 MB written in 24.6 s on GitHub's emulator; no 429. Not tonight.
 - [laptop] **the level belongs to the whole trip** (Chriss 2026-12-02 22:15): in the planner a changed „Wander-/Radrouten folgen“ level on a multi-day trip recalculates and saves the whole trip, day ends stay; first check what the planner does today. The phone never changes a trip (a day with another level is saved as its own tour and points to the planner).
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
-- **Parity, open: the planner counts the marked-trails…** → [detail](items/2026-11-30-parity-open-the-planner-counts-the-marke.md)
-- **Parity, open: an old plan without a marked-trails…** → [detail](items/2026-11-30-parity-open-an-old-plan-without-a-marked.md)
+- **[laptop] Parity: another level is a new route** (Chriss 2026-12-02 21:55; app on `claude/project-thread-636ae7`, thread „Tag 4 …“) → [detail](items/2026-11-30-parity-open-the-planner-counts-the-marke.md)
 - **[laptop] Flaky: cells-smoke…** → [detail](items/2026-11-30-flaky-cells-smoke-d-429-one-line-in-the.md)
 - **[donald] `RoutingSpot` leftovers** (waiting 2026-11-30): unused in the app, the planner names its `DELAY_MS` – with HP.
 - **[donald] Enforce the test inputs** → [detail](items/2026-11-30-enforce-the-test-inputs.md)

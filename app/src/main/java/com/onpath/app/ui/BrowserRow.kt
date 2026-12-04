@@ -90,17 +90,27 @@ fun BrowserLanded(show: () -> Unit) {
     LaunchedEffect(e.landed) { if (e.landed != null) { show(); e.onLanded() } }
 }
 
-/** The row for [tab], nothing where it does not show. */
+/**
+ * The row for [tab], nothing where it does not show. [busy] = the pass after pairing (or a pull) runs: its one sign turns
+ * in the row in place of › (captain 2026-12-02, variant A: it moves nothing and covers nothing – the pull's ring covered
+ * the row and the first tour).
+ */
 @Composable
-fun BrowserRow(tab: RoutesTab, modifier: Modifier = Modifier) {
+fun BrowserRow(tab: RoutesTab, modifier: Modifier = Modifier, busy: Boolean = false) {
     val e = LocalBrowserEntry.current?.takeIf { BrowserRowUi.shows(tab) } ?: return
     // „vor 3 min“ moves on while the list is open
     val now by produceState(e.now ?: System.currentTimeMillis(), e.now, e.state) {
         while (e.now == null) { value = System.currentTimeMillis(); delay(30_000) }
     }
     val ui = BrowserRowUi.of(e.state, now)
-    if (ui.kind == BrowserRowUi.Kind.OFFER) Offer(ui, e.onOpen, modifier) else State(ui, e.onOpen, modifier)
+    if (ui.kind == BrowserRowUi.Kind.OFFER) Offer(ui, e.onOpen, modifier) else State(ui, e.onOpen, modifier, busy, still = e.now != null)
 }
+
+/** Turning; in a picture ([still], Paparazzi draws an indeterminate ring as a dot) a ring a third full, so it can be judged. */
+@Composable
+private fun Spinner(sizeDp: Int, still: Boolean) = if (still)
+    androidx.compose.material3.CircularProgressIndicator({ 0.33f }, Modifier.size(sizeDp.dp), strokeWidth = 2.5.dp)
+    else androidx.compose.material3.CircularProgressIndicator(Modifier.size(sizeDp.dp), strokeWidth = 2.5.dp)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -122,7 +132,7 @@ private fun Offer(ui: BrowserRowUi, onOpen: () -> Unit, modifier: Modifier) =
     }
 
 @Composable
-private fun State(ui: BrowserRowUi, onOpen: () -> Unit, modifier: Modifier) {
+private fun State(ui: BrowserRowUi, onOpen: () -> Unit, modifier: Modifier, busy: Boolean, still: Boolean) {
     val problem = ui.kind == BrowserRowUi.Kind.PROBLEM
     val colour = if (problem) OnPathColors.Warn else OnPathColors.Green
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onOpen).padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -135,6 +145,7 @@ private fun State(ui: BrowserRowUi, onOpen: () -> Unit, modifier: Modifier) {
             Text(ui.title, style = MaterialTheme.typography.labelLarge, color = OnPathColors.Ink)
             ui.line?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colour) }
         }
-        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (busy && com.onpath.app.ui.progress.WaitMotion.othersMove()) Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { Spinner(20, still) }
+        else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

@@ -233,7 +233,15 @@
     <string name="maps_err_restart">Download of %1$s must start again – trying again.</string>
     <string name="maps_err_stopped_at">Map download stopped at %1$d % – continues when connected.</string>
     <string name="maps_err_checksum">Map download damaged – loading again.</string>
-    <string name="maps_err_busy">The map server is busy – trying again later.</string>
+    <plurals name="maps_err_pause">
+        <item quantity="one">Short pause loading maps – continues in %1$d minute.</item>
+        <item quantity="other">Short pause loading maps – continues in %1$d minutes.</item>
+    </plurals>
+    <string name="maps_err_quota_day">%1$d new areas asked for today – more from %2$s.</string>
+    <plurals name="maps_err_queue_full">
+        <item quantity="one">The map server has too many areas in progress – retrying in %1$d minute.</item>
+        <item quantity="other">The map server has too many areas in progress – retrying in %1$d minutes.</item>
+    </plurals>
     <string name="maps_err_not_ready">The map for this area is not ready yet.</string>
     <string name="maps_err_unexpected">The map server sent an unexpected answer – trying again later.</string>
     <string name="maps_err_broke">Connection to the map server broke – trying again.</string>

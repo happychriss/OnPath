@@ -130,7 +130,7 @@ class SyncedRoutingSlice(
                         val now = store.getTour(id)
                         now != null && now.waypoints == t.waypoints && now.activity == t.activity && now.sac == t.sac && now.pinned == t.pinned && now.anchors == t.anchors && now.trails == t.trails &&
                             store.replacePlanned(id, PlannedRow(act.name, t.sac, r.distanceM, r.ascentM, r.descentM,
-                            r.durationS, listOf(r.points.map { TrackPoint(it.lat, it.lon, it.ele) }), t.waypoints, t.pinned,
+                            r.durationS, listOf(r.points.map { TrackPoint.of(it) }), t.waypoints, t.pinned,
                             planRoute.difficultyOf(r, act), anchors = anchors))
                             .also { if (it) { planRoute.plannedTimes.remove(id); planRoute.storePlanTimes(id, r, act) } }
                     } catch (e: Exception) { Problems.error("db", "A routed route from the browser could not be saved", e); false }

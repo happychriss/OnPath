@@ -93,6 +93,21 @@ export class MapAreas {
     return v && typeof v === 'object' ? fmt((count === 1 ? v.one : null) ?? v.other, ...args) : key;
   }
 
+  /**
+   * The text for a 429, the same as the app's CellApi.busyText (owner 2026-12-02, choices 1B / 2B / 3A): the doorman's
+   * code – "ip-day" (new areas a day: the quota and the local clock time of retry_at), "queue" (build queue full), else
+   * a short pause; Retry-After gives the minutes.
+   */
+  private busyText(b: { code?: string; error?: string; limit?: number; retry_at?: string }, retryAfterS: number | null): string {
+    const minutes = Math.max(1, Math.ceil((retryAfterS ?? 60) / 60));
+    const until = b.retry_at ? new Date(b.retry_at) : null;
+    if (b.code === 'ip-day' && until && !isNaN(until.getTime()) && (b.limit ?? 0) > 0)
+      return this.s('maps_err_quota_day', b.limit!, `${until.getHours()}:${String(until.getMinutes()).padStart(2, '0')}`);
+    if (b.code === 'queue' || (!b.code && (b.error ?? '').startsWith('The map server is busy')))
+      return this.p('maps_err_queue_full', minutes, minutes);
+    return this.p('maps_err_pause', minutes, minutes);
+  }
+
   /** T1 / T2 / T3: the area of a point set, a search result shown, the own position. */
   async wantPoint(lat: number, lon: number, why: Why) {
     const id = cellOf(lat, lon);
@@ -159,7 +174,8 @@ export class MapAreas {
       clearTimeout(this.pollTimer);
       return this.show();
     }
-    if (r.status === 429 && kind === 'request' && (await r.clone().json().catch(() => ({}))).quota) {
+    const body = r.status === 429 ? await r.clone().json().catch(() => ({})) as { code?: string; quota?: string; error?: string; limit?: number; retry_at?: string } : {};
+    if (r.status === 429 && kind === 'request' && body.quota && body.quota !== 'ip-day') {
       // the host's limit for new map areas (per browser / per IP / for everyone, per day or month): said plainly, once
       const q = (await r.json()) as { quota: string };
       console.info(`map areas: quota reached (${q.quota})`);
@@ -170,8 +186,8 @@ export class MapAreas {
     }
     if (r.status === 429 || r.status >= 500) {
       const after = Number(r.headers.get('retry-after')) || 0;
-      // 429 = the server is busy, not unreachable (the app's CellApi: maps_err_busy; owner 2026-11-27 – one true statement)
-      return this.offline(ids, this.s(r.status === 429 ? 'maps_err_busy' : 'maps_err_unreachable'), after);
+      // 429 = a limit, not unreachable: which one and when it goes on, as the app's CellApi.busyText (owner 2026-12-02)
+      return this.offline(ids, r.status === 429 ? this.busyText(body, after || null) : this.s('maps_err_unreachable'), after);
     }
     if (!r.ok) { // 400: a bug on our side – said once, not retried
       console.error(`map areas: ${kind} refused (HTTP ${r.status}): ${(await r.text()).slice(0, 200)}`);

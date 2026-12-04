@@ -565,7 +565,7 @@ class MainActivity : ComponentActivity() {
      * screen with the task's first intent again – that one is not handled a second time.
      */
     private fun incoming(intent: Intent?, delivery: IncomingIntent.Delivery) {
-        intent ?: return
+        intent ?: return; if (delivery != IncomingIntent.Delivery.RESTORED && com.onpath.app.recording.WalkReminders.backToNavigation(intent, vm)) return
         val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
         val fp = try {
             IncomingIntent.fingerprint(intent.action, intent.dataString, intent.type, intent.getStringExtra(Intent.EXTRA_TEXT),

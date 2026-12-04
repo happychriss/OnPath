@@ -241,7 +241,7 @@ class RoutesGoSlice(
             val t = withContext(io) {
                 runCatching {
                     val id = store.insertPlanned(name, PlannedRow(p.activity.name, p.sac.coerceIn(1, 5), com.onpath.app.data.Geo.length(p.points), 0.0, 0.0, 0.0,
-                        listOf(p.points.map { TrackPoint(it.lat, it.lon, it.ele) }), stops, p.pinned, difficulty = null, days = days, anchors = p.anchors, trails = p.trails))
+                        listOf(p.points.map { TrackPoint.of(it) }), stops, p.pinned, difficulty = null, days = days, anchors = p.anchors, trails = p.trails))
                     store.getTour(id)
                 }.onFailure { Problems.error("db", "Plan link with days ($via): the tour could not be saved", it) }.getOrNull()
             }

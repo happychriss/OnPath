@@ -83,7 +83,7 @@ class SchemaUpgradeFlowTest(private val version: Int, private val quirk: String)
         c.exec("CREATE TABLE tours(${tourCols.joinToString(", ")})")
         if (version >= 2) c.exec("CREATE INDEX tours_uuid ON tours(uuid)")
         c.exec("CREATE TABLE points(tour_id INTEGER NOT NULL, seq INTEGER NOT NULL, seg INTEGER NOT NULL, lat REAL NOT NULL, lon REAL NOT NULL, ele REAL, time INTEGER" +
-            (if (acc) ", acc REAL" else "") + ")")
+            (if (acc) ", acc REAL" else "") + (if (version >= 13) ", way TEXT" else "") + ")")
         c.exec("CREATE INDEX points_tour ON points(tour_id, seq)")
         if (version >= 6) c.exec(if (version >= 10) TourSchema.CREATE_PLAN else TourSchema.CREATE_PLAN.replace(", anchors TEXT)", ")"))
     }

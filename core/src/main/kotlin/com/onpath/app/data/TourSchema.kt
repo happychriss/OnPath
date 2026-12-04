@@ -10,9 +10,10 @@ object TourSchema {
      * ([Tour.difficulty]); 8 = `tours.favourite` ([Tour.favourite]); 9 = `tours.days` ([Tour.days], multi-day tours); 10 = `tours.anchors` and `tour_plan.anchors` (a plan's hidden
      * via points, [Tour.anchors] / [TourPlan.anchors]; existing rows NULL = none); 11 = `tour_plan.day` (the day of a
      * multi-day route a recorded tour rode, [TourPlan.day] → [Tour.planDay]; existing rows NULL = none); 12 = `tours.trails` and
-     * `tour_plan.trails` (a plan's marked-trails level, [Tour.trails]; existing rows NULL = not known, the device's counts; never filled in: that would go out with the sync as an edit of every plan).
+     * `tour_plan.trails` (a plan's marked-trails level, [Tour.trails]; existing rows NULL = not known, the device's counts; never filled in: that would go out with the sync as an edit of every plan);
+     * 13 = `points.way` (the way of a routed line's span, [com.onpath.app.routing.WayAttrs.code]; existing points NULL = none).
      */
-    const val VERSION = 12
+    const val VERSION = 13
 
     val CREATE = listOf(
         """CREATE TABLE tours(
@@ -27,7 +28,7 @@ object TourSchema {
         "CREATE INDEX tours_uuid ON tours(uuid)",
         """CREATE TABLE points(
             tour_id INTEGER NOT NULL, seq INTEGER NOT NULL, seg INTEGER NOT NULL,
-            lat REAL NOT NULL, lon REAL NOT NULL, ele REAL, time INTEGER, acc REAL)""",
+            lat REAL NOT NULL, lon REAL NOT NULL, ele REAL, time INTEGER, acc REAL, way TEXT)""",
         "CREATE INDEX points_tour ON points(tour_id, seq)",
         CREATE_PLAN,
     )
@@ -91,6 +92,12 @@ object TourSchema {
     const val ADD_TRAILS = "ALTER TABLE tours ADD COLUMN trails INTEGER"
     const val ADD_PLAN_TRAILS = "ALTER TABLE tour_plan ADD COLUMN trails INTEGER"
 
+    /**
+     * 12 → 13 (Chriss 2026-12-02 22:08, „ein Tag, eine Zeit“): a stored routed line keeps what each way is like, so the phone times
+     * a day as the planner does; existing points NULL (timed as before until the route is routed and stored again).
+     */
+    const val ADD_WAY = "ALTER TABLE points ADD COLUMN way TEXT"
+
     fun planArgs(tourId: Long, p: TourPlan): Array<Any?> = arrayOf(tourId, p.name, p.activity, p.sac,
         TourJson.waypointsToJson(p.waypoints), TourJson.pinnedToJson(p.pinned), TourPlan.lineToJson(p.line),
         p.distanceM, p.ascentM, p.descentM, p.durationS, p.sourceUuid, p.updatedMs,
@@ -119,5 +126,6 @@ object TourSchema {
         if (old < 10) add(Step("tour_plan", "anchors", ADD_PLAN_ANCHORS))
         if (old < 11) add(Step("tour_plan", "day", ADD_PLAN_DAY))
         if (old < 12) { add(Step("tours", "trails", ADD_TRAILS)); add(Step("tour_plan", "trails", ADD_PLAN_TRAILS)) }
+        if (old < 13) add(Step("points", "way", ADD_WAY))
     }
 }

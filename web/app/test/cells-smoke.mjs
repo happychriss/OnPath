@@ -77,7 +77,7 @@ async function pan(page, n = 4) {
 const diag = (page) => page.evaluate(() => window.__diag());
 const MSG_FAILED = 'could not be loaded';
 const MSG_BUSY = 'Map server not reachable';
-const MSG_429 = 'The map server is busy'; // a 429 is said as busy, not as not reachable (owner 2026-11-27)
+const MSG_429 = 'Short pause loading maps'; // a 429 is a limit, said as a short pause – not as not reachable (owner 2026-11-27, words 2026-12-02 1B)
 
 // ---- A: healthy ----
 {
@@ -137,7 +137,7 @@ const MSG_429 = 'The map server is busy'; // a 429 is said as busy, not as not r
   fault = (key, req, res) => { if (key.endsWith('test-s1/base.pmtiles')) { res.writeHead(429, { 'retry-after': '60' }).end('too many'); return true; } return false; };
   const since = Date.now();
   const page = await open();
-  check(await waitStrip(page, MSG_429), 'D 429: grey line "The map server is busy – trying again later." (not "not reachable")');
+  check(await waitStrip(page, MSG_429), 'D 429: grey line "Short pause loading maps – continues in 1 minute." (not "not reachable")');
   check(!(await strip(page)).includes(MSG_BUSY), 'D 429: one statement – no "not reachable" beside it');
   // the map areas' note about the same detailed map (e.g. „No detailed map – loads when online“) steps back while the
   // cells' line says it – one statement per state (owner 2026-11-27); a wait with progress would still show

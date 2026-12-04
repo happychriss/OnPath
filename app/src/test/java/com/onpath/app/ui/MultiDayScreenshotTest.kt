@@ -24,6 +24,7 @@ import java.util.Locale
 import kotlin.math.sin
 import com.onpath.strings.multiday_day_of
 import com.onpath.strings.multiday_own_tour_activity
+import com.onpath.strings.multiday_own_tour_trails
 
 /**
  * Multi-day tours on the phone (docs/design/multi-day-tours.md §0, owner 2026-11-28; symbols round 3 variant A): a followed
@@ -66,6 +67,11 @@ abstract class MultiDayScreenshotTest(private val locale: Locale, fontScale: Flo
     @Test fun dayLeavesTheTripActivity() = sheet(PlanUi(3, route, false, null, canUndo = false, canRedo = false, activity = Activity.MTB,
         size = PlanSize.MINI, savedName = "München – Venedig", unsaved = true,
         dayHead = DayHeadUi(label, leavesTrip = true, leaveNote = com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_activity))))
+
+    /** „Markierten Wegen folgen“ changed on the day (Chriss 2026-12-02 22:15): its own line, the whole trip in the planner. */
+    @Test fun dayLeavesTheTripTrails() = sheet(PlanUi(3, route, false, null, canUndo = false, canRedo = false, activity = Activity.BIKE_TOURING,
+        size = PlanSize.MINI, savedName = "München – Venedig", unsaved = true,
+        dayHead = DayHeadUi(label, leavesTrip = true, leaveNote = com.onpath.strings.Txt.s(com.onpath.strings.Res.string.multiday_own_tour_trails))))
 
     /** MD-11: the normal map loading window while the maps of all days load, with its multi-day line. */
     /** Top right at the place of „Offline verfügbar“ (Chriss 2026-11-29, orange A): loading, waiting for Wi-Fi, all there. */

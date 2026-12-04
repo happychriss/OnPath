@@ -109,7 +109,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         if (!db.isReadOnly) try { assignMissingUuids(db) } catch (e: Exception) { Problems.warn("db", "Tour ids for the backup not assigned", e) }
         // the plan copies' table (schema 6) must exist before My routes reads `has_plan` – also when the upgrade could not add it
         if (!db.isReadOnly) try { db.execSQL(TourSchema.CREATE_PLAN) } catch (e: Exception) { Problems.error("db", "Table of the followed plans not there", e) }
-        // schema 10 / 11 / 12: a swallowed ALTER must not leave a database at version 10 / 11 without the columns (every route write would fail)
+        // schema 10 – 13: a swallowed ALTER must not leave a database at version 10 / 11 without the columns (every route write would fail)
         if (!db.isReadOnly) for (step in TourSchema.stepsFrom(9)) addColumn(db, step, quiet = true)
     }
 
@@ -335,7 +335,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         val out = mutableListOf<MutableList<TrackPoint>>()
         var lastSeg = Int.MIN_VALUE
         readableDatabase.rawQuery(
-            "SELECT seg, lat, lon, ele, time FROM points WHERE tour_id=? ORDER BY seq", arrayOf(id.toString())
+            "SELECT seg, lat, lon, ele, time, way FROM points WHERE tour_id=? ORDER BY seq", arrayOf(id.toString())
         ).use { c ->
             while (c.moveToNext()) {
                 val seg = c.getInt(0)
@@ -344,6 +344,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
                     c.getDouble(1), c.getDouble(2),
                     if (c.isNull(3)) null else c.getDouble(3),
                     if (c.isNull(4)) null else c.getLong(4),
+                    if (c.isNull(5)) null else com.onpath.app.routing.WayAttrs.parse(c.getString(5)),
                 )
             }
         }
@@ -482,6 +483,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
             if (p.ele != null) put("ele", p.ele) else putNull("ele")
             if (p.timeMs != null) put("time", p.timeMs) else putNull("time")
             if (accuracyM != null && accuracyM.isFinite()) put("acc", accuracyM.toDouble())
+            p.way?.let { put("way", it.code()) }
         })
     }
 

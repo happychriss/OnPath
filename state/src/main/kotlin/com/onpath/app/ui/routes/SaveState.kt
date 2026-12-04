@@ -277,7 +277,7 @@ open class SaveState(
                 store.insertPlanned(title, PlannedRow(
                     act.name, level,
                     r?.distanceM ?: 0.0, r?.ascentM ?: 0.0, r?.descentM ?: 0.0, r?.durationS ?: 0.0,
-                    listOf((r?.points ?: pts).map { TrackPoint(it.lat, it.lon, it.ele) }),
+                    listOf((r?.points ?: pts).map { TrackPoint.of(it) }),
                     stops, pins, difficulty = host.difficulty(r, act), days = host.days(pts), anchors = anchors, trails = trails,
                 )).also { host.storeTimes(it, r, act) }
             }.onFailure { Problems.error("db", "Saving a planned route failed", it) }.getOrNull()
@@ -349,7 +349,7 @@ open class SaveState(
                             id, PlannedRow(
                                 act.name, level,
                                 r?.distanceM ?: 0.0, r?.ascentM ?: 0.0, r?.descentM ?: 0.0, r?.durationS ?: 0.0,
-                                listOf((r?.points ?: pts).map { TrackPoint(it.lat, it.lon, it.ele) }),
+                                listOf((r?.points ?: pts).map { TrackPoint.of(it) }),
                                 stops, pins, difficulty = host.difficulty(r, act), days = host.days(pts), anchors = anchors, trails = trails,
                             ),
                         ).also {
@@ -392,7 +392,7 @@ open class SaveState(
             else {
                 host.tourChanged(t.id)
                 host.syncChanged("renamed")
-                if (plan.linkId == t.id) host.saved(name, plan.linkId, plan.savedPoints)
+                if (plan.linkId == t.id) plan.relinking { host.saved(name, plan.linkId, plan.savedPoints) } // a rename is no save
                 host.shownRenamed(t.id, name)
                 host.refreshTours()
             }

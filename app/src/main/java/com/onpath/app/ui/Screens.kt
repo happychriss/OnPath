@@ -416,7 +416,7 @@ fun RoutesScreen(
             }
             if (busy == Busy.EXPORT) Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 20.dp),
                 verticalAlignment = Alignment.CenterVertically) { BusyContent(Busy.EXPORT.text) }
-            note?.let { NoticeLine(it, Modifier.padding(horizontal = 20.dp)) }; if (tours.isEmpty()) { LocalRestoreRow.current?.invoke(); BrowserRow(tab, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) }
+            note?.let { NoticeLine(it, Modifier.padding(horizontal = 20.dp)) }; if (tours.isEmpty()) { LocalRestoreRow.current?.invoke(); BrowserRow(tab, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), pulling) }
             // "Zuletzt" = exactly one row (owner 2026-11-12, [LivePlanRows]): the plan on the map ("In Bearbeitung"), else
             // the draft or saved route worked on last – a saved one with the "Gespeichert" tag, and under Gespeichert too
             val tabbed = remember(tours, tab) { RoutesTab.filter(tours, tab) }
@@ -436,10 +436,10 @@ fun RoutesScreen(
             val saved = remember(shown, sort, favOnly, act) { com.onpath.app.ui.routes.ActivityFilter.saved(shown, sort, favOnly, act) }
             // written while composing (no state): the overview below reads it in the same pass, frozen when it opens
             pageSource[0] = com.onpath.app.domain.routes.OverviewPages.of(recentTour, saved)
-            PullToSync(if (tab == RoutesTab.PLANNED) onPull else null, pulling) {
+            PullToSync(if (tab == RoutesTab.PLANNED) onPull else null, pulling && !(LocalBrowserEntry.current != null && BrowserRowUi.shows(tab))) {
             if (saved.isEmpty() && !hasRecent) {
                 // a list of one so the empty Planned tab can be pulled too
-                LazyColumn(Modifier.fillMaxSize()) { if (tours.isNotEmpty()) item { BrowserRow(tab, Modifier.padding(horizontal = 12.dp)) }; item {
+                LazyColumn(Modifier.fillMaxSize()) { if (tours.isNotEmpty()) item { BrowserRow(tab, Modifier.padding(horizontal = 12.dp), pulling) }; item {
                     Box(Modifier.fillParentMaxSize().padding(32.dp), contentAlignment = Alignment.Center) { // the spinner runs: not known yet
                         if (!pulling) Text(if (query.isNotBlank()) str(Res.string.routes_search_none, query.trim())
                             else if (favOnly) str(Res.string.routes_fav_none)
@@ -485,7 +485,7 @@ fun RoutesScreen(
                 LazyColumn(state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // the browser (Chriss 2026-11-30, V1): the first row, it scrolls away with the list
-                    if (BrowserRowUi.shows(tab)) item(key = "browser") { BrowserRow(tab) }
+                    if (BrowserRowUi.shows(tab)) item(key = "browser") { BrowserRow(tab, busy = pulling) }
                     if (hasRecent) {
                         liveTour?.let { lt -> item(key = "live") {
                             // the plan on the map: a tap goes back to it; Speichern while it can be saved; a saved route
@@ -570,7 +570,7 @@ fun RoutesScreen(
 
 /**
  * Pull to refresh around Meine Touren's list (owner 2026-11-13): with [onPull] the Material pull gesture and its
- * spinner while [pulling]; without (not paired, the Done tab) the list as it is.
+ * spinner while [pulling] (not where the browser row shows its own sign); without (not paired, the Done tab) the list as it is.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable

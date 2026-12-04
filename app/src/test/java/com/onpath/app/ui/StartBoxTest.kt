@@ -55,10 +55,22 @@ class StartBoxTest {
 
     @Test fun allThereIsThePlansOwnBlueButton() {
         val m = of(false, StartMaps.READY)
-        assertEquals("Offline verfügbar", m.title)
+        assertEquals("sentence A (Chriss 2026-12-03)", "Alle Karten für die Route sind geladen.", m.title)
         assertEquals(listOf("Los geht’s"), m.buttons.map { it.label })
         assertEquals(ButtonTone.EDIT, m.tone)
         assertNull(m.buttons.single().icon)
+    }
+
+    /** V1A (Chriss 2026-12-03 22:50): the bar and line of the map wait in the box; without a network the box says what is here. */
+    @Test fun whileTheMapsLoadTheBoxShowsTheirProgress() {
+        val loading = startMessage(StartBox(false, StartMaps.MISSING), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, "3 von 7 Kartenbereichen", false, null))
+        assertEquals("Es sind noch nicht alle Karten für die Route geladen.", loading.title)
+        assertEquals(MessageProgress(43, "3 von 7 Kartenbereichen"), loading.progress)
+        val off = startMessage(StartBox(false, StartMaps.MISSING), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(43, null, true, "Offline: 3 von 7 Karten da, der Rest kommt mit Netz."))
+        assertEquals("Offline: 3 von 7 Karten da, der Rest kommt mit Netz.", off.title)
+        assertEquals(MessageProgress(43, null, paused = true), off.progress)
+        assertEquals(listOf("Abbrechen", "Los geht’s"), off.buttons.map { it.label })
+        assertNull("all there: no bar", startMessage(StartBox(false, StartMaps.READY), {}, {}, com.onpath.app.ui.tour.StartBoxLoad(100, null, false, null)).progress)
     }
 
     @Test fun theLargeRoutesQuestionNamesTheSize() {
