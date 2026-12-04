@@ -52,6 +52,8 @@ class CellStore(
 ) {
     /** Tests only: runs after the generation folders were listed and before they are read (a clean-up racing a reader). */
     var afterList: ((List<String>) -> Unit)? = null
+    /** Tests only: called before each step after [apply] committed (renamed) a generation, with the step's name ([finishCommit]); may throw. */
+    var commitStep: ((String) -> Unit)? = null
     /** Tests only: the tile layers' copy run ([PmTiles.merge] maxRun); 0 = the old writer, one call per tile. */
     var tileRun: Long = PmTiles.WRITTEN_STEP
     /** Tests only: false = the old POI merge, every kept POI parsed into a tree ([GeoJsonMerge.merge] fast). */
@@ -264,6 +266,7 @@ class CellStore(
             GEN.matchEntire(f.name)?.groupValues?.get(1)?.toIntOrNull() ?: 0 } ?: 0) + 1
         val tmp = File(storeDir, "%s%06d.tmp".format("g", number))
         val final = File(storeDir, "%s%06d".format("g", number))
+        val committed: Pair<Generation, Long>
         try {
             tmp.deleteRecursively()
             if (!tmp.mkdirs()) throw StoreException(Txt.s(Res.string.maps_err_store_not_writable),
@@ -378,20 +381,7 @@ class CellStore(
             val f0 = System.currentTimeMillis()
             AtomicFiles.writeText(File(tmp, STORE_JSON), toJson(gen).toString(1))
             if (!tmp.renameTo(final)) throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("rename ${tmp.name} failed"))
-            // the generation's folder and the store's entry for it on disk too (captain 2026-12-04); reported, never thrown
-            AtomicFiles.syncDir(final); AtomicFiles.syncDir(storeDir)
-            Problems.trace("cells", "Join part finish of ${final.name}: ${System.currentTimeMillis() - f0} ms (store.json, rename, folder syncs)")
-            changed()
-            // the cells' addresses go where the search reads them; only after the generation is active
-            for (d in add) installAddresses(d)
-            for (c in remove - addIds) deleteAddresses(c)
-            for (d in add) installSuggest(d)
-            for (c in remove - addIds) deleteSuggest(c)
-            prune(keep = setOfNotNull(number, cur?.number, inUse))
-            // the cost of each generation in the event log (a whole region is rewritten per generation)
-            Problems.trace("cells", "Generation ${final.name}: +${add.size} −${(remove - addIds).size} cells (${cells.size} total), " +
-                "${files.values.sum() / MB} MB written in ${System.currentTimeMillis() - t0} ms (POIs ${(files[POIS] ?: 0L) / MB} MB)")
-            return gen
+            committed = gen to f0
         } catch (e: StoreException) {
             tmp.deleteRecursively(); throw e
         } catch (e: Exception) {
@@ -399,6 +389,11 @@ class CellStore(
             val low = freeSpace(storeDir) < MARGIN
             throw StoreException(if (low) Txt.s(Res.string.maps_err_store_low) else Txt.s(Res.string.maps_err_store_failed), e)
         }
+        // the rename committed the generation: nothing after it fails the join – each step only reported, the generation
+        // returned (repair of today's path, captain 2026-12-04: a throw there made apply fail although the generation was current)
+        val (gen, f0) = committed; changed()
+        finishCommit(gen, add, remove - addIds, setOfNotNull(number, cur?.number, inUse), f0, t0)
+        return gen
     }
 
     /**
@@ -603,7 +598,7 @@ class CellStore(
     private fun addressFileOf(d: Download): File? =
         d.manifest.files.firstOrNull { it.name.startsWith("addresses/") }?.let { File(d.dir, it.name) }?.takeIf { it.isFile }
 
-    private fun installAddresses(d: Download) {
+    internal fun installAddresses(d: Download) {
         val src = addressFileOf(d) ?: return
         addressesDir.mkdirs()
         val dest = File(addressesDir, "${d.manifest.cell.id}.sqlite")
@@ -621,7 +616,7 @@ class CellStore(
         }
     }
 
-    private fun deleteAddresses(c: CellId) {
+    internal fun deleteAddresses(c: CellId) {
         val f = File(addressesDir, "${c.id}.sqlite")
         if (f.exists() && !f.delete()) Problems.warn("cells", "Address file of deleted cell $c could not be removed")
     }
@@ -629,7 +624,7 @@ class CellStore(
     /** Where the tour suggestions read a cell's suggest file (missing = the cell came without one or before this app kept it). */
     fun suggestFile(id: CellId): File = File(suggestDir, "${id.id}.bin")
 
-    private fun installSuggest(d: Download) {
+    internal fun installSuggest(d: Download) {
         val src = d.manifest.files.firstOrNull { it.name == SUGGEST }?.let { File(d.dir, it.name) }?.takeIf { it.isFile } ?: return
         installSuggest(d.manifest.cell, src)
     }
@@ -656,7 +651,7 @@ class CellStore(
         }
     }
 
-    private fun deleteSuggest(c: CellId) {
+    internal fun deleteSuggest(c: CellId) {
         val f = suggestFile(c)
         if (f.exists() && !f.delete()) Problems.warn("cells", "Suggest file of deleted cell $c could not be removed")
     }
