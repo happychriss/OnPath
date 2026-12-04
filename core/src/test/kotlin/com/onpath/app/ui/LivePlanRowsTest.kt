@@ -110,4 +110,22 @@ class LivePlanRowsTest {
             LivePlanRows.of(null, drafts, emptyList(), recentId = 2L))
         assertEquals("nothing kept at all", RecentRow.NONE, LivePlanRows.of(null, emptyList(), emptyList(), recentId = 2L))
     }
+
+    // ---------------- the app's Entwurf (Chriss 2026-12-03, assumption 6): a saved route is never under Entwurf ----------------
+
+    /** A saved route as it is on the map: under Geplant only – no Entwurf row. */
+    @Test fun entwurfShowsNoSavedRouteOnTheMap() =
+        assertEquals(RecentRow.NONE, LivePlanRows.of(live(2L, b, c, unsaved = false), emptyList(), listOf(tour(2, false, b, c)), showSaved = false))
+
+    /** A saved route changed on the map is a change not saved yet: the row, without the saved mark. */
+    @Test fun entwurfShowsAChangedSavedRouteOnTheMap() =
+        assertEquals(RecentRow(live = true, tourId = 2L, saved = false),
+            LivePlanRows.of(live(2L, b, c, a), emptyList(), listOf(tour(2, false, b, c)), showSaved = false))
+
+    /** An empty map: the saved route that took the place last is not shown; a draft (a dropped change) is, newest first. */
+    @Test fun entwurfOnAnEmptyMapIsOnlyADraft() {
+        assertEquals(RecentRow.NONE, LivePlanRows.of(null, emptyList(), listOf(tour(2, false, b, c)), recentId = 2L, showSaved = false))
+        assertEquals(RecentRow(live = false, tourId = 1L, saved = false),
+            LivePlanRows.of(null, listOf(tour(1, true, a, b)), listOf(tour(2, false, b, c)), recentId = 2L, showSaved = false))
+    }
 }

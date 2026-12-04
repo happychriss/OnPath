@@ -32,6 +32,9 @@ class ActivityLabelsTest {
     @Test fun trackButtonNamesTheActivity() {
         assertEquals("Let’s go · Hike", trackFollowLabel(recording = false, Activity.HIKE))
         assertEquals("Follow this tour · MTB", trackFollowLabel(recording = true, Activity.MTB))
+        // an imported GPX file is a track, not a tour (Chriss 2026-12-04 „ja“)
+        assertEquals("Follow this track · MTB", trackFollowLabel(recording = true, Activity.MTB, imported = true))
+        assertEquals("not recording: the start, whatever it came from", "Let’s go · Hike", trackFollowLabel(recording = false, Activity.HIKE, imported = true))
     }
 
     @Test fun rowStatusTexts() {

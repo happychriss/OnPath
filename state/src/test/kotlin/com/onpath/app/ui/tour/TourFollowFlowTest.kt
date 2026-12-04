@@ -571,7 +571,8 @@ class TourFollowFlowTest {
             override fun tourChanged(id: Long) = Unit
             override fun clearInterruptedNote() = Unit
             override val planPoints: Int get() = plan.points.size
-            override fun clearPlan() = Unit
+            override val planPointList: List<GeoPoint> get() = emptyList()
+            override fun clearPlan(keepDraft: Boolean) = Unit
             override var routeBackAsk: Boolean = false
             override var planSize: PlanSize = PlanSize.MINI
             override val shownTourId: Long? get() = null

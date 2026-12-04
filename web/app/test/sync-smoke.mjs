@@ -555,7 +555,7 @@ await phoneWin(L);
 await L.click('dialog.phone #unpair');
 await L.waitForFunction(() => window.__sync.status.folder.key === 'none' && document.getElementById('unpair')?.hidden, null, { timeout: 30_000 }).catch(() => {});
 check(await L.locator('dialog.phone .confirm').count() === 0 && (await status(L)).folder.key === 'none', 'Unpair: no question, the folder closes (Without phone)');
-await L.waitForFunction(() => document.getElementById('phoneStatus')?.textContent?.startsWith('Disconnected. The plans of Pixel 8'), null, { timeout: 10_000 }).catch(() => {}); // CI draws it a moment later
+await L.waitForFunction(() => document.getElementById('phoneStatus')?.textContent?.startsWith('Disconnected. The planned tours of Pixel 8'), null, { timeout: 10_000 }).catch(() => {}); // CI draws it a moment later
 const quiet = await L.textContent('#phoneStatus');
 check(quiet.startsWith('Disconnected. The planned tours of Pixel 8'), 'the quiet line says the routes stay ' + quiet);
 // old phones' folders stay quietly in this browser (owner 2026-11-12, "like WhatsApp Web"): no "Remove plans of …" lines
@@ -673,7 +673,7 @@ await R.waitForFunction(() => window.__sync.status.folder.key === 'none' && wind
 await R.click('#closePhone');
 await menu(R, '#menuPlans');
 await R.waitForSelector('#planList li', { timeout: 10_000 });
-check(!(await R.locator('#planList li.oldphone').count()) && (await R.textContent('#planList')).includes('No plans yet.'),
+check(!(await R.locator('#planList li.oldphone').count()) && (await R.textContent('#planList')).includes('No planned tours yet.'),
   'after Unpair My tours is plain: no line about the old phone (owner 2026-11-12: old folders stay quietly)');
 check((await status(R)).closed.length === 1 && (await titles(R, restPhone.device)).includes('Nie gesendet'), 'the old phone\'s folder and its plans stay in this browser');
 await R.click('#closePlans');

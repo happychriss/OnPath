@@ -117,6 +117,18 @@ class SyncDriverTest {
         assertEquals(listOf("tours []"), host.log)
     }
 
+    /** Variant B (captain 2026-12-03): while the ring waits for the browser's tours the row says „Geplante Touren werden geladen …“ – never „abgeglichen“ beside a ring. */
+    @Test fun whileTheRingWaitsForToursTheRowSaysTheyAreComing() {
+        assertFalse(driver.awaitingTours)
+        driver.awaitFirst()
+        assertTrue(driver.awaitingTours)
+        driver.onReport(done(manual = true))
+        assertTrue("still on their way", driver.awaitingTours && driver.pulling)
+        wake()
+        driver.onReport(brought())
+        assertFalse("here: the ring and the line end together", driver.awaitingTours || driver.pulling)
+    }
+
     /** The browser has no tours: the spinner does not run on for the whole time. */
     @Test fun aBrowserWithoutToursEndsTheWait() {
         engine.state.value = SyncState(paired = true, browser = com.onpath.app.plansync.BrowserLink.CONNECTED)

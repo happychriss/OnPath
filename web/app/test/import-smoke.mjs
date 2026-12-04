@@ -240,7 +240,7 @@ const rec = await page.evaluate(() => ({ head: document.querySelector('dialog.pl
   tab: document.querySelector('dialog.plans li.draft .tile')?.getAttribute('tabindex'),
   btns: [...document.querySelectorAll('dialog.plans li.draft .rowacts button')].map((b) => b.textContent.trim()),
   menu: [...document.querySelectorAll('dialog.plans li.draft .rowmenu button')].map((b) => b.textContent.trim()) }));
-check(rec.head === 'RECENT' && rec.pale && !rec.enlarge && rec.tab === '-1' && JSON.stringify(rec.btns) === '["Plan","Save","Delete"]' && JSON.stringify(rec.menu) === '["Rename","Export GPX"]',
+check(rec.head === 'DRAFT' && rec.pale && !rec.enlarge && rec.tab === '-1' && JSON.stringify(rec.btns) === '["Plan","Save","Delete"]' && JSON.stringify(rec.menu) === '["Rename","Export GPX"]',
   `My tours: RECENT, the draft's pale line (no ⤢, tile no tab stop), Plan · Save · Delete, ⋮ Rename · Export GPX (${JSON.stringify(rec)})`);
 await page.click('dialog.plans li.draft .tile');
 await planned().catch(() => {});

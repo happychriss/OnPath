@@ -165,7 +165,7 @@ class TourWiringTest {
             "override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)",
             "override fun clearInterruptedNote() = this@AppViewModel.clearInterruptedNote()",
             "override val planPoints: Int get() = plan.points.size",
-            "override fun clearPlan() = this@AppViewModel.planEdit.clearPlan()",
+            "override fun clearPlan(keepDraft: Boolean) = if (keepDraft) this@AppViewModel.planEdit.clearPlan() else this@AppViewModel.planEdit.clearPlanKeptByTour()",
             "get() = this@AppViewModel.planEdit.routeBackAsk",
             "set(v) { this@AppViewModel.planEdit.routeBackAsk = v }",
             "get() = this@AppViewModel.planEdit.planSize",

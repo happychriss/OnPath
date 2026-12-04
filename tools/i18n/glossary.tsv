@@ -10,7 +10,7 @@ activity	Aktivität
 route	Route	Only the CALCULATED WAY on the map (owner 2026-11-03, A-022): "Abseits der Route", "Neue Route gefunden", "Ganze Route zeigen", "Keine Route gefunden", "Ohne Route weiter"; the saved / planned thing is a plan
 tour	Tour	What you are doing or did, also while it runs (owner 2026-11-03, A-022): "Tour beenden?", "Tour speichern", "Unterbrochene Tour"; list "Meine Touren" tab "Gemacht" / "Done"; never "Track" or "Aufnahme" for it
 on the way (state)	Unterwegs	The state while a tour runs (owner 2026-11-03, fewer terms: Planen / Unterwegs, Route / Tour): "Unterwegs · 7,4 km", "Ohne Route", "Weiter"; "Aufnahme" and "Navigation" are no everyday words any more (only Settings page names / Android channel names)
-track (GPX)	Track	Only for GPX files (owner 2026-11-03, A-022): "GPX-Track", imported tracks; imported GPX stays in the tab "Geplant" with its "GPX" tag
+track	Track	The recorded line of a tour (like GPX) and imported GPX lines („GPX-Track“, „Close track“); the whole recorded thing under „Gemacht“ is a tour (owner 2026-12-04, 2026-11-03 A-022). „Strecke“ only as a measured distance; „Weg“ stays for way choice / way type, a route = the computed way.
 plan (mode)	Planen	Mode name ("PLANEN"); the thing you plan and save is a Plan (owner 2026-11-03, A-022): "Plan speichern", "Plan teilen", "Plan-Link", "Neuer Plan", "Plan ändern"; EN plan
 Navigate (mode)	Unterwegs	Shown as "Unterwegs" (owner 2026-11-03); "Navigation" only as the Settings page name and the Android channel name; start button "Los geht’s · ‹Ziel›", back to it "Weiter"
 point (route point)	Punkt	Start, stops, destination (owner 2026-11-26: Start · Stopp · Ziel)
@@ -35,7 +35,6 @@ elevation profile	Höhenprofil
 way type / surface	Wegtyp / Untergrund	Route breakdown bars
 path / track / road	Pfad / Fahrweg / Straße	Way types (track = forest/farm track: "Forstweg/Feldweg" → "Fahrweg" as general word, bitte prüfen)
 cycleway	Radweg
-track (GPX)	Track	The GPS line itself ("your track so far is saved") and imported GPX lines ("Close track") – a recorded item is a tour
 off route	abseits der Route	Navigation status
 re-route / new route	neue Route berechnen	Only after asking (owner rule)
 arrived	angekommen	"You have arrived" = "Du bist angekommen"
@@ -64,3 +63,4 @@ multi-day tour	Mehrtagestour	One plan + a number of days + its overnight stops (
 overnight stop	Übernachtung	A day end the user chose (blue moon): "Übernachtung hier", "Übernachtung entfernen" (owner 2026-11-17)
 hotel	Hotel	A booked overnight stop (green bed), name + address or link: "Hotel hinterlegen", "Hotel entfernen" (owner 2026-11-17)
 days	Tage	The number of days of a multi-day tour: "Tage festlegen", "6 Tage"; a day is "Tag 3" (owner 2026-11-17)
+planned tours	geplante Touren	What the tab „Geplant“ holds (sync, empty list, browser row); the ONE plan on the map stays „Plan“ (Plan speichern, Neuer Plan, Plan teilen); the pairs „Touren und Pläne“ stay (owner 2026-12-04).

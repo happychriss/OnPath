@@ -261,7 +261,7 @@ class ImportExport(
                 }
                 // something odd in the file: a grey line in the track panel, never a message (owner)
                 host.showTrack(ShownTrack(id, name, geo, data.waypoints, st.distanceM, st.ascentM, st.descentM, st.durationS, note = choice.note,
-                    skippedNote = data.skippedNote))
+                    skippedNote = data.skippedNote, imported = true))
                 if (geo.isEmpty()) host.events += UiEvent.Fit(pts)
                 // Diagnostics: the type is the file's own text – cut short, and say when it was not one we know
                 data.type?.let { t ->

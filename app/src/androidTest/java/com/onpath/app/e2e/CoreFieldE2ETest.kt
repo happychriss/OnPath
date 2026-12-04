@@ -379,10 +379,11 @@ class CoreFieldE2ETest : E2EBase() {
     }
 
     /**
-     * Owner 2026-11-07: a saved plan changed and started again with "Los geht's" updates THAT route (like ☰ Plan
-     * speichern) – no "Name (2)" copy; the version before is kept under Zuletzt.
+     * Chriss 2026-12-03 22:30–22:37, option A („Geplant ändert sich nur beim Speichern“, replaces the owner's rule of 2026-11-07
+     * that updated the route in place): a saved plan changed and started again with "Los geht's" leaves THAT route as it was
+     * saved; the tour's copy (tour_plan) is the changed plan; a short recording (0 m here) is not kept, so its plan goes under Entwurf.
      */
-    @Test fun losGehtsWithAChangedSavedPlanUpdatesItAndKeepsTheOldUnderZuletzt() {
+    @Test fun losGehtsWithAChangedSavedPlanKeepsItAndTheTourHasTheChange() {
         val planId = startOnANewPlan()
         val old = waypointList()
         scenario.onActivity { vm(it).tourEnd.endTour() }
@@ -403,28 +404,23 @@ class CoreFieldE2ETest : E2EBase() {
         waitUntil("Navigate (recording started)", 20_000) { mode() == AppMode.NAVIGATE }
         val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
         fun key(points: List<GeoPoint>) = points.map { it.lat to it.lon }
-        waitUntil("the saved route holds the changed plan", 15_000) {
-            db.getTour(planId)?.waypoints?.map { it.lat to it.lon } == key(changed)
-        }
-        // under Zuletzt – or, when another saved route already has exactly these points (an earlier test's), there: the
-        // draft rules never duplicate a saved route, and the version is not lost either way
-        waitUntil("the version before is still in My routes (Zuletzt)", 15_000) {
-            var others: List<List<Pair<Double, Double>>> = emptyList()
-            scenario.onActivity {
-                others = vm(it).routes.tours.filter { t -> t.kind == TourKind.PLANNED && t.id != planId }
-                    .map { t -> t.waypoints.map { w -> w.lat to w.lon } }
-            }
-            key(old) in others
-        }
-        var saved: List<Long> = emptyList()
-        scenario.onActivity { saved = vm(it).routes.tours.filter { t -> t.kind == TourKind.PLANNED && !t.draft }.map { t -> t.id } }
-        assertEquals("no new saved route – no \"Name (2)\"", idsBefore.filter { it in saved }.toSet(), saved.toSet())
-        // the plan's "saved" mark follows the DB write on the main thread (overwriteSaved → setSaved); when an earlier
-        // test's route already holds the old points the Zuletzt wait above passes at once, before that (GitHub 2026-11-07)
-        waitUntil("the plan counts as saved now", 10_000) { var u = true; scenario.onActivity { u = vm(it).plan.unsaved }; !u }
+        var tourId = -1L
+        scenario.onActivity { tourId = vm(it).recState.value!!.tourId }
+        waitUntil("the tour's copy is the changed plan", 15_000) { db.getTourPlan(tourId)?.waypoints?.map { it.lat to it.lon } == key(changed) }
+        assertEquals("the saved route stays as it was saved", key(old), db.getTour(planId)!!.waypoints.map { it.lat to it.lon })
+        assertEquals("no new saved route – no \"Name (2)\"", idsBefore, plannedIds())
         scenario.onActivity { vm(it).tourEnd.endTour() }
         waitUntil("the tour has ended", 20_000) { !recording() }
-        scenario.onActivity { vm(it).routes.tours.filter { t -> t.draft && t.waypoints.map { w -> w.lat to w.lon } == key(old) }.forEach { t -> db.deleteTour(t.id) } }
+        waitUntil("back at the start", 10_000) { waypointCount() == 0 }
+        // the emulator stands still: a 0 m tour is a short recording – it goes to the recycle bin, nothing was walked, so the
+        // changed plan was dropped and IS an Entwurf („Entwurf hat nur, was du verworfen hast“); a tour kept in Gemacht holds
+        // it instead (TourSessionFlowTest.losGehtsOnAChangedSavedRouteKeepsItTheCopyHasTheChangeAndTheEndMakesNoDraft)
+        waitUntil("the short tour's changed plan is under Entwurf", 10_000) {
+            var d = false
+            scenario.onActivity { d = vm(it).routes.tours.any { t -> t.draft && t.waypoints.map { w -> w.lat to w.lon } == key(changed) } }
+            d
+        }
+        assertEquals("the saved route is still as it was saved", key(old), db.getTour(planId)!!.waypoints.map { it.lat to it.lon })
         db.deleteTour(planId)
     }
 

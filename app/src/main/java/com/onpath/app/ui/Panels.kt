@@ -172,7 +172,7 @@ fun TrackPanel(
                 modifier = Modifier.weight(1f).height(56.dp)) {
                 Icon(if (follow || recording) Icons.Filled.Navigation else Icons.Filled.FiberManualRecord, null)
                 Spacer(Modifier.width(8.dp))
-                Text(trackFollowLabel(recording, activity, follow), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(trackFollowLabel(recording, activity, follow, track.imported), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (backToNavigation != null) {
@@ -186,8 +186,9 @@ fun TrackPanel(
  * "Start navigation · Hike" / "Navigate this track · MTB": the button names the activity it navigates with; a track
  * without a line ([line] false) only records: "Start recording · Hike".
  */
-internal fun trackFollowLabel(recording: Boolean, activity: com.onpath.app.routing.Activity, line: Boolean = true): String =
+internal fun trackFollowLabel(recording: Boolean, activity: com.onpath.app.routing.Activity, line: Boolean = true, imported: Boolean = false): String =
     // without a line: "Los geht’s · ohne Route" (owner 2026-11-03, no activity in it)
     if (!line && !recording) Txt.s(Res.string.plan_start_recording_for)
-    else Txt.s(if (recording) Res.string.plan_navigate_track_for else Res.string.plan_start_navigation_for, activity.navName)
+    // during a tour: a done tour is followed as a tour, an imported GPX file as a track (Chriss 2026-12-04)
+    else Txt.s(if (!recording) Res.string.plan_start_navigation_for else if (imported) Res.string.plan_navigate_gpx_for else Res.string.plan_navigate_track_for, activity.navName)
 

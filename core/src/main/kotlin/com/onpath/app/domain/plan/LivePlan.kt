@@ -49,8 +49,19 @@ object LivePlanRows {
      * map: the tour [recentId] names, if still there – unless a draft outside the bin is newer than it (the app died
      * between the draft's insert and its taking the place; a restore): a draft never hides, the newest one is the row;
      * no place known (older installs, a deleted saved route) → the newest draft; else nothing.
+     * [showSaved] false = the app's Entwurf (Chriss 2026-12-03, assumption 6: „Entwurf hat nur, was du verworfen hast“): a saved
+     * route is never the row – not on the map as it is, not on an empty map; a change to it not saved yet and a draft are. The
+     * planner keeps true until it follows (parity line).
      */
-    fun of(live: LivePlan?, drafts: List<Tour>, saved: List<Tour>, recentId: Long = -1L): RecentRow {
+    fun of(live: LivePlan?, drafts: List<Tour>, saved: List<Tour>, recentId: Long = -1L, showSaved: Boolean = true): RecentRow {
+        if (!showSaved) {
+            val r = of(live, drafts, saved, recentId)
+            return when {
+                !r.saved -> r
+                r.live -> RecentRow.NONE // a saved route as it is on the map: under Geplant only
+                else -> of(null, drafts, emptyList(), -1L) // an empty map: the newest draft, never a saved route
+            }
+        }
         if (live != null && live.points > 0) {
             val linkedSaved = saved.firstOrNull { it.id == live.linkedId && !it.draft }
             val draft = drafts.firstOrNull { it.id == live.linkedId || (live.key.isNotEmpty() && keyOf(it) == live.key) }
