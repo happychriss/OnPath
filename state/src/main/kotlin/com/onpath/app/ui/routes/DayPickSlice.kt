@@ -90,10 +90,12 @@ class DayPickSlice(
             }
             if (days == null) { failed(t, "days not worked out"); return@launchSafe }
             if (!DayPick.endsFromPlanner(t, stored, days.first)) { failed(t, "not routed yet and its open day ends do not lie on its legs – no day end is guessed"); return@launchSafe }
-            val rows = DayPick.rows(t, days.first, emptyList())
+            // a line that is no route of this phone: the planner's day numbers where it sent them, none elsewhere (night decision 2026-12-04)
+            val facts = if (DayPick.unrouted(t, stored)) withContext(default) { com.onpath.app.plansync.RouteItems.browserFacts(t) } else null
+            val rows = DayPick.withNumbers(t, stored, DayPick.rows(t, days.first, emptyList()), facts)
             ends = DayPick.dayEnds(line, rows)
             storedLine = stored
-            sheet = DayPickUi(t, line, rows, null, routed = !DayPick.unrouted(t, stored))
+            sheet = DayPickUi(t, line, rows, null, routed = rows.all { it.known })
         }
     }
 

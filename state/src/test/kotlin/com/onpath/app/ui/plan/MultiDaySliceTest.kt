@@ -1354,4 +1354,104 @@ class MultiDaySliceTest {
         // and every day of the trip still opens
         for (n in 1..3) assertNotNull("day $n", app.prepare(id, n))
     }
+
+
+    // ---------------------------------------------------------------- night decision 2026-12-04: the browser's overview line
+
+    /** The planner's routed line of "MV-MT" as it sends it thinned: along each leg through its open ends, wiggling like a road. */
+    private fun mvOverviewSegments(): List<List<GeoPoint>> {
+        val byLeg = fullEnds.groupBy { it.after }
+        val via = mvPts.flatMapIndexed { i, p -> listOf(p) + byLeg[i].orEmpty().map { GeoPoint(it.lat, it.lon) } }
+        val dense = via.zipWithNext().flatMapIndexed { k, (a, b) ->
+            (0 until 25).map { j -> val f = j / 25.0; GeoPoint(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f + if (j == 0) 0.0 else 0.001 * sin(j / 4.0)) } +
+                (if (k == via.size - 2) listOf(b) else emptyList())
+        }
+        return listOf(dense)
+    }
+
+    /** "MV-MT" as the pass stores it when the browser sent day numbers (day 3 without: a stretch with no route) and the overview line. */
+    private val mvFacts = (1..9).map { n -> if (n == 3) null else com.onpath.app.routing.DayFacts(60_000 + n * 1_000, 300 + n, 280 + n, 14_400 + n * 60) }
+    private fun insertWorkedOutTrip(): Long {
+        val trip = com.onpath.app.routing.SharedPlan(mvPts, Activity.BIKE_TOURING, 2, days = 9, limits = com.onpath.app.routing.DayLimits(maxTimeMin = 240, maxAscentM = 400),
+            nights = (1..4).associateWith { NightMark.OVERNIGHT }, openEnds = fullEnds, dayFacts = mvFacts)
+        val code = com.onpath.app.routing.PlanCode.encode(trip)
+        val item = com.onpath.app.sync.SyncItem("i", 1L, "web", kind = com.onpath.app.sync.SyncItem.PLAN, title = "MV-MT", plan = code,
+            overview = com.onpath.app.sync.PlanOverview.make(code, mvOverviewSegments()))
+        val p = com.onpath.app.plansync.RouteItems.planContent(item)!!
+        assertTrue("the planner's derived parts came", p.multiDay!!.overviewLine)
+        return db.insertTour(TourKind.PLANNED, "MV-MT", p.activity.name, p.sac, p.line.map { s -> s.map { TrackPoint(it.lat, it.lon, null) } },
+            p.stops, uuid = "mv", days = p.multiDay)
+    }
+
+    /**
+     * Night decision 2026-12-04 ("only the day"): a trip the browser worked out is stored with its overview line, marked as one.
+     * Every day opens on that line, ending where the planner put the day's end (never a place of this phone's), and the opened day
+     * is the day's points – routed as a plan, as today.
+     */
+    @Test fun aTripWithTheBrowsersOverviewLineOpensEveryDayAtThePlannersEnds() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        val id = insertWorkedOutTrip()
+        val t = db.getTour(id)!!
+        val stored = db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) }
+        assertTrue(com.onpath.app.ui.routes.DayPick.unrouted(t, stored))
+        // thinned (${stored.size} points – on a straight road kilometres apart): its days on it made dense, never a stand-in
+        assertEquals("its days on the overview line itself", com.onpath.app.ui.routes.DayPick.dense(stored, com.onpath.app.ui.routes.DayPick.OVERVIEW_STEP_M),
+            com.onpath.app.ui.routes.DayPick.daysLine(t, stored).line)
+        val app = App()
+        for (n in 1..9) assertNotNull("day $n", app.prepare(id, n))
+        assertTrue(Geo.distance(GeoPoint(fieldEnd.lat, fieldEnd.lon), app.prepare(id, 1)!!.part.points.last()) <= com.onpath.app.routing.PlanDays.OPEN_END_MAX_M)
+        assertTrue("day 2 ends on the night stop (as the plan code keeps it, 1e-5°)", Geo.distance(mvPts[1], app.prepare(id, 2)!!.part.points.last()) < 2.0)
+        assertTrue(problems.said("plan", Problems.Level.WARN).none { it.contains("not worked out") })
+        assertTrue(problems.said("plan").any { it.contains("as the browser worked it out (its overview line") })
+    }
+
+    /**
+     * MD-11 with the overview line (captain 2026-12-04: "maps of later days keep loading and are never deleted by the cleanup"): the
+     * corridor of ALL days is the overview line – opening day 1 asks for the maps along all of it and keeps every day's areas for a
+     * restart; the map clean-up keeps the areas along the stored line, also those of the last day; "Karten fehlen" checks that line.
+     */
+    @Test fun theMapsOfLaterDaysLoadAlongTheOverviewLineAndTheCleanupKeepsThem() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        val id = insertWorkedOutTrip()
+        val stored = db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) }
+        val app = App()
+        app.rideDay(id, n = 1)
+        val dense = com.onpath.app.ui.routes.DayPick.dense(stored, com.onpath.app.ui.routes.DayPick.OVERVIEW_STEP_M)
+        assertTrue("the whole trip's corridor is the overview line (${dense.size} points)", app.log.contains("tourMaps(${dense.size})@default"))
+        assertEquals("every day's areas are kept for a restart", 9, app.multiDay.tripDays!!.size)
+        assertEquals(app.multiDay.tripDays, App().multiDay.tripDays)
+        // "Karten fehlen" in My routes asks for the stored line – the overview line
+        app.log.clear()
+        app.multiDay.withMaps(db.getTour(id)!!)
+        assertTrue(app.log.any { it.startsWith("tourMaps(${stored.size})") })
+        // the clean-up's keep set (MapDataFlow.prepareCleanup reads each saved route's stored line the same way)
+        val keep = com.onpath.app.cells.MapCleanup.keep(com.onpath.app.cells.MapCleanup.Inputs(savedRoutes = listOf(stored),
+            savedActivities = listOf(Activity.BIKE_TOURING)))
+        val lastDay = GeoPoint(fullEnds.last().lat, fullEnds.last().lon)
+        val wiggle = stored[stored.size - 12] // a point of the last day's road, off the straight stop-to-stop line
+        for (p in listOf(lastDay, wiggle, mvPts.last())) assertTrue("the area at $p stays", CellId.near(p, 0.0).all { it in keep })
+    }
+
+    /**
+     * Save while a day of such a trip is the plan: the day's route is spliced into the overview line, which stays marked as one
+     * (its maps stay asked for and kept); its numbers stay the planner's – the phone writes none (rule 7).
+     */
+    @Test fun saveOverATripWithTheOverviewLineKeepsItMarkedAndWritesNoNumbersOfItsOwn() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        val id = insertWorkedOutTrip()
+        val before = db.getTour(id)!!
+        val app = App()
+        val s = app.prepare(id, 2)!!
+        val a = s.part.points.first(); val b = s.part.points.last()
+        val dayRoute = (0..40).map { GeoPoint(a.lat + (b.lat - a.lat) * it / 40, a.lon + (b.lon - a.lon) * it / 40 + 0.002 * sin(it / 3.0)) }
+        ui { app.open(s.standIn) }; ui { app.multiDay.followDay(s) }; ui { app.routeNow = route(dayRoute) }; app.settle()
+        assertTrue(ui { app.multiDay.overwriteWhole("MV-MT", null) }); app.settle()
+        assertEquals("written once", 1, app.replaced)
+        val t = db.getTour(id)!!
+        assertTrue("still the overview line", t.days!!.overviewLine)
+        assertEquals("the planner's numbers still belong to the unchanged trip", mvFacts, com.onpath.app.plansync.RouteItems.browserFacts(t))
+        assertEquals("no numbers of its own", before.distanceM, t.distanceM, 0.0)
+        assertEquals(before.waypoints, t.waypoints)
+        for (n in 1..9) assertNotNull("day $n", app.prepare(id, n))
+    }
 }

@@ -122,7 +122,7 @@ fun DayTableView(
     val table = if (showSum) table else remember(table) { table.copy(lines = table.lines.map { it.copy(cells = it.cells.copy(sum = null)) }) }
     val w = columnWidths(table)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (cards) 10.dp else 2.dp)) {
-        for (l in table.lines) DayTableRow(l, w, oneRow, large, picked(l.n), onTap, onHold, title, trailing, below, placesLaidOut, cards, numbers)
+        for (l in table.lines) DayTableRow(l, w, oneRow, large, picked(l.n), onTap, onHold, title, trailing, below, placesLaidOut, cards, numbers && l.numbers)
         if (!numbers) return@Column
         if (!cards) HorizontalDivider(Modifier.padding(top = 4.dp), color = OnPathColors.Line)
         TotalRow(table, w, oneRow, large, trailingWidth, card = cards)

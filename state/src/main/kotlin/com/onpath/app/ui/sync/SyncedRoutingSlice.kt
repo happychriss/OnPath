@@ -135,6 +135,12 @@ class SyncedRoutingSlice(
                     runCatching { store.getTour(id) }.onFailure { Problems.warn("db", "A route from the browser not read; routed when opened", it) }.getOrNull()
                 } ?: continue
                 if (t.kind != TourKind.PLANNED || t.waypoints.size < 2 || t.deletedMs != null) continue
+                // a trip the browser worked out (its day numbers + overview line still belong to it): never routed whole here –
+                // only the day that is opened (night decision 2026-12-04, route-not-ready)
+                if (com.onpath.app.plansync.RouteItems.browserTrip(t)) {
+                    Problems.trace("sync", "Trip \"${t.name}\" from the browser has its day numbers and overview line – not routed whole, only the opened day")
+                    continue
+                }
                 val act = planRoute.activityOrNull(t.activity) ?: Activity.HIKE
                 val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
                 // an unknown activity is routed as a hike: detour points that lie on another profile do not count and are not stored
@@ -175,7 +181,9 @@ class SyncedRoutingSlice(
                         now != null && now.waypoints == t.waypoints && now.activity == t.activity && now.sac == t.sac && now.pinned == t.pinned && now.anchors == t.anchors && now.trails == t.trails &&
                             store.replacePlanned(id, PlannedRow(act.name, t.sac, r.distanceM, r.ascentM, r.descentM,
                             r.durationS, listOf(r.points.map { TrackPoint.of(it) }), t.waypoints, t.pinned,
-                            planRoute.difficultyOf(r, act), anchors = anchors))
+                            planRoute.difficultyOf(r, act), anchors = anchors,
+                            // a routed line replaces an overview line: its mark and the planner's numbers go with it
+                            days = now.days?.takeIf { it.overviewLine || it.derivedKey != null }?.withoutDerived()))
                             .also { if (it) { planRoute.plannedTimes.remove(id); planRoute.storePlanTimes(id, r, act) } }
                     } catch (e: Exception) { Problems.error("db", "A routed route from the browser could not be saved", e); false }
                 }
