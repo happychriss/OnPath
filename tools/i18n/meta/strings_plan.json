@@ -1372,5 +1372,12 @@
     "priority": 1,
     "confidence": "sicher",
     "max": 30
+  },
+  "plan_navigate_gpx_for": {
+    "area": "Track panel",
+    "context": "Track panel during a tour, an imported GPX file: follow it as the new line (Chriss 2026-12-04; a done tour says „Dieser Tour folgen“)",
+    "priority": 2,
+    "confidence": "sicher",
+    "max": 34
   }
 }

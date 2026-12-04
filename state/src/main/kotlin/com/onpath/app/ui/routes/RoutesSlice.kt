@@ -279,7 +279,7 @@ class RoutesSlice(
                         else com.onpath.app.rides.RideKind.VEHICLE)
                 }
                 showTrack(ShownTrack(t.id, t.name, kept, t.waypoints, t.distanceM, t.ascentM, t.descentM, t.durationS, rides,
-                    note = choice.note))
+                    note = choice.note, imported = t.kind == com.onpath.app.data.TourKind.IMPORTED))
                 when (trackThen) {
                     // a done tour tapped during a tour (owner 2026-11-06, no question): exactly what the track sheet's "Tour nachfahren" did, without the sheet
                     TrackThen.FOLLOW -> host.followShownNow()

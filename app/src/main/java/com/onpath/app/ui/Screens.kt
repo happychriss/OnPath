@@ -512,7 +512,7 @@ fun RoutesScreen(
                         } }
                     }
                     com.onpath.app.ui.routes.savedHeader(this, hasRecent && saved.isNotEmpty(), if (tab == RoutesTab.PLANNED) Res.string.routes_section_saved else Res.string.routes_tab_done, com.onpath.app.ui.routes.ActivityFilter.hidden(shown, favOnly, act), act) { act = null }
-                    items(saved, key = { it.id }) { t -> savedCard(t, RouteTag.of(t, marks), t.id == justSavedId, false) }
+                    items(saved, key = { it.id }) { t -> savedCard(t, RouteTag.of(t, marks), t.id == justSavedId, false) }; com.onpath.app.ui.routes.mapPicturesCredit(this, listOfNotNull(recentTour) + saved, thumbs, thumbVersion)
                 }
             }
             }
