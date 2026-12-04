@@ -7,7 +7,6 @@ import com.google.gson.stream.JsonToken
 import java.io.File
 import java.io.FileOutputStream
 import java.io.InputStreamReader
-import java.io.OutputStreamWriter
 
 /**
  * Merges point GeoJSON files (pois.geojson of the region package and of every cell) into one FeatureCollection,
@@ -17,7 +16,11 @@ import java.io.OutputStreamWriter
 object GeoJsonMerge {
     private const val REPORT_BYTES = 64L * 1024
 
-    class Input(val file: File, val keep: (lat: Double, lon: Double) -> Boolean)
+    /**
+     * [own]: the file was written by [merge] (a map store generation): its features are passed on as text, read without a
+     * tree (S10 2026-12-04: parsing a 68 MB store's POIs took 41 of a 51 s join). The output is byte for byte the same.
+     */
+    class Input(val file: File, val own: Boolean = false, val keep: (lat: Double, lon: Double) -> Boolean)
 
     /** [features] written, bytes taken from each input, features [skipped] for lack of coordinates. */
     data class Result(val features: Int, val bytesPerInput: List<Long>, val skipped: Int)
@@ -26,27 +29,55 @@ object GeoJsonMerge {
      * Writes [out]. Broken JSON throws (the caller keeps the old store); a feature without coordinates is skipped.
      * [progress]: the inputs' bytes read so far, every [REPORT_BYTES].
      */
-    fun merge(inputs: List<Input>, out: File, progress: (Long) -> Unit = {}): Result {
+    fun merge(inputs: List<Input>, out: File, progress: (Long) -> Unit = {}, fast: Boolean = true): Result =
+        try { write(inputs, out, progress, fast) }
+        catch (e: NotOwnException) {
+            // a store file of another shape (an older app?): read the slow way, the same result
+            com.onpath.app.debug.Problems.warn("cells", "Map POIs of the store read the slow way", e)
+            write(inputs, out, progress, fast = false)
+        }
+
+    /** A file passed as [Input.own] is not as [merge] writes it. */
+    class NotOwnException(message: String) : java.io.IOException(message)
+
+    private fun write(inputs: List<Input>, out: File, progress: (Long) -> Unit, fast: Boolean): Result {
         out.parentFile?.mkdirs()
         var n = 0
         var skipped = 0
         val perInput = LongArray(inputs.size)
         var read = 0L; var said = 0L
         FileOutputStream(out).use { fo ->
-            val w = OutputStreamWriter(fo.buffered(1 shl 16), Charsets.UTF_8)
-            w.write("""{"type":"FeatureCollection","features":[""")
+            // bytes: a store's own features go through as the bytes they are (UTF-8, as OutputStreamWriter wrote them)
+            val w = fo.buffered(1 shl 16)
+            w.write(HEAD_BYTES)
             inputs.forEachIndexed { idx, input ->
                 val before = read
-                forEachFeature(input.file, { b -> read = before + b; if (read - said >= REPORT_BYTES) { said = read; progress(read) } }) { f ->
+                val tell = { b: Long -> read = before + b; if (read - said >= REPORT_BYTES) { said = read; progress(read) } }
+                if (input.own && fast) {
+                    var parsed = 0
+                    forEachOwnFeature(input.file, tell) { f ->
+                        // another shape than a plain point: this one feature the old way (counted, said once below)
+                        val (lat, lon) = pointOf(f.bytes, f.size) ?: run { parsed++; firstPosition(JsonParser.parseString(f.text())) }
+                            ?: run { skipped++; return@forEachOwnFeature }
+                        if (!input.keep(lat, lon)) return@forEachOwnFeature
+                        if (n > 0) w.write(COMMA)
+                        w.write(f.bytes, 0, f.size); n++
+                        perInput[idx] += f.chars().toLong()
+                    }
+                    if (parsed > 0) com.onpath.app.debug.Problems.warn("cells",
+                        "$parsed map POIs of ${input.file.parentFile?.name}/${input.file.name} not in the usual point shape: read the slow way")
+                    return@forEachIndexed
+                }
+                forEachFeature(input.file, tell) { f ->
                     val (lat, lon) = firstPosition(f) ?: run { skipped++; return@forEachFeature }
                     if (!input.keep(lat, lon)) return@forEachFeature
                     val s = f.toString()
-                    if (n > 0) w.write(",")
-                    w.write(s); n++
+                    if (n > 0) w.write(COMMA)
+                    w.write(s.toByteArray(Charsets.UTF_8)); n++
                     perInput[idx] += s.length.toLong()
                 }
             }
-            w.write("]}\n")
+            w.write(END_BYTES)
             w.flush()
             fo.fd.sync()
         }
@@ -73,6 +104,153 @@ object GeoJsonMerge {
             r.endObject()
         }
     }
+
+    private const val HEAD = """{"type":"FeatureCollection","features":["""
+    private val HEAD_BYTES = HEAD.toByteArray(Charsets.UTF_8)
+    private val END_BYTES = "]}\n".toByteArray(Charsets.UTF_8)
+    private const val COMMA = ','.code
+
+    /** One feature of a store file as its UTF-8 bytes ([bytes] up to [size]; the array is reused for the next one). */
+    class OwnFeature internal constructor(var bytes: ByteArray, var size: Int) {
+        fun text(): String = String(bytes, 0, size, Charsets.UTF_8)
+        /** Its length in UTF-16 chars (as String.length): a 4-byte sequence is two chars, a continuation byte none. */
+        fun chars(): Int {
+            var c = 0
+            for (i in 0 until size) { val b = bytes[i].toInt() and 0xFF; if (b and 0xC0 != 0x80) c += if (b >= 0xF0) 2 else 1 }
+            return c
+        }
+    }
+
+    /**
+     * Calls [onFeature] with every feature of a file [merge] wrote (`{"type":"FeatureCollection","features":[`, the
+     * features as Gson wrote them, joined by `,`, then `]}` and a line end), as its bytes, without parsing them: only the
+     * brackets and strings are followed (UTF-8 never has an ASCII byte inside a multi-byte character). Anything else –
+     * another start, a cut end, brackets that do not close – throws [NotOwnException]. [read]: bytes read so far.
+     */
+    fun forEachOwnFeature(f: File, read: (Long) -> Unit = {}, onFeature: (OwnFeature) -> Unit) {
+        if (!f.isFile) return
+        f.inputStream().use { input ->
+            fun broken(why: String): Nothing = throw NotOwnException("${f.name}: not as the map store writes it ($why)")
+            val buf = ByteArray(1 shl 16)
+            var len = 0; var pos = 0; var total = 0L
+            fun next(): Int {
+                if (pos == len) { len = input.read(buf); pos = 0; if (len <= 0) { len = 0; return -1 }; total += len }
+                return buf[pos++].toInt() and 0xFF
+            }
+            for (c in HEAD_BYTES) if (next() != (c.toInt() and 0xFF)) broken("start")
+            val feat = OwnFeature(ByteArray(4096), 0)
+            var c = next()
+            var more = c != ']'.code
+            while (more) {
+                if (c != '{'.code) broken("a feature")
+                var size = 0
+                var depth = 0; var inStr = false; var esc = false
+                do {
+                    // the bytes of this feature: whole stretches of the buffer at a time
+                    if (size == feat.bytes.size) feat.bytes = feat.bytes.copyOf(size * 2)
+                    val d = if (size == 0) c else next()
+                    if (d < 0) broken("cut off")
+                    feat.bytes[size++] = d.toByte()
+                    if (inStr) { if (esc) esc = false else if (d == '\\'.code) esc = true else if (d == '"'.code) inStr = false }
+                    else when (d) { '"'.code -> inStr = true; '{'.code, '['.code -> depth++; '}'.code, ']'.code -> depth-- }
+                } while (depth > 0)
+                feat.size = size
+                onFeature(feat); read(total - (len - pos))
+                c = next()
+                more = when (c) { ']'.code -> false; ','.code -> { c = next(); true }; else -> broken("after a feature") }
+            }
+            if (next() != '}'.code) broken("end")
+            val tail = next(); if (tail >= 0 && (tail != '\n'.code || next() >= 0)) broken("after the end")
+        }
+    }
+
+    /**
+     * (lat, lon) of a feature's geometry.coordinates read from its bytes – the same answer as [firstPosition] – for the
+     * plain case: an object whose one "geometry" key (at the top) holds an object whose one "coordinates" key holds
+     * numbers or arrays whose first elements lead to two numbers. Strings and nesting are followed byte by byte; any other
+     * shape (a key with an escape, a key twice, a string where a number belongs, a space, no geometry) gives null and the
+     * caller parses that feature with Gson.
+     */
+    internal fun pointOf(t: ByteArray, size: Int): Pair<Double, Double>? {
+        var i = 0
+        fun at(c: Char) = i < size && t[i] == c.code.toByte()
+        /** A key at [i] (a string without escapes): its bytes' range, [i] after the colon; null otherwise. */
+        fun key(): IntRange? {
+            if (!at('"')) return null
+            val s = ++i
+            while (i < size && t[i] != '"'.code.toByte()) { if (t[i] == '\\'.code.toByte()) return null; i++ }
+            if (i >= size) return null
+            val r = s until i
+            i++
+            if (!at(':')) return null
+            i++
+            return r
+        }
+        fun isKey(r: IntRange, name: String) = r.last - r.first + 1 == name.length && name.indices.all { t[r.first + it] == name[it].code.toByte() }
+        /** Skips one value at [i] (string, object, array, number, literal); false when it does not end inside the feature. */
+        fun skip(): Boolean {
+            var depth = 0; var inStr = false; var esc = false
+            while (i < size) {
+                val b = t[i].toInt()
+                if (inStr) { if (esc) esc = false else if (b == '\\'.code) esc = true else if (b == '"'.code) { inStr = false; if (depth == 0) { i++; return true } } }
+                else when (b) {
+                    '"'.code -> inStr = true
+                    '{'.code, '['.code -> depth++
+                    '}'.code, ']'.code -> { if (depth == 0) return true; depth--; if (depth == 0) { i++; return true } }
+                    ','.code -> if (depth == 0) return true
+                    ' '.code, '\n'.code, '\r'.code, '\t'.code -> return false
+                }
+                i++
+            }
+            return false
+        }
+        fun number(): Double? {
+            val s = i
+            while (i < size) {
+                val b = t[i].toInt()
+                if (!(b in '0'.code..'9'.code || b == '-'.code || b == '+'.code || b == '.'.code || b == 'e'.code || b == 'E'.code)) break
+                i++
+            }
+            if (i == s) return null
+            return String(t, s, i - s, Charsets.US_ASCII).toDoubleOrNull()
+        }
+        /** The members of the object at [i]: [onKey] reads its value (or skips it) and says false to give up. */
+        fun members(onKey: (IntRange) -> Boolean): Boolean {
+            if (!at('{')) return false
+            i++
+            if (at('}')) { i++; return true }
+            while (true) {
+                val k = key() ?: return false
+                if (!onKey(k)) return false
+                when { at(',') -> i++; at('}') -> { i++; return true }; else -> return false }
+            }
+        }
+        var point: Pair<Double, Double>? = null
+        var geometries = 0
+        val ok = members { k ->
+            if (!isKey(k, "geometry")) return@members skip()
+            if (++geometries > 1) return@members false
+            var coordinates = 0
+            members { g ->
+                if (!isKey(g, "coordinates")) return@members skip()
+                if (++coordinates > 1 || !at('[')) return@members false
+                var open = 0
+                while (at('[')) { i++; open++ }
+                val lon = number() ?: return@members false
+                if (!at(',')) return@members false
+                i++
+                val lat = number() ?: return@members false
+                if (!at(',') && !at(']')) return@members false
+                point = lat to lon
+                // the rest of the arrays opened here
+                while (open > 0) { if (!skip()) return@members false; if (at(',')) { i++; continue }; if (!at(']')) return@members false; i++; open-- }
+                true
+            } && coordinates == 1
+        }
+        return point.takeIf { ok && geometries == 1 && i == size }
+    }
+
+    internal fun pointOf(t: CharSequence): Pair<Double, Double>? = t.toString().toByteArray(Charsets.UTF_8).let { pointOf(it, it.size) }
 
     /** (lat, lon) of the feature's first coordinate pair, null without usable geometry. */
     fun firstPosition(f: JsonElement): Pair<Double, Double>? = try {

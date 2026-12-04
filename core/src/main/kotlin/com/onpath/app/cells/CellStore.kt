@@ -54,6 +54,8 @@ class CellStore(
     var afterList: ((List<String>) -> Unit)? = null
     /** Tests only: the tile layers' copy run ([PmTiles.merge] maxRun); 0 = the old writer, one call per tile. */
     var tileRun: Long = PmTiles.WRITTEN_STEP
+    /** Tests only: false = the old POI merge, every kept POI parsed into a tree ([GeoJsonMerge.merge] fast). */
+    var fastPois: Boolean = true
     val root = File(dataDir, "cells")
     private val poiJoin = PoiTilesJoin(dataDir)
     val storeDir = File(root, "store")
@@ -329,7 +331,8 @@ class CellStore(
                 val inputs = ArrayList<GeoJsonMerge.Input>(); val owners = ArrayList<CellId?>()
                 if (POIS in region) { inputs += GeoJsonMerge.Input(File(dataDir, POIS)) { lat, lon -> CellId.at(lat, lon)?.let { it !in allIds } ?: true }; owners += null }
                 cur?.dir?.let { File(it, POIS) }?.takeIf { it.isFile && keptIds.isNotEmpty() }?.let { f ->
-                    inputs += GeoJsonMerge.Input(f) { lat, lon -> CellId.at(lat, lon)?.let { it in keptIds } ?: false }; owners += null
+                    // written by GeoJsonMerge itself: passed on as text, no tree (S10: 41 of 51 s)
+                    inputs += GeoJsonMerge.Input(f, own = true) { lat, lon -> CellId.at(lat, lon)?.let { it in keptIds } ?: false }; owners += null
                 }
                 for (d in add) (reused(d, POIS) ?: File(d.dir, POIS)).takeIf { it.isFile }?.let { f ->
                     val c = d.manifest.cell
@@ -339,7 +342,7 @@ class CellStore(
                 if (inputs.isNotEmpty()) {
                     val out = File(tmp, POIS)
                     val g0 = System.currentTimeMillis()
-                    val r = GeoJsonMerge.merge(inputs, out) { b -> tell(minOf(b, pin) * POI_MERGE_COST) }
+                    val r = GeoJsonMerge.merge(inputs, out, { b -> tell(minOf(b, pin) * POI_MERGE_COST) }, fastPois)
                     if (r.skipped > 0) Problems.warn("cells", "${r.skipped} points of interest without coordinates left out of the map")
                     files[POIS] = out.length()
                     part(POIS, final.name, System.currentTimeMillis() - g0, null, out.length())

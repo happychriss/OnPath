@@ -12,7 +12,8 @@ import java.io.File
  * Join faster, step 1a (captain 2026-12-04, docs/team/items/2026-12-04-map-join-plan.md §4): [PmTiles.merge] copies
  * tiles that lie one after the other in the same input in one call. The old writer (one call per tile, maxRun 0) is kept
  * as the reference: every file of every generation is byte for byte the same – an area added, replaced, removed, with a
- * region package and with identical tiles stored once.
+ * region package and with identical tiles stored once. The POIs too (step 1c): the old merge parses every kept POI, the
+ * new one passes the previous generation's on as text.
  */
 class JoinCoalesceTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -24,7 +25,7 @@ class JoinCoalesceTest {
 
     /** The same joins into a store with the old writer and one with the new; every generation compared file by file. */
     @Test fun theNewWriterWritesTheSameBytesAsTheOld() {
-        val old = CellStore(tmp.newFolder("old")).apply { tileRun = 0 }
+        val old = CellStore(tmp.newFolder("old")).apply { tileRun = 0; fastPois = false }
         val new = CellStore(tmp.newFolder("new"))
         val dl = tmp.newFolder("dl")
         fun cell(id: CellId, v: String, pois: Int = 40) = CellStore.Download(CellFixtures.cell(File(dl, "$id-$v"), id, v, pois = pois), File(dl, "$id-$v"))
