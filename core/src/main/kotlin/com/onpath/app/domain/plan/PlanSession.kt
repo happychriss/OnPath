@@ -72,6 +72,33 @@ class PlanSession(
      */
     var oneLeftStart: GeoPoint? = null
 
+    /**
+     * The start „Als Ziel“ put in from an approximate (Wi-Fi) position ([com.onpath.app.domain.FromMe], owner 2026-12-04)
+     * with its accuracy (±m). It counts while it is still the plan's start ([approxStartM]) – a start the user moved,
+     * reversed or replaced is his – and moves to the first GPS fix ([moveApproxStart]). Kept by value like [oneLeftStart];
+     * a snap of the router takes it along ([snapped]). Not stored: after a restart the start is a plain point.
+     */
+    var approxStart: Pair<GeoPoint, Int>? = null
+
+    /** ±m of the approximate start while it is the plan's start; null = the start is no approximate one. */
+    fun approxStartM(): Int? = approxStart?.takeIf { points.firstOrNull() == it.first }?.second
+
+    /**
+     * The first GPS fix [to] arrived: the approximate start moves there – no Undo step of its own (Undo / Redo show the
+     * moved start too, as after a snap). False = the start is no approximate one (nothing changes).
+     */
+    fun moveApproxStart(to: GeoPoint): Boolean {
+        val from = approxStart?.first ?: return false
+        if (approxStartM() == null) return false
+        approxStart = null
+        if (from == to) return true
+        val before = points.toList()
+        points[0] = to
+        anchorSet = anchorSet.copy(anchors = PlanAnchors.edited(before, points.toList(), anchorSet.anchors))
+        history.replacePoints(mapOf(from to to))
+        return true
+    }
+
     val canUndo: Boolean get() = history.canUndo
     val canRedo: Boolean get() = history.canRedo
 
@@ -144,7 +171,10 @@ class PlanSession(
     fun forgetRedo() = history.restore(history.snapshot().first, emptyList(), history.anchorSnapshot().first)
 
     /** The router snapped points onto the way ([moves] old → new): Undo / Redo show the snapped points too. */
-    fun snapped(moves: Map<GeoPoint, GeoPoint>, runProfile: AnchorProfile? = null) = history.replacePoints(moves, runProfile)
+    fun snapped(moves: Map<GeoPoint, GeoPoint>, runProfile: AnchorProfile? = null) {
+        approxStart?.let { (p, m) -> moves[p]?.let { approxStart = it to m } }
+        history.replacePoints(moves, runProfile)
+    }
 
     /**
      * The points [routed] were moved to [snapped] in place by a run of [runProfile]. Detour points that lie on ANOTHER profile were not
