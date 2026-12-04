@@ -51,6 +51,22 @@ straight leg = unknown. The numbers are derived data, not content: `sameContent`
 them, they lapse with any change of points / days / activity, the phone passes them on unchanged and never writes numbers
 for a day it did not route. First both sides read tag 10, then the planner writes it. Branch `feat/day-numbers`.
 
+### Open before the phone part is built: two lean ways (captain, to the owner on 05.12.)
+
+donald's read of "only the day" showed what the phone takes from the whole trip's line today: offline maps of all days
+(MD-11) and the map clean-up (`MapDataFlow.kt:661–668` could delete needed areas without the line), preview, sort columns,
+GPX. Rebuilding that from the browser needs keys per day, an owner mark, map areas per day – too many rules.
+
+- **Way X:** the phone never routes the whole trip; the browser also sends what the line gave (at least the map areas per
+  day or a simplified line).
+- **Way Y:** the phone still routes the whole trip, but under rule 1 only: in the background, giving way at once, the
+  opened day first. Line, preview, corridor and clean-up stay as they are; the day sheet has its numbers at once from tag 10.
+
+Measured on the S10 (donald, log read): the 877 km took about 8 minutes in two runs, one ~280 km leg alone 4 minutes;
+routing data for the whole trip ≈170 MB (three files), for a day roughly 1–2 parts of 7–32 MB; finished legs survive a
+cancel (LegCache, `Planner.kt:51–52, 152–167`), only the running leg is lost; the background run never cancels today
+(`SyncedRoutingSlice.kt:110–113`). Tag 10 is useful in both ways.
+
 ## Order of work
 
 1. Rule 1 (donald): the smallest change with the biggest effect – background routing and the reach probe give way.
