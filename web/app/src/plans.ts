@@ -434,6 +434,8 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
         if (!url || !face || !li.isConnected) return;
         face.classList.add('pic'); face.innerHTML = picHtml(url, it.section === 'draft');
         li.dataset.thumb = 'map';
+        const credit = li.parentElement?.querySelector<HTMLElement>('li.mapcredit');
+        if (credit) credit.hidden = false;
       });
     } else if (pic) li.dataset.thumb = 'map';
     // ☆ on a saved row (FavouriteStar): one tap stars it or takes the star away – at once in the list, then stored and
@@ -677,6 +679,12 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
     for (const p of plans) {
       const it = savedItem(p);
       ul.append(row(it, rowActions('saved', it.kind), folder, paired, { tags: tagOf(p), mark: true }));
+    }
+    // „Kartenbilder © OpenStreetMap“ at the end (the app's mapPicturesCredit, Chriss 2026-12-04): only while a row shows a map picture
+    if (host.thumbs && ul.querySelector('li[data-id], li[data-live]')) {
+      const credit = Object.assign(document.createElement('li'), { className: 'muted small mapcredit', textContent: t('routes_map_pictures_credit') });
+      credit.hidden = !ul.querySelector('li[data-thumb="map"]');
+      ul.append(credit);
     }
     // a route added on top is scrolled into view (the app's ListTop); otherwise the list stays where it was
     const first = ul.querySelector<HTMLElement>('li[data-id], li[data-live]')?.dataset.id ?? (ul.querySelector('li[data-live]') ? 'live' : null);
