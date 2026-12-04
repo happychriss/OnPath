@@ -185,6 +185,12 @@ box V1A: bar + „3 von 7 Kartenbereichen · Noch etwa 2 Minuten“, done „All
 the save change touches „never lose a track“ and no phone is attached for a real update test; everything green goes to
 main, release after the owner tried it. Assumptions: `items/2026-12-04-night-assumptions.md`.
 
+**Words (owner 2026-12-04):** Plan = the one plan on the map („Plan speichern“, „Neuer Plan“); what is in the tab
+Geplant = „geplante Touren“ / „planned tours“ (sync lines, empty list, pairing row „Geplante Touren werden geladen …“);
+pairs „Touren und Pläne“ stay. Tour = the whole thing under Gemacht; **Track = its recorded line** (as in GPX);
+„Strecke“ only as a distance; „Weg“ stays for way choice / way type and the route as „berechneter Weg“. Website help
+documents the four words after the next release. Pairing ring: variant B approved. Navigation offline sign: variant A.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
