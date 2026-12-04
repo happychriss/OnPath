@@ -72,12 +72,15 @@ class WebStateTest {
 
     @Test fun theZuletztRowIsTheAppsLivePlanRows() {
         val saved = line(50, false, 100, "S", "")
-        assertEquals("{\"live\":false,\"id\":50,\"saved\":true}", WebState.row(saved, 50.0, 0, -1.0, false))
+        // the app's Entwurf (Chriss 2026-12-03, assumption 6): a saved route is never the row – not on an empty map, not on the
+        // map as it is; a change to it not saved yet is
+        assertEquals("{\"live\":false,\"id\":-1,\"saved\":false}", WebState.row(saved, 50.0, 0, -1.0, false))
         assertEquals("{\"live\":false,\"id\":-1,\"saved\":false}", WebState.row("", 50.0, 0, -1.0, false))
         // a draft never hides behind a saved route holding the place
         assertEquals("{\"live\":false,\"id\":2,\"saved\":false}", WebState.row(listOf(saved, line(2, true, 3000, "B", "3,3;4,4")).joinToString("\n"), 50.0, 0, -1.0, false))
-        assertEquals("true", field(WebState.row(saved, -1.0, 3, 50.0, false), "saved"))
+        assertEquals("-1", field(WebState.row(saved, -1.0, 3, 50.0, false), "id"))
         assertEquals("false", field(WebState.row(saved, -1.0, 3, 50.0, true), "saved"))
+        assertEquals("true", field(WebState.row(saved, -1.0, 3, 50.0, true), "live"))
     }
 
     @Test fun mostRecentOpeningStartsWithNewestFirst() {
