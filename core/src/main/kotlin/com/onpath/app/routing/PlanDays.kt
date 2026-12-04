@@ -96,52 +96,6 @@ object PlanDays {
     /** An open end that lies farther than this from the route line is not on it: the days are worked out on this device. */
     const val OPEN_END_MAX_M = 200.0
 
-    /** The stand-in line's straight legs get a point at least every this many metres (room for a day end between two stops). */
-    const val STAND_IN_STEP_M = 1_000.0
-    private const val STAND_IN_MAX_POINTS = 5_000
-
-    /**
-     * The line the days are worked out on when the stored [line] is only the trip's [points] (a trip from the browser before the
-     * phone had routing data: the sync stores its stops as the line – field 2026-12-04, S10 0.18.19): every day end could only
-     * sit ON a stop, so a day between a stop and a grey end had no length and could not be opened. Here the planner's
-     * [openEnds] are put in on their legs (the days end exactly where the browser put them) and the straight legs get points every
-     * [STAND_IN_STEP_M] (room for ends worked out on this device). A routed line (more points than stops) comes back as it is.
-     * Never stored – only what the days are worked out on until the trip is routed. Pure.
-     */
-    fun standInLine(points: List<GeoPoint>, line: List<GeoPoint>, openEnds: List<OpenEnd>?): List<GeoPoint> {
-        if (line.size > points.size || points.size < 2) return line
-        // the open ends that fit, in order (each on its leg; a broken list is put in as far as it is in order)
-        val ends = HashMap<Int, MutableList<GeoPoint>>()
-        var lastAfter = 0
-        for (e in openEnds.orEmpty()) {
-            if (e.after !in 0 until points.lastIndex || e.after < lastAfter) break
-            lastAfter = e.after
-            ends.getOrPut(e.after) { ArrayList() } += GeoPoint(e.lat, e.lon)
-        }
-        // the stored line's values where it holds one per stop (its heights)
-        val stops = if (line.size == points.size) line else points
-        val corners = ArrayList<GeoPoint>()
-        for (i in stops.indices) {
-            corners += stops[i]
-            ends[i]?.let { corners += it }
-        }
-        val total = (1 until corners.size).sumOf { Geo.distance(corners[it - 1], corners[it]) }
-        val step = maxOf(STAND_IN_STEP_M, total / STAND_IN_MAX_POINTS)
-        val out = ArrayList<GeoPoint>()
-        out += corners[0]
-        for (k in 1 until corners.size) {
-            val a = corners[k - 1]; val b = corners[k]
-            val parts = maxOf(1, kotlin.math.ceil(Geo.distance(a, b) / step).toInt())
-            for (j in 1 until parts) {
-                val t = j.toDouble() / parts
-                val ele = if (a.ele != null && b.ele != null) a.ele + (b.ele - a.ele) * t else null
-                out += GeoPoint(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t, ele)
-            }
-            out += b
-        }
-        return out
-    }
-
     /** The open ends of [days] as they travel ([SharedPlan.openEnds]) – what the planner writes when it saves or shares. */
     fun openEnds(days: TourDays, pointAt: IntArray): List<OpenEnd> = days.proposals.sortedBy { it.lineIndex }.map { e ->
         OpenEnd((pointAt.size - 2 downTo 0).firstOrNull { pointAt[it] <= e.lineIndex } ?: 0, e.point.lat, e.point.lon)

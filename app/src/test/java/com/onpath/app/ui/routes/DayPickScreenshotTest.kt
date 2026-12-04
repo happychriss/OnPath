@@ -99,6 +99,18 @@ abstract class DayPickScreenshotTest(fontScale: Float, private val locale: Local
         }
     }
 
+    /**
+     * A trip from the browser the phone has not routed yet (field 2026-12-04, captain): the days at the planner's day ends, no
+     * km / ↑ m / time (values along straight legs are no route's), no total row, the facts line without km / ↑.
+     */
+    @Test fun daySheetNotRoutedYet() {
+        paparazzi.snapshot {
+            OnPathTheme { DayPickSheet(ui.copy(rows = ui.rows.map { it.copy(riddenMs = null, startedMs = null) }, next = 1, routed = false),
+                canRide = true, snapshot = null, onRide = {}, onClose = {}, placesLaidOut = { places += it }) {} }
+        }
+        assertWhole(places)
+    }
+
     @Test fun daySheetDuringATour() = paparazzi.snapshot {
         OnPathTheme { DayPickSheet(ui, canRide = false, snapshot = null, onRide = {}, onClose = {}) {} }
     }

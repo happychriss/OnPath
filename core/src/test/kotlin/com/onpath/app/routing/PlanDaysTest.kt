@@ -426,39 +426,4 @@ class PlanDaysTest {
         assertEquals(tour, PlanDays.nightAtPlace(tour, tour.points.lastIndex, lodging = true, name = "X").plan)
         assertEquals(cafe.plan, PlanDays.nightAtPlace(cafe.plan, 2, lodging = true, name = "X").plan)
     }
-
-    /**
-     * Field 2026-12-04 (S10, 0.18.19): a trip from the browser before the phone had routing data – its stored line = its stops. The
-     * stand-in line puts the planner's open ends in on their legs and points along the straight legs, so every day has a stretch
-     * of its own and ends where the browser put it; a routed line stays as it is.
-     */
-    @Test fun aLineOfOnlyTheStopsGetsTheOpenEndsAndRoomForEveryDay() {
-        val stops = listOf(GeoPoint(48.0, 11.0, 500.0), GeoPoint(48.2, 11.0, 700.0), GeoPoint(48.4, 11.0, 600.0))
-        val end = OpenEnd(0, 48.1, 11.001)
-        val l = PlanDays.standInLine(stops, stops, listOf(end))
-        assertTrue("points along the legs", l.size > 40)
-        assertEquals(stops.first(), l.first()); assertEquals(stops.last(), l.last())
-        assertTrue("the stops are on it", stops.all { s -> l.any { it == s } })
-        assertTrue("the open end is on it, before stop 1", l.indexOfFirst { it.lat == 48.1 && it.lon == 11.001 } in 1 until l.indexOf(stops[1]))
-        assertTrue("heights between the stops' heights where both are known", l.all { it.ele == null || it.ele!! in 500.0..700.0 })
-        assertTrue(l.subList(l.indexOf(stops[1]), l.size).all { it.ele != null })
-        // the days: 3 days, a night on stop 1, one open end – each day has a length, day 1 ends at the planner's end
-        val pts = stops.map { GeoPoint(it.lat, it.lon) }
-        val at = WaypointInsertion.routeIndices(pts, l)
-        val days = PlanDays.of(DayLine.of(l, Activity.BIKE_TOURING), at, 3, DayLimits.NONE, mapOf(1 to NightMark.OVERNIGHT), listOf(end))
-        assertEquals(3, days.days.size)
-        assertTrue(days.days.all { it.distanceM > 1_000.0 })
-        assertEquals(GeoPoint(48.1, 11.001), days.days[0].end!!.point.let { GeoPoint(it.lat, it.lon) })
-        // the bare line had no room: a day of no length
-        val bare = PlanDays.of(DayLine.of(stops, Activity.BIKE_TOURING), WaypointInsertion.routeIndices(pts, stops), 3, DayLimits.NONE,
-            mapOf(1 to NightMark.OVERNIGHT), listOf(end))
-        assertTrue("the field's failure: a day without a stretch", bare.days.any { it.distanceM == 0.0 })
-        // a routed line, or a trip of one stop, stays as it is
-        val routed = stops + GeoPoint(48.5, 11.0)
-        assertSame(routed, PlanDays.standInLine(stops, routed, listOf(end)))
-        assertSame(stops, PlanDays.standInLine(stops.take(1), stops, null))
-        // open ends out of order or off the stops: put in as far as they fit, never throws
-        val odd = PlanDays.standInLine(stops, stops, listOf(OpenEnd(1, 48.3, 11.0), OpenEnd(0, 48.1, 11.0), OpenEnd(7, 1.0, 1.0)))
-        assertTrue(odd.none { it.lat == 1.0 }); assertEquals(stops.last(), odd.last())
-    }
 }

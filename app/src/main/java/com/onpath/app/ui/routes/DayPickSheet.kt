@@ -97,20 +97,21 @@ fun DayPickSheet(ui: DayPickUi, canRide: Boolean, snapshot: OverviewSnapshot?, o
                     title = { l -> byN[l.n]?.let { r -> DayName(r, r.n == ui.next, nextDesc) } },
                     below = { l -> byN[l.n]?.let { r -> DayState(r, stateLaidOut) } }, placesLaidOut = placesLaidOut,
                     showSum = false, // the phone's day sheet: no Σ km (owner 2026-11-28 09:52) – the planner keeps it
+                    numbers = ui.routed, // not routed yet: no values along straight legs (captain 2026-12-04)
                     cards = true) // each day a card like My routes' tour cards (owner 2026-11-28 09:58, built 10:20 „sieht gut aus“)
             }
         }
     }
 }
 
-/** „Fahrrad · 8 Tage · 616 km · ↑ 4.210 m“. */
+/** „Fahrrad · 8 Tage · 616 km · ↑ 4.210 m“; a trip not routed yet: „Fahrrad · 8 Tage“ (no route's numbers). */
 @Composable
 private fun factsLine(ui: DayPickUi): String {
     val t = ui.tour
     val a = t.activity?.let { n -> Activity.entries.firstOrNull { it.name == n } }
     val days = t.days?.days ?: ui.rows.size
     return listOfNotNull(a?.let { com.onpath.app.data.LastActivity.chipText(it, t.sac) }, plural(Res.plurals.multiday_days_count, days, days),
-        Format.distance(t.distanceM), "↑ " + Format.meters(t.ascentM)).joinToString(" · ")
+        Format.distance(t.distanceM).takeIf { ui.routed }, ("↑ " + Format.meters(t.ascentM)).takeIf { ui.routed }).joinToString(" · ")
 }
 
 /** „Koblenz → Mainz“ when the plan names both ends of the day (the shared DayRowText); null otherwise (the row says „Tag 3“ only). */
