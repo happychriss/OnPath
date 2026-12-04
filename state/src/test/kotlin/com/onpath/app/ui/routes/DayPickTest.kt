@@ -230,6 +230,43 @@ class DayPickTest {
 
 
     /**
+     * Captain 2026-12-04: field 12 is thinned at most to 100 m (PlanOverview.TOLERANCES) – and at the coarsest step the phone's
+     * days on the overview line still end at every open end the planner wrote (PlanDays.OPEN_END_MAX_M, 200 m). The whole way:
+     * a wiggly routed line → the planner's days and open ends → the line thinned at 100 m → the phone's daysLine / days.
+     */
+    @Test fun atTheCoarsestOverviewLineEveryOpenEndOfThePlannerIsHit() {
+        val n = 4000
+        // a winding road of ~140 km with a point every ~35 m (like a routed line), a bend every ~1.5 km
+        val line = List(n + 1) { i ->
+            val f = i.toDouble() / n
+            GeoPoint(47.30 + 1.10 * f + 0.010 * kotlin.math.sin(i / 21.0), 12.80 - 0.60 * f + 0.012 * kotlin.math.sin(i / 47.0))
+        }
+        val stops = listOf(line.first(), line[n / 2], line.last())
+        val at = com.onpath.app.routing.WaypointInsertion.routeIndices(stops, line)
+        val planned = com.onpath.app.routing.PlanDays.of(com.onpath.app.routing.DayLine.of(line, Activity.BIKE_TOURING), at, 5,
+            com.onpath.app.routing.DayLimits.NONE, emptyMap())
+        val ends = com.onpath.app.routing.PlanDays.openEnds(planned, at)
+        assertEquals(4, ends.size)
+        val code = com.onpath.app.routing.PlanCode.encode(com.onpath.app.routing.SharedPlan(stops, Activity.BIKE_TOURING, days = 5, openEnds = ends))
+        // the coarsest step: the largest room in which only 100 m fits
+        val text = (20_000 downTo 200 step 25).asSequence().mapNotNull { com.onpath.app.sync.PlanOverview.make(code, listOf(line), it) }
+            .first { com.onpath.app.sync.PlanOverview.read(code, it)!!.toleranceM == 100 }
+        val thin = com.onpath.app.sync.PlanOverview.read(code, text)!!.segments.single()
+        assertTrue("really thinned (${thin.size} of ${line.size} points)", thin.size < line.size / 5)
+        val t = route.copy(waypoints = stops.map { GpxWaypoint(it.lat, it.lon, null) }, days = MultiDay(5, openEnds = ends, overviewLine = true))
+        val l = DayPick.daysLine(t, thin).line!!
+        val (days, _) = DayPick.days(t, l, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
+        assertEquals(5, days.days.size)
+        val grey = days.proposals.sortedBy { it.lineIndex }
+        grey.zip(ends).forEach { (g, e) ->
+            val off = com.onpath.app.data.Geo.distance(g.point, GeoPoint(e.lat, e.lon))
+            assertTrue("a day end ${off.toInt()} m from the planner's", off <= com.onpath.app.routing.PlanDays.OPEN_END_MAX_M)
+        }
+        assertTrue(DayPick.endsFromPlanner(t, thin, days))
+        assertEquals(100.0, com.onpath.app.sync.PlanOverview.TOLERANCES.max(), 0.0)
+    }
+
+    /**
      * Night decision 2026-12-04: a trip stored with the planner's overview line (marked – never guessed by its point count) is no
      * route of this phone: the day sheet shows the planner's numbers per day (km, ↑, time; a day above a limit by them), a day the
      * planner sent none for shows none (rule 2), the total only when every day is known; a routed line keeps its own rows.
