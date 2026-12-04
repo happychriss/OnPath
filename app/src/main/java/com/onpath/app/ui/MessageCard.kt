@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -86,7 +87,12 @@ data class Message(
      * the navigation (every Navigate question), [ButtonTone.EDIT] blue – it plans, [ButtonTone.NEUTRAL] walnut.
      */
     val tone: ButtonTone = if (navigate) ButtonTone.GO else ButtonTone.NEUTRAL,
+    /** A wait the box shows itself (the start box while the route's maps load, Chriss 2026-12-03): bar and / or line. */
+    val progress: MessageProgress? = null,
 )
+
+/** [percent] 0..100 = a bar (null = none), [line] under it (count, time left). The numbers come from the map wait, never made up. */
+data class MessageProgress(val percent: Int?, val line: String?, val paused: Boolean = false)
 
 /** What a box's primary button does: to the navigation (green), plan (blue), neither (walnut) – or goes on although something is missing (yellow, Chriss 2026-11-29). */
 enum class ButtonTone { GO, EDIT, NEUTRAL, WARN }
@@ -186,6 +192,15 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
                                 color = OnPathColors.Ink)
                             message.detail?.let {
                                 Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted)
+                            }
+                            message.progress?.let { p ->
+                                p.percent?.let { pc ->
+                                    androidx.compose.material3.LinearProgressIndicator(progress = { pc / 100f },
+                                        color = if (p.paused) OnPathColors.InkMuted else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.CircleShape))
+                                }
+                                p.line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
+                                    modifier = Modifier.padding(top = if (p.percent != null) 6.dp else 2.dp)) }
                             }
                         }
                     }

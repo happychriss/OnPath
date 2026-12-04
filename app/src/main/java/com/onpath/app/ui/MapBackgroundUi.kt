@@ -76,6 +76,8 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
         green = d.green(android.os.SystemClock.uptimeMillis())
         while (green) { kotlinx.coroutines.delay(500); green = d.green(android.os.SystemClock.uptimeMillis()) }
     }
+    // the box before „Los geht’s“ shows the loading itself (Chriss 2026-12-03, V1A): never two wait signs at once
+    if (vm.tourSession.startBox != null) return null
     val label = MapBackground.label(route, sign, trip, data.topBoxShown, green) ?: return null
     return { MapBackgroundLabel(label, { data.background.open = true }) }
 }

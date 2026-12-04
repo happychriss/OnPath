@@ -27,6 +27,11 @@ import kotlin.math.tan
  */
 object PoiTiles {
     const val FILE = "pois.pmtiles"
+    /** [build]'s progress: the sorting pass, the encoding, the rest the join of the cells' tiles (measured on donald). */
+    private const val SORT_SHARE = 0.3
+    private const val ENCODE_SHARE = 0.65
+    /** Progress is said in steps of at least this much (not once per point). */
+    private const val STEP = 0.01
     const val LAYER = "pois"
     const val MIN_ZOOM = 10
     const val MAX_ZOOM = 14
@@ -57,49 +62,78 @@ object PoiTiles {
      * kept. Streams: the points are first sorted into one file per owner cell in [work] (deleted afterwards), then each
      * cell's tiles are encoded on their own and the cells joined with [PmTiles.merge] – memory stays at one cell's POIs.
      * Broken JSON throws (the caller decides).
+     *
+     * [progress] 0..1 as the work is done (Chriss 2026-12-03: the first map stood at 99 % while this ran): the
+     * sorting pass by the points read ([SORT_SHARE], by the inputs' bytes), then each point encoded, then the join of the
+     * cells' tiles; never back, 1 at the end.
      */
-    fun build(inputs: List<Input>, out: File, work: File): Result? {
+    fun build(inputs: List<Input>, out: File, work: File, progress: (Double) -> Unit = {}): Result? {
         work.deleteRecursively()
         if (!work.mkdirs()) throw IOException("could not create ${work.path}")
+        var said = -1.0
+        fun say(f: Double) { val v = f.coerceIn(0.0, 1.0); if (v >= said + STEP || v == 1.0 && said < 1.0) { said = v; progress(v) } }
         try {
             var n = 0; var skipped = 0
             val parts = LinkedHashMap<CellId, java.io.Writer>()
+            val perCell = HashMap<CellId, Int>()
+            val inBytes = inputs.sumOf { it.file.length() }.coerceAtLeast(1L)
+            var before = 0L
+            say(0.0)
             try {
-                for (input in inputs) GeoJsonMerge.forEachFeature(input.file) { f ->
-                    val (lat, lon) = GeoJsonMerge.firstPosition(f) ?: run { skipped++; return@forEachFeature }
-                    if (!input.keep(lat, lon)) return@forEachFeature
-                    val cell = CellId.at(lat, lon) ?: run { skipped++; return@forEachFeature }
-                    val w = parts.getOrPut(cell) { File(work, "${cell.id}.jsonl").bufferedWriter(Charsets.UTF_8) }
-                    w.write(f.toString()); w.write("\n"); n++
+                for (input in inputs) {
+                    GeoJsonMerge.forEachFeature(input.file, { b -> say(SORT_SHARE * minOf(1.0, (before + b).toDouble() / inBytes)) }) { f ->
+                        val text = f.toString()
+                        val (lat, lon) = GeoJsonMerge.firstPosition(f) ?: run { skipped++; return@forEachFeature }
+                        if (!input.keep(lat, lon)) return@forEachFeature
+                        val cell = CellId.at(lat, lon) ?: run { skipped++; return@forEachFeature }
+                        val w = parts.getOrPut(cell) { File(work, "${cell.id}.jsonl").bufferedWriter(Charsets.UTF_8) }
+                        w.write(text); w.write("\n"); n++
+                        perCell[cell] = (perCell[cell] ?: 0) + 1
+                    }
+                    before += input.file.length()
                 }
             } finally {
                 parts.values.forEach { it.close() }
             }
-            if (n == 0) return null
+            say(SORT_SHARE)
+            if (n == 0) { say(1.0); return null }
             val cellFiles = ArrayList<PmTiles.Input>()
             var tiles = 0
+            var encoded = 0
             for (cell in parts.keys) {
-                val tilesOfCell = encodeCell(cell, File(work, "${cell.id}.jsonl"))
+                val ofCell = (perCell[cell] ?: 0).toDouble()
+                val tilesOfCell = encodeCell(cell, File(work, "${cell.id}.jsonl"), ofCell.toInt()) { part ->
+                    say(SORT_SHARE + ENCODE_SHARE * minOf(1.0, (encoded + part * ofCell) / n))
+                }
+                encoded += perCell[cell] ?: 0
                 if (tilesOfCell.isEmpty()) continue
                 tiles += tilesOfCell.size
                 val f = File(work, "${cell.id}.pmtiles")
                 PmTiles.write(tilesOfCell, f, PmTiles.TYPE_MVT, PmTiles.COMPRESSION_GZIP, METADATA)
                 cellFiles += PmTiles.Input(f) { _, _, _ -> true }
             }
-            if (cellFiles.isEmpty()) return null
-            PmTiles.merge(cellFiles, out, metadataJson = METADATA) ?: return null
+            if (cellFiles.isEmpty()) { say(1.0); return null }
+            say(SORT_SHARE + ENCODE_SHARE)
+            val merged = PmTiles.merge(cellFiles, out, metadataJson = METADATA)
+            say(1.0)
+            merged ?: return null
             return Result(n, tiles, skipped)
         } finally {
             work.deleteRecursively()
         }
     }
 
-    /** All tiles of one cell's POIs ("z/x/y" → gzip MVT). */
-    private fun encodeCell(cell: CellId, jsonl: File): Map<Triple<Int, Int, Int>, ByteArray> {
-        val firstZoom = densityZooms(jsonl)
+    /**
+     * All tiles of one cell's POIs ("z/x/y" → gzip MVT). [part] 0..1 of the cell's work as it goes: the density pass
+     * (first quarter), the [points] placed (up to three quarters), the tiles compressed (the rest).
+     */
+    private fun encodeCell(cell: CellId, jsonl: File, points: Int = 0, part: (Double) -> Unit = {}): Map<Triple<Int, Int, Int>, ByteArray> {
+        val firstZoom = densityZooms(jsonl) { lineNo -> if (lineNo % 64 == 0 && points > 0) part(0.25 * minOf(1.0, lineNo.toDouble() / points)) }
+        part(0.25)
         val layers = HashMap<Triple<Int, Int, Int>, LayerBuilder>()
         jsonl.bufferedReader(Charsets.UTF_8).useLines { lines ->
             for ((lineNo, line) in lines.withIndex()) {
+                if (lineNo % 64 == 0 && points > 0) part(0.25 + 0.5 * minOf(1.0, lineNo.toDouble() / points))
                 if (line.isBlank()) continue
                 val f = JsonParser.parseString(line)
                 val (lat, lon) = GeoJsonMerge.firstPosition(f) ?: continue
@@ -121,18 +155,23 @@ object PoiTiles {
                 }
             }
         }
-        return layers.mapValues { (_, l) -> PmTiles.gzip(l.tile()) }
+        part(0.75)
+        var zipped = 0
+        return layers.mapValues { (_, l) ->
+            PmTiles.gzip(l.tile()).also { if (++zipped % 32 == 0) part(0.75 + 0.25 * zipped / layers.size) }
+        }.also { part(1.0) }
     }
 
     /**
      * First pass over one cell's POIs: line number → first zoom, only for POIs the density limit draws later than their
      * kind ([PoiDensity]). Kept small: a position, kind and priority per restaurant / café / bar / snack bar / shop.
      */
-    private fun densityZooms(jsonl: File): Map<Int, Int> {
+    private fun densityZooms(jsonl: File, onLine: (Int) -> Unit = {}): Map<Int, Int> {
         val lineOf = ArrayList<Int>()
         val points = ArrayList<PoiDensity.Point>()
         jsonl.bufferedReader(Charsets.UTF_8).useLines { lines ->
             for ((lineNo, line) in lines.withIndex()) {
+                onLine(lineNo)
                 if (line.isBlank()) continue
                 val f = JsonParser.parseString(line)
                 val p = f.asJsonObject.get("properties")?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
