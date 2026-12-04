@@ -201,6 +201,11 @@ pairing words, track words, follow button, OSM line, store.json), captain's EN c
 an emulator route replay through Plan → screen off → 150 m → reminder → back → end tour. Release notes name the
 untested-on-a-walk parts.
 
+**0.18.18 released 2026-12-04 13:47 UTC** (tag v0.18.18 on 0930774f4, APK + SHA256SUMS, planner deployed): save concept +
+Entwurf, reminder in Plan, missing-maps box bar, first map without the 99 % stall, navigation offline sign, words
+(geplante Touren, Track), privacy page by action, map pictures © OSM, store.json atomic. Not yet on a real tour (owner
+exception): reminder in Plan, offline sign, saving at the tour's end. Website release follows.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
