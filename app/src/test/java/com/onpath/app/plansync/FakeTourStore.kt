@@ -67,7 +67,7 @@ class FakeTourStore : TourStore {
     /** Like DbTourStore: the overview line of a trip the planner worked out (else the points) and its numbers. */
     private fun stored(t: Tour, plan: PlanContent) {
         lines[t.id] = plan.line.map { s -> s.map { TrackPoint(it.lat, it.lon) } }
-        val n = plan.factsTotal ?: doubleArrayOf(com.onpath.app.data.Geo.length(plan.points), 0.0, 0.0, 0.0)
+        val n = plan.numbers
         update(t) { it.copy(distanceM = n[0], ascentM = n[1], descentM = n[2], durationS = n[3]) }
     }
 

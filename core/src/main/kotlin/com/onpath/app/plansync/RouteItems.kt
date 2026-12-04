@@ -47,16 +47,24 @@ data class PlanContent(val points: List<GeoPoint>, val activity: Activity, val s
 
     /** The days as the phone stores them ([Tour.days]); null for a normal plan. With [browser]: the planner's numbers, their key, the overview mark. */
     val multiDay: com.onpath.app.data.MultiDay? get() = days?.let {
-        com.onpath.app.data.MultiDay(it, limits, nights, description, openEnds, dayFacts.takeIf { browser }, derivedKey?.parts?.takeIf { browser }, browser)
+        // without the planner's numbers a trip is stored as its points and routed on the phone: until then it has no numbers
+        // (two states only – numbers or being routed, captain 2026-12-05)
+        com.onpath.app.data.MultiDay(it, limits, nights, description, openEnds, dayFacts.takeIf { browser }, derivedKey?.parts?.takeIf { browser }, browser,
+            routePending = !browser)
     }
 
     /** The line the store keeps: the planner's overview line (its segments – a gap = no route there) or the points (routed later). */
     val line: List<List<GeoPoint>> get() = overview?.segments?.takeIf { browser } ?: listOf(points)
 
     /**
-     * Distance, ascent, descent and time stored with [line]: the planner's day numbers summed when every day has them; null =
-     * not known (the store keeps what it kept before such a trip: the points' length, no ascent, no time).
+     * Distance, ascent, descent and time stored with [line]: the planner's day numbers summed when every day has them; 0 for a
+     * trip whose total is not known (a day without numbers, or waiting to be routed – shown as none, never a straight line's);
+     * a normal plan its points' length until it is routed (as before).
      */
+    val numbers: DoubleArray get() = factsTotal ?: if (multiDay != null) DoubleArray(4)
+        else doubleArrayOf(com.onpath.app.data.Geo.length(points), 0.0, 0.0, 0.0)
+
+    /** The planner's sums ([numbers] uses them first). */
     val factsTotal: DoubleArray? get() = dayFacts?.takeIf { browser && it.isNotEmpty() && it.all { f -> f != null } }?.filterNotNull()?.let { fs ->
         doubleArrayOf(fs.sumOf { it.distanceM.toDouble() }, fs.sumOf { it.ascentM.toDouble() }, fs.sumOf { it.descentM.toDouble() }, fs.sumOf { it.timeS.toDouble() })
     }

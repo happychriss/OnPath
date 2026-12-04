@@ -91,7 +91,9 @@ class DbTourStoreTripTest {
             db.loadSegments(t.id).map { s -> s.map { GeoPoint(it.lat, it.lon) } })
         assertEquals(facts, RouteItems.browserFacts(t))
         assertTrue(RouteItems.browserTrip(t))
-        assertEquals("a day without numbers: no total", t.distanceM, com.onpath.app.data.Geo.length(pts), 1.0)
+        assertEquals("a day without numbers: no total (0, shown as none – never a straight line's)", listOf(0.0, 0.0, 0.0, 0.0), listOf(t.distanceM, t.ascentM, t.descentM, t.durationS))
+        assertEquals("", com.onpath.app.ui.routes.RouteRowActions.cardFacts(t).line)
+        assertFalse(t.days!!.routePending)
         // out: the phone's own code of the stored trip has the planner's key – the numbers and the line belong to it
         val mine = RouteItems.planOf(t)!!
         assertEquals("the key in its five parts (a part that differs is named)", PlanCode.contentKey(code)!!.changed(PlanCode.contentKey(mine)), "")
@@ -128,6 +130,10 @@ class DbTourStoreTripTest {
         val item = SyncLedger.empty().save(id, c, "MV", 1_000L, web)!!
         val t = db.getTour(store.addPlan("MV", RouteItems.planContent(item)!!).id)!!
         assertFalse(t.days!!.overviewLine); assertNull(t.days!!.facts)
+        // two states only (captain 2026-12-05): no numbers until the phone has routed it – no straight-line km
+        assertTrue("waits to be routed", t.days!!.routePending)
+        assertEquals(listOf(0.0, 0.0, 0.0, 0.0), listOf(t.distanceM, t.ascentM, t.descentM, t.durationS))
+        assertEquals("My routes: only „N Tage“", "", com.onpath.app.ui.routes.RouteRowActions.cardFacts(t).line)
         assertEquals(listOf(pts), db.loadSegments(t.id).map { s -> s.map { GeoPoint(it.lat, it.lon) } })
         assertFalse(RouteItems.browserTrip(t))
         assertEquals(PlanCode.contentKey(c), PlanCode.contentKey(RouteItems.planOf(t)!!))
