@@ -118,11 +118,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
-      "what": "z10 cell of a tile (one owner per tile) · 2026-11-30 982f25977 checked: alongLine's max is CellTriggers.CORRIDOR_LIMIT (200, as before) – nothing changes for the planner",
+      "what": "z10 cell of a tile (one owner per tile) · 2026-11-30 982f25977 checked: alongLine's max is CellTriggers.CORRIDOR_LIMIT (200, as before) – nothing changes for the planner · 2026-12-04 CellId.Finder (last cell's edges first) for the join only – CellId.at unchanged, nothing for the planner",
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "c66d0d4b46f0b099e7aba58d5a2c45ef55696de4"
+      "blob": "c8afe1b2304d51a05f8f543fe15556bac275b015"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
@@ -249,11 +249,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt",
-      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only · 2026-12-04 join part traces – logging only, the planner has no map store · 2026-12-04 join faster (tile copies in runs, the store's POIs passed on as bytes) – app only, the planner has no map store",
+      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only · 2026-12-04 join part traces – logging only, the planner has no map store · 2026-12-04 join faster (tile copies in runs, the store's POIs passed on as bytes) – app only, the planner has no map store · 2026-12-04 the join's POI owner via CellId.Finder – app only",
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "43e8406c206813679b314dc081189c65f09307fd"
+      "blob": "0f6cae3bca10c668bca4ba0af0348613e670cb25"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -708,13 +708,13 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt": {
-      "blob": "c66d0d4b46f0b099e7aba58d5a2c45ef55696de4",
+      "blob": "c8afe1b2304d51a05f8f543fe15556bac275b015",
       "perf": [
         "fun alongLine(line: List<GeoPoint>, corridorM: Double, max: Int = CellTriggers.CORRIDOR_LIMIT): List<CellId> {"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "43e8406c206813679b314dc081189c65f09307fd",
+      "blob": "0f6cae3bca10c668bca4ba0af0348613e670cb25",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
