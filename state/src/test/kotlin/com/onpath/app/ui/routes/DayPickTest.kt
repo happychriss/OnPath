@@ -194,4 +194,37 @@ class DayPickTest {
         assertNull(DayPick.named(listOf(four, ride), { null }, ::endsOf)[1].planName)
         assertEquals(1, DayPick.next(4, emptySet()))
     }
+
+    /**
+     * Field 2026-12-04 (S10, 0.18.19): a trip not routed yet (its stored line = its stops). On the bare line a day between a stop
+     * and a grey end had no stretch; the stand-in puts the planner's open ends in on their legs – only those (captain 2026-12-04:
+     * a day end placed by the phone on a straight line is an invented place), else no line and the reason.
+     */
+    @Test fun aTripNotRoutedYetIsWorkedOutAtThePlannersDayEndsOnly() {
+        val stops = listOf(GeoPoint(48.0, 11.0, 500.0), GeoPoint(48.2, 11.0, 700.0), GeoPoint(48.4, 11.0, 600.0))
+        val end = com.onpath.app.routing.OpenEnd(0, 48.1, 11.001)
+        fun trip(ends: List<com.onpath.app.routing.OpenEnd>?) = route.copy(waypoints = stops.map { GpxWaypoint(it.lat, it.lon, null) },
+            days = MultiDay(3, nights = mapOf(1 to NightMark.OVERNIGHT), openEnds = ends))
+        val t = trip(listOf(end))
+        assertTrue(DayPick.unrouted(t, stops))
+        val l = DayPick.daysLine(t, stops).line!!
+        assertEquals("the stops with the planner's end on its leg", listOf(stops[0], GeoPoint(48.1, 11.001), stops[1], stops[2]), l)
+        val (days, _) = DayPick.days(t, l, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
+        assertEquals(3, days.days.size)
+        assertTrue("every day has a stretch", days.days.all { it.distanceM > 1_000.0 })
+        assertTrue(DayPick.endsFromPlanner(t, stops, days))
+        // the bare line: the field's failure – a day of no length
+        val (bare, _) = DayPick.days(t, stops, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
+        assertTrue(bare.days.any { it.distanceM == 0.0 })
+        assertFalse("a grey end of this phone's on the bare line is no planner's", DayPick.endsFromPlanner(t, stops, bare))
+        // missing / out of order / off the stops: no line, the reason
+        for (bad in listOf(null, emptyList(), listOf(end, end), listOf(com.onpath.app.routing.OpenEnd(2, 48.5, 11.0)))) {
+            val r = DayPick.daysLine(trip(bad), stops)
+            assertNull("$bad", r.line); assertTrue(r.why!!.contains("no day end is guessed"))
+        }
+        // a routed line stays as it is, and is not "unrouted"
+        val routed = stops + GeoPoint(48.5, 11.0)
+        assertFalse(DayPick.unrouted(t, routed))
+        assertTrue(DayPick.daysLine(t, routed).line === routed)
+    }
 }
