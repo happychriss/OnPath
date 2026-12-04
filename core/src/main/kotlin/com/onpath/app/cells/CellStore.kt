@@ -312,11 +312,14 @@ class CellStore(
                 val out = File(tmp, n)
                 val bounds = boundsOf(allIds, inputs.zip(owners).filter { it.second == null && it.first.file.parentFile == dataDir }.map { it.first.file })
                 val piece = inputs.sumOf { it.file.length() }
+                val m0 = System.currentTimeMillis()
                 val r = try { PmTiles.merge(inputs, out, bounds, mergedMetadata(inputs.map { it.file })) { w -> tell(minOf(w, piece)) } }
                 catch (e: PmTiles.IncompatibleException) { throw StoreException(Txt.s(Res.string.maps_err_store_incompatible), IOException(n, e)) }
                 inPieces += piece; tell(0)
                 if (r == null) continue
+                val v0 = System.currentTimeMillis()
                 files[n] = PmTiles.verify(out).let { out.length() }
+                part(n, final.name, v0 - m0, System.currentTimeMillis() - v0, out.length())
                 r.bytesPerInput.forEachIndexed { i, b -> owners[i]?.let { c -> bytes.getOrPut(c) { HashMap() }[n] = b } }
             }
             // POIs: same ownership, by point
@@ -333,18 +336,22 @@ class CellStore(
                 val pin = inputs.sumOf { it.file.length() }
                 if (inputs.isNotEmpty()) {
                     val out = File(tmp, POIS)
+                    val g0 = System.currentTimeMillis()
                     val r = GeoJsonMerge.merge(inputs, out) { b -> tell(minOf(b, pin) * POI_MERGE_COST) }
                     if (r.skipped > 0) Problems.warn("cells", "${r.skipped} points of interest without coordinates left out of the map")
                     files[POIS] = out.length()
+                    part(POIS, final.name, System.currentTimeMillis() - g0, null, out.length())
                     r.bytesPerInput.forEachIndexed { i, b -> owners[i]?.let { c -> bytes.getOrPut(c) { HashMap() }[POIS] = b } }
                 }
                 inPieces += pin * POI_MERGE_COST; tell(0)
             }
             // POIs as vector tiles (PoiTiles): kept cells' tiles copied from the previous generation, the rest encoded
             // here. Robust first: a failure leaves the map with the GeoJSON POIs (style fallback), never without a map.
+            val p0 = System.currentTimeMillis()
             val poiTilesFailed = try {
                 poiJoin.poiTiles(tmp, cur, region, keptIds, allIds, add) { d -> tell(minOf(d, poiWork)) }?.let { (size, per) ->
                     files[PoiTiles.FILE] = size
+                    part(PoiTiles.FILE, final.name, System.currentTimeMillis() - p0, null, size)
                     per.forEach { (c, b) -> bytes.getOrPut(c) { HashMap() }[PoiTiles.FILE] = b }
                 }
                 false
@@ -362,10 +369,12 @@ class CellStore(
             val gen = Generation(number, final, cells.sortedBy { it.id }, region, files, now, poiTilesFailed)
             // on disk before the folder becomes a generation: temp + fsync + rename – a cut write never leaves a renamed generation
             // with an empty store.json (emulator 2026-12-02, „g000020 unreadable“; backlog „store.json without fsync“)
+            val f0 = System.currentTimeMillis()
             AtomicFiles.writeText(File(tmp, STORE_JSON), toJson(gen).toString(1))
             if (!tmp.renameTo(final)) throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("rename ${tmp.name} failed"))
             // the generation's folder and the store's entry for it on disk too (captain 2026-12-04); reported, never thrown
             AtomicFiles.syncDir(final); AtomicFiles.syncDir(storeDir)
+            Problems.trace("cells", "Join part finish of ${final.name}: ${System.currentTimeMillis() - f0} ms (store.json, rename, folder syncs)")
             changed()
             // the cells' addresses go where the search reads them; only after the generation is active
             for (d in add) installAddresses(d)
@@ -671,6 +680,11 @@ class CellStore(
                 .apply { if (c.sha.isNotEmpty()) put("sha", JSONObject(c.sha as Map<*, *>)) }
                 .apply { if (c.content.isNotEmpty()) put("content", JSONObject(c.content as Map<*, *>)) }
         }))
+
+    /** One part of a join in the event log (captain 2026-12-04): its time ([verifyMs] for a tile layer) and its size. */
+    private fun part(name: String, gen: String, ms: Long, verifyMs: Long?, bytes: Long) =
+        Problems.trace("cells", "Join part $name of $gen: ${ms + (verifyMs ?: 0)} ms" +
+            (verifyMs?.let { " (merge $ms ms, verify $it ms)" } ?: "") + ", " + "%.1f".format(java.util.Locale.ROOT, bytes / MB.toDouble()) + " MB")
 
     companion object {
         /** Generation number of a store folder ("…/cells/store/g000007" → 7), null for any other folder (data folder). */
