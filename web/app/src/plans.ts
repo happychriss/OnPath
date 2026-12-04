@@ -656,6 +656,18 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
       return li;
     };
     ul.innerHTML = plans.length || recent.length || liveItem || placeSaved.length ? '' : `<li class="muted emptyline">${esc(empty)}</li>`;
+    // tours of earlier phones joined the list once (owner 2026-12-04, sync.ts joinHidden): one quiet line until ×
+    const joined = sync.status.joined;
+    if (joined) {
+      const li = Object.assign(document.createElement('li'), { className: 'muted small joinedline' });
+      li.append(Object.assign(document.createElement('span'), { textContent: tp('web_joined_line', joined.tours, joined.tours, joined.names)
+        + (paired ? ' ' + tp('web_joined_paired', joined.tours) : '') }));
+      const x = Object.assign(document.createElement('button'), { type: 'button', className: 'x', textContent: '×', title: t('web_hide') });
+      x.setAttribute('aria-label', t('web_hide'));
+      x.onclick = async () => { li.remove(); await sync.joinedSeen(); };
+      li.append(x);
+      ul.prepend(li);
+    }
     if (recent.length || liveItem || placeSaved.length) {
       ul.append(sectionHead(t('routes_section_recent')));
       // the plan on the map: „In Bearbeitung“, and „Gespeichert“ beside it when it is a saved route as it is
@@ -724,6 +736,14 @@ export function phoneDialog(sync: PlanSync, page: string) {
     <!-- Unpair away from "Sync now" (incident 2026-10-31: right beside it, one slip ended the pairing): a red text button
          at the bottom, never the focused one; still no question (A-017 rule 3) -->
     <div class="unpairline"><button id="unpair" class="textbtn danger" hidden>${esc(t('web_unpair'))}</button></div>
+    <!-- Unpair (owner 2026-12-04): it only stops the sync; one checkbox, off, for a shared computer -->
+    <div id="unpairBox" class="unpairbox" hidden>
+      <p>${esc(t('web_unpair_text'))}</p>
+      <label class="wipe"><input type="checkbox" id="unpairWipe"> ${esc(t('web_unpair_wipe'))}</label>
+      <p class="muted small">${esc(t('web_unpair_wipe_hint'))}</p>
+      <p id="unpairUnsent" class="status warning" hidden></p>
+      <div class="row end"><button id="unpairCancel">${esc(t('common_cancel'))}</button><button id="unpairGo" class="danger">${esc(t('web_unpair_go'))}</button></div>
+    </div>
     <div class="row end"><button id="closePhone">${esc(t('common_close'))}</button></div>`);
   const $ = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;
   // the answer to a click on "Sync now" (field 2026-11-12: it showed nothing): kept until the next click or a sync message
@@ -776,9 +796,21 @@ export function phoneDialog(sync: PlanSync, page: string) {
     note = syncNowNote(sync.status);
     if (d.open) render();
   };
-  // A-017 rule 3 / point 8: Unpair without a question – the folder closes, its routes stay in this browser
-  $('unpair').onclick = async () => {
-    await sync.unpair();
+  // Unpair (owner 2026-12-04, replaces A-017 point 8): a small box – the sync stops, everything stays on both sides; the
+  // checkbox (off) deletes this browser's lists too; with tours not on the phone yet it says how many, a second tap goes
+  let armed = false;
+  const box = () => { $('unpairBox').hidden = true; $<HTMLInputElement>('unpairWipe').checked = false; $('unpairUnsent').hidden = true; armed = false; };
+  $('unpair').onclick = () => { box(); $('unpairBox').hidden = false; $('unpairGo').focus(); };
+  $('unpairCancel').onclick = () => { box(); $('unpair').focus(); };
+  $<HTMLInputElement>('unpairWipe').onchange = () => { armed = false; $('unpairUnsent').hidden = true; };
+  $('unpairGo').onclick = async () => {
+    const wipe = $<HTMLInputElement>('unpairWipe').checked;
+    if (wipe && !armed) {
+      const n = await sync.unsent(sync.open);
+      if (n > 0) { armed = true; $('unpairUnsent').textContent = tp('web_unpair_unsent', n, n); $('unpairUnsent').hidden = false; return; }
+    }
+    box();
+    await sync.unpair(wipe);
     render();
     d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])')?.focus();
   };
@@ -1011,6 +1043,22 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
   const render = () => {
     const s = sync.status;
     if (!shown) return;
+    // another phone answered while this browser holds the last phone's tours (case 6, owner 2026-12-04): ask first
+    if (s.ask) {
+      clearInterval(poll);
+      if (!d.querySelector('#askOther')) {
+        $('pairBody').innerHTML = `<p id="askOther">${esc(tp('web_pair_other_ask', s.ask.tours, s.ask.tours))}</p>`;
+        $('pairStatus').textContent = '';
+        $('pairButtons').innerHTML = `<button id="askNo">${esc(t('common_cancel'))}</button><button id="askYes" class="primary">${esc(t('web_pair_other_yes'))}</button>`;
+        $('askYes').onclick = async () => { await sync.answerOther(true); };
+        $('askNo').onclick = async () => { await sync.answerOther(false); d.close(); };
+      }
+      return;
+    }
+    if (d.querySelector('#askOther') && s.paired) {
+      $('pairButtons').innerHTML = `<button id="closePair">${esc(t('common_ok'))}</button>`;
+      $('closePair').onclick = () => d.close();
+    }
     if (s.waiting) {
       $('pairStatus').textContent = s.message && s.kind !== 'info' ? s.message : t('web_pair_waiting');
       $('pairStatus').classList.toggle('error', s.kind === 'error' && !!s.message);

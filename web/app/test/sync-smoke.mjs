@@ -533,44 +533,56 @@ row = await listRow(A, 'Laptopweg');
 check(row?.where === PHONE && !row.bold, `the desktop sees the laptop's route as on the phone: 📱, not bold (${JSON.stringify(row)})`);
 await A.click('#closePlans');
 
-// ---- 11. a friend's PC: another phone opens its folder, the first stays untouched; the same phone again ----
+// ---- 11. one list (owner 2026-12-04, docs/team/items/2026-12-04-planner-pairing-model.md): another phone asks first
+//      (case 6) – Cancel keeps everything here and the other phone does not see this browser as connected; Unpair only
+//      stops the sync, the tours stay visible (case 3); the same phone again goes on with them, no question (case 5) ----
 await L.evaluate((i) => window.__sync.rename(i, 'Laptop unsaved'), await L.evaluate(async () => (await window.__sync.list()).find((p) => p.title === 'Laptopweg').id));
 const friend = await new Phone('Pixel 8').init();
 await friend.save('Freundesweg');
+const before11 = await titles(L);
 const pF = await showCode(L, true);
 await friend.pairDirect(pF.code);
-await L.waitForFunction((d) => window.__sync.status.folder.key === d, friend.device, { timeout: 30_000 }).catch(() => {});
-await L.click('#closePair').catch(() => {});
+await L.waitForSelector('#askOther', { timeout: 30_000 }).catch(() => {});
+const ask = await L.evaluate(() => document.getElementById('askOther')?.textContent ?? '');
+check(/^This browser holds \d+ planned tours?\. (They go|It goes) to the new phone too\.$/.test(ask) && (await status(L)).ask?.tours === before11.length,
+  `another phone answered: the question with the number of tours first (${ask})`);
+await L.click('#askNo');
+await L.waitForFunction(() => !window.__sync.status.ask, null, { timeout: 10_000 }).catch(() => {});
 st = await status(L);
-check(st.folder.key === friend.device && JSON.stringify(await titles(L)) === '["Freundesweg"]', 'pairing another phone opens its folder ' + JSON.stringify(await titles(L)));
-check((await titles(L, phone.device)).includes('Laptop unsaved'), 'the first phone\'s folder is untouched, its unsaved change kept');
-await L.waitForTimeout(500);
-sb = await saveBtn(L);
-check(sb.state !== 'dark' && !(await L.textContent('#points')).includes('Vellau'), `the friend's phone: none of the first phone's routes is seen, Save not dark (${JSON.stringify(sb)})`);
+check(st.folder.key === phone.device && JSON.stringify(await titles(L)) === JSON.stringify(before11) && !st.ask,
+  'Cancel: nothing changes in this browser (the last phone\'s tours, its unsaved change)');
+await friend.round();
+const friendSees = JSON.parse(await call('syncDevices', friend.ledger, friend.device));
+check(friendSees.length === 0 && !(await friend.titles()).includes('Laptop unsaved'), `Cancel: the other phone does not see this browser as connected (${JSON.stringify(friendSees)}), nothing crossed`);
 await phone.round();
-check(!(await phone.titles()).includes('Laptop unsaved') && !(await phone.titles()).includes('Freundesweg'), 'nothing crossed to the first phone');
-check(st.closed.length === 1 && /^Pixel 8 · connected /.test(st.closed[0].name) && /^Pixel 8 · connected /.test(st.phone), 'two phones named "Pixel 8": the pairing date is added ' + JSON.stringify([st.phone, st.closed]));
-// unpair in the browser: no question, the folder closes, the quiet "Remove routes of …" lines
+check(!(await phone.titles()).includes('Freundesweg'), 'nothing of the other phone crossed to the first');
+// Unpair (case 3): the small box, the checkbox off – the sync stops, the list stays as it is
 await phoneWin(L);
 await L.click('dialog.phone #unpair');
-await L.waitForFunction(() => window.__sync.status.folder.key === 'none' && document.getElementById('unpair')?.hidden, null, { timeout: 30_000 }).catch(() => {});
-check(await L.locator('dialog.phone .confirm').count() === 0 && (await status(L)).folder.key === 'none', 'Unpair: no question, the folder closes (Without phone)');
+const ub = await L.evaluate(() => ({ open: !document.getElementById('unpairBox').hidden, wipe: document.getElementById('unpairWipe').checked,
+  text: document.querySelector('#unpairBox p').textContent, label: document.querySelector('#unpairBox .wipe').textContent.trim() }));
+check(ub.open && !ub.wipe && ub.text === 'The sync stops. Your planned tours stay here and on the phone.' && ub.label === 'Also delete from this browser',
+  `Unpair: the small box, „Also delete from this browser“ off (${JSON.stringify(ub)})`);
+await L.click('#unpairGo');
+await L.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+st = await status(L);
+check(!st.paired && st.folder.key === phone.device && JSON.stringify(await titles(L)) === JSON.stringify(before11),
+  'Unpair: the sync stops, every tour stays visible here (case 3)');
 await L.waitForFunction(() => document.getElementById('phoneStatus')?.textContent?.startsWith('Disconnected. The planned tours of Pixel 8'), null, { timeout: 10_000 }).catch(() => {}); // CI draws it a moment later
 const quiet = await L.textContent('#phoneStatus');
 check(quiet.startsWith('Disconnected. The planned tours of Pixel 8'), 'the quiet line says the routes stay ' + quiet);
-// old phones' folders stay quietly in this browser (owner 2026-11-12, "like WhatsApp Web"): no "Remove plans of …" lines
-check(await L.locator('dialog.phone .removefolder').count() === 0 && (await status(L)).closed.length === 2
-  && (await titles(L, phone.device)).includes('Laptop unsaved'), 'no remove lines for old phones; their folders and plans stay');
+check(st.closed.length === 0, 'no hidden folders (one list)');
 await L.click('#closePhone');
-// the same phone again (it is still paired, so it redirects): its folder is back with the unsaved change
+// the same phone again (it is still paired, so it redirects): no question, the list goes on, the unsaved change goes up
 const pL2 = await showCode(L);
 await phone.redirect(pL2.code);
-await L.waitForFunction((d) => window.__sync.status.folder.key === d, phone.device, { timeout: 30_000 }).catch(() => {});
+await L.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+check(await L.locator('#askOther').count() === 0, 'the same phone: no question');
 await L.click('#closePair').catch(() => {});
 await L.waitForFunction(() => window.__sync.status.pending === 0 && !document.getElementById('menuSavePlan')?.classList.contains('unsaved'), null, { timeout: 30_000 }).catch(() => {});
 await phone.round();
 check((await titles(L)).includes('Laptop unsaved') && !(await saveBtn(L)).unsaved && (await phone.titles()).includes('Laptop unsaved'),
-  'the same phone paired again: its folder is back and the unsaved change went to the phone at once (no Save)');
+  'the same phone paired again: the list goes on and the unsaved change went to the phone at once (no Save)');
 
 // ---- 12. mailbox full (507): Save amber (its tooltip says why), nothing lost ----
 LIMITS.items = 1; // the test's limit in the host
@@ -592,21 +604,21 @@ const rows = env.SYNC.sqlite.prepare('SELECT blob FROM item').all();
 const raw = rows.map((r) => Buffer.from(r.blob, 'base64url').toString('latin1')).join('|');
 check(rows.length >= 5 && !/Waalweg|Browser name|Phone name|Pixel|Chrome|Altroute/.test(raw), `server stores ${rows.length} blobs, no route or name readable`);
 
-// ---- 14. "Unpair?" on the phone: every browser closes the folder, keeps the routes, the quiet line ----
+// ---- 14. "Unpair?" on the phone (case 4): every browser stops the sync, keeps every tour visible, the quiet line ----
 check(await phone.end() === 200, 'the phone ends the pairing (DELETE)');
 await syncNow(A);
 await syncNow(L);
 for (const [P, n] of [[A, 'desktop'], [L, 'laptop']]) {
   const s = await status(P);
-  check(!s.paired && s.folder.key === 'none' && s.message === 'The connection was ended on the phone.' && (await titles(P, phone.device)).length >= 3,
-    `${n}: the folder closed, the routes stay, "The connection was ended on the phone." (${s.message})`);
+  check(!s.paired && s.folder.key === phone.device && s.message === 'The connection was ended on the phone.' && (await titles(P)).length >= 3,
+    `${n}: the sync stopped, the tours stay in the list, "The connection was ended on the phone." (${s.message})`);
 }
 e = await entry(A);
 check(!e.dot && e.sub === '', 'the plan bar follows: "To phone" without the phone\'s line');
 await A.reload();
 await A.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 });
-check((await titles(A, 'none')).length === 0 && (await titles(A, phone.device)).includes('Zweitroute') && (await saveBtn(A)).state !== 'dark',
-  'Without phone opens empty (its routes went to the phone\'s folder, kept here); Save not dark');
+check(!(await status(A)).paired && (await titles(A)).includes('Zweitroute') && (await saveBtn(A)).state !== 'dark',
+  'after a reload the same list is open, not paired (one list); Save not dark');
 
 // ---- 14b. two tabs of one browser (incident 2026-10-31): a pairing / unpairing in one tab is seen in the other at once
 // (BroadcastChannel + the folders read again in every locked step) – the other tab never writes into the old folder ----
@@ -627,17 +639,18 @@ check(t2.paired && t2.folder.key === tabPhone.device && (await entry(T2)).phone 
   `paired in tab 1 → tab 2 shows it without a reload (${JSON.stringify(t2.folder)}, "${(await entry(T2)).sub}")`);
 await phoneWin(T1);
 await T1.click('dialog.phone #unpair');
-await T1.waitForFunction(() => window.__sync.status.folder.key === 'none', null, { timeout: 30_000 }).catch(() => {});
+await T1.click('#unpairGo');
+await T1.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
 await T1.click('#closePhone').catch(() => {});
-await T2.waitForFunction(() => window.__sync.status.folder.key === 'none' && !window.__sync.status.paired, null, { timeout: 10_000 }).catch(() => {});
+await T2.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 10_000 }).catch(() => {});
 await T2.waitForFunction(() => document.querySelector('#syncBadge .sub')?.hidden, null, { timeout: 10_000 }).catch(() => {});
 check(!(await status(T2)).paired && !(await entry(T2)).dot && (await entry(T2)).sub === '', 'unpaired in tab 1 → tab 2 shows "To phone" without the phone, without a reload');
 await openRoute(T2, '#p=' + CODE);
 await T2.evaluate(() => window.__sync.save(location.hash.slice(3), 'Zweiter Tab'));
 await syncNow(T2);
 await tabPhone.round();
-check(!(await tabPhone.titles()).includes('Zweiter Tab') && (await titles(T2, 'none')).includes('Zweiter Tab') && !(await titles(T2, tabPhone.device)).includes('Zweiter Tab'),
-  'tab 2 saves after the unpairing: into Without phone, nothing written back to the phone\'s folder or mailbox');
+check(!(await tabPhone.titles()).includes('Zweiter Tab') && (await titles(T2)).includes('Zweiter Tab'),
+  'tab 2 saves after the unpairing: into the list, nothing written to the phone\'s mailbox');
 await ctxT.close();
 
 // ---- 14c. the phone unpairs itself and only deletes its hello (the app's guard b585cbc): the browser closes the folder ----
@@ -652,11 +665,12 @@ helloPhone.ledger = await call('syncDelete', helloPhone.ledger, await call('sync
 await helloPhone.round();
 await syncNow(H1);
 const hs = await status(H1);
-check(!hs.paired && hs.folder.key === 'none' && hs.message === 'The connection was ended on the phone.' && !(await entry(H1)).dot,
-  `the phone's hello deleted: the folder closes, "The connection was ended on the phone.", no phone dot (${hs.message})`);
+check(!hs.paired && hs.folder.key === helloPhone.device && hs.message === 'The connection was ended on the phone.' && !(await entry(H1)).dot,
+  `the phone's hello deleted: the sync stops, the list stays, "The connection was ended on the phone.", no phone dot (${hs.message})`);
 await ctxH.close();
 
-// ---- 14d. after Unpair: the old phone's folder stays quietly in this browser (owner 2026-11-12, no remove lines) ----
+// ---- 14d. after Unpair (case 3): the tours stay in the list, visible; „Also delete from this browser“ (case 7) asks
+//      once more when something was never sent, then empties this browser only – the phone keeps everything ----
 const ctxR = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const R = await open(ctxR);
 const restPhone = await new Phone('Rest phone').init();
@@ -669,19 +683,72 @@ await until(R, async () => (await window.__sync.list()).some((p) => p.title === 
 await R.evaluate((c) => window.__sync.save(c, 'Nie gesendet'), CODE); // saved here, never sent (no Save to the phone)
 await phoneWin(R);
 await R.click('dialog.phone #unpair');
-await R.waitForFunction(() => window.__sync.status.folder.key === 'none' && window.__sync.status.closed.length === 1, null, { timeout: 30_000 }).catch(() => {});
+await R.click('#unpairGo');
+await R.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
 await R.click('#closePhone');
 await menu(R, '#menuPlans');
 await R.waitForSelector('#planList li', { timeout: 10_000 });
-check(!(await R.locator('#planList li.oldphone').count()) && (await R.textContent('#planList')).includes('No planned tours yet.'),
-  'after Unpair My tours is plain: no line about the old phone (owner 2026-11-12: old folders stay quietly)');
-check((await status(R)).closed.length === 1 && (await titles(R, restPhone.device)).includes('Nie gesendet'), 'the old phone\'s folder and its plans stay in this browser');
+const listR = await R.textContent('#planList');
+check(listR.includes('Handyroute') && listR.includes('Nie gesendet') && (await status(R)).closed.length === 0,
+  'after Unpair My tours still shows every tour, the never-sent one too (case 3, one list)');
 await R.click('#closePlans');
+// case 7: pair again, then Unpair with „Also delete from this browser“ – the never-sent tour is counted, a second tap
+const pR2 = await showCode(R);
+await restPhone.redirect(pR2.code);
+await R.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+await R.click('#closePair').catch(() => {});
+await until(R, async () => (await window.__sync.list()).some((p) => p.title === 'Nie gesendet' && !p.dirty)); // the pairing's first round sent „Nie gesendet“
+await R.evaluate((c) => window.__sync.save(c, 'Noch nicht gesendet'), CODE);
+// a favourite, the home and a recent search in this browser (what „Also delete“ empties too)
+const PLACE7 = 'addr:7\tHauptstraße 7\taddress\t\t46.671200\t11.150000\t\t\tPOI\t\tAlgund\t';
+await R.evaluate(async (pc) => { await window.__sync.places.merge(async () => ({ home: pc, favourites: [pc] }));
+  localStorage.setItem('onpath.searchRecent', JSON.stringify([pc])); }, PLACE7);
+// the phone holds kept places too (the app's PlanSyncPass, web-sync.md §5.4): one round each way, both sides have them
+restPhone.kept = { home: null, favourites: [] };
+await R.evaluate(() => window.__sync.syncNow()); await restPhone.round(); await R.evaluate(() => window.__sync.syncNow()); await restPhone.round();
+check(restPhone.kept.home === PLACE7 && restPhone.kept.favourites.includes(PLACE7), 'set-up: the phone has the home and the favourite too');
+await phoneWin(R);
+await R.click('dialog.phone #unpair');
+await R.check('#unpairWipe');
+await R.click('#unpairGo');
+await R.waitForFunction(() => !document.getElementById('unpairUnsent').hidden || !window.__sync.status.paired, null, { timeout: 10_000 }).catch(() => {});
+const warnR = await R.evaluate(() => ({ shown: !document.getElementById('unpairUnsent').hidden, text: document.getElementById('unpairUnsent').textContent, paired: window.__sync.status.paired }));
+check(warnR.shown && /^\d+ tours? (is|are) not on the phone yet and would be lost\. Tap again to delete\.$/.test(warnR.text) && warnR.paired,
+  `„Also delete“ with an unsent tour: the number first, still paired, nothing deleted (${JSON.stringify(warnR)})`);
+await R.click('#unpairGo');
+await R.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+await R.click('#closePhone').catch(() => {});
+const wiped = await R.evaluate(async () => ({ tours: (await window.__sync.list()).length, line: window.__sync.status.message }));
+await R.waitForTimeout(500); // the page empties the map, then Zuletzt (sync.onWipe)
+const keptR = await R.evaluate(async () => ({ k: window.__sync.places.list(), recent: JSON.parse(localStorage.getItem('onpath.searchRecent') ?? '[]'),
+  zuletzt: localStorage.getItem('onpath.recent'), bin: (await window.__sync.binnedRoutes()).length, map: window.__state.points.length }));
+check(!keptR.k.home && keptR.k.favourites.length === 0 && keptR.recent.length === 0 && !keptR.zuletzt && keptR.bin === 0 && keptR.map === 0,
+  `„Also delete“: favourites, home, recent searches, Zuletzt with its bin, the tours' bin and the draft gone from this browser (${JSON.stringify(keptR)})`);
+check(wiped.tours === 0 && /^Disconnected\. Your planned tours stay on .+; nothing is left in this browser\.$/.test(wiped.line),
+  `the second tap: this browser is empty, the line says the phone keeps them (${JSON.stringify(wiped)})`);
+await restPhone.round();
+check((await restPhone.titles()).includes('Handyroute') && (await restPhone.titles()).includes('Nie gesendet'), 'the phone keeps everything it had');
+// the same phone paired again after the wipe (captain 2026-12-04): nothing of the wipe goes up as a delete – the phone
+// still has every tour, the favourite and the home; this browser gets them back
+const toursBefore = (await restPhone.titles()).sort();
+const pR3 = await showCode(R);
+await restPhone.redirect(pR3.code);
+await R.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+await R.click('#closePair').catch(() => {});
+for (let i = 0; i < 3; i++) { await R.evaluate(() => window.__sync.syncNow()); await restPhone.round(); }
+const back = await R.evaluate(async () => ({ tours: (await window.__sync.list()).map((p) => p.title).sort(), k: window.__sync.places.list() }));
+check(JSON.stringify((await restPhone.titles()).sort()) === JSON.stringify(toursBefore) && restPhone.kept.home === PLACE7 && restPhone.kept.favourites.includes(PLACE7),
+  `wipe, then the same phone again: the phone still has every tour, the favourite and the home (${JSON.stringify({ tours: await restPhone.titles(), kept: restPhone.kept })})`);
+check(JSON.stringify(back.tours) === JSON.stringify(toursBefore) && back.k.home === PLACE7 && back.k.favourites.includes(PLACE7),
+  `… and this browser has them back from the phone (${JSON.stringify(back)})`);
+// the line without a phone name says „on the phone“, never „stay on ,“
+check(await R.evaluate(() => window.__sync.wipedLine('')) === 'Disconnected. Your planned tours stay on the phone; nothing is left in this browser.'
+  && await R.evaluate(() => window.__sync.wipedLine(null)) === 'Disconnected. Your planned tours stay on the phone; nothing is left in this browser.',
+  'the wiped line without a phone name: „… stay on the phone …“');
 await ctxR.close();
 
-// ---- 14e. "Pair again" with a reinstalled phone (owner field 2026-11-12, robust first): the phone comes back with a NEW
-// device id (no backup of device.txt) – the tours of the folder that "Pair again" closed come along into the new
-// pairing and go up at once (owner 2026-11-12: no Save needed); an older closed folder stays where it is ----
+// ---- 14e. another phone and "Pair again" with a reinstalled phone (owner 2026-12-04, case 6): the question with the
+// number of tours, then the list goes along to the new phone and up at once (no Save) – no hidden folder stays ----
 const ctxW = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const W = await open(ctxW);
 const older = await new Phone('Old S10').init();
@@ -694,13 +761,18 @@ const firstPixel = await new Phone('Pixel 8').init();
 await firstPixel.save('Handytour');
 const pB = await showCode(W, true);
 await firstPixel.pairDirect(pB.code);
-await W.waitForFunction((d) => window.__sync.status.folder.key === d, firstPixel.device, { timeout: 30_000 }).catch(() => {});
+await W.waitForSelector('#askOther', { timeout: 30_000 }).catch(() => {});
+check(/^This browser holds 1 planned tour\. It goes to the new phone too\.$/.test(await W.evaluate(() => document.getElementById('askOther')?.textContent ?? '')), 'another phone: the question names the one tour of the S10');
+await W.click('#askYes');
+await W.waitForFunction((d) => window.__sync.status.folder.key === d && window.__sync.status.paired, firstPixel.device, { timeout: 30_000 }).catch(() => {});
 await W.click('#closePair').catch(() => {});
 await until(W, async () => (await window.__sync.list()).some((p) => p.title === 'Handytour'));
 await W.evaluate((c) => window.__sync.save(c, 'Browsertour'), CODE);
 await W.evaluate(() => window.__sync.sendAll());
+await until(W, async () => window.__sync.status.pending === 0);
 await firstPixel.round();
-check(JSON.stringify(await firstPixel.titles()) === '["Browsertour","Handytour"]', 'set-up: two tours on the first Pixel ' + JSON.stringify(await firstPixel.titles()));
+check(JSON.stringify(await firstPixel.titles()) === '["Browsertour","Handytour","S10-Weg"]', 'Connect: the S10\'s tour went along to the Pixel ' + JSON.stringify(await firstPixel.titles()));
+check((await status(W)).closed.length === 0, 'no hidden folder of the S10 stays');
 const kB = await firstPixel.keys();
 await box('GET', kB.mailbox, kB.token, { since: 0 }, Date.now() - 4 * 86_400_000);
 await W.evaluate(() => window.__sync.syncNow());
@@ -711,18 +783,102 @@ await W.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 }).catc
 const reinstalled = await new Phone('Pixel 8').init(); // the same phone after a reinstall: a new device id, no tours
 check(reinstalled.device !== firstPixel.device, 'the reinstalled phone has a new device id');
 await reinstalled.pairDirect((await W.inputValue('#pairLink')).split('#pair=')[1]);
+await W.waitForSelector('#askOther', { timeout: 30_000 }).catch(() => {});
+await W.click('#askYes');
 await W.waitForFunction((d) => window.__sync.status.folder.key === d, reinstalled.device, { timeout: 30_000 }).catch(() => {});
 await W.click('#closePair').catch(() => {});
-await until(W, async () => window.__sync.status.pending === 0 && (await window.__sync.list()).length === 2);
+await until(W, async () => window.__sync.status.pending === 0 && (await window.__sync.list()).length === 3);
 const carried = await W.evaluate(async () => (await window.__sync.list()).map((p) => [p.title, p.dirty]).sort());
-check((await status(W)).folder.key === reinstalled.device && JSON.stringify(carried) === '[["Browsertour",false],["Handytour",false]]',
-  `"Pair again" + a new device id: the closed folder's tours came along and were sent at once – no Save (${JSON.stringify(carried)})`);
-const leftW = await W.evaluate(() => window.__sync.status.closed.map((f) => f.name));
-check((await titles(W, firstPixel.device)).length === 0 && (await titles(W, older.device)).includes('S10-Weg') && !(await titles(W)).includes('S10-Weg'),
-  `only the folder "Pair again" closed came along; the older S10 folder stays as it was (${JSON.stringify(leftW)})`);
+check((await status(W)).folder.key === reinstalled.device && JSON.stringify(carried) === '[["Browsertour",false],["Handytour",false],["S10-Weg",false]]',
+  `"Pair again" + a new device id: after the question every tour came along and was sent at once – no Save (${JSON.stringify(carried)})`);
 await reinstalled.round();
-check(JSON.stringify(await reinstalled.titles()) === '["Browsertour","Handytour"]', 'the reinstalled phone has both tours without any Save ' + JSON.stringify(await reinstalled.titles()));
+check(JSON.stringify(await reinstalled.titles()) === '["Browsertour","Handytour","S10-Weg"]', 'the reinstalled phone has every tour without any Save ' + JSON.stringify(await reinstalled.titles()));
 await ctxW.close();
+
+// ---- 14f. case 5 (owner 2026-12-04): the same phone again after separate work on both sides – the ledgers merge per
+//      tour: (a) a tour deleted in the browser while apart is gone on the phone too and does not come back; (b) one
+//      deleted on the phone is gone here; (c) both changed the same tour – the newer stays, the older as a named copy ----
+const ctxF = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+const F = await open(ctxF);
+const p5 = await new Phone('Fall 5').init();
+await p5.save('Gemeinsam'); await p5.save('Handyweg'); await p5.save('Beide');
+const pF5 = await showCode(F);
+await p5.pairDirect(pF5.code);
+await F.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+await F.click('#closePair').catch(() => {});
+await until(F, async () => (await window.__sync.list()).length === 3);
+await phoneWin(F);
+await F.click('dialog.phone #unpair');
+await F.click('#unpairGo');
+await F.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+await F.click('#closePhone').catch(() => {});
+const idF = (title) => F.evaluate(async (x) => (await window.__sync.list()).find((p) => p.title === x)?.id, title);
+await F.evaluate((i) => window.__sync.remove(i), await idF('Gemeinsam')); // (a) deleted in the browser while apart
+await p5.remove(await p5.idOf('Handyweg')); // (b) deleted on the phone while apart
+await p5.rename(await p5.idOf('Beide'), 'Beide Handy'); // (c) the phone first …
+await F.waitForTimeout(50);
+await F.evaluate(async (i) => window.__sync.rename(i, 'Beide Browser'), await idF('Beide')); // … the browser later: newer
+await p5.round();
+const pF6 = await showCode(F);
+await p5.redirect(pF6.code);
+await F.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+check(await F.locator('#askOther').count() === 0, 'case 5: the same phone again – no question');
+await F.click('#closePair').catch(() => {});
+await until(F, async () => window.__sync.status.pending === 0);
+await p5.round();
+await F.evaluate(() => window.__sync.syncNow());
+await p5.round();
+const fT5 = (await titles(F)).sort(), pT5 = (await p5.titles()).sort();
+check(!fT5.includes('Gemeinsam') && !pT5.includes('Gemeinsam'), `case 5a: deleted in the browser while apart – gone on both sides, not back (${JSON.stringify({ fT5, pT5 })})`);
+check(!fT5.includes('Handyweg') && !pT5.includes('Handyweg'), `case 5b: deleted on the phone while apart – gone here too (${JSON.stringify({ fT5, pT5 })})`);
+// (the shared SyncMerge.reconcile: the version already in the mailbox stays, the other comes back as „… (copy)“ – nothing lost)
+const kept5 = fT5.filter((x) => /^Beide/.test(x));
+check(kept5.length === 2 && kept5.includes('Beide Handy') && kept5.includes('Beide Browser (copy)') && JSON.stringify(fT5) === JSON.stringify(pT5),
+  `case 5c: both changed it – both versions stay, the other one as a named copy „${kept5.find((x) => /\(copy\)$/.test(x))}“, the same on both sides (${JSON.stringify({ fT5, pT5 })})`);
+await ctxF.close();
+
+// ---- 14g. hidden folders of before 2026-12-04 join the list once (migration): nothing deleted, nothing sent without
+//      Save; one quiet line that says so (paired: „… with the next Save“), × hides it for good ----
+const ctxM = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+const M = await open(ctxM);
+const pM = await new Phone('Neues Handy').init();
+const pMc = await showCode(M);
+await pM.pairDirect(pMc.code);
+await M.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+await M.click('#closePair').catch(() => {});
+// an old browser's state: a closed folder of an earlier phone with one tour, beside the open one
+await M.evaluate(async ([code, dev]) => {
+  const s = window.__sync, st = s.store, e = s.engine;
+  const old = await e.call('syncSaveRouted', '', await e.call('syncNewId', 'AAECAwQFBgcICQoLDA0ODw'), code, 'Alte Tour', Date.now() - 86_400_000, dev);
+  await st.set('fach:oldphone:ledger', old);
+  const dir = JSON.parse(await st.get('folders'));
+  dir.list.push({ key: 'oldphone', name: 'Altes Handy', mailbox: null, pairedAt: 1, seen: null });
+  await st.set('folders', JSON.stringify(dir));
+}, [CODE, p5.device]);
+await M.reload();
+await M.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 });
+const mig = await M.evaluate(async () => ({ list: (await window.__sync.list()).map((p) => [p.title, p.dirty]), closed: window.__sync.status.closed.length, joined: window.__sync.status.joined }));
+check(mig.list.some(([t, d]) => t === 'Alte Tour' && d) && mig.closed === 0 && mig.joined?.tours === 1,
+  `migration: the old phone's tour is in the list (waiting), no hidden folder (${JSON.stringify(mig)})`);
+await menu(M, '#menuPlans');
+await M.waitForSelector('#planList li.joinedline', { timeout: 10_000 }).catch(() => {});
+const jl = await M.evaluate(() => document.querySelector('#planList li.joinedline span')?.textContent ?? '');
+check(jl === '1 tour of Altes Handy is back in the list. It goes to your phone too with the next Save.', `migration: the one quiet line says what happens („${jl}“)`);
+await pM.round(); await M.evaluate(() => window.__sync.syncNow()); await pM.round();
+check(!(await pM.titles()).includes('Alte Tour'), 'migration: nothing went to the phone without Save');
+await M.click('#planList li.joinedline .x');
+await M.click('#closePlans');
+await M.evaluate(() => window.__sync.sendAll());
+await until(M, async () => window.__sync.status.pending === 0);
+await pM.round();
+check((await pM.titles()).includes('Alte Tour'), 'migration: with Save it goes to the phone');
+await M.reload();
+await M.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 });
+await menu(M, '#menuPlans');
+await M.waitForSelector('#planList li[data-id]', { timeout: 10_000 }).catch(() => {});
+check(await M.locator('#planList li.joinedline').count() === 0, 'migration: the line came once – after × and a reload it is gone');
+await ctxM.close();
+
 
 // ---- 15. the host's cap on new mailboxes per IP and day ----
 env.SYNC_NEW_PER_IP_DAY = '1';

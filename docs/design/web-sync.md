@@ -22,7 +22,7 @@ on both sides.
 | `app/src/test/java/com/onpath/app/sync/` | `SyncCryptoTest` (FIPS 180-4, RFC 4231, RFC 5869, FIPS 197, GCM spec vectors; byte-equal to javax.crypto on 200 random inputs), `PlanSyncTest` (formats, frozen v1 values, merge, ledger, two ledgers through a fake mailbox). Run by `./gradlew -p web/engine test`. |
 | `web/engine/.../WebSync.kt` | string calls for the page (`syncKeys`, `syncApply`, `syncOutbox`, …; exports in `WebApi.kt`) |
 | `web/host/src/sync.js`, `web/host/migrations/0001_sync.sql` | the mailbox (Worker route `/sync/v1/…`, D1) |
-| `web/app/src/sync.ts`, `plans.ts` | browser: IndexedDB store with one folder per phone (§14), sync loop (pull by itself, push on Save), My routes, the Phone window (header entry: state dot, pairing, Sync now, Unpair), join dialog |
+| `web/app/src/sync.ts`, `plans.ts` | browser: IndexedDB store with one list (owner 2026-12-04, `docs/team/items/2026-12-04-planner-pairing-model.md` – replaces the folders per phone of §14: Unpair only stops the sync, another phone after a question, earlier hidden folders joined once), sync loop (pull by itself, push on Save), My routes, the Phone window (header entry: state dot, pairing, Sync now, Unpair), join dialog |
 | Tests | `web/host/test/sync.test.js` (mailbox on Node's SQLite as fake D1), `web/app/test/sync-engine.mjs` (Wasm = JVM frozen bytes), `web/app/test/sync-smoke.mjs` (two browser contexts, end to end), `web/app/test/sync-rate-smoke.mjs` (pacing and back-off against a per-IP limit; in `check-web.sh`, not yet in web.yml) – none needs map data |
 
 ## 2. Threat model

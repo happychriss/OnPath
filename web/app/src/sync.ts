@@ -3,8 +3,10 @@
 // item format, the conflict rule (newer wins, the older stays as a copy). This file only stores the ledger texts
 // (IndexedDB) and talks to the mailbox (/sync/v1/, same host – encrypted blobs only).
 //
-// Folders (owner order A-017, web-sync.md §14): one folder per phone (key = the phone's device id) plus "Without phone".
-// Pairing opens the phone's folder; Unpair closes it (no question, the routes stay here). Phone → browser comes by
+// One list (owner 2026-12-04, docs/team/items/2026-12-04-planner-pairing-model.md – replaces A-017's folders per phone): the
+// tours of the last phone stay open and visible after Unpair (it only stops the sync); pairing the same phone again
+// goes on with them; another phone takes them along after a question. "Without phone" is only the list of a browser
+// never paired. Earlier hidden folders join the list once (joinHidden). Phone → browser comes by
 // itself (pull on load, when the tab is visible again, online, every 60 s); browser → phone with Save (push) – and once
 // right after a pairing (owner field 2026-11-12: "erst Speichern drücken ist keine gute Idee"): everything waiting in
 // the folder that opened goes up at once, retried every tick until it is there (offline loses nothing).
@@ -71,6 +73,10 @@ export interface SyncStatus {
   use: { items: number; bytes: number; maxItems: number } | null;
   /** A plain-language line about the last sync (empty when all is well). */
   message: string; kind: 'info' | 'warning' | 'error';
+  /** Another phone answered while this browser holds tours of the last one (case 6): [answerOther] decides; null = none. */
+  ask: { tours: number; name: string } | null;
+  /** Tours of earlier phones that joined the list once (joinHidden): the one quiet line in Meine Touren; null = none. */
+  joined: { tours: number; names: string } | null;
 }
 /** The open route's unsaved state, kept per folder (A-017 point 1): it comes back with its folder. */
 export interface Draft { code: string; savedId: string | null; savedTitle: string | null; savedCode: string | null; savedFolder?: string | null;
@@ -87,6 +93,8 @@ const TIMEOUT_MS = 15_000;
 const ROLE_PHONE = 1, ROLE_BROWSER = 2;
 
 interface Folder { key: string; name: string | null; mailbox: string | null; pairedAt: number; seen: number | null }
+/** Another phone answered a pairing while the list holds the last phone's tours (case 6): kept until [answerOther]. */
+interface Ask { key: string; pair: string; mailbox: string; name: string | null; ledger: string | null; transitional: string | null; tours: number; who: string }
 interface Dir { open: string; list: Folder[] }
 interface Pending { pair: string; ledger: string }
 interface Hello { device: string; name: string | null; role: number | null; deleted: boolean; updatedAt: number }
@@ -173,9 +181,12 @@ export class PlanSync {
   private laterAll = false;
   private listeners = new Set<() => void>();
   private folderListeners = new Set<(from: string, to: string) => void>();
+  private wipeListeners = new Set<() => void | Promise<void>>();
+  /** The unpair dialog's „Auch aus diesem Browser löschen“ ran: the page empties what it keeps itself (recent searches). */
+  onWipe(f: () => void | Promise<void>) { this.wipeListeners.add(f); return () => this.wipeListeners.delete(f); }
   private dir: Dir = { open: NONE, list: [] };
   status: SyncStatus = { paired: false, check: null, devices: [], pending: 0, lastSync: null, phoneSeen: null,
-    folder: { key: NONE, name: '' }, phone: null, closed: [], waiting: false, full: false, message: '', kind: 'info',
+    folder: { key: NONE, name: '' }, phone: null, closed: [], waiting: false, full: false, message: '', kind: 'info', ask: null, joined: null,
     tours: 0, maxTours: 250, warnTours: 200, use: null };
   /** [status.full] came from the tour cap (not a 507): it goes again as soon as there is room. */
   private tourCapped = false;
@@ -217,6 +228,7 @@ export class PlanSync {
     this.dir = await this.readDir();
     // paired from before §14.6 (a Without phone list beside the phone's folder): those routes join it as waiting now
     if (this.dir.open !== NONE) { const key = this.dir.open; await this.locked(() => this.adoptNone(key, false)); }
+    await this.locked(() => this.joinHidden()); // the per-phone folders of before 2026-12-04 join the list once
     await this.refresh();
     if (!this.store.persistent) this.say(t('web_sync_not_kept'), 'warning');
     const tick = () => { if (document.visibilityState === 'visible') this.syncNow(); };
@@ -460,12 +472,14 @@ export class PlanSync {
   }
 
   /**
-   * Unpair in the browser (A-017 point 8): no question, no DELETE – the code is forgotten here, this browser's hello is
-   * written as deleted (so the phone stops naming it), the folder closes; its routes stay in this browser.
+   * Unpair in the browser (owner 2026-12-04): it only stops the sync – the code is forgotten here, this browser's hello is
+   * written as deleted (so the phone stops naming it); every tour stays here, visible. [wipe] (the dialog's „Auch aus
+   * diesem Browser löschen“, shared computers): afterwards every tour, track, favourite, home and recent search goes from
+   * this browser only – the phone keeps them (the page asks first when [unsent] finds some).
    */
-  async unpair(): Promise<void> {
+  async unpair(wipe = false): Promise<void> {
     const pair = await this.store.get('pair');
-    if (!pair) return;
+    if (!pair) { if (wipe) await this.wipe(); return; }
     const name = this.status.phone ?? '';
     await this.locked(async () => {
       const dev = await this.device();
@@ -473,10 +487,31 @@ export class PlanSync {
       await this.setLedger(await this.call('syncDelete', await this.ledger(), hello, Date.now(), dev));
       try { await this.push(await this.keys(pair), pair, hello, 1); }
       catch (e) { console.warn('[Problems] INFO sync: unpaired offline – the phone still names this browser', e); } // expected: offline
-      await this.closeFolder();
+      await this.dropPair();
     });
+    if (wipe) await this.wipe();
     await this.refresh();
-    this.say(t('web_sync_unpaired', name), 'info');
+    this.say(wipe ? this.wipedLine(name) : t('web_sync_unpaired', name), 'info');
+  }
+
+  /** The line after Unpair with „Auch aus diesem Browser löschen“; without a phone name: „auf dem Handy“ / „on the phone“. */
+  wipedLine(name: string | null): string { return t('web_sync_unpaired_wiped', name?.trim() ? name : t('web_sync_the_phone')); }
+
+  /** Everything of this browser's lists goes (the unpair dialog's checkbox): tours, tracks, drafts, kept places, recent searches. */
+  private async wipe() {
+    await this.locked(async () => {
+      for (const f of [...this.dir.list.map((x) => x.key), NONE]) for (const s of ['ledger', 'marks', 'draft', 'places']) await this.store.set(`fach:${f}:${s}`, null);
+      this.dir = { open: NONE, list: [] };
+      await this.writeDir();
+      await this.store.set(SEND_AFTER_PAIR, null);
+      await this.store.set('bin', null); // the saved tours' recycle bin
+    });
+    // favourites and home: emptied through the store's own merge (the phone keeps its own); recent searches: the page's hook
+    try { await this.places?.merge(async () => ({ home: null, favourites: [] })); }
+    catch (e) { problem('sync', 'unpair: the kept places were not emptied', e); }
+    for (const l of this.folderListeners) l(NONE, NONE); // the page empties the map first (its draft is gone)
+    for (const l of this.wipeListeners) await l();
+    await this.refresh();
   }
 
   /**
@@ -486,8 +521,7 @@ export class PlanSync {
    * phone brings its own folder back as before; older closed folders are never touched.
    */
   async pairAgain(): Promise<void> {
-    if (this.dir.open !== NONE) await this.store.set('carry', this.dir.open);
-    await this.unpair();
+    await this.unpair(); // the tours stay open; another phone that answers takes them along after the question (case 6)
   }
 
   /**
@@ -548,7 +582,7 @@ export class PlanSync {
         // the phone unpaired itself – its hello came back deleted (the app's guard, b585cbc): the folder closes as when
         // the phone ended the mailbox; its routes stay here, the header says "Pair phone"
         if (this.dir.open !== NONE && (await this.call('syncPhoneGone', await this.ledger(), this.dir.open)) === 'true') {
-          await this.closeFolder();
+          await this.dropPair();
           this.say(t('web_sync_gone'), 'info');
           return;
         }
@@ -558,7 +592,7 @@ export class PlanSync {
         this.say('', 'info');
       } catch (e) {
         if (e instanceof Gone) {
-          await this.closeFolder();
+          await this.dropPair();
           this.say(t('web_sync_gone'), 'info');
         } else if (e instanceof Full) {
           this.status.full = true;
@@ -799,14 +833,16 @@ export class PlanSync {
     ledger = out.slice(0, out.lastIndexOf('#bad '));
     if (peek.join) {
       const to = await this.keys(peek.join.code);
-      this.endMailbox(p.pair); // the transitional mailbox (A-017 point 3)
       await this.store.set('pending', null);
+      if (await this.askFirst({ key: peek.join.device, pair: peek.join.code, mailbox: to.mailbox, name: null, ledger: null, transitional: p.pair })) return;
+      this.endMailbox(p.pair); // the transitional mailbox (A-017 point 3)
       await this.openFolder(peek.join.device, peek.join.code, to.mailbox, null, null);
       return;
     }
     const phone = phoneHello(peek.hellos, device);
     if (phone) {
       await this.store.set('pending', null);
+      if (await this.askFirst({ key: phone.device, pair: p.pair, mailbox: k.mailbox, name: phone.name, ledger, transitional: null })) return;
       await this.openFolder(phone.device, p.pair, k.mailbox, phone.name, ledger);
       return;
     }
@@ -819,6 +855,21 @@ export class PlanSync {
       if (r.ok) ledger = await this.call('syncAcked', ledger, sent, (await r.json() as { rev: number }).rev);
     }
     await this.store.set('pending', JSON.stringify({ pair: p.pair, ledger } satisfies Pending));
+  }
+
+  /**
+   * Case 6 (owner 2026-12-04): another phone than the last one answered and this browser holds that phone's tours – the
+   * question first ([SyncStatus.ask], [answerOther]); true = asked, nothing opens yet. The same phone, a first pairing or
+   * an empty list: no question (case 2).
+   */
+  private async askFirst(a: Omit<Ask, 'tours' | 'who'>): Promise<boolean> {
+    const last = this.dir.open;
+    if (last === NONE || last === a.key) return false;
+    const tours = await this.count(last);
+    if (!tours) return false;
+    const f = this.dir.list.find((x) => x.key === last);
+    await this.store.set('ask', JSON.stringify({ ...a, tours, who: f ? this.folderName(f) : '' } satisfies Ask));
+    return true;
   }
 
   /**
@@ -845,23 +896,89 @@ export class PlanSync {
     await this.store.set('pair', pair);
     await this.writeDir();
     await this.adoptNone(key, true);
-    // "Pair again" closed [carry] and another phone (id) answered: its tours come along (pairAgain)
-    const carry = await this.store.get('carry');
-    if (carry) {
-      await this.store.set('carry', null);
-      if (carry !== key && carry !== NONE && this.dir.list.some((x) => x.key === carry)) {
-        await this.adopt(carry, key, true);
-        this.dir.list = this.dir.list.filter((x) => x.key !== carry);
-        await this.store.set(`fach:${carry}:draft`, null);
-        await this.writeDir();
-        problem('sync', 'pair again: another device id answered – the closed folder\'s tours came along as waiting');
-      }
+    // another phone (or a reinstalled one: a new device id) after the question (case 6): the last phone's tours come along
+    // as waiting and go up with the first round – no hidden folder stays behind (owner 2026-12-04)
+    if (from !== NONE && from !== key && this.dir.list.some((x) => x.key === from)) {
+      await this.adopt(from, key, true);
+      await this.dropFolder(from);
     }
+    await this.store.set('carry', null); // (the old "Pair again" mark – no longer used)
     // the first round of this pairing sends everything waiting (owner 2026-11-12) – [sync] runs it, a failed one retries
     await this.store.set(SEND_AFTER_PAIR, '1');
     this.status.phoneSeen = null;
     await this.refresh();
     if (from !== key) for (const l of this.folderListeners) l(from, key);
+  }
+
+  /** A folder whose tours moved on: its store keys and its entry go. Inside the lock. */
+  private async dropFolder(key: string) {
+    for (const x of ['ledger', 'marks', 'draft', 'places']) await this.store.set(`fach:${key}:${x}`, null);
+    this.dir.list = this.dir.list.filter((x) => x.key !== key);
+    await this.writeDir();
+  }
+
+  /**
+   * Hidden folders of earlier phones (the per-phone folders before 2026-12-04) join the open list once – never deleted
+   * silently, never sent by themselves: they come as waiting, so a paired browser sends them with the next Save. Unpaired
+   * with Without phone open: the newest phone folder opens again instead (its ledger, tombstones and all), the others join
+   * it. The one quiet line says it ([SyncStatus.joined]). Inside the lock.
+   */
+  private async joinHidden() {
+    const hidden = this.dir.list.filter((x) => x.key !== this.dir.open && x.key !== NONE);
+    if (!hidden.length) return;
+    if (this.dir.open === NONE && !(await this.store.get('pair'))) {
+      const newest = [...hidden].sort((a, b) => b.pairedAt - a.pairedAt)[0];
+      this.dir.open = newest.key;
+      await this.writeDir();
+      await this.adoptNone(newest.key, true);
+      hidden.splice(hidden.indexOf(newest), 1);
+    }
+    let tours = 0;
+    const names: string[] = [];
+    for (const f of hidden) {
+      const n = await this.count(f.key);
+      if (n) { tours += n; names.push(f.name ?? t('web_folder_phone')); }
+      await this.adopt(f.key, this.dir.open, false);
+      await this.dropFolder(f.key);
+    }
+    if (tours) await this.store.set('joined', JSON.stringify({ tours, names: [...new Set(names)].join(', ') }));
+    problem('sync', `one list: ${hidden.length} hidden folder(s) joined the open list (${tours} tours)`, null, 'warn');
+  }
+
+  /** The one quiet line about [joinHidden] was shown: it goes. */
+  async joinedSeen() { await this.store.set('joined', null); this.status.joined = null; this.changed(); }
+
+  /**
+   * Case 6's question answered: [yes] = this browser's tours go to the other phone too (the pairing opens and takes them
+   * along); no = the pairing is not taken – this browser's hello is written as deleted in that mailbox, so the phone does
+   * not show it as connected; everything here stays as it was.
+   */
+  async answerOther(yes: boolean) {
+    const raw = await this.store.get('ask');
+    if (!raw) return;
+    const a = JSON.parse(raw) as Ask;
+    await this.locked(async () => {
+      await this.store.set('ask', null);
+      if (yes) {
+        if (a.transitional) this.endMailbox(a.transitional);
+        await this.openFolder(a.key, a.pair, a.mailbox, a.name, a.ledger);
+        return;
+      }
+      try {
+        const dev = await this.device();
+        const hello = await this.call('syncHelloId', dev);
+        const ledger = await this.call('syncDelete', await this.call('syncHelloAs', a.ledger ?? '', dev, deviceName(), Date.now(), ROLE_BROWSER), hello, Date.now() + 1, dev);
+        const k = await this.keys(a.pair);
+        for (const line of (await this.call('syncOutboxOf', ledger, a.pair, rand(12 * 4), hello)).split('\n').filter(Boolean)) {
+          const [id, base, blob] = line.split(' ');
+          await this.fetch(`${k.mailbox}/${id}`, { method: 'PUT', body: fromB64url(blob) as BufferSource,
+            headers: { 'x-onpath-base': base, 'content-type': 'application/octet-stream' } }, k.token);
+        }
+      } catch (e) { problem('sync', 'another phone not taken: its mailbox did not get the deleted hello (offline?)', e); }
+      if (a.transitional) this.endMailbox(a.transitional);
+    });
+    await this.refresh();
+    if (yes) await this.syncNow(); // the pairing's first round sends what waits at once (as after any pairing)
   }
 
   /**
@@ -892,15 +1009,12 @@ export class PlanSync {
     } else if (own?.savedFolder === from) await this.setDraft(moved(own), key);
   }
 
-  /** The open folder closes (Unpair, or the phone ended the pairing): Without phone opens; nothing is deleted. */
-  private async closeFolder() {
-    const from = this.dir.open;
+  /** The sync stops (Unpair, or the phone ended the pairing): the code goes, the tours stay open and visible (owner 2026-12-04). */
+  private async dropPair() {
     await this.store.set('pair', null);
-    this.dir.open = NONE;
-    await this.writeDir();
+    await this.store.set(SEND_AFTER_PAIR, null);
     this.status.phoneSeen = null;
     await this.refresh();
-    if (from !== NONE) for (const l of this.folderListeners) l(from, NONE);
   }
 
   /** The phone's hello in the open folder's mailbox gives the folder its name (and its key after an old store's move). */
@@ -1009,6 +1123,10 @@ export class PlanSync {
       if (this.status.message === t('web_sync_tour_cap', this.status.maxTours)) { this.status.message = ''; this.status.kind = 'info'; }
     }
     if (f && this.status.phoneSeen != null) f.seen = this.status.phoneSeen;
+    const ask = await this.store.get('ask');
+    this.status.ask = ask ? (({ tours, who }) => ({ tours, name: who }))(JSON.parse(ask) as Ask) : null;
+    const joined = await this.store.get('joined');
+    this.status.joined = joined ? JSON.parse(joined) as { tours: number; names: string } : null;
     this.changed();
   }
 

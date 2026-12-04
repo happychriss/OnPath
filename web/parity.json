@@ -554,6 +554,15 @@
         "web/app/src/main.ts"
       ],
       "blob": "ac3911e80e17b66f059f412007d2a851619bcefa"
+    },
+    {
+      "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
+      "what": "pairing window (F-PLAN-28) ⇄ the planner's phone window and pair dialog – one sync model (owner 2026-12-04, items/2026-12-04-planner-pairing-model.md): Unpair only stops the sync, both sides keep every tour (the app's sync_unpaired_plan, the planner sync.ts unpair → dropPair, one list); another phone: the planner asks first with the number of tours (case 6, sync.ts askFirst / answerOther; Cancel writes the hello deleted so the phone does not show it connected); planner only: the Unpair box's checkbox „Auch aus diesem Browser löschen“ (case 7 – the phone is the home of the data), the migration line of earlier hidden folders (joinHidden). sync-smoke 11, 14–14g",
+      "web": [
+        "web/app/src/sync.ts",
+        "web/app/src/plans.ts"
+      ],
+      "blob": "547a6c857c1477236d263b0a07b712d5e9bd6ca1"
     }
   ],
   "watch": [

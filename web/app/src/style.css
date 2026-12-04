@@ -1012,3 +1012,12 @@ body.sheet-hidden .sheettab { left: 0; }
 .bgsign .ic { fill: currentColor; }
 .bgsign .sp { width: 8px; height: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bgspin 1s linear infinite; }
 @keyframes bgspin { to { transform: rotate(360deg); } }
+
+/* Unpair (owner 2026-12-04): the small box under the red text button – the sentence, one checkbox (off), its hint */
+.unpairbox { border: 1px solid var(--line); border-radius: var(--r-small, 8px); padding: 10px 12px; margin-top: 8px; }
+.unpairbox p { margin: 0 0 8px; }
+.unpairbox .wipe { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.unpairbox .wipe + .muted { margin: 2px 0 8px 26px; }
+/* tours of earlier phones joined the list once: one quiet line with × */
+dialog.plans .planlist > li.joinedline { justify-content: space-between; border-top: none; padding: 6px 8px; }
+dialog.plans .planlist > li.joinedline .x { background: none; border: none; font-size: 18px; cursor: pointer; color: inherit; }
