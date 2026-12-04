@@ -14,16 +14,19 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import org.robolectric.annotation.SQLiteMode
 
 /**
  * The two „du bist unterwegs“ reminders must be seen at once when the phone comes out of the pocket after the vibration
  * (captain 2026-12-04, emulator round: the Plan reminder sank under the recording notification – Android grouped both and
  * showed only the title, the button after two expands). Each is a notification of its own group – never bundled with the
- * tour notification –, on the heads-up channel, with its one button and its sentence as the big text.
+ * tour notification by the app (own row on the lock screen; Android 16's unlocked shade still lists both under „OnPath“) –,
+ * on the heads-up channel, with its one button and its sentence as the big text.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @LooperMode(LooperMode.Mode.LEGACY)
+@SQLiteMode(SQLiteMode.Mode.LEGACY) // native SQLite would load a native runtime that breaks Paparazzi (layoutlib) in the same test JVM
 class WalkRemindersTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
     private fun pi(code: Int) = PendingIntent.getActivity(app, code, Intent(), PendingIntent.FLAG_IMMUTABLE)
