@@ -441,7 +441,7 @@
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "e04870f7b1a2cd62166e664f3781f6a9d0fa10e3"
+      "blob": "bb27aff4990f02283cb8b8ddcb061710e85672c2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/RouteReveal.kt",
@@ -3917,6 +3917,14 @@
     "core/src/main/kotlin/com/onpath/app/cells/PoiTilesJoin.kt": {
       "blob": "f23fc063047bfa2777acf156899116bda9ba0728",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/recording/PlanWalkWatch.kt": {
+      "blob": "0a0a72e59589fd9fb981edfa40540a139b91f4d1",
+      "perf": [
+        "/** Fixes worse than this are ignored (as [PauseWatch.MAX_ACCURACY_M]). */",
+        "const val MAX_ACCURACY_M = PauseWatch.MAX_ACCURACY_M",
+        "if (reminded || accuracyM.isNaN() || accuracyM > MAX_ACCURACY_M) return false"
+      ]
     }
   },
   "refs": {

@@ -273,4 +273,6 @@
     <string name="plan_slow_wait">Keep waiting</string>
     <string name="plan_menu_record_without_plan">Just record</string>
     <string name="plan_menu_help">Help</string>
+    <string name="plan_maps_all_here">All maps for the route are loaded.</string>
+    <string name="plan_maps_offline_count">Offline: %1$d of %2$d maps here, the rest comes with a connection.</string>
 </resources>
