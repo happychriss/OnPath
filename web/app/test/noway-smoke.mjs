@@ -40,8 +40,16 @@ try {
   const table = rows.length > 0;
   check(!table || rows.length === 0 || rows[0].noway, `the day over the leg without a way is no normal day row (table shown: ${table}, ${JSON.stringify(rows.slice(0, 2))})`);
 
+  // option 1 (2026-12-04): the hint in place of the day table – which day, which leg, what helps; one sign (no second line)
+  const hint = await p.evaluate(() => ({ text: document.querySelector('#sheet .togap')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
+    notice: !document.getElementById('notice')?.hidden }));
+  check(/Day 1 cannot be worked out/.test(hint.text) && /no way for “Bike” from point 1 to point 2/.test(hint.text) && /Move point 1 onto a way/.test(hint.text),
+    `the hint names the day, the leg and what helps (${JSON.stringify(hint.text)})`);
+  check(!hint.notice, 'no second line for the same leg under the sheet');
+
   // the chosen day: its highlight never draws the straight piece as a solid route
-  await p.click('#sheet .todays .today[data-day="1"]').catch(() => {});
+  // (no table now: the day is chosen on the map, at the middle of the leg without a way)
+  await p.evaluate(([a, b]) => window.__days.openDayAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), [PTS[0], PTS[1]]);
   await p.waitForTimeout(500);
   const range = await p.evaluate((start) => { const src = window.__map.getSource('profile-range'); const d = src?.serialize?.().data ?? src?._data;
     const g = (typeof d === 'object' && d?.geometry) || {};

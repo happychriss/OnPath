@@ -582,7 +582,10 @@ object Engine {
             }?.let { RouteWarnings.changedText(act, sac) }
             lastReach = reach
             detourFor = null; detours = emptyList() // the last plan's detour check ends (the app's newRunStarts → detourCheck.stop)
-            planJson(res, nm, System.currentTimeMillis() - t0, changed, reach)
+            // legs not worked out (an engine failure, not a „no route“): once more by itself, then only when the user asks
+            // (the shared NotRoutedRetry, captain 2026-12-04) – a kept run (nothing routed) does not count
+            val retry = if (kept) null else notRoutedRetry.after(res.route.notWorkedOut)
+            planJson(res, nm, System.currentTimeMillis() - t0, changed, reach, retry)
         } catch (e: Exception) {
             Problems.error("web", "Plan request failed", e)
             // never the exception text for the user (CLAUDE.md robustness): the page shows its plain line, the detail
@@ -592,8 +595,12 @@ object Engine {
     }
 
     /** The page's JSON of a [PlanResult] (texts from the app's Format, RouteWarnings and PlanGaps). */
+    /** The plan screen's tries of legs not worked out (the app's PlanRecalcSlice holds the same, [NotRoutedRetry]). */
+    internal val notRoutedRetry = com.onpath.app.routing.NotRoutedRetry()
+
     internal fun planJson(res: PlanResult, names: Map<Int, String>, ms: Long, changed: String? = null,
-                           reach: com.onpath.app.routing.PlanReach? = null): String = buildString {
+                           reach: com.onpath.app.routing.PlanReach? = null,
+                           retry: com.onpath.app.routing.NotRoutedRetry.Step? = null): String = buildString {
         val p = res.route
         val sac = res.sac
         append("{\"distanceM\":").append(num(p.distanceM))
@@ -638,6 +645,9 @@ object Engine {
         // way types and surfaces (the app's routing/BreakdownRules): the summary line and the two bars' parts
         append(",\"breakdown\":").append(breakdownJson(p.wayTypes, p.surfaces))
         append(",\"profile\":"); profileJson(res.profile)
+        // "again" = route once more by itself when free, "ask" = the warning with „Erneut versuchen“, null = nothing
+        append(",\"retry\":").append(when (retry) { com.onpath.app.routing.NotRoutedRetry.Step.AGAIN -> "\"again\""
+            com.onpath.app.routing.NotRoutedRetry.Step.ASK -> "\"ask\""; else -> "null" })
         append(",\"legs\":[")
         p.legs.forEachIndexed { li, leg ->
             if (li > 0) append(',')
@@ -1318,6 +1328,8 @@ external fun planProgress(text: String)
 @JSExport fun putFile(relPath: String, data: Int8Array) = Engine.putFile(relPath, data.copyToJavaArray())
 
 @JSExport fun partsNeeded(points: String, activity: String): String = Engine.partsNeeded(points, activity)
+/** The user pressed „Erneut versuchen“ on legs not worked out: the next run is that one more try (NotRoutedRetry). */
+@JSExport fun planRetryAsked() = Engine.notRoutedRetry.userAsked()
 @JSExport fun sameRouteCase(code: String): String = Engine.sameRouteCase(code)
 
 @JSExport fun putLayout(tile: String, index: Int8Array, tail: Int8Array) =

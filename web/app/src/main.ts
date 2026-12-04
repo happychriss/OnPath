@@ -1998,6 +1998,12 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   state.plan = r.plan;
   // routing data not downloaded (offline a moment, server busy): straight line + the grey line; tried again by itself
   if (r.plan.notice === 'NOT_YET') setTimeout(retryMissingData, 20_000);
+  // legs not worked out (an engine failure – never a „no route“): once more by itself as soon as the planner is free, then
+  // only with „Erneut versuchen“ (the shared NotRoutedRetry decided „again“ / „ask“, captain 2026-12-04)
+  if (r.plan.retry === 'again') {
+    const at = enc(state.points) + '|' + state.activity + state.sac;
+    setTimeout(() => { if (!state.planning && enc(state.points) + '|' + state.activity + state.sac === at) changed(); }, 1500);
+  }
   if (r.plan.moved) await adoptSnapped(routed, r.plan.points);
   planFor = enc(state.points); // the points this plan belongs to (keepPlanStats)
   planProfile = routedProfile;
@@ -2351,12 +2357,24 @@ function render() {
     ch.textContent = p.changed ?? '';
     // the legs routed before a stop / crash (keptPlan): the not-routed line and its „Berechnen“ in place of the router's text
     const red = state.notRouted ? notRoutedTexts.line : planGaps.last.text ?? (p.notice ? null : p.error);
-    notice.hidden = !red;
+    // a trip with a leg without a route: the days sheet's hint says it with its action (option 1) – one sign, not two
+    const hinted = !!state.tour && p.legs.some((l) => l.straight);
+    notice.hidden = !red || hinted;
     notice.innerHTML = red ? `⚠ ${escapeHtml(red)}` : '';
     if (state.notRouted) {
       const b = document.createElement('button');
       b.className = 'textbtn'; b.id = 'planAnyway'; b.textContent = notRoutedTexts.button;
       b.onclick = async () => { await planAnyway(engine, state.points); changed(); };
+      notice.append(' ', b);
+    }
+    // tried once more by itself and still not worked out: only now the user's „Erneut versuchen“ (NotRoutedRetry)
+    if (!state.notRouted && p.retry === 'ask') {
+      const b = document.createElement('button');
+      b.className = 'textbtn'; b.id = 'planRetry'; b.textContent = t('common_try_again');
+      b.onclick = async () => {
+        try { await engine.call('planRetryAsked'); } catch (e) { problem('routing', 'the retry count not told to the engine', e); }
+        changed();
+      };
       notice.append(' ', b);
     }
     if (planGaps.last.text) {
@@ -3252,6 +3270,13 @@ multiDay = new MultiDay({
   // the shown plan only when it is the route of these points AND this profile: right after an activity change the old
   // route is still on screen – the days must not follow the limits on it (multiday-smoke „back on foot“, 2026-11-28)
   routedPlan: () => (state.points.length >= 2 && state.plan && !state.planning && planFor === enc(state.points) && planProfile === profileKey() ? state.plan : null),
+  // the hint for a leg without a route (option 1): after a stop „Berechnen“ (the user's own cancel – nothing restarts by
+  // itself); legs not worked out, tried once more already: „Erneut versuchen“ (NotRoutedRetry); else nothing to press
+  activityLabel: () => picker.row(state.activity)?.label ?? state.activity,
+  gapAction: () => state.notRouted ? { label: notRoutedTexts.button, text: notRoutedTexts.line, run: () => { void planAnyway(engine, state.points).then(() => changed()); } }
+    : state.plan?.retry === 'ask' ? { label: t('common_try_again'), run: () => {
+      void engine.call('planRetryAsked').catch((e) => problem('routing', 'the retry count not told to the engine', e)).then(() => changed());
+    } } : null,
   apply: applyDayPlan,
   profile: () => profileKey(),
   status,

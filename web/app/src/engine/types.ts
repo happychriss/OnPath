@@ -50,6 +50,8 @@ export interface SharedPlan {
 
 export interface PlanResult {
   error: string | null;
+  /** Legs not worked out (an engine failure, never a „no route“): "again" = once more by itself, "ask" = „Erneut versuchen“ (NotRoutedRetry). */
+  retry?: 'again' | 'ask' | null;
   distanceM: number; ascentM: number; descentM: number; timeS: number; difficulty: string; ms: number;
   /** Why the badge is raised (RouteSummary.Rating.because), or null. */
   because: string | null;
