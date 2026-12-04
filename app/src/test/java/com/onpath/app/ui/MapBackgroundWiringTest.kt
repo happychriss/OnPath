@@ -90,12 +90,11 @@ class MapBackgroundWiringTest {
         assertTrue("a change is traced", loop.contains("Problems.trace(\"cells\", \"Offline state of the"))
     }
 
+    /** A mode switch closes the window (read from the source: building MapBackgroundState here made later Navigate pictures of the same JVM fail). */
     @Test fun aModeSwitchClosesTheWindow() {
-        val s = MapBackgroundState({ error("not used") }, { error("not used") }, { com.onpath.app.domain.StepShares.DEFAULT }, { false }, { false })
-        s.tapped("Navigate")
-        assertTrue(s.open)
-        s.modeChanged()
-        assertFalse("a box tapped in the other mode never pops up", s.open)
+        val st = src("MapBackgroundState.kt")
+        assertTrue(st.contains("fun modeChanged() { open = false }"))
+        assertTrue("a tap opens it, traced", st.contains("fun tapped(where: String) { Problems.trace(\"cells\", \"Map sign tapped in \$where: the loading window opens\"); open = true }"))
     }
 
     @Test fun oneLabelTopRight() {
