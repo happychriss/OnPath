@@ -107,6 +107,36 @@ class MapWaitCountTest {
         for ((t, l) in left) if (l != null) assertTrue("second $t said $l s, it took ${ended - t}", l >= ended - t)
     }
 
+    /**
+     * Samsung S10, Chriss 2026-12-04 18:52: 5 areas downloaded, then a 38 s join – the box said „0 von 5 · fast fertig“ and its
+     * time stood at „noch etwa 15 Sekunden“. An area counts once it is downloaded (not only after the join), and a join past
+     * its time says „dauert etwas länger…“ with several areas too (the `!many` of 8a39c690d only hid the line while
+     * areas were not even known – that rule stays: [noTimeWhileAreasAreUnknownAndNoLateLineBesideTheCount]).
+     */
+    @Test fun severalAreasJoiningCountAsDownloadedAndSayWhenItTakesLonger() {
+        MapWait.joinBytesPerS = 20.0 * mb
+        val five = all.take(5)
+        val w = MapWait()
+        for (t in 0..4) w.update(five, five.associateWith { CellState.Downloading(t * 2 * mb, 10 * mb) }, emptyMap(), null, null, t * 1000L)
+        var late = false
+        for (t in 5..120) {
+            val u = w.update(five, five.associateWith { CellState.Installing }, emptyMap(), null, null, t * 1000L)!!
+            assertEquals("second $t", MapLoadUi.Kind.FINISHING, u.kind)
+            assertEquals("second $t: downloaded areas count", 5, u.regionsDone)
+            assertTrue("second $t: ${u.count}", u.count!!.startsWith("5 of 5 map areas"))
+            if (u.late) { late = true; assertEquals(com.onpath.app.domain.TimeLeft.LATE, u.line) }
+        }
+        assertTrue("a join past its time says it takes longer", late)
+    }
+
+    @Test fun aBatchBeingJoinedCountsItsAreasAndNeverShowsZero() {
+        val w = MapWait()
+        val ui = w.update(all, states(18, 0, CellState.Installing), emptyMap(), null, null, 1_000)!!
+        assertEquals("18 ready + the one being joined", 19, ui.regionsDone)
+        val dl = w.update(all, states(18, 0, CellState.Downloaded), emptyMap(), null, null, 2_000)!!
+        assertEquals(19, dl.regionsDone)
+    }
+
     /** Chriss 2026-11-29 20:31: an area that could not be loaded is named, while the rest loads and at the end. */
     @Test fun aFailedAreaIsNamed() {
         val run = ui(done = 28).copy(failed = 1, route = true)

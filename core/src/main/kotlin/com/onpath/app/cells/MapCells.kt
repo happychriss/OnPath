@@ -624,13 +624,13 @@ class MapCells(
     /** Changes cell and package states together; packages land in [_packageStates], cells in [_states]. */
     private fun update(block: (MutableMap<CellId, CellState>) -> Unit) {
         synchronized(_states) {
-            val m = (_states.value + _packageStates.value).toMutableMap(); block(m)
+            val before = _states.value + _packageStates.value; val m = before.toMutableMap(); block(m); buildTimes.trace(before, m, now())
             val (pk, cs) = m.entries.partition { it.key.isPackage }
             _states.value = cs.associate { it.key to it.value }
             _packageStates.value = pk.associate { it.key to it.value }
         }
     }
-
+    private val buildTimes = BuildTimes() // the server's first estimate against the real build time (captain 2026-12-04)
     private fun set(c: CellId, s: CellState) = update { it[c] = s }
 
     /**

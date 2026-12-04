@@ -123,6 +123,12 @@
     <string name="maps_btn_load">Laden</string>
     <string name="maps_here_ask">Detailkarte für hier? · %1$d MB</string>
     <string name="maps_here_ask_detail">Für diese Gegend gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.</string>
+    <!-- Mehrere Bereiche, einige baut der Server noch (Chriss 2026-12-04, Fassung B): %1$d von %2$d Bereichen, %3$d Minuten -->
+    <plurals name="maps_build_areas_eta">
+        <item quantity="one">Für %1$d von %2$d Kartenbereichen gibt es noch keine OnPath-Karte. Das Erstellen dauert etwa %3$d Minute.</item>
+        <item quantity="other">Für %1$d von %2$d Kartenbereichen gibt es noch keine OnPath-Karte. Das Erstellen dauert etwa %3$d Minuten.</item>
+    </plurals>
+    <string name="maps_build_areas_few">Für %1$d von %2$d Kartenbereichen gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.</string>
 
     <!-- Laden im Hintergrund -->
     <string name="maps_bg_chip_cd">Karte wird geladen: %1$s</string>

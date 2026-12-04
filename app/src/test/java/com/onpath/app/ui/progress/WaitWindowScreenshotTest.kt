@@ -90,6 +90,29 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
 
     @Test fun mapFinishing() = map(MapLoadUi(MapLoadUi.Kind.FINISHING, 91, 8, regions = 2, bytes = 27 * mb, routing = true))
 
+    /**
+     * Several areas, all downloaded, being joined (S10 2026-12-04: it said „0 von 5“): „5 von 5 Kartenbereichen“, the join row
+     * running, then past its time „dauert etwas länger…“.
+     */
+    @Test fun mapJoinMany() = map(MapLoadUi(MapLoadUi.Kind.FINISHING, 93, 12, regions = 5, bytes = 887 * mb, regionsDone = 5,
+        gotBytes = 887 * mb, here = false, route = true, done = setOf(com.onpath.app.domain.LoadStep.PREPARE, com.onpath.app.domain.LoadStep.DOWNLOAD)))
+    @Test fun mapJoinManyLate() = map(MapLoadUi(MapLoadUi.Kind.FINISHING, 97, 0, regions = 5, bytes = 887 * mb, regionsDone = 5,
+        gotBytes = 887 * mb, here = false, route = true, late = true,
+        done = setOf(com.onpath.app.domain.LoadStep.PREPARE, com.onpath.app.domain.LoadStep.DOWNLOAD)))
+
+    /**
+     * 3 of 4 areas there and loading, 1 still built by the server (Chriss 2026-12-04, S10 Linz / Wien, wording B): the build
+     * notice from the first picture with the server's time, whatever step runs.
+     */
+    @Test fun mapLoadingOneBuilt() = map(run {
+        // exactly what MapWait.update gives for 3 areas loading + 1 built (MapWaitBuildNoticeTest's first picture)
+        val all = (0 until 4).map { com.onpath.app.cells.CellId(552 + it, 354) }
+        val st = all.mapIndexed { i, c -> c to (if (i < 3) com.onpath.app.cells.CellState.Downloading(0, 20 * mb)
+            else com.onpath.app.cells.CellState.Building("base", 0.1, 540)) }.toMap()
+        // the time left depends on the machine's measured rate: fixed here so the picture is the same on every machine
+        com.onpath.app.ui.MapWait().update(all, st, emptyMap(), null, null, 0, known = { 20 * mb })!!.copy(secondsLeft = 600)
+    })
+
     /** A route of 4 legs: the 3rd runs – the last done, the running one, the next; „prüfen“ comes as the last window. */
     @Test fun route() = shot(points = 5) { Window(routeUi.window, listOf(WaitButton(str(Res.string.common_cancel)) {})) }
 

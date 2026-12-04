@@ -21,6 +21,18 @@ class WebWaitTest {
 
     private fun fresh() = WebWait(StepShares.DEFAULT, RouteShares.DEFAULT_CHECK, WebWait.ROUTE_PART)
 
+    @Test fun theBuildNoticeFromTheFirstPictureLikeTheApp() {
+        // 3 areas loading, 1 still built by the server (the app's MapLoadUi.buildNote, Chriss 2026-12-04 wording B)
+        fun areas(eta: Int?) = (0 until 3).map { WebWait.Area("a$it", "ready", 1.0, null) } + WebWait.Area("b", "building", 0.1, eta)
+        val u = fresh().tick(WebWait.Tick(0, areas(520), dlDone = 0, dlTotal = 60_000_000, map = true))
+        assertEquals("There is no OnPath map yet for 1 of 4 map areas. Making it takes about 9 minutes.", u.note)
+        val none = fresh().tick(WebWait.Tick(0, areas(null), dlDone = 0, dlTotal = 60_000_000, map = true))
+        assertEquals("There is no OnPath map yet for 1 of 4 map areas. Making it takes a few minutes.", none.note)
+        val one = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("b", "queued", 0.0, 300)), map = true))
+        assertEquals(com.onpath.app.ui.MapLoadUi.BUILD_TEXT, one.note)
+        assertEquals(null, fresh().tick(WebWait.Tick(0, areas(520).map { it.copy(state = "ready") }, map = true)).note)
+    }
+
     @Test fun mapThenRouteIsOneBarThatNeverGoesBackNorStands() {
         val w = fresh()
         val seen = ArrayList<Int>()

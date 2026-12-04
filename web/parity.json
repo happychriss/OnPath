@@ -118,11 +118,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
-      "what": "z10 cell of a tile (one owner per tile) · 2026-11-30 982f25977 checked: alongLine's max is CellTriggers.CORRIDOR_LIMIT (200, as before) – nothing changes for the planner",
+      "what": "z10 cell of a tile (one owner per tile) · 2026-11-30 982f25977 checked: alongLine's max is CellTriggers.CORRIDOR_LIMIT (200, as before) – nothing changes for the planner · 2026-12-04 CellId.Finder (last cell's edges first) for the join only – CellId.at unchanged, nothing for the planner · 2026-12-04 Finder: lon NaN → CellId.at (captain) – app only, nothing for the planner",
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "c66d0d4b46f0b099e7aba58d5a2c45ef55696de4"
+      "blob": "ca0b30aec5d8ad038c702d7b80a300495eae20b8"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
@@ -249,7 +249,7 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt",
-      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only · 2026-12-04 join part traces – logging only, the planner has no map store · 2026-12-04 join faster (tile copies in runs, the store's POIs passed on as bytes) – app only, the planner has no map store · 2026-12-04 append join (layout 2: data-NNNNNN folders, record per generation, start-up redo, prune of data folders; writers in StoreJoin.kt) – app only (reason 1, owner 2026-12-04): the planner has no map store",
+      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only · 2026-12-04 join part traces – logging only, the planner has no map store · 2026-12-04 join faster (tile copies in runs, the store's POIs passed on as bytes) – app only, the planner has no map store · 2026-12-04 the join's POI owner via CellId.Finder – app only · 2026-12-04 append join (layout 2: data-NNNNNN folders, record per generation, start-up redo, prune of data folders; writers in StoreJoin.kt) – app only (reason 1, owner 2026-12-04): the planner has no map store",
       "web": [
         "web/app/src/cells.ts"
       ],
@@ -381,24 +381,24 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
-      "what": "the wait window for the map of a place (form A, owner 2026-11-19): MapLoadUi's steps and words („vorbereitet · lädt Karte + Routendaten · einfügen“, wait_* / maps_phase_*), MapWait's measurement per step (prepare = the server's time left, download = bytes, join), the ONE bar (OneBar), when it shows and closes, Cancel – the planner's WebWait.kt (map part) + loadoverlay.ts; MapLoadWait.waits (own point / search, or a view without detailed map) – areas.ts show() (MapWait stays here; MapLoadUi + MapLoadWait/Cancel/Loads moved to :state ui/MapWaitRules.kt, web-ready) · 2026-11-27: the „noch keine OnPath-Karte“ note while the server builds → WebWait Ui.note + loadoverlay .wwnote · 2026-11-29 8a39c690d / 8c264aaee / 5d1c87321 / 811427435 checked: several areas with batch steps, route areas, mobile data, „Einstellung ändern“ – app only today: the planner's wait window holds one area (its route areas load beside the map, form B); the count line / „time from facts“ goes with the three-ways-of-waiting task (items/2026-11-29-three-ways-of-waiting.md) · 2026-11-30 three faces of waiting (Chriss 2026-11-29, F-PLAN-32; laptop/wait-forms on donald's feat/wait-forms c87cfe685): same – app and planner serve the same situation: the map window comes after WaitForm.BOX_MS with the pill before it in its title (MapWaitTitle → waitfaces.ts 'load' text = the window's title), a failure at once – loadoverlay.ts on waitfaces.ts (the engine's WebWaitFaces); a paused wait (offline, the server busy) opens the box after WaitForm.PAUSE_MS (1 s) in both – WaitForm.of(…, paused = true) through the engine (4a14e47dd, captain 2026-11-30); RouteWhy (the box's why sentence wait_why_map_route*) app only: the planner's window never waits for maps along a route (its route areas load quietly) · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): the window's box for a map the user asked for at 0.4 s, no pill (MapLoadUi.opensBox / asked) – the planner the same: loadoverlay.ts mapAsked → waitfaces map → WaitForm.of(…, map) through the engine (waitfaces-smoke)",
+      "what": "the wait window for the map of a place (form A, owner 2026-11-19): MapLoadUi's steps and words („vorbereitet · lädt Karte + Routendaten · einfügen“, wait_* / maps_phase_*), MapWait's measurement per step (prepare = the server's time left, download = bytes, join), the ONE bar (OneBar), when it shows and closes, Cancel – the planner's WebWait.kt (map part) + loadoverlay.ts; MapLoadWait.waits (own point / search, or a view without detailed map) – areas.ts show() (MapWait stays here; MapLoadUi + MapLoadWait/Cancel/Loads moved to :state ui/MapWaitRules.kt, web-ready) · 2026-11-27: the „noch keine OnPath-Karte“ note while the server builds → WebWait Ui.note + loadoverlay .wwnote · 2026-11-29 8a39c690d / 8c264aaee / 5d1c87321 / 811427435 checked: several areas with batch steps, route areas, mobile data, „Einstellung ändern“ – app only today: the planner's wait window holds one area (its route areas load beside the map, form B); the count line / „time from facts“ goes with the three-ways-of-waiting task (items/2026-11-29-three-ways-of-waiting.md) · 2026-11-30 three faces of waiting (Chriss 2026-11-29, F-PLAN-32; laptop/wait-forms on donald's feat/wait-forms c87cfe685): same – app and planner serve the same situation: the map window comes after WaitForm.BOX_MS with the pill before it in its title (MapWaitTitle → waitfaces.ts 'load' text = the window's title), a failure at once – loadoverlay.ts on waitfaces.ts (the engine's WebWaitFaces); a paused wait (offline, the server busy) opens the box after WaitForm.PAUSE_MS (1 s) in both – WaitForm.of(…, paused = true) through the engine (4a14e47dd, captain 2026-11-30); RouteWhy (the box's why sentence wait_why_map_route*) app only: the planner's window never waits for maps along a route (its route areas load quietly) · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): the window's box for a map the user asked for at 0.4 s, no pill (MapLoadUi.opensBox / asked) – the planner the same: loadoverlay.ts mapAsked → waitfaces map → WaitForm.of(…, map) through the engine (waitfaces-smoke) · 2026-12-04 late with several areas (only from facts) – the planner already (WebWait.kt:217); an area counts once downloaded – app only (the planner's window has no area count) · 2026-12-04 build notice from the first picture (Chriss, wording B; captain): reason (4) – the planner changed in this branch: WebWait says MapLoadUi.buildNoteOf (several areas: „Für N von M Kartenbereichen …“, the minutes only with the server's time for each area in build) whatever map step runs, WebWaitTest; the app's time with the build (told in DOWNLOAD / JOIN) is app only – the planner's line keeps its own countdown",
       "web": [
         "web/app/src/areas.ts",
         "web/app/src/loadoverlay.ts",
         "web/app/src/waitfaces.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt"
       ],
-      "blob": "4c04e1dce08461e4e3aa4054f107ca8307ddad7b"
+      "blob": "5d99b9cb29557efbeee5b6ebf63df74d4b676c31"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-11-27: MapLoadUi.note / BUILD_TEXT → WebWait Ui.note (building areas in the prepare step) · 318272deb checked: MULTIDAY_TEXT „Es werden alle Karten der Mehrtagestour geladen …“ (MD-11) – app only: the phone loads all days' maps for offline; the planner loads map areas only for what it shows · 2026-11-29 8a39c690d / 8c264aaee / 22f1639cc / 811427435 checked: count line, route title, failed hint, mobile line, MULTIDAY_TEXT – compiled as is (WebWait uses BUILD_TEXT only); the count line with the three-ways-of-waiting task, the rest app only · 2026-11-30 three faces of waiting (Chriss 2026-11-29, F-PLAN-32; laptop/wait-forms on donald's feat/wait-forms c87cfe685): same – app and planner serve the same situation – MapLoadUi.why (wait_why_map_route / _long, a route's maps along it, regions > 1): app only – the planner never waits for maps along a route (they load quietly, no sign); compiled as is, unused by WebWait · 2026-11-30 41abc705f checked: MapLoadCancel gone, Cancel hides the window and the loading goes on (Chriss 2026-11-29) – the planner did so already (loadoverlay.ts cancel: a route stops, map areas load on quietly); WebWait never used MapLoadCancel · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): MapLoadUi.asked / opensBox – the planner the same (loadoverlay.ts mapAsked, WebWaitFaces.form map, WebWaitTest); MapBackground (the sign top right and its OK window) app only · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-11-27: MapLoadUi.note / BUILD_TEXT → WebWait Ui.note (building areas in the prepare step) · 318272deb checked: MULTIDAY_TEXT „Es werden alle Karten der Mehrtagestour geladen …“ (MD-11) – app only: the phone loads all days' maps for offline; the planner loads map areas only for what it shows · 2026-11-29 8a39c690d / 8c264aaee / 22f1639cc / 811427435 checked: count line, route title, failed hint, mobile line, MULTIDAY_TEXT – compiled as is (WebWait uses BUILD_TEXT only); the count line with the three-ways-of-waiting task, the rest app only · 2026-11-30 three faces of waiting (Chriss 2026-11-29, F-PLAN-32; laptop/wait-forms on donald's feat/wait-forms c87cfe685): same – app and planner serve the same situation – MapLoadUi.why (wait_why_map_route / _long, a route's maps along it, regions > 1): app only – the planner never waits for maps along a route (they load quietly, no sign); compiled as is, unused by WebWait · 2026-11-30 41abc705f checked: MapLoadCancel gone, Cancel hides the window and the loading goes on (Chriss 2026-11-29) – the planner did so already (loadoverlay.ts cancel: a route stops, map areas load on quietly); WebWait never used MapLoadCancel · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): MapLoadUi.asked / opensBox – the planner the same (loadoverlay.ts mapAsked, WebWaitFaces.form map, WebWaitTest); MapBackground (the sign top right and its OK window) app only · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner · 2026-12-04 build notice from the first picture (Chriss, wording B; captain): reason (4) – the planner changed in this branch: WebWait says MapLoadUi.buildNoteOf (several areas: „Für N von M Kartenbereichen …“, the minutes only with the server's time for each area in build) whatever map step runs, WebWaitTest; the app's time with the build (told in DOWNLOAD / JOIN) is app only – the planner's line keeps its own countdown",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "42ce5bde2cbeca966e5b1252d2ff2f8883159426"
+      "blob": "3f25c94a051bcc86db219c7e93f81e8112c56765"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -708,7 +708,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt": {
-      "blob": "c66d0d4b46f0b099e7aba58d5a2c45ef55696de4",
+      "blob": "ca0b30aec5d8ad038c702d7b80a300495eae20b8",
       "perf": [
         "fun alongLine(line: List<GeoPoint>, corridorM: Double, max: Int = CellTriggers.CORRIDOR_LIMIT): List<CellId> {"
       ]
@@ -3643,7 +3643,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "42ce5bde2cbeca966e5b1252d2ff2f8883159426",
+      "blob": "3f25c94a051bcc86db219c7e93f81e8112c56765",
       "perf": [
         "const val ESTIMATED_REGION_BYTES = 9L * 1_048_576",
         "/** Total size: known sizes, [ESTIMATED_REGION_BYTES] for the rest. */",
@@ -3966,10 +3966,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/StoreJoin.kt": {
-      "blob": "c7163ce0c47040ed645cc7817d5d2adf2c9169bd",
+      "blob": "35cb6cbedf3b001ac2219964ca6207c82b0b0baf",
       "perf": [
         "Problems.error(\"cells\", \"Map POIs could not be prepared as tiles; drawn the old way (more memory)\", e)"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/BuildTimes.kt": {
+      "blob": "69b7306556a34228b8b2e78bacf2f62856e64a9e",
+      "perf": []
     }
   },
   "refs": {

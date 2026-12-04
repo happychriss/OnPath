@@ -167,10 +167,15 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         else { rateAt = -1L; joinAt = -1L; speedAt = -1L }
         clock.at(step, now, running)
         // a number only from facts: every size said, every area's build time said by the server
+        // the areas the server still builds: with several, said from the first picture, whatever step runs (owner 2026-12-04)
+        fun eta(s: CellState) = (s as? CellState.Queued)?.etaS ?: (s as? CellState.Building)?.etaS
+        val etaAll = busy.filter { it.preparing }.all { eta(it) != null }
+        val inBuild = open.filter { st(it).let { s -> s is CellState.Queued || s is CellState.Building } }
+        val buildLeftS = if (!etaAll) null else inBuild.mapNotNull { c -> prep.leftS(c.id, st(c), now) }.maxOrNull()
         val told = when {
-            many && step != LoadStep.PREPARE && unprepared -> false
+            many && step != LoadStep.PREPARE && unprepared -> etaAll
             step == LoadStep.DOWNLOAD && map && !sized -> false
-            step == LoadStep.PREPARE -> busy.filter { it.preparing }.all { (it as? CellState.Queued)?.etaS != null || (it as? CellState.Building)?.etaS != null }
+            step == LoadStep.PREPARE -> etaAll
             else -> true
         }
         // what comes after the running step: the rest of the bytes, then every batch written into the store
@@ -186,21 +191,27 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
             LoadStep.JOIN -> joinRate?.takeIf { it > 0 }?.let { ((1 - joinFrac) / it).toInt() }
                 ?: ((sizes.values.sum() + mapBytes) * (1 - joinFrac) / joinBytesPerS).toInt()
         }
+        // a batch loads or is joined while areas are still built: the wait lasts at least their build, load and join
+        val tailS = if (many && step != LoadStep.PREPARE && unprepared) buildLeftS?.let { b ->
+            b + (inBuild.sumOf(::size) / lastRate + joinS).toInt() } else null
         val pct = bar.next(raw, stepEnd, stepLeftS?.let { it * 1000L }, now, paused = !running,
             stepStart = steps.takeWhile { it != step }.sumOf { share(it) })
-        val left = countdown.next(if (running && told) TimeLeft.seconds(bar.share, clock.elapsed, stepLeftS) else null, now, paused = !running)
+        val left = countdown.next(if (running && told) listOfNotNull(TimeLeft.seconds(bar.share, clock.elapsed, stepLeftS), tailS).maxOrNull() else null, now, paused = !running)
             ?.takeIf { running && told }
         val failed = openStates.filterIsInstance<CellState.Failed>()
+        // past its time: „dauert etwas länger…“ – with several areas too (S10 2026-12-04: a 38 s join stood at „noch etwa
+        // 15 Sekunden“); only from facts ([told]): areas not known yet show no line (8a39c690d, München → Hilden)
         return MapLoadUi(kind, pct, left,
             reason = if (kind == MapLoadUi.Kind.SERVER) openStates.firstNotNullOfOrNull { (it as? CellState.Offline)?.message }
                 else if (kind != MapLoadUi.Kind.FAILED) null else if (!map) RoutingLoads.FAILED_TEXT
                 else if (failed.any { it.retryable }) Txt.s(Res.string.maps_load_failed_retry) else failed.firstOrNull()?.message,
             retryable = kind == MapLoadUi.Kind.FAILED && (!map || failed.any { it.retryable }),
-            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.size - open.size, failed = busy.count { it is CellState.Failed },
-            at = step.takeIf { !running }, late = running && countdown.expired && !many, done = done,
+            // an area counts once downloaded – a join of 38 s showed „0 von 5“ (S10, Chriss 2026-12-04)
+            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.count { c -> st(c).let { ready(it) || it == CellState.Installing } }, failed = busy.count { it is CellState.Failed },
+            at = step.takeIf { !running }, late = running && told && countdown.expired, done = done,
             // both numbers are sizes the server named – never a guess
             gotBytes = (mapGot + rGot).takeIf { sized && map && (!routingSeen || rTotal > 0) },
-            building = openStates.any { it is CellState.Queued || it is CellState.Building }).also { last = it }
+            building = inBuild.isNotEmpty(), buildingAreas = inBuild.size, buildEtaS = buildLeftS).also { last = it }
     }
 
     /** How long each step of this wait really ran – what [StepShares.learn] learns from. */
