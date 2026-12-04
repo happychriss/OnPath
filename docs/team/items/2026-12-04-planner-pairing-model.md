@@ -17,9 +17,13 @@ sync – nothing is deleted, nothing is hidden, both sides keep everything visib
    deleted on one side while unpaired does not come back from the other.
 6. Pair a different (or reinstalled) phone: a warning first – "In diesem Browser sind N geplante Touren. Sie gehen auch
    auf das neue Handy." [Koppeln] [Abbrechen]. No hidden per-phone folders any more.
-7. Shared computer: one explicit way to delete the browser's data (place and wording: owner's choice pending). It
-   deletes planned tours, imported tracks, favourites, home and recent searches from this browser only; the phone keeps
-   everything. If paired, it unpairs first. If something was not sent yet (offline), it says how many and asks.
+7. Shared computer (owner 17:20): Unpair gets a small dialog with one checkbox, off by default:
+   "Auch aus diesem Browser löschen" / "Also delete from this browser". Ticked, it deletes planned tours, imported
+   tracks, favourites, home and recent searches from this browser only; the phone keeps everything. If something was
+   not sent yet (offline), the dialog says how many and that they would be lost; ticking then needs a second tap.
+   No separate menu item. This replaces A-017 point 8 "unpair without a question".
+   Never paired: no extra delete – the tours are the browser's own; single delete / bin and "Zuletzt gesucht → Löschen"
+   exist already (owner may ask for more later).
 8. Offline: changes wait and go with the next sync (as today).
 
 ## Migration
@@ -27,5 +31,5 @@ Hidden folders of earlier phones in existing browsers are never deleted silently
 (e.g. joined into the browser's list once) before building it.
 
 ## Parity
-App: unpair already keeps everything on the phone (sync_unpaired_plan). The delete-browser-data action is planner only
-(the phone is the home of the data).
+App: unpair already keeps everything on the phone (sync_unpaired_plan). The checkbox is planner only (the phone is the
+home of the data).
