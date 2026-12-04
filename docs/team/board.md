@@ -255,6 +255,8 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 **0.18.19 release steps (captain 04.12. 21:35 UTC):** planner live at d789d31d3 (21:32). Order: (1) scope check against main, (2) `release_rundgang.sh` on the emulator, red = no release, (3) release notes draft + version default on a branch, captain reads, (4) test build `-PappVersion=0.18.19` (debug variant, test server), **no tag yet**; the owner clears the app data on the S10 himself, then install, (5) the owner tests (bike tour München–Hilden planned in the browser, pair anew), (6) tag + `release.yml` only after his test or word and the captain's go; with it onpath.earth PR 25, (7) the owner fills in the Play forms.
 
+**S10 from empty (owner 04.12. 21:34 UTC):** "komplett leer": the app may be uninstalled from the S10 for the 0.18.19 test. Step 4 changes: donald uninstalls OnPath there, then installs the test build fresh; the owner no longer clears the data himself. A refused permission check is reported, not worked around.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
