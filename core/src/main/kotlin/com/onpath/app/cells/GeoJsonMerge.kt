@@ -130,37 +130,58 @@ object GeoJsonMerge {
     fun forEachOwnFeature(f: File, read: (Long) -> Unit = {}, onFeature: (OwnFeature) -> Unit) {
         if (!f.isFile) return
         f.inputStream().use { input ->
-            fun broken(why: String): Nothing = throw NotOwnException("${f.name}: not as the map store writes it ($why)")
+            // one tight loop over the read buffer (no calls per byte: the S10's debug build pays for every one)
+            val name = f.name
             val buf = ByteArray(1 shl 16)
             var len = 0; var pos = 0; var total = 0L
-            fun next(): Int {
-                if (pos == len) { len = input.read(buf); pos = 0; if (len <= 0) { len = 0; return -1 }; total += len }
-                return buf[pos++].toInt() and 0xFF
+            var feat = ByteArray(4096); var size = 0
+            var phase = 0 // 0 = the start, 1 = a feature or the end, 2 = inside a feature, 3 = after a feature, 4 = "}", 5 = line end, 6 = done
+            var head = 0
+            var depth = 0; var inStr = false; var esc = false
+            while (true) {
+                if (pos == len) {
+                    len = input.read(buf); pos = 0
+                    if (len <= 0) { len = 0; break }
+                    total += len
+                }
+                if (phase == 2) {
+                    // copy the stretch of this feature that is in the buffer
+                    val from = pos
+                    var j = pos
+                    while (j < len) {
+                        val b = buf[j].toInt()
+                        j++
+                        if (inStr) { if (esc) esc = false else if (b == 0x5C) esc = true else if (b == 0x22) inStr = false }
+                        else if (b == 0x22) inStr = true
+                        else if (b == 0x7B || b == 0x5B) depth++
+                        else if ((b == 0x7D || b == 0x5D) && --depth == 0) break
+                    }
+                    val n = j - from
+                    if (size + n > feat.size) feat = feat.copyOf(maxOf(feat.size * 2, size + n))
+                    System.arraycopy(buf, from, feat, size, n); size += n
+                    pos = j
+                    if (depth == 0) {
+                        phase = 3
+                        onFeature(OwnFeature(feat, size)); read(total - (len - pos))
+                    }
+                    continue
+                }
+                val b = buf[pos++].toInt() and 0xFF
+                when (phase) {
+                    0 -> { if (b != (HEAD_BYTES[head].toInt() and 0xFF)) throw NotOwnException("$name: not as the map store writes it (start)"); if (++head == HEAD_BYTES.size) phase = 1 }
+                    1 -> when (b) {
+                        0x7B -> { size = 0; feat[size++] = b.toByte(); depth = 1; inStr = false; esc = false; phase = 2 }
+                        0x5D -> if (head == HEAD_BYTES.size) { head = -1; phase = 4 } else throw NotOwnException("$name: not as the map store writes it (a feature)")
+                        else -> throw NotOwnException("$name: not as the map store writes it (a feature)")
+                    }
+                    3 -> when (b) { 0x2C -> { phase = 1; head = 0 }; 0x5D -> phase = 4
+                        else -> throw NotOwnException("$name: not as the map store writes it (after a feature)") }
+                    4 -> if (b == 0x7D) phase = 5 else throw NotOwnException("$name: not as the map store writes it (end)")
+                    5 -> if (b == 0x0A) phase = 6 else throw NotOwnException("$name: not as the map store writes it (after the end)")
+                    else -> throw NotOwnException("$name: not as the map store writes it (after the end)")
+                }
             }
-            for (c in HEAD_BYTES) if (next() != (c.toInt() and 0xFF)) broken("start")
-            val feat = OwnFeature(ByteArray(4096), 0)
-            var c = next()
-            var more = c != ']'.code
-            while (more) {
-                if (c != '{'.code) broken("a feature")
-                var size = 0
-                var depth = 0; var inStr = false; var esc = false
-                do {
-                    // the bytes of this feature: whole stretches of the buffer at a time
-                    if (size == feat.bytes.size) feat.bytes = feat.bytes.copyOf(size * 2)
-                    val d = if (size == 0) c else next()
-                    if (d < 0) broken("cut off")
-                    feat.bytes[size++] = d.toByte()
-                    if (inStr) { if (esc) esc = false else if (d == '\\'.code) esc = true else if (d == '"'.code) inStr = false }
-                    else when (d) { '"'.code -> inStr = true; '{'.code, '['.code -> depth++; '}'.code, ']'.code -> depth-- }
-                } while (depth > 0)
-                feat.size = size
-                onFeature(feat); read(total - (len - pos))
-                c = next()
-                more = when (c) { ']'.code -> false; ','.code -> { c = next(); true }; else -> broken("after a feature") }
-            }
-            if (next() != '}'.code) broken("end")
-            val tail = next(); if (tail >= 0 && (tail != '\n'.code || next() >= 0)) broken("after the end")
+            if (phase != 5 && phase != 6) throw NotOwnException("$name: not as the map store writes it (${if (phase == 2) "cut off" else "end"})")
         }
     }
 
