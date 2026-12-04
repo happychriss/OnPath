@@ -49,12 +49,14 @@ class DataFiles internal constructor(private val storage: DataStorage) {
 
     fun check(): List<Check> {
         val map = mapDir()
-        fun f(name: String, hint: String) = Check(name, File(map, name).let { it.isFile && it.length() > 0 }, hint)
+        // a layout-2 map store generation keeps its tile archives in a data folder beside it
+        fun file(name: String) = if (name.endsWith(".pmtiles")) CellStore.archiveFile(map, name) else File(map, name)
+        fun f(name: String, hint: String) = Check(name, file(name).let { it.isFile && it.length() > 0 }, hint)
         val rd5 = segmentsDir.listFiles { file -> file.name.endsWith(".rd5") && file.length() > 0 }.orEmpty()
         return listOf(
             f("base.pmtiles", Txt.s(Res.string.maps_check_base)),
             f("terrain.pmtiles", Txt.s(Res.string.maps_check_terrain)),
-        ) + overlayChecks { name -> File(map, name).let { it.isFile && it.length() > 0 } } +
+        ) + overlayChecks { name -> file(name).let { it.isFile && it.length() > 0 } } +
             Check("segments/*.rd5", rd5.isNotEmpty(), Txt.s(Res.string.maps_check_routing))
     }
 

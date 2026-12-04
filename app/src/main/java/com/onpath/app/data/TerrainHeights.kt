@@ -98,7 +98,8 @@ class TerrainHeights(private val mapDir: () -> File, private val now: () -> Long
     }
 
     private fun refresh() {
-        val f = File(mapDir(), FILE)
+        // a layout-2 map store generation keeps its tile archives in a data folder beside it
+        val f = com.onpath.app.cells.CellStore.archiveFile(mapDir(), FILE)
         val key = if (f.isFile) "${f.absolutePath}:${f.length()}:${f.lastModified()}" else ""
         val old = open
         if (old?.key == key) return

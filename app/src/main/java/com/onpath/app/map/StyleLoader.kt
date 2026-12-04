@@ -151,7 +151,8 @@ object StyleLoader {
         val theme = if (theme == DEFAULT_THEME || theme in themes(context, dataDir)) theme else DEFAULT_THEME
         val dir = mapDir.absolutePath
         lastMapDir = mapDir
-        val format = DataFiles.styleFormatOf { File(mapDir, it).isFile }
+        // a map store generation of layout 2 keeps its tile archives in a data folder beside it (CellStore.archiveFile)
+        val format = DataFiles.styleFormatOf { com.onpath.app.cells.CellStore.archiveFile(mapDir, it).isFile }
         val assets = assetDir(format)
         val tag = if (format == 1) "" else " (format $format)"
         val attempts = buildList<Pair<String, () -> String>> {
@@ -183,7 +184,7 @@ object StyleLoader {
                 if (!json.trimStart().startsWith("{")) error("not JSON")
                 Log.i("OnPath", "Map style: $what")
                 lastLoaded = what
-                return withOverview(json.replace("{DATA_DIR}", dir), Overview.bundled(context), cover = cover, packages = packages)
+                return withOverview(withMapDir(json, mapDir), Overview.bundled(context), cover = cover, packages = packages)
             } catch (e: Exception) {
                 Problems.warn("map", "Map style $what not usable, trying the next one", e)
             }
@@ -207,16 +208,28 @@ object StyleLoader {
                      exists: (String) -> Boolean = { File(it).isFile }): String =
         OptionalSources.strip(Overview.merge(styleJson, overviewFiles, cover, packages), standIn = { true }, exists = exists)
 
+    private val PMTILES = Regex("""\{DATA_DIR\}/([A-Za-z0-9_.-]+\.pmtiles)""")
+
+    /**
+     * [json] with {DATA_DIR} replaced by [mapDir]; each tile archive (`{DATA_DIR}/x.pmtiles`) on its own, through
+     * CellStore.archiveFile – a layout-2 generation's archives lie in its data folder (`g…/../data-…/x.pmtiles`, a path
+     * per generation: MapLibre keeps a header per path). Pure apart from reading the generation's store.json.
+     */
+    fun withMapDir(json: String, mapDir: File): String =
+        json.replace(PMTILES) { m -> com.onpath.app.cells.CellStore.archiveFile(mapDir, m.groupValues[1]).absolutePath }
+            .replace("{DATA_DIR}", mapDir.absolutePath)
+
     /** Small but usable style: base map basics + route overlays, if the data files exist. */
     fun fallback(dataDir: File): String {
         val dir = dataDir.absolutePath
-        val hasBase = File(dataDir, "base.pmtiles").isFile
+        fun tiles(name: String) = com.onpath.app.cells.CellStore.archiveFile(dataDir, name)
+        val hasBase = tiles("base.pmtiles").isFile
         val hasRoutes = File(dataDir, "routes.geojson").isFile
-        val hasOverlays = File(dataDir, DataFiles.OVERLAYS).isFile
+        val hasOverlays = tiles(DataFiles.OVERLAYS).isFile
         val sources = mutableListOf<String>()
         val layers = mutableListOf("""{"id":"background","type":"background","paint":{"background-color":"#f3f1e8"}}""")
         if (hasBase) {
-            sources += """"base":{"type":"vector","url":"pmtiles://file://$dir/base.pmtiles","attribution":"© OpenStreetMap contributors"}"""
+            sources += """"base":{"type":"vector","url":"pmtiles://file://${tiles("base.pmtiles").absolutePath}","attribution":"© OpenStreetMap contributors"}"""
             layers += """{"id":"wood","type":"fill","source":"base","source-layer":"landcover","filter":["==",["get","class"],"wood"],"paint":{"fill-color":"#d6e8c4"}}"""
             layers += """{"id":"grass","type":"fill","source":"base","source-layer":"landcover","filter":["==",["get","class"],"grass"],"paint":{"fill-color":"#e6efd6"}}"""
             layers += """{"id":"water","type":"fill","source":"base","source-layer":"water","paint":{"fill-color":"#a9d3ef"}}"""
@@ -228,7 +241,7 @@ object StyleLoader {
         }
         if (hasOverlays) {
             // format 2: the base map has no path / track lines at z13+ – draw the overlay's paths
-            sources += """"overlays":{"type":"vector","url":"pmtiles://file://$dir/${DataFiles.OVERLAYS}"}"""
+            sources += """"overlays":{"type":"vector","url":"pmtiles://file://${tiles(DataFiles.OVERLAYS).absolutePath}"}"""
             layers += """{"id":"own-paths","type":"line","source":"overlays","source-layer":"paths","minzoom":13,"filter":["in",["get","k"],["literal",["p","t"]]],"paint":{"line-color":"#7a3b2e","line-width":1.4}}"""
             for (kind in listOf("hike", "bike", "mtb")) {
                 layers += """{"id":"routes-$kind","type":"line","source":"overlays","source-layer":"routes","filter":["==",["get","kind"],"$kind"],"layout":{"visibility":"none","line-join":"round"},"paint":{"line-color":"#3fa34d","line-opacity":0.35,"line-width":8}}"""

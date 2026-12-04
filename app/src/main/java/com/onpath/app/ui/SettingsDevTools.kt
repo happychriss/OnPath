@@ -154,6 +154,9 @@ internal fun DeveloperTools(
                 SwitchRow("Day table: all columns in one row",
                     "Multi-day days: km · Σ km · ↑ m · time side by side (planner layout); off = Σ km under km",
                     DayTableLayout.oneRow(), onChange = { DayTableLayout.set(ctx, it) })
+                // the map store appends new areas instead of writing it anew (owner 2026-12-04: off by default, test only)
+                SwitchRow("Map areas: append (test)", "New map areas are added to the map files instead of writing them anew; off = as before",
+                    com.onpath.app.cells.MapAppendSwitch.state(ctx), onChange = { com.onpath.app.cells.MapAppendSwitch.set(ctx, it) })
                 SwitchRow("Wait box: longer sentence", "Maps along the route: „Die Route hat sich geändert. Dafür fehlen noch Karten.“",
                     com.onpath.app.ui.progress.RouteWhy.long(), onChange = { com.onpath.app.ui.progress.RouteWhy.set(ctx, it) })
                 LanguageRow(language)

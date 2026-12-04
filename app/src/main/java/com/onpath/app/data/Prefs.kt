@@ -418,6 +418,14 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getBoolean("dayTableOneRow", false)
         set(v) = sp.edit().putBoolean("dayTableOneRow", v).apply()
 
+    /**
+     * Developer tools → „Map areas: append (test)“ (owner 2026-12-04, 0.18.19: off by default): a map join appends to the
+     * map store instead of writing it anew (CellStore, docs/team/items/2026-12-04-map-join-append-spec.md).
+     */
+    var mapAppend: Boolean
+        get() = sp.getBoolean("mapAppend", false)
+        set(v) = sp.edit().putBoolean("mapAppend", v).apply()
+
     /** Developer tools → „Wait box: longer sentence“ (night answer 2026-11-30): which sentence the map wait box says; the owner chooses. */
     var waitWhyLong: Boolean
         get() = sp.getBoolean("waitWhyLong", false)

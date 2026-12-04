@@ -47,8 +47,13 @@ import java.util.concurrent.atomic.AtomicInteger
 class CellStore(
     /** The data folder (/sdcard/Android/data/com.onpath.app/files/onpath). */
     val dataDir: File,
-    /** Free bytes on the data folder's volume (replaced in tests). */
-    private val freeSpace: (File) -> Long = { it.usableSpace },
+    /**
+     * Developer switch "append map areas" (owner 2026-12-04: off by default, only in the developer tools): a join appends
+     * to the store instead of rewriting it ([apply]). Off: today's rewrite; a store written with it on is still read.
+     */
+    private val append: () -> Boolean = { false },
+    /** Free bytes on the data folder's volume (replaced in tests; last, so `CellStore(dir) { free }` stays this). */
+    internal val freeSpace: (File) -> Long = { it.usableSpace },
 ) {
     /** Tests only: runs after the generation folders were listed and before they are read (a clean-up racing a reader). */
     var afterList: ((List<String>) -> Unit)? = null
@@ -56,8 +61,10 @@ class CellStore(
     var tileRun: Long = PmTiles.WRITTEN_STEP
     /** Tests only: false = the old POI merge, every kept POI parsed into a tree ([GeoJsonMerge.merge] fast). */
     var fastPois: Boolean = true
+    /** Percent of unused bytes in the archives above which a join writes the store anew (spec §5: 30; tests raise it). */
+    var compactAt: Int = 30
     val root = File(dataDir, "cells")
-    private val poiJoin = PoiTilesJoin(dataDir)
+    internal val poiJoin = PoiTilesJoin(dataDir)
     val storeDir = File(root, "store")
     val downloadDir = File(root, "download")
     val addressesDir = File(dataDir, "addresses")
@@ -98,9 +105,18 @@ class CellStore(
         val poiTilesFailed: Boolean = false,
         /** [PoiTiles.VERSION] of its [PoiTiles.FILE] (1 = written before the version was kept). */
         val poiTilesVersion: Int = PoiTiles.VERSION,
+        /** Layout 2 (the tile archives in an append-only `data-` folder, StoreLayout); null = layout 1 (in [dir]). */
+        val record: StoreLayout.Record? = null,
     ) {
         val cellIds: Set<CellId> get() = cells.map { it.id }.toSet()
         fun cell(id: CellId) = cells.firstOrNull { it.id == id }
+
+        /**
+         * A file of this generation: a tile archive through the generation's folder into its `data-` folder
+         * (`g000009/../data-000007/base.pmtiles`, never canonicalised – MapLibre keeps a header per path), anything
+         * else – and every file of a layout-1 generation – in [dir].
+         */
+        fun file(name: String): File = record?.takeIf { name in it.archives }?.let { StoreLayout.fileOf(dir, it.data, name) } ?: File(dir, name)
     }
 
     /**
@@ -159,26 +175,51 @@ class CellStore(
      * only a new name is read. A number comes back only after [rollback] – which, like [apply], starts a new [epochs]
      * count, so nothing read before is reused.
      */
-    private fun generations(): List<Generation> {
+    internal fun generations(): List<Generation> {
         val key = storeDir.absolutePath
         val epoch = epochs.computeIfAbsent(key) { AtomicInteger() }
         val e0 = epoch.get()
         val names = storeDir.list().orEmpty().filter { GEN.matchEntire(it)?.groupValues?.get(2)?.isEmpty() == true }.sorted()
         val snap = cache[key]?.takeIf { it.epoch == e0 }
-        if (snap != null && snap.names == names) return snap.gens
+        if (snap != null && snap.names == names) return visible(snap.gens)
         afterList?.invoke(names)
         val byName = LinkedHashMap<String, Generation?>()
         for (n in names) byName[n] = if (snap != null && snap.byName.containsKey(n)) snap.byName[n] else read(File(storeDir, n))
         val fresh = Snapshot(e0, names, byName.values.filterNotNull(), byName)
         if (epoch.get() == e0) cache[key] = fresh // changed meanwhile: the next call lists and reads again
-        return fresh.gens
+        return visible(fresh.gens)
     }
+
+    /**
+     * [gens] without a generation still hidden by a join (§9.4: committed, headers not all written); the first time
+     * in this process, the current generation's headers are made what it recorded (start-up redo, §4).
+     */
+    private fun visible(gens: List<Generation>): List<Generation> {
+        val h = StoreLayout.Hidden.hidden(storeDir)
+        val out = if (h == null) gens else gens.filter { it.number != h }
+        if (h == null && redone.add(storeDir.absolutePath)) out.lastOrNull()?.let { redoOf(it) }
+        return out
+    }
+
+    /** Start-up redo (spec §4): [g]'s archives get the headers it recorded where they differ. Never throws. */
+    internal fun redoOf(g: Generation) {
+        val r = g.record ?: return
+        try {
+            val res = StoreLayout.redo(g.dir, r)
+            if (res.rewritten.isNotEmpty()) Problems.info("cells", "Map store ${g.dir.name}: headers of ${res.rewritten} written again (a join was cut)")
+        } catch (e: Exception) {
+            Problems.error("cells", "Map store ${g.dir.name}: headers could not be written again", e)
+        }
+    }
+
+    /** Before anything reads the store (start-up): the current generation's headers are the ones it recorded. */
+    fun redoAtStart() { current()?.let { redoOf(it) } }
 
     /** The generations of a store folder as last listed ([generations]); a null entry = unreadable or gone. */
     private class Snapshot(val epoch: Int, val names: List<String>, val gens: List<Generation>, val byName: Map<String, Generation?>)
 
     /** This process changed the store's generations: the next read lists and reads them again. */
-    private fun changed() { epochs.computeIfAbsent(storeDir.absolutePath) { AtomicInteger() }.incrementAndGet() }
+    internal fun changed() { epochs.computeIfAbsent(storeDir.absolutePath) { AtomicInteger() }.incrementAndGet() }
 
     private fun read(dir: File): Generation? = try {
         val o = JSONObject(File(dir, STORE_JSON).readText())
@@ -200,6 +241,13 @@ class CellStore(
             o.optLong("createdAt"),
             o.optBoolean("poiTilesFailed"),
             o.optInt("poiTilesVersion", 1),
+            StoreLayout.fromJson(o)?.also { r ->
+                // readable only when every archive holds at least what it committed (spec §4)
+                for ((n, a) in r.archives) {
+                    val f = StoreLayout.fileOf(dir, r.data, n)
+                    if (!f.isFile || f.length() < a.length) throw IOException("${r.data}/$n: ${if (f.isFile) f.length() else -1} bytes, ${a.length} committed")
+                }
+            },
         )
     } catch (e: Exception) {
         if (!dir.exists()) {
@@ -235,6 +283,10 @@ class CellStore(
      * [progress] (owner 2026-11-19: the join-in reports how far it is – before, nothing was reported and the number stood):
      * the bytes of the pieces that are in of all to write – every map layer, the POIs, the POI tiles – as they are
      * written (each layer about every [PmTiles.WRITTEN_STEP]), (done, total); total once more at the end.
+     *
+     * With [append] on (developer switch, off by default – owner 2026-12-04) a join appends to the current layout-2
+     * store instead of rewriting it (docs/team/items/2026-12-04-map-join-append-spec.md); every reason against it
+     * (§5) and every failure in it falls back to the full rewrite in the same call. Off: today's rewrite, layout 1.
      */
     @Synchronized
     fun apply(add: List<Download> = emptyList(), remove: Set<CellId> = emptySet(), now: Long = System.currentTimeMillis(),
@@ -244,6 +296,10 @@ class CellStore(
         // generation written now would hold only [add] – and the clean-up after it would delete the real ones
         if (!readable()) throw StoreException(Txt.s(Res.string.maps_err_store_not_writable),
             IOException("data folder not readable (storage not ready): ${dataDir.path}"))
+        // a generation whose headers are not all written yet: no join on top of it (§9.4; normally only inside a join)
+        StoreLayout.Hidden.hidden(storeDir)?.let { h ->
+            throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("map store g$h is still being finished"))
+        }
         val cur = current()
         val addIds = add.map { it.manifest.cell }.toSet()
         // every map layer of a download's manifest is in its folder, or left to the installed version – and that only
@@ -252,153 +308,29 @@ class CellStore(
         add.filter { downloadProblem(it, cur) != null }.takeIf { it.isNotEmpty() }?.let { bad ->
             throw ReuseException(bad.map { it.manifest.cell }.toSet(), bad.joinToString { "${it.manifest.cell}: ${downloadProblem(it, cur)}" })
         }
-        /** The current generation's file a download takes [n] from, null when it brought its own. */
-        fun reused(d: Download, n: String): File? = if (d.reuse != null && n in d.reuse.names) cur?.dir?.let { File(it, n) } else null
-        val kept = cur?.cells.orEmpty().filter { it.id !in remove && it.id !in addIds }
-        val keptIds = kept.map { it.id }.toSet()
-        val allIds = keptIds + addIds
-        val region = if (allIds.isEmpty()) emptyMap() else regionFiles()
-        val hasPackages = allIds.any { it.isPackage }
-        // above every folder number on disk (also unreadable ones), so the rename below never meets an old folder
-        val number = maxOf(cur?.number ?: 0, storeDir.listFiles().orEmpty().maxOfOrNull { f ->
-            GEN.matchEntire(f.name)?.groupValues?.get(1)?.toIntOrNull() ?: 0 } ?: 0) + 1
-        val tmp = File(storeDir, "%s%06d.tmp".format("g", number))
-        val final = File(storeDir, "%s%06d".format("g", number))
-        try {
-            tmp.deleteRecursively()
-            if (!tmp.mkdirs()) throw StoreException(Txt.s(Res.string.maps_err_store_not_writable),
-                IOException("mkdirs failed: ${tmp.path}"))
-            // space: the new generation is at most the sum of its inputs
-            val need = LAYERS.sumOf { n ->
-                (if (n in region) File(dataDir, n).length() else 0L) + (cur?.dir?.let { File(it, n).length() } ?: 0L) +
-                    add.sumOf { File(it.dir, n).length() }
-            } + (cur?.dir?.let { File(it, POIS).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() } +
-                (if (POIS in region) File(dataDir, POIS).length() else 0L) +
-                // POI tiles: the previous ones + about the size of the new cells' GeoJSON
-                (cur?.dir?.let { File(it, PoiTiles.FILE).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() } + MARGIN
-            val free = freeSpace(storeDir)
-            if (free < need) throw StoreException(Txt.s(Res.string.maps_err_store_space, need / MB, free / MB))
-            // the pieces' bytes: what [need] counts without the margin, the POI tiles by their cost ([poiWork]);
-            // [inPieces] = the pieces that are in
-            val poiEstimate = (cur?.dir?.let { File(it, PoiTiles.FILE).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() }
-            val poiWork = poiJoin.poiTilesWork(cur, region, keptIds, add)
-            // the POIs' GeoJSON is parsed and written again: it counts POI_MERGE_COST per byte (need counts it once)
-            val poiMergeBytes = (cur?.dir?.let { File(it, POIS).length() } ?: 0L) + add.sumOf { File(it.dir, POIS).length() } +
-                (if (POIS in region) File(dataDir, POIS).length() else 0L)
-            val work = (need - MARGIN - poiEstimate + poiWork + (POI_MERGE_COST - 1) * poiMergeBytes).coerceAtLeast(1L)
-            var inPieces = 0L
-            var told = false
-            fun tell(d: Long) { try { progress((inPieces + d).coerceAtMost(work), work) } catch (e: Exception) {
-                // the join itself goes on; said once, not every few MB
-                if (!told) { told = true; Problems.warn("cells", "Join progress not reported", e) }
-            } }
-            tell(0)
-            val bytes = HashMap<CellId, MutableMap<String, Long>>()
-            val files = LinkedHashMap<String, Long>()
-            for (n in LAYERS) {
-                val inputs = ArrayList<PmTiles.Input>()
-                val owners = ArrayList<CellId?>() // per input: the added cell it carries (null = region / previous store)
-                if (n in region) {
-                    inputs += PmTiles.Input(File(dataDir, n)) { z, x, y ->
-                        if (hasPackages && z < CellId.Z) false else CellId.ofTile(z, x, y)?.let { it !in allIds } ?: true
-                    }
-                    owners += null
-                }
-                cur?.dir?.let { File(it, n) }?.takeIf { it.isFile && keptIds.isNotEmpty() }?.let { f ->
-                    inputs += PmTiles.Input(f) { z, x, y -> CellId.ofTile(z, x, y)?.let { it in keptIds } ?: false }; owners += null
-                }
-                // an added cell's tiles: from its download, or – same file as the installed version – from the current generation
-                for (d in add) (reused(d, n) ?: File(d.dir, n)).takeIf { it.isFile }?.let { f ->
-                    val c = d.manifest.cell
-                    inputs += PmTiles.Input(f) { z, x, y -> c.ownsTile(z, x, y) }; owners += c
-                }
-                if (inputs.isEmpty()) continue
-                val out = File(tmp, n)
-                val bounds = boundsOf(allIds, inputs.zip(owners).filter { it.second == null && it.first.file.parentFile == dataDir }.map { it.first.file })
-                val piece = inputs.sumOf { it.file.length() }
-                val m0 = System.currentTimeMillis()
-                val r = try { PmTiles.merge(inputs, out, bounds, mergedMetadata(inputs.map { it.file }), tileRun) { w -> tell(minOf(w, piece)) } }
-                catch (e: PmTiles.IncompatibleException) { throw StoreException(Txt.s(Res.string.maps_err_store_incompatible), IOException(n, e)) }
-                inPieces += piece; tell(0)
-                if (r == null) continue
-                val v0 = System.currentTimeMillis()
-                files[n] = PmTiles.verify(out).let { out.length() }
-                part(n, final.name, v0 - m0, System.currentTimeMillis() - v0, out.length(), "${r.copies} tiles in ${r.copyCalls} copies")
-                r.bytesPerInput.forEachIndexed { i, b -> owners[i]?.let { c -> bytes.getOrPut(c) { HashMap() }[n] = b } }
-            }
-            // POIs: same ownership, by point
-            run {
-                val inputs = ArrayList<GeoJsonMerge.Input>(); val owners = ArrayList<CellId?>()
-                if (POIS in region) { inputs += GeoJsonMerge.Input(File(dataDir, POIS)) { lat, lon -> CellId.at(lat, lon)?.let { it !in allIds } ?: true }; owners += null }
-                cur?.dir?.let { File(it, POIS) }?.takeIf { it.isFile && keptIds.isNotEmpty() }?.let { f ->
-                    // written by GeoJsonMerge itself: passed on as text, no tree (S10: 41 of 51 s)
-                    inputs += GeoJsonMerge.Input(f, own = true) { lat, lon -> CellId.at(lat, lon)?.let { it in keptIds } ?: false }; owners += null
-                }
-                for (d in add) (reused(d, POIS) ?: File(d.dir, POIS)).takeIf { it.isFile }?.let { f ->
-                    val c = d.manifest.cell
-                    inputs += GeoJsonMerge.Input(f) { lat, lon -> CellId.at(lat, lon) == c }; owners += c
-                }
-                val pin = inputs.sumOf { it.file.length() }
-                if (inputs.isNotEmpty()) {
-                    val out = File(tmp, POIS)
-                    val g0 = System.currentTimeMillis()
-                    val r = GeoJsonMerge.merge(inputs, out, { b -> tell(minOf(b, pin) * POI_MERGE_COST) }, fastPois)
-                    if (r.skipped > 0) Problems.warn("cells", "${r.skipped} points of interest without coordinates left out of the map")
-                    files[POIS] = out.length()
-                    part(POIS, final.name, System.currentTimeMillis() - g0, null, out.length())
-                    r.bytesPerInput.forEachIndexed { i, b -> owners[i]?.let { c -> bytes.getOrPut(c) { HashMap() }[POIS] = b } }
-                }
-                inPieces += pin * POI_MERGE_COST; tell(0)
-            }
-            // POIs as vector tiles (PoiTiles): kept cells' tiles copied from the previous generation, the rest encoded
-            // here. Robust first: a failure leaves the map with the GeoJSON POIs (style fallback), never without a map.
-            val p0 = System.currentTimeMillis()
-            val poiTilesFailed = try {
-                poiJoin.poiTiles(tmp, cur, region, keptIds, allIds, add) { d -> tell(minOf(d, poiWork)) }?.let { (size, per) ->
-                    files[PoiTiles.FILE] = size
-                    part(PoiTiles.FILE, final.name, System.currentTimeMillis() - p0, null, size)
-                    per.forEach { (c, b) -> bytes.getOrPut(c) { HashMap() }[PoiTiles.FILE] = b }
-                }
-                false
-            } catch (e: Exception) {
-                File(tmp, PoiTiles.FILE).delete()
-                Problems.error("cells", "Map POIs could not be prepared as tiles; drawn the old way (more memory)", e)
-                true
-            }
-            inPieces = work; tell(0)
-            val cells = kept + add.map { d ->
-                InstalledCell(d.manifest.cell, d.manifest.version, d.manifest.built, d.manifest.format,
-                    bytes[d.manifest.cell].orEmpty(), addressFileOf(d)?.length() ?: 0L, now, d.manifest.wayclass,
-                    d.manifest.files.associate { it.name to it.sha256 }, contentOf(d, cur))
-            }.sortedBy { it.id }
-            val gen = Generation(number, final, cells.sortedBy { it.id }, region, files, now, poiTilesFailed)
-            // on disk before the folder becomes a generation: temp + fsync + rename – a cut write never leaves a renamed generation
-            // with an empty store.json (emulator 2026-12-02, „g000020 unreadable“; backlog „store.json without fsync“)
-            val f0 = System.currentTimeMillis()
-            AtomicFiles.writeText(File(tmp, STORE_JSON), toJson(gen).toString(1))
-            if (!tmp.renameTo(final)) throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("rename ${tmp.name} failed"))
-            // the generation's folder and the store's entry for it on disk too (captain 2026-12-04); reported, never thrown
-            AtomicFiles.syncDir(final); AtomicFiles.syncDir(storeDir)
-            Problems.trace("cells", "Join part finish of ${final.name}: ${System.currentTimeMillis() - f0} ms (store.json, rename, folder syncs)")
-            changed()
-            // the cells' addresses go where the search reads them; only after the generation is active
-            for (d in add) installAddresses(d)
-            for (c in remove - addIds) deleteAddresses(c)
-            for (d in add) installSuggest(d)
-            for (c in remove - addIds) deleteSuggest(c)
-            prune(keep = setOfNotNull(number, cur?.number, inUse))
-            // the cost of each generation in the event log (a whole region is rewritten per generation)
-            Problems.trace("cells", "Generation ${final.name}: +${add.size} −${(remove - addIds).size} cells (${cells.size} total), " +
-                "${files.values.sum() / MB} MB written in ${System.currentTimeMillis() - t0} ms (POIs ${(files[POIS] ?: 0L) / MB} MB)")
-            return gen
-        } catch (e: StoreException) {
-            tmp.deleteRecursively(); throw e
-        } catch (e: Exception) {
-            tmp.deleteRecursively()
-            val low = freeSpace(storeDir) < MARGIN
-            throw StoreException(if (low) Txt.s(Res.string.maps_err_store_low) else Txt.s(Res.string.maps_err_store_failed), e)
+        val on = try { append() } catch (e: Exception) {
+            Problems.warn("cells", "Map append switch unreadable; the map store is written in full", e); false
         }
+        if (!on) return rewrite(cur, add, remove, now, progress, t0, layout2 = false, why = "switch off")
+        var why = appendBlocker(cur, add, remove)
+        if (why == null) {
+            try {
+                return appendJoin(cur!!, add, remove, now, progress, t0)
+            } catch (e: Exception) {
+                // robust first: the join is written in full instead, the append path's tail was cut
+                Problems.error("cells", "Map areas could not be appended to the map store; written in full instead", e)
+                why = "failure"
+            }
+        }
+        return rewrite(cur, add, remove, now, progress, t0, layout2 = true, why = why)
     }
+
+    /** What the last join did (developer log, tests): "append", or "rewrite: <why>". */
+    data class Join(val mode: String, val generation: Int, val appended: Long = 0L, val dead: Long = 0L)
+    @Volatile var lastJoin: Join? = null
+        internal set
+
+    internal val numbers = StoreLayout.Numbers(storeDir)
 
     /**
      * True when the current generation has its POIs only as GeoJSON (written by an app before [PoiTiles]) or as tiles of an
@@ -406,7 +338,7 @@ class CellStore(
      */
     fun needsPoiTiles(): Boolean = current()?.let { g ->
         g.cells.isNotEmpty() && !g.poiTilesFailed && File(g.dir, POIS).isFile &&
-            (!File(g.dir, PoiTiles.FILE).isFile || g.poiTilesVersion < PoiTiles.VERSION)
+            (!g.file(PoiTiles.FILE).isFile || g.poiTilesVersion < PoiTiles.VERSION)
     } ?: false
 
     // ------------------------------------------------------------------------------------------- reuse for a new version
@@ -427,7 +359,7 @@ class CellStore(
             val want = old.content[f.name]
             if (old.sha[f.name] != f.sha256 || want == null) continue
             try {
-                val src = File(cur.dir, f.name)
+                val src = cur.file(f.name)
                 val have = if (f.name == POIS) poiHashesOf(cur, src)[m.cell] else tileHash(src, m.cell)
                 if (have == want) names += f.name
                 else Problems.warn("cells", "Map area ${m.cell}: ${f.name} on the phone is not what was installed; downloaded again")
@@ -482,13 +414,13 @@ class CellStore(
             if (n !in LAYERS && n != POIS) return "$n cannot be taken from the map store"
             if (old.sha[n] != f.sha256 || old.content[n] == null) return "$n of the installed version is another file"
             if (File(d.dir, n).exists()) return "$n was downloaded too"
-            if (!File(cur.dir, n).isFile) return "$n is missing in the map store"
+            if (!cur.file(n).isFile) return "$n is missing in the map store"
         }
         return null
     }
 
     /** [InstalledCell.content] of a cell being added: from its verified files; for reused ones the installed version's. */
-    private fun contentOf(d: Download, cur: Generation?): Map<String, String> {
+    internal fun contentOf(d: Download, cur: Generation?): Map<String, String> {
         val c = d.manifest.cell
         val old = cur?.cell(c)
         val out = LinkedHashMap<String, String>()
@@ -526,7 +458,9 @@ class CellStore(
         val aside = File(storeDir, bad.dir.name + ".bad")
         aside.deleteRecursively()
         if (!bad.dir.renameTo(aside)) { Problems.error("cells", "Broken map store ${bad.dir.name} could not be set aside"); return false }
-        changed() // its number is used again by the next generation
+        changed() // layout 1: its number is used again by the next generation; layout 2 never (number mark, §9.5)
+        // a layout-2 store: the archives get the headers of the generation that is current again (§4)
+        generations().lastOrNull()?.let { redoOf(it) }
         Problems.error("cells", "Map store ${bad.dir.name} did not load; went back to the previous one " +
             "(cells ${bad.cellIds - gens[gens.size - 2].cellIds} must be loaded again)")
         aside.deleteRecursively()
@@ -545,6 +479,21 @@ class CellStore(
             if (complete && m.groupValues[1].toInt() in keep) return@forEach
             val gone = if (complete) File(storeDir, f.name + ".del").takeIf { d -> d.deleteRecursively() && f.renameTo(d) } ?: f else f
             if (!gone.deleteRecursively()) Problems.warn("cells", "Old map store ${f.name} could not be deleted (storage stays used)")
+        }
+        // a data- folder goes when no generation on disk names it (the one the map uses is kept above; spec §4)
+        val dataDirs = storeDir.listFiles().orEmpty().filter { DATA_RE.matchEntire(it.name) != null }
+        if (dataDirs.isEmpty()) return
+        val named = HashSet<String>()
+        for (g in storeDir.listFiles().orEmpty()) {
+            if (GEN.matchEntire(g.name)?.groupValues?.get(2)?.isEmpty() != true) continue
+            try { StoreLayout.fromJson(JSONObject(File(g, STORE_JSON).readText()))?.let { named += it.data } } catch (e: Exception) {
+                // a generation whose store.json cannot be read may name any data folder: none is deleted now
+                Problems.warn("cells", "Map store ${g.name} unreadable; its map files are kept", e); return
+            }
+        }
+        for (d in dataDirs) if (d.name.endsWith(".del") || d.name !in named) {
+            val gone = if (d.name.endsWith(".del")) d else File(storeDir, d.name + ".del").takeIf { x -> x.deleteRecursively() && d.renameTo(x) } ?: d
+            if (!gone.deleteRecursively()) Problems.warn("cells", "Old map files ${d.name} could not be deleted (storage stays used)")
         }
     }
 
@@ -599,10 +548,10 @@ class CellStore(
     /** Deletes download folders of [id] (after joining, or when a cell is deleted). */
     fun deleteDownloads(id: CellId) { File(downloadDir, id.id).deleteRecursively() }
 
-    private fun addressFileOf(d: Download): File? =
+    internal fun addressFileOf(d: Download): File? =
         d.manifest.files.firstOrNull { it.name.startsWith("addresses/") }?.let { File(d.dir, it.name) }?.takeIf { it.isFile }
 
-    private fun installAddresses(d: Download) {
+    internal fun installAddresses(d: Download) {
         val src = addressFileOf(d) ?: return
         addressesDir.mkdirs()
         val dest = File(addressesDir, "${d.manifest.cell.id}.sqlite")
@@ -620,7 +569,7 @@ class CellStore(
         }
     }
 
-    private fun deleteAddresses(c: CellId) {
+    internal fun deleteAddresses(c: CellId) {
         val f = File(addressesDir, "${c.id}.sqlite")
         if (f.exists() && !f.delete()) Problems.warn("cells", "Address file of deleted cell $c could not be removed")
     }
@@ -628,7 +577,7 @@ class CellStore(
     /** Where the tour suggestions read a cell's suggest file (missing = the cell came without one or before this app kept it). */
     fun suggestFile(id: CellId): File = File(suggestDir, "${id.id}.bin")
 
-    private fun installSuggest(d: Download) {
+    internal fun installSuggest(d: Download) {
         val src = d.manifest.files.firstOrNull { it.name == SUGGEST }?.let { File(d.dir, it.name) }?.takeIf { it.isFile } ?: return
         installSuggest(d.manifest.cell, src)
     }
@@ -655,14 +604,14 @@ class CellStore(
         }
     }
 
-    private fun deleteSuggest(c: CellId) {
+    internal fun deleteSuggest(c: CellId) {
         val f = suggestFile(c)
         if (f.exists() && !f.delete()) Problems.warn("cells", "Suggest file of deleted cell $c could not be removed")
     }
 
     // ------------------------------------------------------------------------------------------- helpers
 
-    private fun boundsOf(cells: Set<CellId>, regionInputs: List<File>): DoubleArray? {
+    internal fun boundsOf(cells: Set<CellId>, regionInputs: List<File>): DoubleArray? {
         var b: DoubleArray? = null
         fun add(x: DoubleArray) { b = b?.let { doubleArrayOf(minOf(it[0], x[0]), minOf(it[1], x[1]), maxOf(it[2], x[2]), maxOf(it[3], x[3])) } ?: x }
         for (c in cells) add(c.bbox)
@@ -672,12 +621,13 @@ class CellStore(
         return b
     }
 
-    private fun toJson(g: Generation) = JSONObject()
+    internal fun toJson(g: Generation) = JSONObject()
         .put("generation", g.number).put("format", 2).put("createdAt", g.createdAt)
         .apply { if (g.poiTilesFailed) put("poiTilesFailed", true) }
         .put("poiTilesVersion", g.poiTilesVersion)
         .put("region", JSONObject(g.region as Map<*, *>))
         .put("files", JSONObject(g.files as Map<*, *>))
+        .apply { g.record?.let { StoreLayout.toJson(it, this) } }
         .put("cells", JSONArray(g.cells.map { c ->
             JSONObject().put("id", c.id.id).put("version", c.version).put("built", c.built ?: "").put("format", c.format)
                 .put("bytes", JSONObject(c.bytes as Map<*, *>)).put("addressBytes", c.addressBytes).put("installedAt", c.installedAt)
@@ -687,7 +637,7 @@ class CellStore(
         }))
 
     /** One part of a join in the event log (captain 2026-12-04): its time ([verifyMs] for a tile layer) and its size. */
-    private fun part(name: String, gen: String, ms: Long, verifyMs: Long?, bytes: Long, more: String? = null) =
+    internal fun part(name: String, gen: String, ms: Long, verifyMs: Long?, bytes: Long, more: String? = null) =
         Problems.trace("cells", "Join part $name of $gen: ${ms + (verifyMs ?: 0)} ms" +
             (verifyMs?.let { " (merge $ms ms, verify $it ms)" } ?: "") + ", " + "%.1f".format(java.util.Locale.ROOT, bytes / MB.toDouble()) + " MB" +
             (more?.let { ", $it" } ?: ""))
@@ -713,8 +663,28 @@ class CellStore(
         /** A cell's suggest file in its manifest (cell layer `suggest`, schema 9). */
         const val SUGGEST = "suggest.bin"
         val LAYERS = listOf("base.pmtiles", "overlays.pmtiles", "terrain.pmtiles", "contours.pmtiles", "hillshade.pmtiles")
-        private val GEN = Regex("""^g(\d{6})(\.tmp|\.bad|\.del)?$""")
+        internal val GEN = Regex("""^g(\d{6})(\.tmp|\.bad|\.del)?$""")
         private val TEMP = listOf(".tmp", ".bad", ".del")
+        /** A layout-2 data folder (StoreLayout), also one being deleted. */
+        internal val DATA_RE = Regex("""^data-(\d{6})(\.del)?$""")
+        /** The tile archives of a generation, in the order the append path passes them (StoreLayout.Faults points). */
+        val ARCHIVES = LAYERS + PoiTiles.FILE
+        /** Store folders whose start-up redo ran in this process ([visible]). */
+        private val redone = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+        /**
+         * A map file of [mapDir] – a generation folder (layout 2: a tile archive in its data folder, [Generation.file])
+         * or the data folder (region package): what the style, the terrain and the checks read. Never throws.
+         */
+        fun archiveFile(mapDir: File, name: String): File {
+            if (generationOf(mapDir) == null) return File(mapDir, name)
+            val rec = cache[mapDir.parentFile.absolutePath]?.byName?.get(mapDir.name)?.record ?: try {
+                File(mapDir, STORE_JSON).takeIf { it.isFile }?.let { StoreLayout.fromJson(JSONObject(it.readText())) }
+            } catch (e: Exception) {
+                Problems.warn("cells", "Map store ${mapDir.name} unreadable; its files read from the folder", e); null
+            }
+            return rec?.takeIf { name in it.archives }?.let { StoreLayout.fileOf(mapDir, it.data, name) } ?: File(mapDir, name)
+        }
         /** [generations] per store folder (absolute path), for the whole process – every instance on a folder shares it. */
         private val cache = java.util.concurrent.ConcurrentHashMap<String, Snapshot>()
         private val epochs = java.util.concurrent.ConcurrentHashMap<String, AtomicInteger>()
@@ -759,8 +729,8 @@ class CellStore(
         private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 
         /** Tests: forget what is known about [storeDir] (the next read lists and reads it again). */
-        fun forget(storeDir: File) { cache.remove(storeDir.absolutePath) }
-        private const val MB = 1_048_576L
+        fun forget(storeDir: File) { cache.remove(storeDir.absolutePath); redone.remove(storeDir.absolutePath) }
+        internal const val MB = 1_048_576L
         /** Kept free besides the new generation (the phone needs room to work). */
         const val MARGIN = 32L * MB
         /**

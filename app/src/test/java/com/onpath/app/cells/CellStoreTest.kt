@@ -136,7 +136,7 @@ class CellStoreTest {
      * or a killed emulator the renamed folder can hold a zero-length file. (A source pin: a power cut cannot be made here.)
      */
     @Test fun storeJsonIsOnDiskBeforeTheGenerationIsRenamed() {
-        val src = File("../core/src/main/kotlin/com/onpath/app/cells/CellStore.kt").readText()
+        val src = File("../core/src/main/kotlin/com/onpath/app/cells/StoreJoin.kt").readText() // the writers live there (file size)
         val write = src.indexOf("AtomicFiles.writeText(File(tmp, STORE_JSON)")
         val rename = src.indexOf("tmp.renameTo(final)")
         assertTrue("store.json goes through AtomicFiles (temp + fsync + rename)", write >= 0)

@@ -109,12 +109,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/StyleLoader.kt",
-      "what": "withOverview (overview merge + strip) for the cells' style",
+      "what": "withOverview (overview merge + strip) for the cells' style · 2026-12-04 map store layout 2 (append join, developer switch): archives are found through the generation's record (CellStore.archiveFile, withMapDir per archive) – app only (reason 1, owner 2026-12-04): the planner has no map store",
       "web": [
         "web/app/src/overview.ts",
         "web/engine/src/jvm/kotlin/com/onpath/web/OverviewStyle.kt"
       ],
-      "blob": "7ce48f20b9046bf9ebc1fa440f9c34a7269aa6de"
+      "blob": "f01631f9dddc577045ef997743b41f009d63e44e"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
@@ -233,11 +233,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/data/Prefs.kt",
-      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>) · 2026-11-28 03a3b6a55 unused multi-day prefs (multiDayMapsAsked, multiDayWifiCells) dropped – the planner never had them; 2026-11-28 Zuhause out of the app (5e6d33829): gesehen, Planer bleibt – the planner keeps its Zuhause (sync unchanged); 2026-11-28 battery saving (a8f6b68c9: Sparen switch, estimate): app only – the planner records no tours; bf068e550 batterySaveTour app only too · 2026-11-28 f1a3729a3 Akku sparen per tour (batterySaveMark) – app only, the planner records no tours · 2026-11-29 96de2b85b / 11277b42a checked: multiDayTripMaps, notificationsAnswered – app only (no offline trip maps, no notifications in the browser) · 2026-11-29 c7c5dac6c checked: planTrails = the open plan's own level across a restart – the planner keeps it in the draft code (tag 8) and reads it back on restore (loadShared) · 2026-11-30 checked c87cfe685 waitWhyLong (Developer tools „Wait box: longer sentence“): app only – the planner has no Developer tools and never shows the why sentence · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: pairHintSeen gone (the ☰ pairing hint) – app only, the planner never had it · 2026-12-02 18b699590 checked: planSavedProfile (the saved plan's profile across a restart) – the planner keeps the saved plan's code (savedCode) and compares with it",
+      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>) · 2026-11-28 03a3b6a55 unused multi-day prefs (multiDayMapsAsked, multiDayWifiCells) dropped – the planner never had them; 2026-11-28 Zuhause out of the app (5e6d33829): gesehen, Planer bleibt – the planner keeps its Zuhause (sync unchanged); 2026-11-28 battery saving (a8f6b68c9: Sparen switch, estimate): app only – the planner records no tours; bf068e550 batterySaveTour app only too · 2026-11-28 f1a3729a3 Akku sparen per tour (batterySaveMark) – app only, the planner records no tours · 2026-11-29 96de2b85b / 11277b42a checked: multiDayTripMaps, notificationsAnswered – app only (no offline trip maps, no notifications in the browser) · 2026-11-29 c7c5dac6c checked: planTrails = the open plan's own level across a restart – the planner keeps it in the draft code (tag 8) and reads it back on restore (loadShared) · 2026-11-30 checked c87cfe685 waitWhyLong (Developer tools „Wait box: longer sentence“): app only – the planner has no Developer tools and never shows the why sentence · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: pairHintSeen gone (the ☰ pairing hint) – app only, the planner never had it · 2026-12-02 18b699590 checked: planSavedProfile (the saved plan's profile across a restart) – the planner keeps the saved plan's code (savedCode) and compares with it · 2026-12-04 mapAppend (Developer tools „Map areas: append (test)“, off by default) – app only (reason 1, owner 2026-12-04): the planner has no map store and no Developer tools",
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "c0b1d502c1648ade6503ebba6a99847b5d0c52a9"
+      "blob": "74c91fadde864cbaf302e8749c4d2dd0164387a3"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -249,11 +249,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt",
-      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only · 2026-12-04 join part traces – logging only, the planner has no map store · 2026-12-04 join faster (tile copies in runs, the store's POIs passed on as bytes) – app only, the planner has no map store",
+      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only · 2026-12-04 join part traces – logging only, the planner has no map store · 2026-12-04 join faster (tile copies in runs, the store's POIs passed on as bytes) – app only, the planner has no map store · 2026-12-04 append join (layout 2: data-NNNNNN folders, record per generation, start-up redo, prune of data folders; writers in StoreJoin.kt) – app only (reason 1, owner 2026-12-04): the planner has no map store",
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "43e8406c206813679b314dc081189c65f09307fd"
+      "blob": "16ebdf3240a1a5c3c176187ad47afd05347d93ce"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -714,14 +714,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "43e8406c206813679b314dc081189c65f09307fd",
+      "blob": "16ebdf3240a1a5c3c176187ad47afd05347d93ce",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
         "if (epoch.get() == e0) cache[key] = fresh // changed meanwhile: the next call lists and reads again",
-        "Problems.error(\"cells\", \"Map POIs could not be prepared as tiles; drawn the old way (more memory)\", e)",
+        "val rec = cache[mapDir.parentFile.absolutePath]?.byName?.get(mapDir.name)?.record ?: try {",
         "private val cache = java.util.concurrent.ConcurrentHashMap<String, Snapshot>()",
-        "fun forget(storeDir: File) { cache.remove(storeDir.absolutePath) }"
+        "fun forget(storeDir: File) { cache.remove(storeDir.absolutePath); redone.remove(storeDir.absolutePath) }"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellTriggers.kt": {
@@ -3963,6 +3963,12 @@
       "blob": "1b735960a6f15746e9688f27e03eca30e2c65113",
       "perf": [
         "val have = ByteArray(PmTiles.HEADER_SIZE)"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/StoreJoin.kt": {
+      "blob": "c7163ce0c47040ed645cc7817d5d2adf2c9169bd",
+      "perf": [
+        "Problems.error(\"cells\", \"Map POIs could not be prepared as tiles; drawn the old way (more memory)\", e)"
       ]
     }
   },
