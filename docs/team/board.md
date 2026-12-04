@@ -275,6 +275,8 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 - **"Die Tage dieser Tour lassen sich nicht berechnen" (S10, 22:12 UTC):** multi-day trip from the browser, day 1 started, turned round twice, tour deleted, day 2 chosen → `MultiDaySlice.prepareDay` null (`DayPickSlice.kt:106/119`, four silent null exits). Read from the S10's database: the trip is intact (6 points, 9 days / 4 nights), nothing sent to the browser since. Likely cause: the stored line has only its 6 points (sync "points kept, routed later", never routed). donald, first priority: test that reproduces it, a Problems line per null exit, cause in file:line; branch `fix/day-write-back`. Day sheet confirmed for the brown line (`DayPickSheet.kt:90`).
 
+**FF list for 05.12. (captain read, each after merging main, one after the other):** `fix/address-refetch` 1ed032cd5, `fix/flows-shots-b14` 6886cb9b2, `fix/main-thread-free` 3c5570b19 (SettingsPage warm-up, Rd5Parts corridor off the main thread).
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
