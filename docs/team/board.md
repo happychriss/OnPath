@@ -210,7 +210,7 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 - Navigate offline sign: tap opens nothing (window only in PlanBottom) + its state frozen during the tour (offlineReady / tripMaps computed only in PlanMode); also the tap with a place card open – donald, one branch, test first.
 - Wi-Fi line in Navigate: „Nur WLAN-Position (±%d m) – Navigation wartet auf GPS“ (owner 17:34, version 1) + the weak-GPS sister line – donald.
 - Share a multi-day tour: the link drops `Tour.days` (RoutesGoSlice.shareRoute) – donald, test first.
-- Plan data complete: copy / plan export / plan a done day again keep days and anchors (gap search cases 1, 3, 4 – `items/2026-12-04-gap-search.md`) – donald.
+- Plan data complete: copy / plan export / plan a done day again keeps days and anchors (gap search case 1 only; 3 = GPX and 4 parked by the owner – `items/2026-12-04-gap-search.md`) – donald.
 - Samsung battery guide with the phone's own words (owner choice A/B pending) – donald reads the S10's menus first.
 - „Los geht's tut nichts“: cause still open; traces in 0.18.18-262769d; the S10 runs did not show it. 0.18.19 ships with the traces, not with a guess.
 - Not app: planner „Koppeln ohne Ordner“ (`items/2026-12-04-planner-pairing-model.md`, HP building); GPX extensions for anchors / trails / days = owner question.
