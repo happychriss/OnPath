@@ -31,7 +31,7 @@ class HoldHintWiringTest {
         val de = File("../strings/src/commonMain/composeResources/values-de/strings_plan.xml").readText()
         val en = File("../strings/src/commonMain/composeResources/values/strings_plan.xml").readText()
         assertTrue(de.contains("<string name=\"plan_hold_pill\">Länger drücken, um ein Ziel zu setzen.</string>"))
-        assertTrue(en.contains("<string name=\"plan_hold_pill\">Long-press to set a goal.</string>"))
+        assertTrue(en.contains("<string name=\"plan_hold_pill\">Long-press to set a destination.</string>"))
         assertTrue("only on an empty plan (its hold opens the first menu)", File("../core/src/main/kotlin/com/onpath/app/domain/HoldHint.kt").readText()
             .contains("planEmpty && !loadAsked && holds < LEARNED_HOLDS"))
     }
