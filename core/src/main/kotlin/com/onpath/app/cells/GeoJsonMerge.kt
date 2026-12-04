@@ -193,6 +193,7 @@ object GeoJsonMerge {
      * caller parses that feature with Gson.
      */
     internal fun pointOf(t: ByteArray, size: Int): Pair<Double, Double>? {
+        plainPoint(t, size)?.let { return it }
         var i = 0
         fun at(c: Char) = i < size && t[i] == c.code.toByte()
         /** A key at [i] (a string without escapes): its bytes' range, [i] after the colon; null otherwise. */
@@ -269,6 +270,30 @@ object GeoJsonMerge {
             } && coordinates == 1
         }
         return point.takeIf { ok && geometries == 1 && i == size }
+    }
+
+    private val PLAIN = """{"type":"Feature","geometry":{"type":"Point","coordinates":[""".toByteArray(Charsets.UTF_8)
+
+    /**
+     * The usual feature, one tight loop (S10 debug build: the general reader took 3.3 s for 355 000 POIs): it starts with
+     * [PLAIN] and two plain numbers follow. Exact for a file Gson wrote: its objects are maps, so no key comes twice and
+     * the geometry is this one. Null = read it with the general reader.
+     */
+    private fun plainPoint(t: ByteArray, size: Int): Pair<Double, Double>? {
+        val p = PLAIN
+        if (size <= p.size + 4) return null
+        for (k in p.indices) if (t[k] != p[k]) return null
+        var i = p.size
+        val s1 = i
+        while (i < size) { val b = t[i].toInt(); if (b in 0x30..0x39 || b == 0x2D || b == 0x2E || b == 0x2B || b == 0x65 || b == 0x45) i++ else break }
+        if (i == s1 || i >= size || t[i] != 0x2C.toByte()) return null
+        val e1 = i++
+        val s2 = i
+        while (i < size) { val b = t[i].toInt(); if (b in 0x30..0x39 || b == 0x2D || b == 0x2E || b == 0x2B || b == 0x65 || b == 0x45) i++ else break }
+        if (i == s2 || i >= size || (t[i] != 0x5D.toByte() && t[i] != 0x2C.toByte())) return null
+        val lon = String(t, s1, e1 - s1, Charsets.US_ASCII).toDoubleOrNull() ?: return null
+        val lat = String(t, s2, i - s2, Charsets.US_ASCII).toDoubleOrNull() ?: return null
+        return lat to lon
     }
 
     internal fun pointOf(t: CharSequence): Pair<Double, Double>? = t.toString().toByteArray(Charsets.UTF_8).let { pointOf(it, it.size) }
