@@ -294,6 +294,11 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 - FF list for 05.12., added: `fix/day-write-back` 7f97a3d40 (captain read: day ends only from the planner, no numbers from straight legs, stand-in never stored), `fix/smoke-races` 91b2e092d. `fix/planner-kept-straight` (HP): dotted always, no totals with a straight leg; day table waits for the owner's choice 1/2/3 in HP's thread (captain explained option 1 to him).
 - Open cards with the owner: three rules (captain thread), 1/2/3 no-way legs (HP thread), wait box A/B (donald thread).
 
+**NIGHT 04./05.12. – owner 22:43 UTC: "guten nacht betrieb, das problem schön lösen, gründlich, alle varianten durchdenken … auch die änderung bauen, mit browser info fürs handy".** Frame: `items/2026-12-04-route-not-ready.md` "Night decision". Branches only, no main / deploy / release, phones read only.
+- HP: why the owner's leg had "no way" in the planner although the phone routed it; `fix/planner-kept-straight` (option 1); `feat/day-numbers` (tag 10 day numbers in the plan code + overview line in the sync item, derived data, read before write); one page "what can I do in the browser, what arrives on the phone".
+- donald: trip's points from the S10 to HP; `fix/router-user-first` (rule 1); phone reader for day numbers + overview line (no whole-trip routing when they are there, MD-11 test); wait box A; then `wip/goal-wifi-position`.
+- Morning: captain shows the owner the result and the pictures; his three cards stay open for him.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
