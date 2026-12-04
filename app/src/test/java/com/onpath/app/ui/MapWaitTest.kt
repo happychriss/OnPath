@@ -37,6 +37,24 @@ class MapWaitTest {
         assertEquals(MapLoadUi.BUILD_TEXT, later.window.note)
     }
 
+    /**
+     * Owner's variant A 2026-12-04 (item route-not-ready rule 3): the map counts as done only when it is joined – visible –, never at
+     * „downloaded“; the window then still says „einfügen“. During a tour (the join is held until after it) downloaded is all there is.
+     */
+    @Test fun theMapIsDoneOnlyWhenJoined() {
+        val w = MapWait()
+        w.update(listOf(a), mapOf(a to CellState.Downloading(5 * mb, 9 * mb)), emptyMap(), null, null, 0)
+        val dl = w.update(listOf(a), mapOf(a to CellState.Downloaded), emptyMap(), null, null, 1_000)
+        assertTrue("downloaded is not the end", dl != null && dl.percent < 100)
+        assertEquals(MapLoadUi.Kind.FINISHING, dl!!.kind)
+        val joined = w.update(listOf(a), mapOf(a to CellState.Ready("v")), emptyMap(), null, null, 2_000)
+        assertEquals("joined: the last picture at 100 %", 100, joined!!.percent)
+        assertNull(w.update(listOf(a), mapOf(a to CellState.Ready("v")), emptyMap(), null, null, 3_000))
+        val tour = MapWait()
+        tour.update(listOf(a), mapOf(a to CellState.Downloading(5 * mb, 9 * mb)), emptyMap(), null, null, 0)
+        assertEquals("held for the tour: downloaded is the end", 100, tour.update(listOf(a), mapOf(a to CellState.Downloaded), emptyMap(), null, null, 1_000, held = true)!!.percent)
+    }
+
     /** The area is there when the 0.4 s are over (captain 2026-11-30): nothing comes, also not the wait's last picture at 100 %. */
     @Test fun thereBeforeTheBoxOpens_nothingComes() {
         val w = MapWait()
