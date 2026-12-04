@@ -14,7 +14,14 @@ looked like five bugs; they are one gap seen from five sides: **the app and the 
 | Windows change hectically, two signs at once | map box, route box and chip each decide for themselves; a new run hides the route box for 5 s; the map box closes at "downloaded" and reopens | `MapScreen.kt:545–552`, `RouteWait.kt:44`, `RouteRun.kt:223`, `MapLoad.kt:81`, `MapDataFlow.kt:188, 309–313` |
 | Planner: dotted leg, "Gespeichert", nothing asks | cancel / crash show "Berechnen" only in the sheet; "no way" has no button; saved compares stops only | `main.ts:2307–2357` |
 
-Not proven: why the router found no way for the owner's first leg (the Marienplatz guess is contradicted by HP's run).
+Why the planner said "kein Weg" (HP, 22:46 UTC, replayed with the trip's points read from the S10): the failed leg "Punkt 1 → 2"
+is ~20 km (not the 280 km leg, a counting mistake of the captain); on HP's machine everything routes (424 km in 13 s, the
+280 km leg alone in 15 s). So the cause sat in the owner's browser (a routing data part, a memory limit, an older state –
+not proven), and the planner named it wrongly: `Planner.legError` (`Planner.kt:535–545`) knows only timedOut / TOO_COMPLEX /
+NO_DATA; everything else, also UNEXPECTED (`BRouterEngine.kt:147–149`, e.g. a broken file), becomes "kein Weg gefunden"
+(`:542`), is set to noRoute (`:232`) and never asked again (`:607`). Shared code, so the app has it too. Fix in
+`fix/planner-kept-straight`: "no way" + lock only for `RoutingException.isNoRoute`; the rest is "not worked out" and is
+tried again. One real no-way remains on both sides: point 47.9399/11.4967 is not reached by bike.
 
 ## Three rules, for the app and the planner alike
 
