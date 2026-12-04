@@ -67,8 +67,12 @@ If a rebase gets messy: `git rebase --abort`, push your work to `feat/<topic>` i
   sessions' daemons).
 - **Dev builds** use the same fixed test key (`keystore/`) as releases, so dev and release builds update each other in
   place – no uninstall, tours are kept. A dev build carries the last released version number.
-- **Pixel / emulator** only through `tools/dev/device.sh pixel|emulator -- <command>` (one agent per device). Phone rules
-  (no wipe, no install during a recording, no driving the phone while the owner uses it): `docs/team/owner-preferences.md`.
+- **Phones / emulator** only through `tools/dev/device.sh pixel|emulator -- <command>` or, for any other phone on USB,
+  `tools/dev/device.sh usb --serial <serial> -- <command>` (one agent per device, each serial its own lock). `pixel` is the test
+  Pixel named in `~/.config/onpath/device-pixel.txt`; serials in `~/.config/onpath/device-never.txt` (the owner's own phone) are
+  refused on every target; both files only on the computer, never in the repo. The target's serial is set as `ANDROID_SERIAL`
+  for the command, and an install is refused when that phone records a tour or cannot be asked. Phone rules (no wipe, no
+  install during a recording, no driving the phone while the owner uses it): `docs/team/owner-preferences.md`.
   Install: `tools/dev/device.sh pixel -- adb install -r app/build/outputs/apk/debug/app-debug.apk`. Logs:
   `adb logcat -d | grep -i onpath`. Map data: `adb push onpath-data/. /sdcard/Android/data/com.onpath.app/files/onpath/`
   (fix permissions afterwards). Findings from the phone go into `docs/team/backlog.md`.

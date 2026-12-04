@@ -10,7 +10,8 @@
 # Phones (docs/team/owner-preferences.md "The phones"): an install command (adb install / installDebug) is refused while OnPath
 # records a tour on THAT phone – asked with `adb -s <serial>` (the usb target's serial, else the command's `adb -s`); when it
 # cannot be asked (no serial, adb fails, two phones and `-d`) it is refused too, never let through (captain 2026-12-04). A serial
-# listed in ~/.config/onpath/device-never.txt (the owner's own phone; one per line, # comments) is never used – exit 3.
+# listed in ~/.config/onpath/device-never.txt (the owner's own phone; one per line, # comments) is never used – exit 3. The pixel
+# target is the test Pixel of ~/.config/onpath/device-pixel.txt; pixel and usb hand their serial on as ANDROID_SERIAL.
 # Env: ONPATH_AGENT = a short name for the status line (default: folder + branch), WORK (default ~/onpath-cells-work).
 set -uo pipefail
 dev=${1:-}; shift || true
@@ -43,19 +44,25 @@ done
 [ $# -gt 0 ] || { echo "device: no command after --" >&2; exit 2; }
 
 [ "$dev" = usb ] && [ -z "$SERIAL" ] && { echo "device: usb needs --serial <serial> (adb devices -l)" >&2; exit 2; }
-# the serials the command names (adb -s S / ANDROID_SERIAL=S)
-cmd_serials=$(printf '%s\n' "$*" | grep -oE -- '(-s[[:space:]]+|ANDROID_SERIAL=)[A-Za-z0-9._:-]+' | sed -E 's/^(-s[[:space:]]+|ANDROID_SERIAL=)//' | sort -u)
-never=$(grep -vE '^[[:space:]]*(#|$)' "$HOME/.config/onpath/device-never.txt" 2>/dev/null | tr -d '[:space:]' | grep -v '^$' || true)
+conf() { grep -vE '^[[:space:]]*(#|$)' "$HOME/.config/onpath/$1" 2>/dev/null | tr -d '[:space:]' | grep -v '^$' || true; }
+# the test Pixel's serial: ~/.config/onpath/device-pixel.txt (not in the repo)
+[ "$dev" = pixel ] && SERIAL=$(conf device-pixel.txt | head -1)
+# the serials the command names (adb -s S / ANDROID_SERIAL=S), and one already in the environment
+cmd_serials=$(printf '%s\n' "$*" ${ANDROID_SERIAL:+"ANDROID_SERIAL=$ANDROID_SERIAL"} | grep -oE -- '(-s[[:space:]]+|ANDROID_SERIAL=)[A-Za-z0-9._:-]+' | sed -E 's/^(-s[[:space:]]+|ANDROID_SERIAL=)//' | sort -u)
+never=$(conf device-never.txt)
 for s in $SERIAL $cmd_serials; do
   if printf '%s\n' "$never" | grep -qxF -- "$s"; then echo "device: refused – this phone is never used by the agents (~/.config/onpath/device-never.txt)."; exit 3; fi
 done
-if [ "$dev" = usb ] && [ -n "$cmd_serials" ] && [ "$cmd_serials" != "$SERIAL" ]; then
-  echo "device: refused – the command names another phone than --serial."; exit 3
+if [ "$dev" != emulator ] && [ -n "$SERIAL" ] && [ -n "$cmd_serials" ] && [ "$cmd_serials" != "$SERIAL" ]; then
+  echo "device: refused – the command names another phone than the $dev ($SERIAL)."; exit 3
 fi
+[ "$dev" = pixel ] && [ -z "$SERIAL" ] && [ "$(printf '%s\n' "$cmd_serials" | grep -c .)" = 1 ] && SERIAL=$cmd_serials
 if [ "$dev" != emulator ] && [[ " $* " =~ (adb[^|]*[[:space:]]install|installDebug|installRelease) ]]; then
   target=${SERIAL:-$cmd_serials}
   if [ -z "$target" ] || [ "$(printf '%s\n' "$target" | wc -l)" != 1 ]; then
-    echo "device: refused – an install needs exactly one phone serial (adb -s S / --serial S): could not check for a running tour."; exit 3
+    echo "device: refused – an install needs exactly one phone serial: could not check for a running tour."
+    [ "$dev" = pixel ] && echo "  Put the test Pixel's serial (adb devices -l) into ~/.config/onpath/device-pixel.txt – one line, not in the repo."
+    exit 3
   fi
   if ! command -v adb >/dev/null; then echo "device: refused – adb not found: could not check for a running tour."; exit 3; fi
   svc=$(adb -s "$target" shell dumpsys activity services com.onpath.app 2>/dev/null); src=$?
@@ -84,6 +91,8 @@ fi
 echo "$(who) since $(date '+%H:%M:%S'): $*" > "$LOCK.info"
 # the command may take the same lock itself (release_rundgang.sh): tell it we hold it, else it waits for us forever
 export ONPATH_DEVICE_HELD="$dev"
+# adb and Gradle without -s reach this phone too, also with two phones on USB
+[ -n "$SERIAL" ] && export ANDROID_SERIAL="$SERIAL"
 "$@"; rc=$?
 : > "$LOCK.info"
 exit $rc

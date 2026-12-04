@@ -88,6 +88,37 @@ class T(unittest.TestCase):
         rc, _ = self.run_sh("usb", "--", "adb", "devices")
         self.assertEqual(2, rc)
 
+    def pixel_file(self, serial):
+        with open(os.path.join(self.home, ".config", "onpath", "device-pixel.txt"), "w") as f:
+            f.write("# the test Pixel\n" + serial + "\n")
+
+    def test_pixel_takes_its_serial_from_the_config_and_hands_it_on(self):
+        # captain 2026-12-04: `device.sh pixel -- adb install -r …` (working-agreement) and installDebug keep working
+        self.pixel_file("PIX7")
+        out_file = os.path.join(self.tmp, "serial.txt")
+        rc, out = self.run_sh("pixel", "--", "bash", "-c", "echo $ANDROID_SERIAL > " + out_file + "; adb install -r x.apk")
+        self.assertEqual(0, rc, out)
+        self.assertIn("-s PIX7 shell dumpsys activity services", self.asked())
+        self.assertEqual("PIX7", open(out_file).read().strip())
+
+    def test_pixel_without_its_file_and_serial_refuses_and_says_how(self):
+        rc, out = self.run_sh("pixel", "--", "adb", "install", "-r", "x.apk")
+        self.assertEqual(3, rc, out)
+        self.assertIn("device-pixel.txt", out)
+
+    def test_usb_hands_its_serial_on(self):
+        out_file = os.path.join(self.tmp, "serial.txt")
+        rc, out = self.run_sh("usb", "--serial", "SAM1", "--", "bash", "-c", "echo $ANDROID_SERIAL > " + out_file)
+        self.assertEqual(0, rc, out)
+        self.assertEqual("SAM1", open(out_file).read().strip())
+
+    def test_an_android_serial_from_the_environment_counts(self):
+        rc, out = self.run_sh("pixel", "--", "adb", "shell", "ls", ANDROID_SERIAL="NEVER1")
+        self.assertEqual(3, rc, out)
+        self.pixel_file("PIX7")
+        rc, out = self.run_sh("pixel", "--", "adb", "install", "x.apk", ANDROID_SERIAL="OTHER")
+        self.assertEqual(3, rc, "the environment names another phone than the Pixel: " + out)
+
     def test_pixel_install_asks_the_commands_serial_not_minus_d(self):
         rc, out = self.run_sh("pixel", "--", "adb", "-s", "PIX7", "install", "x.apk", FAKE_RECORDING="OTHER")
         self.assertEqual(0, rc, out)
@@ -95,9 +126,6 @@ class T(unittest.TestCase):
         rc, out = self.run_sh("pixel", "--", "adb", "-s", "PIX7", "install", "x.apk", FAKE_FAIL="PIX7")
         self.assertEqual(3, rc, out)
 
-    def test_pixel_install_without_a_serial_is_refused(self):
-        rc, out = self.run_sh("pixel", "--", "adb", "install", "x.apk")
-        self.assertEqual(3, rc, out)
 
     def test_each_serial_has_its_own_lock(self):
         self.run_sh("usb", "--serial", "SAM1", "--", "true")

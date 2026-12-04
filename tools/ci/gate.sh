@@ -82,6 +82,12 @@ if [ "$python" = 1 ] || [ "$FULL" = 1 ]; then
     for s in tools/ci/*.sh; do bash -n "$s" || rc=1; done
   fi
 fi
+# the phone guard (device.sh, the hooks): its own tests when they changed (captain 2026-12-04)
+if [ "$FULL" = 1 ] || printf '%s\n' "${CHANGED[@]}" | grep -qE '^(tools/dev/device\.sh|tools/dev/test_device_sh\.py|tools/hooks/)'; then
+  echo "gate: tools/dev/device.sh → python3 tools/dev/test_device_sh.py"
+  if [ "$DRY" = 0 ]; then python3 tools/dev/test_device_sh.py >/dev/null 2>&1 || { echo "gate: device.sh tests FAILED (python3 tools/dev/test_device_sh.py)"; rc=1; }; fi
+  bash -n tools/dev/device.sh || rc=1
+fi
 
 # A release: unit.yml green on the newest run that covers the base (only docs etc. pushed after it) → nothing to do
 ci_green() {
