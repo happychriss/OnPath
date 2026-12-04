@@ -84,8 +84,8 @@ internal fun mapBackgroundLabel(vm: AppViewModel): (@Composable () -> Unit)? {
 
 /** Navigate: the Plan's offline sign over the scale (Chriss 2026-12-04, place A) – the one wait sign there (no ring under the card); null in Plan. */
 @Composable
-internal fun navOfflineSign(vm: AppViewModel, mode: AppMode): (@Composable () -> Unit)? {
-    if (mode != AppMode.NAVIGATE) return null
+internal fun navOfflineSign(vm: AppViewModel, mode: com.onpath.app.domain.AppMode): (@Composable () -> Unit)? {
+    if (mode != com.onpath.app.domain.AppMode.NAVIGATE) return null
     val sign = mapBackgroundLabel(vm)
     return { OfflineSignSlot(vm.offlineReady?.state, { vm.mapData.background.open = true }, vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, sign) }
 }
