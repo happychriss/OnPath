@@ -69,13 +69,45 @@ class MapGesturesTest {
         assertEquals(Action.None, plan(Press.TAP, empty = true))
         assertEquals(Action.CloseMenu, plan(Press.HOLD, menu = true, empty = true)) // dismissing adds nothing
     }
+    private fun gps(ageMs: Long = 1_000, acc: Float = 8f) = FromMe.Fix("gps", true, acc, ageMs)
+    private fun wifi(ageMs: Long = 1_000, acc: Float = 200f) = FromMe.Fix("network", true, acc, ageMs)
+    private val searching = com.onpath.app.recording.GpsStatus.SEARCHING
+    private val weak = com.onpath.app.recording.GpsStatus.WEAK
+    private val good = com.onpath.app.recording.GpsStatus.GOOD
+
     @Test fun fromMyLocationNeedsAFreshFix() {
-        assertEquals("No location permission", MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.NO_PERMISSION, false))
-        assertEquals("Location off", MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.OFF, true))
-        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.SEARCHING, true))
-        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.GOOD, false))
-        assertEquals(null, MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.WEAK, true))
-        assertEquals(null, MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.GOOD, true))
+        assertEquals("No location permission", MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.NO_PERMISSION, null))
+        assertEquals("No location permission", MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.NO_PERMISSION, wifi()))
+        assertEquals("Location off", MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.OFF, gps()))
+        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(searching, gps(ageMs = 25_000)))
+        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(good, null))
+        assertEquals(null, MapGestures.fromMeBlocked(weak, gps(acc = 40f)))
+        assertEquals(null, MapGestures.fromMeBlocked(good, gps()))
+        assertEquals(FromMe.Use(null), FromMe.use(good, gps()))
+    }
+
+    /**
+     * Field 2026-12-04 (Chriss, S10, 0.18.19, indoors): only a Wi-Fi position ±200 m, no GPS fix → „Als Ziel“ was grey
+     * „GPS wird gesucht…“. Owner: „Ja, mit WLAN-Position planen“. Android throttles Wi-Fi scans (4 per 2 min for an app
+     * in the foreground), so the network fix is often older than the GPS chip's 20 s and the status says SEARCHING.
+     */
+    @Test fun wifiPositionPlansFromHere() {
+        assertEquals(null, MapGestures.fromMeBlocked(searching, wifi(ageMs = 40_000)))
+        assertEquals(null, MapGestures.fromMeBlocked(weak, wifi(ageMs = 2_000)))
+        assertEquals(FromMe.Use(200), FromMe.use(searching, wifi(ageMs = 40_000)))
+        // fresh: no longer an exact start without a word (it is approximate, the plan says so)
+        assertEquals(FromMe.Use(200), FromMe.use(weak, wifi(ageMs = 2_000)))
+        // a fused fix is approximate too (it may be Wi-Fi)
+        assertEquals(FromMe.Use(35), FromMe.use(searching, FromMe.Fix("fused", true, 35f, 3_000)))
+    }
+
+    /** Old or very coarse stays blocked as before (a cell guess, the seed from an hour ago). */
+    @Test fun oldOrCoarseWifiStaysBlocked() {
+        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(searching, wifi(ageMs = FromMe.MAX_AGE_MS + 1)))
+        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(weak, wifi(acc = FromMe.APPROX_MAX_M + 1)))
+        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(searching, wifi(acc = 1500f)))
+        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(searching, FromMe.Fix("network", false, 0f, 1_000)))
+        assertEquals(null, MapGestures.fromMeBlocked(searching, wifi(ageMs = FromMe.MAX_AGE_MS, acc = FromMe.APPROX_MAX_M)))
     }
 
     // --- a menu is open ---
