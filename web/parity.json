@@ -165,7 +165,7 @@
         "web/app/src/gpximport.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebImport.kt"
       ],
-      "blob": "d6672fedd89afb2189f887d1a0842c318ea2ba4f"
+      "blob": "95eeb7a9bd5147c21734b6f1cc1bf2601c845acf"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/AppViewModel.kt",
