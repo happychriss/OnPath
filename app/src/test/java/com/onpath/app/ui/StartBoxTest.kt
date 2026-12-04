@@ -95,6 +95,9 @@ class StartBoxTest {
         assertFalse(answer(null) { ready })
         assertTrue("it cannot tell", answer(null) { null })
         assertTrue("too slow", answer(null, limitMs = 50) { Thread.sleep(400); ready })
+        // Pixel 7, 2026-12-04: „Los geht's“ did nothing – a check that throws must still answer, else every later tap is silent
+        assertTrue("it threw", answer(null) { throw IllegalStateException("cells broke") })
+        assertTrue("an Error too", answer(null) { throw StackOverflowError() })
     }
 
     /** Pixel 7, 2026-11-30: the box half over „Nur Übersichtskarte · Detailkarte laden“ – one sign at a place, in every combination. */

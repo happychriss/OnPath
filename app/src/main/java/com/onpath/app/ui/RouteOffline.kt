@@ -51,8 +51,16 @@ object RouteOffline {
     fun missing(scope: CoroutineScope, known: OfflineReady.Result?, check: () -> OfflineReady.Result?, done: (Boolean) -> Unit, limitMs: Long = CHECK_MS) {
         if (known != null) { done(known.state != OfflineReady.State.READY); return }
         scope.launch {
-            val answer = scope.async(Dispatchers.IO) { check() }
-            val r = withTimeoutOrNull(limitMs) { answer.await() }
+            // the check never throws out of here: a check that broke is „cannot tell“ – the box asks (Pixel 7, 2026-12-04: a lost answer
+            // made every later „Los geht's“ silent)
+            val answer = scope.async(Dispatchers.IO) {
+                try { check() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
+                    Problems.error("cells", "Map check before the start failed; the box asks", e); null
+                }
+            }
+            val r = try { withTimeoutOrNull(limitMs) { answer.await() } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Throwable) {
+                Problems.error("cells", "Map check before the start failed; the box asks", e); null
+            }
             if (r == null) Problems.warn("cells", "Map check before the start without an answer (${if (answer.isCompleted) "it cannot tell" else "over $limitMs ms"}); the box asks")
             done(r == null || r.state != OfflineReady.State.READY)
         }

@@ -569,7 +569,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
             tour = rec?.let { TourState(it.distanceM, it.elapsedS, it.paused, vm.tourFollow.guidanceEndedByEmptyPlan) },
             points = rows,
             notRouted = vm.planRun.notRouted, gapText = vm.planGapText(), warnText = vm.planRoute.warningLineText(), warnCount = vm.planRoute.warningCount(),
-            changedText = vm.planRoute.routeChangedLineText(), tapHint = vm.tapHoldHint,
+            changedText = vm.planRoute.routeChangedLineText(), tapHint = vm.tapHoldHint, starting = vm.tourSession.startChecking,
             offlineInfo = vm.offlineReady?.takeIf { vm.offlineInfo }?.let { OfflineReady.explain(it) },
             dayHead = vm.multiDay.dayHeadUi(), offline = vm.offlineReady?.state),
         PlanCallbacks(
