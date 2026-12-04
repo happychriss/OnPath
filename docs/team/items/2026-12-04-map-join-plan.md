@@ -6,6 +6,12 @@ himself. Builds on `2026-12-04-map-join-cost.md` (cloud analysis) and donald's p
 `android-v13.7.1` `platform/default/src/mln/storage/pmtiles_file_source.cpp` + `local_file_source.cpp` /
 `local_file_request.cpp`. Numbers marked *estimate* are not measured.
 
+## 0. Status (measured on the S10, updated 2026-12-04 late evening)
+- **Step 1 works:** joining +1 area took **51 s before → 12–16 s now with the screen on**, **27 s with the phone locked**
+  (Android then runs the app on the slow efficiency cores; the code takes the fast path in both cases).
+- **Step 2 (append) measured 23–27 s** – no better than step 1, so it is **not in 0.18.19** (owner's decision). Its
+  branch keeps maturing; it goes in only when the numbers beat step 1 and the crash tests of step 2 pass.
+
 ## 1. What the phones say
 T ≈ a · store MB + b · added cells. S10: a ≈ 45 ms/MB, b ≈ 1.5 s/cell (g7 +1 cell at 691 MB: 33 s; g3 +45 cells at
 594 MB: 95 s). Pixel 7: a ≈ 20 ms/MB, b ≈ 0.6–0.9 s/cell. The flash itself would do a plain 750 MB copy in roughly
@@ -36,7 +42,7 @@ T ≈ a · store MB + b · added cells. S10: a ≈ 45 ms/MB, b ≈ 1.5 s/cell (g
 ### Step 0 – measure (built: `feat/join-measure`, traces only)
 Per piece: each layer, pois.geojson, POI tiles, finish. On the Pixel 7 and the S10. Decides the order below with numbers.
 
-### Step 1 – the same files, written faster (0.18.19)
+### Step 1 – the same files, written faster (0.18.19, measured: see §0)
 1. **Coalesce the tile copies** (way d): adjacent tiles of one input in one `transferTo`. Kept cells are contiguous per
    zoom in the previous generation, so ~85 000 calls become a few hundred. Output **byte-identical** (JVM test compares
    old writer vs new writer over add / replace / remove / package cases).
@@ -45,8 +51,9 @@ Per piece: each layer, pois.geojson, POI tiles, finish. On the Pixel 7 and the S
    (`tell` made thread-safe).
 3. Nothing else changes: generations, verify, fsync, rename, MapLibre – R-16 as today.
 *Estimate* S10, 750 MB +7 cells: 38 s → 12–18 s. Proof: step 0's trace before / after on both phones.
+**Measured** (S10, +1 area): 51 s → 12–16 s screen on, 27 s locked (§0).
 
-### Step 2 – append instead of rewrite (0.18.20, the real fix)
+### Step 2 – append instead of rewrite (measured 23–27 s on the S10: not in 0.18.19, owner; branch matures on)
 Today every join is a full rewrite. New: a join that only adds areas **appends** to the current files:
 - `store/data-NNNNNN/{base,overlays,terrain,contours,hillshade,pois}.pmtiles` are append-only. A join appends the new
   cells' tiles and a complete new directory (root + leaves + metadata, a few 100 KB), fsyncs, then writes
