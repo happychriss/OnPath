@@ -105,7 +105,20 @@ abstract class DayPickScreenshotTest(fontScale: Float, private val locale: Local
      */
     @Test fun daySheetNotRoutedYet() {
         paparazzi.snapshot {
-            OnPathTheme { DayPickSheet(ui.copy(rows = ui.rows.map { it.copy(riddenMs = null, startedMs = null) }, next = 1, routed = false),
+            OnPathTheme { DayPickSheet(ui.copy(rows = ui.rows.map { it.copy(riddenMs = null, startedMs = null, known = false) }, next = 1, routed = false),
+                canRide = true, snapshot = null, onRide = {}, onClose = {}, placesLaidOut = { places += it }) {} }
+        }
+        assertWhole(places)
+    }
+
+    /**
+     * A trip the browser worked out with a day it has no numbers for (night decision 2026-12-04, rule 2; captain 2026-12-05): that
+     * day's row shows its day, „von → nach“ and its night sign but no km / ↑ m / time; the others the planner's numbers; no total
+     * row and the facts line without km / ↑ (a total with an unknown day would be wrong).
+     */
+    @Test fun daySheetSomeDaysWithoutNumbers() {
+        paparazzi.snapshot {
+            OnPathTheme { DayPickSheet(ui.copy(rows = ui.rows.mapIndexed { i, r -> r.copy(riddenMs = null, startedMs = null, known = i != 1) }, next = 1, routed = false),
                 canRide = true, snapshot = null, onRide = {}, onClose = {}, placesLaidOut = { places += it }) {} }
         }
         assertWhole(places)

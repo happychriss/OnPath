@@ -343,6 +343,7 @@ class MultiDaySliceTest {
                 return if (line.size == this@MultiDaySliceTest.line.size) TourMapAreas(cellsAll, wholeMissing, wholeMissing.size * 10_000_000L)
                 else TourMapAreas(cellsDay, dayMissing, dayMissing.size * 10_000_000L)
             }
+            override fun routeWhole(id: Long) { log += "routeWhole $id@${lanes.at}" }
             override fun loadTourMaps(day: List<CellId>, rest: List<CellId>, dayLine: List<GeoPoint>, line: List<GeoPoint>) {
                 loads += "day ${day.joinToString { it.id }} rest ${rest.joinToString { it.id }} line=${line.size}"
                 assertTrue(dayLine.size in 2 until line.size)
@@ -1453,5 +1454,38 @@ class MultiDaySliceTest {
         assertEquals("no numbers of its own", before.distanceM, t.distanceM, 0.0)
         assertEquals(before.waypoints, t.waypoints)
         for (n in 1..9) assertNotNull("day $n", app.prepare(id, n))
+    }
+
+    /**
+     * Captain 2026-12-05 (the one fallback): a day of a trip with the browser's overview line is CHANGED on the phone and saved – the
+     * planner's numbers and overview line are gone (never the old numbers: distance / ascent / time 0 and the trip marked as
+     * waiting to be routed, My routes and the day sheet show none), its points are its line, and the phone routes it whole in the
+     * background (SyncedRoutingSlice, the routed line clears the mark – SyncedRoutingFlowTest).
+     */
+    @Test fun aTripChangedOnThePhoneLosesTheBrowsersNumbersShowsNoneAndIsRoutedWholeInTheBackground() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        val id = insertWorkedOutTrip()
+        val app = App()
+        val s = app.prepare(id, 2)!!
+        val a = s.part.points.first(); val b = s.part.points.last()
+        val mid = GeoPoint((a.lat + b.lat) / 2 + 0.01, (a.lon + b.lon) / 2)
+        val dayRoute = listOf(a, mid, b)
+        ui { app.open(s.standIn) }; ui { app.multiDay.followDay(s) }; ui { app.routeNow = route(dayRoute) }; app.settle()
+        ui { app.planEdit.change { add(1, mid) } }; app.settle() // a new point in day 2
+        assertFalse(app.multiDay.leavesTrip())
+        assertTrue(ui { app.multiDay.overwriteWhole("MV-MT", null) }); app.settle()
+        val t = db.getTour(id)!!
+        assertEquals("the new point is in the trip", mvPts.size + 1, t.waypoints.size)
+        val d = t.days!!
+        assertFalse("no overview line any more", d.overviewLine)
+        assertNull(d.facts); assertNull(d.derivedKey)
+        assertNull(com.onpath.app.plansync.RouteItems.browserFacts(t))
+        assertTrue("waits to be routed", d.routePending)
+        assertEquals("no numbers – not the old ones", listOf(0.0, 0.0, 0.0, 0.0), listOf(t.distanceM, t.ascentM, t.descentM, t.durationS))
+        assertEquals("its points are its line", t.waypoints.map { GeoPoint(it.lat, it.lon) }, db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) })
+        val line = db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) }
+        assertTrue("the day sheet shows no numbers either", com.onpath.app.ui.routes.DayPick.unrouted(t, line))
+        assertTrue(com.onpath.app.ui.routes.DayPick.withNumbers(t, line, listOf(com.onpath.app.ui.routes.DayPickRow(1, null, null, 9.0, 9.0, 9.0, null, null, 0, 1)), null).none { it.known })
+        assertTrue("routed whole in the background", app.log.any { it.startsWith("routeWhole $id@main") })
     }
 }

@@ -79,7 +79,8 @@ class DayPickSlice(
         job?.cancel()
         Problems.trace("routes", "Day sheet of the multi-day route \"${t.name}\" opened")
         job = scope.launchSafe("app", "dayPickOpen") {
-            val stored = withContext(io) { store.loadSegments(t.id) }.flatten().map { it.toGeo() }
+            val segs = withContext(io) { store.loadSegments(t.id) }.map { s -> s.map { it.toGeo() } }
+            val stored = segs.flatten()
             // a trip not routed yet (its line = its stops): the days at the planner's day ends, as the day opens (prepareDay)
             val dl = DayPick.daysLine(t, stored)
             val line = dl.line ?: run { failed(t, dl.why ?: "no line"); return@launchSafe }
@@ -95,7 +96,8 @@ class DayPickSlice(
             val rows = DayPick.withNumbers(t, stored, DayPick.rows(t, days.first, emptyList()), facts)
             ends = DayPick.dayEnds(line, rows)
             storedLine = stored
-            sheet = DayPickUi(t, line, rows, null, routed = rows.all { it.known })
+            sheet = DayPickUi(t, line, rows, null, routed = rows.all { it.known },
+                segments = if (DayPick.overviewLine(t)) segs.filter { it.size >= 2 } else listOf(line))
         }
     }
 

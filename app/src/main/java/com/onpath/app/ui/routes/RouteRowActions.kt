@@ -48,6 +48,14 @@ object RouteRowActions {
         else RowFacts(facts(dist, up, com.onpath.app.ui.ReviewText.kmh(avgKmh)), time.replace(' ', ' '))
     }
 
+    /**
+     * The facts of My routes' card for [t]: [rowFacts]; a trip changed on the phone that waits to be routed
+     * ([com.onpath.app.data.MultiDay.routePending], captain 2026-12-05) has none at all – never the old ones – so its card says
+     * only „6 Tage“ until the background routing (or the browser) gives it numbers.
+     */
+    fun cardFacts(t: com.onpath.app.data.Tour): RowFacts =
+        if (t.days?.routePending == true) RowFacts("", null) else rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
+
     /** [inline] on the row, [menu] in its ⋮ (in this order), [chevron] = "›" (a tap opens the overview). */
     data class Row(val inline: List<Action>, val menu: List<Action>, val chevron: Boolean, val opensOverview: Boolean)
 

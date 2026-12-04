@@ -138,4 +138,24 @@ class RouteItemsDayFactsTest {
         // the phone's own code never writes them (they travel only through SyncLedger.carryDerived)
         assertNull(PlanCode.decode(RouteItems.planOf(tourOf(RouteItems.planContent(item())!!))!!)!!.dayFacts)
     }
+
+    /**
+     * Captain 2026-12-05: the trip changed on the phone goes to the browser WITHOUT the stale numbers and line – the phone's own
+     * code has no tag 10 and the ledger passes the planner's on only while the key is the same (SyncLedger.save / carryDerived).
+     */
+    @Test fun aTripChangedOnThePhoneGoesToTheBrowserWithoutStaleNumbersOrLine() {
+        val id = com.onpath.app.sync.SyncFormat.newId(ByteArray(16) { 3 })
+        val ledger = com.onpath.app.sync.SyncLedger.empty()
+        val item = ledger.save(id, code, "MV", 1_000L, com.onpath.app.sync.SyncFormat.newDevice(ByteArray(8) { 1 }), overview = line)!!
+        val t = tourOf(RouteItems.planContent(item)!!)
+        val changed = t.copy(waypoints = t.waypoints.take(2) + GpxWaypoint(48.9, 10.5, null) + t.waypoints.drop(2),
+            days = t.days!!.withoutDerived().copy(routePending = true))
+        val out = ledger.save(id, RouteItems.planOf(changed)!!, "MV", 2_000L, com.onpath.app.sync.SyncFormat.newDevice(ByteArray(8) { 2 }))!!
+        assertNull("no stale day numbers", PlanCode.decode(out.plan!!)!!.dayFacts)
+        assertNull("no stale overview line", out.overview)
+        // the mark itself never travels and survives the database JSON
+        assertEquals(changed.days, MultiDay.fromJson(changed.days!!.toJson()))
+        assertTrue(RouteItems.samePlan(RouteItems.planOf(changed), RouteItems.planOf(changed.copy(days = changed.days!!.copy(routePending = false)))))
+        assertFalse(changed.days!!.withoutDerived().routePending)
+    }
 }

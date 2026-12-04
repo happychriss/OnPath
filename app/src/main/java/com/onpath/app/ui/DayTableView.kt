@@ -116,6 +116,8 @@ fun DayTableView(
      * „von → nach“ and its night sign only.
      */
     numbers: Boolean = true,
+    /** The total row; false when a day's numbers are not known (rule 2: no sum with a hole – the day sheet, captain 2026-12-05). */
+    total: Boolean = numbers,
 ) {
     val large = LocalDensity.current.fontScale >= LARGE_FONT
     @Suppress("NAME_SHADOWING")
@@ -123,7 +125,7 @@ fun DayTableView(
     val w = columnWidths(table)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (cards) 10.dp else 2.dp)) {
         for (l in table.lines) DayTableRow(l, w, oneRow, large, picked(l.n), onTap, onHold, title, trailing, below, placesLaidOut, cards, numbers && l.numbers)
-        if (!numbers) return@Column
+        if (!total) return@Column
         if (!cards) HorizontalDivider(Modifier.padding(top = 4.dp), color = OnPathColors.Line)
         TotalRow(table, w, oneRow, large, trailingWidth, card = cards)
     }

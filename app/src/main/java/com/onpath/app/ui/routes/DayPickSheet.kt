@@ -82,7 +82,7 @@ fun DayPickSheet(ui: DayPickUi, canRide: Boolean, snapshot: OverviewSnapshot?, o
             )
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 Text(com.onpath.app.ui.instrument(factsLine(ui), MaterialTheme.typography.bodyMedium, muted), style = MaterialTheme.typography.bodyMedium, color = muted)
-                val segs = remember(ui.line) { listOf(ui.line) }
+                val segs = ui.segments // an overview line's gaps stay gaps (rule 2)
                 com.onpath.app.ui.OverviewMapPicture(t, segs, snapshot, emptyList(), null,
                     Modifier.padding(top = 10.dp).fillMaxWidth().height(180.dp).clip(OnPathShapes.Small))
                 Text(str(Res.string.daypick_question), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
@@ -97,7 +97,9 @@ fun DayPickSheet(ui: DayPickUi, canRide: Boolean, snapshot: OverviewSnapshot?, o
                     title = { l -> byN[l.n]?.let { r -> DayName(r, r.n == ui.next, nextDesc) } },
                     below = { l -> byN[l.n]?.let { r -> DayState(r, stateLaidOut) } }, placesLaidOut = placesLaidOut,
                     showSum = false, // the phone's day sheet: no Σ km (owner 2026-11-28 09:52) – the planner keeps it
-                    numbers = ui.routed, // not routed yet: no values along straight legs (captain 2026-12-04)
+                    // each row its own numbers when known (a route's or the planner's, DayPickRow.known); the total only when every
+                    // day is known – a trip not routed yet shows none at all (captain 2026-12-04 / 2026-12-05)
+                    total = ui.routed,
                     cards = true) // each day a card like My routes' tour cards (owner 2026-11-28 09:58, built 10:20 „sieht gut aus“)
             }
         }
