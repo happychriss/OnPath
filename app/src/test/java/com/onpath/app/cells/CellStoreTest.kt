@@ -142,7 +142,10 @@ class CellStoreTest {
         assertTrue("store.json goes through AtomicFiles (temp + fsync + rename)", write >= 0)
         assertTrue("…before the folder becomes a generation", write < rename)
         assertFalse("no plain writeText of store.json", src.contains("File(tmp, STORE_JSON).writeText("))
-        assertTrue("the folders are synced after the rename", src.indexOf("AtomicFiles.syncDir(final); AtomicFiles.syncDir(storeDir)") > rename)
+        // the steps after the rename live in StoreCommit.kt (each guarded on its own, captain 2026-12-04)
+        assertTrue("the finish runs after the rename", src.indexOf("finishCommit(gen,") > rename)
+        assertTrue("the folders are synced after the rename", File("../core/src/main/kotlin/com/onpath/app/cells/StoreCommit.kt").readText()
+            .contains("AtomicFiles.syncDir(gen.dir); AtomicFiles.syncDir(storeDir)"))
         // and the store still works: a generation is written and read back
         val data = tmp.newFolder("data")
         val store = CellStore(data)
@@ -479,9 +482,9 @@ class CellStoreTest {
         val store = CellStore(data)
         val g1 = store.apply(add = listOf(download(store, a, "2026-10-19")))
         com.onpath.app.debug.Problems.clear()
-        store.afterCommit = { throw IllegalStateException("injected after the rename") }
+        store.commitStep = { throw IllegalStateException("injected after the rename: $it") }
         val g2 = store.apply(add = listOf(download(store, b, "2026-10-19")))
-        store.afterCommit = null
+        store.commitStep = null
         assertEquals(g1.number + 1, g2.number)
         assertEquals(g2.dir, store.mapDir())
         assertEquals(listOf(a, b), store.installed().map { it.id }.sorted())
@@ -493,5 +496,36 @@ class CellStoreTest {
         val g3 = store.apply(remove = setOf(a))
         assertEquals(listOf(b), store.installed().map { it.id })
         assertEquals(g3.dir, store.mapDir())
+    }
+
+    /**
+     * Each step after the rename is guarded on its own (captain 2026-12-04): the first added area's addresses fail – the
+     * second area still gets its addresses and its suggest file, and the clean-up of older generations still runs.
+     */
+    @Test fun aFailedStepAfterTheRenameNeverSkipsTheOthers() {
+        val data = tmp.newFolder("data")
+        val store = CellStore(data)
+        val g1 = store.apply(add = listOf(download(store, CellId(540, 361), "v1")))
+        store.confirmLoaded(g1.number)
+        val g2 = store.apply(add = listOf(download(store, CellId(541, 361), "v1")))
+        store.confirmLoaded(g2.number) // g1 is no longer kept: the next join's clean-up removes it
+        com.onpath.app.debug.Problems.clear()
+        val first = download(store, a, "v1")
+        val second = download(store, b, "v1")
+        File(second.dir, CellStore.SUGGEST).writeText("suggest of b")
+        val m = second.manifest.copy(files = second.manifest.files + CellManifest.File(CellStore.SUGGEST, 12, "0".repeat(64), "x"))
+        val steps = ArrayList<String>()
+        store.commitStep = { steps += it; if (it.contains("addresses of map area $a")) throw IllegalStateException("injected: $it") }
+        val g3 = store.apply(add = listOf(first, CellStore.Download(m, second.dir)))
+        store.commitStep = null
+        assertEquals(g3.dir, store.mapDir())
+        assertFalse(File(data, "addresses/${a.id}.sqlite").exists())
+        assertTrue("the second area's addresses", File(data, "addresses/${b.id}.sqlite").isFile)
+        assertEquals("suggest of b", store.suggestFile(b).readText())
+        assertTrue("clean-up ran: $steps", steps.any { it.contains("clean-up") })
+        assertFalse("g1 pruned", g1.dir.exists())
+        assertTrue(com.onpath.app.debug.Problems.snapshot().any {
+            it.area == "cells" && it.message.contains("addresses of map area $a") && it.message.contains(g3.dir.name)
+        })
     }
 }

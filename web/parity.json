@@ -249,11 +249,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt",
-      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only · 2026-12-04 join part traces – logging only, the planner has no map store · 2026-12-04 join faster (tile copies in runs, the store's POIs passed on as bytes) – app only, the planner has no map store · 2026-12-04 the join's POI owner via CellId.Finder – app only · 2026-12-04 after the rename nothing fails the join any more (addresses, suggest, clean-up only reported) – app only (reason 1, owner 2026-12-04), the planner has no map store",
+      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only · 2026-12-04 join part traces – logging only, the planner has no map store · 2026-12-04 join faster (tile copies in runs, the store's POIs passed on as bytes) – app only, the planner has no map store · 2026-12-04 the join's POI owner via CellId.Finder – app only · 2026-12-04 after the rename nothing fails the join any more (addresses, suggest, clean-up only reported; each step on its own in StoreCommit.kt) – app only (reason 1, owner 2026-12-04), the planner has no map store",
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "11a707879d4982a1847d815546f9145c4d1b52d3"
+      "blob": "09ad47188fd5684159c066976703be37214fd292"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -714,7 +714,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "11a707879d4982a1847d815546f9145c4d1b52d3",
+      "blob": "09ad47188fd5684159c066976703be37214fd292",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
@@ -3953,6 +3953,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/cells/BuildTimes.kt": {
       "blob": "69b7306556a34228b8b2e78bacf2f62856e64a9e",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/StoreCommit.kt": {
+      "blob": "99f65a06ed5734062e8f4b51d55095ab663ff91b",
       "perf": []
     }
   },
