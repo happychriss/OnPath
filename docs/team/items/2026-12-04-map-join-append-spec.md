@@ -140,3 +140,9 @@ POI tiles from the server; per-cell POI files; moving the store off emulated sto
     Tests: `aRedoThatFailsForGoodMakesTheNextJoinARewriteIntoANewDataFolder`,
     `aCrashInThatRewriteLeavesThePreviousGenerationReadable`, `rollbackNeverReturnsToAnUnredoableGeneration`,
     `aHiddenGenerationsBytesAreNeverCut`.
+12. **A build without the layout-2 code must never meet a layout-2 store** (captain 2026-12-04, after the S10 run:
+    a main build would find no map files in `g…` and leave the `data-` folder – 1.1 GB – orphaned). Owner 2026-12-04
+    21:05 UTC: 0.18.19 ships without the append. Before the switch may ever be turned on for the owner there must be an
+    answer to downgrades (e.g. a downgrade guard: an older app refuses or rewrites a layout-2 store, or the last
+    layout-2-aware release writes layout 1 back first) – no go without it. Until then a phone that ran with the switch on
+    is brought back to layout 1 with this branch's build (switch off + one join) before a main build is installed.
