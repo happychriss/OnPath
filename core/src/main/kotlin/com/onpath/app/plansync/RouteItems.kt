@@ -82,7 +82,9 @@ object RouteItems {
      */
     fun samePlan(a: String?, b: String?, days: Boolean = true): Boolean = normal(a, days) == normal(b, days)
 
-    private fun normal(code: String?, days: Boolean): String? = code?.let(PlanCode::decode)?.copy(title = null)
+    // the day numbers (tag 10) are derived, never content: a browser item with them and the phone's own code without them
+    // are the same plan (else every pass would send the route back – night decision 2026-12-04)
+    private fun normal(code: String?, days: Boolean): String? = code?.let(PlanCode::decode)?.copy(title = null, dayFacts = null)
         ?.let { if (days) it else it.copy(days = null, limits = DayLimits.NONE, nights = emptyMap(), description = null, openEnds = null) }
         ?.let(PlanCode::encode)
 

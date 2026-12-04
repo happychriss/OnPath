@@ -83,6 +83,48 @@ class CorePlanSyncTest {
         assertEquals(0, again.pushed)
     }
 
+    /**
+     * Night decision 2026-12-04 (captain): a trip from the browser with its day numbers (tag 10) and overview line (field 12)
+     * – the phone stores it (the days in the store's JSON form, as the database keeps them), writes its own plan code
+     * again on a rename, and the item it sends still has the same key, the numbers and the line; nothing goes back
+     * without a change of the phone's own.
+     */
+    @Test fun aTripsDayNumbersAndOverviewLinePassThroughThePhoneUnchanged() {
+        val d = GeoPoint(46.72, 11.20)
+        val trip = SharedPlan(listOf(a, b, c, d), Activity.BIKE_TOURING, 2, names = mapOf(0 to "Algund"), days = 3,
+            limits = com.onpath.app.routing.DayLimits(240, 400), nights = mapOf(2 to com.onpath.app.routing.NightMark.OVERNIGHT),
+            openEnds = listOf(com.onpath.app.routing.OpenEnd(0, 46.678, 11.143)), trails = 1,
+            dayFacts = listOf(com.onpath.app.routing.DayFacts(5_000, 120, 80, 1_500), null, com.onpath.app.routing.DayFacts(4_200, 40, 90, 1_100)))
+        val code = PlanCode.encode(trip)
+        val line = com.onpath.app.sync.PlanOverview.make(code, listOf(listOf(a, b, c), listOf(c, d)))!!
+        browser.save(id(7), code, "MV", clock, web, overview = line)
+        browserSync()
+        phoneSync()
+        val t = store.byName("MV")
+        // the store's database form of the days (MultiDay JSON) – the phone writes its code from what it keeps
+        val kept = t.copy(days = com.onpath.app.data.MultiDay.fromJson(t.days!!.toJson()))
+        assertEquals("the phone's own code has the planner's key", PlanCode.contentKey(code), PlanCode.contentKey(RouteItems.planOf(kept)!!))
+        assertTrue("no echo of an unchanged trip", RouteItems.samePlan(code, RouteItems.planOf(kept)))
+        val since = browser.since
+        browserSync()
+        assertEquals("nothing came back", code, browserPlan("MV").plan)
+        assertTrue(browser.since >= since)
+        // a rename on the phone: a new version from the phone – the numbers and the line are still on it
+        store.update(t) { it.copy(name = "MV-MT") }
+        phoneSync(); browserSync()
+        val back = browserPlan("MV-MT")
+        assertEquals(PlanCode.contentKey(code), PlanCode.contentKey(back.plan!!))
+        assertEquals(trip.dayFacts, PlanCode.decode(back.plan!!)!!.dayFacts)
+        assertEquals(line, back.overview)
+        assertNotNull(com.onpath.app.sync.PlanOverview.read(back.plan, back.overview))
+        // a moved point on the phone: both are gone (rule 2), the trip itself goes up
+        store.update(store.byName("MV-MT")) { it.copy(waypoints = it.waypoints.take(3) + GpxWaypoint(46.73, 11.21, null)) }
+        phoneSync(); browserSync()
+        val moved = browserPlan("MV-MT")
+        assertNull(PlanCode.decode(moved.plan!!)!!.dayFacts)
+        assertNull(moved.overview)
+    }
+
     @Test fun renameAndDeleteOnThePhoneReachTheBrowser() {
         val t = store.savePlanned("Waalweg", listOf(a, b))
         phoneSync(); browserSync()
