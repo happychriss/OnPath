@@ -1,0 +1,51 @@
+// A leg without a way (Chriss 2026-12-04, MV-MT: „⚠ Punkt 1 → 2: kein Weg gefunden“ and days 1–3 with ↑ 0 m): the router
+// finds no way for a leg (Planner: RoutingException, not a time limit) and the plan keeps a straight line in its place.
+// That line is no way: the days must never be worked out on it as if it were one, and the chosen day must not draw it
+// as a solid route. Reproduced with a bike start on the Ortler summit (no way for bikes within reach) → Sulden → Meran.
+// Usage: node test/noway-smoke.mjs [segmentsDir]
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+import { serve } from './serve.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+if (!fs.existsSync(path.join(segments, 'E10_N45.rd5'))) { console.log('skip: needs E10_N45.rd5 in ' + segments); process.exit(0); }
+const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const fails = [];
+const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const PTS = [[46.5091, 10.5446], [46.62, 10.70], [46.67, 11.16]]; // Ortler summit, near Prad, Meran
+
+try {
+  const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-GB' })).newPage();
+  await p.goto(url + 'index.html?lang=en');
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  const code = await p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way',
+    tour: { days: 2, limits: { timeMin: null, ascentM: null }, nights: {} } }), PTS);
+  await p.goto(url + 'index.html?lang=en#p=' + code);
+  await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan && window.__days?.lastView, null, { timeout: 240_000 });
+  await p.waitForTimeout(1500);
+  const s = await p.evaluate(() => ({ legs: window.__state.plan.legs.map((l) => l.straight), notice: document.getElementById('notice')?.textContent ?? '' }));
+  check(JSON.stringify(s.legs) === '[true,false]' && /Point 1 → 2: no path found/.test(s.notice), `set-up: leg 1 has no way, said in the sheet (${JSON.stringify(s)})`);
+
+  // the days: never worked out on the straight line as if it were a way – no normal day row over it
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#sheet .todays .today')].filter((r) => r.offsetParent !== null)
+    .map((r) => ({ text: r.textContent.replace(/\s+/g, ' ').trim(), noway: r.classList.contains('noway') })));
+  const table = rows.length > 0;
+  check(!table || rows.length === 0 || rows[0].noway, `the day over the leg without a way is no normal day row (table shown: ${table}, ${JSON.stringify(rows.slice(0, 2))})`);
+
+  // the chosen day: its highlight never draws the straight piece as a solid route
+  await p.click('#sheet .todays .today[data-day="1"]').catch(() => {});
+  await p.waitForTimeout(500);
+  const range = await p.evaluate((start) => { const src = window.__map.getSource('profile-range'); const d = src?.serialize?.().data ?? src?._data;
+    const c = (typeof d === 'object' && d?.geometry?.coordinates) || [];
+    return { n: c.length, start: c.some(([lo, la]) => Math.abs(la - start[0]) < 0.02 && Math.abs(lo - start[1]) < 0.02) }; }, PTS[0]);
+  check(range.n > 0, `the chosen day is marked on the map (${range.n} points)`);
+  check(!range.start, `the chosen day does not draw the leg without a way as a solid line (${JSON.stringify(range)})`);
+} finally {
+  await browser.close(); server.close();
+}
+if (fails.length) { console.log(`\n${fails.length} FAILED`); process.exit(1); }
+console.log('\nnoway-smoke: all ok');
