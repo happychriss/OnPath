@@ -585,22 +585,10 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "settings_privacy_lead": {
-    "area": "Settings · Privacy",
-    "context": "First line of the privacy page (bold)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
   "settings_privacy_tracks": {
     "area": "Settings · Privacy",
     "context": "Second paragraph of the privacy page: what stays on the phone, what goes to the paired browser (plan sync). Wording approved by the owner 2026-10-30",
     "priority": 1,
-    "confidence": "sicher"
-  },
-  "settings_privacy_what": {
-    "area": "Settings · Privacy",
-    "context": "Heading of the list of data flows (what → to whom · when)",
-    "priority": 2,
     "confidence": "sicher"
   },
   "settings_privacy_maps_what": {
@@ -882,12 +870,6 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "settings_privacy_sync_title": {
-    "area": "Settings · Privacy",
-    "context": "Heading of the plan sync paragraph (docs/design/web-sync.md §12; same text on the website)",
-    "priority": 1,
-    "confidence": "sicher"
-  },
   "settings_privacy_sync_text": {
     "area": "Settings · Privacy",
     "context": "Plan sync paragraph (web-sync.md §12; the website's privacy notice says the same)",
@@ -1040,5 +1022,137 @@
     "priority": 1,
     "confidence": "sicher",
     "max": 40
+  },
+  "settings_privacy_intro": {
+    "area": "Settings · Privacy",
+    "context": "Top of the privacy page, three sentences (captain 2026-12-04, privacy by activity)",
+    "priority": 1,
+    "confidence": "sicher"
+  },
+  "settings_privacy_auto": {
+    "area": "Settings · Privacy",
+    "context": "Sub-heading: activities that send something by themselves",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_yours": {
+    "area": "Settings · Privacy",
+    "context": "Sub-heading: activities that send something only when the user starts them",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_more": {
+    "area": "Settings · Privacy",
+    "context": "Sub-heading above device backup, IP address and the full notice",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_maps": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): loading maps; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_maps_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – loading maps",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_routing": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): loading route data (brouter.de); tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_routing_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – loading route data (brouter.de)",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_update": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): the daily update check; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_update_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – the daily update check",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_search": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): online search; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_search_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – online search",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_sync": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): pairing with the browser (plan sync); tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_sync_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – pairing with the browser (plan sync)",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_live": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): live location sharing; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_live_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – live location sharing",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_shared": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): sharing a place from Google Maps into OnPath; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_shared_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – sharing a place from Google Maps into OnPath",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_link": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): tapping a link out of the app; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_link_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – tapping a link out of the app",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_diag": {
+    "area": "Settings · Privacy",
+    "context": "Row title (an activity): sharing the diagnostics file; tap opens the details",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "settings_privacy_act_diag_sum": {
+    "area": "Settings · Privacy",
+    "context": "Row's second line: what leaves the phone, to whom – sharing the diagnostics file",
+    "priority": 2,
+    "confidence": "sicher"
   }
 }

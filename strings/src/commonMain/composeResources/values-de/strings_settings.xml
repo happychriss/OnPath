@@ -95,11 +95,9 @@
     <string name="settings_upd_download_install">%1$s herunterladen und installieren</string>
     <string name="settings_upd_check">Nach Updates suchen</string>
     <string name="settings_upd_source">Updates kommen von der OnPath-Seite auf GitHub. Android fragt bei jeder Installation nach deiner Bestätigung.</string>
-    <string name="settings_privacy_lead">Kein Konto, keine Analyse, keine Werbung, kein Tracking-Dienst.</string>
     <string name="settings_privacy_tracks">Deine Touren und Pläne bleiben auf deinem Handy und in deinem eigenen Sicherungsordner. Wenn du dein Handy mit deinem Browser verbindest, werden deine gespeicherten Pläne und importierten Tracks dorthin übertragen, damit du sie auch am Computer planen kannst. Sie werden vorher auf dem Handy verschlüsselt: Lesen kannst du sie nur auf deinem Handy und in deinem Browser – wir können es nicht. Aufgezeichnete Touren werden nie übertragen.</string>
     <string name="settings_privacy_device_backup">Android kann – je nach Einstellung deines Handys – Touren, Pläne und Einstellungen in die Gerätesicherung aufnehmen (zum Beispiel bei Google); unabhängig vom Abgleich mit dem Browser. Karten und der Verbindungsschlüssel gehören nicht dazu.</string>
-    <string name="settings_privacy_what">Was dein Handy verlässt</string>
-    <string name="settings_privacy_ip">Jeder Dienst unten sieht deine IP-Adresse und die Uhrzeit der Anfrage, wie bei jeder Internetverbindung. OnPath schickt keinen Namen und kein Konto.</string>
+    <string name="settings_privacy_ip">Jeder Dienst oben sieht deine IP-Adresse und die Uhrzeit der Anfrage, wie bei jeder Internetverbindung. OnPath schickt keinen Namen und kein Konto.</string>
     <string name="settings_privacy_maps_what">Welches Kartengebiet du brauchst (etwa 30 × 40 km – das zeigt die Gegend, nicht deinen genauen Standort)</string>
     <string name="settings_privacy_maps_to">OnPath-Kartenserver (Cloudflare)</string>
     <string name="settings_privacy_when_maps">beim Laden von Karten</string>
@@ -160,12 +158,10 @@
     <string name="settings_privacy_sync_what">Deine gespeicherten Pläne und importierten Tracks, verschlüsselt auf dem Handy</string>
     <string name="settings_privacy_sync_to">OnPath-Sync-Server (Cloudflare, Speicherort EU)</string>
     <string name="settings_privacy_sync_when">nur wenn du einen Browser verbindest: nach einer Änderung und beim Öffnen der App</string>
-    <string name="settings_privacy_sync_title">Abgleich mit dem Web-Planer (nur wenn du verbindest)</string>
     <string name="settings_privacy_sync_text">Deine gespeicherten Pläne und importierten Tracks werden auf deinem Handy und in deinem Browser verschlüsselt, bevor sie das Gerät verlassen. Sie laufen als verschlossene Daten über unseren Sync-Server (Cloudflare, Speicherort EU): Der Server kann sie nicht lesen und erfährt nie deinen Namen, deine E-Mail-Adresse oder wohin du planst. Er speichert eine zufällige Postfachnummer, die verschlossenen Pläne und wann sie zuletzt geändert wurden. Beim Trennen werden deine Pläne dort sofort gelöscht; nur die leere Postfachnummer bleibt bis zu 12 Monate. Pläne, die du löschst, bleiben dort als verschlossene Löschmarke, bis du trennst – damit sie auf keinem Gerät zurückkommen. Ein Postfach, das 12 Monate niemand nutzt, wird ganz gelöscht. Wer deinen Verbindungscode hat, kann deine gespeicherten Pläne sehen – gib ihn nicht weiter.</string>
     <string name="settings_privacy_live_what">Dein Weg und Standort während einer geteilten Tour, verschlüsselt auf dem Handy</string>
     <string name="settings_privacy_live_to">OnPath-Server (Cloudflare, Speicherort EU)</string>
     <string name="settings_privacy_live_when">nur wenn du „Standort teilen“ tippst, bis die Tour endet oder du das Teilen beendest</string>
-    <string name="settings_privacy_live_title">Standort teilen (nur wenn du es einschaltest)</string>
     <string name="settings_privacy_live_text">Teilst du eine Tour, schickt dein Handy während der Tour deinen Weg verschlüsselt an unseren Server (Cloudflare, Speicherort EU). Der Schlüssel steckt nur in dem Link, den du selbst verschickst – der Server kann weder deinen Ort noch deine Route lesen. Er speichert eine zufällige Nummer, die verschlossenen Daten, wann sie kamen, und den Namen, den du für die Seite angibst, ebenfalls verschlüsselt. Wer den Link hat, sieht deine Tour, bis du das Teilen beendest. „Teilen beenden“ löscht alles sofort; sonst löscht der Server die Daten 12 Stunden nach Tourende, spätestens 48 Stunden nach dem letzten Lebenszeichen.</string>
     <string name="settings_nav_voice_test">Stimme testen</string>
     <string name="settings_nav_guide">Hinweise an Abzweigungen</string>
@@ -195,4 +191,26 @@
     <plurals name="settings_sum_offline_areas"><item quantity="one">%1$d Gebiet</item><item quantity="other">%1$d Gebiete</item></plurals>
     <string name="settings_page_legal">Rechtliches &amp; Quellen</string>
     <string name="settings_sum_legal">Website, Impressum, Quellen, Lizenzen</string>
+    <string name="settings_privacy_intro">Kein Konto, keine Werbung, keine Analyse. Deine Touren bleiben auf deinem Handy. Was es verlässt, siehst du hier, nach dem, was du tust.</string>
+    <string name="settings_privacy_auto">Automatisch</string>
+    <string name="settings_privacy_yours">Nur wenn du es auslöst</string>
+    <string name="settings_privacy_more">Außerdem</string>
+    <string name="settings_privacy_act_maps">Karten laden</string>
+    <string name="settings_privacy_act_maps_sum">Das Kartengebiet (etwa 30 × 40 km) an unseren Kartenserver</string>
+    <string name="settings_privacy_act_routing">Routendaten laden</string>
+    <string name="settings_privacy_act_routing_sum">Das Routing-Gebiet (etwa 80 × 110 km) an brouter.de</string>
+    <string name="settings_privacy_act_update">Einmal am Tag nach Updates schauen</string>
+    <string name="settings_privacy_act_update_sum">Eine Versionsanfrage an GitHub</string>
+    <string name="settings_privacy_act_search">Online suchen</string>
+    <string name="settings_privacy_act_search_sum">Suchtext und grobe Position (auf etwa 1 km gerundet) an die Photon-Suche</string>
+    <string name="settings_privacy_act_sync">Mit dem Browser verbinden</string>
+    <string name="settings_privacy_act_sync_sum">Verschlüsselt: deine geplanten Touren und importierten Tracks</string>
+    <string name="settings_privacy_act_live">Standort teilen</string>
+    <string name="settings_privacy_act_live_sum">Verschlüsselt: Track und Standort der laufenden Tour</string>
+    <string name="settings_privacy_act_shared">Einen Ort aus Google Maps teilen</string>
+    <string name="settings_privacy_act_shared_sum">Der Link an Google, die Adresse an die Suche</string>
+    <string name="settings_privacy_act_link">Auf einen Link tippen</string>
+    <string name="settings_privacy_act_link_sum">Die Seite, die du öffnest</string>
+    <string name="settings_privacy_act_diag">Diagnose teilen</string>
+    <string name="settings_privacy_act_diag_sum">An wen du sie schickst</string>
 </resources>
