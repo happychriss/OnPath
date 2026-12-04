@@ -557,7 +557,7 @@ await L.waitForFunction(() => window.__sync.status.folder.key === 'none' && docu
 check(await L.locator('dialog.phone .confirm').count() === 0 && (await status(L)).folder.key === 'none', 'Unpair: no question, the folder closes (Without phone)');
 await L.waitForFunction(() => document.getElementById('phoneStatus')?.textContent?.startsWith('Disconnected. The plans of Pixel 8'), null, { timeout: 10_000 }).catch(() => {}); // CI draws it a moment later
 const quiet = await L.textContent('#phoneStatus');
-check(quiet.startsWith('Disconnected. The plans of Pixel 8'), 'the quiet line says the routes stay ' + quiet);
+check(quiet.startsWith('Disconnected. The planned tours of Pixel 8'), 'the quiet line says the routes stay ' + quiet);
 // old phones' folders stay quietly in this browser (owner 2026-11-12, "like WhatsApp Web"): no "Remove plans of …" lines
 check(await L.locator('dialog.phone .removefolder').count() === 0 && (await status(L)).closed.length === 2
   && (await titles(L, phone.device)).includes('Laptop unsaved'), 'no remove lines for old phones; their folders and plans stay');
