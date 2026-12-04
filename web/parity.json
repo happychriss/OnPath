@@ -3958,6 +3958,10 @@
     "core/src/main/kotlin/com/onpath/app/cells/StoreCommit.kt": {
       "blob": "99f65a06ed5734062e8f4b51d55095ab663ff91b",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/AddressFetch.kt": {
+      "blob": "ed1e61ba39d3462d5ead66f3d5e513effae4f90d",
+      "perf": []
     }
   },
   "refs": {
