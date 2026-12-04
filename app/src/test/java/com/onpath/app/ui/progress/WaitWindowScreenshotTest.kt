@@ -90,6 +90,16 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
 
     @Test fun mapFinishing() = map(MapLoadUi(MapLoadUi.Kind.FINISHING, 91, 8, regions = 2, bytes = 27 * mb, routing = true))
 
+    /**
+     * Several areas, all downloaded, being joined (S10 2026-12-04: it said „0 von 5“): „5 von 5 Kartenbereichen“, the join row
+     * running, then past its time „dauert etwas länger…“.
+     */
+    @Test fun mapJoinMany() = map(MapLoadUi(MapLoadUi.Kind.FINISHING, 93, 12, regions = 5, bytes = 887 * mb, regionsDone = 5,
+        gotBytes = 887 * mb, here = false, route = true, done = setOf(com.onpath.app.domain.LoadStep.PREPARE, com.onpath.app.domain.LoadStep.DOWNLOAD)))
+    @Test fun mapJoinManyLate() = map(MapLoadUi(MapLoadUi.Kind.FINISHING, 97, 0, regions = 5, bytes = 887 * mb, regionsDone = 5,
+        gotBytes = 887 * mb, here = false, route = true, late = true,
+        done = setOf(com.onpath.app.domain.LoadStep.PREPARE, com.onpath.app.domain.LoadStep.DOWNLOAD)))
+
     /** A route of 4 legs: the 3rd runs – the last done, the running one, the next; „prüfen“ comes as the last window. */
     @Test fun route() = shot(points = 5) { Window(routeUi.window, listOf(WaitButton(str(Res.string.common_cancel)) {})) }
 

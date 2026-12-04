@@ -191,13 +191,16 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         val left = countdown.next(if (running && told) TimeLeft.seconds(bar.share, clock.elapsed, stepLeftS) else null, now, paused = !running)
             ?.takeIf { running && told }
         val failed = openStates.filterIsInstance<CellState.Failed>()
+        // past its time: „dauert etwas länger…“ – with several areas too (S10 2026-12-04: a 38 s join stood at „noch etwa
+        // 15 Sekunden“); only from facts ([told]): areas not known yet show no line (8a39c690d, München → Hilden)
         return MapLoadUi(kind, pct, left,
             reason = if (kind == MapLoadUi.Kind.SERVER) openStates.firstNotNullOfOrNull { (it as? CellState.Offline)?.message }
                 else if (kind != MapLoadUi.Kind.FAILED) null else if (!map) RoutingLoads.FAILED_TEXT
                 else if (failed.any { it.retryable }) Txt.s(Res.string.maps_load_failed_retry) else failed.firstOrNull()?.message,
             retryable = kind == MapLoadUi.Kind.FAILED && (!map || failed.any { it.retryable }),
-            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.size - open.size, failed = busy.count { it is CellState.Failed },
-            at = step.takeIf { !running }, late = running && countdown.expired && !many, done = done,
+            // an area counts once downloaded – a join of 38 s showed „0 von 5“ (S10, Chriss 2026-12-04)
+            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.count { c -> st(c).let { ready(it) || it == CellState.Installing } }, failed = busy.count { it is CellState.Failed },
+            at = step.takeIf { !running }, late = running && told && countdown.expired, done = done,
             // both numbers are sizes the server named – never a guess
             gotBytes = (mapGot + rGot).takeIf { sized && map && (!routingSeen || rTotal > 0) },
             building = openStates.any { it is CellState.Queued || it is CellState.Building }).also { last = it }
