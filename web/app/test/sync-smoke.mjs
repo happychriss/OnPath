@@ -846,6 +846,9 @@ const pMc = await showCode(M);
 await pM.pairDirect(pMc.code);
 await M.waitForFunction(() => window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
 await M.click('#closePair').catch(() => {});
+// the pairing's own first round is over (it sends whatever waits at that moment, by design – CI 2026-12-04 runs
+// 47412526101 / 47416429902: the old folder was put in before it ran and went up with it)
+await until(M, async () => (await window.__sync.store.get('sendAfterPair')) == null);
 // an old browser's state: a closed folder of an earlier phone with one tour, beside the open one
 await M.evaluate(async ([code, dev]) => {
   const s = window.__sync, st = s.store, e = s.engine;
