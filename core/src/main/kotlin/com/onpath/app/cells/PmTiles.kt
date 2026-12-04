@@ -148,7 +148,9 @@ object PmTiles {
     /** What [merge] wrote. */
     data class Result(val tiles: Long, val bytes: Long, val minZoom: Int, val maxZoom: Int,
                       /** Data bytes taken from each input (same order as the inputs). */
-                      val bytesPerInput: List<Long>)
+                      val bytesPerInput: List<Long>,
+                      /** Unique tiles copied, and in how many copy calls ([merge]'s maxRun joins neighbours). */
+                      val copies: Int = 0, val copyCalls: Int = 0)
 
     class IncompatibleException(message: String) : IOException(message)
 
@@ -159,9 +161,11 @@ object PmTiles {
      * writes nothing when no tile is kept. [bounds] = [west, south, east, north] for the header (null = from tiles).
      * The caller writes to a temp path and renames (crash safety). [written]: the tile bytes written so far, about every
      * [WRITTEN_STEP] bytes and once at the end (the join-in reports how far it is – owner 2026-11-19).
+     * [maxRun]: tiles that lie one after the other in the same input are copied in one call up to this many bytes (S10
+     * 2026-12-04: ~10⁵ single-tile calls made the join slow); the file is byte for byte the same. 0 = one call per tile.
      */
     fun merge(inputs: List<Input>, out: File, bounds: DoubleArray? = null, metadataJson: String? = null,
-              written: (Long) -> Unit = {}): Result? {
+              maxRun: Long = WRITTEN_STEP, written: (Long) -> Unit = {}): Result? {
         val readers = ArrayList<Reader>()
         try {
             for (i in inputs) readers += Reader(i.file)
@@ -223,20 +227,38 @@ object PmTiles {
                 COMPRESSION_GZIP, first.header.tileCompression, first.header.tileType, minZ, maxZ,
                 e7(b[0]), e7(b[1]), e7(b[2]), e7(b[3]), minZ, e7((b[0] + b[2]) / 2), e7((b[1] + b[3]) / 2))
             out.parentFile?.mkdirs()
+            val runs = runs(copies, maxRun)
             FileOutputStream(out).use { fo ->
                 fo.write(header.bytes()); fo.write(root); fo.write(meta); fo.write(leaves)
                 var w = 0L; var told = 0L
-                for ((idx, srcOff, len) in copies) {
+                for ((idx, srcOff, len) in runs) {
                     readers[idx].copyTo(srcOff, len, fo); w += len
                     if (w - told >= WRITTEN_STEP) { written(w); told = w }
                 }
                 written(w)
                 fo.flush(); fo.fd.sync()
             }
-            return Result(chosen.size.toLong(), out.length(), minZ, maxZ, perInput.toList())
+            return Result(chosen.size.toLong(), out.length(), minZ, maxZ, perInput.toList(), copies.size, runs.size)
         } finally {
             readers.forEach { r -> try { r.close() } catch (e: IOException) { /* expected: closing a read-only file */ } }
         }
+    }
+
+    /**
+     * [copies] (input, source offset, length – in output order) with neighbours joined: the next copy of the same input that
+     * starts where the last one ended goes into the same call while the call stays at most [maxRun] bytes. The bytes written
+     * are the same in the same order.
+     */
+    internal fun runs(copies: List<Triple<Int, Long, Long>>, maxRun: Long): List<Triple<Int, Long, Long>> {
+        if (maxRun <= 0) return copies
+        val out = ArrayList<Triple<Int, Long, Long>>()
+        for (c in copies) {
+            val last = out.lastOrNull()
+            if (last != null && last.first == c.first && last.second + last.third == c.second && last.third + c.third <= maxRun)
+                out[out.size - 1] = Triple(last.first, last.second, last.third + c.third)
+            else out += c
+        }
+        return out
     }
 
     /**

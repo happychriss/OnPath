@@ -23,7 +23,7 @@ class JoinPartsTraceTest {
         val m = CellFixtures.cell(dl, CellId(543, 361), "v1", pois = 500)
         CellStore(data).apply(listOf(CellStore.Download(m, dl)))
         val lines = Problems.events().map { it.message }.filter { it.startsWith("Join part ") }
-        val part = Regex("""Join part (\S+) of g\d{6}: \d+ ms \(merge \d+ ms, verify \d+ ms\), \d+\.\d MB""")
+        val part = Regex("""Join part (\S+) of g\d{6}: \d+ ms \(merge \d+ ms, verify \d+ ms\), \d+\.\d MB, \d+ tiles in \d+ copies""")
         for (f in listOf("base.pmtiles", "pois.geojson", "pois.pmtiles"))
             assertTrue("no line for $f in $lines", lines.any { it.startsWith("Join part $f ") })
         assertTrue(lines.toString(), lines.filter { it.contains(".pmtiles") && it.startsWith("Join part ") && !it.contains("pois.") }

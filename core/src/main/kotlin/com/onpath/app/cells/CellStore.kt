@@ -52,6 +52,8 @@ class CellStore(
 ) {
     /** Tests only: runs after the generation folders were listed and before they are read (a clean-up racing a reader). */
     var afterList: ((List<String>) -> Unit)? = null
+    /** Tests only: the tile layers' copy run ([PmTiles.merge] maxRun); 0 = the old writer, one call per tile. */
+    var tileRun: Long = PmTiles.WRITTEN_STEP
     val root = File(dataDir, "cells")
     private val poiJoin = PoiTilesJoin(dataDir)
     val storeDir = File(root, "store")
@@ -313,13 +315,13 @@ class CellStore(
                 val bounds = boundsOf(allIds, inputs.zip(owners).filter { it.second == null && it.first.file.parentFile == dataDir }.map { it.first.file })
                 val piece = inputs.sumOf { it.file.length() }
                 val m0 = System.currentTimeMillis()
-                val r = try { PmTiles.merge(inputs, out, bounds, mergedMetadata(inputs.map { it.file })) { w -> tell(minOf(w, piece)) } }
+                val r = try { PmTiles.merge(inputs, out, bounds, mergedMetadata(inputs.map { it.file }), tileRun) { w -> tell(minOf(w, piece)) } }
                 catch (e: PmTiles.IncompatibleException) { throw StoreException(Txt.s(Res.string.maps_err_store_incompatible), IOException(n, e)) }
                 inPieces += piece; tell(0)
                 if (r == null) continue
                 val v0 = System.currentTimeMillis()
                 files[n] = PmTiles.verify(out).let { out.length() }
-                part(n, final.name, v0 - m0, System.currentTimeMillis() - v0, out.length())
+                part(n, final.name, v0 - m0, System.currentTimeMillis() - v0, out.length(), "${r.copies} tiles in ${r.copyCalls} copies")
                 r.bytesPerInput.forEachIndexed { i, b -> owners[i]?.let { c -> bytes.getOrPut(c) { HashMap() }[n] = b } }
             }
             // POIs: same ownership, by point
@@ -682,9 +684,10 @@ class CellStore(
         }))
 
     /** One part of a join in the event log (captain 2026-12-04): its time ([verifyMs] for a tile layer) and its size. */
-    private fun part(name: String, gen: String, ms: Long, verifyMs: Long?, bytes: Long) =
+    private fun part(name: String, gen: String, ms: Long, verifyMs: Long?, bytes: Long, more: String? = null) =
         Problems.trace("cells", "Join part $name of $gen: ${ms + (verifyMs ?: 0)} ms" +
-            (verifyMs?.let { " (merge $ms ms, verify $it ms)" } ?: "") + ", " + "%.1f".format(java.util.Locale.ROOT, bytes / MB.toDouble()) + " MB")
+            (verifyMs?.let { " (merge $ms ms, verify $it ms)" } ?: "") + ", " + "%.1f".format(java.util.Locale.ROOT, bytes / MB.toDouble()) + " MB" +
+            (more?.let { ", $it" } ?: ""))
 
     companion object {
         /** Generation number of a store folder ("…/cells/store/g000007" → 7), null for any other folder (data folder). */
