@@ -61,7 +61,7 @@ data class CellId(val x: Int, val y: Int, val z: Int = Z) : Comparable<CellId> {
 
         fun at(lat: Double, lon: Double): CellId? {
             val c = last
-            if (c != null && lat > south && lat <= north) {
+            if (c != null && !lon.isNaN() && lat > south && lat <= north) {
                 val l = ((lon + 180.0) % 360.0 + 360.0) % 360.0
                 if (floor(l / 360.0 * CellId.N).toInt().coerceIn(0, CellId.N - 1) == c.x) return c
             }

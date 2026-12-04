@@ -41,4 +41,10 @@ class CellFinderTest {
 
     @Test fun theOddPoints() = same(listOf(47.0 to 11.0, Double.NaN to 11.0, 47.0 to Double.NaN, 85.0511 to 0.0, 85.05 to 0.0,
         -85.0511 to 0.0, -85.05 to 0.0, 47.0 to 180.0, 47.0 to -180.0, 47.0 to 179.99999, 47.0 to 540.0, 90.0 to 0.0, 47.0 to 11.0))
+
+    /** Captain 2026-12-04: a remembered cell with x = 0, then lon = NaN – floor(NaN) is 0, the oracle says null. */
+    @Test fun nanLonAfterACellWithXZero() {
+        val west = CellId.lonOf(0) + 0.01
+        same(listOf(47.0 to west, 47.0 to Double.NaN, 47.0 to west, 47.0 to Double.POSITIVE_INFINITY, 47.0 to west))
+    }
 }
