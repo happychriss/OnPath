@@ -167,18 +167,13 @@ class RoutesFlowPropertyTest {
                 }
                 Op.TOUR -> {
                     recording = !recording
-                    // "Los geht's" with a loaded saved route changed since (owner 2026-11-07): the route is updated in
-                    // place, its version before goes under Zuletzt – no "Name (2)"
+                    // "Los geht's" with a loaded saved route changed since (Chriss 2026-12-03, option A): the saved route stays
+                    // as it was saved – nothing is written here, nothing goes under Entwurf
                     val saved = store.rows[linkedId]
                     if (recording && saved != null && !saved.draft && saved.deletedMs == null && live.size >= 2 && unsaved) {
-                        val old = RoutesState.keyOf(saved)
-                        store.rows[linkedId] = saved.copy(waypoints = live.map { GpxWaypoint(it.first, it.second, null) })
-                        replaced(-1L, live)
-                        routes.afterSaved(linkedId, -1L, live) // overwriteSaved: no draft keeps the route's new points
-                        routes.keepReplaced(old) { store.insert(TourKind.PLANNED, old, draft = true) }?.let { keptDrafts += it }
-                        assertTrue("the version before is under Zuletzt",
-                            store.listTours().any { RoutesState.keyOf(it) == old })
-                        linkedKey = live; overwrites++
+                        val before = RoutesState.keyOf(saved)
+                        assertEquals("the saved route stays as it was saved", before, RoutesState.keyOf(store.rows.getValue(linkedId)))
+                        overwrites++
                     }
                 }
                 Op.OPEN_CLOSE -> if (routes.open) {
@@ -263,7 +258,7 @@ class RoutesFlowPropertyTest {
         // loaded while another plan takes its place and back when it leaves unchanged
         assertEquals("the draft limit is reached", Drafts.MAX, maxDrafts)
         assertTrue(saves > 100); assertTrue(loadsDuringTour > 100)
-        assertTrue("a changed saved route is started and updated in place ($overwrites)", overwrites > 50)
+        assertTrue("a changed saved route is started and stays as it was ($overwrites)", overwrites > 50)
         assertTrue("a displaced draft comes back out of the bin ($displacedBack)", displacedBack > 20)
         val ms = (System.nanoTime() - t0) / 1_000_000
         assertTrue("fast ($ms ms)", ms < 5_000)
@@ -507,20 +502,6 @@ class RoutesFlowPropertyTest {
         assertNotNull("a night set is a change too", r.keepDraft(key, unsaved = true, days = night) {
             store.insert(TourKind.PLANNED, key, draft = true).also { store.rows[it] = store.rows.getValue(it).copy(days = night) } })
         assertNull("…and that plan twice is one draft", r.keepDraft(key, unsaved = true, days = night) { error("no insert") })
-    }
-
-    /** Owner 2026-11-07: "Los geht's" with a changed saved route updates it; the version before is kept under Zuletzt. */
-    @Test fun aChangedSavedRouteStartedKeepsItsVersionBeforeUnderZuletzt() {
-        val store = FakeStore(); val r = RoutesState(store)
-        val old = listOf(0.0 to 0.0, 0.01 to 0.01); val new = old + (0.02 to 0.02)
-        val id = store.insert(TourKind.PLANNED, old, draft = false)
-        assertNull("before the update the old points are the route's: no draft", r.keepReplaced(old) { error("no insert") })
-        store.rows[id] = store.rows.getValue(id).copy(waypoints = new.map { GpxWaypoint(it.first, it.second, null) })
-        r.afterSaved(id, -1L, new)
-        assertTrue(r.keepReplaced(old) { store.insert(TourKind.PLANNED, old, draft = true) } != null)
-        val list = store.listTours()
-        assertEquals("one route, updated in place", listOf(new), list.filter { !it.draft }.map(RoutesState::keyOf))
-        assertEquals("its version before under Zuletzt", listOf(old), list.filter { it.draft }.map(RoutesState::keyOf))
     }
 
     @Test fun theSamePointsTwiceMakeOneDraft() {

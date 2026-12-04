@@ -87,8 +87,11 @@ class LeavingPlan(
 interface Recent {
     /** The plan goes under Zuletzt; the id of the entry it updated, else null. */
     fun keep(plan: LeavingPlan, why: String): Long?
-    /** The version of a saved route that a tour start replaced. */
-    fun keepReplaced(old: Tour, segments: List<List<TrackPoint>>)
+    /**
+     * Unused since Chriss 2026-12-03 (a tour start never replaces a saved route): kept with an empty body only for the planner's
+     * stub (`WebTrackToPlan`) until the HP thread takes it out (backlog).
+     */
+    fun keepReplaced(old: Tour, segments: List<List<TrackPoint>>) = Unit
 }
 
 /**
@@ -420,16 +423,15 @@ open class SaveState(
     /**
      * "Los geht's" with a plan that was never saved (owner 2026-11-06: the tour and the plan are two things – like Komoot,
      * the plan is in My routes → Planned from the start, so the end of the tour never has to ask about it): saved at once
-     * under the name the Save dialog would propose, no dialog. A saved plan changed since updates that route in place, like
-     * ☰ Plan speichern (owner 2026-11-07: no "Name (2)" copies) – its version before goes under Zuletzt
-     * ([updateSavedAtStart]). Renaming / deleting: My routes.
+     * under the name the Save dialog would propose, no dialog. A saved route changed since stays as it was saved (Chriss
+     * 2026-12-03, option A: Geplant changes only by saving – the tour keeps what was walked in `tour_plan`). Renaming /
+     * deleting: My routes.
      */
     fun atTourStart() {
         val pts = plan.points.toList()
         val draft = linkedDraft
         val how = PlanAutoSave.atStart(pts.size, plan.unsaved, currentSaveMode() == SaveMode.OVERWRITE, draft != null)
         if (how == PlanAutoSave.AtStart.NOTHING || saving) return
-        if (how == PlanAutoSave.AtStart.SAVE_OVERWRITE) { updateSavedAtStart(pts); return }
         saving = true
         val r = host.route
         val dated = host.datedName()
@@ -450,24 +452,6 @@ open class SaveState(
                 save(RouteRules.newRouteName(proposed, dated, taken))
                 wentOn = true
             }
-        }
-    }
-
-    /**
-     * "Los geht's" with a loaded saved route changed since (owner 2026-11-07): the route is updated in place under its
-     * name ([overwriteSaved], the same write as ☰ Plan speichern), then its version before – read first – is kept under
-     * Zuletzt ([com.onpath.app.ui.routes.RoutesState.keepReplaced]), so nothing is lost and no "Name (2)" appears.
-     */
-    private fun updateSavedAtStart(pts: List<GeoPoint>) {
-        val id = plan.savedId
-        val name = plan.savedName ?: return
-        background.run("updateSavedAtStart", {
-            runCatching { store.getTour(id)?.let { it to store.loadSegments(id) } }
-                .onFailure { Problems.warn("db", "The saved route's version before the tour start not read – not kept under Zuletzt", it) }
-                .getOrNull()
-        }) { before ->
-            Problems.trace("plan", "Plan saved at the tour start as \"$name\" (save_overwrite, ${pts.size} points)")
-            overwriteSaved(name) { before?.let { (old, segments) -> recent.keepReplaced(old, segments) } }
         }
     }
 }

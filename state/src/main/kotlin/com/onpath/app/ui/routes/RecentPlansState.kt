@@ -58,7 +58,7 @@ interface RecentPlansPorts {
 
 /**
  * "Zuletzt" and the recycle bin as the user's actions: a plan that leaves the map is kept under Zuletzt
- * ([keep]), the version of a saved route a tour start replaced too ([keepReplaced]); Zuletzt → Speichern / Löschen
+ * ([keep]); Zuletzt → Speichern / Löschen
  * ([saveDraft], [deleteDraft]); the recycle bin's list, Restore and Delete now ([bin], [openBin], [restore],
  * [deleteForever]); the one clean-up after the one-plan rule ([trimOnce]). The rules (which plan holds the place, what
  * goes to the bin) stay in [RoutesState]; here are the order of the writes, the background work and the side effects.
@@ -125,23 +125,6 @@ open class RecentPlansState(
             }
         }
         return id.takeIf { updated }
-    }
-
-    /** The version of a saved route that a tour start just replaced: under Zuletzt with its name, line and points. */
-    override fun keepReplaced(old: Tour, segments: List<List<TrackPoint>>) {
-        val key = RoutesState.keyOf(old)
-        background.run("keepReplacedVersion", {
-            runCatching {
-                routes.keepReplaced(key) {
-                    host.insertDraft(DraftRow(old.name, old.activity, old.sac, old.distanceM, old.ascentM, old.descentM,
-                        old.durationS, segments, old.waypoints, old.pinned, old.difficulty, old.days, old.anchors, old.trails))
-                }
-            }.onFailure { Problems.error("db", "The saved route's version before the tour start could not be kept under Zuletzt", it) }
-                .getOrNull()
-        }) { id ->
-            if (id != null) { Problems.trace("plan", "Version before the tour start kept under Zuletzt: \"${old.name}\", ${key.size} points"); host.refreshTours() }
-            else Problems.trace("plan", "Version before the tour start not added to Zuletzt: these points are there already (a saved route or a draft)")
-        }
     }
 
     /** My routes → Zuletzt → Speichern: the plan becomes saved (backup, browser sync); it shows "✓ Gerade gespeichert". */

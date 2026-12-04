@@ -175,7 +175,8 @@ class TourEndFlowTest {
         override fun tourChanged(id: Long) { log += "tourChanged($id) ${threadOf()} [box=${ctl.finishedTour?.id}]" }
         override fun clearInterruptedNote() { assertMain("clearInterruptedNote"); log += "clearInterruptedNote [unfinished=${ctl.unfinished?.id}]" }
         override val planPoints: Int get() = this@TourEndFlowTest.planPoints
-        override fun clearPlan() { assertMain("clearPlan"); log += "clearPlan [arrival=${ctl.arrivalAsk} note=${ctl.newPlanNote != null}]" }
+        override val planPointList: List<com.onpath.app.routing.GeoPoint> get() = emptyList()
+        override fun clearPlan(keepDraft: Boolean) { assertMain("clearPlan"); log += "clearPlan [arrival=${ctl.arrivalAsk} note=${ctl.newPlanNote != null}]" }
         override var routeBackAsk: Boolean
             get() = routeBack
             set(v) { assertMain("routeBackAsk"); routeBack = v }

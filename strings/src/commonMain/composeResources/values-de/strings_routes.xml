@@ -63,7 +63,7 @@
     <string name="routes_saved_open">In Meine Touren ›</string>
     <string name="routes_short_recording_title">Kurze Aufzeichnung (%1$s)</string>
     <string name="routes_short_recording_text">In den Papierkorb gelegt. %1$d Tage lang wiederherstellbar.</string>
-    <string name="routes_section_recent">Zuletzt</string>
+    <string name="routes_section_recent">Entwurf</string>
     <string name="routes_section_saved">Gespeichert</string>
     <string name="routes_only">nur %1$s</string>
     <plurals name="routes_more_with">

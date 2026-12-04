@@ -422,7 +422,7 @@ fun RoutesScreen(
             val tabbed = remember(tours, tab) { RoutesTab.filter(tours, tab) }
             // Zuletzt – the plan worked on – shows whatever the filters (owner 2026-11-13: „keine Zuletzt-Route mehr,
             // obwohl ich gerade geplant habe“); Favoriten and the activity filter apply to the sections below
-            val recent = if (tab == RoutesTab.PLANNED) LivePlanRows.of(live, tabbed.filter { it.draft }, tabbed.filter { !it.draft }, recentId)
+            val recent = if (tab == RoutesTab.PLANNED) LivePlanRows.of(live, tabbed.filter { it.draft }, tabbed.filter { !it.draft }, recentId, showSaved = false)
                 else RecentRow.NONE
             val liveName = live?.name ?: str(Res.string.routes_live_name)
             // the row goes through the search like every other

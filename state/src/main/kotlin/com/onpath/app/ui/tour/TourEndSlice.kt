@@ -9,6 +9,7 @@ import com.onpath.app.debug.launchSafe
 import com.onpath.app.domain.AppMode
 import com.onpath.app.recording.RecordingClient
 import com.onpath.app.routing.Activity
+import com.onpath.app.routing.GeoPoint
 import com.onpath.app.time.TourTimes
 import com.onpath.app.ui.EndAsk
 import com.onpath.app.ui.NoticeKind
@@ -56,8 +57,13 @@ interface TourEndHost {
     fun clearInterruptedNote()
     /** How many points the plan has. */
     val planPoints: Int
-    /** The plan goes the one clear way ("Neu planen", [com.onpath.app.ui.plan.PlanEditSlice.clearPlan]). */
-    fun clearPlan()
+    /** The plan's points now (the tour's end compares them with the tour's copy of the plan it followed). */
+    val planPointList: List<GeoPoint>
+    /**
+     * The plan goes the one clear way ("Neu planen", [com.onpath.app.ui.plan.PlanEditSlice.clearPlan]); [keepDraft] false = it is
+     * not kept under Entwurf (it is with the ended tour already).
+     */
+    fun clearPlan(keepDraft: Boolean)
     /** "Route back to the start?" is asked ([com.onpath.app.ui.plan.PlanEditSlice.routeBackAsk]). */
     var routeBackAsk: Boolean
     /** The plan panel's size ([com.onpath.app.ui.plan.PlanEditSlice.planSize]). */
@@ -138,7 +144,8 @@ class TourEndSlice(
         // Löschen chosen → the bin; else a short recording (owner 2026-11-12: never got away from its start,
         // no ride part) → the bin with the box "Kurze Aufzeichnung" and Rückgängig; else the saved box.
         // A tour not found or not readable is never "short" – a doubt keeps the tour.
-        when (tour.finishedOutcome(short = done != null && isShortRecording(done))) {
+        val outcome = tour.finishedOutcome(short = done != null && isShortRecording(done))
+        when (outcome) {
             TourController.Finished.DELETED -> {
                 tour.closeFinished()
                 if (!binFinishedTour(id)) sayError(Txt.s(Res.string.msg_track_delete_failed_here), NoticePlace.MAP)
@@ -158,31 +165,39 @@ class TourEndSlice(
                 parts.forEach { p -> guarded("reading part $p", null as Tour?) { withContext(io) { tours.getTour(p) } }?.let { host.nameRecordedTour(it) } }
             }
         }
-        endTail()
+        // the plan walked is with the tour (its copy in tour_plan, saved or in the recycle bin with it): not under Entwurf as well
+        // (Chriss 2026-12-03, option A); a short recording, an unread copy or a plan changed after it was followed: as before
+        val withTour = outcome != TourController.Finished.SHORT && host.planPointList.size >= 2 &&
+            guarded("reading the plan copy of tour $id", false) {
+                withContext(io) { planIsWithTour(tours.getTourPlan(id)?.waypoints?.map { it.lat to it.lon }, host.planPointList.map { it.lat to it.lon }) }
+            }
+        endTail(keepDraft = !withTour)
     }
 
     /** What follows every end, whatever the reads said (the old tail of the collector): each step alone guarded. */
-    private fun endTail() {
+    private fun endTail(keepDraft: Boolean = true) {
         guarded("refreshing the list", Unit) { host.refreshTours() }
         guarded("clearing the followed line", Unit) { host.clearFollow() }
         // a demo ride ends with its tour: no "DEMO" / "Sim" left on the map (the recording is closed – no jump into it)
         guarded("ending the demo", Unit) { host.demoEndedWithTour() }
         guarded("leaving Navigate", Unit) { host.enterMode(AppMode.PLAN) }
         guarded("closing the boxes", Unit) { tour.afterFinished() } // no arrival box, no "Neuer Plan" line of the old tour
-        guarded("the end of the plan", Unit) { afterTourEnded() }
+        guarded("the end of the plan", Unit) { afterTourEnded(keepDraft) }
     }
 
     /**
      * The tour has ended – saved or deleted, from the end sheet, the ride summary or the arrival box (owner 2026-11-07:
      * "Tour beenden" → the track is saved, the plan is saved as always, and the app is back at the start as after
-     * "✕ Neu planen"): the plan goes the one clear way ([TourEndHost.clearPlan]) – a plan saved as it is (at "Los geht's" or by
-     * Save) stays in My routes, one changed on the way goes under Zuletzt ([SaveSlice.keepAsDraft]), one Undo brings it back on the
-     * map; the empty sheet shows its guide. The tour and the plan stay two things (owner 2026-11-06): nothing about the
+     * "✕ Neu planen"): the plan goes the one clear way ([TourEndHost.clearPlan]) – the plan walked is with the tour (its copy
+     * in `tour_plan`, Chriss 2026-12-03 option A: Entwurf has only what was dropped), so it does not go under Entwurf; a plan
+     * that is not the tour's copy (a short recording, changed after it was followed) goes under Entwurf as before
+     * ([SaveSlice.keepAsDraft]); one Undo brings it back on the map; the empty sheet shows its guide. The tour and the plan stay two things (owner 2026-11-06): nothing about the
      * plan is asked at the end.
      */
-    private fun afterTourEnded() {
-        Problems.trace("tour", "Tour ended: back to the start – the plan (${host.planPoints} points) goes the \"Neu planen\" way")
-        guarded("clearing the plan", Unit) { host.clearPlan() }
+    private fun afterTourEnded(keepDraft: Boolean) {
+        Problems.trace("tour", "Tour ended: back to the start – the plan (${host.planPoints} points) goes the \"Neu planen\" way" +
+            if (keepDraft) "" else ", not under Entwurf: it is with the tour")
+        guarded("clearing the plan", Unit) { host.clearPlan(keepDraft) }
         guarded("resetting the guidance flag", Unit) { host.endGuidanceFlag() } // nothing of the ended tour is resumed by the next plan
         guarded("starting the map picture", Unit) { host.kickThumbs() } // the ended tour's map picture: in the background, the tour is saved already
     }
@@ -412,3 +427,10 @@ class TourEndSlice(
         tour.stop()
     }
 }
+
+/**
+ * The plan on the map is the one the ended tour keeps ([copy] = the waypoints of its `tour_plan` row, null = none): same points
+ * in the same order. Then the end does not put it under Entwurf as well (Chriss 2026-12-03, option A). Pure.
+ */
+internal fun planIsWithTour(copy: List<Pair<Double, Double>>?, plan: List<Pair<Double, Double>>): Boolean =
+    copy != null && plan.size >= 2 && copy == plan

@@ -67,7 +67,7 @@ const recentNames = async () => {
   const names = await page.evaluate(() => {
     const out = []; let heads = 0, cur = null;
     for (const li of document.querySelectorAll('#planList > li')) {
-      if (li.classList.contains('sectionhead')) { heads++; cur = heads === 1 && li.textContent === 'RECENT' ? 'recent' : 'saved'; continue; }
+      if (li.classList.contains('sectionhead')) { heads++; cur = heads === 1 && li.textContent === 'DRAFT' ? 'recent' : 'saved'; continue; }
       if (cur === 'recent' && li.classList.contains('tourrow')) out.push(li.querySelector('.name')?.textContent);
     }
     return out;

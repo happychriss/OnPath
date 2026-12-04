@@ -180,23 +180,23 @@ enum class LinkOpen { AFTER_TOUR, ASK_FIRST, NOW }
 
 /**
  * The plan at "Los geht's" (owner 2026-11-06: the tour and the plan are two things – the end of a tour never asks about
- * the plan; pure). A plan never saved is saved at the start; a saved plan changed since is updated in place.
+ * the plan; pure). A plan never saved is saved at the start; a saved route is never changed by the start (Chriss 2026-12-03).
  */
 object PlanAutoSave {
-    enum class AtStart { NOTHING, SAVE_NEW, SAVE_OVERWRITE }
+    enum class AtStart { NOTHING, SAVE_NEW }
 
     /**
      * "Los geht's" (owner 2026-11-06, like Komoot: what you ride is under Planned): [points] plan points; [unsaved] the plan
      * differs from what is stored; [changesASavedPlan] it belongs to a saved route; [fromDraft] it was loaded from
-     * "Zuletzt". A plan from Zuletzt is saved (changed or not); a never-saved plan is saved; a saved plan changed since
-     * updates that route in place like ☰ Plan speichern (owner 2026-11-07: no "Name (2)" copies) – its version before
-     * goes under Zuletzt (`RoutesState.keepReplaced` in ui/routes); a saved plan as it is: nothing.
+     * Entwurf. A plan from Entwurf is saved (changed or not); a never-saved plan is saved; a saved route – changed since or
+     * not – stays as it was saved (Chriss 2026-12-03 22:30–22:37, option A: Geplant changes only by saving; what was walked
+     * is the tour's copy in `tour_plan`; the overwrite of 2026-11-07 is gone).
      */
     fun atStart(points: Int, unsaved: Boolean, changesASavedPlan: Boolean, fromDraft: Boolean = false): AtStart = when {
         points < 2 -> AtStart.NOTHING
         fromDraft -> AtStart.SAVE_NEW
         !unsaved -> AtStart.NOTHING
-        changesASavedPlan -> AtStart.SAVE_OVERWRITE
+        changesASavedPlan -> AtStart.NOTHING
         else -> AtStart.SAVE_NEW
     }
 }

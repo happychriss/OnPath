@@ -82,7 +82,7 @@ const sections = () => page.evaluate(() => {
   const out = { recent: [], saved: [], heads: [] };
   let cur = null;
   for (const li of document.querySelectorAll('#planList > li')) {
-    if (li.classList.contains('sectionhead')) { out.heads.push(li.textContent); cur = out.heads.length === 1 && li.textContent === 'RECENT' ? 'recent' : 'saved'; continue; }
+    if (li.classList.contains('sectionhead')) { out.heads.push(li.textContent); cur = out.heads.length === 1 && li.textContent === 'DRAFT' ? 'recent' : 'saved'; continue; }
     if (!li.classList.contains('tourrow')) continue;
     (out[cur ?? 'saved']).push({ name: li.querySelector('.name')?.textContent, tags: [...li.querySelectorAll('.tag')].map((t) => t.textContent),
       live: li.dataset.live === '1', draft: li.classList.contains('draft'), chev: !!li.querySelector('.chev'), save: !!li.querySelector('.r-save'), more: !!li.querySelector('.more') });
