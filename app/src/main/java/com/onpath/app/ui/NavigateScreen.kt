@@ -1141,7 +1141,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
             onActivity = vm.activityCheckSlice::openActivityCheck, onChooseActivity = vm.activityCheckSlice::chooseActivity, onKeepActivity = vm.activityCheckSlice::closeActivityCheck,
             onHikeLevel = vm.activityCheckSlice::chooseHikeLevel,
             onProfileScrub = vm.map::navScrub, onProfileRelease = vm.map::navScrubEnd,
-            download = bg, onDownload = { vm.mapData.downloadDetailsOpen = true },
+            download = null, onDownload = { vm.mapData.downloadDetailsOpen = true }, // the offline sign over the scale says it (Chriss 2026-12-04, A)
             onBattery = { answerBattery(vm, rec?.tourId, it) }, onBatterySaving = vm.settingsSlice::openSettingsOnTheWay,
             error = vm.notices.errorCard, onErrorOk = { vm.notices.errorCard = null }, onCover = onCover,
             sim = if (!vm.settingsSlice.devToolsShown) null else { {

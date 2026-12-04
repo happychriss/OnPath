@@ -17,12 +17,10 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * PICTURES ONLY (captain 2026-12-03, Chriss 22:02–22:06 „ein Zeichen überall … damit das Navigationsmenü ruhig aussieht“):
- * the Plan's offline sign in the navigation, three places for Chriss to choose. A: bottom left over
- * „© OpenStreetMap · OpenMapTiles“. B: one small line in the status card. C: like A, but only when it is not
- * „Offline verfügbar“ (loading / incomplete) – nothing in the good case. Each in the states ready / loading / incomplete,
- * and with the card's bar open and paused. Today's navigation shows only the download ring under the status card
- * ([BackgroundDownloadChip]); it is left out here (the sign replaces it).
+ * The offline sign in the navigation (Chriss 2026-12-04 „offline A ist gewählt“): the Plan's sign ([OfflineSignSlot]) bottom
+ * left over the scale and „© OpenStreetMap · OpenMapTiles“, always there – ready (grey ✓), loading (orange with the ring),
+ * incomplete (amber); with the card's bar open, paused and „Akku sparen“. The download ring under the status card is gone
+ * in the navigation (one wait sign).
  */
 abstract class NavOfflineSignShots(private val locale: Locale, fontScale: Float) {
     @get:Rule val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_8.copy(fontScale = fontScale), showSystemUi = false)
@@ -33,42 +31,28 @@ abstract class NavOfflineSignShots(private val locale: Locale, fontScale: Float)
     private val walking = NavUi(toGo = ToGo(7_420.0, 512.0, 2.9 * 3600, 12.0, descentM = 310.0), recordedM = 5_320.0,
         elapsedS = 5025, activity = Activity.HIKE, arriveAt = "16:40")
 
-    @Composable private fun Sign(st: OfflineReady.State) = when (st) {
-        OfflineReady.State.LOADING -> MapBackgroundLabel(MapBackground.Label(OfflineReady.pillWord(st), MapBackground.Look.ORANGE, turning = true, opens = true), {}, still = 0.35f)
-        else -> OfflineStateLabel(st) {}
-    }
+    @Composable private fun Sign(st: OfflineReady.State) = OfflineSignSlot(st, {}, null, {},
+        if (st == OfflineReady.State.LOADING) ({ MapBackgroundLabel(MapBackground.label(st, null, trip = false, notice = false)!!, {}, still = 0.35f) }) else null)
 
-    private fun shot(st: OfflineReady.State, place: Char, nav: NavUi = walking, open: Boolean = false) = paparazzi.snapshot {
+    private fun shot(st: OfflineReady.State, nav: NavUi = walking, open: Boolean = false) = paparazzi.snapshot {
         OnPathTheme {
             Box(Modifier.fillMaxSize()) {
                 MapPlaceholder(Modifier.fillMaxSize())
-                val inA = place == 'A' || place == 'C' && st != OfflineReady.State.READY
-                val shown = if (place == 'B') nav.copy(routeNote = OfflineReady.pillWord(st)) else nav
                 Box(Modifier.fillMaxSize().padding(top = 32.dp)) {
-                    NavigateOverlay(shown, actionsOpen = open, onSlideToPlan = {}, footer = {
-                        MapFooter("200 m" to 60.dp, fabsLift = NAV_FABS_LIFT, above = if (inA) ({ Sign(st) }) else null) {}
+                    NavigateOverlay(nav, actionsOpen = open, onSlideToPlan = {}, footer = {
+                        MapFooter("200 m" to 60.dp, fabsLift = NAV_FABS_LIFT, above = { Sign(st) }) {}
                     })
                 }
             }
         }
     }
 
-    @Test fun aReady() = shot(OfflineReady.State.READY, 'A')
-    @Test fun aLoading() = shot(OfflineReady.State.LOADING, 'A')
-    @Test fun aMissing() = shot(OfflineReady.State.MISSING, 'A')
-    @Test fun aLoadingOpen() = shot(OfflineReady.State.LOADING, 'A', open = true)
-    @Test fun aLoadingPaused() = shot(OfflineReady.State.LOADING, 'A', walking.copy(paused = true))
-    @Test fun aLoadingSaving() = shot(OfflineReady.State.LOADING, 'A', walking.copy(batterySaving = true))
-    @Test fun bReady() = shot(OfflineReady.State.READY, 'B')
-    @Test fun bLoading() = shot(OfflineReady.State.LOADING, 'B')
-    @Test fun bMissing() = shot(OfflineReady.State.MISSING, 'B')
-    @Test fun bLoadingOpen() = shot(OfflineReady.State.LOADING, 'B', open = true)
-    @Test fun bLoadingPaused() = shot(OfflineReady.State.LOADING, 'B', walking.copy(paused = true))
-    @Test fun cReady() = shot(OfflineReady.State.READY, 'C')
-    @Test fun cLoading() = shot(OfflineReady.State.LOADING, 'C')
-    @Test fun cMissing() = shot(OfflineReady.State.MISSING, 'C')
-    @Test fun cLoadingOpen() = shot(OfflineReady.State.LOADING, 'C', open = true)
-    @Test fun cLoadingPaused() = shot(OfflineReady.State.LOADING, 'C', walking.copy(paused = true))
+    @Test fun ready() = shot(OfflineReady.State.READY)
+    @Test fun loading() = shot(OfflineReady.State.LOADING)
+    @Test fun incomplete() = shot(OfflineReady.State.MISSING)
+    @Test fun loadingBarOpen() = shot(OfflineReady.State.LOADING, open = true)
+    @Test fun loadingPaused() = shot(OfflineReady.State.LOADING, walking.copy(paused = true))
+    @Test fun loadingBatterySaving() = shot(OfflineReady.State.LOADING, walking.copy(batterySaving = true))
 }
 
 class NavOfflineSignGermanTest : NavOfflineSignShots(Locale.GERMANY, 1f)

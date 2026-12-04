@@ -73,7 +73,7 @@ fun MapFooter(scale: Pair<String, Dp>?, onCredits: () -> Unit = {}, demo: Boolea
               credits: Boolean = true,
               /** Navigate: the map buttons sit this much higher than the scale, closer to the thumb (owner 2026-11-27). */
               fabsLift: Dp = 0.dp,
-              /** Navigate, pictures 2026-12-03 (captain, places A / C): a sign above the scale, over the credit; null = none. */
+              /** Navigate (Chriss 2026-12-04, place A): the offline sign above the scale, over the credit ([OfflineSignSlot]); null = none. */
               above: (@Composable () -> Unit)? = null,
               fabs: @Composable ColumnScope.() -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.Bottom) {
@@ -423,7 +423,7 @@ internal fun MapCreditTop(cam: MapCameraState, demo: Boolean, onCredits: () -> U
                           label: (@Composable () -> Unit)? = null) {
     Column(modifier, horizontalAlignment = Alignment.End) {
         // quiet while all is there (Apple: the normal state quiet, the exception visible) – amber when incomplete
-        if (label != null) label() else if (trip != null) TripMapsLabel(trip, onTripMobile, onOffline) else offline?.let { OfflineStateLabel(it, onOffline) }
+        OfflineSignSlot(offline, onOffline, trip, onTripMobile, label)
         val d = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(d.density, minOf(d.fontScale, CREDIT_MAX_FONT))) {
             Text(MAP_CREDIT, style = MaterialTheme.typography.labelSmall, color = Color(0xFF333333), maxLines = 2,
@@ -438,6 +438,17 @@ internal fun MapCreditTop(cam: MapCameraState, demo: Boolean, onCredits: () -> U
             cam.scale?.let { (label, width) -> ScaleBar(label, width) }
         }
     }
+}
+
+/**
+ * The ONE offline sign (Plan top right, Navigate bottom left over the scale – Chriss 2026-12-04 „offline A“): what loads in
+ * the background ([label], orange), else the trip's maps, else the route's own state ([OfflineStateLabel]). Same words,
+ * colours and rules in both modes.
+ */
+@Composable
+internal fun OfflineSignSlot(offline: com.onpath.app.domain.OfflineReady.State?, onOffline: () -> Unit,
+                             trip: com.onpath.app.ui.plan.TripMaps.Ui?, onTripMobile: () -> Unit, label: (@Composable () -> Unit)?) {
+    if (label != null) label() else if (trip != null) TripMapsLabel(trip, onTripMobile, onOffline) else offline?.let { OfflineStateLabel(it, onOffline) }
 }
 
 /** The route's offline state as Plan shows it beside the credit: „Offline verfügbar ✓“ / amber when incomplete. */
