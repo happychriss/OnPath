@@ -19,7 +19,7 @@ export type Why = 'here' | 'planned' | 'searched';
 type Reason = 'point' | 'near' | 'corridor';
 type State =
   | { s: 'requested' } | { s: 'queued'; eta?: number } | { s: 'building'; progress: number; eta?: number }
-  | { s: 'ready' } | { s: 'failed'; reason: string } | { s: 'offline'; message: string };
+  | { s: 'ready' } | { s: 'failed'; reason: string; retry: boolean } | { s: 'offline'; message: string };
 export type MapTexts = Record<string, string | { one: string | null; other: string }>;
 
 const CELL_Z = 10;
@@ -199,7 +199,7 @@ export class MapAreas {
     }
     if (!r.ok) { // 400: a bug on our side – said once, not retried
       console.error(`map areas: ${kind} refused (HTTP ${r.status}): ${(await r.text()).slice(0, 200)}`);
-      for (const id of ids) this.states.set(id, { s: 'failed', reason: this.s('maps_err_area_failed') });
+      for (const id of ids) this.states.set(id, { s: 'failed', reason: this.s('maps_err_area_failed'), retry: false }); // asking again would fail the same (the app's REFUSED)
       return this.show();
     }
     this.failures = 0;
@@ -211,7 +211,7 @@ export class MapAreas {
       if (c.state === 'ready') { if (was.s !== 'ready') ready.push(xy(c.id)); this.states.set(c.id, { s: 'ready' }); }
       else if (c.state === 'queued') this.states.set(c.id, { s: 'queued', eta: c.eta_s });
       else if (c.state === 'building') this.states.set(c.id, { s: 'building', progress: c.progress ?? 0, eta: c.eta_s });
-      else if (c.state === 'failed') this.states.set(c.id, { s: 'failed', reason: c.reason || this.s('maps_err_area_failed') });
+      else if (c.state === 'failed') this.states.set(c.id, { s: 'failed', reason: c.reason || this.s('maps_err_area_failed'), retry: true }); // the server's build: later may work
       else this.states.set(c.id, { s: 'requested' }); // "none": the next poll asks again
     }
     // "none" after a request = the doorman lost it: asked again with the next poll
@@ -306,7 +306,8 @@ export class MapAreas {
       const reason = (st(failed[0]) as { reason: string }).reason;
       // „Erneut versuchen“ as on the app's failed card (CellCards.Failed / BackgroundDownloads, captain 2026-12-04)
       return { kind: 'error', title: failed.length === 1 ? reason : this.s('maps_card_failed_many', failed.length, reason), close: { ...close, label: t('web_hide') },
-        action: { label: t('common_try_again'), run: () => this.retry(failed) } };
+        // only when asking again may work (the app's CellState.Failed.retryable): else „Ausblenden“ alone
+        action: failed.some((id) => (st(id) as { retry: boolean }).retry) ? { label: t('common_try_again'), run: () => this.retry(failed) } : undefined };
     }
     const busy = open.filter((id) => st(id).s !== 'offline');
     if (!busy.length) {

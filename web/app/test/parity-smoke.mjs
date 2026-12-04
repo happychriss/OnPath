@@ -292,10 +292,11 @@ const myRow = await page.evaluate(() => { const li = document.querySelector('#pl
   const live = document.querySelector('#planList li[data-live]');
   return { name: li.querySelector('.name').textContent, live: live?.querySelector('.name').textContent, liveTags: [...(live?.querySelectorAll('.tag') ?? [])].map((t) => t.textContent), where: [...li.querySelectorAll('.where .w')].map((w) => w.getAttribute('aria-label')).join(),
     menu: [...li.querySelectorAll('.rowmenu button')].map((b) => b.textContent.trim()) }; });
-// the open saved route is the Recent row („In progress“ + „Saved“, app 2923a3e7); under Saved its plain row, ⋮ with Plan first
-check(myRow.name === 'Test loop' && myRow.live === 'Test loop' && JSON.stringify(myRow.liveTags) === '["In progress","Saved"]' && myRow.where === 'In this browser' && await page.locator('#saveCurrent').count() === 0
+// Entwurf holds only what was discarded (Chriss 2026-12-03, assumption 6; the app's LivePlanRows showSaved = false): the open
+// saved route as it is has no Entwurf row; under Saved its plain row, ⋮ with Plan first
+check(myRow.name === 'Test loop' && myRow.live == null && myRow.where === 'In this browser' && await page.locator('#saveCurrent').count() === 0
   && JSON.stringify(myRow.menu) === '["Plan","Rename","Save as copy","Export GPX","Share plan","Delete"]',
-  `My routes: the row "Test loop", the open one under Recent ("In progress" + "Saved"), 🖥, ⋮ as the app's (${JSON.stringify(myRow)})`);
+  `My routes: the row "Test loop", no Entwurf row for it (saved as it is), 🖥, ⋮ as the app's (${JSON.stringify(myRow)})`);
 // length and climb in the row (owner 2026-11-06, planstats.ts): the sheet's distance, ↑ / ↓ in metres; under the name and the activity line, as the app's L1 row (2026-11-13)
 {
   const st = await page.evaluate(() => { const li = document.querySelector('#planList li[data-id]'), s = li.querySelector('.stats');
@@ -317,9 +318,9 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
   await answerSave(null);
   await page.waitForFunction(() => document.getElementById('menuSavePlan').dataset.state === 'done', null, { timeout: 10_000 }).catch(() => {});
   check((await saveHead()).state === 'done' && JSON.stringify(await savedTitles()) === '["Test loop"]', 'Save: the changed route saved over "Test loop" (its name kept)');
-  // unsaved = the points only (the app's RouteRules.isUnsaved, laptop 2026-11-15): another activity is no change – Save
-  // stays ✓ „Saved“, the line „Saved as …“, the Zuletzt row keeps its „Saved“ tag; a click on Save still saves (overwrites
-  // with the new activity, like the app's Save), then the activity goes back the same way
+  // another activity is another route (Chriss 2026-12-02 21:55, the app's PlanRouteSlice.profile): Save turns dark, the line
+  // says „changed, not saved“, the Entwurf row is the change (no „Saved“ tag); Save overwrites with the new activity, then
+  // the activity goes back the same way
   {
     const was = await page.evaluate(() => ({ act: window.__state.activity, sac: window.__state.sac }));
     const stored = () => page.evaluate(async () => (await window.__sync.list()).find((p) => p.title === 'Test loop').plan);
@@ -333,8 +334,8 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
     await page.waitForSelector('dialog.plans[open] #planList li[data-live]'); // the list filters on the planning activity (now the other one): the live row
     const tags = await page.$$eval('#planList li[data-live] .tag', (els) => els.map((e) => e.textContent.trim()));
     await page.click('#closePlans');
-    check(head.state === 'done' && /Saved as Test loop/.test(line) && !/changed, not saved/.test(line) && tags.includes('Saved'),
-      `another activity is no change (points only, the app's rule): Save ✓, "${line.trim()}", Zuletzt tags ${JSON.stringify(tags)} (${JSON.stringify(head)})`);
+    check(head.state === 'dark' && /changed, not saved/.test(line) && !tags.includes('Saved'),
+      `another activity is a change (Chriss 2026-12-02 21:55): Save dark, "${line.trim()}", Entwurf tags ${JSON.stringify(tags)} (${JSON.stringify(head)})`);
     await page.click('#menuSavePlan'); await answerSave(null); // the overwrite's name dialog, name kept
     for (let i = 0; i < 40 && (await stored()) === plan0; i++) await page.waitForTimeout(250);
     check((await stored()) !== plan0 && (await saveHead()).state === 'done' && JSON.stringify(await savedTitles()) === '["Test loop"]',
