@@ -109,7 +109,8 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
         val all = (0 until 4).map { com.onpath.app.cells.CellId(552 + it, 354) }
         val st = all.mapIndexed { i, c -> c to (if (i < 3) com.onpath.app.cells.CellState.Downloading(0, 20 * mb)
             else com.onpath.app.cells.CellState.Building("base", 0.1, 540)) }.toMap()
-        com.onpath.app.ui.MapWait().update(all, st, emptyMap(), null, null, 0, known = { 20 * mb })!!
+        // the time left depends on the machine's measured rate: fixed here so the picture is the same on every machine
+        com.onpath.app.ui.MapWait().update(all, st, emptyMap(), null, null, 0, known = { 20 * mb })!!.copy(secondsLeft = 600)
     })
 
     /** A route of 4 legs: the 3rd runs – the last done, the running one, the next; „prüfen“ comes as the last window. */
