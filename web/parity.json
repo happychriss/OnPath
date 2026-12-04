@@ -249,11 +249,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt",
-      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk)",
+      "what": "region packages: a z7 package owns the tiles z7–9 under it (base, overlays, hillshade = region-shade); cells z10+ · 2026-12-04 checked: store.json through AtomicFiles (temp + fsync + rename) before the generation folder is renamed – robust first, no behaviour change; app only (the planner keeps no map store on disk) · 2026-12-04 checked: after the rename the generation folder and the store folder are synced (AtomicFiles.syncDir) – app only",
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "6a6ee16f46c5785935bbd664fef413248103c097"
+      "blob": "0769ca7d34b67f6a8e411f7da0c2f148f7847ccd"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -696,7 +696,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "6a6ee16f46c5785935bbd664fef413248103c097",
+      "blob": "0769ca7d34b67f6a8e411f7da0c2f148f7847ccd",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",

@@ -88,4 +88,17 @@ class AtomicFilesTest {
 
     private fun content(i: Int) = "{\"v\":$i,\"pad\":\"" + "x".repeat(4_000) + "\"}"
     private fun isContent(s: String) = s.startsWith("{\"v\":") && s.endsWith("\"}") && s.length > 4_000
+
+    /**
+     * A folder's own entries on disk (captain 2026-12-04, after store.json): a rename or a new file is in the folder only once the
+     * folder itself is synced. [AtomicFiles.syncDir] does it, and never throws – a folder that cannot be synced is reported.
+     */
+    @Test fun syncDirSyncsAFolderAndNeverThrows() {
+        com.onpath.app.debug.Problems.clear()
+        val d = dir.newFolder("g000007")
+        java.io.File(d, "store.json").writeText("{}")
+        assertTrue("a folder is synced", AtomicFiles.syncDir(d))
+        assertFalse("a missing folder is not – and nothing is thrown", AtomicFiles.syncDir(java.io.File(dir.root, "gone")))
+        assertTrue("…it is reported", com.onpath.app.debug.Problems.snapshot().any { it.area == "data" && it.message.contains("gone") })
+    }
 }

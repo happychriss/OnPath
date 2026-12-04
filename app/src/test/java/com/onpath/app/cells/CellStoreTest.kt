@@ -142,6 +142,7 @@ class CellStoreTest {
         assertTrue("store.json goes through AtomicFiles (temp + fsync + rename)", write >= 0)
         assertTrue("…before the folder becomes a generation", write < rename)
         assertFalse("no plain writeText of store.json", src.contains("File(tmp, STORE_JSON).writeText("))
+        assertTrue("the folders are synced after the rename", src.indexOf("AtomicFiles.syncDir(final); AtomicFiles.syncDir(storeDir)") > rename)
         // and the store still works: a generation is written and read back
         val data = tmp.newFolder("data")
         val store = CellStore(data)

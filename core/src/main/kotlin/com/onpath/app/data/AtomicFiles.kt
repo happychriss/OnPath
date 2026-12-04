@@ -97,6 +97,19 @@ object AtomicFiles {
         }
     }
 
+    /**
+     * Syncs the folder [dir] itself (its entries: a file created or renamed in it), so that after a power loss the folder still
+     * holds what was put there (captain 2026-12-04, the map store's generations). Never throws: a folder that cannot be opened
+     * or synced (missing, a file system without it) is reported and false is returned – the data is written either way.
+     */
+    fun syncDir(dir: File): Boolean = try {
+        java.nio.channels.FileChannel.open(dir.toPath(), java.nio.file.StandardOpenOption.READ).use { it.force(true) }
+        true
+    } catch (e: Exception) {
+        Problems.warn("data", "Folder ${dir.name} not synced to disk (its files are written; only a power loss could lose the entry)", e)
+        false
+    }
+
     @Throws(IOException::class)
     fun writeText(target: File, text: String, tmp: File = tmpFor(target), sync: Boolean = true, quiet: Boolean = false) =
         write(target, tmp, sync, quiet) { it.write(text.toByteArray(Charsets.UTF_8)) }

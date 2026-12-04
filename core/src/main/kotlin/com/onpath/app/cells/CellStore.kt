@@ -364,6 +364,8 @@ class CellStore(
             // with an empty store.json (emulator 2026-12-02, „g000020 unreadable“; backlog „store.json without fsync“)
             AtomicFiles.writeText(File(tmp, STORE_JSON), toJson(gen).toString(1))
             if (!tmp.renameTo(final)) throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("rename ${tmp.name} failed"))
+            // the generation's folder and the store's entry for it on disk too (captain 2026-12-04); reported, never thrown
+            AtomicFiles.syncDir(final); AtomicFiles.syncDir(storeDir)
             changed()
             // the cells' addresses go where the search reads them; only after the generation is active
             for (d in add) installAddresses(d)
