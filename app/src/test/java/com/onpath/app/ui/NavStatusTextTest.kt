@@ -37,10 +37,23 @@ class NavStatusTextTest {
     }
 
     @Test fun approximatePositionLineSaysHowRough() {
-        assertEquals("Approximate position (Wi-Fi, ±80 m) – GPS comes outside",
+        // Chriss 2026-12-04 („ok 1“): say that navigation waits – a Wi-Fi position is not a GPS fix; a no-break space
+        // keeps „±60 m“ on one line at the largest font
+        assertEquals("Wi-Fi position only (±80\u00A0m) – navigation waits for GPS",
             approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WIFI, 80)))
-        assertEquals("Approximate position (±70 m) – GPS still weak",
+        assertEquals("GPS still weak (±70\u00A0m) – navigation waits for a better fix",
             approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WEAK_GPS, 70)))
+    }
+
+    @Test fun approximatePositionLineInGerman() {
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.GERMANY)
+        try {
+            assertEquals("Nur WLAN-Position (±100\u00A0m) – Navigation wartet auf GPS",
+                approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WIFI, 100)))
+            assertEquals("GPS noch schwach (±60\u00A0m) – Navigation wartet auf besseres GPS",
+                approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WEAK_GPS, 60)))
+        } finally { java.util.Locale.setDefault(before) }
     }
 
     @Test fun paceInPlainWordsOnlyWhenClearlyDifferent() {
