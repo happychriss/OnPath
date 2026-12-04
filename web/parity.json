@@ -545,6 +545,15 @@
         "web/app/src/waitfaces.ts"
       ],
       "blob": "41a4c5af579c6006bf7c1faeab98872f6bab8ab7"
+    },
+    {
+      "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
+      "what": "the background map sign's look (F-PLAN-33; planner 2026-12-04, captain: same situation → same words and colours): orange TripLoading with ink and a turning ring while it loads, orange without ring while it waits (network / server / failed) and a tap opens the window, green with white ✓ for GREEN_MS, then grey; one line, small bold – style.css .bgsign, main.ts placeBgSign (top right on the map, under the topbar and the map notes; the app's place is in the Plan top row, the planner has none). The wifi line is app only (the browser has no Wi-Fi rule)",
+      "web": [
+        "web/app/src/style.css",
+        "web/app/src/main.ts"
+      ],
+      "blob": "ac3911e80e17b66f059f412007d2a851619bcefa"
     }
   ],
   "watch": [
@@ -3925,6 +3934,13 @@
         "const val MAX_ACCURACY_M = PauseWatch.MAX_ACCURACY_M",
         "if (reminded || accuracyM.isNaN() || accuracyM > MAX_ACCURACY_M) return false"
       ]
+    },
+    "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": {
+      "blob": "7ab1fb9ea539724729800605a2894cf3e8da2698",
+      "perf": [
+        "const val GREEN_MS = 10_000L",
+        "fun green(now: Long): Boolean = doneAt >= 0 && now - doneAt < GREEN_MS"
+      ]
     }
   },
   "refs": {
@@ -3932,7 +3948,8 @@
       "core/src/main/kotlin/com/onpath/app/routing/RoutingContract.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
     },
     "web/app/src/areas.ts": {
-      "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
+      "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
+      "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy (2026-12-04)"
     },
     "web/app/src/cells.ts": {
       "app/src/main/java/com/onpath/app/map/Overview.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
@@ -4033,7 +4050,8 @@
       "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesState.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/routes/TrackToPlanState.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/progress/WaitForm.kt": "engine: the page asks WaitForm.of / WaitPillPlace.topPx through the engine (WebWaitFaces: waitForm, waitLimits, waitPillTop – web-ready), no copy",
-      "state/src/main/kotlin/com/onpath/app/ui/plan/PlaceMenusState.kt": "look: named for what „a menu on the map“ means (mapOverlayOpen) – the page asks its own DOM (.pointmenu)"
+      "state/src/main/kotlin/com/onpath/app/ui/plan/PlaceMenusState.kt": "look: named for what „a menu on the map“ means (mapOverlayOpen) – the page asks its own DOM (.pointmenu)",
+      "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy (2026-12-04)"
     },
     "web/app/src/menus.ts": {
       "core/src/main/kotlin/com/onpath/app/domain/MapGestures.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
@@ -4117,7 +4135,8 @@
     },
     "web/app/src/waitengine.ts": {
       "state/src/main/kotlin/com/onpath/app/ui/progress/WaitForm.kt": "engine: the page asks WaitForm.of / WaitPillPlace.topPx through the engine (WebWaitFaces: waitForm, waitLimits, waitPillTop – web-ready), no copy",
-      "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": "engine: MapLoadUi.asked named in a comment – the page asks WaitForm.of(…, map) through the engine (waitForm), no copy (2026-12-01)"
+      "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": "engine: MapLoadUi.asked named in a comment – the page asks WaitForm.of(…, map) through the engine (waitForm), no copy (2026-12-01)",
+      "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy (2026-12-04)"
     },
     "web/app/src/waitfaces.ts": {
       "state/src/main/kotlin/com/onpath/app/ui/progress/WaitForm.kt": "engine: the page asks WaitForm.of / WaitPillPlace.topPx through the engine (WebWaitFaces: waitForm, waitLimits, waitPillTop – web-ready), no copy",

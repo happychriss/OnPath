@@ -93,6 +93,8 @@ ui/progress/WaitRules.kt
 ui/progress/WaitForm.kt
 # The map wait window's words and decisions: MapLoadUi, MapLoads, MapLoadWait, MapLoadCancel (MapWait, the measuring class, stays in :app – it reads RoutingDataLoader.Status)
 ui/MapWaitRules.kt
+# MapBackground: no port (pure) – the sign of a map sent to the background (F-PLAN-33); the planner's sign top right (2026-12-04)
+ui/MapBackground.kt
 # ProgressMemory: the learned shares' interface + InMemory + SUGGEST_DEFAULT (the preferences-backed one is in :app)
 data/ProgressMemory.kt
 # RouteListRules: My routes' list rules – ActivityFilter (MENU, keep, saved), Favourites.shown, RouteSortTexts (the chips' texts); plain

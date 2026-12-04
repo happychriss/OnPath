@@ -826,7 +826,7 @@ dialog.plans .sortchip.on { padding: 0 8px; border-color: transparent; backgroun
 dialog.plans .sortchip .ic { fill: currentColor; }
 dialog.plans .sortchip .dir { display: inline-flex; }
 dialog.plans .planlist > li.muted { white-space: pre-line; }
-dialog.plans .planlist > li.mapcredit { text-align: center; padding: 8px 8px 4px; }
+dialog.plans .planlist > li.mapcredit { justify-content: center; text-align: center; border-top: none; padding: 8px 8px 4px; }
 .row.spread { justify-content: space-between; align-items: center; }
 dialog.plans > .row.spread { margin-top: 16px; }
 .headmenu { right: auto; }
@@ -999,3 +999,15 @@ body.sheet-hidden #sheet { display: none; }
 body.sheet-hidden .sheettab { left: 0; }
 body.sheet-hidden { --sheet-w: 0px; }
 body.sheet-hidden .sheettab { left: 0; }
+
+/* a map sent to the background (the app's MapBackground sign, F-PLAN-33): top right on the map, under the search card and
+   the map's notes; orange while it loads or waits (TripLoading, ink), green 10 s once there (white), then grey */
+.bgsign { position: fixed; z-index: 6; display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px; border: none;
+  border-radius: var(--r-small, 8px); font: 600 11px/14px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.2); cursor: default; }
+.bgsign[data-opens="1"] { cursor: pointer; }
+.bgsign.orange { background: #FF9800; color: #1B1B1B; }
+.bgsign.green { background: var(--green); color: #fff; }
+.bgsign.grey { background: rgba(255,255,255,.7); color: #333; font-weight: 400; }
+.bgsign .ic { fill: currentColor; }
+.bgsign .sp { width: 8px; height: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bgspin 1s linear infinite; }
+@keyframes bgspin { to { transform: rotate(360deg); } }

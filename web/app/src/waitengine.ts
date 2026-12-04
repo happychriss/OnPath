@@ -29,6 +29,8 @@ interface Exports {
   waitForm(waitedMs: number, background: boolean, menu: boolean, question: boolean, paused: boolean, map: boolean): string;
   /** "LOOP_MS,BOX_MS" (WaitForm). */
   waitLimits(): string;
+  /** The background map's sign (WebBgSign / MapBackground.label): "text\tLOOK\tturning\topens", "" = none. */
+  bgSign(areas: string, notice: boolean, now: number): string;
   /** The pill's top (WaitPillPlace). */
   waitPillTop(top: number, bottom: number, width: number, pillW: number, pillH: number, hasDot: boolean, dotX: number, dotY: number, gap: number): number;
   /** The app's screen-state slices (WebState.kt) – slices.ts drives them. */
@@ -87,6 +89,15 @@ export function waitTick(...a: Parameters<Exports['waitTick']>): WaitUi | null {
 }
 export function waitEnd(now: number, finished: boolean): WaitEnd {
   return guard('end', (e) => JSON.parse(e.waitEnd(now, finished)) as WaitEnd, { full: null });
+}
+
+/** The sign of a map sent to the background (the app's MapBackground through the engine); null = none. */
+export interface BgSign { text: string; look: 'ORANGE' | 'GREEN' | 'GREY'; turning: boolean; opens: boolean }
+export function bgSign(areas: string, notice: boolean, now: number): BgSign | null {
+  const s = guard('bgSign', (e) => e.bgSign(areas, notice, now), '');
+  if (!s) return null;
+  const [text, look, turning, opens] = s.split('\t');
+  return { text, look: look as BgSign['look'], turning: turning === 'true', opens: opens === 'true' };
 }
 
 export type WaitFace = 'NOTHING' | 'LOOP' | 'BOX';

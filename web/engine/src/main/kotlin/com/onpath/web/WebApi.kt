@@ -1604,6 +1604,8 @@ fun main() {}
 /** The three faces of waiting (the app's WaitForm): "NOTHING" / "LOOP" / "BOX" [waitedMs] after the wait began. */
 @JSExport fun waitForm(waitedMs: Double, background: Boolean, menu: Boolean, question: Boolean, paused: Boolean, map: Boolean): String =
     WebWaitFaces.form(waitedMs, background, menu, question, paused, map)
+/** The background map's sign (WebBgSign / the app's MapBackground): "text\tLOOK\tturning\topens", "" = none. */
+@JSExport fun bgSign(areas: String, notice: Boolean, now: Double): String = WebBgSign.label(areas, notice, now)
 /** "LOOP_MS,BOX_MS" (WaitForm) – the page's timers. */
 @JSExport fun waitLimits(): String = WebWaitFaces.limits()
 /** The pill's top (WaitPillPlace): the middle of the visible map, never over the own position. */

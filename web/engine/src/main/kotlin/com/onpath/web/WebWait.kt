@@ -458,3 +458,40 @@ object WebWaitFaces {
     fun pillTop(top: Int, bottom: Int, width: Int, pillW: Int, pillH: Int, hasDot: Boolean, dotX: Double, dotY: Double, gap: Int): Int =
         com.onpath.app.ui.progress.WaitPillPlace.topPx(top, bottom, width, pillW, pillH, if (hasDot) dotX.toFloat() to dotY.toFloat() else null, gap)
 }
+
+/**
+ * The sign of a map sent to the background with „Im Hintergrund laden“ (the app's MapBackground, F-PLAN-33; planner
+ * 2026-12-04): its words, look and whether a tap opens the window – MapBackground.label, never the page's own.
+ */
+object WebBgSign {
+    private val done = com.onpath.app.ui.MapBackground.Done()
+
+    /**
+     * [areas]: one state per line of the areas the user sent to the background (areas.ts: requested, queued, building,
+     * ready, failed, offline = no network, server = the server not reached); [notice]: the map's notice says it already;
+     * [now]: ms. "text\tLOOK\tturning\topens"; "" = no sign.
+     */
+    fun label(areas: String, notice: Boolean, now: Double): String {
+        val states = areas.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+        val sign = signOf(states)
+        done.seen(sign == com.onpath.app.ui.MapBackground.Sign.LOADING, sign == com.onpath.app.ui.MapBackground.Sign.DONE, now.toLong())
+        val l = com.onpath.app.ui.MapBackground.label(null, sign, trip = false, notice = notice, green = done.green(now.toLong())) ?: return ""
+        return "${l.text}\t${l.look.name}\t${l.turning}\t${l.opens}"
+    }
+
+    /** The areas together, as MapBackground.sign does for the phone's cells. */
+    internal fun signOf(states: List<String>): com.onpath.app.ui.MapBackground.Sign? {
+        if (states.isEmpty()) return null
+        val open = states.filter { it != "ready" }
+        return when {
+            open.isEmpty() -> com.onpath.app.ui.MapBackground.Sign.DONE
+            open.any { it == "requested" || it == "queued" || it == "building" } -> com.onpath.app.ui.MapBackground.Sign.LOADING
+            open.any { it == "offline" } -> com.onpath.app.ui.MapBackground.Sign.OFFLINE
+            open.any { it == "server" } -> com.onpath.app.ui.MapBackground.Sign.SERVER
+            else -> com.onpath.app.ui.MapBackground.Sign.FAILED
+        }
+    }
+
+    /** A new background wait: the green follows only what was seen loading. */
+    fun reset() { done.seen(loading = false, done = false, now = 0L) }
+}

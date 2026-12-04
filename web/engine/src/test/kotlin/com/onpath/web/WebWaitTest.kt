@@ -303,6 +303,20 @@ class WebWaitTest {
         assertEquals("NOTHING", WebWaitFaces.form(60_000.0, true, false, false))
     }
 
+    @Test fun aMapInTheBackgroundShowsTheAppsSign() {
+        // the app's MapBackground (F-PLAN-33): orange and turning while it loads, green 10 s once seen loading, then grey
+        WebBgSign.reset()
+        val loading = WebBgSign.label("building\nready", false, 1_000.0).split('\t')
+        assertEquals(listOf("ORANGE", "true", "true"), loading.drop(1))
+        assertEquals("GREEN", WebBgSign.label("ready\nready", false, 2_000.0).split('\t')[1])
+        assertEquals("GREY", WebBgSign.label("ready\nready", false, 12_001.0).split('\t')[1])
+        // no network / the server / failed: orange, a tap opens the window – unless the map's notice says it already
+        assertEquals(listOf("ORANGE", "false", "true"), WebBgSign.label("offline\nready", false, 13_000.0).split('\t').drop(1))
+        assertEquals("", WebBgSign.label("failed", true, 14_000.0))
+        assertEquals("", WebBgSign.label("", false, 15_000.0))
+        assertTrue(WebBgSign.label("server", false, 16_000.0).isNotEmpty())
+    }
+
     @Test fun aMapTheUserWaitsForOpensTheBoxAt400MsWithoutThePill() {
         // the app's MapLoadUi.asked (Chriss 2026-11-30 21:43): WaitForm.of(…, map = true) – nothing, then the box, never the loop
         assertEquals("NOTHING", WebWaitFaces.form(399.0, false, false, false, false, true))
