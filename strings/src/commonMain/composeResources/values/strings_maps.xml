@@ -127,10 +127,10 @@
     <string name="maps_here_ask_detail">There is no OnPath map for this area yet. Making it takes a few minutes.</string>
     <!-- Several areas, some still built by the server (Chriss 2026-12-04, wording B): %1$d of %2$d areas, %3$d minutes -->
     <plurals name="maps_build_areas_eta">
-        <item quantity="one">There is no OnPath map yet for %1$d of %2$d map areas. Creating it takes about %3$d minute.</item>
-        <item quantity="other">There is no OnPath map yet for %1$d of %2$d map areas. Creating it takes about %3$d minutes.</item>
+        <item quantity="one">There is no OnPath map yet for %1$d of %2$d map areas. Making it takes about %3$d minute.</item>
+        <item quantity="other">There is no OnPath map yet for %1$d of %2$d map areas. Making it takes about %3$d minutes.</item>
     </plurals>
-    <string name="maps_build_areas_few">There is no OnPath map yet for %1$d of %2$d map areas. Creating it takes a few minutes.</string>
+    <string name="maps_build_areas_few">There is no OnPath map yet for %1$d of %2$d map areas. Making it takes a few minutes.</string>
 
     <!-- Background downloads: chip and details -->
     <string name="maps_bg_chip_cd">Loading map: %1$s</string>

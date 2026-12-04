@@ -104,8 +104,13 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
      * 3 of 4 areas there and loading, 1 still built by the server (Chriss 2026-12-04, S10 Linz / Wien, wording B): the build
      * notice from the first picture with the server's time, whatever step runs.
      */
-    @Test fun mapLoadingOneBuilt() = map(MapLoadUi(MapLoadUi.Kind.LOADING, 18, 560, regions = 4, bytes = 80 * mb, regionsDone = 0,
-        building = true, buildingAreas = 1, buildEtaS = 520))
+    @Test fun mapLoadingOneBuilt() = map(run {
+        // exactly what MapWait.update gives for 3 areas loading + 1 built (MapWaitBuildNoticeTest's first picture)
+        val all = (0 until 4).map { com.onpath.app.cells.CellId(552 + it, 354) }
+        val st = all.mapIndexed { i, c -> c to (if (i < 3) com.onpath.app.cells.CellState.Downloading(0, 20 * mb)
+            else com.onpath.app.cells.CellState.Building("base", 0.1, 540)) }.toMap()
+        com.onpath.app.ui.MapWait().update(all, st, emptyMap(), null, null, 0, known = { 20 * mb })!!
+    })
 
     /** A route of 4 legs: the 3rd runs – the last done, the running one, the next; „prüfen“ comes as the last window. */
     @Test fun route() = shot(points = 5) { Window(routeUi.window, listOf(WaitButton(str(Res.string.common_cancel)) {})) }
