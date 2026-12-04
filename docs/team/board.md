@@ -191,6 +191,10 @@ pairs „Touren und Pläne“ stay. Tour = the whole thing under Gemacht; **Trac
 „Strecke“ only as a distance; „Weg“ stays for way choice / way type and the route as „berechneter Weg“. Website help
 documents the four words after the next release. Pairing ring: variant B approved. Navigation offline sign: variant A.
 
+**English texts (owner 2026-12-04, option 1):** roles keep proposing EN for every new line; the captain checks each
+new EN text against the glossary and the German meaning and puts only doubtful ones to the owner, collected once
+before each release. An English-speaking tester reads the app later when we have one.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
