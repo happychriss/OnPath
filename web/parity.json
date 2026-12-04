@@ -118,11 +118,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
-      "what": "z10 cell of a tile (one owner per tile) · 2026-11-30 982f25977 checked: alongLine's max is CellTriggers.CORRIDOR_LIMIT (200, as before) – nothing changes for the planner · 2026-12-04 CellId.Finder (last cell's edges first) for the join only – CellId.at unchanged, nothing for the planner",
+      "what": "z10 cell of a tile (one owner per tile) · 2026-11-30 982f25977 checked: alongLine's max is CellTriggers.CORRIDOR_LIMIT (200, as before) – nothing changes for the planner · 2026-12-04 CellId.Finder (last cell's edges first) for the join only – CellId.at unchanged, nothing for the planner · 2026-12-04 Finder: lon NaN → CellId.at (captain) – app only, nothing for the planner",
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "c8afe1b2304d51a05f8f543fe15556bac275b015"
+      "blob": "ca0b30aec5d8ad038c702d7b80a300495eae20b8"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/ProfileRules.kt",
@@ -708,7 +708,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt": {
-      "blob": "c8afe1b2304d51a05f8f543fe15556bac275b015",
+      "blob": "ca0b30aec5d8ad038c702d7b80a300495eae20b8",
       "perf": [
         "fun alongLine(line: List<GeoPoint>, corridorM: Double, max: Int = CellTriggers.CORRIDOR_LIMIT): List<CellId> {"
       ]
