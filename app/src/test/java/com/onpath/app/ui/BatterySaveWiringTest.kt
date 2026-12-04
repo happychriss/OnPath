@@ -24,10 +24,10 @@ class BatterySaveWiringTest {
             .substringBefore("settings_group_offroute").contains("BatterySaveSwitch()"))
     }
 
-    /** The pill (Chriss 12:56): under the card, beside the download; a tap opens ⚙. */
+    /** The pill (Chriss 12:56): under the card; a tap opens ⚙. */
     @Test fun thePillInNavigate() {
         val n = src("ui/NavigateScreen.kt")
-        assertTrue(n.contains("NavBelowCardRow(ui.batterySaving, onBatterySaving, download, onDownload)"))
+        assertTrue(n.contains("NavBelowCardRow(ui.batterySaving, onBatterySaving)"))
         assertTrue(n.contains("batterySaving = batterySaving(rec?.tourId)"))
         assertTrue(n.contains("onBatterySaving = vm.settingsSlice::openSettingsOnTheWay"))
     }
