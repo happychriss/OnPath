@@ -746,7 +746,7 @@ Until launch every answer of the host carries `X-Robots-Tag: noindex, nofollow` 
 - Routing data: our host `/segments/…` → passed through from `brouter.de` (the request to brouter.de comes from
   Cloudflare, with our user agent – brouter.de does not see the user's IP); cached by Cloudflare for a day.
 - Routing itself runs in the browser (no route, point or position is sent anywhere for planning).
-- Place search: typed text + the map centre rounded to 2 decimals (≈ 1 km) + `lang=de` go directly from the browser to
+- Place search: typed text + the map centre on a 0.03° grid (≈ 3 km, written with 2 decimals; Chriss 2026-12-04) + `lang=de` go directly from the browser to
   **Photon by komoot** (`photon.komoot.io`, OpenStreetMap data) after 3 letters; the offline index runs in the browser.
 - Google Maps: only a link the user clicks (opens google.com in a new tab with the place's name / coordinates); nothing
   from Google is loaded or drawn.
