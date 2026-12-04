@@ -123,7 +123,9 @@
     <string name="nav_notif_to_go">noch %1$s</string>
     <string name="nav_notif_arrival">Ankunft %1$s</string>
     <string name="nav_notif_left">noch %1$s</string>
-    <string name="nav_notif_paused_in_plan">Navigation pausiert – tippen zum Weiterfahren</string>
+    <string name="nav_notif_paused_in_plan">Aufnahme läuft · du bist im Plan</string>
+    <string name="nav_plan_walk_text">Du bist unterwegs – zurück zur Navigation?</string>
+    <string name="nav_plan_walk_go">Weiter geht’s</string>
     <string name="nav_notif_following">%1$s · Route: %2$s</string>
     <string name="nav_notif_recorded">Unterwegs %1$s · %2$s</string>
     <string name="nav_pause">Anhalten</string>

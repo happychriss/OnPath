@@ -22,11 +22,11 @@ class ModeQuietTest {
             assertFalse("Plan: $e", ModeQuiet.allows(planQuiet = true, e))
         }
         // the recording's own messages stay – robust first (R-07): a tour that cannot be saved is never silent
-        for (e in listOf(Event.RECORDING_PROBLEM, Event.PAUSE_WALK_OFF)) {
+        for (e in listOf(Event.RECORDING_PROBLEM, Event.PAUSE_WALK_OFF, Event.PLAN_WALK_REMINDER)) {
             assertTrue("Plan: $e", ModeQuiet.allows(planQuiet = true, e))
             assertTrue("Navigate: $e", ModeQuiet.allows(planQuiet = false, e))
         }
-        assertEquals(Event.entries.toSet(), (navigation + Event.RECORDING_PROBLEM + Event.PAUSE_WALK_OFF).toSet())
+        assertEquals(Event.entries.toSet(), (navigation + Event.RECORDING_PROBLEM + Event.PAUSE_WALK_OFF + Event.PLAN_WALK_REMINDER).toSet())
     }
 
     /** An app event ("Kein Ziel mehr" after an edit in Plan, arrival) is not spoken in Plan. */

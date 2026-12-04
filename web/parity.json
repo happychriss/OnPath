@@ -253,7 +253,7 @@
       "web": [
         "web/app/src/cells.ts"
       ],
-      "blob": "886e86d41b2349180ed5f39fd423734ce92026d9"
+      "blob": "f026e6a9da6c106cda6f30c772fdaa64b83244de"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
@@ -441,7 +441,7 @@
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "e04870f7b1a2cd62166e664f3781f6a9d0fa10e3"
+      "blob": "bb27aff4990f02283cb8b8ddcb061710e85672c2"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/RouteReveal.kt",
@@ -696,7 +696,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/CellStore.kt": {
-      "blob": "886e86d41b2349180ed5f39fd423734ce92026d9",
+      "blob": "f026e6a9da6c106cda6f30c772fdaa64b83244de",
       "perf": [
         "* Kept in memory per store folder for the whole process ([cache]): a complete generation never changes after its",
         "val snap = cache[key]?.takeIf { it.epoch == e0 }",
@@ -3912,6 +3912,18 @@
         "* loop over it; [paused]: it cannot go on by itself ([PAUSE_MS]); [question]: a box or a question is open – it goes first, nothing beside it.",
         "waitedMs >= (if (paused) PAUSE_MS else BOX_MS) -> BOX",
         "waitedMs >= LOOP_MS && !menu -> LOOP"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/PoiTilesJoin.kt": {
+      "blob": "f23fc063047bfa2777acf156899116bda9ba0728",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/recording/PlanWalkWatch.kt": {
+      "blob": "0a0a72e59589fd9fb981edfa40540a139b91f4d1",
+      "perf": [
+        "/** Fixes worse than this are ignored (as [PauseWatch.MAX_ACCURACY_M]). */",
+        "const val MAX_ACCURACY_M = PauseWatch.MAX_ACCURACY_M",
+        "if (reminded || accuracyM.isNaN() || accuracyM > MAX_ACCURACY_M) return false"
       ]
     }
   },

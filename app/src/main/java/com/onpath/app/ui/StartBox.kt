@@ -10,6 +10,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import com.onpath.app.ui.tour.StartBox
 import com.onpath.app.ui.tour.StartMaps
+import com.onpath.app.ui.tour.StartBoxLoad
+import androidx.compose.runtime.getValue
 import com.onpath.strings.*
 import kotlinx.coroutines.delay
 
@@ -18,15 +20,19 @@ import kotlinx.coroutines.delay
  * it, or both. „Los geht’s“ yellow with ⚠ goes anyway, „Abbrechen“ stays in Plan; the loading goes on by itself. Everything came
  * while it was open: it says so, with the plan's blue „Los geht’s“ – the tour never starts by itself.
  */
-fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit): Message {
+fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: StartBoxLoad? = null): Message {
     val go = Txt.s(Res.string.plan_bar_go)
-    if (!box.straight && box.maps == StartMaps.READY) return Message(MessageKind.FRAGE, Txt.s(Res.string.plan_offline_pill),
+    // everything came while it was open (Chriss 2026-12-03, sentence A): the plan's blue „Los geht’s“ – never a start by itself
+    if (!box.straight && box.maps == StartMaps.READY) return Message(MessageKind.FRAGE, Txt.s(Res.string.plan_maps_all_here),
         buttons = listOf(MessageButton(go, onGo)), tone = ButtonTone.EDIT)
-    val maps = if (box.maps == StartMaps.MISSING) Txt.s(Res.string.plan_maps_not_all) else null
+    val missing = box.maps == StartMaps.MISSING
+    // the maps load (variant 1A): the bar and line of the map wait behind the orange sign; without a network its own sentence
+    val maps = if (missing) load?.offlineTitle ?: Txt.s(Res.string.plan_maps_not_all) else null
+    val progress = load?.takeIf { missing }?.let { MessageProgress(it.percent, it.line, it.paused) }
     val buttons = listOf(MessageButton(Txt.s(Res.string.common_cancel), onCancel), MessageButton(go, onGo).apply { icon = Icons.Filled.Warning })
-    return if (!box.straight) Message(MessageKind.FRAGE, maps ?: "", buttons = buttons, tone = ButtonTone.WARN)
+    return if (!box.straight) Message(MessageKind.FRAGE, maps ?: "", buttons = buttons, tone = ButtonTone.WARN, progress = progress)
     else Message(MessageKind.FRAGE, Txt.s(Res.string.plan_straight_title), listOfNotNull(Txt.s(Res.string.plan_straight_text), maps).joinToString("\n"),
-        buttons, tone = ButtonTone.WARN)
+        buttons, tone = ButtonTone.WARN, progress = progress)
 }
 
 /** From 300 MB of missing maps (Chriss 2026-11-29 22:28): asked once per route. */
@@ -40,10 +46,17 @@ fun StartBoxHost(vm: AppViewModel) {
     val box = vm.tourSession.startBox ?: return
     BackHandler { vm.tourSession.startCancelled() }
     LaunchedEffect(box.maps) { while (box.maps == StartMaps.MISSING) { delay(2_000); vm.tourSession.recheckMaps() } }
+    // the progress of the map wait behind the orange sign, every second while the maps are missing (the sign itself hides meanwhile)
+    val load by androidx.compose.runtime.produceState<StartBoxLoad?>(null, box.maps) {
+        while (box.maps == StartMaps.MISSING) {
+            value = StartBoxLoad.of(vm.mapData.background.windowUi(vm.cells.states.value, android.os.SystemClock.uptimeMillis())); delay(1_000)
+        }
+        value = null
+    }
     Box(Modifier.fillMaxSize()) {
         // a large track's question comes first, in the same place ([MapDataFlow.routeAsk]); a route's was asked when it was planned
         val ask = vm.mapData.routeAsk
-        MessageSlot(if (ask != null) routeAskMessage(ask.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) else startMessage(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled),
+        MessageSlot(if (ask != null) routeAskMessage(ask.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) else startMessage(box, vm.tourSession::startConfirmed, vm.tourSession::startCancelled, load),
             MessagePlacement.topDp(MessageScreen.PLAN, planTopDp = creditBlockDp()), Modifier.modeEdge(ModeEdge.TOP), onBottomDp = { vm.mapData.backgroundStripBottomDp = it })
     }
 }
