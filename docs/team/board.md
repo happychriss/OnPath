@@ -290,6 +290,10 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 **ONE concept for the owner's test findings (captain 04.12. 22:35 UTC, owner 22:30 "der soll sich die ganze sache genau anschauen – nicht zu viele regeln"):** `items/2026-12-04-route-not-ready.md` – three rules for app and planner: (1) the user goes first at the router, background routing and the reach probe give way; (2) a stretch is routed, being worked out, or has no way, and only a routed stretch has numbers; (3) one waiting sign with one owner. Waits for the owner's yes.
 
+**Owner 04.12. 22:32–22:34 UTC: a multi-day trip on the phone is only the day** – the browser sends the day numbers along, the phone routes only the opened day, never the whole trip (in the concept item). HP: `feat/day-numbers` (tag 10 in the plan code, not part of `sameContent`), then donald: SyncedRoutingSlice routes no whole trip, day sheet shows tag 10.
+- FF list for 05.12., added: `fix/day-write-back` 7f97a3d40 (captain read: day ends only from the planner, no numbers from straight legs, stand-in never stored), `fix/smoke-races` 91b2e092d. `fix/planner-kept-straight` (HP): dotted always, no totals with a straight leg; day table waits for the owner's choice 1/2/3 in HP's thread (captain explained option 1 to him).
+- Open cards with the owner: three rules (captain thread), 1/2/3 no-way legs (HP thread), wait box A/B (donald thread).
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
