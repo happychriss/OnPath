@@ -3950,6 +3950,14 @@
         "const val GREEN_MS = 10_000L",
         "fun green(now: Long): Boolean = doneAt >= 0 && now - doneAt < GREEN_MS"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/PmTilesAppend.kt": {
+      "blob": "68a207159cfacb3ba82ceff1ceecfe17544347e6",
+      "perf": [
+        "val h = ByteArray(HEADER_SIZE); r.readFully(h); Header.parse(h)",
+        "if (length < 0 || length > Int.MAX_VALUE) throw IOException(\"bad length $length\")",
+        "var minX = Double.MAX_VALUE; var minY = Double.MAX_VALUE; var maxX = -Double.MAX_VALUE; var maxY = -Double.MAX_VALUE"
+      ]
     }
   },
   "refs": {
