@@ -263,6 +263,8 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 - **Next:** S10 (owner 21:34 + 21:55): uninstall, install the published APK fresh; his test München–Hilden (planned in the browser, pair anew). onpath.earth PR 25 has the captain's go. Then the owner fills in the Play forms (A-012b).
 - **Night 04./05.12.:** main stays at the 0.18.19 code; branches only, no code FF without the captain's go. donald: website pictures done (no new phone picture; nine planner steps → HP), then "Main thread free", then the append branch (emulator only). HP: `fix/address-refetch` 38f2b8c94 (AddressFetch, waits for the captain's read), planner pictures, planner smokes. Gap search: finding 1 is on main, 2–4 are parked by the owner – nothing left to build there (the line above "copy / plan export / plan a done day again" meant only the copy).
 
+**S10 ready (04.12. 21:58 UTC):** uninstalling was refused by the permission check on donald and not worked around; the owner removed the app himself. 0.18.19 from the GitHub Release (checksum ok) installed fresh, empty, not started. Website: onpath.earth PR 25 merged (135416e), help "Orte suchen" + project page follow the 3 km fact (a1de026), live.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
