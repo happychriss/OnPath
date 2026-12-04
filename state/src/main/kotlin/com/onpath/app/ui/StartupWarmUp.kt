@@ -14,8 +14,10 @@ import com.onpath.strings.allStringResources
  * `SettingsPage.entries`, 54 ms more for every other table – a cold phone is ~30× slower.
  *
  * Nothing changes in behaviour: class init is thread-safe in the JVM / ART – a main thread that needs a table while this
- * thread loads it waits only for the rest of that load, never longer than without the warm-up; no texts are read (no
- * language, no context). A failure is a note in the problem log, never a crash (the main thread then loads as before).
+ * thread loads it waits for the rest of that load. The thread runs at normal priority (as the main thread), not the lowest:
+ * a lowest-priority thread holding a class init that main waits for could be starved on a busy phone (priority inversion)
+ * and make main wait longer than loading the table itself. No texts are read (no language, no context). A failure is a
+ * note in the problem log, never a crash (the main thread then loads as before).
  */
 object StartupWarmUp {
 
@@ -26,10 +28,10 @@ object StartupWarmUp {
         return Res.allStringResources.size // every other table (each entry's StringResource: no text is read)
     }
 
-    /** [warm] on its own low-priority daemon thread; returns at once. */
+    /** [warm] on its own daemon thread at normal priority (see the class comment); returns at once. */
     fun start(): Thread = Thread({
         try { warm() } catch (e: Throwable) {
             Problems.warn("app", "Texts not loaded ahead at start; the first screen that needs them loads them", e)
         }
-    }, "onpath-warmup").apply { isDaemon = true; priority = Thread.MIN_PRIORITY; start() }
+    }, "onpath-warmup").apply { isDaemon = true; priority = Thread.NORM_PRIORITY; start() }
 }

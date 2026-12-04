@@ -19,11 +19,11 @@ class StartupWarmUpTest {
         assertTrue(SettingsPage.entries.isNotEmpty())
     }
 
-    @Test fun startRunsOnItsOwnLowPriorityDaemonThreadAndEnds() {
+    @Test fun startRunsOnItsOwnNormalPriorityDaemonThreadAndEnds() {
         val t = StartupWarmUp.start()
         assertNotSame(Thread.currentThread(), t)
         assertTrue("never keeps the process alive", t.isDaemon)
-        assertTrue(t.priority == Thread.MIN_PRIORITY)
+        assertTrue("normal priority: main may wait on its class init (no priority inversion)", t.priority == Thread.NORM_PRIORITY)
         t.join(TimeUnit.SECONDS.toMillis(30))
         assertFalse("done", t.isAlive)
     }
