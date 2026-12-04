@@ -609,7 +609,7 @@ class RecordingService : Service() {
         if (!demoMarked && demoFix) markDemoTour()
         if (!PointFilter.accuracyOk(loc.hasAccuracy(), loc.accuracy)) { gapWatch.onDropped(loc.hasAccuracy(), loc.accuracy); return }
         if (planQuiet() && ModeQuiet.allows(true, ModeQuiet.Event.PLAN_WALK_REMINDER) && planWalk.onFix(loc.latitude, loc.longitude,
-                loc.accuracy.toDouble(), WalkReminders.screenOff(this))) WalkReminders.planWalk(this, nm(), openAppIntent())
+                loc.accuracy.toDouble(), WalkReminders.screenOff(this))) WalkReminders.planWalk(this, nm())
         if (demoFix != lastFixDemo) {
             // the simulated place is far from the real one: without a new piece every later fix would be a "GPS jump"
             lastFixDemo = demoFix
