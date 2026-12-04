@@ -30,6 +30,10 @@ try {
   const s = await p.evaluate(() => ({ legs: window.__state.plan.legs.map((l) => l.straight), notice: document.getElementById('notice')?.textContent ?? '' }));
   check(JSON.stringify(s.legs) === '[true,false]' && /Point 1 → 2: no path found/.test(s.notice), `set-up: leg 1 has no way, said in the sheet (${JSON.stringify(s)})`);
 
+  // the whole trip's numbers never count the straight line as a way
+  const whole = await p.evaluate(() => document.querySelector('#sheet .thwhole')?.textContent ?? '');
+  check(!whole, `no whole-trip numbers while a leg has no way (${JSON.stringify(whole)})`);
+
   // the days: never worked out on the straight line as if it were a way – no normal day row over it
   const rows = await p.evaluate(() => [...document.querySelectorAll('#sheet .todays .today')].filter((r) => r.offsetParent !== null)
     .map((r) => ({ text: r.textContent.replace(/\s+/g, ' ').trim(), noway: r.classList.contains('noway') })));
@@ -40,7 +44,8 @@ try {
   await p.click('#sheet .todays .today[data-day="1"]').catch(() => {});
   await p.waitForTimeout(500);
   const range = await p.evaluate((start) => { const src = window.__map.getSource('profile-range'); const d = src?.serialize?.().data ?? src?._data;
-    const c = (typeof d === 'object' && d?.geometry?.coordinates) || [];
+    const g = (typeof d === 'object' && d?.geometry) || {};
+    const c = g.type === 'MultiLineString' ? g.coordinates.flat() : (g.coordinates || []);
     return { n: c.length, start: c.some(([lo, la]) => Math.abs(la - start[0]) < 0.02 && Math.abs(lo - start[1]) < 0.02) }; }, PTS[0]);
   check(range.n > 0, `the chosen day is marked on the map (${range.n} points)`);
   check(!range.start, `the chosen day does not draw the leg without a way as a solid line (${JSON.stringify(range)})`);

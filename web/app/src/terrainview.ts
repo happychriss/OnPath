@@ -10,7 +10,7 @@
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { PlanResult } from './engine/types';
-import { mountProfile, lineOf, pointAt, steepRuns, lineBetween, STEEP_COLOURS, type Line, type Profile, type ProfileView } from './profile';
+import { mountProfile, lineOf, pointAt, steepRuns, routedBetween, STEEP_COLOURS, type Line, type Profile, type ProfileView } from './profile';
 import type { FeatureCollection } from 'geojson';
 import { t } from './i18n';
 import { problem } from './diag';
@@ -232,7 +232,7 @@ export class RouteProfile {
     this.marked = r;
     if (!fromProfile) this.big?.range(r);
     (this.map.getSource(RANGE) as GeoJSONSource | undefined)?.setData(r ? { type: 'Feature', properties: {},
-      geometry: { type: 'LineString', coordinates: lineBetween(this.line, r[0], r[1]) } } : empty());
+      geometry: { type: 'MultiLineString', coordinates: routedBetween(this.line, r[0], r[1]) } } : empty());
     this.fadeRoute();
     const lbl = this.panel.querySelector<HTMLElement>('.bprange');
     const ask = ++this.rangeAsk;

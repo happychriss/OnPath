@@ -3267,7 +3267,9 @@ multiDay = new MultiDay({
   save: () => { headerSave(); },
   wholeTrip: () => {
     const p = state.points.length >= 2 ? state.plan : null;
-    if (!p) return null;
+    // a leg drawn straight (no way found, not routed) has no real numbers: no totals then, never the straight line counted
+    // (Chriss 2026-12-04 MV-MT: „Tag 1 … ↑ 0 m“ – the notice says which leg)
+    if (!p || p.legs.some((l) => l.straight)) return null;
     // „672,4 km · 35 h 05 · ↑ 1.808 m · ↓ 1.321 m“: the app's Format texts of the whole plan (the sketch's row)
     const updown = p.texts.climb.split('·')[0].trim().replace(/\s+(↓)/, ' · $1');
     return `${p.texts.distance} · ${p.texts.time} · ${updown}`;
