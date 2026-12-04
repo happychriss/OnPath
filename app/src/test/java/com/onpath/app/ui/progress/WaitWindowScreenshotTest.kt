@@ -141,6 +141,12 @@ abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
         assertEquals(2, MapLoadUi(MapLoadUi.Kind.LOADING, 34, 20, regions = 0, routing = true).steps.size)
     }
 
+    /** The offline sign's window, opened in Navigate or Plan (Samsung, Chriss 2026-12-04): the stand of the loading, „OK“. */
+    @Test fun signsWindow() {
+        val ui = MapLoadUi(MapLoadUi.Kind.LOADING, 38, 130, regions = 41, bytes = 520 * mb, gotBytes = 180 * mb, regionsDone = 12, here = false, route = true)
+        shot(points = 0) { Window(ui.window, com.onpath.app.ui.backgroundButtons(ui, {}, {}, {})) }
+    }
+
     private fun map(ui: MapLoadUi) = shot(points = 0) { Window(ui) }
 
     @Composable private fun Window(ui: MapLoadUi) = Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {

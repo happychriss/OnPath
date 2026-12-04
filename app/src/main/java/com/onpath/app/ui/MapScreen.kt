@@ -172,6 +172,7 @@ fun MapScreen(
     }
 
     Box(Modifier.fillMaxSize()) { val holdPill = remember { HoldPillState() } // the tap's pill, drawn last: over the map's controls
+        OfflineStateLoop(vm) // the route's offline state, in Plan and in Navigate (Samsung 2026-12-04: it stood still in Navigate)
         MapHost(
             vm = vm,
             topInsetPx = topInsetPx,
@@ -362,17 +363,6 @@ private fun PlanMode(
                 // owner 2026-11-08 (father's feedback): "? Hilfe" first – the website's help in the app language
                 onHelp = { OnPathLinks.open(helpContext, OnPathLinks.help()) },
             )
-        // "Ohne Netz ✓ / ⟳ / ⚠" (owner 2026-11-03): recomputed off the main thread when the route changes, every 3 s
-        // while loading, else every 20 s (a map region joined, the network back) – file checks only, no downloads
-        val offlineLine = vm.route?.points
-        LaunchedEffect(offlineLine) {
-            vm.offlineInfo = false
-            while (true) {
-                val r = offlineLine?.let { l -> withContext(Dispatchers.IO) { vm.computeOfflineReady(l) } }
-                vm.offlineReady = r; vm.multiDay.tripMaps = withContext(Dispatchers.IO) { tripMapsUi(vm) }
-                delay(if (r?.state == OfflineReady.State.LOADING || vm.multiDay.tripMaps != null) 3_000 else 20_000)
-            }
-        }
         // The sheet's height changes every frame while it moves; the map only hears the height once it rests (a state
         // read by MapScreen would recompose the whole screen per frame and the sheet stutters).
         val sheetHeight = remember { mutableIntStateOf(0) }

@@ -73,6 +73,23 @@ class MapBackgroundWiringTest {
         assertTrue("a mode switch closes it", ui.contains("data.background.modeChanged()"))
     }
 
+    /**
+     * Samsung, 0.18.18 (Chriss 2026-12-04 18:42, „Offline lädt geht ziemlich lange“): the offline state was computed only while PlanMode
+     * was composed – in Navigate it stood at the last Plan answer for the whole tour. Now the screen computes it in both modes: in
+     * Navigate for the followed line, without the trip's line; a change is traced.
+     */
+    @Test fun theOfflineStateIsComputedInNavigateToo() {
+        val screen = src("MapScreen.kt")
+        val planMode = screen.substringAfter("private fun PlanMode(").substringBefore("\n}\n")
+        assertFalse("not only in Plan", planMode.contains("vm.offlineReady = "))
+        assertTrue("the screen runs it for both modes", screen.substringBefore("private fun PlanMode(").contains("OfflineStateLoop(vm)"))
+        val loop = src("MapBackgroundUi.kt").substringAfter("internal fun OfflineStateLoop(").substringBefore("\n}\n")
+        assertTrue("Navigate: the followed line", loop.contains("vm.tourFollow.followLine ?: vm.route?.points"))
+        assertTrue("Navigate: no trip line", loop.contains("vm.multiDay.tripMaps = if (nav) null"))
+        assertTrue("its pace as before", loop.contains("3_000 else 20_000"))
+        assertTrue("a change is traced", loop.contains("Problems.trace(\"cells\", \"Offline state of the"))
+    }
+
     @Test fun aModeSwitchClosesTheWindow() {
         val s = MapBackgroundState({ error("not used") }, { error("not used") }, { com.onpath.app.domain.StepShares.DEFAULT }, { false }, { false })
         s.tapped("Navigate")

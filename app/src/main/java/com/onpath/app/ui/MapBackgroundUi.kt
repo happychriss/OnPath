@@ -119,3 +119,29 @@ internal fun backgroundButtons(ui: MapLoadUi, onOk: () -> Unit, onRetry: () -> U
     WaitButton(str(Res.string.common_ok), onOk),
     if (ui.kind == MapLoadUi.Kind.WIFI) WaitButton(MapLoadUi.LOAD_ON_MOBILE, onLoadOnMobile) else null,
     if (ui.kind == MapLoadUi.Kind.FAILED && ui.retryable) WaitButton(str(Res.string.common_try_again), onRetry) else null)
+
+/**
+ * "Offline verfügbar / lädt / unvollständig" (owner 2026-11-03): recomputed off the main thread when the line changes, every 3 s while
+ * loading, else every 20 s (a map region joined, the network back) – file checks only, no downloads. In Plan and in Navigate (Samsung,
+ * 0.18.18: computed only in Plan, the Navigate sign stood at the last Plan answer): Navigate counts the followed line (the day it
+ * follows), and shows no trip line.
+ */
+@Composable
+internal fun OfflineStateLoop(vm: AppViewModel) {
+    val nav = vm.tourSession.mode == com.onpath.app.domain.AppMode.NAVIGATE
+    val line = if (nav) vm.tourFollow.followLine ?: vm.route?.points else vm.route?.points
+    LaunchedEffect(line, nav) {
+        vm.offlineInfo = false
+        var last: OfflineReady.State? = null
+        while (true) {
+            val r = line?.let { l -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { vm.computeOfflineReady(l) } }
+            if (r?.state != last) {
+                com.onpath.app.debug.Problems.trace("cells", "Offline state of the ${if (nav) "followed line" else "route"}: ${last ?: "-"} → ${r?.state ?: "-"}")
+                last = r?.state
+            }
+            vm.offlineReady = r
+            vm.multiDay.tripMaps = if (nav) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tripMapsUi(vm) }
+            kotlinx.coroutines.delay(if (r?.state == OfflineReady.State.LOADING || vm.multiDay.tripMaps != null) 3_000 else 20_000)
+        }
+    }
+}
