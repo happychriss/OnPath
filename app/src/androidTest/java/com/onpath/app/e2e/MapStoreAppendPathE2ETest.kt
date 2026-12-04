@@ -69,8 +69,15 @@ class MapStoreAppendPathE2ETest : E2EBase() {
         return names
     }
 
+    /** Exactly the probe's own folder goes again – nothing else on the phone is touched. */
+    @org.junit.After fun removeProbe() {
+        if (!File(dataDir, "cells-probe").deleteRecursively()) android.util.Log.w("MapStoreAppendPath", "cells-probe not fully removed")
+    }
+
     @Test fun appendedTilesShowUnderANewUrlAndTheOldUrlStaysValid() {
-        launch()
+        // a phone with real maps (S10 run, captain 2026-12-04) is never wiped: the probe lives in its own folder
+        // (cells-probe), the real store and the settings are not touched; a bare emulator gets the clean start
+        if (File(dataDir, "cells/store").isDirectory) launchKeepingData() else launch()
         val root = File(dataDir, "cells-probe/store").apply { deleteRecursively(); mkdirs() }
         val g1 = File(root, "g000001").apply { mkdirs() }
         val data = File(root, "data-000001").apply { mkdirs() }

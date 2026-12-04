@@ -71,6 +71,19 @@ abstract class E2EBase {
         waitNoLoadModal()
     }
 
+    /**
+     * Opens the app as it is on the phone: nothing deleted, no setting reset, no test GPS – for a run on a real phone
+     * whose maps and tours must stay (S10, captain 2026-12-04). The test writes only into its own folder under [dataDir].
+     */
+    protected fun launchKeepingData() {
+        wakeScreen()
+        dismissSystemDialogs()
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        showOverLockScreen()
+        waitForMap()
+        dismissSystemDialogs()
+    }
+
     /** A GPS fix from a test provider (shell `cmd location`, Android 12+). */
     protected fun gpsAt(lat: Double, lon: Double) {
         device.executeShellCommand("appops set com.android.shell android:mock_location allow")
