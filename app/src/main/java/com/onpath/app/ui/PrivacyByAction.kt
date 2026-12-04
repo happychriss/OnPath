@@ -47,6 +47,7 @@ internal fun PrivacySection(openAll: Boolean = false) {
         PrivacyGroup(str(Res.string.settings_privacy_yours), actions.filterNot { it.automatic }, openAll)
         SubHeader(str(Res.string.settings_privacy_more))
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(str(Res.string.settings_privacy_own_backup), style = MaterialTheme.typography.bodyMedium)
             Text(str(Res.string.settings_privacy_device_backup), style = MaterialTheme.typography.bodyMedium)
             Text(str(Res.string.settings_privacy_ip), style = MaterialTheme.typography.bodyMedium)
         }

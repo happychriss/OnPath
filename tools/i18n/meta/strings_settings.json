@@ -1061,5 +1061,11 @@
     "context": "Details under the row settings_privacy_act_diag (opened by a tap): only what the row's short line does not say – to whom exactly, server place, when, storage time",
     "priority": 1,
     "confidence": "sicher"
+  },
+  "settings_privacy_own_backup": {
+    "area": "Settings · Privacy",
+    "context": "Under „Außerdem“, before the device backup: the app's own backup folder (backup/Backups, captain 2026-12-04)",
+    "priority": 1,
+    "confidence": "sicher"
   }
 }
