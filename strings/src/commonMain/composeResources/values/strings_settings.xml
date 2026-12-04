@@ -96,7 +96,7 @@
     <string name="settings_upd_download_install">Download and install %1$s</string>
     <string name="settings_upd_check">Check for updates</string>
     <string name="settings_upd_source">Updates come from the OnPath page on GitHub. Android asks you to confirm every install.</string>
-    <string name="settings_privacy_own_backup">Your tours and plans are also kept in your own backup folder on the phone (Documents/OnPath, or the folder you choose in Settings → Backup).</string>
+    <string name="settings_privacy_own_backup">Your tours and plans are also kept in your own backup folder (Documents/OnPath, or the folder you choose in Settings → Backup).</string>
     <string name="settings_privacy_device_backup">Depending on your phone's settings, Android may include your tours, plans and settings in the phone's own device backup (for example at Google) – separate from the sync with your browser. Map data and the connection key are not included.</string>
     <string name="settings_privacy_ip">Every service above sees your IP address and the time of the request, as with any internet connection. OnPath sends no name and no account.</string>
     <string name="settings_about_devtools_on">Developer tools are on – Settings → Diagnostics.</string>
