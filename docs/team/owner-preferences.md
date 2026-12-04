@@ -53,6 +53,19 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   backlog (`→ [laptop]` / `→ [donald]`, what, which commit) – or says why the other side differs. The coordinator and the
   captain check it when they hand out or close a task. Exception (owner 2026-11-27): „Der Planer ist der Planer, er plant
   Routen“ – ridden tours and ticked ridden days stay phone-only.
+- **Parity entries without asking** (owner 2026-12-04 19:46 „Anstelle für OK-Parity jedes Mal zu schreiben … Wir wissen ja
+  meistens den Grund … Wir müssen das nur dokumentieren“; the rule below confirmed by him 19:48, captain's thread). A role
+  enters the line in `web/parity.json` itself (`node web/parity/check.mjs --update <app file>`) and pushes, **without the
+  owner's „ok parity“**, when one of these reasons holds; the reason stands in the parity line („what“, with the date)
+  and in the commit message:
+  1. **App only** – the planner does not have the thing (map store on the phone, recording, navigation, sensors).
+  2. **Same behaviour** – refactoring, measurement, logging, or faster with the same result, shown by a test.
+  3. **Shared code** – the planner compiles the same file and gets the change by merging main.
+  4. **The planner is changed alike in the same branch.**
+  The role **still asks the owner** when: the user sees or does something different in the app at a place the planner has
+  too and the planner is not changed with it; a planning rule would give another result (route, time, warning); or the
+  role is not sure which case it is. The captain checks the reason against the code at every done report; a wrong reason
+  = back to the thread, no merge.
 
 ## How sessions work
 - **The owner must notice when a session waits** (owner 2026-11-02): on donald / the laptop the Claude push is on
@@ -68,6 +81,7 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   `nice -n 19 ionice -c3`, Docker `--cpus=2`, `OMP_NUM_THREADS=1`. E2E (owner 2026-11-06): the local emulator on donald
   only for the test(s) a change is about, one at a time via `tools/dev/device.sh`; whole E2E classes and the
   Release-Rundgang run on GitHub (`tools/ci/e2e_github.sh`) – `docs/team/working-agreement.md` "E2E".
+- **Two computers, use both** (owner 2026-12-04 19:46, after donald's sessions broke twice: „Kann man dann eigentlich nicht den HP nutzen parallel? Der steht ja jetzt nur rum … Du hast ja eigentlich 2 Geräte“): the HP laptop is not only for the planner; app work that needs no phone (code, JVM tests, gates, Paparazzi) may run there. On donald at most two heavy runs at the same time. Device tests (Pixel 7, S10, emulator) stay on donald.
 - **Code first for bugs:** when diagnostics exist, find the cause by reading the code and reproduce it in a JVM test.
   Use the phone only briefly to confirm, say how long, say when it is free again, and restore the owner's app state
   before handing it back (a long trial-and-error session on the phone was not OK).
