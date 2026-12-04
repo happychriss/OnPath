@@ -232,6 +232,8 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 - **Parity (owner 19:48):** roles enter parity lines themselves for four documented reasons (owner-preferences „Parity entries without asking“); „ok parity“ only for a visible difference, another planning result, or doubt. Not known yet whether the permission check on donald / HP accepts it by itself – first case: the NaN guard on `feat/join-cell-memo` (reason 1 + 2).
 - Closed Play test: the owner opened a thread for the step from the internal to the closed test; its notes live in the private repo.
 
+- **0.18.19 test by the owner (19:59, his word for the S10):** when the release is ready, wipe the Samsung S10 like a new install (old release and all its data gone), then his stress test: a bike tour München–Hilden planned in the browser, paired fresh. Part of the release run: donald wipes + installs 0.18.19 on the S10 only then, not before. Check first: planner live with the pairing model (deployed 18:37 UTC on ef5259684, HP's report), and which map areas along München–Hilden the test server still has to build (7–11 min each today).
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
