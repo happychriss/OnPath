@@ -46,6 +46,8 @@ export interface SharedPlan {
   ends?: string | null;
   /** This is the open plan: the worker takes its anchors as they are by then, [anchors] only if the plan has moved on. */
   live?: boolean;
+  /** The code leaves the page (Save, a link): with the day numbers (plan code tag 10) – never for the page's own compares. */
+  derived?: boolean;
 }
 
 export interface PlanResult {
