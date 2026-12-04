@@ -4,7 +4,7 @@
     <string name="sync_menu_pair">Connect to browser</string>
     <string name="sync_menu_paired">Browser connection</string>
     <string name="sync_menu_full">Browser sync is full</string>
-    <string name="sync_menu_refused">The sync server refuses the plans</string>
+    <string name="sync_menu_refused">The sync server refuses the planned tours</string>
     <string name="sync_menu_storage">Sync files not written – storage full?</string>
     <string name="sync_menu_ended">Connection ended in the browser</string>
     <string name="sync_menu_stale">Not synced for over 6 hours</string>
@@ -13,7 +13,7 @@
     <string name="sync_menu_synced">synced %1$s</string>
     <string name="sync_window_steps">Open plan.onpath.earth on your computer, click “Connect phone” and scan the code.</string>
     <string name="sync_window_fallback">If the browser opens instead of OnPath: tap “Open in OnPath” there.</string>
-    <string name="sync_window_note">Your plans and GPX tracks in the web planner too – encrypted.</string>
+    <string name="sync_window_note">Your planned tours and GPX tracks in the web planner too – encrypted.</string>
     <string name="sync_card_off">Not connected</string>
     <string name="sync_card_on">Connected</string>
     <string name="sync_open_camera">Open camera</string>
@@ -28,25 +28,25 @@
     <string name="sync_ago_min">%1$d min ago</string>
     <string name="sync_unpair">Disconnect</string>
     <string name="sync_unpair_title">Disconnect the browser?</string>
-    <string name="sync_unpair_text">Plans stop syncing. They stay on this phone and in the browser.</string>
-    <string name="sync_unpaired_plan">Disconnected. Your plans stay on your phone.</string>
-    <string name="sync_unpaired_plan_offline">Disconnected. Your plans stay on your phone – the browser couldn't be reached, disconnect it there too.</string>
+    <string name="sync_unpair_text">Planned tours stop syncing. They stay on this phone and in the browser.</string>
+    <string name="sync_unpaired_plan">Disconnected. Your planned tours stay on your phone.</string>
+    <string name="sync_unpaired_plan_offline">Disconnected. Your planned tours stay on your phone – the browser couldn't be reached, disconnect it there too.</string>
     <string name="sync_unpair_failed">Disconnecting failed – please try again.</string>
-    <string name="sync_ended">The connection was ended in the browser. Your plans stay on this phone.</string>
-    <string name="sync_offline">Offline – your plans sync when the connection is back.</string>
-    <string name="sync_refused">The sync server did not accept the plans (%1$s). Try again later.</string>
-    <string name="sync_full">The browser sync is full – delete some plans or tracks, then try again.</string>
+    <string name="sync_ended">The connection was ended in the browser. Your planned tours stay on this phone.</string>
+    <string name="sync_offline">Offline – your planned tours sync when the connection is back.</string>
+    <string name="sync_refused">The sync server did not accept the planned tours (%1$s). Try again later.</string>
+    <string name="sync_full">The browser sync is full – delete some planned tours or tracks, then try again.</string>
     <plurals name="sync_newer_app">
-        <item quantity="one">%1$d synced plan comes from a newer app – update OnPath to see it.</item>
-        <item quantity="other">%1$d synced plans come from a newer app – update OnPath to see them.</item>
+        <item quantity="one">%1$d synced planned tour comes from a newer app – update OnPath to see it.</item>
+        <item quantity="other">%1$d synced planned tours come from a newer app – update OnPath to see them.</item>
     </plurals>
     <plurals name="sync_not_saved">
-        <item quantity="one">%1$d plan from the browser could not be saved on the phone – it is tried again.</item>
-        <item quantity="other">%1$d plans from the browser could not be saved on the phone – they are tried again.</item>
+        <item quantity="one">%1$d planned tour from the browser could not be saved on the phone – it is tried again.</item>
+        <item quantity="other">%1$d planned tours from the browser could not be saved on the phone – they are tried again.</item>
     </plurals>
     <plurals name="sync_stuck">
-        <item quantity="one">%1$d plan could not be sent to the browser for a while – it keeps being tried. Details: Settings → Diagnostics.</item>
-        <item quantity="other">%1$d plans could not be sent to the browser for a while – they keep being tried. Details: Settings → Diagnostics.</item>
+        <item quantity="one">%1$d planned tour could not be sent to the browser for a while – it keeps being tried. Details: Settings → Diagnostics.</item>
+        <item quantity="other">%1$d planned tours could not be sent to the browser for a while – they keep being tried. Details: Settings → Diagnostics.</item>
     </plurals>
     <string name="sync_storage">The sync files could not be written – the phone's storage may be full.</string>
     <string name="sync_already_paired">This phone is already connected to this browser.</string>
@@ -55,7 +55,7 @@
     <string name="sync_join_failed">Connecting this browser failed – show a new code in the browser and scan it again.</string>
     <string name="sync_copy">copy</string>
     <string name="sync_link_broken">This connection code can't be read. Show the code in the browser again and scan it once more.</string>
-    <string name="sync_during_tour">Plans sync after the tour</string>
+    <string name="sync_during_tour">Planned tours sync after the tour</string>
     <string name="sync_untitled_route">Plan</string>
     <string name="sync_untitled_track">Track</string>
     <string name="sync_since_today">Connected since today %1$s</string>
@@ -67,5 +67,5 @@
     <string name="sync_last_label">Last synced</string>
     <string name="sync_last_never">never</string>
     <string name="sync_planner_label">Planner</string>
-    <string name="sync_plans_coming">plans on the way …</string>
+    <string name="sync_plans_coming">Loading planned tours …</string>
 </resources>

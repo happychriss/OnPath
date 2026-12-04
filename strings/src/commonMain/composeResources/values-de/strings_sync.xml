@@ -3,7 +3,7 @@
     <string name="sync_menu_pair">Mit Browser verbinden</string>
     <string name="sync_menu_paired">Browser-Verbindung</string>
     <string name="sync_menu_full">Browser-Abgleich ist voll</string>
-    <string name="sync_menu_refused">Der Sync-Server lehnt die Pläne ab</string>
+    <string name="sync_menu_refused">Der Sync-Server lehnt die geplanten Touren ab</string>
     <string name="sync_menu_storage">Sync-Dateien nicht gespeichert – Speicher voll?</string>
     <string name="sync_menu_ended">Verbindung im Browser beendet</string>
     <string name="sync_menu_stale">Seit über 6 Stunden nicht abgeglichen</string>
@@ -12,7 +12,7 @@
     <string name="sync_menu_synced">abgeglichen %1$s</string>
     <string name="sync_window_steps">Öffne am Computer plan.onpath.earth, klicke auf „Handy verbinden“ und scanne den Code.</string>
     <string name="sync_window_fallback">Öffnet sich der Browser statt OnPath: dort auf „In OnPath öffnen“ tippen.</string>
-    <string name="sync_window_note">Deine Pläne und GPX-Tracks auch im Web-Planer – verschlüsselt.</string>
+    <string name="sync_window_note">Deine geplanten Touren und GPX-Tracks auch im Web-Planer – verschlüsselt.</string>
     <string name="sync_card_off">Nicht verbunden</string>
     <string name="sync_card_on">Verbunden</string>
     <string name="sync_open_camera">Kamera öffnen</string>
@@ -27,25 +27,25 @@
     <string name="sync_ago_min">vor %1$d min</string>
     <string name="sync_unpair">Trennen</string>
     <string name="sync_unpair_title">Browser trennen?</string>
-    <string name="sync_unpair_text">Die Pläne werden nicht mehr abgeglichen. Sie bleiben auf diesem Handy und im Browser.</string>
-    <string name="sync_unpaired_plan">Getrennt. Deine Pläne bleiben auf dem Handy.</string>
-    <string name="sync_unpaired_plan_offline">Getrennt. Deine Pläne bleiben auf dem Handy – der Browser war nicht erreichbar, trenne ihn dort auch.</string>
+    <string name="sync_unpair_text">Die geplanten Touren werden nicht mehr abgeglichen. Sie bleiben auf diesem Handy und im Browser.</string>
+    <string name="sync_unpaired_plan">Getrennt. Deine geplanten Touren bleiben auf dem Handy.</string>
+    <string name="sync_unpaired_plan_offline">Getrennt. Deine geplanten Touren bleiben auf dem Handy – der Browser war nicht erreichbar, trenne ihn dort auch.</string>
     <string name="sync_unpair_failed">Trennen fehlgeschlagen – bitte versuch es noch einmal.</string>
-    <string name="sync_ended">Die Verbindung wurde im Browser beendet. Deine Pläne bleiben auf diesem Handy.</string>
-    <string name="sync_offline">Offline – deine Pläne werden abgeglichen, sobald du wieder Verbindung hast.</string>
-    <string name="sync_refused">Der Sync-Server hat die Pläne nicht angenommen (%1$s). Versuch es später noch einmal.</string>
-    <string name="sync_full">Der Browser-Abgleich ist voll – lösche ein paar Pläne oder Tracks und versuch es dann noch einmal.</string>
+    <string name="sync_ended">Die Verbindung wurde im Browser beendet. Deine geplanten Touren bleiben auf diesem Handy.</string>
+    <string name="sync_offline">Offline – deine geplanten Touren werden abgeglichen, sobald du wieder Verbindung hast.</string>
+    <string name="sync_refused">Der Sync-Server hat die geplanten Touren nicht angenommen (%1$s). Versuch es später noch einmal.</string>
+    <string name="sync_full">Der Browser-Abgleich ist voll – lösche ein paar geplante Touren oder Tracks und versuch es dann noch einmal.</string>
     <plurals name="sync_newer_app">
-        <item quantity="one">%1$d abgeglichener Plan stammt aus einer neueren App – aktualisiere OnPath, um ihn zu sehen.</item>
-        <item quantity="other">%1$d abgeglichene Pläne stammen aus einer neueren App – aktualisiere OnPath, um sie zu sehen.</item>
+        <item quantity="one">%1$d abgeglichene geplante Tour stammt aus einer neueren App – aktualisiere OnPath, um sie zu sehen.</item>
+        <item quantity="other">%1$d abgeglichene geplante Touren stammen aus einer neueren App – aktualisiere OnPath, um sie zu sehen.</item>
     </plurals>
     <plurals name="sync_not_saved">
-        <item quantity="one">%1$d Plan aus dem Browser konnte nicht auf dem Handy gespeichert werden – er wird noch einmal versucht.</item>
-        <item quantity="other">%1$d Pläne aus dem Browser konnten nicht auf dem Handy gespeichert werden – sie werden noch einmal versucht.</item>
+        <item quantity="one">%1$d geplante Tour aus dem Browser konnte nicht auf dem Handy gespeichert werden – sie wird noch einmal versucht.</item>
+        <item quantity="other">%1$d geplante Touren aus dem Browser konnten nicht auf dem Handy gespeichert werden – sie werden noch einmal versucht.</item>
     </plurals>
     <plurals name="sync_stuck">
-        <item quantity="one">%1$d Plan konnte seit einer Weile nicht zum Browser geschickt werden – er wird weiter versucht. Details: Einstellungen → Diagnose.</item>
-        <item quantity="other">%1$d Pläne konnten seit einer Weile nicht zum Browser geschickt werden – sie werden weiter versucht. Details: Einstellungen → Diagnose.</item>
+        <item quantity="one">%1$d geplante Tour konnte seit einer Weile nicht zum Browser geschickt werden – sie wird weiter versucht. Details: Einstellungen → Diagnose.</item>
+        <item quantity="other">%1$d geplante Touren konnten seit einer Weile nicht zum Browser geschickt werden – sie werden weiter versucht. Details: Einstellungen → Diagnose.</item>
     </plurals>
     <string name="sync_storage">Die Sync-Dateien konnten nicht geschrieben werden – der Speicher des Handys ist vielleicht voll.</string>
     <string name="sync_already_paired">Dieses Handy ist schon mit diesem Browser verbunden.</string>
@@ -54,7 +54,7 @@
     <string name="sync_join_failed">Verbinden mit diesem Browser hat nicht geklappt – lass dir im Browser einen neuen Code zeigen und scanne ihn noch einmal.</string>
     <string name="sync_copy">Kopie</string>
     <string name="sync_link_broken">Dieser Verbindungscode lässt sich nicht lesen. Lass den Code im Browser noch einmal anzeigen und scanne ihn erneut.</string>
-    <string name="sync_during_tour">Pläne gleichen sich nach der Tour ab</string>
+    <string name="sync_during_tour">Geplante Touren gleichen sich nach der Tour ab</string>
     <string name="sync_untitled_route">Plan</string>
     <string name="sync_untitled_track">Track</string>
     <string name="sync_since_today">Verbunden seit heute %1$s</string>
@@ -66,5 +66,5 @@
     <string name="sync_last_label">Zuletzt abgeglichen</string>
     <string name="sync_last_never">noch nie</string>
     <string name="sync_planner_label">Planer</string>
-    <string name="sync_plans_coming">Pläne kommen …</string>
+    <string name="sync_plans_coming">Geplante Touren werden geladen …</string>
 </resources>

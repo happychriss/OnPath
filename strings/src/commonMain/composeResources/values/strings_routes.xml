@@ -33,7 +33,7 @@
     <string name="routes_search_none">Nothing called “%1$s” here</string>
     <string name="routes_tab_planned">Planned</string>
     <string name="routes_tab_done">Done</string>
-    <string name="routes_empty_planned">No plans yet.\nSave a plan or import a GPX file.</string>
+    <string name="routes_empty_planned">No planned tours yet.\nSave a plan or import a GPX file.</string>
     <string name="routes_empty_done">No tours yet.</string>
     <string name="routes_kind_planned">Plan</string>
     <string name="routes_kind_recorded">Tour</string>
