@@ -314,6 +314,7 @@ class RecordingService : Service() {
                 // Plan mode: no new questions; a pending one stays (owner: nothing disappears by itself)
                 navigating = intent.getBooleanExtra(EXTRA_ON, true)
                 stopQuiet.set(stopped = !navigating)
+                planWalk.reset(); if (navigating) nm().cancel(WalkReminders.PLAN_WALK_ID) // Plan entered again / back: a new anchor
                 navigatingApplied = navigating
                 // back in Navigate: sentences that waited are dropped – the state is checked afresh (owner 2026-11-03)
                 if (navigating) voice.dropWaiting()
@@ -597,9 +598,8 @@ class RecordingService : Service() {
 
     private fun onFix(loc: Location) {
         if (tourId >= 0 && paused) {
-            if (pauseWatch.onFix(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else Double.NaN)) {
-                notifyWalkingWhilePaused()
-            }
+            if (pauseWatch.onFix(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else Double.NaN))
+                WalkReminders.pausedWalkOff(this, nm(), openAppIntent(), actionIntent(RecordingCommand.resume, 2))
             return
         }
         if (tourId < 0) return
@@ -608,6 +608,8 @@ class RecordingService : Service() {
         val demoFix = DemoLocation.isDemo(loc)
         if (!demoMarked && demoFix) markDemoTour()
         if (!PointFilter.accuracyOk(loc.hasAccuracy(), loc.accuracy)) { gapWatch.onDropped(loc.hasAccuracy(), loc.accuracy); return }
+        if (planQuiet() && ModeQuiet.allows(true, ModeQuiet.Event.PLAN_WALK_REMINDER) && planWalk.onFix(loc.latitude, loc.longitude,
+                loc.accuracy.toDouble(), WalkReminders.screenOff(this))) WalkReminders.planWalk(this, nm(), openAppIntent())
         if (demoFix != lastFixDemo) {
             // the simulated place is far from the real one: without a new piece every later fix would be a "GPS jump"
             lastFixDemo = demoFix
@@ -1306,27 +1308,8 @@ class RecordingService : Service() {
     }
 
 
-    /** Paused but walking away: vibrate and ask (Resume in the notification); never resumes by itself. */
-    private fun notifyWalkingWhilePaused() {
-        vibrate()
-        try {
-            val b = NotificationCompat.Builder(this, CHANNEL_NAV)
-                .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(Txt.s(Res.string.nav_rec_paused_title))
-                .setContentText(Txt.s(Res.string.nav_rec_paused_moving))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setContentIntent(openAppIntent())
-                .addAction(0, Txt.s(Res.string.common_resume), actionIntent(RecordingCommand.resume, 2))
-            nm().notify(PAUSE_ALERT_ID, b.build())
-        } catch (e: SecurityException) {
-            Problems.warn("recording", "Paused-but-moving reminder refused (notification permission?)", e)
-        }
-        Problems.info("recording", "Moved ${PauseWatch.MOVE_M.toInt()} m while paused – asked to resume")
-    }
+    /** In Plan with the screen off and walking on (Chriss 2026-12-03): one reminder, never back to Navigate by itself ([PlanWalkWatch]). */
+    private val planWalk = PlanWalkWatch()
 
     private fun setPaused(p: Boolean) {
         if (tourId < 0) return
@@ -1392,7 +1375,7 @@ class RecordingService : Service() {
         cancelReroute()
         scope.cancel()
         nm().cancel(ALERT_ID)
-        nm().cancel(PAUSE_ALERT_ID)
+        nm().cancel(PAUSE_ALERT_ID); nm().cancel(WalkReminders.PLAN_WALK_ID)
         _state.value = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         wakeLock?.let { if (it.isHeld) it.release() }
