@@ -194,6 +194,16 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await page.evaluate(() => window.__map.jumpTo({ center: [11.6, 48.15], zoom: 14 })); // moves and rests inside the same area again
   await page.waitForTimeout(5000);
   check(asked.length === 1, `the area is asked for once (dedupe; ${asked.length} requests)`);
+  // a failed area: the map's note says it with „Try again“ (the app's CellCards.Failed card, common_try_again – captain
+  // 2026-12-04: the same situation, the same button); a tap asks for the area again
+  const before = asked.length;
+  const failCell = `10-${cellX + 3}-${cellY + 3}`;
+  await page.evaluate((id) => { const a = window.__areas; a.job = { why: 'point', own: id, ids: [id] }; a.states.set(id, { s: 'failed', reason: 'Test failure' }); a.hidden = false; a.show(); }, failCell);
+  const note = await page.evaluate(() => { const n = document.querySelector('#mapnotes .mapnote.error'); return n ? { title: n.querySelector('.title')?.textContent, btn: n.querySelector('button.act')?.textContent } : null; });
+  check(note?.title === 'Test failure' && note?.btn === 'Try again', `a failed area: the note with „Try again“ (${JSON.stringify(note)})`);
+  if (note?.btn) await page.click('#mapnotes .mapnote.error button.act');
+  await page.waitForTimeout(2000);
+  check(asked.length > before && asked.at(-1)?.cells?.includes(failCell), `„Try again“ asks for the area again (${asked.length - before} requests)`);
   await ctx.close(); server.close();
 }
 

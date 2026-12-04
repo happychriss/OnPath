@@ -2420,6 +2420,8 @@ async function savedPlanChanged(): Promise<boolean> {
   if ((saved?.anchors ?? '') !== (saved ? await anchorsCountingFor(saved) : engine.anchors)) return true;
   // its marked-trails level (PlanCode tag 8): saved with the plan, another one is another line on the phone
   if ((saved?.trails ?? null) !== codeTrails) return true;
+  // another activity or (hiking) T level is another route too (the app's PlanRouteSlice.profile, Chriss 2026-12-02 21:55)
+  if (saved && (saved.activity !== state.activity || (state.activity === 'HIKE' && saved.sac !== state.sac))) return true;
   return tourText(saved?.tour) !== tourText(state.tour);
 }
 /** The plan on the map differs from its saved version (or was never saved) – Meine Touren's „Speichern“ on its row. */
@@ -2998,7 +3000,10 @@ const plansHost = {
     state.recentId = null;
     state.savedId = p.id; state.savedTitle = p.title; state.savedCode = p.plan; state.savedFolder = folder; state.storedCode = p.plan;
     // the same points with other anchors are another route: opened, not only renamed
-    if (state.points.length && shared.points.map(key).join(';') === state.points.map(key).join(';') && await sameAnchors(shared)) {
+    // (its own profile comes with it: activity, T level, level – another one routes the plan again, Chriss 2026-12-02 21:55)
+    const sameProfile = shared.activity === state.activity && (shared.activity !== 'HIKE' || shared.sac === state.sac)
+      && (shared.trails ?? null) === codeTrails;
+    if (state.points.length && shared.points.map(key).join(';') === state.points.map(key).join(';') && await sameAnchors(shared) && sameProfile) {
       state.title = p.title; render(); rememberInAddress(); keepPlanStats(p.plan); return;
     }
     await loadShared({ ...shared, title: p.title });

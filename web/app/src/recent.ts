@@ -280,13 +280,15 @@ export type RecentRow = { live: true; saved: boolean } | { live: false; draft: R
  * [live.unsaved] = changed since – "Gespeichert" only as it is). An empty map: what the place names, if still there –
  * unless a draft outside the bin is newer, or the place is a saved route and a draft is there (a draft never hides);
  * no place known → the newest draft; else nothing. [drafts] newest first, [savedIds] = the saved routes in the list shown.
- * Without the slice: the plan on the map, else the newest draft.
+ * Entwurf (Chriss 2026-12-03, assumption 6): never a saved route – LivePlanRows.of(…, showSaved = false) in the engine.
+ * Without the slice: the plan on the map (not a saved one as it is), else the newest draft.
  */
 export function recentRow(live: { savedId: string | null; unsaved: boolean } | null, drafts: RecentPlan[], savedIds: string[]): RecentRow {
   const tours = lines(drafts, savedIds.map((id) => ({ id })));
   const r = slice<{ live: boolean; id: number; saved: boolean }>('routesRow', tours, placeNum(), live ? 1 : 0,
     live?.savedId ? numOf(savedKey(live.savedId)) : -1, !!live?.unsaved);
-  if (!r) return live ? { live: true, saved: false } : drafts[0] ? { live: false, draft: drafts[0] } : null;
+  // without the slice: the plan on the map unless it is a saved route as it is (Entwurf has no saved route), else the newest draft
+  if (!r) return live ? (live.savedId && !live.unsaved ? null : { live: true, saved: false }) : drafts[0] ? { live: false, draft: drafts[0] } : null;
   if (r.live) return { live: true, saved: r.saved };
   const k = keyOf(r.id);
   if (!k) return null;

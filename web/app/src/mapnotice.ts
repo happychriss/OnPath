@@ -12,6 +12,8 @@ export interface Notice {
   lines?: string[];
   /** × to hide (aria label); hiding calls [onClose]. */
   close?: { label: string; onClose: () => void };
+  /** One action under the lines (the app's card button, e.g. „Erneut versuchen“ on a failed map). */
+  action?: { label: string; run: () => void };
 }
 
 /**
@@ -70,6 +72,12 @@ export class MapNotices {
       }
       el.append(head);
       for (const l of n.lines ?? []) el.append(Object.assign(document.createElement('div'), { className: 'line', textContent: l }));
+      if (n.action) {
+        const run = n.action.run;
+        const b = Object.assign(document.createElement('button'), { className: 'textbtn act', type: 'button', textContent: n.action.label });
+        b.onclick = () => { this.set(slot, null); run(); };
+        el.append(b);
+      }
       this.box.append(el);
     }
     this.box.hidden = count === 0;

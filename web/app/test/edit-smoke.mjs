@@ -380,6 +380,21 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   check(await saveIs('done'), 'the saved level again: saved');
   await pick4(2);
   check(await save4() && await stored4() === 2, 'saved with the new level');
+  // another activity or T level is another route too (Chriss 2026-12-02 21:55, the app's PlanRouteSlice.profile): to save,
+  // the saved one again = saved; opening the saved route with the same points brings its own level back
+  const pickSac = async (n) => { await p4.click('#activityChip'); await p4.click(`[data-sac="${n}"]`); await p4.waitForTimeout(300);
+    if (await p4.isVisible('#trailsRow')) await p4.click('#activityChip'); await idle4(); await p4.waitForTimeout(800); };
+  const sac0 = await p4.evaluate(() => window.__state.sac);
+  await pickSac(sac0 === 2 ? 3 : 2);
+  check(await saveIs('dark'), 'another T level on the saved plan: to save');
+  await pickSac(sac0);
+  check(await saveIs('done'), 'the saved T level again: saved');
+  await pick4(1);
+  check(await level4() === 1 && await saveIs('dark'), 'level 1 on the plan saved with 2: to save');
+  await p4.click('#menuPlans'); await p4.waitForSelector('dialog.plans[open] #planList', { timeout: 10_000 });
+  await p4.click('#planList li[data-id]:not([data-zuletzt]) .open');
+  await idle4(); await p4.waitForTimeout(1000);
+  check(await level4() === 2 && await saveIs('done'), `opening the saved route (same points) takes its own level: ${await level4()}`);
   await ctx4.close();
 }
 

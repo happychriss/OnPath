@@ -150,13 +150,13 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt",
-      "what": "Save's writes (C18): request / saveRoute / overwriteSaved (sync changed the stored route → a copy and a line; deleted meanwhile → a new route) / copyRoute / rename / setFavourite – plans.ts save, overwrite, copy (moved here from AppViewModel, rebuild phase 2 piece 3); the app-only parts (backup file, the tour start's save, Zuletzt) are not in the planner · 318272deb checked: MD-4 (a followed day whose start/goal moved saves as its own route) and „Zuletzt keeps the day“ – app only: the planner has no followed day, it edits the whole trip; MD-12 (another activity / T level makes the day its own tour, leavesTripNote) app only too · 5a0480417 checked (owner 2026-11-29 „die Meldung kann weg“): keepAsDraft asks nothing any more – the planner's „Deinen alten Plan wiederherstellen?“ went too (aed2bd4d2); both: an unchanged saved route stays, a changed or new plan goes under Zuletzt (one place, Drafts.MAX) · 2026-11-29 c7c5dac6c checked: Save stores the plan's marked-trails level (SavePorts.trails) – the planner: every code it writes carries it (WebDays/Engine.planCode trails, PlanCode tag 8, main.ts sharedPlan) · 2026-12-02 18b699590 checked: a rename of the open route is no save (relinking keeps the saved profile) – the planner's rename never marks a plan saved either · 2026-12-02 schema 13 checked: the stored line keeps its way attributes (TrackPoint.of) so the phone's day times are the planner's – nothing to mirror: the planner routes its line itself and stores only plan codes · 2026-12-03 b33574e7b checked (save concept, Chriss 22:30–22:37 option A): „Los geht's“ no longer overwrites a saved route (updateSavedAtStart gone) – app only: the planner has no tour start; its Save is unchanged · 2026-12-03 checked: Recent.keepReplaced has an empty body now (no caller in the app) – kept only for WebTrackToPlan's stub (backlog)4 6076cb58b checked (Chriss 2026-12-02 22:15): the marked-trails level belongs to the whole trip – the planner routes the whole trip again with another level, the days and nights stay, the trip is to save (multiday-smoke); a phone day with another level leaving the trip is app only",
+      "what": "Save's writes (C18): request / saveRoute / overwriteSaved (sync changed the stored route → a copy and a line; deleted meanwhile → a new route) / copyRoute / rename / setFavourite – plans.ts save, overwrite, copy (moved here from AppViewModel, rebuild phase 2 piece 3); the app-only parts (backup file, the tour start's save, Zuletzt) are not in the planner · 318272deb checked: MD-4 (a followed day whose start/goal moved saves as its own route) and „Zuletzt keeps the day“ – app only: the planner has no followed day, it edits the whole trip; MD-12 (another activity / T level makes the day its own tour, leavesTripNote) app only too · 5a0480417 checked (owner 2026-11-29 „die Meldung kann weg“): keepAsDraft asks nothing any more – the planner's „Deinen alten Plan wiederherstellen?“ went too (aed2bd4d2); both: an unchanged saved route stays, a changed or new plan goes under Zuletzt (one place, Drafts.MAX) · 2026-11-29 c7c5dac6c checked: Save stores the plan's marked-trails level (SavePorts.trails) – the planner: every code it writes carries it (WebDays/Engine.planCode trails, PlanCode tag 8, main.ts sharedPlan) · 2026-12-02 18b699590 checked: a rename of the open route is no save (relinking keeps the saved profile) – the planner's rename never marks a plan saved either · 2026-12-02 schema 13 checked: the stored line keeps its way attributes (TrackPoint.of) so the phone's day times are the planner's – nothing to mirror: the planner routes its line itself and stores only plan codes · 2026-12-03 b33574e7b checked (save concept, Chriss 22:30–22:37 option A): „Los geht's“ no longer overwrites a saved route (updateSavedAtStart gone) – app only: the planner has no tour start; its Save is unchanged · 2026-12-03 checked: Recent.keepReplaced has an empty body now (no caller in the app) – kept only for WebTrackToPlan's stub (backlog)4 6076cb58b checked (Chriss 2026-12-02 22:15): the marked-trails level belongs to the whole trip – the planner routes the whole trip again with another level, the days and nights stay, the trip is to save (multiday-smoke); a phone day with another level leaving the trip is app only · 2026-12-04 save-concept checked (Chriss 2026-12-03): Recent.keepReplaced gone – the planner's stub out (WebTrackToPlan); Entwurf never shows a saved route – WebState.row calls LivePlanRows.of(…, showSaved = false), recent.ts's fallback the same; „Los geht's“ / tour end rules app only (the planner starts no tour); 2026-12-04 another activity / (hiking) T level makes a saved plan unsaved, opening a saved route with the same points takes its own profile (main.ts savedPlanChanged / open, the app's PlanRouteSlice.profile; edit-smoke)",
       "web": [
         "web/app/src/plans.ts",
         "web/app/src/main.ts",
         "web/app/src/recent.ts"
       ],
-      "blob": "5d00b8274510f9aac5ad187d977bd3902dd848f1"
+      "blob": "b76dadeb03a2bd59d4e39beaa457b3cdae6d39c5"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ImportExport.kt",
@@ -257,7 +257,7 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/CellCards.kt",
-      "what": "CellCards.build / name / rowState – the map-area strip (title, rows, more, failed, offline) – shared code since 2026-11-20 ([umbau]) – stays a mirror (laptop 2026-11-21): areas.ts builds the strip on the page on every download tick, synchronously",
+      "what": "CellCards.build / name / rowState – the map-area strip (title, rows, more, failed, offline) – shared code since 2026-11-20 ([umbau]) – stays a mirror (laptop 2026-11-21): areas.ts builds the strip on the page on every download tick, synchronously · 2026-12-04 (captain): a failed area's card has „Erneut versuchen“ (common_try_again) like the app's CellCardUi.Failed – areas.ts retry asks for the failed areas again (areas-smoke); the planner offers it for every failed area (it does not know the server's retryable)",
       "web": [
         "web/app/src/areas.ts"
       ],
@@ -3396,7 +3396,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt": {
-      "blob": "5d00b8274510f9aac5ad187d977bd3902dd848f1",
+      "blob": "b76dadeb03a2bd59d4e39beaa457b3cdae6d39c5",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/RecentPlansState.kt": {
@@ -4051,7 +4051,8 @@
       "state/src/main/kotlin/com/onpath/app/ui/routes/TrackToPlanState.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/progress/WaitForm.kt": "engine: the page asks WaitForm.of / WaitPillPlace.topPx through the engine (WebWaitFaces: waitForm, waitLimits, waitPillTop – web-ready), no copy",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlaceMenusState.kt": "look: named for what „a menu on the map“ means (mapOverlayOpen) – the page asks its own DOM (.pointmenu)",
-      "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy (2026-12-04)"
+      "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": "engine: the background sign's words, look and tap through WebBgSign (MapBackground.label, Done) – no copy (2026-12-04)",
+      "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRouteSlice.kt": "look: its profile() (activity, T level for hiking, level) named – savedPlanChanged / open compare the same three (Chriss 2026-12-02 21:55); 2026-12-04"
     },
     "web/app/src/menus.ts": {
       "core/src/main/kotlin/com/onpath/app/domain/MapGestures.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",

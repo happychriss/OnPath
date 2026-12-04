@@ -455,6 +455,7 @@ dialog.pair .check b { letter-spacing: .08em; }
 .mapnote .head { display: flex; align-items: flex-start; gap: 8px; }
 .mapnote .title { flex: 1; min-width: 0; }
 .mapnote .line { font-size: 12px; color: var(--muted); margin: 2px 0 0 22px; }
+.mapnote .act { margin: 4px 0 0 16px; padding: 6px; } /* the card's one action (the app's „Erneut versuchen“) */
 .mapnote .x, .mapnote button, .mapnote a { pointer-events: auto; }  /* clicks on the strip's text reach the map below */
 .mapnote .x { flex: none; border: none; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; margin: -2px -4px 0 0; }
 /* the loop of a short wait (waitfaces.ts – the app's WaitPill, Chriss 2026-11-29 „ja zum Kreisel“): ONE white pill with a

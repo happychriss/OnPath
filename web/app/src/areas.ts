@@ -153,6 +153,14 @@ export class MapAreas {
     this.send('request', fresh, reason);
   }
 
+  /** „Erneut versuchen“: the failed areas are asked for again, the same job (its wait or sign follows). */
+  private retry(ids: string[]) {
+    for (const id of ids) this.states.set(id, { s: 'requested' });
+    this.hidden = false;
+    this.show();
+    for (let i = 0; i < ids.length; i += 12) this.send('request', ids.slice(i, i + 12), 'point');
+  }
+
   private done(id: string) { const s = this.states.get(id)?.s; return s === 'ready' || s === 'failed'; }
   private pending() { return [...this.states.entries()].filter(([, v]) => v.s !== 'ready' && v.s !== 'failed').map(([k]) => k); }
 
@@ -296,7 +304,9 @@ export class MapAreas {
     const failed = all.filter((id) => st(id).s === 'failed');
     if (!open.length && failed.length) {
       const reason = (st(failed[0]) as { reason: string }).reason;
-      return { kind: 'error', title: failed.length === 1 ? reason : this.s('maps_card_failed_many', failed.length, reason), close: { ...close, label: t('web_hide') } };
+      // „Erneut versuchen“ as on the app's failed card (CellCards.Failed / BackgroundDownloads, captain 2026-12-04)
+      return { kind: 'error', title: failed.length === 1 ? reason : this.s('maps_card_failed_many', failed.length, reason), close: { ...close, label: t('web_hide') },
+        action: { label: t('common_try_again'), run: () => this.retry(failed) } };
     }
     const busy = open.filter((id) => st(id).s !== 'offline');
     if (!busy.length) {
