@@ -277,6 +277,12 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 **FF list for 05.12. (captain read, each after merging main, one after the other):** `fix/address-refetch` 1ed032cd5, `fix/flows-shots-b14` 6886cb9b2, `fix/main-thread-free` 3c5570b19 (SettingsPage warm-up, Rd5Parts corridor off the main thread).
 
+**Owner's test, state 04.12. 22:17 UTC (read only, nothing on main):**
+- Hectic windows, cause read by donald: map box and route box do not exclude each other (`MapScreen.kt:545–552`, `RouteWait.kt:44`); a new run sets slow=false (`RouteRun.kt:223`); the map box closes at "downloaded", not "joined" (`MapLoad.kt:81`) and reopens after the route (`MapDataFlow.kt:188, 309–313`). Captain's direction: ONE place decides which sign shows (a pure rule with tests), two wordings on a picture for the owner. Route took 63.6 s – why, separately.
+- Planner picture (dotted line from the start near Salzburg to night 1): the S10 holds the trip with start München, 6 points, line never routed ("points kept, routed later"), sent nothing changed → the Salzburg version exists only in the owner's browser (asked whether he moved the start). Dotted = `planned-straight` (`main.ts:389`): run cancelled or worker crashed → hint "nicht berechnet" + "Berechnen" only in the plan sheet (`main.ts:2313–2317`), no self re-run (owner 2026-11-29). Gap: nothing on the map, "Gespeichert" looks finished. HP: reproduce, proposal.
+- "Als Ziel" with the Wi-Fi position: `wip/goal-wifi-position` 7a2ec5811 paused; rule FromMe.kt (network position ≤120 s, ≤±300 m), FixRules.kt stays untouched; two hint wordings wait for the picture.
+- Planner smokes: both red cases were races in the tests – `fix/smoke-races` 91b2e092d read, ready for FF tomorrow. `ci/orphan-smokes` d2804cdb7 needs a PR + second read.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
