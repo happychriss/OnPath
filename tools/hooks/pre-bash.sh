@@ -41,6 +41,6 @@ if [[ $cmd =~ (^|[^[:alnum:]_])git[[:space:]]+(-C[[:space:]]+[^[:space:]]+[[:spa
 fi
 
 if [[ $cmd =~ adb[[:space:]]+(-[sd][[:space:]]+[^[:space:]]+[[:space:]]+)?install([[:space:]]|$) ]] || [[ $cmd =~ (installDebug|installRelease)([[:space:]]|$) ]]; then
-  [[ $cmd == *device.sh* ]] || deny "install refused – the Pixel only through tools/dev/device.sh pixel -- <command> (one agent per device, never while a tour records)."
+  [[ $cmd == *device.sh* ]] || deny "install refused – a phone only through tools/dev/device.sh pixel | usb --serial S -- <command> (one agent per device, never while a tour records)."
 fi
 exit 0

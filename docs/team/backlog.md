@@ -90,6 +90,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **[after 0.18.19, high] Main thread free** (S10 2026-12-04): 943 ms NavSessionStore.save (line JSON) during Navigate 18:52:00; 1.7 s SettingsPage.<clinit> at the first Plan frame; 675 ms Rd5Parts.forBox ← RoutingTiles.forLine ← MapDataFlow.loadTourMaps; 1 s speaker locale at the voice test. Measure, move off the main thread, test.
+- **[after 0.18.19] Map JOIN rewrites the whole store** (S10 2026-12-04 18:52: 7 small areas → JOIN g000008, 750 MB in 37.8 s). Measure first, then a plan (append instead of rewrite?); the old map stays until the new one is complete (VISION).
 - **[donald] Device test „Los geht's while map areas are joined“** (captain 2026-12-04, Pixel 7 17:27–17:31: taps on Los geht's left no trace while the trip's corridor was joined; cause not proven, traces since 4f0576675 / 4d7c57b4e): tap during a generation write + style reload, expect start or box. Needs real joins (map key) – the first-map job or an own job.
 - **[donald] First map: the bar stands at 99 % while the generation is written** (E2E run 46983792388, PR 18 stays red/open, captain 2026-12-02): download done at 22 s, 99 % from 37.0 s to ready 56.5 s (19.5 s > 15 s) – g000001 17 MB written in 24.6 s on GitHub's emulator; no 429. Not tonight.
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
@@ -196,6 +198,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- **GPX round trip keeps only points, pins, activity, T** (anchors, „Markierten Wegen folgen“, days lost on export → import; app + planer share PlanGpx; gap search case 2 and case 3 „Plan exportieren“ from Gemacht, also GPX, `items/2026-12-04-gap-search.md`). Owner 2026-12-04 17:47: later, he sees no problem with GPX now.
+- **Plan a done day of a multi-day tour again: the day link (✓ / „Tag n von“) is lost** (gap search case 4, RoutesGoSlice.kt:158). Owner 2026-12-04 17:49: „Damit kann man leben.“
 - **[donald + laptop] Send a finished recorded tour…** → [detail](items/2026-11-28-send-a-finished-recorded-tour-its-gpx-tr.md)
 - **Plain words: „Routing-Daten“ → „Karte und Wege“, explain the SAC scale, tidy error texts (owner 2026-11-26: later; colours, dark mode, English diagnostics stay for now)…** → [detail](items/2026-11-26-plain-words-cleanup.md)
 - **Multi-day tours – built in stages 1–4; current concept MD-0 … MD-11 in `docs/design/multi-day-tours.md` §0 (owner 2026-11-28)** → history: [detail](items/2026-11-17-multi-day-tours-concept-complete-nothing.md)
