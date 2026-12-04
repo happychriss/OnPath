@@ -187,6 +187,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Kept before pruning: `wip/donald-2026-11-14-suggest-next` f50159937** – tour suggestions, unfinished, 1 commit not on main
 - **[donald] Rests of the off-route / ride-question reviews…** → [detail](items/2026-11-21-review-rests-off-route-ride-question.md)
 - **[umbau] A fresh device and the editing device can show a slightly different line, also without detours…** → [detail](items/2026-11-21-fresh-device-vs-editing-device.md)
+- **[donald] After the release: MapLibre „Could not generate attribution for snapshot“ still listed as WARN** (captain 2026-12-04, emulator round 0.18.18: 78×, last 12:37 UTC). 26270edb0 (in the tested APK) maps it to INFO; likely cause: `Problems.report` keeps `maxOf(old.level, level)`, so an entry first written as WARN by an older build stays WARN while the INFO counts add up. Check on a fresh install / cleared Problems; if it is that, decide: let a lower level replace a stale WARN after an update, or leave it.
+- **[donald] After the release: the keyboard stays open over the tour overview after a search** (captain 2026-12-04, emulator round 0.18.18): „Let's go“ only reacts after Back closes the keyboard. Test first, then close the keyboard when the overview opens.
 
 ## Waiting for the owner
 - **[donald] Only our signed apps on the map server?…** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-07-only-our-signed-apps-on-the-map-server-o.md)
