@@ -142,7 +142,8 @@ object WebState {
     fun row(tours: String, recent: Double, livePoints: Int, liveLinked: Double, liveUnsaved: Boolean): String {
         val list = parseTours(tours).filter { it.deletedMs == null }
         val live = if (livePoints > 0) LivePlan(null, livePoints, 0.0, 0.0, 0.0, liveLinked.toLong(), emptyList(), liveUnsaved) else null
-        val r = LivePlanRows.of(live, list.filter { it.draft }, list.filter { !it.draft }, recent.toLong())
+        // the app's Entwurf (Chriss 2026-12-03, assumption 6): a saved route is never the row, a change to it not saved yet is
+        val r = LivePlanRows.of(live, list.filter { it.draft }, list.filter { !it.draft }, recent.toLong(), showSaved = false)
         return "{\"live\":${r.live},\"id\":${r.tourId},\"saved\":${r.saved}}"
     }
 

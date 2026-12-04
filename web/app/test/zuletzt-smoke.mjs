@@ -151,8 +151,9 @@ s = await store();
 check(s.drafts.length === 0 && s.place?.kind === 'saved', `saved from Recent: the draft goes (the saved route holds it), the place is the saved route (${JSON.stringify(s)})`);
 await openList();
 sec = await sections();
-check(sec.recent.length === 1 && sec.recent[0].live && JSON.stringify(sec.recent[0].tags) === '["In progress","Saved"]' && !sec.recent[0].save,
-  `the open saved route: the Recent row with "In progress" + "Saved", no Save (${JSON.stringify(sec.recent)})`);
+// Entwurf holds only what was discarded (Chriss 2026-12-03, assumption 6; the app's LivePlanRows showSaved = false): a saved
+// route as it is on the map is under Saved only
+check(sec.recent.length === 0, `the open saved route: no Entwurf row – under Saved only (${JSON.stringify(sec.recent)})`);
 check(sec.saved.some((r) => r.name === 'My Waalweg' && !r.chev && r.more && !r.tags.includes('In progress')), `… and under Saved its plain row (⋮, no › – the app's L1) (${JSON.stringify(sec.saved)})`);
 await page.click('#closePlans');
 // + New on the saved route as it is: no draft – the saved route holds the place („Saved“, also under Saved)
@@ -168,15 +169,14 @@ const placeRow = async () => {
   return x;
 };
 sec = await placeRow();
-check(sec.recent.length === 1 && sec.recent[0].name === 'My Waalweg' && JSON.stringify(sec.recent[0].tags) === '["Saved"]' && !sec.recent[0].live && !sec.recent[0].chev
-  && sec.saved.some((r) => r.name === 'My Waalweg'), `empty map: Recent = the saved route with "Saved", under Saved too (${JSON.stringify(sec)})`);
+check(sec.recent.length === 0 && sec.saved.some((r) => r.name === 'My Waalweg'), `empty map: no Entwurf row for the saved route, it is under Saved (${JSON.stringify(sec)})`);
 await page.reload();
 await ready();
 sec = await placeRow();
-check(sec.recent.length === 1 && sec.recent[0].name === 'My Waalweg' && JSON.stringify(sec.recent[0].tags) === '["Saved"]', 'after a reload: the saved route still holds Recent');
+check(sec.recent.length === 0, 'after a reload: still no Entwurf row for the saved route');
 // open it, change it (Reverse), + New: the changed plan is the one draft – a draft never hides behind the saved route
 await openList();
-await page.click('#planList li[data-zuletzt] .open');
+await page.click('#planList li[data-id]:not([data-zuletzt]):has(.name:text-is("My Waalweg")) .open');
 await planned();
 await page.click('#reverse');
 await planned();
@@ -206,8 +206,8 @@ await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0,
 await page.waitForTimeout(500);
 s = await store();
 sec = await placeRow();
-check(s.drafts.length === 0 && s.place?.kind === 'saved' && s.place?.id === wid && sec.recent.length === 1 && sec.recent[0].name === 'My Waalweg'
-  && JSON.stringify(sec.recent[0].tags) === '["Saved"]', `a changed plan with exactly a saved route's points: that route holds Recent, no twin draft (${JSON.stringify({ s, wid, recent: sec.recent })})`);
+check(s.drafts.length === 0 && s.place?.kind === 'saved' && s.place?.id === wid && sec.recent.length === 0,
+  `a changed plan with exactly a saved route's points: no twin draft, and no Entwurf row for the saved route (${JSON.stringify({ s, wid, recent: sec.recent })})`);
 
 // a saved route deleted without a phone: into this browser's recycle bin, no question; Restore brings it back – same
 // id, name, star (owner 2026-11-15)

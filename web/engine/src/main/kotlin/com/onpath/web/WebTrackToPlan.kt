@@ -71,7 +71,6 @@ object WebTrackToPlan {
             val doc = PlanDocument(store)
             val save = SaveState(doc, RoutesState(NoRoutes), object : Recent {
                 override fun keep(plan: LeavingPlan, why: String): Long? { keepDraft = true; return null }
-                override fun keepReplaced(old: Tour, segments: List<List<TrackPoint>>) = Unit
             }, NoSaves, ScratchSavePorts(act, sac), Now, NameProposal { _, _, _, _, always, got -> got(null); always() }, 0L)
             val shown = ShownTrack(null, "", segs, wpts, 0.0, 0.0, 0.0, 0.0)
             val ports = object : TrackToPlanPorts {

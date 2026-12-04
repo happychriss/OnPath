@@ -249,8 +249,8 @@ await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-id]');
 let row = await listRow(A, 'Zweitroute');
 let lv = await liveRow(A);
-check(row?.where === HERE && !row.bold && !row.current && row.sub === 'Hike · T3' && lv?.name === 'Zweitroute' && JSON.stringify(lv.tags) === '["In progress","Saved"]',
-  `not paired: a row shows 🖥 only, not bold, its activity line "Hike · T3" (the app's L1 row); the open one is the Recent row „In progress“ + „Saved“ (${JSON.stringify({ row, lv })})`);
+check(row?.where === HERE && !row.bold && !row.current && row.sub === 'Hike · T3' && lv == null,
+  `not paired: a row shows 🖥 only, not bold, its activity line "Hike · T3" (the app's L1 row); the open saved one has no Entwurf row (Chriss 2026-12-03) (${JSON.stringify({ row, lv })})`);
 const dialogText = await A.textContent('dialog.plans');
 check(!/Your planned routes|Save current route|Saved as|Without phone|Remove routes/.test(dialogText) && await A.locator('dialog.plans .rename.iconbtn, dialog.plans h3').count() === 0,
   'My routes is one plain list: no heading line, no Save box, no folder lines, no ✎ / 🗑 in the row');
@@ -431,7 +431,7 @@ await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-id]');
 row = await listRow(A, 'Vom Handy');
 lv = await liveRow(A);
-check(lv?.name === 'Vom Handy' && JSON.stringify(lv.tags) === '["In progress","Saved"]' && row && !row.tag, `a click on a row opens it: the open route is the Recent row „In progress“ + „Saved“ (the app's LivePlanRows), its New / Changed tag gone (${JSON.stringify({ lv, row })})`);
+check(lv == null && row && !row.tag, `a click on a row opens it: the saved route as it is has no Entwurf row (the app's LivePlanRows, showSaved = false), its New / Changed tag gone (${JSON.stringify({ lv, row })})`);
 await A.click('#closePlans');
 const note = await A.evaluate(() => [...document.querySelectorAll('#sheet *')].some((n) => /other routing|anderer Routenberechnung|may differ slightly/i.test(n.textContent ?? '')));
 check(!note && !(await A.evaluate(() => document.getElementById('routingNote'))),
@@ -787,8 +787,8 @@ check(e2.dot && e2.phone === 'Owner phone', `paired: the 📱 status with the do
 await O.click('#menuPlans');
 await O.waitForSelector('#planList li[data-id]', { timeout: 10_000 }).catch(() => {});
 const liveRows = await liveRow(O);
-check(liveRows?.name === 'Meine Runde' && JSON.stringify(liveRows.tags) === '["In progress","Saved"]' && !liveRows.save,
-  `paired, saved and unchanged: the plan on the map is the "Meine Runde" Recent row („In progress“ + „Saved“), no "Current plan", no Save (${JSON.stringify(liveRows)})`);
+check(liveRows == null,
+  `paired, saved and unchanged: the plan on the map has no Entwurf row – it is under Geplant only (Chriss 2026-12-03) (${JSON.stringify(liveRows)})`);
 await O.click('#closePlans');
 // (2) second visit
 await O.close();

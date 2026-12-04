@@ -145,12 +145,20 @@ export class MapAreas {
   private request(ids: string[], reason: Reason, why: Why, own: string | null) {
     const fresh = ids.filter((id) => !this.states.has(id));
     if (!fresh.length) return;
-    if (!this.job || this.job.ids.every((id) => this.done(id))) { this.job = { why, own, ids: [] }; this.hidden = false; this.handedOver = false; }
+    if (!this.job || this.job.ids.every((id) => this.done(id))) { this.job = { why, own, ids: [] }; this.hidden = false; this.handedOver = false; this.background = []; }
     for (const id of fresh) { this.job.ids.push(id); this.states.set(id, { s: 'requested' }); }
     if (!this.job.own && own) { this.job.own = own; this.job.why = why; }
     if (!this.available || this.quota) { this.show(); return; }
     this.show();
     this.send('request', fresh, reason);
+  }
+
+  /** „Erneut versuchen“: the failed areas are asked for again, the same job (its wait or sign follows). */
+  private retry(ids: string[]) {
+    for (const id of ids) this.states.set(id, { s: 'requested' });
+    this.hidden = false;
+    this.show();
+    for (let i = 0; i < ids.length; i += 12) this.send('request', ids.slice(i, i + 12), 'point');
   }
 
   private done(id: string) { const s = this.states.get(id)?.s; return s === 'ready' || s === 'failed'; }
@@ -256,15 +264,27 @@ export class MapAreas {
     this.onWait?.(wait ? lines.map((l) => { const [id, state, progress, eta] = l.split('\t'); const x = this.states.get(id);
       return { id, state, progress: Number(progress), eta: Number(eta) >= 0 ? Number(eta) : undefined, message: x?.s === 'offline' ? x.message : undefined }; }) : [],
       job?.why !== 'searched' && job?.why !== 'planned');
-    // areas loading in the background (along the route, after the window's Cancel) show no sign on the map: nobody waits
-    // for them (Chriss 2026-11-29, as on the Plan map in the app – the three faces of waiting)
+    // a map the user sent to the background (the window's „Im Hintergrund laden“): its sign top right (the app's
+    // MapBackground, F-PLAN-33); the route's quiet margin shows none
+    if (this.background.length && !wait) {
+      const states = this.background.map((id) => { const x = this.states.get(id);
+        return !x ? 'requested' : x.s === 'offline' ? (x.message === this.s('maps_err_no_connection') ? 'offline' : 'server') : x.s; });
+      this.onBackground?.(states.join('\n'), !!n && !busy);
+    } else this.onBackground?.('', false);
   }
 
   /** The wait (the pill, then the window – loadoverlay.ts) takes the areas the user waits for; [] = none. */
   onWait: ((areas: { id: string; state: string; progress: number; eta?: number; message?: string }[], here: boolean) => void) | null = null;
   /** The window's Cancel: the job's areas load on quietly until they are there. */
   private handedOver = false;
-  handOver() { this.handedOver = true; this.show(); }
+  /** The areas sent to the background with „Im Hintergrund laden“ (the app's MapBackground): their sign top right. */
+  private background: string[] = [];
+  handOver() { this.handedOver = true; this.background = this.job ? [...this.job.ids] : []; this.show(); }
+  /** The sign's tap: the window comes back for the same areas (the app's sign opens the progress window). */
+  reopen() { if (this.job) { this.handedOver = false; this.hidden = false; this.show(); } }
+  /** The background areas' sign: one state per area (requested, queued, building, ready, failed, offline, server), and
+   *  whether the map's notice says it already (then no sign – the app's MapBackground.label, never twice). */
+  onBackground: ((states: string, notice: boolean) => void) | null = null;
 
   build(): Notice | null {
     const close = { label: t('web_hide_loading'), onClose: () => { this.hidden = true; } };
@@ -284,7 +304,9 @@ export class MapAreas {
     const failed = all.filter((id) => st(id).s === 'failed');
     if (!open.length && failed.length) {
       const reason = (st(failed[0]) as { reason: string }).reason;
-      return { kind: 'error', title: failed.length === 1 ? reason : this.s('maps_card_failed_many', failed.length, reason), close: { ...close, label: t('web_hide') } };
+      // „Erneut versuchen“ as on the app's failed card (CellCards.Failed / BackgroundDownloads, captain 2026-12-04)
+      return { kind: 'error', title: failed.length === 1 ? reason : this.s('maps_card_failed_many', failed.length, reason), close: { ...close, label: t('web_hide') },
+        action: { label: t('common_try_again'), run: () => this.retry(failed) } };
     }
     const busy = open.filter((id) => st(id).s !== 'offline');
     if (!busy.length) {

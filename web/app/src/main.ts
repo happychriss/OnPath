@@ -45,7 +45,7 @@ import { PlanGapsLayer } from './plangaps';
 import { MapNotices } from './mapnotice';
 import { LoadOverlay, watchTiles, ENGINE_UNITS, LINK_UNITS, type PlanIn } from './loadoverlay';
 import { WaitFaces } from './waitfaces';
-import { loadWaitEngine, waitEngineReady, waitEstimate, loadMs as waitLoadMs } from './waitengine';
+import { loadWaitEngine, waitEngineReady, waitEstimate, loadMs as waitLoadMs, bgSign } from './waitengine';
 import { MapAreas, type MapTexts } from './areas';
 import { t, tp, lang, languages, switchLanguage, number } from './i18n';
 import { appHint } from './apphint';
@@ -582,6 +582,38 @@ function showCellTrouble() {
 }
 if (useCells) { cells.onChange = showCellTrouble; map.on('moveend', showCellTrouble); }
 (window as unknown as { __areas: MapAreas | null }).__areas = areas; // for the browser tests
+if (areas) {
+  // a map sent to the background („Im Hintergrund laden“): one sign top right on the map (the app's MapBackground, F-PLAN-33)
+  let last = '', greenTimer = 0;
+  const draw = (states: string, notice: boolean) => {
+    last = states;
+    const s = states ? bgSign(states, notice, performance.now()) : null;
+    let el = document.getElementById('bgsign') as HTMLButtonElement | null;
+    if (!s) { el?.remove(); return; }
+    if (!el) {
+      el = Object.assign(document.createElement('button'), { id: 'bgsign', type: 'button' });
+      el.onclick = () => { if (el!.dataset.opens === '1') areas.reopen(); };
+      document.body.append(el);
+    }
+    el.className = 'bgsign ' + s.look.toLowerCase();
+    el.dataset.opens = s.opens ? '1' : '';
+    el.innerHTML = (s.turning ? '<i class="sp"></i>' : s.look !== 'ORANGE' ? icon('check', 12) : '') + `<span>${escapeHtml(s.text)}</span>`;
+    placeBgSign(el);
+    clearTimeout(greenTimer);
+    if (s.look === 'GREEN') greenTimer = window.setTimeout(() => draw(last, notice), 10_100); // the app's GREEN_MS, then grey
+  };
+  areas.onBackground = draw;
+  addEventListener('resize', () => { const el = document.getElementById('bgsign'); if (el) placeBgSign(el); });
+}
+/** Top right on the map, under what stands there (the search card on a phone, the map's notes): never over them. */
+function placeBgSign(el: HTMLElement) {
+  const m = $('map').getBoundingClientRect();
+  const over = [...document.querySelectorAll<HTMLElement>('#topbar, #mapnotes > *, #placecard')]
+    .filter((e) => !e.hidden && e.offsetParent !== null).map((e) => e.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.right > m.right - 240 && r.top < m.top + 260);
+  el.style.top = Math.max(m.top + 10, ...over.map((r) => r.bottom + 8)) + 'px';
+  el.style.left = Math.max(m.left + 10, m.right - 10 - el.getBoundingClientRect().width) + 'px';
+}
 (window as unknown as { __notices: MapNotices }).__notices = notices; // for the browser tests
 // The wait window (form A, loadoverlay.ts – owner 2026-11-13 / 2026-11-19 „ich muss warten“): while the map of a new
 // place loads – its tiles, a map area the server prepares for the user's point, a link's or a plan's routing data – and
@@ -2388,6 +2420,8 @@ async function savedPlanChanged(): Promise<boolean> {
   if ((saved?.anchors ?? '') !== (saved ? await anchorsCountingFor(saved) : engine.anchors)) return true;
   // its marked-trails level (PlanCode tag 8): saved with the plan, another one is another line on the phone
   if ((saved?.trails ?? null) !== codeTrails) return true;
+  // another activity or (hiking) T level is another route too (the app's PlanRouteSlice.profile, Chriss 2026-12-02 21:55)
+  if (saved && (saved.activity !== state.activity || (state.activity === 'HIKE' && saved.sac !== state.sac))) return true;
   return tourText(saved?.tour) !== tourText(state.tour);
 }
 /** The plan on the map differs from its saved version (or was never saved) – Meine Touren's „Speichern“ on its row. */
@@ -2966,7 +3000,10 @@ const plansHost = {
     state.recentId = null;
     state.savedId = p.id; state.savedTitle = p.title; state.savedCode = p.plan; state.savedFolder = folder; state.storedCode = p.plan;
     // the same points with other anchors are another route: opened, not only renamed
-    if (state.points.length && shared.points.map(key).join(';') === state.points.map(key).join(';') && await sameAnchors(shared)) {
+    // (its own profile comes with it: activity, T level, level – another one routes the plan again, Chriss 2026-12-02 21:55)
+    const sameProfile = shared.activity === state.activity && (shared.activity !== 'HIKE' || shared.sac === state.sac)
+      && (shared.trails ?? null) === codeTrails;
+    if (state.points.length && shared.points.map(key).join(';') === state.points.map(key).join(';') && await sameAnchors(shared) && sameProfile) {
       state.title = p.title; render(); rememberInAddress(); keepPlanStats(p.plan); return;
     }
     await loadShared({ ...shared, title: p.title });
