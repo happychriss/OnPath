@@ -337,8 +337,8 @@ class SettingsPagesTest {
         val before = Locale.getDefault()
         Locale.setDefault(Locale.GERMANY)
         try {
-            assertEquals("Getrennt. Deine Pläne bleiben auf dem Handy.", Txt.s(Res.string.sync_unpaired_plan))
-            assertEquals("Getrennt. Deine Pläne bleiben auf dem Handy – der Browser war nicht erreichbar, trenne ihn dort auch.",
+            assertEquals("Getrennt. Deine geplanten Touren bleiben auf dem Handy.", Txt.s(Res.string.sync_unpaired_plan))
+            assertEquals("Getrennt. Deine geplanten Touren bleiben auf dem Handy – der Browser war nicht erreichbar, trenne ihn dort auch.",
                 Txt.s(Res.string.sync_unpaired_plan_offline))
         } finally { Locale.setDefault(before) }
     }
