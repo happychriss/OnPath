@@ -298,7 +298,8 @@ class RoutesGoSlice(
 
     /**
      * My routes → ⋮ → Share plan (planned routes; owner 2026-10-31, was the plan sheet's ⋯): the saved route as a
-     * plan.onpath.earth link (PlanLinks) in the share sheet – its points, names, pins, activity and name.
+     * plan.onpath.earth link (PlanLinks) in the share sheet – its points, names, pins, activity and name; a multi-day
+     * tour also its days ([Tour.days]).
      */
     fun shareRoute(t: Tour) {
         if (t.kind != TourKind.PLANNED || t.waypoints.size < 2) return
@@ -307,6 +308,8 @@ class RoutesGoSlice(
         val act = planRoute.activityOrNull(t.activity) ?: Activity.HIKE
         // an unknown activity is shared as a hike: its detour points lie on another profile, so none go with it
         val anchors = com.onpath.app.routing.AnchorSet.of(t.anchors, planRoute.activityOrNull(t.activity), t.sac).forProfile(act, t.sac)
-        links.share(com.onpath.app.routing.PlanLinks.share(pts, act, t.sac, t.pinned, { names[it] }, t.name, anchors, t.trails), pts.size, t.name)
+        val plan = com.onpath.app.routing.PlanLinks.share(pts, act, t.sac, t.pinned, { names[it] }, t.name, anchors, t.trails)
+        // a multi-day tour goes with its days, limits, nights and description (Chriss 2026-12-04: only the points went)
+        links.share(t.days?.into(plan) ?: plan, pts.size, t.name)
     }
 }
