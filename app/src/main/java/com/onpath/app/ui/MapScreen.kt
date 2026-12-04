@@ -166,10 +166,7 @@ fun MapScreen(
     // Navigate: scale, © and the controls above the bottom card. Plan: scale + credit top right ([MapCreditTop], owner
     // 2026-11-27, layout 2), the controls at one fixed place (PlanControlsLayer)
     val footer = @Composable { mode: AppMode ->
-        // Navigate: the Plan's offline sign over the scale (Chriss 2026-12-04, place A) – the one wait sign there, the ring under the card is gone
-        val sign = if (mode == AppMode.NAVIGATE) mapBackgroundLabel(vm) else null
-        MapFooter(cam.scale, fabsLift = if (mode == AppMode.NAVIGATE) NAV_FABS_LIFT else 0.dp, onCredits = { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, demo = demoOn, credits = mode == AppMode.NAVIGATE,
-            above = if (mode != AppMode.NAVIGATE) null else ({ OfflineSignSlot(vm.offlineReady?.state, { vm.mapData.background.open = true }, vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, sign) })) {
+        MapFooter(cam.scale, fabsLift = if (mode == AppMode.NAVIGATE) NAV_FABS_LIFT else 0.dp, onCredits = { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, demo = demoOn, credits = mode == AppMode.NAVIGATE, above = navOfflineSign(vm, mode)) {
             if (mode == AppMode.NAVIGATE) controls(mode)
         }
     }
