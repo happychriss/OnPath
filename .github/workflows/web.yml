@@ -489,6 +489,32 @@ jobs:
         working-directory: web/app
         run: node test/overview-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      # five smokes that ran nowhere (clean-up list 2026-12-01; each green on HP 2026-12-04 at main b65efc090+, 2–40 s)
+      - name: Cancel of a route wait (cancel-smoke)
+        if: matrix.group == 'short'
+        working-directory: web/app
+        run: node test/cancel-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Recalc keeps detour points and stops (recalc-smoke)
+        if: matrix.group == 'short'
+        working-directory: web/app
+        run: node test/recalc-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A stored tour reopens from the leg cache (legcache-tour-smoke)
+        if: matrix.group == 'short'
+        working-directory: web/app
+        run: node test/legcache-tour-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Point menus fit low windows (menufit-smoke)
+        if: matrix.group == 'short'
+        working-directory: web/app
+        run: node test/menufit-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: The Wasm engine routes in Node (node-smoke)
+        if: matrix.group == 'short'
+        working-directory: web/app
+        run: node test/node-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
