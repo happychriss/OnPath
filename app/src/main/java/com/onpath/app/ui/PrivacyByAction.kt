@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.dp
 import com.onpath.strings.*
 
 /**
- * Settings → Privacy by what the user does (captain 2026-12-04, design round „Datenschutz nach Tätigkeit“): three
- * sentences, then „Automatically“ and „Only when you start it“, one row per activity (title + what leaves, to whom);
- * a tap opens today's details (the former flow rows and paragraphs, nothing left out). Below: device backup, IP
+ * Settings → Privacy by what the user does (Chriss 2026-12-04 „so bauen“): two sentences, then „Automatically“ and
+ * „Only when you start it“, one row per activity (title + what leaves, to whom); a tap opens only what the row does not
+ * say (to whom exactly, server place, when, storage time). Below: device backup, IP
  * address and time, the full notice on the website. Checked against the code's network calls: CellApi (map server),
  * RoutingDataLoader / SegmentDownloader / Rd5PartStore (brouter.de), AppUpdater (GitHub, not in the Play build),
  * OnlineSearch (Photon), SharedPlace / ShortLinkResolver + AndroidPlaceGeocoder, plansync/HttpMailbox, live/HttpLiveBox,
@@ -86,67 +86,41 @@ private fun PrivacyActionRow(a: PrivacyAction, openAll: Boolean) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     if (open) Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        a.flows.forEach { f ->
-            Column {
-                Text(f.what, style = MaterialTheme.typography.bodyMedium)
-                Text("→ ${f.to} · ${f.whenText}", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        a.notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+        a.details.split("\n").forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
-/** One thing that leaves the phone: what, to whom, when. */
-data class PrivacyFlow(val what: String, val to: String, val whenText: String)
+/** One activity of the user: [summary] says what leaves and to whom; [details] only what the summary does not (one paragraph per line). */
+data class PrivacyAction(val title: String, val summary: String, val automatic: Boolean, val details: String)
 
-/** One activity of the user and what it sends: [flows] in detail, [notes] the longer paragraphs. */
-data class PrivacyAction(val title: String, val summary: String, val automatic: Boolean,
-                         val flows: List<PrivacyFlow>, val notes: List<String> = emptyList())
-
-/** In the app's language (strings_settings.xml); service names stay as they are. */
-val PRIVACY_ACTIONS: List<PrivacyAction> get() {
-    val search = PrivacyFlow(Txt.s(Res.string.settings_privacy_search_what), Txt.s(Res.string.settings_privacy_search_to, "komoot"),
-        Txt.s(Res.string.settings_privacy_search_when))
-    return listOfNotNull(
-        // cells/CellApi: the map areas around a point, the own position, a route corridor; region packages and newer versions
-        PrivacyAction(Txt.s(Res.string.settings_privacy_act_maps), Txt.s(Res.string.settings_privacy_act_maps_sum), true,
-            listOf(PrivacyFlow(Txt.s(Res.string.settings_privacy_maps_what), Txt.s(Res.string.settings_privacy_maps_to),
-                Txt.s(Res.string.settings_privacy_when_maps)))),
-        // data/RoutingDataLoader → SegmentDownloader / Rd5PartStore: rd5 tiles straight from brouter.de, with the maps
-        PrivacyAction(Txt.s(Res.string.settings_privacy_act_routing), Txt.s(Res.string.settings_privacy_act_routing_sum), true,
-            listOf(PrivacyFlow(Txt.s(Res.string.settings_privacy_routing_what), "brouter.de", Txt.s(Res.string.settings_privacy_when_maps)))),
-        // update/AppUpdater – the Play build (A-003) has no own updater: no row there
-        PrivacyAction(Txt.s(Res.string.settings_privacy_act_update), Txt.s(Res.string.settings_privacy_act_update_sum), true,
-            listOf(PrivacyFlow(Txt.s(Res.string.settings_privacy_update_what), "GitHub", Txt.s(Res.string.settings_privacy_update_when))))
-            .takeIf { com.onpath.app.BuildConfig.SELF_UPDATE },
-        // search/OnlineSearch → Photon
-        PrivacyAction(Txt.s(Res.string.settings_privacy_act_search), Txt.s(Res.string.settings_privacy_act_search_sum), false,
-            listOf(search)),
-        // plan sync with the web planner (plansync/HttpMailbox → plan.onpath.earth/sync/v1, only when paired)
-        PrivacyAction(Txt.s(Res.string.settings_privacy_act_sync), Txt.s(Res.string.settings_privacy_act_sync_sum), false,
-            listOf(PrivacyFlow(Txt.s(Res.string.settings_privacy_sync_what), Txt.s(Res.string.settings_privacy_sync_to),
-                Txt.s(Res.string.settings_privacy_sync_when))),
-            listOf(Txt.s(Res.string.settings_privacy_tracks), Txt.s(Res.string.settings_privacy_sync_text))),
-        // live sharing (live/HttpLiveBox → the OnPath server, only while a tour is shared)
-        PrivacyAction(Txt.s(Res.string.settings_privacy_act_live), Txt.s(Res.string.settings_privacy_act_live_sum), false,
-            listOf(PrivacyFlow(Txt.s(Res.string.settings_privacy_live_what), Txt.s(Res.string.settings_privacy_live_to),
-                Txt.s(Res.string.settings_privacy_live_when))),
-            listOf(Txt.s(Res.string.settings_privacy_live_text))),
-        // a shared place (A-020): search/ShortLinkResolver (redirects only), Photon, last AndroidPlaceGeocoder
-        PrivacyAction(Txt.s(Res.string.settings_privacy_act_shared), Txt.s(Res.string.settings_privacy_act_shared_sum), false,
-            listOf(PrivacyFlow(Txt.s(Res.string.settings_privacy_link_what), "Google", Txt.s(Res.string.settings_privacy_link_when)),
-                search,
-                PrivacyFlow(Txt.s(Res.string.settings_privacy_geocoder_what), Txt.s(Res.string.settings_privacy_geocoder_to),
-                    Txt.s(Res.string.settings_privacy_geocoder_when))),
-            listOf(Txt.s(Res.string.settings_privacy_google))),
-        // link-outs: Google Maps ↗ on a place, a place's website / Wikipedia
-        PrivacyAction(Txt.s(Res.string.settings_privacy_act_link), Txt.s(Res.string.settings_privacy_act_link_sum), false,
-            listOf(PrivacyFlow(Txt.s(Res.string.settings_privacy_tap_what), "Google Maps", Txt.s(Res.string.settings_privacy_tap_when)),
-                PrivacyFlow(Txt.s(Res.string.settings_privacy_web_what), Txt.s(Res.string.settings_privacy_web_to),
-                    Txt.s(Res.string.settings_privacy_web_when)))),
-        PrivacyAction(Txt.s(Res.string.settings_privacy_act_diag), Txt.s(Res.string.settings_privacy_act_diag_sum), false,
-            listOf(PrivacyFlow(Txt.s(Res.string.settings_privacy_diag_what), Txt.s(Res.string.settings_privacy_diag_to),
-                Txt.s(Res.string.settings_privacy_diag_when)))),
-    )
-}
+/** In the app's language (strings_settings.xml); checked against the code, see [PrivacySection]. */
+val PRIVACY_ACTIONS: List<PrivacyAction> get() = listOfNotNull(
+    // cells/CellApi: the map areas around a point, the own position, a route corridor; region packages and newer versions
+    PrivacyAction(Txt.s(Res.string.settings_privacy_act_maps), Txt.s(Res.string.settings_privacy_act_maps_sum), true,
+        Txt.s(Res.string.settings_privacy_det_maps)),
+    // data/RoutingDataLoader → SegmentDownloader / Rd5PartStore: rd5 tiles straight from brouter.de, with the maps;
+    // plansync/SyncRouting: a HEAD check for newer tiles when a synced plan opens
+    PrivacyAction(Txt.s(Res.string.settings_privacy_act_routing), Txt.s(Res.string.settings_privacy_act_routing_sum), true,
+        Txt.s(Res.string.settings_privacy_det_routing)),
+    // update/AppUpdater (api.github.com, AppUpdates: once a day) – the Play build (A-003) has no own updater: no row there
+    PrivacyAction(Txt.s(Res.string.settings_privacy_act_update), Txt.s(Res.string.settings_privacy_act_update_sum), true,
+        Txt.s(Res.string.settings_privacy_det_update)).takeIf { com.onpath.app.BuildConfig.SELF_UPDATE },
+    // search/OnlineSearch → photon.komoot.io
+    PrivacyAction(Txt.s(Res.string.settings_privacy_act_search), Txt.s(Res.string.settings_privacy_act_search_sum), false,
+        Txt.s(Res.string.settings_privacy_det_search)),
+    // plansync/HttpMailbox (only when paired): PlanSync.start / changed, SyncPoll (15 s while My tours or Browser sync shows, on open, pull)
+    PrivacyAction(Txt.s(Res.string.settings_privacy_act_sync), Txt.s(Res.string.settings_privacy_act_sync_sum), false,
+        Txt.s(Res.string.settings_privacy_det_sync)),
+    // live/LiveUploader → HttpLiveBox: the head (LiveItem: fix, numbers, battery, name), the track, the followed route
+    PrivacyAction(Txt.s(Res.string.settings_privacy_act_live), Txt.s(Res.string.settings_privacy_act_live_sum), false,
+        Txt.s(Res.string.settings_privacy_det_live)),
+    // a shared place (A-020): search/ShortLinkResolver (redirects only), offline index, Photon, last AndroidPlaceGeocoder
+    PrivacyAction(Txt.s(Res.string.settings_privacy_act_shared), Txt.s(Res.string.settings_privacy_act_shared_sum), false,
+        Txt.s(Res.string.settings_privacy_det_shared)),
+    // link-outs: Google Maps ↗ on a place, a place's website / Wikipedia
+    PrivacyAction(Txt.s(Res.string.settings_privacy_act_link), Txt.s(Res.string.settings_privacy_act_link_sum), false,
+        Txt.s(Res.string.settings_privacy_det_link)),
+    // debug/Diagnostics export: problem log, event log, app state (AppDiagnostics: location, plan)
+    PrivacyAction(Txt.s(Res.string.settings_privacy_act_diag), Txt.s(Res.string.settings_privacy_act_diag_sum), false,
+        Txt.s(Res.string.settings_privacy_det_diag)),
+)

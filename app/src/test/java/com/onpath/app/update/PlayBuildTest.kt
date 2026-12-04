@@ -37,7 +37,7 @@ class PlayBuildTest {
         assertTrue(src("src/main/java/com/onpath/app/MainActivity.kt").contains("update = vm.updates.update.takeIf { vm.updates.updatesEnabled }"))
         // the privacy list names GitHub only where the updater exists
         val privacy = src("src/main/java/com/onpath/app/ui/PrivacyByAction.kt").substringAfter("val PRIVACY_ACTIONS")
-        assertTrue(privacy.contains("\"GitHub\", Txt.s(Res.string.settings_privacy_update_when))))\n            .takeIf { com.onpath.app.BuildConfig.SELF_UPDATE }"))
+        assertTrue(privacy.contains("Txt.s(Res.string.settings_privacy_det_update)).takeIf { com.onpath.app.BuildConfig.SELF_UPDATE }"))
     }
 
     @Test fun theUploadKeyNeverLivesInTheRepository() {
