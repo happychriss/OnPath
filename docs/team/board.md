@@ -229,6 +229,9 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 - **Two computers (owner 19:46):** HP also does app work without a phone; donald at most two heavy runs at once (owner-preferences „Two computers“). Not checked yet: whether the HP has the JDK / Android SDK for `tools/ci/gate.sh`. First candidate for the HP: the build-notice order on `fix/mapload-late-join` (JVM tests + Paparazzi, no phone).
 
+- **Parity (owner 19:48):** roles enter parity lines themselves for four documented reasons (owner-preferences „Parity entries without asking“); „ok parity“ only for a visible difference, another planning result, or doubt. Not known yet whether the permission check on donald / HP accepts it by itself – first case: the NaN guard on `feat/join-cell-memo` (reason 1 + 2).
+- Closed Play test: the owner opened a thread for the step from the internal to the closed test; its notes live in the private repo.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
