@@ -98,7 +98,13 @@ class AtomicFilesTest {
         val d = dir.newFolder("g000007")
         java.io.File(d, "store.json").writeText("{}")
         assertTrue("a folder is synced", AtomicFiles.syncDir(d))
+        AtomicFiles.resetSyncDirNote()
         assertFalse("a missing folder is not – and nothing is thrown", AtomicFiles.syncDir(java.io.File(dir.root, "gone")))
-        assertTrue("…it is reported", com.onpath.app.debug.Problems.snapshot().any { it.area == "data" && it.message.contains("gone") })
+        assertFalse("a second failure is silent", AtomicFiles.syncDir(java.io.File(dir.root, "gone too")))
+        val notes = com.onpath.app.debug.Problems.snapshot().filter { it.area == "data" && it.message.contains("not synced") }
+        // once per process and only INFO (captain 2026-12-04): a phone that cannot sync folders must not turn every new map
+        // generation into a WARN – E2E runs read WARN as red
+        assertEquals("one note per process", 1, notes.size)
+        assertEquals(com.onpath.app.debug.Problems.Level.INFO, notes.single().level)
     }
 }

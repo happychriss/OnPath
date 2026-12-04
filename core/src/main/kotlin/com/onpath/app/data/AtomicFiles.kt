@@ -100,15 +100,23 @@ object AtomicFiles {
     /**
      * Syncs the folder [dir] itself (its entries: a file created or renamed in it), so that after a power loss the folder still
      * holds what was put there (captain 2026-12-04, the map store's generations). Never throws: a folder that cannot be opened
-     * or synced (missing, a file system without it) is reported and false is returned – the data is written either way.
+     * or synced (missing, a file system without it) returns false – the data is written either way. Reported ONCE per process as
+     * INFO, then silent (captain 2026-12-04): a phone that cannot sync folders must not turn every new map generation into a WARN.
      */
     fun syncDir(dir: File): Boolean = try {
         java.nio.channels.FileChannel.open(dir.toPath(), java.nio.file.StandardOpenOption.READ).use { it.force(true) }
         true
     } catch (e: Exception) {
-        Problems.warn("data", "Folder ${dir.name} not synced to disk (its files are written; only a power loss could lose the entry)", e)
+        if (syncDirNoted.compareAndSet(false, true))
+            Problems.info("data", "Folder ${dir.name} not synced to disk (its files are written; only a power loss could lose the entry) – said once", e)
+        // expected: after the first note a failure here is the same file system again; nothing new to say
         false
     }
+
+    private val syncDirNoted = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Tests: the once-per-process note of [syncDir] can be said again. */
+    internal fun resetSyncDirNote() = syncDirNoted.set(false)
 
     @Throws(IOException::class)
     fun writeText(target: File, text: String, tmp: File = tmpFor(target), sync: Boolean = true, quiet: Boolean = false) =
