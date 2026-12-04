@@ -28,6 +28,19 @@ import java.io.IOException
  * data folder) and the append path ([appendJoin], docs/team/items/2026-12-04-map-join-append-spec.md).
  */
 
+/** Start-up redo (spec §4): [g]'s archives get the headers it recorded where they differ. False when it failed (reported). */
+internal fun redoOf(g: Generation): Boolean {
+    val r = g.record ?: return true
+    return try {
+        val res = StoreLayout.redo(g.dir, r)
+        if (res.rewritten.isNotEmpty()) Problems.info("cells", "Map store ${g.dir.name}: headers of ${res.rewritten} written again (a join was cut)")
+        res.readable
+    } catch (e: Exception) {
+        Problems.error("cells", "Map store ${g.dir.name}: headers could not be written again", e)
+        false
+    }
+}
+
 /** Region rule (as [rewrite]'s region input): the region package owns tile z/x/y under the cell set [ids]. */
 internal fun CellStore.regionOwns(z: Int, x: Int, y: Int, ids: Set<CellId>, inRegion: Boolean): Boolean =
     inRegion && ids.isNotEmpty() && !(z < CellId.Z && ids.any { it.isPackage }) &&
@@ -97,7 +110,8 @@ internal fun CellStore.appendJoin(cur: Generation, add: List<Download>, remove: 
     fun fileOf(n: String) = StoreLayout.fileOf(cur.dir, rec.data, n)
     val touched = LinkedHashSet<String>()
     var committed = false
-    try {
+    var trace = ""
+    val result = try {
         tmp.deleteRecursively()
         if (!tmp.mkdirs()) throw IOException("mkdirs failed: ${tmp.path}")
         // space: the added cells (tiles, POI tiles ~ their GeoJSON), the freed region parts, the new pois.geojson
@@ -203,12 +217,15 @@ internal fun CellStore.appendJoin(cur: Generation, add: List<Download>, remove: 
         StoreLayout.Hidden.unhide(storeDir, number)
         changed()
         lastJoin = Join("append", number, appended, dead)
-        afterCommit(add, remove, addIds, number, cur)
-        Problems.trace("cells", "Generation ${final.name}: append, +${add.size} −${(remove - addIds).size} cells (${cells.size} total), " +
-            "%.1f MB appended, %.1f MB unused in %s; %d ms (%s)".format(java.util.Locale.ROOT, appended / MB.toDouble(),
-                dead / MB.toDouble(), rec.data, System.currentTimeMillis() - t0, times.joinToString(", ")))
-        return gen
-    } catch (e: Exception) {
+        trace = "Generation ${final.name}: append, +${add.size} −${(remove - addIds).size} cells (${cells.size} total), " +
+            "%.1f MB appended, %.1f MB unused in %s; %%d ms (%s)".format(java.util.Locale.ROOT, appended / MB.toDouble(),
+                dead / MB.toDouble(), rec.data, times.joinToString(", "))
+        gen
+    } catch (e: Throwable) {
+        // a simulated process death (tests): nothing more runs – only this process's mark goes, the start-up redo heals
+        if (e is StoreLayout.CrashForTest) { StoreLayout.Hidden.unhide(storeDir, number); throw e }
+        // an Exception, or an Error the process lives on after: the store as before this join
+        var restored = true
         if (committed) {
             // the new generation is not valid without its headers: set aside, the current one's headers back (§9.4)
             changed()
@@ -216,19 +233,34 @@ internal fun CellStore.appendJoin(cur: Generation, add: List<Download>, remove: 
             aside.deleteRecursively()
             if (!final.renameTo(aside)) Problems.error("cells", "Map store ${final.name} could not be set aside")
             aside.deleteRecursively()
-            try { StoreLayout.restoreHeaders(cur.dir, rec) } catch (e2: Exception) {
-                Problems.error("cells", "Map store ${cur.dir.name}: headers could not be written back", e2)
+            restored = try { StoreLayout.restoreHeaders(cur.dir, rec).readable } catch (e2: Exception) {
+                Problems.error("cells", "Map store ${cur.dir.name}: headers could not be written back", e2); false
             }
             changed()
         }
         tmp.deleteRecursively()
-        // what was appended goes again: back to the longest length still in use
-        for (n in touched) try {
+        // what was appended goes again: back to the longest length still in use – never while a header on disk may
+        // still name those bytes (the old headers not back)
+        if (!restored) Problems.error("cells", "Map store ${rec.data}: appended bytes not cut (headers not back; cut at the next join)")
+        else for (n in touched) try {
             val f = fileOf(n); val keep = maxOf(cutTo[n] ?: 0L, rec.archives[n]?.length ?: 0L)
             if (f.length() > keep) java.io.RandomAccessFile(f, "rw").use { it.setLength(keep); it.fd.sync() }
         } catch (e2: Exception) { Problems.warn("cells", "Map store ${rec.data}/$n: appended bytes not cut (cut at the next join)", e2) }
         StoreLayout.Hidden.unhide(storeDir, number)
         throw e
+    }
+    // committed and shown: nothing undoes it any more – a failure from here on is reported, never a failed join
+    committedTail(final.name) {
+        afterCommit(add, remove, addIds, number, cur)
+        Problems.trace("cells", trace.format(System.currentTimeMillis() - t0))
+    }
+    return result
+}
+
+/** After the commit (all three paths, captain 2026-12-04): [work] failing is reported; the join stays done. */
+internal fun committedTail(gen: String, work: () -> Unit) {
+    try { work() } catch (e: Exception) {
+        Problems.error("cells", "Map store $gen is in use; tidying up after it failed (addresses, suggest files or clean-up)", e)
     }
 }
 
@@ -276,6 +308,7 @@ internal fun CellStore.mergePois(tmp: File, cur: Generation?, region: Map<String
 
 /** After a generation became current: addresses, suggest files, clean-up. */
 internal fun CellStore.afterCommit(add: List<Download>, remove: Set<CellId>, addIds: Set<CellId>, number: Int, cur: Generation?) {
+    afterCommitTest?.invoke()
     // the cells' addresses go where the search reads them; only after the generation is active
     for (d in add) installAddresses(d)
     for (c in remove - addIds) deleteAddresses(c)
@@ -303,13 +336,16 @@ internal fun CellStore.rewrite(cur: Generation?, add: List<Download>, remove: Se
     val hasPackages = allIds.any { it.isPackage }
     // above every folder number on disk (also unreadable ones), so the rename below never meets an old folder; with
     // the append store on, never a number given before (§9.5: MapLibre keeps a header per path)
-    val number = if (layout2) numbers.next(StoreLayout.Kind.G, maxOf(cur?.number ?: 0, maxOnDisk(GEN)))
+    val number = if (layout2) try { numbers.next(StoreLayout.Kind.G, maxOf(cur?.number ?: 0, maxOnDisk(GEN))) } catch (e: Exception) {
+            throw StoreException(Txt.s(Res.string.maps_err_store_failed), e)
+        }
         else maxOf(cur?.number ?: 0, storeDir.listFiles().orEmpty().maxOfOrNull { f ->
             GEN.matchEntire(f.name)?.groupValues?.get(1)?.toIntOrNull() ?: 0 } ?: 0) + 1
     val tmp = File(storeDir, "%s%06d.tmp".format("g", number))
     val final = File(storeDir, "%s%06d".format("g", number))
     var data: File? = null
-    try {
+    var trace = ""
+    val result = try {
         tmp.deleteRecursively()
         if (!tmp.mkdirs()) throw StoreException(Txt.s(Res.string.maps_err_store_not_writable),
             IOException("mkdirs failed: ${tmp.path}"))
@@ -402,17 +438,14 @@ internal fun CellStore.rewrite(cur: Generation?, add: List<Download>, remove: Se
         val f0 = System.currentTimeMillis()
         AtomicFiles.writeText(File(tmp, STORE_JSON), toJson(gen).toString(1))
         if (!tmp.renameTo(final)) throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("rename ${tmp.name} failed"))
+        // committed: from here on nothing throws a failed join (review 2026-12-04 – before, a failure in the clean-up
+        // threw although the generation was current, and a layout-2 rewrite then deleted the data folder it names)
         // the generation's folder and the store's entry for it on disk too (captain 2026-12-04); reported, never thrown
         AtomicFiles.syncDir(final); AtomicFiles.syncDir(storeDir)
-        Problems.trace("cells", "Join part finish of ${final.name}: ${System.currentTimeMillis() - f0} ms (store.json, rename, folder syncs)")
         changed()
         lastJoin = Join("rewrite: $why", number)
-        afterCommit(add, remove, addIds, number, cur)
-        // the cost of each generation in the event log (a whole region is rewritten per generation)
-        Problems.trace("cells", "Generation ${final.name}: rewrite ($why${data?.let { ", into ${it.name}" } ?: ""}), " +
-            "+${add.size} −${(remove - addIds).size} cells (${cells.size} total), " +
-            "${files.values.sum() / MB} MB written in ${System.currentTimeMillis() - t0} ms (POIs ${(files[POIS] ?: 0L) / MB} MB)")
-        return gen
+        trace = "Join part finish of ${final.name}: ${System.currentTimeMillis() - f0} ms (store.json, rename, folder syncs)"
+        gen
     } catch (e: StoreException) {
         tmp.deleteRecursively(); data?.deleteRecursively(); throw e
     } catch (e: Exception) {
@@ -420,4 +453,13 @@ internal fun CellStore.rewrite(cur: Generation?, add: List<Download>, remove: Se
         val low = freeSpace(storeDir) < MARGIN
         throw StoreException(if (low) Txt.s(Res.string.maps_err_store_low) else Txt.s(Res.string.maps_err_store_failed), e)
     }
+    committedTail(final.name) {
+        Problems.trace("cells", trace)
+        afterCommit(add, remove, addIds, number, cur)
+        // the cost of each generation in the event log (a whole region is rewritten per generation)
+        Problems.trace("cells", "Generation ${final.name}: rewrite ($why${data?.let { ", into ${it.name}" } ?: ""}), " +
+            "+${add.size} −${(remove - addIds).size} cells (${result.cells.size} total), " +
+            "${result.files.values.sum() / MB} MB written in ${System.currentTimeMillis() - t0} ms (POIs ${(result.files[POIS] ?: 0L) / MB} MB)")
+    }
+    return result
 }

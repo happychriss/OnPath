@@ -43,6 +43,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * are left out – the map then draws z7–9 from the detailed sources (map/Overview.kt), and a region package outside the
  * packages would double the overview there.
  * Not thread-safe by itself: [MapCells] calls it from one worker; methods are synchronized as a guard.
+ * Only the one instance of AppCells' MapCells writes ([apply], [confirmLoaded], [rollback], [cleanTemp], [redoAtStart]);
+ * every other instance (DataFiles, SearchAreas – one per call) only reads, never a header: @Synchronized per instance suffices.
  */
 class CellStore(
     /** The data folder (/sdcard/Android/data/com.onpath.app/files/onpath). */
@@ -57,6 +59,8 @@ class CellStore(
 ) {
     /** Tests only: runs after the generation folders were listed and before they are read (a clean-up racing a reader). */
     var afterList: ((List<String>) -> Unit)? = null
+    /** Tests only: runs first thing after a generation was committed (a failure there must not fail the join). */
+    var afterCommitTest: (() -> Unit)? = null
     /** Tests only: the tile layers' copy run ([PmTiles.merge] maxRun); 0 = the old writer, one call per tile. */
     var tileRun: Long = PmTiles.WRITTEN_STEP
     /** Tests only: false = the old POI merge, every kept POI parsed into a tree ([GeoJsonMerge.merge] fast). */
@@ -175,51 +179,56 @@ class CellStore(
      * only a new name is read. A number comes back only after [rollback] – which, like [apply], starts a new [epochs]
      * count, so nothing read before is reused.
      */
-    internal fun generations(): List<Generation> {
+    internal fun generations(): List<Generation> = visible(listed())
+
+    /** Every complete, readable generation on disk, also a hidden one (see [generations]). */
+    private fun listed(): List<Generation> {
         val key = storeDir.absolutePath
         val epoch = epochs.computeIfAbsent(key) { AtomicInteger() }
         val e0 = epoch.get()
         val names = storeDir.list().orEmpty().filter { GEN.matchEntire(it)?.groupValues?.get(2)?.isEmpty() == true }.sorted()
         val snap = cache[key]?.takeIf { it.epoch == e0 }
-        if (snap != null && snap.names == names) return visible(snap.gens)
+        if (snap != null && snap.names == names) return snap.gens
         afterList?.invoke(names)
         val byName = LinkedHashMap<String, Generation?>()
         for (n in names) byName[n] = if (snap != null && snap.byName.containsKey(n)) snap.byName[n] else read(File(storeDir, n))
         val fresh = Snapshot(e0, names, byName.values.filterNotNull(), byName)
         if (epoch.get() == e0) cache[key] = fresh // changed meanwhile: the next call lists and reads again
-        return visible(fresh.gens)
+        return fresh.gens
     }
 
     /**
-     * [gens] without a generation still hidden by a join (§9.4: committed, headers not all written); the first time
-     * in this process, the current generation's headers are made what it recorded (start-up redo, §4).
+     * [gens] without a generation still hidden by a join (§9.4: committed, headers not all written) – and, until this
+     * process's start-up redo ran ([redoAtStart], on the worker), without a newest layout-2 generation whose headers on
+     * disk are not the ones it recorded (a join cut between rename and headers): a reader never writes a header.
      */
     private fun visible(gens: List<Generation>): List<Generation> {
         val h = StoreLayout.Hidden.hidden(storeDir)
         val out = if (h == null) gens else gens.filter { it.number != h }
-        if (h == null && redone.add(storeDir.absolutePath)) out.lastOrNull()?.let { redoOf(it) }
-        return out
+        val last = out.lastOrNull() ?: return out
+        if (last.record == null || storeDir.absolutePath in redone || StoreLayout.headersOnDisk(last.dir, last.record)) return out
+        return out.dropLast(1)
     }
 
-    /** Start-up redo (spec §4): [g]'s archives get the headers it recorded where they differ. Never throws. */
-    internal fun redoOf(g: Generation) {
-        val r = g.record ?: return
-        try {
-            val res = StoreLayout.redo(g.dir, r)
-            if (res.rewritten.isNotEmpty()) Problems.info("cells", "Map store ${g.dir.name}: headers of ${res.rewritten} written again (a join was cut)")
-        } catch (e: Exception) {
-            Problems.error("cells", "Map store ${g.dir.name}: headers could not be written again", e)
-        }
+    /**
+     * Start-up redo (spec §4), once per process on the worker before the map is told what to load ([MapCells] start,
+     * and [apply]): the newest generation's archives get the headers it recorded. Storage not ready, or the redo failed:
+     * not done – asked again later; until then readers do not show that generation ([visible]).
+     */
+    @Synchronized fun redoAtStart() {
+        if (storeDir.absolutePath in redone || !readable()) return
+        val newest = listed().let { g -> StoreLayout.Hidden.hidden(storeDir)?.let { h -> g.filter { it.number != h } } ?: g }.lastOrNull()
+        if (newest == null || redoOf(newest)) redone += storeDir.absolutePath
     }
-
-    /** Before anything reads the store (start-up): the current generation's headers are the ones it recorded. */
-    fun redoAtStart() { current()?.let { redoOf(it) } }
 
     /** The generations of a store folder as last listed ([generations]); a null entry = unreadable or gone. */
     private class Snapshot(val epoch: Int, val names: List<String>, val gens: List<Generation>, val byName: Map<String, Generation?>)
 
     /** This process changed the store's generations: the next read lists and reads them again. */
-    internal fun changed() { epochs.computeIfAbsent(storeDir.absolutePath) { AtomicInteger() }.incrementAndGet() }
+    internal fun changed() {
+        epochs.computeIfAbsent(storeDir.absolutePath) { AtomicInteger() }.incrementAndGet()
+        records.keys.removeIf { it.startsWith(storeDir.absolutePath + File.separator) } // a number may come back (layout 1)
+    }
 
     private fun read(dir: File): Generation? = try {
         val o = JSONObject(File(dir, STORE_JSON).readText())
@@ -300,6 +309,7 @@ class CellStore(
         StoreLayout.Hidden.hidden(storeDir)?.let { h ->
             throw StoreException(Txt.s(Res.string.maps_err_store_failed), IOException("map store g$h is still being finished"))
         }
+        redoAtStart() // normally done at start already; a join never builds on a generation whose headers are not back
         val cur = current()
         val addIds = add.map { it.manifest.cell }.toSet()
         // every map layer of a download's manifest is in its folder, or left to the installed version – and that only
@@ -312,7 +322,9 @@ class CellStore(
             Problems.warn("cells", "Map append switch unreadable; the map store is written in full", e); false
         }
         if (!on) return rewrite(cur, add, remove, now, progress, t0, layout2 = false, why = "switch off")
-        var why = appendBlocker(cur, add, remove)
+        var why = try { appendBlocker(cur, add, remove) } catch (e: Exception) {
+            Problems.error("cells", "Map store could not be checked for appending; written in full instead", e); "failure"
+        }
         if (why == null) {
             try {
                 return appendJoin(cur!!, add, remove, now, progress, t0)
@@ -678,13 +690,20 @@ class CellStore(
          */
         fun archiveFile(mapDir: File, name: String): File {
             if (generationOf(mapDir) == null) return File(mapDir, name)
-            val rec = cache[mapDir.parentFile.absolutePath]?.byName?.get(mapDir.name)?.record ?: try {
-                File(mapDir, STORE_JSON).takeIf { it.isFile }?.let { StoreLayout.fromJson(JSONObject(it.readText())) }
-            } catch (e: Exception) {
-                Problems.warn("cells", "Map store ${mapDir.name} unreadable; its files read from the folder", e); null
-            }
+            // a listed generation is known (null record = layout 1); any other is read once and remembered ([records])
+            val listed = cache[mapDir.parentFile.absolutePath]?.byName?.takeIf { mapDir.name in it }
+            val rec = if (listed != null) listed[mapDir.name]?.record else records.getOrPut(mapDir.absolutePath) {
+                Known(try {
+                    File(mapDir, STORE_JSON).takeIf { it.isFile }?.let { StoreLayout.fromJson(JSONObject(it.readText())) }
+                } catch (e: Exception) {
+                    Problems.warn("cells", "Map store ${mapDir.name} unreadable; its files read from the folder", e); null
+                })
+            }.record
             return rec?.takeIf { name in it.archives }?.let { StoreLayout.fileOf(mapDir, it.data, name) } ?: File(mapDir, name)
         }
+        /** [archiveFile]'s generations not in the listing (folder path → record, null = layout 1); dropped by [changed]. */
+        private val records = java.util.concurrent.ConcurrentHashMap<String, Known>()
+        private class Known(val record: StoreLayout.Record?)
         /** [generations] per store folder (absolute path), for the whole process – every instance on a folder shares it. */
         private val cache = java.util.concurrent.ConcurrentHashMap<String, Snapshot>()
         private val epochs = java.util.concurrent.ConcurrentHashMap<String, AtomicInteger>()
@@ -728,8 +747,15 @@ class CellStore(
 
         private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
 
-        /** Tests: forget what is known about [storeDir] (the next read lists and reads it again). */
-        fun forget(storeDir: File) { cache.remove(storeDir.absolutePath); redone.remove(storeDir.absolutePath) }
+        /**
+         * Tests: a new process on [storeDir] – everything this process knows of it goes (listing, start-up redo,
+         * remembered records, a hidden generation); the next read lists and reads it again.
+         */
+        fun forget(storeDir: File) {
+            val key = storeDir.absolutePath
+            cache.remove(key); redone.remove(key); StoreLayout.Hidden.reset(storeDir)
+            records.keys.removeIf { it.startsWith(key + File.separator) }
+        }
         internal const val MB = 1_048_576L
         /** Kept free besides the new generation (the phone needs room to work). */
         const val MARGIN = 32L * MB

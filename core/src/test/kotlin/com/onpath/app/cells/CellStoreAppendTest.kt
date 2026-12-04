@@ -78,11 +78,17 @@ class CellStoreAppendTest {
         return out
     }
 
-    private fun poiNames(g: CellStore.Generation): List<String> {
+    /** Every POI feature – coordinates and all properties – as text, sorted. */
+    private fun poiFeatures(g: CellStore.Generation): List<String> {
         val out = ArrayList<String>()
-        GeoJsonMerge.forEachFeature(File(g.dir, CellStore.POIS)) { out += it.asJsonObject["properties"].asJsonObject["name"].asString }
+        val f = File(g.dir, CellStore.POIS)
+        if (f.isFile) GeoJsonMerge.forEachFeature(f) { out += it.toString() }
         return out.sorted()
     }
+
+    /** What store.json says of each cell, without the install time (each store joins at its own moment). */
+    private fun cellRecords(g: CellStore.Generation) =
+        g.cells.map { listOf(it.id, it.version, it.built, it.format, it.bytes, it.addressBytes, it.wayclass, it.sha, it.content) }
 
     /** The same joins on a rewrite store (switch off): the oracle. */
     private class Ref(val s: CellStore)
@@ -94,13 +100,35 @@ class CellStoreAppendTest {
 
     private fun assertSame(ref: CellStore.Generation, got: CellStore.Generation) {
         assertEquals(ref.cellIds, got.cellIds)
+        // the region files and their sizes (the time part is each test folder's own copy)
+        assertEquals("region", ref.region.mapValues { it.value.substringBefore(':') }, got.region.mapValues { it.value.substringBefore(':') })
+        assertEquals("store.json cells", cellRecords(ref), cellRecords(got))
         assertEquals(tiles(ref) { File(ref.dir, it) }, tiles(got) { fileOf(got, it) })
-        assertEquals(poiNames(ref), poiNames(got))
+        assertEquals("POI features", poiFeatures(ref), poiFeatures(got))
     }
 
+    /**
+     * What a later version checks before it reuses the store ([CellStore.reusable]): each cell's [CellStore.tileHash]
+     * in every layer and its [CellStore.poiHashes] are the rewrite store's.
+     */
+    private fun assertSameHashes(ref: CellStore.Generation, got: CellStore.Generation, why: String) {
+        val cells = ref.cellIds.filter { !it.isPackage }.toSet()
+        for (c in cells) for (n in CellStore.LAYERS) {
+            val fr = ref.file(n); val fg = fileOf(got, n)
+            if (fr.isFile) assertEquals("$why $c $n", CellStore.tileHash(fr, c), CellStore.tileHash(fg, c))
+        }
+        val pr = File(ref.dir, CellStore.POIS)
+        if (pr.isFile) assertEquals("$why POIs", CellStore.poiHashes(pr, cells), CellStore.poiHashes(File(got.dir, CellStore.POIS), cells))
+    }
+
+    /**
+     * A new process on the same store: the process-wide state goes through the one documented hook
+     * ([CellStore.forget]), then the real start-up path ([CellStore.redoAtStart], as MapCells runs it). A join that
+     * ended – also by an Error – never leaves a generation hidden.
+     */
     private fun restart(s: CellStore): CellStore {
         StoreLayout.Faults.disarm()
-        StoreLayout.Hidden.hidden(s.storeDir)?.let { StoreLayout.Hidden.unhide(s.storeDir, it) } // the process died
+        assertNull("an ended join left a generation hidden", StoreLayout.Hidden.hidden(s.storeDir))
         CellStore.forget(s.storeDir)
         return store(s.dataDir, append = true).also { redoAtStart(it) }
     }
@@ -126,6 +154,10 @@ class CellStoreAppendTest {
                 assertEquals(point, e.point)
             }
             val r2 = r.s.apply(add = listOf(download(r.s, c)))
+            // a crash in the middle of the next archive's append: part of its tail is on disk (review 2026-12-04)
+            if (point.startsWith("afterAppend:")) tileLayers.getOrNull(point.substringAfter(':').toInt() + 1)?.let { n ->
+                recordOf(g1)?.archives?.get(n)?.let { StoreLayout.fileOf(g1.dir, recordOf(g1)!!.data, n).appendBytes(ByteArray(3000) { 7 }) }
+            }
             val after = restart(s)
             val cur = after.current()!!
             val committed = points.indexOf(point) > points.indexOf("beforeRename")
@@ -144,6 +176,7 @@ class CellStoreAppendTest {
             assertEquals(point, "append", lastMode(after))
             assertSame(r.s.apply(add = listOf(download(r.s, d))), g3)
             assertTrue(g3.number > g1.number)
+            for ((n, rec) in recordOf(g3)!!.archives) assertEquals("$point $n: no tail left", rec.length, fileOf(g3, n).length())
         }
     }
 
@@ -364,6 +397,7 @@ class CellStoreAppendTest {
                 modes[mode] = (modes[mode] ?: 0) + 1
                 try { assertSame(gr, ga) } catch (x: AssertionError) { throw AssertionError("seed $seed region $withRegion step $step $op (${lastMode(app)})", x) }
                 assertEquals("seed $seed step $step", gr.cells.map { it.id to it.version }, ga.cells.map { it.id to it.version })
+                assertSameHashes(gr, ga, "seed $seed region $withRegion step $step")
                 if (ga.record != null) for ((n, a) in ga.record!!.archives) {
                     assertEquals("$n length", a.length, fileOf(ga, n).length())
                     assertArrayEquals("$n header on disk", a.header.bytes(), PmTilesAppend.readHeader(fileOf(ga, n)).bytes())
@@ -519,5 +553,169 @@ class CellStoreAppendTest {
         val after = restart(s)
         assertEquals(g2.number, after.current()!!.number)
         assertTrue(Problems.snapshot().any { it.area == "cells" && it.level == Problems.Level.ERROR })
+    }
+
+    // ------------------------------------------------------------------------------------------- review 2026-12-04
+
+    /**
+     * After the rename a generation is committed (captain 2026-12-04, all three paths – also a repair of today's
+     * switch-off path, which threw a failed join although the generation was current): a failure afterwards is
+     * reported, apply returns the generation, and a layout-2 generation keeps its data folder.
+     */
+    @Test fun aFailureAfterTheRenameNeverFailsTheJoin() {
+        for (path in listOf("switch off", "layout 2 rewrite", "append")) {
+            val data = tmp.newFolder(); CellFixtures.region(data)
+            val s = store(data, append = path != "switch off")
+            if (path == "append") s.apply(add = listOf(download(s, b)))
+            Problems.clear()
+            s.afterCommitTest = { throw IllegalStateException("injected after the rename") }
+            val g = s.apply(add = listOf(download(s, a)))
+            s.afterCommitTest = null
+            assertTrue("$path: ${lastMode(s)}", if (path == "append") lastMode(s) == "append" else lastMode(s).startsWith("rewrite"))
+            assertEquals(path, g.number, s.current()!!.number)
+            assertTrue(path, Problems.snapshot().any { it.area == "cells" && it.level == Problems.Level.ERROR })
+            g.record?.let { rec -> for (n in rec.archives.keys) assertTrue("$path $n", fileOf(g, n).isFile) }
+            CellStore.forget(s.storeDir)
+            assertEquals("$path: readable in a new process", g.number, store(data, append = true).current()!!.number)
+        }
+    }
+
+    /** The check before an append ([appendBlocker]) throws: reported, the join is a rewrite in the same call. */
+    @Test fun aThrowingAppendCheckFallsBackToTheRewrite() {
+        val data = tmp.newFolder(); CellFixtures.region(data)
+        var failFree = false
+        val s = store(data, append = true, compactAt = 0) {
+            if (failFree) { failFree = false; throw java.io.IOException("injected: free space") }
+            it.usableSpace
+        }
+        val r = ref()
+        s.apply(add = listOf(download(s, a), download(s, b))); r.s.apply(add = listOf(download(r.s, a), download(r.s, b)))
+        s.apply(add = listOf(download(s, a, "v2", "A2"))); r.s.apply(add = listOf(download(r.s, a, "v2", "A2")))
+        Problems.clear()
+        failFree = true
+        val g = s.apply(add = listOf(download(s, c)))
+        assertEquals("rewrite: failure", lastMode(s))
+        assertSame(r.s.apply(add = listOf(download(r.s, c))), g)
+        assertTrue(Problems.snapshot().any { it.area == "cells" && it.level == Problems.Level.ERROR })
+    }
+
+    /** The number mark cannot be written: the join fails with the store's plain message, never a raw IOException. */
+    @Test fun aNumberMarkThatCannotBeWrittenIsAPlainStoreException() {
+        val data = tmp.newFolder(); CellFixtures.region(data)
+        val s = store(data, append = true)
+        File(s.storeDir, StoreLayout.NUMBERS).mkdirs() // a folder where the mark goes: it can be neither read nor written
+        try { s.apply(add = listOf(download(s, a))); fail("joined without a number mark") } catch (e: CellStore.StoreException) {
+            assertNotNull(e.message)
+        }
+        assertNull(s.current())
+    }
+
+    /** An Error between hiding and showing – a real one, or the simulated crash – never leaves a generation hidden. */
+    @Test fun anErrorNeverLeavesAGenerationHidden() {
+        for (crash in listOf(false, true)) {
+            val data = tmp.newFolder(); CellFixtures.region(data)
+            val s = store(data, append = true); val r = ref()
+            s.apply(add = listOf(download(s, a))); r.s.apply(add = listOf(download(r.s, a)))
+            val g2 = s.apply(add = listOf(download(s, b))); val r2 = r.s.apply(add = listOf(download(r.s, b)))
+            val point = StoreLayout.Faults.afterHeaderPoint(1)
+            if (crash) StoreLayout.Faults.arm(point) else StoreLayout.Faults.armError(point)
+            try { s.apply(add = listOf(download(s, c))); fail("no Error") } catch (e: Error) {
+                assertTrue("$crash: ${e.javaClass}", if (crash) e is StoreLayout.CrashForTest else e is StoreLayout.ErrorForTest)
+            }
+            StoreLayout.Faults.disarm()
+            assertNull("crash $crash: still hidden", StoreLayout.Hidden.hidden(s.storeDir))
+            if (!crash) {
+                // an Error in a process that lives on: as a failed header write – the old generation with its headers
+                val cur = s.current()!!
+                assertEquals(g2.number, cur.number)
+                for ((n, rec) in recordOf(cur)!!.archives) assertArrayEquals(n, rec.header.bytes(), PmTilesAppend.readHeader(fileOf(cur, n)).bytes())
+                assertSame(r2, cur)
+            }
+            val after = restart(s)
+            val r3 = r.s.apply(add = listOf(download(r.s, c)))
+            val g = after.current()!!.takeIf { c in it.cellIds } ?: after.apply(add = listOf(download(after, c)))
+            assertSame(r3, g)
+            assertSame(r.s.apply(add = listOf(download(r.s, d))), after.apply(add = listOf(download(after, d))))
+            assertEquals("append", lastMode(after))
+        }
+    }
+
+    /** Writing the old headers back fails: the appended bytes stay (a header on disk may still name them). */
+    @Test fun noCutWhenTheOldHeadersCannotBeWrittenBack() {
+        val data = tmp.newFolder(); CellFixtures.region(data)
+        val s = store(data, append = true)
+        s.apply(add = listOf(download(s, a)))
+        val g2 = s.apply(add = listOf(download(s, b)))
+        assertEquals("append", lastMode(s))
+        val rec2 = recordOf(g2)!!
+        s.confirmLoaded(g2.number)
+        StoreLayout.Faults.armFailure(StoreLayout.Faults.afterHeaderPoint(1))
+        StoreLayout.Faults.failRestore = true
+        Problems.clear()
+        s.apply(add = listOf(download(s, c)))
+        StoreLayout.Faults.disarm()
+        assertTrue(lastMode(s), lastMode(s).startsWith("rewrite"))
+        val longer = rec2.archives.filter { (n, a0) -> StoreLayout.fileOf(g2.dir, rec2.data, n).length() > a0.length }
+        assertTrue("appended bytes kept", longer.isNotEmpty())
+        assertTrue(Problems.snapshot().toString(), Problems.snapshot().any { it.area == "cells" && it.message.contains("not cut") })
+    }
+
+    /**
+     * A new process finds a join cut between rename and headers: until the worker's start-up redo, the newest
+     * generation is not shown and a reader (the main thread) writes nothing; a first look while the storage is not
+     * ready does not use the redo up (review 2026-12-04, scenarios A and B).
+     */
+    @Test fun aNewProcessShowsTheOldGenerationUntilTheWorkersRedo() {
+        for (unready in listOf(false, true)) {
+            val data = tmp.newFolder(); CellFixtures.region(data)
+            val s = store(data, append = true)
+            val g1 = s.apply(add = listOf(download(s, a)))
+            s.apply(add = listOf(download(s, b)))
+            StoreLayout.Faults.arm("afterRename")
+            try { s.apply(add = listOf(download(s, c))); fail("no crash") } catch (e: StoreLayout.CrashForTest) {
+                assertEquals("afterRename", e.point) // expected: the simulated crash
+            }
+            StoreLayout.Faults.disarm()
+            CellStore.forget(s.storeDir) // a new process
+            val worker = store(data, append = true)
+            if (unready) {
+                val away = File(data.parentFile, data.name + ".away")
+                assertTrue(data.renameTo(away))
+                worker.redoAtStart() // storage not ready: nothing done, nothing used up
+                assertTrue(away.renameTo(data))
+            }
+            val reader = store(data, append = true) // DataFiles: a new instance per call, on the main thread
+            val archives = s.storeDir.listFiles()!!.filter { it.name.startsWith("data-") }.flatMap { it.listFiles()!!.toList() }
+            val before = archives.associate { it.path to it.readBytes().toList() }
+            val shown = reader.current()!!
+            assertEquals("unready $unready: the cut generation is not shown", setOf(a, b), shown.cellIds)
+            assertEquals(shown.dir, reader.mapDir())
+            assertEquals("a reader never writes", before, archives.associate { it.path to it.readBytes().toList() })
+            worker.redoAtStart()
+            val cur = reader.current()!!
+            assertEquals(setOf(a, b, c), cur.cellIds)
+            for ((n, rec) in recordOf(cur)!!.archives) assertArrayEquals(n, rec.header.bytes(), PmTilesAppend.readHeader(fileOf(cur, n)).bytes())
+            assertTrue(cur.number > g1.number)
+        }
+    }
+
+    /** Layout 1: [CellStore.archiveFile] knows the generation from the listing, it does not read store.json each call. */
+    @Test fun archiveFileOfLayoutOneDoesNotReadStoreJsonEachCall() {
+        val data = tmp.newFolder(); CellFixtures.region(data)
+        val s = store(data, append = false)
+        val g = s.apply(add = listOf(download(s, a)))
+        assertEquals(g.number, s.current()!!.number) // listed: in the generation cache
+        File(g.dir, CellStore.STORE_JSON).writeText("not json – a read would report it")
+        Problems.clear()
+        repeat(3) { assertEquals(File(g.dir, "base.pmtiles"), CellStore.archiveFile(g.dir, "base.pmtiles")) }
+        assertTrue(Problems.snapshot().toString(), Problems.snapshot().none { it.area == "cells" })
+        // not listed (after forget): read once, then remembered
+        val g2 = s.apply(add = listOf(download(s, b)))
+        CellStore.forget(s.storeDir)
+        assertEquals(File(g2.dir, "base.pmtiles"), CellStore.archiveFile(g2.dir, "base.pmtiles"))
+        File(g2.dir, CellStore.STORE_JSON).writeText("not json")
+        Problems.clear()
+        repeat(3) { assertEquals(File(g2.dir, "base.pmtiles"), CellStore.archiveFile(g2.dir, "base.pmtiles")) }
+        assertTrue(Problems.snapshot().toString(), Problems.snapshot().none { it.area == "cells" })
     }
 }

@@ -123,6 +123,8 @@ object StoreLayout {
         /** Shows [number] again (no-op when another one is hidden). */
         fun unhide(storeDir: File, number: Int) { map.remove(key(storeDir), number) }
         fun hidden(storeDir: File): Int? = map[key(storeDir)]
+        /** Tests ([CellStore.forget], a new process): nothing hidden any more. */
+        internal fun reset(storeDir: File) { map.remove(key(storeDir)) }
     }
 
     // ------------------------------------------------------------------------------------------- tail length (§9.6)
@@ -173,7 +175,25 @@ object StoreLayout {
     }
 
     /** Writes [r]'s headers back (a new generation's headers could not all be written and it was set aside). */
-    fun restoreHeaders(genDir: File, r: Record): RedoResult = redo(genDir, r)
+    fun restoreHeaders(genDir: File, r: Record): RedoResult {
+        Faults.restoring()
+        return redo(genDir, r)
+    }
+
+    /**
+     * True when every archive of [r] starts with the header it recorded – read only, nothing written. False when one
+     * differs or cannot be read: a join was cut between rename and headers, and the start-up redo has not run yet.
+     */
+    fun headersOnDisk(genDir: File, r: Record): Boolean = try {
+        r.archives.all { (n, a) ->
+            val have = ByteArray(PmTiles.HEADER_SIZE)
+            RandomAccessFile(fileOf(genDir, r.data, n), "r").use { it.readFully(have) }
+            have.contentEquals(a.header.bytes())
+        }
+    } catch (e: Exception) {
+        // expected: an archive missing or too short – the generation is then not shown until the redo, which reports it
+        false
+    }
 
     // ------------------------------------------------------------------------------------------- dead bytes (§5)
 
@@ -203,6 +223,9 @@ object StoreLayout {
      */
     class CrashForTest(val point: String) : Error("crash for test at $point")
 
+    /** A real Error in a process that lives on (an OutOfMemoryError, say) at a named point (tests only, [Faults.armError]). */
+    class ErrorForTest(val point: String) : Error("error for test at $point")
+
     /**
      * The append path's crash points: after the append of archive k, before the rename, after the rename, after the
      * header of archive k. A point [arm]ed throws [CrashForTest] (a crash); [armFailure] throws an IOException (an
@@ -212,11 +235,18 @@ object StoreLayout {
     object Faults {
         @Volatile private var armed: String? = null
         @Volatile private var failing: String? = null
+        @Volatile private var erring: String? = null
         @Volatile var observe: ((String) -> Unit)? = null
+        /** Writing the old headers back ([restoreHeaders]) fails with an IOException. */
+        @Volatile var failRestore: Boolean = false
 
         fun arm(point: String) { armed = point }
         fun armFailure(point: String) { failing = point }
-        fun disarm() { armed = null; failing = null; observe = null }
+        /** [point] throws [ErrorForTest]: an Error the process lives on after. */
+        fun armError(point: String) { erring = point }
+        fun disarm() { armed = null; failing = null; erring = null; observe = null; failRestore = false }
+
+        internal fun restoring() { if (failRestore) throw IOException("injected failure writing the headers back") }
 
         fun afterAppendPoint(k: Int) = "afterAppend:$k"
         fun afterHeaderPoint(k: Int) = "afterHeader:$k"
@@ -226,7 +256,7 @@ object StoreLayout {
         fun afterRename() { if (active) at("afterRename") }
         fun afterHeader(k: Int) { if (active) at(afterHeaderPoint(k)) }
 
-        private val active get() = armed != null || failing != null || observe != null
+        private val active get() = armed != null || failing != null || erring != null || observe != null
 
         /** Every point of a join over [archives] archives, in the order the append path passes them. */
         fun points(archives: Int): List<String> =
@@ -237,6 +267,7 @@ object StoreLayout {
             synchronized(this) {
                 if (armed == point) { armed = null; throw CrashForTest(point) }
                 if (failing == point) { failing = null; throw IOException("injected failure at $point") }
+                if (erring == point) { erring = null; throw ErrorForTest(point) }
             }
         }
     }
