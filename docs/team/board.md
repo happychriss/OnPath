@@ -321,6 +321,17 @@ line (Planner.kt:238) → numbers hidden with no reason shown? Waiting for the o
 neu versucht", wording of case C, `days_gap_notrouted` on the phone, colour red/amber (ui-style.md:133–134), pace of a
 browser trip (pace is not synced: WebDays.kt:117), WLAN goal hint. No main, no deploy, no release tonight.
 
+**Night state 05.12. 02:00 UTC (captain):** HP on `night/route-not-ready` `0d5d7944c`: wasm + web engine green; planner
+smokes 38/44, 4 red the same on main (HP's machine lacks rd5 / search index: lowmem, kept, poipin, search – **not proven
+green anywhere tonight**), 2 fixed on `fix/planner-kept-straight` `0b8a3ce60` (+ `d14112e05`; read by the captain: the areas
+smoke waits for the plan instead of the summary number, nothing loosened). **Before a go, in the morning:** donald merges
+those two + main into the collected branch, full gate; the four smokes run once where the data is. **Found, to fix before
+the go (captain decision):** a failed leg < 20 m (`Planner.isMiniLeg`, Planner.kt:238) stays straight with no error →
+no numbers and no line saying why (app + planner), and on a trip the planner says "tries again" though nothing retries.
+Fix as HP proposes: such a leg comes back as not straight (two points, counts its ≤ 20 m), JVM test of this case; HP builds.
+Also found: the planner's Points list shows "+17,1 km" over a straight leg (same family as the profile gap → backlog).
+Picture pairs planner | phone A/B/C: `docs/team/items/2026-12-05-browser-to-phone.md`.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
