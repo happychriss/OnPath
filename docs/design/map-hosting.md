@@ -606,6 +606,27 @@ cells' packages), in separate calls with `reason: "refresh"` (priority 3 – bac
 waiting). Adoption / the fast lane (§7h) works the same: a current package published into R2 outside a job is taken
 as it is. Mixing cells and packages in one request is allowed.
 
+## 7k. Maps into production (once, shortly before the Play start)
+
+`tools/dev/copy_maps_to_production.py` copies the **current version of each area** from `onpath-maps-test` to
+`onpath-maps-production` (server-side CopyObject, no bytes through the PC). One direction, both bucket names fixed in
+the code. Per area: all files except `manifest.json`, then `manifest.json`, then `current.json` last; a failed area
+keeps the old (or no) `current.json`, the run goes on, errors are listed at the end (exit 1). `status/` and old versions
+are not copied; objects already in the target (same size + ETag) are skipped, so a stopped run just starts again.
+
+- **When:** once, shortly before the Play start – the maps should be as young as possible: the doorman rebuilds a cell
+  whose OSM date is older than `REFRESH_DAYS` 35 when it is asked for (production stays cloud-only, §7h), so copy
+  maps built within the last ~30 days (area runs: `publish_area.sh`).
+- **Token:** Chriss makes one R2 token "Object Read on TEST + Object Write on PRODUCTION" (Cloudflare → R2 → Manage
+  API tokens), puts it into an env file outside the repo (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+  `R2_JURISDICTION=eu`), and deletes the token (and the file) after the copy.
+- **First a dry run** (default, writes nothing; lists areas, objects, MB):
+  `python3 -I tools/dev/copy_maps_to_production.py --env-file ~/.config/onpath/r2-copy.env [--cells cells.txt]`
+- **Then really:** the same plus `--write --i-am-chriss-copying-to-production`; without the second flag it aborts.
+  `--cells` takes a file with one `z/x/y` or `z-x-y` per line (e.g. the `cells.txt` of an area run); without it every
+  area found under `cells/f2/` of TEST is copied.
+- Tests (no network): `python3 -m unittest tools/dev/test_copy_maps_to_production.py`.
+
 ## 8. Open points
 
 - **Production trigger on release:** a release created by `release.yml` with `GITHUB_TOKEN` does not trigger other
