@@ -400,6 +400,8 @@ day-keys on top; app side of "konnte nicht berechnet werden". The backlog was ov
 
 **State 05.12. 12:35 UTC – main (code) = f6a18800e.** `fix/points-straight-km` is on main (no km for straight / not calculated legs in the app point list and the planner). Planner live still 310f9b3b5; planner deploy + S10 test build wait for the owner's card. donald: S10 check plan ready (own test trip, the owner's trips stay untouched). HP: `feat/build-wait-text` (picture first).
 
+**State 05.12. 13:25 UTC – main (code) = ccb6c2a80.** `fix/build-eta` is on main (ETA per machine size, one extract wait per region, D1 migration 0004; test server only, prod untouched). Step measurement of one build: `/mnt/project-files/kartenbau-schritte-20261205.md` (3 min fixed block for a new region, 43 % single-core steps). HP: `fix/parallel-build-steps` (measure 1, captain's go). Measure 2 (extracts in stock) = owner's card. Wait window text final (owner 13:07): title „Karten für eine neue Gegend“; branch `feat/build-wait-text` goes to donald. Owner's order 13:05: ETA and build time before the window.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
