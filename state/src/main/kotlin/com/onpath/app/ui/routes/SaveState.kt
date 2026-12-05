@@ -130,7 +130,15 @@ open class SaveState(
      * that is still being calculated (flow 6, 2026-12-05). Null: the points are stored as the line and the numbers as not known
      * yet ([com.onpath.app.data.Tour.numbersUnknown]); opening it routes it.
      */
-    private fun routeOf(pts: List<GeoPoint>): PlannedRoute? = host.route?.takeIf { host.routedFor == pts }
+    private fun routeOf(pts: List<GeoPoint>): PlannedRoute? {
+        val r = host.route ?: return null
+        val f = host.routedFor
+        if (f == pts) return r
+        // a route on the map that is not stored: why (the field case of 2026-12-05 had no line to tell)
+        Problems.trace("plan", "Save: the route shown is not stored with the plan – " + (if (f == null) "no plan points known for it (its profile differs or no run set it)"
+            else "worked out for ${f.size} other point(s)") + " (plan ${pts.size} points); the points are the line, the numbers not known yet")
+        return null
+    }
 
     /**
      * Save – the sheet's green Save, ☰ "Save route", sheet ⋯ → Save route – always opens the name dialog (owner
