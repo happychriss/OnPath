@@ -25,6 +25,14 @@ The owner decided (18:13): no internal update channel in the app and no switch f
 
 A bug fix takes the same way, only narrower: a test that shows the bug, the fix, the flows, the chain, his word.
 
+**Test builds through the updater** (Developer tools → „Interne Updates“, default off; captain 2026-12-05,
+`app/…/update/UpdateChoice.kt`): with the switch on, the app also offers a `test-<hash>` pre-release.
+- Every pre-release (`test-<hash>`) must carry the line `base: <versionName> (<versionCode>)` in its release text, for
+  example `base: 0.18.19 (77)`. This is mandatory from now on; without it the app does not offer the build.
+- The known limit: rule (a) compares times, not commits (published later than the running APK's install time + 2 min).
+  A newer build installed by cable can still be offered an older pre-release that was published later. That is
+  acceptable for a developer switch.
+
 ## The chain
 
 One run like a user, end to end: an area nobody built yet, plan a tour on the phone, sync to the browser, change the
