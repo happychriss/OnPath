@@ -1,0 +1,76 @@
+# Long multi-day trips: the day is the unit (captain proposal 2026-12-05, not decided, nothing built)
+
+Owner 05.12. 09:03 UTC: "Der Mehrtagesplaner muss ja wirklich mit größeren Längen, Kilometern auskommen, sonst ist das ja
+sinnlos. Können wir da noch etwas verbessern, konzeptionell?" – and 09:02: "Wieso ist denn da wieder der Browser und das
+Handy unterschiedlich?" A concept, no build. Not again: splitting a long leg along the straight line (owner said no).
+
+## What is known (with source)
+- The planner routes leg by leg (between two points of the user) and keeps finished legs (`LegCache`); an edit routes only
+  its legs. A trip with few points has few, very long legs: 877 km with 6 stops.
+- Browser, measured by HP: 381 km in one piece 15.3 s; up to 1261 km with about 2 GB. Phone: about 16 times slower
+  (HP's estimate, not measured tonight; LegFiles.kt:20 names 67 s on the S10 for a 723 km plan).
+- Since the night (branch `night/route-not-ready`): the browser sends day numbers (plan code tag 10) and one thinned
+  overview line for the whole trip (max 12 kB, none beyond ~2 800 km, PlanOverview.kt:26–31); the phone routes the opened
+  day only. Without them: the one fallback, the phone routes the whole trip in the background.
+- The phone keeps every routed leg as a file with all a plan uses – line, way attributes, junction cues, numbers
+  (LegFiles.kt) – valid only for exactly its two points, the same routing fingerprint and the same routing data.
+
+## Where length still hurts
+1. A leg is as long as the user's points are apart, not as long as a day. Moving one point in day 5 routes two legs that
+   may be 300 km each. The whole trip is routed again where one day changed.
+2. The phone's opened day is cut at day ends, the browser's legs at the user's points: the phone cannot use anything the
+   browser worked out except the numbers, so it routes the day itself (not measured on the S10: a 100 km day).
+3. One overview line for the whole trip has a fixed size, so it gets coarser with length and ends at ~2 800 km.
+4. Two computations of the same day (browser and phone) can differ. Measured the same to 0.1 min tonight, but only with
+   the same routing data on both sides.
+
+## Proposal (corrected after the owner's objection 05.12. 09:16 UTC)
+
+Owner: "ist aber schlecht, wenn ich … eine Route mir ausrechnen lasse und möchte dann ganz anders fahren. Also … nicht
+über Straßburg, sondern über einen anderen Ort. Dann wird das ja nicht gehen, weil ich immer nur innerhalb der fliegenden
+Punkte rechnen kann." He is right: **a grey day end never holds the route.** The first form of rule 1 ("a day end is a
+fixed point of the route, a change in day 5 routes day 5") is withdrawn.
+
+1. **A change that does not change the route does not route.** Setting or moving an Übernachtung on the route, changing
+   the number of days: the finished leg is cut at that place instead of routed again (read from the code, not measured:
+   today a new point inside a leg routes both new legs in full).
+2. **A change that changes the route routes freely between the user's own points**, as today, with estimate and Cancel.
+   Grey ends in between dissolve and spread again.
+3. **The phone gets each day as the browser worked it out and never routes a whole trip.** Step one (built): numbers and
+   a coarse line. Step two (to measure first): the day's finished route itself.
+4. **Limits are per day, not per trip** (overview line, numbers), so 3 000 km is 30 times a day.
+
+The gain is on the phone and in the small edits in the browser, not in re-planning a long stretch; that stays as fast as
+the router is. Making the router faster for long legs is a separate question without a proven proposal.
+
+## Owner's word 05.12. 09:17 UTC – decided
+"Blaue Punkte und Hotels, die fest sind, bleiben natürlich fest. Fliegende Punkte werden einfach umgerechnet auf dem
+Browser. Wichtig ist, dass die fliegenden Punkte, wenn sie aufs Handy kommen, auch feste Punkte sind. Weil im Prinzip
+habe ich da ja dann meine Übernachtung."
+
+- Browser: unchanged – blue and green stay, grey ends are worked out again with every change.
+- Phone: a grey end that arrives is a fixed day end there – the place of the night. The phone never moves it and never
+  works out day ends of its own; a day on the phone runs from fixed end to fixed end.
+- Captain's reading, to confirm with the owner: fixed on the phone does not turn them blue in the browser – the phone
+  passes them on unchanged (as today, tag 9), so they keep floating when the trip is edited in the browser again.
+- Today (multi-day-tours.md, "Open day ends travel"): the phone already keeps the ends as places, but drops them when
+  the count differs or an end lies over 200 m beside its own line. With the day as the phone's unit that fallback has
+  to be looked at again: the end is the fact, the phone's line follows it.
+
+**Owner 05.12. 09:19 UTC, decided:** "Genau, der Ort der Übernachtung gilt immer. Das Handy routet dann dahin." – the
+place of a day end that arrives on the phone always counts; the phone routes to it and never drops it for lying beside
+its own line (the 200 m rule above goes when this is built). Not yet ordered as a build.
+
+## To prove before any decision (HP, measurements only)
+- Time today for setting / moving an Übernachtung on the route in the middle of the 877 km trip (expected: both new legs
+  are routed in full).
+- Is a finished leg cut at a point on its line really identical to routing its two halves (via corrections at joins,
+  `Planner`)?
+- Size of one day's finished legs (100 km, bike and hike) as sent data; what the sync item carries.
+- Do browser and phone have the same routing fingerprint and routing data version, i.e. would a sent leg count as fresh
+  on the phone (LegFiles "fresh")? If not: what the phone does then (rule: it routes the day, as today).
+- S10: time to route a 100 km day (needs the owner's word for the device).
+
+## Why browser and phone differed (answer to 09:02)
+Colour of the notices: the planner used amber, the phone red – decided by the owner 05.12. 09:01: red on both.
+Calculation: the phone worked the trip out a second time on its own. Rule 2 above removes the second calculation.

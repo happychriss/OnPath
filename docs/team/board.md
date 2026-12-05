@@ -308,6 +308,41 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 - `fix/day-write-back` 7f97a3d40 ready. `fix/planner-kept-straight` (HP): only a real "no route" is named so.
 - Plan: ONE collect branch `night/route-not-ready`, full gate + web build + reach smoke, ONE captain go, then the owner.
 
+**Night state 05.12. 00:10 UTC:** collect branch `night/route-not-ready` a852f3257 (on main 139d77975), full gate green (app 2346, core 2315, state 1221, screenshots, parity): day-write-back, router-user-first (+ detour points stop at tour start), wait-one-box (+ build notice), day-numbers (tag 10 + overview line, HP), day-numbers-phone (reader, real SQLite round trip, MD-11 test, two states: has numbers / being worked out). Captain read the core pieces on the collect state. Still to come in: `fix/planner-kept-straight` e0198c70a (only a real "no route" is named so; bounded retry `NotRoutedRetry`; option 1), no straight-line km for a simple unrouted plan, elevation profile gap (if small). HP's page for the owner: `items/2026-12-05-browser-to-phone.md` (on main). Pictures for the owner: project files `nacht-0512/`. Not checked on a device; a test build on the S10 needs the owner's word.
+
+**Night state 05.12. 00:50 UTC (captain):** collected branch `night/route-not-ready` final from donald = `0d5d7944c`
+(full gate green: app 2357, core 2321, state 1225, screenshots, parity). Read by the captain: NotRoutedRetry (once by itself,
+then "Erneut versuchen", never a loop), `PlanUi.numbers` (no time/km/↑/difficulty beside a straight leg, PlanPanel.kt:208),
+browser trip time = sum of `DayFacts.timeS` (PlanRouteSlice.kt:360–363; measured same day browser/phone: equal to 0.1 min;
+old error up to −104 min). Open before a go: HP repeats web engine + planner smokes + reach-smoke on `0d5d7944c`; main merged
+in once + gate again; **nothing checked on a device**. Not built: day sheet hint "Tag N lässt sich nicht berechnen" on the
+phone (needs reason + leg per day in the sync format → backlog). To check: a failed leg < 20 m is straight without a red
+line (Planner.kt:238) → numbers hidden with no reason shown? Waiting for the owner: wait box texts, "nicht berechnet – wird
+neu versucht", wording of case C, `days_gap_notrouted` on the phone, colour red/amber (ui-style.md:133–134), pace of a
+browser trip (pace is not synced: WebDays.kt:117), WLAN goal hint. No main, no deploy, no release tonight.
+
+**Night state 05.12. 02:00 UTC (captain):** HP on `night/route-not-ready` `0d5d7944c`: wasm + web engine green; planner
+smokes 38/44, 4 red the same on main (HP's machine lacks rd5 / search index: lowmem, kept, poipin, search – **not proven
+green anywhere tonight**), 2 fixed on `fix/planner-kept-straight` `0b8a3ce60` (+ `d14112e05`; read by the captain: the areas
+smoke waits for the plan instead of the summary number, nothing loosened). **Before a go, in the morning:** donald merges
+those two + main into the collected branch, full gate; the four smokes run once where the data is. **Found, to fix before
+the go (captain decision):** a failed leg < 20 m (`Planner.isMiniLeg`, Planner.kt:238) stays straight with no error →
+no numbers and no line saying why (app + planner), and on a trip the planner says "tries again" though nothing retries.
+Fix as HP proposes: such a leg comes back as not straight (two points, counts its ≤ 20 m), JVM test of this case; HP builds.
+Also found: the planner's Points list shows "+17,1 km" over a straight leg (same family as the profile gap → backlog).
+Picture pairs planner | phone A/B/C: `docs/team/items/2026-12-05-browser-to-phone.md`.
+
+**Owner 05.12. 09:01 UTC: "Merge und rot".** Merge of `night/route-not-ready` to main is released; colour of the
+"no route / not worked out" notices = red, app and planner the same (planner A, B, C turn red; phone unchanged). Not
+given: planner deploy, release, test build on the S10. Order: HP (mini leg < 20 m + red in the planner, full gate) →
+donald (merge HP's commits + main, full gate, the four smokes lowmem/kept/poipin/search with data, proof that no release
+trigger file is in the diff) → captain reads, go with hash → merge thread fast-forwards. Wordings stay proposals.
+
+**Owner 05.12. 09:03 UTC: long multi-day trips, concept wanted (no build).** Captain proposal:
+`docs/team/items/2026-12-05-long-trips-the-day-is-the-unit.md` – three rules (route the trip once to find the day ends,
+then a day end is a fixed point; the phone gets each day from the browser; limits per day, not per trip). Not decided;
+measurements for HP listed there, after the merge work.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
