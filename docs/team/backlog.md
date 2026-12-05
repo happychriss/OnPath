@@ -93,6 +93,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **Planner says nothing when the daily map quota is…** → [detail](items/2026-12-05-planner-says-nothing-when-the-daily-map.md)
 - **Pixel 7 check, main build (donald 05.12.)**: no crash, formats fine; six open points (three ascent numbers for a day, 112 / 113 km, "Speichern unter neuem Namen" renames) → [detail](items/2026-12-05-pixel-7-check-main-build.md)
 - **Planner: no word about a failed area while another…** → [detail](items/2026-12-05-planner-no-word-about-a-failed-area-whil.md)
 - **web.yml robust smoke flickers on CI (HP 05.12.)** → [detail](items/2026-12-05-web-yml-robust-smoke-flickers-on-ci-hp-0.md)
