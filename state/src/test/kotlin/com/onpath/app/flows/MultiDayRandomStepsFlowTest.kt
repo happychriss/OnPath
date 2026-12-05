@@ -337,6 +337,7 @@ class MultiDayRandomStepsFlowTest {
         }
         val followHost = object : TourFollowHost {
             override val route: PlannedRoute? get() = routeNow
+            override val routedFor: List<GeoPoint>? get() = routedFor() // the app's rule (AppViewModel)
             override val shown: ShownTrack? get() = shownNow
             override fun placeName(p: GeoPoint): String? = names[p]
             override fun newRouteName(prefix: String) = "$prefix 5 Dec"

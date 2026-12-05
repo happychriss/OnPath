@@ -323,7 +323,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
          * How far the plan's start / goal may lie from the day's and still be that day (MD-3 / MD-5, owner 2026-11-27 / 11-28):
          * 200 m – the same as the ticks of My routes' day sheet (`DayPick.SAME_END_M` is this value).
          */
-        const val SAME_END_M = 200.0
+        const val SAME_END_M = com.onpath.app.domain.plan.DayFollow.BORDER_KEEP_M
     }
 
     private fun planJson(p: SharedPlan) = JSONObject().put("points", ptsJson(p.points))

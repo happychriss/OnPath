@@ -147,6 +147,18 @@ object DayFollow {
             nameOf(p)?.let { names[i] = it }
             nightOf(p)?.let { nights[i] = it }
         }
+        // a border the user moved (deleted, a place „Als Start“ / „Als Ziel“) but within [BORDER_KEEP_M] is still the day's start /
+        // goal: the trip's night there stays (owner: „Der Ort der Übernachtung gilt immer“) – the marks above go by value and the
+        // new point has none (random multi-day days 2026-12-05, seeds 17, 22, 39: the night at the border was dropped)
+        if (middle.isNotEmpty() && part.from <= part.to) {
+            fun keep(old: Int, k: Int) {
+                val night = whole.nights[old] ?: return
+                val i = before.size + k
+                if (nights[i] == null && middle[k] != whole.points[old] && Geo.distance(whole.points[old], middle[k]) <= BORDER_KEEP_M) nights[i] = night
+            }
+            if (part.startAdded == null) keep(part.from, 0)
+            if (part.endAdded == null) keep(part.to, middle.lastIndex)
+        }
         val wholeAnchors = if (anchors == null) moved.anchors else HashMap(moved.anchors.filterKeys { it !in range }).also { out ->
             for (k in middle.indices) {
                 val own = moved.anchors[before.size + k]; val day = anchors[k + startOff]
@@ -284,5 +296,11 @@ object DayFollow {
 
     /** A day border the edit moved at most this far is the router's snap, never a finger's move: it stays the trip's place. */
     const val SNAP_KEEP_M = 5.0
+
+    /**
+     * How far a day's start / goal may move and still be that day (MD-3 / MD-5, owner 2026-11-27 / 11-28: 200 m; the one source
+     * of `MultiDayFlow.SAME_END_M` and `DayPick.SAME_END_M`): a border moved within it keeps the trip's night there.
+     */
+    const val BORDER_KEEP_M = 200.0
     private fun samePlace(a: GeoPoint, b: GeoPoint) = Geo.distance(a, b) <= SAME_PLACE_M
 }
