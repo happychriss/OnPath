@@ -180,6 +180,17 @@ async function run(lang, viewport, shotPrefix) {
   check(await page.$eval('.dayend.proposal', (e, w) => e.title.startsWith(w), word), `the words: „${word}“`);
   check(await page.$eval('#tourGuide', (g) => g.hidden), 'the guide closes with Fertig');
   await shot('3-overview');
+  // one number for one thing (captain 2026-12-05, live 33,5 / 33,4 km): the head „Gesamte Reise“ and the total row „Gesamt“
+  // say the same km, ↑ m and time – both the days' sum; the total row's km never runs over its word
+  {
+    const t = await page.evaluate(() => {
+      const head = document.querySelector('.thwhole span')?.textContent ?? '';
+      const tot = document.querySelector('.todtotal'), dn = tot?.querySelector('.dn')?.getBoundingClientRect(), ck = tot?.querySelector('.ck')?.getBoundingClientRect();
+      return { head, km: tot?.querySelector('.ck')?.textContent ?? '', up: tot?.querySelector('.cu')?.textContent ?? '', apart: !!dn && !!ck && dn.right <= ck.left + 1 };
+    });
+    check(t.head.startsWith(t.km + ' · ') && t.head.includes(t.up.replace('↑ ', '↑ ')), `head and „Gesamt“ the same: "${t.head}" / "${t.km}" "${t.up}"`);
+    check(t.apart, 'the total row: its km beside the word, never over it');
+  }
 
   // 5 · a tap on the route → Übernachtung hier (R1: N stays, a grey one goes)
   if (viewport.width <= 700) { // a phone: the sheet small, the whole route above it

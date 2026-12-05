@@ -528,6 +528,16 @@
       "blob": "d296a71563e2ea5f992dca5a083d9f5b6c9a883d"
     },
     {
+      "app": "app/src/main/java/com/onpath/app/ui/routes/DayPickSheet.kt",
+      "what": "the day sheet's facts line and the day table's „Gesamt“ – web: the head „Gesamte Reise“ over the table (multiday.ts renderHead, multiday.css .todtotal) · 2026-12-05 fix/one-total-for-the-trip (captain, live 33,5 / 33,4 km): one number for one thing – the head / facts line and „Gesamt“ both the days' sum (WebDays.wholeTrip / DayPick.facts), the length in Format.distance (DayTable.total); the planner's total km spans the empty Σ cell so it never runs over „Gesamt“ (the phone has no Σ column)",
+      "web": [
+        "web/app/src/multiday.ts",
+        "web/app/src/multiday.css",
+        "web/engine/src/main/kotlin/com/onpath/web/WebDays.kt"
+      ],
+      "blob": "165d34dea2ad45887bc800f680aac583569d49d2"
+    },
+    {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitPill.kt",
       "what": "the three faces of waiting (Chriss 2026-11-29, F-PLAN-32) – same: app and planner serve the same situation. WaitPillHost: one white pill with a spinner in the middle of the visible map, in the words of the box that follows (route wait_title_route, map the window's title, round trips wait_title_suggest; a held spot measured = the route's words), never over a menu (.pointmenu / the search list), never beside a question (a message card, an open dialog), never over the own position (WaitPillPlace, through the engine), gone when the box comes; rememberWaited / WaitForm through the engine (waitForm / waitLimits / waitPillTop – no number of the page's own); PressBlocker → waitfaces.ts SuggestWaitBox.begin (the map takes no press while round trips are searched) – waitfaces.ts, main.ts (faces, measuringWait), style.css .waitpill. Exceptions: the shared-place lookup (plan_finding_shared_place) – the planner reads a link without a lookup (its routing data wait is the map wait); RouteWhy (the why sentence) app only – the planner does not wait for maps along a route · 2026-11-30 66190f3bc checked: MapWaitTitle.form (the overview pill hides while that map is waited for) and OfflineSign – app only: the planner has no overview pill and no offline sign · 2026-12-05 feat/wait-one-box (owner's variant A 2026-12-04, item route-not-ready rule 3): while a plan's / day's wait is on the pill takes its words and timing from the owner (PlanWait / OneWait), never its own timer – reason (1) app only: the flow (maps → route, the chip silent) does not exist in the planner, whose route pill keeps waitfaces.ts",
       "web": [

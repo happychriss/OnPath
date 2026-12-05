@@ -26,7 +26,10 @@ class DayTableTest {
     @Test fun theTotalRow() {
         Locale.setDefault(Locale.GERMANY)
         val t = DayTable.total(listOf(day(1, 100.0, 1000.0, 20.0), day(2, 546.1, 783.0, 14 + 20 / 60.0)))
-        assertEquals(DayTable.Cells("646,1 km", null, "↑ 1.783 m", "34 h 20"), t)
+        // the whole trip's length in the app's one format (captain 2026-12-05: „Gesamt“ = the head „Gesamte Reise“,
+        // Format.distance – whole km from 100 km on), the day rows keep their one decimal
+        assertEquals(DayTable.Cells("646 km", null, "↑ 1.783 m", "34 h 20"), t)
+        assertEquals("87,1 km", DayTable.total(listOf(day(1, 87.1, 36.0, 4.0))).km)
         assertEquals("Gesamt", DayTable.totalLabel())
     }
 

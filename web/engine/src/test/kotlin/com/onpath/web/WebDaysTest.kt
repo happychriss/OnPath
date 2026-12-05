@@ -42,6 +42,28 @@ class WebDaysTest {
         assertTrue(Engine.planParse("p=" + WebDays.planCode(pts, "HIKE", 2, "", "", "", "")).contains("\"tour\":null,"))
     }
 
+    /**
+     * Captain 2026-12-05 (live: „Gesamte Reise 33,5 km“ over „Gesamt 33,4 km“, M4 „236 km“ / „236,3 km“): the head and the
+     * total row say the same – both the sum of the days along the line, never BRouter's own length beside it; the app's
+     * one format (Format.distance).
+     */
+    @Test fun theHeadAndTheTotalRowSayTheSameNumbers() {
+        java.util.Locale.setDefault(java.util.Locale.GERMANY)
+        com.onpath.strings.Txt.setLanguage("de")
+        for (km in listOf(33.47, 236.3)) {
+            val n = 40
+            val line = (0..n).map { k -> GeoPoint(46.6 + k * km / n / 111.2, 11.2, 300.0 + (k % 3) * 7) }
+            val l = DayLine.of(line, Activity.BIKE_TOURING)
+            val days = listOf(com.onpath.app.routing.TourDay(1, 0.0, l.distM[n / 3], l.distM[n / 3], l.upM[n / 3], l.downM[n / 3], l.timeS[n / 3], null, emptySet()),
+                com.onpath.app.routing.TourDay(2, l.distM[n / 3], l.distM[n], l.distM[n] - l.distM[n / 3], l.upM[n] - l.upM[n / 3], l.downM[n] - l.downM[n / 3], l.timeS[n] - l.timeS[n / 3], null, emptySet()))
+            val total = com.onpath.app.routing.DayTable.total(days)
+            val whole = WebDays.wholeTrip(l)
+            assertTrue("$whole / ${total.km}", whole.startsWith(total.km + " · "))
+            assertTrue("$whole / ${total.up}", whole.contains(total.up.replace("↑ ", "↑ ")))
+            assertEquals(if (km > 100) "${Math.round(l.distM[n] / 1000)} km" else com.onpath.app.data.Format.distance(l.distM[n]), total.km)
+        }
+    }
+
     @Test fun brokenTourLinesAreLeftOut() {
         val t = WebDays.parseTour("d\tx\nn\tq\tO\nzz\nl\t-5\t300")
         assertNull(t.days); assertTrue(t.nights.isEmpty()); assertNull(t.limits.maxTimeMin); assertEquals(300, t.limits.maxAscentM)
