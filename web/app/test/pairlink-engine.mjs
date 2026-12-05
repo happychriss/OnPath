@@ -5,7 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 if (process.argv[2] !== '--child') {
-  const child = spawn(process.execPath, ['--liftoff-only', '--stack-size=492', fileURLToPath(import.meta.url), '--child'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  // Node before 24 has Wasm exception references behind a flag (the engine's TeaVM build uses them; donald's Node 22.14 failed
+  // without it, 2026-12-05) – newer Node has them on and may not know the flag any more
+  const old = Number(process.versions.node.split('.')[0]) < 24 ? ['--experimental-wasm-exnref'] : [];
+  const child = spawn(process.execPath, [...old, '--liftoff-only', '--stack-size=492', fileURLToPath(import.meta.url), '--child'], { stdio: ['ignore', 'pipe', 'inherit'] });
   let out = '';
   const timer = setTimeout(() => { console.log('FAIL timeout'); child.kill('SIGKILL'); process.exit(1); }, 90_000);
   child.stdout.on('data', (d) => {
