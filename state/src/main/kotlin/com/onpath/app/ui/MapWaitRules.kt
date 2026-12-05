@@ -176,6 +176,18 @@ data class MapLoadUi(
     val buildText: String? get() = if (newBuild) buildTextOf(buildEtaS) else null
 
     companion object {
+        /** The doorman's `wait` reasons, the longest hold first ([serverWait]). */
+        private val SERVER_WAITS = listOf("off", "day", "hour")
+
+        /**
+         * [serverWait] and [retryAtMs] of the areas a limit holds (each its doorman `wait` and `retry_at`, epoch ms): the
+         * longest hold (off > day > hour), of it the latest time – the app's MapWait and the planner's WebWait alike.
+         */
+        fun serverWaitOf(held: List<Pair<String, Long?>>): Pair<String?, Long?> {
+            val wait = SERVER_WAITS.firstOrNull { w -> held.any { it.first == w } } ?: held.firstOrNull()?.first
+            return wait to held.filter { it.first == wait }.mapNotNull { it.second }.maxOrNull()
+        }
+
         /** „Das dauert einmalig etwa 12 Minuten, danach sind sie sofort da. …“ – the minutes rounded up, never „etwa 0“. */
         fun buildTextOf(buildEtaS: Int?): String = buildEtaS?.takeIf { it > 0 }
             ?.let { s -> val min = ((s + 59) / 60).coerceAtLeast(1); Txt.p(Res.plurals.maps_build_new_eta, min, min) }

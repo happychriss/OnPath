@@ -18,7 +18,9 @@ import { t, fill } from './i18n';
 export type Why = 'here' | 'planned' | 'searched';
 type Reason = 'point' | 'near' | 'corridor';
 type State =
-  | { s: 'requested' } | { s: 'queued'; eta?: number } | { s: 'building'; progress: number; eta?: number }
+  // queued: wait / retryAt = the doorman's reason a limit holds it ("hour" / "day" / "off") and when it goes on (ms) –
+  // passed on to the wait window (the engine's WebWait.Area), not shown (map-hosting.md §7f)
+  | { s: 'requested' } | { s: 'queued'; eta?: number; wait?: string; retryAt?: number } | { s: 'building'; progress: number; eta?: number }
   | { s: 'ready' } | { s: 'failed'; reason: string; retry: boolean } | { s: 'offline'; message: string };
 export type MapTexts = Record<string, string | { one: string | null; other: string }>;
 
@@ -224,13 +226,16 @@ export class MapAreas {
       return this.show();
     }
     this.failures = 0;
-    const a = (await r.json()) as { cells: { id: string; state: string; eta_s?: number; progress?: number; reason?: string }[]; poll_s?: number };
+    const a = (await r.json()) as { cells: { id: string; state: string; eta_s?: number; progress?: number; reason?: string; wait?: string; retry_at?: string }[]; poll_s?: number };
     const ready: [number, number][] = [];
     for (const c of a.cells ?? []) {
       const was = this.states.get(c.id);
       if (!was) continue;
       if (c.state === 'ready') { if (was.s !== 'ready') ready.push(xy(c.id)); this.states.set(c.id, { s: 'ready' }); }
-      else if (c.state === 'queued') this.states.set(c.id, { s: 'queued', eta: c.eta_s });
+      else if (c.state === 'queued') {
+        const at = c.retry_at ? Date.parse(c.retry_at) : NaN;
+        this.states.set(c.id, { s: 'queued', eta: c.eta_s, wait: c.wait || undefined, retryAt: Number.isFinite(at) ? at : undefined });
+      }
       else if (c.state === 'building') this.states.set(c.id, { s: 'building', progress: c.progress ?? 0, eta: c.eta_s });
       else if (c.state === 'failed') this.states.set(c.id, { s: 'failed', reason: c.reason || this.s('maps_err_area_failed'), retry: true }); // the server's build: later may work
       else this.states.set(c.id, { s: 'requested' }); // "none": the next poll asks again
@@ -284,7 +289,8 @@ export class MapAreas {
     });
     const wait = busy && !!job && (job.own != null || (this.centreAbsent && job.why !== 'here')) && !this.handedOver;
     this.onWait?.(wait ? lines.map((l) => { const [id, state, progress, eta] = l.split('\t'); const x = this.states.get(id);
-      return { id, state, progress: Number(progress), eta: Number(eta) >= 0 ? Number(eta) : undefined, message: x?.s === 'offline' ? x.message : undefined }; }) : [],
+      return { id, state, progress: Number(progress), eta: Number(eta) >= 0 ? Number(eta) : undefined, message: x?.s === 'offline' ? x.message : undefined,
+        wait: x?.s === 'queued' ? x.wait : undefined, retryAt: x?.s === 'queued' ? x.retryAt : undefined }; }) : [],
       job?.why !== 'searched' && job?.why !== 'planned');
     // a map the user sent to the background (the window's „Im Hintergrund laden“): its sign top right (the app's
     // MapBackground, F-PLAN-33); the route's quiet margin shows none
@@ -296,7 +302,7 @@ export class MapAreas {
   }
 
   /** The wait (the pill, then the window – loadoverlay.ts) takes the areas the user waits for; [] = none. */
-  onWait: ((areas: { id: string; state: string; progress: number; eta?: number; message?: string }[], here: boolean) => void) | null = null;
+  onWait: ((areas: { id: string; state: string; progress: number; eta?: number; message?: string; wait?: string; retryAt?: number }[], here: boolean) => void) | null = null;
   /** The window's Cancel: the job's areas load on quietly until they are there. */
   private handedOver = false;
   /** The areas sent to the background with „Im Hintergrund laden“ (the app's MapBackground): their sign top right. */

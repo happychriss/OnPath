@@ -201,9 +201,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
             ?.takeIf { running && told }
         val failed = openStates.filterIsInstance<CellState.Failed>()
         // the server's limit that holds the areas (doorman `wait` + `retry_at`): the longest hold, of it the latest time
-        val held = openStates.filterIsInstance<CellState.Queued>().filter { it.wait != null }
-        val serverWait = SERVER_WAITS.firstOrNull { w -> held.any { it.wait == w } } ?: held.firstOrNull()?.wait
-        val retryAtMs = held.filter { it.wait == serverWait }.mapNotNull { it.retryAtMs }.maxOrNull()
+        val (serverWait, retryAtMs) = MapLoadUi.serverWaitOf(openStates.filterIsInstance<CellState.Queued>()
+            .mapNotNull { q -> q.wait?.let { it to q.retryAtMs } })
         // past its time: „dauert etwas länger…“ – with several areas too (S10 2026-12-04: a 38 s join stood at „noch etwa
         // 15 Sekunden“); only from facts ([told]): areas not known yet show no line (8a39c690d, München → Hilden)
         return MapLoadUi(kind, pct, left,
@@ -274,9 +273,6 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         private const val BATCH_S = MapCells.MAX_BATCH_MS / 1000
         /** The server has not got it ready (or was not asked yet). */
         private val CellState.preparing get() = this == CellState.None || this == CellState.Requested || this is CellState.Queued || this is CellState.Building
-
-        /** The doorman's `wait` reasons, the longest hold first ([MapLoadUi.serverWait]). */
-        private val SERVER_WAITS = listOf("off", "day", "hour")
 
         private const val MIN_JOIN_BPS = 1.0 * 1_048_576
         private const val MAX_JOIN_BPS = 500.0 * 1_048_576
