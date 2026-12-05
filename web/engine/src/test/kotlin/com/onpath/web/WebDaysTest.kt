@@ -48,19 +48,25 @@ class WebDaysTest {
      * one format (Format.distance).
      */
     @Test fun theHeadAndTheTotalRowSayTheSameNumbers() {
+        // German for this test only – the language is global in the engine: the next tests (in any order) read English again
+        val locale = java.util.Locale.getDefault(); val lang = com.onpath.strings.Txt.language()
         java.util.Locale.setDefault(java.util.Locale.GERMANY)
         com.onpath.strings.Txt.setLanguage("de")
-        for (km in listOf(33.47, 236.3)) {
-            val n = 40
-            val line = (0..n).map { k -> GeoPoint(46.6 + k * km / n / 111.2, 11.2, 300.0 + (k % 3) * 7) }
-            val l = DayLine.of(line, Activity.BIKE_TOURING)
-            val days = listOf(com.onpath.app.routing.TourDay(1, 0.0, l.distM[n / 3], l.distM[n / 3], l.upM[n / 3], l.downM[n / 3], l.timeS[n / 3], null, emptySet()),
-                com.onpath.app.routing.TourDay(2, l.distM[n / 3], l.distM[n], l.distM[n] - l.distM[n / 3], l.upM[n] - l.upM[n / 3], l.downM[n] - l.downM[n / 3], l.timeS[n] - l.timeS[n / 3], null, emptySet()))
-            val total = com.onpath.app.routing.DayTable.total(days)
-            val whole = WebDays.wholeTrip(l)
-            assertTrue("$whole / ${total.km}", whole.startsWith(total.km + " · "))
-            assertTrue("$whole / ${total.up}", whole.contains(total.up.replace("↑ ", "↑ ")))
-            assertEquals(if (km > 100) "${Math.round(l.distM[n] / 1000)} km" else com.onpath.app.data.Format.distance(l.distM[n]), total.km)
+        try {
+            for (km in listOf(33.47, 236.3)) {
+                val n = 40
+                val line = (0..n).map { k -> GeoPoint(46.6 + k * km / n / 111.2, 11.2, 300.0 + (k % 3) * 7) }
+                val l = DayLine.of(line, Activity.BIKE_TOURING)
+                val days = listOf(com.onpath.app.routing.TourDay(1, 0.0, l.distM[n / 3], l.distM[n / 3], l.upM[n / 3], l.downM[n / 3], l.timeS[n / 3], null, emptySet()),
+                    com.onpath.app.routing.TourDay(2, l.distM[n / 3], l.distM[n], l.distM[n] - l.distM[n / 3], l.upM[n] - l.upM[n / 3], l.downM[n] - l.downM[n / 3], l.timeS[n] - l.timeS[n / 3], null, emptySet()))
+                val total = com.onpath.app.routing.DayTable.total(days)
+                val whole = WebDays.wholeTrip(l)
+                assertTrue("$whole / ${total.km}", whole.startsWith(total.km + " · "))
+                assertTrue("$whole / ${total.up}", whole.contains(total.up.replace("↑ ", "↑ ")))
+                assertEquals(if (km > 100) "${Math.round(l.distM[n] / 1000)} km" else com.onpath.app.data.Format.distance(l.distM[n]), total.km)
+            }
+        } finally {
+            java.util.Locale.setDefault(locale); com.onpath.strings.Txt.setLanguage(lang)
         }
     }
 
