@@ -349,32 +349,57 @@ class MultiDaySlice(
         val pts = waypoints.toList()
         flow.pointsChanged(pts, plan.pinned.toSet(), anchorsOf(pts), ::stopName) // the newest names and pins in too
         val c = flow.day?.takeIf { flow.following } ?: return false
-        val w = c.whole
-        val days = MultiDay.of(w) ?: return false
+        if (MultiDay.of(c.whole) == null) return false
         if (savingWhole) return true
         savingWhole = true
         // the trip's own profile (MD-12): Save over the trip only runs while the day's is the trip's ([leavesTrip]) – the phone
         // never changes the whole trip's activity or T level, and the trip's detour points stay as they are
-        val act = w.activity; val level = w.sac; val f = planRoute.planFactors(act)
-        val dayLine = route?.points?.takeIf { it.size >= 2 } ?: pts
-        val stops = com.onpath.app.gpx.PlanGpx.stops(w.points) { w.names[it] }
+        val act = c.whole.activity; val level = c.whole.sac; val f = planRoute.planFactors(act)
+        val routedDay = route?.points?.takeIf { it.size >= 2 }
+        val dayLine = routedDay ?: pts
         scope.launchSafe("app", "saveWholeTour") {
             try {
                 var pendingRoute = false
+                var w = c.whole
+                var pinned: Pair<SharedPlan, DayPart>? = null
                 val ok = withContext(io) {
                     runCatching {
+                        val storedTour = runCatching { tours.getTour(c.tour.id) }
+                            .onFailure { Problems.warn("db", "The multi-day tour not read before saving – its grey day ends stay grey", it) }.getOrNull()
+                        fun codeOf(p: SharedPlan): String? = storedTour?.let { base ->
+                            com.onpath.app.plansync.RouteItems.planOf(base.copy(activity = act.name, sac = level,
+                                waypoints = com.onpath.app.gpx.PlanGpx.stops(p.points) { p.names[it] }, pinned = p.pinned, anchors = p.anchors,
+                                trails = p.trails ?: base.trails, days = MultiDay.of(p)))
+                        }
+                        // the day changed (its key – captain 2026-12-05): only then its two grey ends turn blue (owner 09:45); an Undo
+                        // back to the day as opened, a rename or a point name leave them grey
+                        val k = c.part.first - 1
+                        DayFollow.pinIfChanged(storedTour?.let(com.onpath.app.plansync.RouteItems::planOf), codeOf(c.whole), c.whole, c.part)
+                            ?.let { pinned = it; w = it.first }
+                        val days = MultiDay.of(w) ?: error("the trip lost its days")
+                        val stops = com.onpath.app.gpx.PlanGpx.stops(w.points) { w.names[it] }
                         val whole = wholeLine(c.tour.id, w.points, c.startAt, c.endAt, dayLine, act, f, c.wholeOpened?.size ?: c.whole.points.size, c.tour.days.overviewLine)
                         var (line, n, kept) = whole
-                        // an overview line stays one (the day spliced in) while the planner's numbers still belong to the saved trip
-                        // (its key unchanged – a rename, a point name); a changed trip loses both (captain 2026-12-05, the one
-                        // fallback): its points are its line, no numbers (0, shown as none), routed whole in the background
-                        val keep = kept?.days?.let { k -> days.copy(facts = k.facts, derivedKey = k.derivedKey, overviewLine = true) }
-                        val theirs = keep != null && com.onpath.app.plansync.RouteItems.browserFacts(kept!!.copy(activity = act.name, sac = level,
-                            waypoints = stops, pinned = w.pinned, anchors = w.anchors, trails = w.trails ?: kept.trails, days = keep)) != null
+                        // a browser trip (captain 2026-12-05, decision 7): every day whose key stayed keeps its numbers and its piece
+                        // of the overview line; the changed day loses only its own and shows the phone's numbers of its routed day
+                        // (never synced). No day left with numbers: the one fallback – routed whole in the background
+                        val carried = kept?.days?.let { kd ->
+                            codeOf(w)?.let(com.onpath.app.routing.PlanCode::dayKeys)?.let { keys ->
+                                com.onpath.app.plansync.RouteItems.carryFacts(kd, keys, k, routedDay?.let { dayFacts(it, act, f) })?.let { (facts, own) ->
+                                    days.copy(facts = facts, dayKeys = keys, ownDays = own, overviewLine = true)
+                                }
+                            }
+                        }
                         val stored = when {
-                            theirs -> keep!!
+                            carried != null -> {
+                                val fs = carried.facts.orEmpty()
+                                n = if (fs.isNotEmpty() && fs.all { it != null }) fs.filterNotNull().let { l ->
+                                    doubleArrayOf(l.sumOf { it.distanceM.toDouble() }, l.sumOf { it.ascentM.toDouble() }, l.sumOf { it.descentM.toDouble() }, l.sumOf { it.timeS.toDouble() })
+                                } else DoubleArray(4)
+                                carried
+                            }
                             kept != null -> {
-                                Problems.info("plan", "Multi-day tour changed on the phone: the browser's numbers and overview line are gone – routed whole in the background, no numbers until then")
+                                Problems.info("plan", "Multi-day tour changed on the phone: no day keeps the browser's numbers – routed whole in the background, no numbers until then")
                                 line = w.points.map { TrackPoint.of(it) }; n = DoubleArray(4)
                                 pendingRoute = true
                                 days.copy(routePending = true)
@@ -392,12 +417,21 @@ class MultiDaySlice(
                 Problems.trace("plan", "Multi-day tour saved with the change of day ${c.part.first} (${w.points.size} points)")
                 host.tourChanged(c.tour.id); host.syncChanged("multi-day tour saved")
                 if (pendingRoute) host.routeWhole(c.tour.id)
-                flow.wholeSaved(w.points, dayLine, name)
+                flow.wholeSaved(w.points, dayLine, name, pinned)
                 setSaved(name, c.tour.id, pts)
                 host.reloadTourList(); then?.invoke()
             } finally { savingWhole = false }
         }
         return true
+    }
+
+    /** The phone's own numbers of its routed day [line] (shown for the changed day, never synced). */
+    private fun dayFacts(line: List<GeoPoint>, act: com.onpath.app.routing.Activity, f: com.onpath.app.time.Factors): com.onpath.app.routing.DayFacts? = try {
+        val (up, down) = Geo.routeClimbAlong(line.map { it.ele }, com.onpath.app.routing.Planner.ELE_FILTER_M)
+        val time = com.onpath.app.time.TimeEstimate.planSeconds(line, act, f)
+        com.onpath.app.routing.DayFacts(Geo.length(line).toInt(), (up.lastOrNull() ?: 0.0).toInt(), (down.lastOrNull() ?: 0.0).toInt(), time.toInt())
+    } catch (e: Exception) {
+        Problems.warn("plan", "The changed day's numbers not worked out – shown without numbers", e); null
     }
 
     /**

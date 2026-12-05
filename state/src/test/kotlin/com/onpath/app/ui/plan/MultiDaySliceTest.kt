@@ -699,9 +699,9 @@ class MultiDaySliceTest {
         assertEquals(A, l.first().let { GeoPoint(it.lat, it.lon) }); assertEquals(E, GeoPoint(l.last().lat, l.last().lon))
         assertTrue("the day's new point is on the stored line", X in l)
         assertEquals("the numbers are the new line's", Geo.length(l), t.distanceM, 0.01)
-        // the order of what the user's Save does: the line is read, the tour written, then backup (seeing the new row), sync, list
+        // the order of what the user's Save does: the stored trip read (its day keys), the line read, the tour written, then backup (seeing the new row), sync, list
         assertEquals(listOf(
-            "store.loadSegments@io", "store.replacePlanned@io",
+            "store.getTour@io", "store.loadSegments@io", "store.replacePlanned@io",
             "backup $tourId@main stored=ABCXDE", "sync: multi-day tour saved", "refresh@main",
         ), app.log.filter { it.startsWith("store.") || it.startsWith("backup") || it.startsWith("sync") || it.startsWith("refresh") })
         // the plan is the day, saved as the tour: nothing unsaved, the saved link on the day's points
@@ -728,10 +728,10 @@ class MultiDaySliceTest {
     @Test fun aRenameIsWrittenAfterTheTourAndOnlyWhenTheNameChanged() {
         val app = App(); app.rideDay2(); app.log.clear()
         app.saveAs("Drei Tage")
-        assertEquals("the same name: no rename", listOf("store.loadSegments@io", "store.replacePlanned@io"), app.log.filter { it.startsWith("store.") })
+        assertEquals("the same name: no rename", listOf("store.getTour@io", "store.loadSegments@io", "store.replacePlanned@io"), app.log.filter { it.startsWith("store.") })
         ui { app.planEdit.change { add(1, X) } }; app.settle(); app.log.clear()
         app.saveAs("Drei Tage am Meer")
-        assertEquals(listOf("store.loadSegments@io", "store.replacePlanned@io", "store.rename@io"), app.log.filter { it.startsWith("store.") })
+        assertEquals(listOf("store.getTour@io", "store.loadSegments@io", "store.replacePlanned@io", "store.rename@io"), app.log.filter { it.startsWith("store.") })
         assertEquals("Drei Tage am Meer", db.getTour(tourId)!!.name)
         assertEquals("the multi-day state knows its new name", "Drei Tage am Meer", app.multiDay.flow.day!!.tour.name)
         assertEquals("ABCXDE", app.stored())
@@ -1373,15 +1373,16 @@ class MultiDaySliceTest {
 
     // ---------------------------------------------------------------- night decision 2026-12-04: the browser's overview line
 
-    /** The planner's routed line of "MV-MT" as it sends it thinned: along each leg through its open ends, wiggling like a road. */
-    private fun mvOverviewSegments(): List<List<GeoPoint>> {
+    /**
+     * The planner's routed line of "MV-MT" as it sends it thinned, day by day (field 13): along each leg through its open ends,
+     * wiggling like a road. Every via point is a day border here (stops 1–4 nights, the rest ends), so each stretch is one day.
+     */
+    private fun mvOverviewDays(): List<List<List<GeoPoint>>> {
         val byLeg = fullEnds.groupBy { it.after }
         val via = mvPts.flatMapIndexed { i, p -> listOf(p) + byLeg[i].orEmpty().map { GeoPoint(it.lat, it.lon) } }
-        val dense = via.zipWithNext().flatMapIndexed { k, (a, b) ->
-            (0 until 25).map { j -> val f = j / 25.0; GeoPoint(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f + if (j == 0) 0.0 else 0.001 * sin(j / 4.0)) } +
-                (if (k == via.size - 2) listOf(b) else emptyList())
+        return via.zipWithNext().map { (a, b) ->
+            listOf((0 until 25).map { j -> val f = j / 25.0; GeoPoint(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f + if (j == 0) 0.0 else 0.001 * sin(j / 4.0)) } + b)
         }
-        return listOf(dense)
     }
 
     /** "MV-MT" as the pass stores it when the browser sent day numbers (day 3 without: a stretch with no route) and the overview line. */
@@ -1391,7 +1392,7 @@ class MultiDaySliceTest {
             nights = (1..4).associateWith { NightMark.OVERNIGHT }, openEnds = fullEnds, dayFacts = mvFacts)
         val code = com.onpath.app.routing.PlanCode.encode(trip)
         val item = com.onpath.app.sync.SyncItem("i", 1L, "web", kind = com.onpath.app.sync.SyncItem.PLAN, title = "MV-MT", plan = code,
-            overview = com.onpath.app.sync.PlanOverview.make(code, mvOverviewSegments()))
+            overview = com.onpath.app.sync.PlanOverview.makeDays(code, mvOverviewDays()))
         val p = com.onpath.app.plansync.RouteItems.planContent(item)!!
         assertTrue("the planner's derived parts came", p.multiDay!!.overviewLine)
         return db.insertTour(TourKind.PLANNED, "MV-MT", p.activity.name, p.sac, p.line.map { s -> s.map { TrackPoint(it.lat, it.lon, null) } },
@@ -1473,17 +1474,18 @@ class MultiDaySliceTest {
     }
 
     /**
-     * Captain 2026-12-05 (the one fallback): a day of a trip with the browser's overview line is CHANGED on the phone and saved – the
-     * planner's numbers and overview line are gone (never the old numbers: distance / ascent / time 0 and the trip marked as
-     * waiting to be routed, My routes and the day sheet show none), its points are its line, and the phone routes it whole in the
-     * background (SyncedRoutingSlice, the routed line clears the mark – SyncedRoutingFlowTest).
+     * Owner 2026-12-05 09:42–09:45, captain's decision 7: a day of a trip with the browser's overview line is CHANGED on the phone
+     * and saved – it touches only that day. Its grey start (the planner's end) turns blue, the other ends stay grey; every other day
+     * keeps the planner's numbers and its piece of the line; the changed day shows the phone's own numbers of its routed day (never
+     * synced); the trip is NOT routed whole.
      */
-    @Test fun aTripChangedOnThePhoneLosesTheBrowsersNumbersShowsNoneAndIsRoutedWholeInTheBackground() {
+    @Test fun aDayChangedOnThePhoneTouchesOnlyThatDay() {
         routePrefs.activity = Activity.BIKE_TOURING
         val id = insertWorkedOutTrip()
         val app = App()
         val s = app.prepare(id, 2)!!
         val a = s.part.points.first(); val b = s.part.points.last()
+        assertEquals("day 2 starts at the planner's grey end", GeoPoint(fieldEnd.lat, fieldEnd.lon), a)
         val mid = GeoPoint((a.lat + b.lat) / 2 + 0.01, (a.lon + b.lon) / 2)
         val dayRoute = listOf(a, mid, b)
         ui { app.open(s.standIn) }; ui { app.multiDay.followDay(s) }; ui { app.routeNow = route(dayRoute) }; app.settle()
@@ -1491,10 +1493,67 @@ class MultiDaySliceTest {
         assertFalse(app.multiDay.leavesTrip())
         assertTrue(ui { app.multiDay.overwriteWhole("MV-MT", null) }); app.settle()
         val t = db.getTour(id)!!
-        assertEquals("the new point is in the trip", mvPts.size + 1, t.waypoints.size)
+        assertEquals("the new point and the grey start, now a plan point, are in the trip", mvPts.size + 2, t.waypoints.size)
+        val d = t.days!!
+        assertEquals("N stays", 9, d.days)
+        assertEquals("the start is an Übernachtung now", NightMark.OVERNIGHT, d.nights[1])
+        assertEquals(5, d.nights.size)
+        assertEquals("only that end left tag 9", fullEnds.drop(1).map { GeoPoint(it.lat, it.lon) }, d.openEnds!!.map { GeoPoint(it.lat, it.lon) })
+        assertTrue("still the overview line", d.overviewLine)
+        assertFalse("not waiting to be routed", d.routePending)
+        assertEquals(setOf(1), d.ownDays)
+        assertEquals("every other day keeps the planner's numbers", mvFacts.mapIndexed { i, f -> f.takeIf { i != 1 } },
+            com.onpath.app.plansync.RouteItems.browserFacts(t))
+        val own = com.onpath.app.plansync.RouteItems.shownFacts(t)!![1]!!
+        assertEquals("the changed day: the phone's numbers of its routed day", com.onpath.app.data.Geo.length(dayRoute), own.distanceM.toDouble(), 1.0)
+        assertTrue(com.onpath.app.plansync.RouteItems.browserTrip(t))
+        assertFalse("never routed whole", app.log.any { it.startsWith("routeWhole") })
+        // the phone's code carries no numbers: they pass on only through the ledger, per day
+        assertNull(com.onpath.app.routing.PlanCode.decode(com.onpath.app.plansync.RouteItems.planOf(t)!!)!!.dayFacts)
+        for (n in 1..9) assertNotNull("day $n", app.prepare(id, n))
+    }
+
+    /** Undo before Save: the day as opened again – Save turns nothing blue, the planner's numbers all stay. */
+    @Test fun undoBeforeSaveLeavesTheEndsGrey() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        val id = insertWorkedOutTrip()
+        val before = db.getTour(id)!!
+        val app = App()
+        val s = app.prepare(id, 2)!!
+        val a = s.part.points.first(); val b = s.part.points.last()
+        val mid = GeoPoint((a.lat + b.lat) / 2 + 0.01, (a.lon + b.lon) / 2)
+        ui { app.open(s.standIn) }; ui { app.multiDay.followDay(s) }; ui { app.routeNow = route(listOf(a, b)) }; app.settle()
+        ui { app.planEdit.change { add(1, mid) } }; app.settle()
+        ui { app.planEdit.change { removeAt(1) } }; app.settle() // back to the day as opened
+        assertTrue(ui { app.multiDay.overwriteWhole("MV-MT", null) }); app.settle()
+        val t = db.getTour(id)!!
+        assertEquals(before.waypoints, t.waypoints)
+        assertEquals("the ends stay grey", before.days!!.openEnds, t.days!!.openEnds)
+        assertEquals(before.days!!.nights, t.days!!.nights)
+        assertEquals(mvFacts, com.onpath.app.plansync.RouteItems.browserFacts(t))
+    }
+
+    /**
+     * The one fallback (captain 2026-12-05): no day keeps the numbers it came with (here: the stored keys are none of the trip's) –
+     * the changed trip loses them, shows none, its points are its line and it is routed whole in the background.
+     */
+    @Test fun noDayKeepsItsNumbersTheTripIsRoutedWholeInTheBackground() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        val id = insertWorkedOutTrip()
+        val t0 = db.getTour(id)!!
+        db.replacePlanned(id, t0.activity, t0.sac, t0.distanceM, t0.ascentM, t0.descentM, t0.durationS, db.loadSegments(id), t0.waypoints,
+            days = t0.days!!.copy(dayKeys = List(9) { 7L }))
+        val app = App()
+        val s = app.prepare(id, 2)!!
+        val a = s.part.points.first(); val b = s.part.points.last()
+        val mid = GeoPoint((a.lat + b.lat) / 2 + 0.01, (a.lon + b.lon) / 2)
+        ui { app.open(s.standIn) }; ui { app.multiDay.followDay(s) }; ui { app.routeNow = route(listOf(a, mid, b)) }; app.settle()
+        ui { app.planEdit.change { add(1, mid) } }; app.settle()
+        assertTrue(ui { app.multiDay.overwriteWhole("MV-MT", null) }); app.settle()
+        val t = db.getTour(id)!!
         val d = t.days!!
         assertFalse("no overview line any more", d.overviewLine)
-        assertNull(d.facts); assertNull(d.derivedKey)
+        assertNull(d.facts); assertNull(d.dayKeys)
         assertNull(com.onpath.app.plansync.RouteItems.browserFacts(t))
         assertTrue("waits to be routed", d.routePending)
         assertEquals("no numbers – not the old ones", listOf(0.0, 0.0, 0.0, 0.0), listOf(t.distanceM, t.ascentM, t.descentM, t.durationS))

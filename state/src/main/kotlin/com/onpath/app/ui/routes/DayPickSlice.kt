@@ -90,7 +90,7 @@ class DayPickSlice(
             }
             if (days == null) { failed(t, "days not worked out"); return@launchSafe }
             // a line that is no route of this phone: the planner's day numbers where it sent them, none elsewhere (night decision 2026-12-04)
-            val facts = if (DayPick.unrouted(t, stored)) withContext(default) { com.onpath.app.plansync.RouteItems.browserFacts(t) } else null
+            val facts = if (DayPick.unrouted(t, stored)) withContext(default) { com.onpath.app.plansync.RouteItems.shownFacts(t) } else null
             val rows = DayPick.withNumbers(t, stored, DayPick.rows(t, days.first, emptyList()), facts)
             ends = DayPick.dayEnds(line, rows)
             storedLine = stored

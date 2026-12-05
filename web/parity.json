@@ -4017,6 +4017,10 @@
     "core/src/main/kotlin/com/onpath/app/routing/NotRoutedRetry.kt": {
       "blob": "981803ac3af82a5b060855d741b77b5686a0699e",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/PlanWire.kt": {
+      "blob": "bcc8d2f5de076376225715d025d03d216708989e",
+      "perf": []
     }
   },
   "refs": {
@@ -4034,7 +4038,7 @@
     "web/app/src/engine/client.ts": {
       "core/src/main/kotlin/com/onpath/app/debug/Problems.kt": "baseline 2026-11-27: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
       "core/src/main/kotlin/com/onpath/app/gpx/GpxParser.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
+      "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": "engine (2026-12-05, feat/day-keys): tag 11 per-day numbers keyed by PlanCode.dayKeys, tag 10 / field 12 retired – written and read by the shared encode/decode; the planner writes field 13 via PlanOverview.makeDays (HP, WebDays.overview); byte helpers moved to PlanWire.kt",
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/TrackToPlan.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
@@ -4052,7 +4056,7 @@
       "core/src/main/kotlin/com/onpath/app/data/RoutingDataNotice.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/domain/PlanGaps.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/BreakdownRules.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
+      "core/src/main/kotlin/com/onpath/app/routing/PlanCode.kt": "engine (2026-12-05, feat/day-keys): tag 11 per-day numbers keyed by PlanCode.dayKeys, tag 10 / field 12 retired – written and read by the shared encode/decode; the planner writes field 13 via PlanOverview.makeDays (HP, WebDays.overview); byte helpers moved to PlanWire.kt",
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/PlanResult.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/ProfileData.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",

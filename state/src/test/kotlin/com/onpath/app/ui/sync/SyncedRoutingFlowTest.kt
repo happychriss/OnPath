@@ -428,7 +428,9 @@ class SyncedRoutingFlowTest {
             openEnds = listOf(com.onpath.app.routing.OpenEnd(0, 46.69, 11.13)),
             dayFacts = listOf(com.onpath.app.routing.DayFacts(3_100, 120, 40, 3_600), com.onpath.app.routing.DayFacts(2_400, 80, 60, 2_700)))
         val code = com.onpath.app.routing.PlanCode.encode(trip)
-        val overview = com.onpath.app.sync.PlanOverview.make(code, listOf(listOf(a, GeoPoint(46.69, 11.145), b, GeoPoint(46.704, 11.095), c)))
+        // per day (field 13): a → the end, the end → b → c
+        val overview = com.onpath.app.sync.PlanOverview.makeDays(code, listOf(listOf(listOf(a, GeoPoint(46.69, 11.145))),
+            listOf(listOf(GeoPoint(46.69, 11.145), b, GeoPoint(46.704, 11.095), c))))
         val p = com.onpath.app.plansync.RouteItems.planContent(com.onpath.app.sync.SyncItem("i", 1L, "web", kind = com.onpath.app.sync.SyncItem.PLAN, plan = code, overview = overview))!!
         val id = db.insertTour(TourKind.PLANNED, name, p.activity.name, p.sac, p.line.map { s -> s.map { TrackPoint(it.lat, it.lon, null) } },
             p.stops, uuid = "uuid-$name", days = p.multiDay, // the numbers as DbTourStore stores them: the planner's sums
@@ -469,20 +471,21 @@ class SyncedRoutingFlowTest {
     }
 
     /**
-     * Missing information = today's way: the same trip whose numbers no longer belong to it (a point moved since) is routed whole
-     * in the background as before – and the routed line drops the overview mark and the stale numbers with it.
+     * Missing information = today's way: the same trip whose numbers no longer belong to any of its days (its start and its goal
+     * moved since – both days changed) is routed whole in the background as before – and the routed line drops the overview mark
+     * and the stale numbers with it.
      */
     @Test fun aTripWhoseBrowserNumbersNoLongerBelongToItIsRoutedAsBeforeAndLosesTheMark() {
         val t = workedOutTrip()
-        db.replacePlanned(t.id, t.activity, t.sac, 0.0, 0.0, 0.0, 0.0, db.loadSegments(t.id), t.waypoints.dropLast(1) + GpxWaypoint(46.712, 11.098, null),
-            days = t.days)
+        db.replacePlanned(t.id, t.activity, t.sac, 0.0, 0.0, 0.0, 0.0, db.loadSegments(t.id),
+            listOf(GpxWaypoint(46.681, 11.151, null)) + t.waypoints.drop(1).dropLast(1) + GpxWaypoint(46.712, 11.098, null), days = t.days)
         assertFalse(com.onpath.app.plansync.RouteItems.browserTrip(db.getTour(t.id)!!))
         val app = rig()
         app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
         assertEquals(1, app.said("store.replacePlanned").size)
         val d = db.getTour(t.id)!!.days!!
         assertFalse("a routed line is no overview line", d.overviewLine)
-        assertNull(d.facts); assertNull(d.derivedKey)
+        assertNull(d.facts); assertNull(d.dayKeys)
         assertEquals("the days themselves stay", 2, d.days)
     }
 

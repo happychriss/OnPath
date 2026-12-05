@@ -23,9 +23,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The phone's reader of the planner's day numbers (plan code tag 10) and overview line (sync item field 12) – night decision
- * 2026-12-04 (route-not-ready, "only the day"): a synced trip keeps both only together and only while they belong to its plan;
- * missing information = exactly today's way (the points as the line, routed on the phone).
+ * The phone's reader of the planner's day numbers (plan code tag 11) and overview line (sync item field 13) – captain
+ * 2026-12-05 „the day is the unit“: a synced trip keeps both only together, each day's only while that day is still the same
+ * places; missing information = exactly today's way (the points as the line, routed on the phone).
  */
 class RouteItemsDayFactsTest {
     private val a = GeoPoint(48.13682, 11.57492)
@@ -37,8 +37,9 @@ class RouteItemsDayFactsTest {
         days = 3, limits = DayLimits(maxTimeMin = 360, maxAscentM = 500), nights = mapOf(2 to NightMark.OVERNIGHT),
         openEnds = listOf(OpenEnd(0, 48.5, 11.1)), trails = 1, dayFacts = facts)
     private val code = PlanCode.encode(trip)
-    private val segs = listOf(listOf(a, GeoPoint(48.5, 11.1), b), listOf(c, GeoPoint(49.4, 10.0), d)) // a gap b → c: no route there
-    private val line = PlanOverview.make(code, segs)!!
+    // per day: a → end, end → b (a gap b → c: no route there), c → d
+    private val segs = listOf(listOf(listOf(a, GeoPoint(48.5, 11.1))), listOf(listOf(GeoPoint(48.5, 11.1), b)), listOf(listOf(c, GeoPoint(49.4, 10.0), d)))
+    private val line = PlanOverview.makeDays(code, segs)!!
 
     private fun item(plan: String = code, overview: String? = line) = SyncItem("id", 1L, "web", kind = SyncItem.PLAN, title = "MV", plan = plan, overview = overview)
 
@@ -49,12 +50,12 @@ class RouteItemsDayFactsTest {
     @Test fun aTripWithDayNumbersAndOverviewLineKeepsBothMarkedAsTheBrowsers() {
         val p = RouteItems.planContent(item())!!
         assertEquals(facts, p.dayFacts)
-        assertEquals("the overview line's segments are the stored line (the gap stays a gap)", 2, p.line.size)
+        assertEquals("the overview line's segments are the stored line (the gap stays a gap)", 3, p.line.size)
         assertEquals(PlanOverview.read(code, line)!!.segments, p.line)
         val md = p.multiDay!!
         assertTrue("marked as the overview line", md.overviewLine)
         assertEquals(facts, md.facts)
-        assertEquals(PlanCode.contentKey(code)!!.parts, md.derivedKey)
+        assertEquals(PlanCode.dayKeys(code), md.dayKeys)
         assertArrayEquals(doubleArrayOf(250_500.0, 1_330.0, 1_320.0, 57_800.0), p.factsTotal, 0.0)
         // the store's form: the phone's own code of the trip still has the key – its numbers belong to it
         val t = tourOf(p)
@@ -65,14 +66,14 @@ class RouteItemsDayFactsTest {
 
     @Test fun missingInformationIsTodaysWayThePointsAsTheLineAndNoNumbers() {
         val noLine = RouteItems.planContent(item(overview = null))!!
-        val noFacts = RouteItems.planContent(item(plan = PlanCode.encode(trip.copy(dayFacts = null)), overview = PlanOverview.make(PlanCode.encode(trip.copy(dayFacts = null)), segs)))!!
+        val noFacts = RouteItems.planContent(item(plan = PlanCode.encode(trip.copy(dayFacts = null)), overview = PlanOverview.makeDays(PlanCode.encode(trip.copy(dayFacts = null)), segs)))!!
         val old = RouteItems.planContent(item(plan = PlanCode.encode(trip.copy(dayFacts = null)), overview = null))!!
         for ((why, p) in listOf("numbers without a line" to noLine, "a line without numbers" to noFacts, "an older planner" to old)) {
             assertNull(why, p.dayFacts); assertNull(why, p.overview)
             assertEquals(why, listOf(listOf(a, b, c, d)), p.line)
             assertNull(why, p.factsTotal)
             val md = p.multiDay!!
-            assertFalse(why, md.overviewLine); assertNull(why, md.facts); assertNull(why, md.derivedKey)
+            assertFalse(why, md.overviewLine); assertNull(why, md.facts); assertNull(why, md.dayKeys)
             val t = tourOf(p)
             assertNull(why, RouteItems.browserFacts(t)); assertFalse(why, RouteItems.browserTrip(t))
         }
@@ -85,7 +86,7 @@ class RouteItemsDayFactsTest {
     @Test fun aDayWithoutNumbersStaysWithoutAndThereIsNoTotal() {
         val partial = trip.copy(dayFacts = listOf(facts[0], null, facts[2]))
         val pc = PlanCode.encode(partial)
-        val p = RouteItems.planContent(item(plan = pc, overview = PlanOverview.make(pc, segs)))!!
+        val p = RouteItems.planContent(item(plan = pc, overview = PlanOverview.makeDays(pc, segs)))!!
         assertEquals(listOf(facts[0], null, facts[2]), p.dayFacts)
         assertNull(p.factsTotal)
         val t = tourOf(p)
@@ -93,14 +94,23 @@ class RouteItemsDayFactsTest {
         assertTrue(RouteItems.browserTrip(t))
     }
 
-    /** They belong to the points: any change of points, days, nights, ends, activity, level or trails drops them by itself. */
-    @Test fun aChangedTripHasNoBrowserNumbersAnyMore() {
+    /**
+     * They belong to the days' places: a changed day drops its own by itself, the neighbours keep theirs; activity, level or
+     * trails change every day; a day count the code does not give drops all.
+     */
+    @Test fun aChangedDayLosesOnlyItsOwnNumbers() {
         val t = tourOf(RouteItems.planContent(item())!!)
+        val perDay = listOf(
+            "a moved last point: day 3" to (t.copy(waypoints = t.waypoints.dropLast(1) + GpxWaypoint(49.7, 9.7, "Würzburg")) to listOf(facts[0], facts[1], null)),
+            "another open end: days 1 and 2" to (t.copy(days = t.days!!.copy(openEnds = listOf(OpenEnd(0, 48.6, 11.0)))) to listOf(null, null, facts[2])),
+            "the night moved to b: day 1 stays" to (t.copy(days = t.days!!.copy(nights = mapOf(1 to NightMark.OVERNIGHT))) to listOf(facts[0], null, null)),
+        )
+        for ((why, x) in perDay) {
+            assertEquals(why, x.second, RouteItems.browserFacts(x.first))
+            assertTrue(why, RouteItems.browserTrip(x.first))
+        }
         val changed = listOf(
-            "a moved point" to t.copy(waypoints = t.waypoints.dropLast(1) + GpxWaypoint(49.7, 9.7, "Würzburg")),
             "another day count" to t.copy(days = t.days!!.copy(days = 4)),
-            "another night" to t.copy(days = t.days!!.copy(nights = mapOf(1 to NightMark.OVERNIGHT))),
-            "another open end" to t.copy(days = t.days!!.copy(openEnds = listOf(OpenEnd(0, 48.6, 11.0)))),
             "another activity" to t.copy(activity = Activity.HIKE.name),
             "another level" to t.copy(sac = 3),
             "other trails" to t.copy(trails = 2),
@@ -125,7 +135,7 @@ class RouteItemsDayFactsTest {
         assertFalse("an item without them changes nothing", RouteItems.newDerived(tourOf(worked), RouteItems.planContent(item(overview = null))!!))
         val other = trip.copy(dayFacts = facts.map { it.copy(timeS = it.timeS + 60) })
         val oc = PlanCode.encode(other)
-        assertTrue("other numbers", RouteItems.newDerived(tourOf(worked), RouteItems.planContent(item(plan = oc, overview = PlanOverview.make(oc, segs)))!!))
+        assertTrue("other numbers", RouteItems.newDerived(tourOf(worked), RouteItems.planContent(item(plan = oc, overview = PlanOverview.makeDays(oc, segs)))!!))
     }
 
     @Test fun theStoredDaysReadBackAndDamagedNumbersAreDropped() {
@@ -134,22 +144,23 @@ class RouteItemsDayFactsTest {
         val damaged = md.toJson().replace("\"m\":92000", "\"m\":\"x\"")
         val back = MultiDay.fromJson(damaged)!!
         assertEquals("the days stay", md.days, back.days); assertEquals(md.nights, back.nights)
-        assertNull(back.facts); assertNull(back.derivedKey); assertFalse(back.overviewLine)
+        assertNull(back.facts); assertNull(back.dayKeys); assertFalse(back.overviewLine)
         // the phone's own code never writes them (they travel only through SyncLedger.carryDerived)
         assertNull(PlanCode.decode(RouteItems.planOf(tourOf(RouteItems.planContent(item())!!))!!)!!.dayFacts)
     }
 
     /**
      * Captain 2026-12-05: the trip changed on the phone goes to the browser WITHOUT the stale numbers and line – the phone's own
-     * code has no tag 10 and the ledger passes the planner's on only while the key is the same (SyncLedger.save / carryDerived).
+     * code has no tag 11 and the ledger passes the planner's on only for the days still the same (SyncLedger.save / carryDerived):
+     * a new point in every day (here: a point added in day 2 and the activity changed) leaves none.
      */
     @Test fun aTripChangedOnThePhoneGoesToTheBrowserWithoutStaleNumbersOrLine() {
         val id = com.onpath.app.sync.SyncFormat.newId(ByteArray(16) { 3 })
         val ledger = com.onpath.app.sync.SyncLedger.empty()
         val item = ledger.save(id, code, "MV", 1_000L, com.onpath.app.sync.SyncFormat.newDevice(ByteArray(8) { 1 }), overview = line)!!
         val t = tourOf(RouteItems.planContent(item)!!)
-        val changed = t.copy(waypoints = t.waypoints.take(2) + GpxWaypoint(48.9, 10.5, null) + t.waypoints.drop(2),
-            days = t.days!!.withoutDerived().copy(routePending = true))
+        val changed = t.copy(waypoints = t.waypoints.take(2) + GpxWaypoint(48.9, 10.5, null) + t.waypoints.drop(2), activity = Activity.EBIKE.name,
+            days = t.days!!.withoutDerived().copy(nights = mapOf(3 to NightMark.OVERNIGHT), routePending = true))
         val out = ledger.save(id, RouteItems.planOf(changed)!!, "MV", 2_000L, com.onpath.app.sync.SyncFormat.newDevice(ByteArray(8) { 2 }))!!
         assertNull("no stale day numbers", PlanCode.decode(out.plan!!)!!.dayFacts)
         assertNull("no stale overview line", out.overview)

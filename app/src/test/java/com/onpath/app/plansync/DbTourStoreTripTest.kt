@@ -34,7 +34,7 @@ import org.robolectric.annotation.SQLiteMode
 /**
  * The captain's risk (2026-12-04, route-not-ready): a trip from the browser goes through the phone's REAL store – sync item →
  * [RouteItems.planContent] → [DbTourStore] (the tour database, its days as JSON, its waypoints as JSON) → [RouteItems.planOf]
- * – and comes out with the same [PlanCode.contentKey]; the planner's day numbers (tag 10) and overview line (field 12) are still
+ * – and comes out with the same [PlanCode.dayKeys]; the planner's day numbers (tag 11) and overview line (field 13) are still
  * on the item the phone writes ([SyncLedger.save] passes them on), the phone never drops or re-encodes them into something
  * else. The stored line is the overview line, marked as one.
  */
@@ -72,8 +72,10 @@ class DbTourStoreTripTest {
         limits = DayLimits(maxTimeMin = 360, maxAscentM = 800), nights = mapOf(2 to NightMark(Hotel("Gasthof Sonne", "Marktplatz 1", null))),
         description = "Vier Tage an den Main", openEnds = listOf(OpenEnd(0, 48.5, 11.1), OpenEnd(3, 50.0, 8.6)), trails = 1, dayFacts = facts)
     private val code = PlanCode.encode(trip)
-    private val segs = listOf(listOf(pts[0], GeoPoint(48.5, 11.1), pts[1], pts[2]), listOf(pts[3], GeoPoint(50.0, 8.6), pts[4]))
-    private val line = PlanOverview.make(code, segs)!!
+    // per day: p0 → e0, e0 → p1 → p2, p2 → p3 → e3 (no route p2 → p3: a gap), e3 → p4
+    private val segs = listOf(listOf(listOf(pts[0], GeoPoint(48.5, 11.1))), listOf(listOf(GeoPoint(48.5, 11.1), pts[1], pts[2])),
+        listOf(listOf(pts[3], GeoPoint(50.0, 8.6))), listOf(listOf(GeoPoint(50.0, 8.6), pts[4])))
+    private val line = PlanOverview.makeDays(code, segs)!!
     private val id = SyncFormat.newId(ByteArray(16) { 7 })
     private val web = SyncFormat.newDevice(ByteArray(8) { 1 })
     private val phone = SyncFormat.newDevice(ByteArray(8) { 2 })
@@ -94,13 +96,12 @@ class DbTourStoreTripTest {
         assertEquals("a day without numbers: no total (0, shown as none – never a straight line's)", listOf(0.0, 0.0, 0.0, 0.0), listOf(t.distanceM, t.ascentM, t.descentM, t.durationS))
         assertEquals("", com.onpath.app.ui.routes.RouteRowActions.cardFacts(t).line)
         assertFalse(t.days!!.routePending)
-        // out: the phone's own code of the stored trip has the planner's key – the numbers and the line belong to it
+        // out: the phone's own code of the stored trip has the planner's day keys – the numbers and the line belong to it
         val mine = RouteItems.planOf(t)!!
-        assertEquals("the key in its five parts (a part that differs is named)", PlanCode.contentKey(code)!!.changed(PlanCode.contentKey(mine)), "")
-        assertEquals(PlanCode.contentKey(code), PlanCode.contentKey(mine))
+        assertEquals(PlanCode.dayKeys(code), PlanCode.dayKeys(mine))
         assertTrue("no echo of the unchanged trip", RouteItems.samePlan(mine, item.plan, RouteItems.PHONE_KEEPS_DAYS))
         assertNull("the phone writes no numbers of its own", PlanCode.decode(mine)!!.dayFacts)
-        // and when it writes the trip anyway (a rename's new version): tag 10 and field 12 are passed on as they came
+        // and when it writes the trip anyway (a rename's new version): tag 11 and field 13 are passed on as they came
         val back = ledger.save(id, mine, "MV-MT 2", 2_000L, phone)!!
         assertEquals(facts, PlanCode.decode(back.plan!!)!!.dayFacts)
         assertEquals(line, back.overview)
@@ -108,7 +109,7 @@ class DbTourStoreTripTest {
         // the same through a replace (a newer version of the trip from the browser)
         assertTrue(store.replacePlan(t, RouteItems.planContent(item)!!))
         val r = db.getTour(t.id)!!
-        assertEquals(PlanCode.contentKey(code), PlanCode.contentKey(RouteItems.planOf(r)!!))
+        assertEquals(PlanCode.dayKeys(code), PlanCode.dayKeys(RouteItems.planOf(r)!!))
         assertTrue(RouteItems.browserTrip(r))
     }
 
@@ -116,7 +117,7 @@ class DbTourStoreTripTest {
     @Test fun withNumbersForEveryDayTheTripStoresTheirSums() {
         val all = facts.map { it ?: DayFacts(60_000, 200, 210, 14_000) }
         val c = PlanCode.encode(trip.copy(dayFacts = all))
-        val item = SyncLedger.empty().save(id, c, "MV", 1_000L, web, overview = PlanOverview.make(c, segs))!!
+        val item = SyncLedger.empty().save(id, c, "MV", 1_000L, web, overview = PlanOverview.makeDays(c, segs))!!
         val t = db.getTour(store.addPlan("MV", RouteItems.planContent(item)!!).id)!!
         assertEquals(all.sumOf { it.distanceM }.toDouble(), t.distanceM, 0.0)
         assertEquals(all.sumOf { it.ascentM }.toDouble(), t.ascentM, 0.0)
@@ -124,7 +125,7 @@ class DbTourStoreTripTest {
         assertEquals(all.sumOf { it.timeS }.toDouble(), t.durationS, 0.0)
     }
 
-    /** An older planner (no tag 10, no field 12): exactly today's way – the points as the line, no mark, no numbers. */
+    /** An older planner (no tag 11, no field 13): exactly today's way – the points as the line, no mark, no numbers. */
     @Test fun withoutTheBrowsersInformationTheTripIsStoredAsToday() {
         val c = PlanCode.encode(trip.copy(dayFacts = null))
         val item = SyncLedger.empty().save(id, c, "MV", 1_000L, web)!!
@@ -136,7 +137,7 @@ class DbTourStoreTripTest {
         assertEquals("My routes: only „N Tage“", "", com.onpath.app.ui.routes.RouteRowActions.cardFacts(t).line)
         assertEquals(listOf(pts), db.loadSegments(t.id).map { s -> s.map { GeoPoint(it.lat, it.lon) } })
         assertFalse(RouteItems.browserTrip(t))
-        assertEquals(PlanCode.contentKey(c), PlanCode.contentKey(RouteItems.planOf(t)!!))
+        assertEquals(PlanCode.dayKeys(c), PlanCode.dayKeys(RouteItems.planOf(t)!!))
     }
 
     /** Rule 2 for a simple plan too (captain 2026-12-05): from the browser and not routed yet – no straight-line km, nothing shown. */

@@ -251,7 +251,7 @@ class DayPickTest {
         assertEquals(4, ends.size)
         val code = com.onpath.app.routing.PlanCode.encode(com.onpath.app.routing.SharedPlan(stops, Activity.BIKE_TOURING, days = 5, openEnds = ends))
         // the coarsest step: the largest room in which only 100 m fits
-        val text = (20_000 downTo 200 step 25).asSequence().mapNotNull { com.onpath.app.sync.PlanOverview.make(code, listOf(line), it) }
+        val text = (20_000 downTo 200 step 25).asSequence().mapNotNull { com.onpath.app.sync.PlanOverview.makeDays(code, listOf(listOf(line), emptyList(), emptyList(), emptyList(), emptyList()), it) }
             .first { com.onpath.app.sync.PlanOverview.read(code, it)!!.toleranceM == 100 }
         val thin = com.onpath.app.sync.PlanOverview.read(code, text)!!.segments.single()
         assertTrue("really thinned (${thin.size} of ${line.size} points)", thin.size < line.size / 5)
@@ -272,7 +272,7 @@ class DayPickTest {
     @Test fun theDaySheetShowsThePlannersNumbersPerDayAndNoneForADayWithout() {
         val dense = (0..60).map { i -> GeoPoint(51.0 - i * 0.02, 7.0 + i * 0.02) }
         val marked = route.copy(days = MultiDay(4, com.onpath.app.routing.DayLimits(maxTimeMin = 300, maxAscentM = 500),
-            facts = null, derivedKey = listOf(1L, 2L, 3L, 4L, 5L), overviewLine = true))
+            facts = null, dayKeys = listOf(1L, 2L, 3L, 4L), overviewLine = true))
         assertTrue("the mark decides, not the point count", DayPick.unrouted(marked, dense))
         assertFalse(DayPick.unrouted(route.copy(days = MultiDay(4)), dense))
         val rows = DayPick.rows(marked, days, emptyList())
@@ -307,7 +307,7 @@ class DayPickTest {
         assertTrue(com.onpath.app.data.Geo.distance(line[60], GeoPoint(end.lat, end.lon)) in 280.0..320.0)
         val facts = listOf(com.onpath.app.routing.DayFacts(7_000, 10, 10, 1_500), com.onpath.app.routing.DayFacts(15_500, 20, 20, 3_300))
         val marked = route.copy(waypoints = stops.map { GpxWaypoint(it.lat, it.lon, null) },
-            days = MultiDay(2, openEnds = listOf(end), facts = facts, derivedKey = listOf(1L), overviewLine = true))
+            days = MultiDay(2, openEnds = listOf(end), facts = facts, dayKeys = listOf(1L, 2L), overviewLine = true))
         val l = DayPick.daysLine(marked, line)
         val (days, _) = DayPick.days(marked, l, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
         assertEquals(2, days.days.size)
