@@ -19,6 +19,9 @@ import com.onpath.app.ui.Say
 import com.onpath.app.ui.sync.PlanLinkFlow
 import com.onpath.app.ui.tour.TourEdits
 import com.onpath.app.ui.tour.TourFollow
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -301,6 +304,41 @@ class PlanRecalcSlice(
             taken(run, result.map { it.result }, reach, planner?.describeTries()?.takeIf { it.isNotEmpty() }, post, isActive)
             checkDetours(result.getOrNull()?.result) // after the route is on the map: it never waits for this
             if (reachBusy) result.getOrNull()?.result?.let { reachWhenFree(run, it, cancel) }
+            // a run that really routed and whose route is the plan's now (not superseded, not the stored line kept, not the settling)
+            result.getOrNull()?.result?.takeIf { isActive && recalcHost.route === it.route }?.let { notWorkedOutTaken(it.route) }
+        }
+    }
+
+    // ---------------- legs not worked out (route-not-ready rule 2, captain 2026-12-04) ----------------
+
+    /** The plan screen's tries of legs not worked out: the same class the planner page holds (`WebApi`), one per plan screen. */
+    private val notRoutedRetry = com.onpath.app.routing.NotRoutedRetry()
+
+    /** Legs not worked out, tried once more by itself and failed again: the sheet's red line offers „Erneut versuchen“. */
+    var retryAsk by mutableStateOf(false)
+        private set
+
+    /** „Erneut versuchen“ pressed: that run is the one more try ([com.onpath.app.routing.NotRoutedRetry.userAsked]). */
+    fun retryAsked() {
+        notRoutedRetry.userAsked(); retryAsk = false
+        Problems.trace("routing", "Legs not worked out: the user asked to try again")
+        recalc()
+    }
+
+    /** What the shared retry says after a run's [route] became the plan's: nothing, once more by itself, or ask the user. */
+    private fun notWorkedOutTaken(route: PlannedRoute) {
+        val step = notRoutedRetry.after(route.notWorkedOut)
+        retryAsk = step == com.onpath.app.routing.NotRoutedRetry.Step.ASK
+        if (step == com.onpath.app.routing.NotRoutedRetry.Step.ASK) Problems.trace("routing", "${route.notWorkedOut.size} leg(s) not worked out twice – the sheet asks")
+        if (step != com.onpath.app.routing.NotRoutedRetry.Step.AGAIN) return
+        // once more by itself when the router is free (rule 1: the user goes first) – for the route still on the map; an
+        // edit's run meanwhile is the next try itself
+        scope.launchSafe("app", "notRoutedAgain", main) {
+            fun same() = recalcHost.route === route && !planRun.routing
+            do delay(REACH_AGAIN_POLL_MS) while (!routerFree() && same())
+            if (!same()) return@launchSafe
+            Problems.trace("routing", "${route.notWorkedOut.size} leg(s) not worked out – routed once more by itself")
+            recalc()
         }
     }
 
