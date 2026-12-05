@@ -314,13 +314,28 @@ class PlanRecalcSlice(
     /** The plan screen's tries of legs not worked out: the same class the planner page holds (`WebApi`), one per plan screen. */
     private val notRoutedRetry = com.onpath.app.routing.NotRoutedRetry()
 
-    /** Legs not worked out, tried once more by itself and failed again: the sheet's red line offers „Erneut versuchen“. */
-    var retryAsk by mutableStateOf(false)
-        private set
+    /**
+     * Legs not worked out, tried once more by itself and failed again: the sheet's red line „Route von Punkt 1 bis Punkt 2
+     * konnte nicht berechnet werden.“ with „Route erneut berechnen“ (owner 2026-12-05). Also when the silent try did not come
+     * to run (a cancel): the line is there then, and nothing runs without the user.
+     */
+    val retryAsk: Boolean get() = asked || (retryFor != null && recalcHost.route === retryFor && !retrying)
+    private var asked by mutableStateOf(false)
 
-    /** „Erneut versuchen“ pressed: that run is the one more try ([com.onpath.app.routing.NotRoutedRetry.userAsked]). */
+    /** The route whose legs not worked out get the one silent try ([com.onpath.app.routing.NotRoutedRetry.Step.AGAIN]). */
+    private var retryFor by mutableStateOf<PlannedRoute?>(null)
+    /** The silent try waits for the router to be free. */
+    private var retryWaiting by mutableStateOf(false)
+
+    /**
+     * The one silent try waits for the router or runs: the sheet shows the normal calculating state – no red line, no
+     * numbers (owner 2026-12-05: „Entweder es hat geklappt oder nicht“); only a second failure shows the line ([retryAsk]).
+     */
+    val retrying: Boolean get() = retryFor != null && recalcHost.route === retryFor && (retryWaiting || planRun.routing)
+
+    /** „Route erneut berechnen“ pressed: that run is the one more try ([com.onpath.app.routing.NotRoutedRetry.userAsked]). */
     fun retryAsked() {
-        notRoutedRetry.userAsked(); retryAsk = false
+        notRoutedRetry.userAsked(); asked = false; retryFor = null
         Problems.trace("routing", "Legs not worked out: the user asked to try again")
         recalc()
     }
@@ -328,17 +343,21 @@ class PlanRecalcSlice(
     /** What the shared retry says after a run's [route] became the plan's: nothing, once more by itself, or ask the user. */
     private fun notWorkedOutTaken(route: PlannedRoute) {
         val step = notRoutedRetry.after(route.notWorkedOut)
-        retryAsk = step == com.onpath.app.routing.NotRoutedRetry.Step.ASK
+        asked = step == com.onpath.app.routing.NotRoutedRetry.Step.ASK
+        retryFor = if (step == com.onpath.app.routing.NotRoutedRetry.Step.AGAIN) route else null
         if (step == com.onpath.app.routing.NotRoutedRetry.Step.ASK) Problems.trace("routing", "${route.notWorkedOut.size} leg(s) not worked out twice – the sheet asks")
         if (step != com.onpath.app.routing.NotRoutedRetry.Step.AGAIN) return
         // once more by itself when the router is free (rule 1: the user goes first) – for the route still on the map; an
         // edit's run meanwhile is the next try itself
+        retryWaiting = true
         scope.launchSafe("app", "notRoutedAgain", main) {
-            fun same() = recalcHost.route === route && !planRun.routing
-            do delay(REACH_AGAIN_POLL_MS) while (!routerFree() && same())
-            if (!same()) return@launchSafe
-            Problems.trace("routing", "${route.notWorkedOut.size} leg(s) not worked out – routed once more by itself")
-            recalc()
+            try {
+                fun same() = recalcHost.route === route && !planRun.routing
+                do delay(REACH_AGAIN_POLL_MS) while (!routerFree() && same())
+                if (!same()) return@launchSafe
+                Problems.trace("routing", "${route.notWorkedOut.size} leg(s) not worked out – routed once more by itself")
+                recalc()
+            } finally { retryWaiting = false }
         }
     }
 

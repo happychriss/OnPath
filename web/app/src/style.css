@@ -1022,3 +1022,5 @@ body.sheet-hidden .sheettab { left: 0; }
 /* tours of earlier phones joined the list once: one quiet line with × */
 dialog.plans .planlist > li.joinedline { justify-content: space-between; border-top: none; padding: 6px 8px; }
 dialog.plans .planlist > li.joinedline .x { background: none; border: none; font-size: 18px; cursor: pointer; color: inherit; }
+/* „Route erneut berechnen“ (owner 2026-12-05): the clear, filled button under the leg's sentence – its own line */
+.notice button.primary.small, .touroverview .togap button.primary.small { display: block; margin-top: 8px; padding: 8px 18px; font-size: 14px; }
