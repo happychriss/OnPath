@@ -128,9 +128,18 @@ class MapAreaNetworkLostFlowTest {
         // of its length (HttpDownload.Incomplete: "stopped at 50 %") – both UNREACHABLE, both plain (red on GitHub
         // 2026-11-25 with the second while the first came locally)
         waitFor("told") { mc.state(area) is CellState.Offline }
+        // the stop is said at once, exactly once, with its cause – in the problem log, written before anything can follow it
+        val stop = com.onpath.app.debug.Problems.snapshot().filter { it.area == "cells" && it.message == "Map cell ${area.id} download stopped (UNREACHABLE)" }
+        assertEquals(stop.toString(), 1, stop.size)
+        assertEquals(stop.toString(), 1, stop.single().count)
+        assertTrue(stop.toString(), listOf("Connection to the map server broke – trying again.", "Map download stopped at 50 % – continues when connected.")
+            .any { stop.single().detail?.contains(it) == true })
+        // the card at this moment: a plain „not reachable“ kind of text, never „downloading“, never done. The worker may already have
+        // asked the server once more (a wake waiting in its channel – MapCells reconnects at once, captain 2026-12-05) and been
+        // refused (the link is down): then „not reachable“ – true too (unit.yml 47578607466 read it; locally the first text comes)
         val stopped = card(mc) as CellCardUi.Offline
         assertTrue(stopped.title, stopped.title in setOf("Connection to the map server broke – trying again.",
-            "Map download stopped at 50 % – continues when connected."))
+            "Map download stopped at 50 % – continues when connected.", "Map server not reachable – trying again."))
         // what is on the phone: the three files whole, half of terrain as a part to resume from, nothing installed
         val part = File(File(mc.store.downloadDir, area.id), "v1.part")
         val half = File(part, "terrain.pmtiles.part")
