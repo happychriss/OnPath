@@ -378,6 +378,8 @@ then deleting → ordered to HP (branch `test/real-life-fakes`, test code only).
 day-keys on top; app side of "konnte nicht berechnet werden". The backlog was over its cap through the captain's entries
 (47 kB) and failed HP's gate once – slimmed to 37.9 kB.
 
+**State 05.12. 10:32 UTC – one build run per cell, TEST server only (owner card 10:31):** Research (Cloud Run docs): 1000 running job executions per project+region by default, 8 vCPU / 32 GiB max per task, per-second billing (min 1 min), regional total-CPU quota only visible in the console (not checked yet). Our own values are the brake (`tools/cloud/worker/wrangler.toml` env.test: CELLS_PER_EXECUTION=4, PARALLEL_BUILDS=4). Order to HP: branch `fix/one-run-per-cell`, env.test only → CELLS_PER_EXECUTION=1, PARALLEL_BUILDS=10, raise run limits; read quotas first; re-measure New York → Boston; report to captain. Prod values untouched until the owner says so. Owner 10:25: ~10 min is acceptable with a good message (wording = proposal to him, open).
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
