@@ -93,6 +93,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **Planner: no word about a failed area while another…** → [detail](items/2026-12-05-planner-no-word-about-a-failed-area-whil.md)
 - **web.yml robust smoke flickers on CI (HP 05.12.)** → [detail](items/2026-12-05-web-yml-robust-smoke-flickers-on-ci-hp-0.md)
 - **Production map server was never deployed – testers…** → [detail](items/2026-12-05-production-map-server-was-never-deployed.md)
 - **Planner: the map jerks 22 px when an existing pin's…** → [detail](items/2026-12-05-planner-the-map-jerks-22-px-when-an-exis.md)
@@ -101,7 +102,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Planner: "straight line for now" under a finished…** → [detail](items/2026-12-05-planner-straight-line-for-now-under-a-fi.md)
 - **noway-smoke flickers (05.12.)** → [detail](items/2026-12-05-noway-smoke-flickers-05-12.md)
 - **Pace of a browser trip on the phone** → [detail](items/2026-12-05-pace-of-a-browser-trip-on-the-phone.md)
-- **sync-smoke on donald: child starts without…** → [detail](items/2026-12-05-sync-smoke-on-donald-child-starts-withou.md)
 - **sync-smoke on main (donald's build)…** → [detail](items/2026-12-05-sync-smoke-on-main-donald-s-build-save-w.md)
 - **S10 check 05.12.…** → [detail](items/2026-12-05-s10-check-05-12-donald-test-build-of-mai.md)
 - **„kein Weg“ for any unknown router failure** → [detail](items/2026-12-05-kein-weg-for-any-unknown-router-failure.md)
@@ -109,11 +109,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **night-place-holds, left open by donald** → [detail](items/2026-12-05-night-place-holds-left-open-by-donald.md)
 - **A recording that runs for hours without a single…** → [detail](items/2026-12-05-a-recording-that-runs-for-hours-without.md)
 - **[laptop] poipin-smoke (c) "the stop dragged off the…** → [detail](items/2026-12-05-poipin-smoke-c-the-stop-dragged-off-the.md)
-- **A day changed on the phone drops the numbers of all days** → [detail](items/2026-12-05-a-day-changed-on-the-phone-drops-the-num.md)
 - **Moving an Übernachtung along the route routes both…** → [detail](items/2026-12-05-moving-an-ubernachtung-along-the-route-r.md)
 - **[laptop] cancel-smoke: "the wait window shows alone"…** → [detail](items/2026-12-05-cancel-smoke-the-wait-window-shows-alone.md)
-- **Phone: a day end from the browser always counts** → [detail](items/2026-12-05-phone-a-day-end-from-the-browser-always.md)
-- **Planner Points list: "+17,1 km" over a straight leg** → [detail](items/2026-12-05-planner-points-list-17-1-km-over-a-strai.md)
 - **Phone day sheet: "Tag N lässt sich nicht berechnen"** → [detail](items/2026-12-05-phone-day-sheet-tag-n-lasst-sich-nicht-b.md)
 - **Pace of a browser trip** → [detail](items/2026-12-05-pace-of-a-browser-trip.md)
 - **[laptop + donald] Elevation profile: a gap instead…** → [detail](items/2026-12-05-elevation-profile-a-gap-instead-of-a-lin.md)
