@@ -2360,6 +2360,9 @@ function render() {
     // a trip with a leg without a route: the days sheet's hint says it with its action (option 1) – one sign, not two
     const hinted = !!state.tour && p.legs.some((l) => l.straight);
     notice.hidden = !red || hinted;
+    // a leg's own error (no way, not worked out, too long) in the error colour like the app's route line (Chriss 2026-12-05
+    // „rot“); a gap and the line after the user's own stop stay amber
+    notice.classList.toggle('error', !state.notRouted && !planGaps.last.text && !!red);
     notice.innerHTML = red ? `⚠ ${escapeHtml(red)}` : '';
     if (state.notRouted) {
       const b = document.createElement('button');

@@ -228,25 +228,36 @@ class Planner(
                     i = 0
                     continue
                 }
-                if (e is RoutingException && e.timedOut) {
-                    // at the time limit in Plan: the user is asked "Weiter warten?" (owner 2026-11-03, SlowPlan) – the legs
-                    // done so far are in the cache, the next run starts after them
-                    if (SlowPlan.atLimit(askAtLimit) == SlowPlan.AtLimit.ASK) throw SlowPlan.TimeLimit(rounds)
-                    // each leg would get its own limit and the wait multiplies: the rest straight at once
-                    timedOut = true
-                    if (error == null) error = if (nVis == 1) legError(1, 2, e) else TOOK_TOO_LONG
-                } else if (error == null && !isMiniLeg(Geo.distance(pts[i], pts[i + 1]))) error = legError(v + 1, v + 2, e)
-                // „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case 2026-12-04): a memory
-                // limit, an engine failure or an unexpected error is asked again next time, never kept as no way. A cancelled leg
-                // stays on the list as before: the cache-only engine answers a miss so (CacheOnlyEngine, the settling names it)
-                if (e is RoutingException && (e.isNoRoute || e.kind == RoutingException.Kind.CANCELLED)) noRoute += (if (anchored) PlanAnchors.exact(pts[i]) to PlanAnchors.exact(pts[i + 1]) else pts[i] to pts[i + 1])
-                // not worked out: no answer about the way (an engine failure, an unexpected error) – the real text to the log
-                else if (!(e is RoutingException && (e.timedOut || e.kind == RoutingException.Kind.CANCELLED || e.kind == RoutingException.Kind.NO_DATA ||
-                        e.kind == RoutingException.Kind.TOO_COMPLEX || e.isNoRoute || UserText.of(e, "") == Txt.s(Res.string.plan_err_too_long)))) {
-                    notWorkedOut += pts[i] to pts[i + 1]
-                    if (e is RoutingException) Problems.warn("routing", "Leg ${v + 1} → ${v + 2} not worked out (${e.kind}): ${e.message} – no answer about the way, tried again")
+                val miniM = Geo.distance(pts[i], pts[i + 1])
+                // not for a stop, a cache miss, missing data or a busy router: those are no answer about this leg
+                if (isMiniLeg(miniM) && !(e is RoutingException && (e.timedOut || e.kind == RoutingException.Kind.CANCELLED ||
+                        e.kind == RoutingException.Kind.NO_DATA || e.kind == RoutingException.Kind.BUSY))) {
+                    // a leg this short the router cannot do: the straight line between the two points IS the way (field bug
+                    // 2026-11-06, the goal 11 m from the start) – a routed leg with its metres, never a straight one: else the
+                    // plan had no numbers and no line saying why (rule 2: a straight leg has no numbers; captain 2026-12-05)
+                    Problems.trace("routing", "Leg ${v + 1} → ${v + 2}: ${miniM.toInt()} m the router has no way for – taken as the way")
+                    RouteResult(listOf(pts[i], pts[i + 1]), miniM, 0.0, 0.0, flatSeconds(miniM, activity))
+                } else {
+                    if (e is RoutingException && e.timedOut) {
+                        // at the time limit in Plan: the user is asked "Weiter warten?" (owner 2026-11-03, SlowPlan) – the legs
+                        // done so far are in the cache, the next run starts after them
+                        if (SlowPlan.atLimit(askAtLimit) == SlowPlan.AtLimit.ASK) throw SlowPlan.TimeLimit(rounds)
+                        // each leg would get its own limit and the wait multiplies: the rest straight at once
+                        timedOut = true
+                        if (error == null) error = if (nVis == 1) legError(1, 2, e) else TOOK_TOO_LONG
+                    } else if (error == null && !isMiniLeg(Geo.distance(pts[i], pts[i + 1]))) error = legError(v + 1, v + 2, e)
+                    // „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case 2026-12-04): a memory
+                    // limit, an engine failure or an unexpected error is asked again next time, never kept as no way. A cancelled leg
+                    // stays on the list as before: the cache-only engine answers a miss so (CacheOnlyEngine, the settling names it)
+                    if (e is RoutingException && (e.isNoRoute || e.kind == RoutingException.Kind.CANCELLED)) noRoute += (if (anchored) PlanAnchors.exact(pts[i]) to PlanAnchors.exact(pts[i + 1]) else pts[i] to pts[i + 1])
+                    // not worked out: no answer about the way (an engine failure, an unexpected error) – the real text to the log
+                    else if (!(e is RoutingException && (e.timedOut || e.kind == RoutingException.Kind.CANCELLED || e.kind == RoutingException.Kind.NO_DATA ||
+                            e.kind == RoutingException.Kind.TOO_COMPLEX || e.isNoRoute || UserText.of(e, "") == Txt.s(Res.string.plan_err_too_long)))) {
+                        notWorkedOut += pts[i] to pts[i + 1]
+                        if (e is RoutingException) Problems.warn("routing", "Leg ${v + 1} → ${v + 2} not worked out (${e.kind}): ${e.message} – no answer about the way, tried again")
+                    }
+                    null
                 }
-                null
             }
             settled[i] = true
             remaining[v]--

@@ -180,3 +180,5 @@ body.tourpanel #sheet .sheethead > .sharebtn { padding: 0 6px; gap: 4px; }
   border-radius: var(--r-small); background: var(--warn-bg); color: var(--fg); font-size: 14px; }
 .touroverview .togap b { color: var(--warn); }
 .touroverview .togap .textbtn { padding-left: 0; }
+.touroverview .togap.error { background: var(--error-bg); }
+.touroverview .togap.error b { color: var(--error); }
