@@ -119,16 +119,46 @@ object Rd5Parts {
     fun forCorridor(points: List<GeoPoint>, marginM: Double = CORRIDOR_MARGIN_M): Set<Part> {
         val out = sortedSetOf<Part>()
         val good = points.filter { valid(it.lat, it.lon) }
+        // the same parts as forPoint for every point and sample, but without two sorted sets and a GeoPoint per point:
+        // a point whose parts are the previous point's adds nothing (S10 2026-12-04: 675 ms on the main thread in
+        // loadTourMaps for a whole trip's line; Rd5PartsCorridorTest checks it against the old walk)
+        val last = IntArray(CORRIDOR_KEY).also { it[0] = Int.MIN_VALUE }
+        val now = IntArray(CORRIDOR_KEY)
         good.forEachIndexed { i, p ->
-            out += forPoint(p, marginM)
+            corridorPoint(out, p.lat, p.lon, marginM, last, now)
             val q = good.getOrNull(i + 1) ?: return@forEachIndexed
             val steps = ceil(max(abs(q.lat - p.lat), abs(q.lon - p.lon)) / 0.01).toInt()
             for (k in 1 until steps) {
                 val f = k.toDouble() / steps
-                out += forPoint(GeoPoint(p.lat + (q.lat - p.lat) * f, p.lon + (q.lon - p.lon) * f), marginM)
+                corridorPoint(out, p.lat + (q.lat - p.lat) * f, p.lon + (q.lon - p.lon) * f, marginM, last, now)
             }
         }
         return out
+    }
+
+    /** Length of a point's parts key in [corridorPoint]: its own part (lon, lat), box valid, box lon lo..hi, lat lo..hi. */
+    private const val CORRIDOR_KEY = 7
+
+    /**
+     * Adds what [forPoint] gives for (lat, lon) to [out] – unless it is the same as the point before ([last], updated).
+     * The key holds everything forPoint's result depends on: the point's own part and forBox's ranges (or "no box").
+     */
+    private fun corridorPoint(out: MutableSet<Part>, lat: Double, lon: Double, marginM: Double, last: IntArray, now: IntArray) {
+        if (!valid(lat, lon)) return
+        val dLat = Geo.degLat(marginM)
+        val dLon = Geo.degLon(marginM, lat)
+        now[0] = floor(lon).toInt().coerceIn(-180, 179); now[1] = floor(lat).toInt()
+        val south = lat - dLat; val west = lon - dLon; val north = lat + dLat; val east = lon + dLon
+        val box = valid(south, west) && valid(north, east)
+        now[2] = if (box) 1 else 0
+        if (box) { // as forBox's range()
+            now[3] = floor(minOf(west, east)).toInt(); now[4] = maxOf(now[3], floor(max(west, east) - 1e-9).toInt())
+            now[5] = floor(minOf(south, north)).toInt(); now[6] = maxOf(now[5], floor(max(south, north) - 1e-9).toInt())
+        } else { now[3] = 0; now[4] = 0; now[5] = 0; now[6] = 0 }
+        if (now.contentEquals(last)) return
+        now.copyInto(last)
+        out += Part(now[0], now[1])
+        if (box) for (lo in now[3]..now[4]) for (la in now[5]..now[6]) out += Part(lo.coerceIn(-180, 179), la)
     }
 
     // ---- file format ----------------------------------------------------------------------------------------------

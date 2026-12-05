@@ -24,6 +24,12 @@ class TripMapsWiringTest {
         assertTrue("both stay asked", load.contains("cells.tourCells = cells.tourCells + day + rest"))
     }
 
+    /** S10 2026-12-04: 675 ms on the main thread in Rd5Parts.forBox ← RoutingTiles.forLine here (CorridorKeysTest). */
+    @Test fun theTripsCorridorWalkRunsOffTheMainThreadDayFirst() {
+        assertTrue(load, load.contains("scope.launch { val keys = com.onpath.app.data.CorridorKeys.offMain(listOf(dayLine, line),"))
+        assertFalse("never walked on the main thread", load.contains("RoutingTiles.forLine("))
+    }
+
     @Test fun theOtherDaysShowNoSignOverTheMap() {
         assertTrue(flow.contains("BackgroundProgress.cellItems(states, cells.tourCells,"))
         assertTrue(flow.contains("BackgroundProgress.fate(states, installed, cells.tourCells)"))
