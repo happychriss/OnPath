@@ -10,6 +10,7 @@ import { handle, ipKey, rateLimited } from "../src/api.js";
 import { housekeeping, pump, requestCells, schemaOf, statusFor } from "../src/queue.js";
 import worker from "../src/index.js";
 import { fakeGoogle, serviceAccountKey, testEnv } from "./fakes.js";
+import { slotCount } from "../src/eta.js";
 
 const KEY = "app-key-0123456789";
 const MERAN = "10-543-361";
@@ -301,21 +302,49 @@ test("priority + parallel builds: waiting cells first and spread, background nev
   assert.equal(s.cells[0].state, "building");
 });
 
-test("Google refuses a parallel start → one builder at a time for a while", async () => {
-  const env = testEnv();
+test("Google refuses a start while others run → that pump stops, the next try when a run ends or after 2 min – never one builder", async () => {
+  // Chriss 2026-12-05 11:51 (30 slots): before, one refusal fell back to ONE builder for 30 min (PARALLEL_BLOCK_MS) – with 30 slots a crash
+  const env = testEnv({ PARALLEL_BUILDS: "4", CELLS_PER_EXECUTION: "1" });
+  const cfg = config(env);
+  const g = fakeGoogle();
+  g.failRunAfter = 1; // the first start goes, the second is refused
+  const t0 = Date.now();
+  const runCalls = () => g.calls.filter((x) => x.url.endsWith(":run")).length;
+  await requestCells(env, cfg, { cells: [MERAN, INNSBRUCK, BOZEN], reason: "point" }, t0);
+  await pump(env, cfg, t0, g);
+  assert.equal(runCalls(), 2, "one started, one refused – then this pump starts nothing more");
+  const refused = await env.DB.prepare("SELECT value FROM meta WHERE key = 'start-refused'").first();
+  assert.match(refused.value, /permission denied/, "the refusal's words are kept");
+  assert.equal(await slotCount(env.DB, cfg, t0 + 1000), 4, "the slots stay – no fall back to one builder");
+  delete g.failRunAfter;
+  await pump(env, cfg, t0 + 60_000, g); // nothing ended, under 2 min: no new try
+  assert.equal(runCalls(), 2);
+  await pump(env, cfg, t0 + 121_000, g); // 2 min later: started again, on all free slots
+  assert.equal(runCalls(), 4);
+  const j = await statusFor(env, cfg, [INNSBRUCK, BOZEN], 2, t0 + 121_000);
+  assert.deepEqual(j.cells.map((c) => c.state), ["building", "building"]);
+  // a refused start still counts towards the hourly limit
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM executions WHERE state = 'start_failed'").first();
+  assert.equal(n.n, 1);
+});
+
+test("after a refusal, a run that ends lets the next start come at once", async () => {
+  const env = testEnv({ PARALLEL_BUILDS: "4", CELLS_PER_EXECUTION: "1" });
   const cfg = config(env);
   const g = fakeGoogle();
   g.failRunAfter = 1;
-  const now = Date.now();
-  await requestCells(env, cfg, { cells: [MERAN, INNSBRUCK], reason: "point" }, now);
-  await pump(env, cfg, now, g);
-  const blocked = await env.DB.prepare("SELECT until FROM meta WHERE key = 'parallel-blocked'").first();
-  assert.ok(blocked.until > now);
-  const before = g.calls.filter((x) => x.url.endsWith(":run")).length;
-  await pump(env, cfg, now + 60_000, g); // one is running: no further start tried
-  assert.equal(g.calls.filter((x) => x.url.endsWith(":run")).length, before);
-  const j = await statusFor(env, cfg, [INNSBRUCK], 2, now + 60_000);
-  assert.equal(j.cells[0].state, "queued");
+  const t0 = Date.now();
+  const runCalls = () => g.calls.filter((x) => x.url.endsWith(":run")).length;
+  await requestCells(env, cfg, { cells: [MERAN, INNSBRUCK], reason: "point" }, t0);
+  await pump(env, cfg, t0, g);
+  assert.equal(runCalls(), 2);
+  delete g.failRunAfter;
+  const [ex] = [...g.executions.values()];
+  await putStatus(env, MERAN, { state: "ready", version: "2026-10-21-s2", execution: gcp.shortName(ex.name) });
+  ex.completionTime = "now";
+  ex.succeededCount = 1;
+  await pump(env, cfg, t0 + 30_000, g); // a run ended: try again now, not after 2 min
+  assert.equal(runCalls(), 3);
 });
 
 test("a ready cell's measured times go into the rolling averages", async () => {
