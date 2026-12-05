@@ -25,12 +25,28 @@ class WebWaitTest {
         // 3 areas loading, 1 still built by the server (the app's MapLoadUi.buildNote, Chriss 2026-12-04 wording B)
         fun areas(eta: Int?) = (0 until 3).map { WebWait.Area("a$it", "ready", 1.0, null) } + WebWait.Area("b", "building", 0.1, eta)
         val u = fresh().tick(WebWait.Tick(0, areas(520), dlDone = 0, dlTotal = 60_000_000, map = true))
-        assertEquals("There is no OnPath map yet for 1 of 4 map areas. Making it takes about 9 minutes.", u.note)
+        // Chriss 2026-12-05 (nachher2): the app's words – its own title, one text, no rows, no second number
+        assertEquals("This takes about 9 minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.", u.note)
+        assertEquals("We are creating maps for a new area.", u.title)
+        assertTrue("no step rows while built", u.steps.isEmpty())
+        assertNull("no second number", u.line)
         val none = fresh().tick(WebWait.Tick(0, areas(null), dlDone = 0, dlTotal = 60_000_000, map = true))
-        assertEquals("There is no OnPath map yet for 1 of 4 map areas. Making it takes a few minutes.", none.note)
+        assertEquals("This takes a few minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.", none.note)
         val one = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("b", "queued", 0.0, 300)), map = true))
-        assertEquals(com.onpath.app.ui.MapLoadUi.BUILD_TEXT, one.note)
+        assertEquals("This takes about 5 minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.", one.note)
         assertEquals(null, fresh().tick(WebWait.Tick(0, areas(520).map { it.copy(state = "ready") }, map = true)).note)
+    }
+
+    /**
+     * Captain 2026-12-05: an area only refreshed (older than 35 days – the doorman answers „ready“ + updating and serves the
+     * old map at once, queue.js statusFor) never shows the build window: the window word for word as before.
+     */
+    @Test fun anAreaOnlyRefreshedKeepsTheWindowAsBefore() {
+        val refreshed = listOf(WebWait.Area("old", "ready", 1.0, null), WebWait.Area("new", "ready", 0.4, null))
+        val u = fresh().tick(WebWait.Tick(0, refreshed, dlDone = 0, dlTotal = 20_000_000, map = true))
+        assertNull(u.note)
+        assertEquals("Map for your area", u.title)
+        assertFalse("its step rows as before", u.steps.isEmpty())
     }
 
     @Test fun mapThenRouteIsOneBarThatNeverGoesBackNorStands() {

@@ -143,10 +143,12 @@ data class MapLoadUi(
     /** The window's look ([WaitWindowView]). */
     val window: WaitWindowUi get() = WaitWindowUi(
         when (kind) { Kind.FAILED -> WaitSign.FAILED; Kind.OFFLINE -> WaitSign.OFFLINE; else -> WaitSign.MAP },
-        title, percent, if (kind == Kind.FAILED) emptyList() else steps, line, paused = paused, bar = kind != Kind.FAILED,
-        note = listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, buildNote,
+        // while the server builds: title, the one text, the bar – no step rows, no second number (Chriss 2026-12-05)
+        if (newBuild) BUILD_TITLE else title, percent, if (kind == Kind.FAILED || newBuild) emptyList() else steps, line.takeIf { !newBuild }, paused = paused,
+        bar = kind != Kind.FAILED,
+        note = if (newBuild) buildText else listOfNotNull(if (multiDay && kind != Kind.FAILED) MULTIDAY_TEXT else null, buildNote,
             why?.takeIf { route && regions > 1 && !multiDay && kind != Kind.FAILED && !paused })
-            .joinToString(" ").ifEmpty { null }, count = count,
+            .joinToString(" ").ifEmpty { null }, count = count.takeIf { !newBuild },
         hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
         mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null)
 
@@ -156,7 +158,23 @@ data class MapLoadUi(
      */
     val buildNote: String? get() = if (!building || paused || kind == Kind.FAILED) null else buildNoteOf(regions, buildingAreas, buildEtaS)
 
+    /**
+     * The server builds at least one area now (queued / building – an area only refreshed is „ready“ and served at once,
+     * never this): the window says so in its own title and one text (Chriss 2026-12-05, picture nachher2). The day flow
+     * keeps its title and [buildNote] ([com.onpath.app.ui.progress.OneWait]).
+     */
+    val newBuild: Boolean get() = buildNote != null
+
+    /** [newBuild]'s text with the running estimate of the last area, or without a number while there is none. */
+    val buildText: String? get() = if (newBuild) buildTextOf(buildEtaS) else null
+
     companion object {
+        /** „Das dauert einmalig etwa 12 Minuten, danach sind sie sofort da. …“ – the minutes rounded up, never „etwa 0“. */
+        fun buildTextOf(buildEtaS: Int?): String = buildEtaS?.takeIf { it > 0 }
+            ?.let { s -> val min = ((s + 59) / 60).coerceAtLeast(1); Txt.p(Res.plurals.maps_build_new_eta, min, min) }
+            ?: Txt.s(Res.string.maps_build_new_few)
+        /** „Wir erstellen Karten für eine neue Gegend.“ */
+        val BUILD_TITLE: String get() = Txt.s(Res.string.maps_build_new_title)
         /** [buildNote]'s words – the planner's wait window says the same (WebWait, 2026-12-04). */
         fun buildNoteOf(regions: Int, buildingAreas: Int, buildEtaS: Int?): String = when {
             regions <= 1 -> BUILD_TEXT

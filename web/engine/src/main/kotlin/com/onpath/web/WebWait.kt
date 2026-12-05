@@ -230,8 +230,12 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         val inBuild = t.areas.filter { it.state == "queued" || it.state == "building" }
         val building = inMap && !t.paused && inBuild.isNotEmpty()
         val buildEta = if (inBuild.all { it.etaS != null }) inBuild.mapNotNull { it.etaS }.maxOrNull() else null
-        return Ui(title, !inMap, pct, WaitSteps.shown(WaitSteps.of(labels, cur)), line, t.paused, late || overLeg,
-            note = if (building) com.onpath.app.ui.MapLoadUi.buildNoteOf(t.areas.size, inBuild.size, buildEta) else null,
+        // the server builds at least one area (an area only refreshed is „ready“, served at once): the app's words – its own
+        // title, one text with the running estimate, the bar; no step rows, no second number (Chriss 2026-12-05, nachher2)
+        return Ui(if (building) com.onpath.app.ui.MapLoadUi.BUILD_TITLE else title, !inMap, pct,
+            if (building) emptyList() else WaitSteps.shown(WaitSteps.of(labels, cur)), line.takeIf { !building }, t.paused,
+            late || overLeg,
+            note = if (building) com.onpath.app.ui.MapLoadUi.buildTextOf(buildEta) else null,
             // the route part: one piece per visible leg, the finished ones full, all of them while checking; the router tells
             // the planner nothing within a leg, so the running piece is never filled by time (VISION: honest waiting)
             pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs else done,

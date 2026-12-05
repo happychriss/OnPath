@@ -170,27 +170,33 @@ class OneWaitTest {
 
     /**
      * Captain 2026-12-05: the build notice („Für 1 von 4 Kartenbereichen … etwa 9 Minuten“) and „dauert etwas länger…“ stand in the
-     * day's box exactly as in the map window – same note, same line, same hint and mobile line.
+     * day's box as the map window had them – same note, same line, same hint and mobile line. Since the new build window
+     * (Chriss 2026-12-05, nachher2) the map window says „Wir erstellen Karten …“; the day keeps its title and these words.
      */
     @Test fun theBuildNoticeAndTheLateLineAsInTheMapWindow() {
         val building = mapLoading.copy(regions = 4, regionsDone = 3, building = true, buildingAreas = 1, buildEtaS = 540, secondsLeft = 600)
         val w = OneWait()
         w.next(OneWait.In(map = building, day = 1), 0)
         val s = w.next(OneWait.In(map = building, day = 1), 500).window!!
-        assertEquals(building.window.note, s.note)
+        assertEquals("Tag 1 wird vorbereitet", s.title)
+        assertEquals(MapLoadUi.MULTIDAY_TEXT + " " + building.buildNote, s.note)
         assertTrue(s.note!!, s.note!!.contains(MapLoadUi.buildNoteOf(4, 1, 540)) && s.note!!.startsWith(MapLoadUi.MULTIDAY_TEXT))
-        assertEquals(building.window.line, s.line)
+        assertEquals(building.line, s.line)
+        assertEquals(listOf("Karte laden", "Route berechnen"), s.steps.map(WaitStep::label))
         val late = building.copy(late = true, failed = 1, mobile = true)
         val l = w.next(OneWait.In(map = late, day = 1), 1_000).window!!
         assertEquals("dauert etwas länger…", l.line)
-        assertEquals(late.window.line, l.line)
-        assertEquals(late.window.note, l.note)
+        assertEquals(late.line, l.line)
+        assertEquals(MapLoadUi.MULTIDAY_TEXT + " " + late.buildNote, l.note)
         assertEquals(late.window.hint, l.hint)
         assertEquals(late.window.mobileLine, l.mobileLine)
-        // a plain route that needs maps (no other days): the notice alone
+        // a plain route that needs maps (no other days): the new build window – its title, the one text, no rows, no line
         val one = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, null, regions = 1, asked = true, route = true, building = true)
         val p = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 500).window!!
-        assertEquals(MapLoadUi.BUILD_TEXT, p.note)
+        assertEquals("Wir erstellen Karten für eine neue Gegend.", p.title)
+        assertEquals(MapLoadUi.buildTextOf(null), p.note)
+        assertEquals(emptyList<WaitStep>(), p.steps)
+        assertEquals(null, p.line)
     }
 
     /** A searched place, then „Hierhin“: the map's own window, then the route's – one box on, never a flow title for a place. */
