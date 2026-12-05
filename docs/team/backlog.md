@@ -90,6 +90,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [ ] **[later] eta_s trace per poll** → [detail](items/2026-12-05-app-logs-doorman-status-per-poll.md)
 - [ ] **[laptop] Planner raw keys on engine fail** → [detail](items/2026-12-05-planner-raw-activity-keys-after-engine-load-fails.md)
 - **Build window: time and bar not honest on a new country** → [detail](items/2026-12-05-build-window-time-and-bar-not-honest-on.md)
+- [ ] **Direct line (mini leg) also in „Meine Touren“ before opening** (captain 2026-12-05 after feat/mini-leg-says-so, not for this release): today the red „… direkte Linie. Bitte prüfen.“ shows after opening and at the start only – the leg flag is never stored. Needs a stored datum: a tour column (migration, backup) + a sync field for the planner card; a format change – proposal to the captain first.
 - [ ] **Map server limits in the window** → [detail](items/2026-12-05-map-server-limits-in-the-window.md)
 - [ ] **Planner: header total and day table total differ** → [detail](items/2026-12-05-planner-header-total-and-day-table-total.md)
 - [ ] **Clean-up after the day window's build text** → [detail](items/2026-12-05-clean-up-after-the-day-window-s-build-te.md)

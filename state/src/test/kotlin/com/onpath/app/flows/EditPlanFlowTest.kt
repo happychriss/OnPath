@@ -105,6 +105,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import kotlin.random.Random
+import com.onpath.strings.plan_leg_direct
 
 /**
  * Flow 6 of the test review 2026-12-05 („Tests auf das Wesentliche“ (b)): „Plan bearbeiten“ – the user edits a plan of five
@@ -1033,5 +1034,27 @@ class EditPlanFlowTest {
         phone.saveAndCheck(listed, "a new route object of the same plan", "Neues Objekt")
         val mine = phone.geplant().single { o -> listed.none { it.id == o.id } }
         assertEquals("its km, not „not known“", r.distanceM, mine.distanceM, 1.0)
+    }
+
+    /**
+     * Chriss 2026-12-05 21:55 („nicht heimlich“): a goal 11 m from the last point the router has no way to – the plan keeps its
+     * numbers (the 11 m count), the sheet says it in red (DirectLegs: the plan sheet's red line, MapScreen) and the map draws it
+     * like a straight leg; Save stores the route (its numbers). The planner says the same (WebApi directText).
+     */
+    @Test fun aGoalElevenMetresAwayWithoutAWayIsADirectLineSaidInRed() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        val listed = phone.geplant()
+        val last = five.last()
+        val goal = GeoPoint(last.lat + 0.0001, last.lon) // ~11 m north of ⑤
+        phone.life.router.failWith = { c -> if (c.waypoints.any { p -> p.lat == goal.lat && p.lon == goal.lon }) RouterFailure.NO_WAY else null }
+        phone.lay(five + goal)
+        phone.settle(w, "a goal 11 m away")
+        val r = phone.routeNow!!
+        assertEquals("the last leg is the direct line, the others ordinary", List(4) { false } + true, r.legs.map { it.direct })
+        assertTrue("its numbers stay (not straight)", r.legs.none { it.straight } && r.numbersKnown)
+        val text = com.onpath.app.domain.DirectLegs.text(r)
+        assertEquals(com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_direct, 5, 6, com.onpath.app.data.Format.distance(com.onpath.app.data.Geo.length(r.legs.last().points))), text)
+        phone.saveAndCheck(listed, "a direct leg saved", "Mit direkter Linie")
     }
 }

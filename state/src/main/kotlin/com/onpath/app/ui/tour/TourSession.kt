@@ -479,7 +479,7 @@ class TourSession(
     }
 
     private fun planHasStraightLegs(): Boolean =
-        (!followIsTrack || planReplacesTrack()) && waypoints.size >= 2 && startRoute?.legs?.any { it.straight } == true
+        (!followIsTrack || planReplacesTrack()) && waypoints.size >= 2 && startRoute?.legs?.any { it.straight || it.direct } == true // a direct line counts (captain 2026-12-05: the same question)
 
     /** The user wants to navigate the plan although parts of it are straight lines. */
     fun straightConfirmed() { straightAsk = false; startNavigation(force = true) }
