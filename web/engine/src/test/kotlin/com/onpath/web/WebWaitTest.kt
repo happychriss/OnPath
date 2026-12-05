@@ -193,13 +193,27 @@ class WebWaitTest {
             t += 500
         }
         assertTrue("no time before the server's estimate: ${before.distinct()}", before.all { claimedS(it) == null })
-        // the server says 60 s: now the step is measured – its time shows
-        val after = ArrayList<String?>()
+        // the server says 60 s: the build window (Chriss 2026-12-05, nachher2) says its minutes in the one text, no line
+        val after = ArrayList<WebWait.Ui>()
         while (t < 14_000) {
-            after += w.tick(WebWait.Tick(t, areas = listOf(WebWait.Area("10-1-1", "building", 0.1, 60)), dlTotal = 1_000_000, map = true)).line
+            after += w.tick(WebWait.Tick(t, areas = listOf(WebWait.Area("10-1-1", "building", 0.1, 60)), dlTotal = 1_000_000, map = true))
             t += 500
         }
-        assertTrue("the server's time once it came: ${after.distinct()}", after.any { (claimedS(it) ?: 0) >= 50 })
+        assertTrue("the server's time in the text once it came: ${after.map { it.note }.distinct()}", after.all { it.note == com.onpath.app.ui.MapLoadUi.buildTextOf(60) })
+        assertTrue("while built no second number: ${after.map { it.line }.distinct()}", after.all { it.line == null })
+    }
+
+    /** No area is being built (owner 2026-12-05: the old window stays for it): a measured map + routing data load says its time in the line. */
+    @Test fun noAreaBuiltTheLineSaysTheTime() {
+        val w = fresh()
+        var t = 0L
+        val seen = ArrayList<WebWait.Ui>()
+        while (t < 20_000) {
+            seen += w.tick(WebWait.Tick(t, areas = listOf(WebWait.Area("10-1-1", "ready", 1.0, null)), dlDone = t * 500, dlTotal = 10_000_000, map = true, routing = true))
+            t += 500
+        }
+        assertTrue("a time in the line: ${seen.map { it.line }.distinct()}", seen.any { claimedS(it.line) != null })
+        assertTrue("the old title and rows, no build text", seen.all { it.title == "Map for your area" && it.steps.isNotEmpty() && it.note == null })
     }
 
     @Test fun twoAreasOneWithoutAnEstimateShowNoTime() {
@@ -246,13 +260,41 @@ class WebWaitTest {
 
     @Test fun theMapStepsUseTheAppsWords() {
         val w = fresh()
-        val u = w.tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), dlTotal = 1_000_000, map = true))
+        // no area built yet (asked for, the server's answer not in): the old window – its title and the prepare words
+        val u = w.tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "requested", 0.0, null)), dlTotal = 1_000_000, map = true))
+        assertEquals("Map for your area", u.title)
         assertEquals(listOf("being prepared", "load"), u.steps.map { it.label })
+        // while the server builds it: the build window, no rows (Chriss 2026-12-05, nachher2)
+        val b = fresh().tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), dlTotal = 1_000_000, map = true))
+        assertEquals("Maps for a new area", b.title)
+        assertTrue(b.steps.isEmpty())
         val v = w.tick(WebWait.Tick(1000, areas = listOf(WebWait.Area("10-1-1", "ready", 1.0, null)), dlDone = 0, dlTotal = 1_000_000,
             map = true, routing = true))
         assertEquals(listOf("prepared", "loading map + routing data"), v.steps.map { it.label })
         val off = w.tick(WebWait.Tick(1500, dlTotal = 1_000_000, map = true, paused = true))
         assertTrue(off.paused); assertTrue(off.line!!.startsWith("No internet"))
+    }
+
+    /** Paused (no network) while an area is built: the old window – its title, its line, no build text (the app's MapLoadUi.newBuild). */
+    @Test fun pausedWhileBuiltShowsTheOldWindow() {
+        val w = fresh()
+        w.tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), dlTotal = 1_000_000, map = true))
+        val off = w.tick(WebWait.Tick(1500, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), dlTotal = 1_000_000, map = true, paused = true))
+        assertTrue(off.paused)
+        assertEquals("Map for your area", off.title)
+        assertNull(off.note)
+        assertTrue(off.line, off.line!!.startsWith("No internet"))
+        assertTrue("its rows", off.steps.isNotEmpty())
+    }
+
+    /** The built area failed: the build window goes – the old title, no build text. */
+    @Test fun failedWhileBuiltShowsTheOldWindow() {
+        val w = fresh()
+        assertEquals("Maps for a new area", w.tick(WebWait.Tick(0, areas = listOf(WebWait.Area("10-1-1", "building", 0.2, 120)), map = true)).title)
+        val f = w.tick(WebWait.Tick(1500, areas = listOf(WebWait.Area("10-1-1", "failed", 0.0, null)), map = true))
+        assertEquals("Map for your area", f.title)
+        assertNull(f.note)
+        assertTrue("its rows", f.steps.isNotEmpty())
     }
 
     @Test fun learnedSharesAreStoredAndReadBack() {
@@ -282,8 +324,12 @@ class WebWaitTest {
         assertEquals(WebWait.MAX_PART, WebWait.decodePart("p1:0.99"), 0.0)
         // the JSON exports with damaged stored values: start values, no throw
         WebWait.start("x", "y", "z")
-        val j = WebWait.tick(0.0, "bad line\n10-1-1\tbuilding\t0.5\t-1", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
+        val j = WebWait.tick(0.0, "bad line\n10-1-1\trequested\t0.5\t-1", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
         assertTrue(j, j.startsWith("{\"title\":\"Map for your area\",\"route\":false,\"percent\":"))
+        // the same damaged line while the server builds the area: the build window's title (Chriss 2026-12-05)
+        WebWait.start("x", "y", "z")
+        val b = WebWait.tick(0.0, "bad line\n10-1-1\tbuilding\t0.5\t-1", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
+        assertTrue(b, b.startsWith("{\"title\":\"Maps for a new area\",\"route\":false,\"percent\":"))
         val e = WebWait.end(500.0, true)
         assertTrue(e, e.contains("\"shares\":\"v1:") && e.contains("\"check\":\"r1:") && e.contains("\"part\":\"p1:"))
         assertEquals("{\"full\":null}", WebWait.end(600.0, true))
