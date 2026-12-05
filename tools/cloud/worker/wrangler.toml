@@ -65,7 +65,7 @@ STARTUP_S = "50"   # measured 2026-12-05 (M3): request → the builder's first s
 STOCK_ENABLED = "true"
 STOCK_PER_RUN = "12"
 STOCK_RUNS_PER_DAY = "1"
-JOB_CPU = "2"   # = the GitHub environment test's JOB_CPU (machine size of the build job): the ETA's samples are of this size (back from M5, 2026-12-05)
+JOB_CPU = "4"   # Chriss 2026-12-05 17:44 „Ja, 4 Kerne, Test und Produktion“ (M6: build per area ≈ half of 2 vCPU, ≈ 0.025 $ per area); = the GitHub environment test's JOB_CPU (4, JOB_MEMORY 16Gi)
 PARALLEL_BUILDS = "30"   # builds at the same time (map-hosting.md §7f); "1" = one builder – Chriss 2026-12-05 11:51: a route's areas all at once
 # background areas (a route's corridor) start only below MAX_EXEC_PER_HOUR − min(slots, MAX_EXEC_PER_HOUR / 2) runs an hour
 # (queue.js startNext „keep“): with 30 slots and 80 an hour that is 50 – two trips of 15 areas in one hour pass, 30 starts stay
@@ -112,7 +112,7 @@ MAX_CELLS_PER_REQUEST = "40"
 # one area a run, 30 at once, 80 runs an hour / 160 a day – worst case ≈ 160 × 0.19 $ ≈ 30 $ a day
 CELLS_PER_EXECUTION = "1"
 STARTUP_S = "50"   # as test (measured 2026-12-05, M3); without it the code's default 90 s
-JOB_CPU = "2"   # = the GitHub environment production's JOB_CPU (maps-deploy.yml: unset = 2); the ETA's samples are of this size
+JOB_CPU = "4"   # Chriss 2026-12-05 17:44 (M6); = the GitHub environment production's JOB_CPU – set it to 4 and JOB_MEMORY to 16Gi there before the next production deploy (maps-deploy.yml: unset = 2 / 8Gi)
 PARALLEL_BUILDS = "30"
 MAX_EXEC_PER_HOUR = "80"
 MAX_EXEC_PER_DAY = "160"
