@@ -235,7 +235,6 @@ class Planner(
                     // another reason: that leg keeps its straight piece and its true error.
                     Problems.warn("routing", "Leg ${v + 1} → ${v + 2}: no route through its detour anchors – routed without them", e)
                     cur = cur.withoutAnchorsOfLeg(v)
-                    direct.clear() // indices shift: the mini legs are found again (they are never cached)
                     // what the run holds stays, by index: the legs before the visible leg, the legs after it (shifted), the full leg new
                     val m = to - from
                     val oldResults = results; val oldSettled = settled
@@ -243,6 +242,9 @@ class Planner(
                     settled = BooleanArray(results.size)
                     for (k in 0 until from) { results[k] = oldResults[k]; settled[k] = oldSettled[k] }
                     for (k in to until oldResults.size) { results[k - m + 1] = oldResults[k]; settled[k - m + 1] = oldSettled[k] }
+                    // the direct lines move with their results: before the leg they stay, after it they shift; one inside it goes (routed anew)
+                    val movedDirect = direct.mapNotNull { k -> when { k < from -> k; k >= to -> k - m + 1; else -> null } }
+                    direct.clear(); direct += movedDirect
                     results[from] = lookupLeg(cur, from); settled[from] = results[from] != null
                     vOf = legOf(cur)
                     remaining.fill(0)
