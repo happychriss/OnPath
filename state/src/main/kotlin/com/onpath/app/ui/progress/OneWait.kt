@@ -212,6 +212,8 @@ class OneWait {
     private fun mapWindow(m: MapLoadUi): WaitWindowUi {
         val w = m.window
         if (m.kind == MapLoadUi.Kind.FAILED) return w
+        // the server builds the area: title, one text, the bar – no step rows (Chriss 2026-12-05, nachher2)
+        if (m.newBuild) return w
         val rows = twoRows().take(if (sawRoute) 2 else 1)
         return w.copy(steps = rows.mapIndexed { i, label -> WaitStep(label, if (i == 0) WaitStepState.NOW else WaitStepState.LATER) })
     }

@@ -301,4 +301,53 @@ class OneWaitTest {
         assertEquals(OneWait.Sign.BOX, b.next(OneWait.In(map = mapLoading), 20_000).sign)
         assertEquals(LoadStep.DOWNLOAD, mapLoading.step)
     }
+
+    /**
+     * Captain 2026-12-05 (review pictures): a place's map while the server builds it showed „● Karte laden“ under the build
+     * text – [OneWait]'s map window put the rows back. The approved picture (Chriss 2026-12-05, nachher2): title, one text, the
+     * bar, no step rows – also with a route run seen.
+     */
+    @Test fun aPlaceBuiltHasNoStepRowsInTheMapWindow() {
+        val built = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, here = false, asked = true, building = true, buildEtaS = 720)
+        val w = OneWait()
+        w.next(OneWait.In(map = built), 0)
+        val s = w.next(OneWait.In(map = built), 500)
+        assertEquals(OneWait.Content.MAP, s.content)
+        assertEquals("Karten für eine neue Gegend", s.window!!.title)
+        assertEquals(MapLoadUi.buildTextOf(720), s.window!!.note)
+        assertEquals("no step rows while built", emptyList<WaitStep>(), s.window!!.steps)
+        assertNull(s.window!!.line)
+        assertEquals("with a run seen too", emptyList<WaitStep>(), w.next(OneWait.In(map = built, route = route()), 1_000).window!!.steps)
+    }
+
+    /** Paused (no network, Wi-Fi, the server busy) while an area is built: the old window – its title, its row, its line, no build text. */
+    @Test fun pausedWhileBuiltShowsTheOldWindow() {
+        for (kind in listOf(MapLoadUi.Kind.OFFLINE, MapLoadUi.Kind.WIFI, MapLoadUi.Kind.SERVER)) {
+            val paused = MapLoadUi(kind, 30, null, regions = 1, here = false, asked = true, building = true, buildEtaS = 600, reason = "Der Kartenserver ist ausgelastet")
+            assertFalse("$kind: no build window", paused.newBuild)
+            assertEquals("$kind: MapLoadUi's window", paused.title, paused.window.title)
+            assertNull("$kind: no build text", paused.window.note)
+            assertEquals("$kind: its line", paused.line, paused.window.line)
+            val w = OneWait()
+            w.next(OneWait.In(map = paused), 0)
+            val s = w.next(OneWait.In(map = paused), 1_500).window!!
+            assertEquals("$kind: the old title", "Karte für diesen Ort", s.title)
+            assertEquals("$kind: the old row", listOf(WaitStep("Karte laden", WaitStepState.NOW)), s.steps)
+            assertNull("$kind: no build text", s.note)
+            assertEquals(paused.line, s.line)
+        }
+    }
+
+    /** Failed while it was built: the old failure window (its title, its reason, no bar, no build text). */
+    @Test fun failedWhileBuiltShowsTheOldWindow() {
+        val failed = MapLoadUi(MapLoadUi.Kind.FAILED, 30, null, "Konnte nicht geladen werden", retryable = true, regions = 1, here = false, asked = true,
+            building = true, buildEtaS = 600)
+        assertFalse(failed.newBuild)
+        val s = OneWait().next(OneWait.In(map = failed), 0).window!!
+        assertEquals(failed.window, s)
+        assertEquals(failed.title, s.title)
+        assertNull(s.note)
+        assertEquals("Konnte nicht geladen werden", s.line)
+        assertFalse(s.bar)
+    }
 }
