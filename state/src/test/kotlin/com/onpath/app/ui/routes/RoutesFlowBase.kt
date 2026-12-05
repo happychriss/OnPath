@@ -274,6 +274,7 @@ abstract class RoutesFlowBase {
         }, scope, io)
         val save = SaveSlice(plan, routes, recent, store, object : SaveHost {
             override val route: PlannedRoute? get() = routeNow
+            override val routedFor: List<GeoPoint>? get() = routeNow?.let { plan.points.toList() } // the test's route is the settled one of the plan as it is (RoutedFor in the app's hosts)
             override val activity: Activity get() = planRoute.activity
             override val sac: Int get() = planRoute.sac
             override fun stops(points: List<GeoPoint>) = points.map { GpxWaypoint(it.lat, it.lon, null) }
@@ -356,6 +357,7 @@ abstract class RoutesFlowBase {
             override fun syncForget(uuid: String) { log += "$where: forget mark $uuid" }
             override fun syncChanged(why: String) { log += "$where: sync $why; bin=${db.listDeleted().map { it.id }}" }
             override val route: PlannedRoute? get() = routeNow
+            override val routedFor: List<GeoPoint>? get() = routeNow?.let { plan.points.toList() } // the test's route is the settled one of the plan as it is (RoutedFor in the app's hosts)
             override val routing: Boolean get() = routingNow
             override val followIsTrack: Boolean get() = this@App.followIsTrack
             override fun undoStep() {

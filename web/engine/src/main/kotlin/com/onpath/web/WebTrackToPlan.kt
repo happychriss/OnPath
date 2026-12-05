@@ -136,6 +136,7 @@ object WebTrackToPlan {
     /** What keepAsDraft reads of the plan: the activity; the rest is the page's own Zuletzt entry. */
     private class ScratchSavePorts(override val activity: Activity, override val sac: Int) : SavePorts {
         override val route: PlannedRoute? = null
+        override val routedFor: List<GeoPoint>? = null
         override fun stops(points: List<GeoPoint>): List<GpxWaypoint> = emptyList()
         override fun difficulty(route: PlannedRoute?, activity: Activity): String? = null
         override fun days(points: List<GeoPoint>): MultiDay? = null

@@ -319,6 +319,7 @@ class EditPlanFlowTest {
         }, saveScope, Dispatchers.Unconfined)
         val save = SaveSlice(plan, routes, recent, saveStore, object : SaveHost {
             override val route: PlannedRoute? get() = routeNow
+            override val routedFor: List<GeoPoint>? get() = com.onpath.app.ui.plan.RoutedFor.of(routeNow, resultNow, planRun.routing)
             override val activity: Activity get() = planRoute.activity
             override val sac: Int get() = planRoute.sac
             override fun stops(points: List<GeoPoint>) = PlanGpx.stops(points) { names[points[it]] }
@@ -803,5 +804,43 @@ class EditPlanFlowTest {
             near(end, goal, 30.0))
         phone.settle(w, "after the save")
         assertEquals("still once under „Geplant“", 1, phone.geplant().count { it.points == mine.points })
+    }
+
+    /**
+     * „Los geht's“ while the edited plan is still calculated (captain 2026-12-05, flow 6's find): the start stays open during a run
+     * (PlanStart.of asks only route != null – the route from before the edit counts) and saves a never-saved plan at once
+     * ([com.onpath.app.ui.routes.SaveState.atTourStart], what the start's NAVIGATE_PLAN calls). Stored under „Geplant“: these
+     * points, never the old plan's km or line.
+     */
+    @Test fun tourStartWhileTheEditedPlanIsStillCalculatedSavesThisPlanNotTheOldOne() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        oldRoute(); phone.refresh()
+        val listed = phone.geplant()
+        phone.lay(five)
+        phone.settle(w, "first plan")
+        val old = phone.routeNow!!
+        val goal = GeoPoint(50.600, 9.380)
+        phone.add.addPlace(Place("goal-t", "Ziel am Hang", "place", goal.lat, goal.lon), AddRole.DESTINATION)
+        assertEquals("before the start „Geplant“ changed", listed, phone.geplant())
+        phone.tap = phone.Tap(phone.asked + 1, before = true) {
+            assertTrue("the new plan is being calculated", phone.planRun.routing)
+            assertTrue("the start is open: a route is shown (the one from before the edit)", phone.routeNow != null)
+            phone.save.atTourStart()
+        }
+        phone.untilTapped(w, "start while calculating")
+        assertEquals("the tap came while the router computed", 0, phone.idleTaps)
+        phone.settle(w, "after the start")
+        assertNull(phone.save.problem)
+        val mine = phone.geplant().single { o -> listed.none { it.id == o.id } }
+        val pts = phone.plan.points.toList()
+        assertEquals("the saved points are the plan's", (five + goal).map { it.lat to it.lon }, mine.points)
+        val truth = phone.truth(pts, null)
+        assertTrue("started while calculating: the stored km (${mine.distanceM.toInt()} m) are neither none nor this plan's " +
+            "(${truth.distanceM.toInt()} m) – the plan before the edit had ${old.distanceM.toInt()} m",
+            mine.distanceM <= 0.0 || kotlin.math.abs(mine.distanceM - truth.distanceM) < truth.distanceM * 0.01)
+        val end = mine.line.last().let { (la, lo) -> GeoPoint(la, lo) }
+        assertTrue("started while calculating: the stored line ends at $end, not at the new destination $goal", near(end, goal, 30.0))
+        assertEquals("once under „Geplant“", 1, phone.geplant().count { it.points == mine.points })
     }
 }

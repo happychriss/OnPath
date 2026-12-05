@@ -36,6 +36,11 @@ import com.onpath.strings.*
 interface SavePorts : Say {
     /** The plan's route line; null = none yet (calculating / failed). */
     val route: PlannedRoute?
+    /**
+     * The plan points [route] was worked out for ([com.onpath.app.ui.plan.RoutedFor]); null while a run is going (the map still
+     * shows the route from before the edit) or without a route. Save stores [route] only for exactly these points.
+     */
+    val routedFor: List<GeoPoint>?
     val activity: Activity
     /** The SAC level of the plan. */
     val sac: Int
@@ -121,6 +126,13 @@ open class SaveState(
     var problem by mutableStateOf<String?>(null)
 
     /**
+     * The route Save stores with [pts]: only one worked out for exactly these points – never the route of the plan before an edit
+     * that is still being calculated (flow 6, 2026-12-05). Null: the points are stored as the line and the numbers as not known
+     * yet ([com.onpath.app.data.Tour.numbersUnknown]); opening it routes it.
+     */
+    private fun routeOf(pts: List<GeoPoint>): PlannedRoute? = host.route?.takeIf { host.routedFor == pts }
+
+    /**
      * Save – the sheet's green Save, ☰ "Save route", sheet ⋯ → Save route – always opens the name dialog (owner
      * 2026-10-31, replaces "save at once"): a plan that belongs to a saved route that still exists ([RouteRules.saveMode])
      * shows that route's name and is overwritten on Save – renamed when the name changed, still ONE route; else the
@@ -136,7 +148,7 @@ open class SaveState(
         val ask = dialog.request(currentSaveMode(), plan.savedName, plan.savedId, dated, taken, then)
         if (ask.kind == SaveAsk.Kind.OVERWRITE) return
         // the proposal (plan link title / "Vellau → Leiteralm") replaces the date name in the field until the user types
-        val r = host.route
+        val r = routeOf(pts)
         names.ask("askSave", pts, r, nameWaitMs) { proposed ->
             if (proposed != null) dialog.proposed(ask, RouteRules.newRouteName(proposed, dated, taken))
         }
@@ -215,7 +227,7 @@ open class SaveState(
         // [own]: the plan's own activity / T level / route when the caller already switched the profile (a track or round trip that
         // takes its place) – the switch re-routed the plan on the new profile, so [SaveHost.route] is not the plan's own any more
         val act = own?.activity ?: host.activity; val level = own?.sac ?: host.sac
-        val r = if (own != null) own.route else host.route
+        val r = if (own != null) own.route else routeOf(pts)
         if (pts.size < 2) return // a followed day of a multi-day tour goes under Zuletzt as the day (MD-1: never the whole trip)
         val updated = recent.keep(LeavingPlan(pts, plan.unsaved, plan.savedId, r, act, level, host.stops(pts), plan.pinnedIndices(),
             host.datedName(), host.days(pts), plan.anchorsFor(act, level), { host.difficulty(r, act) }, host.trails), why)
@@ -233,7 +245,7 @@ open class SaveState(
         val pts = plan.points.toList()
         if (pts.size < 2 || saving) return
         saving = true
-        val r = host.route
+        val r = routeOf(pts)
         val end = { saving = false }
         guardedStart("saveRoute", end) { insertPlanned("saveRoute", end, name, pts, r, then) }
     }
@@ -326,7 +338,7 @@ open class SaveState(
         if (pts.size < 2 || host.overwriteWhole(name, then) || saving) return // a followed day: the whole multi-day tour
         if (old == null || id < 0) { saveRoute(name, then); return }
         saving = true
-        val r = host.route
+        val r = routeOf(pts)
         val act = host.activity; val level = host.sac
         val stops = host.stops(pts); val pins = plan.pinnedIndices()
         val anchors = plan.anchorsFor(act, level).takeIf { pts == plan.points.toList() } ?: emptyMap()
@@ -431,7 +443,7 @@ open class SaveState(
         val how = PlanAutoSave.atStart(pts.size, plan.unsaved, currentSaveMode() == SaveMode.OVERWRITE, draft != null)
         if (how == PlanAutoSave.AtStart.NOTHING || saving) return
         saving = true
-        val r = host.route
+        val r = routeOf(pts)
         val dated = host.datedName()
         val taken = plannedNames()
         val end = { saving = false }

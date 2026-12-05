@@ -92,6 +92,8 @@ interface RoutesHost : Say {
     fun routeSavedPlan(id: Long)
     /** The plan's route (null = none yet); read when a "Los geht's" waits for its line and for the ⋮ menu. */
     val route: PlannedRoute?
+    /** The plan points [route] was worked out for ([com.onpath.app.ui.plan.RoutedFor]); null while a run is going or without a route. */
+    val routedFor: List<GeoPoint>?
     /** A route run is going on. */
     val routing: Boolean
     /** The followed line is a shown track (tour code: [RoutesGoSlice.undoNewPlan] asks, the view model knows). */
@@ -359,8 +361,8 @@ class RoutesSlice(
     private class ProfileSwitch(val trackId: Long?, val from: OwnProfile, val to: Pair<Activity, Int>, val points: List<GeoPoint>)
     private var switched: ProfileSwitch? = null
 
-    /** The plan's own profile and route now: a caller that switches the profile before a take ([planFromLine], the round trip) takes it first. */
-    fun leavingNow() = OwnProfile(planRoute.activity, planRoute.sac, host.route)
+    /** The plan's own profile and route now (the route only when worked out for these points, [com.onpath.app.ui.plan.RoutedFor]): a caller that switches the profile before a take ([planFromLine], the round trip) takes it first. */
+    fun leavingNow() = OwnProfile(planRoute.activity, planRoute.sac, plan.points.toList().let { pts -> host.route?.takeIf { host.routedFor == pts } })
 
     /** [track] → a plan (routing/TrackToPlan) with [act] / [level], [parts] = its routing data; [done] true just before the plan replaces the old one, false when nothing changes. */
     fun planFromLine(track: List<GeoPoint>, parts: List<String>, act: Activity, level: Int, leaving: OwnProfile? = null, done: (Boolean) -> Unit) =
