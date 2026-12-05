@@ -64,6 +64,7 @@ class DayOpenNumbersTest : RoutesFlowBase() {
         val multiDay = MultiDaySlice(app.plan, app.planRoute, app.store, MemoryMultiDayPrefs(), object : MultiDayHost {
             override val mode: AppMode get() = app.mode
             override val route: PlannedRoute? get() = app.routeNow
+            override val routedFor: List<GeoPoint>? get() = null
             override val touring: Boolean get() = app.touring
             override val cells: MapCells get() = error("not used")
             override fun placeNameOf(p: GeoPoint): String? = null
@@ -148,5 +149,27 @@ class DayOpenNumbersTest : RoutesFlowBase() {
         assertTrue(shown.numbersKnown)
         assertEquals(com.onpath.app.routing.PlanResult.withModelTime(preview.route, Activity.HIKE, app.planRoute.planFactors(Activity.HIKE)).durationS,
             shown.durationS, 0.0)
+    }
+
+    /**
+     * Captain's review 2026-12-05: "MV-MT" on the S10 – a row of the test build of 2026-12-04 (the whole trip's "derivedKey", no day
+     * keys) whose line is the planner's thinned overview line. Never numbers along that thin line: the day sheet and the opened
+     * day's stand-in show none, as for a browser trip whose numbers are missing.
+     */
+    @Test fun aTripOfTheTestBuildsWholeTripKeyShowsNoNumbersAlongItsThinLine() {
+        val old = """{"days":2,"nights":[{"i":1}],"derivedKey":4711,"facts":[{"m":65500,"up":420,"down":380,"s":15000},{"m":60000,"up":300,"down":340,"s":14000}],"overviewLine":true}"""
+        val thin = overviewDays().flatMap { it.single() }.distinct().filterIndexed { i, _ -> i % 4 == 0 || i == 80 }
+            .map { TrackPoint(it.lat, it.lon, null) }
+        val id = db.insertTour(TourKind.PLANNED, "MV-MT", Activity.BIKE_TOURING.name, 2, listOf(thin),
+            listOf(p0, p1, p2).map { com.onpath.app.gpx.GpxWaypoint(it.lat, it.lon, null) }, uuid = "mv",
+            days = com.onpath.app.data.MultiDay.fromJson(old))
+        val app = App()
+        val pick = dayPick(app)
+        pick.open(db.getTour(id)!!); app.settle()
+        assertTrue("no km / ↑ / time in the day sheet", pick.ui!!.rows.none { it.known })
+        assertFalse("no total", pick.ui!!.routed)
+        pick.ride(1); app.settle()
+        val (_, preview) = app.standIns.single()
+        assertFalse("the plan sheet shows none until the day is routed", shownUntilRouted(app, preview, Activity.BIKE_TOURING).numbersKnown)
     }
 }

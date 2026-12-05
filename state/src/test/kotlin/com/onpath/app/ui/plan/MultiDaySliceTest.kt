@@ -206,6 +206,8 @@ class MultiDaySliceTest {
 
         // the edges' facts
         var routeNow by mutableStateOf<PlannedRoute?>(null)
+        /** [routeNow] is an older route still shown (a run is going, or it was made for other points). */
+        var oldRoute = false
         var modeNow = AppMode.PLAN
         var touringNow = false
         val names = HashMap<GeoPoint, String>()
@@ -329,6 +331,8 @@ class MultiDaySliceTest {
         val host = object : MultiDayHost {
             override val mode: AppMode get() = modeNow
             override val route: PlannedRoute? get() = routeNow
+            // the view model's check (AppViewModel.routedFor): the test's route is the run's for the plan as it is, unless [oldRoute]
+            override val routedFor: List<GeoPoint>? get() = if (oldRoute) null else plan.points.toList()
             override val touring: Boolean get() = touringNow
             override val cells: MapCells get() { if (cellsFail) throw IllegalStateException("cells not ready"); return this@App.cells }
             override fun placeNameOf(p: GeoPoint): String? = names[p]
@@ -1511,6 +1515,34 @@ class MultiDaySliceTest {
         // the phone's code carries no numbers: they pass on only through the ledger, per day
         assertNull(com.onpath.app.routing.PlanCode.decode(com.onpath.app.plansync.RouteItems.planOf(t)!!)!!.dayFacts)
         for (n in 1..9) assertNotNull("day $n", app.prepare(id, n))
+    }
+
+    /**
+     * Captain's review 2026-12-05 (rule 2): the changed day's own numbers only from a route of exactly the plan's points, fully
+     * routed, without a straight leg. Saved offline (a straight leg) or while the day's stand-in is shown: that day has none –
+     * never a straight line's numbers stored as known, never summed.
+     */
+    @Test fun aChangedDaySavedWithoutAComputedRouteHasNoNumbers() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        for ((why, shown) in listOf<Pair<String, (List<GeoPoint>) -> PlannedRoute>>(
+            "a straight leg (offline)" to { l -> PlannedRoute(listOf(PlannedLeg(l.take(2), false), PlannedLeg(l.drop(1), true)), Geo.length(l), 0.0, 0.0, 3_600.0, null) },
+            "the day's stand-in" to { l -> route(l).copy(dayStandIn = true) },
+            "an older route still shown" to { l -> route(l) },
+        )) {
+            val id = insertWorkedOutTrip()
+            val app = App().also { it.oldRoute = why.startsWith("an older") }
+            val s = app.prepare(id, 2)!!
+            val a = s.part.points.first(); val b = s.part.points.last()
+            val mid = GeoPoint((a.lat + b.lat) / 2 + 0.01, (a.lon + b.lon) / 2)
+            ui { app.open(s.standIn) }; ui { app.multiDay.followDay(s) }; app.settle()
+            ui { app.planEdit.change { add(1, mid) } }; app.settle()
+            ui { app.routeNow = shown(listOf(a, mid, b)) }
+            assertTrue(why, ui { app.multiDay.overwriteWhole("MV-MT", null) }); app.settle()
+            val t = db.getTour(id)!!
+            assertNull("$why: the changed day has no numbers", com.onpath.app.plansync.RouteItems.shownFacts(t)?.getOrNull(1))
+            assertFalse("$why: none of its own", 1 in t.days!!.ownDays)
+            assertEquals("$why: no total", 0.0, t.durationS, 0.0)
+        }
     }
 
     /** Undo before Save: the day as opened again – Save turns nothing blue, the planner's numbers all stay. */

@@ -144,7 +144,8 @@ class RouteItemsDayFactsTest {
         val damaged = md.toJson().replace("\"m\":92000", "\"m\":\"x\"")
         val back = MultiDay.fromJson(damaged)!!
         assertEquals("the days stay", md.days, back.days); assertEquals(md.nights, back.nights)
-        assertNull(back.facts); assertNull(back.dayKeys); assertFalse(back.overviewLine)
+        assertNull(back.facts); assertNull(back.dayKeys)
+        assertTrue("the line is still the planner's overview line: no numbers along it (captain's review 2026-12-05)", back.overviewLine)
         // the phone's own code never writes them (they travel only through SyncLedger.carryDerived)
         assertNull(PlanCode.decode(RouteItems.planOf(tourOf(RouteItems.planContent(item())!!))!!)!!.dayFacts)
     }
@@ -168,5 +169,23 @@ class RouteItemsDayFactsTest {
         assertEquals(changed.days, MultiDay.fromJson(changed.days!!.toJson()))
         assertTrue(RouteItems.samePlan(RouteItems.planOf(changed), RouteItems.planOf(changed.copy(days = changed.days!!.copy(routePending = false)))))
         assertFalse(changed.days!!.withoutDerived().routePending)
+    }
+
+    /**
+     * Captain's review 2026-12-05: a row the test build of 2026-12-04 wrote (the whole trip's "derivedKey", no day keys; its line
+     * the planner's thinned overview line – "MV-MT" on the S10) is an overview line WITHOUT numbers: the mark stays (never numbers
+     * along the thin line, never taken as a routed line), the numbers are none – a browser trip whose numbers are missing.
+     */
+    @Test fun aRowWithTheWholeTripsKeyIsAnOverviewLineWithoutNumbers() {
+        val old = """{"days":2,"nights":[{"i":1}],"derivedKey":4711,"facts":[{"m":65500,"up":420,"down":380,"s":15000},null],"overviewLine":true}"""
+        val d = MultiDay.fromJson(old)!!
+        assertTrue("still the planner's overview line", d.overviewLine)
+        assertNull("no numbers", d.facts); assertNull(d.dayKeys)
+        assertFalse("not a trip waiting to be routed after a phone change", d.routePending)
+        assertEquals("the mark survives a write", d, MultiDay.fromJson(d.toJson()))
+        val t = Tour(1, TourKind.PLANNED, "MV-MT", 0L, "BIKE_TOURING", 2, 0.0, 0.0, 0.0, 0.0, "done",
+            listOf(GpxWaypoint(48.1, 11.5, null), GpxWaypoint(48.8, 10.6, null), GpxWaypoint(49.2, 10.2, null)), uuid = "mv", days = d)
+        assertNull(RouteItems.browserFacts(t)); assertNull(RouteItems.shownFacts(t))
+        assertFalse("routed like a browser trip whose numbers are missing", RouteItems.browserTrip(t))
     }
 }

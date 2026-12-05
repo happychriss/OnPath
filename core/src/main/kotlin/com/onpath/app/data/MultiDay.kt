@@ -93,8 +93,9 @@ data class MultiDay(
                     fs.forEach { f -> put(f?.let { JSONObject().put("m", it.distanceM).put("up", it.ascentM).put("down", it.descentM).put("s", it.timeS) } ?: JSONObject.NULL) }
                 })
             }
-            if (overviewLine) put("overviewLine", true)
         }
+        // the line is the planner's overview line: kept with or without numbers (a test-build row of 2026-12-04 has none, [derived])
+        if (overviewLine) put("overviewLine", true)
         if (routePending) put("routePending", true)
     }.toString()
 
@@ -116,10 +117,13 @@ data class MultiDay(
 
         /**
          * The stored day numbers and their day keys; unreadable (reported) = none – the days stay, the trip is routed as before.
-         * A trip stored with the whole trip's key of 2026-12-04 ("derivedKey") reads as none.
+         * The overview mark is read on its own: a trip stored with the whole trip's key of 2026-12-04 ("derivedKey", no day keys –
+         * "MV-MT" on the S10, captain's review 2026-12-05) has no numbers, but its line IS the planner's thinned overview line –
+         * an overview line whose numbers are missing (RouteItems.browserFacts null): never numbers along it, never a routed line.
          */
         private fun derived(o: JSONObject): Derived {
-            val k = o.optJSONArray("dayKeys") ?: return Derived()
+            val overview = o.optBoolean("overviewLine", false)
+            val k = o.optJSONArray("dayKeys") ?: return Derived(overview = overview)
             return try {
                 val keys = (0 until k.length()).map { k.getLong(it) }
                 val own = o.optJSONArray("ownDays")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }.orEmpty()
@@ -128,9 +132,9 @@ data class MultiDay(
                         if (a.isNull(i)) null else a.getJSONObject(i).let { DayFacts(it.getInt("m"), it.getInt("up"), it.getInt("down"), it.getInt("s")) }
                     }
                 }
-                Derived(facts, keys, own, o.optBoolean("overviewLine", false))
+                Derived(facts, keys, own, overview)
             } catch (e: Exception) {
-                Problems.warn("db", "Stored day numbers of a multi-day route unreadable – the trip goes without them", e); Derived()
+                Problems.warn("db", "Stored day numbers of a multi-day route unreadable – the trip goes without them", e); Derived(overview = overview)
             }
         }
 

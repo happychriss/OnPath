@@ -18,6 +18,9 @@ import com.onpath.app.ui.TourMapAreas
 class AppMultiDayHost(private val vm: AppViewModel, private val mapData: () -> MapDataFlow) : MultiDayHost {
     override val mode: AppMode get() = vm.tourSession.mode
     override val route: PlannedRoute? get() = vm.route
+    // the last result while no run is going and it is still the shown route (as AppViewModel.planGaps checks it); else none
+    override val routedFor: List<GeoPoint>? get() = vm.route?.takeIf { !vm.planRun.routing }?.let { r ->
+        vm.planResult?.takeIf { it.route.snapped === r.snapped && it.route.skipped === r.skipped }?.points }
     override val touring: Boolean get() = vm.recState.value != null
     override val cells: MapCells get() = vm.cells
     override fun placeNameOf(p: GeoPoint): String? = vm.searchFlow.stopName(p)

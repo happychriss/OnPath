@@ -45,6 +45,11 @@ interface MultiDayHost {
     val mode: AppMode
     /** The plan's route (the run's result; null = none yet). */
     val route: PlannedRoute?
+    /**
+     * The plan points [route] was computed for – the last run's result while no run is going; null = none (routing, a stand-in,
+     * an older route still shown). The changed day's own numbers count only for a route of exactly the plan's points ([ownDayLine]).
+     */
+    val routedFor: List<GeoPoint>?
     /** A tour records (the service has a state). */
     val touring: Boolean
     /** The map areas ([MapCells.tourCells] kept after a restart, [MapCells.unmetered]); the app's lazy, first read where the old code read it. */
@@ -369,6 +374,9 @@ class MultiDaySlice(
         val act = c.whole.activity; val level = c.whole.sac; val f = planRoute.planFactors(act)
         val routedDay = route?.points?.takeIf { it.size >= 2 }
         val dayLine = routedDay ?: pts
+        // its own numbers only from a computed route of exactly these points (rule 2, captain's review 2026-12-05)
+        val ownLine = ownDayLine(route, host.routedFor, pts)
+        if (routedDay != null && ownLine == null) Problems.info("plan", "Multi-day tour saved with day ${c.part.first} not fully routed for its points – that day has no numbers")
         scope.launchSafe("app", "saveWholeTour") {
             try {
                 var pendingRoute = false
@@ -397,7 +405,7 @@ class MultiDaySlice(
                         // (never synced). No day left with numbers: the one fallback – routed whole in the background
                         val carried = kept?.days?.let { kd ->
                             codeOf(w)?.let(com.onpath.app.routing.PlanCode::dayKeys)?.let { keys ->
-                                com.onpath.app.plansync.RouteItems.carryFacts(kd, keys, k, routedDay?.let { dayFacts(it, act, f) })?.let { (facts, own) ->
+                                com.onpath.app.plansync.RouteItems.carryFacts(kd, keys, k, ownLine?.let { dayFacts(it, act, f) })?.let { (facts, own) ->
                                     days.copy(facts = facts, dayKeys = keys, ownDays = own, overviewLine = true)
                                 }
                             }
@@ -436,6 +444,15 @@ class MultiDaySlice(
         }
         return true
     }
+
+    /**
+     * The line of the changed day whose numbers are the phone's own (rule 2, captain's review 2026-12-05): [r] only when it was
+     * computed for exactly the plan's points [pts] ([routedFor]), is fully routed and has no straight leg (as the plan sheet's
+     * numbers, PlanUi.numbers) and is no stand-in; else null – the day has none. Pure.
+     */
+    internal fun ownDayLine(r: PlannedRoute?, routedFor: List<GeoPoint>?, pts: List<GeoPoint>): List<GeoPoint>? =
+        r?.takeIf { routedFor != null && routedFor == pts && it.numbersKnown && !it.dayStandIn && it.legs.isNotEmpty() &&
+            it.legs.none { l -> l.straight } && it.notWorkedOut.isEmpty() }?.points?.takeIf { it.size >= 2 }
 
     /** The phone's own numbers of its routed day [line] (shown for the changed day, never synced). */
     private fun dayFacts(line: List<GeoPoint>, act: com.onpath.app.routing.Activity, f: com.onpath.app.time.Factors): com.onpath.app.routing.DayFacts? = try {
