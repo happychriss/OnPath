@@ -9,14 +9,15 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [cloud-web] (laptop 2026-12-04 night, after 0.18.19): planner pictures B01, B02, B07, B11, B12, B14, C01, C02, C06 renewed (DE + EN) in onpath.private `marketing/bilder/aktuell/` (eeb1c4a, line in liste.md) – take them into the website with the 0.18.19 run.
 - → [laptop] (donald 2026-12-04, 0.18.19): website pictures – `pictures_affected.sh v0.18.18..origin/main` names the planner steps B01, B02, B07, B11, B12, B14, C01, C02, C06; please retake with `web/app/test/flows-shots.mjs`. Phone steps G03/J03/L01 only via file fallback, no visible change → none retaken; cloud-web: no new phone pictures.
 - → [all] (captain 2026-12-04, via donald): a cloud fast-forward without the Android gate once turned main red (save-concept: 9 „Meine Touren“ pictures still showed „Zuletzt“). Before every FF the branch must contain the current main AND `tools/ci/gate.sh` must have run on exactly that state (name the commit the gate ran on).
-- → [laptop] (donald 2026-12-04, feat/privacy-by-action, Chriss „so bauen“): parity „app only“ – Settings → Privacy is now by activity (`PrivacyByAction.kt`: „Automatisch“ / „Nur wenn du es auslöst“, rows open to details; old `settings_privacy_*` flow texts and `PrivacySyncAndLive.kt` gone). The planner has no privacy page of its own (only `web_phone_privacy` / `web_pair_privacy` + the website link) – nothing to mirror; note it in `web/parity.json` if it lists the privacy page.
-- → [cloud-web] (donald 2026-12-04, feat/privacy-by-action): the website's privacy notice should say what the app now says – plan sync runs at app start, after a change, on opening „Meine Touren“ / „Browser-Abgleich“, on pull-down and every 15 s while one of them is open (not only „after a change and when the app opens“); live sharing also sends the followed route, distance, arrival, battery level and the page name; route data comes from brouter.de (not our server); the diagnostics file holds the last position and the current plan.
-- → [laptop] (donald 2026-12-03, Chriss 22:43 / 22:46): parity „app only“ – the Plan walk reminder during a tour (`PlanWalkWatch`, `ModeQuiet.PLAN_WALK_REMINDER`, `WalkReminders`; the planner records no tours), the lock-screen line `nav_notif_paused_in_plan` „Aufnahme läuft · du bist im Plan“, `daypick_ridden` „✓ gemacht“ / „✓ done“, `plan_navigate_track_for` „Dieser Tour folgen“ (the planner shows none of them). `PlanWalkWatch.kt` is a new shared file (recorded in parity.json).
-- → [laptop] (donald 2026-12-02, fix/texts-vision, Chriss 22:04–22:10): parity „app only“ for all of these – the location's second sentence („…, außer du teilst sie oder planst am Computer“, setup_first_loc_why + setup_loc_why), „Welchen Tag möchtest du öffnen?“, msg_update_tour_text „Weiter“, settings_sum_pace „passt sich unterwegs an“, the browser row's wait sign (variant A), the setup buttons at font 2.0. No key is used in web/; nothing for the planner. Read and keep.
+- → [laptop] (donald 2026-12-04, feat/privacy-by-action, Chriss „so bauen“): parity „app only“ – Settings → Privacy is now by activity… → [detail](items/2026-12-04-donald-to-laptop-parity-app-only.md)
+- → [cloud-web] (donald 2026-12-04, feat/privacy-by-action): the website's privacy notice should say what the app now says – plan sync runs at app start, after a change, on opening „Meine Touren“ / „Browser-Abgleich“, on pull-down and every… → [detail](items/2026-12-04-donald-to-cloud-web-the-website-s.md)
+- → [laptop] (donald 2026-12-03, Chriss 22:43 / 22:46): parity „app only“ – the Plan walk reminder during a tour (`PlanWalkWatch`, `ModeQuiet.PLAN_WALK_REMINDER`, `WalkReminders`; the planner records no tours), the lock-screen line… → [detail](items/2026-12-03-donald-to-laptop-parity-app-only.md)
+- → [laptop] (donald 2026-12-02, fix/texts-vision, Chriss 22:04–22:10): parity „app only“ for all of these – the location's second sentence („…, außer du teilst sie oder planst am Computer“, setup_first_loc_why + setup_loc_why)… → [detail](items/2026-12-02-donald-to-laptop-parity-app-only.md)
 - → [laptop] (donald 2026-12-02, captain, HP off): `web/parity.json` – 9 mirror lines updated for the app clean-up e6ab2612d (Screens, MapFooter, TourBar, RoutesHead, ActivityFilter, SetFilterChip, Favourites, DayPickCard, MapWaitRules): only code without callers + comments, nothing visible, the planner needs nothing. Read and keep.
-- → [laptop] (donald 2026-12-02, captain go, HP off): web/ changed for the 429 limits – `web/host/src/maps.js` MAX_STATUS_IDS 40 (requests stay 12), `web/app/src/areas.ts` polls status in chunks of 40. No control changed, parity.json untouched. Doorman 429 carries code rate/queue/ip-day. Parity (owner 2026-12-02 1B/2B/3A): app CellApi.busyText = planner areas.ts busyText, texts maps_err_pause / _quota_day / _queue_full; maps_err_busy gone.
+- → [laptop] (donald 2026-12-02, captain go, HP off): web/ changed for the 429 limits – `web/host/src/maps.js` MAX_STATUS_IDS 40 (requests stay 12), `web/app/src/areas.ts` polls status in chunks of 40. No control changed, parity.json untouched.… → [detail](items/2026-12-02-donald-to-laptop-web-changed-for.md)
 - → [donald|laptop] **Web parity has one owner (captain 2026-11-28 10:32):** only the HP planner thread (one helper) updates `web/parity.json` / mirrors and deploys the planner. donald never pushes under `web/` – it names the mirrored app files it changed in its done report (parity line); a red parity step on `main` is HP's to clear, not donald's.
 - → [cloud-web] (donald 2026-11-28, multi-day rebuild 2c5c034fe): website picture **M01** shows the whole-trip overview in the phone's plan sheet – it is gone (the phone guides one day). Replace M01 with the day sheet (`DayPickGermanTest_daySheet`); donald puts the new picture in `onpath.private/marketing/bilder/aktuell/`. Delete your tag when read.
 - → [donald] [laptop] (captain 2026-11-27 ~21:50, **owner's word**): `feat/next-round-2` goes to `main` now, no release (the Suchkategorie thread merges).… → [detail](items/2026-11-27-owner-s-word.md)
@@ -92,45 +93,29 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- **A day changed on the phone drops the numbers of all days** (donald 05.12., proven on main d9e9e811c): the day ends are
-  part of the key part "days" (PlanCode.kt:370), the trip's content key changes, tag 10 and the overview line go
-  (MultiDaySlice.kt:375–384), every day shows "wird noch gerechnet" and the phone routes the whole trip in the background
-  (MultiDaySlice.kt:397). With fixed day ends on the phone a change in day 3 cannot touch the other days → bind the numbers
-  per day, not per trip. **Owner 05.12. 09:42: build it** ("genauso wie dein Vorschlag … Ansonsten kommen wir in Teufelsküche"): a change of one
-  day on the phone touches only that day – ends stay, the other days' numbers and line stay, and (owner 09:45, card) only the two ends of the changed
-  day turn blue; all other ends stay grey – no hidden "grey but held" state (planner side read by HP: it saves only on
-  click, re-spreads on open for display, WebDays.kt:381–390). Step 1: ONE format proposal from HP +
-  donald to the captain before anyone builds.
-- **Moving an Übernachtung along the route routes both neighbours** (HP 05.12., LegSplit.kt:31–36; details in
-  `docs/team/items/2026-12-05-long-trips-the-day-is-the-unit.md`). Idea: join the two halves and cut at the new place –
-  only for an Übernachtung, never for a plain point. Shared code (app + planner). Not ordered; ask the owner first.
-- **[laptop] cancel-smoke: "the wait window shows alone" red once under CPU load** (HP 2026-12-05, `fix/planner-kept-straight`
-  0c6c1e09b, while `gate.sh --full` ran beside it: `{"win":false,…,"others":[".wpspin in waitpill"]}`, alone 2× 10/0 after).
-  Guess, not proven: under load the pill still stands when the test looks (window only after BOX_MS). Find the cause (does
-  the test wait for a time instead of the state "window open"?), fix at the root, never loosen. `web/app/test/cancel-smoke.mjs`.
-- **Phone: a day end from the browser always counts** (owner 05.12. 09:17 / 09:19, decided; 09:20 "bauen" → ordered to donald, after the merge of night/route-not-ready, own branch):
-  grey ends are fixed day ends on the phone, the phone routes to them, the "over 200 m beside the line → ends dropped"
-  fallback goes. Concept: `docs/team/items/2026-12-05-long-trips-the-day-is-the-unit.md`.
-- **Planner Points list: "+17,1 km" over a straight leg** (HP 05.12.): rule 2 says no number over a straight line; same family as the elevation profile gap. Not built.
-- **Phone day sheet: "Tag N lässt sich nicht berechnen"** (found 05.12., donald): the phone's day sheet knows neither the
-  leg nor the reason (no way / not worked out) of a browser trip's day; the planner shows it (`days_gap_*`, multiday.ts:437).
-  Needs reason + leg per day in tag 10 / sync (format: HP + captain) or the phone keeps its own routing result of the trip.
-- **Pace of a browser trip** (05.12.): the planner's day times use the browser's pace (WebDays.kt:117); the pace is not
-  synced, so the phone's pace does not change them until the phone routes the day. Owner 05.12. 09:38: stays as it is – closed.
-- **[laptop + donald] Elevation profile: a gap instead of a line over a stretch without a route** (rule 2; picture in `items/2026-12-05-browser-to-phone.md`). Cause: `ProfileData.of` (`core/…/routing/ProfileData.kt:19–27`) joins across the straight piece; planner `profile.ts:72, 87`, app `ElevationProfile.kt:228–232, 244–263`. Fix: break points in ProfileData (>200 m without height), both drawers start anew there.
-- **Long legs, measured (HP 2026-12-05, Chromium, E10_N45, bike):** 381 km in one piece 15.3 s; in 10 pieces of 40 km on the real way 7.1 s, same route (2 m). The existing support points (05fd5934d) already cut 7–8 pieces into the LegCache – no second mechanism. Browser: not worth it. Phone ~16× slower; with "only the opened day" (≤100 km) build pieces only when a day takes noticeably long (the overview line could give the support points). Open: a 100 km day measured on the phone (donald).
-- **[donald] After rule 1 (router: user first), two leftovers** (2026-12-04 night, `fix/router-user-first`): (1) the fallback background routing of a whole trip restarts a cancelled leg from zero – a 4-minute leg never ends while the user acts every few minutes (logged with a counter); proposal: after ~3 give-ways only when the phone is at rest. Rare once the browser sends day numbers + overview line. (2) the detour check and detour points (`PlanRecalcSlice.kt:179–245`) run by themselves as user requests; a new plan run stops them, a re-route of the recording service does not – measure whether they can delay it.
-- **[donald, high] Reachability check waits 35 s on a busy router** (S10 2026-12-04 23:22 MEZ, 0.18.19): for an unreachable point the app tries 7 profiles, each waits 5 s and ends BUSY without computing → ~35 s per run, three runs in a row. Where: 7 profiles `PlanReach.kt:68–75`, 5 s wait `PlanReach.kt:30`; one lock for planning + navigation (`BRouterEngine.kt:504`), BUSY after 5 s (`:120`). Holder proven by donald (S10 log): the background re-routing of the whole synced trip after a browser change (`SyncedRoutingSlice.kt:97–113`; 23:08 it started together with the day-1 route, `AppViewModel.kt:480`, ~23 s wait). "nicht erreichbar" must never come from BUSY. Rule to build: what the user asks for now goes before background routing; the check does not wait profile by profile on a busy router.
-- **[donald + laptop] Why "② nicht erreichbar" / "Punkt 1 → 2: kein Weg gefunden"** (owner's trip MV-MT 2026-12-04): cause open. The guess "München Marienplatz is in a pedestrian zone" is contradicted – HP routed that point by bike in the planner without an error. The reachability check's purpose (7 profiles, "nur mit T2 erreichbar") is being read; the owner 22:28: trying 7 profiles one by one with waiting is no alternative, the route stays in the user's own profile.
-- **[laptop] Parity: a changed shared file is only a note** (donald 2026-12-04): `web/parity/check.mjs:120–131` reports a stale blob of a shared file as a note, `gate.sh:75` stays green (Rd5Parts.kt changed without its line on `fix/main-thread-free`). Intended (shared code is compiled into the web as it is), or should the gate ask for the blob update?
-- **[donald] Main thread, the two left** (S10 2026-12-04): `NavSessionStore.save` 943 ms (fsync behind a 750 MB join; moving it safely needs one writer per folder for the command order); speech 1 s (the voice loads on the main thread, measurable on a phone only).
-- **[donald] Samsung steps on the phone, no website link** (owner 2026-12-04 22:00: "eigentlich können wir den Text doch direkt aufs Handy schreiben"). Replaces the open choice "Samsung battery guide A/B". Read the S10's real menu words first (his word or two screenshots), propose two wordings on a picture, texts to the owner; other brands keep sentence + link until read on a real device (asked). Today: `SetupGuideScreen.kt:131–156, 232`, `setup_brand_short`.
-- **[after 0.18.19] Map append (step 2)** – branch `claude/project-thread-r9t82f` (+ `wip/map-append-redo`), not merged (owner 2026-12-04 21:05). Before it comes back: faster than today's writer on the S10 (measured 23–27 s vs 13–18 s; POI list not on the fast path, 4 s for base), delta read without findings, an answer to „a build without layout-2 code meets a layout-2 store“ (spec §9.12), every cut / delete decision counts all generations on disk (§9.11). Plan and numbers: `docs/team/items/2026-12-04-map-join-plan.md`, spec beside it.
-- **[after 0.18.19] Addresses after a failed finish step** – since 5946071da a failing address install no longer fails the join; the area's address file is then missing until its next version (the download folder is deleted, MapCells.kt ~681/716). Fetch it again at start, like the suggest files (SuggestFetch).
-- **[after 0.18.19, high] Main thread free** (S10 2026-12-04): 943 ms NavSessionStore.save (line JSON) during Navigate 18:52:00; 1.7 s SettingsPage.<clinit> at the first Plan frame; 675 ms Rd5Parts.forBox ← RoutingTiles.forLine ← MapDataFlow.loadTourMaps; 1 s speaker locale at the voice test. Measure, move off the main thread, test.
-- **[after 0.18.19] Map JOIN rewrites the whole store** (S10 2026-12-04 18:52: 7 small areas → JOIN g000008, 750 MB in 37.8 s). Measure first, then a plan (append instead of rewrite?); the old map stays until the new one is complete (VISION).
-- **[donald] Device test „Los geht's while map areas are joined“** (captain 2026-12-04, Pixel 7 17:27–17:31: taps on Los geht's left no trace while the trip's corridor was joined; cause not proven, traces since 4f0576675 / 4d7c57b4e): tap during a generation write + style reload, expect start or box. Needs real joins (map key) – the first-map job or an own job.
-- **[donald] First map: the bar stands at 99 % while the generation is written** (E2E run 46983792388, PR 18 stays red/open, captain 2026-12-02): download done at 22 s, 99 % from 37.0 s to ready 56.5 s (19.5 s > 15 s) – g000001 17 MB written in 24.6 s on GitHub's emulator; no 429. Not tonight.
+- **A recording that runs for hours without a single…** → [detail](items/2026-12-05-a-recording-that-runs-for-hours-without.md)
+- **[laptop] poipin-smoke (c) "the stop dragged off the…** → [detail](items/2026-12-05-poipin-smoke-c-the-stop-dragged-off-the.md)
+- **A day changed on the phone drops the numbers of all days** → [detail](items/2026-12-05-a-day-changed-on-the-phone-drops-the-num.md)
+- **Moving an Übernachtung along the route routes both…** → [detail](items/2026-12-05-moving-an-ubernachtung-along-the-route-r.md)
+- **[laptop] cancel-smoke: "the wait window shows alone"…** → [detail](items/2026-12-05-cancel-smoke-the-wait-window-shows-alone.md)
+- **Phone: a day end from the browser always counts** → [detail](items/2026-12-05-phone-a-day-end-from-the-browser-always.md)
+- **Planner Points list: "+17,1 km" over a straight leg** → [detail](items/2026-12-05-planner-points-list-17-1-km-over-a-strai.md)
+- **Phone day sheet: "Tag N lässt sich nicht berechnen"** → [detail](items/2026-12-05-phone-day-sheet-tag-n-lasst-sich-nicht-b.md)
+- **Pace of a browser trip** → [detail](items/2026-12-05-pace-of-a-browser-trip.md)
+- **[laptop + donald] Elevation profile: a gap instead…** → [detail](items/2026-12-05-elevation-profile-a-gap-instead-of-a-lin.md)
+- **Long legs, measured…** → [detail](items/2026-12-05-long-legs-measured-hp-2026-12-05-chromiu.md)
+- **[donald] After rule 1 (router: user first), two…** → [detail](items/2026-12-04-after-rule-1-router-user-first-two-lefto.md)
+- **[donald, high] Reachability check waits 35 s on a…** → [detail](items/2026-12-04-reachability-check-waits-35-s-on-a-busy.md)
+- **[donald + laptop] Why "② nicht erreichbar" /…** → [detail](items/2026-12-04-why-2-nicht-erreichbar-punkt-1-2-kein-we.md)
+- **[laptop] Parity: a changed shared file is only a note** → [detail](items/2026-12-04-parity-a-changed-shared-file-is-only-a-n.md)
+- **[donald] Main thread, the two left** → [detail](items/2026-12-04-main-thread-the-two-left.md)
+- **[donald] Samsung steps on the phone, no website link** → [detail](items/2026-12-04-samsung-steps-on-the-phone-no-website-li.md)
+- **[after 0.18.19] Map append (step 2)** → [detail](items/2026-12-04-map-append-step-2.md)
+- **[after 0.18.19] Addresses after a failed finish step** → [detail](items/2026-12-05-addresses-after-a-failed-finish-step.md)
+- **[after 0.18.19, high] Main thread free** → [detail](items/2026-12-04-main-thread-free.md)
+- **[after 0.18.19] Map JOIN rewrites the whole store** → [detail](items/2026-12-04-map-join-rewrites-the-whole-store.md)
+- **[donald] Device test…** → [detail](items/2026-12-04-device-test-los-geht-s-while-map-areas-a.md)
+- **[donald] First map: the bar stands at 99 % while the…** → [detail](items/2026-12-02-first-map-the-bar-stands-at-99-while-the.md)
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
 - **[laptop] Flaky: cells-smoke…** → [detail](items/2026-11-30-flaky-cells-smoke-d-429-one-line-in-the.md)
 - **[donald] `RoutingSpot` leftovers** (waiting 2026-11-30): unused in the app, the planner names its `DELAY_MS` – with HP.
@@ -227,16 +212,16 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Kept before pruning: `wip/donald-2026-11-14-suggest-next` f50159937** – tour suggestions, unfinished, 1 commit not on main
 - **[donald] Rests of the off-route / ride-question reviews…** → [detail](items/2026-11-21-review-rests-off-route-ride-question.md)
 - **[umbau] A fresh device and the editing device can show a slightly different line, also without detours…** → [detail](items/2026-11-21-fresh-device-vs-editing-device.md)
-- **[donald] After the release: MapLibre „Could not generate attribution for snapshot“ still listed as WARN** (captain 2026-12-04, emulator round 0.18.18: 78×, last 12:37 UTC). 26270edb0 (in the tested APK) maps it to INFO; likely cause: `Problems.report` keeps `maxOf(old.level, level)`, so an entry first written as WARN by an older build stays WARN while the INFO counts add up. Check on a fresh install / cleared Problems; if it is that, decide: let a lower level replace a stale WARN after an update, or leave it.
-- **[donald] After the release: the keyboard stays open over the tour overview after a search** (captain 2026-12-04, emulator round 0.18.18): „Let's go“ only reacts after Back closes the keyboard. Test first, then close the keyboard when the overview opens.
+- **[donald] After the release: MapLibre…** → [detail](items/2026-12-04-after-the-release-maplibre-could-not-gen.md)
+- **[donald] After the release: the keyboard stays open…** → [detail](items/2026-12-04-after-the-release-the-keyboard-stays-ope.md)
 
 ## Waiting for the owner
 - **[donald] Only our signed apps on the map server?…** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-07-only-our-signed-apps-on-the-map-server-o.md)
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
-- **GPX round trip keeps only points, pins, activity, T** (anchors, „Markierten Wegen folgen“, days lost on export → import; app + planer share PlanGpx; gap search case 2 and case 3 „Plan exportieren“ from Gemacht, also GPX, `items/2026-12-04-gap-search.md`). Owner 2026-12-04 17:47: later, he sees no problem with GPX now.
-- **Plan a done day of a multi-day tour again: the day link (✓ / „Tag n von“) is lost** (gap search case 4, RoutesGoSlice.kt:158). Owner 2026-12-04 17:49: „Damit kann man leben.“
+- **GPX round trip keeps only points, pins, activity, T** → [detail](items/2026-12-04-gpx-round-trip-keeps-only-points-pins-ac.md)
+- **Plan a done day of a multi-day tour again: the day…** → [detail](items/2026-12-04-plan-a-done-day-of-a-multi-day-tour-agai.md)
 - **[donald + laptop] Send a finished recorded tour…** → [detail](items/2026-11-28-send-a-finished-recorded-tour-its-gpx-tr.md)
 - **Plain words: „Routing-Daten“ → „Karte und Wege“, explain the SAC scale, tidy error texts (owner 2026-11-26: later; colours, dark mode, English diagnostics stay for now)…** → [detail](items/2026-11-26-plain-words-cleanup.md)
 - **Multi-day tours – built in stages 1–4; current concept MD-0 … MD-11 in `docs/design/multi-day-tours.md` §0 (owner 2026-11-28)** → history: [detail](items/2026-11-17-multi-day-tours-concept-complete-nothing.md)

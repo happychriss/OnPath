@@ -367,6 +367,17 @@ change of one day on the phone touches only that day; only that day's two ends t
 ONE format (tag 10 format 2, field 12 format 2, no second tag), the phone still writes no day numbers. Build not yet
 released: waits for HP's half of the format proposal.
 
+**State 05.12. 10:25 UTC (captain):** main code = `310f9b3b5` (night state, main-thread-free, wait box two steps,
+address-refetch, smoke-races, flows-shots-b14). **Planner live on `310f9b3b5`** (HP, web.yml run 47508985194 green, deploy
+released by the owner in the HP thread; live: a 3-day trip saved, tag 10 + field 12 read, hint red). S10: the test build
+of main is built but not installed – `device.sh` refuses while a recording runs (active since 04.12. 22:25 UTC, 0 points);
+the owner is asked in the donald thread. USA run measured: `docs/team/items/2026-12-05-usa-first-trip.md` (34 min for 10
+areas; the owner asks to speed building up – captain's four ways are with him, nothing ordered). Test review (thread on
+another model): `/mnt/project-files/tests-2026-12-05/tests-auf-das-wesentliche.md`; owner 10:23: first the fakes, then flow 1,
+then deleting → ordered to HP (branch `test/real-life-fakes`, test code only). donald builds: night-place-holds, then
+day-keys on top; app side of "konnte nicht berechnet werden". The backlog was over its cap through the captain's entries
+(47 kB) and failed HP's gate once – slimmed to 37.9 kB.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |

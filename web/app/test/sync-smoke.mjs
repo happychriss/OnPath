@@ -716,7 +716,9 @@ const warnR = await R.evaluate(() => ({ shown: !document.getElementById('unpairU
 check(warnR.shown && /^\d+ tours? (is|are) not on the phone yet and would be lost\. Tap again to delete\.$/.test(warnR.text) && warnR.paired,
   `„Also delete“ with an unsent tour: the number first, still paired, nothing deleted (${JSON.stringify(warnR)})`);
 await R.click('#unpairGo');
-await R.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
+// unpair() stops the sync first (paired is false at once), then empties this browser and says the line – wait for the line
+// (run 47429446669 read the status between the two: „line“ was still empty)
+await R.waitForFunction(() => !window.__sync.status.paired && window.__sync.status.message.startsWith('Disconnected.'), null, { timeout: 30_000 }).catch(() => {});
 await R.click('#closePhone').catch(() => {});
 const wiped = await R.evaluate(async () => ({ tours: (await window.__sync.list()).length, line: window.__sync.status.message }));
 await R.waitForTimeout(500); // the page empties the map, then Zuletzt (sync.onWipe)

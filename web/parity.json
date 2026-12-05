@@ -3982,6 +3982,10 @@
       "blob": "99f65a06ed5734062e8f4b51d55095ab663ff91b",
       "perf": []
     },
+    "core/src/main/kotlin/com/onpath/app/cells/AddressFetch.kt": {
+      "blob": "64e58cecc0b90aa658a17742f611e13dd847cc89",
+      "perf": []
+    },
     "core/src/main/kotlin/com/onpath/app/routing/RouterGate.kt": {
       "blob": "fefb3aa73b9333c9550d384529537a739637e7af",
       "perf": [
