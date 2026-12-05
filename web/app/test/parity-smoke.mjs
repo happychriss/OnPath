@@ -336,7 +336,10 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
     await page.click('#closePlans');
     check(head.state === 'dark' && /changed, not saved/.test(line) && !tags.includes('Saved'),
       `another activity is a change (Chriss 2026-12-02 21:55): Save dark, "${line.trim()}", Entwurf tags ${JSON.stringify(tags)} (${JSON.stringify(head)})`);
+    // Save stores the route only once its new line has settled (settledForSave): on a slow runner the route with the other
+    // activity takes longer than the old fixed 10 s (release run 47431297514) – wait for the saved state, not a time
     await page.click('#menuSavePlan'); await answerSave(null); // the overwrite's name dialog, name kept
+    await page.waitForFunction(() => document.body.dataset.planning !== '1' && document.getElementById('menuSavePlan').dataset.state === 'done', null, { timeout: 120_000 }).catch(() => {});
     for (let i = 0; i < 40 && (await stored()) === plan0; i++) await page.waitForTimeout(250);
     check((await stored()) !== plan0 && (await saveHead()).state === 'done' && JSON.stringify(await savedTitles()) === '["Test loop"]',
       'a click on Save still saves the route with its new activity (overwrites "Test loop", as the app)');
@@ -345,6 +348,7 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
     await page.click(was.act === 'HIKE' ? `#activityMenu [data-sac="${was.sac}"]` : `#activityMenu [data-act=${was.act}]`);
     await page.waitForTimeout(500);
     await page.click('#menuSavePlan'); await answerSave(null);
+    await page.waitForFunction(() => document.body.dataset.planning !== '1' && document.getElementById('menuSavePlan').dataset.state === 'done', null, { timeout: 120_000 }).catch(() => {});
     for (let i = 0; i < 40 && (await stored()) !== plan0; i++) await page.waitForTimeout(250);
     check((await stored()) === plan0, 'back to the first activity and saved: the stored plan as before');
   }
