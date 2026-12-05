@@ -1017,3 +1017,85 @@ test("stock: never while someone waits for a map – the waiting cell gets the r
   assert.equal((await pump(env, cfg, NIGHT + 60_000, g)).stock, undefined, "a waiting cell building: no stock");
   assert.equal(stockRuns(g).length, 0);
 });
+
+// ------------------------------------------------------------------------------------------------ why a cell waits
+// A queued cell no build starts for because of a limit says why (`wait`) and, where known, when it goes on (`retry_at`,
+// ISO like the 429 ip-day): "hour" (MAX_EXEC_PER_HOUR), "day" (MAX_EXEC_PER_DAY, the cost guard), "off" (BUILDS_ENABLED
+// false). Only added fields: state / position / eta_s stay; at "day" and "off" no invented eta_s.
+const HOUR = 3_600_000;
+
+test("wait: no limit reached → no wait field, the status as before (id, state, position, eta_s)", async () => {
+  const env = testEnv();
+  const cfg = config(env);
+  await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, NOW);
+  const s = await statusFor(env, cfg, [MERAN], 2, NOW + 1000);
+  assert.deepEqual(Object.keys(s.cells[0]), ["id", "state", "position", "eta_s"]);
+  assert.equal(s.cells[0].state, "queued");
+  assert.equal(typeof s.cells[0].eta_s, "number");
+  assert.equal(s.poll_s, 15);
+});
+
+test("wait: hourly limit reached → wait \"hour\", retry_at = when the oldest start of the hour drops out; eta_s stays", async () => {
+  const env = testEnv({ MAX_EXEC_PER_HOUR: "1" });
+  const cfg = config(env);
+  const g = fakeGoogle();
+  await requestCells(env, cfg, { cells: [MERAN, BOZEN], reason: "point" }, NOW);
+  const r = await pump(env, cfg, NOW + 1000, g); // MERAN starts (4 slots, one cell each), BOZEN hits the hourly limit
+  assert.equal(r.running, 1);
+  const s = await statusFor(env, cfg, [MERAN, BOZEN], 2, NOW + 2000);
+  assert.equal(s.cells[0].state, "building");
+  assert.equal(s.cells[0].wait, undefined); // a running build waits for nothing
+  const b = s.cells[1];
+  assert.equal(b.state, "queued");
+  assert.equal(b.wait, "hour");
+  assert.equal(b.retry_at, new Date(NOW + 1000 + HOUR).toISOString());
+  assert.equal(typeof b.eta_s, "number"); // eta.js counts the hourly limit in: a real estimate
+  assert.ok(b.eta_s >= HOUR / 1000 - 2, String(b.eta_s));
+  // the request's answer says the same
+  const again = await requestCells(env, cfg, { cells: [BOZEN], reason: "point" }, NOW + 3000);
+  assert.equal(again.cells[0].wait, "hour");
+});
+
+test("wait: daily cost guard reached → wait \"day\", retry_at = when the 24-h window has room; no eta_s", async () => {
+  const env = testEnv({ MAX_EXEC_PER_DAY: "1" });
+  const cfg = config(env);
+  const g = fakeGoogle();
+  const early = NOW - 23 * HOUR;
+  await requestCells(env, cfg, { cells: ["10-600-300"], reason: "point" }, early);
+  await pump(env, cfg, early, g);
+  await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, NOW);
+  assert.equal((await pump(env, cfg, NOW + 1000, g)).guard, true);
+  const c = (await statusFor(env, cfg, [MERAN], 2, NOW + 2000)).cells[0];
+  assert.equal(c.state, "queued");
+  assert.equal(c.wait, "day");
+  assert.equal(c.retry_at, new Date(early + 24 * HOUR).toISOString());
+  assert.equal("eta_s" in c, false); // never an invented number
+  assert.equal(typeof c.position, "number");
+});
+
+test("wait: builds switched off → wait \"off\", no retry_at, no eta_s", async () => {
+  const env = testEnv({ BUILDS_ENABLED: "false" });
+  const cfg = config(env);
+  const c = (await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, NOW)).cells[0];
+  assert.equal(c.state, "queued");
+  assert.equal(c.wait, "off");
+  assert.equal("retry_at" in c, false);
+  assert.equal("eta_s" in c, false);
+});
+
+test("wait: a background cell hits its smaller budget (the last starts are kept for someone waiting) → \"hour\"", async () => {
+  const env = testEnv({ MAX_EXEC_PER_HOUR: "4" }); // 4 slots: background may use 4 − min(4, 2) = 2 starts an hour
+  const cfg = config(env);
+  const g = fakeGoogle();
+  await requestCells(env, cfg, { cells: ["10-600-300", "10-601-300"], reason: "point" }, NOW);
+  await pump(env, cfg, NOW + 1000, g); // two waiting cells, one execution each
+  await requestCells(env, cfg, { cells: [MERAN], reason: "refresh" }, NOW + 2000);
+  await pump(env, cfg, NOW + 3000, g);
+  const s = await statusFor(env, cfg, [MERAN, BOZEN], 2, NOW + 4000);
+  assert.equal(s.cells[0].state, "queued");
+  assert.equal(s.cells[0].wait, "hour");
+  // someone waiting is not held by the background budget
+  await requestCells(env, cfg, { cells: [BOZEN], reason: "point" }, NOW + 5000);
+  const w = (await statusFor(env, cfg, [BOZEN], 2, NOW + 5000)).cells[0];
+  assert.equal(w.wait, undefined);
+});
