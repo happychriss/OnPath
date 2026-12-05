@@ -1,6 +1,7 @@
 package com.onpath.app.update
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -27,6 +28,19 @@ class PlayBuildTest {
         assertTrue(play, play.contains("isDebuggable = false"))
         val manifest = src("src/play/AndroidManifest.xml")
         assertTrue(manifest, Regex("""android\.permission\.REQUEST_INSTALL_PACKAGES"\s+tools:node="remove"""").containsMatchIn(manifest))
+    }
+
+    @Test fun playUsesTheProductionMapServerAndDebugStaysOnTest() {
+        val play = gradle.substringAfter("create(\"play\") {").substringBefore("\n        }\n")
+        assertTrue(play, play.contains("MAP_SERVER_ENV\", quoted(\"production\")"))
+        assertTrue(play, play.contains("onpath.mapServer.production"))
+        assertTrue(gradle.contains("mapSetting(\"onpath.mapKey.production\""))
+        assertFalse(play, play.contains("onpath.mapKey.test") || play.contains("quoted(\"test\")"))
+        val debug = gradle.substringAfter("debug {").substringBefore("\n        }\n")
+        assertTrue(debug, debug.contains("MAP_SERVER_ENV\", quoted(\"test\")"))
+        assertTrue(debug, debug.contains("onpath.mapKey.test"))
+        // a play task without the key must fail
+        assertTrue(gradle.contains("generatePlayBuildConfig") && gradle.contains("key.isBlank()"))
     }
 
     @Test fun everyUpdaterPathAsksSelfUpdate() {
