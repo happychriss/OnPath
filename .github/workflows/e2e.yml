@@ -8,8 +8,8 @@
 # emulator. Without the Release-Rundgang (that runs locally on donald before a release made there:
 # tools/ci/release_rundgang.sh, docs/release-rundgang.md). The screenshots (/sdcard/e2e) are always in the report
 # "e2e-report-<shard>". A requested test class that produced no test case fails the run.
-# The first map on a fresh install (FirstMapDownloadE2ETest) runs in its own job "first-map": the only build with the
-# TEST map key, so no other test downloads real map areas.
+# The first map on a fresh install (FirstMapDownloadE2ETest) and the newcomer path (NewcomerE2ETest) run in their own
+# job "first-map": the only build with the TEST map key, so no other test downloads real map areas.
 name: E2E
 
 on:
@@ -58,8 +58,12 @@ jobs:
 
   emulator:
     needs: changed
-    # the first-map class alone runs only in its own job below (here, without the key, it would only skip)
-    if: needs.changed.outputs.run == 'true' && inputs.tests != 'com.onpath.app.e2e.FirstMapDownloadE2ETest'
+    # the first-map classes alone run only in their own job below (here, without the key, FirstMapDownloadE2ETest would
+    # only skip and NewcomerE2ETest would fail)
+    if: >-
+      needs.changed.outputs.run == 'true' && !contains(fromJSON('["com.onpath.app.e2e.FirstMapDownloadE2ETest",
+      "com.onpath.app.e2e.NewcomerE2ETest", "com.onpath.app.e2e.NewcomerE2ETest,com.onpath.app.e2e.FirstMapDownloadE2ETest",
+      "com.onpath.app.e2e.FirstMapDownloadE2ETest,com.onpath.app.e2e.NewcomerE2ETest"]'), inputs.tests)
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -141,7 +145,7 @@ jobs:
           script: |
             adb logcat -c || true
             adb push rd5/E10_N45.rd5 /data/local/tmp/E10_N45.rd5 && adb shell chmod 644 /data/local/tmp/E10_N45.rd5 || true
-            ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true ${{ inputs.tests != '' && format('-Pandroid.testInstrumentationRunnerArguments.class={0}', inputs.tests) || format('-Pandroid.testInstrumentationRunnerArguments.notClass=com.onpath.app.e2e.ReleaseRundgang -Pandroid.testInstrumentationRunnerArguments.numShards=4 -Pandroid.testInstrumentationRunnerArguments.shardIndex={0}', matrix.shard) }} && R=0 || R=1; mkdir -p e2e-out; adb pull /sdcard/e2e e2e-out/ || true; [ $R = 0 ] || { adb logcat -d > e2e-out/logcat.txt || true; exit 1; }
+            ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true ${{ inputs.tests != '' && format('-Pandroid.testInstrumentationRunnerArguments.class={0}', inputs.tests) || format('-Pandroid.testInstrumentationRunnerArguments.notClass=com.onpath.app.e2e.ReleaseRundgang,com.onpath.app.e2e.NewcomerE2ETest -Pandroid.testInstrumentationRunnerArguments.numShards=4 -Pandroid.testInstrumentationRunnerArguments.shardIndex={0}', matrix.shard) }} && R=0 || R=1; mkdir -p e2e-out; adb pull /sdcard/e2e e2e-out/ || true; [ $R = 0 ] || { adb logcat -d > e2e-out/logcat.txt || true; exit 1; }
 
       # Guard: 0.13.3's release asked for "StartSmokeE2ETest,ReleaseRundgang", only the start test ran and the job was
       # green (docs/release-rundgang.md). Every requested class (or Class#method) must show up in the JUnit XML with at
@@ -185,9 +189,15 @@ jobs:
   # other test downloads maps (and this class skips itself there). Built with the world overview like a released APK
   # (without it a fresh install shows the missing-data screen). No routing data pushed: the app loads it itself.
   # Runs with the nightly / full run and when its class is asked for; not in release.yml's start test.
+  # With it the newcomer path (NewcomerE2ETest, Chriss 2026-12-05): a fresh install walked with real taps and Android's
+  # real permission dialog, against the TEST map server. It runs FIRST in the one test run (the class list keeps its
+  # order): Android's location grant cannot be undone inside a test, and FirstMapDownloadE2ETest grants it. Each test
+  # method wipes the app's own state itself – no pm clear here.
   first-map:
     needs: changed
-    if: needs.changed.outputs.run == 'true' && (inputs.tests == '' || contains(inputs.tests, 'FirstMapDownloadE2ETest'))
+    if: >-
+      needs.changed.outputs.run == 'true' && (inputs.tests == '' || contains(inputs.tests, 'FirstMapDownloadE2ETest') ||
+      contains(inputs.tests, 'NewcomerE2ETest'))
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -256,7 +266,7 @@ jobs:
           disable-animations: false
           script: echo "Emulator snapshot made for the cache."
 
-      - name: First map download on the emulator
+      - name: First map download + newcomer path on the emulator
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -268,25 +278,32 @@ jobs:
           disable-animations: true
           script: |
             adb logcat -c || true
-            ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true -Pandroid.testInstrumentationRunnerArguments.class=com.onpath.app.e2e.FirstMapDownloadE2ETest && R=0 || R=1; mkdir -p e2e-out; adb pull /sdcard/e2e e2e-out/ || true; adb logcat -d -s FirstMapDownloadE2E:I > e2e-out/first-map.txt || true; [ $R = 0 ] || { adb logcat -d > e2e-out/logcat.txt || true; exit 1; }
+            ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true -Pandroid.testInstrumentationRunnerArguments.class=com.onpath.app.e2e.NewcomerE2ETest,com.onpath.app.e2e.FirstMapDownloadE2ETest && R=0 || R=1; mkdir -p e2e-out; adb pull /sdcard/e2e e2e-out/ || true; adb logcat -d -s FirstMapDownloadE2E:I NewcomerE2E:I > e2e-out/first-map.txt || true; [ $R = 0 ] || { adb logcat -d > e2e-out/logcat.txt || true; exit 1; }
 
       # a skipped test case would be green without testing anything (e.g. the key did not reach the build). The Android
       # test runner writes a skip (a failed assumption) into the JUnit XML as a <failure> with AssumptionViolatedException
       # while Gradle counts it as passed – both forms count as skipped here.
-      - name: The first-map test ran and was not skipped
+      - name: The first-map tests ran and were not skipped
         run: |
           python3 - <<'PY'
           import glob, sys, xml.etree.ElementTree as ET
-          ran = skipped = 0
+          ran = {"FirstMapDownloadE2ETest": 0, "NewcomerE2ETest": 0}
+          skipped = dict.fromkeys(ran, 0)
           for f in glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True):
               for tc in ET.parse(f).getroot().iter("testcase"):
-                  if tc.get("classname", "").endswith("FirstMapDownloadE2ETest"):
-                      ran += 1
-                      if tc.find("skipped") is not None or any("AssumptionViolatedException" in (f.text or "") for f in tc.iter("failure")):
-                          skipped += 1
-          print("FirstMapDownloadE2ETest: %d test case(s), %d skipped" % (ran, skipped))
-          if ran == 0: print("::error::FirstMapDownloadE2ETest never ran"); sys.exit(1)
-          if skipped: print("::error::FirstMapDownloadE2ETest was skipped – the build had no TEST map key"); sys.exit(1)
+                  cls = tc.get("classname", "").rsplit(".", 1)[-1]
+                  if cls in ran:
+                      ran[cls] += 1
+                      skip = tc.find("skipped") is not None or any("AssumptionViolatedException" in (x.text or "") for x in tc.iter("failure"))
+                      if skip: skipped[cls] += 1
+                      failed = not skip and (tc.find("failure") is not None or tc.find("error") is not None)
+                      print("%-70s %s" % (cls + "#" + tc.get("name", ""), "skipped" if skip else "failed" if failed else "ran"))
+          bad = False
+          for cls in ran:
+              print("%s: %d test case(s), %d skipped" % (cls, ran[cls], skipped[cls]))
+              if ran[cls] == 0: print("::error::%s never ran" % cls); bad = True
+              if skipped[cls]: print("::error::%s was skipped – the build had no TEST map key" % cls); bad = True
+          if bad: sys.exit(1)
           PY
 
       - name: Test report

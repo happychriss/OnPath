@@ -7,9 +7,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import com.onpath.app.BuildConfig
 import com.onpath.app.MainActivity
+import com.onpath.app.cells.AppCells
 import com.onpath.app.cells.CellId
+import com.onpath.app.cells.MapCells
 import com.onpath.app.cells.CellState
 import com.onpath.app.cells.label
+import com.onpath.app.data.AppRouting
 import com.onpath.app.data.Geo
 import com.onpath.app.data.TourDb
 import com.onpath.app.debug.Problems
@@ -42,14 +45,18 @@ import com.onpath.strings.setup_loc_denied
 import com.onpath.strings.setup_loc_title
 import com.onpath.strings.setup_some_later_title
 import com.onpath.strings.setup_try_again
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.rules.RuleChain
 import org.junit.rules.TestRule
 import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
 import java.util.regex.Pattern
 import kotlin.concurrent.thread
 
@@ -68,15 +75,20 @@ import kotlin.concurrent.thread
  * - an EMULATOR (it wipes the app's data and the Documents/OnPath backup folder),
  * - a build with the TEST map key and the world overview (`onpath.mapKey.test`, `onpath.overviewAssets` – donald has
  *   both in ~/.gradle/gradle.properties) and internet,
- * - a fresh install before EACH test: `adb shell pm clear com.onpath.app` (Android's location grant is undone only by
- *   that; a revoke from inside the test would kill the test's own process). Run one method per `am instrument`:
- *   `adb -s emulator-… shell pm clear com.onpath.app && adb -s emulator-… shell am instrument -w -r
- *   -e class com.onpath.app.e2e.NewcomerE2ETest#newcomerPath com.onpath.app.test/androidx.test.runner.AndroidJUnitRunner`
- *   (after `assembleDebug assembleDebugAndroidTest -Ponpath.e2e=true` and installing both APKs; never connectedDebugAndroidTest
- *   while a phone is on USB – it would run there too).
- * Not in the gate or any workflow (2026-12-05: a helper of donald, run by hand).
+ * - a fresh install (CI installs fresh): each method wipes the app's own state itself ([freshStart]: prefs, map data,
+ *   tours, Documents/OnPath). Android's location grant is the one thing a test cannot undo (a revoke kills the test's own
+ *   process), so the order is fixed: [newcomerPath] (meets the dialog: deny, then allow) runs first, in a process where
+ *   no test granted location yet – this class runs BEFORE any other class in the same `am instrument` run (e2e.yml's
+ *   job "first-map" lists it first); [newcomerStartOffline] then starts with location already allowed (no location
+ *   page) and meets the dialog only when it runs alone on a fresh install.
+ *   By hand: `adb -s emulator-… shell am instrument -w -r -e class com.onpath.app.e2e.NewcomerE2ETest
+ *   com.onpath.app.test/androidx.test.runner.AndroidJUnitRunner` (after `assembleDebug assembleDebugAndroidTest
+ *   -Ponpath.e2e=true` and installing both APKs fresh; never connectedDebugAndroidTest while a phone is on USB – it would
+ *   run there too).
+ * On GitHub: e2e.yml, job "first-map" (the only build with the TEST map key), before FirstMapDownloadE2ETest.
  */
 @RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING) // newcomerPath before newcomerStartOffline: only the first meets an ungranted location
 class NewcomerE2ETest : E2EBase() {
     /** No permission granted before the test: the newcomer meets Android's own dialog. */
     override val permissions: TestRule = RuleChain.emptyRuleChain()
@@ -92,6 +104,8 @@ class NewcomerE2ETest : E2EBase() {
 
     @Test fun newcomerPath() {
         freshStart()
+        if (locationGranted()) fail("location is already allowed in this process: NewcomerE2ETest must run first on a fresh install " +
+            "(before any other class – E2EBase grants location; a revoke would kill the test process)")
 
         // 1 · the first page: the location, with Android's dialog behind Continue
         firstStartLocationDeniedThenGranted()
@@ -165,14 +179,17 @@ class NewcomerE2ETest : E2EBase() {
         assertNoProblems()
     }
 
-    @Test fun newcomerFirstStartOffline() {
+    @Test fun newcomerStartOffline() {
         freshStart(online = false)
 
-        // the first page works without a network: Continue → Android's dialog → allow
-        assertNotNull("the location page", findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000))
-        pic("location-page-offline")
-        clickText(Txt.s(Res.string.setup_continue))
-        permissionDialog("permission_allow_foreground_only_button", "allow-dialog")
+        // the first page works without a network: Continue → Android's dialog → allow. After newcomerPath in the same
+        // run location is allowed already (Android's grant survives the wipe): then no location page comes – as in the app
+        if (!locationGranted()) {
+            assertNotNull("the location page", findFresh(By.text(Txt.s(Res.string.setup_loc_title)), 20_000))
+            pic("location-page-offline")
+            clickText(Txt.s(Res.string.setup_continue))
+            permissionDialog("permission_allow_foreground_only_button", "allow-dialog")
+        }
         closeGuide()
 
         // the map without a network: an honest word that the map needs a connection, no wait window standing, no crash
@@ -204,7 +221,8 @@ class NewcomerE2ETest : E2EBase() {
     // ------------------------------------------------------------------------------------------------ steps
 
     /**
-     * A fresh app as after an install: nothing granted, empty prefs, no map data, no backup folder (no restore offer).
+     * A fresh app as after an install, done by the test itself (no pm clear between methods): empty prefs, no map data,
+     * no tours, no backup folder (no restore offer), an empty problem list. Location is not touched (see the class doc).
      * [online] = false: airplane mode before the start.
      */
     private fun freshStart(online: Boolean = true) {
@@ -212,11 +230,12 @@ class NewcomerE2ETest : E2EBase() {
             device.executeShellCommand("getprop ro.boot.qemu").trim() == "1"
         if (!emulator) fail("NewcomerE2ETest wipes the app's data: emulator only")
         if (BuildConfig.MAP_SERVER_KEY.isEmpty()) fail("needs a build with the TEST map key (onpath.mapKey.test) – the first map loads from the real server")
-        val granted = ctx.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        if (granted) fail("location is already allowed: run `adb shell pm clear com.onpath.app` before this test (a fresh install)")
         ctx.getSharedPreferences("onpath", 0).edit().clear().commit()
+        ctx.getSharedPreferences("onpath-search", 0).edit().clear().commit()
         ctx.getSharedPreferences("backup", 0).edit().clear().commit()
+        TourDb.get(ctx).let { db -> (db.listTours() + db.listDeleted()).forEach { db.deleteTour(it.id) } }
         dataDir.deleteRecursively(); dataDir.mkdirs()
+        forgetProcessMaps()
         device.executeShellCommand("rm -rf /sdcard/Documents/OnPath")
         Problems.clear()
         network(online)
@@ -247,11 +266,12 @@ class NewcomerE2ETest : E2EBase() {
         pic("location-denied")
         clickText(Txt.s(Res.string.setup_try_again))
         permissionDialog("permission_allow_foreground_only_button", "dialog-allow")
-        waitUntil("location allowed", 10_000) {
-            ctx.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        }
+        waitUntil("location allowed", 10_000) { locationGranted() }
         closeGuide()
     }
+
+    private fun locationGranted() =
+        ctx.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     /**
      * Android's own permission dialog (permission controller): [button] = its resource id, after a picture [screen].
@@ -434,6 +454,21 @@ class NewcomerE2ETest : E2EBase() {
         return name
     }
 
+    /**
+     * The map store and the routing data loader are one per app process ([AppCells], [AppRouting]) and keep what they read
+     * at their start: after a wiped data folder they would still list the map areas of the test before. Without a pm clear
+     * between tests (connectedDebugAndroidTest runs all in one process) they are dropped here – the old map store's worker
+     * stopped – so the next start reads the empty folder like a fresh install (as MapBackgroundE2ETest swaps AppCells).
+     */
+    private fun forgetProcessMaps() {
+        val cellsField = AppCells::class.java.getDeclaredField("instance").apply { isAccessible = true }
+        (cellsField.get(AppCells) as? MapCells)?.let { old ->
+            (MapCells::class.java.getDeclaredField("scope").apply { isAccessible = true }.get(old) as CoroutineScope).cancel()
+        }
+        cellsField.set(AppCells, null)
+        AppRouting::class.java.getDeclaredField("instance").apply { isAccessible = true }.set(AppRouting, null)
+    }
+
     /** Wi-Fi + mobile data on/off (airplane mode, emulator). */
     private fun network(on: Boolean) {
         device.executeShellCommand("cmd connectivity airplane-mode ${if (on) "disable" else "enable"}")
@@ -473,6 +508,9 @@ class NewcomerE2ETest : E2EBase() {
         feeding = false
         try { if (launched) scenario.onActivity { if (vm(it).recState.value != null) vm(it).tourEnd.stopRecording() } } catch (_: Exception) {} // expected: app already closed
         network(true) // never leave the emulator offline
+        // the next class in the same run (FirstMapDownloadE2ETest) starts without this test's map areas and routing data
+        dataDir.deleteRecursively(); dataDir.mkdirs()
+        forgetProcessMaps()
     }
 
 }
