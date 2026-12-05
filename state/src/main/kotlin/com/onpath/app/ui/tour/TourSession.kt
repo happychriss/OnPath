@@ -54,6 +54,8 @@ interface TourSessionHost {
      * route from before the edit) or without a route. „Los geht's“ starts, checks and follows only a route of exactly these points.
      */
     val routedFor: List<GeoPoint>?
+    /** Diagnosis only: why the route shown is not this plan's ([com.onpath.app.ui.plan.RoutedFor.why]); null = not known. */
+    fun routeNotThePlansWhy(points: List<GeoPoint>): String? = null
     /** The track shown on the map (My routes); the start closes it ("followed" or "just record"). */
     var shown: ShownTrack?
     /** The session's one map orientation: walking direction up or north up. */
@@ -410,6 +412,9 @@ class TourSession(
         if (activeUnread) { activeUnread = false; readBeforeNewTour(force, recordOnly); return }
         val s = shown
         if (!recordOnly && !force) { checkStart(); return }
+        // diagnosis (captain 2026-12-05): a route shown that the start does not go by – why, for the field log
+        if (!recordOnly && s == null && route != null && startRoute == null)
+            Problems.warn("tour", "Los geht's: the route shown is not the plan's (${waypoints.size} points): ${host.routeNotThePlansWhy(waypoints.toList()) ?: "reason not known"}")
         // PlanStart: the sheet's button says "Start recording" exactly when nothing is followed here
         when (if (recordOnly) PlanStart.RECORD_ONLY else PlanStart.of(trackPoints = s?.points?.size, hasRoute = startRoute != null, pointCount = waypoints.size)) {
             PlanStart.FOLLOW_TRACK -> { followShown(); s?.points?.takeIf { it.size >= 2 }?.let { host.secureTourCorridor(it, it.last(), activity) }; shown = null }
