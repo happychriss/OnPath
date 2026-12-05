@@ -1,6 +1,7 @@
 package com.onpath.app.ui
 
 import com.onpath.app.routing.Activity
+import com.onpath.strings.plan_leg_not_routed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,6 +35,19 @@ class PlanSheetLayoutTest {
         assertEquals(PlanFoot.Kind.BACK, PlanFoot.of(ui(0, running = true)))
         assertEquals(PlanFoot.Kind.BACK, PlanFoot.of(ui(3, running = true)))
         assertEquals(56f, PlanFoot.HEIGHT.value)
+    }
+
+    /** Owner 2026-12-05 10:39 („‚Los geht's' abschwächen“): only while „Route erneut berechnen“ is in the sheet. */
+    @Test fun letsGoIsOutlinedOnlyWhileTheRetryButtonIsThere() {
+        val notRouted = com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_not_routed, 1, 2)
+        val ask = ui(2, running = false).copy(error = notRouted, retryAsk = true)
+        assertTrue(PlanFoot.retryShown(ask))
+        assertTrue("the retry button is the one filled button", PlanFoot.goOutlined(ask))
+        assertEquals("starting stays possible", PlanFoot.Kind.GO, PlanFoot.of(ask))
+        assertFalse("no message: filled as ever", PlanFoot.goOutlined(ui(2, running = false)))
+        assertFalse("the message without the button (first try, „kein Weg“): filled", PlanFoot.goOutlined(ask.copy(retryAsk = false)))
+        assertFalse("while calculating: no button, filled", PlanFoot.goOutlined(ask.copy(routing = true)))
+        assertFalse("during a tour: „Weiter geht's“ untouched", PlanFoot.goOutlined(ui(2, running = true).copy(error = notRouted, retryAsk = true)))
     }
 
     /** The plan row keeps its words while they fit, else three signs (a large font) – a word is never cut. */

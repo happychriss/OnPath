@@ -12,6 +12,7 @@ import androidx.compose.material.icons.outlined.Loop
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
@@ -379,8 +380,8 @@ private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks, calcAsked: NotRouted? = 
     when {
         // an unreachable point and a failed leg are the same kind: one red line (+N more)
         ui.gapText != null -> ErrorLine(if (routeError != null && !PlanGaps.hasMore(ui.gapText)) PlanGaps.withMore(ui.gapText, 1) else ui.gapText,
-            onShow = cb.onShowGap, retry = if (ui.retryAsk && !ui.routing && routeError != null) cb.onRetry else null)
-        routeError != null -> ErrorLine(routeError, retry = if (ui.retryAsk && !ui.routing) cb.onRetry else null)
+            onShow = cb.onShowGap, retry = if (PlanFoot.retryShown(ui)) cb.onRetry else null)
+        routeError != null -> ErrorLine(routeError, retry = if (PlanFoot.retryShown(ui)) cb.onRetry else null)
     }
     ui.warnText?.let { Box(Modifier.calculating(ui.routing)) { WarnLine(it, cb.onWarnings) } }
     if (loadingNotice) InfoLine(ui.error!!)
@@ -530,15 +531,25 @@ private fun PlanIconPill(icon: androidx.compose.ui.graphics.vector.ImageVector, 
 @Composable
 private fun GoButton(ui: PlanUi, cb: PlanCallbacks) {
     val full = primaryLabel(ui)
-    Button(colors = ActionButtons.planGo(), onClick = { goClick(ui, cb) }, enabled = ui.tourRunning || ui.canStart,
-        modifier = Modifier.fillMaxWidth().heightIn(min = PlanFoot.HEIGHT).semantics { contentDescription = full }) {
+    val outlined = PlanFoot.goOutlined(ui)
+    val enabled = ui.tourRunning || ui.canStart
+    val modifier = Modifier.fillMaxWidth().heightIn(min = PlanFoot.HEIGHT).semantics { contentDescription = full }
+    val content: @Composable RowScope.() -> Unit = {
         // the map check before the start runs (Pixel 7, 2026-12-04: a tap must never look like nothing)
-        if (ui.starting) androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp), color = androidx.compose.ui.graphics.Color.White, strokeWidth = 2.5.dp)
+        if (ui.starting) androidx.compose.material3.CircularProgressIndicator(Modifier.size(22.dp),
+            color = if (outlined) OnPathColors.PlanGo else androidx.compose.ui.graphics.Color.White, strokeWidth = 2.5.dp)
         else Icon(goIcon(ui), null, Modifier.size(22.dp))
         Spacer(Modifier.width(8.dp))
         Text(goLabel(ui), style = MaterialTheme.typography.titleMedium, maxLines = 1, softWrap = false,
             modifier = Modifier.clearAndSetSemantics { })
     }
+    // the red line with „Route erneut berechnen“ is in the sheet: that is the one filled button, „Los geht's“ only outlined –
+    // starting works as ever (owner 2026-12-05 10:39: „‚Los geht's' abschwächen“)
+    if (outlined) androidx.compose.material3.OutlinedButton(onClick = { goClick(ui, cb) }, enabled = enabled, modifier = modifier,
+        colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = OnPathColors.PlanGo),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, if (enabled) OnPathColors.PlanGo else OnPathColors.PlanGo.copy(alpha = 0.38f)),
+        content = content)
+    else Button(colors = ActionButtons.planGo(), onClick = { goClick(ui, cb) }, enabled = enabled, modifier = modifier, content = content)
 }
 
 /** The large profile of the profile step. */
@@ -571,6 +582,13 @@ object PlanFoot {
         ui.pointCount >= 2 -> Kind.GO
         else -> Kind.NONE
     }
+
+    /** The red line of legs not worked out twice carries „Route erneut berechnen“ ([PlanUi.retryAsk]; not while calculating). */
+    fun retryShown(ui: PlanUi): Boolean =
+        ui.retryAsk && !ui.routing && ui.error != null && !RoutingDataNotice.isNotice(ui.error)
+
+    /** „Los geht's“ only outlined while [retryShown]: „Route erneut berechnen“ is then the one filled button (owner 2026-12-05). */
+    fun goOutlined(ui: PlanUi): Boolean = of(ui) == Kind.GO && retryShown(ui)
 
     /** The button's height – the one primary action of the sheet. */
     val HEIGHT = 56.dp

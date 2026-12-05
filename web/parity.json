@@ -574,7 +574,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/PlanPanel.kt",
       "why": "plan sheet layout and actions",
-      "blob": "099ecca11991a019f936c34d56c46a500744b69c"
+      "blob": "71ae0711adc9e36614b42d5154773cc506b4b9e3"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/SheetRise.kt",
