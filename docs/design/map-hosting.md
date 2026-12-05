@@ -41,7 +41,7 @@ zo stays a test machine: `tools/cells/run.sh` (BUILDER_MODE=local) is unchanged.
 | Question | Choice | Why |
 | --- | --- | --- |
 | Region | **europe-west1** (Belgium) | Cloud Run Jobs + Cloud Storage volumes available; Tier-1 prices (europe-west3 Frankfurt is Tier 2, ~20–40 % dearer CPU/RAM); low CO2. Latency is irrelevant for batch builds; bucket and job in the same region = free traffic |
-| Job size | **production: 2 vCPU, 8 GiB, 60 min timeout, 1 retry, 1 task per execution; up to 4 executions at once (§7f). Test server since 2026-12-05 (Chriss, measurements in `kartenbau-messungen.md`): 8 vCPU, 32 GiB (GitHub environment `test` variables), 1 area per execution, up to 30 at once** | A cell peaks at ~2.3 GB RAM, but Cloud Run's disk is memory: Planetiler sources (~1.4 GB) + OSM extract + work folder live in RAM too. 8 GiB needs ≥ 2 vCPU. Settable via variables `JOB_CPU`, `JOB_MEMORY`, `JOB_TIMEOUT_S` (repository or GitHub environment; an environment's value wins). Planetiler's heap stays `JAVA_XMX=2g` (job.yaml) whatever the memory |
+| Job size | **production: 2 vCPU, 8 GiB, 60 min timeout, 1 retry, 1 task per execution, 1 area per execution; up to 30 executions at once (§7f; Chriss 2026-12-05 14:20, was 4 areas / 4 at once). Test server since 2026-12-05 (Chriss, measurements in `kartenbau-messungen.md`): 8 vCPU, 32 GiB (GitHub environment `test` variables), 1 area per execution, up to 30 at once** | A cell peaks at ~2.3 GB RAM, but Cloud Run's disk is memory: Planetiler sources (~1.4 GB) + OSM extract + work folder live in RAM too. 8 GiB needs ≥ 2 vCPU. Settable via variables `JOB_CPU`, `JOB_MEMORY`, `JOB_TIMEOUT_S` (repository or GitHub environment; an environment's value wins). Planetiler's heap stays `JAVA_XMX=2g` (job.yaml) whatever the memory |
 | Planetiler sources (water polygons, Natural Earth, ~1.4 GB) | **in the source bucket, copied in at start** (~15–30 s in-region) | Baking them in would make every image push ~2 GB and pin them to the image; downloading from the internet every run is slow and unfriendly to the hosts. First run: Planetiler downloads them, the builder saves them to the bucket |
 | OSM extracts | **chosen per cell from the Geofabrik index, kept in the source bucket, refreshed by the builder itself** when older than 30 days (§7e) | Any area works; the first cell in a new country waits for one download (minutes). No extra job or schedule. Open sea: answered "No map data exists for this area" by the builder |
 | Bucket access in the job | Cloud Storage **volume mount** at `/src` (gcsfuse) | No gcloud/gsutil in the image (keeps it small); plain file copies |
@@ -61,7 +61,7 @@ zo stays a test machine: `tools/cells/run.sh` (BUILDER_MODE=local) is unchanged.
 | Worker / D1 / R2 bucket | `onpath-doorman-test` / `onpath-doorman-test` / `onpath-maps-test` | `onpath-doorman-production` / `onpath-doorman-production` / `onpath-maps-production` |
 | Cloud Run Job / accounts | `onpath-cell-test`, `*-test` | `onpath-cell-prod`, `*-prod` |
 | App | **debug** builds (`BuildConfig.MAP_SERVER_URL`) | **release** builds |
-| Cost guards (wrangler.toml) | 4 executions/hour, 20/day, queue ≤ 200 | 6/hour, 40/day, queue ≤ 300 |
+| Cost guards (wrangler.toml) | 80 executions/hour, 160/day, 30 at once, 1 area per execution, queue ≤ 200 | the same (Chriss 2026-12-05 14:20), queue ≤ 300 |
 
 Both share the Artifact Registry repository and the source bucket (public OSM data only).
 
@@ -81,10 +81,10 @@ start-up (4 cells per execution); 2 vCPU + 8 GiB.
 | R2 | 10 GB-month, 1 M writes, 10 M reads per month, **egress free** | 1 000 cells ≈ 28 GB (f1) / 10 GB (f2) | 0–0.30 €/month |
 | **Total** | | | **≈ 0–1 €/month at test use; ≈ 5 €/month at 1 000 builds** |
 
-**Budget alert:** 10 € per month on the project, alerts at 50 / 90 / 100 % (setup step 2). A budget only warns. The
+**Budget alert:** 30 € per month on the project (Chriss 2026-12-05 14:20; was 10 €), alerts at 50 / 90 / 100 % (setup step 2). A budget only warns. The
 hard limits are the doorman's cost guards (`MAX_EXEC_PER_HOUR`, `MAX_EXEC_PER_DAY`, `MAX_QUEUE`,
-`MAX_CELLS_PER_REQUEST`), the job's timeout and parallelism 1. Worst case per day with the production caps:
-40 executions × 60 min × (2 vCPU + 8 GiB) ≈ 40 × $0.19 ≈ **$7.50 per day** (twice that if every task also used its
+`MAX_CELLS_PER_REQUEST`), the job's timeout and `PARALLEL_BUILDS`. Worst case per day with the production caps (= test's since
+2026-12-05): 160 executions × 60 min × (2 vCPU + 8 GiB) ≈ 160 × $0.19 ≈ **$30 per day** (twice that if every task also used its
 one retry) – only if something loops; the budget mail comes first. **Emergency stop:** set `BUILDS_ENABLED = "false"` for the environment in
 `tools/cloud/worker/wrangler.toml` and deploy, or Cloudflare dashboard → Worker → Settings → Variables (immediate).
 
@@ -399,8 +399,8 @@ Why: with one builder, a waiting user's cell could sit behind background builds 
   that pump starts nothing more; the running builds go on and the next try comes when one of them has ended or after
   2 min, never more often (`meta` rows `start-refused` with Google's words + `start-refused-running`; the slots stay –
   Chriss 2026-12-05, before: one builder for 30 min). A refused start counts towards the hourly limit.
-- **Cost guards** with the parallelism: test 80 executions/hour, 160/day (since 2026-12-05; was 16/60); production 16/80.
-  Worst case 4 × 2 vCPU × 8 GiB for an hour ≈ 0.8 USD.
+- **Cost guards** with the parallelism: test 80 executions/hour, 160/day (since 2026-12-05; was 16/60); production the same since
+  2026-12-05 14:20 (was 16/80). Worst case 30 × 2 vCPU × 8 GiB for an hour ≈ 5.7 USD.
 - **Extract lock across executions:** parallel executions run on different machines, each with its own gcsfuse
   mount – O_EXCL there is not atomic across machines (a new file stays local until closed) and the stat cache can
   hide another execution's fresh download for up to a minute. On Cloud Run (`SRC_BUCKET` set) the builder therefore

@@ -103,10 +103,14 @@ PACKAGE_SCHEMA = "1"   # = tools/cells/build_package.sh PACKAGE_SCHEMA (region p
 BUILDS_ENABLED = "true"
 GCP_JOB = "onpath-cell-prod"
 MAX_CELLS_PER_REQUEST = "40"
-CELLS_PER_EXECUTION = "4"
-PARALLEL_BUILDS = "4"
-MAX_EXEC_PER_HOUR = "16"
-MAX_EXEC_PER_DAY = "80"
+# the test server's limits (Chriss 2026-12-05 14:20 „Wie am Testserver, Alarm 30 €“; the Google budget alarm he sets himself):
+# one area a run, 30 at once, 80 runs an hour / 160 a day – worst case ≈ 160 × 0.19 $ ≈ 30 $ a day
+CELLS_PER_EXECUTION = "1"
+STARTUP_S = "50"   # as test (measured 2026-12-05, M3); without it the code's default 90 s
+JOB_CPU = "2"   # = the GitHub environment production's JOB_CPU (maps-deploy.yml: unset = 2); the ETA's samples are of this size
+PARALLEL_BUILDS = "30"
+MAX_EXEC_PER_HOUR = "80"
+MAX_EXEC_PER_DAY = "160"
 MAX_QUEUE = "300"
 RATE_LIMIT_PER_MIN = "30"
 NEW_CELLS_PER_IP_DAY = "150"   # new map areas (first builds) per IP and UTC day; 429 quota "ip-day" with retry_at
