@@ -474,7 +474,10 @@ Why: with one builder, a waiting user's cell could sit behind background builds 
   parser reads `null` as 0 – a missing `eta_s` it reads as „no time known“); at `"hour"` the estimate stays (it counts
   the hourly limit in). Example: `{"id": "10-545-361", "state": "queued", "position": 1, "wait": "day",
   "retry_at": "2026-12-06T09:14:02.000Z"}`. The app (`CellState.Queued.wait` → `MapLoadUi.serverWait`) and the planner
-  (`WebWait.Area.wait`) only pass it on – what the window says is not decided yet.
+  (`WebWait.Area.wait`) show it by one rule, `MapLoadUi.serverHold` (Chriss 2026-12-05 17:27–17:32): `"hour"` the build
+  window with `eta_s`; `"day"` the paused window „Kartenserver hat sein Tageslimit erreicht – weiter ab 9:14 Uhr. Fertige
+  Karten laden weiter.“ (`retry_at` in the device's local time, H:mm, no day); `"off"` the paused window „Neue Gebiete
+  werden gerade nicht gebaut – fertige Karten laden weiter.“
 
 Proof on test (2026-10-21, pipeline 79b1500, no measured builds yet → fallback times):
 - Round 1, all slots idle: refresh Bonn 10/532/344 asked 20:42:05, then 3 points around Münster (10/533/338,

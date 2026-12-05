@@ -1,0 +1,62 @@
+# Release cycle
+
+Owner 2026-12-05 (18:00–18:16 UTC), agreed with the captain. Two parts: what holds **today**, and the cycle **from the
+Play start on**, which is a concept. Nothing of the second part is ordered yet; workflow changes come by pull request.
+
+## Words
+
+| Word | Today | From the Play start on |
+| --- | --- | --- |
+| dev / internal | the debug app on the test phone, installed by cable (adb, donald) | Play track "Internal testing" |
+| beta (for the owner: production) | the closed group, APK from the GitHub release, on the test map server | Play closed test, on the production map server |
+| public | not yet | Play production track |
+
+The owner decided (18:13): no internal update channel in the app and no switch for it. The dev app is the internal test.
+
+## Today, until the Play start
+
+1. A branch goes to `main` after the captain read it (merge thread). `main` rolls out the **test** map server by itself
+   (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`); the planner only with the owner's word.
+2. The flows run on every push; the chain (below) runs on the Pixel 7 before a release.
+3. The owner tests the dev app himself (by cable).
+4. The captain shows him the list and the release notes and asks one last time.
+5. His word "release": the push with `app/build.gradle.kts` / `docs/release-notes/**` **is** the release. The closed
+   group gets it through the app's update check.
+
+A bug fix takes the same way, only narrower: a test that shows the bug, the fix, the flows, the chain, his word.
+
+## The chain
+
+One run like a user, end to end: an area nobody built yet, plan a tour on the phone, sync to the browser, change the
+tour there, back to the phone, navigate, save, the tour shows under "My tours". Automated as `ChainE2ETest` +
+`tools/ci/chain.sh`, `CHAIN_TARGET=test|production`.
+
+- Against **test**: nightly and before a release.
+- Against **production**: this is the owner's "test before production" (18:15). It runs automatically, but only after
+  his approval (workflow_dispatch + the GitHub environment `production`). Never without him.
+
+## From the Play start on (concept)
+
+1. Branch → `main` → the test map server and the test planner, by themselves.
+2. Nightly the chain against test; the owner in the dev app.
+3. **Approval 1 "release":** first the production map server and the production planner go to this state, then the
+   Play build goes to "Internal testing". The server comes first because it must keep serving older apps.
+4. The chain runs against production with this build; the result goes to the owner.
+5. **Approval 2:** the same build is promoted to the beta, later to everyone (Play API, no rebuild).
+
+Two approvals for now; one button for 3–5 is possible later.
+
+### What this needs, and its limits
+
+- The Play API needs a service account in the Play Console and its key as a GitHub secret. Only the owner can create
+  them. The very first upload of the app is done by hand in the Console; the API works only after that.
+- Internal → closed goes without a rebuild. "To everyone" is reviewed by Google, and a new personal developer account
+  needs 12 testers for 14 days in the closed test first. That step is not our button.
+- The production deploy of the map server stays the owner's own dispatch until he says otherwise. Before it: check what
+  the deploy takes along (variables of the environment `production`, e.g. `JOB_CPU` / `JOB_MEMORY`).
+- "This build": the chain installs an APK made from the same bundle on the emulator, not the file Google signs. The
+  same code, not the same file.
+- Every chain run against production builds a real area: a few cents, and it counts against the limits.
+- The Play build type (PR 35) stays a draft until the Play start. Only the Play app moves to the production server.
+
+See also: `docs/team/items/2026-12-05-production-map-server-first-rollout.md`.

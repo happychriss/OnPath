@@ -336,7 +336,8 @@ class PrepareProgress(private val defaultS: Int = DEFAULT_S) {
     fun fraction(key: String, s: CellState, now: Long): Double? {
         val eta = when (s) {
             CellState.None, CellState.Requested -> null
-            is CellState.Queued -> s.etaS
+            // a limit of the server starts no build (doorman wait "day" / "off", MapLoadUi.serverHold): held where it stood
+            is CellState.Queued -> if (s.wait == "day" || s.wait == "off") return shown[key] ?: 0.0 else s.etaS
             is CellState.Building -> s.etaS
             is CellState.Offline, is CellState.Failed -> return shown[key]
             else -> return null
