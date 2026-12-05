@@ -62,6 +62,10 @@
     <string name="days_whole_trip">Whole trip</string>
     <string name="days_profile_whole_trip">Elevation profile · whole trip</string>
     <string name="days_profile_day">Elevation profile · %1$s</string>
+    <string name="days_gap_title">Day %1$d cannot be worked out</string>
+    <string name="days_gap_noway">There is no way for “%3$s” from point %1$d to point %2$d. Move point %1$d onto a way or add a point in between.</string>
+    <string name="days_gap_notrouted">The route from point %1$d to point %2$d is not worked out yet. The planner tries again in a moment.</string>
+    <string name="days_gap_failed">The route from point %1$d to point %2$d could not be worked out, tried twice.</string>
     <string name="days_chip_hours">%1$s h / day</string>
     <string name="days_chip_ascent">%1$s m ↑ / day</string>
 </resources>

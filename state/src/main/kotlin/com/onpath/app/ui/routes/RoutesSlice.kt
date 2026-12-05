@@ -194,7 +194,9 @@ class RoutesSlice(
         val key = "${route.uuid}|${route.distanceM}|${route.waypoints.hashCode()}|${route.days}|${route.activity}"
         dayEnds[key]?.let { return it }
         return runCatching {
-            val line = store.loadSegments(route.id).flatten().map { it.toGeo() }
+            val stored = store.loadSegments(route.id).flatten().map { it.toGeo() }
+            // the line the day sheet works the days out on (an overview line made dense, a stand-in at the planner's ends)
+            val line = DayPick.daysLine(route, stored).line ?: stored
             val act = planRoute.activityOrNull(route.activity) ?: planRoute.activity
             DayPick.days(route, line, act, planRoute.planFactors(act))?.let { (d, _) -> DayPick.dayEnds(line, DayPick.rows(route, d, emptyList())) }
         }.onFailure { Problems.warn("routes", "Days of the multi-day route ${route.id} not worked out – its ridden days are not shown", it) }

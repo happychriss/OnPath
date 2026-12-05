@@ -27,7 +27,7 @@ data class PlanReach(val index: Int, val fix: Fix, val way: List<GeoPoint>) {
     }
 
     companion object {
-        /** One try may take this long (a few hundred metres: normally ~40 ms on the phone). */
+        /** One try's search may take this long (a few hundred metres: normally ~40 ms on the phone); it never waits for the router. */
         const val TRY_TIMEOUT_MS = 5_000L
 
         /** The bike activities worth trying after [a], gentle to rough (same motor: E-bike → E-MTB). */
@@ -44,6 +44,11 @@ data class PlanReach(val index: Int, val fix: Fix, val way: List<GeoPoint>) {
          * rougher level allows it too) to the point: a hike tries T(sac+1)..T5; a bike its [rougher] activities, then
          * on foot T1..T5. Reached = the router matched the point within [PlanGaps.FAR_M]. Null: nothing to search (a
          * skipped stop – it lies on a way) or [cancelled] (the plan changed).
+         *
+         * Background work (rule 1, [RouterGate]; S10 field case 0.18.19: 7 tries × 5 s waited for a busy router, then
+         * "② nicht erreichbar"): every try is [RouteLimits.background] with its own cancel, so it never waits for the router
+         * and a user route takes the router from it at once. When it gives way, the remaining tries stop at once and it
+         * throws [RoutingException.Kind.BUSY] – nothing is said about the point; the caller asks again when the router is free.
          */
         fun find(eng: RoutingEngine, gap: PlanGap, activity: Activity, sac: Int, cancel: RouteCancel? = null,
                  cancelled: () -> Boolean = { cancel?.isCancelled == true }): PlanReach? {
@@ -52,9 +57,14 @@ data class PlanReach(val index: Int, val fix: Fix, val way: List<GeoPoint>) {
             var stopped = false
             fun reaching(a: Activity, level: Int): List<GeoPoint>? {
                 if (stopped || cancelled()) { stopped = true; return null }
+                // its own cancel: the gate cancels it to give way, never the user's plan run
+                val own = RouteCancel()
                 val r = try {
-                    eng.route(ask, a, level, RouteLimits(TRY_TIMEOUT_MS, cancel))
+                    eng.route(ask, a, level, RouteLimits(TRY_TIMEOUT_MS, own, background = true))
                 } catch (e: RoutingException) {
+                    if (cancelled()) { stopped = true; return null }
+                    // giving way to the user (or the router busy): not "no way" – every remaining try stops, the caller asks again
+                    if (e.kind == RoutingException.Kind.BUSY || own.isCancelled) throw RoutingException(RouterGate.busyText(), kind = RoutingException.Kind.BUSY)
                     // expected: this level / activity has no way to the point (or the try was cancelled)
                     Problems.trace("routing", "Reach: ${a.name} T$level – no way to point ${gap.index + 1} (${e.kind})")
                     return null

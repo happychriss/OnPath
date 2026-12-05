@@ -51,8 +51,9 @@ class SyncWiringTest {
         // review routing M5: the routes that waited for routing data are routed after the batch of arriving parts (once)
         val arrived = between("private fun routingDataArrived", "\n    }\n")
         assertTrue(arrived.contains("syncedRouting.routeWaiting()"))
-        assertTrue("after the gate: inside the batch's lambda, before the recalc of the open plan",
-            arrived.indexOf("syncedRouting.routeWaiting()") in arrived.indexOf("gated(") until arrived.indexOf("recalc()"))
+        // rule 1 (S10 field case 0.18.19: the user's route waited ~23 s behind them): the user's route first, then the browser's
+        assertTrue("after the gate: inside the batch's lambda, after the recalc of the open plan",
+            arrived.indexOf("syncedRouting.routeWaiting()") > arrived.indexOf("recalc()") && arrived.indexOf("recalc()") > arrived.indexOf("gated("))
     }
 
     /** The sync object is given the same recording check as before; the driver's engine port is one call each. */
