@@ -195,10 +195,7 @@ data class PlanUi(
     val offline: com.onpath.app.domain.OfflineReady.State? = null,
     /** „Los geht's“ checks the route's maps first: a spinner in the button. */
     val starting: Boolean = false,
-    /**
-     * The plan's start is an approximate position (Wi-Fi, a weak GPS fix): „Start ungefähr (±200 m)“ ([FromMe.hint], owner
-     * 2026-12-05), one grey line under the facts row; null = an exact start or one the user set.
-     */
+    /** „Start ungefähr (±200 m)“ ([FromMe.hint], owner 2026-12-05): the start is an approximate position; null = exact / the user's. */
     val startApprox: String? = null,
 ) {
     /** What Start does (the shown track has its own panel): navigate the line, wait for it, or only record. */
@@ -749,8 +746,7 @@ private fun OfflineInfoLine(text: String, state: com.onpath.app.domain.OfflineRe
 @Composable
 private fun StartApproxLine(text: String) {
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp).semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Outlined.MyLocation, null, tint = grey, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = grey, maxLines = 2, overflow = TextOverflow.Ellipsis)

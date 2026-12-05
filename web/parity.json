@@ -574,7 +574,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/PlanPanel.kt",
       "why": "plan sheet layout and actions · 2026-12-05 (fix/goal-wifi-position, owner 2026-12-05): „Start ungefähr (±%d m)“ (plan_start_approx, FromMe.hint) – a grey line under the facts while the plan's start is an approximate position (PlanDocument.approxStart, planning only, not stored) – app only: the planner shows no hint today (its browser position counts as exact; the captain asks separately)",
-      "blob": "83197414df03cdaac3ded3f9762b2c218701290b"
+      "blob": "d29930ee11e2bc96f2bbeb43735e0d6025b97c6c"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/SheetRise.kt",
