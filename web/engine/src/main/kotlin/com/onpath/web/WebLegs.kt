@@ -44,6 +44,7 @@ class WebLegStore(
     private val fresh = LinkedHashMap<String, String>()
 
     override fun get(key: LegCache.Key): LegStore.Stored? {
+        if (WebOrange.hash.isNotEmpty()) return null // poc/orange-ways: legs over orange are never stored or read
         val n = name(key)
         val text = fresh[n] ?: given[n] ?: return null
         val e = try { decode(text) } catch (e: Exception) {
@@ -75,6 +76,7 @@ class WebLegStore(
     }
 
     private fun write(key: LegCache.Key, from: GeoPoint, to: GeoPoint, leg: RouteResult, exact: Boolean) {
+        if (WebOrange.hash.isNotEmpty()) return // poc/orange-ways: a leg over orange must not replace the plain one
         try {
             val fp = fingerprint().ifEmpty { return }
             val parts = (Rd5Parts.forCorridor(listOf(from, to), MARGIN_M) + Rd5Parts.forCorridor(leg.points, MARGIN_M)).sorted()

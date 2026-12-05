@@ -88,6 +88,8 @@ interface WasmEngine {
   detourStart(): string;
   detourAt(i: number): string;
   detourGaps(names: string): string;
+  /** poc/orange-ways: the page's GPX tracks as extra ways (WebOrange.kt). */
+  orangeSet(json: string): string;
 }
 
 /** Small synchronous calls the page may make by name (the app's pure UI rules – see client.ts). */
@@ -106,6 +108,8 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   'runHead', 'runLongAnswer', 'runEnd', 'runSlowAnswer', 'runPlanAnyway', 'runRoutedBefore',
   // the browser's routing speed + memory for the long-leg question (RouteCost, owner 2026-11-27)
   'costSet', 'costFactor',
+  // poc/orange-ways: GPX tracks as extra ways BRouter may route on (WebOrange.kt)
+  'orangeSet',
   // the idle settling of a plan with detour points (WebApi.settleStep – the app's PlanSettle, one leg a call)
   'settleStep',
   // the app's texts for map areas on demand and waits (WebMaps.kt)

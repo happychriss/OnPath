@@ -295,6 +295,15 @@ object Engine {
     }
 
     /** Sets the level ([markedTrails]); a change drops the legs of the old level (memory; the browser's store by fingerprint). */
+    /** Proof of concept „orange ways“ (WebOrange): the tracks BRouter may route on; every leg is routed again. */
+    fun setOrange(json: String): String {
+        val r = WebOrange.set(json)
+        fingerprint = null
+        chain.stopSettle()
+        legCache.clear()
+        return r
+    }
+
     fun setMarkedTrails(level: Int): Int {
         val l = com.onpath.app.routing.MarkedTrails.of(level)
         if (l != markedTrails) {
@@ -315,7 +324,8 @@ object Engine {
      * "" = not readable (then nothing is compared, never a guess).
      */
     fun routingFingerprint(): String = fingerprint ?: try {
-        com.onpath.app.routing.RoutingFingerprint.of({ n -> File(root, "assets/brouter/$n").readBytes() }, trails = markedTrails)
+        (com.onpath.app.routing.RoutingFingerprint.of({ n -> File(root, "assets/brouter/$n").readBytes() }, trails = markedTrails)
+            + (if (WebOrange.hash.isEmpty()) "" else "-o" + WebOrange.hash)) // poc/orange-ways: legs over orange stored apart
             .also { fingerprint = it }
     } catch (e: Exception) {
         Problems.warn("routing", "Routing fingerprint not computed (profiles not readable)", e); ""
@@ -1641,6 +1651,8 @@ internal fun pieceHash(segs: List<List<com.onpath.app.routing.GeoPoint>>): Strin
 @JSExport fun paceSet(hike: String, bike: String): String = WebPace.set(hike, bike)
 /** „Markierten Wegen folgen“ for every route of the engine (Engine.setMarkedTrails): 0 Weniger · 1 Standard · 2 Mehr. */
 @JSExport fun markedTrailsSet(level: Int): Int = Engine.setMarkedTrails(level)
+/** Proof of concept „orange ways“ (poc/orange-ways, WebOrange): the page's collected GPX tracks as extra ways. */
+@JSExport fun orangeSet(json: String): String = Engine.setOrange(json)
 @JSExport fun paceChoices(activity: String): String = WebPace.choices(activity)
 @JSExport fun planTime(points: String, activity: String, sac: Int): String = WebPace.planTime(points, activity, sac)
 /** The big profile's marked range: length, time and climb of the last plan between two distances (WebPace.rangeStats). */

@@ -23,6 +23,8 @@ export class EngineClient {
   private cost: (string | number | boolean)[] | null = null;
   /** „Markierten Wegen folgen“ (markedTrailsSet): a fresh worker is told it before any plan. */
   private trails: (string | number | boolean)[] | null = null;
+  /** poc/orange-ways: the orange tracks (orangeSet) – a fresh worker gets them again. */
+  private orange: (string | number | boolean)[] | null = null;
   private history = '';
   /** The open plan's anchors as of the engine's last history answer: what the page's plan code carries ("" = none). */
   anchors = '';
@@ -112,6 +114,7 @@ export class EngineClient {
     if (req.type === 'config') this.cfg = req;
     if (req.type === 'call' && req.fn === 'paceSet') this.pace = req.args;
     if (req.type === 'call' && req.fn === 'markedTrailsSet') this.trails = req.args;
+    if (req.type === 'call' && req.fn === 'orangeSet') this.orange = req.args;
     if (req.type === 'call' && req.fn === 'costSet') this.cost = req.args;
     // a GPX track's fit routes for minutes on a long tour (multi-day tours stage 3): stoppable like a plan (dropPlans)
     if (req.type === 'plan' || req.type === 'planFromTrack') this.plans.set(id, 0);
@@ -219,6 +222,7 @@ export class EngineClient {
     if (this.history) internal({ type: 'call', fn: 'historyImport', args: [this.history] });
     if (this.pace) internal({ type: 'call', fn: 'paceSet', args: this.pace });
     if (this.trails) internal({ type: 'call', fn: 'markedTrailsSet', args: this.trails });
+    if (this.orange) internal({ type: 'call', fn: 'orangeSet', args: this.orange }); // poc/orange-ways
     if (this.cost) internal({ type: 'call', fn: 'costSet', args: this.cost });
     // the stopped run's finished legs (owner 2026-11-29 12:52): into the fresh worker's leg store before anything else plans
     if (this.keptLegs.length) { internal({ type: 'legsGive', legs: this.keptLegs }); this.keptLegs = []; this.keptGiven = true; }

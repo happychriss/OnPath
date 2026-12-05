@@ -37,6 +37,11 @@ public class OrangeProof {
     for (double[] p : wps) { OsmNodeNamed n = new OsmNodeNamed(); n.name = "p" + wl.size(); n.ilon = ilon(p[0]); n.ilat = ilat(p[1]); wl.add(n); }
     RoutingContext rc = new RoutingContext();
     rc.localFunction = profile;
+    String kv = System.getenv("KV"); // e.g. the app's hike values: SAC_scale_limit=2,SAC_scale_preferred=2
+    if (kv != null && !kv.isEmpty()) {
+      rc.keyValues = new HashMap<>();
+      for (String p : kv.split(",")) { String[] s = p.split("=", 2); rc.keyValues.put(s[0], s[1]); }
+    }
     RoutingEngine re = new RoutingEngine(null, null, seg, wl, rc);
     re.quite = true;
     long t0 = System.nanoTime();

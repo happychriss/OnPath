@@ -171,9 +171,14 @@ public final class OnPathExtraWays {
     String tags = wayTags;
     if (description != null && descriptionCtx == ctx && tags.equals(descriptionTags)) return description;
     int[] ld = ctx.createNewLookupData();
-    for (String kv : tags.trim().split("\\s+")) {
+    int i = 0;
+    while (i < tags.length()) { // split at blanks (no regex: the web planner runs this under TeaVM)
+      int j = tags.indexOf(' ', i);
+      if (j < 0) j = tags.length();
+      String kv = tags.substring(i, j);
       int eq = kv.indexOf('=');
       if (eq > 0) ctx.addLookupValue(kv.substring(0, eq), kv.substring(eq + 1), ld);
+      i = j + 1;
     }
     byte[] ab = ctx.encode(ld);
     description = ctx.unify(ab, 0, ab.length);

@@ -40,6 +40,7 @@ import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseT
 import { post, dismiss, onShown } from './msgcard';
 import { OneWait } from './onewait';
 import { setupGpxImport } from './gpximport';
+import { setupOrange } from './orange';
 import { overviewStyle, followCover, followPackages } from './overview';
 import { PlanGapsLayer } from './plangaps';
 import { MapNotices } from './mapnotice';
@@ -68,6 +69,8 @@ import './style.css';
 import manropeLicence from './fonts/manrope/OFL.txt?url';
 
 const ROUTE = '#1E3FAE';
+/** poc/orange-ways (?orange=1): GPX tracks as orange extra ways (orange.ts); null = off. */
+let orange: ReturnType<typeof setupOrange> | null = null;
 // the plan's points like the app since 2026-11-01 (owner, like Komoot – OnPathColors.PointStart / PointStop / PointGoal,
 // MapController.POINT_*): dark green start, near-black stops, dark red goal, no white ring – apart from the blue route by hue
 const COLORS = { start: '#245F46', via: '#262A2E', end: '#A32020' };
@@ -495,7 +498,7 @@ function planTrails(level: number | null | undefined, fresh: boolean) {
   engine.call('markedTrailsSet', l).catch((e) => problem('plan', 'the plan\'s marked-trails level not set', e));
 }
 /** The routing profile in one key: activity, T level, both pace levels, the marked-trails level. */
-function profileKey() { return `${state.activity}|${state.sac}|${pace.hike}|${pace.bike}|${trails}`; }
+function profileKey() { return `${state.activity}|${state.sac}|${pace.hike}|${pace.bike}|${trails}` + (orange ? '|o' + orange.key() : ''); }
 const paceReady: Promise<void> = ready.then(async (ok) => {
   if (!ok) return;
   try {
@@ -2336,6 +2339,7 @@ function render() {
   // a new route draws itself in 0.5 s (routereveal.ts, the app's RouteReveal); the same route again is drawn as it is
   // a leg taken as the direct line (DirectLegs) is drawn like a straight one: red dashed, not checked (Chriss 2026-12-05)
   routeReveal.draw(p, p ? p.legs.map((l) => ({ straight: l.straight || !!l.direct, pts: l.points.map(([la, lo]) => [lo, la] as [number, number]) })) : []);
+  orange?.routeDrawn(p ? p.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])) : []); // poc/orange-ways
   const head = document.querySelector<HTMLDivElement>('#summary .headline')!;
   const sub = document.querySelector<HTMLDivElement>('#summary .subline')!;
   const notice = $('notice');
@@ -3284,6 +3288,11 @@ const gpxImport = setupGpxImport({
   },
 });
 (window as unknown as { __gpx: typeof gpxImport }).__gpx = gpxImport; // for the browser tests
+// poc/orange-ways: ?orange=1 – GPX tracks as orange extra ways the router may use (orange.ts, proof of concept)
+if (params.has('orange')) {
+  orange = setupOrange({ map, engine, status, activity: () => ({ activity: state.activity, sac: state.sac }),
+    replan: () => { void ready.then((ok) => { if (ok && state.points.length >= 2) changed(); }); } });
+}
 
 /** „An die Route anhängen“ (multi-day tours §3.3): [points] behind the last point – turned round when their end is nearer (TrackToPlan.append). One undo step. */
 async function appendRoute(points: LatLon[]) {
