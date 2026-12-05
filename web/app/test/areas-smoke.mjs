@@ -5,7 +5,8 @@
 //    on the web yet. Nothing hangs. (C: a page opened on a spot without cells says "Overview only – set a point here …" and orders nothing.)
 // B. Key + a fake doorman behind the host's real proxy (web/host/src/maps.js): Locate → "Finding your position…" →
 //    the own area is requested once (reason point) → the wait window (form A, owner 2026-11-19) says it with the app's
-//    words: "Map for your area", one bar with its percent, the row "being prepared", "about 5 minutes left"; the doorman's
+//    words: "Map for your area", one bar with its percent, the row "being prepared"; once the server builds it the build
+//    window "Maps for a new area" with "This takes about 5 minutes once; …" (no rows, no time line); the doorman's
 //    40 % moves the bar → ready: current.json appears in the store, the page reloads the cell sources (requests go to
 //    the new version folder) and the window closes by itself.
 // C. Location denied → a red line that says how to allow it.
@@ -159,8 +160,12 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   if (!came) console.log('(page: ' + bLog.map((x) => `${x.t} ${x.s}`).join('\n       ') + ')');
   check(!(await strip(page)).includes('Preparing map'), 'one wait: no strip line beside the window');
   for (let i = 0; i < 100 && answeredAt == null; i++) await page.waitForTimeout(100); // the server's first answer
-  const left = await page.waitForFunction(() => /minutes? left/.test(document.querySelector('#waitwin .wwline')?.textContent ?? ''), null, { timeout: 10_000 }).then(() => true, () => false);
-  check(left, `the time left from the server's estimate ("${(await win())?.line}")`);
+  // the server builds the area (queued / building): the build window (Chriss 2026-12-05, nachher2) – its own title, the
+  // server's minutes in the one text, no rows, no line under the bar
+  const built = await page.waitForFunction(() => { const w = document.getElementById('waitwin');
+    return w?.querySelector('.wwtitle')?.textContent === 'Maps for a new area' && /^This takes about \d+ minutes? once; /.test(w.querySelector('.wwnote')?.textContent ?? ''); }, null, { timeout: 10_000 }).then(() => true, () => false);
+  const bw = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { note: w.querySelector('.wwnote')?.textContent ?? '', rows: w.querySelectorAll('.wwsteps li').length, line: w.querySelector('.wwline')?.textContent ?? '' } : null; });
+  check(built && bw?.rows === 0 && !/left/.test(bw?.line ?? ''), `while built: the server's estimate in the build text, no rows, no time line (${JSON.stringify(bw)})`);
   {
     const at = answeredAt;
     const lines = await page.evaluate(() => { clearInterval(window.__lTimer); return window.__lines; });
@@ -211,6 +216,22 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await page.waitForFunction(() => !!document.querySelector('#mapnotes .mapnote.error'), null, { timeout: 15_000 }).catch(() => {});
   const hard = await page.evaluate(() => { const n = document.querySelector('#mapnotes .mapnote.error'); return n ? { title: n.querySelector('.title')?.textContent, btn: n.querySelector('button.act')?.textContent ?? null } : null; });
   check(hard?.title === 'Hard failure' && hard.btn === null, `a failure not worth asking again: no „Try again“ (${JSON.stringify(hard)})`);
+  await ctx.close(); server.close();
+}
+
+// ---- B1: no area is built (owner 2026-12-05: the old window stays for it) – routing data by its real bytes at a measured
+//      rate: the old title, its rows and „minutes left“ in the line as before, no build text ----
+{
+  const { page, ctx, server } = await open({}, '11.16,46.67,12', {});
+  await idle(page);
+  await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 }).catch(() => {});
+  // 1 MB a second of 150 MB: about 2–3 minutes left once the rate is measured
+  await page.evaluate(() => { let d = 0; window.__rdTimer = setInterval(() => { d += 250_000; window.__wait.overlay().job('rd-test', d, 150_000_000, 'routing'); }, 250); });
+  const said = await page.waitForFunction(() => /minutes? left/.test(document.querySelector('#waitwin .wwline')?.textContent ?? ''), null, { timeout: 20_000 }).then(() => true, () => false);
+  const ow = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { title: w.querySelector('.wwtitle')?.textContent, rows: w.querySelectorAll('.wwsteps li').length,
+    line: w.querySelector('.wwline')?.textContent, note: w.querySelector('.wwnote')?.hidden ? null : w.querySelector('.wwnote')?.textContent ?? null } : null; });
+  check(said && ow?.title !== 'Maps for a new area' && ow.rows > 0 && !ow.note, `no area built: the old window with „minutes left“ (${JSON.stringify(ow)})`);
+  await page.evaluate(() => { clearInterval(window.__rdTimer); window.__wait.overlay().finish('rd-test'); });
   await ctx.close(); server.close();
 }
 
