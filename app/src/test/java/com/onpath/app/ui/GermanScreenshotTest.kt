@@ -33,6 +33,9 @@ class GermanScreenshotTest {
     private val shots get() = borrow(ScreenshotTest())
 
     @Test fun plan() = shots.plan()
+    /** The direct leg's red line (feat/mini-leg-says-so, wording a proposal): without and with the height difference. */
+    @Test fun planDirectLeg() = shots.planDirectLeg(height = false)
+    @Test fun planDirectLegHeight() = shots.planDirectLeg(height = true)
     @Test fun routesOverviewSwipe() = shots.routesOverviewSwipe()
     @Test fun planLocateFar() = shots.planLocateFar()
     @Test fun overviewHint() = shots.overviewHint()
