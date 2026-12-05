@@ -102,9 +102,14 @@ dialog.daysbox .row.end button.primary { background: var(--plan); color: #fff; }
 .touroverview .today.over .over { color: var(--warn); font-weight: 700; }
 .touroverview .todtotal { padding: 10px 4px 2px 48px; margin-top: 4px; border: 1px solid transparent; border-top-color: var(--line); }
 .touroverview .todtotal .ck, .touroverview .todtotal .cu, .touroverview .todtotal .ct { color: inherit; font-weight: 700; }
+/* the whole trip's km over the km and Σ columns (its Σ cell is empty): the bold „1.234 km“ never runs over „Gesamt“, and it
+   stands under the last Σ – the same number (captain 2026-12-05, M4: „Gesamt236,3 km“) */
+.touroverview .todtotal .cs { display: none; }
+.touroverview .todtotal .ck { grid-column: 2 / span 2; }
 /* a phone: the running total steps back so the other columns never cut */
 @media (max-width: 700px) {
   .touroverview .today, .touroverview .todtotal { grid-template-columns: minmax(44px, 1fr) 54px 58px 48px 22px; column-gap: 6px; }
+  .touroverview .todtotal .ck { grid-column: auto; }
   .touroverview .cs { display: none; }
 }
 /* the Points list: none under the table, only the open day's rows in the day view */

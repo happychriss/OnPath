@@ -90,7 +90,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [ ] **Map server limits in the window** (donald 05.12., `fix/doorman-says-why-it-waits`): the status now carries `wait` hour/day/off + retry_at, nothing shown yet → owner's wording, asked one by one (hour first). Also: the 429 `rate` text „in 1 Minute geht es weiter“ is true only for the first 429 (app waits 2/5/10 min after, planner 120/300 s; api.js:167).
+- **Build window: time and bar not honest on a new country** → [detail](items/2026-12-05-build-window-time-and-bar-not-honest-on.md)
+- [ ] **Map server limits in the window** → [detail](items/2026-12-05-map-server-limits-in-the-window.md)
 - [ ] **Planner: header total and day table total differ** → [detail](items/2026-12-05-planner-header-total-and-day-table-total.md)
 - [ ] **Clean-up after the day window's build text** → [detail](items/2026-12-05-clean-up-after-the-day-window-s-build-te.md)
 - [ ] **Move a night along its route, stage 1 leftovers** → [detail](items/2026-12-05-move-a-night-along-its-route-stage-1-lef.md)

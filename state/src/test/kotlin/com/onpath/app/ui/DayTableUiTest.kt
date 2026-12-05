@@ -34,6 +34,7 @@ class DayTableUiTest {
         assertEquals(false, t.lines[0].over)
         assertEquals(listOf(DayEndKind.OVERNIGHT, DayEndKind.PROPOSAL, null), t.lines.map { it.end })
         assertEquals("Gesamt", t.totalLabel)
-        assertEquals(DayTable.Cells("254,3 km", null, "↑ 807 m", "13 h 25"), t.total)
+        // the whole trip in the app's one format, as the head „Gesamte Reise“ (captain 2026-12-05): whole km from 100 km on
+        assertEquals(DayTable.Cells("254 km", null, "↑ 807 m", "13 h 25"), t.total)
     }
 }

@@ -1,0 +1,3 @@
+# Build window: time and bar not honest on a new country
+
+- **Build window: time and bar not honest on a new country** (donald's pre-run of the chain, Pixel 7, 2026-12-05 18:24 UTC, test server, one new area in a country without an extract): (1) the window said "about 3 minutes", the map came after 4.5–5; the doorman's `eta_s` started at 146 and stood at 126 a minute later → HP: where does the estimate lose the time (extract download of a new country? 4 vCPU numbers not learnt yet?), measure first, then a test, then the fix. (2) the bar stood at ~40 % when the window opened, nothing built yet → donald after the pre-run (suspect: the "prepared" share of the step weights); a test that shows it first. VISION: honest waiting.
