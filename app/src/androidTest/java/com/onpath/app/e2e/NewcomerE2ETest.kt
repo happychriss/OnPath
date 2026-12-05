@@ -78,8 +78,8 @@ import kotlin.concurrent.thread
  * - a fresh install (CI installs fresh): each method wipes the app's own state itself ([freshStart]: prefs, map data,
  *   tours, Documents/OnPath). Android's location grant is the one thing a test cannot undo (a revoke kills the test's own
  *   process), so the order is fixed: [newcomerPath] (meets the dialog: deny, then allow) runs first, in a process where
- *   no test granted location yet – this class runs BEFORE any other class in the same `am instrument` run (e2e.yml's
- *   job "first-map" lists it first); [newcomerStartOffline] then starts with location already allowed (no location
+ *   no test granted location yet – by hand it runs BEFORE any other class in the same `am instrument` run (e2e.yml's
+ *   job "first-map" gives it a test run of its own, before FirstMapDownloadE2ETest's); [newcomerStartOffline] then starts with location already allowed (no location
  *   page) and meets the dialog only when it runs alone on a fresh install.
  *   By hand: `adb -s emulator-… shell am instrument -w -r -e class com.onpath.app.e2e.NewcomerE2ETest
  *   com.onpath.app.test/androidx.test.runner.AndroidJUnitRunner` (after `assembleDebug assembleDebugAndroidTest

@@ -190,9 +190,10 @@ jobs:
   # (without it a fresh install shows the missing-data screen). No routing data pushed: the app loads it itself.
   # Runs with the nightly / full run and when its class is asked for; not in release.yml's start test.
   # With it the newcomer path (NewcomerE2ETest, Chriss 2026-12-05): a fresh install walked with real taps and Android's
-  # real permission dialog, against the TEST map server. It runs FIRST in the one test run (the class list keeps its
-  # order): Android's location grant cannot be undone inside a test, and FirstMapDownloadE2ETest grants it. Each test
-  # method wipes the app's own state itself – no pm clear here.
+  # real permission dialog, against the TEST map server. Two test runs, the newcomer first: Android's location grant
+  # cannot be undone inside a test and FirstMapDownloadE2ETest grants it (and a comma list in `class` runs only its first
+  # class – first CI run of this job, 2026-12-05). Each test method wipes the app's own state itself – no pm clear here.
+  # The newcomer run's JUnit XML is kept in e2e-out/newcomer-results (the second run clears the results folder).
   first-map:
     needs: changed
     if: >-
@@ -278,7 +279,7 @@ jobs:
           disable-animations: true
           script: |
             adb logcat -c || true
-            ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true -Pandroid.testInstrumentationRunnerArguments.class=com.onpath.app.e2e.NewcomerE2ETest,com.onpath.app.e2e.FirstMapDownloadE2ETest && R=0 || R=1; mkdir -p e2e-out; adb pull /sdcard/e2e e2e-out/ || true; adb logcat -d -s FirstMapDownloadE2E:I NewcomerE2E:I > e2e-out/first-map.txt || true; [ $R = 0 ] || { adb logcat -d > e2e-out/logcat.txt || true; exit 1; }
+            ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true -Pandroid.testInstrumentationRunnerArguments.class=com.onpath.app.e2e.NewcomerE2ETest && R=0 || R=1; mkdir -p e2e-out/newcomer-results; cp -r app/build/outputs/androidTest-results/connected/. e2e-out/newcomer-results/ || true; ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true -Pandroid.testInstrumentationRunnerArguments.class=com.onpath.app.e2e.FirstMapDownloadE2ETest || R=1; adb pull /sdcard/e2e e2e-out/ || true; adb logcat -d -s FirstMapDownloadE2E:I NewcomerE2E:I > e2e-out/first-map.txt || true; [ $R = 0 ] || { adb logcat -d > e2e-out/logcat.txt || true; exit 1; }
 
       # a skipped test case would be green without testing anything (e.g. the key did not reach the build). The Android
       # test runner writes a skip (a failed assumption) into the JUnit XML as a <failure> with AssumptionViolatedException
@@ -289,10 +290,14 @@ jobs:
           import glob, sys, xml.etree.ElementTree as ET
           ran = {"FirstMapDownloadE2ETest": 0, "NewcomerE2ETest": 0}
           skipped = dict.fromkeys(ran, 0)
-          for f in glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True):
+          seen = set()
+          files = glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True) + \
+              glob.glob("e2e-out/newcomer-results/**/*.xml", recursive=True)
+          for f in files:
               for tc in ET.parse(f).getroot().iter("testcase"):
                   cls = tc.get("classname", "").rsplit(".", 1)[-1]
-                  if cls in ran:
+                  if cls in ran and (cls, tc.get("name")) not in seen:
+                      seen.add((cls, tc.get("name")))
                       ran[cls] += 1
                       skip = tc.find("skipped") is not None or any("AssumptionViolatedException" in (x.text or "") for x in tc.iter("failure"))
                       if skip: skipped[cls] += 1
