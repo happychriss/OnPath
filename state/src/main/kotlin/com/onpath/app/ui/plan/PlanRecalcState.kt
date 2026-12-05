@@ -286,9 +286,12 @@ open class PlanRecalcState(
     /** The stand-in line the next run takes (see [PlanStandIn]). */
     var standIn: PlanStandIn? = null
 
-    /** The route this run set, with the points and profile it was worked out for ([RoutedFor]); null = none set here yet. */
+    /** What the route on the map was worked out for ([RoutedFor]); set only with the route itself ([show]). */
     var routeOwner: RouteOwner? = null
         private set
+
+    /** The ONE way the run puts a route on the map: always with what it was worked out for (null route → no owner). */
+    private fun show(r: PlannedRoute?, owner: RouteOwner?) { route = r; routeOwner = owner?.takeIf { r != null } }
 
     /** The route before a run on newer routing data ([routingDataRouteChanged] compares with it); set by the app when it starts such a run. */
     var routingDataBefore: List<GeoPoint>? = null
@@ -330,9 +333,8 @@ open class PlanRecalcState(
     fun takeQuiet(run: Run, res: com.onpath.app.routing.PlanResult): Boolean {
         if (!routeRun.isCurrent(run.gen) || routing || waypoints.toList() != run.pts) return false
         if (recordingTour || navigating) return false // a tour began while it settled: the line stays under it
-        route = withModelTime(res.route, run.act, planFactors(run.act)) // the pace now: a change during the settling stays
+        show(withModelTime(res.route, run.act, planFactors(run.act)), RouteOwner(run.pts, run.act, run.level, stored = false, trails = run.trails)) // the pace now: a change during the settling stays
         planResult = res.withNamed(namedStops(run.pts))
-        route?.let { routeOwner = RouteOwner(it, run.pts, run.act, run.level, stored = false, trails = run.trails) }
         spotsMemo = Triple(res.route.points, run.act, run.level) to res.spots
         rememberLines(run, res)
         return true
@@ -399,8 +401,8 @@ open class PlanRecalcState(
         val standBefore = stand?.let { s ->
             // a trip's day: the day's numbers as its day sheet shows them, or none (field S10 2026-12-05, rule 2) – never a time
             // along the planner's overview line; any other route: its line's model time
-            route = s.preview.day?.let { com.onpath.app.routing.StoredLine.dayShown(s.preview.route, it) } ?: withModelTime(s.preview.route, act, f)
-            routeOwner = route?.let { RouteOwner(it, s.points, s.activity, s.sac, stored = true, trails = ports.trails) }
+            show(s.preview.day?.let { com.onpath.app.routing.StoredLine.dayShown(s.preview.route, it) } ?: withModelTime(s.preview.route, act, f),
+                RouteOwner(s.points, s.activity, s.sac, stored = true, trails = ports.trails))
             Problems.trace("routing", "Route #$gen: the stored line shown at once (${s.preview.stale} legs on older routing data, " +
                 "${s.preview.fromLine} from the saved line) – routed again")
             route?.points
@@ -459,10 +461,10 @@ open class PlanRecalcState(
             if (keepStored) {
                 standIn = run.stand
                 Problems.trace("routing", "Route #$gen: routing data missing – the stored line stays until the data is there")
-            } else route = it
+            } else show(it, RouteOwner(pts, act, level, stored = false, trails = run.trails))
             planReach = reach; snapToRoute(pts, res, run)
-            // the points this route belongs to: the plan's after the snap, or the run's when the plan changed meanwhile
-            if (!keepStored) routeOwner = RouteOwner(it, if (waypoints.toList() == pts || waypoints.toList() == res.points) waypoints.toList() else pts, act, level, stored = false, trails = run.trails)
+            // the points this route belongs to after the snap (the plan's, moved onto the way); the run's when the plan changed meanwhile
+            if (!keepStored && waypoints.toList() == res.points && res.points != pts) show(it, RouteOwner(res.points, act, level, stored = false, trails = run.trails))
             rememberLines(run, res)
             // the plan's first route: the sheet rises once to its middle step (owner 2026-11-08, [SheetRise] – once per
             // plan is the run's: [RouteRun.sheetRisen])
@@ -515,7 +517,7 @@ open class PlanRecalcState(
                 if (RouteRun.Effect.ShowFailure !in after) return@onFailure
                 Problems.error("routing", "Route calculation failed", it)
                 // during a tour one failed run must not take the whole plan line off the map (fix-tour-edit-line.md)
-                if (!tour.recording) route = null
+                if (!tour.recording) show(null, null)
                 // our own routing texts only – never an exception's raw text (review Arch 4)
                 routeError = com.onpath.app.debug.UserText.of(it, Txt.s(Res.string.msg_routing_failed))
                 mapData.corridorFollowsPlan(null)

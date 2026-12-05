@@ -819,7 +819,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal val multiDay = com.onpath.app.ui.plan.MultiDaySlice(plan, planRoute, toursStore, com.onpath.app.ui.plan.PrefsMultiDay(prefs),
         com.onpath.app.ui.plan.AppMultiDayHost(this) { mapData }, { n, i, p -> tourFollow.setSaved(n, i, p) }, viewModelScope, Dispatchers.IO, Dispatchers.Default) // :state, piece 20; after toursStore
     private val saveHost = object : com.onpath.app.ui.routes.SaveHost {
-        override val route: PlannedRoute? get() = this@AppViewModel.route; override val routedFor get() = com.onpath.app.ui.plan.RoutedFor.of(route, planRecalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails); override fun routeNotThePlansWhy(points: List<com.onpath.app.routing.GeoPoint>) = com.onpath.app.ui.plan.RoutedFor.why(route, planRecalc.routeOwner, planRun.routing, planRoute.activity, planRoute.sac, points)
+        override val route: PlannedRoute? get() = this@AppViewModel.route; override val routedFor get() = com.onpath.app.ui.plan.RoutedFor.of(route, planRecalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails); override fun routeNotThePlansWhy(points: List<com.onpath.app.routing.GeoPoint>) = com.onpath.app.ui.plan.RoutedFor.why(route, planRecalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails, points)
         override val activity: Activity get() = this@AppViewModel.planRoute.activity
         override val sac: Int get() = this@AppViewModel.planRoute.sac
         override val trails: Int get() = this@AppViewModel.planRoute.trails
@@ -1049,7 +1049,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         follow = tourFollow, recording = recording, rows = tourRows, tours = toursStore, followHistory = followHistory,
         host = object : com.onpath.app.ui.tour.TourSessionHost {
             override val errorCard: String? get() = this@AppViewModel.notices.errorCard
-            override val route: PlannedRoute? get() = this@AppViewModel.route; override val routedFor get() = com.onpath.app.ui.plan.RoutedFor.of(route, planRecalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails); override fun routeNotThePlansWhy(points: List<com.onpath.app.routing.GeoPoint>) = com.onpath.app.ui.plan.RoutedFor.why(route, planRecalc.routeOwner, planRun.routing, planRoute.activity, planRoute.sac, points)
+            override val route: PlannedRoute? get() = this@AppViewModel.route; override val routedFor get() = com.onpath.app.ui.plan.RoutedFor.of(route, planRecalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails); override fun routeNotThePlansWhy(points: List<com.onpath.app.routing.GeoPoint>) = com.onpath.app.ui.plan.RoutedFor.why(route, planRecalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails, points)
             override var shown: ShownTrack?
                 get() = this@AppViewModel.routesFlow.shown
                 set(v) { this@AppViewModel.routesFlow.shown = v }
