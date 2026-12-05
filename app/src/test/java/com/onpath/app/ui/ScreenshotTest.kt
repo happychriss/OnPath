@@ -280,6 +280,11 @@ class ScreenshotTest {
         Frame { PlanPanel(planUi(size = PlanSize.MINI).copy(tapHint = true), PlanCallbacks()) }
     }
 
+    /** Owner 2026-12-05 (picture a): the plan started from a Wi-Fi position ±200 m – „Start ungefähr (±200 m)“ under the facts. */
+    fun planStartApprox() = paparazzi.snapshot {
+        Frame { PlanPanel(planUi().copy(startApprox = com.onpath.app.domain.FromMe.hint(200)), PlanCallbacks()) }
+    }
+
     /** Owner 2026-11-03: the route works without a network – "PLANEN · Offline verfügbar ✓" (words 2026-11-27), the tap's line in the sheet. */
     fun planOfflineReady() = paparazzi.snapshot {
         val r = OfflineReady.Result(OfflineReady.State.READY, 0.0, false, 0)

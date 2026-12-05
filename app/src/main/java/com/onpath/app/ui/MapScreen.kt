@@ -551,7 +551,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
             notRouted = vm.planRun.notRouted, gapText = vm.planGapText(), warnText = vm.planRoute.warningLineText(), warnCount = vm.planRoute.warningCount(),
             changedText = vm.planRoute.routeChangedLineText(), tapHint = vm.tapHoldHint, starting = vm.tourSession.startChecking,
             offlineInfo = vm.offlineReady?.takeIf { vm.offlineInfo }?.let { OfflineReady.explain(it) },
-            dayHead = vm.multiDay.dayHeadUi(), offline = vm.offlineReady?.state, retryAsk = vm.planRecalc.retryAsk),
+            dayHead = vm.multiDay.dayHeadUi(), offline = vm.offlineReady?.state, retryAsk = vm.planRecalc.retryAsk, startApprox = com.onpath.app.domain.FromMe.hint(vm.plan.approxStartM)),
         PlanCallbacks(
             onSheetDrag = { if (it) vm.tapHoldHint = false; vm.mapGesture(it) }, onUndo = vm.planEdit::undoStep, onRedo = vm.planEdit::redoStep, onClear = vm.planEdit::clearPlan,
             onStartNavigation = onStartNavigation, onContinue = vm.tourSession::continueNavigation,

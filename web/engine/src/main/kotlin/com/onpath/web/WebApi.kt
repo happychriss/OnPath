@@ -42,6 +42,7 @@ import com.onpath.app.time.RouteTimes
 import com.onpath.app.poi.PoiLinks
 import com.onpath.app.recording.GpsStatus
 import com.onpath.app.domain.MapGestures
+import com.onpath.app.domain.FromMe
 import com.onpath.app.domain.PlanHistory
 import com.onpath.app.domain.RouteWarnings
 import com.onpath.strings.*
@@ -1268,8 +1269,13 @@ object Engine {
         return MapGestures.pointMenu(index, count, isPlace, roundTrip, loopStart, keep).joinToString(",", "[", "]") { str(it.name) }
     }
 
-    /** Why "Go here" is disabled ([MapGestures.fromMeBlocked]), or "" when the position can be used. */
-    fun fromMeBlocked(status: String, hasFix: Boolean): String = MapGestures.fromMeBlocked(GpsStatus.valueOf(status), hasFix) ?: ""
+    /**
+     * Why "Go here" is disabled ([MapGestures.fromMeBlocked]), or "" when the position can be used. The browser's
+     * position has no provider: the page sends WEAK / GOOD only with a fix, so its fix counts as a GPS fix (the planner
+     * behaves as before the app's Wi-Fi rule, owner 2026-12-04).
+     */
+    fun fromMeBlocked(status: String, hasFix: Boolean): String =
+        MapGestures.fromMeBlocked(GpsStatus.valueOf(status), if (hasFix) FromMe.Fix("gps", true, 0f, 0L) else null) ?: ""
 
     /** "Open in Google Maps" – the app's link ([PoiLinks.googleMaps], web form): a link-out, nothing is fetched. */
     fun googleMaps(name: String, lat: Double, lon: Double, label: String): String =
