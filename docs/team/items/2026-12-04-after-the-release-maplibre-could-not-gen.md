@@ -1,0 +1,3 @@
+# [donald] After the release: MapLibre „Could not generate attribution for snapshot“ still listed as WARN
+
+- **[donald] After the release: MapLibre „Could not generate attribution for snapshot“ still listed as WARN** (captain 2026-12-04, emulator round 0.18.18: 78×, last 12:37 UTC). 26270edb0 (in the tested APK) maps it to INFO; likely cause: `Problems.report` keeps `maxOf(old.level, level)`, so an entry first written as WARN by an older build stays WARN while the INFO counts add up. Check on a fresh install / cleared Problems; if it is that, decide: let a lower level replace a stale WARN after an update, or leave it.
