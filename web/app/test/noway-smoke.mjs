@@ -46,6 +46,7 @@ try {
   check(/Day 1 cannot be worked out/.test(hint.text) && /no way for “Bike” from point 1 to point 2/.test(hint.text) && /Move point 1 onto a way/.test(hint.text),
     `the hint names the day, the leg and what helps (${JSON.stringify(hint.text)})`);
   check(!hint.notice, 'no second line for the same leg under the sheet');
+  check(await p.evaluate(() => document.querySelector('#sheet .togap')?.classList.contains('error')), 'the hint in the error colour (Chriss 2026-12-05 „rot“)');
 
   // the chosen day: its highlight never draws the straight piece as a solid route
   // (no table now: the day is chosen on the map, at the middle of the leg without a way)
@@ -67,6 +68,8 @@ try {
     text: document.querySelector('#summary')?.textContent.replace(/\s+/g, ' ').trim() ?? '' }));
   check(JSON.stringify(sum.legs) === '[true,false]', `plain plan set-up: leg 1 has no way (${JSON.stringify(sum.legs)})`);
   check(!/\d\s*km|↑\s*\d/.test(sum.text), `the plain plan's summary has no numbers while a leg has no way (${JSON.stringify(sum.text)})`);
+  check(await p.evaluate(() => { const n = document.getElementById('notice'); return !n.hidden && n.classList.contains('error'); }),
+    'the plain plan\'s line „Point 1 → 2: no path found“ in the error colour (as the app)');
 } finally {
   await browser.close(); server.close();
 }

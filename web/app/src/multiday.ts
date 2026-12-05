@@ -436,7 +436,9 @@ export class MultiDay {
     const act = this.h.gapAction();
     const text = noWay ? t('days_gap_noway', leg + 1, leg + 2, this.h.activityLabel())
       : act?.text ?? (plan.retry === 'ask' ? t('days_gap_failed', leg + 1, leg + 2) : t('days_gap_notrouted', leg + 1, leg + 2));
-    return `<div class="togap" role="alert"><b>⚠ ${esc(t('days_gap_title', row?.n ?? 1))}</b>${text ? `<span>${esc(text)}</span>` : ''}${
+    // a leg's own error (no way, not worked out) in the error colour like the app (Chriss 2026-12-05 „rot“); after the
+    // user's own stop (the action carries its own text) amber
+    return `<div class="togap${act?.text ? '' : ' error'}" role="alert"><b>⚠ ${esc(t('days_gap_title', row?.n ?? 1))}</b>${text ? `<span>${esc(text)}</span>` : ''}${
       act ? `<button class="textbtn" id="toGapAct">${esc(act.label)}</button>` : ''}</div>`;
   }
 

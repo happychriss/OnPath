@@ -4,6 +4,7 @@ import com.onpath.strings.Txt
 import com.onpath.strings.Res
 import com.onpath.strings.plan_err_engine
 import com.onpath.strings.plan_err_memory
+import com.onpath.strings.plan_err_no_data
 import com.onpath.strings.plan_err_no_route_for
 import com.onpath.strings.plan_err_not_mapped
 import com.onpath.strings.plan_err_too_long
@@ -60,5 +61,31 @@ class PlannerLegErrorTest {
             assertTrue("tried again next time", r.noRoute.isEmpty())
             assertEquals(listOf(true, false), r.legs.map { it.straight })
         }
+    }
+
+    /**
+     * Captain 2026-12-05 (HP's probe: a failed leg of 11 m was straight with no error – no numbers, no line saying why): a
+     * leg under MINI_LEG_M the router has no way for is the way itself – routed, with its metres, no error, not straight.
+     */
+    @Test fun aFailedMiniLegIsTheWayWithItsNumbers() {
+        val a = GeoPoint(46.68, 11.15); val b = GeoPoint(46.6801, 11.15) // ~11 m
+        val c = GeoPoint(46.69, 11.15)
+        for (ex in listOf(RoutingException(Txt.s(Res.string.plan_err_no_route_for, "Bike")), RoutingException(Txt.s(Res.string.plan_err_unexpected)))) {
+            val e = object : RoutingEngine {
+                override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult =
+                    if (waypoints[0] == a) throw ex else RouteResult(waypoints, 1000.0, 0.0, 0.0, 60.0)
+            }
+            val r = Planner(e).plan(listOf(a, b, c), Activity.BIKE_TOURING, 2)
+            assertEquals(listOf(false, false), r.legs.map { it.straight })
+            assertEquals(null, r.error)
+            assertTrue("no leg kept as no route / not worked out", r.noRoute.isEmpty() && r.notWorkedOut.isEmpty())
+            assertTrue("its metres count (${r.distanceM})", r.distanceM > 1000.0 + 10.0 && r.distanceM < 1000.0 + 13.0)
+        }
+        // a stop or missing data on a short leg stays what it is (no answer about this leg)
+        val e = object : RoutingEngine {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult =
+                if (waypoints[0] == a) throw RoutingException(Txt.s(Res.string.plan_err_no_data)) else RouteResult(waypoints, 1000.0, 0.0, 0.0, 60.0)
+        }
+        assertEquals(listOf(true, false), Planner(e).plan(listOf(a, b, c), Activity.BIKE_TOURING, 2).legs.map { it.straight })
     }
 }
