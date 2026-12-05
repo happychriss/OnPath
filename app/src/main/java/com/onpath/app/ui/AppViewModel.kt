@@ -477,11 +477,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         arrivedNames += names
         arrivalGateJob = gated(routingArrivalGate, arrivalGateJob, busy = { mapData.routingLoading }) {
             val n = arrivedNames.size; arrivedNames.clear()
-            syncedRouting.routeWaiting()
             if (RoutingLoads.recalcOnArrival(tourSession.mode, recState.value != null, plan.points.size)) {
                 Problems.trace("routing", "Plan computed again after $n routing part(s) arrived")
                 recalc()
             }
+            syncedRouting.routeWaiting() // after the user's route (rule 1: the browser's routes give way to it at the router anyway)
         }
     }
 
@@ -807,7 +807,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             com.onpath.app.time.TourTimesStore(File(getApplication<Application>().filesDir, com.onpath.app.time.TourTimesStore.FILE)).all()
     }
     /** Routes from the browser on the phone ([com.onpath.app.ui.sync.SyncedRoutingSlice], rebuild phase 2 piece 15); screens read it as `vm.<slice>` (declared here: `recalc()` of the init reaches it). */
-    private val syncedRouting: com.onpath.app.ui.sync.SyncedRoutingSlice = com.onpath.app.ui.sync.SyncedRoutingSlice(plan, planRoute, toursStore,
+    internal val syncedRouting: com.onpath.app.ui.sync.SyncedRoutingSlice = com.onpath.app.ui.sync.SyncedRoutingSlice(plan, planRoute, toursStore,
         object : com.onpath.app.ui.sync.SyncedRoutingHost {
             override fun opened(uuid: String, points: List<GeoPoint>) = sync.opened(uuid, points)
             override fun refreshRoutingTiles(tiles: List<String>, why: String) = this@AppViewModel.refreshRoutingTiles(tiles, why)
@@ -1092,7 +1092,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * head, the result taken (`snapToRoute`), the failure said, what the tour does next. Declared after [tourEdits] (it reaches
      * `followCancel`) and above the small `init` and the big one that calls `recalc()`; its adapters touch `mapData` only when called.
      */
-    private val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice = com.onpath.app.ui.plan.PlanRecalcSlice(
+    val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice = com.onpath.app.ui.plan.PlanRecalcSlice(
         plan = plan, planRun = planRun, planRoute = planRoute, planEdit = planEdit, tourEdits = tourEdits, tourFollow = tourFollow,
         map = map, links = links, recording = recording,
         mapData = object : com.onpath.app.ui.plan.MapDataPort {

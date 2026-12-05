@@ -177,7 +177,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
         try {
             val (whole, part) = DayFollow.writeBack(c.whole, c.part, points, pinned, nameOf, ::nightOf, dayAnchors)
             day = c.copy(whole = whole, part = part, anchorProfile = profile)
-            Problems.trace("plan", "Day ${c.part.first}–${c.part.last}: change written back into the tour (${whole.points.size} points)")
+            Problems.trace("plan", "Day ${c.part.first}–${c.part.last}: change written back into the trip in memory (${whole.points.size} points; stored only by Save)")
             save()
         } catch (e: Exception) {
             Problems.error("plan", "A change of the day could not be written back into the multi-day tour – Save keeps the day's plan", e)

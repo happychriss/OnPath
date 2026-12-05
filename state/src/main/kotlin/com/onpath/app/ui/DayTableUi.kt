@@ -13,7 +13,9 @@ import com.onpath.app.routing.TourDay
  * their units, exceeded values marked), its end ([end]: moon / bed; null = the finish, the goal flag) and [over] (a limit per
  * day exceeded: the row in warn yellow).
  */
-data class DayTableLine(val n: Int, val places: String?, val cells: DayTable.Cells, val end: DayEndKind?, val over: Boolean) {
+data class DayTableLine(val n: Int, val places: String?, val cells: DayTable.Cells, val end: DayEndKind?, val over: Boolean,
+                        /** The row shows its [cells]; false = this day has no numbers (rule 2, DayPickRow.known). */
+                        val numbers: Boolean = true) {
     val day: String get() = DayRowText.day(n)
 }
 

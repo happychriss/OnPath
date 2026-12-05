@@ -54,12 +54,12 @@ fun rememberWaited(active: Boolean): Long {
     return if (active) ms else 0L
 }
 
-/** What the user waits for on the Plan map right now, in the words of its box; null = nothing. */
+/** What the user waits for on the Plan map right now, in the words of its box; null = nothing. A plan's / day's wait: [PlanWait] decides alone. */
 private fun waitText(vm: AppViewModel): String? = when {
     vm.suggest.searching -> Txt.s(Res.string.wait_title_suggest)
-    MapWaitTitle.now != null -> MapWaitTitle.now
+    PlanWait.active -> PlanWait.shown.pill
     vm.searchFlow.sharedLookup -> Txt.s(Res.string.plan_finding_shared_place)
-    vm.planRun.routing || vm.placeAdd.holdMeasuring != null -> Txt.s(Res.string.wait_title_route)
+    vm.placeAdd.holdMeasuring != null -> Txt.s(Res.string.wait_title_route)
     else -> null
 }
 
@@ -77,7 +77,10 @@ fun WaitPillHost(vm: AppViewModel, controller: MapController?, cameraTick: () ->
     androidx.compose.runtime.SideEffect { MapWaitTitle.form = mapForm }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { MapWaitTitle.form = WaitForm.NOTHING } }
     if (text == null || !WaitMotion.othersMove()) return
-    val form = WaitForm.of(minOf(waited, WaitForm.BOX_MS - 1), menu = vm.placeMenus.mapOverlayOpen, question = question)
+    // the plan's / day's wait: its owner (OneWait) already said pill – only a menu or a question stands it aside here
+    val own = PlanWait.active && !vm.suggest.searching
+    val form = if (own) (if (vm.placeMenus.mapOverlayOpen || question) WaitForm.NOTHING else WaitForm.LOOP)
+        else WaitForm.of(minOf(waited, WaitForm.BOX_MS - 1), menu = vm.placeMenus.mapOverlayOpen, question = question)
     if (form != WaitForm.LOOP) return
     cameraTick() // the own position moves with the camera
     val dot = vm.tracker.location.value?.let { controller?.toScreen(GeoPoint(it.latitude, it.longitude)) }?.let { it.x to it.y }

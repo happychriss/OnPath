@@ -242,6 +242,11 @@ data class RouteLimits(
     val cancel: RouteCancel? = null,
     /** Time-limit periods for the search ([RouteTimeLimit] × rounds): 2+ after "Weiter warten" ([SlowPlan]). */
     val rounds: Int = 1,
+    /**
+     * Work nobody waits for at the screen (trips from the browser, the reach probe – [RouterGate], rule 1): never waits for
+     * the router and gives way to the user ([cancel] fires, [RoutingException.Kind.BUSY]). Engines without a gate ignore it.
+     */
+    val background: Boolean = false,
 )
 
 interface RoutingEngine {

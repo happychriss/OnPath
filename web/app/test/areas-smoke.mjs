@@ -328,7 +328,9 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await page.click('.pointmenu button:first-of-type');
   await page.waitForTimeout(300);
   await clickAt(11.35, 46.5);
-  await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
+  // the plan is there (with this server the leg is drawn straight – „no path found“ – and a straight leg has no numbers
+  // since route-not-ready rule 2, 2026-12-04: the plan itself is waited for, not the summary's length)
+  await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   const seen = await page.evaluate(() => window.__statusLog);
   check(seen.includes('[busy] Loading the routing engine…'), 'engine start: "Loading the routing engine…" with a spinner');
   const beside = await page.evaluate(() => window.__beside);
