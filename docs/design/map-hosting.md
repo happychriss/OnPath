@@ -32,7 +32,7 @@ zo stays a test machine: `tools/cells/run.sh` (BUILDER_MODE=local) is unchanged.
   (step, progress, ready/failed + plain reason); the Worker's cron (every minute) asks the Cloud Run API whether the
   execution ended and reads these files. No inbound URL into the job, no shared callback secret. A cell that is ready
   is published at once, even while the execution still builds the others.
-- **Up to `PARALLEL_BUILDS` (4) builders at a time** per environment (§7f): a D1 lease makes sure only one pump
+- **Up to `PARALLEL_BUILDS` (30 in test and production since 2026-12-05; code default 4) builders at a time** per environment (§7f): a D1 lease makes sure only one pump
   runs (a cell is never put into two executions); cells someone waits for go first, one slot stays free for them
   (plus the hourly/daily caps below).
 
@@ -68,7 +68,8 @@ Both share the Artifact Registry repository and the source bucket (public OSM da
 ## 3. Costs (rough, October 2026 list prices – check the pricing pages)
 
 Assumptions: format 1 cell ≈ 28 MB (format 2 ≈ 10 MB); one cell ≈ 3 min of builder time incl. its share of the
-start-up (4 cells per execution); 2 vCPU + 8 GiB.
+start-up (written for 4 cells per execution; since 2026-12-05 test and production run 1 cell per execution, so each cell
+carries a whole start-up – about 1 min more); 2 vCPU + 8 GiB.
 
 | Item | Free allowance | Our use | Cost |
 | --- | --- | --- | --- |
@@ -389,7 +390,7 @@ Why: with one builder, a waiting user's cell could sit behind background builds 
   search result, app start T3, confirmed tap, schema update) and `near` 1 (their close neighbours); **background** =
   `corridor` 2, `ahead` 2 (T5, the next cell on tour – the app still sends `near` for it until it is changed after
   the production deploy), `refresh` 3, `test` 4 (smoke tests). A cell asked for again keeps the better priority.
-- **Parallel** (`PARALLEL_BUILDS`, default 4; "1" = one builder): the cron pump (and every request) starts
+- **Parallel** (`PARALLEL_BUILDS`, code default 4, test and production 30; "1" = one builder): the cron pump (and every request) starts
   executions until all slots are busy. Waiting cells are spread over the free slots (`ceil(waiting / free)` cells
   per execution, at most `CELLS_PER_EXECUTION`) – 3 points → 3 executions of 1 cell, built at the same time.
   Background cells are spread over the free slots but one (§7h; at most 4 per execution) and **never take the last free slot** (they start only while ≥ 2
