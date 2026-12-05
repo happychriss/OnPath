@@ -118,4 +118,14 @@ data class Tour(
      * null = not known. Set when My routes reads the list (`DayPick.reached` over the recorded track). Not stored.
      */
     val planReached: Boolean? = null,
-)
+) {
+    /**
+     * Planned: its km / ascent / descent / time are not known – the stored 0 of [distanceM]..[durationS] means „unknown“,
+     * never „0 km“ (captain 2026-12-05, two states: numbers or being routed). True while a trip waits to be routed
+     * ([MultiDay.routePending]), a browser trip lacks a day's numbers ([MultiDay.facts] with a null) or a plan synced
+     * from the browser is not routed yet (stored 0 m). Derived, not stored – no schema change. Every reader that shows,
+     * sorts or computes with the numbers asks this first (the list: docs in the day-numbers report, RouteNumbersTest).
+     */
+    val numbersUnknown: Boolean get() = kind == TourKind.PLANNED && (distanceM <= 0.0 ||
+        days?.let { d -> d.routePending || d.overviewLine && d.facts.orEmpty().let { f -> f.isEmpty() || null in f } } == true)
+}

@@ -356,6 +356,8 @@ class PlanRouteSlice(
      */
     fun withModelTime(t: Tour): Tour {
         if (t.kind != TourKind.PLANNED && t.kind != TourKind.IMPORTED) return t
+        // numbers not known yet (stored 0): no model time from a stand-in line (stops / thinned overview) – stays 0 = unknown
+        if (t.numbersUnknown) return t
         val a = activityOrNull(t.activity) ?: Activity.HIKE
         val f = planFactors(a)
         val key = f to t.distanceM // an overwritten route has a new distance

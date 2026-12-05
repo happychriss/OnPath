@@ -100,7 +100,7 @@ private fun BinCard(t: Tour, nowMs: Long, onRestore: () -> Unit, onDelete: () ->
     Surface(shape = OnPathShapes.Card, color = OnPathColors.CardPaper, modifier = Modifier.warmShadow(OnPathShadow.LOW, OnPathShapes.Card)) {
         Column(Modifier.fillMaxWidth().padding(start = 14.dp, top = 10.dp, end = 4.dp, bottom = 4.dp)) {
             Text(t.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${t.kind.label} · ${fmt.format(Date(t.createdMs))} · ${Format.distance(t.distanceM)}", style = MaterialTheme.typography.bodySmall,
+            Text(listOfNotNull(t.kind.label, fmt.format(Date(t.createdMs)), Format.distance(t.distanceM).takeUnless { t.numbersUnknown }).joinToString(" · "), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             t.deletedMs?.let { d ->
                 val left = RecycleBin.daysLeft(d, nowMs)
