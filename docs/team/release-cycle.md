@@ -35,6 +35,16 @@ tour there, back to the phone, navigate, save, the tour shows under "My tours". 
 - Against **production**: this is the owner's "test before production" (18:15). It runs automatically, but only after
   his approval (workflow_dispatch + the GitHub environment `production`). Never without him.
 
+## The newcomer run
+
+Owner 2026-12-05 19:53 / 19:59 UTC: a beginner must find everything in order, "otherwise you lose trust". A fresh
+install on a clean emulator – no maps, no routing data, no pairing, no permissions: first start, location permission
+denied and then granted, the first map, the first goal, a route, start, save, the tour under "My tours"; once also a
+first start without network. One picture per screen for the owner (`NewcomerE2ETest`).
+
+It takes long, so it runs **only on request and before a release**, not on every push. The owner's own round on the
+phone starts with: uninstall, install, the first five minutes as a beginner (only he can do that on a phone).
+
 ## From the Play start on (concept)
 
 1. Branch → `main` → the test map server and the test planner, by themselves.
