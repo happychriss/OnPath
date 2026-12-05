@@ -2,6 +2,7 @@ package com.onpath.app.routing
 
 import com.onpath.app.domain.PlanGaps
 import com.onpath.strings.Txt
+import com.onpath.strings.plan_err_start_point
 import com.onpath.strings.Res
 import com.onpath.strings.plan_err_engine
 import com.onpath.strings.plan_err_memory
@@ -144,5 +145,52 @@ class PlannerLegErrorTest {
         assertEquals("Point 2 → 3: no way found, 11 m direct line, 12 m height difference. Please check.", com.onpath.app.domain.DirectLegs.text(r))
         assertNull("a plan without a direct leg says nothing", com.onpath.app.domain.DirectLegs.text(Planner(engine(1500.0, 1512.0)).plan(listOf(b, c), Activity.BIKE_TOURING, 2)))
         } finally { java.util.Locale.setDefault(before) }
+    }
+
+    /**
+     * Captain 2026-12-05 after the measurement (mini-abschnitt-messung.md: every „no way“ under 20 m was the router snapping both points
+     * onto the SAME spot – BRouter's one-point route): that is a way, not a missing one. The leg keeps its metres and is no direct line –
+     * no red sentence, no red dashes, no start question. Recognised by the route itself (one point), never by a message's text.
+     */
+    @Test fun twoPointsOnTheSameSpotAreAWayNotADirectLine() {
+        val a = GeoPoint(47.324215, 11.534506); val b = GeoPoint(47.324302, 11.534348) // ~15 m, the router snaps both to a
+        val c = GeoPoint(47.334, 11.534)
+        val e = object : RoutingEngine {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult =
+                if (waypoints[0] == a) RouteResult(listOf(a.copy(ele = 1114.0)), 0.0, 0.0, 0.0, 0.0) // one point: the same spot
+                else RouteResult(listOf(waypoints[0], waypoints.last()), 1000.0, 0.0, 0.0, 60.0)
+        }
+        val r = Planner(e).plan(listOf(a, b, c), Activity.HIKE, 2)
+        assertEquals("no direct line", listOf(false, false), r.legs.map { it.direct })
+        assertEquals("not straight: numbers stay", listOf(false, false), r.legs.map { it.straight })
+        assertNull(r.error)
+        assertNull("no red sentence", com.onpath.app.domain.DirectLegs.text(r))
+        assertTrue("its metres count (${r.distanceM})", r.distanceM > 1000.0 + 14.0 && r.distanceM < 1000.0 + 17.0)
+    }
+
+    /** The river case: two different spots the router ran between and found no way – it stays a direct line, said in red. */
+    @Test fun twoDifferentSpotsWithoutAWayStayADirectLineInRed() {
+        val a = GeoPoint(47.324215, 11.534506); val b = GeoPoint(47.324302, 11.534348) // ~15 m across water
+        val e = object : RoutingEngine {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult =
+                throw RoutingException(Txt.s(Res.string.plan_err_no_route_for, "Hike"))
+        }
+        val r = Planner(e).plan(listOf(a, b), Activity.HIKE, 2)
+        assertEquals(listOf(true), r.legs.map { it.direct })
+        assertTrue(com.onpath.app.domain.DirectLegs.text(r) != null)
+    }
+
+    /** START_POINT (a point more than 1000 m from any way) is no answer about a short way: the leg gets its true error, as any other. */
+    @Test fun aStartPointFarFromAnyWayIsNoMiniLeg() {
+        val a = GeoPoint(47.0, 11.0); val b = GeoPoint(47.0001, 11.0)
+        val ex = RoutingException(Txt.s(Res.string.plan_err_not_mapped, Txt.s(Res.string.plan_err_start_point), 1000, "Hike"))
+        assertEquals(RoutingException.Kind.START_POINT, ex.kind)
+        val e = object : RoutingEngine {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult = throw ex
+        }
+        val r = Planner(e).plan(listOf(a, b), Activity.HIKE, 2)
+        assertEquals("a straight leg with its error, no direct line", listOf(true), r.legs.map { it.straight })
+        assertEquals(listOf(false), r.legs.map { it.direct })
+        assertTrue("its true error", r.error != null)
     }
 }
