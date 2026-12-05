@@ -124,8 +124,9 @@ data class MapLoadUi(
         }
         val all = if (regions == 0) listOf(LoadStep.DOWNLOAD, LoadStep.JOIN) else LoadStep.entries
         val rows = WaitSteps.of(all.map(::label), all.indexOf(now))
+        // a row before the running one is never empty (owner's variant A 2026-12-04: „fast fertig“ showed ○ ○ ●)
         return if (done == null) rows else rows.mapIndexed { i, r ->
-            if (all[i] == now) r else r.copy(state = if (past(all[i])) WaitStepState.DONE else WaitStepState.LATER) }
+            if (all[i] == now) r else r.copy(state = if (all[i] < now || past(all[i])) WaitStepState.DONE else WaitStepState.LATER) }
     }
 
     /** „28 von 45 Kartenbereichen · 290 von 470 MB“ (Chriss 2026-11-29, option 2): one area only its MB, MB only when known. */

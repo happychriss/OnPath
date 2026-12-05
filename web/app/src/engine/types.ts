@@ -46,10 +46,14 @@ export interface SharedPlan {
   ends?: string | null;
   /** This is the open plan: the worker takes its anchors as they are by then, [anchors] only if the plan has moved on. */
   live?: boolean;
+  /** The code leaves the page (Save, a link): with the day numbers (plan code tag 10) – never for the page's own compares. */
+  derived?: boolean;
 }
 
 export interface PlanResult {
   error: string | null;
+  /** Legs not worked out (an engine failure, never a „no route“): "again" = once more by itself, "ask" = „Erneut versuchen“ (NotRoutedRetry). */
+  retry?: 'again' | 'ask' | null;
   distanceM: number; ascentM: number; descentM: number; timeS: number; difficulty: string; ms: number;
   /** Why the badge is raised (RouteSummary.Rating.because), or null. */
   because: string | null;

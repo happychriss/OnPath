@@ -30,12 +30,43 @@ data class PlanContent(val points: List<GeoPoint>, val activity: Activity, val s
                        /** The planner's open day ends (tag 9), kept and passed on as they are. */
                        val openEnds: List<com.onpath.app.routing.OpenEnd>? = null,
                        /** The plan's marked-trails level (tag 8); null = not known. */
-                       val trails: Int? = null) {
+                       val trails: Int? = null,
+                       /**
+                        * The planner's day numbers (tag 10) and overview line (item field 12) of a multi-day trip – only both
+                        * together, both bound to the item's plan code ([derivedKey]); null = none: the phone routes the trip as
+                        * before (night decision 2026-12-04, route-not-ready).
+                        */
+                       val dayFacts: List<com.onpath.app.routing.DayFacts?>? = null,
+                       val overview: com.onpath.app.sync.PlanOverview.Line? = null,
+                       val derivedKey: PlanCode.ContentKey? = null) {
     /** The route's stops as saved (GpxWaypoint with the names, like AppViewModel.savedStops). */
     val stops: List<GpxWaypoint> get() = points.mapIndexed { i, p -> GpxWaypoint(p.lat, p.lon, names[i]) }
 
-    /** The days as the phone stores them ([Tour.days]); null for a normal plan. */
-    val multiDay: com.onpath.app.data.MultiDay? get() = days?.let { com.onpath.app.data.MultiDay(it, limits, nights, description, openEnds) }
+    /** The planner worked the trip out: its day numbers and overview line came together, for this plan. */
+    private val browser: Boolean get() = days != null && dayFacts != null && overview != null && derivedKey != null
+
+    /** The days as the phone stores them ([Tour.days]); null for a normal plan. With [browser]: the planner's numbers, their key, the overview mark. */
+    val multiDay: com.onpath.app.data.MultiDay? get() = days?.let {
+        // without the planner's numbers a trip is stored as its points and routed on the phone: until then it has no numbers
+        // (two states only – numbers or being routed, captain 2026-12-05)
+        com.onpath.app.data.MultiDay(it, limits, nights, description, openEnds, dayFacts.takeIf { browser }, derivedKey?.parts?.takeIf { browser }, browser,
+            routePending = !browser)
+    }
+
+    /** The line the store keeps: the planner's overview line (its segments – a gap = no route there) or the points (routed later). */
+    val line: List<List<GeoPoint>> get() = overview?.segments?.takeIf { browser } ?: listOf(points)
+
+    /**
+     * Distance, ascent, descent and time stored with [line]: the planner's day numbers summed when every day has them; 0 for a
+     * trip whose total is not known (a day without numbers, or waiting to be routed) and for a normal plan until the phone has
+     * routed it – shown as none, never a straight line's (rule 2, captain 2026-12-05).
+     */
+    val numbers: DoubleArray get() = factsTotal ?: DoubleArray(4)
+
+    /** The planner's sums ([numbers] uses them first). */
+    val factsTotal: DoubleArray? get() = dayFacts?.takeIf { browser && it.isNotEmpty() && it.all { f -> f != null } }?.filterNotNull()?.let { fs ->
+        doubleArrayOf(fs.sumOf { it.distanceM.toDouble() }, fs.sumOf { it.ascentM.toDouble() }, fs.sumOf { it.descentM.toDouble() }, fs.sumOf { it.timeS.toDouble() })
+    }
 }
 
 /** What a synced track puts into an imported tour. */
@@ -82,13 +113,52 @@ object RouteItems {
      */
     fun samePlan(a: String?, b: String?, days: Boolean = true): Boolean = normal(a, days) == normal(b, days)
 
-    private fun normal(code: String?, days: Boolean): String? = code?.let(PlanCode::decode)?.copy(title = null)
+    // the day numbers (tag 10) are derived, never content: a browser item with them and the phone's own code without them
+    // are the same plan (else every pass would send the route back – night decision 2026-12-04)
+    private fun normal(code: String?, days: Boolean): String? = code?.let(PlanCode::decode)?.copy(title = null, dayFacts = null)
         ?.let { if (days) it else it.copy(days = null, limits = DayLimits.NONE, nights = emptyMap(), description = null, openEnds = null) }
         ?.let(PlanCode::encode)
 
     fun planContent(item: SyncItem): PlanContent? {
-        val p = item.plan?.let(PlanCode::decode)?.takeIf { it.points.size >= 2 } ?: return null
-        return PlanContent(p.points, p.activity, p.sac, p.pinned, p.names, p.days, p.limits, p.nights, p.description, p.anchors, p.openEnds, p.trails)
+        val code = item.plan ?: return null
+        val p = PlanCode.decode(code)?.takeIf { it.points.size >= 2 } ?: return null
+        // the planner's day numbers + overview line (decode and read drop them when they belong to another plan): both or none
+        val line = if (p.days != null && p.dayFacts != null) com.onpath.app.sync.PlanOverview.read(code, item.overview) else null
+        val both = line != null && p.dayFacts != null
+        if (p.days != null && !both && (p.dayFacts != null || item.overview != null))
+            com.onpath.app.debug.Problems.trace("sync", "Trip from the browser with only ${if (p.dayFacts != null) "day numbers" else "an overview line"} – routed on the phone as before")
+        return PlanContent(p.points, p.activity, p.sac, p.pinned, p.names, p.days, p.limits, p.nights, p.description, p.anchors, p.openEnds, p.trails,
+            p.dayFacts.takeIf { both }, line.takeIf { both }, PlanCode.contentKey(code).takeIf { both })
+    }
+
+    /**
+     * The planner's day numbers of trip [t] (tag 10 as the sync stored them, [com.onpath.app.data.MultiDay.facts]) while they still
+     * belong to it: its plan code now ([planOf]) has the key they came with. Null = none, or the trip changed since (rule 2: then
+     * no numbers, never the old ones). The phone never makes its own (night decision 2026-12-04).
+     */
+    fun browserFacts(t: Tour): List<com.onpath.app.routing.DayFacts?>? {
+        val d = t.days ?: return null
+        val facts = d.facts ?: return null
+        val key = d.derivedKey ?: return null
+        if (planOf(t)?.let(PlanCode::contentKey)?.parts != key) return null
+        return facts.takeIf { it.size == d.days }
+    }
+
+    /**
+     * Trip [t] came from the browser worked out (night decision 2026-12-04): its stored line is the planner's overview line and
+     * its day numbers still belong to it – the phone never routes it whole, only the day that is opened.
+     */
+    fun browserTrip(t: Tour): Boolean = t.days?.overviewLine == true && browserFacts(t) != null
+
+    /**
+     * [c] (the same plan as [t], [samePlan]) brings the planner's day numbers and overview line that [t] does not keep yet –
+     * the browser worked out a trip the phone already has (a sync item with new derived parts only). An item without them
+     * changes nothing: what [t] keeps still belongs to it or drops by itself ([browserFacts]).
+     */
+    fun newDerived(t: Tour, c: PlanContent): Boolean {
+        val d = c.multiDay?.takeIf { it.overviewLine } ?: return false
+        val mine = t.days ?: return true
+        return !mine.overviewLine || mine.derivedKey != d.derivedKey || mine.facts != d.facts
     }
 
     /** The track item text of an imported tour (thinned to fit when long); null without points. */

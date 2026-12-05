@@ -642,14 +642,26 @@ open class PlanRecalcState(
             return Routed(result, planner.describeTries().takeIf { it.isNotEmpty() })
         }
 
-        /** [com.onpath.app.routing.PlanReach.find] for [g] (routing thread); null when it could not be worked out. */
-        fun findReach(g: PlanGap, act: Activity, level: Int, cancel: RouteCancel, engine: () -> RoutingEngine, elapsedMs: () -> Long): com.onpath.app.routing.PlanReach? {
+        /**
+         * [com.onpath.app.routing.PlanReach.find] for [g] (routing thread); null when it could not be worked out. The search
+         * gave way to a user route (rule 1, the router busy): null and [busy] – the sheet keeps the plain gap line (never
+         * "nicht erreichbar" from BUSY) and the caller asks again when the router is free.
+         */
+        fun findReach(g: PlanGap, act: Activity, level: Int, cancel: RouteCancel, engine: () -> RoutingEngine, elapsedMs: () -> Long,
+                      busy: () -> Unit = {}): com.onpath.app.routing.PlanReach? {
             val t0 = elapsedMs()
             return try {
                 com.onpath.app.routing.PlanReach.find(engine(), g, act, level, cancel).also { r ->
                     Problems.trace("routing", "Point ${g.index + 1} not reached at ${act.name} T$level: " +
                         "${r?.fix ?: "search cancelled / not done"} after ${elapsedMs() - t0} ms")
                 }
+            } catch (e: com.onpath.app.routing.RoutingException) {
+                if (e.kind == com.onpath.app.routing.RoutingException.Kind.BUSY) {
+                    // expected: the router is the user's now – asked again when it is free
+                    Problems.trace("routing", "Point ${g.index + 1}: the reach search gave way to a user route after ${elapsedMs() - t0} ms – asked again when the router is free")
+                    busy()
+                } else Problems.warn("routing", "What reaches point ${g.index + 1} could not be worked out; the sheet says the missing metres", e)
+                null
             } catch (e: Exception) {
                 Problems.warn("routing", "What reaches point ${g.index + 1} could not be worked out; the sheet says the missing metres", e)
                 null

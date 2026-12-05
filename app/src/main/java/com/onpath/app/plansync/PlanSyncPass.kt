@@ -267,6 +267,10 @@ class PlanSyncPass(
                                 val c = RouteItems.planContent(item)
                                 if (c == null) unreadable++
                                 else if (store.replacePlan(tour, c)) { toRoute += tour.id; changed = true; routedWith(item) }
+                            } else RouteItems.planContent(item)?.takeIf { RouteItems.newDerived(tour, it) }?.let { c ->
+                                // the same trip, now worked out in the browser (day numbers + overview line, night decision
+                                // 2026-12-04): kept quietly – no "Changed" tag, nothing to route
+                                if (store.replacePlan(tour, c)) Problems.trace("sync", "Trip \"${tour.name}\": the browser's day numbers and overview line kept")
                             }
                         } else if (before[id]?.track != item.track || !RouteItems.sameTrackHeader(tour, item)) {
                             val c = RouteItems.trackContent(item)

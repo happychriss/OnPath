@@ -57,6 +57,12 @@ data class SyncItem(
      * is ([SyncPlaces.clean]). A tombstone carries the line of the place it removes. Null = none / unreadable.
      */
     val place: String? = null,
+    /**
+     * Kind [PLAN] only, field 12: the planner's routed line thinned out ([PlanOverview], Base64url of the field bytes) –
+     * derived, not content: [sameContent] and the merge ignore it; it carries the key of the plan code it belongs to and
+     * a reader drops it when the plan differs. Null = none (an older writer, a plan without a routed line).
+     */
+    val overview: String? = null,
 ) {
     companion object {
         const val PLAN = 1
@@ -86,8 +92,12 @@ data class SyncItem(
      * [routingData]: a re-save with other routing data is the same plan, never a conflict copy).
      */
     fun sameContent(o: SyncItem) =
-        kind == o.kind && deleted == o.deleted && title == o.title && plan == o.plan && name == o.name && track == o.track &&
+        kind == o.kind && deleted == o.deleted && title == o.title && samePlan(plan, o.plan) && name == o.name && track == o.track &&
             pairCode == o.pairCode && role == o.role && (favourite ?: false) == (o.favourite ?: false) && place == o.place
+
+    /** The plan codes without their derived parts (day numbers, tag 10): new numbers alone are no new version. */
+    private fun samePlan(a: String?, b: String?) =
+        a == b || a != null && b != null && com.onpath.app.routing.PlanCode.withoutDerived(a) == com.onpath.app.routing.PlanCode.withoutDerived(b)
 
     /** A plan or a track – what the user saves, renames and deletes (copies keep the losing version of these). */
     val isUserItem: Boolean get() = kind == PLAN || kind == TRACK
@@ -105,7 +115,8 @@ data class SyncItem(
  * content (docs/design/routing-fingerprint.md "Sync fields"), 9 = favourite (one varint: 1 starred, 0 not; kinds 1 / 2
  * plan and track only, missing = not said – the reader keeps its own star; owner 2026-11-13), 10 = star base (one varint:
  * the mailbox revision whose version this one only re-stars; no content), 11 = kept place (UTF-8, the SearchStore line,
- * ≤ [MAX_PLACE] bytes; kind 5 place only, also on its tombstone – [SyncPlaces]). Unknown tags are skipped
+ * ≤ [MAX_PLACE] bytes; kind 5 place only, also on its tombstone – [SyncPlaces]), 12 = overview line ([PlanOverview] bytes,
+ * ≤ [PlanOverview.MAX_BYTES]; kind 1 plan only, derived – no content). Unknown tags are skipped
  * (newer apps); one tag never means two things (the reader does not look at the kind).
  *
  * Blob (what the server stores, version 1): version (1), nonce (12), AES-256-GCM(item) with the 16-byte tag. The
@@ -144,6 +155,7 @@ object SyncFormat {
     private const val TAG_FAVOURITE = 9
     private const val TAG_STAR_BASE = 10
     private const val TAG_PLACE = 11
+    private const val TAG_OVERVIEW = 12
 
     /** A new item id from 16 random bytes. */
     fun newId(random: ByteArray): String { require(random.size >= ID_BYTES); return B64.encode(random.copyOf(ID_BYTES)) }
@@ -175,6 +187,8 @@ object SyncFormat {
         if (item.kind == SyncItem.PLAN) {
             routingOf(item.routing)?.let { out.field(TAG_ROUTING, it.encodeToByteArray()) }
             SyncRoutingData.clean(item.routingData)?.let { out.field(TAG_ROUTING_DATA, it.encodeToByteArray()) }
+            if (!item.deleted) item.overview?.let(B64::decode)?.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }
+                ?.let { out.field(TAG_OVERVIEW, it) }
         }
         if (item.isUserItem && !item.deleted) item.favourite?.let { f ->
             out.field(TAG_FAVOURITE, Out().apply { varint(if (f) 1 else 0) }.toArray())
@@ -196,7 +210,7 @@ object SyncFormat {
             val flags = r.byte()
             var title: String? = null; var plan: String? = null; var name: String? = null; var track: String? = null
             var pairCode: String? = null; var role: Int? = null; var routing: String? = null; var routingData: String? = null
-            var favourite: Boolean? = null; var starBase: Long? = null; var place: String? = null
+            var favourite: Boolean? = null; var starBase: Long? = null; var place: String? = null; var overview: String? = null
             while (r.more()) {
                 val tag = r.varint()
                 val len = r.varint()
@@ -217,6 +231,7 @@ object SyncFormat {
                         ?.let { v -> if (v == 1L) true else if (v == 0L) false else null } // another value: not said
                     TAG_STAR_BASE.toLong() -> starBase = raw.takeIf { it.isNotEmpty() }?.let { In(it).varint() }?.takeIf { it > 0 }
                     TAG_PLACE.toLong() -> place = SyncPlaces.clean(raw.decodeToString())
+                    TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(B64::encode)
                     else -> Unit // a field from a newer app: skip it
                 }
             }
@@ -224,7 +239,7 @@ object SyncFormat {
             SyncItem(id, at, device, deleted, kind, title, plan, name, track, pairCode, role, routing, routingData,
                 favourite.takeIf { !deleted && (kind == SyncItem.PLAN || kind == SyncItem.TRACK) },
                 starBase.takeIf { !deleted && (kind == SyncItem.PLAN || kind == SyncItem.TRACK) },
-                place.takeIf { kind == SyncItem.PLACE })
+                place.takeIf { kind == SyncItem.PLACE }, overview.takeIf { !deleted && kind == SyncItem.PLAN })
         }
     } catch (_: IndexOutOfBoundsException) {
         null // expected: cut-off bytes (damaged local store line); the caller counts it as unreadable

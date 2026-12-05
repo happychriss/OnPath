@@ -665,11 +665,11 @@ private fun TourCard(
                     // from the browser and not opened yet (owner 2026-10-31): a "New" / "Changed" tag after the name, until opened
                     RouteTitle(t.name, tag, tag2)
                     // a done tour with its average (owner 2026-11-16): "… · 10,3 km/h", the time beside the activity
-                    val facts = RouteRowActions.rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
+                    val facts = RouteRowActions.cardFacts(t) // a trip waiting to be routed: none at all (MultiDay.routePending)
                     ActivityLine(t, loop, facts.time, date = if (t.kind == TourKind.RECORDED) RouteRowDate.text(t.createdMs, nowMs) else null)
                     // a multi-day tour (stage 4, sketch round 2 step 9): "6 Tage · 564 km · …"
-                    val days = t.days?.let { plural(Res.plurals.multiday_days_count, it.days, it.days) + " · " }.orEmpty()
-                    Text(instrument(days + facts.line, MaterialTheme.typography.bodySmall, muted), style = MaterialTheme.typography.bodySmall)
+                    val days = t.days?.let { plural(Res.plurals.multiday_days_count, it.days, it.days) }
+                    Text(instrument(listOfNotNull(days, facts.line.ifEmpty { null }).joinToString(" · "), MaterialTheme.typography.bodySmall, muted), style = MaterialTheme.typography.bodySmall)
                     // its map areas are not all on the phone (§7: no dialog by itself – the question comes when it is opened)
                     if (t.days != null && t.mapsMissing == true) Tag(str(Res.string.multiday_maps_missing), Modifier.padding(top = 4.dp))
                     com.onpath.app.ui.routes.DayOfLine(t, onDays) // Gemacht: „Tag 3 von …“ (owner 2026-11-27)

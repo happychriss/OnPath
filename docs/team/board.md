@@ -259,6 +259,114 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 
 **CORRECTION to the 0.18.19 release steps (captain 04.12. 21:38 UTC):** step 3 was wrong – pushing the notes + version default to main IS the release (`release.yml` triggers on `app/build.gradle.kts` / `docs/release-notes/**`, creates tag and GitHub Release). The merge thread stopped the FF; the captain's go is withdrawn. `release/0.18.19-notes` f9f101829 stays a branch until the owner's test or word + captain's go (then: merge main in, delete `v0.18.18.md`). Test build for the S10 from main with `-PappVersion=0.18.19`, signed with the fixed test key if possible. Until then no push to main that touches the version line, release notes or release.yml.
 
+**0.18.19 released 2026-12-04 21:53 UTC** (owner's word 21:38 "ich gebe mein Go!" in the merge thread, without his own test first; main cd53ec592, tag v0.18.19, APK + SHA256SUMS; Rundgang 18/18 green on e95feb4f0; planner live). In it: join step 1, build notice + late line, search rounding 0.03°, store finish repair, nav offline sign, GPS wait lines, "Los geht's" traces + spinner, multi-day copy / share, EN hold pill. NOT in it: the append. Not on a real tour: see the notes.
+- **Next:** S10 (owner 21:34 + 21:55): uninstall, install the published APK fresh; his test München–Hilden (planned in the browser, pair anew). onpath.earth PR 25 has the captain's go. Then the owner fills in the Play forms (A-012b).
+- **Night 04./05.12.:** main stays at the 0.18.19 code; branches only, no code FF without the captain's go. donald: website pictures done (no new phone picture; nine planner steps → HP), then "Main thread free", then the append branch (emulator only). HP: `fix/address-refetch` 38f2b8c94 (AddressFetch, waits for the captain's read), planner pictures, planner smokes. Gap search: finding 1 is on main, 2–4 are parked by the owner – nothing left to build there (the line above "copy / plan export / plan a done day again" meant only the copy).
+
+**S10 ready (04.12. 21:58 UTC):** uninstalling was refused by the permission check on donald and not worked around; the owner removed the app himself. 0.18.19 from the GitHub Release (checksum ok) installed fresh, empty, not started. Website: onpath.earth PR 25 merged (135416e), help "Orte suchen" + project page follow the 3 km fact (a1de026), live.
+
+**First finding of the owner's 0.18.19 test (S10, 04.12. 22:03 UTC):** indoors, Wi-Fi position only (±200 m), no GPS fix → "Als Ziel" was grey ("GPS wird gesucht…", `MapGestures.kt:103` `fromMeBlocked`), no way "from here to Benrath". An old rule, not new in 0.18.19. **Owner's card 22:04: "Ja, mit WLAN-Position planen"** – the route starts at the approximate position, the plan says so, the start moves to the real place when GPS comes. Order to donald: branch `fix/goal-wifi-position`, test first, hint wording to the owner.
+
+**More findings of the owner's 0.18.19 test (S10, 04.12. 22:09–22:11 UTC), all being read, nothing built yet:**
+- Windows change hectically ("Route wird geladen" → "Karte wird gebaut" → "Route wird geladen"), several overlays on top of each other on a screenshot. donald reads the S10 log: timeline, trigger per window, cause in file:line, against the wait rule (never two signs). First note: box "Karten entlang der Route" and "Offline: lädt …" at once; route 63.6 s (BRouter block).
+- Opening a tour while a tour runs: only a brown line at the top, the tap does nothing; the owner wants a pop-up. Probably the multi-day day sheet (`daypick_touring`), to be confirmed by a picture. Order to HP: list every such place, proposal on a picture (two wordings), a tap never stays unanswered; texts to the owner.
+- Planner: not deployed by the release run 47431297514 (red smoke areas-parity "a click on Save still saves the route with its new activity"); live stays d789d31d3 = same planner code. HP reads both red cases first (race in the test or a real bug); no deploy tonight.
+- Ready for FF tomorrow (captain read): `fix/address-refetch` 1ed032cd5; `fix/flows-shots-b14` 6886cb9b2 after merging main. `fix/main-thread-free` 60216f881: three points open (warm-up thread priority, parity line Rd5Parts.kt, launch order in MapDataFlow.kt:427).
+
+- **"Die Tage dieser Tour lassen sich nicht berechnen" (S10, 22:12 UTC):** multi-day trip from the browser, day 1 started, turned round twice, tour deleted, day 2 chosen → `MultiDaySlice.prepareDay` null (`DayPickSlice.kt:106/119`, four silent null exits). Read from the S10's database: the trip is intact (6 points, 9 days / 4 nights), nothing sent to the browser since. Likely cause: the stored line has only its 6 points (sync "points kept, routed later", never routed). donald, first priority: test that reproduces it, a Problems line per null exit, cause in file:line; branch `fix/day-write-back`. Day sheet confirmed for the brown line (`DayPickSheet.kt:90`).
+
+**FF list for 05.12. (captain read, each after merging main, one after the other):** `fix/address-refetch` 1ed032cd5, `fix/flows-shots-b14` 6886cb9b2, `fix/main-thread-free` 3c5570b19 (SettingsPage warm-up, Rd5Parts corridor off the main thread).
+
+**Owner's test, state 04.12. 22:17 UTC (read only, nothing on main):**
+- Hectic windows, cause read by donald: map box and route box do not exclude each other (`MapScreen.kt:545–552`, `RouteWait.kt:44`); a new run sets slow=false (`RouteRun.kt:223`); the map box closes at "downloaded", not "joined" (`MapLoad.kt:81`) and reopens after the route (`MapDataFlow.kt:188, 309–313`). Captain's direction: ONE place decides which sign shows (a pure rule with tests), two wordings on a picture for the owner. Route took 63.6 s – why, separately.
+- Planner picture (dotted line from the start near Salzburg to night 1): the S10 holds the trip with start München, 6 points, line never routed ("points kept, routed later"), sent nothing changed → the Salzburg version exists only in the owner's browser (asked whether he moved the start). Dotted = `planned-straight` (`main.ts:389`): run cancelled or worker crashed → hint "nicht berechnet" + "Berechnen" only in the plan sheet (`main.ts:2313–2317`), no self re-run (owner 2026-11-29). Gap: nothing on the map, "Gespeichert" looks finished. HP: reproduce, proposal.
+- "Als Ziel" with the Wi-Fi position: `wip/goal-wifi-position` 7a2ec5811 paused; rule FromMe.kt (network position ≤120 s, ≤±300 m), FixRules.kt stays untouched; two hint wordings wait for the picture.
+- Planner smokes: both red cases were races in the tests – `fix/smoke-races` 91b2e092d read, ready for FF tomorrow. `ci/orphan-smokes` d2804cdb7 needs a PR + second read.
+
+- **Planner, the owner's second picture (22:18 UTC) – a real bug:** "⚠ Punkt 1 → 2: kein Weg gefunden" (RoutingException, `Planner.kt:231–232`; why in his browser: open, link asked), the straight line goes in without height (`flatSeconds`, `Planner.kt:507`) and the day table counts it like a way (`WebDays.kt:112–117`): days 1–3 ↑0 m, nights on the straight line, 824 km. The chosen day is drawn solid regardless (`terrainview.ts:73, 234`). The earlier reading "cancelled run, no button" was wrong for this case (cancel / crash do show "Berechnen", `main.ts:2350–2357`). HP: `fix/planner-kept-straight`, smoke first, then wordings A (hint instead of the day table) / B (days marked, not summed) on a picture for the owner; the app in the same state to be checked (`DayPickSlice.kt:79–86`).
+
+- **`fix/day-write-back` b671c5037 (donald), captain read, no go yet:** cause = the trip came without routing data, its line = its 6 stops, day ends fell on stops (`PlanDays.evenCuts`), day 2 had no length → `DayFollow.part` null; turning round was harmless (write-back in memory only). Fix `PlanDays.standInLine` (browser's open ends put in, straight legs pointed every 1 km, never stored) + a reason per null exit. Open before the go: no km / time / ascent from the stand-in line in the day list (same decision as the planner case, owner), why only 3 of 4 open ends fit, a test that the stand-in line is never stored or synced, parity line for PlanDays.kt.
+- **Long route on the S10 (23:22 MEZ):** see backlog – 7 profiles × 5 s BUSY for an unreachable point; München Marienplatz likely not reachable by bike.
+
+**ONE concept for the owner's test findings (captain 04.12. 22:35 UTC, owner 22:30 "der soll sich die ganze sache genau anschauen – nicht zu viele regeln"):** `items/2026-12-04-route-not-ready.md` – three rules for app and planner: (1) the user goes first at the router, background routing and the reach probe give way; (2) a stretch is routed, being worked out, or has no way, and only a routed stretch has numbers; (3) one waiting sign with one owner. Waits for the owner's yes.
+
+**Owner 04.12. 22:32–22:34 UTC: a multi-day trip on the phone is only the day** – the browser sends the day numbers along, the phone routes only the opened day, never the whole trip (in the concept item). HP: `feat/day-numbers` (tag 10 in the plan code, not part of `sameContent`), then donald: SyncedRoutingSlice routes no whole trip, day sheet shows tag 10.
+- FF list for 05.12., added: `fix/day-write-back` 7f97a3d40 (captain read: day ends only from the planner, no numbers from straight legs, stand-in never stored), `fix/smoke-races` 91b2e092d. `fix/planner-kept-straight` (HP): dotted always, no totals with a straight leg; day table waits for the owner's choice 1/2/3 in HP's thread (captain explained option 1 to him).
+- Open cards with the owner: three rules (captain thread), 1/2/3 no-way legs (HP thread), wait box A/B (donald thread).
+
+**NIGHT 04./05.12. – owner 22:43 UTC: "guten nacht betrieb, das problem schön lösen, gründlich, alle varianten durchdenken … auch die änderung bauen, mit browser info fürs handy".** Frame: `items/2026-12-04-route-not-ready.md` "Night decision". Branches only, no main / deploy / release, phones read only.
+- HP: why the owner's leg had "no way" in the planner although the phone routed it; `fix/planner-kept-straight` (option 1); `feat/day-numbers` (tag 10 day numbers in the plan code + overview line in the sync item, derived data, read before write); one page "what can I do in the browser, what arrives on the phone".
+- donald: trip's points from the S10 to HP; `fix/router-user-first` (rule 1); phone reader for day numbers + overview line (no whole-trip routing when they are there, MD-11 test); wait box A; then `wip/goal-wifi-position`.
+- Morning: captain shows the owner the result and the pictures; his three cards stay open for him.
+
+- **Why the planner did not route the owner's leg (HP 22:46 UTC):** the leg is ~20 km (captain's "280 km" was a counting mistake, corrected with the owner); it routes on HP's machine. Every unknown router error is named "kein Weg gefunden" and locked (`Planner.kt:535–545, 232, 607`) – shared code. Fix in `fix/planner-kept-straight` (JVM test first); HP also checks what the planner does with a broken routing file. `feat/long-legs`: measure only (382 km in 15 s in the browser; the phone took 4 min for 280 km).
+
+**Night state 04.12. 23:25 UTC (captain read each diff):**
+- `fix/router-user-first` a634477ef – RouterGate: a user request cancels background routing and takes the router; real BRouter cancel 0–2 ms on the JVM (467 km run), S10 not measured; the reach probe never waits; "nicht erreichbar" never from BUSY. Ready for the collect branch.
+- `feat/wait-one-box` 6c9e23e16 (+ build notice 6e9edf592) – OneWait: one decider, one box "Tag N wird vorbereitet" with steps; replayed on the S10 log 23:08–23:10: one box throughout. Pictures for the owner: project files `nacht-0512/`. Texts are proposals.
+- `feat/day-numbers` 478886352 (HP) – tag 10 + overview line (field 12, ~8.3 kB for 877 km), bound to the code's content key; open: round trip through the phone keeps the key, planner writes, smoke. Phone reader on `feat/day-numbers-phone` (donald).
+- `fix/day-write-back` 7f97a3d40 ready. `fix/planner-kept-straight` (HP): only a real "no route" is named so.
+- Plan: ONE collect branch `night/route-not-ready`, full gate + web build + reach smoke, ONE captain go, then the owner.
+
+**Night state 05.12. 00:10 UTC:** collect branch `night/route-not-ready` a852f3257 (on main 139d77975), full gate green (app 2346, core 2315, state 1221, screenshots, parity): day-write-back, router-user-first (+ detour points stop at tour start), wait-one-box (+ build notice), day-numbers (tag 10 + overview line, HP), day-numbers-phone (reader, real SQLite round trip, MD-11 test, two states: has numbers / being worked out). Captain read the core pieces on the collect state. Still to come in: `fix/planner-kept-straight` e0198c70a (only a real "no route" is named so; bounded retry `NotRoutedRetry`; option 1), no straight-line km for a simple unrouted plan, elevation profile gap (if small). HP's page for the owner: `items/2026-12-05-browser-to-phone.md` (on main). Pictures for the owner: project files `nacht-0512/`. Not checked on a device; a test build on the S10 needs the owner's word.
+
+**Night state 05.12. 00:50 UTC (captain):** collected branch `night/route-not-ready` final from donald = `0d5d7944c`
+(full gate green: app 2357, core 2321, state 1225, screenshots, parity). Read by the captain: NotRoutedRetry (once by itself,
+then "Erneut versuchen", never a loop), `PlanUi.numbers` (no time/km/↑/difficulty beside a straight leg, PlanPanel.kt:208),
+browser trip time = sum of `DayFacts.timeS` (PlanRouteSlice.kt:360–363; measured same day browser/phone: equal to 0.1 min;
+old error up to −104 min). Open before a go: HP repeats web engine + planner smokes + reach-smoke on `0d5d7944c`; main merged
+in once + gate again; **nothing checked on a device**. Not built: day sheet hint "Tag N lässt sich nicht berechnen" on the
+phone (needs reason + leg per day in the sync format → backlog). To check: a failed leg < 20 m is straight without a red
+line (Planner.kt:238) → numbers hidden with no reason shown? Waiting for the owner: wait box texts, "nicht berechnet – wird
+neu versucht", wording of case C, `days_gap_notrouted` on the phone, colour red/amber (ui-style.md:133–134), pace of a
+browser trip (pace is not synced: WebDays.kt:117), WLAN goal hint. No main, no deploy, no release tonight.
+
+**Night state 05.12. 02:00 UTC (captain):** HP on `night/route-not-ready` `0d5d7944c`: wasm + web engine green; planner
+smokes 38/44, 4 red the same on main (HP's machine lacks rd5 / search index: lowmem, kept, poipin, search – **not proven
+green anywhere tonight**), 2 fixed on `fix/planner-kept-straight` `0b8a3ce60` (+ `d14112e05`; read by the captain: the areas
+smoke waits for the plan instead of the summary number, nothing loosened). **Before a go, in the morning:** donald merges
+those two + main into the collected branch, full gate; the four smokes run once where the data is. **Found, to fix before
+the go (captain decision):** a failed leg < 20 m (`Planner.isMiniLeg`, Planner.kt:238) stays straight with no error →
+no numbers and no line saying why (app + planner), and on a trip the planner says "tries again" though nothing retries.
+Fix as HP proposes: such a leg comes back as not straight (two points, counts its ≤ 20 m), JVM test of this case; HP builds.
+Also found: the planner's Points list shows "+17,1 km" over a straight leg (same family as the profile gap → backlog).
+Picture pairs planner | phone A/B/C: `docs/team/items/2026-12-05-browser-to-phone.md`.
+
+**Owner 05.12. 09:01 UTC: "Merge und rot".** Merge of `night/route-not-ready` to main is released; colour of the
+"no route / not worked out" notices = red, app and planner the same (planner A, B, C turn red; phone unchanged). Not
+given: planner deploy, release, test build on the S10. Order: HP (mini leg < 20 m + red in the planner, full gate) →
+donald (merge HP's commits + main, full gate, the four smokes lowmem/kept/poipin/search with data, proof that no release
+trigger file is in the diff) → captain reads, go with hash → merge thread fast-forwards. Wordings stay proposals.
+
+**Owner 05.12. 09:03 UTC: long multi-day trips, concept wanted (no build).** Captain proposal:
+`docs/team/items/2026-12-05-long-trips-the-day-is-the-unit.md` – three rules (route the trip once to find the day ends,
+then a day end is a fixed point; the phone gets each day from the browser; limits per day, not per trip). Not decided;
+measurements for HP listed there, after the merge work.
+
+**Owner 05.12. 09:31 UTC (card):** test build of the night on the S10 = yes, after the merge to main (donald installs
+then; the owner tests). Open questions go to him one at a time (his word 09:31).
+
+**05.12. 09:36 UTC: `night/route-not-ready` is on main = `d9e9e811c`** (fast-forward by the merge thread on the captain's go,
+owner "Merge und rot"; no release, no tag, no deploy). Owner by card since: planner deploy right after the merge (HP; hangs
+on kept / poipin / search compared with main and on his sentence in the HP thread); the four small branches go to main one
+by one (address-refetch, smoke-races, flows-shots-b14 = HP; main-thread-free = donald); then ONE test build on the S10 and
+donald may operate the S10 for the device check (nothing deleted). Ordered to donald after that: wait box with two steps
+"Karte laden" / "Route berechnen" (owner 09:35), "the place of a night always counts". HP: USA run New York → Boston.
+
+**Owner 05.12. 09:37–09:38 UTC:** (1) one message instead of "wird neu versucht": "Route von Punkt 1 bis Punkt 2 konnte
+nicht berechnet werden." + a clear button "Route erneut berechnen", app and planner; the one quiet retry stays, unseen;
+"kein Weg gefunden" stays without a button (ordered: HP + donald, branch `fix/not-calculated-one-message`). (2) Pace of a
+browser trip: stays as it is. (3) Grey day ends stay grey in the browser after the trip was on the phone.
+
+**State 05.12. 09:55 UTC (captain):** main = `99dfda286` = night/route-not-ready + fix/main-thread-free + wait box with two
+steps ("Karte laden" / "Route berechnen", owner 09:35). Planner deploy released by the owner in the HP thread (09:53); kept /
+poipin / search = same as main (poipin 13/1 on both → backlog line from HP). Still to main: HP's three small branches
+(address-refetch, smoke-races, flows-shots-b14), then ONE test build on the S10 + device check (donald may operate it).
+Owner's decisions since 09:42 (all in `docs/team/items/2026-12-05-long-trips-the-day-is-the-unit.md` and the backlog): a
+change of one day on the phone touches only that day; only that day's two ends turn blue; day numbers bound per day –
+ONE format (tag 10 format 2, field 12 format 2, no second tag), the phone still writes no day numbers. Build not yet
+released: waits for HP's half of the format proposal.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |

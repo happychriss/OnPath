@@ -68,6 +68,11 @@ interface MultiDayHost {
      * [rest] of the trip along [line] in the background after them – with the usual Wi-Fi / mobile data handling.
      */
     fun loadTourMaps(day: List<CellId>, rest: List<CellId>, dayLine: List<GeoPoint>, line: List<GeoPoint>)
+    /**
+     * Trip [id] was changed and saved here while its line was the planner's (MultiDay.routePending): route it whole in the
+     * background as a trip from the browser is (SyncedRoutingSlice.routeSyncedPlans, giving way – rule 1).
+     */
+    fun routeWhole(id: Long) = Unit
 }
 
 /**
@@ -200,20 +205,34 @@ class MultiDaySlice(
      * detour points), its days as the sheet shows them, the day's part. Null when it cannot be worked out (reported) – the sheet
      * says so in a line, never the whole trip as the plan (MD-0).
      */
-    suspend fun prepareDay(t: Tour, line: List<GeoPoint>, n: Int): DayStart? {
-        val d = t.days ?: return null
-        if (line.size < 2 || t.waypoints.size < 2) return null
+    suspend fun prepareDay(t: Tour, stored: List<GeoPoint>, n: Int): DayStart? {
+        fun no(why: String): DayStart? {
+            Problems.warn("plan", "Day $n of the multi-day tour \"${t.name}\" not worked out: $why")
+            return null
+        }
+        val d = t.days ?: return no("the route has no days")
+        if (stored.size < 2 || t.waypoints.size < 2) return no("${stored.size} line point(s), ${t.waypoints.size} stop(s)")
         val act = planRoute.activityOrNull(t.activity) ?: planRoute.activity
         val f = planRoute.planFactors(act)
         return withContext(default) {
             runCatching {
                 val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
+                // a trip not routed yet (its line = its stops): its days at the planner's day ends (field 2026-12-04, S10)
+                val dl = com.onpath.app.ui.routes.DayPick.daysLine(t, stored)
+                val line = dl.line ?: return@runCatching no(dl.why ?: "no line")
+                val unrouted = com.onpath.app.ui.routes.DayPick.unrouted(t, stored)
+                if (unrouted) Problems.info("plan", if (com.onpath.app.ui.routes.DayPick.overviewLine(t))
+                    "Multi-day tour \"${t.name}\" as the browser worked it out (its overview line, ${stored.size} points): day $n opened at the planner's day ends, routed as the plan"
+                    else "Multi-day tour \"${t.name}\" not routed yet (its line = its ${pts.size} stops): day $n opened at the planner's day ends, routed as the plan")
                 val names = t.waypoints.mapIndexedNotNull { i, w -> w.name?.takeIf { it.isNotBlank() }?.let { i to it } }.toMap()
                 val anchors = t.anchors.filterKeys { it in pts.indices }
                 val whole = d.into(SharedPlan(pts, act, t.sac, t.pinned.filter { it in pts.indices }.toSet(), names, t.name, anchors = anchors, trails = t.trails))
-                val v = flow.compute(whole, line, f, line) ?: return@runCatching null
-                if (n !in 1..v.days.days.size) return@runCatching null
-                val raw = DayFollow.part(whole, v.days, v.pointAt, v.line, n, n) ?: return@runCatching null
+                val v = flow.compute(whole, line, f, line) ?: return@runCatching no("its days not worked out along the line (${line.size} points)")
+                if (n !in 1..v.days.days.size) return@runCatching no("the trip has ${v.days.days.size} day(s)")
+                if (unrouted && !com.onpath.app.ui.routes.DayPick.endsFromPlanner(t, stored, v.days))
+                    return@runCatching no("not routed yet and its open day ends do not lie on its legs – no day end is guessed")
+                val raw = DayFollow.part(whole, v.days, v.pointAt, v.line, n, n)
+                    ?: return@runCatching no("the day has no stretch of its own on the line (${line.size} points for ${pts.size} stops)")
                 // the day's points as a route opens them (lat / lon only): the plan and the followed day are the same values
                 fun flat(p: GeoPoint) = GeoPoint(p.lat, p.lon)
                 val part = raw.copy(points = raw.points.map(::flat), startAdded = raw.startAdded?.let(::flat), endAdded = raw.endAdded?.let(::flat))
@@ -344,10 +363,28 @@ class MultiDaySlice(
         val stops = com.onpath.app.gpx.PlanGpx.stops(w.points) { w.names[it] }
         scope.launchSafe("app", "saveWholeTour") {
             try {
+                var pendingRoute = false
                 val ok = withContext(io) {
                     runCatching {
-                        val (line, n) = wholeLine(c.tour.id, w.points, c.startAt, c.endAt, dayLine, act, f)
-                        tours.replacePlanned(c.tour.id, PlannedRow(act.name, level, n[0], n[1], n[2], n[3], listOf(line), stops, w.pinned, null, days,
+                        val whole = wholeLine(c.tour.id, w.points, c.startAt, c.endAt, dayLine, act, f, c.wholeOpened?.size ?: c.whole.points.size, c.tour.days.overviewLine)
+                        var (line, n, kept) = whole
+                        // an overview line stays one (the day spliced in) while the planner's numbers still belong to the saved trip
+                        // (its key unchanged – a rename, a point name); a changed trip loses both (captain 2026-12-05, the one
+                        // fallback): its points are its line, no numbers (0, shown as none), routed whole in the background
+                        val keep = kept?.days?.let { k -> days.copy(facts = k.facts, derivedKey = k.derivedKey, overviewLine = true) }
+                        val theirs = keep != null && com.onpath.app.plansync.RouteItems.browserFacts(kept!!.copy(activity = act.name, sac = level,
+                            waypoints = stops, pinned = w.pinned, anchors = w.anchors, trails = w.trails ?: kept.trails, days = keep)) != null
+                        val stored = when {
+                            theirs -> keep!!
+                            kept != null -> {
+                                Problems.info("plan", "Multi-day tour changed on the phone: the browser's numbers and overview line are gone – routed whole in the background, no numbers until then")
+                                line = w.points.map { TrackPoint.of(it) }; n = DoubleArray(4)
+                                pendingRoute = true
+                                days.copy(routePending = true)
+                            }
+                            else -> if (whole.pending) { pendingRoute = true; days.copy(routePending = true) } else days
+                        }
+                        tours.replacePlanned(c.tour.id, PlannedRow(act.name, level, n[0], n[1], n[2], n[3], listOf(line), stops, w.pinned, null, stored,
                             w.anchors, w.trails))
                             .also { if (it && name != c.tour.name) tours.rename(c.tour.id, name) }
                     }.onFailure { Problems.error("db", "Saving the multi-day tour with the day's change failed", it) }
@@ -357,6 +394,7 @@ class MultiDaySlice(
                 }
                 Problems.trace("plan", "Multi-day tour saved with the change of day ${c.part.first} (${w.points.size} points)")
                 host.tourChanged(c.tour.id); host.syncChanged("multi-day tour saved")
+                if (pendingRoute) host.routeWhole(c.tour.id)
                 flow.wholeSaved(w.points, dayLine, name)
                 setSaved(name, c.tour.id, pts)
                 host.reloadTourList(); then?.invoke()
@@ -365,16 +403,43 @@ class MultiDaySlice(
         return true
     }
 
-    /** Blocking (IO): the tour's stored line with the day's [dayLine] in place, and distance, ascent, descent, time. */
+    /**
+     * Blocking (IO): the tour's stored line with the day's [dayLine] in place, and distance, ascent, descent, time. A trip not
+     * routed yet (its stored line = its [openedStops] stops, DayPick.unrouted) stays so: its line = its points again and its
+     * numbers as they were – never a day's route spliced into straight legs, never the day sheet's stand-in line (captain
+     * 2026-12-04); the trip is routed as a whole when the routing data is there (SyncedRoutingSlice). A trip whose stored line
+     * is the planner's overview line (DayPick.overviewLine, night decision 2026-12-04) gets the day's route spliced into it – the
+     * maps of all days stay asked for and kept (MD-11) – but its numbers stay as they were (an overview line has no heights; the
+     * planner's numbers are its days'), and [Whole.kept] says to keep it marked as an overview line.
+     */
     private fun wholeLine(tourId: Long, points: List<GeoPoint>, startAt: GeoPoint, endAt: GeoPoint, dayLine: List<GeoPoint>,
-                          act: com.onpath.app.routing.Activity, f: com.onpath.app.time.Factors): Pair<List<TrackPoint>, DoubleArray> {
+                          act: com.onpath.app.routing.Activity, f: com.onpath.app.time.Factors, openedStops: Int, overviewOpened: Boolean): Whole {
         val stored = runCatching { tours.loadSegments(tourId).flatten().map { it.toGeo() } }
             .onFailure { Problems.warn("db", "The multi-day tour's line not read – saved with its points as the line", it) }.getOrNull()
+        // read only for a trip opened with the overview line (its mark and numbers as stored now)
+        val overview = stored?.takeIf { overviewOpened && it.size >= 2 }?.let {
+            runCatching { tours.getTour(tourId) }.onFailure { e -> Problems.warn("db", "The multi-day tour not read – its line taken as a route", e) }.getOrNull()
+        }?.takeIf { com.onpath.app.ui.routes.DayPick.overviewLine(it) }
+        if (overview != null && stored != null) {
+            Problems.info("plan", "Multi-day tour saved with the browser's overview line: the day's route spliced in, its numbers as they were (${points.size} points)")
+            val line = DayFollow.spliceAt(stored, startAt, endAt, dayLine)
+            return Whole(line.map { TrackPoint.of(it) }, doubleArrayOf(overview.distanceM, overview.ascentM, overview.descentM, overview.durationS), overview)
+        }
+        if (stored != null && stored.isNotEmpty() && stored.size <= openedStops) {
+            // two states only (captain 2026-12-05): numbers (the browser's or routed here) or being routed – never the old values
+            Problems.info("plan", "Multi-day tour saved while not routed yet: its points stay its line (${points.size} points), no numbers – routed whole in the background")
+            return Whole(points.map { TrackPoint.of(it) }, DoubleArray(4), pending = true)
+        }
         val line = if (stored.isNullOrEmpty()) points else DayFollow.spliceAt(stored, startAt, endAt, dayLine)
         val (up, down) = Geo.routeClimbAlong(line.map { it.ele }, com.onpath.app.routing.Planner.ELE_FILTER_M)
         val time = runCatching { com.onpath.app.time.TimeEstimate.planSeconds(line, act, f) }.getOrDefault(0.0)
-        return line.map { TrackPoint.of(it) } to doubleArrayOf(Geo.length(line), up.lastOrNull() ?: 0.0, down.lastOrNull() ?: 0.0, time)
+        return Whole(line.map { TrackPoint.of(it) }, doubleArrayOf(Geo.length(line), up.lastOrNull() ?: 0.0, down.lastOrNull() ?: 0.0, time))
     }
+
+    /** What [wholeLine] gives: the line, distance / ascent / descent / time, and the stored days of an overview line to keep marked (else null). */
+    private data class Whole(val line: List<TrackPoint>, val numbers: DoubleArray, val kept: Tour? = null,
+                             /** The trip stays its points, without numbers: it waits to be routed (MultiDay.routePending). */
+                             val pending: Boolean = false)
 
     // ---- what the screens show -------------------------------------------------------------------------------------
 

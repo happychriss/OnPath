@@ -253,16 +253,20 @@ export function mountProfile(host: HTMLElement, p: Profile, onCursor: (m: number
 }
 
 /** Route vertices [lat, lon] with their distance along the whole line (the app's Geo.cumulative, haversine). */
-export interface Line { pts: [number, number][]; cum: number[] }
+export interface Line { pts: [number, number][]; cum: number[]; /** metres from–to of the legs drawn straight (no way, not routed) */ straight?: [number, number][] }
 
-export function lineOf(legs: { points: [number, number, number | null][] }[]): Line {
-  const pts: [number, number][] = [], cum: number[] = [];
-  for (const l of legs) for (const [la, lo] of l.points) {
-    const prev = pts[pts.length - 1];
-    cum.push(prev ? cum[cum.length - 1] + haversine(prev, [la, lo]) : 0);
-    pts.push([la, lo]);
+export function lineOf(legs: { points: [number, number, number | null][]; straight?: boolean }[]): Line {
+  const pts: [number, number][] = [], cum: number[] = [], straight: [number, number][] = [];
+  for (const l of legs) {
+    const from = cum.length ? cum[cum.length - 1] : 0;
+    for (const [la, lo] of l.points) {
+      const prev = pts[pts.length - 1];
+      cum.push(prev ? cum[cum.length - 1] + haversine(prev, [la, lo]) : 0);
+      pts.push([la, lo]);
+    }
+    if (l.straight && cum.length) straight.push([from, cum[cum.length - 1]]);
   }
-  return { pts, cum };
+  return { pts, cum, straight };
 }
 
 function haversine(a: [number, number], b: [number, number]): number {
@@ -314,4 +318,15 @@ export function lineBetween(line: Line, a: number, b: number): [number, number][
   line.pts.forEach(([la, lo], j) => { if (line.cum[j] > from && line.cum[j] < to) out.push([lo, la]); });
   out.push([e[1], e[0]]);
   return out;
+}
+
+/**
+ * [lineBetween] without the legs drawn straight: the routed pieces only (a marked day never draws a straight leg as a solid
+ * route – it keeps its dashes, Chriss 2026-12-04 MV-MT „kein Weg gefunden“).
+ */
+export function routedBetween(line: Line, a: number, b: number): [number, number][][] {
+  let runs: [number, number][] = [[Math.min(a, b), Math.max(a, b)]];
+  for (const [s, e] of line.straight ?? []) runs = runs.flatMap(([f, t]) =>
+    e <= f || s >= t ? [[f, t] as [number, number]] : [[f, s] as [number, number], [e, t] as [number, number]].filter(([x, y]) => y - x > 1));
+  return runs.map(([f, t]) => lineBetween(line, f, t)).filter((c) => c.length >= 2);
 }
