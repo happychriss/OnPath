@@ -2384,7 +2384,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
-      "blob": "d2e87f7b8d162d7413de21854c9f5217c90ef881",
+      "blob": "79ba61b3017a00ff63a2eae6fa6350dcae9fec12",
       "perf": [
         "* timeout is not in it): what a cold device gets again, so the idle settling never asks them twice ([Planner.skipNoRoute]).",
         "* ([NotRoutedRetry]). Neither a timeout nor a real „no route“ is in it.",
@@ -2406,6 +2406,7 @@
         "// visible legs with something to route (legs from the cache do not count) and how much of it is left",
         "// a leg that was counted and has nothing left to route now (its full leg came from the cache) is done",
         "// not for a stop, a cache miss, missing data or a busy router: those are no answer about this leg",
+        "// rest straight at once only when it came as a time limit (BRouterEngine's tryLock), as before",
         "// at the time limit in Plan: the user is asked \"Weiter warten?\" (owner 2026-11-03, SlowPlan) – the legs",
         "// done so far are in the cache, the next run starts after them",
         "// each leg would get its own limit and the wait multiplies: the rest straight at once",

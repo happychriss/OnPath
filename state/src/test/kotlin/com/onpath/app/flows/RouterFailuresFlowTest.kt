@@ -12,6 +12,7 @@ import com.onpath.app.testkit.RouterFailure
 import com.onpath.app.ui.plan.PlanRecalcState
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
+import com.onpath.strings.plan_err_busy
 import com.onpath.strings.plan_err_no_data
 import com.onpath.strings.plan_leg_error
 import com.onpath.strings.plan_leg_no_path
@@ -85,6 +86,9 @@ class RouterFailuresFlowTest {
             // no answer about the way: one sentence, once more by itself, then „Route erneut berechnen“
             RouterFailure.UNEXPECTED to Seen(notRouted, false, NotRoutedRetry.Step.AGAIN, NotRoutedRetry.Step.ASK),
             RouterFailure.ENGINE to Seen(notRouted, false, NotRoutedRetry.Step.AGAIN, NotRoutedRetry.Step.ASK),
+            // the router was busy with another route (captain 2026-12-05): its own sentence – never „dauerte zu lange“, never
+            // „kein Weg“ –, no answer about the way: once more by itself when the router is free, then the button
+            RouterFailure.BUSY to Seen(Txt.s(Res.string.plan_err_busy), false, NotRoutedRetry.Step.AGAIN, NotRoutedRetry.Step.ASK),
         )
         for ((f, w) in want) assertEquals("$f", w, seen(f))
     }
@@ -102,14 +106,17 @@ class RouterFailuresFlowTest {
         }
     }
 
-    /** A time limit and a busy router: the plan keeps straight lines for now and says so – nothing is kept as no way, no button. */
+    /** A time limit and a busy router: the plan keeps straight lines for now and says so – nothing is kept as no way. */
     @Test fun aTimeLimitOrABusyRouterKeepsNothingAsNoWay() {
-        for (f in listOf(RouterFailure.TIMEOUT, RouterFailure.BUSY)) {
+        for (f in listOf(RouterFailure.TIMEOUT)) {
             val s = seen(f)
             assertTrue("$f: a sentence (${s.sentence})", s.sentence != null && !s.sentence.contains(noWay))
             assertEquals("$f: not kept, not offered", Triple(false, NONE, NONE), Triple(s.keptAsNoWay, s.firstRun, s.secondRun))
         }
         assertTrue("the time limit says it took too long", seen(RouterFailure.TIMEOUT).sentence!!.contains(Txt.s(Res.string.plan_leg_took_too_long)))
+        val busy = seen(RouterFailure.BUSY)
+        assertTrue("a busy router never says it took too long (${busy.sentence})", busy.sentence?.contains(Txt.s(Res.string.plan_leg_took_too_long)) != true)
+        assertEquals("a busy router is not kept as no way", false, busy.keptAsNoWay)
     }
 
     /** A cancel (a newer edit, the user's „Abbrechen“): no „kein Weg“, no silent try, no button. */
