@@ -36,3 +36,13 @@ Chromium, German, bike, 4 days. One run. Pictures and log: project files `usa-*.
 
 Not checked: the phone (downloading the areas), English, Firefox / Safari, a slow line, the real server, more than 12
 areas, the size of other countries' extracts. Nothing decided, nothing built.
+
+## 2026-12-05 11:05 UTC – measured again with one run per cell (test worker)
+
+Owner 10:25: about 10 minutes is acceptable with a good message. Cloud Run docs: 1000 running job executions per project
+and region by default, per-second billing – our own values were the brake. Test worker now `CELLS_PER_EXECUTION=1`,
+`PARALLEL_BUILDS=10`, 40 runs/h, 120/day (main 9391d0962, env.test only).
+
+Lisbon → Porto, bike, 4 days, 13 new cells: route after 0.38 min; first cell 4.3 min, last 13.0 min (before: 10.8 / 33.9
+for 10 cells). 10 runs at once, start delay 0.8–1.0 min each, the last 3 waited ~6 min for a slot. No refusal from Google.
+Calculated, not measured: with 15 slots the trip would be done after about 8–9 min.
