@@ -68,6 +68,9 @@ export class MapAreas {
   private restAbsent: string | null = null;
   /** The host's quota for new map areas is used up (429 with a "quota" answer): said once, nothing more is asked. */
   private quota: string | null = null;
+  /** …and its line: the app's maps_err_quota_day with the host's number and time (captain 2026-12-05), said in the
+   *  paused window or on the map – never a window that stands at „wird vorbereitet“, never nothing (M4, live). */
+  private quotaText: string | null = null;
   /** The map rests at zoom >= 10 on a spot without detailed map (what "not available on the web" refers to). */
   private centreAbsent = false;
   /** Counts the map's rests: a late answer about an earlier rest changes nothing. */
@@ -106,6 +109,19 @@ export class MapAreas {
     if (b.code === 'queue' || (!b.code && (b.error ?? '').startsWith('The map server is busy')))
       return this.p('maps_err_queue_full', minutes, minutes);
     return this.p('maps_err_pause', minutes, minutes);
+  }
+
+  /**
+   * The quota's line: the app's maps_err_quota_day („Heute schon 40 neue Gebiete angefragt – mehr ab 1:00 Uhr.“) when the
+   * host says how many and until when for a day's limit of this browser or connection; the limit for everyone and a month's
+   * limit keep their own lines (a host without numbers too).
+   */
+  private quotaLine(b: { quota: string; limit?: number; period?: string; retry_at?: string }): string {
+    const until = b.retry_at ? new Date(b.retry_at) : null;
+    if (b.quota === 'global') return t('web_maps_quota_all');
+    if (b.period === 'day' && (b.limit ?? 0) > 0 && until && !isNaN(until.getTime()))
+      return this.s('maps_err_quota_day', b.limit!, `${until.getHours()}:${String(until.getMinutes()).padStart(2, '0')}`);
+    return t('web_maps_quota');
   }
 
   /** T1 / T2 / T3: the area of a point set, a search result shown, the own position. */
@@ -148,7 +164,11 @@ export class MapAreas {
     if (!this.job || this.job.ids.every((id) => this.done(id))) { this.job = { why, own, ids: [] }; this.hidden = false; this.handedOver = false; this.background = []; }
     for (const id of fresh) { this.job.ids.push(id); this.states.set(id, { s: 'requested' }); }
     if (!this.job.own && own) { this.job.own = own; this.job.why = why; }
-    if (!this.available || this.quota) { this.show(); return; }
+    if (this.quota) { // the limit is reached: these are not asked either, the line says why (they stood „asked“ for good)
+      for (const id of fresh) this.states.set(id, { s: 'offline', message: this.quotaText ?? t('web_maps_quota') });
+      this.show(); return;
+    }
+    if (!this.available) { this.show(); return; }
     this.show();
     this.send('request', fresh, reason);
   }
@@ -184,12 +204,13 @@ export class MapAreas {
     }
     const body = r.status === 429 ? await r.clone().json().catch(() => ({})) as { code?: string; quota?: string; error?: string; limit?: number; retry_at?: string } : {};
     if (r.status === 429 && kind === 'request' && body.quota && body.quota !== 'ip-day') {
-      // the host's limit for new map areas (per browser / per IP / for everyone, per day or month): said plainly, once
-      const q = (await r.json()) as { quota: string };
-      console.info(`map areas: quota reached (${q.quota})`);
-      this.quota = q.quota;
-      for (const id of ids) this.states.delete(id); // not asked – a later page (another day) may ask again
-      if (this.job) this.job.ids = this.job.ids.filter((id) => this.states.has(id));
+      // the host's limit for new map areas (per browser / per IP / for everyone, per day or month): said plainly, once;
+      // its areas pause with that line (the app's Kind.SERVER) – nothing more is asked on this page
+      console.info(`map areas: quota reached (${body.quota})`);
+      this.quota = body.quota;
+      this.quotaText = this.quotaLine(body as { quota: string; limit?: number; period?: string; retry_at?: string });
+      for (const id of ids) if (!this.done(id)) this.states.set(id, { s: 'offline', message: this.quotaText });
+      clearTimeout(this.pollTimer);
       return this.show();
     }
     if (r.status === 429 || r.status >= 500) {
@@ -237,8 +258,9 @@ export class MapAreas {
     clearTimeout(this.pollTimer);
     if (document.visibilityState !== 'visible') return; // the app polls only in the foreground; visible again → poll
     const open = this.pending();
-    const ask = open.filter((id) => { const s = this.states.get(id)!.s; return s === 'requested' || s === 'offline'; });
-    const watch = open.filter((id) => !ask.includes(id));
+    // over the host's limit nothing is asked again on this page (its areas wait offline with the quota's line)
+    const ask = this.quota ? [] : open.filter((id) => { const s = this.states.get(id)!.s; return s === 'requested' || s === 'offline'; });
+    const watch = open.filter((id) => !ask.includes(id) && !(this.quota && this.states.get(id)!.s === 'offline'));
     for (let i = 0; i < ask.length; i += 12) this.send('request', ask.slice(i, i + 12), 'point');
     // only the areas still waited for; a status poll takes 40 (the proxy's MAX_STATUS_IDS), a request 12
     for (let i = 0; i < watch.length; i += 40) this.send('status', watch.slice(i, i + 40));
@@ -294,7 +316,7 @@ export class MapAreas {
     if (!this.available) return this.centreAbsent && !this.naHidden ? { kind: 'info', title: t('web_maps_not_on_web'), close: hide } : null;
     // the host's limit for new map areas reached: one grey line with the way on (the app has every area)
     if (this.quota && !this.naHidden && (!job || job.ids.every((id) => this.done(id)))) {
-      return { kind: 'info', title: t(this.quota === 'global' ? 'web_maps_quota_all' : 'web_maps_quota'), close: hide };
+      return { kind: 'info', title: this.quotaText ?? t('web_maps_quota'), close: hide };
     }
     if (!job || this.hidden || job.ids.length === 0) return this.restAbsent ? { kind: 'info', title: t('web_maps_overview_only') } : null;
     const all = job.ids;
@@ -310,7 +332,10 @@ export class MapAreas {
         action: failed.some((id) => (st(id) as { retry: boolean }).retry) ? { label: t('common_try_again'), run: () => this.retry(failed) } : undefined };
     }
     const busy = open.filter((id) => st(id).s !== 'offline');
-    if (!busy.length) {
+    // over the quota while the user waits in the window: it stays, paused, with the quota's line (the app's Kind.SERVER)
+    const waitsHere = (job.own != null || (this.centreAbsent && job.why !== 'here')) && !this.handedOver && !this.hidden;
+    const quotaPause = !!this.quota && waitsHere && open.every((id) => st(id).s === 'offline' && (st(id) as { message: string }).message === this.quotaText);
+    if (!busy.length && !quotaPause) {
       const msg = (st(open[0]) as { message: string }).message;
       return { kind: 'info', title: msg === this.s('maps_err_no_connection') ? this.s('maps_card_offline') : msg, close };
     }
