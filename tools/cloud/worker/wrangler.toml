@@ -59,9 +59,9 @@ MAX_CELLS_PER_REQUEST = "40"
 # test server only (Chriss 2026-12-05 10:31 „Ja, am Testserver versuchen“): one build run per area, ten at once – a new
 # country's 10 areas in ~10 min instead of ~34 (3 runs of 4 areas one after the other); production below stays as it is
 CELLS_PER_EXECUTION = "1"
-PARALLEL_BUILDS = "10"   # builds at the same time (map-hosting.md §7f); "1" = one builder
-MAX_EXEC_PER_HOUR = "40"   # two trips of 10 areas one after the other (was 16 with 4 areas a run)
-MAX_EXEC_PER_DAY = "120"
+PARALLEL_BUILDS = "15"   # builds at the same time (map-hosting.md §7f); "1" = one builder – measurement M3 (Chriss 2026-12-05 11:19)
+MAX_EXEC_PER_HOUR = "60"   # two measurements of ~14 areas one after the other, with room
+MAX_EXEC_PER_DAY = "160"
 MAX_QUEUE = "200"
 RATE_LIMIT_PER_MIN = "30"
 NEW_CELLS_PER_IP_DAY = "150"   # new map areas (first builds) per IP and UTC day; 429 quota "ip-day" with retry_at
