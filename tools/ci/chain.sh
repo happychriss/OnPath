@@ -2,11 +2,12 @@
 # „Die Kette“ (Chriss 2026-12-05 18:03; captain: stage 2, by hand first): unknown area → a trip planned on the phone → browser
 # sync → changed in the browser → back on the phone → navigation → saved → listed in „Meine Touren“. One run of the whole chain
 # against the TEST servers (map server maps-test, planner plan.onpath.earth) with the emulator and a headless Chromium:
-#   phone steps   app/src/androidTest/.../e2e/ChainE2ETest.kt (donald; real taps), started per step with `-e step plan|pull|ride`
+#   phone steps   app/src/androidTest/.../e2e/ChainE2ETest.kt (donald; real taps), started per step with `-e step plan|pair|pull|ride`
 #   planner steps web/app/test/chain-planner.mjs (link: a fresh pairing link; edit: the phone's trip opened, an overnight stop
 #                 put on its route, saved)
-#   the pairing   the planner's #pair= link opened on the phone (`am start -d`, the stand-in for the camera scan)
-# Marks the phone test writes (logcat tag ONPATH_CHAIN): `area=<z>-<x>-<y> ready wait_s=<s>` · `plan saved uuid=<uuid>` ·
+#   the pairing   the planner's #pair= link opened on the phone (the stand-in for the camera scan) by the phone step `pair`
+#                 (`-e link`), which taps „Verbinden“ – nothing is stored before that tap, a bare `am start` never pairs
+# Marks the phone test writes (logcat tag ONPATH_CHAIN): `area=<z>-<x>-<y> ready wait_s=<s>` · `plan saved uuid=<uuid>` · `paired` ·
 # `pulled days=<n> km=<km> changed=<yes|no>` · `ride done` · `listed done uuid=<uuid>` · `fail step=<plan|pull|ride> why=<text>`.
 # The unknown area: a random zoom-10 cell the map server does not know yet (state „none“), from inland boxes far from the
 # owner's trips; its neighbour to the east is the destination (a short route over 2–3 new areas ≈ 0.05–0.08 $ at 4 vCPU).
@@ -16,6 +17,11 @@
 #   CHAIN_TARGET=test (default) | production – production only with CHAIN_PRODUCTION_OK=chriss-said-so (Chriss' release in
 #   the GitHub environment production): every new area there is real and stays; the planner and map URLs then come from
 #   CHAIN_PLANNER_URL / CHAIN_MAPS_URL (no default – nothing points at production by accident).
+#   With CHAIN_TARGET=test, plan.onpath.earth is right today: that planner talks to the test map server. A separate
+#   plan-test comes only with the Play start – switch the test default then. The chain pairs a fresh browser profile, so it
+#   makes its own mailbox and never touches an existing one.
+#   ANDROID_SERIAL: the emulator (emulator-*); unset, the one running emulator is taken – never a phone; none or several → stop.
+#   The app + test APK (-Ponpath.e2e=true) must be installed on it already.
 #   CHAIN_OUT (default ~/onpath-cells-work/chain/<time>), CHAIN_SEED (the cell pick; default: random).
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
@@ -73,6 +79,14 @@ if [ "$DRY" = 1 ]; then log "chain: dry run – stop before the phone"; exit 0; 
 POLL=$!
 trap 'kill $POLL 2>/dev/null || true' EXIT
 
+# the emulator only (a phone on the same USB must never get these steps): ANDROID_SERIAL, else the one running emulator
+if [ -z "${ANDROID_SERIAL:-}" ]; then
+  EMUS=$(adb devices | awk '$1 ~ /^emulator-/ && $2 == "device" {print $1}')
+  [ "$(printf '%s\n' "$EMUS" | grep -c .)" = 1 ] || { log "chain: set ANDROID_SERIAL – running emulators: ${EMUS:-none}"; exit 2; }
+  export ANDROID_SERIAL=$EMUS
+fi
+case "$ANDROID_SERIAL" in emulator-*) ;; *) log "chain: ANDROID_SERIAL=$ANDROID_SERIAL is not an emulator – the chain runs on the emulator only"; exit 2 ;; esac
+log "chain: device $ANDROID_SERIAL"
 dev() { "$REPO/tools/dev/device.sh" emulator -- "$@"; }
 mark() { grep -o "ONPATH_CHAIN[^:]*: .*" "$OUT/logcat.txt" | sed 's/^[^:]*: //' | grep -m1 "$1" || true; }
 step() { # step NAME … extra instrumentation args: run the phone's step, collect its marks, stop on fail
@@ -84,6 +98,8 @@ step() { # step NAME … extra instrumentation args: run the phone's step, colle
   dev adb logcat -d -s ONPATH_CHAIN:I >> "$OUT/logcat.txt"
   local f; f=$(mark "fail step=$name")
   [ -z "$f" ] || { log "chain: RED in step $name – $f (after $(( $(date +%s) - t0 )) s)"; exit 1; }
+  # a crash (the app's process gone) writes no fail mark: only the runner's OK counts as passed
+  grep -q '^OK (1 test)' "$OUT/step-$name.txt" || { log "chain: RED in step $name – no 'OK (1 test)': $(grep -m3 -E 'FAILURES|Process crashed|INSTRUMENTATION_(RESULT|CODE)|shortMsg' "$OUT/step-$name.txt" | tr '\n' ' ')"; exit 1; }
   log "chain: step $name done in $(( $(date +%s) - t0 )) s"
 }
 
@@ -94,7 +110,7 @@ log "chain: $(mark 'area=') · $(mark 'plan saved')"
 # 2 · the browser: a pairing link, opened on the phone (the camera scan's stand-in), then the change
 LINK=$(node "$REPO/web/app/test/chain-planner.mjs" link --url "$PLANNER" --profile "$OUT/browser" | sed -n 's/^pair-link=//p')
 [ -n "$LINK" ] || { log "chain: RED – the planner gave no pairing link"; exit 1; }
-dev adb shell am start -a android.intent.action.VIEW -d "'$LINK'" com.onpath.app > /dev/null
+step pair -e link "$LINK"
 node "$REPO/web/app/test/chain-planner.mjs" edit --url "$PLANNER" --profile "$OUT/browser" --title "$TITLE" --shots "$OUT" | tee -a "$OUT/chain.log"
 
 # 3 · back on the phone: pulled, „Geändert“, the new days
