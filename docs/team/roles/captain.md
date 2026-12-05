@@ -20,6 +20,18 @@ release, plan.onpath.earth), whether app and planner still match, what CI says, 
   `owner-preferences.md` „App and planner alike“); a done report without a parity line → ask the coordinator.
 - **Thread done:** row out, its next item from the backlog named to the coordinator – first check it against `git log` on `main` (the backlog lags; 28.11. two done items were proposed again).
 
+## The two computers are workers, not owners of topics (owner 2026-12-05)
+Owner: „Du weißt ja, dass du klug zwischen Donald und HP wechseln kannst, wenn Aufträge da sind.“ – „Das sind einfach nur
+Devices, die abarbeiten können. Mit dem einzigen Unterschied, dass natürlich donald Zugriff aufs Handy hat.“
+- donald and HP (laptop) both do app, planner and shared code. A task goes to the one that is free, not to the one that
+  "owns" the subject or wrote the branch; a branch may change hands (say so in the order: who continues, from which hash).
+- The one fixed difference: the phones hang on donald – installs, device checks and everything through
+  `tools/dev/device.sh` go there.
+- Before queueing a second task behind a busy computer, check what the other one waits for. Nobody waits for a chain the
+  other could shorten; whoever has nothing left reports to the captain.
+- Limits stay: at most two heavy runs on donald at a time; one branch has one writer at a time. A missing test data set
+  on one computer (map store, routing parts) is a fact to name in the order, not a reason for a fixed split.
+
 ## When the owner writes
 1. `git pull` in `OnPath` and `onpath.private`; backlog "For the roles" and "Waiting for the owner".
 2. `list_sessions` – who works, who waits (`needs_action`). A wait on the owner → a line under "Waiting for the owner".
