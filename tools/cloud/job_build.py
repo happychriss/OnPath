@@ -84,6 +84,11 @@ LAYER_STEPS = {"base": ("base", "base-own", "base-trim"), "overlays": ("overlays
                "contours": ("contours", "contours-own"), "suggest": ("suggest",)}
 
 
+def failed_step(tail):
+    """The step a build_cell.sh run names in its last „step NAME failed“ line, or None."""
+    return next((m.group(1) for line in reversed(tail) for m in [re.search(r"step (\S+) failed", line)] if m), None)
+
+
 class StepBar:
     """The build's bar from the builder's step lines (map-hosting.md §7e), never back. A step that starts while no other
     runs sets the bar to its table value, as before. Steps of the parallel lanes start together and end in any order
@@ -334,6 +339,18 @@ class Builder:
         except ValueError:
             t = None  # expected: pinned extracts saved before meta files existed → object time
         return time.time() - (t or st["mtime"]) < self.max_age_s
+
+    def _downloaded_at(self, path):
+        """When the extract in the bucket was downloaded (its meta, else the object's time); None = not there."""
+        st = self.objects.stat(self._rel(path))
+        if not st:
+            return None
+        try:
+            t = json.loads(self.objects.read(self._rel(self._meta_path(path))) or b"null")
+            t = t.get("downloaded") if isinstance(t, dict) else None
+        except ValueError:
+            t = None  # expected: an extract saved before meta files existed → object time
+        return t or st["mtime"]
 
     def _lock_info(self, lock):
         try:
@@ -641,16 +658,23 @@ class Builder:
             self.status(cid, "failed", reason=UNAVAILABLE, detail=str(e)[:500])
             return False
         t_build = time.time()
+        seen = {p: self._downloaded_at(p) for p in pbfs}
         plan = self.plan(z, x, y, pbfs, cid)
         n = self.rebuild_number(z, x, y, pbfs, cid)
         rc, tail = self.run_build(z, x, y, pbfs, cid, sources, plan, n)
+        if rc != 0 and failed_step(tail) in CUT_STEPS:
+            # another run replaced an extract while this one cut it (gcsfuse: the reader gets ESTALE; captain
+            # 2026-12-05): cut once more on the new one – only when it really changed, else the failure stands
+            changed = [os.path.basename(p) for p in pbfs if self._downloaded_at(p) != seen[p]]
+            if changed:
+                log(f"cell {cid}: recut – extract replaced during the cut: {', '.join(changed)}")
+                rc, tail = self.run_build(z, x, y, pbfs, cid, sources, plan, n)
         if rc != 0 and plan:
             log(f"cell {cid}: partial rebuild failed – building it whole")
             plan = None
             rc, tail = self.run_build(z, x, y, pbfs, cid, sources, rebuild=n)
         if rc != 0:
-            step = next((m.group(1) for line in reversed(tail) for m in [re.search(r"step (\S+) failed", line)] if m),
-                        None)
+            step = failed_step(tail)
             reason = f"Build step '{step}' failed" if step else "Build failed"
             self.status(cid, "failed", reason=reason, detail="\n".join(tail[-12:])[-1500:])
             return False

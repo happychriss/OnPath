@@ -364,6 +364,35 @@ class BuilderFlow(unittest.TestCase):
         s = self.status("10-543-999")
         self.assertEqual((s["state"], s["reason"]), ("failed", "Build step 'base' failed"))
 
+    # a stock run (or a build of another area) replaced the extract while this one cut it: gcsfuse gives the reader
+    # ESTALE, the cut fails (captain 2026-12-05) – cut once more in the same run, only when the extract really changed
+    CUT_FAILS = r"""#!/usr/bin/env bash
+set -e
+n=$(cat "$WORK/calls" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "$WORK/calls"
+echo "[00:00:00] ==> cut"
+if [ $n = 1 ]; then
+  [ "${REPLACE:-0}" = 1 ] && echo '{"downloaded": 4102444800}' > "${SRC_PBF%.osm.pbf}.meta.json"
+  echo "Stale file handle"; echo "ERROR: step cut failed (log: x)"; exit 1
+fi
+""" + FAKE_BUILD.split("\n", 2)[2]
+
+    def cut_fails(self, replace):
+        with open(self.fake, "w") as f:
+            f.write(self.CUT_FAILS)
+        os.makedirs(self.env["WORK"], exist_ok=True)
+        self.env["REPLACE"] = "1" if replace else "0"
+        self.builder().main([(10, 543, 361)])
+        with open(os.path.join(self.env["WORK"], "calls")) as f:
+            return int(f.read()), self.status("10-543-361")
+
+    def test_a_cut_that_fails_on_a_replaced_extract_is_cut_once_more(self):
+        calls, s = self.cut_fails(replace=True)
+        self.assertEqual((calls, s["state"]), (2, "ready"))
+
+    def test_a_cut_that_fails_on_the_same_extract_stays_a_failure(self):
+        calls, s = self.cut_fails(replace=False)
+        self.assertEqual((calls, s["state"], s["reason"]), (1, "failed", "Build step 'cut' failed"))
+
     def test_no_source(self):
         self.real_sources()
         self.builder().main([(10, 0, 0)])
