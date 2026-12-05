@@ -543,9 +543,7 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
     // the "hold to set a point" line goes with any plan change (owner 2026-11-03)
     LaunchedEffect(vm.plan.points.toList()) { vm.tapHoldHint = false }
     PlanPanel(
-        // the one silent try of legs not worked out: the normal calculating state, no red line (owner 2026-12-05)
-        PlanUi(vm.plan.points.size, vm.route, vm.planRun.routing || vm.planRecalc.retrying,
-            vm.routeError.takeUnless { vm.planRecalc.retrying }, vm.plan.canUndo, vm.plan.canRedo, vm.planRoute.activity, vm.planEdit.planSize,
+        PlanUi(vm.plan.points.size, vm.route, vm.planRun.routing || vm.planRecalc.retrying, vm.routeError.takeUnless { vm.planRecalc.retrying }, vm.plan.canUndo, vm.plan.canRedo, vm.planRoute.activity, vm.planEdit.planSize,
             sac = vm.planRoute.sac, tourRunning = rec != null, savedName = vm.plan.savedName, unsaved = vm.plan.unsaved,
             roundTrip = vm.isRoundTrip(), canRoundTrip = vm.planEdit.canRoundTrip(), canReverse = vm.planEdit.canReverse(),
             tour = rec?.let { TourState(it.distanceM, it.elapsedS, it.paused, vm.tourFollow.guidanceEndedByEmptyPlan) },

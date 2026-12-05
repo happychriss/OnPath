@@ -589,7 +589,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapScreen.kt",
       "why": "plan screen wiring, dialogs",
-      "blob": "8476565e093e810f999292aeecb86375411cc06c"
+      "blob": "bf63983833da126002880e642b4bddd941dc1fe9"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
