@@ -93,6 +93,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **Planner: "straight line for now" under a finished route while online (HP 05.12.)** – reproduced live (notice NOT_YET). Likely, not proven: empty routing parts (sea) are never marked as present (`worker.ts:353` without putPart, missing in `have`, `WebApi.kt:211`), so partsNeeded reports them for ever. Proof needs an engine call (not released; ask the owner). Fix if confirmed: take empty parts into `have`. Open, HP.
 - **noway-smoke flickers (05.12.)** → [detail](items/2026-12-05-noway-smoke-flickers-05-12.md)
 - **Pace of a browser trip on the phone** → [detail](items/2026-12-05-pace-of-a-browser-trip-on-the-phone.md)
 - **sync-smoke on donald: child starts without…** → [detail](items/2026-12-05-sync-smoke-on-donald-child-starts-withou.md)
