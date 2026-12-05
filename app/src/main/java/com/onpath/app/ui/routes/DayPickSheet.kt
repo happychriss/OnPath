@@ -115,7 +115,7 @@ private fun factsLine(ui: DayPickUi): String {
     // the days' sum, the table's „Gesamt“ (captain 2026-12-05) – never the stored 0 of a trip being routed
     val f = DayPick.facts(ui)
     return listOfNotNull(a?.let { com.onpath.app.data.LastActivity.chipText(it, t.sac) }, plural(Res.plurals.multiday_days_count, days, days),
-        f?.let { Format.distance(it.first) }, f?.let { "↑ " + Format.meters(it.second) }).joinToString(" · ")
+        f?.let { Format.distance(it.first) }, f?.let { com.onpath.app.routing.DayTable.up(it.second) } /* „↑ 4.210 m“ as „Gesamt“ writes it */).joinToString(" · ")
 }
 
 /** „Koblenz → Mainz“ when the plan names both ends of the day (the shared DayRowText); null otherwise (the row says „Tag 3“ only). */
