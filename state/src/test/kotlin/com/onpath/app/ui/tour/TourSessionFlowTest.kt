@@ -79,6 +79,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -561,6 +562,25 @@ class TourSessionFlowTest {
         assertEquals(mapOf<String, Any>(RecordingWire.EXTRA_ON to true), client.sent.last().extras)
         assertEquals("told with the mode set, the menus closed and the map following", Triple(AppMode.NAVIGATE, 1, true), Triple(last.mode, last.menusClosed, last.followMe))
         assertEquals("the start zoom of a hike", 17.0, session.navStartZoom!!, 0.0)
+    }
+
+    /**
+     * Flow 6's find (captain 2026-12-05, class 1): „Los geht's“ while the edited plan is still calculated – the map still shows the route
+     * from before the edit (here: e deleted, the run for a–d not back; this harness routes nothing). The tour never follows that route
+     * with the new points as its stops, and the maps of the old line are not what the start checks: the start waits for the route of
+     * exactly these points (PlanStart.WAIT_FOR_ROUTE – reached anyway it records and follows nothing, as for a plan without a line).
+     */
+    @Test fun losGehtsWhileTheEditedPlanIsCalculatedNeverFollowsTheOldRoute() {
+        create(); routeNow = routeFor(plan.points.toList())
+        val old = routeNow!!
+        ui { planEdit.change { removeAt(size - 1) } }
+        assertEquals("the plan is a–d now", "abcd", ids(plan.points.toList()))
+        assertSame("the route from before the edit is still shown", old, routeNow)
+        ui { session.startNavigation() }
+        stepIo()
+        assertTrue("the start checked the maps of the old route a–e: $mapsAsked", mapsAsked.none { it == ids(old.points) })
+        assertTrue("the tour follows the route from before the edit (to e) with the points a–d as its stops", follow.followLine != old.points)
+        assertTrue("nothing on disk follows the old route: ${filesNow()}", filesNow() != "abcde")
     }
 
     /** Rule 3: no first state in 6 s → the message and the mode stays Plan; the constant is 6,000 ms. */
