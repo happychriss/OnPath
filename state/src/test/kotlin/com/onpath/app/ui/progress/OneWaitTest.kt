@@ -169,30 +169,6 @@ class OneWaitTest {
     }
 
     /**
-     * A day while the server builds its one area (12 min): the day keeps its title, its two rows and its line, the old notice
-     * („Für diese Gegend gibt es noch keine OnPath-Karte …“) gives way to the map window's build text; the multi-day sentence
-     * stays in front as before, and without other days it is the build text alone.
-     */
-    @Test fun aDayWhileTheServerBuildsSaysTheBuildText() {
-        val one = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, asked = true, route = true, multiDay = true,
-            building = true, buildingAreas = 1, buildEtaS = 720)
-        val w = OneWait()
-        w.next(OneWait.In(map = one, day = 2), 0)
-        val s = w.next(OneWait.In(map = one, day = 2), 500).window!!
-        assertEquals("Tag 2 wird vorbereitet", s.title)
-        assertEquals(MapLoadUi.MULTIDAY_TEXT + " " + MapLoadUi.buildTextOf(720), s.note)
-        assertFalse(s.note!!, s.note!!.contains(MapLoadUi.BUILD_TEXT))
-        assertEquals(listOf("Karte laden", "Route berechnen"), s.steps.map(WaitStep::label))
-        assertEquals(one.line, s.line)
-        val alone = one.copy(multiDay = false)
-        val a = OneWait().also { it.next(OneWait.In(map = alone, day = 2), 0) }.next(OneWait.In(map = alone, day = 2), 500).window!!
-        assertEquals("Tag 2 wird vorbereitet", a.title)
-        assertEquals(MapLoadUi.buildTextOf(720), a.note)
-        assertEquals(listOf("Karte laden", "Route berechnen"), a.steps.map(WaitStep::label))
-        assertEquals(alone.line, a.line)
-    }
-
-    /**
      * Captain 2026-12-05: the build notice („Für 1 von 4 Kartenbereichen … etwa 9 Minuten“) and „dauert etwas länger…“ stand in the
      * day's box as the map window had them – same note, same line, same hint and mobile line. Since the new build window
      * (Chriss 2026-12-05, nachher2) the map window says „Wir erstellen Karten …“; the day keeps its title and these words.
