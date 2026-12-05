@@ -492,6 +492,7 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwbar.pieces .pc.run::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 2px; background: var(--green); opacity: .6; animation: wwrun 1.6s ease-in-out infinite; }
 @keyframes wwrun { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 .waitwin .wwsteps { list-style: none; margin: 12px 0 0; padding: 0 8px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.waitwin .wwsteps:empty { display: none; } /* the server builds: no step rows (Chriss 2026-12-05, nachher2) */
 .waitwin .wwsteps li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); min-width: 0; }
 .waitwin .wwsteps li .lab { min-width: 0; overflow-wrap: anywhere; }
 .waitwin .wwsteps li.later { opacity: .75; }

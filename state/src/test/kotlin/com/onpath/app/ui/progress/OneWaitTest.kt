@@ -170,27 +170,33 @@ class OneWaitTest {
 
     /**
      * Captain 2026-12-05: the build notice („Für 1 von 4 Kartenbereichen … etwa 9 Minuten“) and „dauert etwas länger…“ stand in the
-     * day's box exactly as in the map window – same note, same line, same hint and mobile line.
+     * day's box as the map window had them – same note, same line, same hint and mobile line. Since the new build window
+     * (Chriss 2026-12-05, nachher2) the map window says „Wir erstellen Karten …“; the day keeps its title and these words.
      */
     @Test fun theBuildNoticeAndTheLateLineAsInTheMapWindow() {
         val building = mapLoading.copy(regions = 4, regionsDone = 3, building = true, buildingAreas = 1, buildEtaS = 540, secondsLeft = 600)
         val w = OneWait()
         w.next(OneWait.In(map = building, day = 1), 0)
         val s = w.next(OneWait.In(map = building, day = 1), 500).window!!
-        assertEquals(building.window.note, s.note)
+        assertEquals("Tag 1 wird vorbereitet", s.title)
+        assertEquals(MapLoadUi.MULTIDAY_TEXT + " " + building.buildNote, s.note)
         assertTrue(s.note!!, s.note!!.contains(MapLoadUi.buildNoteOf(4, 1, 540)) && s.note!!.startsWith(MapLoadUi.MULTIDAY_TEXT))
-        assertEquals(building.window.line, s.line)
+        assertEquals(building.line, s.line)
+        assertEquals(listOf("Karte laden", "Route berechnen"), s.steps.map(WaitStep::label))
         val late = building.copy(late = true, failed = 1, mobile = true)
         val l = w.next(OneWait.In(map = late, day = 1), 1_000).window!!
         assertEquals("dauert etwas länger…", l.line)
-        assertEquals(late.window.line, l.line)
-        assertEquals(late.window.note, l.note)
+        assertEquals(late.line, l.line)
+        assertEquals(MapLoadUi.MULTIDAY_TEXT + " " + late.buildNote, l.note)
         assertEquals(late.window.hint, l.hint)
         assertEquals(late.window.mobileLine, l.mobileLine)
-        // a plain route that needs maps (no other days): the notice alone
+        // a plain route that needs maps (no other days): the new build window – its title, the one text, no rows, no line
         val one = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, null, regions = 1, asked = true, route = true, building = true)
         val p = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 500).window!!
-        assertEquals(MapLoadUi.BUILD_TEXT, p.note)
+        assertEquals("Karten für eine neue Gegend", p.title)
+        assertEquals(MapLoadUi.buildTextOf(null), p.note)
+        assertEquals(emptyList<WaitStep>(), p.steps)
+        assertEquals(null, p.line)
     }
 
     /** A searched place, then „Hierhin“: the map's own window, then the route's – one box on, never a flow title for a place. */
@@ -294,5 +300,54 @@ class OneWaitTest {
         for (t in 1_000L..19_500L step 500) assertEquals(OneWait.Sign.NONE, b.next(OneWait.In(map = mapLoading, blocked = true), t).sign)
         assertEquals(OneWait.Sign.BOX, b.next(OneWait.In(map = mapLoading), 20_000).sign)
         assertEquals(LoadStep.DOWNLOAD, mapLoading.step)
+    }
+
+    /**
+     * Captain 2026-12-05 (review pictures): a place's map while the server builds it showed „● Karte laden“ under the build
+     * text – [OneWait]'s map window put the rows back. The approved picture (Chriss 2026-12-05, nachher2): title, one text, the
+     * bar, no step rows – also with a route run seen.
+     */
+    @Test fun aPlaceBuiltHasNoStepRowsInTheMapWindow() {
+        val built = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, here = false, asked = true, building = true, buildEtaS = 720)
+        val w = OneWait()
+        w.next(OneWait.In(map = built), 0)
+        val s = w.next(OneWait.In(map = built), 500)
+        assertEquals(OneWait.Content.MAP, s.content)
+        assertEquals("Karten für eine neue Gegend", s.window!!.title)
+        assertEquals(MapLoadUi.buildTextOf(720), s.window!!.note)
+        assertEquals("no step rows while built", emptyList<WaitStep>(), s.window!!.steps)
+        assertNull(s.window!!.line)
+        assertEquals("with a run seen too", emptyList<WaitStep>(), w.next(OneWait.In(map = built, route = route()), 1_000).window!!.steps)
+    }
+
+    /** Paused (no network, Wi-Fi, the server busy) while an area is built: the old window – its title, its row, its line, no build text. */
+    @Test fun pausedWhileBuiltShowsTheOldWindow() {
+        for (kind in listOf(MapLoadUi.Kind.OFFLINE, MapLoadUi.Kind.WIFI, MapLoadUi.Kind.SERVER)) {
+            val paused = MapLoadUi(kind, 30, null, regions = 1, here = false, asked = true, building = true, buildEtaS = 600, reason = "Der Kartenserver ist ausgelastet")
+            assertFalse("$kind: no build window", paused.newBuild)
+            assertEquals("$kind: MapLoadUi's window", paused.title, paused.window.title)
+            assertNull("$kind: no build text", paused.window.note)
+            assertEquals("$kind: its line", paused.line, paused.window.line)
+            val w = OneWait()
+            w.next(OneWait.In(map = paused), 0)
+            val s = w.next(OneWait.In(map = paused), 1_500).window!!
+            assertEquals("$kind: the old title", "Karte für diesen Ort", s.title)
+            assertEquals("$kind: the old row", listOf(WaitStep("Karte laden", WaitStepState.NOW)), s.steps)
+            assertNull("$kind: no build text", s.note)
+            assertEquals(paused.line, s.line)
+        }
+    }
+
+    /** Failed while it was built: the old failure window (its title, its reason, no bar, no build text). */
+    @Test fun failedWhileBuiltShowsTheOldWindow() {
+        val failed = MapLoadUi(MapLoadUi.Kind.FAILED, 30, null, "Konnte nicht geladen werden", retryable = true, regions = 1, here = false, asked = true,
+            building = true, buildEtaS = 600)
+        assertFalse(failed.newBuild)
+        val s = OneWait().next(OneWait.In(map = failed), 0).window!!
+        assertEquals(failed.window, s)
+        assertEquals(failed.title, s.title)
+        assertNull(s.note)
+        assertEquals("Konnte nicht geladen werden", s.line)
+        assertFalse(s.bar)
     }
 }

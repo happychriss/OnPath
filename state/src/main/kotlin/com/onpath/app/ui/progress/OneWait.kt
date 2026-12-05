@@ -185,18 +185,21 @@ class OneWait {
         }.coerceIn(0, 100)
         val raw = if (allDone) 100 else ((MAP_SHARE * mapPct + (1 - MAP_SHARE) * routePct).toInt()).coerceAtMost(99)
         pct = maxOf(pct, raw)
-        val title = day?.let { Txt.s(Res.string.wait_title_day, it) } ?: Txt.s(Res.string.wait_title_map_route)
+        // the server builds an area: the route flow says so like the map window (Chriss 2026-12-05); a day keeps its title
+        val built = day == null && map?.newBuild == true && !allDone
+        val title = day?.let { Txt.s(Res.string.wait_title_day, it) } ?: if (built) MapLoadUi.BUILD_TITLE else Txt.s(Res.string.wait_title_map_route)
         val line = when {
-            allDone -> null
+            allDone || built -> null
             map != null -> map.line
             route != null -> route.line
             else -> null
         }
         val mapWin = map?.window
-        return WaitWindowUi(WaitSign.MAP, title, pct, steps, line, paused = map?.paused == true,
+        return WaitWindowUi(WaitSign.MAP, title, pct, if (built) emptyList() else steps, line, paused = map?.paused == true,
             // the map window's sentences as they are: the rest in the background, then the build notice (server builds an area)
-            note = listOfNotNull(if (multiDay) MapLoadUi.MULTIDAY_TEXT else null, map?.buildNote).joinToString(" ").ifEmpty { null },
-            count = map?.count?.takeIf { !allDone }, hint = mapWin?.hint, mobileLine = mapWin?.mobileLine)
+            note = if (built) map?.buildText else
+                listOfNotNull(if (multiDay) MapLoadUi.MULTIDAY_TEXT else null, map?.buildNote).joinToString(" ").ifEmpty { null },
+            count = map?.count?.takeIf { !allDone && !built }, hint = mapWin?.hint, mobileLine = mapWin?.mobileLine)
     }
 
     /** The two rows of every map wait in the box (Chriss 2026-12-05): „Karte laden · Route berechnen“. */
@@ -209,6 +212,8 @@ class OneWait {
     private fun mapWindow(m: MapLoadUi): WaitWindowUi {
         val w = m.window
         if (m.kind == MapLoadUi.Kind.FAILED) return w
+        // the server builds the area: title, one text, the bar – no step rows (Chriss 2026-12-05, nachher2)
+        if (m.newBuild) return w
         val rows = twoRows().take(if (sawRoute) 2 else 1)
         return w.copy(steps = rows.mapIndexed { i, label -> WaitStep(label, if (i == 0) WaitStepState.NOW else WaitStepState.LATER) })
     }

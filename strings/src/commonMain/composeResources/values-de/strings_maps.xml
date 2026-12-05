@@ -129,6 +129,14 @@
         <item quantity="other">Für %1$d von %2$d Kartenbereichen gibt es noch keine OnPath-Karte. Das Erstellen dauert etwa %3$d Minuten.</item>
     </plurals>
     <string name="maps_build_areas_few">Für %1$d von %2$d Kartenbereichen gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.</string>
+    <!-- Der Server baut mindestens ein Gebiet (Chriss 2026-12-05, Bild nachher2, Titel 13:07): Titel, ein Text, Balken – keine Schrittzeilen, keine zweite Zahl. %1$d Minuten = laufende Schätzung -->
+    <string name="maps_build_new_title">Karten für eine neue Gegend</string>
+    <plurals name="maps_build_new_eta">
+        <item quantity="one">Das dauert einmalig etwa %1$d Minute, danach sind sie sofort da. OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf.</item>
+        <item quantity="other">Das dauert einmalig etwa %1$d Minuten, danach sind sie sofort da. OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf.</item>
+    </plurals>
+    <!-- Noch keine Schätzung vom Server (Vorschlag an den Captain, 2026-12-05) -->
+    <string name="maps_build_new_few">Das dauert einmalig ein paar Minuten, danach sind sie sofort da. OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf.</string>
 
     <!-- Laden im Hintergrund -->
     <string name="maps_bg_chip_cd">Karte wird geladen: %1$s</string>
