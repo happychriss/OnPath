@@ -353,6 +353,11 @@ by one (address-refetch, smoke-races, flows-shots-b14 = HP; main-thread-free = d
 donald may operate the S10 for the device check (nothing deleted). Ordered to donald after that: wait box with two steps
 "Karte laden" / "Route berechnen" (owner 09:35), "the place of a night always counts". HP: USA run New York → Boston.
 
+**Owner 05.12. 09:37–09:38 UTC:** (1) one message instead of "wird neu versucht": "Route von Punkt 1 bis Punkt 2 konnte
+nicht berechnet werden." + a clear button "Route erneut berechnen", app and planner; the one quiet retry stays, unseen;
+"kein Weg gefunden" stays without a button (ordered: HP + donald, branch `fix/not-calculated-one-message`). (2) Pace of a
+browser trip: stays as it is. (3) Grey day ends stay grey in the browser after the trip was on the phone.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
