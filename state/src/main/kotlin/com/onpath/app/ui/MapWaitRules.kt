@@ -67,7 +67,24 @@ data class MapLoadUi(
     val buildingAreas: Int = 0,
     /** The server's time left for the last of [buildingAreas] (seconds); null = not said for each of them – „ein paar Minuten“. */
     val buildEtaS: Int? = null,
+    /**
+     * Why the server holds the areas in its queue (the doorman's `wait`, map-hosting.md §7f): "hour", "day", "off" – of
+     * several the longest hold (off > day > hour); null = no limit holds them. "day" / "off" pause the window ([serverHold]).
+     */
+    val serverWait: String? = null,
+    /** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */
+    val retryAtMs: Long? = null,
+    /** The phone's offset from UTC at [retryAtMs] (minutes): its local clock time in [serverHold]. */
+    val retryZoneMin: Int = 0,
 ) {
+    /**
+     * A limit of the map server holds the areas and no build can start (the doorman's `wait` "day" / "off", Chriss
+     * 2026-12-05 17:27–17:32): the paused window – grey bar, his words as its line; null = none holds them (at "hour" the
+     * build window with the server's time). Only while the wait runs: offline, Wi-Fi, a server error, a failure say theirs.
+     */
+    val serverHold: String? get() = if (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)
+        serverHoldOf(serverWait, retryAtMs, retryZoneMin) else null
+
     /**
      * FINISHING: everything is downloaded and is joined into the map / written into the routing file. SERVER: online, the
      * map server is busy or failed – retried by itself, [reason] says it („Der Kartenserver ist ausgelastet …“).
@@ -85,7 +102,7 @@ data class MapLoadUi(
     fun opensBox(waitedMs: Long): Boolean = percent < 100 && WaitForm.of(waitedMs, map = asked) == WaitForm.BOX
 
     /** Offline / waiting for Wi-Fi: the bar stands grey and the line says why. */
-    val paused: Boolean get() = kind == Kind.OFFLINE || kind == Kind.WIFI || kind == Kind.SERVER
+    val paused: Boolean get() = kind == Kind.OFFLINE || kind == Kind.WIFI || kind == Kind.SERVER || serverHold != null
 
     /** The running step (the step rows' ● and where the bar's part ends). */
     val step: LoadStep get() = at ?: when (kind) {
@@ -95,7 +112,7 @@ data class MapLoadUi(
     }
 
     /** The line under the bar: time left, or why it waits / what failed. */
-    val line: String? get() = when (kind) {
+    val line: String? get() = serverHold ?: when (kind) {
         Kind.OFFLINE -> OFFLINE_TEXT
         Kind.SERVER -> reason
         Kind.WIFI -> WIFI_TEXT
@@ -169,6 +186,38 @@ data class MapLoadUi(
     val buildText: String? get() = if (newBuild) buildTextOf(buildEtaS) else null
 
     companion object {
+        /** The doorman's `wait` reasons, the longest hold first ([serverWait]). */
+        private val SERVER_WAITS = listOf("off", "day", "hour")
+
+        /**
+         * [serverWait] and [retryAtMs] of the areas a limit holds (each its doorman `wait` and `retry_at`, epoch ms): the
+         * longest hold (off > day > hour), of it the latest time – the app's MapWait and the planner's WebWait alike.
+         */
+        fun serverWaitOf(held: List<Pair<String, Long?>>): Pair<String?, Long?> {
+            val wait = SERVER_WAITS.firstOrNull { w -> held.any { it.first == w } } ?: held.firstOrNull()?.first
+            return wait to held.filter { it.first == wait }.mapNotNull { it.second }.maxOrNull()
+        }
+
+        /** The doorman's `wait` reasons no build starts at ([serverHold]): the window pauses, its bar stands. */
+        fun holds(wait: String?): Boolean = wait == "day" || wait == "off"
+
+        /**
+         * [serverHold]'s words – the planner's WebWait says the same: "day" „Kartenserver hat sein Tageslimit erreicht –
+         * weiter ab 9:14 Uhr. …“ with [retryAtMs]'s clock time at [zoneMin] (the device's UTC offset then, minutes; on a later
+         * day the time only), "off" (or "day" without a time) „Neue Gebiete werden gerade nicht gebaut – …“; else null.
+         */
+        fun serverHoldOf(wait: String?, retryAtMs: Long?, zoneMin: Int): String? = when {
+            wait == "day" && retryAtMs != null -> Txt.s(Res.string.maps_server_day_limit, clockOf(retryAtMs, zoneMin))
+            holds(wait) -> Txt.s(Res.string.maps_server_builds_off)
+            else -> null
+        }
+
+        /** „9:14“: [ms]'s local clock time (H:mm, the minute begun – like the 429 quota's time) at [zoneMin] minutes from UTC. */
+        fun clockOf(ms: Long, zoneMin: Int): String {
+            val m = ((ms / 60_000L + zoneMin) % 1440 + 1440) % 1440
+            return "${m / 60}:${(m % 60).toString().padStart(2, '0')}"
+        }
+
         /** „Das dauert einmalig etwa 12 Minuten, danach sind sie sofort da. …“ – the minutes rounded up, never „etwa 0“. */
         fun buildTextOf(buildEtaS: Int?): String = buildEtaS?.takeIf { it > 0 }
             ?.let { s -> val min = ((s + 59) / 60).coerceAtLeast(1); Txt.p(Res.plurals.maps_build_new_eta, min, min) }

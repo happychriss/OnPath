@@ -41,7 +41,7 @@ zo stays a test machine: `tools/cells/run.sh` (BUILDER_MODE=local) is unchanged.
 | Question | Choice | Why |
 | --- | --- | --- |
 | Region | **europe-west1** (Belgium) | Cloud Run Jobs + Cloud Storage volumes available; Tier-1 prices (europe-west3 Frankfurt is Tier 2, ~20–40 % dearer CPU/RAM); low CO2. Latency is irrelevant for batch builds; bucket and job in the same region = free traffic |
-| Job size | **production: 2 vCPU, 8 GiB, 60 min timeout, 1 retry, 1 task per execution, 1 area per execution; up to 30 executions at once (§7f; Chriss 2026-12-05 14:20, was 4 areas / 4 at once). Test server since 2026-12-05 (Chriss, measurements in `kartenbau-messungen.md`): 8 vCPU, 32 GiB (GitHub environment `test` variables), 1 area per execution, up to 30 at once** | A cell peaks at ~2.3 GB RAM, but Cloud Run's disk is memory: Planetiler sources (~1.4 GB) + OSM extract + work folder live in RAM too. 8 GiB needs ≥ 2 vCPU. Settable via variables `JOB_CPU`, `JOB_MEMORY`, `JOB_TIMEOUT_S` (repository or GitHub environment; an environment's value wins). Planetiler's heap stays `JAVA_XMX=2g` (job.yaml) whatever the memory |
+| Job size | **4 vCPU, 16 GiB on test and production (Chriss 2026-12-05 17:44 „Ja, 4 Kerne, Test und Produktion“, measurement M6 in `kartenbau-messungen.md`: build per area ≈ half of 2 vCPU – 137 s against 256 s –, ≈ 0.025 $ per area against ≈ 0.018 $; 8 vCPU gained little more at ≈ 0.046 $), 60 min timeout, 1 retry, 1 task per execution, 1 area per execution; up to 30 executions at once (§7f; Chriss 2026-12-05 14:20, was 4 areas / 4 at once). The size comes from the GitHub environment variables `JOB_CPU` / `JOB_MEMORY` (test: set; production: set them before the next production deploy – maps-deploy.yml falls back to 2 / 8Gi) and must match `JOB_CPU` in the worker's `wrangler.toml` (the ETA's samples per machine size)** | A cell peaks at ~2.3 GB RAM, but Cloud Run's disk is memory: Planetiler sources (~1.4 GB) + OSM extract + work folder live in RAM too. 8 GiB needs ≥ 2 vCPU. Settable via variables `JOB_CPU`, `JOB_MEMORY`, `JOB_TIMEOUT_S` (repository or GitHub environment; an environment's value wins). Planetiler's heap stays `JAVA_XMX=2g` (job.yaml) whatever the memory |
 | Planetiler sources (water polygons, Natural Earth, ~1.4 GB) | **in the source bucket, copied in at start** (~15–30 s in-region) | Baking them in would make every image push ~2 GB and pin them to the image; downloading from the internet every run is slow and unfriendly to the hosts. First run: Planetiler downloads them, the builder saves them to the bucket |
 | OSM extracts | **chosen per cell from the Geofabrik index, kept in the source bucket, refreshed by the builder itself** when older than 30 days (§7e) | Any area works; the first cell in a new country waits for one download (minutes). No extra job or schedule. Open sea: answered "No map data exists for this area" by the builder |
 | Bucket access in the job | Cloud Storage **volume mount** at `/src` (gcsfuse) | No gcloud/gsutil in the image (keeps it small); plain file copies |
@@ -466,6 +466,18 @@ Why: with one builder, a waiting user's cell could sit behind background builds 
 - **Smooth:** the reported finish time per cell (`cells.eta_at`) moves towards a new estimate by at least a quarter
   per answer and fully after `ETA_SMOOTH_S` (60 s) – no jumps, but no stale numbers either; a finish time already
   passed is replaced at once; never below 20 s.
+- **Why a queued cell waits** (`queue.js waitReason`, 2026-12-05): when a limit – not a busy slot – keeps the pump from
+  starting it, the queued cell's status says so with extra fields: `wait` `"hour"` (`MAX_EXEC_PER_HOUR`), `"day"`
+  (`MAX_EXEC_PER_DAY`, the cost guard) or `"off"` (`BUILDS_ENABLED=false`); a background cell by its smaller budget
+  (the reserve above). `retry_at` (ISO, like the 429 `ip-day`): when the oldest start in that window drops out – none
+  for `"off"`. At `"day"` and `"off"` there is **no `eta_s`** (the plan knows no start; never `null`, an old app's
+  parser reads `null` as 0 – a missing `eta_s` it reads as „no time known“); at `"hour"` the estimate stays (it counts
+  the hourly limit in). Example: `{"id": "10-545-361", "state": "queued", "position": 1, "wait": "day",
+  "retry_at": "2026-12-06T09:14:02.000Z"}`. The app (`CellState.Queued.wait` → `MapLoadUi.serverWait`) and the planner
+  (`WebWait.Area.wait`) show it by one rule, `MapLoadUi.serverHold` (Chriss 2026-12-05 17:27–17:32): `"hour"` the build
+  window with `eta_s`; `"day"` the paused window „Kartenserver hat sein Tageslimit erreicht – weiter ab 9:14 Uhr. Fertige
+  Karten laden weiter.“ (`retry_at` in the device's local time, H:mm, no day); `"off"` the paused window „Neue Gebiete
+  werden gerade nicht gebaut – fertige Karten laden weiter.“
 
 Proof on test (2026-10-21, pipeline 79b1500, no measured builds yet → fallback times):
 - Round 1, all slots idle: refresh Bonn 10/532/344 asked 20:42:05, then 3 points around Münster (10/533/338,

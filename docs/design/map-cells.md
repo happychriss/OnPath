@@ -213,11 +213,15 @@ Response (also the shape of `status`):
     {"id": "10-543-361", "state": "ready", "osm_date": "2026-10-17", "size": 28311552},
     {"id": "10-544-361", "state": "building", "step": "base", "progress": 0.4, "eta_s": 150},
     {"id": "10-545-361", "state": "queued", "position": 2, "eta_s": 520},
+    {"id": "10-546-361", "state": "queued", "position": 3, "wait": "day", "retry_at": "2026-12-06T09:14:02.000Z"},
     {"id": "10-398-405", "state": "failed", "reason": "No map data exists for this area (open sea)"}
   ],
   "poll_s": 15
 }
 ```
+
+`wait` (only on a queued cell a limit holds – `hour`, `day`, `off`) and `retry_at`: map-hosting.md §7f „Why a queued
+cell waits“; at `day` / `off` no `eta_s`.
 
 **Polling:** every `poll_s` seconds (server decides; 15 s while something builds, 60 s when only queued) while the
 app is in the foreground and the card is showing. In the background: no polling; on the next app start the app

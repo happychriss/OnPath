@@ -972,6 +972,30 @@ test("ETA M1 (Lisbon → Porto, 2 vCPU, 10 slots): 13 areas, 3 wait for a slot �
   assert.ok(Math.abs(shown - 13) / 13 < 0.2, `the last area: shown ${shown.toFixed(1)} min, needed 13`);
 });
 
+// M7 (HP 2026-12-05 18:27, test server, 4 vCPU): one area in a country with no area built (Jämtland, Sweden), status every
+// 5 s – shown 173 s, ready after 268 (source at 39 s, the extract's download 44–120 s, cut + build 120–268). donald's Kuusamo
+// (Finland) the same minute: shown 146, ready after 4.5–5 min. Once the builder says „download“ the time is right (238 at
+// 44 s → ready at 282); the loss is the time before: the new country's extract was counted as ≈ 0.
+const M7_CELL = "10-556-279";
+const M7_READY_S = 268;
+
+test("ETA M7 (new country, 4 vCPU): an area that only waited a moment for another run's extract is no measure of a download", async () => {
+  const t0 = Date.now();
+  const env = testEnv({ CELLS_PER_EXECUTION: "1", PARALLEL_BUILDS: "30", ETA_SMOOTH_S: "0", JOB_CPU: "4", ...TEST_SERVER });
+  // the downloads measured so far – on 2 vCPU (M3: index + download ≈ 150 s); a download is the network's time, not the CPU's
+  await addBuilds(env, M3_BUILD_S.slice(0, 10).map((b) => ({ build_s: b, cpu: 2, source_s: M3_SOURCE_S, download_s: 120 })),
+    t0 - 3_600_000);
+  // since the switch to 4 vCPU: M6's areas (extract in stock) and one area that found another run's download nearly done –
+  // „new source“ (it waited on the lock) but only 8 s before its build
+  await addBuilds(env, [115, 120, 125, 130, 135, 137, 140, 145, 150, 155, 160, 165].map((b) =>
+    ({ build_s: b, cpu: 4, new_source: 0, source_s: 5, download_s: 0, download_mb: 0 })), t0 - 120_000);
+  await addBuilds(env, [{ build_s: 140, cpu: 4, new_source: 1, source_s: 8, download_s: 0, download_mb: 0 }], t0 - 60_000);
+  const j = await requestCells(env, config(env), { cells: [M7_CELL], reason: "point" }, t0);
+  const shown = j.cells[0].eta_s;
+  // honest waiting: never much shorter than it takes (then 173 of 268); a bit long is better than short
+  assert.ok(shown >= 0.9 * M7_READY_S && shown <= 1.3 * M7_READY_S, `shown ${shown} s, ready after ${M7_READY_S}`);
+});
+
 // ---- extracts in stock (captain 2026-12-05): the doorman's night run of the builder ----
 const NIGHT = Date.UTC(2026, 11, 6, 2, 0); // 02:00 UTC
 const stockRuns = (g) => g.calls.filter((c) => /:run$/.test(c.url) && JSON.parse(c.body).overrides.containerOverrides[0].env.some((e) => e.name === "STOCK"));
@@ -1016,4 +1040,86 @@ test("stock: never while someone waits for a map – the waiting cell gets the r
   assert.equal(stockRuns(g).length, 0, "a queued waiting cell: no stock");
   assert.equal((await pump(env, cfg, NIGHT + 60_000, g)).stock, undefined, "a waiting cell building: no stock");
   assert.equal(stockRuns(g).length, 0);
+});
+
+// ------------------------------------------------------------------------------------------------ why a cell waits
+// A queued cell no build starts for because of a limit says why (`wait`) and, where known, when it goes on (`retry_at`,
+// ISO like the 429 ip-day): "hour" (MAX_EXEC_PER_HOUR), "day" (MAX_EXEC_PER_DAY, the cost guard), "off" (BUILDS_ENABLED
+// false). Only added fields: state / position / eta_s stay; at "day" and "off" no invented eta_s.
+const HOUR = 3_600_000;
+
+test("wait: no limit reached → no wait field, the status as before (id, state, position, eta_s)", async () => {
+  const env = testEnv();
+  const cfg = config(env);
+  await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, NOW);
+  const s = await statusFor(env, cfg, [MERAN], 2, NOW + 1000);
+  assert.deepEqual(Object.keys(s.cells[0]), ["id", "state", "position", "eta_s"]);
+  assert.equal(s.cells[0].state, "queued");
+  assert.equal(typeof s.cells[0].eta_s, "number");
+  assert.equal(s.poll_s, 15);
+});
+
+test("wait: hourly limit reached → wait \"hour\", retry_at = when the oldest start of the hour drops out; eta_s stays", async () => {
+  const env = testEnv({ MAX_EXEC_PER_HOUR: "1" });
+  const cfg = config(env);
+  const g = fakeGoogle();
+  await requestCells(env, cfg, { cells: [MERAN, BOZEN], reason: "point" }, NOW);
+  const r = await pump(env, cfg, NOW + 1000, g); // MERAN starts (4 slots, one cell each), BOZEN hits the hourly limit
+  assert.equal(r.running, 1);
+  const s = await statusFor(env, cfg, [MERAN, BOZEN], 2, NOW + 2000);
+  assert.equal(s.cells[0].state, "building");
+  assert.equal(s.cells[0].wait, undefined); // a running build waits for nothing
+  const b = s.cells[1];
+  assert.equal(b.state, "queued");
+  assert.equal(b.wait, "hour");
+  assert.equal(b.retry_at, new Date(NOW + 1000 + HOUR).toISOString());
+  assert.equal(typeof b.eta_s, "number"); // eta.js counts the hourly limit in: a real estimate
+  assert.ok(b.eta_s >= HOUR / 1000 - 2, String(b.eta_s));
+  // the request's answer says the same
+  const again = await requestCells(env, cfg, { cells: [BOZEN], reason: "point" }, NOW + 3000);
+  assert.equal(again.cells[0].wait, "hour");
+});
+
+test("wait: daily cost guard reached → wait \"day\", retry_at = when the 24-h window has room; no eta_s", async () => {
+  const env = testEnv({ MAX_EXEC_PER_DAY: "1" });
+  const cfg = config(env);
+  const g = fakeGoogle();
+  const early = NOW - 23 * HOUR;
+  await requestCells(env, cfg, { cells: ["10-600-300"], reason: "point" }, early);
+  await pump(env, cfg, early, g);
+  await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, NOW);
+  assert.equal((await pump(env, cfg, NOW + 1000, g)).guard, true);
+  const c = (await statusFor(env, cfg, [MERAN], 2, NOW + 2000)).cells[0];
+  assert.equal(c.state, "queued");
+  assert.equal(c.wait, "day");
+  assert.equal(c.retry_at, new Date(early + 24 * HOUR).toISOString());
+  assert.equal("eta_s" in c, false); // never an invented number
+  assert.equal(typeof c.position, "number");
+});
+
+test("wait: builds switched off → wait \"off\", no retry_at, no eta_s", async () => {
+  const env = testEnv({ BUILDS_ENABLED: "false" });
+  const cfg = config(env);
+  const c = (await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, NOW)).cells[0];
+  assert.equal(c.state, "queued");
+  assert.equal(c.wait, "off");
+  assert.equal("retry_at" in c, false);
+  assert.equal("eta_s" in c, false);
+});
+
+test("wait: a background cell hits its smaller budget (the last starts are kept for someone waiting) → \"hour\"", async () => {
+  const env = testEnv({ MAX_EXEC_PER_HOUR: "4" }); // 4 slots: background may use 4 − min(4, 2) = 2 starts an hour
+  const cfg = config(env);
+  const g = fakeGoogle();
+  await requestCells(env, cfg, { cells: ["10-600-300", "10-601-300"], reason: "point" }, NOW);
+  await pump(env, cfg, NOW + 1000, g); // two waiting cells, one execution each
+  await requestCells(env, cfg, { cells: [MERAN], reason: "refresh" }, NOW + 2000);
+  await pump(env, cfg, NOW + 3000, g);
+  const s = await statusFor(env, cfg, [MERAN, BOZEN], 2, NOW + 4000);
+  assert.equal(s.cells[0].state, "queued");
+  assert.equal(s.cells[0].wait, "hour");
+  // someone waiting is not held by the background budget
+  await requestCells(env, cfg, { cells: [BOZEN], reason: "point" }, NOW + 5000);
+  const w = (await statusFor(env, cfg, [BOZEN], 2, NOW + 5000)).cells[0];
+  assert.equal(w.wait, undefined);
 });

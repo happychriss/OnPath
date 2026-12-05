@@ -255,7 +255,17 @@ class Planner(
                     Problems.trace("routing", "Leg ${v + 1} → ${v + 2}: ${miniM.toInt()} m the router has no way for – taken as the way")
                     RouteResult(listOf(pts[i], pts[i + 1]), miniM, 0.0, 0.0, flatSeconds(miniM, activity))
                 } else {
-                    if (e is RoutingException && e.timedOut) {
+                    if (e is RoutingException && e.kind == RoutingException.Kind.BUSY) {
+                        // the router was busy with another route (captain 2026-12-05, flow 5): its own sentence – it did not take
+                        // too long, and it is no answer about the way; the rest straight for now, the leg tried again by itself
+                        // once the router is free ([NotRoutedRetry]), then „Route erneut berechnen“ – never „Weiter warten?“; the
+                        // rest straight at once only when it came as a time limit (BRouterEngine's tryLock), as before
+                        if (e.timedOut) timedOut = true
+                        if (error == null) error = Txt.s(Res.string.plan_err_busy)
+                        notWorkedOut += pts[i] to pts[i + 1]
+                        notWorkedOutLegs += v
+                        Problems.warn("routing", "Leg ${v + 1} → ${v + 2}: the router was busy – not worked out, tried again")
+                    } else if (e is RoutingException && e.timedOut) {
                         // at the time limit in Plan: the user is asked "Weiter warten?" (owner 2026-11-03, SlowPlan) – the legs
                         // done so far are in the cache, the next run starts after them
                         if (SlowPlan.atLimit(askAtLimit) == SlowPlan.AtLimit.ASK) throw SlowPlan.TimeLimit(rounds)

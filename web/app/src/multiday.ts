@@ -31,6 +31,8 @@ interface Cells { km: string; sum: string | null; up: string; time: string; over
 interface DaysView {
   routed: boolean; days: number; canRemove: boolean; suggested: number | null; suggestedText: string | null; countText: string;
   totals: string; perDay: string; limits: string | null; totalM: number;
+  /** The head „Gesamte Reise“ from the same line as the days and „Gesamt“ (captain 2026-12-05: one number). */
+  whole?: string;
   rows: { n: number; day: string; places: string | null; stats: string; fromM: number; toM: number; kind: EndKind | null; plan: number | null; over: boolean;
     /** The day table's cells (the shared DayTable, owner 2026-11-27). */
     cells: Cells; overLine: string | null; km: string; up: string; down: string; time: string;
@@ -111,6 +113,8 @@ export class MultiDay {
   /** „Gespeicherte Route öffnen“ under „Noch etwas anhängen“: the next saved route opened is appended. */
   private appendSaved = false;
   private view: DaysView | null = null;
+  /** The routed plan [view] was worked out for: the head takes the view's „whole“ only for that plan (never a stale one). */
+  private viewPlan: unknown = null;
   private viewFor = '';
   private viewAsk = 0;
   private proposals: maplibregl.Marker[] = [];
@@ -303,7 +307,7 @@ export class MultiDay {
     // the day ends are named after the places nearby (the planner's place index of the map areas along the route)
     void this.h.searchAreas().catch((e) => console.warn('[Problems] WARN days: no place names for the day ends', e)).then(() => this.days()).then((v) => {
       if (my !== this.viewAsk) return;
-      this.view = v; this.viewFor = v ? key : '';
+      this.view = v; this.viewFor = v ? key : ''; this.viewPlan = plan;
       this.overview(); this.symbols(); this.borders(); this.nightTitles();
     }, (e) => console.warn('[Problems] WARN days: the days were not worked out', e));
   }
@@ -396,7 +400,10 @@ export class MultiDay {
     if (this.head0.hidden) return;
     const st = this.h.saveState();
     const state = !st.everSaved ? t('days_not_saved') : st.unsaved ? t('days_changed') : t('web_saved_short');
-    const whole = this.h.wholeTrip();
+    // the days' own sum when the trip has its days (the same numbers as „Gesamt“), else the plan's
+    const plain = this.h.wholeTrip();
+    const whole = plain == null ? null
+      : (this.view?.routed && this.view.whole && this.viewPlan === this.h.routedPlan() ? this.view.whole : plain);
     this.head0.innerHTML = `<div class="thtop"><button class="toname" id="toName" title="${esc(t('days_box_title'))}">${esc(this.h.title() || t('days_multi_day_tour'))}</button>
         <button class="tosave" id="toSave" ${st.canSave ? '' : 'disabled'}>${icon('save', 18)}<span>${esc(t('common_save'))}</span></button></div>
       <div class="thstate muted small" id="toState">${esc(state)}</div>

@@ -31,7 +31,10 @@ export const TICK_MS = 500;
 const ENGINE_WAIT_MS = 15_000;
 
 /** One map area the server prepares for this wait (areas.ts states). */
-export interface AreaIn { id: string; state: string; progress: number; eta?: number; /** an 'offline' area: why, in plain words (no network / the server busy / not reachable) */ message?: string }
+export interface AreaIn { id: string; state: string; progress: number; eta?: number; /** an 'offline' area: why, in plain words (no network / the server busy / not reachable) */ message?: string;
+  /** a queued area: the doorman's reason a limit holds it ("hour" / "day" / "off") and when it goes on (ms) – the engine
+   *  says it (day / off: the paused window, MapLoadUi.serverHold), the time in this browser's clock */
+  wait?: string; retryAt?: number }
 /** The route run of this wait: [total] 0 = its legs not known yet; [join] = the routing data written (0..1), null = none / done. */
 export interface PlanIn {
   done: number; total: number; checking: boolean; join: number | null; names: string; points: number;
@@ -248,7 +251,9 @@ export class LoadOverlay {
     const jobs = [...this.jobs.values()];
     const sum = (k: (j: Job) => boolean, f: (j: Job) => number) => jobs.filter(k).reduce((s, j) => s + f(j), 0);
     const p = this.planIn?.known || (this.boxWanted && this.planIn) ? this.planIn : null;
-    const areas = this.areaList.map((a) => `${a.id}\t${a.state}\t${a.progress}\t${a.eta ?? -1}`).join('\n');
+    // the 7th field: this browser's UTC offset at retryAt (minutes) – the engine says its local clock time („ab 9:14 Uhr“)
+    const areas = this.areaList.map((a) => `${a.id}\t${a.state}\t${a.progress}\t${a.eta ?? -1}\t${a.wait ?? ''}\t${a.retryAt ?? -1}`
+      + `\t${a.retryAt != null ? -new Date(a.retryAt).getTimezoneOffset() : ''}`).join('\n');
     // while the server still prepares an area its map cannot come yet: the tiles loading now are the overview's, not
     // the area's download (it comes when the area is ready – the cells' sources reload)
     const preparing = this.areasOpen();
@@ -267,7 +272,7 @@ export class LoadOverlay {
     if (this.ui.paused && said) this.ui = { ...this.ui, line: said };
     // the sign says the fact too: offline only when there is no connection – a server's limit or pause keeps the map's
     // sign, as the app's window (MapLoadUi.window: WaitSign.OFFLINE only for Kind.OFFLINE)
-    this.serverPause = this.ui.paused && !!said;
+    this.serverPause = this.ui.paused && (!!said || !!this.ui.serverHold);
     if (!this.here && this.ui.title === t('wait_title_map')) this.ui = { ...this.ui, title: t('wait_title_map_place') };
     // the engine came while the plain bar showed: never back from what was drawn
     if (this.ui.percent < this.drawn) this.ui = { ...this.ui, percent: this.drawn };
