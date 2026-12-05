@@ -10,12 +10,15 @@
 # byte code changes), so btools.router.OnPathHints reaches the island list without reflection – the web planner (TeaVM)
 # then snaps an island point to the next way like the app (docs/design/web-planner.md "Lessons"). Raise the label when the patch
 # changes; RoutingFingerprint.BROUTER_VERSION must match the jar names (RoutingFingerprintTest).
+# onpath2 (branch poc/orange-ways only): + the orange-ways hook in NodesCache (tools/routing/brouter-patch/apply.py).
 # Usage: tools/routing/build_brouter_jars.sh [BROUTER_SRC_DIR]
 set -euo pipefail
 SRC=${1:-/home/user/build/brouter}
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
 VER=$(grep -oE "version = '[^']+'" "$SRC/buildSrc/src/main/groovy/brouter.version-conventions.gradle" | cut -d"'" -f2)
-VER=${VER:-unknown}-onpath1
+VER=${VER:-unknown}-onpath2
+# poc/orange-ways: the extra-ways hook (tools/routing/brouter-patch/, proof of concept – this branch only)
+python3 -I "$HERE/tools/routing/brouter-patch/apply.py" "$SRC"
 WORK=$(mktemp -d)
 CP=""
 mkdir -p "$HERE/app/libs"

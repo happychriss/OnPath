@@ -59,7 +59,7 @@ object Licences {
     val JSPECIFY = Project("JSpecify", Licence.APACHE_2, "https://jspecify.dev")
 
     /** BRouter in app/libs (tools/routing/build_brouter_jars.sh) – not resolved by Gradle; LicencesTest checks the jars. */
-    const val BROUTER_VERSION = "1.7.11-beta-onpath1"
+    const val BROUTER_VERSION = "1.7.11-beta-onpath2"
     val BROUTER = Project("BRouter", Licence.MIT, "https://github.com/abrensch/brouter", "brouter/LICENSE-brouter.txt",
         Res.string.settings_lic_note_brouter)
     val NOTO = Project("Noto Sans", Licence.OFL, "https://github.com/notofonts/latin-greek-cyrillic", noteRes = Res.string.settings_lic_note_noto)
