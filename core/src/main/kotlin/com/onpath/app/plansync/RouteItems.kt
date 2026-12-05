@@ -58,11 +58,10 @@ data class PlanContent(val points: List<GeoPoint>, val activity: Activity, val s
 
     /**
      * Distance, ascent, descent and time stored with [line]: the planner's day numbers summed when every day has them; 0 for a
-     * trip whose total is not known (a day without numbers, or waiting to be routed – shown as none, never a straight line's);
-     * a normal plan its points' length until it is routed (as before).
+     * trip whose total is not known (a day without numbers, or waiting to be routed) and for a normal plan until the phone has
+     * routed it – shown as none, never a straight line's (rule 2, captain 2026-12-05).
      */
-    val numbers: DoubleArray get() = factsTotal ?: if (multiDay != null) DoubleArray(4)
-        else doubleArrayOf(com.onpath.app.data.Geo.length(points), 0.0, 0.0, 0.0)
+    val numbers: DoubleArray get() = factsTotal ?: DoubleArray(4)
 
     /** The planner's sums ([numbers] uses them first). */
     val factsTotal: DoubleArray? get() = dayFacts?.takeIf { browser && it.isNotEmpty() && it.all { f -> f != null } }?.filterNotNull()?.let { fs ->

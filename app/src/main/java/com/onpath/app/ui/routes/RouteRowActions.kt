@@ -56,6 +56,8 @@ object RouteRowActions {
     fun cardFacts(t: com.onpath.app.data.Tour): RowFacts = t.days.let { d ->
         // also a browser trip with a day it sent no numbers for: its total is not known (rule 2)
         if (d != null && (d.routePending || d.overviewLine && d.facts.orEmpty().let { f -> f.isEmpty() || null in f })) RowFacts("", null)
+        // a plan from the browser not routed yet is stored with 0 (PlanContent.numbers): none, never a straight line's km
+        else if (t.kind == com.onpath.app.data.TourKind.PLANNED && t.distanceM <= 0.0) RowFacts("", null)
         else rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
     }
 

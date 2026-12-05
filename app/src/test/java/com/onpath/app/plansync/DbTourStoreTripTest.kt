@@ -138,4 +138,15 @@ class DbTourStoreTripTest {
         assertFalse(RouteItems.browserTrip(t))
         assertEquals(PlanCode.contentKey(c), PlanCode.contentKey(RouteItems.planOf(t)!!))
     }
+
+    /** Rule 2 for a simple plan too (captain 2026-12-05): from the browser and not routed yet – no straight-line km, nothing shown. */
+    @Test fun aSimplePlanNotRoutedYetHasNoNumbersAndItsCardShowsNone() {
+        val c = PlanCode.encode(SharedPlan(pts.take(3), Activity.HIKE, 2))
+        val t = db.getTour(store.addPlan("Alm", RouteItems.planContent(SyncLedger.empty().save(id, c, "Alm", 1_000L, web)!!)!!).id)!!
+        assertNull(t.days)
+        assertEquals(listOf(0.0, 0.0, 0.0, 0.0), listOf(t.distanceM, t.ascentM, t.descentM, t.durationS))
+        assertEquals("", com.onpath.app.ui.routes.RouteRowActions.cardFacts(t).line)
+        // routed (the phone's numbers): shown as always
+        assertTrue(com.onpath.app.ui.routes.RouteRowActions.cardFacts(t.copy(distanceM = 4_100.0, ascentM = 82.0, durationS = 4_500.0)).line.isNotEmpty())
+    }
 }
