@@ -4102,6 +4102,10 @@
     "app/src/main/assets/style/f2/onpath.json": {
       "blob": "b228f7c4fd55ab5053d6f21646d826bca822afdc",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/WifiRule.kt": {
+      "blob": "e1df3f67fc9611b65f12ccd651ddfc4501b3b73e",
+      "perf": []
     }
   },
   "refs": {
