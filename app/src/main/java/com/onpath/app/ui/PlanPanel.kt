@@ -203,9 +203,10 @@ data class PlanUi(
     /**
      * Only a routed stretch has numbers (route-not-ready rule 2, captain 2026-12-04): with a leg drawn straight (no way, not
      * worked out, not routed) the sheet shows no time, km, ↑ or difficulty – nothing, no 0, no number over the straight line;
-     * the red line names the leg. As the planner's summary (main.ts render: `straight`).
+     * the red line names the leg. As the planner's summary (main.ts render: `straight`). A trip day's stand-in without day
+     * numbers ([PlannedRoute.numbersKnown], field S10 2026-12-05) neither, until its route is computed.
      */
-    val numbers: Boolean get() = route != null && route.legs.none { it.straight }
+    val numbers: Boolean get() = route != null && route.numbersKnown && route.legs.none { it.straight }
 }
 
 /**

@@ -41,6 +41,12 @@ data class PlannedRoute(
      * ([NotRoutedRetry]). Neither a timeout nor a real „no route“ is in it.
      */
     val notWorkedOut: List<Pair<GeoPoint, GeoPoint>> = emptyList(),
+    /**
+     * False = a stand-in whose numbers are not known (a trip day opened on a line that is no route of this phone, with no day
+     * numbers – [StoredLine.dayShown]): the sheet shows no time, km or ↑ until the run's route replaces it (rule 2). A route
+     * the router worked out is always true.
+     */
+    val numbersKnown: Boolean = true,
 ) {
     val points: List<GeoPoint> by lazy {
         val out = ArrayList<GeoPoint>()

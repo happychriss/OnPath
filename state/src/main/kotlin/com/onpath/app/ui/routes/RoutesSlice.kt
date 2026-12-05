@@ -209,7 +209,9 @@ class RoutesSlice(
      */
     fun openTour(t: Tour, duringTour: Boolean = false, trackThen: TrackThen = TrackThen.SHOW,
                  /** A stand-in with no stored route behind it (a recorded tour's followed plan): its line. */
-                 lineOf: List<List<TrackPoint>>? = null, planned: (() -> Unit)? = null) {
+                 lineOf: List<List<TrackPoint>>? = null, planned: (() -> Unit)? = null,
+                 /** One day of a trip (My routes' day sheet, [com.onpath.app.ui.plan.MultiDaySlice.DayStart.shown]): what its stand-in shows until routed; null = any other route. */
+                 tripDay: com.onpath.app.routing.StoredLine.Day? = null) {
         if (t.kind == TourKind.PLANNED && t.days != null && t.waypoints.size >= 2) {
             Problems.trace("routes", "Multi-day route ${t.id} to open – its day sheet instead of the whole trip as the plan")
             host.openDays(t); return
@@ -237,7 +239,7 @@ class RoutesSlice(
                 val act = if (duringTour) planRoute.activity else own ?: planRoute.activity
                 val level = if (duringTour) planRoute.sac else t.sac
                 val anchors = com.onpath.app.routing.AnchorSet.of(t.anchors.filterKeys { it in pts.indices }, savedAct, t.sac)
-                if (!duringTour) loadStoredLine(t, pts, segs, anchors.forProfile(act, level), act, level)
+                if (!duringTour) loadStoredLine(t, pts, segs, anchors.forProfile(act, level), act, level, tripDay)
                 if (!duringTour) host.routeEvent(RouteRun.Event.NewPlan) // a new plan: its first route may raise the sheet ([SheetRise])
                 // the plan it replaces goes under Zuletzt first: with its own activity, T level and detour points (no question, Chriss 2026-11-29)
                 save.keepAsDraft("replaced by \"${t.name}\"")
@@ -297,10 +299,11 @@ class RoutesSlice(
      * docs/design/long-bike-routes.md "Saved routes"): every leg fresh in the leg store → the plan run takes them (no
      * router run, the same line); else the stored legs / the saved line [segs] as a stand-in for the next run ([RoutesHost.standIn]).
      * The saved line counts only when [t]'s activity and T level are the ones the plan will be routed with ([act], [level]). Either way the
-     * route was routed before: no "very long plan" question for it ([RouteRun.longOk]).
+     * route was routed before: no "very long plan" question for it ([RouteRun.longOk]). [tripDay]: the route is one day of a trip –
+     * its stand-in shows that day's numbers, or none ([com.onpath.app.routing.StoredLine.dayShown]); null = the line's model time.
      */
     private suspend fun loadStoredLine(t: Tour, pts: List<GeoPoint>, segs: List<List<TrackPoint>>, anchors: Map<Int, com.onpath.app.routing.Anchors>,
-                                       act: Activity, level: Int) {
+                                       act: Activity, level: Int, tripDay: com.onpath.app.routing.StoredLine.Day? = null) {
         if (pts.size < 2) return
         val lineFits = planRoute.activityOrNull(t.activity) == act && (act != Activity.HIKE || t.sac == level)
         val line = if (lineFits) segs.flatten().map { it.toGeo() } else emptyList()
@@ -323,7 +326,7 @@ class RoutesSlice(
             preview != null -> "stored line shown at once (${preview.stale} legs on older routing data, ${preview.fromLine} from the saved line), routed again"
             else -> "no stored line for these points – routed"
         })
-        if (preview != null) host.standIn(pts, act, level, preview)
+        if (preview != null) host.standIn(pts, act, level, tripDay?.let { preview.forDay(it) } ?: preview)
         if (fresh || preview != null) host.routeEvent(RouteRun.Event.RoutedBefore(pts))
     }
 

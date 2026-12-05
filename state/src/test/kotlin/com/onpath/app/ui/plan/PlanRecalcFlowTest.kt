@@ -556,9 +556,32 @@ class PlanRecalcFlowTest {
     // the stored line shown at once
     // ======================================================================================================================
 
-    private fun standIn(pts: List<GeoPoint>, act: Activity = Activity.HIKE, level: Int = 3, line: List<GeoPoint> = lineOf(pts), stale: Int = 2, fromLine: Int = 1) {
+    private fun standIn(pts: List<GeoPoint>, act: Activity = Activity.HIKE, level: Int = 3, line: List<GeoPoint> = lineOf(pts), stale: Int = 2, fromLine: Int = 1,
+                        day: StoredLine.Day? = null) {
         recalc.standIn = PlanRecalcSlice.StandIn(pts, act, level,
-            StoredLine.Preview(PlannedRoute(listOf(PlannedLeg(line, false)), 1234.0, 100.0, 50.0, 3000.0, null), stale, fromLine))
+            StoredLine.Preview(PlannedRoute(listOf(PlannedLeg(line, false)), 1234.0, 100.0, 50.0, 3000.0, null), stale, fromLine, day))
+    }
+
+    /**
+     * Field S10 2026-12-05 (DayOpenNumbersTest): a trip's day shows the day's numbers at once – exactly, the time rounded as every
+     * planned time – never the model time along the stored line; a day without numbers shows none; the run's route counts after.
+     */
+    @Test fun aTripDaysStandInShowsTheDaysNumbersOrNoneUntilTheRunsRoute() {
+        plan(a, b); create()
+        standIn(listOf(a, b), day = StoredLine.Day(StoredLine.DayNumbers(65_500.0, 420.0, 380.0, 15_010.0)))
+        recalcNow()
+        assertEquals(lineOf(listOf(a, b)), routeNow?.points)
+        assertEquals(listOf(65_500.0, 420.0, 380.0, 15_000.0), routeNow!!.let { listOf(it.distanceM, it.ascentM, it.descentM, it.durationS) })
+        assertTrue(routeNow!!.numbersKnown)
+        finishRun()
+        assertTrue("the run's route replaces it", routeNow!!.distanceM != 65_500.0)
+        assertTrue(routeNow!!.numbersKnown)
+        standIn(listOf(a, b), day = StoredLine.Day(null))
+        recalcNow()
+        assertEquals("the line at once", lineOf(listOf(a, b)), routeNow?.points)
+        assertFalse("no numbers", routeNow!!.numbersKnown)
+        finishRun()
+        assertTrue("the computed route has them", routeNow!!.numbersKnown)
     }
 
     @Test fun aLoadedRoutesStoredLineIsShownAtOnceThenReplacedByTheRunsLine() {

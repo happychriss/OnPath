@@ -190,7 +190,13 @@ class MultiDaySlice(
      * plan is the day, not the trip), [followDay] then ties it to the trip.
      */
     class DayStart(val tour: Tour, val whole: SharedPlan, val view: MultiDayFlow.DaysView, val part: DayPart,
-                   val anchorProfile: AnchorProfile?) {
+                   val anchorProfile: AnchorProfile?,
+                   /**
+                    * What the day's stand-in shows until it is routed (field S10 2026-12-05, rule 2): the day's numbers as the day
+                    * sheet shows them – the planner's ([com.onpath.app.plansync.RouteItems.shownFacts]) on a line that is no route
+                    * of this phone, the phone's own along a line it routed; none where the day knows none.
+                    */
+                   val shown: com.onpath.app.routing.StoredLine.Day = com.onpath.app.routing.StoredLine.Day(null)) {
         /** The day's stretch of the trip's line (the stand-in's line until the run routes it; the camera). */
         val dayLine: List<GeoPoint> get() = view.line.subList(part.startLine.coerceIn(0, view.line.lastIndex),
             part.endLine.coerceIn(part.startLine.coerceIn(0, view.line.lastIndex), view.line.lastIndex) + 1)
@@ -233,7 +239,13 @@ class MultiDaySlice(
                 // the day's points as a route opens them (lat / lon only): the plan and the followed day are the same values
                 fun flat(p: GeoPoint) = GeoPoint(p.lat, p.lon)
                 val part = raw.copy(points = raw.points.map(::flat), startAdded = raw.startAdded?.let(::flat), endAdded = raw.endAdded?.let(::flat))
-                DayStart(t, whole, v, part, anchors.takeIf { it.isNotEmpty() }?.let { AnchorProfile.of(act, t.sac) })
+                // the day sheet's numbers of this day (DayPick.withNumbers): on a line that is no route of this phone the planner's
+                // where they still belong to the day, else none; along a routed line its own days
+                val numbers = if (unrouted) com.onpath.app.plansync.RouteItems.shownFacts(t)?.takeIf { it.size == v.days.days.size }
+                    ?.getOrNull(n - 1)?.let { com.onpath.app.routing.StoredLine.DayNumbers(it) }
+                    else v.days.days[n - 1].let { com.onpath.app.routing.StoredLine.DayNumbers(it.distanceM, it.ascentM, it.descentM, it.timeS) }
+                DayStart(t, whole, v, part, anchors.takeIf { it.isNotEmpty() }?.let { AnchorProfile.of(act, t.sac) },
+                    com.onpath.app.routing.StoredLine.Day(numbers))
             }.onFailure { Problems.warn("plan", "Day $n of the multi-day tour \"${t.name}\" not worked out", it) }.getOrNull()
         }
     }

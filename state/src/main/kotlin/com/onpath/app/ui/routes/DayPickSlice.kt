@@ -126,7 +126,8 @@ class DayPickSlice(
         Problems.trace("routes", "Day sheet: day $n of \"${s.tour.name}\" loaded as the plan")
         job = scope.launchSafe("app", "dayPickRide") {
             val day = multiDay.prepareDay(s.tour, line, n) ?: run { failed(s.tour, "day $n not worked out"); return@launchSafe }
-            flow.openTour(day.standIn, lineOf = listOf(day.dayLine.map { TrackPoint(it.lat, it.lon, it.ele) }), planned = { multiDay.followDay(day) })
+            flow.openTour(day.standIn, lineOf = listOf(day.dayLine.map { TrackPoint(it.lat, it.lon, it.ele) }), planned = { multiDay.followDay(day) },
+                tripDay = day.shown)
         }
     }
 }
