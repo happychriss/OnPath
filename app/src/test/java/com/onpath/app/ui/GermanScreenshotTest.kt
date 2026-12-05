@@ -91,6 +91,10 @@ class GermanScreenshotTest {
     @Test fun planUnpairedOfflineNote() = shots.planUnpairedOfflineNote()
     @Test fun navigateNewPlan() = shots.navigateNewPlan()
     @Test fun planSlowAsk() = shots.planSlowAsk()
+    /** A stretch without a route, the planner's situations A (no way), B (not worked out, tried again by itself), C (twice: „Erneut versuchen“). */
+    @Test fun planLegNoWay() = shots.planLegNoWay()
+    @Test fun planLegNotWorkedOut() = shots.planLegNotWorkedOut()
+    @Test fun planLegNotWorkedOutAsk() = shots.planLegNotWorkedOutAsk()
     @Test fun planWaitPillMap() = shots.planWaitPillMap()
     @Test fun planTourRunning() = shots.planTourRunning()
     @Test fun planRecalculatingBefore() = shots.planRecalculatingBefore()
