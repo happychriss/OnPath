@@ -1,5 +1,5 @@
 // poc/orange-ways: the planner with ?orange=1 – a plan, then a GPX dropped in as an orange way: the route takes it.
-// Usage: node test/orange-poc.mjs <segmentsDir> <track.gpx> <lat,lon;lat,lon> [shot.png]   (proof of concept, not in CI)
+// Usage: node test/orange-poc.mjs <segmentsDir> <track.gpx[,more.gpx]> <lat,lon;lat,lon> [shot.png]   (proof of concept, not in CI)
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -24,7 +24,7 @@ try {
   const before = await dist();
   console.log('without orange:', before);
   const routes = () => page.evaluate(() => window.__routesDone ?? 0);
-  await page.locator('input[type=file][multiple]').setInputFiles(gpx);
+  await page.locator('input[type=file][multiple]').setInputFiles(gpx.split(','));
   await page.waitForFunction((d) => window.__state.plan?.texts?.distance && window.__state.plan.texts.distance !== d && !window.__state.planning, before, { timeout: 60_000 });
   await page.waitForTimeout(2500);
   const after = await dist();
