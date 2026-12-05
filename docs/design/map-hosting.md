@@ -326,6 +326,24 @@ only from it), and a version named by the OSM date alone would give a rebuild on
 - **Fresh install:** Settings → Offline maps → Clear all (core feature C14); the next start / point loads as on a new
   phone. JVM test: `CellDownloadTest.freshInstallAndResetLoadTheMapAgain`.
 
+## 7j. Build steps at the same time (2026-12-05, captain's go for measure 1)
+
+`build_cell.sh` (format 2) runs the four lanes after the cut at the same time: base map · overlays · POIs + addresses ·
+terrain + contours (`PARALLEL=0` and format 1: one after the other). The first lane that fails stops the others and the
+build fails as before (`step NAME failed`, nothing published). Each step logs `==> NAME` at its start and `<== NAME …`
+at its end; `job_build.py StepBar` moves the bar by the steps that ended (a step that starts while nothing else runs:
+its table value, as before) – never back. Measured on the HP with the job image (`--memory 8g`; build time without
+the extract download):
+
+| Area | 2 cores before → together | 8 cores before → together |
+| --- | ---: | ---: |
+| Dublin 10-493-331 (dense) | 340 → 298 s (−12 %) | 220 → 136 s (−38 %) |
+| Warsaw 10-571-337 (Poland, 1.9 GB extract) | 521 → 430 s (−17 %) | 381 → 253 s (−34 %) |
+
+Same result: every tile of base, overlays, contours, terrain identical (decoded), addresses identical rows, POIs and
+suggest byte-identical; only time stamps differ (as between two runs of the old code). Memory: the cut stays the peak
+(4.0 GB); the lanes together peak at 1.9–2.5 GB, work folder 1.4–1.7 GB.
+
 ## 7e. Source data for any area
 
 Every cell is built, wherever it is:

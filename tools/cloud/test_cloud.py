@@ -242,6 +242,46 @@ echo "[00:00:02] ==> manifest"
 """
 
 
+class StepBarRule(unittest.TestCase):
+    """The bar from the builder's step lines never goes back (parallel lanes, captain 2026-12-05)."""
+
+    @staticmethod
+    def feed(lines, table=None):
+        bar = job_build.StepBar(table or job_build.STEP_PROGRESS)
+        return [bar.line(f"[12:00:00] {x}") for x in lines]
+
+    def test_one_after_the_other_as_before(self):
+        seq = ["cut", "renumber", "base", "base-own", "base-trim", "overlays", "overlays-tiles", "overlays-own", "pois",
+               "pois-ids", "clip", "addresses", "terrain", "contours", "contours-own", "suggest", "manifest"]
+        lines = [x for s in seq for x in (f"==> {s}", f"<== {s} 1.0 s, peak 9 MB")]
+        got = [p for (st, p), l in zip(self.feed(lines), lines) if l.startswith("==>")]
+        self.assertEqual(got, [job_build.STEP_PROGRESS[s] for s in seq])
+
+    def test_parallel_lanes_never_back_and_move_by_what_ended(self):
+        lines = ["==> cut", "<== cut", "==> renumber", "<== renumber",
+                 "==> base", "==> overlays", "==> pois", "==> terrain",  # the four lanes start together
+                 "<== terrain", "==> contours", "<== pois", "==> pois-ids", "<== pois-ids", "==> clip", "<== clip",
+                 "==> addresses", "<== contours", "==> contours-own", "<== contours-own", "<== base", "==> base-own",
+                 "<== base-own", "==> base-trim", "<== base-trim", "<== addresses", "<== overlays", "==> overlays-tiles",
+                 "<== overlays-tiles", "==> overlays-own", "<== overlays-own", "==> suggest", "<== suggest",
+                 "==> manifest", "<== manifest"]
+        out = self.feed(lines)
+        ps = [p for _, p in out]
+        self.assertEqual(ps, sorted(ps), "never back")
+        at = dict(zip(lines, ps))
+        # the lanes' starts do not jump the bar to terrain's 0.76: only base's own start counts (nothing else ran)
+        self.assertEqual(at["==> terrain"], job_build.STEP_PROGRESS["base"])
+        self.assertLess(at["<== terrain"], job_build.STEP_PROGRESS["terrain"])
+        self.assertEqual(at["==> suggest"], job_build.STEP_PROGRESS["suggest"])
+        self.assertEqual(at["==> manifest"], job_build.STEP_PROGRESS["manifest"])
+        self.assertEqual([s for s, _ in out if s][:5], ["cut", "renumber", "base", "overlays", "pois"])
+
+    def test_a_package_without_end_lines_moves_at_each_start(self):
+        lines = ["==> cut", "==> base", "==> routes"]
+        self.assertEqual([p for _, p in self.feed(lines, job_build.PACKAGE_STEP_PROGRESS)],
+                         [job_build.PACKAGE_STEP_PROGRESS[s] for s in ("cut", "base", "routes")])
+
+
 class BuilderFlow(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
