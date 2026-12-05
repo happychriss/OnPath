@@ -312,10 +312,66 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   const { page, ctx, server } = await open({ geolocation: { latitude: 48.2082, longitude: 16.3738, accuracy: 20 }, permissions: ['geolocation'] }, '11.16,46.67,12',
     { maps: () => { calls++; return Response.json({ error: 'quota reached', quota: 'browser' }, { status: 429 }); } });
   await page.click('#locate');
-  check(await waitStrip(page, 'Enough new map areas for today in this browser', 15_000), `quota: "${(await strip(page)).split('\n')[0]}"`);
-  check(await page.evaluate(() => document.querySelector('.mapnote.info') != null && !document.querySelector('.mapnote.error')), 'quota is a grey line (INFO), not an error');
+  // a host without numbers (older host): its own line; since 2026-12-05 (captain, like the app) said in the paused window
+  // while the user waits there, else on the map – grey either way, never an error
+  const said = await page.waitForFunction(() => {
+    const w = document.getElementById('waitwin');
+    const t = (w?.querySelector('.wwline')?.textContent ?? '') + ' ' + document.getElementById('mapnotes').innerText;
+    return /Enough new map areas for today/.test(t) ? t : null;
+  }, null, { timeout: 15_000 }).then((h) => h.jsonValue(), () => null);
+  check(!!said, `quota: "${(said ?? (await strip(page))).trim().split('\n')[0]}"`);
+  check(await page.evaluate(() => !document.querySelector('.mapnote.error') && (document.querySelector('.mapnote.info') != null || !!document.querySelector('#waitwin.paused'))),
+    'quota is grey (a paused window or an INFO line), not an error');
   await page.waitForTimeout(6000);
   check(calls === 1, `one request, then nothing more is asked (${calls} calls)`);
+  await ctx.close(); server.close();
+}
+
+// ---- C2b: the quota reached while the user waits for a place's map (captain 2026-12-05: live the window stood at „wird
+//      vorbereitet“ for good): it pauses at once – grey bar, the app's line maps_err_quota_day with the host's number and
+//      time, the button stays – never „being prepared“ after one answer ----
+const QUOTA_IP = () => Response.json({ error: 'quota reached', quota: 'ip', limit: 40, period: 'day',
+  retry_at: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1)).toISOString() }, { status: 429 });
+const QUOTA_LINE = /40 new areas asked for today – more from \d{1,2}:\d{2}\./;
+const QUOTA_LINE_RE = QUOTA_LINE;
+{
+  let calls = 0;
+  const { page, ctx, server } = await open({ geolocation: { latitude: 48.2082, longitude: 16.3738, accuracy: 20 }, permissions: ['geolocation'] }, '11.16,46.67,12',
+    { maps: () => { calls++; return QUOTA_IP(); } });
+  await page.click('#locate');
+  const said = await page.waitForFunction((re) => {
+    const w = document.getElementById('waitwin');
+    const t = (w?.querySelector('.wwline')?.textContent ?? '') + ' ' + document.getElementById('mapnotes').innerText;
+    return new RegExp(re).test(t) ? t : null;
+  }, QUOTA_LINE.source, { timeout: 15_000 }).then((h) => h.jsonValue(), () => null);
+  check(!!said, `quota ip, a place's map: the app's line with the host's number and time ("${(said ?? (await strip(page))).trim().slice(0, 120)}")`);
+  await page.waitForTimeout(4000);
+  const win = await page.evaluate(() => { const w = document.getElementById('waitwin');
+    return w ? { prep: /being prepared/.test(w.innerText), paused: w.classList.contains('paused'), button: !!w.querySelector('.wwcancel:not([hidden])') } : null; });
+  // paused as the app's window (MapLoadUi Kind.SERVER: grey bar, the line, its rows stay where they were) – never the running
+  // „being prepared“ with a moving bar
+  const line = await page.evaluate(() => document.querySelector('#waitwin .wwline')?.textContent ?? '');
+  check(!win || (win.paused && win.button && QUOTA_LINE_RE.test(line)), `the window never runs on at „being prepared“: paused, grey, the line, its button (${JSON.stringify(win)}, "${line}")`);
+  check(calls === 1, `one request, then nothing more is asked (${calls} calls)`);
+  await ctx.close(); server.close();
+}
+
+// ---- C2c: the quota reached for the areas along a loaded route – no window open, the route stands without detailed map
+//      (M4 2026-12-05: nothing said at all): the map's line says it ----
+{
+  // two points without detailed map (Innsbruck → Kufstein, as M4): their areas are asked first, then the route's – the
+  // route's areas came after the quota and stood „asked“ for good, nothing said
+  const { page, ctx, server } = await open({}, '11.6,47.4,9', { maps: () => QUOTA_IP() });
+  const code = await page.evaluate(() => window.__engine.encode({ points: [[47.2654, 11.3928], [47.5830, 12.1700]],
+    activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
+  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
+  const line = await page.waitForFunction((re) => {
+    const w = document.getElementById('waitwin');
+    const t = (w?.querySelector('.wwline')?.textContent ?? '') + ' ' + document.getElementById('mapnotes').innerText;
+    return new RegExp(re).test(t) ? t : null;
+  }, QUOTA_LINE.source, { timeout: 20_000 }).then((h) => h.jsonValue(), () => null);
+  check(!!line, `quota ip, a route's areas: a line says it ("${(line ?? (await strip(page))).trim().slice(0, 120)}")`);
   await ctx.close(); server.close();
 }
 

@@ -69,6 +69,8 @@ export class LoadOverlay {
   private soon = 0;
   private ui: WaitUi | null = null;
   private fallbackPct = 0;
+  /** Paused by the map server (a limit, busy) rather than by the connection: the map's sign stays. */
+  private serverPause = false;
   /** The highest percent this wait's window drew – what may never be undercut (the engine may come while it waits). */
   private drawn = 0;
   private since = 0;
@@ -263,6 +265,9 @@ export class LoadOverlay {
     const said = typeof navigator !== 'undefined' && navigator.onLine === false ? null
       : this.areaList.find((a) => a.state === 'offline' && a.message && a.message !== t('maps_err_no_connection'))?.message;
     if (this.ui.paused && said) this.ui = { ...this.ui, line: said };
+    // the sign says the fact too: offline only when there is no connection – a server's limit or pause keeps the map's
+    // sign, as the app's window (MapLoadUi.window: WaitSign.OFFLINE only for Kind.OFFLINE)
+    this.serverPause = this.ui.paused && !!said;
     if (!this.here && this.ui.title === t('wait_title_map')) this.ui = { ...this.ui, title: t('wait_title_map_place') };
     // the engine came while the plain bar showed: never back from what was drawn
     if (this.ui.percent < this.drawn) this.ui = { ...this.ui, percent: this.drawn };
@@ -328,7 +333,7 @@ export class LoadOverlay {
       el.querySelector<HTMLButtonElement>('.wwcancel')!.onclick = () => this.cancel();
       document.body.append(el);
     }
-    const sign = u.paused ? 'offline' : u.route ? 'route' : 'map';
+    const sign = u.paused && !this.serverPause ? 'offline' : u.route ? 'route' : 'map';
     const s = el.querySelector<HTMLElement>('.wwsign')!;
     if (s.dataset.sign !== sign) { s.dataset.sign = sign; s.innerHTML = ICON[sign]; }
     el.querySelector('.wwtitle')!.textContent = u.title;

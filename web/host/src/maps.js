@@ -53,13 +53,20 @@ async function counters(env, ip, browser, now) {
   return list;
 }
 
-/** The first counter at its limit, or null. */
+/** The first counter at its limit – {name, limit, period} – or null. */
 async function overQuota(db, list) {
   for (const [k, period, limit, name] of list) {
     const n = (await db.prepare("SELECT n FROM map_quota WHERE k = ?1 AND period = ?2").bind(k, period).first("n")) ?? 0;
-    if (n >= limit) return name;
+    if (n >= limit) return { name, limit, period };
   }
   return null;
+}
+
+/** When a quota period ends (UTC): the next day for "2026-12-05", the next month for "2026-12" – the page says the
+ *  local clock time, as the app does with the doorman's retry_at (CellApi.busyText). */
+export function periodEnd(period) {
+  const [y, m, d] = period.split("-").map(Number);
+  return new Date(d ? Date.UTC(y, m - 1, d + 1) : Date.UTC(y, m, 1)).toISOString();
 }
 
 async function count(db, list, n) {
@@ -108,7 +115,9 @@ export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now
       const browser = (request.headers.get("x-onpath-browser") ?? "").toLowerCase();
       quotaKeys = await counters(env, ip, BROWSER.test(browser) ? browser : null, now);
       const over = await overQuota(env.SYNC, quotaKeys);
-      if (over) return json({ error: "quota reached", quota: over }, 429);
+      // which limit, how many, until when (captain 2026-12-05: the page said nothing / „in diesem Browser“ for the IP)
+      if (over) return json({ error: "quota reached", quota: over.name, limit: over.limit,
+        period: over.period.length === 7 ? "month" : "day", retry_at: periodEnd(over.period) }, 429);
     }
   } else {
     const ids = (url.searchParams.get("ids") ?? "").split(",").filter(Boolean);
