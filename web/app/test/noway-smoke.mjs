@@ -46,6 +46,11 @@ try {
   check(/Day 1 cannot be worked out/.test(hint.text) && /no way for “Bike” from point 1 to point 2/.test(hint.text) && /Move point 1 onto a way/.test(hint.text),
     `the hint names the day, the leg and what helps (${JSON.stringify(hint.text)})`);
   check(!hint.notice, 'no second line for the same leg under the sheet');
+  // the one silent try (NotRoutedRetry „again“): no red hint, no red line meanwhile – the plan counts as being worked out
+  const quiet = await p.evaluate(() => { const pl = window.__state.plan, was = pl.retry; pl.retry = 'again'; window.__render(); window.__days.render();
+    const g = document.querySelector('#sheet .togap'); const r = { hint: !!g && g.offsetParent !== null, notice: !document.getElementById('notice').hidden };
+    pl.retry = was; window.__render(); window.__days.render(); return r; });
+  check(!quiet.hint && !quiet.notice, `during the silent try no red hint and no red line (${JSON.stringify(quiet)})`);
   check(await p.evaluate(() => document.querySelector('#sheet .togap')?.classList.contains('error')), 'the hint in the error colour (Chriss 2026-12-05 „rot“)');
 
   // the chosen day: its highlight never draws the straight piece as a solid route
@@ -70,6 +75,11 @@ try {
   check(!/\d\s*km|↑\s*\d/.test(sum.text), `the plain plan's summary has no numbers while a leg has no way (${JSON.stringify(sum.text)})`);
   check(await p.evaluate(() => { const n = document.getElementById('notice'); return !n.hidden && n.classList.contains('error'); }),
     'the plain plan\'s line „Point 1 → 2: no path found“ in the error colour (as the app)');
+  // no length and no way types over the leg without a way (rule 2: „+17,1 km“ to point 2 along the straight line, 05.12.)
+  const pts = await p.evaluate(() => ({ legs: [...document.querySelectorAll('#points li .leg')].map((e) => e.textContent.trim()),
+    breakdown: !document.getElementById('breakdown')?.hidden }));
+  check(pts.legs[1] === '' && /km/.test(pts.legs[2] ?? ''), `the points list: no km for the leg without a way, the routed leg keeps its own (${JSON.stringify(pts.legs)})`);
+  check(!pts.breakdown, 'no way types / surfaces while a leg has no way');
 } finally {
   await browser.close(); server.close();
 }

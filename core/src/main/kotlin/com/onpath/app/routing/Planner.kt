@@ -187,6 +187,7 @@ class Planner(
         var timedOut = false
         val noRoute = ArrayList<Pair<GeoPoint, GeoPoint>>()
         val notWorkedOut = ArrayList<Pair<GeoPoint, GeoPoint>>()
+        val notWorkedOutLegs = java.util.TreeSet<Int>() // the visible legs of [notWorkedOut]: „+N weitere“ of the red line
         var i = 0
         while (i < results.size) {
             if (settled[i]) { i++; continue }
@@ -254,6 +255,7 @@ class Planner(
                     else if (!(e is RoutingException && (e.timedOut || e.kind == RoutingException.Kind.CANCELLED || e.kind == RoutingException.Kind.NO_DATA ||
                             e.kind == RoutingException.Kind.TOO_COMPLEX || e.isNoRoute || UserText.of(e, "") == Txt.s(Res.string.plan_err_too_long)))) {
                         notWorkedOut += pts[i] to pts[i + 1]
+                        notWorkedOutLegs += v
                         if (e is RoutingException) Problems.warn("routing", "Leg ${v + 1} → ${v + 2} not worked out (${e.kind}): ${e.message} – no answer about the way, tried again")
                     }
                     null
@@ -263,6 +265,11 @@ class Planner(
             remaining[v]--
             if (remaining[v] == 0 && !reported[v]) { reported[v] = true; done++; progress?.invoke(done, total) }
             i++
+        }
+        // several legs not worked out: the first named, „(+N weitere)“ as for the gaps (owner 2026-12-05)
+        if (notWorkedOutLegs.size > 1) {
+            val first = Txt.s(Res.string.plan_leg_not_routed, notWorkedOutLegs.first() + 1, notWorkedOutLegs.first() + 2)
+            if (error == first) error = com.onpath.app.domain.PlanGaps.withMore(first, notWorkedOutLegs.size - 1)
         }
         return join(cur, results, activity, error, anchored).let { if (noRoute.isEmpty()) it else it.copy(noRoute = noRoute) }
             .let { if (notWorkedOut.isEmpty()) it else it.copy(notWorkedOut = notWorkedOut) }
@@ -570,7 +577,9 @@ class Planner(
                 e is RoutingException && e.timedOut -> Txt.s(Res.string.plan_leg_took_too_long)
                 kind == RoutingException.Kind.TOO_COMPLEX || msg == Txt.s(Res.string.plan_err_too_long) -> Txt.s(Res.string.plan_leg_too_long)
                 e is RoutingException && e.isNoRoute -> Txt.s(Res.string.plan_leg_no_path)
-                else -> Txt.s(Res.string.plan_leg_not_routed)
+                // not worked out: one whole sentence, „Route von Punkt 1 bis Punkt 2 konnte nicht berechnet werden.“ – no
+                // „wird neu versucht“: it worked or it did not (owner 2026-12-05 09:36)
+                else -> return Txt.s(Res.string.plan_leg_not_routed, from, to)
             }
             return Txt.s(Res.string.plan_leg_error, from, to, why)
         }

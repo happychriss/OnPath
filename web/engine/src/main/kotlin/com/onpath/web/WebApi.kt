@@ -770,13 +770,18 @@ object Engine {
     fun rows(points: String, names: String): String {
         val w = parsePoints(points)
         val n = parseNames(names)
-        val line = lastPlanFor(w)?.points
+        val plan = lastPlanFor(w)
+        val line = plan?.points
+        // a leg drawn straight (no way, not worked out) has no length (rule 2, Chriss / captain 2026-12-05: „+17,1 km“ over a
+        // straight line): its row shows none – the legs line up with the points when there is one leg per pair
+        val straightTo = plan?.legs?.takeIf { it.size == w.size - 1 }?.mapIndexedNotNull { k, l -> (k + 1).takeIf { l.straight } }.orEmpty().toSet()
         return PlanPoints.rows(w, line) { n[it] }.joinToString(",", "[", "]") { r ->
+            val noLeg = r.planIndex in straightTo
             "{\"i\":" + r.planIndex + ",\"role\":" + str(r.role.name) + ",\"name\":" + str(r.name) +
-                ",\"legM\":" + (r.legM?.let { num(it, 0) } ?: "null") + ",\"approx\":" + r.approx + ",\"loop\":" + r.loop +
+                ",\"legM\":" + (r.legM?.takeUnless { noLeg }?.let { num(it, 0) } ?: "null") + ",\"approx\":" + r.approx + ",\"loop\":" + r.loop +
                 // the row texts (the app's PointsSection, shared since 1d35cc5b – web review M15): the page only renders them
                 ",\"roleText\":" + (PlanPoints.roleText(r)?.let { str(it) } ?: "null") +
-                ",\"legText\":" + (PlanPoints.legText(r)?.let { str(it) } ?: "null") + "}"
+                ",\"legText\":" + (PlanPoints.legText(r)?.takeUnless { noLeg }?.let { str(it) } ?: "null") + "}"
         } .let {
             // the plan row's switches as the app's PlanUi (#40): canRoundTrip = on, or ≥ 2 points not ending in a loop yet;
             // canReverse = backwards is a different plan (not A → B → A)
