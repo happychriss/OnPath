@@ -162,7 +162,12 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
             step == LoadStep.JOIN -> MapLoadUi.Kind.FINISHING
             else -> MapLoadUi.Kind.LOADING
         }
-        val running = kind != MapLoadUi.Kind.FAILED && kind != MapLoadUi.Kind.OFFLINE && kind != MapLoadUi.Kind.WIFI && kind != MapLoadUi.Kind.SERVER
+        // the server's limit that holds the areas (doorman `wait` + `retry_at`): the longest hold, of it the latest time;
+        // "day" / "off" start no build – the window pauses, its bar stands (MapLoadUi.serverHold, Chriss 2026-12-05)
+        val (serverWait, retryAtMs) = MapLoadUi.serverWaitOf(openStates.filterIsInstance<CellState.Queued>()
+            .mapNotNull { q -> q.wait?.let { it to q.retryAtMs } })
+        val running = kind != MapLoadUi.Kind.FAILED && kind != MapLoadUi.Kind.OFFLINE && kind != MapLoadUi.Kind.WIFI && kind != MapLoadUi.Kind.SERVER &&
+            !MapLoadUi.holds(serverWait)
         // paused: no step time, and the rates measure afresh afterwards
         if (running) { measureRate(mapGot + rGot, now); measureJoin(joinFrac, now); joining?.let { j -> measureJoinSpeed(j.done, now) } }
         else { rateAt = -1L; joinAt = -1L; speedAt = -1L }
@@ -200,9 +205,6 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         val left = countdown.next(if (running && told) listOfNotNull(TimeLeft.seconds(bar.share, clock.elapsed, stepLeftS), tailS).maxOrNull() else null, now, paused = !running)
             ?.takeIf { running && told }
         val failed = openStates.filterIsInstance<CellState.Failed>()
-        // the server's limit that holds the areas (doorman `wait` + `retry_at`): the longest hold, of it the latest time
-        val (serverWait, retryAtMs) = MapLoadUi.serverWaitOf(openStates.filterIsInstance<CellState.Queued>()
-            .mapNotNull { q -> q.wait?.let { it to q.retryAtMs } })
         // past its time: „dauert etwas länger…“ – with several areas too (S10 2026-12-04: a 38 s join stood at „noch etwa
         // 15 Sekunden“); only from facts ([told]): areas not known yet show no line (8a39c690d, München → Hilden)
         return MapLoadUi(kind, pct, left,
@@ -216,7 +218,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
             // both numbers are sizes the server named – never a guess
             gotBytes = (mapGot + rGot).takeIf { sized && map && (!routingSeen || rTotal > 0) },
             building = inBuild.isNotEmpty(), buildingAreas = inBuild.size, buildEtaS = buildLeftS,
-            serverWait = serverWait, retryAtMs = retryAtMs).also { last = it }
+            serverWait = serverWait, retryAtMs = retryAtMs,
+            retryZoneMin = retryAtMs?.let { java.util.TimeZone.getDefault().getOffset(it) / 60_000 } ?: 0).also { last = it }
     }
 
     /** How long each step of this wait really ran – what [StepShares.learn] learns from. */
