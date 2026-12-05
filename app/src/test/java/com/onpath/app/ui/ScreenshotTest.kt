@@ -823,19 +823,23 @@ class ScreenshotTest {
 
     /**
      * A stretch without a route on the phone's plan sheet, the planner's situations (route-not-ready rule 2, captain 2026-12-04):
-     * A the router said there is no way („kein Weg gefunden“, nothing tried again); B not worked out (an engine failure) – tried
-     * once more by itself, nothing to press; C not worked out twice – the line offers „Erneut versuchen“ (NotRoutedRetry). D, the
-     * user's own stop, is [planNotRoutedLong] / [NotRoutedBarTest] („Berechnen“). The leg is drawn straight (dotted).
+     * A the router said there is no way („kein Weg gefunden“, nothing tried again, no button); B not worked out (an engine
+     * failure) – tried once more by itself: only the normal calculating state, no line, no numbers (owner 2026-12-05); C not
+     * worked out twice – „Route von Punkt 1 bis Punkt 2 konnte nicht berechnet werden.“ with a filled „Route erneut berechnen“
+     * (NotRoutedRetry). D, the user's own stop, is [planNotRoutedLong] / [NotRoutedBarTest] („Berechnen“). The leg is drawn
+     * straight (dotted).
      */
-    private fun planLegLine(why: org.jetbrains.compose.resources.StringResource, retryAsk: Boolean = false) = paparazzi.snapshot {
+    private fun planLegLine(error: String?, retryAsk: Boolean = false, routing: Boolean = false) = paparazzi.snapshot {
         Frame {
             PlanPanel(planUi(2, route.copy(legs = listOf(PlannedLeg(routePts.take(2), true)), wayTypes = emptyList(), surfaces = emptyList()),
-                error = Txt.s(Res.string.plan_leg_error, 1, 2, Txt.s(why))).copy(retryAsk = retryAsk), PlanCallbacks())
+                routing = routing, error = error).copy(retryAsk = retryAsk), PlanCallbacks())
         }
     }
-    fun planLegNoWay() = planLegLine(Res.string.plan_leg_no_path)
-    fun planLegNotWorkedOut() = planLegLine(Res.string.plan_leg_not_routed)
-    @Test fun planLegNotWorkedOutAsk() = planLegLine(Res.string.plan_leg_not_routed, retryAsk = true)
+    fun planLegNoWay() = planLegLine(Txt.s(Res.string.plan_leg_error, 1, 2, Txt.s(Res.string.plan_leg_no_path)))
+    fun planLegNotWorkedOut() = planLegLine(null, routing = true)
+    @Test fun planLegNotWorkedOutAsk() = planLegLine(Txt.s(Res.string.plan_leg_not_routed, 1, 2), retryAsk = true)
+    /** C with two legs not worked out: the first named, „(+1 weitere)“ (PlanGaps.withMore, as for the gaps). */
+    fun planLegNotWorkedOutMore() = planLegLine(com.onpath.app.domain.PlanGaps.withMore(Txt.s(Res.string.plan_leg_not_routed, 1, 2), 1), retryAsk = true)
 
     /** Fresh install: routing data still loading – a plain notice, never a file path. */
     @Test fun planRoutingDataLoading() = paparazzi.snapshot {

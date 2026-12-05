@@ -1,5 +1,6 @@
 package com.onpath.app.routing
 
+import com.onpath.app.domain.PlanGaps
 import com.onpath.strings.Txt
 import com.onpath.strings.Res
 import com.onpath.strings.plan_err_engine
@@ -56,11 +57,23 @@ class PlannerLegErrorTest {
     @Test fun anEngineFailureIsNotWorkedOutAndNotKnownAsNoRoute() {
         for (m in listOf(Txt.s(Res.string.plan_err_unexpected), Txt.s(Res.string.plan_err_engine))) {
             val r = planWith(RoutingException(m))
-            assertTrue(r.error, r.error!!.contains(leg(Txt.s(Res.string.plan_leg_not_routed))))
+            assertEquals("one sentence, nothing about trying again (owner 2026-12-05)",
+                Txt.s(Res.string.plan_leg_not_routed, 1, 2), r.error)
             assertTrue("never „kein Weg“", !r.error!!.contains(Txt.s(Res.string.plan_leg_no_path)))
             assertTrue("tried again next time", r.noRoute.isEmpty())
             assertEquals(listOf(true, false), r.legs.map { it.straight })
         }
+    }
+
+    /** Owner 2026-12-05: several legs not worked out – the first named, „(+N weitere)“ as for the gaps. */
+    @Test fun severalLegsNotWorkedOutNameTheFirstAndCountTheRest() {
+        val e = object : RoutingEngine {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult =
+                throw RoutingException(Txt.s(Res.string.plan_err_engine))
+        }
+        val r = Planner(e).plan(pts, Activity.BIKE_TOURING, 2)
+        assertEquals(PlanGaps.withMore(Txt.s(Res.string.plan_leg_not_routed, 1, 2), 1), r.error)
+        assertEquals(2, r.notWorkedOut.size)
     }
 
     /**
