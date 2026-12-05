@@ -326,7 +326,7 @@ class EditPlanFlowTest {
         }, saveScope, Dispatchers.Unconfined)
         val save = SaveSlice(plan, routes, recent, saveStore, object : SaveHost {
             override val route: PlannedRoute? get() = routeNow
-            override val routedFor: List<GeoPoint>? get() = com.onpath.app.ui.plan.RoutedFor.of(routeNow, recalc.routeOwner, planRun.routing, planRoute.activity, planRoute.sac)
+            override val routedFor: List<GeoPoint>? get() = com.onpath.app.ui.plan.RoutedFor.of(routeNow, recalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails)
             override val activity: Activity get() = planRoute.activity
             override val sac: Int get() = planRoute.sac
             override fun stops(points: List<GeoPoint>) = PlanGpx.stops(points) { names[points[it]] }
