@@ -22,8 +22,9 @@ object RoutedFor {
     fun of(route: PlannedRoute?, owner: RouteOwner?, routing: Boolean, activity: Activity, sac: Int): List<GeoPoint>? {
         val o = owner ?: return null
         if (route == null) return null
-        // the same route, or a copy of it with another time (a pace change: PlanRouteSlice withModelTime keeps the line's list)
-        val same = o.route === route || (route.points.isNotEmpty() && o.route.points === route.points)
+        // the same route, or a copy of it with another time (a pace change: PlanRouteSlice.retime → PlannedRoute.copy keeps the legs'
+        // list; its `points` are a lazy of each copy, no identity)
+        val same = o.route === route || (route.legs.isNotEmpty() && o.route.legs === route.legs)
         return o.points.takeIf { same && o.activity == activity && o.sac == sac && (!routing || o.stored) }
     }
 }
