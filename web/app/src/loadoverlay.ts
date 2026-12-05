@@ -31,7 +31,9 @@ export const TICK_MS = 500;
 const ENGINE_WAIT_MS = 15_000;
 
 /** One map area the server prepares for this wait (areas.ts states). */
-export interface AreaIn { id: string; state: string; progress: number; eta?: number; /** an 'offline' area: why, in plain words (no network / the server busy / not reachable) */ message?: string }
+export interface AreaIn { id: string; state: string; progress: number; eta?: number; /** an 'offline' area: why, in plain words (no network / the server busy / not reachable) */ message?: string;
+  /** a queued area: the doorman's reason a limit holds it ("hour" / "day" / "off") and when it goes on (ms) – to the engine, not shown */
+  wait?: string; retryAt?: number }
 /** The route run of this wait: [total] 0 = its legs not known yet; [join] = the routing data written (0..1), null = none / done. */
 export interface PlanIn {
   done: number; total: number; checking: boolean; join: number | null; names: string; points: number;
@@ -248,7 +250,7 @@ export class LoadOverlay {
     const jobs = [...this.jobs.values()];
     const sum = (k: (j: Job) => boolean, f: (j: Job) => number) => jobs.filter(k).reduce((s, j) => s + f(j), 0);
     const p = this.planIn?.known || (this.boxWanted && this.planIn) ? this.planIn : null;
-    const areas = this.areaList.map((a) => `${a.id}\t${a.state}\t${a.progress}\t${a.eta ?? -1}`).join('\n');
+    const areas = this.areaList.map((a) => `${a.id}\t${a.state}\t${a.progress}\t${a.eta ?? -1}\t${a.wait ?? ''}\t${a.retryAt ?? -1}`).join('\n');
     // while the server still prepares an area its map cannot come yet: the tiles loading now are the overview's, not
     // the area's download (it comes when the area is ready – the cells' sources reload)
     const preparing = this.areasOpen();

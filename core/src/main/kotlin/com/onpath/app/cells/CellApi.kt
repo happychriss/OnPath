@@ -36,6 +36,13 @@ class CellApi(
         val version: String? = null, val osmDate: String? = null, val size: Long? = null, val reason: String? = null,
         /** "ready" while a newer version is being built (the app keeps asking instead of stopping). */
         val updating: Boolean = false,
+        /**
+         * A queued cell a limit holds (map-hosting.md §7f „Why a queued cell waits“): "hour", "day", "off"; null = none
+         * (or an older doorman). At "day" / "off" the server sends no eta_s.
+         */
+        val wait: String? = null,
+        /** When the limit makes room (the doorman's `retry_at`, epoch ms); null = not known. */
+        val retryAtMs: Long? = null,
     )
 
     data class StatusAnswer(val cells: List<CellStatus>, val pollS: Int)
@@ -211,7 +218,10 @@ class CellApi(
                     if (c.has("progress")) c.optDouble("progress") else null,
                     if (c.has("eta_s")) c.optInt("eta_s") else null, if (c.has("position")) c.optInt("position") else null,
                     s("version"), s("osm_date"), if (c.has("size")) c.optLong("size") else null, s("reason"),
-                    c.optBoolean("updating", false))
+                    c.optBoolean("updating", false), s("wait"),
+                    s("retry_at")?.let { at ->
+                        try { Instant.parse(at).toEpochMilli() } catch (e: Exception) { null } // expected: a malformed time is no time
+                    })
             }, o.optInt("poll_s", 30).coerceIn(5, 600))
         } catch (e: Exception) {
             throw ApiException(Failure.BAD_ANSWER, Txt.s(Res.string.maps_err_bad_answer), cause = e)

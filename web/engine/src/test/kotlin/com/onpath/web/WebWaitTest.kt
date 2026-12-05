@@ -419,4 +419,32 @@ class WebWaitTest {
         assertEquals(800 - 40 - 120, WebWaitFaces.pillTop(300, 1300, 1080, 480, 120, true, 540.0, 800.0, 40))
         assertEquals(340 + 40, WebWaitFaces.pillTop(300, 400, 1080, 480, 120, true, 540.0, 340.0, 40))
     }
+
+    /**
+     * The doorman's reason a queued area waits (map-hosting.md §7f: `wait` hour / day / off + `retry_at`) reaches the
+     * window's state as the app's MapLoadUi.serverWait / retryAtMs – passed on, nothing shown (no note, no line from it).
+     */
+    @Test fun theServersWaitReasonIsPassedOnNotShown() {
+        val at = 1_796_548_442_000L
+        val plain = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 300)), map = true))
+        assertNull(plain.serverWait); assertNull(plain.retryAtMs)
+        val held = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 300, "hour", at),
+            WebWait.Area("b", "queued", 0.0, null, "day", at + 1000)), map = true))
+        assertEquals("day", held.serverWait); assertEquals(at + 1000, held.retryAtMs)
+        val same = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 300), WebWait.Area("b", "queued", 0.0, null)), map = true))
+        assertEquals(same, held.copy(serverWait = null, retryAtMs = null)) // the window itself as before
+        // the page's lines: the 5th and 6th field; four fields (an older page) read as before
+        WebWait.start("x", "y", "z")
+        val j = WebWait.tick(0.0, "10-1-1\tqueued\t0\t-1\toff\t-1", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
+        assertTrue(j, j.contains("\"serverWait\":\"off\"") && j.contains("\"retryAt\":null"))
+        WebWait.end(10.0, false)
+        WebWait.start("x", "y", "z")
+        val d = WebWait.tick(0.0, "10-1-1\tqueued\t0\t-1\tday\t$at", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
+        assertTrue(d, d.contains("\"serverWait\":\"day\"") && d.contains("\"retryAt\":$at"))
+        WebWait.end(10.0, false)
+        WebWait.start("x", "y", "z")
+        val old = WebWait.tick(0.0, "10-1-1\tqueued\t0\t120", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
+        assertTrue(old, old.contains("\"serverWait\":null"))
+        WebWait.end(10.0, false)
+    }
 }

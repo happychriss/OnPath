@@ -22,6 +22,8 @@ class FakeDoorman(val root: File, val key: String = "test-key", var buildPolls: 
     val failing = ConcurrentHashMap<String, String>()
     /** Cells whose served (ready) version is being rebuilt: answered "ready" + `updating: true`, like the doorman. */
     val updating: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** Cells a limit holds in the queue: id → the doorman's `wait` ("hour" / "day" / "off") and `retry_at` (ISO or null). */
+    val held = ConcurrentHashMap<String, Pair<String, String?>>()
     private val polls = ConcurrentHashMap<String, Int>()
     val log = CopyOnWriteArrayList<String>()
     /** File downloads cut after this many bytes (simulates a broken connection), null = whole file. */
@@ -73,6 +75,8 @@ class FakeDoorman(val root: File, val key: String = "test-key", var buildPolls: 
 
     private fun stateOf(id: String): JSONObject {
         failing[id]?.let { return JSONObject().put("id", id).put("state", "failed").put("reason", it) }
+        held[id]?.let { (wait, at) -> return JSONObject().put("id", id).put("state", "queued").put("position", 1).put("wait", wait)
+            .also { o -> if (at != null) o.put("retry_at", at) else Unit } }
         val v = versions[id] ?: return JSONObject().put("id", id).put("state", "none")
         val n = polls.getOrDefault(id, 0)
         return if (n >= buildPolls) JSONObject().put("id", id).put("state", "ready").put("version", v).put("osm_date", v).put("size", 1000)
