@@ -93,6 +93,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **Planner: the map jerks 22 px when an existing pin's menu closes (HP 05.12.)** – parity says "pans only for a first decision"; found through poipin-smoke (c), red on live 310f9b3b5 too (the test drags at the old spot). Test fix `fix/poipin-smoke-position` (HP); the jerk itself: open, nobody.
 - **Map wait window at font scale 2.0 (donald 05.12.)** → [detail](items/2026-12-05-map-wait-window-at-font-scale-2-0-donald.md)
 - **Day window keeps the old build note** → [detail](items/2026-12-05-day-window-keeps-the-old-build-note.md)
 - **Planner: "straight line for now" under a finished…** → [detail](items/2026-12-05-planner-straight-line-for-now-under-a-fi.md)
