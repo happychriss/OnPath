@@ -391,7 +391,7 @@ object WebDays {
     }
 
     /**
-     * The numbers of each day as this page worked them out (plan code tag 10, night decision 2026-12-04): a day that
+     * The numbers of each day as this page worked them out (plan code tag 11 by day key, captain 2026-12-05): a day that
      * touches a stretch without a route (a straight leg: no way found, not routed) has none (rule 2); null = the line is
      * not this plan's.
      */
@@ -426,20 +426,39 @@ object WebDays {
     }
 
     /**
-     * The overview line for the sync item of [code] (field 12, [PlanOverview]): this page's routed line, a gap at every
-     * straight leg; null when the shown plan is not [code]'s (another plan, not routed yet) or nothing is routed.
+     * The overview line for the sync item of [code] (field 13, [PlanOverview.makeDays]; captain 2026-12-05 „the day is the
+     * unit“): this page's routed line cut into the days of [code] – at its night marks and its open ends (tag 9), as
+     * [PlanDays.of] places them – each day's piece with a gap at every straight leg (rule 2); null when the shown plan is not
+     * [code]'s (another plan, not routed yet), it is no multi-day tour or nothing is routed.
      */
     fun overview(code: String): String? {
         val p = PlanCode.decode(code) ?: return null
-        if ((p.days ?: 1) < 2) return null
+        val n = p.days ?: 1
+        if (n < 2) return null
+        // the code's points are 1e-5° / 1e-6° – the page's routed plan within that ([Engine.lastResultNear])
         val r = Engine.lastResultNear(p.points)?.takeIf { it.activity == p.activity && it.sac == p.sac } ?: return null
-        val segs = ArrayList<List<GeoPoint>>()
-        var cur = ArrayList<GeoPoint>()
-        for (leg in r.route.legs) {
-            if (leg.straight) { if (cur.size >= 2) segs += cur; cur = ArrayList(); continue }
-            for (g in leg.points) if (cur.isEmpty() || cur.last() != g) cur += g
+        val linePts = r.route.points.takeIf { it.size >= 2 } ?: return null
+        val l = DayLine.of(linePts, p.activity, WebPace.factors(p.activity))
+        val legs = r.route.legs
+        val at = pointAt(p, l)
+        val days = PlanDays.of(l, at, n, p.limits, p.nights, p.openEnds)
+        // per line segment i → i + 1: on a straight leg (no route there – a gap, never in the line)
+        val straight = BooleanArray(maxOf(l.points.size - 1, 0))
+        for ((s0, e0) in straightRanges(l, legs)) for (i in straight.indices) if (l.distM[i] >= s0 - 1 && l.distM[i + 1] <= e0 + 1) straight[i] = true
+        var from = 0
+        val pieces = days.days.map { d ->
+            val to = (d.end?.lineIndex ?: l.lastIndex).coerceIn(from, l.lastIndex)
+            val segs = ArrayList<List<GeoPoint>>()
+            var cur = ArrayList<GeoPoint>()
+            for (i in from until to) {
+                if (straight[i]) { if (cur.size >= 2) segs += cur; cur = ArrayList(); continue }
+                if (cur.isEmpty()) cur += l.points[i]
+                if (cur.last() != l.points[i + 1]) cur += l.points[i + 1]
+            }
+            if (cur.size >= 2) segs += cur
+            from = to
+            segs
         }
-        if (cur.size >= 2) segs += cur
-        return PlanOverview.make(code, segs)
+        return PlanOverview.makeDays(code, pieces)
     }
 }

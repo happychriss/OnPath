@@ -112,7 +112,6 @@ class PlanOverviewTest {
         assertNull(PlanOverview.makeDays(code, listOf(listOf(listOf(stops[0])), emptyList(), emptyList())))
         assertNull("another day count", PlanOverview.makeDays(code, short.take(2)))
         assertNull(PlanOverview.makeDays("not a code!", short))
-        assertNull("field 12's writer is retired", PlanOverview.make(code, listOf(stops)))
     }
 
     /** Derived: new numbers or a new line alone are the same content – no new version, no conflict copy. */

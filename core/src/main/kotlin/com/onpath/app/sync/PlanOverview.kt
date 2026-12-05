@@ -45,13 +45,6 @@ object PlanOverview {
     private class Entry(val key: Long, val segments: List<List<GeoPoint>>, val bytes: ByteArray)
 
     /**
-     * Field 12's writer (the whole trip's line, 2026-12-04): retired – it writes nothing any more. The planner writes field 13
-     * with [makeDays] (the planner's writer, captain 2026-12-05); kept only so the planner builds until it moves over.
-     */
-    @Suppress("UNUSED_PARAMETER")
-    fun make(planCode: String, segments: List<List<GeoPoint>>, maxBytes: Int = MAX_BYTES): String? = null
-
-    /**
      * The field text (Base64url) for the routed pieces of each day of [planCode] ([days]: one entry per day in tour order, each
      * the day's segments – a gap between them; empty = no route that day), thinned with the smallest tolerance that fits all
      * days; when none does, at the largest tolerance with whole days dropped from the back. Null = nothing to write (no day
