@@ -43,6 +43,20 @@ fixed point of the route, a change in day 5 routes day 5") is withdrawn.
 The gain is on the phone and in the small edits in the browser, not in re-planning a long stretch; that stays as fast as
 the router is. Making the router faster for long legs is a separate question without a proven proposal.
 
+## Owner's word 05.12. 09:17 UTC – decided
+"Blaue Punkte und Hotels, die fest sind, bleiben natürlich fest. Fliegende Punkte werden einfach umgerechnet auf dem
+Browser. Wichtig ist, dass die fliegenden Punkte, wenn sie aufs Handy kommen, auch feste Punkte sind. Weil im Prinzip
+habe ich da ja dann meine Übernachtung."
+
+- Browser: unchanged – blue and green stay, grey ends are worked out again with every change.
+- Phone: a grey end that arrives is a fixed day end there – the place of the night. The phone never moves it and never
+  works out day ends of its own; a day on the phone runs from fixed end to fixed end.
+- Captain's reading, to confirm with the owner: fixed on the phone does not turn them blue in the browser – the phone
+  passes them on unchanged (as today, tag 9), so they keep floating when the trip is edited in the browser again.
+- Today (multi-day-tours.md, "Open day ends travel"): the phone already keeps the ends as places, but drops them when
+  the count differs or an end lies over 200 m beside its own line. With the day as the phone's unit that fallback has
+  to be looked at again: the end is the fact, the phone's line follows it.
+
 ## To prove before any decision (HP, measurements only)
 - Time today for setting / moving an Übernachtung on the route in the middle of the 877 km trip (expected: both new legs
   are routed in full).
