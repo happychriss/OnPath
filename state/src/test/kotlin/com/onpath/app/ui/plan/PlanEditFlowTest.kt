@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -729,6 +730,31 @@ class PlanEditFlowTest {
         app.startRun()
         assertTrue(app.run.routing)
         assertTrue(app.slice.planPointRows(route(a, b)).last().approx) // the route is not used while it is calculated
+    }
+
+    // route-not-ready rule 2 (captain 2026-12-05, the planner's a22a0e853): a leg drawn straight (no way, not worked out)
+    // has no length – its row shows no „+17,1 km“; routed legs keep theirs
+    @Test fun aStraightLegsRowShowsNoKmAndTheRoutedLegsKeepTheirs() {
+        val app = App(listOf(a, b, c))
+        val r = PlannedRoute(listOf(PlannedLeg(listOf(a, b), false), PlannedLeg(listOf(b, c), true)), 5000.0, 0.0, 0.0, 0.0, "no way")
+        val rows = app.slice.planPointRows(r)
+        assertEquals(3, rows.size)
+        assertNotNull(rows[1].legM) // a → b routed
+        assertNotNull(com.onpath.app.routing.PlanPoints.legText(rows[1]))
+        assertNull(rows[2].legM) // b → c straight
+        assertNull(com.onpath.app.routing.PlanPoints.legText(rows[2]))
+    }
+
+    @Test fun aRoundTripsStraightClosingLegShowsNoWayBack() {
+        val app = App(listOf(a, b, c, a))
+        val r = PlannedRoute(listOf(PlannedLeg(listOf(a, b), false), PlannedLeg(listOf(b, c), false), PlannedLeg(listOf(c, a), true)),
+            5000.0, 0.0, 0.0, 0.0, "no way")
+        val rows = app.slice.planPointRows(r)
+        assertEquals(3, rows.size)
+        assertTrue(rows[0].loop)
+        assertNull(com.onpath.app.routing.PlanPoints.legText(rows[0])) // the way back c → a is straight: no „↺ …“
+        assertNotNull(rows[1].legM)
+        assertNotNull(rows[2].legM)
     }
 
     @Test fun theRouteDetailsAndTheSheetSizeAreTheSlicesState() {

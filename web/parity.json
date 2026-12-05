@@ -190,7 +190,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PointsSection.kt",
-      "what": "Points list rows, ✕, drag – the row texts are shared now (PlanPoints.roleText / legText via Engine.rows)",
+      "what": "Points list rows, ✕, drag – the row texts are shared now (PlanPoints.roleText / legText via Engine.rows) · 2026-12-05 checked (fix/points-straight-km, captain): a leg drawn straight (no way, not worked out) shows no km in its row – app PlanEditSlice.planPointRows, planner WebApi.rows (a22a0e853) the same rule; the app also blanks a round trip's straight closing leg on the start row („↺ …“) – the planner's rule checks the start row's own index (0) and still shows it there",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/sortable.ts"
@@ -3509,7 +3509,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanEditState.kt": {
-      "blob": "f4853022f43d22ae742a5506dbd3b419dd529c86",
+      "blob": "9a77e6aeb46e169764d87dc594ce63eac0ff42ee",
       "perf": [
         "// meanwhile (followFromPlan lives in memory only; Pixel 2026-11-01: a blue line without points stayed). A shown"
       ]

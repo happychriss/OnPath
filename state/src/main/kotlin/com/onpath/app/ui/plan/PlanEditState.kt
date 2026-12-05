@@ -223,8 +223,15 @@ open class PlanEditState(
     /** Rows of the Points section: names (pinned POI / search first, then the nearest place), leg distances. */
     fun planPointRows(route: com.onpath.app.routing.PlannedRoute?): List<com.onpath.app.routing.PlanPointRow> {
         val pts = waypoints.toList()
-        val line = route?.takeIf { !planRun.routing }?.points
-        return com.onpath.app.routing.PlanPoints.rows(pts, line) { i -> pts.getOrNull(i)?.let { host.stopName(it) ?: nearbyNames[it] } }
+        val used = route?.takeIf { !planRun.routing }
+        val rows = com.onpath.app.routing.PlanPoints.rows(pts, used?.points) { i -> pts.getOrNull(i)?.let { host.stopName(it) ?: nearbyNames[it] } }
+        // a leg drawn straight (no way, not worked out) has no length (route-not-ready rule 2, captain 2026-12-05: „+17,1 km“
+        // over a straight line; the planner's WebApi.rows the same, a22a0e853): its row shows none. Leg k ends at plan point
+        // k + 1 when there is one leg per pair; a round trip's start row shows the closing leg (into the last plan point)
+        val straightTo = used?.legs?.takeIf { it.size == pts.size - 1 }
+            ?.mapIndexedNotNull { k, l -> (k + 1).takeIf { l.straight } }?.toSet().orEmpty()
+        if (straightTo.isEmpty()) return rows
+        return rows.map { r -> if ((if (r.loop) pts.lastIndex else r.planIndex) in straightTo) r.copy(legM = null) else r }
     }
 
     /** The route points still without a name (neither a pinned / searched place nor a known nearest place). */
