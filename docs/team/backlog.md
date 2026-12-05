@@ -90,6 +90,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **Move a night along its route, stage 1 leftovers** (donald 05.12., `feat/move-night-no-routing`): the marker snaps only on release, not while dragging; after a reload the drag is routed again (moveCut reads the session's leg memory only); detour points on the stretch are routed. Shared code touched: `core/…/LegSplit.kt` (join, moveCut; the app does not call them).
+- [ ] **Map server: the stock run may replace an extract while a build reads it over gcsfuse** (HP 05.12., `job_build.py` stock; the same already happens with an extract older than 30 days): not checked what the reading build sees → HP checks.
 - [ ] **Planner: the monthly limit per browser says…** → [detail](items/2026-12-05-planner-the-monthly-limit-per-browser-sa.md)
 - **Paused wait window still says "wird vorbereitet" and…** → [detail](items/2026-12-05-paused-wait-window-still-says-wird-vorbe.md)
 - **Planner says nothing when the daily map quota is…** → [detail](items/2026-12-05-planner-says-nothing-when-the-daily-map.md)
