@@ -7,3 +7,4 @@
 - **App, after tapping the pill:** „Karten entlang der Route“ … „4 von 17 Kartenbereichen“ / „Kartenserver hat sein Tageslimit erreicht – weiter ab 23:24 Uhr. Fertige Karten laden weiter.“ – the window counts 17 areas, the notification 13.
 - **Planner, same route:** nothing points to the held areas – no window, no pill, no text (parity).
 - **Pictures (project library):** `tageslimit-echt-app-korridor.png`, `tageslimit-echt-app-korridor-3-pille-getippt.png`, `tageslimit-echt-planner-korridor.png`, `tageslimit-echt-app-fertig.png`.
+- **Also with no network (half case g, 22:16, Wi-Fi off, no mobile service):** the pill still says „Offline: lädt …“, while the window says „Keine Internetverbindung – die Karte wird geladen, sobald du online bist.“ Loading resumed by itself when Wi-Fi came back. Pictures: `g-halb-1-wlan-aus.png`, `g-halb-2-wlan-an.png`.
