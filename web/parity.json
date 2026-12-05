@@ -670,6 +670,11 @@
       "app": "app/src/main/java/com/onpath/app/ui/progress/BesideSign.kt",
       "why": "app only since 2026-11-30 (three faces of waiting, Chriss 2026-11-29): the planner shows no sign for background loads on its map, as the Plan map in the app (besidesign.ts removed); BesideSign stays for Navigate, which the planner does not have. WebWait.kt WebSign is left compiled (unused) until the decision is final",
       "blob": "203d70fd63da977597573c48c34ec88c9d018734"
+    },
+    {
+      "app": "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt",
+      "why": "2026-12-05 feat/wait-two-steps (Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route; its own wait window (WebWait.kt + loadoverlay.ts) keeps its rows „vorbereitet · lädt Karte · einfügen“ + legs + „prüfen“ (not changed here – the captain decides whether it follows)",
+      "blob": "baf6c046fbcb03f9ccc3cfc0803b2d2954935744"
     }
   ],
   "shared": {

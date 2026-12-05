@@ -104,15 +104,14 @@ class OneWaitTest {
         }
     }
 
-    /** (4) the map part counts as done only when joined (the map window gives null then): 100 % downloaded is still „einfügen“. */
+    /** (4) the map part counts as done only when joined (the map window gives null then): 100 % downloaded is still „Karte laden“. */
     @Test fun theMapPartIsDoneOnlyWhenJoined() {
         val w = OneWait()
         w.next(OneWait.In(map = mapLoading, day = 1), 0)
         val s = w.next(OneWait.In(map = mapJoining.copy(percent = 100), route = route(), day = 1), 1_000)
-        assertEquals(WaitStepState.NOW, s.window!!.steps[1].state)
-        assertEquals(WaitStepState.LATER, s.window!!.steps[2].state)
+        assertEquals(listOf(WaitStepState.NOW, WaitStepState.LATER), s.window!!.steps.map { it.state })
         val joined = w.next(OneWait.In(map = null, route = route(), day = 1), 2_000)
-        assertEquals(listOf(WaitStepState.DONE, WaitStepState.DONE, WaitStepState.NOW), joined.window!!.steps.map { it.state })
+        assertEquals(listOf(WaitStepState.DONE, WaitStepState.NOW), joined.window!!.steps.map { it.state })
         assertEquals("the box stays open until the route is computed too", OneWait.Sign.BOX, joined.sign)
     }
 
@@ -139,7 +138,8 @@ class OneWaitTest {
             val rows = w.next(OneWait.In(map = m, route = if (m == null) route() else null, day = 1), 1_000L * (i + 1)).window!!.steps
             val now = rows.indexOfFirst { it.state == WaitStepState.NOW }
             if (now > 0) assertTrue("step $i: $rows", rows.take(now).all { it.state == WaitStepState.DONE })
-            if (i >= 1) assertTrue("never back to the loading row: $rows", rows[0].state == WaitStepState.DONE)
+            // the join counts to „Karte laden“: no tick while a batch is still joined, and never back once everything is in
+            assertEquals("step $i: $rows", if (m == null) WaitStepState.DONE else WaitStepState.NOW, rows[0].state)
         }
     }
 
@@ -151,14 +151,14 @@ class OneWaitTest {
         assertEquals(listOf(WaitStepState.DONE, WaitStepState.NOW, WaitStepState.LATER), loading.steps.map { it.state })
     }
 
-    /** Variant A's words: „Tag 1 wird vorbereitet“, three rows at most, „Weitere Kartendaten lade ich im Hintergrund.“ */
+    /** Variant A's words: „Tag 1 wird vorbereitet“, the two rows (Chriss 2026-12-05), „Weitere Kartendaten lade ich im Hintergrund.“ */
     @Test fun theDaysBoxSaysItsWords() {
         val w = OneWait()
         w.next(OneWait.In(map = mapLoading, day = 1), 0)
         val s = w.next(OneWait.In(map = mapLoading, day = 1), 500)
         val win = s.window!!
         assertEquals("Tag 1 wird vorbereitet", win.title)
-        assertEquals(listOf("lädt Karte + Routendaten", "einfügen", "Route berechnen"), win.steps.map(WaitStep::label))
+        assertEquals(listOf("Karte laden", "Route berechnen"), win.steps.map(WaitStep::label))
         assertEquals("Weitere Kartendaten lade ich im Hintergrund.", win.note)
         assertEquals(OneWait.Content.FLOW, s.content)
         assertTrue(win.steps.size <= WaitSteps.MAX)
@@ -205,6 +205,62 @@ class OneWaitTest {
         // done: the route's box goes soon (≥ 1 s shown), it does not stand 1.5 s
         w.next(OneWait.In(), 1_500)
         assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(), 1_000 + OneWait.ROUTE_HOLD_MS + 100).sign)
+    }
+
+    /**
+     * Chriss 2026-12-05 („Im Prinzip reicht es doch Karte laden und Route berechnen.“): every box of this owner has exactly
+     * two rows in every phase – prepare, download, join, route, done –; a map alone says „Karte laden“ (+ „Route berechnen“
+     * once a run is on), a failure keeps its face.
+     */
+    @Test fun exactlyTwoStepsInEveryPhase() {
+        val w = OneWait()
+        val prepare = mapLoading.copy(kind = MapLoadUi.Kind.PREPARING, percent = 5)
+        w.next(OneWait.In(map = prepare, day = 2), 0)
+        val phases = listOf(prepare to null, mapLoading to null, mapJoining to null, mapJoining.copy(percent = 100) to route(), null to route(60), null to null)
+        phases.forEachIndexed { i, (m, r) ->
+            val win = w.next(OneWait.In(map = m, route = r, day = 2), 500L + 1_000L * i).window!!
+            assertEquals("phase $i", listOf("Karte laden", "Route berechnen"), win.steps.map(WaitStep::label))
+            assertEquals("Tag 2 wird vorbereitet", win.title)
+        }
+        // a plain route that needs maps (no trip): the same two rows
+        val plain = mapLoading.copy(multiDay = false)
+        val p = OneWait().also { it.next(OneWait.In(map = plain), 0) }.next(OneWait.In(map = plain.copy(kind = MapLoadUi.Kind.FINISHING)), 500).window!!
+        assertEquals(listOf("Karte laden", "Route berechnen"), p.steps.map(WaitStep::label))
+        // a place's map alone: „Karte laden“ running through the join, never „einfügen“; with a run on, „Route berechnen“ after it
+        val place = MapLoadUi(MapLoadUi.Kind.FINISHING, 90, 12, regions = 1, asked = true, here = false)
+        val m = OneWait()
+        m.next(OneWait.In(map = place), 0)
+        val alone = m.next(OneWait.In(map = place), 500)
+        assertEquals(OneWait.Content.MAP, alone.content)
+        assertEquals(listOf(WaitStep("Karte laden", WaitStepState.NOW)), alone.window!!.steps)
+        assertEquals("the window's other lines stay", place.window.copy(steps = alone.window!!.steps), alone.window)
+        val withRun = m.next(OneWait.In(map = place, route = route()), 1_000).window!!
+        assertEquals(listOf(WaitStep("Karte laden", WaitStepState.NOW), WaitStep("Route berechnen", WaitStepState.LATER)), withRun.steps)
+        val failed = place.copy(kind = MapLoadUi.Kind.FAILED)
+        assertEquals(failed.window, OneWait().next(OneWait.In(map = failed), 0).window)
+    }
+
+    /**
+     * The insert into the map store (12–27 s on the S10) counts to „Karte laden“: the bar and the time keep moving through it,
+     * and „Karte laden“ gets its tick only when everything is joined. The map window's number creeps on through the join
+     * ([com.onpath.app.ui.MapWait], PercentStallTest) – here 1 point a second over 27 s, the time left counting down.
+     */
+    @Test fun theBarMovesOnThroughTheInsert() {
+        val w = OneWait()
+        for (t in 0L..4_000L step 500) w.next(OneWait.In(map = mapLoading.copy(percent = (t / 100).toInt()), day = 1), t)
+        val shown = (0..27).map { s ->
+            val join = mapJoining.copy(percent = 60 + s, secondsLeft = 30 - s)
+            w.next(OneWait.In(map = join, day = 1), 5_000L + s * 1_000L).window!!
+        }
+        shown.forEachIndexed { s, win ->
+            assertEquals("second $s of the insert: no tick at „Karte laden“", WaitStepState.NOW, win.steps[0].state)
+            assertNotNull("second $s: the time left stands under the bar", win.line)
+            if (s >= 2) assertTrue("second $s: the bar stood 2 s at ${win.percent}", win.percent > shown[s - 2].percent)
+            if (s >= 1) assertTrue("never back", win.percent >= shown[s - 1].percent)
+        }
+        assertTrue("the insert moves the bar on: ${shown.first().percent} → ${shown.last().percent}", shown.last().percent - shown.first().percent >= 15)
+        val joined = w.next(OneWait.In(map = null, route = route(), day = 1), 33_000).window!!
+        assertEquals(WaitStepState.DONE, joined.steps[0].state)
     }
 
     /** „Abbrechen“ / „Schließen“: the box goes at once – no last picture, no second. */

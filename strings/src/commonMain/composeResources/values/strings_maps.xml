@@ -170,6 +170,7 @@
     <!-- proposal (owner variant A 2026-12-04): the one box while a day / a route that needs maps is prepared -->
     <string name="wait_title_day">Preparing day %1$d</string>
     <string name="wait_step_route">Calculating route</string>
+    <string name="wait_step_load_map">Loading map</string>
     <string name="wait_left_seconds">about %1$d seconds left</string>
     <string name="wait_left_minute">about 1 minute left</string>
     <string name="wait_left_minutes">about %1$d minutes left</string>

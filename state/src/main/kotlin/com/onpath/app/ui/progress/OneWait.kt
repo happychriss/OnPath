@@ -1,6 +1,5 @@
 package com.onpath.app.ui.progress
 
-import com.onpath.app.domain.LoadStep
 import com.onpath.app.domain.WaitStep
 import com.onpath.app.domain.WaitStepState
 import com.onpath.app.ui.MapLoadUi
@@ -20,8 +19,10 @@ import com.onpath.strings.*
  * while a later one runs. The faces' limits are [WaitForm]'s. Pure (time passed in), main thread.
  *
  * The box for a day of a trip or a route that needs maps ([Content.FLOW]): „Tag 1 wird vorbereitet“ (a plain route: „Karten
- * entlang der Route“), ONE bar that never goes back, three rows „lädt Karte + Routendaten · einfügen · Route berechnen“.
- * Maps alone ([Content.MAP]) and a route alone ([Content.ROUTE]) keep their own windows.
+ * entlang der Route“), ONE bar that never goes back, exactly two rows „Karte laden · Route berechnen“ (Chriss 2026-12-05:
+ * „Im Prinzip reicht es doch Karte laden und Route berechnen.“) – preparing, downloading, routing data and the join into the
+ * map store all count to „Karte laden“, ticked only once everything is joined (rule 4). Maps alone ([Content.MAP]) keep their
+ * window, its rows the same words: „Karte laden“ (+ „Route berechnen“ once a run is on); a route alone ([Content.ROUTE]) its own.
  */
 class OneWait {
     /** What is waited for this tick. */
@@ -124,7 +125,7 @@ class OneWait {
                 boxed = true
                 val w = when (content) {
                     Content.FLOW -> flowWindow(map, i.route, day, on)
-                    Content.MAP -> (map ?: lastMap)?.window
+                    Content.MAP -> (map ?: lastMap)?.let(::mapWindow)
                     Content.ROUTE -> (i.route ?: lastRoute)?.window
                 }
                 if (w == null) Shown(Sign.NONE, chipSilent = true) else Shown(Sign.BOX, w, null, content, map ?: lastMap, chipSilent = true)
@@ -160,22 +161,17 @@ class OneWait {
         else -> Txt.s(Res.string.wait_title_route)
     }
 
-    /** The flow's box: maps → join → route, one bar that never goes back, the rows only forward (rules 4, 5). */
+    /** The flow's box: maps (with their join) → route, one bar that never goes back, the rows only forward (rules 4, 5). */
     private fun flowWindow(map: MapLoadUi?, route: RouteWaitUi?, day: Int?, on: Boolean): WaitWindowUi {
-        // rule 4: the map part is done only when its window is gone – everything joined (MapWait ends only then)
-        val mapPhase = when {
-            map == null -> 2
-            map.step == LoadStep.JOIN -> 1
-            else -> 0
-        }
+        // rule 4: the map part is done only when its window is gone – everything joined (MapWait ends only then); the join
+        // counts to „Karte laden“ (Chriss 2026-12-05), so its tick waits for it
         val routeDone = sawRoute && route == null
-        phase = maxOf(phase, mapPhase) // rule 5: never back to an earlier row
-        val allDone = phase >= 2 && (routeDone || !on && !sawRoute)
-        val rows = listOf(Txt.s(Res.string.wait_step_loading_map_routing), Txt.s(Res.string.wait_step_join), Txt.s(Res.string.wait_step_route))
-        val steps = rows.mapIndexed { i, label ->
+        phase = maxOf(phase, if (map == null) 1 else 0) // rule 5: never back to an earlier row
+        val allDone = phase >= 1 && (routeDone || !on && !sawRoute)
+        val steps = twoRows().mapIndexed { i, label ->
             val state = when {
                 i < phase -> WaitStepState.DONE
-                i == 2 && routeDone -> WaitStepState.DONE
+                i == 1 && routeDone -> WaitStepState.DONE
                 i == phase -> if (allDone) WaitStepState.DONE else WaitStepState.NOW
                 else -> WaitStepState.LATER
             }
@@ -201,6 +197,20 @@ class OneWait {
             // the map window's sentences as they are: the rest in the background, then the build notice (server builds an area)
             note = listOfNotNull(if (multiDay) MapLoadUi.MULTIDAY_TEXT else null, map?.buildNote).joinToString(" ").ifEmpty { null },
             count = map?.count?.takeIf { !allDone }, hint = mapWin?.hint, mobileLine = mapWin?.mobileLine)
+    }
+
+    /** The two rows of every map wait in the box (Chriss 2026-12-05): „Karte laden · Route berechnen“. */
+    private fun twoRows() = listOf(Txt.s(Res.string.wait_step_load_map), Txt.s(Res.string.wait_step_route))
+
+    /**
+     * A map alone (a place, the first map, routing data): its own window, its rows „Karte laden“ – running until everything is
+     * joined (the window is gone then) – and „Route berechnen“ once a run was seen in this wait; a failure keeps its face.
+     */
+    private fun mapWindow(m: MapLoadUi): WaitWindowUi {
+        val w = m.window
+        if (m.kind == MapLoadUi.Kind.FAILED) return w
+        val rows = twoRows().take(if (sawRoute) 2 else 1)
+        return w.copy(steps = rows.mapIndexed { i, label -> WaitStep(label, if (i == 0) WaitStepState.NOW else WaitStepState.LATER) })
     }
 
     companion object {

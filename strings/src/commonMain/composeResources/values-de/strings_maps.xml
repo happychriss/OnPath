@@ -168,6 +168,8 @@
     <!-- Vorschlag (Owner Variante A 2026-12-04): die eine Box, während ein Tag / eine Route mit fehlenden Karten vorbereitet wird -->
     <string name="wait_title_day">Tag %1$d wird vorbereitet</string>
     <string name="wait_step_route">Route berechnen</string>
+    <!-- Chriss 2026-12-05: die Box hat genau zwei Schritte – Karte laden · Route berechnen -->
+    <string name="wait_step_load_map">Karte laden</string>
     <string name="wait_left_seconds">noch etwa %1$d Sekunden</string>
     <string name="wait_left_minute">noch etwa 1 Minute</string>
     <string name="wait_left_minutes">noch etwa %1$d Minuten</string>
