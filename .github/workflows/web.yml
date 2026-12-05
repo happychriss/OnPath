@@ -4,6 +4,8 @@
 # that touches the planner or the app code it compiles; nothing here touches the app build. The planner goes online
 # only on purpose – with an app release (release.yml calls this file with deploy) or Actions → Web planner → Run
 # workflow → deploy – so phone and browser always come from the same commit.
+# Every deploy goes to the test planner; production (prepared, not active) only by hand: Run workflow → deploy +
+# environment production (job deploy-production, web-planner.md §9 "Planner production").
 #
 # Layout (web-planner.md §9 "CI"): build (engine + page, uploaded as artifact "web-build") ∥ jvm (the app's tests of
 # the shared files, JVM routes, Wasm = JVM checks, browser compare, host tests) ∥ smokes (5 machines, browser smokes
@@ -59,9 +61,14 @@ on:
         type: boolean
         default: false
       quick:
-        description: "Deploy right after the build – the checks keep running (owner 2026-11-06, test phase)"
+        description: "Deploy right after the build – the checks keep running (owner 2026-11-06, test phase; test only)"
         type: boolean
         default: false
+      environment:
+        description: "Where to deploy – production is prepared, not active (owner 2026-12-05: by hand at the Play launch)"
+        type: choice
+        options: [test, production]
+        default: test
   # called by cloudflare-setup.yml after the one-time setup (a dispatch needs the file on main; a call does not)
   workflow_call:
     inputs:
@@ -71,6 +78,7 @@ on:
       quick: # release.yml leaves it off: a release deploys only after every check is green
         type: boolean
         default: false
+      # deliberately no "environment" input here: a call (release.yml, cloudflare-setup.yml) always deploys test
 
 # actions: read = jvm / smokes ask the API whether this run's build job is done (cloudflare-setup.yml grants the same)
 permissions:
@@ -79,7 +87,7 @@ permissions:
 
 # a deploy run is never cancelled by a later push; plain check runs of the same ref replace each other
 concurrency:
-  group: web-planner-${{ github.ref }}-${{ inputs.deploy && 'deploy' || 'check' }}
+  group: web-planner-${{ github.ref }}-${{ inputs.deploy && format('deploy-{0}', inputs.environment || 'test') || 'check' }}
   cancel-in-progress: ${{ !inputs.deploy }}
 
 jobs:
@@ -507,14 +515,16 @@ jobs:
   # The deploy steps live in .github/actions/deploy-planner (one copy for both jobs below).
   deploy:
     needs: [web-build, jvm, smokes]
-    # one branch (owner 2026-11-06): no deploy on a plain push to main – only on purpose (release.yml / dispatch)
-    if: inputs.deploy && !inputs.quick
+    # one branch (owner 2026-11-06): no deploy on a plain push to main – only on purpose (release.yml / dispatch).
+    # Always test: a call has no environment input (empty), a dispatch only reaches production through deploy-production.
+    if: inputs.deploy && !inputs.quick && inputs.environment != 'production'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/deploy-planner
         with:
+          environment: test
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
@@ -527,18 +537,47 @@ jobs:
   # right after the build; jvm and the smokes keep running in the same run – a red one is fixed and deployed again.
   deploy-quick:
     needs: [web-build]
-    if: inputs.deploy && inputs.quick
+    if: inputs.deploy && inputs.quick && inputs.environment != 'production'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/deploy-planner
         with:
+          environment: test
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
           sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
+          access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
+  # Production planner – prepared, not active (owner 2026-12-05; web-planner.md §9 "Planner production"). Only by hand:
+  # Actions → Web planner → Run workflow → deploy + environment "production" (quick does not apply – every check first).
+  # Never on a push, a pull request or a call (release.yml / cloudflare-setup.yml: their runs have no such input – and
+  # github.event_name is the caller's, so both conditions are checked). The GitHub environment "production" (required
+  # reviewer, maps-deploy.yml) asks for the owner's approval before the job starts. The production values are read only
+  # here; the action stops before wrangler when PLANNER_HOST_PRODUCTION, SYNC_D1_ID_PRODUCTION or the secret
+  # ONPATH_MAP_KEY_PRODUCTION is missing, or when the production host is still the test planner's.
+  deploy-production:
+    needs: [web-build, jvm, smokes]
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && inputs.environment == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production # no url: an unset host must reach the action's clear message, not an invalid-url error
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/deploy-planner
+        with:
+          environment: production
+          requested-environment: ${{ inputs.environment }}
+          cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
+          cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          host: ${{ vars.PLANNER_HOST_PRODUCTION }}
+          test-host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          sync-d1: ${{ vars.SYNC_D1_ID_PRODUCTION }}
+          map-key: ${{ secrets.ONPATH_MAP_KEY_PRODUCTION }}
           access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           access-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
 

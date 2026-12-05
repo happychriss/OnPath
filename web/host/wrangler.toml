@@ -101,3 +101,80 @@ MAPS_QUOTA_GLOBAL_DAY = "200"
 SYNC_NEW_PER_IP_DAY = "50"
 # New live tours (boxes) per IP per day (src/live.js, same daily salted hash). Code default 10; the test site allows more.
 LIVE_NEW_PER_IP_DAY = "30"
+
+# ------------------------------------------------------------------------------------------------ production
+# Prepared, not active (cloud, owner 2026-12-05): production gets plan.onpath.earth only at the Play launch – then the
+# test planner moves to plan-test.onpath.earth (PLANNER_HOST_TEST). No sync / live data is migrated (a fresh D1
+# database); limits and quotas as test. Deployed only by hand: web.yml → Run workflow → deploy + environment
+# "production", and only when PLANNER_HOST_PRODUCTION, SYNC_D1_ID_PRODUCTION and the secret ONPATH_MAP_KEY_PRODUCTION
+# exist (.github/actions/deploy-planner checks them before wrangler runs). Steps: web-planner.md §9 "Planner production".
+[env.production]
+name = "onpath-planner-production"
+workers_dev = false
+preview_urls = false
+routes = [{ pattern = "__PLANNER_HOST_PRODUCTION__", custom_domain = true }]
+
+[[env.production.r2_buckets]]
+binding = "MAPS"
+bucket_name = "onpath-maps-production"
+jurisdiction = "eu"
+
+# create once with `wrangler d1 create onpath-sync-production --jurisdiction eu`; its id → variable SYNC_D1_ID_PRODUCTION
+[[env.production.d1_databases]]
+binding = "SYNC"
+database_name = "onpath-sync-production"
+database_id = "__SYNC_D1_ID_PRODUCTION__"
+migrations_dir = "migrations"
+
+# Rate-limit namespace ids are per account and must not be shared with test (7301–7306) or the doorman (7311/7312):
+# production uses 7321–7326, in the same order as test.
+[[env.production.ratelimits]]
+name = "SYNC_RATE"
+namespace_id = "7321"
+simple = { limit = 300, period = 60 } # as test
+
+[env.production.triggers]
+crons = ["17 3 * * *", "47 * * * *"]
+
+[[env.production.ratelimits]]
+name = "LIVE_RATE"
+namespace_id = "7326"
+simple = { limit = 120, period = 60 }
+
+# build requests go to the production doorman (tools/cloud/worker/wrangler.toml [env.production]); the app key is the
+# secret MAP_KEY, put from the repository secret ONPATH_MAP_KEY_PRODUCTION by the deploy step
+[[env.production.services]]
+binding = "DOORMAN"
+service = "onpath-doorman-production"
+
+[[env.production.ratelimits]]
+name = "MAPS_RATE"
+namespace_id = "7322"
+simple = { limit = 20, period = 60 }
+
+[[env.production.ratelimits]]
+name = "MAPS_RATE_ALL"
+namespace_id = "7323"
+simple = { limit = 120, period = 60 }
+
+[[env.production.ratelimits]]
+name = "DATA_RATE"
+namespace_id = "7324"
+simple = { limit = 2400, period = 60 }
+
+[[env.production.ratelimits]]
+name = "SEGMENTS_RATE"
+namespace_id = "7325"
+simple = { limit = 30, period = 60 }
+
+[env.production.vars]
+# "off" until the launch day (owner 2026-12-05) – "on" is the one switch for search engines (see env.test)
+INDEXING = "off"
+# quotas as test (owner 2026-12-05)
+MAPS_QUOTA_BROWSER_DAY = "15"
+MAPS_QUOTA_BROWSER_MONTH = "60"
+MAPS_QUOTA_IP_DAY = "40"
+MAPS_QUOTA_GLOBAL_DAY = "200"
+# production: decide at launch (test value for now)
+SYNC_NEW_PER_IP_DAY = "50"
+LIVE_NEW_PER_IP_DAY = "30"

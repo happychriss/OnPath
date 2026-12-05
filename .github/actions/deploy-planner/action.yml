@@ -1,11 +1,20 @@
-# Deploy the planner host (test) from this run's web-build artifact – used by web.yml's deploy and deploy-quick jobs.
-# The job checks out the repo first (this action is local). Secrets come in as inputs (a composite action cannot read them).
+# Deploy the planner host from this run's web-build artifact – used by web.yml's deploy, deploy-quick and
+# deploy-production jobs. The job checks out the repo first (this action is local). Secrets come in as inputs (a
+# composite action cannot read them).
+# environment: "test" (default – every push / release / plain dispatch) or "production" (prepared, not active – owner
+# 2026-12-05: only by hand at the Play launch, web-planner.md §9 "Planner production"). Production runs only when the
+# caller passes environment AND requested-environment = production (the latter = the dispatch input, which a release
+# or a workflow_call cannot set) and host, sync-d1, map-key and test-host are all given; otherwise it stops before
+# wrangler runs.
 name: Deploy the planner
-description: plan.onpath.earth (test) from the web-build artifact – wrangler deploy, map key, optional live smoke
+description: The planner host (test, or production by hand) from the web-build artifact – wrangler deploy, map key, optional live smoke
 inputs:
+  environment: { required: false, default: test } # test | production
+  requested-environment: { required: false, default: "" } # web.yml: the workflow_dispatch input, empty otherwise
   cloudflare-token: { required: false, default: "" }
   cloudflare-account: { required: false, default: "" }
-  host: { required: false, default: plan.onpath.earth }
+  host: { required: false, default: "" }
+  test-host: { required: false, default: "" } # production only: the test planner's host – must differ from host
   sync-d1: { required: false, default: "" }
   map-key: { required: false, default: "" }
   access-id: { required: false, default: "" }
@@ -22,28 +31,57 @@ runs:
         name: web-build
         path: web
 
-    - name: Deploy the planner host (test)
+    - name: Deploy the planner host (${{ inputs.environment }})
       shell: bash
       working-directory: web/host
       env:
         CLOUDFLARE_API_TOKEN: ${{ inputs.cloudflare-token }}
         CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare-account }}
+        ENV_NAME: ${{ inputs.environment }}
+        REQUESTED: ${{ inputs.requested-environment }}
         HOST: ${{ inputs.host }}
+        TEST_HOST: ${{ inputs.test-host }}
         SYNC_D1: ${{ inputs.sync-d1 }}
+        MAP_KEY: ${{ inputs.map-key }}
       run: |
+        # every check before the first wrangler call: a missing value never leaves a half deploy
+        case "$ENV_NAME" in
+          test) ;;
+          production)
+            if [ "$REQUESTED" != "production" ]; then
+              echo "::error::production deploy refused – only by hand: Actions → Web planner → Run workflow → deploy + environment production (owner 2026-12-05)"; exit 1
+            fi
+            missing=""
+            [ -n "$HOST" ] || missing="$missing variable PLANNER_HOST_PRODUCTION,"
+            [ -n "$SYNC_D1" ] || missing="$missing variable SYNC_D1_ID_PRODUCTION,"
+            [ -n "$MAP_KEY" ] || missing="$missing secret ONPATH_MAP_KEY_PRODUCTION,"
+            if [ -n "$missing" ]; then
+              echo "::error::production deploy stopped, nothing deployed – missing:${missing%,} (web-planner.md §9 \"Planner production\")"; exit 1
+            fi
+            if [ -z "$TEST_HOST" ] || [ "$HOST" = "$TEST_HOST" ]; then
+              echo "::error::production deploy stopped – PLANNER_HOST_PRODUCTION ($HOST) is still the test planner's host; move test first (PLANNER_HOST_TEST = plan-test.onpath.earth, deploy test)"; exit 1
+            fi
+            ;;
+          *) echo "::error::unknown planner environment \"$ENV_NAME\" (test | production)"; exit 1 ;;
+        esac
         if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
           echo "::error::CLOUDFLARE_PLANNER_TOKEN / CLOUDFLARE_ACCOUNT_ID missing – see web-planner.md §9, web-sync.md §10"; exit 1
         fi
+        [ -n "$HOST" ] || { echo "::error::no planner host given"; exit 1; }
         [ -s ../app/dist/index.html ] || { echo "::error::no built page in web/app/dist"; exit 1; }
-        if [ -z "$SYNC_D1" ]; then # no variable: find the database by its name (cloudflare-setup.yml creates it)
+        if [ -z "$SYNC_D1" ]; then # test only (production checked above): find the database by its name (cloudflare-setup.yml creates it)
           SYNC_D1=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?name=onpath-sync-test" \
             | jq -r '[.result[]? | select(.name == "onpath-sync-test")][0].uuid // empty')
           [ -n "$SYNC_D1" ] || { echo "::error::D1 database onpath-sync-test not found – run the Cloudflare setup workflow first"; exit 1; }
         fi
-        sed -i "s/__PLANNER_HOST_TEST__/$HOST/; s/__SYNC_D1_ID_TEST__/$SYNC_D1/" wrangler.toml
-        npx --yes wrangler@4.141.0 d1 migrations apply onpath-sync-test --env test --remote
-        npx --yes wrangler@4.141.0 deploy --env test
+        if [ "$ENV_NAME" = production ]; then
+          sed -i "s/__PLANNER_HOST_PRODUCTION__/$HOST/; s/__SYNC_D1_ID_PRODUCTION__/$SYNC_D1/" wrangler.toml
+        else
+          sed -i "s/__PLANNER_HOST_TEST__/$HOST/; s/__SYNC_D1_ID_TEST__/$SYNC_D1/" wrangler.toml
+        fi
+        npx --yes wrangler@4.141.0 d1 migrations apply "onpath-sync-$ENV_NAME" --env "$ENV_NAME" --remote
+        npx --yes wrangler@4.141.0 deploy --env "$ENV_NAME"
 
     # Map areas on demand (web-planner.md §17): the host adds the doorman's app key to the two build calls, so the
     # browser never holds it. Owner step, once: repository secret ONPATH_MAP_KEY_TEST = the newest entry of the
@@ -56,12 +94,13 @@ runs:
         CLOUDFLARE_API_TOKEN: ${{ inputs.cloudflare-token }}
         CLOUDFLARE_ACCOUNT_ID: ${{ inputs.cloudflare-account }}
         MAP_KEY: ${{ inputs.map-key }}
+        ENV_NAME: ${{ inputs.environment }}
       run: |
-        if [ -z "$MAP_KEY" ]; then
+        if [ -z "$MAP_KEY" ]; then # test only – production stopped in the step above without it
           echo "::notice::ONPATH_MAP_KEY_TEST not set – map areas cannot be requested from the web yet (web-planner.md §9, owner step 5)"; exit 0
         fi
-        printf '%s' "$MAP_KEY" | npx --yes wrangler@4.141.0 secret put MAP_KEY --env test >/dev/null
-        echo "MAP_KEY set on the planner host"
+        printf '%s' "$MAP_KEY" | npx --yes wrangler@4.141.0 secret put MAP_KEY --env "$ENV_NAME" >/dev/null
+        echo "MAP_KEY set on the planner host ($ENV_NAME)"
 
     # Live check after the deploy (web-planner.md §9, owner step 6 – optional): only when the Cloudflare Access service
     # token exists (repository secrets CF_ACCESS_CLIENT_ID / CF_ACCESS_CLIENT_SECRET, policy "Service Auth" on the
