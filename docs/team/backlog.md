@@ -79,11 +79,11 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [anzeigen] **free – done** 2026-11-27 ~23:15: stage 2 multi-day days on main 13e6eb4b7 (schema 11, TourDbMigrationTest green on GitHub), stage 2b activity picker on main bec36c639 (checked on the Pixel 7). Waiting for new tasks.
 - [umbau] **free – done** 2026-11-26 ~22:30: detour writers + planner part on main 642904377; on main: full E2E 114/0, Web planner green (2 stale tests fixed d377e4846), SameRouteTest verify 112/112 + full 108/108. Nits for the laptop in the umbau handoff.
 - [tracking] **free – stopped** 2026-11-26 ~21:10. Open: name-dialog blocker, viewer wishes – handoff `docs/team/handoffs/handoff-tracking-2026-11-20.md` top.
-- [donald] **free – stopped** 2026-11-26 ~21:00: 0.18.11 NOT released (owner: the Daumen-Karte rebuild first, a fresh donald). On main today: position dot B + points over the dot in Plan 162e66f13, viewer start view 8f418ca96, pairing steps f63af904c → `handoffs/handoff-donald-2026-11-24.md` top.
 - [aufräumen] **free – stopped** 2026-11-25 ~23:15 (shutdown). Hard-case audit's flows complete; open: Playwright PR waits for the token (Waiting for the owner) → [handoff](handoffs/handoff-aufraeumen-2026-11-25.md)
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **[donald] Monkey: scroll-capture crash + address DB leak** → [detail](items/2026-12-06-monkey-scroll-capture-crash-and-address-db-leak.md)
 - [ ] **[donald, later] E2E: mixed list runs Newcomer keyless** → [detail](items/2026-12-05-newcomer-e2e-mixed-list-runs-keyless.md)
 - [ ] **[donald] Internal updates: drop rule (b)** → [detail](items/2026-12-05-internal-updates-rule-b-marks-the-tag-at-the-tap.md)
 - [ ] **[ask Chriss after 0.18.19] After Clear, one shared point relinks the old route** → [detail](items/2026-12-05-after-clear-one-shared-point-relinks-the-old-route.md)
@@ -162,7 +162,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Round-trip cards: „⌄ mehr“ stays open while…** → [detail](items/2026-11-29-round-trip-cards-mehr-stays-open-while-s.md)
 - **[donald] App: a multi-day trip is guided one day at a time – start/end rule, ✓ on arrival, whole-trip planning out of the app (owner 2026-11-28 „kristallklar“, after 0.18.12)…** → [detail](items/2026-11-28-app-multiday-one-day.md)
 - ~~[donald] Parity: multi-day panel like the planner~~… → [detail](items/2026-11-28-dropped.md)
-- ~~[donald] Parity: „Berechnen“~~ – **done** → [detail](items/2026-11-27-done.md)
 - **[laptop] Planner: route type as a segment row (variant A) + multi-day day table and day view (owner 2026-11-27)…** → [detail](items/2026-11-27-planner-route-type-and-day-table.md)
 - **[donald] App: multi-day day table like the planner…** → [detail](items/2026-11-27-app-multi-day-day-table-like-the-planner.md)
 - **[donald] Shorter phone setup: first start asks only location; notifications + battery at the first tour; brand / saver hints only where affected (owner 2026-11-26)…** → [detail](items/2026-11-26-shorter-phone-setup.md)
