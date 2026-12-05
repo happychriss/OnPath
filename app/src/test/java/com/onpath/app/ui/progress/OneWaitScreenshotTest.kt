@@ -53,7 +53,7 @@ abstract class OneWaitShots(private val locale: Locale, fontScale: Float) {
         w.next(OneWait.In(route = route, day = 1), 3_000)
     }
 
-    /** 1 of 4 areas still built by the server, past its time (captain 2026-12-05): the build notice and „dauert etwas länger…“ as in the map window. */
+    /** 1 of 4 areas still built by the server, past its time: a day shows the build window as everywhere (Chriss 2026-12-05 16:51). */
     @Test fun dayBuildingLate() = shot { w ->
         val m = maps.copy(regions = 4, regionsDone = 3, building = true, buildingAreas = 1, buildEtaS = 540, late = true)
         w.next(OneWait.In(map = m, day = 1), 0); w.next(OneWait.In(map = m, day = 1), 1_000)

@@ -90,9 +90,11 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [ ] **Clean-up after the day window's build text** (donald 05.12.): `maps_build_areas_eta`, `maps_build_areas_few` and `MapLoadUi.buildNoteOf` no longer show anywhere (buildNote only tests newBuild). Remove only on the captain's go; `maps_here_ask_detail` stays (BackgroundDownloads.kt).
-- [ ] **Move a night along its route, stage 1 leftovers** (donald 05.12., `feat/move-night-no-routing`): the marker snaps only on release, not while dragging; after a reload the drag is routed again (moveCut reads the session's leg memory only); detour points on the stretch are routed. Shared code touched: `core/…/LegSplit.kt` (join, moveCut; the app does not call them).
-- [ ] **Map server: the stock run may replace an extract while a build reads it over gcsfuse** (HP 05.12., `job_build.py` stock; the same already happens with an extract older than 30 days): not checked what the reading build sees → HP checks.
+- [ ] **Map server limits in the window** (donald 05.12., `fix/doorman-says-why-it-waits`): the status now carries `wait` hour/day/off + retry_at, nothing shown yet → owner's wording, asked one by one (hour first). Also: the 429 `rate` text „in 1 Minute geht es weiter“ is true only for the first 429 (app waits 2/5/10 min after, planner 120/300 s; api.js:167).
+- [ ] **Planner: header total and day table total differ** → [detail](items/2026-12-05-planner-header-total-and-day-table-total.md)
+- [ ] **Clean-up after the day window's build text** → [detail](items/2026-12-05-clean-up-after-the-day-window-s-build-te.md)
+- [ ] **Move a night along its route, stage 1 leftovers** → [detail](items/2026-12-05-move-a-night-along-its-route-stage-1-lef.md)
+- [ ] **Map server: the stock run may replace an extract…** → [detail](items/2026-12-05-map-server-the-stock-run-may-replace-an.md)
 - [ ] **Planner: the monthly limit per browser says…** → [detail](items/2026-12-05-planner-the-monthly-limit-per-browser-sa.md)
 - **Paused wait window still says "wird vorbereitet" and…** → [detail](items/2026-12-05-paused-wait-window-still-says-wird-vorbe.md)
 - **Planner says nothing when the daily map quota is…** → [detail](items/2026-12-05-planner-says-nothing-when-the-daily-map.md)
