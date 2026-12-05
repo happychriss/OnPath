@@ -196,9 +196,10 @@ class OneWait {
         }
         val mapWin = map?.window
         return WaitWindowUi(WaitSign.MAP, title, pct, if (built) emptyList() else steps, line, paused = map?.paused == true,
-            // the map window's sentences as they are: the rest in the background, then the build notice (server builds an area)
+            // the map window's sentences: the rest in the background, then – the server builds an area – its build text (a day too)
             note = if (built) map?.buildText else
-                listOfNotNull(if (multiDay) MapLoadUi.MULTIDAY_TEXT else null, map?.buildNote).joinToString(" ").ifEmpty { null },
+                listOfNotNull(if (multiDay) MapLoadUi.MULTIDAY_TEXT else null, if (map?.newBuild == true) map.buildText else map?.buildNote)
+                    .joinToString(" ").ifEmpty { null },
             count = map?.count?.takeIf { !allDone && !built }, hint = mapWin?.hint, mobileLine = mapWin?.mobileLine)
     }
 
