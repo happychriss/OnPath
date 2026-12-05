@@ -101,10 +101,15 @@ object MapGestures {
      * ([FromMe.use]: a fresh GPS fix, or a fresh approximate Wi-Fi position – owner 2026-12-04). An old or very coarse
      * fix is not used: the route would start in the wrong place.
      */
-    fun fromMeBlocked(status: GpsStatus, fix: FromMe.Fix?): String? = when (status) {
+    fun fromMeBlocked(status: GpsStatus, fix: FromMe.Fix?): String? = blockedLine(status, FromMe.use(status, fix) != null)
+
+    /** The same line for the start [FromMe.start] gave (the app: the published fix and the tracker's planApprox). */
+    fun fromMeBlockedAt(status: GpsStatus, start: FromMe.Start?): String? = blockedLine(status, start != null)
+
+    private fun blockedLine(status: GpsStatus, usable: Boolean): String? = when (status) {
         GpsStatus.NO_PERMISSION -> Txt.s(Res.string.plan_no_location_permission)
         GpsStatus.OFF -> Txt.s(Res.string.plan_location_off)
-        else -> if (FromMe.use(status, fix) != null) null else Txt.s(Res.string.plan_searching_gps)
+        else -> if (usable) null else Txt.s(Res.string.plan_searching_gps)
     }
 
     /**

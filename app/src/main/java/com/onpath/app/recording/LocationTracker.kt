@@ -17,6 +17,8 @@ import com.onpath.app.debug.Problems
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import com.onpath.app.navigation.Provisional
+import com.onpath.app.domain.FromMe
+import com.onpath.app.routing.GeoPoint
 import android.location.LocationRequest
 import android.os.Bundle
 
@@ -47,6 +49,13 @@ class LocationTracker(context: Context, private var gpsIntervalMs: Long = 1000L,
     private var lastNetElapsed = 0L
     private var lastNetAccuracy = 0f
     var onFix: ((Location) -> Unit)? = null
+    /**
+     * A Wi-Fi / fused fix the dot and the track did NOT take ([FromMe.Route.PLAN_ONLY]: GPS was seen, e.g. indoors after
+     * the door) – only for „Als Ziel“ from my position ([FromMe.start], owner 2026-12-04 „mit WLAN-Position planen“).
+     * Never [publish]ed, never to [onFix]; every published fix replaces it; it ages out by [FromMe.MAX_AGE_MS] in [FromMe.start].
+     */
+    var planApprox: Location? = null
+        private set
 
     private val gpsListener = object : LocationListener {
         override fun onLocationChanged(loc: Location) {
@@ -65,9 +74,10 @@ class LocationTracker(context: Context, private var gpsIntervalMs: Long = 1000L,
     private fun onNetworkLikeFix(loc: Location) {
         if (!DemoLocation.takesRealFix()) return
         val now = SystemClock.elapsedRealtime()
-        if (useNetworkFix(lastGpsElapsed, now, loc.hasAccuracy(), loc.accuracy, lastGpsAccuracy)) {
-            lastNetElapsed = now; lastNetAccuracy = loc.accuracy
-            publish(loc)
+        when (FromMe.network(lastGpsElapsed, now, loc.hasAccuracy(), loc.accuracy, lastGpsAccuracy)) {
+            FromMe.Route.PUBLISH -> { lastNetElapsed = now; lastNetAccuracy = loc.accuracy; publish(loc) }
+            FromMe.Route.PLAN_ONLY -> planApprox = loc // a plan start only: never the dot, never the track
+            FromMe.Route.DROP -> Unit
         }
     }
     private val netListener = object : LocationListener {
@@ -99,7 +109,7 @@ class LocationTracker(context: Context, private var gpsIntervalMs: Long = 1000L,
             publish(loc)
         }
         override fun onDemoEnd() {
-            lastGpsElapsed = 0L; lastGpsAccuracy = 0f; lastNetElapsed = 0L
+            lastGpsElapsed = 0L; lastGpsAccuracy = 0f; lastNetElapsed = 0L; planApprox = null
             _location.value = if (hasPermission()) lastKnownReal() else null
             _enabled.value = isEnabled()
         }
@@ -113,6 +123,7 @@ class LocationTracker(context: Context, private var gpsIntervalMs: Long = 1000L,
     ).maxByOrNull { it.elapsedRealtimeNanos }
 
     private fun publish(loc: Location) {
+        planApprox = null // a real fix: the plan starts from it (or from a newer plan-only fix)
         _location.value = loc
         onFix?.invoke(loc)
     }
@@ -274,6 +285,9 @@ class LocationTracker(context: Context, private var gpsIntervalMs: Long = 1000L,
         }
     }
 
+    /** Where „Als Ziel“ from my position starts now ([FromMe.start]: the dot's fix, else [planApprox]); null = none usable. */
+    fun fromMeStart(): FromMe.Start? = FromMe.start(status(), seen(_location.value), seen(planApprox))
+
     /** Status shown in the GPS chip. */
     fun status(): GpsStatus {
         if (!hasPermission()) return GpsStatus.NO_PERMISSION
@@ -294,10 +308,10 @@ class LocationTracker(context: Context, private var gpsIntervalMs: Long = 1000L,
         fun ageSeconds(loc: Location): Long =
             (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000_000L
 
-        /** The tracker's fix as „Als Ziel“ from my position judges it ([com.onpath.app.domain.FromMe.use]); null = no fix. */
-        fun fromMeFix(loc: Location?): com.onpath.app.domain.FromMe.Fix? = loc?.let {
-            com.onpath.app.domain.FromMe.Fix(it.provider, it.hasAccuracy(), it.accuracy,
-                ((SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos) / 1_000_000L).coerceAtLeast(0L))
+        /** A tracker fix as „Als Ziel“ from my position judges it ([FromMe.start]); null = no fix. */
+        fun seen(loc: Location?): FromMe.Seen? = loc?.let {
+            FromMe.Seen(GeoPoint(it.latitude, it.longitude), FromMe.Fix(it.provider, it.hasAccuracy(), it.accuracy,
+                ((SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos) / 1_000_000L).coerceAtLeast(0L)))
         }
     }
 }

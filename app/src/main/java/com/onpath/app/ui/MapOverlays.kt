@@ -108,7 +108,7 @@ fun MapOverlayHost(
     val startHere = MapGestures.offersStartHere(touring = vm.recState.collectAsState().value != null)
     vm.placeAdd.firstPointMenu?.let { p ->
         Anchored(c, p, cameraTick, topPx, bottomPx, onGone = { com.onpath.app.debug.Problems.trace("plan", "First-point menu closed: held spot left the visible map (onGone)"); vm.placeAdd.firstPointMenu = null }) {
-            FirstPointMenu(MapGestures.fromMeBlocked(gps, com.onpath.app.recording.LocationTracker.fromMeFix(vm.tracker.location.value)),
+            FirstPointMenu(MapGestures.fromMeBlockedAt(gps, vm.tracker.fromMeStart()),
                 onStartHere = { vm.placeAdd.startHere(p) }, onFromMe = { vm.placeAdd.routeFromMyLocation(p) }, startHere = startHere,
                 onRoundTrip = if (vm.suggest.on) { { vm.placeMenus.closeMapOverlays("round trip from here"); vm.suggest.open(p, vm.planRoute.activity, vm.planRoute.sac) } } else null)
         }

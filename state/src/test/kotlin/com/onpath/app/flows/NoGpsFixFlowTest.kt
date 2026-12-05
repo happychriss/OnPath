@@ -53,10 +53,11 @@ import org.junit.Test
  *
  * Real: the first-point menu's decision ([MapGestures.decide], [MapGestures.fromMeBlocked], [MapGestures.offersStartHere] –
  * what the menu row shows: enabled, or disabled with that line under it), the add itself ([PlaceAddSlice] on a real
- * [PlanEditSlice] / [PlanRunSlice] / [PlanDocument]), the network-fix rule of the tracker ([useNetworkFix]) and the planner on
+ * [PlanEditSlice] / [PlanRunSlice] / [PlanDocument]), the network-fix rule of the tracker ([FromMe.network] over [useNetworkFix]) and the planner on
  * the real-life router ([RealLife]). Stand-in: the Android tracker's GPS status (LocationTracker.status, :app): no position or a
  * position older than 20 s → SEARCHING, worse than ±25 m → WEAK, else GOOD; the map polls it every second (MapScreen), so the
- * open menu reads the status of the moment. The tracker's position ([Phone.shown]) is what `gpsPoint()` hands the add.
+ * open menu reads the status of the moment. The start the menu and the add use is the tracker's one call
+ * (LocationTracker.fromMeStart = [FromMe.start] over the published fix [Phone.shown] and the plan-only fix [Phone.planApprox]).
  * Made-up coordinates near Düsseldorf, none of the owner's places.
  */
 class NoGpsFixFlowTest {
@@ -81,20 +82,29 @@ class NoGpsFixFlowTest {
 
         inner class Shown(val p: GeoPoint, val accuracyM: Float, val atMs: Long, val provider: String)
 
-        /** What the app hands the menu (LocationTracker.fromMeFix, :app): the tracker's position as [FromMe.Fix]. */
-        fun fix(): FromMe.Fix? = shown?.let { FromMe.Fix(it.provider, true, it.accuracyM, clock.now - it.atMs) }
+        /** A Wi-Fi fix the tracker did not show (LocationTracker.planApprox): a plan start only, never the dot. */
+        var planApprox: Shown? = null
 
-        /** The network gives a position near [p] ([NetworkOnlyLocation]); the tracker takes it by its rule ([useNetworkFix]). */
+        private fun seen(s: Shown?) = s?.let { FromMe.Seen(it.p, FromMe.Fix(it.provider, true, it.accuracyM, clock.now - it.atMs)) }
+
+        /** The app's one call for menu and add (LocationTracker.fromMeStart, :app). */
+        fun start(): FromMe.Start? = FromMe.start(status(), seen(shown), seen(planApprox))
+
+        /** The network gives a position near [p] ([NetworkOnlyLocation]); the tracker routes it by its rule ([FromMe.network]). */
         fun network(p: GeoPoint, accuracyM: Float = 200f) {
             val f = life.location.at(p.lat, p.lon, accuracyM)
             check(!life.location.gpsFix)
-            if (useNetworkFix(lastGpsMs, clock.now, true, f.accuracyM, lastGpsAcc)) shown = Shown(p, f.accuracyM, f.atMs, "network")
+            when (FromMe.network(lastGpsMs, clock.now, true, f.accuracyM, lastGpsAcc)) {
+                FromMe.Route.PUBLISH -> { shown = Shown(p, f.accuracyM, f.atMs, "network"); planApprox = null }
+                FromMe.Route.PLAN_ONLY -> planApprox = Shown(p, f.accuracyM, f.atMs, "network")
+                FromMe.Route.DROP -> Unit
+            }
         }
 
         /** A GPS fix (outdoors, before he went in). */
         fun gps(p: GeoPoint, accuracyM: Float = 8f) {
             lastGpsMs = clock.now; lastGpsAcc = accuracyM
-            shown = Shown(p, accuracyM, clock.now, "gps")
+            shown = Shown(p, accuracyM, clock.now, "gps"); planApprox = null
         }
 
         /** Stand-in for LocationTracker.status (:app). */
@@ -176,8 +186,8 @@ class NoGpsFixFlowTest {
                 override fun tourPassed(plan: List<GeoPoint>): Set<Int> = emptySet()
                 override fun followLine(): List<GeoPoint>? = null
                 override fun wayThereFrom(): GeoPoint? = null
-                // the view model: tracker.location.value – the tracker's position, whatever its age
-                override fun gpsPoint(): GeoPoint? = shown?.p
+                // the view model: tracker.fromMeStart() – the menus' rule
+                override fun fromMeStart(): FromMe.Start? = start()
                 override fun searchMark(): Place? = null
                 override fun takePin(lat: Double, lon: Double): Place? = null
                 override fun isCandidate(poi: Poi): Boolean = false
@@ -195,13 +205,13 @@ class NoGpsFixFlowTest {
         inner class FirstMenu(val goalLine: String?, val startShown: Boolean) {
             val goalEnabled get() = goalLine == null
             override fun toString() = "„Als Ziel“ ${if (goalEnabled) "enabled" else "disabled: „$goalLine“"}, „Als Start“ ${if (startShown) "shown" else "not shown"}" +
-                " (status ${status()}, position ${shown?.let { "±${it.accuracyM.toInt()} m, ${(clock.now - it.atMs) / 1000} s old" } ?: "none"})"
+                " (status ${status()}, position ${shown?.let { "±${it.accuracyM.toInt()} m, ${(clock.now - it.atMs) / 1000} s old" } ?: "none"}${planApprox?.let { ", plan-only Wi-Fi ±${it.accuracyM.toInt()} m, ${(clock.now - it.atMs) / 1000} s old" } ?: ""})"
         }
 
         /** The menu of the moment, while it is open (the map reads the status every second). */
         fun menu(): FirstMenu {
             assertNotNull("the first-point menu is open", add.firstPointMenu)
-            return FirstMenu(MapGestures.fromMeBlocked(status(), fix()), MapGestures.offersStartHere(touring = false))
+            return FirstMenu(MapGestures.fromMeBlockedAt(status(), start()), MapGestures.offersStartHere(touring = false))
         }
 
         /** He holds the empty map at [p]: what the gesture decides, then the menu opens. */
@@ -340,5 +350,35 @@ class NoGpsFixFlowTest {
         val m = phone.menu()
         if (m.goalEnabled) { phone.tapGoal(m); assertRoute(phone, home, goal, "„Als Ziel“ with a cell position") }
         else assertTrue("a disabled „Als Ziel“ says why and has „Als Start“: $m", !m.goalLine.isNullOrBlank() && m.startShown)
+    }
+
+    /**
+     * The menu and the place card decide by the same rule (LocationTracker.fromMeStart): where the menu's „Als Ziel“ is
+     * enabled, the card's „Als Ziel“ routes from the same start; where it is grey, the card adds only the goal – never a
+     * route from an old or coarse position (a Wi-Fi fix that aged out, a cell guess).
+     */
+    @Test fun theMenuAndThePlaceCardDecideAlike() {
+        val door = GeoPoint(home.lat + Geo.degLat(40.0), home.lon)
+        val situations: List<Pair<String, (Phone) -> Unit>> = listOf(
+            "fresh Wi-Fi" to { p -> p.network(home); p.clock.advance(3_000) },
+            "Wi-Fi between two scans" to { p -> p.network(home); p.clock.advance(25_000) },
+            "door, then Wi-Fi" to { p -> p.gps(door); repeat(4) { p.clock.advance(30_000); p.network(home) }; p.clock.advance(5_000) },
+            "door, then a Wi-Fi fix that aged out" to { p -> p.gps(door); p.clock.advance(30_000); p.network(home); p.clock.advance(130_000) },
+            "cell ±1500 m" to { p -> p.network(home, accuracyM = 1500f); p.clock.advance(2_000) },
+            "no position" to { p -> p.clock.advance(60_000) },
+        )
+        for ((what, setUp) in situations) {
+            val menuPhone = Phone().also(setUp)
+            menuPhone.hold(goal)
+            val m = menuPhone.menu()
+            val cardPhone = Phone().also(setUp)
+            cardPhone.add.addPlace(Place("p1", "Café", "cafe", goal.lat, goal.lon), AddRole.DESTINATION)
+            val routedFrom = cardPhone.plan.points.takeIf { it.size == 2 }?.first()
+            assertEquals("$what: menu $m, card plan ${cardPhone.plan.points}", m.goalEnabled, routedFrom != null)
+            if (m.goalEnabled) {
+                menuPhone.tapGoal(m)
+                assertEquals("$what: the same start", menuPhone.plan.points.first(), routedFrom)
+            }
+        }
     }
 }

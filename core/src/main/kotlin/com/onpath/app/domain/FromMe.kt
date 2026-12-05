@@ -2,6 +2,8 @@ package com.onpath.app.domain
 
 import com.onpath.app.navigation.Provisional
 import com.onpath.app.recording.GpsStatus
+import com.onpath.app.recording.useNetworkFix
+import com.onpath.app.routing.GeoPoint
 
 /**
  * „Als Ziel“ from my position (owner 2026-12-04, S10 indoors: „Ja, mit WLAN-Position planen“): which position a route
@@ -43,6 +45,46 @@ object FromMe {
         if (fix.gps) return if (status == GpsStatus.WEAK || status == GpsStatus.GOOD) Use(null) else null
         if (!fix.hasAccuracy || fix.accuracyM > APPROX_MAX_M || fix.ageMs > MAX_AGE_MS) return null
         return Use(Math.round(fix.accuracyM).coerceAtLeast(1))
+    }
+
+    /** A fix with its place: the tracker's published fix (the map's dot) or its [Route.PLAN_ONLY] fix. */
+    data class Seen(val p: GeoPoint, val fix: Fix)
+
+    /** The start „Als Ziel“ from my position uses: [p], [approxM] = ±m when it is no GPS fix (null = a GPS fix). */
+    data class Start(val p: GeoPoint, val approxM: Int?)
+
+    /**
+     * THE rule for „Als Ziel“ from my position – the first-point menu, the POI menu and the place card ask this one
+     * function (owner 2026-12-04, „mit WLAN-Position planen“): the [published] fix (the map's dot) by [use]; when it is
+     * not usable and older than [GPS_FRESH_MS] (or there is none), the tracker's [planApprox] – a Wi-Fi / fused fix the
+     * map and the track did not take ([network] → [Route.PLAN_ONLY], e.g. indoors after a GPS fix at the door) – by the
+     * same [use] limits (≤ [APPROX_MAX_M], ≤ [MAX_AGE_MS] old, so it ages out by itself). null = no usable start.
+     */
+    fun start(status: GpsStatus, published: Seen?, planApprox: Seen?): Start? {
+        if (published != null) use(status, published.fix)?.let { return Start(published.p, it.approxM) }
+        if (published != null && published.fix.ageMs <= GPS_FRESH_MS) return null
+        val a = planApprox?.takeIf { !it.fix.gps } ?: return null
+        return use(status, a.fix)?.let { Start(a.p, it.approxM) }
+    }
+
+    /** Where the tracker puts a network / fused fix ([network]). */
+    enum class Route {
+        /** The map's dot and the track's listener (LocationTracker.publish) – the old rule [useNetworkFix], unchanged. */
+        PUBLISH,
+        /** Only as a possible plan start ([start]'s planApprox): never the dot, never a track point. */
+        PLAN_ONLY,
+        DROP,
+    }
+
+    /**
+     * A network / fused fix in the tracker: shown and recorded only by the unchanged [useNetworkFix]; a fix it rejects
+     * (GPS was seen, the fix is worse than NET_MAX_ACCURACY_M or GPS is not stale yet) may still be a plan start when it
+     * is within [APPROX_MAX_M] – the border to recording: such a fix never reaches the track or the dot.
+     */
+    fun network(lastGpsElapsed: Long, nowElapsed: Long, hasAccuracy: Boolean, accuracyM: Float, lastGpsAccuracyM: Float): Route = when {
+        useNetworkFix(lastGpsElapsed, nowElapsed, hasAccuracy, accuracyM, lastGpsAccuracyM) -> Route.PUBLISH
+        hasAccuracy && accuracyM <= APPROX_MAX_M -> Route.PLAN_ONLY
+        else -> Route.DROP
     }
 
     /** [fix] is a current GPS fix: an approximate start may move to it ([moveStart]). */

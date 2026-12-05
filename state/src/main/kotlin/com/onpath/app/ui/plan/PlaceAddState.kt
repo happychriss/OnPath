@@ -64,8 +64,11 @@ interface PlaceAddPorts {
     fun followLine(): List<GeoPoint>?
     /** The position while a tour is led to this plan and never reached it (a new point on the way becomes the start), else null. */
     fun wayThereFrom(): GeoPoint?
-    /** The map's GPS fix, null without one. */
-    fun gpsPoint(): GeoPoint?
+    /**
+     * Where „Als Ziel“ from my position starts ([com.onpath.app.domain.FromMe.start] – the same rule as the menus'
+     * [com.onpath.app.domain.MapGestures.fromMeBlockedAt]), null = no usable position (then nothing routes from here).
+     */
+    fun fromMeStart(): com.onpath.app.domain.FromMe.Start?
 
     // ---- search (the found place, the names)
     /** The found place on the map (its pin). */
@@ -387,14 +390,14 @@ open class PlaceAddState(
     /** First-point menu → "Go here": start = current position, the held spot = destination. */
     fun routeFromMyLocation(p: GeoPoint) {
         firstPointMenu = null
-        val loc = host.gpsPoint() ?: return // the menu only offers this with a position
+        val loc = host.fromMeStart()?.p ?: return // the menu only offers this with a usable position
         if (waypoints.isEmpty()) planEdit.change { add(loc); add(p) } else addPoint(p)
     }
 
     /** POI menu on an empty plan → "Go here": start = position, the POI (pinned, named) = destination. */
     fun poiFromMyLocation(poi: com.onpath.app.poi.Poi) {
         host.closeMapOverlays()
-        val loc = host.gpsPoint() ?: return // the menu only offers this with a position
+        val loc = host.fromMeStart()?.p ?: return // the menu only offers this with a usable position
         if (waypoints.isNotEmpty()) { addPoiPoint(poi); return }
         val p = GeoPoint(poi.lat, poi.lon)
         host.rememberPlaceName(p, com.onpath.app.search.Place.fromPoi(poi).title())
@@ -463,7 +466,7 @@ open class PlaceAddState(
             AddRole.SMART -> addPoint(p, onPoi = true)
             AddRole.START -> planEdit.change { add(0, p) }
             AddRole.DESTINATION -> {
-                val loc = host.gpsPoint()
+                val loc = host.fromMeStart()?.p // the menus' rule: no route from an old or coarse position
                 if (waypoints.isEmpty() && loc != null) planEdit.change { add(loc); add(p) }
                 else planEdit.change { add(p) }
             }
