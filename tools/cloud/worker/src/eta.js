@@ -45,13 +45,19 @@ export async function buildStats(db, cfg, cpuNow = null) {
   const all = last(() => true).map((r) => r.build_s);
   const cached = last((r) => !r.new_source).map((r) => r.build_s);
   const fresh = last((r) => r.new_source).map((r) => r.build_s);
-  const dl = last((r) => r.download_s > 0 && r.download_mb > 0);
+  // the downloads: only the runs that fetched the extract themselves; of this machine size, or of any while it has none
+  // yet (after a switch of JOB_CPU the new size has built only areas with the extract in stock)
+  const fetched = (r) => r.download_s > 0 && r.download_mb > 0;
+  const dlOwn = results.filter(fetched);
+  const dl = (dlOwn.length ? dlOwn : rows.filter(fetched)).slice(0, cfg.etaSamples);
   const mb = dl.reduce((s, r) => s + r.download_mb, 0);
   const secs = dl.reduce((s, r) => s + r.download_s, 0);
   const rate = secs > 0 ? mb / secs : null; // MB/s
   const typicalMb = dl.length ? mb / dl.length : null;
-  // what an area of a new region really waited before its build (index, the download or the wait for another job's)
-  const waited = avg(last((r) => r.new_source && r.source_s > 0).map((r) => r.source_s));
+  // what the first area of a new region waits before its build: the downloader's index + download. Not the areas that
+  // waited on its lock – one that found the download nearly done waited 8 s and made a new country's extract ≈ 0 (M7
+  // 2026-12-05: shown 173 s, ready after 268; Kuusamo 146 vs 4.5–5 min)
+  const waited = avg(dl.filter((r) => r.source_s > 0).map((r) => r.source_s));
   const pick = (a, k, n) => kthOf(a, k, n) ?? kthOf(all, k, n) ?? cfg.avgCellS;
   return {
     buildCached: pick(cached, 1, 1),
