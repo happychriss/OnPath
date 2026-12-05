@@ -1,0 +1,3 @@
+# [donald] After rule 1 (router: user first), two leftovers
+
+- **[donald] After rule 1 (router: user first), two leftovers** (2026-12-04 night, `fix/router-user-first`): (1) the fallback background routing of a whole trip restarts a cancelled leg from zero – a 4-minute leg never ends while the user acts every few minutes (logged with a counter); proposal: after ~3 give-ways only when the phone is at rest. Rare once the browser sends day numbers + overview line. (2) the detour check and detour points (`PlanRecalcSlice.kt:179–245`) run by themselves as user requests; a new plan run stops them, a re-route of the recording service does not – measure whether they can delay it.

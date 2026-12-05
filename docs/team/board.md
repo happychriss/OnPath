@@ -367,6 +367,21 @@ change of one day on the phone touches only that day; only that day's two ends t
 ONE format (tag 10 format 2, field 12 format 2, no second tag), the phone still writes no day numbers. Build not yet
 released: waits for HP's half of the format proposal.
 
+**State 05.12. 10:25 UTC (captain):** main code = `310f9b3b5` (night state, main-thread-free, wait box two steps,
+address-refetch, smoke-races, flows-shots-b14). **Planner live on `310f9b3b5`** (HP, web.yml run 47508985194 green, deploy
+released by the owner in the HP thread; live: a 3-day trip saved, tag 10 + field 12 read, hint red). S10: the test build
+of main is built but not installed – `device.sh` refuses while a recording runs (active since 04.12. 22:25 UTC, 0 points);
+the owner is asked in the donald thread. USA run measured: `docs/team/items/2026-12-05-usa-first-trip.md` (34 min for 10
+areas; the owner asks to speed building up – captain's four ways are with him, nothing ordered). Test review (thread on
+another model): `/mnt/project-files/tests-2026-12-05/tests-auf-das-wesentliche.md`; owner 10:23: first the fakes, then flow 1,
+then deleting → ordered to HP (branch `test/real-life-fakes`, test code only). donald builds: night-place-holds, then
+day-keys on top; app side of "konnte nicht berechnet werden". The backlog was over its cap through the captain's entries
+(47 kB) and failed HP's gate once – slimmed to 37.9 kB.
+
+**State 05.12. 10:32 UTC – one build run per cell, TEST server only (owner card 10:31):** Research (Cloud Run docs): 1000 running job executions per project+region by default, 8 vCPU / 32 GiB max per task, per-second billing (min 1 min), regional total-CPU quota only visible in the console (not checked yet). Our own values are the brake (`tools/cloud/worker/wrangler.toml` env.test: CELLS_PER_EXECUTION=4, PARALLEL_BUILDS=4). Order to HP: branch `fix/one-run-per-cell`, env.test only → CELLS_PER_EXECUTION=1, PARALLEL_BUILDS=10, raise run limits; read quotas first; re-measure New York → Boston; report to captain. Prod values untouched until the owner says so. Owner 10:25: ~10 min is acceptable with a good message (wording = proposal to him, open).
+
+**State 05.12. 10:40 UTC:** (1) `fix/not-calculated-one-message` b59944e4e (donald, app side) read by the captain: fine, no release trigger. NOT merged yet: needs main (310f9b3b5) merged in + gate; owner asked (card) about the two filled buttons, then „(+1 weitere)“. Planner side (HP) still open → **no planner deploy from a main that holds this branch before HP's side is on it** (the planner would show the red sentence during the silent try). Not checked on a device: real engine failure, waiting for the router, cancel during the silent try → S10 check. (2) One run per cell: no computer has Google access, quotas not read; the trial itself is the measurement. HP pushes `fix/one-run-per-cell` 5cdc6c7db (env.test only: 1 cell/run, 10 parallel, 40/h, 120/day), rolls out via maps-deploy.yml environment=test, measures. (3) `test/real-life-fakes` rests at 8dd921f23 (fakes green, flow 1 written, not run).
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |

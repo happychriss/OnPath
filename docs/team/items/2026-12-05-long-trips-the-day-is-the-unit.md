@@ -77,6 +77,19 @@ its own line (the 200 m rule above goes when this is built). Not yet ordered as 
 - Follows: the other days' numbers and line stay valid on the phone (bind per day, not per trip). Format proposal from
   HP + donald to the captain first; nothing built yet.
 
+## Format decided (captain 05.12. 10:12 UTC, on the proposals of donald and HP) – build released on `feat/day-keys`
+1. Plan code **tag 11** + sync item **field 13** (not "format 2": the deployed planner and the S10 build would warn on every
+   read; new numbers are skipped silently, also by 0.18.19). Tag 10 / field 12 are neither written nor read from then on.
+2. One shared `PlanCode.dayKeys(code)` from the code's bytes: the day's two places (night marks and tag 9 ends), the points
+   between with anchors, activity, level, trails. Hangs on the place, not on grey / blue or an index.
+3. The phone never writes numbers; it passes on the entries whose key still exists (per day).
+4. No flag "beside the line" in the key – the key knows places only.
+5. Write-back on the phone: only the changed day's two ends turn blue (owner 09:45); tag 9 minus two; N stays.
+6. Field 13 over 12 kB: whole days drop from the end; the one fallback holds for them.
+Order (read before write, one writer at a time): donald – dayKeys, readers, passing on, write-back; then HP – the planner
+writes 11 / 13 and stops 10 / 12. Known and wanted: the browser spreads the remaining grey ends itself; saved there (a
+click), they arrive anew on the phone.
+
 ## To prove before any decision (HP, measurements only)
 - Moving an existing Übernachtung along the route in the middle of the 877 km trip: is anything routed? (setting a new
   one is cut by `LegSplit`, nothing routed.)
