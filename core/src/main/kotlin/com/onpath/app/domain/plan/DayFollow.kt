@@ -150,11 +150,14 @@ object DayFollow {
         // a border the user moved (deleted, a place „Als Start“ / „Als Ziel“) but within [BORDER_KEEP_M] is still the day's start /
         // goal: the trip's night there stays (owner: „Der Ort der Übernachtung gilt immer“) – the marks above go by value and the
         // new point has none (random multi-day days 2026-12-05, seeds 17, 22, 39: the night at the border was dropped)
+        val keptAt = HashMap<Int, NightMark>() // by index of [edited]: the plan's marks follow (MultiDayFlow.pointsChanged)
         if (middle.isNotEmpty() && part.from <= part.to) {
             fun keep(old: Int, k: Int) {
                 val night = whole.nights[old] ?: return
                 val i = before.size + k
-                if (nights[i] == null && middle[k] != whole.points[old] && Geo.distance(whole.points[old], middle[k]) <= BORDER_KEEP_M) nights[i] = night
+                if (nights[i] == null && middle[k] != whole.points[old] && Geo.distance(whole.points[old], middle[k]) <= BORDER_KEEP_M) {
+                    nights[i] = night; keptAt[k + startOff] = night
+                }
             }
             if (part.startAdded == null) keep(part.from, 0)
             if (part.endAdded == null) keep(part.to, middle.lastIndex)
@@ -171,7 +174,7 @@ object DayFollow {
         val now = part.copy(points = edited, from = part.from, to = part.from + middle.size - 1, anchors = anchors ?: part.anchors,
             pinned = edited.indices.filter { edited[it] in pinned }.toSet(),
             names = edited.indices.mapNotNull { i -> nameOf(edited[i])?.let { i to it } }.toMap(),
-            nights = edited.indices.mapNotNull { i -> nightOf(edited[i])?.let { i to it } }.toMap())
+            nights = edited.indices.mapNotNull { i -> (nightOf(edited[i]) ?: keptAt[i])?.let { i to it } }.toMap())
         return plan to now
     }
 
