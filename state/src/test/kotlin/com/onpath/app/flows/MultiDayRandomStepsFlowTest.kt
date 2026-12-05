@@ -179,7 +179,8 @@ class MultiDayRandomStepsFlowTest {
     }
 
     /**
-     * RED – a real bug, left red on purpose (found by the long run, seeds 17, 22, 39 of 100; cut to its shortest list). Invariant 1
+     * Was RED (fixed 2026-12-06, fix/multiday-moved-start-keeps-night: a border moved within DayFollow.BORDER_KEEP_M keeps its
+     * night). A real bug (found by the long run, seeds 17, 22, 39 of 100; cut to its shortest list). Invariant 1
      * (a trip keeps its day borders) and 3 (the other days' numbers): trip „Drei Tage“ (4 stops, 3 days, a night at stops 2 and 3)
      * arrives without the planner's numbers and is routed on the phone; day 3 is ridden as the plan (stop 3 → stop 4). The user moves
      * the day's start ~100 m (deletes it in the Points list, takes a place „Als Start“) – within DayPick.SAME_END_M, so the day
@@ -192,8 +193,16 @@ class MultiDayRandomStepsFlowTest {
      * border point that moved more than SNAP_KEEP_M (5 m, DayFollow.kt:132-133) has no mark, so the night at that border is
      * dropped (PlanDays.clean), although MultiDayFlow.DayContext.endsKept (200 m) still treats it as the day's start.
      */
-    @Test fun red_aDaysStartMovedWithin200mAndSavedKeepsTheTripsNightThere() =
+    @Test fun aDaysStartMovedWithin200mAndSavedKeepsTheTripsNightThere() =
         day(22L, Step(Op.OPEN_DAY, 1, 2), Step(Op.ENDS, 0, 1), Step(Op.SAVE, 2, 1))
+
+    /**
+     * Was RED (long run 2026-12-06 after the fix above, seeds 71, 114, 140, 144, 150): the day's goal moved ~100 m keeps the
+     * trip's night – but the plan's marks go by value and the moved point had none, so the next edit (a point put in on the
+     * way) wrote the day back without it and Save stored the trip with one night for three days. The moved point now carries
+     * the mark.
+     */
+    @Test fun aDaysGoalMovedThenEditedKeepsTheTripsNightThere() = day(150L, Step(Op.OPEN_DAY, 983, 654), Step(Op.ENDS, 181, 109), Step(Op.EDIT, 334, 808), Step(Op.EDIT, 35, 352), Step(Op.SAVE, 183, 799))
 
     /** The long run, off in the gate (see the class comment). */
     @Test fun manySeededDaysWithMultiDayTrips() {
