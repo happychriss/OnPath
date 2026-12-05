@@ -83,10 +83,11 @@ ok "assets: style, brouter, fonts, sprites, licences"
 if grep -q 'base/assets/overview/base.pmtiles' <<<"$LIST"; then ok "overview map (assets/overview)"
 else echo "  WARN no overview map in the bundle (set onpath.overviewAssets, docs/map-pipeline.md §9b) – empty map below zoom 10"; fi
 BC=app/build/generated/source/buildConfig/play/com/onpath/app/BuildConfig.java
-if [ -f "$BC" ]; then
-  grep -q 'MAP_SERVER_KEY = "[^"]' "$BC" && ok "map key set (production map server)" \
-    || echo "  WARN no map key in the build (onpath.mapKey.production) – this bundle cannot download maps"
-fi
+[ -f "$BC" ] || fail "BuildConfig of the play build not found ($BC)"
+grep -q 'MAP_SERVER_ENV = "production"' "$BC" || fail "play build is not on the production map server (MAP_SERVER_ENV)"
+grep -q 'MAP_SERVER_URL = "https://maps.free-your-pictures.org"' "$BC" || fail "play build does not use the production map URL"
+grep -q 'MAP_SERVER_KEY = "[^"]' "$BC" || fail "no production map key in the build (onpath.mapKey.production) – the bundle cannot download maps"
+ok "production map server, URL and key set"
 
 mkdir -p dist
 OUT="dist/onpath-$VERSION.aab"

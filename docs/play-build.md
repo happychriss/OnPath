@@ -1,7 +1,8 @@
 # Google Play build (A-003)
 
-The Play build is build type `play` in `app/build.gradle.kts`: the same app as the GitHub APK (but the **production** map server – the GitHub APK stays on test; same
-`com.onpath.app`, same version), but **no own updater** (`BuildConfig.SELF_UPDATE = false`, no Settings → Updates, no
+The Play build is build type `play` in `app/build.gradle.kts`: the same app as the GitHub APK (same
+`com.onpath.app`, same version), with two differences: it talks to the **production** map server (the GitHub APK stays on
+test; without `onpath.mapKey.production` a play task fails) and it has **no own updater** (`BuildConfig.SELF_UPDATE = false`, no Settings → Updates, no
 GitHub row in Settings → Privacy, `src/play/AndroidManifest.xml` drops `REQUEST_INSTALL_PACKAGES`), **not
 debuggable**, **unminified** (R8 could strip what MapLibre / BRouter reach by reflection; shrinking is a later step
 with its own test), signed with the **upload key**. All debug task names (`assembleDebug`, `installDebug`, …) are
