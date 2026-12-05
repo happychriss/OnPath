@@ -376,6 +376,9 @@ export class LoadOverlay {
       li.querySelector('.lab')!.textContent = r.label;
     });
     el.querySelector('.wwline')!.textContent = u.line ?? '';
+    // the server's hold sentence (day / off) has its own full-width line, the button below it on the right – as the app's
+    // window (OneWait); every other line stays beside the button
+    el.querySelector('.wwfoot')!.classList.toggle('hold', !!u.serverHold);
     // „Im Hintergrund laden“ while only maps load (the window goes, they load on – F-PLAN-33); „Abbrechen“ while a route runs: it stops it
     el.querySelector('.wwcancel')!.textContent = this.planIn ? t('common_cancel') : t('maps_to_background');
     el.querySelector<HTMLButtonElement>('.wwcancel')!.hidden = !this.active; // the last picture at 100 %: nothing to cancel

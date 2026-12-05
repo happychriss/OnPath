@@ -69,6 +69,8 @@ class WebWait(private var shares: StepShares, private var check: Double, private
     private val countdown = com.onpath.app.domain.Countdown()
     private val clock = StepClock()
     private val prep = PrepareProgress()
+    /** The server builds an area of this wait: the shares by the build's time, taken once (the app's MapWait, [StepShares.forBuild]). */
+    private var buildShares: StepShares? = null
     // what this wait had (it never forgets a part: a done part counts as done)
     private var hadPrepare = false
     private var hadMap = false
@@ -119,11 +121,22 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         if (route != null) hadRoute = true
         // nothing measured yet and no route: a map wait that has not begun (its load step at 0)
         val mapPart = hadPrepare || hadMap || hadRouting || hadDl || !hadRoute
-        // the map steps there are, their fractions
+        // the server builds an area: the shares by the build's time, once per wait (the app's MapWait – field 2026-12-05,
+        // Kuusamo: the window opened at 40 % with nothing built)
+        if (buildShares == null) t.areas.filter { it.state == "queued" || it.state == "building" }.takeIf { it.isNotEmpty() }
+            ?.let { b -> buildShares = shares.forBuild(b.maxOf { it.etaS ?: PrepareProgress.DEFAULT_S }) }
+        val use = buildShares ?: shares
+        // the map steps there are, their fractions; while built, the prepare step is the last area's (the app's MapWait)
         val prepFrac = if (!hadPrepare) 1.0 else {
             val byId = t.areas.associateBy { it.id }
-            areaIds.map { id -> byId[id]?.let { prepareFraction(it, now) } ?: 1.0 }.average()
+            val each = areaIds.map { id -> byId[id]?.let { prepareFraction(it, now) } ?: 1.0 }
+            if (buildShares != null) each.min() else each.average()
         }
+        // the server has not said yet whether it builds (every open area unanswered), or builds now: what loads beside (the
+        // routing data) counts only once it has said, and after the build – the planner's download knows no bytes of an area
+        // before it is built, so the routing data alone would fill the whole load step
+        val unanswered = (buildShares == null && t.areas.filter { it.state != "ready" }.let { o -> o.isNotEmpty() && o.all { it.state !in ANSWERED } }) ||
+            t.areas.any { it.state == "queued" || it.state == "building" }
         val dlNow = if (dlTotal <= 0) (if (hadDl || route != null || hadJoin) 1.0 else 0.0) else (dlDone.toDouble() / dlTotal).coerceIn(0.0, 1.0)
         dlFracMax = maxOf(dlFracMax, dlNow)
         val dlFrac = dlFracMax
@@ -131,18 +144,19 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         val joinFrac = if (t.join == null) 1.0 else lastJoin
         val mapSteps = if (!mapPart) emptyList() else listOfNotNull(LoadStep.PREPARE.takeIf { hadPrepare }, LoadStep.DOWNLOAD,
             LoadStep.JOIN.takeIf { hadJoin })
-        val mapFrac = mapOf(LoadStep.PREPARE to prepFrac, LoadStep.DOWNLOAD to dlFrac, LoadStep.JOIN to joinFrac)
+        val mapFrac = mapOf(LoadStep.PREPARE to prepFrac, LoadStep.DOWNLOAD to if (unanswered) 0.0 else dlFrac,
+            LoadStep.JOIN to if (unanswered) 0.0 else joinFrac)
         // the parts' shares of the bar
         val r = when { !hadRoute -> 0.0; !mapPart -> 1.0; else -> boundedPart(routePart) }
         val m = 1.0 - r
-        val mapSum = mapSteps.sumOf { shares.of(it) }.takeIf { it > 0 } ?: 1.0
+        val mapSum = mapSteps.sumOf { use.of(it) }.takeIf { it > 0 } ?: 1.0
         // every step of the wait in its order: (share of the bar, fraction done)
         val legs = route?.total?.coerceAtLeast(1) ?: 1
         val done = (route?.done ?: 0).coerceIn(0, legs)
         val checking = route != null && (route.checking || (route.total > 0 && route.done >= route.total))
         if (checking && checkFromMs < 0) checkFromMs = now
         val all = ArrayList<Pair<Double, Double>>()
-        mapSteps.forEach { all += m * shares.of(it) / mapSum to mapFrac.getValue(it) }
+        mapSteps.forEach { all += m * use.of(it) / mapSum to mapFrac.getValue(it) }
         if (hadRoute) {
             val c = RouteShares.bounded(check)
             repeat(legs) { i -> all += r * (1 - c) / legs to (if (checking || i < done) 1.0 else 0.0) }
@@ -326,6 +340,8 @@ class WebWait(private var shares: StepShares, private var check: Double, private
     companion object {
         /** A step is done at this fraction (sums of bytes may miss a few) – the app's MapWait.DONE. */
         const val DONE = 0.999
+        /** Area states the server said (areas.ts); any other is not answered yet (the app's Requested). */
+        private val ANSWERED = setOf("queued", "building", "ready", "failed", "offline")
         /** The route part's share of a wait with a map part too: start value, bounds. */
         const val ROUTE_PART = 0.30
         const val MIN_PART = 0.10

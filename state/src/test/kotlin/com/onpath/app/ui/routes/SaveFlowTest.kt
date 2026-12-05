@@ -143,6 +143,7 @@ class SaveFlowTest {
 
         val host = object : SaveHost {
             override val route: PlannedRoute? get() = routeNow
+            override val routedFor: List<GeoPoint>? get() = routeNow?.let { plan.points.toList() } // the test's route is the settled one of the plan as it is (RoutedFor in the app's hosts)
             override val activity: Activity get() = Activity.HIKE
             override val sac: Int get() = 2
             override fun stops(points: List<GeoPoint>) = PlanGpx.stops(points) { stopNames[points[it]] }

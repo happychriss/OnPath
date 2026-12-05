@@ -49,6 +49,11 @@ interface TourSessionHost {
     val errorCard: String?
     /** The plan's route (the run's result; null = none yet). */
     val route: PlannedRoute?
+    /**
+     * The plan points [route] was worked out for ([com.onpath.app.ui.plan.RoutedFor]); null while a run goes (the map still shows the
+     * route from before the edit) or without a route. „Los geht's“ starts, checks and follows only a route of exactly these points.
+     */
+    val routedFor: List<GeoPoint>?
     /** The track shown on the map (My routes); the start closes it ("followed" or "just record"). */
     var shown: ShownTrack?
     /** The session's one map orientation: walking direction up or north up. */
@@ -117,6 +122,14 @@ class TourSession(
     private val sac: Int get() = planRoute.sac
     private val waypoints get() = plan.points
     private val route: PlannedRoute? get() = host.route
+    /**
+     * The route „Los geht's“ goes by: only one worked out for exactly the plan's points – while a run goes the start waits for it
+     * ([PlanStart.WAIT_FOR_ROUTE], as without a line), never the route from before the edit (flow 6, captain 2026-12-05).
+     */
+    private val startRoute: PlannedRoute? get() = route?.takeIf { host.routedFor == waypoints.toList() }
+
+    /** The plan sheet's „Los geht's“ can navigate the route: it is one of exactly these points (else the button waits). */
+    val startReady: Boolean get() = startRoute != null
     private val recState get() = recording.state
     private val followName: String? get() = follow.followName
     private val followLine: List<GeoPoint>? get() = follow.followLine
@@ -152,7 +165,7 @@ class TourSession(
      * What the start's check and box are about: a shown track by itself, a plan by its points and activity – not the route object, which
      * a new routing (maps or ways arriving) replaces with the same plan (captain 2026-12-04: the box hid, the tap did nothing).
      */
-    private fun startKey(): Any? = shown ?: route?.let { waypoints.toList() to activity }
+    private fun startKey(): Any? = shown ?: startRoute?.let { waypoints.toList() to activity }
     /** The running map check before the start: a token of its own per tap, so an answer that never came blocks no later tap (Pixel 7, 2026-12-04). */
     private var mapsChecking: Any? = null
     /** A map check before the start runs: the button says it is busy, a second tap asks again. */
@@ -174,7 +187,7 @@ class TourSession(
      */
     private fun checkStart() {
         val of: Any? = startKey()
-        val line = shown?.points ?: route?.points
+        val line = shown?.points ?: startRoute?.points
         val straight = shown == null && planHasStraightLegs()
         if (of == null || line == null || line.size < 2) { if (straight) straightAsk = true else startNavigation(force = true); return }
         // a tap while the check runs: it is checking (the button's spinner); one that did not answer in time blocks no later tap
@@ -197,7 +210,7 @@ class TourSession(
     /** While the box is open (about every 2 s): everything came meanwhile → it says so; nothing starts by itself. */
     fun recheckMaps() {
         val of = mapsFor
-        val line = shown?.points ?: route?.points ?: return
+        val line = shown?.points ?: startRoute?.points ?: return
         if (startBox?.maps != StartMaps.MISSING) return
         host.mapsMissing(line, activity, fresh = true) { missing -> if (!missing && mapsFor == of && mapsAsk == StartMaps.MISSING) mapsAsk = StartMaps.READY }
     }
@@ -398,7 +411,7 @@ class TourSession(
         val s = shown
         if (!recordOnly && !force) { checkStart(); return }
         // PlanStart: the sheet's button says "Start recording" exactly when nothing is followed here
-        when (if (recordOnly) PlanStart.RECORD_ONLY else PlanStart.of(trackPoints = s?.points?.size, hasRoute = route != null, pointCount = waypoints.size)) {
+        when (if (recordOnly) PlanStart.RECORD_ONLY else PlanStart.of(trackPoints = s?.points?.size, hasRoute = startRoute != null, pointCount = waypoints.size)) {
             PlanStart.FOLLOW_TRACK -> { followShown(); s?.points?.takeIf { it.size >= 2 }?.let { host.secureTourCorridor(it, it.last(), activity) }; shown = null }
             PlanStart.NAVIGATE_PLAN -> { followPlanned(); secureTourCorridor(); save.atTourStart() }
             // the button waits for the line; reached anyway: record (a tour is never refused), nothing followed.
@@ -455,13 +468,13 @@ class TourSession(
      * Geometry off the main thread.
      */
     private fun secureTourCorridor() {
-        val line = route?.points?.takeIf { it.size >= 2 } ?: return
+        val line = startRoute?.points?.takeIf { it.size >= 2 } ?: return
         val pts = waypoints.toList()
         host.secureTourCorridor(line, pts.lastOrNull(), activity) // a round trip closes at its ①
     }
 
     private fun planHasStraightLegs(): Boolean =
-        (!followIsTrack || planReplacesTrack()) && waypoints.size >= 2 && route?.legs?.any { it.straight } == true
+        (!followIsTrack || planReplacesTrack()) && waypoints.size >= 2 && startRoute?.legs?.any { it.straight } == true
 
     /** The user wants to navigate the plan although parts of it are straight lines. */
     fun straightConfirmed() { straightAsk = false; startNavigation(force = true) }

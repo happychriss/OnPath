@@ -503,6 +503,9 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwsteps li.later .mark::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--muted) 50%, transparent); box-sizing: border-box; }
 .waitwin .wwfoot { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .waitwin .wwline { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
+/* the server's hold sentence (day / off): its own full-width line, the button below on the right (the app's OneWait) */
+.waitwin .wwfoot.hold { flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+.waitwin .wwfoot.hold .wwline { flex-basis: 100%; }
 .waitwin .wwcancel { flex: none; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: transparent; color: var(--green);
   font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .waitwin .wwcancel:hover { background: var(--paper-deep); }

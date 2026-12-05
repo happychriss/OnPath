@@ -57,6 +57,20 @@ class WaitProgressTest {
     // ---------------------------------------------------------------- 3 rows at most
 
     /** A route of 5 legs + the check: never more than 3 rows – the last done, the running one, the next. */
+    /** Field 2026-12-05 (Kuusamo): a build owns the bar by its time – the learned shares came from loads without one. */
+    @Test fun aBuildTakesThePrepareShareByItsTime() {
+        val learned = StepShares(0.1833, 0.3257, 0.4910)
+        val b = learned.forBuild(146)
+        assertEquals(146.0 / (146 + StepShares.BUILD_REST_S), b.prepare, 1e-9)
+        assertEquals(1.0, b.prepare + b.download + b.join, 1e-9)
+        assertEquals("download and join keep their proportion", learned.download / learned.join, b.download / b.join, 1e-9)
+        assertEquals("never above its bound", StepShares.BUILD_MAX, learned.forBuild(3600).prepare, 1e-9)
+        assertEquals("a longer rest said by the wait counts", 146.0 / (146 + 60), learned.forBuild(146, 60.0).prepare, 1e-9)
+        assertEquals("a short build never shrinks the learned share", learned, learned.forBuild(2))
+        assertEquals(StepShares(0.6, 0.3, 0.1), StepShares(0.6, 0.3, 0.1).forBuild(20))
+        assertEquals("no number: the floor", 146.0 / (146 + StepShares.BUILD_REST_S), learned.forBuild(146, Double.NaN).prepare, 1e-9)
+    }
+
     @Test fun threeRowsMoveAlongFiveLegs() {
         val labels = (1..5).map { "leg $it" to null } + ("check" to null)
         fun shown(now: Int) = WaitSteps.shown(WaitSteps.of(labels, now)).map { it.label }

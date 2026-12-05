@@ -38,6 +38,26 @@ class WebWaitTest {
     }
 
     /**
+     * Field 2026-12-05 (Pixel 7, Kuusamo, the app's MapWaitBuildBarTest): a never-built area opened the build window with its
+     * bar at about 40 % – the learned shares came from loads the server had ready, and the routing data there at once counted
+     * as a share of „laden“ + „einfügen“ done. The planner's window the same: it starts empty and moves with the build's time.
+     */
+    @Test fun aNewBuildStartsEmptyAndMovesWithTheBuildTime() {
+        val w = WebWait(StepShares(0.1833, 0.3257, 0.4910), RouteShares.DEFAULT_CHECK, WebWait.ROUTE_PART)
+        val seen = ArrayList<Int>()
+        for (t in 0..456) {
+            val ms = t * 500L
+            val area = if (ms < 3_000) WebWait.Area("c", "requested", 0.0, null) else WebWait.Area("c", "queued", 0.0, 146)
+            val done = if (ms < 1_000) 0L else 1_900_000L
+            seen += w.tick(WebWait.Tick(ms, listOf(area), dlDone = done, dlTotal = 1_900_000L, map = true, routing = true,
+                join = if (ms < 1_000) 0.0 else null)).percent
+        }
+        assertTrue("starts (near) empty – nothing is built yet: ${seen.take(16)}", seen.take(16).all { it <= 10 })
+        assertTrue("never back: $seen", seen.zipWithNext().all { (a, b) -> b >= a })
+        assertTrue("half the build: about half the bar: ${seen[152]}", seen[152] in 30..65)
+    }
+
+    /**
      * Captain 2026-12-05: an area only refreshed (older than 35 days – the doorman answers „ready“ + updating and serves the
      * old map at once, queue.js statusFor) never shows the build window: the window word for word as before.
      */
@@ -483,7 +503,7 @@ class WebWaitTest {
         assertTrue(j, j.contains("\"line\":\"$text\"") && j.contains("\"paused\":true") && j.contains("\"serverHold\":true"))
         WebWait.end(10.0, false)
         Txt.setLanguage("en")
-        assertEquals("Map server reached its daily limit – continues from 9:14. Finished maps keep loading.", fresh().tick(WebWait.Tick(0, listOf(area), map = true)).line)
+        assertEquals("Map server reached its daily limit – resumes at 9:14. Finished maps keep loading.", fresh().tick(WebWait.Tick(0, listOf(area), map = true)).line)
     }
 
     /** wait=off: the paused window with his words. */

@@ -60,6 +60,17 @@ class PlanStartTest {
         }
     }
 
+    /**
+     * Flow 6's find (captain 2026-12-05): while the edited plan is calculated the map still shows the route from before the edit – it is
+     * no route of these points (TourSession.startReady false): the button waits, as without a line, and never navigates it.
+     */
+    @Test fun theRouteFromBeforeAnEditIsNoLineToStartOn() {
+        val u = PlanUi(3, routed, true, null, canUndo = false, canRedo = false, activity = Activity.HIKE, routeFits = false)
+        assertFalse(u.canStart)
+        assertEquals(PlanStart.WAIT_FOR_ROUTE, u.start)
+        assertEquals("the same words as while any route is calculated", primaryLabel(ui(2, null, routing = true)), primaryLabel(u))
+    }
+
     @Test fun aRunningTourContinues() {
         assertEquals("Carry on · Hike", primaryLabel(ui(0, null, running = true)))
         assertEquals("Carry on · Hike", primaryLabel(ui(2, routed, running = true)))
