@@ -2352,7 +2352,9 @@ function render() {
     info.hidden = !p.notice;
     // grey text without a spinner (the app's InfoLine since the three faces of waiting, Chriss 2026-11-29)
     info.textContent = p.notice ? p.noticeText ?? '' : '';
-    renderBreakdown(p.breakdown);
+    // way types and surfaces only for a route that is routed throughout (rule 2): a leg not worked out or without a way has
+    // none, and percentages of the rest would read as the whole route's
+    renderBreakdown(p.legs.some((l) => l.straight) ? undefined : p.breakdown);
     // "New route for MTB – check it" (the app's routeChangedNotice): until tapped – then the whole route shows – or the
     // next plan (an edit, another activity)
     const ch = $<HTMLButtonElement>('changedLine');
@@ -3277,7 +3279,8 @@ multiDay = new MultiDay({
   tour: () => state.tour,
   // the shown plan only when it is the route of these points AND this profile: right after an activity change the old
   // route is still on screen – the days must not follow the limits on it (multiday-smoke „back on foot“, 2026-11-28)
-  routedPlan: () => (state.points.length >= 2 && state.plan && !state.planning && planFor === enc(state.points) && planProfile === profileKey() ? state.plan : null),
+  // during the one silent try („again“) the plan counts as being worked out: the days box shows no red hint meanwhile
+  routedPlan: () => (state.points.length >= 2 && state.plan && !state.planning && state.plan.retry !== 'again' && planFor === enc(state.points) && planProfile === profileKey() ? state.plan : null),
   // the hint for a leg without a route (option 1): after a stop „Berechnen“ (the user's own cancel – nothing restarts by
   // itself); legs not worked out, tried once more already: „Erneut versuchen“ (NotRoutedRetry); else nothing to press
   activityLabel: () => picker.row(state.activity)?.label ?? state.activity,
