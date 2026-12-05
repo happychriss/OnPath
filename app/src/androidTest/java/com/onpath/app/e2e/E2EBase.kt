@@ -32,7 +32,8 @@ fun e2ePause(ms: Long, why: String) { Thread.sleep(ms) }
 
 /** Shared steps of the emulator tests (finger holds, app state, generated map data). */
 abstract class E2EBase {
-    @get:Rule val permissions: GrantPermissionRule = if (Build.VERSION.SDK_INT >= 33)
+    /** Location (+ notifications) granted before every test; a test of the first start overrides it with no grant. */
+    @get:Rule open val permissions: org.junit.rules.TestRule = if (Build.VERSION.SDK_INT >= 33)
         GrantPermissionRule.grant(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
             Manifest.permission.POST_NOTIFICATIONS)
     else GrantPermissionRule.grant(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
