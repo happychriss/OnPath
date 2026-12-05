@@ -300,6 +300,17 @@ class BuilderFlow(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.env["DATA_ROOT"], "cells", "f2", "10", "543", "361",
                                                      "2026-10-19")))
 
+    def test_status_says_the_machine_size(self):
+        # build-eta (captain 2026-12-05): the doorman averages builds of the size now – every status says it (JOB_CPU)
+        self.builder().main([(10, 543, 361)])
+        self.assertNotIn("cpu", self.status("10-543-361"))  # not rendered (local runs): no size, no guess
+        self.env["JOB_CPU"] = "2"
+        self.builder().main([(10, 544, 361)])
+        s = self.status("10-544-361")
+        self.assertEqual((s["state"], s["cpu"]), ("ready", 2.0))
+        self.assertGreaterEqual(s["source_s"], 0)
+        self.assertIsNone(job_build.machine_cpu({"JOB_CPU": "${JOB_CPU}"}))
+
     def test_fresh_source_from_bucket_is_not_downloaded(self):
         os.makedirs(os.path.join(self.env["SRC_DIR"], "osm"), exist_ok=True)
         with open(os.path.join(self.env["SRC_DIR"], "osm", "test.osm.pbf"), "wb") as f:
