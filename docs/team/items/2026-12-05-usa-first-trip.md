@@ -46,3 +46,19 @@ and region by default, per-second billing – our own values were the brake. Tes
 Lisbon → Porto, bike, 4 days, 13 new cells: route after 0.38 min; first cell 4.3 min, last 13.0 min (before: 10.8 / 33.9
 for 10 cells). 10 runs at once, start delay 0.8–1.0 min each, the last 3 waited ~6 min for a slot. No refusal from Google.
 Calculated, not measured: with 15 slots the trip would be done after about 8–9 min.
+
+## 2026-12-05 12:32 UTC – three measurements, test worker (one run per cell)
+
+| run | machine | slots | cells | route after | last cell | cost a trip |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1 Lisbon → Porto | 2 vCPU / 8 GiB | 10 | 13 | 0.38 min | 13.0 min | ~0.24 $ |
+| M2 Madrid → Valencia | 8 vCPU / 32 GiB | 15 | 13 | 0.37 min | 8.1 min | ~0.75 $ |
+| M3 Dublin → Cork | 2 vCPU / 8 GiB | 30 | 13 | 0.22 min | 11.6 min | ~0.33 $ |
+
+M3 (answers logged uncut): all 13 runs building from 0.5 min, no refusal from Google – there is no limit at 8–9 runs (the
+M2 guess came from a measuring script that cut every answer after 700 characters; withdrawn). M3 lost ~2 min because Ireland
+was a new region: all 13 runs waited for the one country extract (job_build.py:295, download 140 s instead of ~30 s).
+Owner 11:51: slots must never brake one route; the quantity limits (15 new cells per browser and day, runs per hour / day)
+are the protection. Test worker now: 2 vCPU, 30 slots, 80/h, 160/day; a refused start no longer falls back to one builder
+(2d5b218c8). Owner's own text for the wait window while cells are built: see memory / board (`feat/build-wait-text`, HP).
+Tables: `/mnt/project-files/kartenbau-messungen-*.md`. Production untouched; machine size asked (card).
