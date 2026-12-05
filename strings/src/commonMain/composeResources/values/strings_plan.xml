@@ -261,6 +261,8 @@
     <string name="plan_leg_took_too_long">took too long</string>
     <string name="plan_leg_too_long">too long – add a point between</string>
     <string name="plan_leg_no_path">no path found</string>
+    <string name="plan_leg_not_routed">The route from point %1$d to point %2$d could not be calculated.</string>
+    <string name="plan_route_again">Calculate route again</string>
     <string name="plan_share_plan">Share plan</string>
     <string name="plan_from_track">Make a plan from it</string>
     <string name="plan_no_track_recorded">No track recorded</string>

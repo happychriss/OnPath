@@ -106,6 +106,58 @@ class PlanReachTest {
         assertTrue(e.calls.isEmpty())
     }
 
+    /**
+     * Rule 1 (S10 field case 0.18.19, docs/team/items/2026-12-04-route-not-ready.md): the probe is background work – it never
+     * waits for the router (each try was RouteLimits(5 s) and waited for the lock: 7 × 5 s BUSY, then "② nicht erreichbar").
+     */
+    @Test fun everyTryIsBackgroundWorkWithItsOwnCancel() {
+        val limits = mutableListOf<RouteLimits>()
+        val e = object : RoutingEngine {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult = error("only with limits")
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
+                record(limits)
+                throw RoutingException("No route found near this point")
+            }
+            fun record(l: RouteLimits) { limits += l }
+        }
+        val plan = RouteCancel()
+        assertEquals(PlanReach.Fix.None, PlanReach.find(e, gap, Activity.HIKE, 3, plan)!!.fix)
+        assertEquals(2, limits.size)
+        assertTrue("never waits for the router", limits.all { it.background })
+        assertTrue("its own cancel: giving way never cancels the user's plan run", limits.all { it.cancel != null && it.cancel !== plan })
+    }
+
+    @Test fun aBusyRouterStopsEveryTryAtOnceAndNeverSaysNotReachable() {
+        val busy = com.onpath.app.routing.RouterGate.busyText()
+        val e = Engine({ _, _ -> false }, fail = { _, _ -> true })
+        val busyEngine = object : RoutingEngine by e {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
+                e.calls += Triple(waypoints, activity, sacLimit)
+                limits.cancel?.cancel() // the gate: the owner sees a cancel, the request ends BUSY
+                throw RoutingException(busy, kind = RoutingException.Kind.BUSY)
+            }
+        }
+        val thrown = runCatching { PlanReach.find(busyEngine, gap, Activity.BIKE_TOURING, 2) }.exceptionOrNull()
+        assertEquals("one try, not 7", 1, e.calls.size)
+        assertEquals("the caller asks again when the router is free", RoutingException.Kind.BUSY, (thrown as RoutingException).kind)
+    }
+
+    @Test fun aUserRouteThatTakesTheRouterMidTryIsGivingWayNotNoWay() {
+        // the gate cancelled the probe's own search for a user route: BRouter ends it as cancelled
+        val e = object : RoutingEngine {
+            var n = 0
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult = error("only with limits")
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
+                n++
+                limits.cancel!!.cancel()
+                throw RoutingException(RouterRules.CANCELLED)
+            }
+        }
+        val thrown = runCatching { PlanReach.find(e, gap, Activity.HIKE, 1, RouteCancel()) }.exceptionOrNull()
+        assertEquals(1, e.n)
+        assertEquals(RoutingException.Kind.BUSY, (thrown as RoutingException).kind)
+    }
+
     @Test fun aSkippedStopIsNotSearched() {
         val e = Engine({ _, _ -> true })
         assertNull(PlanReach.find(e, gap.copy(skipped = true), Activity.HIKE, 1))

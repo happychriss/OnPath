@@ -52,6 +52,7 @@ import com.onpath.app.debug.Problems
 import com.onpath.app.map.MapController
 import com.onpath.app.recording.GpsStatus
 import com.onpath.app.recording.RecState
+import com.onpath.app.ui.progress.PlanWait
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -225,7 +226,7 @@ fun MapScreen(
             navigate = { LiveSignLayer(vm) { NavigateMode(vm, rec, location, { cam.bearing }, onCover = { t, b -> navCover[0] = t; navCover[1] = b }) { footer(AppMode.NAVIGATE) } } },
         )
         // Plan: the credit over the scale, top right (the top left holds the boxes, the recording pill, the download chip)
-        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, vm.offlineReady?.state, vm::toggleOfflineInfo, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, end = 12.dp), vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, mapBackgroundLabel(vm))
+        if (vm.tourSession.mode == AppMode.PLAN && !vm.searchFlow.searchOpen) MapCreditTop(cam, demoOn, { vm.settingsSlice.openSettings(SettingsPage.LEGAL) }, PlanWait.quiet(vm.offlineReady?.state), vm::toggleOfflineInfo, Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = CreditPlace.TOP_DP.dp, end = 12.dp), PlanWait.quiet(vm.multiDay.tripMaps), { loadTripOnMobile(vm) }, PlanWait.quiet(mapBackgroundLabel(vm)))
         // hints go below the background-download strip while it shows (measured: a box is taller than the chip)
         val hintTop = if (vm.mapData.backgroundStripShown && vm.tourSession.mode == AppMode.PLAN)
             (vm.mapData.backgroundStripBottomDp + MessagePlacement.GAP_DP).coerceAtLeast(124).dp else creditBlockDp().dp
@@ -521,13 +522,6 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
         )
         return
     }
-    // the user waits for the map of their area (a point / search without detailed map): one plain modal with %,
-    // time left and Cancel; ticks every second so the bar moves smoothly. Never over the phone setup (MapLoadWait).
-    val loadUi by produceState<MapLoadUi?>(null, vm.mapData.cellJob, vm.tourSession.mode) {
-        vm.cells.states.collectLatest { states ->
-            while (true) { value = vm.mapData.mapLoadUi(states, android.os.SystemClock.uptimeMillis()); delay(1000) }
-        }
-    }
     // Rows of the Points section, composed with the sheet in every step (StepSheet: it is only revealed). The distances
     // along the route walk the whole line: done once per route off the main thread (PlanPoints.legsCached); until then
     // the previous rows stay.
@@ -542,18 +536,14 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
     }
     val lastRows = remember { arrayOfNulls<List<com.onpath.app.routing.PlanPointRow>>(1) }
     val rows = lastRows[0]?.takeIf { !legsReady } ?: vm.planPointRows().also { lastRows[0] = it }
-    MapLoadModal(MapLoadWait.shown(loadUi, vm.setup.setupOpen || vm.settingsSlice.showSettings), MapLoadCallbacks(onCancel = vm.mapData::cancelLoadModal, onRetry = vm.mapData::cellCardRetry, onClose = vm.mapData::hideLoadModal,
-        onLoadOnMobile = vm.mapData::loadModalOnMobile, onSetting = { vm.settingsSlice.openSettings(SettingsPage.OFFLINE_MAPS) }, onShown = { vm.mapData.loadWindowShown = it }))
     vm.mapData.loadAsk?.let { LoadAskDialog(it.regions, it.bytes, onLoad = { vm.mapData.answerLoadAsk(true) }, onNotNow = { vm.mapData.answerLoadAsk(false) }) }
-    // a route that takes a while: the wait window (form A, owner 2026-11-19) – the legs as steps, Cancel; not over a question
-    com.onpath.app.ui.progress.RouteWaitWindow(com.onpath.app.data.progressMemoryOf(androidx.compose.ui.platform.LocalContext.current),
-        vm.planRun.routing, slow = vm.planRun.routingSlow && vm.planRun.slowPlanAsk == null && vm.planRun.longRouteAsk == null, vm.planRun.routeProgress, vm.planRun.routeShare,
-        com.onpath.app.ui.progress.RouteWait.legLabels(rows, vm.plan.points.size, vm.planRun.routeProgress?.second), vm.planRun.routeRun.gen,
-        onCancel = vm.planRun::cancelRouting)
+    // the ONE wait sign while the user waits for a plan or a day – maps, routing data, route (item 2026-12-04 route-not-ready, rule 3;
+    // owner's variant A): one owner (OneWait) decides nothing / pill / box, one box with its steps; never over the setup or Settings
+    com.onpath.app.ui.progress.PlanWaitHost(vm, com.onpath.app.ui.progress.RouteWait.legLabels(rows, vm.plan.points.size, vm.planRun.routeProgress?.second))
     // the "hold to set a point" line goes with any plan change (owner 2026-11-03)
     LaunchedEffect(vm.plan.points.toList()) { vm.tapHoldHint = false }
     PlanPanel(
-        PlanUi(vm.plan.points.size, vm.route, vm.planRun.routing, vm.routeError, vm.plan.canUndo, vm.plan.canRedo, vm.planRoute.activity, vm.planEdit.planSize,
+        PlanUi(vm.plan.points.size, vm.route, vm.planRun.routing || vm.planRecalc.retrying, vm.routeError.takeUnless { vm.planRecalc.retrying }, vm.plan.canUndo, vm.plan.canRedo, vm.planRoute.activity, vm.planEdit.planSize,
             sac = vm.planRoute.sac, tourRunning = rec != null, savedName = vm.plan.savedName, unsaved = vm.plan.unsaved,
             roundTrip = vm.isRoundTrip(), canRoundTrip = vm.planEdit.canRoundTrip(), canReverse = vm.planEdit.canReverse(),
             tour = rec?.let { TourState(it.distanceM, it.elapsedS, it.paused, vm.tourFollow.guidanceEndedByEmptyPlan) },
@@ -561,14 +551,14 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
             notRouted = vm.planRun.notRouted, gapText = vm.planGapText(), warnText = vm.planRoute.warningLineText(), warnCount = vm.planRoute.warningCount(),
             changedText = vm.planRoute.routeChangedLineText(), tapHint = vm.tapHoldHint, starting = vm.tourSession.startChecking,
             offlineInfo = vm.offlineReady?.takeIf { vm.offlineInfo }?.let { OfflineReady.explain(it) },
-            dayHead = vm.multiDay.dayHeadUi(), offline = vm.offlineReady?.state),
+            dayHead = vm.multiDay.dayHeadUi(), offline = vm.offlineReady?.state, retryAsk = vm.planRecalc.retryAsk),
         PlanCallbacks(
             onSheetDrag = { if (it) vm.tapHoldHint = false; vm.mapGesture(it) }, onUndo = vm.planEdit::undoStep, onRedo = vm.planEdit::redoStep, onClear = vm.planEdit::clearPlan,
             onStartNavigation = onStartNavigation, onContinue = vm.tourSession::continueNavigation,
             onReverse = vm.planEdit::reverseRoute, onRoundTrip = vm.planEdit::roundTrip,
             onActivity = onActivity, onTimeDetails = vm.planRoute::openTimeDetails, onDetails = { vm.planEdit.routeDetailsOpen = true },
             onHighlight = { vm.highlight = it },
-            onPlanAnyway = vm.planRun::planAnyway,
+            onPlanAnyway = vm.planRun::planAnyway, onRetry = vm.planRecalc::retryAsked,
             onShowGap = vm::showPlanGap,
             onWarnings = vm.planRoute::tapWarningLine,
             onRouteChanged = vm.planRoute::tapRouteChangedLine,

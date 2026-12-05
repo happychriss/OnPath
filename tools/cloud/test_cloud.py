@@ -242,6 +242,46 @@ echo "[00:00:02] ==> manifest"
 """
 
 
+class StepBarRule(unittest.TestCase):
+    """The bar from the builder's step lines never goes back (parallel lanes, captain 2026-12-05)."""
+
+    @staticmethod
+    def feed(lines, table=None):
+        bar = job_build.StepBar(table or job_build.STEP_PROGRESS)
+        return [bar.line(f"[12:00:00] {x}") for x in lines]
+
+    def test_one_after_the_other_as_before(self):
+        seq = ["cut", "renumber", "base", "base-own", "base-trim", "overlays", "overlays-tiles", "overlays-own", "pois",
+               "pois-ids", "clip", "addresses", "terrain", "contours", "contours-own", "suggest", "manifest"]
+        lines = [x for s in seq for x in (f"==> {s}", f"<== {s} 1.0 s, peak 9 MB")]
+        got = [p for (st, p), l in zip(self.feed(lines), lines) if l.startswith("==>")]
+        self.assertEqual(got, [job_build.STEP_PROGRESS[s] for s in seq])
+
+    def test_parallel_lanes_never_back_and_move_by_what_ended(self):
+        lines = ["==> cut", "<== cut", "==> renumber", "<== renumber",
+                 "==> base", "==> overlays", "==> pois", "==> terrain",  # the four lanes start together
+                 "<== terrain", "==> contours", "<== pois", "==> pois-ids", "<== pois-ids", "==> clip", "<== clip",
+                 "==> addresses", "<== contours", "==> contours-own", "<== contours-own", "<== base", "==> base-own",
+                 "<== base-own", "==> base-trim", "<== base-trim", "<== addresses", "<== overlays", "==> overlays-tiles",
+                 "<== overlays-tiles", "==> overlays-own", "<== overlays-own", "==> suggest", "<== suggest",
+                 "==> manifest", "<== manifest"]
+        out = self.feed(lines)
+        ps = [p for _, p in out]
+        self.assertEqual(ps, sorted(ps), "never back")
+        at = dict(zip(lines, ps))
+        # the lanes' starts do not jump the bar to terrain's 0.76: only base's own start counts (nothing else ran)
+        self.assertEqual(at["==> terrain"], job_build.STEP_PROGRESS["base"])
+        self.assertLess(at["<== terrain"], job_build.STEP_PROGRESS["terrain"])
+        self.assertEqual(at["==> suggest"], job_build.STEP_PROGRESS["suggest"])
+        self.assertEqual(at["==> manifest"], job_build.STEP_PROGRESS["manifest"])
+        self.assertEqual([s for s, _ in out if s][:5], ["cut", "renumber", "base", "overlays", "pois"])
+
+    def test_a_package_without_end_lines_moves_at_each_start(self):
+        lines = ["==> cut", "==> base", "==> routes"]
+        self.assertEqual([p for _, p in self.feed(lines, job_build.PACKAGE_STEP_PROGRESS)],
+                         [job_build.PACKAGE_STEP_PROGRESS[s] for s in ("cut", "base", "routes")])
+
+
 class BuilderFlow(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -300,6 +340,17 @@ class BuilderFlow(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.env["DATA_ROOT"], "cells", "f2", "10", "543", "361",
                                                      "2026-10-19")))
 
+    def test_status_says_the_machine_size(self):
+        # build-eta (captain 2026-12-05): the doorman averages builds of the size now – every status says it (JOB_CPU)
+        self.builder().main([(10, 543, 361)])
+        self.assertNotIn("cpu", self.status("10-543-361"))  # not rendered (local runs): no size, no guess
+        self.env["JOB_CPU"] = "2"
+        self.builder().main([(10, 544, 361)])
+        s = self.status("10-544-361")
+        self.assertEqual((s["state"], s["cpu"]), ("ready", 2.0))
+        self.assertGreaterEqual(s["source_s"], 0)
+        self.assertIsNone(job_build.machine_cpu({"JOB_CPU": "${JOB_CPU}"}))
+
     def test_fresh_source_from_bucket_is_not_downloaded(self):
         os.makedirs(os.path.join(self.env["SRC_DIR"], "osm"), exist_ok=True)
         with open(os.path.join(self.env["SRC_DIR"], "osm", "test.osm.pbf"), "wb") as f:
@@ -312,6 +363,35 @@ class BuilderFlow(unittest.TestCase):
         self.builder().main([(10, 543, 999)])
         s = self.status("10-543-999")
         self.assertEqual((s["state"], s["reason"]), ("failed", "Build step 'base' failed"))
+
+    # a stock run (or a build of another area) replaced the extract while this one cut it: gcsfuse gives the reader
+    # ESTALE, the cut fails (captain 2026-12-05) – cut once more in the same run, only when the extract really changed
+    CUT_FAILS = r"""#!/usr/bin/env bash
+set -e
+n=$(cat "$WORK/calls" 2>/dev/null || echo 0); n=$((n + 1)); echo $n > "$WORK/calls"
+echo "[00:00:00] ==> cut"
+if [ $n = 1 ]; then
+  [ "${REPLACE:-0}" = 1 ] && echo '{"downloaded": 4102444800}' > "${SRC_PBF%.osm.pbf}.meta.json"
+  echo "Stale file handle"; echo "ERROR: step cut failed (log: x)"; exit 1
+fi
+""" + FAKE_BUILD.split("\n", 2)[2]
+
+    def cut_fails(self, replace):
+        with open(self.fake, "w") as f:
+            f.write(self.CUT_FAILS)
+        os.makedirs(self.env["WORK"], exist_ok=True)
+        self.env["REPLACE"] = "1" if replace else "0"
+        self.builder().main([(10, 543, 361)])
+        with open(os.path.join(self.env["WORK"], "calls")) as f:
+            return int(f.read()), self.status("10-543-361")
+
+    def test_a_cut_that_fails_on_a_replaced_extract_is_cut_once_more(self):
+        calls, s = self.cut_fails(replace=True)
+        self.assertEqual((calls, s["state"]), (2, "ready"))
+
+    def test_a_cut_that_fails_on_the_same_extract_stays_a_failure(self):
+        calls, s = self.cut_fails(replace=False)
+        self.assertEqual((calls, s["state"], s["reason"]), (1, "failed", "Build step 'cut' failed"))
 
     def test_no_source(self):
         self.real_sources()
@@ -857,6 +937,98 @@ class PartialRebuild(unittest.TestCase):
         s._send = lambda *a, **kw: Resp(b"<Error><Code>InternalError</Code></Error>")
         with self.assertRaises(OSError):
             s.copy("a", "b")
+
+
+class ExtractsInStock(unittest.TestCase):
+    """job_build.Builder.stock – the doorman's night run (captain 2026-12-05): which extracts, the same lock as a build,
+    an abort leaves no half extract. BuilderFlow's set-up and helpers, not its tests."""
+    tearDown = BuilderFlow.tearDown
+    download = BuilderFlow.download
+    builder = BuilderFlow.builder
+    real_sources = BuilderFlow.real_sources
+
+    def setUp(self):
+        BuilderFlow.setUp(self)
+        self.real_sources()  # the Geofabrik index (test subset), no pinned extracts
+        self.env["STOCK_DAYS"] = "25"
+
+    def put(self, b, region_id, age_days):
+        src = b.source_for(next(r for r in b.regions() if r.id == region_id))
+        os.makedirs(os.path.dirname(src["path"]), exist_ok=True)
+        with open(src["path"], "wb") as f:
+            f.write(b"\0" * 1_100_000)
+        with open(b._meta_path(src["path"]), "w") as f:
+            json.dump({"downloaded": int(time.time() - age_days * 86400)}, f)
+        return src
+
+    def test_candidates_are_the_leaves_a_build_picks_europe_first(self):
+        b = self.builder()
+        ids = [r.id for r in b.stock_candidates()]
+        self.assertIn("slovenia", ids)
+        self.assertIn("us/new-york", ids)
+        for never in ("europe", "dach", "alps", "germany", "us", "north-america"):  # containers / collections
+            self.assertNotIn(never, ids)
+        self.assertLess(max(ids.index(i) for i in ids if not i.startswith("us/")), min(ids.index(i) for i in ids if i.startswith("us/")))
+
+    def test_missing_first_then_the_oldest_and_never_more_than_per_run(self):
+        b = self.builder()
+        cands = [r.id for r in b.stock_candidates()]
+        for i, rid in enumerate(cands):  # everything there and fresh …
+            self.put(b, rid, 1)
+        self.put(b, "slovenia", 29)      # … but two old ones and one missing
+        self.put(b, "austria", 40)
+        os.remove(b.source_for(next(r for r in b.regions() if r.id == "us/new-jersey"))["path"])
+        self.downloads.clear()
+        done = b.stock(2)
+        self.assertEqual(done, ["us/new-jersey", "austria"])
+        self.assertEqual(len(self.downloads), 2)
+        self.assertEqual(b.max_age_s, 30 * 86400, "a build's max age is back afterwards")
+
+    def test_a_build_waiting_for_the_same_extract_gets_it_without_a_second_download(self):
+        import threading
+        b = self.builder()
+        cands = [r.id for r in b.stock_candidates()]
+        for rid in cands:
+            if rid != "slovenia":
+                self.put(b, rid, 1)
+        started, go = threading.Event(), threading.Event()
+
+        def slow(url, dest):
+            started.set()
+            go.wait(10)
+            self.download(url, dest)
+        stock = job_build.Builder(self.env, download=slow, sleep=lambda s: None)
+        t = threading.Thread(target=stock.stock, args=(12,))
+        t.start()
+        started.wait(10)
+        # a user's build needs Slovenia now: it waits on the stock run's lock (its sleep lets the download finish)
+        user = job_build.Builder(dict(self.env, CLOUD_RUN_EXECUTION="onpath-cell-test-user1"), download=self.download,
+                                 sleep=lambda s: (go.set(), time.sleep(0.05)))
+        src = user.source_for(next(r for r in user.regions() if r.id == "slovenia"))
+        self.assertEqual(user.ensure_source(src, "10-543-361"), src["path"])
+        t.join(10)
+        self.assertEqual(len(self.downloads), 1, "loaded once, by the stock run")
+        self.assertTrue(user.waited_for_source)
+
+    def test_an_abort_in_the_middle_leaves_no_half_extract_and_the_next_follows(self):
+        b = self.builder()
+        for rid in [r.id for r in b.stock_candidates()]:
+            if rid not in ("slovenia", "austria"):
+                self.put(b, rid, 1)
+
+        def breaks(url, dest):
+            with open(dest, "wb") as f:
+                f.write(b"\0" * 500_000)
+            if "slovenia" in url:
+                raise OSError("connection reset in the middle")
+            self.download(url, dest)
+        b.download = breaks
+        done = b.stock(12)
+        self.assertEqual(done, ["austria"])
+        sl = b.source_for(next(r for r in b.regions() if r.id == "slovenia"))["path"]
+        self.assertFalse(os.path.exists(sl), "no half extract where builds look")
+        self.assertFalse(os.path.exists(sl + ".lock"), "the lock is gone")
+
 
 
 if __name__ == "__main__":

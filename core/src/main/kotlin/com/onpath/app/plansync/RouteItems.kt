@@ -30,12 +30,44 @@ data class PlanContent(val points: List<GeoPoint>, val activity: Activity, val s
                        /** The planner's open day ends (tag 9), kept and passed on as they are. */
                        val openEnds: List<com.onpath.app.routing.OpenEnd>? = null,
                        /** The plan's marked-trails level (tag 8); null = not known. */
-                       val trails: Int? = null) {
+                       val trails: Int? = null,
+                       /**
+                        * The planner's day numbers (tag 11, per day) and overview line (item field 13: the pieces of the days
+                        * still the same) of a multi-day trip – only both together, each day's bound to its key ([dayKeys]); null =
+                        * none: the phone routes the trip as before (captain 2026-12-05 „the day is the unit“).
+                        */
+                       val dayFacts: List<com.onpath.app.routing.DayFacts?>? = null,
+                       val overview: com.onpath.app.sync.PlanOverview.Line? = null,
+                       /** The key of each day of the item's plan code ([PlanCode.dayKeys]). */
+                       val dayKeys: List<Long>? = null) {
     /** The route's stops as saved (GpxWaypoint with the names, like AppViewModel.savedStops). */
     val stops: List<GpxWaypoint> get() = points.mapIndexed { i, p -> GpxWaypoint(p.lat, p.lon, names[i]) }
 
-    /** The days as the phone stores them ([Tour.days]); null for a normal plan. */
-    val multiDay: com.onpath.app.data.MultiDay? get() = days?.let { com.onpath.app.data.MultiDay(it, limits, nights, description, openEnds) }
+    /** The planner worked the trip out: its day numbers and overview line came together, for this plan. */
+    private val browser: Boolean get() = days != null && dayFacts != null && overview != null && dayKeys != null
+
+    /** The days as the phone stores them ([Tour.days]); null for a normal plan. With [browser]: the planner's numbers, their key, the overview mark. */
+    val multiDay: com.onpath.app.data.MultiDay? get() = days?.let {
+        // without the planner's numbers a trip is stored as its points and routed on the phone: until then it has no numbers
+        // (two states only – numbers or being routed, captain 2026-12-05)
+        com.onpath.app.data.MultiDay(it, limits, nights, description, openEnds, dayFacts.takeIf { browser }, dayKeys?.takeIf { browser },
+            overviewLine = browser, routePending = !browser)
+    }
+
+    /** The line the store keeps: the planner's overview line (its segments – a gap = no route there) or the points (routed later). */
+    val line: List<List<GeoPoint>> get() = overview?.segments?.takeIf { browser } ?: listOf(points)
+
+    /**
+     * Distance, ascent, descent and time stored with [line]: the planner's day numbers summed when every day has them; 0 for a
+     * trip whose total is not known (a day without numbers, or waiting to be routed) and for a normal plan until the phone has
+     * routed it – shown as none, never a straight line's (rule 2, captain 2026-12-05).
+     */
+    val numbers: DoubleArray get() = factsTotal ?: DoubleArray(4)
+
+    /** The planner's sums ([numbers] uses them first). */
+    val factsTotal: DoubleArray? get() = dayFacts?.takeIf { browser && it.isNotEmpty() && it.all { f -> f != null } }?.filterNotNull()?.let { fs ->
+        doubleArrayOf(fs.sumOf { it.distanceM.toDouble() }, fs.sumOf { it.ascentM.toDouble() }, fs.sumOf { it.descentM.toDouble() }, fs.sumOf { it.timeS.toDouble() })
+    }
 }
 
 /** What a synced track puts into an imported tour. */
@@ -82,13 +114,91 @@ object RouteItems {
      */
     fun samePlan(a: String?, b: String?, days: Boolean = true): Boolean = normal(a, days) == normal(b, days)
 
-    private fun normal(code: String?, days: Boolean): String? = code?.let(PlanCode::decode)?.copy(title = null)
+    // the day numbers (tag 11) are derived, never content: a browser item with them and the phone's own code without them
+    // are the same plan (else every pass would send the route back – night decision 2026-12-04)
+    private fun normal(code: String?, days: Boolean): String? = code?.let(PlanCode::decode)?.copy(title = null, dayFacts = null)
         ?.let { if (days) it else it.copy(days = null, limits = DayLimits.NONE, nights = emptyMap(), description = null, openEnds = null) }
         ?.let(PlanCode::encode)
 
     fun planContent(item: SyncItem): PlanContent? {
-        val p = item.plan?.let(PlanCode::decode)?.takeIf { it.points.size >= 2 } ?: return null
-        return PlanContent(p.points, p.activity, p.sac, p.pinned, p.names, p.days, p.limits, p.nights, p.description, p.anchors, p.openEnds, p.trails)
+        val code = item.plan ?: return null
+        val p = PlanCode.decode(code)?.takeIf { it.points.size >= 2 } ?: return null
+        // the planner's day numbers + overview line (decode and read keep only the days still the same): both or none
+        val line = if (p.days != null && p.dayFacts != null) com.onpath.app.sync.PlanOverview.read(code, item.overview) else null
+        val keys = if (line != null) PlanCode.dayKeys(code) else null
+        val both = line != null && p.dayFacts != null && keys != null && keys.size == p.dayFacts.size
+        if (p.days != null && !both && (p.dayFacts != null || item.overview != null))
+            com.onpath.app.debug.Problems.trace("sync", "Trip from the browser with only ${if (p.dayFacts != null) "day numbers" else "an overview line"} – routed on the phone as before")
+        return PlanContent(p.points, p.activity, p.sac, p.pinned, p.names, p.days, p.limits, p.nights, p.description, p.anchors, p.openEnds, p.trails,
+            p.dayFacts.takeIf { both }, line.takeIf { both }, keys.takeIf { both })
+    }
+
+    /**
+     * The planner's day numbers of trip [t] (tag 11 as the sync stored them, [com.onpath.app.data.MultiDay.facts]) for each day
+     * that still has the key they came with ([PlanCode.dayKeys] of its plan code now, [planOf]); a changed day has none (rule 2:
+     * never the old ones). The phone's own numbers of a day changed here ([com.onpath.app.data.MultiDay.ownDays]) are not the
+     * planner's: not here ([shownFacts] has them). Null = no day has any. The phone never writes numbers (captain 2026-12-05).
+     */
+    fun browserFacts(t: Tour): List<com.onpath.app.routing.DayFacts?>? = facts(t, own = false)
+
+    /** The numbers of each day of trip [t] as shown: [browserFacts] and the phone's own of a day changed and routed here. Null = none. */
+    fun shownFacts(t: Tour): List<com.onpath.app.routing.DayFacts?>? = facts(t, own = true)
+
+    private fun facts(t: Tour, own: Boolean): List<com.onpath.app.routing.DayFacts?>? {
+        val d = t.days ?: return null
+        val facts = d.facts ?: return null
+        val stored = d.dayKeys ?: return null
+        val now = planOf(t)?.let(PlanCode::dayKeys) ?: return null
+        if (facts.size != d.days || stored.size != facts.size || now.size != facts.size) return null
+        val out = facts.indices.map { i -> facts[i]?.takeIf { stored[i] == now[i] && (own || i !in d.ownDays) } }
+        return out.takeIf { it.any { f -> f != null } }
+    }
+
+    /**
+     * Save over a browser trip after a day changed on the phone (captain 2026-12-05, decision 7): for each day of the trip as
+     * saved ([now] = its day keys) the stored entry of [old] with that key – a day whose places stayed keeps its numbers, the
+     * planner's or the phone's own of an earlier change; day [changed] (0-based) without one takes the phone's numbers of its
+     * routed day [own] (shown, never synced). Returns the numbers per day and the days that are the phone's own; null when no
+     * day keeps an entry – the one fallback (the trip is routed whole).
+     */
+    fun carryFacts(old: com.onpath.app.data.MultiDay, now: List<Long>, changed: Int, own: com.onpath.app.routing.DayFacts?): Pair<List<com.onpath.app.routing.DayFacts?>, Set<Int>>? {
+        val facts = old.facts ?: return null
+        val keys = old.dayKeys?.takeIf { it.size == facts.size } ?: return null
+        val ownDays = HashSet<Int>()
+        val out = now.mapIndexed { j, key ->
+            val i = keys.indexOf(key)
+            if (i >= 0 && facts[i] != null && i in old.ownDays) ownDays += j
+            if (i >= 0) facts[i] else null
+        }
+        if (out.none { it != null }) return null
+        val withOwn = out.toMutableList()
+        if (changed in withOwn.indices && withOwn[changed] == null && own != null) { withOwn[changed] = own; ownDays += changed }
+        val lost = now.size - out.count { it != null }
+        if (lost > 0) com.onpath.app.debug.Problems.info("plan", "Multi-day tour changed on the phone: $lost day(s) lose the browser's numbers, ${out.count { it != null }} keep them – not routed whole")
+        return withOwn to ownDays
+    }
+
+    /**
+     * Trip [t] came from the browser worked out (captain 2026-12-05 „the day is the unit“): its stored line is the planner's
+     * overview line and some day's numbers still belong to it – the phone never routes it whole, only the day that is opened.
+     */
+    fun browserTrip(t: Tour): Boolean = t.days?.overviewLine == true && browserFacts(t) != null
+
+    /**
+     * [c] (the same plan as [t], [samePlan]) brings planner's day numbers that [t] does not keep yet – the browser worked out
+     * a day the phone has no planner's numbers for, or other numbers for it (a sync item with new derived parts only). An
+     * item without them, or with only what [t] keeps (the phone's own save coming back: no echo), changes nothing.
+     */
+    fun newDerived(t: Tour, c: PlanContent): Boolean {
+        val d = c.multiDay?.takeIf { it.overviewLine } ?: return false
+        val theirs = d.facts ?: return false
+        val mine = t.days ?: return true
+        if (!mine.overviewLine) return true
+        val keys = d.dayKeys ?: return false
+        return theirs.indices.any { i ->
+            val f = theirs[i] ?: return@any false
+            i in mine.ownDays || mine.dayKeys?.getOrNull(i) != keys[i] || mine.facts?.getOrNull(i) != f
+        }
     }
 
     /** The track item text of an imported tour (thinned to fit when long); null without points. */

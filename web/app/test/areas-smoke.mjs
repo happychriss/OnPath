@@ -5,7 +5,8 @@
 //    on the web yet. Nothing hangs. (C: a page opened on a spot without cells says "Overview only – set a point here …" and orders nothing.)
 // B. Key + a fake doorman behind the host's real proxy (web/host/src/maps.js): Locate → "Finding your position…" →
 //    the own area is requested once (reason point) → the wait window (form A, owner 2026-11-19) says it with the app's
-//    words: "Map for your area", one bar with its percent, the row "being prepared", "about 5 minutes left"; the doorman's
+//    words: "Map for your area", one bar with its percent, the row "being prepared"; once the server builds it the build
+//    window "Maps for a new area" with "This takes about 5 minutes once; …" (no rows, no time line); the doorman's
 //    40 % moves the bar → ready: current.json appears in the store, the page reloads the cell sources (requests go to
 //    the new version folder) and the window closes by itself.
 // C. Location denied → a red line that says how to allow it.
@@ -159,8 +160,12 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   if (!came) console.log('(page: ' + bLog.map((x) => `${x.t} ${x.s}`).join('\n       ') + ')');
   check(!(await strip(page)).includes('Preparing map'), 'one wait: no strip line beside the window');
   for (let i = 0; i < 100 && answeredAt == null; i++) await page.waitForTimeout(100); // the server's first answer
-  const left = await page.waitForFunction(() => /minutes? left/.test(document.querySelector('#waitwin .wwline')?.textContent ?? ''), null, { timeout: 10_000 }).then(() => true, () => false);
-  check(left, `the time left from the server's estimate ("${(await win())?.line}")`);
+  // the server builds the area (queued / building): the build window (Chriss 2026-12-05, nachher2) – its own title, the
+  // server's minutes in the one text, no rows, no line under the bar
+  const built = await page.waitForFunction(() => { const w = document.getElementById('waitwin');
+    return w?.querySelector('.wwtitle')?.textContent === 'Maps for a new area' && /^This takes about \d+ minutes? once; /.test(w.querySelector('.wwnote')?.textContent ?? ''); }, null, { timeout: 10_000 }).then(() => true, () => false);
+  const bw = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { note: w.querySelector('.wwnote')?.textContent ?? '', rows: w.querySelectorAll('.wwsteps li').length, line: w.querySelector('.wwline')?.textContent ?? '' } : null; });
+  check(built && bw?.rows === 0 && !/left/.test(bw?.line ?? ''), `while built: the server's estimate in the build text, no rows, no time line (${JSON.stringify(bw)})`);
   {
     const at = answeredAt;
     const lines = await page.evaluate(() => { clearInterval(window.__lTimer); return window.__lines; });
@@ -211,6 +216,22 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await page.waitForFunction(() => !!document.querySelector('#mapnotes .mapnote.error'), null, { timeout: 15_000 }).catch(() => {});
   const hard = await page.evaluate(() => { const n = document.querySelector('#mapnotes .mapnote.error'); return n ? { title: n.querySelector('.title')?.textContent, btn: n.querySelector('button.act')?.textContent ?? null } : null; });
   check(hard?.title === 'Hard failure' && hard.btn === null, `a failure not worth asking again: no „Try again“ (${JSON.stringify(hard)})`);
+  await ctx.close(); server.close();
+}
+
+// ---- B1: no area is built (owner 2026-12-05: the old window stays for it) – routing data by its real bytes at a measured
+//      rate: the old title, its rows and „minutes left“ in the line as before, no build text ----
+{
+  const { page, ctx, server } = await open({}, '11.16,46.67,12', {});
+  await idle(page);
+  await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 }).catch(() => {});
+  // 1 MB a second of 150 MB: about 2–3 minutes left once the rate is measured
+  await page.evaluate(() => { let d = 0; window.__rdTimer = setInterval(() => { d += 250_000; window.__wait.overlay().job('rd-test', d, 150_000_000, 'routing'); }, 250); });
+  const said = await page.waitForFunction(() => /minutes? left/.test(document.querySelector('#waitwin .wwline')?.textContent ?? ''), null, { timeout: 20_000 }).then(() => true, () => false);
+  const ow = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { title: w.querySelector('.wwtitle')?.textContent, rows: w.querySelectorAll('.wwsteps li').length,
+    line: w.querySelector('.wwline')?.textContent, note: w.querySelector('.wwnote')?.hidden ? null : w.querySelector('.wwnote')?.textContent ?? null } : null; });
+  check(said && ow?.title !== 'Maps for a new area' && ow.rows > 0 && !ow.note, `no area built: the old window with „minutes left“ (${JSON.stringify(ow)})`);
+  await page.evaluate(() => { clearInterval(window.__rdTimer); window.__wait.overlay().finish('rd-test'); });
   await ctx.close(); server.close();
 }
 
@@ -291,10 +312,66 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   const { page, ctx, server } = await open({ geolocation: { latitude: 48.2082, longitude: 16.3738, accuracy: 20 }, permissions: ['geolocation'] }, '11.16,46.67,12',
     { maps: () => { calls++; return Response.json({ error: 'quota reached', quota: 'browser' }, { status: 429 }); } });
   await page.click('#locate');
-  check(await waitStrip(page, 'Enough new map areas for today in this browser', 15_000), `quota: "${(await strip(page)).split('\n')[0]}"`);
-  check(await page.evaluate(() => document.querySelector('.mapnote.info') != null && !document.querySelector('.mapnote.error')), 'quota is a grey line (INFO), not an error');
+  // a host without numbers (older host): its own line; since 2026-12-05 (captain, like the app) said in the paused window
+  // while the user waits there, else on the map – grey either way, never an error
+  const said = await page.waitForFunction(() => {
+    const w = document.getElementById('waitwin');
+    const t = (w?.querySelector('.wwline')?.textContent ?? '') + ' ' + document.getElementById('mapnotes').innerText;
+    return /Enough new map areas for today/.test(t) ? t : null;
+  }, null, { timeout: 15_000 }).then((h) => h.jsonValue(), () => null);
+  check(!!said, `quota: "${(said ?? (await strip(page))).trim().split('\n')[0]}"`);
+  check(await page.evaluate(() => !document.querySelector('.mapnote.error') && (document.querySelector('.mapnote.info') != null || !!document.querySelector('#waitwin.paused'))),
+    'quota is grey (a paused window or an INFO line), not an error');
   await page.waitForTimeout(6000);
   check(calls === 1, `one request, then nothing more is asked (${calls} calls)`);
+  await ctx.close(); server.close();
+}
+
+// ---- C2b: the quota reached while the user waits for a place's map (captain 2026-12-05: live the window stood at „wird
+//      vorbereitet“ for good): it pauses at once – grey bar, the app's line maps_err_quota_day with the host's number and
+//      time, the button stays – never „being prepared“ after one answer ----
+const QUOTA_IP = () => Response.json({ error: 'quota reached', quota: 'ip', limit: 40, period: 'day',
+  retry_at: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1)).toISOString() }, { status: 429 });
+const QUOTA_LINE = /40 new areas asked for today – more from \d{1,2}:\d{2}\./;
+const QUOTA_LINE_RE = QUOTA_LINE;
+{
+  let calls = 0;
+  const { page, ctx, server } = await open({ geolocation: { latitude: 48.2082, longitude: 16.3738, accuracy: 20 }, permissions: ['geolocation'] }, '11.16,46.67,12',
+    { maps: () => { calls++; return QUOTA_IP(); } });
+  await page.click('#locate');
+  const said = await page.waitForFunction((re) => {
+    const w = document.getElementById('waitwin');
+    const t = (w?.querySelector('.wwline')?.textContent ?? '') + ' ' + document.getElementById('mapnotes').innerText;
+    return new RegExp(re).test(t) ? t : null;
+  }, QUOTA_LINE.source, { timeout: 15_000 }).then((h) => h.jsonValue(), () => null);
+  check(!!said, `quota ip, a place's map: the app's line with the host's number and time ("${(said ?? (await strip(page))).trim().slice(0, 120)}")`);
+  await page.waitForTimeout(4000);
+  const win = await page.evaluate(() => { const w = document.getElementById('waitwin');
+    return w ? { prep: /being prepared/.test(w.innerText), paused: w.classList.contains('paused'), button: !!w.querySelector('.wwcancel:not([hidden])') } : null; });
+  // paused as the app's window (MapLoadUi Kind.SERVER: grey bar, the line, its rows stay where they were) – never the running
+  // „being prepared“ with a moving bar
+  const line = await page.evaluate(() => document.querySelector('#waitwin .wwline')?.textContent ?? '');
+  check(!win || (win.paused && win.button && QUOTA_LINE_RE.test(line)), `the window never runs on at „being prepared“: paused, grey, the line, its button (${JSON.stringify(win)}, "${line}")`);
+  check(calls === 1, `one request, then nothing more is asked (${calls} calls)`);
+  await ctx.close(); server.close();
+}
+
+// ---- C2c: the quota reached for the areas along a loaded route – no window open, the route stands without detailed map
+//      (M4 2026-12-05: nothing said at all): the map's line says it ----
+{
+  // two points without detailed map (Innsbruck → Kufstein, as M4): their areas are asked first, then the route's – the
+  // route's areas came after the quota and stood „asked“ for good, nothing said
+  const { page, ctx, server } = await open({}, '11.6,47.4,9', { maps: () => QUOTA_IP() });
+  const code = await page.evaluate(() => window.__engine.encode({ points: [[47.2654, 11.3928], [47.5830, 12.1700]],
+    activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
+  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
+  const line = await page.waitForFunction((re) => {
+    const w = document.getElementById('waitwin');
+    const t = (w?.querySelector('.wwline')?.textContent ?? '') + ' ' + document.getElementById('mapnotes').innerText;
+    return new RegExp(re).test(t) ? t : null;
+  }, QUOTA_LINE.source, { timeout: 20_000 }).then((h) => h.jsonValue(), () => null);
+  check(!!line, `quota ip, a route's areas: a line says it ("${(line ?? (await strip(page))).trim().slice(0, 120)}")`);
   await ctx.close(); server.close();
 }
 
@@ -328,7 +405,9 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await page.click('.pointmenu button:first-of-type');
   await page.waitForTimeout(300);
   await clickAt(11.35, 46.5);
-  await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
+  // the plan is there (with this server the leg is drawn straight – „no path found“ – and a straight leg has no numbers
+  // since route-not-ready rule 2, 2026-12-04: the plan itself is waited for, not the summary's length)
+  await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   const seen = await page.evaluate(() => window.__statusLog);
   check(seen.includes('[busy] Loading the routing engine…'), 'engine start: "Loading the routing engine…" with a spinner');
   const beside = await page.evaluate(() => window.__beside);

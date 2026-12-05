@@ -158,6 +158,31 @@ in the browser.
    deploy (read-only; red when one fails). Without the secrets the step only notes that it was skipped. The token only
    opens this Access app; delete it in Zero Trust to revoke.
 
+**Planner production – prepared, not active (cloud, owner 2026-12-05).** Today the one live planner is the *test*
+worker `onpath-planner-test` on `plan.onpath.earth`, and every deploy (release.yml, cloudflare-setup.yml, a plain
+dispatch) still goes there. Owner decisions: at the Play launch production takes `plan.onpath.earth` and test moves to
+`plan-test.onpath.earth`; sync / live data are not migrated (production starts with an empty D1); limits and quotas as
+test; `INDEXING` stays `"off"` until the launch day; production is deployed only by hand. Prepared:
+`web/host/wrangler.toml` `[env.production]` (worker `onpath-planner-production`, bucket `onpath-maps-production`, D1
+`onpath-sync-production`, doorman `onpath-doorman-production`, own rate-limit ids 7321–7326), a web.yml job
+`deploy-production` and an `environment` input of `.github/actions/deploy-planner`. The job runs only on *Run workflow*
+with *deploy* ticked **and** environment `production`, waits for the GitHub environment "production"'s approval, and
+the action stops before wrangler when a value is missing or the production host is still the test planner's.
+Steps at the launch (Chriss):
+1. Cloudflare: `wrangler d1 create onpath-sync-production --jurisdiction eu` (or the dashboard, EU); the production
+   doorman and bucket must already be live (map-hosting.md).
+2. GitHub (repository level, not the environment): variables `PLANNER_HOST_PRODUCTION` = `plan.onpath.earth`,
+   `SYNC_D1_ID_PRODUCTION` = the new database id; secret `ONPATH_MAP_KEY_PRODUCTION` = the newest entry of the
+   environment "production" secret `ONPATH_APP_KEYS` (the key the Play builds carry). In the GitHub environment
+   "production": required reviewer + *Deployment branches: main only* (a dispatch can start from any branch).
+3. Move test first: variable `PLANNER_HOST_TEST` = `plan-test.onpath.earth`, then Run workflow → deploy (test) – the
+   custom domain moves with it (DNS for both hosts is the token's; check the old route is gone from the test worker).
+4. Run workflow → deploy + environment `production` → approve. Then check `https://plan.onpath.earth/` and the
+   assetlinks file (App Links, A-016 – the Play signing key's fingerprint must be in the `ASSET_LINKS` constant in
+   `web/host/src/index.js`: a code change before the launch, not a variable).
+5. At launch, separately: `INDEXING = "on"` and `SYNC_NEW_PER_IP_DAY` ("decide at launch") in `[env.production.vars]`.
+After that a release still deploys **test**; production stays a hand step until someone changes web.yml on purpose.
+
 **CI** (`.github/workflows/web.yml` – "Web planner", on `main` since 2026-11-06, owner 2026-10-30: faster, no test dropped, every test a gate before the
 deploy). Jobs: `web-build` (parity check, TeaVM engine + overview style, texts check, the page with the overview files →
 artifact `web-build` = `web/app/dist` + the engine files) ∥ `jvm` (the app's tests of the shared files +

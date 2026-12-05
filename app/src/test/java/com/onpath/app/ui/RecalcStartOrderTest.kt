@@ -105,7 +105,7 @@ class RecalcStartOrderTest {
     }
 
     @Test fun theSliceIsDeclaredAboveTheInitAndRecalcIsItsFirstStatement() {
-        val at = vm.indexOfFirst { it.contains("private val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice") }
+        val at = vm.indexOfFirst { it.contains("val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice") }
         assertTrue("planRecalc (line ${at + 1}) above the init at line ${initAt + 1}", at in 0 until initAt)
         assertEquals("recalc() is the init's first statement", "recalc()", vm[initAt + 1].trim())
     }

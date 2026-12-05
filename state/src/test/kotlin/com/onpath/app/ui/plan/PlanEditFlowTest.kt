@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -729,6 +730,55 @@ class PlanEditFlowTest {
         app.startRun()
         assertTrue(app.run.routing)
         assertTrue(app.slice.planPointRows(route(a, b)).last().approx) // the route is not used while it is calculated
+    }
+
+    // route-not-ready rule 2 (captain 2026-12-05, the planner's a22a0e853): a leg drawn straight (no way, not worked out)
+    // has no length – its row shows no „+17,1 km“; routed legs keep theirs
+    @Test fun aStraightLegsRowShowsNoKmAndTheRoutedLegsKeepTheirs() {
+        val app = App(listOf(a, b, c))
+        val r = PlannedRoute(listOf(PlannedLeg(listOf(a, b), false), PlannedLeg(listOf(b, c), true)), 5000.0, 0.0, 0.0, 0.0, "no way")
+        val rows = app.slice.planPointRows(r)
+        assertEquals(3, rows.size)
+        assertNotNull(rows[1].legM) // a → b routed
+        assertNotNull(com.onpath.app.routing.PlanPoints.legText(rows[1]))
+        assertNull(rows[2].legM) // b → c straight
+        assertNull(com.onpath.app.routing.PlanPoints.legText(rows[2]))
+    }
+
+    /**
+     * The same rule with hidden detour points (anchors, detour-stitch §8): the Planner routes the expanded list, so the plan
+     * has more legs than visible point pairs. Here a → b has an anchor (x) and b → c had one (y) that the Planner dropped
+     * when no route went through it (§8.5) – the leg is still straight: its row shows no km, a → b keeps its km.
+     */
+    @Test fun withHiddenDetourPointsAStraightLegsRowShowsNoKm() {
+        val x = GeoPoint(46.62, 11.11); val y = GeoPoint(46.69, 11.145)
+        val exp = com.onpath.app.routing.PlanAnchors.expand(listOf(a, b, c),
+            mapOf(0 to com.onpath.app.routing.Anchors(after = listOf(x)), 2 to com.onpath.app.routing.Anchors(before = listOf(y))), emptySet())
+        val engine = object : com.onpath.app.routing.RoutingEngine {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): com.onpath.app.routing.RouteResult {
+                if (waypoints.last() == c) throw com.onpath.app.routing.RoutingException("No route found.")
+                return com.onpath.app.routing.RouteResult(waypoints, 1000.0, 0.0, 0.0, 60.0, matched = waypoints)
+            }
+        }
+        val r = com.onpath.app.routing.Planner(engine).plan(exp, Activity.BIKE_TOURING, 2)
+        assertEquals(listOf(false, false, true), r.legs.map { it.straight }) // a → x, x → b routed; b → c straight
+        val rows = App(listOf(a, b, c)).slice.planPointRows(r)
+        assertEquals(3, rows.size)
+        assertNotNull(rows[1].legM) // a → b routed (through x)
+        assertNull(rows[2].legM) // b → c straight
+        assertNull(com.onpath.app.routing.PlanPoints.legText(rows[2]))
+    }
+
+    @Test fun aRoundTripsStraightClosingLegShowsNoWayBack() {
+        val app = App(listOf(a, b, c, a))
+        val r = PlannedRoute(listOf(PlannedLeg(listOf(a, b), false), PlannedLeg(listOf(b, c), false), PlannedLeg(listOf(c, a), true)),
+            5000.0, 0.0, 0.0, 0.0, "no way")
+        val rows = app.slice.planPointRows(r)
+        assertEquals(3, rows.size)
+        assertTrue(rows[0].loop)
+        assertNull(com.onpath.app.routing.PlanPoints.legText(rows[0])) // the way back c → a is straight: no „↺ …“
+        assertNotNull(rows[1].legM)
+        assertNotNull(rows[2].legM)
     }
 
     @Test fun theRouteDetailsAndTheSheetSizeAreTheSlicesState() {

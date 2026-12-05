@@ -392,7 +392,9 @@ open class PlanRecalcState(
         // a loaded route (owner 2026-11-07): its stored line at once while this run routes the legs it could not reuse;
         // replaced by the run's line (said only when the way differs) – never no line while routing
         val standBefore = stand?.let { s ->
-            route = withModelTime(s.preview.route, act, f)
+            // a trip's day: the day's numbers as its day sheet shows them, or none (field S10 2026-12-05, rule 2) – never a time
+            // along the planner's overview line; any other route: its line's model time
+            route = s.preview.day?.let { com.onpath.app.routing.StoredLine.dayShown(s.preview.route, it) } ?: withModelTime(s.preview.route, act, f)
             Problems.trace("routing", "Route #$gen: the stored line shown at once (${s.preview.stale} legs on older routing data, " +
                 "${s.preview.fromLine} from the saved line) – routed again")
             route?.points
@@ -642,14 +644,26 @@ open class PlanRecalcState(
             return Routed(result, planner.describeTries().takeIf { it.isNotEmpty() })
         }
 
-        /** [com.onpath.app.routing.PlanReach.find] for [g] (routing thread); null when it could not be worked out. */
-        fun findReach(g: PlanGap, act: Activity, level: Int, cancel: RouteCancel, engine: () -> RoutingEngine, elapsedMs: () -> Long): com.onpath.app.routing.PlanReach? {
+        /**
+         * [com.onpath.app.routing.PlanReach.find] for [g] (routing thread); null when it could not be worked out. The search
+         * gave way to a user route (rule 1, the router busy): null and [busy] – the sheet keeps the plain gap line (never
+         * "nicht erreichbar" from BUSY) and the caller asks again when the router is free.
+         */
+        fun findReach(g: PlanGap, act: Activity, level: Int, cancel: RouteCancel, engine: () -> RoutingEngine, elapsedMs: () -> Long,
+                      busy: () -> Unit = {}): com.onpath.app.routing.PlanReach? {
             val t0 = elapsedMs()
             return try {
                 com.onpath.app.routing.PlanReach.find(engine(), g, act, level, cancel).also { r ->
                     Problems.trace("routing", "Point ${g.index + 1} not reached at ${act.name} T$level: " +
                         "${r?.fix ?: "search cancelled / not done"} after ${elapsedMs() - t0} ms")
                 }
+            } catch (e: com.onpath.app.routing.RoutingException) {
+                if (e.kind == com.onpath.app.routing.RoutingException.Kind.BUSY) {
+                    // expected: the router is the user's now – asked again when it is free
+                    Problems.trace("routing", "Point ${g.index + 1}: the reach search gave way to a user route after ${elapsedMs() - t0} ms – asked again when the router is free")
+                    busy()
+                } else Problems.warn("routing", "What reaches point ${g.index + 1} could not be worked out; the sheet says the missing metres", e)
+                null
             } catch (e: Exception) {
                 Problems.warn("routing", "What reaches point ${g.index + 1} could not be worked out; the sheet says the missing metres", e)
                 null

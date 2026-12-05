@@ -343,8 +343,9 @@ async function multiDayShots(ctx, lang) {
       await p.waitForFunction((n) => (window.__days.lastView?.ends.filter((e) => e.kind === 'OVERNIGHT').length ?? 0) > n, n0, { timeout: 60_000 });
       await settled();
     }
-    await p.evaluate(() => [...document.querySelectorAll('.pin.night')].find((e) => e.title.includes('Eishof'))
-      ?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    // the night pins are titled by their day since 2026-11-20 („Ende Tag 2 von 5“): the Eishof's pin by its point index
+    await p.evaluate(() => { const i = window.__state.meta.findIndex((m) => m?.name?.includes('Eishof'));
+      document.querySelector(`.pin.night[data-plan="${i}"]`)?.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     await menuItem(de ? 'Hotel hinterlegen' : 'Add hotel');
     await p.waitForSelector('dialog.hoteldlg[open]');
     await p.fill('#hotelQ', 'Eishof\nhttps://www.google.com/maps/place/Eishof/@46.75241,10.96968,17z');

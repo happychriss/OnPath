@@ -31,7 +31,7 @@ class PlanRecalcWiringTest {
         return vm.substring(a, b)
     }
 
-    private val ctor get() = between("private val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice = com.onpath.app.ui.plan.PlanRecalcSlice(", "\n    )\n")
+    private val ctor get() = between("val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice = com.onpath.app.ui.plan.PlanRecalcSlice(", "\n    )\n")
     private val port get() = between("mapData = object : com.onpath.app.ui.plan.MapDataPort {", "        },\n")
     private val hostAdapter get() = between("host = object : com.onpath.app.ui.plan.PlanRecalcHost {", "        },\n")
 
@@ -41,7 +41,7 @@ class PlanRecalcWiringTest {
     }
 
     @Test fun theSliceSitsAfterTheEditsSliceItReachesAndAboveEveryInit() {
-        val at = vm.indexOf("private val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice")
+        val at = vm.indexOf("val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice")
         val edits = vm.indexOf("val tourEdits: com.onpath.app.ui.tour.TourEdits = ")
         val firstInitAfterEdits = vm.indexOf("    init {\n", edits)
         val big = vm.indexOf("    init {\n        recalc()\n")

@@ -69,7 +69,7 @@ export function number(v: number, decimals: number): string {
 
 /** The app's Format.distance: "850 m", "12.5 km" / "12,5 km", "123 km". */
 export function distance(m: number): string {
-  return m < 1000 ? `${Math.trunc(m)} m` : m < 100_000 ? `${number(m / 1000, 1)} km` : `${Math.trunc(m / 1000)} km`;
+  return m < 1000 ? `${Math.trunc(m)} m` : m < 100_000 ? `${number(m / 1000, 1)} km` : `${Math.round(m / 1000)} km`;
 }
 
 /** Locale tag for dates and times in the page's language. */

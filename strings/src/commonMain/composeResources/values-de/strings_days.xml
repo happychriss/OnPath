@@ -60,6 +60,10 @@
     <string name="days_whole_trip">Gesamte Reise</string>
     <string name="days_profile_whole_trip">Höhenprofil · gesamte Reise</string>
     <string name="days_profile_day">Höhenprofil · %1$s</string>
+    <string name="days_gap_title">Tag %1$d lässt sich nicht berechnen</string>
+    <string name="days_gap_noway">Von Punkt %1$d zu Punkt %2$d gibt es keinen Weg für „%3$s“. Setze Punkt %1$d an einen Weg oder füge dazwischen einen Punkt ein.</string>
+    <string name="days_gap_notrouted">Route von Punkt %1$d bis Punkt %2$d konnte nicht berechnet werden.</string>
+    <string name="days_gap_failed">Route von Punkt %1$d bis Punkt %2$d konnte nicht berechnet werden.</string>
     <string name="days_chip_hours">%1$s h / Tag</string>
     <string name="days_chip_ascent">%1$s m ↑ / Tag</string>
 </resources>

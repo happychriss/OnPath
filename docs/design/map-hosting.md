@@ -32,7 +32,7 @@ zo stays a test machine: `tools/cells/run.sh` (BUILDER_MODE=local) is unchanged.
   (step, progress, ready/failed + plain reason); the Worker's cron (every minute) asks the Cloud Run API whether the
   execution ended and reads these files. No inbound URL into the job, no shared callback secret. A cell that is ready
   is published at once, even while the execution still builds the others.
-- **Up to `PARALLEL_BUILDS` (4) builders at a time** per environment (§7f): a D1 lease makes sure only one pump
+- **Up to `PARALLEL_BUILDS` (30 in test and production since 2026-12-05; code default 4) builders at a time** per environment (§7f): a D1 lease makes sure only one pump
   runs (a cell is never put into two executions); cells someone waits for go first, one slot stays free for them
   (plus the hourly/daily caps below).
 
@@ -41,7 +41,7 @@ zo stays a test machine: `tools/cells/run.sh` (BUILDER_MODE=local) is unchanged.
 | Question | Choice | Why |
 | --- | --- | --- |
 | Region | **europe-west1** (Belgium) | Cloud Run Jobs + Cloud Storage volumes available; Tier-1 prices (europe-west3 Frankfurt is Tier 2, ~20–40 % dearer CPU/RAM); low CO2. Latency is irrelevant for batch builds; bucket and job in the same region = free traffic |
-| Job size | **2 vCPU, 8 GiB, 60 min timeout, 1 retry, 1 task per execution; up to 4 executions at once (§7f)** | A cell peaks at ~2.3 GB RAM, but Cloud Run's disk is memory: Planetiler sources (~1.4 GB) + OSM extract + work folder live in RAM too. 8 GiB needs ≥ 2 vCPU. Settable via repository variables `JOB_CPU`, `JOB_MEMORY`, `JOB_TIMEOUT_S` |
+| Job size | **production: 2 vCPU, 8 GiB, 60 min timeout, 1 retry, 1 task per execution, 1 area per execution; up to 30 executions at once (§7f; Chriss 2026-12-05 14:20, was 4 areas / 4 at once). Test server since 2026-12-05 (Chriss, measurements in `kartenbau-messungen.md`): 8 vCPU, 32 GiB (GitHub environment `test` variables), 1 area per execution, up to 30 at once** | A cell peaks at ~2.3 GB RAM, but Cloud Run's disk is memory: Planetiler sources (~1.4 GB) + OSM extract + work folder live in RAM too. 8 GiB needs ≥ 2 vCPU. Settable via variables `JOB_CPU`, `JOB_MEMORY`, `JOB_TIMEOUT_S` (repository or GitHub environment; an environment's value wins). Planetiler's heap stays `JAVA_XMX=2g` (job.yaml) whatever the memory |
 | Planetiler sources (water polygons, Natural Earth, ~1.4 GB) | **in the source bucket, copied in at start** (~15–30 s in-region) | Baking them in would make every image push ~2 GB and pin them to the image; downloading from the internet every run is slow and unfriendly to the hosts. First run: Planetiler downloads them, the builder saves them to the bucket |
 | OSM extracts | **chosen per cell from the Geofabrik index, kept in the source bucket, refreshed by the builder itself** when older than 30 days (§7e) | Any area works; the first cell in a new country waits for one download (minutes). No extra job or schedule. Open sea: answered "No map data exists for this area" by the builder |
 | Bucket access in the job | Cloud Storage **volume mount** at `/src` (gcsfuse) | No gcloud/gsutil in the image (keeps it small); plain file copies |
@@ -61,14 +61,15 @@ zo stays a test machine: `tools/cells/run.sh` (BUILDER_MODE=local) is unchanged.
 | Worker / D1 / R2 bucket | `onpath-doorman-test` / `onpath-doorman-test` / `onpath-maps-test` | `onpath-doorman-production` / `onpath-doorman-production` / `onpath-maps-production` |
 | Cloud Run Job / accounts | `onpath-cell-test`, `*-test` | `onpath-cell-prod`, `*-prod` |
 | App | **debug** builds (`BuildConfig.MAP_SERVER_URL`) | **release** builds |
-| Cost guards (wrangler.toml) | 4 executions/hour, 20/day, queue ≤ 200 | 6/hour, 40/day, queue ≤ 300 |
+| Cost guards (wrangler.toml) | 80 executions/hour, 160/day, 30 at once, 1 area per execution, queue ≤ 200 | the same (Chriss 2026-12-05 14:20), queue ≤ 300 |
 
 Both share the Artifact Registry repository and the source bucket (public OSM data only).
 
 ## 3. Costs (rough, October 2026 list prices – check the pricing pages)
 
 Assumptions: format 1 cell ≈ 28 MB (format 2 ≈ 10 MB); one cell ≈ 3 min of builder time incl. its share of the
-start-up (4 cells per execution); 2 vCPU + 8 GiB.
+start-up (written for 4 cells per execution; since 2026-12-05 test and production run 1 cell per execution, so each cell
+carries a whole start-up – about 1 min more); 2 vCPU + 8 GiB.
 
 | Item | Free allowance | Our use | Cost |
 | --- | --- | --- | --- |
@@ -81,10 +82,10 @@ start-up (4 cells per execution); 2 vCPU + 8 GiB.
 | R2 | 10 GB-month, 1 M writes, 10 M reads per month, **egress free** | 1 000 cells ≈ 28 GB (f1) / 10 GB (f2) | 0–0.30 €/month |
 | **Total** | | | **≈ 0–1 €/month at test use; ≈ 5 €/month at 1 000 builds** |
 
-**Budget alert:** 10 € per month on the project, alerts at 50 / 90 / 100 % (setup step 2). A budget only warns. The
+**Budget alert:** 30 € per month on the project (Chriss 2026-12-05 14:20; was 10 €), alerts at 50 / 90 / 100 % (setup step 2). A budget only warns. The
 hard limits are the doorman's cost guards (`MAX_EXEC_PER_HOUR`, `MAX_EXEC_PER_DAY`, `MAX_QUEUE`,
-`MAX_CELLS_PER_REQUEST`), the job's timeout and parallelism 1. Worst case per day with the production caps:
-40 executions × 60 min × (2 vCPU + 8 GiB) ≈ 40 × $0.19 ≈ **$7.50 per day** (twice that if every task also used its
+`MAX_CELLS_PER_REQUEST`), the job's timeout and `PARALLEL_BUILDS`. Worst case per day with the production caps (= test's since
+2026-12-05): 160 executions × 60 min × (2 vCPU + 8 GiB) ≈ 160 × $0.19 ≈ **$30 per day** (twice that if every task also used its
 one retry) – only if something loops; the budget mail comes first. **Emergency stop:** set `BUILDS_ENABLED = "false"` for the environment in
 `tools/cloud/worker/wrangler.toml` and deploy, or Cloudflare dashboard → Worker → Settings → Variables (immediate).
 
@@ -326,6 +327,42 @@ only from it), and a version named by the OSM date alone would give a rebuild on
 - **Fresh install:** Settings → Offline maps → Clear all (core feature C14); the next start / point loads as on a new
   phone. JVM test: `CellDownloadTest.freshInstallAndResetLoadTheMapAgain`.
 
+## 7j. Build steps at the same time (2026-12-05, captain's go for measure 1)
+
+`build_cell.sh` (format 2) runs the four lanes after the cut at the same time: base map · overlays · POIs + addresses ·
+terrain + contours (`PARALLEL=0` and format 1: one after the other). The first lane that fails stops the others and the
+build fails as before (`step NAME failed`, nothing published). Each step logs `==> NAME` at its start and `<== NAME …`
+at its end; `job_build.py StepBar` moves the bar by the steps that ended (a step that starts while nothing else runs:
+its table value, as before) – never back. Measured on the HP with the job image (`--memory 8g`; build time without
+the extract download):
+
+| Area | 2 cores before → together | 8 cores before → together |
+| --- | ---: | ---: |
+| Dublin 10-493-331 (dense) | 340 → 298 s (−12 %) | 220 → 136 s (−38 %) |
+| Warsaw 10-571-337 (Poland, 1.9 GB extract) | 521 → 430 s (−17 %) | 381 → 253 s (−34 %) |
+
+Same result: every tile of base, overlays, contours, terrain identical (decoded), addresses identical rows, POIs and
+suggest byte-identical; only time stamps differ (as between two runs of the old code). Memory: the cut stays the peak
+(4.0 GB); the lanes together peak at 1.9–2.5 GB, work folder 1.4–1.7 GB.
+
+## 7k. Extracts in stock (2026-12-05, captain's go; Chriss: Europe and North America)
+
+The first trip into a new region waited ~2.5 min for its country extract (M3: 13 areas, each 133–150 s). A night run
+keeps the extracts a build can pick ready in the source bucket (shared by test and production):
+- **Which:** the Geofabrik country leaves of `STOCK_CONTINENTS` (europe, north-america) that `osm_sources.select`
+  starts from, without the collections it never picks (us-west …): 292 extracts, 52.4 GB (HEAD sizes 2026-12-05),
+  ≈ 1.05 $ a month storage + ≈ 0.1 $ for the downloads.
+- **How:** `job_build.py stock` (`STOCK=1`, `STOCK_PER_RUN` 12): the extracts missing or older than `STOCK_DAYS` (25),
+  missing first (Europe before North America), then the oldest; one after the other through `ensure_source` – the
+  same lock as a build, so a user's build that needs the same extract waits for it and nothing is loaded twice; a
+  download goes to `.part` first, an abort leaves no half extract. Builds keep `max_age_days` 30 (the refresh loop with
+  `REFRESH_DAYS` 35 is checked before it changes).
+- **When:** the doorman (`queue.js startStock`, cron) starts one such run a day (`STOCK_RUNS_PER_DAY`) between
+  `STOCK_FROM_HOUR` 1 and `STOCK_TO_HOUR` 5 UTC – never in Geofabrik's update around 21:00 CET –, only while no map
+  anybody waits for is queued or building, within the cost guard; it takes one slot. `STOCK_ENABLED` "false" switches
+  it off (production: off until decided). The first fill takes ~25 nights, Europe first.
+- **Later:** replication diffs (pyosmium-up-to-date) instead of whole downloads – Geofabrik recommends them.
+
 ## 7e. Source data for any area
 
 Every cell is built, wherever it is:
@@ -389,16 +426,18 @@ Why: with one builder, a waiting user's cell could sit behind background builds 
   search result, app start T3, confirmed tap, schema update) and `near` 1 (their close neighbours); **background** =
   `corridor` 2, `ahead` 2 (T5, the next cell on tour – the app still sends `near` for it until it is changed after
   the production deploy), `refresh` 3, `test` 4 (smoke tests). A cell asked for again keeps the better priority.
-- **Parallel** (`PARALLEL_BUILDS`, default 4; "1" = one builder): the cron pump (and every request) starts
+- **Parallel** (`PARALLEL_BUILDS`, code default 4, test and production 30; "1" = one builder): the cron pump (and every request) starts
   executions until all slots are busy. Waiting cells are spread over the free slots (`ceil(waiting / free)` cells
   per execution, at most `CELLS_PER_EXECUTION`) – 3 points → 3 executions of 1 cell, built at the same time.
   Background cells are spread over the free slots but one (§7h; at most 4 per execution) and **never take the last free slot** (they start only while ≥ 2
   slots are free) and only within `MAX_EXEC_PER_HOUR/DAY` minus a reserve of `min(slots, hour/2)` starts – a waiting
   request never waits behind a refresh. Separate Cloud Run executions of the one job: no IAM change needed (the
   doorman's role already has `run.jobs.runWithOverrides`). If Google refuses a start while others run (quota),
-  the pump drops to **one builder for 30 min** (`meta` row `parallel-blocked`, `/v1/health` → `slots`).
-- **Cost guards** with the parallelism: test 16 executions/hour, 60/day; production 16/80.
-  Worst case 4 × 2 vCPU × 8 GiB for an hour ≈ 0.8 USD.
+  that pump starts nothing more; the running builds go on and the next try comes when one of them has ended or after
+  2 min, never more often (`meta` rows `start-refused` with Google's words + `start-refused-running`; the slots stay –
+  Chriss 2026-12-05, before: one builder for 30 min). A refused start counts towards the hourly limit.
+- **Cost guards** with the parallelism: test 80 executions/hour, 160/day (since 2026-12-05; was 16/60); production the same since
+  2026-12-05 14:20 (was 16/80). Worst case 30 × 2 vCPU × 8 GiB for an hour ≈ 5.7 USD.
 - **Extract lock across executions:** parallel executions run on different machines, each with its own gcsfuse
   mount – O_EXCL there is not atomic across machines (a new file stays local until closed) and the stat cache can
   hide another execution's fresh download for up to a minute. On Cloud Run (`SRC_BUCKET` set) the builder therefore
@@ -411,12 +450,19 @@ Why: with one builder, a waiting user's cell could sit behind background builds 
   estimate (+ its own download ETA while it downloads; startup left before its first status);
   (2) the queue in pump order on the slots as they free (+ `PUMP_LAG_S` 30 for the minute cron, hourly cost guard
   respected): start + `STARTUP_S` + per cell the extract wait + build estimate. **Extract wait**: none when a cell
-  in the 3 × 3 cells around it is built or building (cached); else the measured download estimate (= typical
-  extract MB ÷ measured MB/s + 15 s; Geofabrik's index has no sizes, so the size is the mean of real downloads) –
-  only once per area, later cells there wait for the same download. **Build estimate**: rolling mean of the last
-  `ETA_SAMPLES` (10) real builds per cache state (new extract / cached), from table `builds` – the builder reports
-  `build_s` (build + upload, without download), `new_source`, `download_s`, `download_mb` in the ready status;
-  fallbacks `AVG_CELL_S` / `NEW_AREA_S` until there are measurements.
+  in the 3 × 3 cells around it is built (cached); else the cells of its region (its z6 tile, roughly a country – the
+  doorman does not know the builder's extract) wait for ONE download, also while their neighbours build (2026-12-05
+  build-eta: before, a building neighbour counted as „cached“ – M3's 13 Irish areas each waited 140 s, the estimate
+  said 0). The download estimate = the measured wait of new-region areas (`builds.source_s`), else typical extract MB
+  ÷ measured MB/s + 15 s. **Build estimate**: the last `ETA_SAMPLES` (10) real builds per cache state (new extract /
+  cached) **of the machine size now** (`builds.cpu`; the size = a running build's status `cpu` (JOB_CPU), else the
+  worker's `JOB_CPU` var, else the newest build's; other sizes only while this one has none – M2 on 8 vCPU had made
+  M3's estimate on 2 vCPU too short). The areas in the order they will finish take their place among the samples:
+  the k-th of n the k/(n+1) quantile – the last of 13 a long build (the window shows the last), and an area waiting
+  for a slot starts when the FIRST one frees (M1 had counted every slot at the average). The builder reports
+  `build_s` (build + upload, without download), `source_s`, `new_source`, `download_s`, `download_mb` in the ready
+  status, `cpu` in every status; fallbacks `AVG_CELL_S` / `NEW_AREA_S` until there are measurements. Measured cases
+  (worker.test.js „ETA M1–M3“): shown then 18 / 8 / 7 min, needed 13 / 8.1 / 11.6, the model now 14.5 / 6.9 / 11.3.
 - **Smooth:** the reported finish time per cell (`cells.eta_at`) moves towards a new estimate by at least a quarter
   per answer and fully after `ETA_SMOOTH_S` (60 s) – no jumps, but no stale numbers either; a finish time already
   passed is replaced at once; never below 20 s.
@@ -577,6 +623,28 @@ The doorman never queues a package by itself: the app asks for the packages unde
 cells' packages), in separate calls with `reason: "refresh"` (priority 3 – background, never ahead of someone
 waiting). Adoption / the fast lane (§7h) works the same: a current package published into R2 outside a job is taken
 as it is. Mixing cells and packages in one request is allowed.
+
+## 7k. Maps into production (once, shortly before the Play start)
+
+`tools/dev/copy_maps_to_production.py` copies the **current version of each area** from `onpath-maps-test` to
+`onpath-maps-production` (server-side CopyObject, no bytes through the PC). One direction, both bucket names fixed in
+the code. Per area: all files except `manifest.json`, then `manifest.json`, then `current.json` last; a failed area
+keeps the old (or no) `current.json`, the run goes on, errors are listed at the end (exit 1). `status/` and old versions
+are not copied; objects already in the target (same size + ETag) are skipped, so a stopped run just starts again.
+
+- **When:** once, shortly before the Play start – the maps should be as young as possible: the doorman rebuilds a cell
+  whose OSM date is older than `REFRESH_DAYS` 35 when it is asked for (production stays cloud-only, §7h), so copy
+  maps built within the last ~30 days (area runs: `publish_area.sh`).
+- **Token:** Chriss makes one R2 token "Object Read & Write, restricted to the two buckets" (`onpath-maps-test` and `onpath-maps-production`; HEAD and List on production are needed even for the dry run) (Cloudflare → R2 → Manage
+  API tokens), puts it into an env file outside the repo (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
+  `R2_JURISDICTION=eu`), and deletes the token (and the file) after the copy.
+- **First a dry run** (default, writes nothing; lists areas, objects, MB):
+  `python3 -I tools/dev/copy_maps_to_production.py --env-file ~/.config/onpath/r2-copy.env [--cells cells.txt]`
+- **Then really:** the same plus `--write --i-am-chriss-copying-to-production`; without the second flag it aborts.
+  `--cells` takes a file with one `z/x/y` or `z-x-y` per line: the z10 cells of an area run (`cells.txt`) **and** its z7
+  region packages (`packages.txt`), e.g. `cat cells.txt packages.txt > all.txt`; without `--cells` every area found
+  under `cells/f2/` of TEST is copied. With `--env-file` only the file's values count; the endpoint host is printed.
+- Tests (no network): `python3 -m unittest tools/dev/test_copy_maps_to_production.py`.
 
 ## 8. Open points
 

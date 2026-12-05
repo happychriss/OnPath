@@ -116,18 +116,15 @@ class BRouterEngine(
     private fun routeWith(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits?, trailsLevel: Int? = null): RouteResult =
         try {
             val start = System.currentTimeMillis()
-            if (limits == null) LOCK.lock()
-            else if (!LOCK.tryLock(limits.timeoutMs, TimeUnit.MILLISECONDS)) throw RoutingException(BUSY, timedOut = true)
-            RouterRules.lastLockWait.set(System.currentTimeMillis() - start)
-            try {
+            // rule 1 (RouterGate): a user request cancels the background work and takes the lock; background never waits for it
+            GATE.run(limits, { ms -> if (ms == null) { LOCK.lock(); true } else LOCK.tryLock(ms, TimeUnit.MILLISECONDS) }, LOCK::unlock) {
+                RouterRules.lastLockWait.set(System.currentTimeMillis() - start)
                 val trails = MarkedTrails.of(trailsLevel ?: markedTrails())
                 val key = cacheKey(waypoints, activity, sacLimit, trails)
                 cache[key] ?: run {
                     val budget = limits?.let { (it.timeoutMs - (System.currentTimeMillis() - start)).coerceAtLeast(MIN_BUDGET_MS) }
                     routeLocked(waypoints, activity, sacLimit, budget, limits?.cancel, limits?.rounds ?: 1, trails)
                 }.also { cache[key] = it }
-            } finally {
-                LOCK.unlock()
             }
         } catch (e: RoutingException) {
             throw e
@@ -502,6 +499,8 @@ class BRouterEngine(
     companion object {
         /** One BRouter search at a time in this process (planning in the app, re-routing in the service). */
         private val LOCK = ReentrantLock()
+        /** Who goes first at [LOCK]: the user, background work gives way (rule 1, [RouterGate]). */
+        private val GATE = RouterGate.shared
 
         val CANCELLED: String get() = RouterRules.CANCELLED
         /** Plain text (no file name, no path); the plan shows RoutingDataNotice instead. */

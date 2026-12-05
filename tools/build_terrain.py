@@ -180,6 +180,35 @@ def parse_args(argv=None):
     return a
 
 
+def usable_cpus(root="/sys/fs/cgroup"):
+    """(quota, os count, pool size): the CPUs this process may really use. In a container os.cpu_count() is the host's
+    (16 on the HP with `docker --cpus 2`; captain 2026-12-05) – a Pool of that size on 2 CPUs took 104 s instead of 45 s.
+    The quota comes from cgroup v2 cpu.max ("200000 100000" = 2, "max …" = none) or v1 cpu.cfs_quota_us / cfs_period_us
+    (-1 = none), rounded up, at least 1; None when there is none."""
+    quota = None
+    try:
+        with open(os.path.join(root, "cpu.max")) as f:
+            q, period = f.read().split()[:2]
+        if q != "max":
+            quota = int(q) / int(period)
+    except (OSError, ValueError):
+        try:
+            with open(os.path.join(root, "cpu", "cpu.cfs_quota_us")) as f:
+                q = int(f.read())
+            with open(os.path.join(root, "cpu", "cpu.cfs_period_us")) as f:
+                period = int(f.read())
+            if q > 0 and period > 0:
+                quota = q / period
+        except (OSError, ValueError):
+            quota = None  # expected: no cgroup files (a laptop, macOS) – the OS count stands
+    try:
+        n = len(os.sched_getaffinity(0))
+    except (AttributeError, OSError):
+        n = os.cpu_count() or 1  # expected: no sched_getaffinity (macOS)
+    q = max(1, math.ceil(quota - 1e-9)) if quota else None
+    return q, n, min(n, q) if q else n
+
+
 def main(argv=None):
     from multiprocessing import Pool
 
@@ -202,7 +231,9 @@ def main(argv=None):
     src_bytes = sum(len(v) for v in data.values())
     if a.webp or a.round or a.floor is not None:
         from functools import partial
-        with Pool() as pool:
+        quota, n, size = usable_cpus()
+        print(f"cpus: quota {quota if quota else 'none'}, os {n}, pool {size}", flush=True)
+        with Pool(size) as pool:
             data = dict(pool.map(partial(reencode, webp=a.webp, step=a.round, floor=a.floor), list(data.items()), chunksize=4))
     tmp = a.out + ".tmp"
     with open(tmp, "wb") as f:

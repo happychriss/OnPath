@@ -97,12 +97,19 @@ log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() { log "ERROR: $*" >&2; exit 1; }
 STEPS="$TMP/steps.tsv"
 # run NAME CMD... : run one command, log wall time + peak RSS (KB) to steps.tsv; output to $TMP/logs/NAME.log
+# Steps of the parallel lanes run at the same time: each times into its own file, then one line is appended; "<== NAME"
+# when it ended (job_build.py moves the bar by the steps that ended – never back, map-hosting.md §7e).
 run() {
   local name=$1; shift
+  local tf="$TMP/logs/$name.time"
   log "==> $name"
-  /usr/bin/time -f "$name	%e	%M" -a -o "$STEPS" "$@" > "$TMP/logs/$name.log" 2>&1 \
-    || { tail -20 "$TMP/logs/$name.log" >&2; die "step $name failed (log: $TMP/logs/$name.log)"; }
-  log "    $(tail -1 "$STEPS" | awk -F'\t' '{printf "%s s, peak %.0f MB", $2, $3/1024}')"
+  if ! /usr/bin/time -f "$name	%e	%M" -o "$tf" "$@" > "$TMP/logs/$name.log" 2>&1; then
+    # the first failed step only: a lane stopped because another failed fails too, it is not the cause
+    ( set -C; echo "$name" > "$TMP/failed-step" ) 2>/dev/null || true  # expected: an earlier step failed first
+    tail -20 "$TMP/logs/$name.log" >&2; die "step $name failed (log: $TMP/logs/$name.log)"
+  fi
+  tail -1 "$tf" >> "$STEPS"
+  log "<== $name $(tail -1 "$tf" | awk -F'\t' '{printf "%s s, peak %.0f MB", $2, $3/1024}')"
 }
 trap 'rc=$?; [ $rc -ne 0 ] && log "FAILED: cell $ID (temp kept in $TMP)" >&2' EXIT
 
@@ -199,9 +206,14 @@ else
 fi
 [ "$NEED_OSM" = 1 ] && log "    cell.osm.pbf $(du -h "$TMP/cell.osm.pbf" | cut -f1)"
 
-# ---------------------------------------------------------------------------------------- base map
-if has base; then
-  PT_TRIM=""
+# ------------------------------------------------------------------------- the layers after the cut
+# Four lanes that read only the cut (or nothing of OSM) and write their own files: base map · overlays · POIs +
+# addresses · terrain + contours. Format 2 runs them at the same time (build steps measurement 2026-12-05: one after
+# the other one core waited 43 % of the time; together: Dublin 340 → 298 s on 2 cores, 220 → 136 s on 8, map-hosting.md §7j); format 1 and
+# PARALLEL=0 one after the other, in the old order. The suggest file needs them all and comes after.
+lane_base() {
+  has base || return 0
+  local PT_TRIM=""
   [ "$FORMAT" = 2 ] && PT_TRIM="--exclude_layers=housenumber,poi,aeroway,aerodrome_label --languages=de"
   # Planetiler: run inside TMP so its stray files stay there
   run base bash -c "cd '$TMP' && exec java -Xmx$JAVA_XMX -jar '$PLANETILER_JAR' --osm-path='$TMP/cell.osm.pbf' \
@@ -214,18 +226,27 @@ if has base; then
   else
     run base-own $PY tiles "$Z" "$X" "$Y" "$TMP/raw/base.pmtiles" "$TMP/out/base.pmtiles"
   fi
-fi
+}
 
-# ---------------------------------------------------------------------------------- overlays + pois
-if [ "$FORMAT" = 2 ]; then
-  if has overlays; then
+lane_overlays() {
+  if [ "$FORMAT" = 2 ]; then
+    has overlays || return 0
     mkdir -p "$TMP/raw/otiles"
     run overlays python3 "$TOOLS/extract_overlays.py" "$TMP/cell.osm.pbf" "$TMP/raw/otiles" "${BUF_ARGS[@]}" \
       --tiles "$TMP/raw/otiles" --no-geojson --smooth --wayclass "$WAYCLASS_JAR" --profiles "$BROUTER_PROFILES"
     cp "$TMP/raw/otiles/wayclass.json" "$TMP/wayclass.json"
     run overlays-tiles "$TOOLS/build_overlays.sh" "$TMP/raw/otiles" "$TMP/raw/overlays.pmtiles" --clip "$BUF_BBOX"
     run overlays-own $PY tiles "$Z" "$X" "$Y" "$TMP/raw/overlays.pmtiles" "$TMP/out/overlays.pmtiles"
+  else
+    mkdir -p "$TMP/raw/overlays"
+    run overlays python3 "$TOOLS/extract_overlays.py" "$TMP/cell.osm.pbf" "$TMP/raw/overlays" "${BUF_ARGS[@]}"
+    run pois python3 "$TOOLS/extract_pois.py" "$TMP/cell.osm.pbf" "$TMP/raw/overlays" "${BUF_ARGS[@]}"
+    run pois-ids $PY remap-ids "$IDX" "$TMP/raw/overlays/pois.geojson"
+    run clip $PY clip "$Z" "$X" "$Y" "$TMP/raw/overlays" "$TMP/out"
   fi
+}
+
+lane_pois() {  # format 2 (format 1 makes its POIs in lane_overlays, into the overlay folder)
   if has pois; then
     mkdir -p "$TMP/raw/pois"
     run pois python3 "$TOOLS/extract_pois.py" "$TMP/cell.osm.pbf" "$TMP/raw/pois" "${BUF_ARGS[@]}"
@@ -238,29 +259,67 @@ if [ "$FORMAT" = 2 ]; then
     run addresses python3 "$TOOLS/extract_addresses.py" "$TMP/cell.osm.pbf" "$TMP/out/addresses/$ID.sqlite" \
       "${CELL_ARGS[@]}" --owner
   fi
+}
+
+lane_terrain() {
+  if [ "$FORMAT" = 2 ]; then
+    # only the cell's own z10-13 tiles (WebP lossless, 0.25 m); the AWS PNGs stay in the cache for the contours
+    if has terrain; then
+      run terrain python3 "$TOOLS/build_terrain.py" "$TMP/out/terrain.pmtiles" --cell "$Z/$X/$Y" \
+        --format 2 --cache "$TERRARIUM_CACHE"
+      # the CPUs it found (quota, os count, pool size) into the build log, so a cloud run shows them too
+      grep -m1 '^cpus:' "$TMP/logs/terrain.log" | sed 's/^/    terrain /' || true  # expected: no line (no re-encode)
+    fi
+    # 50 m lines at z12, 20 m at z13 from the original AWS tiles (+ one tile ring read, so lines meet the neighbour)
+    if has contours; then
+      run contours python3 "$TOOLS/build_contours.py" aws "$TMP/raw/contours.pmtiles" "${CELL_ARGS[@]}" \
+        --cache "$TERRARIUM_CACHE"
+    fi
+  else
+    run terrain python3 "$TOOLS/build_terrain.py" "$TMP/raw/terrain.pmtiles" "${RING_ARGS[@]}" 13
+    run contours python3 "$TOOLS/build_contours.py" "$TMP/raw/terrain.pmtiles" "$TMP/raw/contours.pmtiles" "${INSET_ARGS[@]}"
+    run terrain-own $PY tiles "$Z" "$X" "$Y" "$TMP/raw/terrain.pmtiles" "$TMP/out/terrain.pmtiles"
+  fi
+  if has contours; then
+    run contours-own $PY tiles "$Z" "$X" "$Y" "$TMP/raw/contours.pmtiles" "$TMP/out/contours.pmtiles"
+  fi
+}
+
+# kill_tree PID: a lane and everything it started (java, python, tippecanoe)
+kill_tree() {
+  local c
+  for c in $(pgrep -P "$1" 2>/dev/null); do kill_tree "$c"; done
+  kill "$1" 2>/dev/null || true  # expected: already ended
+}
+
+if [ "$FORMAT" = 2 ] && [ "${PARALLEL:-1}" != 0 ]; then
+  log "    lanes at the same time: base · overlays · pois + addresses · terrain + contours"
+  LANE_NAMES=(base overlays pois terrain)
+  LANE_PIDS=()
+  for l in "${LANE_NAMES[@]}"; do ( "lane_$l" ) & LANE_PIDS+=($!); done
+  # the first lane that fails stops the others (as one after the other a failed step ended the build at once)
+  FAILED_LANE=""
+  left=${#LANE_PIDS[@]}
+  while [ "$left" -gt 0 ]; do
+    if wait -n -p DONE_PID; then rc=0; else rc=$?; fi
+    left=$((left - 1))
+    if [ "$rc" != 0 ] && [ -z "$FAILED_LANE" ]; then
+      for i in "${!LANE_PIDS[@]}"; do [ "${LANE_PIDS[$i]}" = "$DONE_PID" ] && FAILED_LANE=${LANE_NAMES[$i]}; done
+      for p in "${LANE_PIDS[@]}"; do [ "$p" != "$DONE_PID" ] && kill_tree "$p"; done
+    fi
+  done
+  if [ -n "$FAILED_LANE" ]; then
+    # the step's own words, as one after the other: "step NAME failed (log: …)" (job_build.py reads the step from it)
+    step=$(cat "$TMP/failed-step" 2>/dev/null || echo "$FAILED_LANE")
+    die "step $step failed (log: $TMP/logs/$step.log)"
+  fi
 else
-  mkdir -p "$TMP/raw/overlays"
-  run overlays python3 "$TOOLS/extract_overlays.py" "$TMP/cell.osm.pbf" "$TMP/raw/overlays" "${BUF_ARGS[@]}"
-  run pois python3 "$TOOLS/extract_pois.py" "$TMP/cell.osm.pbf" "$TMP/raw/overlays" "${BUF_ARGS[@]}"
-  run pois-ids $PY remap-ids "$IDX" "$TMP/raw/overlays/pois.geojson"
-  run clip $PY clip "$Z" "$X" "$Y" "$TMP/raw/overlays" "$TMP/out"
+  lane_base
+  lane_overlays
+  [ "$FORMAT" = 2 ] && lane_pois
+  lane_terrain
 fi
 [ -f "$TMP/logs/clip.log" ] && sed 's/^/    /' "$TMP/logs/clip.log"
-
-# ------------------------------------------------------------------------------- terrain + contours
-if [ "$FORMAT" = 2 ]; then
-  # only the cell's own z10-13 tiles (WebP lossless, 0.25 m); the AWS PNGs stay in the cache for the contours
-  has terrain && run terrain python3 "$TOOLS/build_terrain.py" "$TMP/out/terrain.pmtiles" --cell "$Z/$X/$Y" \
-    --format 2 --cache "$TERRARIUM_CACHE"
-  # 50 m lines at z12, 20 m at z13 from the original AWS tiles (+ one tile ring read, so lines meet the neighbour)
-  has contours && run contours python3 "$TOOLS/build_contours.py" aws "$TMP/raw/contours.pmtiles" "${CELL_ARGS[@]}" \
-    --cache "$TERRARIUM_CACHE"
-else
-  run terrain python3 "$TOOLS/build_terrain.py" "$TMP/raw/terrain.pmtiles" "${RING_ARGS[@]}" 13
-  run contours python3 "$TOOLS/build_contours.py" "$TMP/raw/terrain.pmtiles" "$TMP/raw/contours.pmtiles" "${INSET_ARGS[@]}"
-  run terrain-own $PY tiles "$Z" "$X" "$Y" "$TMP/raw/terrain.pmtiles" "$TMP/out/terrain.pmtiles"
-fi
-has contours && run contours-own $PY tiles "$Z" "$X" "$Y" "$TMP/raw/contours.pmtiles" "$TMP/out/contours.pmtiles"
 
 # ------------------------------------------------------------------------------------- suggest file
 # from the cell's finished layers (this run's, else the published version's in SUGGEST_FROM) + the cut

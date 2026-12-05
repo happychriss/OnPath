@@ -10,6 +10,7 @@ import { handle, ipKey, rateLimited } from "../src/api.js";
 import { housekeeping, pump, requestCells, schemaOf, statusFor } from "../src/queue.js";
 import worker from "../src/index.js";
 import { fakeGoogle, serviceAccountKey, testEnv } from "./fakes.js";
+import { slotCount } from "../src/eta.js";
 
 const KEY = "app-key-0123456789";
 const MERAN = "10-543-361";
@@ -301,21 +302,49 @@ test("priority + parallel builds: waiting cells first and spread, background nev
   assert.equal(s.cells[0].state, "building");
 });
 
-test("Google refuses a parallel start → one builder at a time for a while", async () => {
-  const env = testEnv();
+test("Google refuses a start while others run → that pump stops, the next try when a run ends or after 2 min – never one builder", async () => {
+  // Chriss 2026-12-05 11:51 (30 slots): before, one refusal fell back to ONE builder for 30 min (PARALLEL_BLOCK_MS) – with 30 slots a crash
+  const env = testEnv({ PARALLEL_BUILDS: "4", CELLS_PER_EXECUTION: "1" });
+  const cfg = config(env);
+  const g = fakeGoogle();
+  g.failRunAfter = 1; // the first start goes, the second is refused
+  const t0 = Date.now();
+  const runCalls = () => g.calls.filter((x) => x.url.endsWith(":run")).length;
+  await requestCells(env, cfg, { cells: [MERAN, INNSBRUCK, BOZEN], reason: "point" }, t0);
+  await pump(env, cfg, t0, g);
+  assert.equal(runCalls(), 2, "one started, one refused – then this pump starts nothing more");
+  const refused = await env.DB.prepare("SELECT value FROM meta WHERE key = 'start-refused'").first();
+  assert.match(refused.value, /permission denied/, "the refusal's words are kept");
+  assert.equal(await slotCount(env.DB, cfg, t0 + 1000), 4, "the slots stay – no fall back to one builder");
+  delete g.failRunAfter;
+  await pump(env, cfg, t0 + 60_000, g); // nothing ended, under 2 min: no new try
+  assert.equal(runCalls(), 2);
+  await pump(env, cfg, t0 + 121_000, g); // 2 min later: started again, on all free slots
+  assert.equal(runCalls(), 4);
+  const j = await statusFor(env, cfg, [INNSBRUCK, BOZEN], 2, t0 + 121_000);
+  assert.deepEqual(j.cells.map((c) => c.state), ["building", "building"]);
+  // a refused start still counts towards the hourly limit
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM executions WHERE state = 'start_failed'").first();
+  assert.equal(n.n, 1);
+});
+
+test("after a refusal, a run that ends lets the next start come at once", async () => {
+  const env = testEnv({ PARALLEL_BUILDS: "4", CELLS_PER_EXECUTION: "1" });
   const cfg = config(env);
   const g = fakeGoogle();
   g.failRunAfter = 1;
-  const now = Date.now();
-  await requestCells(env, cfg, { cells: [MERAN, INNSBRUCK], reason: "point" }, now);
-  await pump(env, cfg, now, g);
-  const blocked = await env.DB.prepare("SELECT until FROM meta WHERE key = 'parallel-blocked'").first();
-  assert.ok(blocked.until > now);
-  const before = g.calls.filter((x) => x.url.endsWith(":run")).length;
-  await pump(env, cfg, now + 60_000, g); // one is running: no further start tried
-  assert.equal(g.calls.filter((x) => x.url.endsWith(":run")).length, before);
-  const j = await statusFor(env, cfg, [INNSBRUCK], 2, now + 60_000);
-  assert.equal(j.cells[0].state, "queued");
+  const t0 = Date.now();
+  const runCalls = () => g.calls.filter((x) => x.url.endsWith(":run")).length;
+  await requestCells(env, cfg, { cells: [MERAN, INNSBRUCK], reason: "point" }, t0);
+  await pump(env, cfg, t0, g);
+  assert.equal(runCalls(), 2);
+  delete g.failRunAfter;
+  const [ex] = [...g.executions.values()];
+  await putStatus(env, MERAN, { state: "ready", version: "2026-10-21-s2", execution: gcp.shortName(ex.name) });
+  ex.completionTime = "now";
+  ex.succeededCount = 1;
+  await pump(env, cfg, t0 + 30_000, g); // a run ended: try again now, not after 2 min
+  assert.equal(runCalls(), 3);
 });
 
 test("a ready cell's measured times go into the rolling averages", async () => {
@@ -849,4 +878,142 @@ test("pre-warm after a cell schema bump leaves region packages alone", async () 
       VALUES (?, 2, '2026-10-20-s1', '2026-10-20', 5, 0, ?, 1)`).bind(DUS, NOW - 86_400_000).run();
   await pump(env, config(env), NOW, fakeGoogle());
   assert.equal((await row(env, DUS)).job, null);
+});
+
+// ---- the three measurements of 2026-12-05 (kartenbau-messungen.md, captain „Schätzung mit Tests M1–M3“): what the
+// window showed first, what the trip really needed. The window shows the LAST area's time (WebWait / MapLoad: the max).
+const DUBLIN_CORK = ["10-494-331", "10-487-338", "10-493-331", "10-493-332", "10-492-332", "10-492-333", "10-492-334",
+  "10-492-335", "10-491-335", "10-491-336", "10-491-337", "10-490-337", "10-490-338"];
+// M3, measured per area on 2 vCPU (status answers, ±16 s): build after the extract, and the wait for the extract
+const M3_BUILD_S = [415, 291, 476, 476, 260, 243, 291, 291, 291, 243, 291, 243, 243];
+const M3_SOURCE_S = 150;
+// the test server's settings that day (wrangler.toml [env.test.vars]): 80 runs an hour, start ≈ 50 s (request → first step)
+const TEST_SERVER = { MAX_EXEC_PER_HOUR: "80", MAX_EXEC_PER_DAY: "160", STARTUP_S: "50" };
+
+async function addBuilds(env, rows, at) {
+  let k = 0;
+  for (const r of rows) {
+    await env.DB.prepare(`INSERT INTO builds (id, format, finished_at, build_s, new_source, download_s, download_mb, cpu,
+        source_s) VALUES ('x', 2, ?, ?, ?, ?, ?, ?, ?)`)
+      .bind(at - 1000 + k++, r.build_s, r.new_source ?? 1, r.download_s ?? 20, r.download_mb ?? 400, r.cpu ?? null,
+        r.source_s ?? null).run();
+  }
+}
+const lastMin = (j) => Math.max(...j.cells.map((c) => c.eta_s)) / 60;
+
+test("ETA M3 (Dublin → Cork, 2 vCPU, 30 slots): 13 new areas at once – the last one, its size, the one extract", async () => {
+  // shown then: 7 min; needed: 11.6 min (all 13 started at 0.5 min, the extract came at 3.55, the last area at 11.5)
+  const t0 = Date.now();
+  const env = testEnv({ CELLS_PER_EXECUTION: "1", PARALLEL_BUILDS: "30", ETA_SMOOTH_S: "0", JOB_CPU: "2", ...TEST_SERVER });
+  // before: 2 vCPU builds of a new region as M3's own, then newer ones on 8 vCPU (M2) – those do not count now
+  await addBuilds(env, M3_BUILD_S.slice(0, 10).map((b) => ({ build_s: b, cpu: 2, source_s: M3_SOURCE_S })), t0 - 3_600_000);
+  await addBuilds(env, Array.from({ length: 10 }, () => ({ build_s: 200, cpu: 8, source_s: 40 })), t0 - 60_000);
+  const cfg = config(env);
+  const j = await requestCells(env, cfg, { cells: DUBLIN_CORK, reason: "corridor" }, t0);
+  const shown = lastMin(j);
+  assert.ok(Math.abs(shown - 11.6) / 11.6 < 0.15, `the last area: shown ${shown.toFixed(1)} min, needed 11.6`);
+  // the same queue counted with the 8 vCPU builds (as the old estimate did after M2): far too short – the M3 miss
+  const wrong = config(testEnv({ CELLS_PER_EXECUTION: "1", PARALLEL_BUILDS: "30", ETA_SMOOTH_S: "0", JOB_CPU: "8", ...TEST_SERVER }));
+  const w = await statusFor(env, wrong, DUBLIN_CORK, 2, t0);
+  assert.ok(lastMin(w) < 7, `with the other machine's builds: ${lastMin(w).toFixed(1)} min`);
+});
+
+test("ETA M3 while the areas run: neighbours wait for the one extract, never 0 because a neighbour builds", async () => {
+  const t0 = Date.now();
+  const env = testEnv({ CELLS_PER_EXECUTION: "1", PARALLEL_BUILDS: "30", ETA_SMOOTH_S: "0", ...TEST_SERVER });
+  await addBuilds(env, M3_BUILD_S.slice(0, 10).map((b) => ({ build_s: b, cpu: 2, source_s: M3_SOURCE_S })), t0 - 3_600_000);
+  const cfg = config(env);
+  const g = fakeGoogle();
+  await requestCells(env, cfg, { cells: DUBLIN_CORK, reason: "corridor" }, t0);
+  await pump(env, cfg, t0, g);
+  const exs = [...g.executions.values()];
+  assert.equal(exs.length, 13, "one run per area, all at once");
+  // 0.77 min in (as measured): every area in „starting“, the builder's status says its machine (2 vCPU)
+  const { results } = await env.DB.prepare("SELECT name, cells FROM executions").all();
+  for (const r of results) {
+    await putStatus(env, JSON.parse(r.cells)[0], { state: "building", step: "starting", progress: 0, cpu: 2,
+      execution: gcp.shortName(r.name) });
+  }
+  const j = await statusFor(env, cfg, DUBLIN_CORK, 2, t0 + 46_000);
+  const left = lastMin(j) + 0.77;
+  // then shown: 4.9 min left (all but the first counted „extract there“); needed: 11.5 − 0.77
+  assert.ok(Math.abs(left - 11.5) / 11.5 < 0.15, `the last area from the start: ${left.toFixed(1)} min, needed 11.5`);
+  assert.ok(j.cells.every((c) => c.eta_s >= M3_SOURCE_S), "every area waits for the extract");
+});
+
+test("ETA M2 (Madrid → Valencia, 8 vCPU): builds of the other size only until the first of this size is there", async () => {
+  // shown 8, needed 8.1 – right by chance (2 vCPU averages, no wait counted for the neighbours). On the first run of a new
+  // size there is no measure of it: the 2 vCPU builds stand in (too long, said so); from its first build on, only its own.
+  const t0 = Date.now();
+  const env = testEnv({ CELLS_PER_EXECUTION: "1", PARALLEL_BUILDS: "15", ETA_SMOOTH_S: "0", JOB_CPU: "8", ...TEST_SERVER });
+  await addBuilds(env, M3_BUILD_S.slice(0, 10).map((b) => ({ build_s: b, cpu: 2, source_s: M3_SOURCE_S })), t0 - 3_600_000);
+  const cfg = config(env);
+  const ids = DUBLIN_CORK.map((id) => id.replace(/^10-(\d+)-(\d+)$/, (m, x, y) => `10-${+x + 20}-${+y + 50}`));
+  const first = lastMin(await requestCells(env, cfg, { cells: ids, reason: "corridor" }, t0));
+  // 8 vCPU builds as M2 measured them: 4.6 / 7.5 min per area from „building“ to „ready“, start (≈ 40 s) and extract
+  // (38 s) included → build ≈ 200 s mean, ≈ 370 s the longest; 157 s the one area seen whole
+  await addBuilds(env, [157, 170, 180, 190, 200, 210, 230, 260, 300, 370].map((b) => ({ build_s: b, cpu: 8, source_s: 40 })), t0 - 1000);
+  const own = lastMin(await statusFor(env, cfg, ids, 2, t0));
+  assert.ok(own < first, `own size ${own.toFixed(1)} < other size ${first.toFixed(1)}`);
+  assert.ok(Math.abs(own - 8.1) / 8.1 < 0.2, `with its own builds: ${own.toFixed(1)} min, needed 8.1`);
+});
+
+test("ETA M1 (Lisbon → Porto, 2 vCPU, 10 slots): 13 areas, 3 wait for a slot – after the first to finish", async () => {
+  // shown 18, needed 13: the samples then were New York's (4 areas a run, denser) – no model fixes other samples. What the
+  // model must get right: with right samples the 3 areas without a slot start when the first slot frees, not after the last
+  const t0 = Date.now();
+  const env = testEnv({ CELLS_PER_EXECUTION: "1", PARALLEL_BUILDS: "10", ETA_SMOOTH_S: "0", JOB_CPU: "2", ...TEST_SERVER });
+  // M1 measured 5.9 / 10.4 min per area from „building“ to „ready“ (extract 28 s, start 31 s): build ≈ 290 s mean
+  await addBuilds(env, [200, 230, 250, 260, 280, 290, 300, 320, 380, 560].map((b) => ({ build_s: b, cpu: 2, source_s: 45 })), t0 - 1000);
+  const cfg = config(env);
+  const ids = DUBLIN_CORK.map((id) => id.replace(/^10-(\d+)-(\d+)$/, (m, x, y) => `10-${+x - 30}-${+y + 60}`));
+  const j = await requestCells(env, cfg, { cells: ids, reason: "corridor" }, t0);
+  const shown = lastMin(j);
+  assert.ok(Math.abs(shown - 13) / 13 < 0.2, `the last area: shown ${shown.toFixed(1)} min, needed 13`);
+});
+
+// ---- extracts in stock (captain 2026-12-05): the doorman's night run of the builder ----
+const NIGHT = Date.UTC(2026, 11, 6, 2, 0); // 02:00 UTC
+const stockRuns = (g) => g.calls.filter((c) => /:run$/.test(c.url) && JSON.parse(c.body).overrides.containerOverrides[0].env.some((e) => e.name === "STOCK"));
+
+test("stock: switched off (default) – nothing is started, also at night with nothing to do", async () => {
+  const env = testEnv();
+  const g = fakeGoogle();
+  const r = await pump(env, config(env), NIGHT, g);
+  assert.equal(stockRuns(g).length, 0);
+  assert.equal(r.stock, undefined);
+});
+
+test("stock: on – one run at night (STOCK=1, its count), never a second the same day, never by day or at 21:00 CET", async () => {
+  const env = testEnv({ STOCK_ENABLED: "true", STOCK_PER_RUN: "12" });
+  const cfg = config(env);
+  const g = fakeGoogle();
+  assert.equal(stockRuns(g).length, 0);
+  assert.equal((await pump(env, cfg, Date.UTC(2026, 11, 6, 14, 0), g)).stock, undefined, "by day: no");
+  assert.equal((await pump(env, cfg, Date.UTC(2026, 11, 6, 20, 0), g)).stock, undefined, "Geofabrik's update hour: no");
+  const r = await pump(env, cfg, NIGHT, g);
+  assert.ok(r.stock, JSON.stringify(r));
+  const [run] = stockRuns(g);
+  const e = Object.fromEntries(JSON.parse(run.body).overrides.containerOverrides[0].env.map((x) => [x.name, x.value]));
+  assert.deepEqual([e.STOCK, e.STOCK_PER_RUN, e.CELLS], ["1", "12", ""]);
+  assert.equal((await pump(env, cfg, NIGHT + 60_000, g)).stock, undefined, "one at a time");
+  const ex = g.executions.get(r.stock);
+  ex.completionTime = "now";
+  ex.succeededCount = 1;
+  await pump(env, cfg, NIGHT + 30 * 60_000, g); // records it as done
+  assert.equal((await pump(env, cfg, NIGHT + 31 * 60_000, g)).stock, undefined, "one run a day");
+  assert.equal(stockRuns(g).length, 1);
+  assert.ok((await pump(env, cfg, NIGHT + 86_400_000, g)).stock, "the next night again");
+});
+
+test("stock: never while someone waits for a map – the waiting cell gets the run, the stock waits", async () => {
+  const env = testEnv({ STOCK_ENABLED: "true", PARALLEL_BUILDS: "4", CELLS_PER_EXECUTION: "1" });
+  const cfg = config(env);
+  const g = fakeGoogle();
+  await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, NIGHT);
+  const r = await pump(env, cfg, NIGHT, g);
+  assert.ok(r.started, JSON.stringify(r));
+  assert.equal(stockRuns(g).length, 0, "a queued waiting cell: no stock");
+  assert.equal((await pump(env, cfg, NIGHT + 60_000, g)).stock, undefined, "a waiting cell building: no stock");
+  assert.equal(stockRuns(g).length, 0);
 });

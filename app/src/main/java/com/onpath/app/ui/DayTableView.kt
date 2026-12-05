@@ -110,13 +110,22 @@ fun DayTableView(
      * aligned across all cards (one set of widths, the same inner padding).
      */
     cards: Boolean = false,
+    /**
+     * The numbers (km · ↑ m · time) and the total row. False: a trip not routed yet (My routes' day sheet, captain 2026-12-04) –
+     * its days are known from the planner's day ends, but values along straight legs are no route's: each row shows its day,
+     * „von → nach“ and its night sign only.
+     */
+    numbers: Boolean = true,
+    /** The total row; false when a day's numbers are not known (rule 2: no sum with a hole – the day sheet, captain 2026-12-05). */
+    total: Boolean = numbers,
 ) {
     val large = LocalDensity.current.fontScale >= LARGE_FONT
     @Suppress("NAME_SHADOWING")
     val table = if (showSum) table else remember(table) { table.copy(lines = table.lines.map { it.copy(cells = it.cells.copy(sum = null)) }) }
     val w = columnWidths(table)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (cards) 10.dp else 2.dp)) {
-        for (l in table.lines) DayTableRow(l, w, oneRow, large, picked(l.n), onTap, onHold, title, trailing, below, placesLaidOut, cards)
+        for (l in table.lines) DayTableRow(l, w, oneRow, large, picked(l.n), onTap, onHold, title, trailing, below, placesLaidOut, cards, numbers && l.numbers)
+        if (!total) return@Column
         if (!cards) HorizontalDivider(Modifier.padding(top = 4.dp), color = OnPathColors.Line)
         TotalRow(table, w, oneRow, large, trailingWidth, card = cards)
     }
@@ -157,7 +166,8 @@ private fun columnWidths(t: DayTableUi): Widths {
 private fun DayTableRow(l: DayTableLine, w: Widths, oneRow: Boolean, large: Boolean, picked: Boolean,
                         onTap: ((Int) -> Unit)?, onHold: ((Int) -> Unit)?,
                         title: @Composable (DayTableLine) -> Unit, trailing: (@Composable (DayTableLine) -> Unit)?,
-                        below: (@Composable (DayTableLine) -> Unit)?, placesLaidOut: (TextLayoutResult) -> Unit, card: Boolean = false) {
+                        below: (@Composable (DayTableLine) -> Unit)?, placesLaidOut: (TextLayoutResult) -> Unit, card: Boolean = false,
+                        numbers: Boolean = true) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val bg = when {
         l.over -> OnPathColors.WarnContainer
@@ -185,9 +195,9 @@ private fun DayTableRow(l: DayTableLine, w: Widths, oneRow: Boolean, large: Bool
                         maxLines = if (oneRow && !large) 2 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 1.dp))
                 }
-                if (large) Numbers(l.cells, w, oneRow = true, large = true, muted, Modifier.padding(top = 2.dp))
+                if (large && numbers) Numbers(l.cells, w, oneRow = true, large = true, muted, Modifier.padding(top = 2.dp))
             }
-            if (!large) Numbers(l.cells, w, oneRow, large = false, muted, Modifier.padding(start = 6.dp))
+            if (!large && numbers) Numbers(l.cells, w, oneRow, large = false, muted, Modifier.padding(start = 6.dp))
             Box(Modifier.padding(start = 8.dp).size(22.dp), contentAlignment = Alignment.Center) {
                 if (l.end != null) DayEndSign(l.end, 20.dp) else GoalFlagSign(20.dp)
             }

@@ -1,5 +1,6 @@
 package com.onpath.web
 
+import com.onpath.app.debug.Problems
 import com.onpath.app.search.Place
 import com.onpath.app.search.SavedPlaces
 import com.onpath.app.sync.PairCode
@@ -157,7 +158,9 @@ object WebSync {
     fun saveRouted(ledger: String, id: String, plan: String, title: String, now: Double, device: String): String {
         val fp = Engine.routingFingerprint().takeIf { com.onpath.app.routing.RoutingFingerprint.isComparable(it) }
         val pts = com.onpath.app.routing.PlanCode.parse(plan)?.points.orEmpty()
-        return SyncLedger.read(ledger).also { it.save(id, plan, title.ifBlank { null }, now.toLong(), device, fp, Engine.routingData(pts)) }.write()
+        // the overview line (field 13, captain 2026-12-05): this page's routed line day by day when it is this plan's
+        val line = try { WebDays.overview(plan) } catch (e: Exception) { Problems.warn("sync", "Overview line not made – saved without it", e); null }
+        return SyncLedger.read(ledger).also { it.save(id, plan, title.ifBlank { null }, now.toLong(), device, fp, Engine.routingData(pts), overview = line) }.write()
     }
 
     fun rename(ledger: String, id: String, title: String, now: Double, device: String): String =

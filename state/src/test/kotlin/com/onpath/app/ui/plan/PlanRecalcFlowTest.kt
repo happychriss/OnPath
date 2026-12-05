@@ -163,15 +163,26 @@ class PlanRecalcFlowTest {
         /** A request (its points) the router answers with "no route" (a RoutingException); counted in [noRouteAsked]. */
         var noRouteFor: (List<GeoPoint>) -> Boolean = { false }
         val noRouteAsked = ArrayList<List<GeoPoint>>()
+        /** A request (its points) the engine answers with its own unexpected error (a broken file – not worked out, rule 2). */
+        var unexpectedFor: (List<GeoPoint>) -> Boolean = { false }
         /** A way of this many km (from, to, T level) instead of the kit's line: out to a bend and back. */
         var wayKm: ((GeoPoint, GeoPoint, Int) -> Double)? = null
         val threads = ArrayList<String>()
+        /** Background requests ([RouteLimits.background]: the reach search) give way as the gate does while a user route runs. */
+        var busyBackground = false
+        var backgroundAsked = 0
         override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult = route(waypoints, activity, sacLimit, RouteLimits(30_000))
         override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
             threads += thread()
+            if (limits.background) backgroundAsked++
+            if (limits.background && busyBackground) {
+                limits.cancel?.cancel()
+                throw RoutingException(com.onpath.app.routing.RouterGate.busyText(), kind = RoutingException.Kind.BUSY)
+            }
             onRoute(inner.calls.size + 1)
             if (timeLimit) throw RoutingException("too long", timedOut = true)
             if (failFor(waypoints)) throw IllegalStateException("leg fails")
+            if (unexpectedFor(waypoints)) throw RoutingException(com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_err_unexpected))
             if (noRouteFor(waypoints)) { noRouteAsked += waypoints; throw RoutingException("No route found.") }
             wayKm?.let { km ->
                 val p = waypoints.first(); val q = waypoints.last()
@@ -186,6 +197,8 @@ class PlanRecalcFlowTest {
         }
     }
     private val engine = Engine()
+    /** What the router's gate says about background work ([com.onpath.app.routing.RouterGate.free]). */
+    private var routerFreeNow = true
     private var createFails = false
     private var realRouter = false
     @Volatile private var partV = "v1"
@@ -436,7 +449,7 @@ class PlanRecalcFlowTest {
             searchProgress = RouteSearchProgress { eng, t -> progressOf(eng, t).also { log += "${thread()}: searchProgress -> $it" } },
             say = Say { text, kind, place -> said += "$kind/$place: $text" }, host = host,
             scope = scope, routingDispatcher = planRoute.threads.routing, io = ioD, main = main, default = defaultD,
-            elapsedMs = { elapsed },
+            elapsedMs = { elapsed }, routerFree = { routerFreeNow },
         )
         client.onSend = { cmd -> log += "${thread()}: send ${cmd.action.substringAfterLast('.')} ${st()}" }
         created = true
@@ -543,9 +556,56 @@ class PlanRecalcFlowTest {
     // the stored line shown at once
     // ======================================================================================================================
 
-    private fun standIn(pts: List<GeoPoint>, act: Activity = Activity.HIKE, level: Int = 3, line: List<GeoPoint> = lineOf(pts), stale: Int = 2, fromLine: Int = 1) {
+    private fun standIn(pts: List<GeoPoint>, act: Activity = Activity.HIKE, level: Int = 3, line: List<GeoPoint> = lineOf(pts), stale: Int = 2, fromLine: Int = 1,
+                        day: StoredLine.Day? = null) {
         recalc.standIn = PlanRecalcSlice.StandIn(pts, act, level,
-            StoredLine.Preview(PlannedRoute(listOf(PlannedLeg(line, false)), 1234.0, 100.0, 50.0, 3000.0, null), stale, fromLine))
+            StoredLine.Preview(PlannedRoute(listOf(PlannedLeg(line, false)), 1234.0, 100.0, 50.0, 3000.0, null), stale, fromLine, day))
+    }
+
+    /**
+     * Field S10 2026-12-05 (DayOpenNumbersTest): a trip's day shows the day's numbers at once – exactly, the time rounded as every
+     * planned time – never the model time along the stored line; a day without numbers shows none; the run's route counts after.
+     */
+    @Test fun aTripDaysStandInShowsTheDaysNumbersOrNoneUntilTheRunsRoute() {
+        plan(a, b); create()
+        standIn(listOf(a, b), day = StoredLine.Day(StoredLine.DayNumbers(65_500.0, 420.0, 380.0, 15_010.0)))
+        recalcNow()
+        assertEquals(lineOf(listOf(a, b)), routeNow?.points)
+        assertEquals(listOf(65_500.0, 420.0, 380.0, 15_000.0), routeNow!!.let { listOf(it.distanceM, it.ascentM, it.descentM, it.durationS) })
+        assertTrue(routeNow!!.numbersKnown)
+        finishRun()
+        assertTrue("the run's route replaces it", routeNow!!.distanceM != 65_500.0)
+        assertTrue(routeNow!!.numbersKnown)
+        standIn(listOf(a, b), day = StoredLine.Day(null))
+        recalcNow()
+        assertEquals("the line at once", lineOf(listOf(a, b)), routeNow?.points)
+        assertFalse("no numbers", routeNow!!.numbersKnown)
+        finishRun()
+        assertTrue("the computed route has them", routeNow!!.numbersKnown)
+    }
+
+    /**
+     * The same rule when the pace changes while a trip day's stand-in is shown (Settings → Pace → [PlanRouteSlice.retime]): its
+     * numbers stay the day's (or none) – never a time along the stored line; the computed route is timed again as before.
+     */
+    @Test fun aPaceChangeKeepsATripDaysStandInNumbers() {
+        plan(a, b); create()
+        standIn(listOf(a, b), day = StoredLine.Day(StoredLine.DayNumbers(65_500.0, 420.0, 380.0, 15_010.0)))
+        recalcNow()
+        ui { planRoute.retime() }
+        assertEquals("the day's numbers stay", listOf(65_500.0, 420.0, 380.0, 15_000.0),
+            routeNow!!.let { listOf(it.distanceM, it.ascentM, it.descentM, it.durationS) })
+        finishRun()
+        val routed = routeNow!!
+        routeNow = routed.copy(durationS = 1.0)
+        ui { planRoute.retime() }
+        assertTrue("a computed route is timed again", routeNow!!.durationS > 1.0)
+        standIn(listOf(a, b), day = StoredLine.Day(null))
+        recalcNow()
+        val before = routeNow!!
+        ui { planRoute.retime() }
+        assertFalse("still no numbers", routeNow!!.numbersKnown)
+        assertEquals("no time is worked out for it either", before.durationS, routeNow!!.durationS, 0.0)
     }
 
     @Test fun aLoadedRoutesStoredLineIsShownAtOnceThenReplacedByTheRunsLine() {
@@ -1246,6 +1306,95 @@ class PlanRecalcFlowTest {
         assertEquals(1, reachNow!!.index)
     }
 
+    /**
+     * Rule 1 (S10 field case 0.18.19): the reach search is background work. On a busy router it stops at once (one try, not
+     * 7 × 5 s), the sheet keeps the plain gap line – never "nicht erreichbar" from BUSY – and it runs once more when the
+     * router is free, for the route still on the map.
+     */
+    @Test fun aBusyRouterLeavesThePlainGapAndTheReachSearchRunsOnceMoreWhenTheRouterIsFree() {
+        plan(a, b); create()
+        snapTo { p -> if (p == b) GeoPoint(p.lat + 0.007, p.lon) else p }
+        engine.busyBackground = true; routerFreeNow = false
+        recalcNow(); finishRun()
+        assertEquals("one try, then every other try stops", 1, engine.backgroundAsked)
+        assertNull("nothing said about the point yet", reachNow)
+        assertTrue(problems.said("routing", com.onpath.app.debug.Problems.Level.WARN).none { it.startsWith("What reaches point 2") })
+        assertTrue(problems.traced("routing").any { it.startsWith("Point 2: the reach search gave way to a user route") })
+        assertEquals("the route itself is taken", 1, log.count { it.contains("planResult=") })
+
+        advance(5_000); stepRouting()
+        assertEquals("not while the router is the user's", 1, engine.backgroundAsked)
+        engine.busyBackground = false; routerFreeNow = true
+        advance(1_000); stepRouting(); advance(0)
+        assertNotNull("worked out now that the router is free", reachNow)
+        assertEquals(1, reachNow!!.index)
+    }
+
+    // ---------------- legs not worked out: the shared NotRoutedRetry (route-not-ready rule 2, captain 2026-12-04) ----------------
+
+    private fun notRoutedText() = com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_not_routed, 1, 2)
+
+    /**
+     * An engine error on the same leg twice: exactly one run by itself – only once the router is free (rule 1) – then the sheet
+     * asks („Route erneut berechnen“) and nothing runs without the user; a press is one more run, failing again the question
+     * is back. Owner 2026-12-05: during the silent try the sheet shows only „calculating“ ([PlanRecalcSlice.retrying]).
+     */
+    @Test fun aLegNotWorkedOutIsRoutedOnceMoreByItselfThenOnlyWhenTheUserAsks() {
+        plan(a, b); create()
+        var asked = 0
+        engine.unexpectedFor = { it.first() == a && run { asked++; true } }
+        recalcNow(); finishRun()
+        assertEquals(1, asked)
+        assertEquals("the one sentence names the leg", notRoutedText(), errorNow)
+        assertFalse("no question yet", recalc.retryAsk)
+        assertTrue("the first failure: only „calculating“ on the sheet", recalc.retrying)
+        routerFreeNow = false
+        advance(10_000); finishRun()
+        assertEquals("not while the router is busy", 1, asked)
+        assertTrue("still „calculating“ while it waits for the router", recalc.retrying)
+        routerFreeNow = true
+        advance(1_000); finishRun()
+        assertEquals("once more by itself", 2, asked)
+        assertTrue("failed again: the sheet asks", recalc.retryAsk)
+        assertFalse("the message now, no more „calculating“", recalc.retrying)
+        advance(120_000); finishRun()
+        assertEquals("no third run without the user", 2, asked)
+        ui { recalc.retryAsked() }; finishRun()
+        assertEquals("the user's press is one run", 3, asked)
+        assertTrue("failed again: the question is back", recalc.retryAsk)
+        advance(120_000); finishRun()
+        assertEquals(3, asked)
+        // it works out now: the question goes
+        engine.unexpectedFor = { false }
+        ui { recalc.retryAsked() }; finishRun()
+        assertFalse(recalc.retryAsk)
+        assertNull(errorNow)
+    }
+
+    @Test fun aRealNoRouteIsNeverRoutedAgainByItself() {
+        plan(a, b); create()
+        engine.noRouteFor = { it.first() == a }
+        recalcNow(); finishRun()
+        advance(120_000); finishRun()
+        assertEquals(1, engine.noRouteAsked.size)
+        assertFalse("„kein Weg“ never offers the button", recalc.retryAsk)
+        assertFalse(recalc.retrying)
+    }
+
+    @Test fun anotherLegNotWorkedOutStartsAfresh() {
+        plan(a, b); create()
+        engine.unexpectedFor = { it.first() == a }
+        recalcNow(); finishRun(); advance(1_000); finishRun()
+        assertTrue(recalc.retryAsk)
+        // another plan: its leg not worked out is tried once more by itself again
+        ui { plan.replace(listOf(c, d)) }; engine.unexpectedFor = { it.first() == c }
+        recalcNow(); finishRun()
+        assertFalse(recalc.retryAsk)
+        advance(1_000); finishRun()
+        assertEquals(problems.traced("routing").toString(), 2, problems.traced("routing").count { it.contains("routed once more by itself") })
+        assertTrue(recalc.retryAsk)
+    }
+
     @Test fun whatReachesThePointCannotBeWorkedOutIsAWarningAndTheSheetSaysTheMissingMetres() {
         plan(a, b); create()
         snapTo { p -> if (p == b) GeoPoint(p.lat + 0.007, p.lon) else p }
@@ -1279,6 +1428,32 @@ class PlanRecalcFlowTest {
     private fun expandedNow() = com.onpath.app.routing.PlanAnchors.expand(plan.points.toList(), plan.anchorsFor(planRoute.activity, planRoute.sac), emptySet())
     private fun settledLegs() = expandedNow().let { e ->
         (0 until e.points.size - 1).count { planRoute.legCache.isExact(e.points[it], e.points[it + 1], planRoute.activity, planRoute.sac) }
+    }
+
+    /**
+     * Navigation is a core feature: at "Los geht's" the settling stops like the detour check ([BesideRoute.stop], the tour
+     * start's and Navigate's call) – a settling leg that has the router ends at once, so the recording service's re-route
+     * never waits for it (both are user requests at the router's gate; the lock is not fair).
+     */
+    @Test fun aTourStartStopsARunningSettlingAndTheServicesRerouteGetsTheRouterAtOnce() {
+        anchoredPlanTaken()
+        val gate = com.onpath.app.routing.RouterGate()
+        engine.inner.gate = gate
+        val reroutePts = listOf(settleStart, GeoPoint(settleStart.lat + 0.01, settleStart.lon))
+        engine.inner.holds = { it.waypoints != reroutePts }
+        engine.inner.hold() // the settling's leg searches until it is cancelled (the re-route itself is not held)
+        val settling = Thread { stepRouting() }.apply { start() }
+        assertTrue("a settling leg has the router", engine.inner.awaitHeld())
+        ui { planRun.besideRoute!!.stop() } // TourSession.startNavigation / enter(NAVIGATE)
+        val t0 = System.nanoTime()
+        val reroute = runCatching { engine.inner.route(reroutePts, Activity.BIKE_TOURING, 2, RouteLimits(2_000)) }
+        val ms = (System.nanoTime() - t0) / 1_000_000
+        engine.inner.release()
+        settling.join(10_000)
+        assertTrue("the re-route got the router (${reroute.exceptionOrNull()})", reroute.isSuccess)
+        assertTrue("without waiting for the settling ($ms ms)", ms < 1_000)
+        assertTrue(problems.traced("routing").toString(), problems.traced("routing").any { it == "Settling stopped: a tour began" })
+        assertEquals("nothing settled", 0, settledLegs())
     }
 
     @Test fun anAnchoredPlanTakenSettlesOnTheRoutingThreadAndShowsTheSettledLineOnceQuietly() {

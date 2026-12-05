@@ -2,6 +2,7 @@
 @file:org.teavm.jso.JSExportClasses(WebStateApi::class)
 package com.onpath.web
 
+import kotlin.math.roundToLong
 import com.onpath.app.data.AnchorsJson
 import com.onpath.app.routing.AnchorSet
 import com.onpath.app.routing.Anchors
@@ -108,6 +109,17 @@ object Engine {
             else listOfNotNull(LegCache.key(a, b, act, sac, settled = true), LegCache.key(a, b, act, sac),
                 if (exp.touchesAnchor(i)) LegCache.key(a, b, act, sac, cut = true) else null)
         }
+
+    /**
+     * An Übernachtung at plan point [k] moved along its route to the line point [to] (WebDays moveNight): its two legs
+     * joined and cut there ([LegSplit.moveCut]) – null (the page routes it as any drag) when a detour point (anchor) lies
+     * on either leg: the plan's legs there are the expanded list's, not the two plain ones.
+     */
+    internal fun moveCut(wps: List<GeoPoint>, k: Int, to: GeoPoint, act: Activity, sac: Int): GeoPoint? {
+        val anchors = anchorsOf(wps, act, sac)
+        if (anchors[k - 1]?.after?.isNotEmpty() == true || anchors[k]?.isEmpty == false || anchors[k + 1]?.before?.isNotEmpty() == true) return null
+        return LegSplit.moveCut(legCache, wps[k - 1], wps[k], wps[k + 1], to, act, sac)
+    }
 
     /** The anchors that count for the plan [wps] on [act] / [sac]: the open plan's (its profile's, §8.16), none for any other list. */
     private fun anchorsOf(wps: List<GeoPoint>, act: Activity, sac: Int): Map<Int, Anchors> =
@@ -501,6 +513,15 @@ object Engine {
     internal fun lastResultFor(wps: List<GeoPoint>): PlanResult? =
         lastResult?.takeIf { same6(it.routed, wps) || same6(it.points, wps) }
 
+    /**
+     * The last result when it was made for the points of a plan code [wps] (1e-5°, ~1 m: a code's points are rounded) –
+     * the overview line of a Save (WebDays.overview).
+     */
+    internal fun lastResultNear(wps: List<GeoPoint>): PlanResult? {
+        fun near(a: List<GeoPoint>) = a.size == wps.size && a.indices.all { kotlin.math.abs(a[it].lat - wps[it].lat) < 1.5e-5 && kotlin.math.abs(a[it].lon - wps[it].lon) < 1.5e-5 }
+        return lastResult?.takeIf { near(it.routed) || near(it.points) }
+    }
+
     /** The last plan when it was made for [wps] (as routed or snapped). */
     internal fun lastPlanFor(wps: List<GeoPoint>): PlannedRoute? = lastResultFor(wps)?.route
 
@@ -582,7 +603,10 @@ object Engine {
             }?.let { RouteWarnings.changedText(act, sac) }
             lastReach = reach
             detourFor = null; detours = emptyList() // the last plan's detour check ends (the app's newRunStarts → detourCheck.stop)
-            planJson(res, nm, System.currentTimeMillis() - t0, changed, reach)
+            // legs not worked out (an engine failure, not a „no route“): once more by itself, then only when the user asks
+            // (the shared NotRoutedRetry, captain 2026-12-04) – a kept run (nothing routed) does not count
+            val retry = if (kept) null else notRoutedRetry.after(res.route.notWorkedOut)
+            planJson(res, nm, System.currentTimeMillis() - t0, changed, reach, retry)
         } catch (e: Exception) {
             Problems.error("web", "Plan request failed", e)
             // never the exception text for the user (CLAUDE.md robustness): the page shows its plain line, the detail
@@ -592,8 +616,12 @@ object Engine {
     }
 
     /** The page's JSON of a [PlanResult] (texts from the app's Format, RouteWarnings and PlanGaps). */
+    /** The plan screen's tries of legs not worked out (the app's PlanRecalcSlice holds the same, [NotRoutedRetry]). */
+    internal val notRoutedRetry = com.onpath.app.routing.NotRoutedRetry()
+
     internal fun planJson(res: PlanResult, names: Map<Int, String>, ms: Long, changed: String? = null,
-                           reach: com.onpath.app.routing.PlanReach? = null): String = buildString {
+                           reach: com.onpath.app.routing.PlanReach? = null,
+                           retry: com.onpath.app.routing.NotRoutedRetry.Step? = null): String = buildString {
         val p = res.route
         val sac = res.sac
         append("{\"distanceM\":").append(num(p.distanceM))
@@ -638,6 +666,9 @@ object Engine {
         // way types and surfaces (the app's routing/BreakdownRules): the summary line and the two bars' parts
         append(",\"breakdown\":").append(breakdownJson(p.wayTypes, p.surfaces))
         append(",\"profile\":"); profileJson(res.profile)
+        // "again" = route once more by itself when free, "ask" = the warning with „Erneut versuchen“, null = nothing
+        append(",\"retry\":").append(when (retry) { com.onpath.app.routing.NotRoutedRetry.Step.AGAIN -> "\"again\""
+            com.onpath.app.routing.NotRoutedRetry.Step.ASK -> "\"ask\""; else -> "null" })
         append(",\"legs\":[")
         p.legs.forEachIndexed { li, leg ->
             if (li > 0) append(',')
@@ -750,14 +781,24 @@ object Engine {
      */
     fun rows(points: String, names: String): String {
         val w = parsePoints(points)
-        val n = parseNames(names)
-        val line = lastPlanFor(w)?.points
+        return rowsJson(w, lastPlanFor(w), parseNames(names))
+    }
+
+    /** [rows] for the points [w] and their plan [plan] (null = none yet). */
+    internal fun rowsJson(w: List<GeoPoint>, plan: PlannedRoute?, n: Map<Int, String>): String {
+        val line = plan?.points
+        // a leg drawn straight (no way, not worked out) has no length (rule 2, Chriss / captain 2026-12-05: „+17,1 km“ over a
+        // straight line): its row shows none – leg k ends at point k + 1 with one leg per pair, else by the hidden detour points
+        // (PlanPoints.straightTo); a round trip's start row shows the closing leg (into the last plan point, „↺ x km“) – the
+        // app's PlanEditState.planPointRows the same
+        val straightTo = PlanPoints.straightTo(w.size, plan)
         return PlanPoints.rows(w, line) { n[it] }.joinToString(",", "[", "]") { r ->
+            val noLeg = (if (r.loop) w.lastIndex else r.planIndex) in straightTo
             "{\"i\":" + r.planIndex + ",\"role\":" + str(r.role.name) + ",\"name\":" + str(r.name) +
-                ",\"legM\":" + (r.legM?.let { num(it, 0) } ?: "null") + ",\"approx\":" + r.approx + ",\"loop\":" + r.loop +
+                ",\"legM\":" + (r.legM?.takeUnless { noLeg }?.let { num(it, 0) } ?: "null") + ",\"approx\":" + r.approx + ",\"loop\":" + r.loop +
                 // the row texts (the app's PointsSection, shared since 1d35cc5b – web review M15): the page only renders them
                 ",\"roleText\":" + (PlanPoints.roleText(r)?.let { str(it) } ?: "null") +
-                ",\"legText\":" + (PlanPoints.legText(r)?.let { str(it) } ?: "null") + "}"
+                ",\"legText\":" + (PlanPoints.legText(r)?.takeUnless { noLeg }?.let { str(it) } ?: "null") + "}"
         } .let {
             // the plan row's switches as the app's PlanUi (#40): canRoundTrip = on, or ≥ 2 points not ending in a loop yet;
             // canReverse = backwards is a different plan (not A → B → A)
@@ -1318,6 +1359,8 @@ external fun planProgress(text: String)
 @JSExport fun putFile(relPath: String, data: Int8Array) = Engine.putFile(relPath, data.copyToJavaArray())
 
 @JSExport fun partsNeeded(points: String, activity: String): String = Engine.partsNeeded(points, activity)
+/** The user pressed „Erneut versuchen“ on legs not worked out: the next run is that one more try (NotRoutedRetry). */
+@JSExport fun planRetryAsked() = Engine.notRoutedRetry.userAsked()
 @JSExport fun sameRouteCase(code: String): String = Engine.sameRouteCase(code)
 
 @JSExport fun putLayout(tile: String, index: Int8Array, tail: Int8Array) =
@@ -1495,6 +1538,41 @@ external fun planProgress(text: String)
 @JSExport fun syncSave(ledger: String, id: String, plan: String, title: String, now: Double, device: String,
                        routing: String, routingData: String): String =
     WebSync.save(ledger, id, plan, title, now, device, routing, routingData)
+/**
+ * What the phone will read of the plan item [id] in [ledger] – the shared readers it runs too (captain 2026-12-05 „the day is
+ * the unit“: tag 11 / field 13 by day key): `{"facts":[{"m":…,"up":…,"down":…,"s":…}|null,…]|null,"overview":{"segments":[n,…],
+ * "tol":30,"bytes":…,"days":[[n,…]|null,…],"hash":["…"|null,…],"tips":[[lat,lon,lat,lon],…]}|null,"nights":[i,…],"ends":k}` – per
+ * day its piece's point counts and a short hash of its points (null = no piece for that day), each segment's first and last
+ * point, the plan points with a night mark and the count of open ends (tag 9). For the tests and the diagnostics.
+ */
+@JSExport fun syncItemDerived(ledger: String, id: String): String = try {
+    val item = com.onpath.app.sync.SyncLedger.read(ledger).get(id)
+    val facts = item?.plan?.let { com.onpath.app.routing.PlanCode.decode(it) }?.dayFacts
+    val line = com.onpath.app.sync.PlanOverview.read(item?.plan, item?.overview)
+    val days = com.onpath.app.sync.PlanOverview.readDays(item?.plan, item?.overview)?.second
+    val plan = item?.plan?.let { com.onpath.app.routing.PlanCode.decode(it) }
+    buildString {
+        append("{\"facts\":")
+        append(facts?.joinToString(",", "[", "]") { f -> f?.let { "{\"m\":${it.distanceM},\"up\":${it.ascentM},\"down\":${it.descentM},\"s\":${it.timeS}}" } ?: "null" } ?: "null")
+        append(",\"overview\":")
+        append(line?.let { l -> "{\"segments\":" + l.segments.joinToString(",", "[", "]") { it.size.toString() } + ",\"tol\":${l.toleranceM},\"bytes\":${item?.overview?.length ?: 0}" +
+            ",\"days\":" + days.orEmpty().joinToString(",", "[", "]") { d -> d?.joinToString(",", "[", "]") { it.size.toString() } ?: "null" } +
+            ",\"hash\":" + days.orEmpty().joinToString(",", "[", "]") { d -> d?.let { "\"" + pieceHash(it) + "\"" } ?: "null" } +
+            ",\"tips\":" + l.segments.joinToString(",", "[", "]") { s -> listOf(s.first(), s.last()).joinToString(",", "[", "]") { "${it.lat},${it.lon}" } } + "}" } ?: "null")
+        append(",\"nights\":"); append(plan?.nights?.keys?.sorted()?.joinToString(",", "[", "]") ?: "[]")
+        append(",\"ends\":"); append(plan?.openEnds?.size ?: 0)
+        append('}')
+    }
+} catch (e: Exception) {
+    com.onpath.app.debug.Problems.warn("sync", "Reading a plan item's derived parts failed", e); "{\"facts\":null,\"overview\":null}"
+}
+/** A short hash of a day's piece (FNV-1a over its points in 1e-5°) – the same piece, the same hash. */
+internal fun pieceHash(segs: List<List<com.onpath.app.routing.GeoPoint>>): String {
+    var h = 0x811c9dc5L
+    fun mix(v: Long) { h = ((h xor (v and 0xffffffffL)) * 0x01000193L) and 0xffffffffL }
+    for (s in segs) { mix(0x7fL); for (g in s) { mix((g.lat * 1e5).roundToLong()); mix((g.lon * 1e5).roundToLong()) } }
+    return h.toString(16)
+}
 /** Save (Speichern) of the page's plan: with this engine's routing fingerprint and rd5 dates (fields 7 / 8, §5.2). */
 @JSExport fun syncSaveRouted(ledger: String, id: String, plan: String, title: String, now: Double, device: String): String =
     WebSync.saveRouted(ledger, id, plan, title, now, device)
@@ -1574,8 +1652,8 @@ external fun planProgress(text: String)
 // ---- multi-day tours (WebDays.kt, docs/design/multi-day-tours.md stages 2 + 3, session „mehrtage“ 2026-11-17) ----
 // [tour] = the page's tour text (WebDays.parseTour), "" = a normal plan
 @JSExport fun planCodeTour(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String,
-                          trails: Int, ends: String): String =
-    WebDays.planCode(points, activity, sac, pinned, names, title, tour, anchors, trails, ends)
+                          trails: Int, ends: String, facts: Boolean): String =
+    WebDays.planCode(points, activity, sac, pinned, names, title, tour, anchors, trails, ends, facts)
 @JSExport fun daysView(points: String, activity: String, sac: Int, pinned: String, names: String, tour: String): String =
     WebDays.view(points, activity, sac, pinned, names, tour)
 @JSExport fun daysRule(op: String, points: String, activity: String, sac: Int, pinned: String, names: String, tour: String,
@@ -1624,3 +1702,4 @@ fun main() {}
 @JSExport fun liveSealHead(link: String, fields: String, nonce: String): String = WebLive.sealHead(link, fields, nonce)
 @JSExport fun liveSealRoute(link: String, line: String, nonce: String): String = WebLive.sealRoute(link, line, nonce)
 @JSExport fun liveSealChunk(link: String, n: Int, points: String, nonce: String): String = WebLive.sealChunk(link, n, points, nonce)
+

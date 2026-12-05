@@ -23,8 +23,38 @@ object StoredLine {
     /** Points × line points beyond this: no stand-in ([split]'s table stays a few MB). */
     private const val MAX_CELLS = 4_000_000L
 
-    /** [route] = the stand-in, [stale] = legs from the store routed on other data, [fromLine] = legs cut from the stored line. */
-    class Preview(val route: PlannedRoute, val stale: Int, val fromLine: Int)
+    /**
+     * [route] = the stand-in, [stale] = legs from the store routed on other data, [fromLine] = legs cut from the stored line.
+     * [day] = the stand-in is one day of a multi-day trip (My routes' day sheet): the numbers the plan sheet shows until the
+     * run's route replaces it ([dayShown]); null = any other route – its line's model time as before.
+     */
+    class Preview(val route: PlannedRoute, val stale: Int, val fromLine: Int, val day: Day? = null) {
+        /** The same stand-in as day [d] of a trip. */
+        fun forDay(d: Day) = Preview(route, stale, fromLine, d)
+    }
+
+    /**
+     * One day of a trip opened as the plan (field S10 2026-12-05, rule 2: only computed things show numbers): [numbers] = that
+     * day's numbers as its day sheet shows them – the planner's (or the phone's own of a day changed here) on a line that is no
+     * route of this phone, the phone's own along a line it routed; null = the day knows none.
+     */
+    class Day(val numbers: DayNumbers?)
+
+    /** A day's km, ↑ / ↓ m and moving time (s, not rounded). */
+    data class DayNumbers(val distanceM: Double, val ascentM: Double, val descentM: Double, val timeS: Double) {
+        constructor(f: DayFacts) : this(f.distanceM.toDouble(), f.ascentM.toDouble(), f.descentM.toDouble(), f.timeS.toDouble())
+    }
+
+    /**
+     * What a trip day's stand-in [route] shows until it is routed: exactly the day's numbers (the time rounded as every planned
+     * time, [com.onpath.app.time.TimeEstimate.round] – the day sheet's „4 h 10“), never a time worked out along the stored line,
+     * which has no way attributes where it is the planner's overview line; a day without numbers shows none
+     * ([PlannedRoute.numbersKnown]). The line stays the stand-in's. Pure.
+     */
+    fun dayShown(route: PlannedRoute, day: Day): PlannedRoute = day.numbers?.let { n ->
+        route.copy(distanceM = n.distanceM, ascentM = n.ascentM, descentM = n.descentM,
+            durationS = com.onpath.app.time.TimeEstimate.round(n.timeS), numbersKnown = true, dayStandIn = true)
+    } ?: route.copy(numbersKnown = false, dayStandIn = true)
 
     /**
      * The stand-in for [via] with [activity] / [sac] (see the object); [line] = the stored line (the activity and T level

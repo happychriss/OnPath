@@ -17,6 +17,8 @@ const gpx = path.join(here, 'fixtures', 'komoot-hike.gpx');
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const fails = [];
+/** Metres between two [lat, lon]. */
+const metres = (a, b) => { const r = Math.PI / 180, x = (b[1] - a[1]) * r * Math.cos(((a[0] + b[0]) / 2) * r), y = (b[0] - a[0]) * r; return Math.sqrt(x * x + y * y) * 6371000; };
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 
 async function run(lang, viewport, shotPrefix) {
@@ -232,6 +234,53 @@ async function run(lang, viewport, shotPrefix) {
     let s = 0; for (let k = 1; k < line.length; k++) { if (line[k - 1][0] === la && line[k - 1][1] === lo) return s; s += m(line[k - 1], line[k]); } return -1; }, [spot[0], spot[1]]);
   const nightAt = await page.evaluate(() => window.__days.lastView.ends.find((e) => e.kind === 'OVERNIGHT').alongM);
   check(along >= 0 && Math.abs(nightAt - along) < 30, `the day border is where the click was (${Math.round(nightAt)} m, the spot ${Math.round(along)} m)`);
+
+  // 5b · the blue night dragged with the mouse along its route (captain 2026-12-05, stage 1): it snaps onto the line, its
+  // two legs are cut again there – nothing routed, the line the same, only the two days' border moves; Undo brings it back
+  // (nothing routed either). Past its neighbour it is dragged as any point (routed) – WebLegSplitTest.
+  {
+    await settled();
+    const ni = await page.evaluate(() => window.__days.lastView.ends.find((e) => e.kind === 'OVERNIGHT').plan);
+    const before = await lineOf();
+    const was = await page.evaluate((i) => window.__state.points[i], ni);
+    const rowsBefore = await dayRows();
+    await shot('5b-move-night-before');
+    // a line point a third of the way back to the night's left neighbour (its leg ni − 1 → ni)
+    const target = await page.evaluate((i) => { const l = window.__engine.lastPlan.legs[i - 1].points; return l[Math.floor(l.length * 2 / 3)]; }, ni);
+    const xy = async (lat, lon) => page.evaluate(([la, lo]) => { const r = window.__map.getCanvas().getBoundingClientRect();
+      const q = window.__map.project([lo, la]); return [q.x + r.left, q.y + r.top]; }, [lat, lon]);
+    const from = await xy(was[0], was[1]), to = await xy(target[0], target[1]);
+    const pin = await page.locator(`.pin.night[data-plan="${ni}"]`).boundingBox();
+    await page.mouse.move(pin.x + pin.width / 2, pin.y + pin.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(to[0] + (pin.x + pin.width / 2 - from[0]), to[1] + (pin.y + pin.height / 2 - from[1]), { steps: 12 });
+    await page.mouse.up();
+    await page.waitForFunction(([i, w]) => JSON.stringify(window.__state.points[i]) !== JSON.stringify(w), [ni, was], { timeout: 30_000 }).catch(() => {});
+    await settled();
+    await page.waitForTimeout(500);
+    const now = await page.evaluate((i) => window.__state.points[i], ni);
+    const moved = await lineOf();
+    const legsMoved = await page.evaluate(() => window.__engine.lastPlanStats?.legs);
+    const onTheLine = JSON.parse(moved.line).some((q) => q[0] === now[0] && q[1] === now[1]);
+    check(JSON.stringify(now) !== JSON.stringify(was) && onTheLine && metres(now, target) < 60,
+      `the blue night dragged along its route sits on the line (${JSON.stringify(was)} → ${JSON.stringify(now)}, ${Math.round(metres(now, target))} m from the drop)`);
+    check(legsMoved?.routed === 0, `moved along the route: no leg routed (${JSON.stringify(legsMoved)})`);
+    check(moved.line === before.line && moved.d === before.d && moved.up === before.up && moved.t === before.t,
+      `the same route: ${Math.round(before.d)} m ↑${Math.round(before.up)} → ${Math.round(moved.d)} m ↑${Math.round(moved.up)}, the same line`);
+    check(await page.locator('.pin.night .daypill.blue').count() === 1, 'still one blue night');
+    const rowsAfter = await dayRows();
+    console.log('day rows, night moved:', JSON.stringify(rowsAfter));
+    check(JSON.stringify(rowsAfter) !== JSON.stringify(rowsBefore), 'the day rows follow the moved night');
+    await shot('5b-move-night-after');
+    await page.click('#undo');
+    await page.waitForFunction(([i, w]) => JSON.stringify(window.__state.points[i]) === JSON.stringify(w), [ni, was], { timeout: 30_000 }).catch(() => {});
+    await settled();
+    const back = await page.evaluate((i) => window.__state.points[i], ni);
+    const legsBack = await page.evaluate(() => window.__engine.lastPlanStats?.legs);
+    check(JSON.stringify(back) === JSON.stringify(was) && legsBack?.routed === 0 && (await lineOf()).line === before.line,
+      `Undo: the night back at its place, no leg routed (${JSON.stringify(legsBack)})`);
+    check(JSON.stringify(await dayRows()) === JSON.stringify(rowsBefore), 'Undo: the day rows as before');
+  }
 
   // 6 · Hotel hinterlegen with a pasted Google Maps link (R3 → green bed, the route leads there)
   const night = await page.evaluate(() => { const e = window.__days.lastView.ends.find((x) => x.kind === 'OVERNIGHT'); return [e.lat, e.lon]; });

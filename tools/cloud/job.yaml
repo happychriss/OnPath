@@ -37,6 +37,9 @@ spec:
                   cpu: "${JOB_CPU}"
                   memory: ${JOB_MEMORY}
               env:
+                # the machine size, sent with every ready cell: the doorman's ETA averages only builds of this size
+                - name: JOB_CPU
+                  value: "${JOB_CPU}"
                 - name: ONPATH_ENV
                   value: ${ENV_NAME}
                 - name: FORMAT

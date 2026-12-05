@@ -197,6 +197,8 @@ abstract class RoutesFlowBase {
         var failSegments = false
         /** The note's undo flag (null = no note) at the moment each open started (the host is told first thing). */
         val noteAtOpen = ArrayList<Boolean?>()
+        /** Every stand-in handed to the plan run ([RoutesHost.standIn]): its points and the stored line's preview, in order. */
+        val standIns = ArrayList<Pair<List<GeoPoint>, StoredLine.Preview>>()
         /** Lets the open run, task by task, up to its last host call – the "planned" callback of "Los geht's" ran in that task and queued its wait. */
         fun untilTheWaitIsQueued() {
             var n = 0
@@ -342,6 +344,7 @@ abstract class RoutesFlowBase {
             override fun syncRoutingCheck(t: Tour, pts: List<GeoPoint>) { log += "$where: syncRoutingCheck ${t.id}" }
             override fun standIn(pts: List<GeoPoint>, act: Activity, level: Int, preview: StoredLine.Preview) {
                 log += "$where: standIn ${pts.size} ${act.name} T$level stale=${preview.stale} fromLine=${preview.fromLine}"
+                standIns += pts to preview
             }
             override fun withMaps(t: Tour): Tour { log += "$where: withMaps ${t.id} duration=${t.durationS.toLong()}"; onFirstRow?.let { onFirstRow = null; it() }; return t }
             override fun kickThumbs() { log += "$where: kickThumbs" }

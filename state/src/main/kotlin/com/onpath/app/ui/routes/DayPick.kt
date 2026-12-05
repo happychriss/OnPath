@@ -21,13 +21,34 @@ data class DayPickRow(val n: Int, val from: String?, val to: String?, val distan
                       /** The limits per day this day is above (the table's warn-yellow row, bold values). */
                       val over: Set<com.onpath.app.routing.DayLimitKind> = emptySet(),
                       /** Not done, but a recording of it stopped before the goal (MD-5, „angefangen am …“): when the newest was recorded. */
-                      val startedMs: Long? = null)
+                      val startedMs: Long? = null,
+                      /**
+                       * [distanceM] / [ascentM] / [timeS] are known: a route's (this phone's) or the planner's day numbers. False = the
+                       * row shows none (rule 2: a day the browser sent no numbers for, a trip not routed yet – never a stand-in's).
+                       */
+                      val known: Boolean = true,
+                      /**
+                       * The day end's own place ([com.onpath.app.routing.DayEnd.point]; null = the finish): a planner's end may lie
+                       * beside the line – the day routes exactly there, so its ✓ is checked there ([dayEnds]).
+                       */
+                      val endPoint: GeoPoint? = null)
 
 /**
  * The day sheet of a saved multi-day route: the route, its stored line (display only), the rows and the next day not yet ridden
  * ([next], highlighted; null = every day ridden).
  */
-data class DayPickUi(val tour: Tour, val line: List<GeoPoint>, val rows: List<DayPickRow>, val next: Int?)
+data class DayPickUi(val tour: Tour, val line: List<GeoPoint>, val rows: List<DayPickRow>, val next: Int?,
+                     /**
+                      * Every day's km / ↑ m / time are known (a route's or the planner's, [DayPickRow.known]): the total and the facts
+                      * line show. False = a trip not routed yet ([DayPick.unrouted]) or one with a day the planner sent no numbers for:
+                      * no total (captain 2026-12-04, night decision).
+                      */
+                     val routed: Boolean = true,
+                     /**
+                      * The line's pieces as the sheet's picture draws them: the stored segments of an overview line (a gap = no route
+                      * there, never drawn as a line – rule 2), else [line].
+                      */
+                     val segments: List<List<GeoPoint>> = listOf(line))
 
 /**
  * The day sheet's rules (owner 2026-11-27, "ja"): the days of a stored multi-day route along its stored line (the same split the
@@ -46,19 +67,96 @@ object DayPick {
     }
 
     /**
+     * [t]'s stored [line] is no route this phone worked out: the planner's overview line ([overviewLine], marked by the sync's
+     * store – night decision 2026-12-04), or only its stops (a trip from the browser the phone has not routed yet: the sync
+     * stores its stops as the line). Numbers along such a line are no route's.
+     */
+    fun unrouted(t: Tour, line: List<GeoPoint>): Boolean =
+        t.days != null && t.waypoints.size >= 2 && (overviewLine(t) || t.days?.routePending == true || line.size <= t.waypoints.size)
+
+    /**
+     * The rows of a trip whose stored [line] is no route of this phone ([unrouted]) with the planner's day numbers [facts]
+     * (`RouteItems.browserFacts`: tag 10 while it still belongs to the trip; night decision 2026-12-04): a day with numbers shows
+     * them (and is flagged above a limit by them), a day without – or every day when there are none – shows none ([DayPickRow.known]),
+     * never values along the overview line or a stand-in. A routed line: the rows as they are. Pure.
+     */
+    fun withNumbers(t: Tour, line: List<GeoPoint>, rows: List<DayPickRow>, facts: List<com.onpath.app.routing.DayFacts?>?): List<DayPickRow> {
+        if (!unrouted(t, line)) return rows
+        val fs = facts?.takeIf { it.size == rows.size }
+        if (facts != null && fs == null) com.onpath.app.debug.Problems.warn("routes", "The planner's day numbers of \"${t.name}\" are for ${facts.size} day(s), the trip has ${rows.size} – shown without numbers")
+        val limits = t.days?.limits ?: com.onpath.app.routing.DayLimits.NONE
+        return rows.map { r ->
+            val f = fs?.getOrNull(r.n - 1) ?: return@map r.copy(known = false, over = emptySet())
+            val over = buildSet {
+                limits.maxTimeMin?.let { if (f.timeS > it * 60) add(com.onpath.app.routing.DayLimitKind.TIME) }
+                limits.maxAscentM?.let { if (f.ascentM > it) add(com.onpath.app.routing.DayLimitKind.ASCENT) }
+            }
+            r.copy(distanceM = f.distanceM.toDouble(), ascentM = f.ascentM.toDouble(), timeS = f.timeS.toDouble(), over = over, known = true)
+        }
+    }
+
+    /** [t]'s stored line is the planner's overview line (sync item field 12; [com.onpath.app.data.MultiDay.overviewLine]). */
+    fun overviewLine(t: Tour): Boolean = t.days?.overviewLine == true
+
+    /**
+     * The overview line is thinned (30–100 m tolerance, PlanOverview): on a straight road its points can lie kilometres apart,
+     * and the planner's open ends are placed on a line at its nearest point (the day lengths along it) – so its days are worked
+     * out on it with a point at least every this many metres (never stored).
+     */
+    const val OVERVIEW_STEP_M = 50.0
+
+    /** [line] with points put in on its straight pieces so that no two follow farther apart than [stepM]. Pure. */
+    fun dense(line: List<GeoPoint>, stepM: Double): List<GeoPoint> {
+        if (line.size < 2) return line
+        val out = ArrayList<GeoPoint>(line.size * 2)
+        out += line[0]
+        for (i in 1 until line.size) {
+            val a = line[i - 1]; val b = line[i]
+            val k = kotlin.math.ceil(com.onpath.app.data.Geo.distance(a, b) / stepM).toInt().coerceIn(1, 100_000)
+            for (j in 1 until k) { val f = j.toDouble() / k; out += GeoPoint(a.lat + (b.lat - a.lat) * f, a.lon + (b.lon - a.lon) * f) }
+            out += b
+        }
+        return out
+    }
+
+    /**
+     * The line [t]'s days are worked out on (field 2026-12-04, S10 0.18.19). A routed [stored] line: itself. The planner's overview
+     * line: made dense. A trip not routed yet ([unrouted]): its stops with the planner's open day ends put in on their legs – the
+     * days end exactly where the browser put them. The same rule as [PlanDays.of] (captain 2026-12-05, rule 2): ends that are
+     * broken ([PlanDays.usableEnds]) or none – the bare stops, the days worked out on them ([PlanDays] cuts, the one fallback).
+     * Never stored, never synced; the numbers along it are no route's ([DayPickUi.routed]). Pure.
+     */
+    fun daysLine(t: Tour, stored: List<GeoPoint>): List<GeoPoint> {
+        if (!unrouted(t, stored)) return stored
+        // flattened, a gap (no route there) is a straight piece: for the days and the map corridor of all days (MD-11, MapCleanup)
+        // that is a precaution – more areas, never fewer; it is never drawn (the pictures draw the stored segments, DayPickUi.segments)
+        if (overviewLine(t) && stored.size >= 2) return dense(stored, OVERVIEW_STEP_M)
+        val d = t.days ?: return stored
+        val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
+        // the stored line's values where it holds one per stop (its heights)
+        val stops = if (stored.size == pts.size) stored else pts
+        val ends = PlanDays.usableEnds(d.openEnds, pts.size) ?: return stops
+        val byLeg = ends.groupBy { it.after }
+        return stops.flatMapIndexed { i, p -> listOf(p) + byLeg[i].orEmpty().map { GeoPoint(it.lat, it.lon) } }
+    }
+
+    /**
      * How far a day's start or end may lie from where the ridden tour's day started / ended and still be that day (owner
      * 2026-11-27): 200 m – a stop the router moved onto its way, a night mark nudged in the planner stay the day; a day end
      * moved to the next village, a day added before it (the days renumber) or the route turned round do not.
      */
     const val SAME_END_M = com.onpath.app.ui.MultiDayFlow.SAME_END_M
 
-    /** The start and end of each day along [line] (the day's stretch, [DayPickRow.fromLine]..[DayPickRow.toLine]). */
+    /**
+     * The start and end of each day along [line] (the day's stretch, [DayPickRow.fromLine]..[DayPickRow.toLine]); a day end's own
+     * place ([DayPickRow.endPoint]) where the row has it – a planner's end beside the line is where the day was ridden to.
+     */
     fun dayEnds(line: List<GeoPoint>, rows: List<DayPickRow>): Map<Int, Pair<GeoPoint, GeoPoint>> {
         if (line.isEmpty()) return emptyMap()
-        return rows.associate { r ->
+        return rows.mapIndexed { k, r ->
             val a = r.fromLine.coerceIn(0, line.lastIndex); val b = r.toLine.coerceIn(a, line.lastIndex)
-            r.n to (line[a] to line[b])
-        }
+            r.n to ((rows.getOrNull(k - 1)?.endPoint ?: line[a]) to (r.endPoint ?: line[b]))
+        }.toMap()
     }
 
     /**
@@ -82,7 +180,7 @@ object DayPick {
         val rows = days.days.mapIndexed { k, d ->
             val endLine = d.end?.lineIndex ?: Int.MAX_VALUE
             DayPickRow(d.number, nameAt(ends[k]), nameAt(ends[k + 1]), d.distanceM, d.ascentM, d.timeS, d.end?.kind, null,
-                startLine, endLine, d.over).also { startLine = d.end?.lineIndex ?: startLine }
+                startLine, endLine, d.over, endPoint = d.end?.point?.let { GeoPoint(it.lat, it.lon) }).also { startLine = d.end?.lineIndex ?: startLine }
         }
         val e = dayEnds(line, rows)
         val rode = ridden(t.uuid, tours, e)
@@ -146,7 +244,9 @@ object DayPick {
      */
     fun table(rows: List<DayPickRow>): com.onpath.app.ui.DayTableUi =
         com.onpath.app.ui.DayTables.of(rows.map { com.onpath.app.ui.DayTables.day(it.n, it.distanceM, it.ascentM, it.timeS, it.end, it.over) },
-            rows.map { com.onpath.app.routing.DayRowText.places(it.from, it.to) })
+            rows.map { com.onpath.app.routing.DayRowText.places(it.from, it.to) }).let { u ->
+            if (rows.all { it.known }) u else u.copy(lines = u.lines.mapIndexed { i, l -> l.copy(numbers = rows.getOrNull(i)?.known ?: false) })
+        }
 
     /** The saved multi-day route with [uuid] in My routes' list (planned, not in the bin); null = none. */
     fun route(uuid: String, tours: List<Tour>): Tour? =

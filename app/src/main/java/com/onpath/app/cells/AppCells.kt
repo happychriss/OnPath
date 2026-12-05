@@ -9,6 +9,7 @@ import com.onpath.app.routing.RouterClassHash
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * The one [MapCells] of the app process (UI, and later the recording service for T5), started on first use.
@@ -32,7 +33,21 @@ object AppCells {
             routerClassHash = { profileHash(app) }, storage = com.onpath.app.data.DataStorage.get(app))
         net.listen { cells.networkChanged() }
         cells.start()
+        if (api != null) refetchAddresses(cells, api)
         return cells
+    }
+
+    /**
+     * Address files a failed finish step left out (backlog after 5946071da) are fetched again once, a minute after the start
+     * (the first map comes first), under the map setting's Wi-Fi rule; a failure waits for the next start ([AddressFetch]).
+     */
+    private fun refetchAddresses(cells: MapCells, api: CellApi) {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO + com.onpath.app.debug.problemsHandler("cells", "Address refetch failed")).launch {
+            kotlinx.coroutines.delay(60_000)
+            if (AddressFetch.missing(cells.store).isEmpty()) return@launch
+            if (cells.wifiOnly && !cells.unmetered()) { Problems.info("cells", "Address files missing – not fetched (maps only on Wi-Fi)"); return@launch }
+            AddressFetch(cells.store, api).fetchMissing()
+        }
     }
 
     /** Hash of the routing profiles this app ships (assets/brouter, the files BRouterEngine installs); null when unreadable. */

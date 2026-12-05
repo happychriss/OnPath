@@ -6,6 +6,7 @@ import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.DayEnd
+import com.onpath.app.routing.DayFacts
 import com.onpath.app.routing.DayLimits
 import com.onpath.app.routing.DayLine
 import com.onpath.app.routing.DayRowText
@@ -21,8 +22,10 @@ import com.onpath.app.routing.TourDays
 import com.onpath.app.routing.WaypointInsertion
 import com.onpath.app.search.RouteNamer
 import com.onpath.app.search.SharedPlaceParser
+import com.onpath.app.sync.PlanOverview
 import com.onpath.app.time.TimeEstimate
 import com.onpath.strings.*
+import kotlin.math.roundToInt
 
 /**
  * Multi-day tours in the browser planner (docs/design/multi-day-tours.md, stages 2 + 3, owner 2026-11-17): the page
@@ -238,7 +241,7 @@ object WebDays {
      * – or, [n] < 0, the grey proposal at the line point nearest [text]'s 4th / 5th field: R1 + R3 –, the hotel at
      * [lat] / [lon], [text] = "name\taddress\tlink\t…"), `removeHotel` (R4, plan point [n]), `afterEdit` (R6: the points
      * changed to [text] = "lat,lon;…"; marks follow, a dragged night stays one), `placeNight` (a found place as a night,
-     * [placeNight]). The whole new plan as JSON, or "null" when nothing changes (not
+     * [placeNight]), `moveNight` (plan point [n]'s Übernachtung dragged to [lat] / [lon] along its route, [moveNight]). The whole new plan as JSON, or "null" when nothing changes (not
      * possible, not routed yet).
      */
     fun rule(op: String, points: String, activity: String, sac: Int, pinned: String, names: String, tour: String,
@@ -275,6 +278,8 @@ object WebDays {
                 planOut(r.plan, added || r.dayAdded, index)
             }
             "placeNight" -> placeNight(p, n, GeoPoint(lat, lon), text)
+            // a blue night dragged along its route: [text] = how near the line a drop snaps (m)
+            "moveNight" -> moveNight(p, n, GeoPoint(lat, lon), text.toDoubleOrNull() ?: 0.0)
             else -> "null"
         }
     } catch (e: Exception) {
@@ -356,9 +361,9 @@ object WebDays {
 
     /** The plan code of the page's plan with its tour (Save, the link, Zuletzt – the app's [PlanCode]). */
     fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String = "",
-                 trails: Int = -1, ends: String = ""): String =
+                 trails: Int = -1, ends: String = "", facts: Boolean = false): String =
         PlanCode.encode(Engine.withAnchors(withOpenEnds(plan(points, activity, sac, pinned, names, title, tour).copy(trails = Engine.trailsOf(trails)),
-            readEnds(ends)), anchors))
+            readEnds(ends), facts), anchors))
 
     /** The open ends as a small text for the page to carry ("after,lat,lon;…", 1e-6°), null for none. */
     fun endsText(ends: List<OpenEnd>?): String? = ends?.joinToString(";") { "${it.after},${Engine.num(it.lat, 6)},${Engine.num(it.lon, 6)}" }
@@ -375,12 +380,129 @@ object WebDays {
      * days, the phone takes them as they are – it sets none of its own). Only for a trip of 2+ days whose line is routed;
      * before that the receiver works the days out itself. The planner never reads them back: it always works them out.
      */
-    internal fun withOpenEnds(p: SharedPlan, carried: List<OpenEnd>? = null): SharedPlan {
+    internal fun withOpenEnds(p: SharedPlan, carried: List<OpenEnd>? = null, facts: Boolean = false): SharedPlan {
         val n = p.days ?: return p
         if (n < 2) return p
         // not routed here (a stored plan shared from Meine Touren): the ends it came with, as they are
         val l = line(p) ?: return p.copy(openEnds = carried)
         val at = pointAt(p, l)
-        return p.copy(openEnds = PlanDays.openEnds(PlanDays.of(l, at, n, p.limits, p.nights), at))
+        val days = PlanDays.of(l, at, n, p.limits, p.nights)
+        // the day numbers only where the code leaves this page (Save, a link – [facts]): the page compares its own codes
+        // with each other (saved or not, Zuletzt twins), and derived numbers must never make two equal plans differ
+        return p.copy(openEnds = PlanDays.openEnds(days, at), dayFacts = if (facts) dayFacts(p, l, days) else null)
+    }
+
+    /**
+     * The numbers of each day as this page worked them out (plan code tag 11 by day key, captain 2026-12-05): a day that
+     * touches a stretch without a route (a straight leg: no way found, not routed) has none (rule 2); null = the line is
+     * not this plan's.
+     */
+    internal fun dayFacts(p: SharedPlan, l: DayLine, days: TourDays): List<DayFacts?>? {
+        val legs = Engine.lastPlanFor(p.points)?.legs ?: return null
+        val gaps = straightRanges(l, legs)
+        return days.days.map { d ->
+            if (gaps.any { (s, e) -> e > d.fromM + 1 && s < d.toM - 1 }) null
+            else DayFacts(d.distanceM.roundToInt(), d.ascentM.roundToInt(), d.descentM.roundToInt(), d.timeS.roundToInt())
+        }
+    }
+
+    /** The straight legs of [legs] as metres along [l] (from, to). */
+    private fun straightRanges(l: DayLine, legs: List<com.onpath.app.routing.PlannedLeg>): List<Pair<Double, Double>> {
+        val out = ArrayList<Pair<Double, Double>>()
+        var cursor = 0
+        for (leg in legs) {
+            val first = leg.points.firstOrNull() ?: continue
+            val last = leg.points.last()
+            val a = indexFrom(l, first, cursor)
+            val b = indexFrom(l, last, a)
+            if (leg.straight) out += l.distM[a] to l.distM[b]
+            cursor = b
+        }
+        return out
+    }
+
+    /** The first line index at or after [from] that is [g] (within 1 m), else [from]. */
+    private fun indexFrom(l: DayLine, g: GeoPoint, from: Int): Int {
+        for (i in from until l.points.size) if (Geo.distance(g, l.points[i]) < 1.0) return i
+        return from
+    }
+
+    /**
+     * The overview line for the sync item of [code] (field 13, [PlanOverview.makeDays]; captain 2026-12-05 „the day is the
+     * unit“): this page's routed line cut into the days of [code] – at its night marks and its open ends (tag 9), as
+     * [PlanDays.of] places them – each day's piece with a gap at every straight leg (rule 2); null when the shown plan is not
+     * [code]'s (another plan, not routed yet), it is no multi-day tour or nothing is routed.
+     */
+    fun overview(code: String): String? {
+        val p = PlanCode.decode(code) ?: return null
+        val n = p.days ?: 1
+        if (n < 2) return null
+        // the code's points are 1e-5° / 1e-6° – the page's routed plan within that ([Engine.lastResultNear])
+        val r = Engine.lastResultNear(p.points)?.takeIf { it.activity == p.activity && it.sac == p.sac } ?: return null
+        val linePts = r.route.points.takeIf { it.size >= 2 } ?: return null
+        val l = DayLine.of(linePts, p.activity, WebPace.factors(p.activity))
+        val legs = r.route.legs
+        val at = pointAt(p, l)
+        val days = PlanDays.of(l, at, n, p.limits, p.nights, p.openEnds)
+        // per line segment i → i + 1: on a straight leg (no route there – a gap, never in the line)
+        val straight = BooleanArray(maxOf(l.points.size - 1, 0))
+        for ((s0, e0) in straightRanges(l, legs)) for (i in straight.indices) if (l.distM[i] >= s0 - 1 && l.distM[i + 1] <= e0 + 1) straight[i] = true
+        var from = 0
+        val pieces = days.days.map { d ->
+            val to = (d.end?.lineIndex ?: l.lastIndex).coerceIn(from, l.lastIndex)
+            val segs = ArrayList<List<GeoPoint>>()
+            var cur = ArrayList<GeoPoint>()
+            for (i in from until to) {
+                if (straight[i]) { if (cur.size >= 2) segs += cur; cur = ArrayList(); continue }
+                if (cur.isEmpty()) cur += l.points[i]
+                if (cur.last() != l.points[i + 1]) cur += l.points[i + 1]
+            }
+            if (cur.size >= 2) segs += cur
+            from = to
+            segs
+        }
+        return PlanOverview.makeDays(code, pieces)
+    }
+
+    /** The widest snap of a dragged night onto the line (the page sends its own, a few pixels as metres). */
+    private const val MAX_SNAP_M = 2_000.0
+
+    /**
+     * An Übernachtung dragged along its route (captain 2026-12-05, stage 1 – docs/team/items/2026-12-05-long-trips-the-day-
+     * is-the-unit.md): a blue night (no hotel) dropped within [tolM] of the routed line between its two neighbours goes
+     * onto that line point ([snapAlong]); its two legs are joined and cut there ([Engine.moveCut]) – nothing routed, the
+     * line the same, only the day border moves. Like the page's drag it is no longer pinned or named. "null" for anything
+     * else – a hotel, a plain point, past a neighbour, beside the line, out and back on the same way, a detour point on
+     * the stretch, a leg not known –: the page drags it as before (routed). Grey day ends never come here (R7, addNight).
+     */
+    private fun moveNight(p: SharedPlan, n: Int, drop: GeoPoint, tolM: Double): String {
+        if (n <= 0 || n >= p.points.lastIndex) return "null"
+        val mark = p.nights[n] ?: return "null"
+        if (mark.isHotel) return "null"
+        val l = line(p) ?: return "null"
+        val at = pointAt(p, l)
+        val from = at[n - 1]; val to = at[n + 1]
+        val k = snapAlong(l.points, from, to, drop, tolM.coerceIn(1.0, MAX_SNAP_M))
+        if (k < 0) return "null"
+        val moved = Engine.moveCut(p.points, n, l.points[k], p.activity, p.sac) ?: return "null"
+        val q = PlanDays.afterEdit(p, p.points.toMutableList().also { it[n] = moved })
+        return planOut(q.copy(pinned = q.pinned - n, names = q.names - n), index = n)
+    }
+
+    /**
+     * The line point a drop at [at] snaps to: the segments of [line] within [tolM] of it must form ONE stretch (out and
+     * back on the same way, or the line passing twice: never guessed) that lies between the line points [from] and [to];
+     * its line point nearest [at], strictly between them. -1 = none.
+     */
+    internal fun snapAlong(line: List<GeoPoint>, from: Int, to: Int, at: GeoPoint, tolM: Double): Int {
+        var runs = 0; var prev = -2; var first = -1; var last = -1
+        for (i in 0 until line.lastIndex) {
+            if (Geo.distanceToSegment(at, line[i], line[i + 1]) > tolM) continue
+            if (prev != i - 1) { runs++; first = i }
+            prev = i; last = i + 1
+        }
+        if (runs != 1 || first < from || last > to) return -1
+        return (maxOf(first, from + 1)..minOf(last, to - 1)).minByOrNull { Geo.distance(line[it], at) } ?: -1
     }
 }
+

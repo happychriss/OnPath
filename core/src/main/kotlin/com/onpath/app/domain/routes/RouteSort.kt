@@ -28,8 +28,10 @@ object RouteSort {
     /** [tours] in the order of [c] (a new list; the input stays as it is). */
     fun sort(tours: List<Tour>, c: Choice): List<Tour> {
         val newest = compareByDescending<Tour> { it.createdMs }.thenByDescending { it.id }
-        fun by(value: (Tour) -> Double): Comparator<Tour> =
-            (if (c.biggestFirst) compareByDescending(value) else compareBy(value)).then(newest)
+        // a plan whose numbers are not known yet (Tour.numbersUnknown, stored 0) sorts to the end either way – never as the
+        // shortest / flattest (captain 2026-12-05)
+        fun by(value: (Tour) -> Double): Comparator<Tour> = compareBy<Tour> { it.numbersUnknown }
+            .then(if (c.biggestFirst) compareByDescending(value) else compareBy(value)).then(newest)
         return tours.sortedWith(when (c.key) {
             Key.NEWEST -> newest
             Key.OLDEST -> compareBy<Tour> { it.createdMs }.thenBy { it.id }

@@ -35,6 +35,17 @@ export function config(env) {
     // first cell in an area without a cached source extract: download (+ lock wait) – measured, map-hosting.md
     newAreaS: num(env.NEW_AREA_S, 90), // measured: slovenia 20 s, nord-est + austria ~80 s
     etaSamples: num(env.ETA_SAMPLES, 10), // rolling average over the last N measured builds
+    // vCPUs of the build job (= the GitHub environment's JOB_CPU): the ETA averages builds of this size before a running
+    // build says its own (eta.js buildStats); null = the newest build's size
+    jobCpu: num(env.JOB_CPU, null),
+    // extracts in stock (captain 2026-12-05, Chriss „Europa und Nordamerika“): a night run of the builder refreshes
+    // stockPerRun extracts one after the other – only between stockFromHour and stockToHour UTC (never in Geofabrik's
+    // update around 21:00 CET), only while nobody waits for a map, at most stockRunsPerDay runs; off unless switched on
+    stockEnabled: String(env.STOCK_ENABLED ?? "false") === "true",
+    stockPerRun: num(env.STOCK_PER_RUN, 12),
+    stockRunsPerDay: num(env.STOCK_RUNS_PER_DAY, 1),
+    stockFromHour: num(env.STOCK_FROM_HOUR, 1),
+    stockToHour: num(env.STOCK_TO_HOUR, 5),
     etaSmoothS: num(env.ETA_SMOOTH_S, 60), // an ETA moves fully to a new estimate only after this many seconds
     pumpLagS: num(env.PUMP_LAG_S, 30), // cron every minute: a freed slot is noticed after ~30 s on average
     buildRev: env.BUILD_REV || "",

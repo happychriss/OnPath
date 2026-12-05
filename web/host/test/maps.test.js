@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handle } from "../src/index.js";
-import { MAX_IDS, MAX_STATUS_IDS, purgeQuota } from "../src/maps.js";
+import { MAX_IDS, MAX_STATUS_IDS, periodEnd, purgeQuota } from "../src/maps.js";
 import { fakeD1 } from "./fake-d1.js";
 
 const KEY = "test-key-123";
@@ -125,7 +125,12 @@ test("quota: new areas counted per browser per day; over it → 429 {quota: brow
   assert.equal((await handle(postAs(B1), env)).status, 200);
   const r = await handle(postAs(B1), env);
   assert.equal(r.status, 429);
-  assert.equal((await r.json()).quota, "browser");
+  const body = await r.json();
+  assert.equal(body.quota, "browser");
+  // how many and until when, for the page's line (the app's maps_err_quota_day): the next UTC day
+  assert.equal(body.limit, 2);
+  assert.equal(body.period, "day");
+  assert.equal(body.retry_at, periodEnd(new Date().toISOString().slice(0, 10)));
   assert.equal(d.seen.length, 2, "nothing goes to the doorman over the quota");
   assert.equal((await handle(postAs(B2), env)).status, 200);
   // only counts: keys and numbers, no cell id or IP in the table
@@ -143,11 +148,19 @@ test("quota: per IP (hashed) and for everyone; cells already built do not count;
   const env2 = { ...env, DOORMAN: d.binding };
   assert.equal((await handle(postAs(B1), env2)).status, 200);
   const r = await handle(postAs(B2), env2); // another browser, same IP
-  assert.equal((await r.json()).quota, "ip");
+  const ip = await r.json();
+  assert.equal(ip.quota, "ip");
+  assert.equal(ip.limit, 1);
   assert.equal((await handle(postAs(null, "9.9.9.9"), env2)).status, 200, "no browser id: the IP and global caps still apply");
   const g = await handle(postAs(B2, "8.8.8.8"), { ...env2, MAPS_QUOTA_IP_DAY: "9", MAPS_QUOTA_GLOBAL_DAY: "2" });
   assert.equal((await g.json()).quota, "global");
   for (let i = 0; i < 3; i++) assert.equal((await handle(new Request(H + "/maps/v1/cells/status?ids=10-531-341"), env2)).status, 200);
+});
+
+test("quota: the period's end – the next UTC day, the first of the next month", () => {
+  assert.equal(periodEnd("2026-12-05"), "2026-12-06T00:00:00.000Z");
+  assert.equal(periodEnd("2026-12-31"), "2027-01-01T00:00:00.000Z");
+  assert.equal(periodEnd("2026-12"), "2027-01-01T00:00:00.000Z");
 });
 
 test("quota: old counters are deleted by the daily job", async () => {

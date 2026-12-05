@@ -324,8 +324,9 @@ async function finishCell(env, cfg, ex, id, s, now) {
     // measured times for the ETA's rolling averages (eta.js buildStats); older builders send none
     if (n(s.build_s) !== null) {
       writes.push(db.prepare(`INSERT INTO builds (id, format, execution, finished_at, build_s, new_source, download_s,
-          download_mb) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`).bind(id, ex.format, gcp.shortName(ex.name), now,
-        n(s.build_s), s.new_source ? 1 : 0, n(s.download_s) ?? 0, n(s.download_mb) ?? 0));
+          download_mb, cpu, source_s) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`).bind(id, ex.format,
+        gcp.shortName(ex.name), now, n(s.build_s), s.new_source ? 1 : 0, n(s.download_s) ?? 0, n(s.download_mb) ?? 0,
+        n(s.cpu), n(s.source_s)));
     }
     await db.batch(writes);
     log({ ev: "cell-ready", id, format: ex.format, version: s.version });
@@ -441,9 +442,11 @@ async function startNext(env, cfg, now, fetchImpl, free, slots) {
 
 /** Check the running executions, start new ones on free slots (cfg.parallelBuilds) when allowed. Called by the cron
  *  (every minute) and after a request. A D1 lease makes sure two pumps never run at once, so a cell is never put
- *  into two executions. When Google refuses a start while others run (quota, permissions), the pump falls back to
- *  one build at a time for PARALLEL_BLOCK_MS. */
-const PARALLEL_BLOCK_MS = 30 * 60_000;
+ *  into two executions. When Google refuses a start while others run (quota, permissions): this pump starts nothing
+ *  more, the running builds go on, and the next try comes when one of them has ended or after REFUSED_RETRY_MS – never
+ *  more often (Chriss 2026-12-05 11:51: with 30 slots the old fall-back to ONE builder for 30 min was a crash). The
+ *  refusal's words stay in the log and in meta 'start-refused'; a refused start counts towards the hourly limit. */
+const REFUSED_RETRY_MS = 2 * 60_000;
 
 export async function pump(env, cfg, now = Date.now(), fetchImpl = globalFetch) {
   const db = env.DB;
@@ -459,12 +462,25 @@ export async function pump(env, cfg, now = Date.now(), fetchImpl = globalFetch) 
     const slots = await slotCount(db, cfg, now);
     const started = [];
     let last = { running: stillRunning };
+    // a refusal while others ran: wait until one of them has ended or REFUSED_RETRY_MS have passed
+    // (meta has no extra column: the count of running builds at the refusal is its own row, no schema change)
+    const refused = await db.prepare("SELECT until FROM meta WHERE key = 'start-refused'").first();
+    const ranThen = await db.prepare("SELECT value FROM meta WHERE key = 'start-refused-running'").first();
+    if (refused && refused.until > now && stillRunning >= Number(ranThen?.value ?? 0)) {
+      return { refused: true, running: stillRunning };
+    }
     while (stillRunning < slots) {
       const r = await startNext(env, cfg, now, fetchImpl, slots - stillRunning, slots);
       if (r.error && stillRunning > 0) {
-        await db.prepare(`INSERT INTO meta (key, value, until) VALUES ('parallel-blocked', ?1, ?2)
-            ON CONFLICT (key) DO UPDATE SET value = ?1, until = ?2`).bind(r.error.slice(0, 300), now + PARALLEL_BLOCK_MS).run();
-        log({ ev: "parallel-blocked", running: stillRunning, err: r.error.slice(0, 300) });
+        await db.batch([
+          db.prepare(`INSERT INTO meta (key, value, until) VALUES ('start-refused', ?1, ?2)
+              ON CONFLICT (key) DO UPDATE SET value = ?1, until = ?2`).bind(r.error.slice(0, 300), now + REFUSED_RETRY_MS),
+          db.prepare(`INSERT INTO meta (key, value, until) VALUES ('start-refused-running', ?1, ?2)
+              ON CONFLICT (key) DO UPDATE SET value = ?1, until = ?2`).bind(String(stillRunning), now + REFUSED_RETRY_MS),
+        ]);
+        log({ ev: "start-refused", running: stillRunning, err: r.error.slice(0, 300) });
+        last = r;
+        break; // this pump starts nothing more; the running builds go on
       }
       if (!r.started) {
         last = r;
@@ -474,12 +490,55 @@ export async function pump(env, cfg, now = Date.now(), fetchImpl = globalFetch) 
       stillRunning++;
     }
     if (started.length) return { started: started[0], all: started, running: stillRunning };
+    if (last.idle && stillRunning < slots) {
+      const s = await startStock(env, cfg, now, fetchImpl);
+      if (s.started) return { stock: s.started, running: stillRunning + 1 };
+    }
     return stillRunning && (last.idle || last.reserved) ? { running: stillRunning } : last;
   } finally {
     await db.prepare("DELETE FROM meta WHERE key = 'pump' AND value = ?").bind(token).run();
   }
 }
 
+
+/**
+ * Extracts in stock (captain 2026-12-05): one builder run that refreshes cfg.stockPerRun extracts one after the other
+ * (job_build.py stock, STOCK=1) – only when switched on, in the night hours, while no map anybody waits for is queued or
+ * building, no other stock run is on and fewer than cfg.stockRunsPerDay ran today (UTC), within the cost guard. Its
+ * execution has no cells ("[]"): it takes one slot and counts towards the hourly / daily starts like any run.
+ */
+export async function startStock(env, cfg, now, fetchImpl = globalFetch) {
+  if (!cfg.buildsEnabled || !cfg.stockEnabled) return { off: true };
+  const hour = new Date(now).getUTCHours();
+  if (hour < cfg.stockFromHour || hour >= cfg.stockToHour) return { hours: true };
+  const db = env.DB;
+  const waiting = await db.prepare("SELECT COUNT(*) AS n FROM cells WHERE job IN ('queued', 'building') AND priority <= ?")
+    .bind(WAITING_MAX).first();
+  if (waiting.n > 0) return { waiting: true };
+  const dayStart = Math.floor(now / DAY) * DAY;
+  const s = await db.prepare(`SELECT COALESCE(SUM(CASE WHEN state = 'running' THEN 1 ELSE 0 END), 0) AS running,
+      COALESCE(SUM(CASE WHEN started_at >= ?1 THEN 1 ELSE 0 END), 0) AS today FROM executions WHERE cells = '[]'`).bind(dayStart).first();
+  if (s.running > 0 || s.today >= cfg.stockRunsPerDay) return { done: true };
+  const c = await db.prepare(`SELECT COALESCE(SUM(CASE WHEN started_at > ?1 THEN 1 ELSE 0 END), 0) AS h, COUNT(*) AS d
+      FROM executions WHERE started_at > ?2`).bind(now - 3_600_000, now - DAY).first();
+  if (c.h >= cfg.maxExecPerHour || c.d >= cfg.maxExecPerDay) return { guard: true };
+  const format = cfg.formats[0] ?? 2;
+  let name;
+  try {
+    name = await gcp.runJob(env, cfg, [], format, fetchImpl,
+      [{ name: "STOCK", value: "1" }, { name: "STOCK_PER_RUN", value: String(cfg.stockPerRun) }]);
+  } catch (e) {
+    await db.prepare(`INSERT INTO executions (name, format, cells, started_at, finished_at, state, error)
+        VALUES (?1, ?2, '[]', ?3, ?3, 'start_failed', ?4)`)
+      .bind(`start-failed-${now}-${crypto.randomUUID().slice(0, 8)}`, format, now, String(e).slice(0, 500)).run();
+    log({ ev: "stock-start-failed", err: String(e).slice(0, 300) });
+    return { error: String(e) };
+  }
+  await db.prepare("INSERT INTO executions (name, format, cells, started_at, state, waiting) VALUES (?1, ?2, '[]', ?3, 'running', 0)")
+    .bind(name, format, now).run();
+  log({ ev: "stock-started", name, per_run: cfg.stockPerRun });
+  return { started: name };
+}
 
 /** Cron housekeeping: old rate-limit rows and new-area quota rows. */
 export async function housekeeping(env, now = Date.now()) {

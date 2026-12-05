@@ -96,14 +96,21 @@ class SyncLedger private constructor(
      * Saves a plan: a new one under [id] (from [SyncFormat.newId]) or a new version of an existing one. [routing] /
      * [routingData] = this side's routing fingerprint and the plan's routing data dates (fields 7, 8; null = unknown).
      * [favourite] = starred (field 9); null = keep what the item said (a caller without stars – the page's Save – never
-     * takes a star away). Returns the stored item, or null when [id] is not an item id.
+     * takes a star away). [overview] = the planner's overview line per day (field 13, [PlanOverview.makeDays]); null = none
+     * of its own. The derived parts pass on by themselves, day by day (captain 2026-12-05 „the day is the unit“: the phone
+     * never writes them, it passes them on): a [plan] without day numbers takes the stored version's for each day whose key is
+     * the same ([PlanCode.carryDerived]), and with no [overview] the stored version's pieces of those days stay
+     * ([PlanOverview.pass]) – a changed day loses only its own. Returns the stored item, or null when [id] is not an item id.
      */
     fun save(id: String, plan: String, title: String?, now: Long, device: String,
-             routing: String? = null, routingData: String? = null, favourite: Boolean? = null): SyncItem? {
+             routing: String? = null, routingData: String? = null, favourite: Boolean? = null, overview: String? = null): SyncItem? {
         if (!SyncFormat.isId(id)) return null
         val old = entries[id]
-        return put(SyncItem(id, stamp(old, now), device, kind = SyncItem.PLAN, title = title, plan = plan,
-            routing = routing, routingData = routingData, favourite = favourite ?: starOf(old)), old)
+        val before = old?.item?.takeIf { it.kind == SyncItem.PLAN && !it.deleted }
+        val code = com.onpath.app.routing.PlanCode.carryDerived(plan, before?.plan)
+        val line = overview ?: PlanOverview.pass(code, before?.overview)
+        return put(SyncItem(id, stamp(old, now), device, kind = SyncItem.PLAN, title = title, plan = code,
+            routing = routing, routingData = routingData, favourite = favourite ?: starOf(old), overview = line), old)
     }
 
     /**
