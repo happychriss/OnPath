@@ -466,6 +466,15 @@ Why: with one builder, a waiting user's cell could sit behind background builds 
 - **Smooth:** the reported finish time per cell (`cells.eta_at`) moves towards a new estimate by at least a quarter
   per answer and fully after `ETA_SMOOTH_S` (60 s) – no jumps, but no stale numbers either; a finish time already
   passed is replaced at once; never below 20 s.
+- **Why a queued cell waits** (`queue.js waitReason`, 2026-12-05): when a limit – not a busy slot – keeps the pump from
+  starting it, the queued cell's status says so with extra fields: `wait` `"hour"` (`MAX_EXEC_PER_HOUR`), `"day"`
+  (`MAX_EXEC_PER_DAY`, the cost guard) or `"off"` (`BUILDS_ENABLED=false`); a background cell by its smaller budget
+  (the reserve above). `retry_at` (ISO, like the 429 `ip-day`): when the oldest start in that window drops out – none
+  for `"off"`. At `"day"` and `"off"` there is **no `eta_s`** (the plan knows no start; never `null`, an old app's
+  parser reads `null` as 0 – a missing `eta_s` it reads as „no time known“); at `"hour"` the estimate stays (it counts
+  the hourly limit in). Example: `{"id": "10-545-361", "state": "queued", "position": 1, "wait": "day",
+  "retry_at": "2026-12-06T09:14:02.000Z"}`. The app (`CellState.Queued.wait` → `MapLoadUi.serverWait`) and the planner
+  (`WebWait.Area.wait`) only pass it on – what the window says is not decided yet.
 
 Proof on test (2026-10-21, pipeline 79b1500, no measured builds yet → fallback times):
 - Round 1, all slots idle: refresh Bonn 10/532/344 asked 20:42:05, then 3 points around Münster (10/533/338,

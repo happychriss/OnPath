@@ -265,6 +265,35 @@ async function readStatus(env, format, id) {
 
 const rebuilding = (r) => r.job === "queued" || r.job === "building";
 
+const HOUR = 3_600_000;
+
+/**
+ * Why a queued cell gets no build now although the pump would start one (startNext / pump): builds switched off ("off"),
+ * the daily cost guard ("day", MAX_EXEC_PER_DAY) or the hourly limit ("hour", MAX_EXEC_PER_HOUR) – for a background cell
+ * the smaller budget startNext keeps for someone waiting. Returns priority → { wait, retry_at? } or null (no limit
+ * holds it). retry_at (ISO, like the 429 ip-day): when the oldest start in the window drops out and makes room; none for
+ * "off" or a budget of 0. The app and the planner only pass it on (map-hosting.md §7f).
+ */
+async function waitReason(env, cfg, now) {
+  if (!cfg.buildsEnabled) return () => ({ wait: "off" });
+  const db = env.DB;
+  const { results } = await db.prepare("SELECT started_at FROM executions WHERE started_at > ? ORDER BY started_at")
+    .bind(now - DAY).all();
+  const day = results.map((r) => r.started_at);
+  const hour = day.filter((t) => t > now - HOUR);
+  const slots = await slotCount(db, cfg, now);
+  const room = (starts, max, span) => (max > 0 ? new Date(starts[starts.length - max] + span).toISOString() : null);
+  return (priority) => {
+    const keep = !isWaiting(priority) && slots > 1 ? Math.min(slots, Math.floor(cfg.maxExecPerHour / 2)) : 0;
+    const maxDay = cfg.maxExecPerDay - keep;
+    const maxHour = cfg.maxExecPerHour - keep;
+    const at = day.length >= maxDay ? ["day", room(day, maxDay, DAY)]
+      : hour.length >= maxHour ? ["hour", room(hour, maxHour, HOUR)] : null;
+    if (!at) return null;
+    return at[1] ? { wait: at[0], retry_at: at[1] } : { wait: at[0] };
+  };
+}
+
 /** GET /v1/cells/status and the answer of request: one entry per cell (map-cells.md §8). eta_s = live estimate
  *  (eta.js plan), smoothed per cell so it never jumps (map-hosting.md §7f). */
 export async function statusFor(env, cfg, ids, format, now = Date.now()) {
@@ -274,6 +303,7 @@ export async function statusFor(env, cfg, ids, format, now = Date.now()) {
   const writes = [];
   let active = false;
   let p = null;
+  let why = null;
   for (const id of ids) {
     const r = rows.get(id);
     if (!r) {
@@ -289,15 +319,20 @@ export async function statusFor(env, cfg, ids, format, now = Date.now()) {
       active = true;
       p ??= await plan(env, cfg, now, readStatus);
       const e = p.cells.get(`${format}:${id}`) || { finishAt: now + cfg.avgCellS * 1000 };
+      // a limit holds a queued cell: said with `wait` (+ retry_at); at "day" / "off" the plan knows no start – no eta_s
+      // (an old app reads a missing eta_s as „no time known“; never null: its parser would read 0)
+      if (r.job === "queued") why ??= await waitReason(env, cfg, now);
+      const w = r.job === "queued" ? why(r.priority) : null;
+      const timed = !w || w.wait === "hour";
       const at = Math.max(now + 20_000, smooth(cfg, r.eta_at, r.eta_seen, e.finishAt, now));
-      if (!r.eta_at || Math.abs(at - r.eta_at) > 2000) {
+      if (timed && (!r.eta_at || Math.abs(at - r.eta_at) > 2000)) {
         writes.push(db.prepare("UPDATE cells SET eta_at = ?3, eta_seen = ?4 WHERE id = ?1 AND format = ?2")
           .bind(id, format, Math.round(at), now));
       }
       const eta_s = Math.round((at - now) / 1000);
       out.push(r.job === "building"
         ? { id, state: "building", step: e.step || "starting", progress: e.progress || 0, eta_s }
-        : { id, state: "queued", position: e.position || 1, eta_s });
+        : { id, state: "queued", position: e.position || 1, ...(timed ? { eta_s } : {}), ...w });
     } else {
       out.push({ id, state: "failed", reason: r.error || "This area could not be prepared" });
     }

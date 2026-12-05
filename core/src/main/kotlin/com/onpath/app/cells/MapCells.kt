@@ -45,7 +45,7 @@ sealed interface CellState {
     data object None : CellState
     /** Asked for, no answer from the server yet. */
     data object Requested : CellState
-    data class Queued(val position: Int?, val etaS: Int?) : CellState
+    data class Queued(val position: Int?, val etaS: Int?, val wait: String? = null, val retryAtMs: Long? = null) : CellState // wait: CellApi.CellStatus.wait
     data class Building(val step: String, val progress: Double, val etaS: Int?) : CellState
     /** Ready on the server, waiting for Wi-Fi (or the user's yes to mobile data, [MapCells.approveMobile]). */
     data class WaitingForWifi(val bytes: Long?) : CellState
@@ -1043,7 +1043,7 @@ class MapCells(
                     } else if (allowed(p)) set(c, READY_ON_SERVER)
                     else set(c, CellState.WaitingForWifi(s.size))
                 }
-                "queued" -> set(c, CellState.Queued(s.position, s.etaS))
+                "queued" -> set(c, CellState.Queued(s.position, s.etaS, s.wait, s.retryAtMs))
                 "building" -> set(c, CellState.Building(s.step ?: "starting", s.progress ?: 0.0, s.etaS))
                 "failed" -> {
                     val msg = Txt.s(Res.string.maps_err_area_failed)

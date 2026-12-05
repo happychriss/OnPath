@@ -27,8 +27,12 @@ import com.onpath.strings.*
  * routes); the learned shares go to the browser's storage (progressmemory.ts) when a wait ends. Pure (time passed in).
  */
 class WebWait(private var shares: StepShares, private var check: Double, private var routePart: Double) {
-    /** One map area the server prepares for this wait: [state] as areas.ts names it. */
-    data class Area(val id: String, val state: String, val progress: Double, val etaS: Int?)
+    /**
+     * One map area the server prepares for this wait: [state] as areas.ts names it; [wait] / [retryAtMs] the doorman's
+     * reason a queued area waits and when it goes on (map-hosting.md §7f) – passed on only ([Ui.serverWait]).
+     */
+    data class Area(val id: String, val state: String, val progress: Double, val etaS: Int?,
+                    val wait: String? = null, val retryAtMs: Long? = null)
 
     /** The route run of this wait: [done] of [total] legs to route, [checking] = every leg routed, the result worked out. */
     data class Route(val done: Int, val total: Int, val checking: Boolean, val labels: List<String>?)
@@ -55,7 +59,9 @@ class WebWait(private var shares: StepShares, private var check: Double, private
                    */
                   val pieces: Int = 0, val piecesDone: Int = 0,
                   /** Real progress of the pieces (WaitWindowUi.pieceFill): 1 while „prüfen“ runs, -1 = not measured (the running piece's calm indeterminate bar). */
-                  val pieceFill: Float = -1f)
+                  val pieceFill: Float = -1f,
+                  /** Why the server holds the areas, when it goes on (the app's MapLoadUi.serverWait / retryAtMs): passed on, not shown. */
+                  val serverWait: String? = null, val retryAtMs: Long? = null)
 
     private val bar = OneBar()
     /** The map part's time left as said: only down, +10 s at first (the app's MapLoad, owner 2026-11-27). */
@@ -232,6 +238,8 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         val buildEta = if (inBuild.all { it.etaS != null }) inBuild.mapNotNull { it.etaS }.maxOrNull() else null
         // the server builds at least one area (an area only refreshed is „ready“, served at once): the app's words – its own
         // title, one text with the running estimate, the bar; no step rows, no second number (Chriss 2026-12-05, nachher2)
+        val (serverWait, retryAtMs) = com.onpath.app.ui.MapLoadUi.serverWaitOf(
+            t.areas.filter { it.state == "queued" }.mapNotNull { a -> a.wait?.let { it to a.retryAtMs } })
         return Ui(if (building) com.onpath.app.ui.MapLoadUi.BUILD_TITLE else title, !inMap, pct,
             if (building) emptyList() else WaitSteps.shown(WaitSteps.of(labels, cur)), line.takeIf { !building }, t.paused,
             late || overLeg,
@@ -239,7 +247,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             // the route part: one piece per visible leg, the finished ones full, all of them while checking; the router tells
             // the planner nothing within a leg, so the running piece is never filled by time (VISION: honest waiting)
             pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs else done,
-            pieceFill = if (checking) 1f else -1f).also { last = it }
+            pieceFill = if (checking) 1f else -1f, serverWait = serverWait, retryAtMs = retryAtMs).also { last = it }
     }
 
     /**
@@ -367,7 +375,8 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         }
 
         /**
-         * The window now, JSON. [areas] lines "id<TAB>state<TAB>progress<TAB>eta" (eta −1 = none); [dlTotal] 0 = nothing
+         * The window now, JSON. [areas] lines "id<TAB>state<TAB>progress<TAB>eta[<TAB>wait<TAB>retryAtMs]" (eta −1 = none;
+         * wait "" / retryAtMs −1 = none – the doorman's reason a queued area waits, passed on as "serverWait" / "retryAt"); [dlTotal] 0 = nothing
          * downloads; [join] < 0 = no join step; [routeTotal] < 0 = no route run; [names] = lines "index<TAB>name" of the
          * Points list; [points] = the plan's point count.
          */
@@ -376,7 +385,8 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             val w = current ?: WebWait(StepShares.DEFAULT, RouteShares.DEFAULT_CHECK, ROUTE_PART).also { current = it }
             val list = areas.split('\n').filter { it.isNotBlank() }.mapNotNull { l ->
                 val f = l.split('\t')
-                if (f.size < 4) null else Area(f[0], f[1], f[2].toDoubleOrNull() ?: 0.0, f[3].toIntOrNull()?.takeIf { it >= 0 })
+                if (f.size < 4) null else Area(f[0], f[1], f[2].toDoubleOrNull() ?: 0.0, f[3].toIntOrNull()?.takeIf { it >= 0 },
+                    f.getOrNull(4)?.ifBlank { null }, f.getOrNull(5)?.toLongOrNull()?.takeIf { it >= 0 })
             }
             val route = if (routeTotal < 0) null else Route(routeDone, routeTotal, checking,
                 legLabels(Engine.parseNames(names), points, routeTotal))
@@ -407,7 +417,9 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             val w = com.onpath.app.ui.progress.WaitWindowUi(com.onpath.app.ui.progress.WaitSign.ROUTE, u.title, u.percent, u.steps, u.line,
                 pieces = u.pieces, piecesDone = u.piecesDone, pieceFill = u.pieceFill)
             append(",\"pieces\":").append(w.shownPieces).append(",\"filled\":").append(w.filledPieces)
-            append(",\"running\":").append(w.runningPiece ?: -1).append('}')
+            append(",\"running\":").append(w.runningPiece ?: -1)
+            append(",\"serverWait\":").append(u.serverWait?.let { Engine.str(it) } ?: "null")
+            append(",\"retryAt\":").append(u.retryAtMs ?: "null").append('}')
         }
     }
 }
