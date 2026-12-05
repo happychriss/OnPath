@@ -338,6 +338,11 @@ given: planner deploy, release, test build on the S10. Order: HP (mini leg < 20 
 donald (merge HP's commits + main, full gate, the four smokes lowmem/kept/poipin/search with data, proof that no release
 trigger file is in the diff) → captain reads, go with hash → merge thread fast-forwards. Wordings stay proposals.
 
+**Owner 05.12. 09:03 UTC: long multi-day trips, concept wanted (no build).** Captain proposal:
+`docs/team/items/2026-12-05-long-trips-the-day-is-the-unit.md` – three rules (route the trip once to find the day ends,
+then a day end is a fixed point; the phone gets each day from the browser; limits per day, not per trip). Not decided;
+measurements for HP listed there, after the merge work.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
