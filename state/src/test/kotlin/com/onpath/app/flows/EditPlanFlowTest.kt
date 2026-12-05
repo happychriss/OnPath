@@ -164,6 +164,9 @@ class EditPlanFlowTest {
             if (failIsland != null) it.router.failWith = { c -> if (c.waypoints.any { p -> near(p, island) }) failIsland else null }
         }
 
+        /** Routing data of the route's corridor is not on the phone (MapDataPort.PostRoute.tilesMissing). */
+        var tilesMissing = false
+
         // threads
         val routingEx = ManualExecutor("routing")
         val defaultEx = ManualExecutor("default")
@@ -222,7 +225,7 @@ class EditPlanFlowTest {
         }.asCoroutineDispatcher()
 
         val mapData = object : MapDataPort {
-            override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?) = MapDataPort.PostRoute(listOf("E9_N50"), false, listOf(CellId(1, 1)))
+            override fun postRoute(r: PlannedRoute, pts: List<GeoPoint>, activity: Activity?) = MapDataPort.PostRoute(listOf("E9_N50"), tilesMissing, listOf(CellId(1, 1)))
             override fun routingForLine(keys: List<String>) = Unit
             override val routingLoading: Boolean get() = false
             override val routingComing: Boolean get() = false
@@ -319,7 +322,7 @@ class EditPlanFlowTest {
         }, saveScope, Dispatchers.Unconfined)
         val save = SaveSlice(plan, routes, recent, saveStore, object : SaveHost {
             override val route: PlannedRoute? get() = routeNow
-            override val routedFor: List<GeoPoint>? get() = com.onpath.app.ui.plan.RoutedFor.of(routeNow, resultNow, planRun.routing)
+            override val routedFor: List<GeoPoint>? get() = com.onpath.app.ui.plan.RoutedFor.of(routeNow, recalc.routeOwner, planRun.routing, planRoute.activity, planRoute.sac)
             override val activity: Activity get() = planRoute.activity
             override val sac: Int get() = planRoute.sac
             override fun stops(points: List<GeoPoint>) = PlanGpx.stops(points) { names[points[it]] }
@@ -842,5 +845,71 @@ class EditPlanFlowTest {
         val end = mine.line.last().let { (la, lo) -> GeoPoint(la, lo) }
         assertTrue("started while calculating: the stored line ends at $end, not at the new destination $goal", near(end, goal, 30.0))
         assertEquals("once under „Geplant“", 1, phone.geplant().count { it.points == mine.points })
+    }
+
+    // ---------------- the other way round (captain 2026-12-05): a plan that IS this plan's keeps its numbers ----------------
+
+    /** Route [name] of [pts] saved earlier, its line and numbers those of the real route (as the phone stored it then). */
+    private fun Phone.savedEarlier(pts: List<GeoPoint>, name: String): Pair<Long, PlannedRoute> {
+        val t = truth(pts, null)
+        val id = db.insertTour(TourKind.PLANNED, name, act.name, level, listOf(t.points.map { TrackPoint(it.lat, it.lon, 400.0) }),
+            pts.map { GpxWaypoint(it.lat, it.lon, null) }, distance = t.distanceM, ascent = t.ascentM, descent = t.descentM, duration = t.durationS)
+        refresh()
+        return id to t
+    }
+
+    /**
+     * „Meine Touren“ → open, as RoutesSlice.openTour / loadStoredLine does it when the legs are not in the leg store (another phone,
+     * newer routing data): the stored line is shown at once (the stand-in) while the run routes again, the plan is the saved route.
+     */
+    private fun Phone.openSaved(id: Long, pts: List<GeoPoint>, name: String, line: List<GeoPoint>) {
+        val preview = com.onpath.app.routing.StoredLine.preview(pts, act, level, emptySet(), planRoute.legCacheOf(null), line)
+        assertNotNull("the stored line stands in (no leg in the leg store)", preview)
+        recalc.standIn = com.onpath.app.ui.plan.PlanRecalcSlice.StandIn(pts, act, level, preview!!)
+        planEdit.set(pts)
+        plan.setSaved(name, id, pts)
+    }
+
+    /** Opened from „Meine Touren“, Save before its run again has ended: the saved route keeps its numbers and its line. */
+    @Test fun aSavedRouteOpenedAndSavedWhileItIsRoutedAgainKeepsItsNumbers() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        val (id, t) = phone.savedEarlier(five, "Vogelsberg alt")
+        phone.tap = phone.Tap(phone.asked + 1, before = true) {
+            assertTrue("the opened route is routed again", phone.planRun.routing)
+            assertEquals("its stored line is shown meanwhile", t.points, phone.routeNow?.points)
+            phone.save.request(); phone.save.confirm("Vogelsberg alt")
+        }
+        phone.openSaved(id, five, "Vogelsberg alt", t.points)
+        phone.untilTapped(w, "save while the opened route is routed again")
+        assertEquals("the tap came while the router computed", 0, phone.idleTaps)
+        phone.settle(w, "after the save")
+        assertNull(phone.save.problem)
+        val mine = phone.geplant().single { it.id == id }
+        assertEquals("the saved points", five.map { it.lat to it.lon }, mine.points)
+        assertEquals("saved over the opened route: its km stay (never „not known“ for a route of exactly these points)", t.distanceM, mine.distanceM, 1.0)
+        assertEquals("its ↑", t.ascentM, mine.ascentM, 1.0)
+        assertEquals("its line", t.points.map { it.lat to it.lon }, mine.line)
+    }
+
+    /**
+     * Opened while the routing data is missing (RoutesSlice field bug 2026-11-27: the stored line stays until the data comes –
+     * PlanRecalcState keepStored): Save keeps the saved route's numbers and line, also after the run.
+     */
+    @Test fun aSavedRouteOpenedWithoutRoutingDataAndSavedKeepsItsNumbers() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        val (id, t) = phone.savedEarlier(five, "Vogelsberg alt")
+        phone.tilesMissing = true
+        phone.life.router.failWith = { RouterFailure.NO_DATA }
+        phone.openSaved(id, five, "Vogelsberg alt", t.points)
+        phone.settle(w, "opened without routing data")
+        assertEquals("the stored line stays on the map", t.points, phone.routeNow?.points)
+        phone.save.request(); phone.save.confirm("Vogelsberg alt")
+        phone.settle(w, "after the save")
+        assertNull(phone.save.problem)
+        val mine = phone.geplant().single { it.id == id }
+        assertEquals("saved without routing data: its km stay", t.distanceM, mine.distanceM, 1.0)
+        assertEquals("its line", t.points.map { it.lat to it.lon }, mine.line)
     }
 }
