@@ -297,6 +297,61 @@ class MapsOnlyOnWifiFlowTest {
         assertTrue(onPhone(mc, home))
     }
 
+    /**
+     * 3c. Wi-Fi drops in the middle of a file and the connection does NOT break (the phone moves to mobile data quietly; captain
+     * 2026-12-05): the download stops anyway – what is already on its way may arrive (the rest of that file: the app looks at the
+     * network before every file and every 256 KB of a file), no further file comes over mobile data; Wi-Fi back, it goes on.
+     */
+    @Test fun wifiDropsMidFileWithoutABreak_theDownloadStopsAnyway() {
+        val home = areas[6]
+        val m = doorman.publish(home, "v1")
+        val mc = cells(wifiOnly = true)
+        network(mc, Kind.WIFI)
+        link.hold = CountDownLatch(1)
+        link.breakNext(FlakyLink.Cut.PAUSE, thenDown = false) { it.contains("/${home.path}/v1/terrain.pmtiles") }
+        val job = plan(mc, home)!!
+        assertTrue("half of terrain came", link.halfSent.await(10, TimeUnit.SECONDS))
+        network(mc, Kind.MOBILE) // the Wi-Fi is gone – the connection stays and the rest of terrain comes over mobile data
+        link.hold!!.countDown()
+        waitFor("settled") { mc.state(home).let { it is CellState.WaitingForWifi || it is CellState.Ready } }
+        Thread.sleep(300)
+        assertEquals("with „Karten nur im WLAN“ no further file comes over mobile data", emptyList<String>(), downloadsOffWifi())
+        assertTrue("it waits for Wi-Fi, honestly: ${mc.state(home)}", mc.state(home) is CellState.WaitingForWifi)
+        assertFalse("not on the map from mobile data", onPhone(mc, home))
+        assertTrue(card(mc, job) !is CellCardUi.Done)
+        assertTrue(problems.said("cells").toString(), problems.said("cells").any { it.startsWith("Map cell ${home.id} download paused") })
+
+        network(mc, Kind.WIFI)
+        waitFor("complete on Wi-Fi") { mc.state(home) == CellState.Ready("v1") }
+        for (f in m.files) assertEquals("${f.name} loaded once", 1, downloads(c = home).count { it.contains("/${f.name}") })
+    }
+
+    /**
+     * 3d. The user turns „Karten nur im WLAN“ on while an area loads over mobile data (captain 2026-12-05): it holds at once – no
+     * further file of it comes over mobile data; it waits for Wi-Fi and loads there.
+     */
+    @Test fun theSettingTurnedOnDuringADownload_holdsAtOnce() {
+        val home = areas[7]
+        doorman.publish(home, "v1")
+        val mc = cells(wifiOnly = false)
+        network(mc, Kind.MOBILE)
+        link.hold = CountDownLatch(1)
+        link.breakNext(FlakyLink.Cut.PAUSE, thenDown = false) { it.contains("/${home.path}/v1/terrain.pmtiles") }
+        val job = plan(mc, home)!!
+        assertTrue("half of terrain came", link.halfSent.await(10, TimeUnit.SECONDS))
+        mc.wifiOnly = true // Settings → „Mobile Daten für Karten“ off
+        val switchedAt = doorman.log.size
+        link.hold!!.countDown()
+        waitFor("settled") { mc.state(home).let { it is CellState.WaitingForWifi || it is CellState.Ready } }
+        Thread.sleep(300)
+        assertEquals("after the switch no file of the area comes over mobile data", emptyList<String>(), downloads(from = switchedAt, c = home))
+        assertTrue("it waits for Wi-Fi: ${mc.state(home)}", mc.state(home) is CellState.WaitingForWifi)
+        assertTrue(card(mc, job) !is CellCardUi.Done)
+
+        network(mc, Kind.WIFI)
+        waitFor("complete on Wi-Fi") { mc.state(home) == CellState.Ready("v1") }
+    }
+
     /** 4. Setting off: mobile data loads – and an area that waited for Wi-Fi loads at once when the user turns the setting off. */
     @Test fun settingOff_mobileDataLoads() {
         val a = areas[3]; val b = areas[4]

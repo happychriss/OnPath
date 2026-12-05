@@ -23,7 +23,11 @@ import java.util.concurrent.atomic.AtomicInteger
  * One request per connection (the test servers answer with `Connection: close`).
  */
 class FlakyLink(private val targetPort: Int) : AutoCloseable {
-    enum class Cut { HALF, DROP }
+    /**
+     * HALF: half the answer, then (after [hold]) the connection closes; DROP: nothing; PAUSE: half the answer, then (after [hold]) the
+     * rest on the SAME connection – the phone moved from Wi-Fi to mobile data without the connection breaking.
+     */
+    enum class Cut { HALF, DROP, PAUSE }
 
     private class Rule(val match: (String) -> Boolean, val nth: Int, val how: Cut, val thenDown: Boolean, val stays: Boolean) {
         val seen = AtomicInteger()
@@ -102,12 +106,13 @@ class FlakyLink(private val targetPort: Int) : AutoCloseable {
                 if (!r.stays) rule = null
                 cuts.incrementAndGet()
                 if (r.thenDown) down()
-                if (r.how == Cut.HALF) {
+                if (r.how == Cut.HALF || r.how == Cut.PAUSE) {
                     val head = headerLength(answer)
                     val body = answer.size - head
                     c.getOutputStream().apply { write(answer, 0, head + body / 2); flush() }
                     halfSent.countDown()
                     hold?.await(60, TimeUnit.SECONDS)
+                    if (r.how == Cut.PAUSE) c.getOutputStream().apply { write(answer, head + body / 2, answer.size - head - body / 2); flush() }
                 }
                 // DROP: the server did it, the client hears nothing; HALF: the rest never comes – closed here
             }
