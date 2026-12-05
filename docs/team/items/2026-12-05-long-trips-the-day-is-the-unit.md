@@ -34,8 +34,11 @@ fixed point of the route, a change in day 5 routes day 5") is withdrawn.
 1. **A change that does not change the route does not route.** Setting or moving an Übernachtung on the route, changing
    the number of days: the finished leg is cut at that place instead of routed again. **Correction 05.12. 09:27 (captain's
    error, found through HP):** this is built since 2026-11-19 – `LegSplit` (LegSplit.kt:6–19, app and planner) cuts a leg
-   at a point put in on its line, nothing is routed. Open only: moving an existing Übernachtung along the route (its old
-   legs are known, the whole leg is not) – not read, to prove.
+   at a point put in on its line, nothing is routed. Moving an existing Übernachtung along the route does route (HP
+   05.12.: `seed` cuts only when a→c is known, LegSplit.kt:31–36; after the first cut only the halves are; run Meran →
+   Bozen 33.5 km: same page 2–3 ms from the cache, fresh page ~280–305 ms per move, both sides routed, same km). HP's
+   idea: join a→p + p→c to a→c when p lies on the common line, then cut at p′. Captain: only for an Übernachtung (it
+   "does not change the route"); a plain point moved along the line must stay free for the router. Not ordered.
 2. **A change that changes the route routes freely between the user's own points**, as today, with estimate and Cancel.
    Grey ends in between dissolve and spread again.
 3. **The phone gets each day as the browser worked it out and never routes a whole trip.** Step one (built): numbers and
