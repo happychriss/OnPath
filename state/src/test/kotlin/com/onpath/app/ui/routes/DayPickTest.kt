@@ -197,8 +197,8 @@ class DayPickTest {
 
     /**
      * Field 2026-12-04 (S10, 0.18.19): a trip not routed yet (its stored line = its stops). On the bare line a day between a stop
-     * and a grey end had no stretch; the stand-in puts the planner's open ends in on their legs – only those (captain 2026-12-04:
-     * a day end placed by the phone on a straight line is an invented place), else no line and the reason.
+     * and a grey end had no stretch; the stand-in puts the planner's open ends in on their legs. Captain 2026-12-05 (rule 2, the
+     * same as PlanDays.of): ends that are broken or none – the bare stops, the days worked out on them (cuts, the one fallback).
      */
     @Test fun aTripNotRoutedYetIsWorkedOutAtThePlannersDayEndsOnly() {
         val stops = listOf(GeoPoint(48.0, 11.0, 500.0), GeoPoint(48.2, 11.0, 700.0), GeoPoint(48.4, 11.0, 600.0))
@@ -207,31 +207,33 @@ class DayPickTest {
             days = MultiDay(3, nights = mapOf(1 to NightMark.OVERNIGHT), openEnds = ends))
         val t = trip(listOf(end))
         assertTrue(DayPick.unrouted(t, stops))
-        val l = DayPick.daysLine(t, stops).line!!
+        val l = DayPick.daysLine(t, stops)
         assertEquals("the stops with the planner's end on its leg", listOf(stops[0], GeoPoint(48.1, 11.001), stops[1], stops[2]), l)
         val (days, _) = DayPick.days(t, l, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
         assertEquals(3, days.days.size)
         assertTrue("every day has a stretch", days.days.all { it.distanceM > 1_000.0 })
-        assertTrue(DayPick.endsFromPlanner(t, stops, days))
-        // the bare line: the field's failure – a day of no length
-        val (bare, _) = DayPick.days(t, stops, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
-        assertTrue(bare.days.any { it.distanceM == 0.0 })
-        assertFalse("a grey end of this phone's on the bare line is no planner's", DayPick.endsFromPlanner(t, stops, bare))
-        // missing / out of order / off the stops: no line, the reason
-        for (bad in listOf(null, emptyList(), listOf(end, end), listOf(com.onpath.app.routing.OpenEnd(2, 48.5, 11.0)))) {
+        assertEquals("the grey end is exactly the planner's", GeoPoint(48.1, 11.001), days.proposals.single().point.let { GeoPoint(it.lat, it.lon) })
+        // more ends than days: the ends count, the days follow them (one more)
+        val two = trip(listOf(end, com.onpath.app.routing.OpenEnd(1, 48.3, 11.0)))
+        val (more, _) = DayPick.days(two, DayPick.daysLine(two, stops), Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
+        assertEquals(4, more.days.size)
+        // none / broken (an end on no leg): the bare stops, the days worked out on them – never "no day"
+        for (bad in listOf(null, listOf(com.onpath.app.routing.OpenEnd(2, 48.5, 11.0)))) {
             val r = DayPick.daysLine(trip(bad), stops)
-            assertNull("$bad", r.line); assertTrue(r.why!!.contains("no day end is guessed"))
+            assertEquals("$bad", stops, r)
+            val (cut, _) = DayPick.days(trip(bad), r, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
+            assertEquals("$bad", 3, cut.days.size)
         }
         // a routed line stays as it is, and is not "unrouted"
         val routed = stops + GeoPoint(48.5, 11.0)
         assertFalse(DayPick.unrouted(t, routed))
-        assertTrue(DayPick.daysLine(t, routed).line === routed)
+        assertTrue(DayPick.daysLine(t, routed) === routed)
     }
 
 
     /**
      * Captain 2026-12-04: field 12 is thinned at most to 100 m (PlanOverview.TOLERANCES) – and at the coarsest step the phone's
-     * days on the overview line still end at every open end the planner wrote (PlanDays.OPEN_END_MAX_M, 200 m). The whole way:
+     * days on the overview line end exactly at every open end the planner wrote (owner 2026-12-05: the place always holds). The whole way:
      * a wiggly routed line → the planner's days and open ends → the line thinned at 100 m → the phone's daysLine / days.
      */
     @Test fun atTheCoarsestOverviewLineEveryOpenEndOfThePlannerIsHit() {
@@ -254,15 +256,11 @@ class DayPickTest {
         val thin = com.onpath.app.sync.PlanOverview.read(code, text)!!.segments.single()
         assertTrue("really thinned (${thin.size} of ${line.size} points)", thin.size < line.size / 5)
         val t = route.copy(waypoints = stops.map { GpxWaypoint(it.lat, it.lon, null) }, days = MultiDay(5, openEnds = ends, overviewLine = true))
-        val l = DayPick.daysLine(t, thin).line!!
+        val l = DayPick.daysLine(t, thin)
         val (days, _) = DayPick.days(t, l, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
         assertEquals(5, days.days.size)
         val grey = days.proposals.sortedBy { it.lineIndex }
-        grey.zip(ends).forEach { (g, e) ->
-            val off = com.onpath.app.data.Geo.distance(g.point, GeoPoint(e.lat, e.lon))
-            assertTrue("a day end ${off.toInt()} m from the planner's", off <= com.onpath.app.routing.PlanDays.OPEN_END_MAX_M)
-        }
-        assertTrue(DayPick.endsFromPlanner(t, thin, days))
+        grey.zip(ends).forEach { (g, e) -> assertEquals(GeoPoint(e.lat, e.lon), GeoPoint(g.point.lat, g.point.lon)) }
         assertEquals(100.0, com.onpath.app.sync.PlanOverview.TOLERANCES.max(), 0.0)
     }
 
@@ -295,5 +293,38 @@ class DayPickTest {
         val plain = route.copy(days = MultiDay(4))
         assertEquals(rows, DayPick.withNumbers(plain, dense, rows, facts))
         assertTrue(DayPick.table(rows).lines.all { it.numbers })
+    }
+
+    /**
+     * Owner 2026-12-05 („Der Ort der Übernachtung gilt immer“): a planner's day end 300 m beside the line. With tag 10 the day sheet
+     * keeps the browser's day numbers and the day ends exactly at the end (✓ checked there); without tag 10 the numbers are only the
+     * routed line's (rule 2: no number over a straight piece to the end) – on a line that is no route of this phone: none.
+     */
+    @Test fun anEndBesideTheLineKeepsTheBrowsersNumbersAndTheRoutedLinesOnly() {
+        val line = (0..200).map { i -> GeoPoint(50.0 + i * 0.001, 8.0) }
+        val stops = listOf(line[0], line[120], line[200])
+        val end = com.onpath.app.routing.OpenEnd(0, line[60].lat, 8.0042) // ~300 m east of km 6.7
+        assertTrue(com.onpath.app.data.Geo.distance(line[60], GeoPoint(end.lat, end.lon)) in 280.0..320.0)
+        val facts = listOf(com.onpath.app.routing.DayFacts(7_000, 10, 10, 1_500), com.onpath.app.routing.DayFacts(15_500, 20, 20, 3_300))
+        val marked = route.copy(waypoints = stops.map { GpxWaypoint(it.lat, it.lon, null) },
+            days = MultiDay(2, openEnds = listOf(end), facts = facts, derivedKey = listOf(1L), overviewLine = true))
+        val l = DayPick.daysLine(marked, line)
+        val (days, _) = DayPick.days(marked, l, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
+        assertEquals(2, days.days.size)
+        assertEquals(GeoPoint(end.lat, end.lon), days.proposals.single().point)
+        val rows = DayPick.rows(marked, days, emptyList(), l)
+        val shown = DayPick.withNumbers(marked, line, rows, facts)
+        assertEquals("the browser's numbers stay", listOf(7_000.0, 15_500.0), shown.map { it.distanceM })
+        assertTrue(shown.all { it.known })
+        val e = DayPick.dayEnds(l, shown)
+        assertEquals("day 1 ends at the planner's place", GeoPoint(end.lat, end.lon), e[1]!!.second)
+        assertEquals("day 2 starts there", GeoPoint(end.lat, end.lon), e[2]!!.first)
+        // without tag 10 on that line: no numbers
+        assertTrue(DayPick.withNumbers(marked, line, rows, null).none { it.known })
+        // a line this phone routed: the numbers along it only, the 300 m to the end not added
+        val routed = marked.copy(days = MultiDay(2, openEnds = listOf(end)))
+        val (own, _) = DayPick.days(routed, DayPick.daysLine(routed, line), Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
+        val alongLine = com.onpath.app.data.Geo.cumulative(line)[60]
+        assertEquals(alongLine, own.days[0].distanceM, 0.5)
     }
 }

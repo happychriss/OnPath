@@ -1271,21 +1271,27 @@ class MultiDaySliceTest {
     }
 
     /**
-     * Only the planner's day ends (captain 2026-12-04): a trip not routed yet whose open ends are missing or incomplete (the field
-     * log shows one of four) gets no day end guessed on a straight line – no day opens, the reason is in the log, the trip stays.
+     * Captain 2026-12-05 (rules 1 + 2): a trip not routed yet with fewer open ends than its days ask for (the field log shows one of
+     * four) – the ends count, the days follow them (ends + nights + 1), reported; day 1 ends exactly at the planner's end. Without
+     * ends: the days worked out on the stops (cuts, the one fallback) – never a separate "no day" path. The trip stays.
      */
-    @Test fun aTripWithoutRoutingDataAndWithoutAllItsOpenEndsOpensNoDayAndSaysWhy() {
+    @Test fun aTripWithoutRoutingDataAndWithoutAllItsOpenEndsFollowsTheEndsItHas() {
         routePrefs.activity = Activity.BIKE_TOURING
-        for (ends in listOf(listOf(fieldEnd), null)) {
-            val id = insertBareTrip(ends)
-            val before = db.getTour(id)!!
-            val app = App()
-            for (n in 1..9) assertNull("day $n with ${ends?.size ?: 0} open end(s)", app.prepare(id, n))
-            assertTrue(problems.said("plan", Problems.Level.WARN).any {
-                it.contains("not worked out: not routed yet and ${ends?.size ?: 0} open day end(s) from the planner for 4") && it.contains("no day end is guessed")
-            })
-            tripUnchanged(id, before)
-        }
+        val id = insertBareTrip(listOf(fieldEnd))
+        val before = db.getTour(id)!!
+        val app = App()
+        for (n in 1..6) assertNotNull("day $n of 1 end + 4 nights + 1", app.prepare(id, n))
+        assertNull("no day 7: the days follow the ends", app.prepare(id, 7))
+        assertEquals(GeoPoint(fieldEnd.lat, fieldEnd.lon), app.prepare(id, 1)!!.part.points.last())
+        assertEquals("day 2 starts where day 1 ends", GeoPoint(fieldEnd.lat, fieldEnd.lon), app.prepare(id, 2)!!.part.points.first())
+        assertTrue(problems.said("plan", Problems.Level.WARN).any { it.contains("1 open day end(s) from the planner for 4") })
+        tripUnchanged(id, before)
+        // without ends: worked out on this device, as before the ends travelled – no "no day end is guessed" any more
+        val bare = insertBareTrip(null)
+        val was = db.getTour(bare)!!
+        for (n in 1..9) app.prepare(bare, n)
+        assertTrue(problems.said("plan").none { it.contains("no day end is guessed") })
+        tripUnchanged(bare, was)
         // a trip with nights only (no grey end needed): its days open at its stops
         val nightsOnly = db.insertTour(TourKind.PLANNED, "Nur Nächte", Activity.BIKE_TOURING.name, 2,
             segments = listOf(mvPts.map { TrackPoint(it.lat, it.lon, null) }), waypoints = mvPts.map { GpxWaypoint(it.lat, it.lon, null) },
@@ -1405,10 +1411,12 @@ class MultiDaySliceTest {
         assertTrue(com.onpath.app.ui.routes.DayPick.unrouted(t, stored))
         // thinned (${stored.size} points – on a straight road kilometres apart): its days on it made dense, never a stand-in
         assertEquals("its days on the overview line itself", com.onpath.app.ui.routes.DayPick.dense(stored, com.onpath.app.ui.routes.DayPick.OVERVIEW_STEP_M),
-            com.onpath.app.ui.routes.DayPick.daysLine(t, stored).line)
+            com.onpath.app.ui.routes.DayPick.daysLine(t, stored))
         val app = App()
         for (n in 1..9) assertNotNull("day $n", app.prepare(id, n))
-        assertTrue(Geo.distance(GeoPoint(fieldEnd.lat, fieldEnd.lon), app.prepare(id, 1)!!.part.points.last()) <= com.onpath.app.routing.PlanDays.OPEN_END_MAX_M)
+        // exactly the planner's end (owner 2026-12-05: „Der Ort der Übernachtung gilt immer.“), and day 2 starts there
+        assertEquals(GeoPoint(fieldEnd.lat, fieldEnd.lon), app.prepare(id, 1)!!.part.points.last())
+        assertEquals(GeoPoint(fieldEnd.lat, fieldEnd.lon), app.prepare(id, 2)!!.part.points.first())
         assertTrue("day 2 ends on the night stop (as the plan code keeps it, 1e-5°)", Geo.distance(mvPts[1], app.prepare(id, 2)!!.part.points.last()) < 2.0)
         assertTrue(problems.said("plan", Problems.Level.WARN).none { it.contains("not worked out") })
         assertTrue(problems.said("plan").any { it.contains("as the browser worked it out (its overview line") })

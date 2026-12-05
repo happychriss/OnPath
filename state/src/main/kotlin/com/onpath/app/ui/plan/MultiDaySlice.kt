@@ -218,8 +218,7 @@ class MultiDaySlice(
             runCatching {
                 val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
                 // a trip not routed yet (its line = its stops): its days at the planner's day ends (field 2026-12-04, S10)
-                val dl = com.onpath.app.ui.routes.DayPick.daysLine(t, stored)
-                val line = dl.line ?: return@runCatching no(dl.why ?: "no line")
+                val line = com.onpath.app.ui.routes.DayPick.daysLine(t, stored)
                 val unrouted = com.onpath.app.ui.routes.DayPick.unrouted(t, stored)
                 if (unrouted) Problems.info("plan", if (com.onpath.app.ui.routes.DayPick.overviewLine(t))
                     "Multi-day tour \"${t.name}\" as the browser worked it out (its overview line, ${stored.size} points): day $n opened at the planner's day ends, routed as the plan"
@@ -229,8 +228,6 @@ class MultiDaySlice(
                 val whole = d.into(SharedPlan(pts, act, t.sac, t.pinned.filter { it in pts.indices }.toSet(), names, t.name, anchors = anchors, trails = t.trails))
                 val v = flow.compute(whole, line, f, line) ?: return@runCatching no("its days not worked out along the line (${line.size} points)")
                 if (n !in 1..v.days.days.size) return@runCatching no("the trip has ${v.days.days.size} day(s)")
-                if (unrouted && !com.onpath.app.ui.routes.DayPick.endsFromPlanner(t, stored, v.days))
-                    return@runCatching no("not routed yet and its open day ends do not lie on its legs – no day end is guessed")
                 val raw = DayFollow.part(whole, v.days, v.pointAt, v.line, n, n)
                     ?: return@runCatching no("the day has no stretch of its own on the line (${line.size} points for ${pts.size} stops)")
                 // the day's points as a route opens them (lat / lon only): the plan and the followed day are the same values

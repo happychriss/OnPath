@@ -64,11 +64,17 @@ object DayFollow {
         val endEnd = days.days[last - 1].end
         val startLine = startEnd?.lineIndex?.coerceIn(0, lastLine) ?: 0
         val endLine = endEnd?.lineIndex?.coerceIn(0, lastLine) ?: lastLine
-        // the start: the tour's start, a night's plan point, or a grey day end (a plan point right there, else a new one)
+        // the start: the tour's start, a night's plan point, or a grey day end (a plan point right there, else a new one); a
+        // planner's end (fixed, owner 2026-12-05): exactly its place, before the plan point after its leg – where the day before ends
         var startAdded: GeoPoint? = null
         val from = when {
             first == 1 -> 0
             startEnd != null && startEnd.kind != DayEndKind.PROPOSAL && startEnd.planIndex != null -> startEnd.planIndex!!
+            startEnd?.after != null && startEnd.after + 1 in plan.points.indices -> {
+                val i = startEnd.after + 1
+                if (!samePlace(plan.points[i], startEnd.point)) startAdded = startEnd.point.bare()
+                i
+            }
             else -> {
                 val i = at.indices.firstOrNull { at[it] >= startLine && it > 0 } ?: plan.points.lastIndex
                 if (at[i] != startLine) startAdded = line[startLine].bare()
@@ -79,6 +85,12 @@ object DayFollow {
         val to = when {
             endEnd == null -> plan.points.lastIndex
             endEnd.kind != DayEndKind.PROPOSAL && endEnd.planIndex != null -> endEnd.planIndex!!
+            // a planner's end: the day routes exactly there (owner 2026-12-05: „Das Handy routet dann dahin.“)
+            endEnd.after != null && endEnd.after in plan.points.indices -> {
+                val j = endEnd.after
+                if (!samePlace(plan.points[j], endEnd.point)) endAdded = endEnd.point.bare()
+                j
+            }
             else -> {
                 val j = at.indices.lastOrNull { at[it] <= endLine && it < plan.points.lastIndex } ?: 0
                 if (at[j] != endLine) endAdded = line[endLine].bare()
@@ -145,21 +157,31 @@ object DayFollow {
     /**
      * The open day ends after the day's edit (its part of the plan is [middle] points now): the ends before the day and after
      * it stay at their places – an end sits after the last point of the day it closes, also when a point was added before it.
+     * Every end keeps its own place (lat / lon): the phone never moves one (owner 2026-12-05). An end inside the edited days
+     * (only a range of days has one – the phone opens one day at a time, so this is a safeguard) drops alone, reported; the
+     * others keep their places in tag 9 (captain 2026-12-05, rule 5).
      */
     private fun endsAfter(whole: SharedPlan, part: DayPart, middle: Int): List<OpenEnd>? {
         val ends = whole.openEnds ?: return null
         val shift = middle - maxOf(0, part.to - part.from + 1)
-        // the day's own end and the ones behind it on the same leg lie after the day's last point
-        val own = part.endAdded?.let { p ->
+        // the day's own end and the ones behind it on the same leg lie after the day's last point (a day that ends at a
+        // planner's end on a plan point has no end added: its last point is that end)
+        val dayEnd = part.endAdded ?: part.points.lastOrNull()
+        val own = dayEnd?.let { p ->
             ends.indices.filter { ends[it].after == part.to }.minByOrNull { Geo.distance(GeoPoint(ends[it].lat, ends[it].lon), p) }
         } ?: ends.size
-        return ends.mapIndexed { k, e ->
-            e.copy(after = when {
-                e.after < part.to || (e.after == part.to && k < own && part.to < part.from) -> e.after
-                e.after == part.to && k < own -> return null // an end inside the day: not a day of this tour any more
-                else -> e.after + shift
-            })
+        val out = ends.mapIndexedNotNull { k, e ->
+            when {
+                // before the days; an end inside them is not one of their ends any more
+                e.after < part.to -> if (e.after >= part.from) null else e
+                // on the days' last leg before their own end: the start of a day between two ends on one leg, else inside
+                e.after == part.to && k < own -> if (part.to < part.from) e else null
+                else -> e.copy(after = e.after + shift)
+            }
         }
+        if (out.size < ends.size) com.onpath.app.debug.Problems.warn("plan",
+            "${ends.size - out.size} open day end(s) inside the edited days ${part.first}–${part.last} dropped – the others keep their places")
+        return out
     }
 
     /**
@@ -187,4 +209,8 @@ object DayFollow {
     }
 
     private fun GeoPoint.bare() = GeoPoint(lat, lon)
+
+    /** A planner's day end this close to a plan point is that point (tag 9 keeps 1e-5°, about a metre). */
+    private const val SAME_PLACE_M = 1.0
+    private fun samePlace(a: GeoPoint, b: GeoPoint) = Geo.distance(a, b) <= SAME_PLACE_M
 }

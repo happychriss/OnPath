@@ -82,15 +82,13 @@ class DayPickSlice(
             val segs = withContext(io) { store.loadSegments(t.id) }.map { s -> s.map { it.toGeo() } }
             val stored = segs.flatten()
             // a trip not routed yet (its line = its stops): the days at the planner's day ends, as the day opens (prepareDay)
-            val dl = DayPick.daysLine(t, stored)
-            val line = dl.line ?: run { failed(t, dl.why ?: "no line"); return@launchSafe }
+            val line = DayPick.daysLine(t, stored)
             val act = planRoute.activityOrNull(t.activity) ?: planRoute.activity
             val f = planRoute.planFactors(act)
             val days = withContext(default) {
                 runCatching { DayPick.days(t, line, act, f) }.onFailure { Problems.warn("routes", "Days of \"${t.name}\" not worked out – said in My routes", it) }.getOrNull()
             }
             if (days == null) { failed(t, "days not worked out"); return@launchSafe }
-            if (!DayPick.endsFromPlanner(t, stored, days.first)) { failed(t, "not routed yet and its open day ends do not lie on its legs – no day end is guessed"); return@launchSafe }
             // a line that is no route of this phone: the planner's day numbers where it sent them, none elsewhere (night decision 2026-12-04)
             val facts = if (DayPick.unrouted(t, stored)) withContext(default) { com.onpath.app.plansync.RouteItems.browserFacts(t) } else null
             val rows = DayPick.withNumbers(t, stored, DayPick.rows(t, days.first, emptyList()), facts)

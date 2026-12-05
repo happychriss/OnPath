@@ -21,8 +21,8 @@ import kotlin.math.roundToLong
  *
  * Tolerance (measured 2026-12-04 on a routed 424 km bike line, 12 395 points): 30 m → 1 103 points, ~9.4 bytes a km, so
  * 877 km ≈ 8.3 kB; 100 m → ~4.2 bytes a km. [TOLERANCES] start at 30 m and stop at 100 m: the thinned line stays within the
- * tolerance of the real one – far inside the map corridor ([com.onpath.app.cells.TourCorridor.CORRIDOR_M], 10 km) and
- * well inside [com.onpath.app.routing.PlanDays.OPEN_END_MAX_M] (200 m) for placing the day ends on it. Longer than
+ * tolerance of the real one – far inside the map corridor ([com.onpath.app.cells.TourCorridor.CORRIDOR_M], 10 km); the day
+ * ends from the planner stay where it put them (placed on the line by order and leg, never dropped by a distance). Longer than
  * [MAX_BYTES] even at 100 m (beyond ~2 800 km) = no overview line: the phone routes as before (the one fallback).
  */
 object PlanOverview {

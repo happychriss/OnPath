@@ -40,9 +40,13 @@ enum class DayEndKind { PROPOSAL, OVERNIGHT, HOTEL }
 
 /**
  * A day end on the line: [alongM] from the start, at line point [lineIndex] ([point]); [planIndex] = the plan point of
- * an Übernachtung / hotel, null for a proposal.
+ * an Übernachtung / hotel, null for a proposal. [after] = a grey end that came from the planner ([SharedPlan.openEnds]):
+ * fixed (owner 2026-12-05: „Der Ort der Übernachtung gilt immer. Das Handy routet dann dahin.“) – on the leg after plan
+ * point [after], [point] is the end's own place (the line only places it: [lineIndex] = the nearest line point there);
+ * null = worked out on this device or a night mark.
  */
-data class DayEnd(val kind: DayEndKind, val alongM: Double, val lineIndex: Int, val point: GeoPoint, val planIndex: Int? = null)
+data class DayEnd(val kind: DayEndKind, val alongM: Double, val lineIndex: Int, val point: GeoPoint, val planIndex: Int? = null,
+                  val after: Int? = null)
 
 /** A limit per day a day is above (R8: its row turns orange with that value). */
 enum class DayLimitKind { TIME, ASCENT }
@@ -93,45 +97,48 @@ object PlanDays {
     fun of(plan: SharedPlan, line: DayLine): TourDays =
         of(line, WaypointInsertion.routeIndices(plan.points, line.points), plan.days ?: 1, plan.limits, plan.nights)
 
-    /** An open end that lies farther than this from the route line is not on it: the days are worked out on this device. */
-    const val OPEN_END_MAX_M = 200.0
-
     /** The open ends of [days] as they travel ([SharedPlan.openEnds]) – what the planner writes when it saves or shares. */
     fun openEnds(days: TourDays, pointAt: IntArray): List<OpenEnd> = days.proposals.sortedBy { it.lineIndex }.map { e ->
-        OpenEnd((pointAt.size - 2 downTo 0).firstOrNull { pointAt[it] <= e.lineIndex } ?: 0, e.point.lat, e.point.lon)
+        OpenEnd(e.after ?: (pointAt.size - 2 downTo 0).firstOrNull { pointAt[it] <= e.lineIndex } ?: 0, e.point.lat, e.point.lon)
     }
 
     /**
-     * Where the travelling open ends lie on [line] (line indices in order): on the stretch of the leg each belongs to, the place
-     * nearest to it. Null (reported, no guess) when they do not fit: another number of days or night marks, off the line, or
-     * the leg passes the place twice.
+     * The planner's open ends of a plan of [points] plan points as the days use them: null (reported) only when they are broken –
+     * an end on no leg of the plan ([OpenEnd.after] outside it) or out of order; then the days are worked out here ([cuts], the one
+     * fallback, as for a trip without ends). No distance ever makes an end broken (owner 2026-12-05). Shared with My routes' day
+     * sheet (DayPick), so both decide the same.
      */
-    private fun placeOpenEnds(line: DayLine, pointAt: IntArray, n: Int, marks: Int, ends: List<OpenEnd>): List<Int>? {
-        fun no(why: String): List<Int>? {
-            com.onpath.app.debug.Problems.warn("plan", "The trip's open day ends do not fit its line ($why) – worked out on this device")
-            return null
+    fun usableEnds(ends: List<OpenEnd>?, points: Int): List<OpenEnd>? {
+        if (ends == null) return null
+        val why = when {
+            ends.any { it.after !in 0 until points - 1 } -> "an end on no leg of the ${points} plan points"
+            ends.zipWithNext().any { (a, b) -> b.after < a.after } -> "out of order"
+            ends.any { !it.lat.isFinite() || !it.lon.isFinite() } -> "an end with no place"
+            else -> return ends
         }
-        if (ends.size != n - 1 - marks) return no("${ends.size} open ends for ${n - 1 - marks}")
+        com.onpath.app.debug.Problems.warn("plan", "The trip's open day ends from the planner are ignored ($why) – worked out on this device")
+        return null
+    }
+
+    /**
+     * Where the planner's open ends lie on [line] (line indices in order, one per end): on the stretch of the leg each belongs to,
+     * the line point nearest to it after the previous end (rule 3, captain 2026-12-05: the order and the leg suffice – the line
+     * only places, it never drops an end, however far beside it the end lies).
+     */
+    private fun placeOpenEnds(line: DayLine, pointAt: IntArray, ends: List<OpenEnd>): List<Int> {
+        // never backwards along the line (as the night marks)
+        val at = IntArray(pointAt.size)
+        var m = 0
+        for (i in pointAt.indices) { m = maxOf(m, pointAt[i].coerceIn(0, line.lastIndex)); at[i] = m }
         val out = ArrayList<Int>(ends.size)
         for (e in ends) {
-            if (e.after !in 0 until pointAt.size - 1) return no("no plan point ${e.after}")
-            val from = maxOf(pointAt[e.after].coerceIn(0, line.lastIndex), out.lastOrNull() ?: 0)
-            val to = pointAt[e.after + 1].coerceIn(0, line.lastIndex)
-            if (to < from) return no("no room for an end")
+            val from = minOf(maxOf(at[e.after], out.lastOrNull()?.plus(1) ?: 0), line.lastIndex)
+            val to = maxOf(at[e.after + 1], from)
             val p = GeoPoint(e.lat, e.lon)
-            val off = DoubleArray(to - from + 1) { Geo.distance(line.points[from + it], p) }
-            val k = off.indices.minBy { off[it] }
-            if (off[k] > OPEN_END_MAX_M) return no("an end ${off[k].toInt()} m beside it")
-            if (off.indices.any { off[it] <= off[k] + SAME_PASS_M && abs(line.distM[from + it] - line.distM[from + k]) > PASS_APART_M })
-                return no("a leg passes an end twice")
-            out += from + k
+            out += (from..to).minBy { Geo.distance(line.points[it], p) }
         }
         return out
     }
-
-    /** Line points this much farther than the nearest still count as the same place, when the line is this far on between. */
-    private const val SAME_PASS_M = 30.0
-    private const val PASS_APART_M = 300.0
 
     /** The open ends after an edit of the points [old] → [new]: each stays on the leg it lies on (the plan point before it). */
     private fun followEnds(ends: List<OpenEnd>?, old: List<GeoPoint>, new: List<GeoPoint>): List<OpenEnd>? {
@@ -146,7 +153,7 @@ object PlanDays {
     /**
      * The days for [days] = N, [limits] per day and the night marks [nights] (by plan index) on [line]; [pointAt] = the
      * line index of each plan point. [openEnds] = the planner's open day ends (the phone: it sets none of its own, Chriss
-     * 2026-11-29); null or not fitting = worked out here. Grey proposals: between start, night marks and finish so that no open day is above
+     * 2026-11-29): fixed day ends, the number of days follows them ([usableEnds]; null or broken = worked out here). Grey proposals: between start, night marks and finish so that no open day is above
      * a limit where that is possible, otherwise about equal by time (owner 2026-11-17). A day above a limit is flagged
      * ([TourDay.over], R8); nothing moves by itself.
      */
@@ -155,23 +162,30 @@ object PlanDays {
         if (line.points.isEmpty()) return TourDays(emptyList(), emptyList(), null)
         val last = line.lastIndex
         val marks = marksOnLine(pointAt, nights, last)
-        val n = maxOf(days, marks.size + 1, 1)
+        // the planner's ends are fixed day ends (owner 2026-12-05): the days follow them, never cuts of this device beside them
+        val given = usableEnds(openEnds, pointAt.size)
+        val wanted = maxOf(days, marks.size + 1, 1)
+        if (given != null && given.size != wanted - 1 - marks.size)
+            com.onpath.app.debug.Problems.warn("plan", "The trip has ${given.size} open day end(s) from the planner for ${wanted - 1 - marks.size} – its days follow the ends")
+        val n = if (given != null) given.size + marks.size + 1 else wanted
         // the stretches between start, night marks and finish; each gets its share of the grey proposals
         val bounds = listOf(0) + marks.map { it.second } + last
         val segs = bounds.indices.drop(1).map { bounds[it - 1] to bounds[it] }
         val minDays = segs.map { (s, e) -> minDays(line, s, e, limits) }
         val share = share(line, segs, minDays, n - 1 - marks.size, limits)
         val proposals = ArrayList<DayEnd>()
-        // a line of only the plan points is a stand-in until it is routed (a trip just opened): nothing to check the ends on yet
-        val given = openEnds?.takeIf { line.points.size > pointAt.size }?.let { placeOpenEnds(line, pointAt, n, marks.size, it) }
-        if (given != null) given.mapTo(proposals) { c -> DayEnd(DayEndKind.PROPOSAL, line.distM[c], c, line.points[c]) }
+        if (given != null) placeOpenEnds(line, pointAt, given).forEachIndexed { k, c ->
+            val e = given[k]
+            proposals += DayEnd(DayEndKind.PROPOSAL, line.distM[c], c, GeoPoint(e.lat, e.lon), after = e.after)
+        }
         else for ((k, seg) in segs.withIndex()) {
             for (c in cuts(line, seg.first, seg.second, share[k], minDays[k], limits))
                 proposals += DayEnd(DayEndKind.PROPOSAL, line.distM[c], c, line.points[c])
         }
+        // at one line point: a planner's end after the night marks up to its leg's plan point, before those behind it
         val ends = (proposals + marks.map { (i, at) ->
             DayEnd(if (nights[i]?.isHotel == true) DayEndKind.HOTEL else DayEndKind.OVERNIGHT, line.distM[at], at, line.points[at], i)
-        }).sortedWith(compareBy({ it.lineIndex }, { it.planIndex ?: -1 }))
+        }).sortedWith(compareBy({ it.lineIndex }, { it.planIndex?.toDouble() ?: it.after?.plus(0.5) ?: -1.0 }))
         val out = ArrayList<TourDay>()
         var from = 0
         for (d in 0..ends.size) {
