@@ -93,6 +93,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **„kein Weg“ for any unknown router failure** (HP 05.12., read in the BRouter jar + BRouterEngine.kt): real no-route answers are a short fixed list („no track found“, „island detected“, „…-position not mapped“); but any other exception goes through `describeError` else-branch (BRouterEngine.kt:174–178, :478–480) to a „kein Weg“ text with Kind.OTHER → `isNoRoute` → the leg is locked, e.g. on a broken rd5 file. Proposal: positive list, everything else = „nicht berechnet“ + retry. Routing change → needs the owner (question queued). Open.
 - **Trip without day numbers: empty rows, no sentence** (HP 05.12., found by flow 1): My routes row shows nothing (RouteRowActions.kt:58–59), day sheet rows empty and no total (DayPickSheet.kt:100–117); nowhere a line like „wird noch gerechnet“. Question for the owner (wording is his). Open.
 - **night-place-holds, left open by donald** (05.12.): router snap ends the day route at the snapped point (MultiDayFlow.kt:144); dragging a day end on the phone makes a new plan point, the night place cannot be moved on the phone (owner question); PlanDays.followEnds still drops the whole list on reversed order; unrouted trip without ends can give days of length 0.
 - **A recording that runs for hours without a single…** → [detail](items/2026-12-05-a-recording-that-runs-for-hours-without.md)
