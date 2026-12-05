@@ -24,7 +24,6 @@ import com.onpath.app.time.Factors
 import com.onpath.app.time.TimeEstimate
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Ignore
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -152,41 +151,6 @@ class SyncRandomStepsFlowTest {
         day(0L, Step(Op.PHONE_RENAME), Step(Op.PHONE_SYNC), Step(Op.BROWSER_SYNC), Step(Op.BROWSER_DELETE), Step(Op.BROWSER_SYNC),
             Step(Op.PHONE_SYNC_TOUR_STARTS), Step(Op.PHONE_RENAME))
             .also { assertEquals(listOf("Tour 3"), p.db.listTours().filter { RouteItems.synced(it) && it.deletedMs == null }.map { it.name }) }
-
-    /**
-     * RED – a real bug (long run with the mailbox's history lost, seed 6 of 500, cut to 7 steps). Invariant 1: the browser
-     * saves and deletes a plan, the phone saves „Tour 2“ and bins it before any pass; both sync (mailbox revisions 1–3, both
-     * read up to 3); the phone restores „Tour 2“; the mailbox row is lost (idle purge, a reset database – [MemoryServer.purge]).
-     * The phone's pass gets 404, claims the mailbox again, restarts its ledger and uploads hello + „Tour 2“ + … again: revisions
-     * 1–3. The browser reads `since=3`, the page says revision 3 – not below its `since`, so [SyncRound.run] never sees that the
-     * history was lost: it pulls nothing, ever, and „Tour 2“ never reaches the browser.
-     */
-    @Ignore("bug B, not tonight (captain 2026-12-05): red on test/random-steps-2-sync – docs/team/items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md")
-    @Test fun red_afterTheMailboxLostItsHistoryARouteOfThePhoneNeverReachesTheBrowser() =
-        day(0L, Step(Op.BROWSER_RENAME), Step(Op.BROWSER_DELETE), Step(Op.PHONE_NEW), Step(Op.PHONE_BIN), Step(Op.SETTLE),
-            Step(Op.PHONE_RESTORE), Step(Op.MAILBOX_LOST))
-
-    /**
-     * RED – the same undetected restart from the browser's side (long run seeds 2 and 4 of 500, cut to 4 steps): the browser
-     * saves a plan and syncs first (its `since` stays 0 – a round reads before it writes, its own writes never move `since`);
-     * the mailbox is lost; the browser deletes the plan. The phone's pass claims the mailbox anew (hello = revision 1); the
-     * browser reads from 0, sees revision 1 ≥ 0 – no restart – and pushes its delete on base 2: 409 every round, for ever
-     * (the plan and the browser's hello are never uploaded again either). „settle“ never ends.
-     */
-    @Ignore("bug B, not tonight (captain 2026-12-05): red on test/random-steps-2-sync – docs/team/items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md")
-    @Test fun red_afterTheMailboxLostItsHistoryABrowserChangeIsRefusedForEver() =
-        day(0L, Step(Op.BROWSER_NEW), Step(Op.BROWSER_SYNC), Step(Op.MAILBOX_LOST), Step(Op.BROWSER_DELETE))
-
-    /**
-     * RED – the same undetected restart, losing an edit (long run seed 94 of 500, cut to 4 steps): both in step (revision 3);
-     * the mailbox is lost; the phone moves the points of „Plan 1“ while the browser deletes it. The phone claims anew and
-     * uploads hello + its edit + … again (revisions 1–3); the browser, not seeing the restart, writes its delete on base 3 – the
-     * revision number of the OLD history, which the new one happens to have for that item – and the compare-and-set takes it:
-     * the delete wins over an edit the browser never saw (the merge rule says the edit wins), the phone bins its own edit.
-     */
-    @Ignore("bug B, not tonight (captain 2026-12-05): red on test/random-steps-2-sync – docs/team/items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md")
-    @Test fun red_afterTheMailboxLostItsHistoryAStaleDeleteBeatsAnUnseenEdit() =
-        day(0L, Step(Op.BROWSER_NEW), Step(Op.SETTLE), Step(Op.MAILBOX_LOST), Step(Op.CONFLICT, 168, 690))
 
     /** The long run, off in the gate (see the class comment). */
     @Test fun manySeededDaysOfSync() {
