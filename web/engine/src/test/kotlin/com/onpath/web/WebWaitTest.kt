@@ -483,7 +483,7 @@ class WebWaitTest {
         assertTrue(j, j.contains("\"line\":\"$text\"") && j.contains("\"paused\":true") && j.contains("\"serverHold\":true"))
         WebWait.end(10.0, false)
         Txt.setLanguage("en")
-        assertEquals("Map server reached its daily limit – continues from 9:14. Finished maps keep loading.", fresh().tick(WebWait.Tick(0, listOf(area), map = true)).line)
+        assertEquals("Map server reached its daily limit – resumes at 9:14. Finished maps keep loading.", fresh().tick(WebWait.Tick(0, listOf(area), map = true)).line)
     }
 
     /** wait=off: the paused window with his words. */
