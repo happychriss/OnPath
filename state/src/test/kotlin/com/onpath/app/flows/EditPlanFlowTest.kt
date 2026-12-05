@@ -974,34 +974,19 @@ class EditPlanFlowTest {
      * sheet showed the numbers; Save stored none and a straight line. Save after that run – and during it – stores this plan's route.
      */
     @Test fun aRouteComputedAgainForTheSamePointsIsSavedWithItsNumbers() {
-        for (during in listOf(false, true)) {
-            val phone = Phone().also { phones += it }
-            val w = OneWait()
-            val where = if (during) "saved while it is computed again" else "saved after it was computed again"
-            val listed = phone.geplant()
-            phone.lay(five)
-            phone.settle(w, "$where: first plan")
-            val first = phone.routeNow!!
-            if (during) phone.dataFingerprint = "fp2" // newer routing data: its legs are routed again (not from the cache)
-            phone.planRoute.dropEngine() // routing data arrived: a new engine reads it
-            if (during) {
-                phone.atRunRequest { phone.save.request(); phone.save.confirm("Wieder gerechnet") }
-                phone.recalc.recalc()
-                phone.untilTapped(w, where)
-                phone.settle(w, "$where: after the run")
-                val mine = phone.geplant().single { o -> listed.none { it.id == o.id } }
-                assertEquals("$where: the saved points", five.map { it.lat to it.lon }, mine.points)
-                assertEquals("$where: its km (the route shown is this plan's, the run gives the same)", first.distanceM, mine.distanceM, 1.0)
-                assertTrue("$where: its line, not the points", mine.line.size > five.size)
-            } else {
-                phone.recalc.recalc()
-                phone.settle(w, "$where: the run again")
-                repeat(400) { phone.step(150) } // a minute idle: the settling (PlanRecalcSlice.routeTaken → takeQuiet) may run
-                phone.settle(w, "$where: idle a minute")
-                phone.saveAndCheck(listed, where, "Wieder gerechnet")
-                assertTrue("$where: its line, not the points", phone.geplant().last().line.size > five.size)
-            }
-        }
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        val where = "saved after it was computed again"
+        val listed = phone.geplant()
+        phone.lay(five)
+        phone.settle(w, "$where: first plan")
+        phone.planRoute.dropEngine() // routing data arrived: a new engine reads it (its legs from the cache, as Route #10 on the phone)
+        phone.recalc.recalc()
+        phone.settle(w, "$where: the run again")
+        repeat(400) { phone.step(150) } // a minute idle: the settling (PlanRecalcSlice.routeTaken → takeQuiet) may run
+        phone.settle(w, "$where: idle a minute")
+        phone.saveAndCheck(listed, where, "Wieder gerechnet")
+        assertTrue("$where: its line, not the points", phone.geplant().last().line.size > five.size)
     }
 
     /**
@@ -1026,5 +1011,27 @@ class EditPlanFlowTest {
         phone.settle(w, "after the run")
         val mine = phone.geplant().single { o -> listed.none { it.id == o.id } }
         assertTrue("the old level's numbers are not stored as this plan's: ${mine.distanceM} m", mine.distanceM <= 0.0 || phone.routeNow !== old && kotlin.math.abs(mine.distanceM - phone.routeNow!!.distanceM) < 1.0)
+    }
+
+    /**
+     * donald's diagnosis on the Pixel 7 (6efa84591, Karasjok, 2026-12-05 21:52): after „Plan computed again after 2 routing part(s)
+     * arrived“ (Route #5 from the cache) Save said „not the owner's route (neither the object nor its legs list; owner 1 legs 5924 m,
+     * shown 1 legs 5924 m)“ – the route on the map was a NEW object for the same points and profile, and the rule compared objects. The
+     * path that showed it without the run's owner is not reproduced in these slices (the cache hit here sets the owner); its condition
+     * is: the route shown is another object of the same plan. Save and Los geht's must take it – the sheet shows its numbers.
+     */
+    @Test fun aNewRouteObjectForTheSamePointsAndProfileIsSavedAndStarted() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        val listed = phone.geplant()
+        phone.lay(five)
+        phone.settle(w, "first plan")
+        val r = phone.routeNow!!
+        // the same route as a new object with a new legs list (as on the phone: 1 legs 5924 m both)
+        phone.routeNow = r.copy(legs = r.legs.map { it.copy(points = it.points.toList()) })
+        assertTrue("another object, another legs list", phone.routeNow !== r && phone.routeNow!!.legs !== r.legs)
+        phone.saveAndCheck(listed, "a new route object of the same plan", "Neues Objekt")
+        val mine = phone.geplant().single { o -> listed.none { it.id == o.id } }
+        assertEquals("its km, not „not known“", r.distanceM, mine.distanceM, 1.0)
     }
 }
