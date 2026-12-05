@@ -102,7 +102,7 @@ class PlanSyncPass(
         val outcome = SyncRound(keys, mailbox(keys), { random(12) }, aead).run(ledger)
         // what the round changed (only the other side and the merge change items): new or different items, and the
         // copies the merge kept – all to bring into the tours; kept places likewise into the phone's places
-        for ((id, e) in ledger.entries) if (e.item.isUserItem && e.item != before[id]) links.markPending(id, agreedStar(before[id]))
+        for ((id, e) in ledger.entries) if (e.item.isUserItem && e.item != before[id]) links.markPending(id, agreedStar(before[id]), before[id])
         if (places != null) for (id in PlaceSync.changed(before, ledger)) links.markPending(id)
         files.saveLinks(links)
         files.saveLedger(ledger)
@@ -150,7 +150,7 @@ class PlanSyncPass(
         val hello = SyncFormat.deviceItemId(device)
         val before = ledger.entries.mapValues { it.value.item }
         val outcome = SyncRound(keys, mailbox(keys), { random(12) }, aead).run(ledger) { it.id == hello }
-        for ((id, e) in ledger.entries) if (e.item.isUserItem && e.item != before[id]) links.markPending(id, agreedStar(before[id]))
+        for ((id, e) in ledger.entries) if (e.item.isUserItem && e.item != before[id]) links.markPending(id, agreedStar(before[id]), before[id])
         if (places != null) for (id in PlaceSync.changed(before, ledger)) links.markPending(id)
         files.saveLinks(links)
         files.saveLedger(ledger)
@@ -262,7 +262,31 @@ class PlanSyncPass(
                     else -> {
                         var changed = false
                         if (tour.deletedMs != null) { store.fromBin(tour); changed = true }
-                        if (item.kind == SyncItem.PLAN) {
+                        // changed HERE while the other side's change waited (a tour ran, the database was full – random sync days
+                        // 2026-12-05, bug A): never overwritten. Against what both sides had ([SyncLinks.agreed]): a part only the
+                        // other side changed comes in; a part both changed keeps this phone's, the other side's version comes in
+                        // as a copy („… (copy)“, the rule „newer wins, the older stays as a copy“); the next export sends ours
+                        val base = links.agreed(id)
+                        val localTitle = base != null && title(tour) != base.first
+                        val localPlan = base != null && item.kind == SyncItem.PLAN && base.second != null &&
+                            !RouteItems.samePlan(RouteItems.planOf(tour), base.second, RouteItems.PHONE_KEEPS_DAYS)
+                        val remoteTitle = base == null || item.title != base.first
+                        val remotePlan = base == null || (item.kind == SyncItem.PLAN && item.plan != base.second)
+                        if ((localTitle && remoteTitle) || (localPlan && remotePlan)) {
+                            val copyName = SyncMerge.shownTitle((item.title ?: name).take(SyncFormat.MAX_TITLE - SyncMerge.COPY.length) + SyncMerge.COPY, copyLabel) ?: name
+                            val copy = if (item.kind == SyncItem.PLAN) RouteItems.planContent(item)?.let { store.addPlan(copyName, it) }
+                                else RouteItems.trackContent(item)?.let { store.addTrack(copyName, it) }
+                            if (copy == null) unreadable++
+                            else {
+                                files.marks.arrived(copy.uuid)
+                                if (copy.kind == TourKind.PLANNED) { toRoute += copy.id; routedWith(item) }
+                                added++
+                                Problems.info("sync", "Sync: \"${tour.name}\" changed on the phone and in the browser while a change waited – the phone's kept, the browser's as \"$copyName\"")
+                            }
+                            links.done(id)
+                            continue
+                        }
+                        if (item.kind == SyncItem.PLAN && !localPlan) {
                             if (!RouteItems.samePlan(RouteItems.planOf(tour), item.plan, RouteItems.PHONE_KEEPS_DAYS)) {
                                 val c = RouteItems.planContent(item)
                                 if (c == null) unreadable++
@@ -276,7 +300,7 @@ class PlanSyncPass(
                             val c = RouteItems.trackContent(item)
                             if (c == null) unreadable++ else if (store.replaceTrack(tour, c)) changed = true
                         }
-                        if (tour.name != name && title(tour) != item.title) { store.rename(tour, name); changed = true }
+                        if (!localTitle && tour.name != name && title(tour) != item.title) { store.rename(tour, name); changed = true }
                         // the star from the other side (null = an older writer: the phone keeps its own); one set here while
                         // the change waited (not the star both had) stays – the next pass sends it; no "Changed" tag
                         val agreed = links.agreedStar(id)

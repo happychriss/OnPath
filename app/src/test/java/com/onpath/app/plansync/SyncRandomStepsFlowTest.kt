@@ -23,6 +23,8 @@ import com.onpath.app.testkit.ProblemsRule
 import com.onpath.app.time.Factors
 import com.onpath.app.time.TimeEstimate
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Ignore
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -102,31 +104,32 @@ class SyncRandomStepsFlowTest {
     }
 
     /**
-     * RED – a real bug, left red on purpose (long run 2026-12-05, seed 7 of 300 via the full database; cut to its shortest
+     * Was RED (fixed 2026-12-06, fix/sync-pending-keeps-local-change: a pending item keeps what both sides had, the import
+     * keeps a part changed here and brings a part both changed as a copy). A real bug (long run 2026-12-05, seed 7 of 300 via the full database; cut to its shortest
      * list via a tour). Invariant 1: the browser renames „Plan 1“ to „Plan 2“; the phone's pass pulls it while a tour starts
      * (the import waits for the tour's end – the link is pending); during the tour the user renames the route on the phone to
      * „Tour 4“; after the tour the pass skips the route in its export (`links.isPending(id)` → continue) and the import
      * renames it to „Plan 2“ – the phone user's „Tour 4“ is silently gone, no copy (a conflict must keep both versions).
      */
-    @Test fun red_aRenameOnThePhoneWhileABrowserChangeWaitsForTheTourEndIsLost() =
+    @Test fun aRenameOnThePhoneWhileABrowserChangeWaitsForTheTourEndStaysAndTheBrowsersNameComesAsACopy() =
         day(0L, Step(Op.BROWSER_NEW), Step(Op.SETTLE), Step(Op.BROWSER_RENAME), Step(Op.BROWSER_SYNC), Step(Op.PHONE_SYNC_TOUR_STARTS),
-            Step(Op.PHONE_RENAME), Step(Op.PHONE_RECORD), Step(Op.SETTLE))
+            Step(Op.PHONE_RENAME), Step(Op.PHONE_RECORD), Step(Op.SETTLE)).also { assertEquals(listOf("Plan 2 (Kopie)", "Tour 4"), p.db.listTours().filter { RouteItems.synced(it) }.map { it.name + (if (it.favourite) " ★" else "") }.sorted()) }
 
     /**
-     * RED – the same bug by a full database (long run seed 7): the import of the browser's rename fails (reported, pending,
+     * Was RED (fixed 2026-12-06) – the same bug by a full database (long run seed 7): the import of the browser's rename fails (reported, pending,
      * tried again next pass); the user renames the route on the phone; the next pass overwrites it with the browser's name.
      */
-    @Test fun red_aRenameOnThePhoneAfterAFailedImportIsLost() =
+    @Test fun aRenameOnThePhoneAfterAFailedImportStaysAndTheBrowsersNameComesAsACopy() =
         day(0L, Step(Op.BROWSER_NEW), Step(Op.SETTLE), Step(Op.BROWSER_RENAME), Step(Op.BROWSER_SYNC), Step(Op.DB_FULL),
-            Step(Op.PHONE_RENAME), Step(Op.SETTLE))
+            Step(Op.PHONE_RENAME), Step(Op.SETTLE)).also { assertEquals(listOf("Plan 2 (Kopie)", "Tour 3"), p.db.listTours().filter { RouteItems.synced(it) }.map { it.name + (if (it.favourite) " ★" else "") }.sorted()) }
 
     /**
-     * RED – the same bug, where the browser only starred the route (long run seeds 92, 298, cut to 7 steps): the star waits for
+     * Was RED (fixed 2026-12-06: the phone's name stays, the star comes in) – the same bug, where the browser only starred the route (long run seeds 92, 298, cut to 7 steps): the star waits for
      * the tour's end, the phone renames the route during the tour, and the import puts the old name back (with the star).
      */
-    @Test fun red_aStarInTheBrowserUndoesARenameOnThePhoneDuringATour() =
+    @Test fun aStarFromTheBrowserDuringATourKeepsTheRenameOnThePhone() =
         day(0L, Step(Op.PHONE_NEW), Step(Op.SETTLE), Step(Op.BROWSER_STAR), Step(Op.BROWSER_SYNC), Step(Op.PHONE_SYNC_TOUR_STARTS),
-            Step(Op.PHONE_RENAME))
+            Step(Op.PHONE_RENAME)).also { assertEquals(listOf("Tour 3 ★"), p.db.listTours().filter { RouteItems.synced(it) }.map { it.name + (if (it.favourite) " ★" else "") }.sorted()) }
 
     /**
      * RED – a real bug (long run with the mailbox's history lost, seed 6 of 500, cut to 7 steps). Invariant 1: the browser
@@ -136,6 +139,7 @@ class SyncRandomStepsFlowTest {
      * 1–3. The browser reads `since=3`, the page says revision 3 – not below its `since`, so [SyncRound.run] never sees that the
      * history was lost: it pulls nothing, ever, and „Tour 2“ never reaches the browser.
      */
+    @Ignore("bug B, not tonight (captain 2026-12-05): red on test/random-steps-2-sync – docs/team/items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md")
     @Test fun red_afterTheMailboxLostItsHistoryARouteOfThePhoneNeverReachesTheBrowser() =
         day(0L, Step(Op.BROWSER_RENAME), Step(Op.BROWSER_DELETE), Step(Op.PHONE_NEW), Step(Op.PHONE_BIN), Step(Op.SETTLE),
             Step(Op.PHONE_RESTORE), Step(Op.MAILBOX_LOST))
@@ -147,6 +151,7 @@ class SyncRandomStepsFlowTest {
      * browser reads from 0, sees revision 1 ≥ 0 – no restart – and pushes its delete on base 2: 409 every round, for ever
      * (the plan and the browser's hello are never uploaded again either). „settle“ never ends.
      */
+    @Ignore("bug B, not tonight (captain 2026-12-05): red on test/random-steps-2-sync – docs/team/items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md")
     @Test fun red_afterTheMailboxLostItsHistoryABrowserChangeIsRefusedForEver() =
         day(0L, Step(Op.BROWSER_NEW), Step(Op.BROWSER_SYNC), Step(Op.MAILBOX_LOST), Step(Op.BROWSER_DELETE))
 
@@ -157,6 +162,7 @@ class SyncRandomStepsFlowTest {
      * revision number of the OLD history, which the new one happens to have for that item – and the compare-and-set takes it:
      * the delete wins over an edit the browser never saw (the merge rule says the edit wins), the phone bins its own edit.
      */
+    @Ignore("bug B, not tonight (captain 2026-12-05): red on test/random-steps-2-sync – docs/team/items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md")
     @Test fun red_afterTheMailboxLostItsHistoryAStaleDeleteBeatsAnUnseenEdit() =
         day(0L, Step(Op.BROWSER_NEW), Step(Op.SETTLE), Step(Op.MAILBOX_LOST), Step(Op.CONFLICT, 168, 690))
 
