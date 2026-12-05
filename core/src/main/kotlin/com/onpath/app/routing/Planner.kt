@@ -256,8 +256,9 @@ class Planner(
                 }
                 val miniM = Geo.distance(pts[i], pts[i + 1])
                 // not for a stop, a cache miss, missing data or a busy router: those are no answer about this leg
+                // nor a point far from any way (START_POINT, captain 2026-12-05): no answer about a short way – its true error as any leg
                 if (isMiniLeg(miniM) && !(e is RoutingException && (e.timedOut || e.kind == RoutingException.Kind.CANCELLED ||
-                        e.kind == RoutingException.Kind.NO_DATA || e.kind == RoutingException.Kind.BUSY))) {
+                        e.kind == RoutingException.Kind.NO_DATA || e.kind == RoutingException.Kind.BUSY || e.kind == RoutingException.Kind.START_POINT))) {
                     // a leg this short the router cannot do: the straight line between the two points IS the way (field bug
                     // 2026-11-06, the goal 11 m from the start) – a routed leg with its metres, never a straight one: else the
                     // plan had no numbers and no line saying why (rule 2: a straight leg has no numbers; captain 2026-12-05)
@@ -282,7 +283,7 @@ class Planner(
                         // each leg would get its own limit and the wait multiplies: the rest straight at once
                         timedOut = true
                         if (error == null) error = if (nVis == 1) legError(1, 2, e) else TOOK_TOO_LONG
-                    } else if (error == null && !isMiniLeg(Geo.distance(pts[i], pts[i + 1]))) error = legError(v + 1, v + 2, e)
+                    } else if (error == null && (!isMiniLeg(Geo.distance(pts[i], pts[i + 1])) || (e is RoutingException && e.kind == RoutingException.Kind.START_POINT))) error = legError(v + 1, v + 2, e)
                     // „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case 2026-12-04): a memory
                     // limit, an engine failure or an unexpected error is asked again next time, never kept as no way. A cancelled leg
                     // stays on the list as before: the cache-only engine answers a miss so (CacheOnlyEngine, the settling names it)
@@ -392,6 +393,14 @@ class Planner(
         retryUnfinished = false
         val t0 = now()
         val first = route(listOf(a, b), activity, sac)
+        // the same spot (captain 2026-12-05, mini-abschnitt-messung.md: every „no way“ under 20 m was this): the router snapped both
+        // points onto ONE point of the way – its route has that one point. A way, not a missing one: the leg with its metres, no direct
+        // line, no red sentence. Told by the route itself (one point), not by a message; only for a mini leg (a longer one cannot snap so)
+        if (first.points.size == 1 && isMiniLeg(Geo.distance(a, b))) {
+            val e = first.points[0].ele
+            val m = Geo.distance(a, b)
+            return RouteResult(listOf(a.copy(ele = e ?: a.ele), b.copy(ele = e ?: b.ele)), m, 0.0, 0.0, flatSeconds(m, activity))
+        }
         if (first.points.size < 2) throw RoutingException(Txt.s(Res.string.plan_err_no_route_between, index + 1, index + 2))
         return retryShortDetour(a, b, first, activity, sac, index, t0)
     }
