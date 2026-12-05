@@ -57,6 +57,10 @@ habe ich da ja dann meine Übernachtung."
   the count differs or an end lies over 200 m beside its own line. With the day as the phone's unit that fallback has
   to be looked at again: the end is the fact, the phone's line follows it.
 
+**Owner 05.12. 09:19 UTC, decided:** "Genau, der Ort der Übernachtung gilt immer. Das Handy routet dann dahin." – the
+place of a day end that arrives on the phone always counts; the phone routes to it and never drops it for lying beside
+its own line (the 200 m rule above goes when this is built). Not yet ordered as a build.
+
 ## To prove before any decision (HP, measurements only)
 - Time today for setting / moving an Übernachtung on the route in the middle of the 877 km trip (expected: both new legs
   are routed in full).

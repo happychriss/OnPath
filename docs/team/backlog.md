@@ -92,6 +92,9 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **Phone: a day end from the browser always counts** (owner 05.12. 09:17 / 09:19, decided, not ordered as a build):
+  grey ends are fixed day ends on the phone, the phone routes to them, the "over 200 m beside the line → ends dropped"
+  fallback goes. Concept: `docs/team/items/2026-12-05-long-trips-the-day-is-the-unit.md`.
 - **Planner Points list: "+17,1 km" over a straight leg** (HP 05.12.): rule 2 says no number over a straight line; same family as the elevation profile gap. Not built.
 - **Phone day sheet: "Tag N lässt sich nicht berechnen"** (found 05.12., donald): the phone's day sheet knows neither the
   leg nor the reason (no way / not worked out) of a browser trip's day; the planner shows it (`days_gap_*`, multiday.ts:437).
