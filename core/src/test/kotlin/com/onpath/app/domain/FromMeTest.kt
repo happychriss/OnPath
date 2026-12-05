@@ -80,6 +80,19 @@ class FromMeTest {
         assertEquals(10, FromMe.shownM(3))
         assertEquals(300, FromMe.shownM(300))
         assertNull(FromMe.hint(null))
-        assertEquals("Start approximate (±200 m)", FromMe.hint(198))
+        assertEquals("Approximate start (±200 m)", FromMe.hint(198))
+    }
+
+    /** The line only above ±50 m (captain 2026-12-05): a GPS start ±40 m says nothing, ±60 m says so. */
+    @Test fun theHintOnlyAboveFiftyMetres() {
+        val at40 = FromMe.start(GpsStatus.WEAK, gps(1_000, acc = 40f), null)
+        assertEquals(FromMe.Start(door, 40), at40)
+        assertNull("a GPS start ±40 m: no line", FromMe.hint(at40!!.approxM))
+        val at60 = FromMe.start(GpsStatus.WEAK, gps(1_000, acc = 60f), null)
+        assertEquals("a GPS start ±60 m: the line", "Approximate start (±60 m)", FromMe.hint(at60!!.approxM))
+        assertNull(FromMe.hint(FromMe.HINT_ABOVE_M))
+        assertEquals("Approximate start (±50 m)", FromMe.hint(FromMe.HINT_ABOVE_M + 1))
+        // the Wi-Fi case of the field (±200 m) says so
+        assertEquals("Approximate start (±200 m)", FromMe.hint(FromMe.start(GpsStatus.SEARCHING, null, wifi(5_000))!!.approxM))
     }
 }

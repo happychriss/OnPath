@@ -100,6 +100,12 @@ object FromMe {
     /** The ±m the sheet shows for [m]: to the nearest 10 m, at least 10 (±203 m → ±200 m; a fix is never that exact). */
     fun shownM(m: Int): Int = maxOf(10, Math.round(m / 10.0).toInt() * 10)
 
-    /** The sheet's line for an approximate start of ±[m] (null = an exact start, no line): „Start ungefähr (±200 m)“. */
-    fun hint(m: Int?): String? = m?.let { Txt.s(Res.string.plan_start_approx, shownM(it)) }
+    /**
+     * The sheet says so only above this (captain 2026-12-05): at ±30 m the start sits visibly right, and outdoors under trees
+     * a line from 25 m on would be constant noise – the line is for the Wi-Fi case (owner 2026-12-05).
+     */
+    const val HINT_ABOVE_M = 50
+
+    /** The sheet's line for an approximate start of ±[m] (null = exact or ≤ [HINT_ABOVE_M], no line): „Start ungefähr (±200 m)“. */
+    fun hint(m: Int?): String? = m?.takeIf { it > HINT_ABOVE_M }?.let { Txt.s(Res.string.plan_start_approx, shownM(it)) }
 }
