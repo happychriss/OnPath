@@ -20,3 +20,20 @@ public Play start. Nothing here is ordered; every step needs the owner's word.
 7. Smoke test that builds one real area.
 
 Open question for the owner, when the Play start comes: copy the test maps, or keep one set of data for both.
+
+## Owner's decisions 05.12.2026 (cards in the captain thread, UTC)
+
+Plan with numbers: `/mnt/project-files/produktion-plan-2026-12-05.md` (donald). 14:06: "start building production now".
+
+- 14:20 cost limits: as on the test server (30 at once, 80 runs an hour, 160 a day, 1 area per run), budget alarm
+  30 € a month (he sets the alarm himself).
+- 14:20 planner address: production gets `plan.onpath.earth` (built into the app); the test planner moves to
+  `plan-test.onpath.earth` at the Play start.
+- 14:20 app: only the Play app moves, at the Play start; the GitHub APK of the testers stays on the test server.
+  **So the PR that points build type `play` to production must not be merged before the Play start** – he builds the
+  Play bundle from `main` for the closed test.
+- 14:20 maps: copy Germany from the test bucket shortly before the start (one-time key from him, deleted after).
+- 14:21 planner move: paired plans and live tours are not taken along; testers pair again.
+- Captain's defaults, not asked: `INDEXING` on only at the start day; production deploy stays by hand.
+- Open, only he can look: the four secrets and `GCP_DEPLOYER_SA` in the GitHub environment `production`; the
+  production app key on his computer.
