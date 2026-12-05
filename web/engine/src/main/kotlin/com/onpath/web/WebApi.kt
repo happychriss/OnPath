@@ -769,14 +769,18 @@ object Engine {
      */
     fun rows(points: String, names: String): String {
         val w = parsePoints(points)
-        val n = parseNames(names)
-        val plan = lastPlanFor(w)
+        return rowsJson(w, lastPlanFor(w), parseNames(names))
+    }
+
+    /** [rows] for the points [w] and their plan [plan] (null = none yet). */
+    internal fun rowsJson(w: List<GeoPoint>, plan: PlannedRoute?, n: Map<Int, String>): String {
         val line = plan?.points
         // a leg drawn straight (no way, not worked out) has no length (rule 2, Chriss / captain 2026-12-05: „+17,1 km“ over a
-        // straight line): its row shows none – the legs line up with the points when there is one leg per pair
+        // straight line): its row shows none – the legs line up with the points when there is one leg per pair; a round
+        // trip's start row shows the closing leg (into the last plan point, „↺ x km“) – the app's PlanEditState.planPointRows the same
         val straightTo = plan?.legs?.takeIf { it.size == w.size - 1 }?.mapIndexedNotNull { k, l -> (k + 1).takeIf { l.straight } }.orEmpty().toSet()
         return PlanPoints.rows(w, line) { n[it] }.joinToString(",", "[", "]") { r ->
-            val noLeg = r.planIndex in straightTo
+            val noLeg = (if (r.loop) w.lastIndex else r.planIndex) in straightTo
             "{\"i\":" + r.planIndex + ",\"role\":" + str(r.role.name) + ",\"name\":" + str(r.name) +
                 ",\"legM\":" + (r.legM?.takeUnless { noLeg }?.let { num(it, 0) } ?: "null") + ",\"approx\":" + r.approx + ",\"loop\":" + r.loop +
                 // the row texts (the app's PointsSection, shared since 1d35cc5b – web review M15): the page only renders them

@@ -80,6 +80,18 @@ try {
     breakdown: !document.getElementById('breakdown')?.hidden }));
   check(pts.legs[1] === '' && /km/.test(pts.legs[2] ?? ''), `the points list: no km for the leg without a way, the routed leg keeps its own (${JSON.stringify(pts.legs)})`);
   check(!pts.breakdown, 'no way types / surfaces while a leg has no way');
+  // a round trip from the summit: the closing leg back onto it has no way either – the start row carries the way back
+  // („↺ x km“ of the closing leg) and shows none (captain 2026-12-05; the app's PlanEditState.planPointRows the same)
+  const loop = await p.evaluate((pts) => window.__engine.encode({ points: [...pts, pts[0]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way loop' }), PTS);
+  await p.goto(url + 'index.html?lang=en#p=' + loop);
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan, null, { timeout: 240_000 });
+  await p.waitForTimeout(1500);
+  const lp = await p.evaluate(() => ({ legs: window.__state.plan.legs.map((l) => l.straight),
+    rows: [...document.querySelectorAll('#points li .leg')].map((e) => e.textContent.trim()) }));
+  check(JSON.stringify(lp.legs) === '[true,false,true]', `round trip set-up: first and closing leg have no way (${JSON.stringify(lp.legs)})`);
+  check(lp.rows.length === 3 && lp.rows[0] === '' && !/↺|km/.test(lp.rows[0]) && /km/.test(lp.rows[2] ?? ''),
+    `the round trip's start row: no way back („↺ …“) over the straight closing leg, the routed leg keeps its km (${JSON.stringify(lp.rows)})`);
 } finally {
   await browser.close(); server.close();
 }
