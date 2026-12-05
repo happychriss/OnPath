@@ -84,8 +84,8 @@ if grep -q 'base/assets/overview/base.pmtiles' <<<"$LIST"; then ok "overview map
 else echo "  WARN no overview map in the bundle (set onpath.overviewAssets, docs/map-pipeline.md §9b) – empty map below zoom 10"; fi
 BC=app/build/generated/source/buildConfig/play/com/onpath/app/BuildConfig.java
 if [ -f "$BC" ]; then
-  grep -q 'MAP_SERVER_KEY = "[^"]' "$BC" && ok "map key set (test map server)" \
-    || echo "  WARN no map key in the build (onpath.mapKey.test) – this bundle cannot download maps"
+  grep -q 'MAP_SERVER_KEY = "[^"]' "$BC" && ok "map key set (production map server)" \
+    || echo "  WARN no map key in the build (onpath.mapKey.production) – this bundle cannot download maps"
 fi
 
 mkdir -p dist
