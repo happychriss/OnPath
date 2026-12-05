@@ -4030,7 +4030,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/FromMe.kt": {
-      "blob": "a547b3b212e49dd423f33dec505477ff07eb9d18",
+      "blob": "65003ff60f0f07e21d478f43c0baa3cb397dc64a",
       "perf": [
         "* limit for an indoor start ([Provisional.MAX_AGE_MS]); longer than the GPS chip's 20 s because Android throttles",
         "const val MAX_AGE_MS = Provisional.MAX_AGE_MS",
