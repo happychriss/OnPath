@@ -569,8 +569,11 @@ class SyncedRoutingFlowTest {
     @Test fun everyColumnOfTheWriteComesFromTheRoutedRouteOrTheStoredRowNeverFromThePrefs() {
         val t = fromBrowser(activity = "MTB", sac = 4, pinned = setOf(1))
         val app = rig { ascent = 321.0; descent = 123.0; prefs.activity = Activity.BIKE_TOURING; prefs.sac = 1 }
-        // the route list's cached time of this plan: gone after the write
-        app.planRoute.withModelTime(t)
+        // not routed yet (stored 0 = unknown, captain 2026-12-05): no model time from its stops, nothing cached
+        assertEquals(0.0, app.planRoute.withModelTime(t).durationS, 0.0)
+        assertFalse(app.planRoute.plannedTimes.containsKey(t.id))
+        // the route list's cached time of this plan (as an older routed version left it): gone after the write
+        app.planRoute.withModelTime(t.copy(distanceM = 1_000.0))
         assertTrue("cached before", app.planRoute.plannedTimes.containsKey(t.id))
         app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
         val row = db.getTour(t.id)!!
