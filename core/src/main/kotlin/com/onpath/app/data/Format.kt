@@ -13,10 +13,11 @@ object Format {
     /** A decimal number for the user: number(12.46, 1) = "12.5" / "12,5". */
     fun number(v: Double, decimals: Int): String = String.format(locale(), "%.${decimals}f", v)
 
+    /** Under 1 km whole metres, under 100 km one decimal, above whole km rounded (like the day table's „Gesamt“). */
     fun distance(m: Double): String = when {
         m < 1000 -> "${m.toInt()} m"
         m < 100_000 -> String.format(locale(), "%.1f km", m / 1000)
-        else -> "${(m / 1000).toInt()} km"
+        else -> "${Math.round(m / 1000)} km"
     }
 
     fun duration(s: Double): String {
@@ -39,5 +40,6 @@ object Format {
         return "%d:%02d:%02d".format(h, m, sec)
     }
 
-    fun meters(m: Double) = "${m.toInt()} m"
+    /** Whole metres, rounded (like the day table's ↑ m: 17.6 → „18 m“). */
+    fun meters(m: Double) = "${Math.round(m)} m"
 }

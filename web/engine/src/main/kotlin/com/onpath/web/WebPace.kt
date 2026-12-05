@@ -73,12 +73,21 @@ object WebPace {
      * A stretch of the last plan between [fromM] and [toM] metres along its line (the big profile's marked range, owner
      * 2026-11-06): length, time and climb with the plan's own rules – the time from the same [RouteTimes] the plan's
      * total comes from ([TimeEstimate.planSeconds]: pace factors, [TimeEstimate.round]), climb with the plan's
-     * hysteresis ([Planner.climb]: BRouter's 10 m filter). Distances along the line as [Geo.cumulative] counts them
-     * (the profile's own). "null" when the last plan was made for other points, activity or level.
+     * hysteresis ([Planner.ELE_FILTER_M]: BRouter's 10 m filter) counted along the WHOLE line ([Geo.routeClimbAlong]) and
+     * taken as the difference at the range's two ends – the way the days are cut ([com.onpath.app.routing.DayLine.upM]),
+     * so a day's profile says the day row's climb (Pixel test 2026-12-05: row ↑ 409 m, profile ↑ 399 m with a filter
+     * started afresh at the day's start) and ranges side by side add up to the plan's total. Distances along the line as
+     * [Geo.cumulative] counts them (the profile's own). "null" when the last plan was made for other points, activity or
+     * level.
      */
     fun rangeStats(points: String, activity: String, sac: Int, fromM: Double, toM: Double): String {
         val a = Activity.valueOf(activity)
         val p = Engine.lastPlanPoints(Engine.parsePoints(points), a, sac) ?: return "null"
+        return rangeJson(p, a, fromM, toM)
+    }
+
+    /** [rangeStats] on the routed line [p]. */
+    internal fun rangeJson(p: List<GeoPoint>, a: Activity, fromM: Double, toM: Double): String {
         if (p.size < 2) return "null"
         val cum = Geo.cumulative(p)
         val total = cum.last()
@@ -89,26 +98,34 @@ object WebPace {
         val f = factors(a)
         val g = rt.between(from, to)
         val s = TimeEstimate.round(g.indices.sumOf { f[it] * g[it] })
-        // the elevations inside the range, its two ends interpolated on their segments
-        val eles = ArrayList<Double?>()
-        eles.add(eleAt(p, cum, from))
-        for (i in p.indices) if (cum[i] > from && cum[i] < to) eles.add(p[i].ele)
-        eles.add(eleAt(p, cum, to))
-        val (up, down) = Geo.routeClimb(eles, Planner.ELE_FILTER_M)
+        val climb = rangeClimb?.takeIf { it.first === p }?.second
+            ?: Geo.routeClimbAlong(p.map { it.ele }, Planner.ELE_FILTER_M).also { rangeClimb = p to it }
+        val up = along(climb.first, cum, to) - along(climb.first, cum, from)
+        val down = along(climb.second, cum, to) - along(climb.second, cum, from)
         val len = to - from
         return "{\"lengthM\":" + Engine.num(len) + ",\"timeS\":" + Engine.num(s) + ",\"upM\":" + Engine.num(up) +
             ",\"downM\":" + Engine.num(down) + ",\"text\":" +
             Engine.str(Format.distance(len) + " · " + Format.duration(s) + " · ↑ " + Format.meters(up) + " ↓ " + Format.meters(down)) + "}"
     }
 
-    /** The elevation [m] metres along [p] ([cum] = its cumulative distances), between its points; null = none known. */
-    private fun eleAt(p: List<GeoPoint>, cum: DoubleArray, m: Double): Double? {
-        var hi = cum.indexOfFirst { it >= m }
-        if (hi <= 0) return p[0].ele ?: p.firstNotNullOfOrNull { it.ele }
+    /** The climb along the last line asked for in [rangeStats] ([Geo.routeClimbAlong]: ascent, descent from the start). */
+    private var rangeClimb: Pair<List<GeoPoint>, Pair<DoubleArray, DoubleArray>>? = null
+
+    /**
+     * [v] (a value per line point, [cum] = its cumulative distances) at [m] metres along, between its points. Within
+     * [SNAP_M] of a point that point's own value: the page gets a day's ends rounded to 0.1 m (WebDays.view) and the day
+     * row takes the values at the line points ([com.onpath.app.routing.PlanDays]) – a hair off must not change the metre shown.
+     */
+    private fun along(v: DoubleArray, cum: DoubleArray, m: Double): Double {
+        val hi = cum.indexOfFirst { it >= m }
+        if (hi < 0) return v.last()
+        if (hi == 0) return v[0]
         val lo = hi - 1
-        val a = p[lo].ele; val b = p[hi].ele
-        if (a == null || b == null) return a ?: b
+        if (cum[hi] - m <= SNAP_M) return v[hi]
+        if (m - cum[lo] <= SNAP_M) return v[lo]
         val span = cum[hi] - cum[lo]
-        return if (span > 0) a + (b - a) * (m - cum[lo]) / span else a
+        return if (span > 0) v[lo] + (v[hi] - v[lo]) * (m - cum[lo]) / span else v[hi]
     }
+
+    private const val SNAP_M = 0.1
 }

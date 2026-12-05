@@ -227,9 +227,9 @@ open class PlanEditState(
         val rows = com.onpath.app.routing.PlanPoints.rows(pts, used?.points) { i -> pts.getOrNull(i)?.let { host.stopName(it) ?: nearbyNames[it] } }
         // a leg drawn straight (no way, not worked out) has no length (route-not-ready rule 2, captain 2026-12-05: „+17,1 km“
         // over a straight line; the planner's WebApi.rows the same, a22a0e853): its row shows none. Leg k ends at plan point
-        // k + 1 when there is one leg per pair; a round trip's start row shows the closing leg (into the last plan point)
-        val straightTo = used?.legs?.takeIf { it.size == pts.size - 1 }
-            ?.mapIndexedNotNull { k, l -> (k + 1).takeIf { l.straight } }?.toSet().orEmpty()
+        // k + 1 when there is one leg per pair, else by the hidden detour points (PlanPoints.straightTo); a round trip's start
+        // row shows the closing leg (into the last plan point)
+        val straightTo = com.onpath.app.routing.PlanPoints.straightTo(pts.size, used)
         if (straightTo.isEmpty()) return rows
         return rows.map { r -> if ((if (r.loop) pts.lastIndex else r.planIndex) in straightTo) r.copy(legM = null) else r }
     }

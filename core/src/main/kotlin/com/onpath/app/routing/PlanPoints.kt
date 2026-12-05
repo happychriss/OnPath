@@ -38,6 +38,17 @@ object PlanPoints {
         else -> null
     }?.takeIf { it != r.name }
 
+    /**
+     * The plan points (of [points]) at the end of a visible leg with a straight piece (no way, not worked out – route-not-ready
+     * rule 2): their rows show no km. Leg k ends at point k + 1 when there is one leg per pair, else the leg's
+     * [PlannedRoute.legVisible] says which visible leg it is part of (hidden detour points); unknown → none.
+     */
+    fun straightTo(points: Int, r: PlannedRoute?): Set<Int> {
+        val legs = r?.legs ?: return emptySet()
+        val vis = r.legVisible.takeIf { it.size == legs.size } ?: legs.indices.toList().takeIf { legs.size == points - 1 } ?: return emptySet()
+        return legs.indices.filter { legs[it].straight }.map { vis[it] + 1 }.toSet()
+    }
+
     /** "+2.3 km" / "+850 m" from the previous point, "~" when straight; a round trip's start shows the way back ("↺ 1.2 km"). */
     fun legText(r: PlanPointRow): String? {
         val m = r.legM ?: return null

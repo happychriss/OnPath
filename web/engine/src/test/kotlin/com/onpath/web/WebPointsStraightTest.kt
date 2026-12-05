@@ -46,4 +46,19 @@ class WebPointsStraightTest {
         assertTrue(t.toString(), t[0].contains("↺"))
         assertEquals("null", t[1]) // a → b straight
     }
+
+    /**
+     * A plan with a hidden detour point (an anchor, §8.9: the router's legs are those of the expanded list, one more than
+     * the visible pairs, [PlannedRoute.legVisible] says which visible leg each is part of) and a straight leg: the row behind
+     * the straight leg still shows no km (PlanPoints.straightTo; the app's PlanEditFlowTest the same with the real Planner).
+     */
+    @Test fun withAHiddenDetourPointTheRowBehindAStraightLegShowsNoKm() {
+        val x = GeoPoint(51.005, 7.015) // hidden detour point between a and b
+        val r = PlannedRoute(listOf(PlannedLeg(listOf(a, x), false), PlannedLeg(listOf(x, b), false), PlannedLeg(listOf(b, c), true)),
+            5000.0, 0.0, 0.0, 0.0, "no way", legVisible = listOf(0, 0, 1))
+        val t = legTexts(Engine.rowsJson(listOf(a, b, c), r, emptyMap()))
+        assertEquals(3, t.size)
+        assertTrue(t.toString(), t[1].contains("km")) // a → b routed (through the hidden point)
+        assertEquals(t.toString(), "null", t[2]) // b → c straight
+    }
 }
