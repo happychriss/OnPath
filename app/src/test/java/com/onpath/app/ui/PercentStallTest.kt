@@ -68,14 +68,15 @@ class PercentStallTest {
         val w = MapWait()
         val uis = (0 until 120).map { t -> w.update(listOf(a), mapOf(a to cell(t)), emptyMap(), routing(t), joining(t), t * 1000L)!! }
         assertMovesOn("wait window", uis.map { it.percent })
-        // each step its own share (prepare 30 / download 50 / join 20) and its own rows
+        // each step its own share and its own rows – the server builds: the prepare share by its time (60 s against the rest,
+        // StepShares.forBuild – field 2026-12-05, Kuusamo), download and join in their proportion
         assertEquals(MapLoadUi.Kind.PREPARING, uis[30].kind)
         // the routing data (part of the loading step) came in beside it: its bytes count – the map is still prepared
         assertTrue("preparing, the routing data in: ${uis[30].percent}", uis[30].percent in 30..60)
         assertEquals(WaitStepState.NOW, uis[30].steps.first().state)
         // half the map's bytes; the routing data is in already (its download and its file's rewrite)
         assertEquals(MapLoadUi.Kind.LOADING, uis[75].kind)
-        assertTrue("half the bytes: ${uis[75].percent}", uis[75].percent in 65..80)
+        assertTrue("past the build's part, half the bytes: ${uis[75].percent}", uis[75].percent in 76..92)
         assertEquals(MapLoadUi.Kind.FINISHING, uis[105].kind)
         assertTrue("joined in, the pieces counted: ${uis[105].percent}", uis[105].percent in 85..99)
         assertTrue("never 100 before it is there", uis.all { it.percent <= 99 })

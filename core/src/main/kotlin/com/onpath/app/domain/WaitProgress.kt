@@ -43,6 +43,22 @@ data class StepShares(val prepare: Double, val download: Double, val join: Doubl
         return bounded(next(LoadStep.PREPARE), next(LoadStep.DOWNLOAD), next(LoadStep.JOIN))
     }
 
+    /**
+     * The shares for a wait whose server builds an area first (field 2026-12-05, Pixel 7, Kuusamo: the build window opened at
+     * about 40 % before anything was built – the learned shares came from loads the server had ready, prepare 0.4 s, and the
+     * routing data already there counted as „laden“ + „einfügen“ done). A share is time: the build's estimate [buildS]
+     * against the rest of the wait [restS] (download + join, seconds; at least [BUILD_REST_S] – a status poll, a join batch's
+     * wait are in no byte count) – never below the learned prepare share, at most
+     * [BUILD_MAX]; download and join keep their learned proportion. Taken once per wait (the bar never goes back). Pure.
+     */
+    fun forBuild(buildS: Int, restS: Double = BUILD_REST_S): StepShares {
+        val rest = if (restS.isNaN() || restS.isInfinite()) BUILD_REST_S else restS.coerceAtLeast(BUILD_REST_S)
+        val p = minOf(BUILD_MAX, buildS.coerceAtLeast(0) / (buildS.coerceAtLeast(0) + rest))
+        if (p <= prepare) return this
+        val later = download + join
+        return if (later <= 0.0) StepShares(p, (1 - p) / 2, (1 - p) / 2) else StepShares(p, (1 - p) * download / later, (1 - p) * join / later)
+    }
+
     /** "v1:0.300,0.500,0.200" for storage ([decode]). */
     fun encode(): String = "v1:" + listOf(prepare, download, join).joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it) }
 
@@ -52,6 +68,10 @@ data class StepShares(val prepare: Double, val download: Double, val join: Doubl
         const val MAX = 0.80
         /** How much one load moves the learned shares. */
         const val WEIGHT = 0.3
+        /** [forBuild]: the prepare share of a wait the server builds for never above this (the rest keeps a visible part). */
+        const val BUILD_MAX = 0.95
+        /** [forBuild]: the download + join after a build at least (seconds; field 2026-12-05: 12–25 s). */
+        const val BUILD_REST_S = 20.0
         /** A load faster than this teaches nothing (all from caches). */
         const val MIN_LEARN_MS = 2_000L
 

@@ -1061,7 +1061,7 @@ class MapCells(
 
     /** Mobile data rule: mobile data by default; "Maps only on Wi-Fi" waits unless the user said yes. */
     // a multi-day tour's maps load like any others since MD-11 (2026-11-28: no Wi-Fi wait of their own)
-    private fun allowed(p: Pending): Boolean = network.unmetered() || p.approvedMobile || !wifiOnly
+    private fun allowed(p: Pending): Boolean = network.unmetered() || p.approvedMobile || !wifiOnly; private fun stillAllowed(c: CellId, p: Pending) = WifiRule.allows(wifiOnly, synchronized(queue) { queue[c] ?: p }.approvedMobile, ::unmetered) // while it loads ([WifiRule])
 
     private fun failed(e: CellApi.ApiException, pending: List<Pending>): Long {
         val delays = longArrayOf(60_000, 120_000, 300_000, 600_000)
@@ -1134,14 +1134,14 @@ class MapCells(
             var before = 0L
             set(c, CellState.Downloading(0, total))
             for (f in m.files.filter { it.name !in skip }) {
-                if (!queued(c)) throw Cancelled() // dropped since the worker took its list: no file (the check below fires only every 256 KB)
+                if (!queued(c)) throw Cancelled() else if (!stillAllowed(c, p)) throw WifiRule.NoWifi() // dropped since the worker took its list / the Wi-Fi went: no file (the check below fires only every 256 KB)
                 val dest = File(part, f.name)
                 if (!have(f)) {
                     dest.delete()
                     val tmp = File(part, f.name + ".part")
                     val base = before
                     api.download(f, tmp) { done ->
-                        if (!queued(c)) throw Cancelled() // modal → Cancel: stop the download now (the part file stays)
+                        if (!queued(c)) throw Cancelled() else if (!stillAllowed(c, p)) throw WifiRule.NoWifi() // modal → Cancel / the Wi-Fi went: stop now (the part file stays)
                         set(c, CellState.Downloading(base + done, total))
                     }
                     if (!tmp.renameTo(dest)) throw java.io.IOException("could not save ${f.name}")
@@ -1170,7 +1170,7 @@ class MapCells(
             lastFinishedAt = t
             Problems.trace("cells", "Download finished: $c (${p.reason.name.lowercase()}), ${mbOf(total)}" +
                 if (reusedFiles > 0) " (reused $reusedFiles files, ${mbOf(reusedBytes)})" else "")
-        } catch (e: Cancelled) { // expected: the download is no longer wanted – a trace, not a problem
+        } catch (e: WifiRule.NoWifi) { Problems.info("cells", "Map cell $c download paused: no Wi-Fi („Karten nur im WLAN“) – waits for Wi-Fi, part files kept", e); set(c, CellState.WaitingForWifi(sizes[c])) } catch (e: Cancelled) { // recovers: resumed (Range) on Wi-Fi | expected: no longer wanted – a trace
             Problems.trace("cells", "Download stopped: $c (${p.reason.name.lowercase()}) – no longer wanted")
             update { it.remove(c) } // packages too (update keeps both maps)
         } catch (e: CellApi.ChecksumException) {

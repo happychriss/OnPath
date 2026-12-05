@@ -79,6 +79,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -153,8 +154,10 @@ class TourSessionFlowTest {
     private fun ids(l: List<GeoPoint>?) = l?.joinToString("") { letters[it] ?: "." } ?: "-"
     private fun lineOf(pts: List<GeoPoint>): List<GeoPoint> =
         pts.zipWithNext().flatMap { (p, q) -> listOf(p, GeoPoint((p.lat + q.lat) / 2, (p.lon + q.lon) / 2)) } + pts.last()
+    /** The points each route of this test was made for (the app's RoutedFor: the run records them with its route). */
+    private val madeFor = java.util.IdentityHashMap<PlannedRoute, List<GeoPoint>>()
     private fun routeFor(pts: List<GeoPoint>, straight: Boolean = false) =
-        PlannedRoute(listOf(PlannedLeg(lineOf(pts), straight)), 4000.0, 100.0, 50.0, 3000.0, null)
+        PlannedRoute(listOf(PlannedLeg(lineOf(pts), straight)), 4000.0, 100.0, 50.0, 3000.0, null).also { madeFor[it] = pts.toList() }
     private val names = mapOf(a to "Start hut", b to "Pass", c to "Summit")
 
     private val tour7 = db.insertTour(TourKind.RECORDED, "Tour 7", "HIKE", 3, listOf(listOf(TrackPoint(46.6, 11.1, 600.0, 1_000L), TrackPoint(46.61, 11.13, 600.0, 400_000L))),
@@ -279,6 +282,7 @@ class TourSessionFlowTest {
     private val sessionHost = object : TourSessionHost {
         override val errorCard: String? get() = board.errorCard
         override val route: PlannedRoute? get() = routeNow
+        override val routedFor: List<GeoPoint>? get() = routeNow?.let { madeFor[it] }
         override var shown: ShownTrack?
             get() = shownNow
             set(v) { assertMain("shown"); log += "shown=${v?.name} ${st()}"; shownNow = v }
@@ -415,6 +419,7 @@ class TourSessionFlowTest {
         }
         save = SaveSlice(plan, routes, RecentPlans(routes, routesStore, recentHost, scope, Dispatchers.Unconfined), saveStore, object : SaveHost {
             override val route: PlannedRoute? get() = routeNow
+            override val routedFor: List<GeoPoint>? get() = routeNow?.let { plan.points.toList() } // the test's route is the settled one of the plan as it is (RoutedFor in the app's hosts)
             override val activity: Activity get() = Activity.HIKE
             override val sac: Int get() = 3
             override fun stops(points: List<GeoPoint>) = PlanGpx.stops(points) { names[points[it]] }
@@ -560,6 +565,25 @@ class TourSessionFlowTest {
         assertEquals(mapOf<String, Any>(RecordingWire.EXTRA_ON to true), client.sent.last().extras)
         assertEquals("told with the mode set, the menus closed and the map following", Triple(AppMode.NAVIGATE, 1, true), Triple(last.mode, last.menusClosed, last.followMe))
         assertEquals("the start zoom of a hike", 17.0, session.navStartZoom!!, 0.0)
+    }
+
+    /**
+     * Flow 6's find (captain 2026-12-05, class 1): „Los geht's“ while the edited plan is still calculated – the map still shows the route
+     * from before the edit (here: e deleted, the run for a–d not back; this harness routes nothing). The tour never follows that route
+     * with the new points as its stops, and the maps of the old line are not what the start checks: the start waits for the route of
+     * exactly these points (PlanStart.WAIT_FOR_ROUTE – reached anyway it records and follows nothing, as for a plan without a line).
+     */
+    @Test fun losGehtsWhileTheEditedPlanIsCalculatedNeverFollowsTheOldRoute() {
+        create(); routeNow = routeFor(plan.points.toList())
+        val old = routeNow!!
+        ui { planEdit.change { removeAt(size - 1) } }
+        assertEquals("the plan is a–d now", "abcd", ids(plan.points.toList()))
+        assertSame("the route from before the edit is still shown", old, routeNow)
+        ui { session.startNavigation() }
+        stepIo()
+        assertTrue("the start checked the maps of the old route a–e: $mapsAsked", mapsAsked.none { it == ids(old.points) })
+        assertTrue("the tour follows the route from before the edit (to e) with the points a–d as its stops", follow.followLine != old.points)
+        assertTrue("nothing on disk follows the old route: ${filesNow()}", filesNow() != "abcde")
     }
 
     /** Rule 3: no first state in 6 s → the message and the mode stays Plan; the constant is 6,000 ms. */
