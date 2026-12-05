@@ -2364,7 +2364,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
-      "blob": "687e5c5e84747608f5f1030212d647f8db1d1b9e",
+      "blob": "76db36be203bd33e0d4ed82f4120f061490f28d3",
       "perf": [
         "* timeout is not in it): what a cold device gets again, so the idle settling never asks them twice ([Planner.skipNoRoute]).",
         "* ([NotRoutedRetry]). Neither a timeout nor a real „no route“ is in it.",
