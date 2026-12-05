@@ -684,7 +684,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun tourPassed(plan: List<GeoPoint>): Set<Int> = tourEdits.tourPassed(plan)
             override fun followLine(): List<GeoPoint>? = this@AppViewModel.tourFollow.followLine
             override fun wayThereFrom(): GeoPoint? = tourEdits.wayThereFrom()
-            override fun gpsPoint(): GeoPoint? = tracker.location.value?.let { GeoPoint(it.latitude, it.longitude) }
+            override fun fromMeStart(): com.onpath.app.domain.FromMe.Start? = tracker.fromMeStart()
             override fun searchMark(): com.onpath.app.search.Place? = this@AppViewModel.searchFlow.searchMark
             override fun takePin(lat: Double, lon: Double): com.onpath.app.search.Place? = this@AppViewModel.takePin(lat, lon)
             override fun isCandidate(poi: com.onpath.app.poi.Poi): Boolean = this@AppViewModel.searchFlow.isCandidate(poi)
@@ -819,7 +819,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     internal val multiDay = com.onpath.app.ui.plan.MultiDaySlice(plan, planRoute, toursStore, com.onpath.app.ui.plan.PrefsMultiDay(prefs),
         com.onpath.app.ui.plan.AppMultiDayHost(this) { mapData }, { n, i, p -> tourFollow.setSaved(n, i, p) }, viewModelScope, Dispatchers.IO, Dispatchers.Default) // :state, piece 20; after toursStore
     private val saveHost = object : com.onpath.app.ui.routes.SaveHost {
-        override val route: PlannedRoute? get() = this@AppViewModel.route
+        override val route: PlannedRoute? get() = this@AppViewModel.route; override val routedFor get() = com.onpath.app.ui.plan.RoutedFor.of(route, planRecalc.routeOwner, planRun.routing, planRoute.activity, planRoute.sac) // Save stores the route only for its points
         override val activity: Activity get() = this@AppViewModel.planRoute.activity
         override val sac: Int get() = this@AppViewModel.planRoute.sac
         override val trails: Int get() = this@AppViewModel.planRoute.trails
@@ -879,7 +879,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         override fun tourChanged(id: Long) = Backups.tourChanged(getApplication(), id)
         override fun syncForget(uuid: String) { sync.files.marks.remove(uuid) }
         override fun syncChanged(why: String) = sync.changed(why)
-        override val route: PlannedRoute? get() = this@AppViewModel.route
+        override val route: PlannedRoute? get() = this@AppViewModel.route; override val routedFor get() = com.onpath.app.ui.plan.RoutedFor.of(route, planRecalc.routeOwner, planRun.routing, planRoute.activity, planRoute.sac) // Save stores the route only for its points
         override val routing: Boolean get() = this@AppViewModel.planRun.routing
         override val followIsTrack: Boolean get() = this@AppViewModel.tourFollow.followIsTrack
         override fun undoStep() = this@AppViewModel.planEdit.undoStep()
@@ -1049,7 +1049,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         follow = tourFollow, recording = recording, rows = tourRows, tours = toursStore, followHistory = followHistory,
         host = object : com.onpath.app.ui.tour.TourSessionHost {
             override val errorCard: String? get() = this@AppViewModel.notices.errorCard
-            override val route: PlannedRoute? get() = this@AppViewModel.route
+            override val route: PlannedRoute? get() = this@AppViewModel.route; override val routedFor get() = com.onpath.app.ui.plan.RoutedFor.of(route, planRecalc.routeOwner, planRun.routing, planRoute.activity, planRoute.sac)
             override var shown: ShownTrack?
                 get() = this@AppViewModel.routesFlow.shown
                 set(v) { this@AppViewModel.routesFlow.shown = v }

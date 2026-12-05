@@ -372,7 +372,9 @@ class MultiDaySlice(
         // the trip's own profile (MD-12): Save over the trip only runs while the day's is the trip's ([leavesTrip]) – the phone
         // never changes the whole trip's activity or T level, and the trip's detour points stay as they are
         val act = c.whole.activity; val level = c.whole.sac; val f = planRoute.planFactors(act)
-        val routedDay = route?.points?.takeIf { it.size >= 2 }
+        // the day's line only from a route of exactly these points – never the route from before an edit still being calculated
+        // (flow 6, 2026-12-05: the stored line ran through a deleted point); else its points, as without a route
+        val routedDay = route?.takeIf { host.routedFor == pts }?.points?.takeIf { it.size >= 2 }
         val dayLine = routedDay ?: pts
         // its own numbers only from a computed route of exactly these points (rule 2, captain's review 2026-12-05)
         val ownLine = ownDayLine(route, host.routedFor, pts)

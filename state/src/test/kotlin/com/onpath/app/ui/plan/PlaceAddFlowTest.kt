@@ -170,7 +170,7 @@ class PlaceAddFlowTest {
             override fun tourPassed(plan: List<GeoPoint>): Set<Int> { log += "tourPassed(${ids(plan)})"; return passed }
             override fun followLine(): List<GeoPoint>? { read("followLine"); return followLine }
             override fun wayThereFrom(): GeoPoint? { read("wayThereFrom"); return wayThere }
-            override fun gpsPoint(): GeoPoint? { read("gps"); return gps }
+            override fun fromMeStart(): com.onpath.app.domain.FromMe.Start? { read("gps"); return gps?.let { com.onpath.app.domain.FromMe.Start(it, null) } }
             override fun searchMark(): Place? = mark
             override fun takePin(lat: Double, lon: Double): Place? {
                 log += "takePin ${st()}"
