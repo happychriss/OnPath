@@ -132,6 +132,17 @@ class SyncRandomStepsFlowTest {
             Step(Op.PHONE_RENAME)).also { assertEquals(listOf("Tour 3 ★"), p.db.listTours().filter { RouteItems.synced(it) }.map { it.name + (if (it.favourite) " ★" else "") }.sorted()) }
 
     /**
+     * Was RED (long run 2026-12-06 without MAILBOX_LOST, seed 273 cut to 7 steps): the browser moves the points of „Tour 1“, the
+     * phone pulls it while a tour starts, the user renames the route on the phone to „Tour 4“. A merge field by field („Tour 4“
+     * with the browser's points) is a version neither side made – the phone's „Tour 4“ with its points was gone. Both changed
+     * the route: the phone's stays, the browser's comes in as „Tour 1 (Kopie)“.
+     */
+    @Test fun aRenameOnThePhoneWhileABrowserEditWaitsStaysAndTheBrowsersEditComesAsACopy() =
+        day(0L, Step(Op.PHONE_EDIT), Step(Op.PHONE_SYNC), Step(Op.BROWSER_SYNC), Step(Op.BROWSER_EDIT), Step(Op.BROWSER_SYNC),
+            Step(Op.PHONE_SYNC_TOUR_STARTS), Step(Op.PHONE_RENAME))
+            .also { assertEquals(listOf("Tour 1 (Kopie)", "Tour 4"), p.db.listTours().filter { RouteItems.synced(it) && it.deletedMs == null }.map { it.name }.sorted()) }
+
+    /**
      * Was RED (fixed 2026-12-06: the phone's change stays and goes back to the browser) – bug A's last form (long run 2026-12-06 without MAILBOX_LOST, seeds 48, 52, 92, 273 of 300; seed 48 cut to 7
      * steps): the browser deletes „Tour 1“; the phone pulls the delete while a tour starts (pending); during the tour the
      * user renames the route on the phone to „Tour 3“; after the tour the import bins it – the change made on the phone is in
