@@ -196,6 +196,15 @@ Built in stage 4 (2026-11-17, mehrtage) – details decided while building. Mark
   start and under Zuletzt) stores the whole tour, its line = the stored line with the day's new line spliced in. A
   save that would drop a tour's days (lost day context) saves a copy instead. **[rebuild]** This holds only while the
   day's start and goal stay (MD-3); a changed start or goal → notice + standalone copy, the trip unchanged (MD-4).
+- **A day changed on the phone touches only that day** (owner 2026-12-05 09:42–09:45, captain's format 10:12, branch
+  `feat/day-keys`): Save turns only the changed day's two grey ends (the planner's, tag 9) into Übernachtungen – plan
+  points with a night mark at exactly their place; all other ends stay grey (`DayFollow.pinIfChanged`, only when the day's
+  key changed – an Undo back leaves them grey). The planner's numbers (plan code tag 11) and overview line (sync item field
+  13) are bound **per day** to `PlanCode.dayKeys` (places only: the day's borders, its points with their detours,
+  activity, level, trails); every other day keeps them, the changed day shows the phone's own numbers locally and never
+  syncs them; the phone routes the whole trip only when no day keeps its numbers. Tag 10 / field 12 (whole-trip key,
+  2026-12-04) are retired. Known and intended: the browser spreads the remaining grey ends itself as ever; when Chriss
+  saves there (a click), they arrive anew on the phone.
 - **[rebuild]** Today the day link of a recording (`tour_plan.day`) drops after any edit and every saved recording of
   the day counts as ridden; after the rebuild the link stays through edits in between and ✓ only on arrival at the
   goal (MD-5, MD-9, MD-10).

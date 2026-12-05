@@ -58,9 +58,10 @@ data class SyncItem(
      */
     val place: String? = null,
     /**
-     * Kind [PLAN] only, field 12: the planner's routed line thinned out ([PlanOverview], Base64url of the field bytes) –
-     * derived, not content: [sameContent] and the merge ignore it; it carries the key of the plan code it belongs to and
-     * a reader drops it when the plan differs. Null = none (an older writer, a plan without a routed line).
+     * Kind [PLAN] only, field 13: the planner's routed line of each day thinned out ([PlanOverview], Base64url of the field
+     * bytes) – derived, not content: [sameContent] and the merge ignore it; each day's piece carries that day's key and a
+     * reader drops the pieces of days that differ. Null = none (an older writer, a plan without a routed line). Field 12 (the
+     * whole trip's line, 2026-12-04) is retired: neither written nor read.
      */
     val overview: String? = null,
 ) {
@@ -95,7 +96,7 @@ data class SyncItem(
         kind == o.kind && deleted == o.deleted && title == o.title && samePlan(plan, o.plan) && name == o.name && track == o.track &&
             pairCode == o.pairCode && role == o.role && (favourite ?: false) == (o.favourite ?: false) && place == o.place
 
-    /** The plan codes without their derived parts (day numbers, tag 10): new numbers alone are no new version. */
+    /** The plan codes without their derived parts (day numbers, tags 10 / 11): new numbers alone are no new version. */
     private fun samePlan(a: String?, b: String?) =
         a == b || a != null && b != null && com.onpath.app.routing.PlanCode.withoutDerived(a) == com.onpath.app.routing.PlanCode.withoutDerived(b)
 
@@ -115,9 +116,10 @@ data class SyncItem(
  * content (docs/design/routing-fingerprint.md "Sync fields"), 9 = favourite (one varint: 1 starred, 0 not; kinds 1 / 2
  * plan and track only, missing = not said – the reader keeps its own star; owner 2026-11-13), 10 = star base (one varint:
  * the mailbox revision whose version this one only re-stars; no content), 11 = kept place (UTF-8, the SearchStore line,
- * ≤ [MAX_PLACE] bytes; kind 5 place only, also on its tombstone – [SyncPlaces]), 12 = overview line ([PlanOverview] bytes,
- * ≤ [PlanOverview.MAX_BYTES]; kind 1 plan only, derived – no content). Unknown tags are skipped
- * (newer apps); one tag never means two things (the reader does not look at the kind).
+ * ≤ [MAX_PLACE] bytes; kind 5 place only, also on its tombstone – [SyncPlaces]), 12 = the whole trip's overview line of
+ * 2026-12-04 (retired 2026-12-05: neither written nor read, skipped like a newer app's field), 13 = overview line per day
+ * ([PlanOverview] bytes, ≤ [PlanOverview.MAX_BYTES]; kind 1 plan only, derived – no content). Unknown tags are skipped
+ * silently (newer apps); one tag never means two things (the reader does not look at the kind).
  *
  * Blob (what the server stores, version 1): version (1), nonce (12), AES-256-GCM(item) with the 16-byte tag. The
  * additional data binds the blob to its place: version byte + mailbox id (16 bytes) + item id (16 bytes), so the
@@ -155,7 +157,11 @@ object SyncFormat {
     private const val TAG_FAVOURITE = 9
     private const val TAG_STAR_BASE = 10
     private const val TAG_PLACE = 11
-    private const val TAG_OVERVIEW = 12
+    /** Field 12 (the whole trip's overview line, 2026-12-04): retired, neither written nor read. */
+    private const val TAG_TRIP_OVERVIEW = 12
+    private const val TAG_OVERVIEW = 13
+    /** The highest field this reader knows; tests read as an older app with a lower one ([decode]). */
+    private const val TAG_LAST = TAG_OVERVIEW
 
     /** A new item id from 16 random bytes. */
     fun newId(random: ByteArray): String { require(random.size >= ID_BYTES); return B64.encode(random.copyOf(ID_BYTES)) }
@@ -200,7 +206,8 @@ object SyncFormat {
         return out.toArray()
     }
 
-    fun decode(bytes: ByteArray): SyncItem? = try {
+    /** The item in [bytes], or null. [knownTags] = the highest field this reader knows (tests: 12 reads as an app before field 13). */
+    fun decode(bytes: ByteArray, knownTags: Int = TAG_LAST): SyncItem? = try {
         val r = In(bytes)
         if (r.byte() != ITEM_VERSION) null else {
             val kind = r.byte()
@@ -216,7 +223,7 @@ object SyncFormat {
                 val len = r.varint()
                 require(len in 0..r.left().toLong())
                 val raw = r.take(len.toInt())
-                when (tag) {
+                when (if (tag > knownTags) -1L else tag) {
                     TAG_TITLE.toLong() -> title = clean(raw.decodeToString(), MAX_TITLE)
                     TAG_PLAN.toLong() -> plan = raw.decodeToString().takeIf { it.isNotEmpty() && it.length <= MAX_PLAN && it.all(B64::isCodeChar) }
                     TAG_NAME.toLong() -> name = clean(raw.decodeToString(), MAX_NAME)
@@ -232,6 +239,7 @@ object SyncFormat {
                     TAG_STAR_BASE.toLong() -> starBase = raw.takeIf { it.isNotEmpty() }?.let { In(it).varint() }?.takeIf { it > 0 }
                     TAG_PLACE.toLong() -> place = SyncPlaces.clean(raw.decodeToString())
                     TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(B64::encode)
+                    TAG_TRIP_OVERVIEW.toLong() -> Unit // retired (2026-12-05): skipped like a newer app's field
                     else -> Unit // a field from a newer app: skip it
                 }
             }

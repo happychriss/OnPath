@@ -392,7 +392,9 @@ open class PlanRecalcState(
         // a loaded route (owner 2026-11-07): its stored line at once while this run routes the legs it could not reuse;
         // replaced by the run's line (said only when the way differs) – never no line while routing
         val standBefore = stand?.let { s ->
-            route = withModelTime(s.preview.route, act, f)
+            // a trip's day: the day's numbers as its day sheet shows them, or none (field S10 2026-12-05, rule 2) – never a time
+            // along the planner's overview line; any other route: its line's model time
+            route = s.preview.day?.let { com.onpath.app.routing.StoredLine.dayShown(s.preview.route, it) } ?: withModelTime(s.preview.route, act, f)
             Problems.trace("routing", "Route #$gen: the stored line shown at once (${s.preview.stale} legs on older routing data, " +
                 "${s.preview.fromLine} from the saved line) – routed again")
             route?.points

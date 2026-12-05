@@ -96,11 +96,11 @@ class SyncLedger private constructor(
      * Saves a plan: a new one under [id] (from [SyncFormat.newId]) or a new version of an existing one. [routing] /
      * [routingData] = this side's routing fingerprint and the plan's routing data dates (fields 7, 8; null = unknown).
      * [favourite] = starred (field 9); null = keep what the item said (a caller without stars – the page's Save – never
-     * takes a star away). [overview] = the planner's overview line (field 12, [PlanOverview.make]); null = none of its own.
-     * The derived parts pass on by themselves (night decision 2026-12-04: the phone never writes them, it passes them on):
-     * a [plan] without day numbers takes the stored version's when its line and days are the same ([PlanCode.carryDerived]),
-     * and with no [overview] the stored version's overview line stays when it still belongs to the plan. Returns the stored
-     * item, or null when [id] is not an item id.
+     * takes a star away). [overview] = the planner's overview line per day (field 13, [PlanOverview.makeDays]); null = none
+     * of its own. The derived parts pass on by themselves, day by day (captain 2026-12-05 „the day is the unit“: the phone
+     * never writes them, it passes them on): a [plan] without day numbers takes the stored version's for each day whose key is
+     * the same ([PlanCode.carryDerived]), and with no [overview] the stored version's pieces of those days stay
+     * ([PlanOverview.pass]) – a changed day loses only its own. Returns the stored item, or null when [id] is not an item id.
      */
     fun save(id: String, plan: String, title: String?, now: Long, device: String,
              routing: String? = null, routingData: String? = null, favourite: Boolean? = null, overview: String? = null): SyncItem? {
@@ -108,7 +108,7 @@ class SyncLedger private constructor(
         val old = entries[id]
         val before = old?.item?.takeIf { it.kind == SyncItem.PLAN && !it.deleted }
         val code = com.onpath.app.routing.PlanCode.carryDerived(plan, before?.plan)
-        val line = overview ?: before?.overview?.takeIf { PlanOverview.read(code, it) != null }
+        val line = overview ?: PlanOverview.pass(code, before?.overview)
         return put(SyncItem(id, stamp(old, now), device, kind = SyncItem.PLAN, title = title, plan = code,
             routing = routing, routingData = routingData, favourite = favourite ?: starOf(old), overview = line), old)
     }

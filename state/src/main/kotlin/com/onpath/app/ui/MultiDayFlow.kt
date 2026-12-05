@@ -226,10 +226,19 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
         }
     }
 
-    /** Saved: the whole tour's points as stored now ([pts]), the day's stretch on the new line ([dayLine]). */
-    fun wholeSaved(pts: List<GeoPoint>, dayLine: List<GeoPoint>, name: String) {
+    /**
+     * Saved: the whole tour's points as stored now ([pts]), the day's stretch on the new line ([dayLine]). [pinned] = the trip
+     * and the day after the day's grey ends turned into Übernachtungen ([DayFollow.pinEnds]): followed from here on, their
+     * marks kept by value (the plan's points there are the day's start and goal) – a second change finds them as plan points.
+     */
+    fun wholeSaved(pts: List<GeoPoint>, dayLine: List<GeoPoint>, name: String, pinned: Pair<SharedPlan, DayPart>? = null) {
         val c = day ?: run { tour = tour?.copy(name = name); save(); return }
-        day = c.copy(wholeOpened = pts, startAt = dayLine.firstOrNull() ?: c.startAt, endAt = dayLine.lastOrNull() ?: c.endAt,
+        val (whole, part) = pinned ?: (c.whole to c.part)
+        if (pinned != null) {
+            val added = listOfNotNull(c.part.startAdded.takeIf { part.startAdded == null }, c.part.endAdded.takeIf { part.endAdded == null })
+            marks = marks + added.associateWith { NightMark.OVERNIGHT }
+        }
+        day = c.copy(whole = whole, part = part, wholeOpened = pts, startAt = dayLine.firstOrNull() ?: c.startAt, endAt = dayLine.lastOrNull() ?: c.endAt,
             tour = c.tour.copy(name = name))
         save()
     }

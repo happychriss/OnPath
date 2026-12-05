@@ -184,7 +184,7 @@ class SyncedRoutingSlice(
                             r.durationS, listOf(r.points.map { TrackPoint.of(it) }), t.waypoints, t.pinned,
                             planRoute.difficultyOf(r, act), anchors = anchors,
                             // a routed line replaces an overview line: its mark and the planner's numbers go with it
-                            days = now.days?.takeIf { it.overviewLine || it.derivedKey != null || it.routePending }?.withoutDerived()))
+                            days = now.days?.takeIf { it.overviewLine || it.dayKeys != null || it.routePending }?.withoutDerived()))
                             .also { if (it) { planRoute.plannedTimes.remove(id); planRoute.storePlanTimes(id, r, act) } }
                     } catch (e: Exception) { Problems.error("db", "A routed route from the browser could not be saved", e); false }
                 }

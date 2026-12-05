@@ -338,7 +338,8 @@ class PlanRouteSlice(
 
     /** Pace or learned factors changed: new times for the plan and the route list (the route itself stays). */
     fun retime() {
-        host.route?.let { host.route = withModelTime(it, activity, planFactors()) }
+        // a trip day's stand-in keeps the day's numbers, or none (field S10 2026-12-05, rule 2) – never a time along its line
+        host.route?.takeUnless { it.dayStandIn }?.let { host.route = withModelTime(it, activity, planFactors()) }
         host.refreshTours()
     }
 
@@ -360,7 +361,7 @@ class PlanRouteSlice(
         if (t.numbersUnknown) return t
         // a trip as the browser worked it out (captain 2026-12-05): its time is the sum of the planner's day times (DayFacts.timeS,
         // stored by PlanContent.numbers) – never a model time over the thinned overview line, until the phone routes it itself
-        if (com.onpath.app.plansync.RouteItems.browserFacts(t) != null) return t
+        if (com.onpath.app.plansync.RouteItems.shownFacts(t) != null) return t
         val a = activityOrNull(t.activity) ?: Activity.HIKE
         val f = planFactors(a)
         val key = f to t.distanceM // an overwritten route has a new distance

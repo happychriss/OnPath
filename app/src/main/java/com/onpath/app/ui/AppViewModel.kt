@@ -769,7 +769,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         private set
 
     /** The last route result applied ([recalc]; routing/PlanResult – the same computation as the web planner's). */
-    private var planResult: com.onpath.app.routing.PlanResult? = null
+    var planResult: com.onpath.app.routing.PlanResult? = null; private set
 
     // Bursts → one action; declared before init {} (ViewModelInitOrderTest).
     /** Map style reload after new map store generations: once per quiet period, never while the user drags. */

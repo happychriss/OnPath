@@ -26,18 +26,25 @@ data class MultiDay(
     /** The planner's open day ends ([SharedPlan.openEnds]), kept as they came; null = none known. */
     val openEnds: List<OpenEnd>? = null,
     /**
-     * The planner's day numbers ([SharedPlan.dayFacts], plan code tag 10) as they came with a synced trip (night decision
-     * 2026-12-04, route-not-ready): derived, never content – valid only while the trip's plan code still has [derivedKey]
-     * (`RouteItems.browserFacts` checks it, so any change of points, days, nights, ends, activity, level or trails drops them by
-     * itself). The phone shows them and never writes its own. Null = none.
+     * The numbers of each day as shown (captain 2026-12-05 „the day is the unit“): the planner's ([SharedPlan.dayFacts], plan
+     * code tag 11) as they came with a synced trip, and for a day changed and routed on this phone its own ([ownDays]) –
+     * derived, never content; entry i is valid only while day i still has the key [dayKeys] i (`RouteItems.browserFacts` /
+     * `RouteItems.shownFacts` check it, so a day whose places, activity, level or trails changed drops its entry by itself).
+     * The phone never writes numbers into the sync. Null = none; a null entry = that day's are not known.
      */
     val facts: List<DayFacts?>? = null,
-    /** The [PlanCode.ContentKey] parts of the plan code [facts] (and the overview line) came with; null = none. */
-    val derivedKey: List<Long>? = null,
+    /** Per day the key ([PlanCode.dayKeys]) its [facts] entry (and its piece of the overview line) belongs to; null = none. */
+    val dayKeys: List<Long>? = null,
     /**
-     * The stored line is the planner's overview line (sync item field 12, [com.onpath.app.sync.PlanOverview]) – a thinned
-     * browser route, never a route this phone worked out: the phone routes only the opened day, numbers along this line are
-     * no route's (its heights are unknown). Set only by the sync's store; a write of a routed line clears it.
+     * The days (0-based) whose [facts] entry is this phone's own – the day was changed and routed here (captain 2026-12-05,
+     * decision 7): shown like any self-routed plan's numbers, never taken as the planner's and never synced.
+     */
+    val ownDays: Set<Int> = emptySet(),
+    /**
+     * The stored line is the planner's overview line (sync item field 13, [com.onpath.app.sync.PlanOverview]) – a thinned
+     * browser route, never a route this phone worked out (but a day changed here, [ownDays], has the phone's route spliced
+     * in): the phone routes only the opened day, numbers along this line are no route's (its heights are unknown). Set only by
+     * the sync's store and by Save over a browser trip; a write of a routed line clears it.
      */
     val overviewLine: Boolean = false,
     /**
@@ -48,8 +55,8 @@ data class MultiDay(
      */
     val routePending: Boolean = false,
 ) {
-    /** These days without the planner's derived data ([facts], [derivedKey], [overviewLine]) and without [routePending]: a routed line's. */
-    fun withoutDerived(): MultiDay = copy(facts = null, derivedKey = null, overviewLine = false, routePending = false)
+    /** These days without the planner's derived data ([facts], [dayKeys], [ownDays], [overviewLine]) and without [routePending]: a routed line's. */
+    fun withoutDerived(): MultiDay = copy(facts = null, dayKeys = null, ownDays = emptySet(), overviewLine = false, routePending = false)
 
     /** [plan] with these days (the points, pins and names are the plan's). */
     fun into(plan: SharedPlan): SharedPlan = plan.copy(days = days, limits = limits,
@@ -78,15 +85,17 @@ data class MultiDay(
             })
         }
         // the planner's derived data (route-not-ready): only together with the key they belong to
-        if (derivedKey != null) {
-            put("derivedKey", JSONArray().apply { derivedKey.forEach { put(it) } })
+        if (dayKeys != null) {
+            put("dayKeys", JSONArray().apply { dayKeys.forEach { put(it) } })
+            if (ownDays.isNotEmpty()) put("ownDays", JSONArray().apply { ownDays.sorted().forEach { put(it) } })
             facts?.let { fs ->
                 put("facts", JSONArray().apply {
                     fs.forEach { f -> put(f?.let { JSONObject().put("m", it.distanceM).put("up", it.ascentM).put("down", it.descentM).put("s", it.timeS) } ?: JSONObject.NULL) }
                 })
             }
-            if (overviewLine) put("overviewLine", true)
         }
+        // the line is the planner's overview line: kept with or without numbers (a test-build row of 2026-12-04 has none, [derived])
+        if (overviewLine) put("overviewLine", true)
         if (routePending) put("routePending", true)
     }.toString()
 
@@ -103,19 +112,29 @@ data class MultiDay(
             }
         }
 
-        /** The stored planner's day numbers and their key; unreadable (reported) = none – the days stay, the trip is routed as before. */
-        private fun derived(o: JSONObject): Triple<List<DayFacts?>?, List<Long>?, Boolean> {
-            val k = o.optJSONArray("derivedKey") ?: return Triple(null, null, false)
+        /** What [derived] reads: the numbers, their day keys, the own days, the overview mark. */
+        private data class Derived(val facts: List<DayFacts?>? = null, val keys: List<Long>? = null, val own: Set<Int> = emptySet(), val overview: Boolean = false)
+
+        /**
+         * The stored day numbers and their day keys; unreadable (reported) = none – the days stay, the trip is routed as before.
+         * The overview mark is read on its own: a trip stored with the whole trip's key of 2026-12-04 ("derivedKey", no day keys –
+         * "MV-MT" on the S10, captain's review 2026-12-05) has no numbers, but its line IS the planner's thinned overview line –
+         * an overview line whose numbers are missing (RouteItems.browserFacts null): never numbers along it, never a routed line.
+         */
+        private fun derived(o: JSONObject): Derived {
+            val overview = o.optBoolean("overviewLine", false)
+            val k = o.optJSONArray("dayKeys") ?: return Derived(overview = overview)
             return try {
-                val key = (0 until k.length()).map { k.getLong(it) }
+                val keys = (0 until k.length()).map { k.getLong(it) }
+                val own = o.optJSONArray("ownDays")?.let { a -> (0 until a.length()).map { a.getInt(it) }.toSet() }.orEmpty()
                 val facts = o.optJSONArray("facts")?.let { a ->
                     (0 until a.length()).map { i ->
                         if (a.isNull(i)) null else a.getJSONObject(i).let { DayFacts(it.getInt("m"), it.getInt("up"), it.getInt("down"), it.getInt("s")) }
                     }
                 }
-                Triple(facts, key, o.optBoolean("overviewLine", false))
+                Derived(facts, keys, own, overview)
             } catch (e: Exception) {
-                Problems.warn("db", "Stored day numbers of a multi-day route unreadable – the trip goes without them", e); Triple(null, null, false)
+                Problems.warn("db", "Stored day numbers of a multi-day route unreadable – the trip goes without them", e); Derived(overview = overview)
             }
         }
 
@@ -139,8 +158,8 @@ data class MultiDay(
                                 h.optString("link").ifEmpty { null }))
                     }
                 }
-                val (facts, key, overview) = derived(o)
-                MultiDay(days, limits, nights, o.optString("description").ifEmpty { null }, openEnds(o), facts, key, overview,
+                val d = derived(o)
+                MultiDay(days, limits, nights, o.optString("description").ifEmpty { null }, openEnds(o), d.facts, d.keys, d.own, d.overview,
                     o.optBoolean("routePending", false))
             } catch (e: Exception) {
                 Problems.warn("db", "Stored days of a multi-day route unreadable – shown as a normal route", e); null

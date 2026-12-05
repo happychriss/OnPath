@@ -2,6 +2,7 @@
 @file:org.teavm.jso.JSExportClasses(WebStateApi::class)
 package com.onpath.web
 
+import kotlin.math.roundToLong
 import com.onpath.app.data.AnchorsJson
 import com.onpath.app.routing.AnchorSet
 import com.onpath.app.routing.Anchors
@@ -1526,23 +1527,39 @@ external fun planProgress(text: String)
                        routing: String, routingData: String): String =
     WebSync.save(ledger, id, plan, title, now, device, routing, routingData)
 /**
- * What the phone will read of the plan item [id] in [ledger] – the shared readers it runs too (night decision 2026-12-04):
- * `{"facts":[{"m":…,"up":…,"down":…,"s":…}|null,…]|null,"overview":{"segments":[n,…],"tol":30}|null}`. For the tests and
- * the diagnostics.
+ * What the phone will read of the plan item [id] in [ledger] – the shared readers it runs too (captain 2026-12-05 „the day is
+ * the unit“: tag 11 / field 13 by day key): `{"facts":[{"m":…,"up":…,"down":…,"s":…}|null,…]|null,"overview":{"segments":[n,…],
+ * "tol":30,"bytes":…,"days":[[n,…]|null,…],"hash":["…"|null,…],"tips":[[lat,lon,lat,lon],…]}|null,"nights":[i,…],"ends":k}` – per
+ * day its piece's point counts and a short hash of its points (null = no piece for that day), each segment's first and last
+ * point, the plan points with a night mark and the count of open ends (tag 9). For the tests and the diagnostics.
  */
 @JSExport fun syncItemDerived(ledger: String, id: String): String = try {
     val item = com.onpath.app.sync.SyncLedger.read(ledger).get(id)
     val facts = item?.plan?.let { com.onpath.app.routing.PlanCode.decode(it) }?.dayFacts
     val line = com.onpath.app.sync.PlanOverview.read(item?.plan, item?.overview)
+    val days = com.onpath.app.sync.PlanOverview.readDays(item?.plan, item?.overview)?.second
+    val plan = item?.plan?.let { com.onpath.app.routing.PlanCode.decode(it) }
     buildString {
         append("{\"facts\":")
         append(facts?.joinToString(",", "[", "]") { f -> f?.let { "{\"m\":${it.distanceM},\"up\":${it.ascentM},\"down\":${it.descentM},\"s\":${it.timeS}}" } ?: "null" } ?: "null")
         append(",\"overview\":")
-        append(line?.let { l -> "{\"segments\":" + l.segments.joinToString(",", "[", "]") { it.size.toString() } + ",\"tol\":${l.toleranceM},\"bytes\":${item?.overview?.length ?: 0}}" } ?: "null")
+        append(line?.let { l -> "{\"segments\":" + l.segments.joinToString(",", "[", "]") { it.size.toString() } + ",\"tol\":${l.toleranceM},\"bytes\":${item?.overview?.length ?: 0}" +
+            ",\"days\":" + days.orEmpty().joinToString(",", "[", "]") { d -> d?.joinToString(",", "[", "]") { it.size.toString() } ?: "null" } +
+            ",\"hash\":" + days.orEmpty().joinToString(",", "[", "]") { d -> d?.let { "\"" + pieceHash(it) + "\"" } ?: "null" } +
+            ",\"tips\":" + l.segments.joinToString(",", "[", "]") { s -> listOf(s.first(), s.last()).joinToString(",", "[", "]") { "${it.lat},${it.lon}" } } + "}" } ?: "null")
+        append(",\"nights\":"); append(plan?.nights?.keys?.sorted()?.joinToString(",", "[", "]") ?: "[]")
+        append(",\"ends\":"); append(plan?.openEnds?.size ?: 0)
         append('}')
     }
 } catch (e: Exception) {
     com.onpath.app.debug.Problems.warn("sync", "Reading a plan item's derived parts failed", e); "{\"facts\":null,\"overview\":null}"
+}
+/** A short hash of a day's piece (FNV-1a over its points in 1e-5°) – the same piece, the same hash. */
+internal fun pieceHash(segs: List<List<com.onpath.app.routing.GeoPoint>>): String {
+    var h = 0x811c9dc5L
+    fun mix(v: Long) { h = ((h xor (v and 0xffffffffL)) * 0x01000193L) and 0xffffffffL }
+    for (s in segs) { mix(0x7fL); for (g in s) { mix((g.lat * 1e5).roundToLong()); mix((g.lon * 1e5).roundToLong()) } }
+    return h.toString(16)
 }
 /** Save (Speichern) of the page's plan: with this engine's routing fingerprint and rd5 dates (fields 7 / 8, §5.2). */
 @JSExport fun syncSaveRouted(ledger: String, id: String, plan: String, title: String, now: Double, device: String): String =

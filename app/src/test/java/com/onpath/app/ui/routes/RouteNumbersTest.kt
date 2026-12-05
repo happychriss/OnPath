@@ -14,7 +14,7 @@ import org.junit.Test
  * „0 stored“ means „not known“ (captain 2026-12-05): a plan whose numbers are not known yet – a simple plan from the browser
  * not routed, a trip being routed, a browser trip with a day without numbers – goes through My routes' card, the sort and
  * the facts it shows without a single „0 km“ / „0 m“ / „0 min“. Sharing a plan is a GPX file (no numbers in it) or the
- * plan link (the plan code, no totals); the browser gets no numbers from the phone (tag 10 is only the browser's).
+ * plan link (the plan code, no totals); the browser gets no numbers from the phone (tag 11 is only the browser's).
  */
 class RouteNumbersTest {
 
@@ -25,12 +25,12 @@ class RouteNumbersTest {
     private val simple = plan(1, 0.0)
     private val pending = plan(2, 0.0, MultiDay(3, routePending = true))
     private val gap = plan(3, 40_000.0, /* even with a number stored: one day unknown = total unknown */ MultiDay(2, facts = listOf(DayFacts(40_000, 300, 280, 9_000), null),
-        derivedKey = listOf(1L, 2L, 3L, 4L, 5L), overviewLine = true))
+        dayKeys = listOf(1L, 2L), overviewLine = true))
     private val unknown = listOf(simple, pending, gap)
     private val short = plan(4, 2_000.0)
     private val long = plan(5, 90_000.0)
     private val browser = plan(6, 80_000.0, MultiDay(2, facts = listOf(DayFacts(40_000, 300, 280, 9_000),
-        DayFacts(40_000, 200, 220, 8_000)), derivedKey = listOf(1L, 2L, 3L, 4L, 5L), overviewLine = true))
+        DayFacts(40_000, 200, 220, 8_000)), dayKeys = listOf(1L, 2L), overviewLine = true))
 
     private fun zeros(s: String): Boolean = Regex("(^|[^0-9,.])0 (km|m|min)\\b").containsMatchIn(s.replace('\u00A0', ' ').replace('\u202F', ' '))
 

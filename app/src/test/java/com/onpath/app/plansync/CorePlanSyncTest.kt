@@ -84,10 +84,10 @@ class CorePlanSyncTest {
     }
 
     /**
-     * Night decision 2026-12-04 (captain): a trip from the browser with its day numbers (tag 10) and overview line (field 12)
-     * – the phone stores it (the days in the store's JSON form, as the database keeps them), writes its own plan code
-     * again on a rename, and the item it sends still has the same key, the numbers and the line; nothing goes back
-     * without a change of the phone's own.
+     * Captain 2026-12-05 („the day is the unit“): a trip from the browser with its day numbers (tag 11) and overview line
+     * (field 13) – the phone stores it (the days in the store's JSON form, as the database keeps them), writes its own plan code
+     * again on a rename, and the item it sends still has the same day keys, the numbers and the line; nothing goes back
+     * without a change of the phone's own; a changed day loses only its own numbers and piece.
      */
     @Test fun aTripsDayNumbersAndOverviewLinePassThroughThePhoneUnchanged() {
         val d = GeoPoint(46.72, 11.20)
@@ -96,14 +96,15 @@ class CorePlanSyncTest {
             openEnds = listOf(com.onpath.app.routing.OpenEnd(0, 46.678, 11.143)), trails = 1,
             dayFacts = listOf(com.onpath.app.routing.DayFacts(5_000, 120, 80, 1_500), null, com.onpath.app.routing.DayFacts(4_200, 40, 90, 1_100)))
         val code = PlanCode.encode(trip)
-        val line = com.onpath.app.sync.PlanOverview.make(code, listOf(listOf(a, b, c), listOf(c, d)))!!
+        val e = GeoPoint(46.678, 11.143)
+        val line = com.onpath.app.sync.PlanOverview.makeDays(code, listOf(listOf(listOf(a, e)), listOf(listOf(e, b, c)), listOf(listOf(c, d))))!!
         browser.save(id(7), code, "MV", clock, web, overview = line)
         browserSync()
         phoneSync()
         val t = store.byName("MV")
         // the store's database form of the days (MultiDay JSON) – the phone writes its code from what it keeps
         val kept = t.copy(days = com.onpath.app.data.MultiDay.fromJson(t.days!!.toJson()))
-        assertEquals("the phone's own code has the planner's key", PlanCode.contentKey(code), PlanCode.contentKey(RouteItems.planOf(kept)!!))
+        assertEquals("the phone's own code has the planner's day keys", PlanCode.dayKeys(code), PlanCode.dayKeys(RouteItems.planOf(kept)!!))
         assertTrue("no echo of an unchanged trip", RouteItems.samePlan(code, RouteItems.planOf(kept)))
         val since = browser.since
         browserSync()
@@ -113,21 +114,27 @@ class CorePlanSyncTest {
         store.update(t) { it.copy(name = "MV-MT") }
         phoneSync(); browserSync()
         val back = browserPlan("MV-MT")
-        assertEquals(PlanCode.contentKey(code), PlanCode.contentKey(back.plan!!))
+        assertEquals(PlanCode.dayKeys(code), PlanCode.dayKeys(back.plan!!))
         assertEquals(trip.dayFacts, PlanCode.decode(back.plan!!)!!.dayFacts)
         assertEquals(line, back.overview)
         assertNotNull(com.onpath.app.sync.PlanOverview.read(back.plan, back.overview))
-        // a moved point on the phone: both are gone (rule 2), the trip itself goes up
+        // the last point moved on the phone: day 3 loses its numbers and its piece (rule 2), the others keep theirs
         store.update(store.byName("MV-MT")) { it.copy(waypoints = it.waypoints.take(3) + GpxWaypoint(46.73, 11.21, null)) }
         phoneSync(); browserSync()
         val moved = browserPlan("MV-MT")
-        assertNull(PlanCode.decode(moved.plan!!)!!.dayFacts)
-        assertNull(moved.overview)
+        assertEquals(listOf(trip.dayFacts!![0], null, null), PlanCode.decode(moved.plan!!)!!.dayFacts)
+        assertEquals(listOf(true, true, false), com.onpath.app.sync.PlanOverview.readDays(moved.plan, moved.overview)!!.second.map { it != null })
+        // the activity changed too: no day is the same – nothing passes on
+        store.update(store.byName("MV-MT")) { it.copy(activity = Activity.HIKE.name) }
+        phoneSync(); browserSync()
+        val other = browserPlan("MV-MT")
+        assertNull(PlanCode.decode(other.plan!!)!!.dayFacts)
+        assertNull(other.overview)
     }
 
     /**
      * Night decision 2026-12-04 (phone reader): a trip that came without the planner's numbers (an older planner, routed as
-     * before) and is later worked out in the browser – a new version with only tag 10 and field 12 new – gets them on the phone:
+     * before) and is later worked out in the browser – a new version with only tag 11 and field 13 new – gets them on the phone:
      * the overview line as its line, marked, the numbers; no "Changed" tag, nothing to route, nothing sent back.
      */
     @Test fun aTripWorkedOutLaterInTheBrowserGetsItsNumbersAndOverviewLineQuietly() {
@@ -143,7 +150,8 @@ class CorePlanSyncTest {
         // the browser works it out: the same plan with its day numbers and overview line
         val facts = listOf(com.onpath.app.routing.DayFacts(2_400, 90, 20, 2_000), com.onpath.app.routing.DayFacts(4_100, 130, 160, 3_100))
         val code = PlanCode.encode(bare.copy(dayFacts = facts))
-        val line = com.onpath.app.sync.PlanOverview.make(code, listOf(listOf(a, b, GeoPoint(46.688, 11.15), c, d)))!!
+        val e = GeoPoint(46.688, 11.15)
+        val line = com.onpath.app.sync.PlanOverview.makeDays(code, listOf(listOf(listOf(a, b, e)), listOf(listOf(e, c, d))))!!
         browser.save(id(8), code, "Etsch", clock, web, overview = line)
         browserSync()
         val second = phoneSync()
