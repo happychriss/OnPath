@@ -16,8 +16,8 @@ Handy unterschiedlich?" A concept, no build. Not again: splitting a long leg alo
   (LegFiles.kt) – valid only for exactly its two points, the same routing fingerprint and the same routing data.
 
 ## Where length still hurts
-1. A leg is as long as the user's points are apart, not as long as a day. Moving one point in day 5 routes two legs that
-   may be 300 km each. The whole trip is routed again where one day changed.
+1. A leg is as long as the user's points are apart, not as long as a day. Moving one point off the route in day 5 routes
+   two legs that may be 300 km each (that is right: the router may take another way – owner 09:16).
 2. The phone's opened day is cut at day ends, the browser's legs at the user's points: the phone cannot use anything the
    browser worked out except the numbers, so it routes the day itself (not measured on the S10: a 100 km day).
 3. One overview line for the whole trip has a fixed size, so it gets coarser with length and ends at ~2 800 km.
@@ -32,8 +32,10 @@ Punkte rechnen kann." He is right: **a grey day end never holds the route.** The
 fixed point of the route, a change in day 5 routes day 5") is withdrawn.
 
 1. **A change that does not change the route does not route.** Setting or moving an Übernachtung on the route, changing
-   the number of days: the finished leg is cut at that place instead of routed again (read from the code, not measured:
-   today a new point inside a leg routes both new legs in full).
+   the number of days: the finished leg is cut at that place instead of routed again. **Correction 05.12. 09:27 (captain's
+   error, found through HP):** this is built since 2026-11-19 – `LegSplit` (LegSplit.kt:6–19, app and planner) cuts a leg
+   at a point put in on its line, nothing is routed. Open only: moving an existing Übernachtung along the route (its old
+   legs are known, the whole leg is not) – not read, to prove.
 2. **A change that changes the route routes freely between the user's own points**, as today, with estimate and Cancel.
    Grey ends in between dissolve and spread again.
 3. **The phone gets each day as the browser worked it out and never routes a whole trip.** Step one (built): numbers and
@@ -62,8 +64,8 @@ place of a day end that arrives on the phone always counts; the phone routes to 
 its own line (the 200 m rule above goes when this is built). Not yet ordered as a build.
 
 ## To prove before any decision (HP, measurements only)
-- Time today for setting / moving an Übernachtung on the route in the middle of the 877 km trip (expected: both new legs
-  are routed in full).
+- Moving an existing Übernachtung along the route in the middle of the 877 km trip: is anything routed? (setting a new
+  one is cut by `LegSplit`, nothing routed.)
 - Is a finished leg cut at a point on its line really identical to routing its two halves (via corrections at joins,
   `Planner`)?
 - Size of one day's finished legs (100 km, bike and hike) as sent data; what the sync item carries.
