@@ -279,4 +279,7 @@
     <string name="plan_maps_all_here">All maps for the route are loaded.</string>
     <string name="plan_maps_offline_count">Offline: %1$d of %2$d maps ready, the rest loads once you’re online.</string>
     <string name="plan_start_approx">Approximate start (±%1$d m)</string>
+    <!-- A leg under 20 m without a way (Planner MINI_LEG_M): counted with its metres as a direct line, red to check (Chriss 2026-12-05 21:55 / 21:56, captain's proposal, not released yet). %1$d/%2$d = points, %3$s = metres, %4$s = height difference -->
+    <string name="plan_leg_direct">Point %1$d → %2$d: no way found, %3$s direct line. Please check.</string>
+    <string name="plan_leg_direct_height">Point %1$d → %2$d: no way found, %3$s direct line, %4$s height difference. Please check.</string>
 </resources>

@@ -46,10 +46,15 @@ class AppUpdates(
         if (manual) update = UpdateState.Checking
         scope.launch(Dispatchers.IO) {
             val result = try {
-                val r = com.onpath.app.update.AppUpdater.fetchLatest(com.onpath.app.BuildConfig.UPDATE_REPO)
+                val repo = com.onpath.app.BuildConfig.UPDATE_REPO
+                val internal = prefs.internalUpdates
+                val r = com.onpath.app.update.UpdateChoice.choose(
+                    internal, running(internal),
+                    fetchLatest = { com.onpath.app.update.AppUpdater.fetchLatest(repo) },
+                    fetchList = { com.onpath.app.update.AppUpdater.fetchList(repo) },
+                )
                 prefs.updateCheckMs = now
-                if (r != null && com.onpath.app.update.AppUpdater.isNewer(r.version, com.onpath.app.BuildConfig.VERSION_NAME))
-                    UpdateState.Available(r) else UpdateState.UpToDate
+                if (r != null) UpdateState.Available(r) else UpdateState.UpToDate
             } catch (e: Exception) {
                 // Offline or GitHub unreachable: no user message for the automatic check, only the problem log.
                 Problems.info("update", "Update check failed (offline or GitHub unreachable)", e)
@@ -58,6 +63,18 @@ class AppUpdates(
             withContext(Dispatchers.Main) { update = result }
         }
     }
+
+    /** The running app for [com.onpath.app.update.UpdateChoice]; the install time only matters with internal updates on. */
+    private fun running(internal: Boolean) = com.onpath.app.update.UpdateChoice.Running(
+        versionName = com.onpath.app.BuildConfig.VERSION_NAME,
+        versionCode = com.onpath.app.BuildConfig.VERSION_CODE,
+        installedAtMs = if (!internal) null else try {
+            app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime
+        } catch (e: Exception) {
+            Problems.warn("update", "Install time of the app unknown; no test build offered", e); null
+        },
+        lastInstalledTestTag = prefs.lastInstalledTestTag,
+    )
 
     /** A tour is recording and the user tapped Install: ask first (installing closes OnPath, recording stops). */
     var askUpdateDuringTour by mutableStateOf(false)
@@ -82,6 +99,8 @@ class AppUpdates(
                 }
                 withContext(Dispatchers.Main) {
                     update = UpdateState.Available(rel)
+                    // a test build: remember its tag, so it is never offered again (UpdateChoice rule b)
+                    if (rel.version.startsWith(com.onpath.app.update.UpdateChoice.TEST_PREFIX)) prefs.lastInstalledTestTag = rel.version
                     app.startActivity(com.onpath.app.update.AppUpdater.installIntent(app, apk))
                 }
             } catch (e: Exception) {

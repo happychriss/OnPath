@@ -769,7 +769,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         // the same route redrawn while it draws itself (a marker or gap change in the same moment): let it finish
         if (route == null || route !== revealRoute || reveal == null) {
             stopReveal()
-            drawPlanned(route?.legs?.map { it.points }, route?.legs?.map { it.straight })
+            drawPlanned(route?.legs?.map { it.points }, route?.legs?.map { it.straight || it.direct }) // a direct line (not checked) red dashed like a straight leg
         }
     }
 
@@ -801,7 +801,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     fun revealPlanned(route: PlannedRoute, onDone: () -> Unit) = guarded("route reveal") {
         stopReveal()
         val legs = route.legs.map { it.points }
-        val straight = route.legs.map { it.straight }
+        val straight = route.legs.map { it.straight || it.direct }
         val line = RouteReveal.Line(legs)
         drawPlanned(emptyList(), straight)
         val anim = android.animation.ValueAnimator.ofFloat(0f, 1f).setDuration(RouteReveal.DURATION_MS)

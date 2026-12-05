@@ -74,13 +74,13 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/MapController.kt",
-      "what": "addDirectionArrows / arrowBitmap; app layer order; poiMarker (a stop pinned on a POI: its symbol, blue ring, badge) – deliberately NOT mirrored: the planner draws such a stop as the plain numbered point (owner 2026-11-20: „ein normaler Punkt reicht“, a planner-only look on a big screen); the points' size by zoom (PointMarkSize, owner 2026-11-27 variant 2) → main.ts pinPx · 318272deb/2c5c034fe checked: the phone's day-end symbols + day band on the map removed (the phone guides one day, owner 2026-11-28 MD-1) – app only; the planner keeps its whole-trip Tag-N pills and day highlight · 2026-12-05 planner only (feat/move-night-no-routing, captain stage 1): a blue Übernachtung dragged along its route snaps onto the line and is cut again there, nothing routed (main.ts moveNight → WebDays moveNight → LegSplit.moveCut); a hotel, a plain point, a drop past a neighbour or beside the line is dragged as before – the app drags no points on its map, so nothing to mirror",
+      "what": "addDirectionArrows / arrowBitmap; app layer order; poiMarker (a stop pinned on a POI: its symbol, blue ring, badge) – deliberately NOT mirrored: the planner draws such a stop as the plain numbered point (owner 2026-11-20: „ein normaler Punkt reicht“, a planner-only look on a big screen); the points' size by zoom (PointMarkSize, owner 2026-11-27 variant 2) → main.ts pinPx · 318272deb/2c5c034fe checked: the phone's day-end symbols + day band on the map removed (the phone guides one day, owner 2026-11-28 MD-1) – app only; the planner keeps its whole-trip Tag-N pills and day highlight · 2026-12-05 planner only (feat/move-night-no-routing, captain stage 1): a blue Übernachtung dragged along its route snaps onto the line and is cut again there, nothing routed (main.ts moveNight → WebDays moveNight → LegSplit.moveCut); a hotel, a plain point, a drop past a neighbour or beside the line is dragged as before – the app drags no points on its map, so nothing to mirror · 2026-12-05 checked (feat/mini-leg-says-so, Chriss 21:55): a leg taken as the direct line (PlannedLeg.direct) drawn like a straight one (red dashed) – the planner the same (main.ts routeReveal straight || direct)",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/gpximport.ts",
         "web/app/src/poipin.ts"
       ],
-      "blob": "a8b724ae5a53bf7fe6fb0015db86ce2fe7010a83"
+      "blob": "92ba87bf26968b6eb792412e5c32bfac48f07ddc"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/poi/PinnedPoiKinds.kt",
@@ -237,7 +237,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "c0b1d502c1648ade6503ebba6a99847b5d0c52a9"
+      "blob": "8743f66d6a8ef7979aa1c36a200a67d227ec4346"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -4110,6 +4110,10 @@
     "core/src/main/kotlin/com/onpath/app/cells/WifiRule.kt": {
       "blob": "e1df3f67fc9611b65f12ccd651ddfc4501b3b73e",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/domain/DirectLegs.kt": {
+      "blob": "d7b3579a3013e47eb1b4833027e4e843c1eb46d9",
+      "perf": []
     }
   },
   "refs": {
@@ -4151,7 +4155,8 @@
       "core/src/main/kotlin/com/onpath/app/routing/ProfileData.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/search/AddPreview.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/search/OfflineIndex.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
-      "core/src/main/kotlin/com/onpath/app/search/Place.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
+      "core/src/main/kotlin/com/onpath/app/search/Place.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
+      "core/src/main/kotlin/com/onpath/app/domain/DirectLegs.kt": "engine: the plan JSON's directText is DirectLegs.text (WebApi.planJson) – named in a comment, no copy"
     },
     "web/app/src/engine/worker.ts": {
       "core/src/main/kotlin/com/onpath/app/gpx/GpxParser.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",

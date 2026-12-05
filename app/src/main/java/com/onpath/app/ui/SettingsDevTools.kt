@@ -156,6 +156,9 @@ internal fun DeveloperTools(
                     DayTableLayout.oneRow(), onChange = { DayTableLayout.set(ctx, it) })
                 SwitchRow("Wait box: longer sentence", "Maps along the route: „Die Route hat sich geändert. Dafür fehlen noch Karten.“",
                     com.onpath.app.ui.progress.RouteWhy.long(), onChange = { com.onpath.app.ui.progress.RouteWhy.set(ctx, it) })
+                // the updater also offers test builds (update/UpdateChoice, captain 2026-12-05); off = only released versions
+                SwitchRow(str(Res.string.settings_dev_internal_updates), str(Res.string.settings_dev_internal_updates_sub),
+                    InternalUpdatesSwitch.on(), onChange = { InternalUpdatesSwitch.set(ctx, it) })
                 LanguageRow(language)
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 Text("Map data", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
@@ -182,6 +185,27 @@ internal fun DeveloperTools(
                 }
             }
         }
+    }
+}
+
+/** Developer tools → „Interne Updates“: kept in Prefs.internalUpdates, read by the next update check (ui/AppUpdates). */
+object InternalUpdatesSwitch {
+    private var saved by mutableStateOf<Boolean?>(null)
+
+    /** The switch as kept; off in previews / screenshots or when it cannot be read. */
+    @Composable
+    fun on(): Boolean {
+        if (androidx.compose.ui.platform.LocalInspectionMode.current) return false
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        return saved ?: try { com.onpath.app.data.Prefs(ctx).internalUpdates } catch (e: Exception) {
+            com.onpath.app.debug.Problems.warn("update", "Internal updates switch not read – off", e); false
+        }.also { saved = it }
+    }
+
+    fun set(ctx: android.content.Context, on: Boolean) {
+        saved = on
+        try { com.onpath.app.data.Prefs(ctx).internalUpdates = on }
+        catch (e: Exception) { com.onpath.app.debug.Problems.warn("update", "Internal updates switch not kept", e) }
     }
 }
 

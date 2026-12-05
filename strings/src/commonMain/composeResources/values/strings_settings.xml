@@ -192,4 +192,6 @@
     <string name="settings_privacy_det_shared">A Google Maps short link is only followed to its full address; the Google Maps page itself is not loaded. If the search on the phone finds nothing, the address goes to the Photon search (komoot, Germany), and if that finds no sure place, to your phone’s address service (on most phones Google). From Google, OnPath keeps only the position, name and address of the place – nothing else is stored or shown.</string>
     <string name="settings_privacy_det_link">A place’s website or Wikipedia page. With “Google Maps ↗”, Google learns the place you tapped.</string>
     <string name="settings_privacy_det_diag">The file holds the problem log and the app’s state, including your last position and the current plan. It leaves the phone only when you share it.</string>
+    <string name="settings_dev_internal_updates">Internal updates</string>
+    <string name="settings_dev_internal_updates_sub">Also offer test builds</string>
 </resources>

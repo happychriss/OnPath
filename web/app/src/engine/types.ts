@@ -63,7 +63,10 @@ export interface PlanResult {
   warning: string | null;
   spots: { title: string; detail: string; zoom: number | null; line: [number, number][] }[];
   wayTypes: [string, number][]; surfaces: [string, number][];
-  legs: { straight: boolean; points: [number, number, number | null][] }[];
+  /** [direct] = a leg under 20 m without a way, counted as the direct line (DirectLegs): drawn red dashed, said in [directText]. */
+  legs: { straight: boolean; direct?: boolean; points: [number, number, number | null][] }[];
+  /** The red sentence for a direct leg (the app's DirectLegs.text), or null. */
+  directText?: string | null;
   /** The app's ProfileData (null = not enough elevation: "No elevation data"). */
   profile: { dist: number[]; ele: number[]; steep: number[] } | null;
   /** The plan points after snapping (the app's PlanResult.points, same order as asked); [moved] = some point moved. */
