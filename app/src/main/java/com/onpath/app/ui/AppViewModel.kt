@@ -1023,7 +1023,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         },
         rows = tourRows,
         host = object : com.onpath.app.ui.tour.TourFollowHost {
-            override val route: PlannedRoute? get() = this@AppViewModel.route
+            override val route: PlannedRoute? get() = this@AppViewModel.route; override val routedFor get() = com.onpath.app.ui.plan.RoutedFor.of(route, planRecalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails)
             override val shown: ShownTrack? get() = this@AppViewModel.routesFlow.shown
             override fun placeName(p: GeoPoint): String? = this@AppViewModel.searchFlow.stopName(p)
             override fun newRouteName(prefix: String) = this@AppViewModel.defaultName(prefix)

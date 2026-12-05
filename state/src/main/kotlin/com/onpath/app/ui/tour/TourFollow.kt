@@ -37,6 +37,11 @@ interface FollowPrefs {
 interface TourFollowHost {
     /** The plan's route (the run's result; null = none yet). */
     val route: PlannedRoute?
+    /**
+     * The plan points [route] was worked out for ([com.onpath.app.ui.plan.RoutedFor]); null without a route or while it is another
+     * plan's (the route from before an edit still being calculated). The tour's plan copy takes the route only for exactly them.
+     */
+    val routedFor: List<GeoPoint>?
     /** The track shown on the map (My routes), null = none. */
     val shown: com.onpath.app.ui.ShownTrack?
     /** The place name of a plan point (null = none known). */
@@ -234,7 +239,9 @@ class TourFollow(
     private fun tourPlanNow(act: Activity, level: Int): com.onpath.app.data.TourPlan? {
         val pts = waypoints.toList()
         if (pts.size < 2) return null
-        val r = route
+        // the route only when worked out for exactly these points (random recording days 2026-12-05, seed 22 / 93: a Save while the
+        // edited plan was calculated gave the copy the old route's line and numbers – for good when the tour ended before the route)
+        val r = route?.takeIf { host.routedFor == pts }
         return com.onpath.app.data.TourPlan(name = savedName, activity = act.name, sac = level, waypoints = host.stopsAsSaved(pts),
             pinned = plan.pinnedIndices(), line = (r?.points ?: pts).map { com.onpath.app.gpx.TrackPoint(it.lat, it.lon, it.ele) },
             distanceM = r?.distanceM ?: 0.0, ascentM = r?.ascentM ?: 0.0, descentM = r?.descentM ?: 0.0,

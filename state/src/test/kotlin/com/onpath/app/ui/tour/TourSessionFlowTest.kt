@@ -241,6 +241,7 @@ class TourSessionFlowTest {
 
     private val followHost = object : TourFollowHost {
         override val route: PlannedRoute? get() = routeNow
+        override val routedFor: List<GeoPoint>? get() = routeNow?.let { madeFor[it] } // the points each route of this test was made for
         override val shown: ShownTrack? get() = shownNow
         override fun placeName(p: GeoPoint): String? = names[p]
         override fun newRouteName(prefix: String) = "$prefix 19 Nov"

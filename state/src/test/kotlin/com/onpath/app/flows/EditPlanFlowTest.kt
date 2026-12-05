@@ -262,6 +262,7 @@ class EditPlanFlowTest {
         }
         val followHost = object : TourFollowHost {
             override val route: PlannedRoute? get() = routeNow
+            override val routedFor: List<GeoPoint>? get() = com.onpath.app.ui.plan.RoutedFor.of(routeNow, recalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails) // the app's rule
             override val shown: ShownTrack? get() = null
             override fun placeName(p: GeoPoint): String? = names[p]
             override fun newRouteName(prefix: String) = "$prefix 5 Dec"

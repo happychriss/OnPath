@@ -185,7 +185,7 @@ class RecordingRandomStepsFlowTest {
      * „4 points 13341 m“ after the end and after a kill). Save after an Undo still calculating does the same (seed 93: 12,204 m on points
      * of 22,151 m).
      */
-    @Test fun red_saveWhileTheEditedPlanIsCalculatedGivesTheToursCopyTheOldRoutesNumbers() =
+    @Test fun saveWhileTheEditedPlanIsCalculatedNeverGivesTheToursCopyTheOldRoutesNumbers() =
         day(0L, Step(Op.LOS_GEHTS, 1, 1), Step(Op.EDIT, 0, 9), Step(Op.SAVE, 1, 9))
 
     /** The long run, off in the gate (see the class comment). */
@@ -383,6 +383,7 @@ class RecordingRandomStepsFlowTest {
         }
         val followHost = object : TourFollowHost {
             override val route: PlannedRoute? get() = routeNow
+            override val routedFor: List<GeoPoint>? get() = routedFor() // the app's rule
             override val shown: ShownTrack? get() = shownNow
             override fun placeName(p: GeoPoint): String? = names[p]
             override fun newRouteName(prefix: String) = "$prefix 5 Dec"
