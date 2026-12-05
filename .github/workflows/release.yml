@@ -186,8 +186,7 @@ jobs:
   # The planner goes online with the app (one branch, owner 2026-11-06): the same commit, so phone and browser route and
   # sync alike (tools/ci/release_check.sh). Runs web.yml's checks again and deploys plan.onpath.earth only when they are
   # green; a red planner run leaves the published app release as it is – deploy by hand later (Actions → Web planner →
-  # Run workflow → deploy). Always the test planner: web.yml's workflow_call has no environment input, production is
-  # only a hand dispatch (owner 2026-12-05, web-planner.md §9 "Planner production").
+  # Run workflow → deploy).
   planner:
     needs: publish
     uses: ./.github/workflows/web.yml
