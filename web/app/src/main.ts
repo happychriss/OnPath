@@ -755,11 +755,35 @@ async function followTour(before: LatLon[], meta: Meta[], tour: Tour, after: Lat
 
 /** A multi-day rule's plan (multiday.ts) as one undo step: points, pins, names and the tour. */
 async function applyDayPlan(p: DayPlan) {
-  await queueEdit(async () => {
-    const meta = p.points.map((q, i): Meta => ({ ...(known.get(key(q)) ?? { pinned: false }), pinned: p.pinned.includes(i), name: p.names[String(i)] }));
-    nextTour = p.tour;
-    return { planned: commit(p.points, meta) };
-  });
+  await queueEdit(async () => dayPlanCommit(p));
+}
+
+/** [applyDayPlan]'s commit, inside an edit already queued. */
+function dayPlanCommit(p: DayPlan): { planned: Promise<void> } {
+  const meta = p.points.map((q, i): Meta => ({ ...(known.get(key(q)) ?? { pinned: false }), pinned: p.pinned.includes(i), name: p.names[String(i)] }));
+  nextTour = p.tour;
+  return { planned: commit(p.points, meta) };
+}
+
+/** How near the line a dragged Übernachtung snaps onto it (screen pixels at the drop's zoom). */
+const NIGHT_SNAP_PX = 24;
+
+/**
+ * A blue Übernachtung (plan point [i]) dropped at [to] (captain 2026-12-05, stage 1 – it does not change the route): on
+ * its line between its two neighbours it goes onto the line and its two legs are cut again there, nothing routed
+ * (WebDays moveNight) – one undo step like any drag. null = anything else (past a neighbour, beside the line, a detour
+ * point there …): the caller drags it as before (routed). Hotels and plain points never come here; grey ends neither (R7).
+ */
+async function moveNight(i: number, to: maplibregl.LngLat): Promise<{ planned: Promise<void> } | null> {
+  try {
+    const metres = (NIGHT_SNAP_PX * 40075016.7 * Math.cos((to.lat * Math.PI) / 180)) / (512 * 2 ** map.getZoom());
+    const r = await engine.call('daysRule', 'moveNight', enc(state.points), state.activity, state.sac,
+      state.meta.flatMap((m, k) => (m.pinned ? [k] : [])).join(','), namesText(), tourText(state.tour), i, to.lat, to.lng, String(Math.round(metres)));
+    return r && r !== 'null' ? dayPlanCommit(JSON.parse(r) as DayPlan) : null;
+  } catch (e) {
+    problem('days', 'a night was not moved along its route – dragged as any point', e);
+    return null;
+  }
 }
 
 function setPoints(points: LatLon[], meta?: Meta[]) {
@@ -873,6 +897,8 @@ async function drawPoints() {
         // by value: an edit queued before this drag may have moved the point to another index
         const k = state.points[i] && key(state.points[i]) === was ? i : state.points.findIndex((q) => key(q) === was);
         if (k < 0) return null; // the point went meanwhile (undo, delete) – nothing to move
+        // a blue Übernachtung along its route: cut again, not routed (moveNight); else the plain drag below
+        if (night === 'OVERNIGHT' && multiDay?.nightOf(k) === 'OVERNIGHT') { const moved = await moveNight(k, p); if (moved) return moved; }
         const pts = state.points.slice(), meta = state.meta.slice(), end = pts.length - 1;
         pts[k] = [p.lat, p.lng]; meta[k] = { pinned: false };
         if (loop && k === 0 && key(pts[end]) === was) { pts[end] = [p.lat, p.lng]; meta[end] = { pinned: false }; }
