@@ -304,6 +304,7 @@ export async function statusFor(env, cfg, ids, format, now = Date.now()) {
   let active = false;
   let p = null;
   let why = null;
+  let published = false; // a builder said „ready“ for one of them: the caller starts the pump ([pump] records it)
   for (const id of ids) {
     const r = rows.get(id);
     if (!r) {
@@ -319,6 +320,7 @@ export async function statusFor(env, cfg, ids, format, now = Date.now()) {
       active = true;
       p ??= await plan(env, cfg, now, readStatus);
       const e = p.cells.get(`${format}:${id}`) || { finishAt: now + cfg.avgCellS * 1000 };
+      if (e.step === "upload" && e.progress === 1) published = true;
       // a limit holds a queued cell: said with `wait` (+ retry_at); at "day" / "off" the plan knows no start – no eta_s
       // (an old app reads a missing eta_s as „no time known“; never null: its parser would read 0)
       if (r.job === "queued") why ??= await waitReason(env, cfg, now);
@@ -338,7 +340,8 @@ export async function statusFor(env, cfg, ids, format, now = Date.now()) {
     }
   }
   if (writes.length) await db.batch(writes);
-  return { cells: out, poll_s: active ? 15 : 60 };
+  // not part of the answer (api.js takes it off): the builder published an area the cron pump has not recorded yet
+  return Object.defineProperty({ cells: out, poll_s: active ? 15 : 60 }, "published", { value: published, enumerable: false });
 }
 
 

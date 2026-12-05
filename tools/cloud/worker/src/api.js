@@ -184,7 +184,11 @@ export async function handle(request, env, ctx, fetchImpl = globalFetch) {
       if (cells.some((c) => !c)) throw new HttpError(400, "bad cell id");
       const fmt = url.searchParams.has("format") ? pickFormat(cfg, [Number(url.searchParams.get("format"))]) : pickFormat(cfg);
       if (fmt === null) throw new HttpError(400, "format not served");
-      return json(await statusFor(env, cfg, [...new Set(cells.map((c) => c.id))], fmt));
+      const res = await statusFor(env, cfg, [...new Set(cells.map((c) => c.id))], fmt);
+      // a builder published an area: recorded now, not in the next cron pump (≤ 1 min) – the app's next poll gets the map
+      // (M8 2026-12-05: ready at 203 s, the app saw it at 257 s)
+      if (res.published) ctx?.waitUntil?.(pump(env, cfg, Date.now(), fetchImpl).catch((e) => log({ ev: "pump-error", err: String(e) })));
+      return json(res);
     }
     const m = /^\/v1\/cells\/(\d+)\/(\d+)\/(\d+)\/manifest$/.exec(path);
     if (m && method === "GET") {

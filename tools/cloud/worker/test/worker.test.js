@@ -996,6 +996,56 @@ test("ETA M7 (new country, 4 vCPU): an area that only waited a moment for anothe
   assert.ok(shown >= 0.9 * M7_READY_S && shown <= 1.3 * M7_READY_S, `shown ${shown} s, ready after ${M7_READY_S}`);
 });
 
+// M8 (HP 2026-12-05 20:38, test server, 4 vCPU, 10-573-381; donald's Žabljak the same evening: eta_s at about 20 s for ~93 s): the
+// builder's status said „upload 1“ (published) at 203 s, the area was ready for the app at 257 s – the doorman records a published
+// area only in its next cron pump (≤ 1 min) and the window meanwhile stood at its 20 s floor. A status poll that sees the builder's
+// „ready“ starts the pump itself (as a request with a queued cell does): the app's next poll gets the map.
+test("ETA M8: a status poll that sees a published area records it at once – no wait for the cron pump", async () => {
+  const env = testEnv({ PARALLEL_BUILDS: "1", ETA_SMOOTH_S: "0" });
+  const g = fakeGoogle();
+  const c = ctx();
+  await handle(req("/v1/cells/request", { method: "POST", body: { cells: [MERAN], reason: "point" } }), env, c, g);
+  await c.done();
+  const [exName] = [...g.executions.keys()];
+  const short = gcp.shortName(exName);
+  await publish(env, MERAN);
+  await putStatus(env, MERAN, { state: "ready", version: "2026-10-19", osm_date: "2026-10-19", size: 1000, execution: short });
+  // the app polls (no cron pump in between)
+  const c2 = ctx();
+  let j = await (await handle(req(`/v1/cells/status?ids=${MERAN}`), env, c2, g)).json();
+  assert.equal(j.cells[0].state, "building", "this answer: still building (the pump records it beside it)");
+  await c2.done();
+  // the next poll, 15 s later, without a cron pump
+  j = await (await handle(req(`/v1/cells/status?ids=${MERAN}`), env, ctx(), g)).json();
+  assert.equal(j.cells[0].state, "ready", `the next poll: the map, not „building“ until the cron pump (${JSON.stringify(j.cells[0])})`);
+});
+
+test("pump: three at the same time (two polls and the cron) – one does the work: one build row, one start, one count", async () => {
+  const env = testEnv({ PARALLEL_BUILDS: "1", ETA_SMOOTH_S: "0" });
+  const g = fakeGoogle();
+  const cfg = config(env);
+  const c = ctx();
+  await handle(req("/v1/cells/request", { method: "POST", body: { cells: [MERAN] } }), env, c, g);
+  await c.done();
+  const [exName] = [...g.executions.keys()];
+  await publish(env, MERAN);
+  await putStatus(env, MERAN, { state: "ready", version: "2026-10-19", osm_date: "2026-10-19", size: 1000, execution: gcp.shortName(exName),
+    build_s: 120, new_source: false, download_s: 0, download_mb: 0 });
+  // a second area waits: a start must not happen twice either
+  await requestCells(env, cfg, { cells: [BOZEN] }, Date.now());
+  const runsBefore = g.calls.filter((x) => x.url.endsWith(":run")).length;
+  const now = Date.now();
+  const all = await Promise.all([pump(env, cfg, now, g), pump(env, cfg, now, g), pump(env, cfg, now, g)]);
+  assert.equal(all.filter((r) => r.busy).length, 2, `two of them found the lease taken: ${JSON.stringify(all)}`);
+  const builds = await env.DB.prepare("SELECT COUNT(*) AS n FROM builds WHERE id = ?").bind(MERAN).first();
+  assert.equal(builds.n, 1, "one build row for the published area (the estimate's samples)");
+  assert.equal((await statusFor(env, cfg, [MERAN], 2)).cells[0].state, "ready");
+  const runs = g.calls.filter((x) => x.url.endsWith(":run")).length - runsBefore;
+  assert.ok(runs <= 1, `at most one new start for the waiting area: ${runs}`);
+  const ex = await env.DB.prepare("SELECT COUNT(*) AS n FROM executions WHERE cells LIKE ?").bind(`%${BOZEN}%`).first();
+  assert.ok(ex.n <= 1, `one execution counted for the waiting area: ${ex.n}`);
+});
+
 // ---- extracts in stock (captain 2026-12-05): the doorman's night run of the builder ----
 const NIGHT = Date.UTC(2026, 11, 6, 2, 0); // 02:00 UTC
 const stockRuns = (g) => g.calls.filter((c) => /:run$/.test(c.url) && JSON.parse(c.body).overrides.containerOverrides[0].env.some((e) => e.name === "STOCK"));
