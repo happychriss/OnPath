@@ -45,8 +45,7 @@ sealed interface CellState {
     data object None : CellState
     /** Asked for, no answer from the server yet. */
     data object Requested : CellState
-    /** [wait]/[retryAtMs]: why the server holds it (CellApi.CellStatus.wait) – passed on, not shown yet. */
-    data class Queued(val position: Int?, val etaS: Int?, val wait: String? = null, val retryAtMs: Long? = null) : CellState
+    data class Queued(val position: Int?, val etaS: Int?, val wait: String? = null, val retryAtMs: Long? = null) : CellState // wait: CellApi.CellStatus.wait
     data class Building(val step: String, val progress: Double, val etaS: Int?) : CellState
     /** Ready on the server, waiting for Wi-Fi (or the user's yes to mobile data, [MapCells.approveMobile]). */
     data class WaitingForWifi(val bytes: Long?) : CellState
