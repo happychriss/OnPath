@@ -332,20 +332,14 @@ class Builder:
     def _fresh(self, path):
         """Extract in the bucket, big enough and younger than max_age_days – asked through self.objects (the GCS API
         on Cloud Run: the mount's stat cache may not see another execution's download yet)."""
-        st = self.objects.stat(self._rel(path))
-        if not st or st["size"] < MIN_SOURCE_BYTES:
-            return False
-        try:
-            t = json.loads(self.objects.read(self._rel(self._meta_path(path))) or b"null")
-            t = t.get("downloaded") if isinstance(t, dict) else None
-        except ValueError:
-            t = None  # expected: pinned extracts saved before meta files existed → object time
-        return time.time() - (t or st["mtime"]) < self.max_age_s
+        age = self._age_s(path)
+        return age is not None and age < self.max_age_s
 
-    def _downloaded_at(self, path):
-        """When the extract in the bucket was downloaded (its meta, else the object's time); None = not there."""
+    def _downloaded_at(self, path, min_bytes=0):
+        """When the extract in the bucket was downloaded (its meta, else the object's time); None = not there (or
+        smaller than min_bytes). The one place that reads it: _fresh, _age_s (stock), the recut check."""
         st = self.objects.stat(self._rel(path))
-        if not st:
+        if not st or st["size"] < min_bytes:
             return None
         try:
             t = json.loads(self.objects.read(self._rel(self._meta_path(path))) or b"null")
@@ -716,15 +710,8 @@ class Builder:
 
     def _age_s(self, path):
         """Seconds since the extract in the bucket was downloaded; None = not there (or too small)."""
-        st = self.objects.stat(self._rel(path))
-        if not st or st["size"] < MIN_SOURCE_BYTES:
-            return None
-        try:
-            t = json.loads(self.objects.read(self._rel(self._meta_path(path))) or b"null")
-            t = t.get("downloaded") if isinstance(t, dict) else None
-        except ValueError:
-            t = None  # expected: an extract saved before meta files existed → object time
-        return time.time() - (t or st["mtime"])
+        t = self._downloaded_at(path, MIN_SOURCE_BYTES)
+        return None if t is None else time.time() - t
 
     def stock(self, per_run):
         """One night's share of the stock: the per_run extracts that are missing or older than STOCK_DAYS (25 – a build
