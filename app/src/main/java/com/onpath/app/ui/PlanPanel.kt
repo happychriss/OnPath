@@ -112,7 +112,7 @@ class PlanCallbacks(
     val onPlanAnyway: () -> Unit = {},
     /** "Show" of the unreachable-point line: the map moves to the missing piece. */
     val onShowGap: () -> Unit = {},
-    /** „Erneut versuchen“ of the red line of legs not worked out twice ([PlanUi.retryAsk], NotRoutedRetry.userAsked). */
+    /** „Route erneut berechnen“ of the red line of legs not worked out twice ([PlanUi.retryAsk], NotRoutedRetry.userAsked). */
     val onRetry: () -> Unit = {},
     /** Tap on the amber warning line: the list of spots (or the whole route when there are none). */
     val onWarnings: () -> Unit = {},
@@ -172,7 +172,8 @@ data class PlanUi(
     val gapText: String? = null,
     /**
      * Legs not worked out (an engine failure, never a real „no way“), tried once more by itself and failed again (the shared
-     * NotRoutedRetry, route-not-ready rule 2): the red line of [error] offers „Erneut versuchen“ – as the planner's #notice.
+     * NotRoutedRetry, route-not-ready rule 2): the red line of [error] offers „Route erneut berechnen“ – as the planner's
+     * #notice. The silent try before it is no line at all: [routing] true, [error] null (PlanRecalcSlice.retrying).
      */
     val retryAsk: Boolean = false,
     /** Something to know about the way (RouteWarnings: pushing, steps, steep): one amber line. */
@@ -584,11 +585,12 @@ object PlanFoot {
 @Composable
 private fun ErrorLine(text: String, onShow: (() -> Unit)? = null, retry: (() -> Unit)? = null) {
     val red = OnPathColors.Error
-    // legs not worked out twice: the line with its „Erneut versuchen“ under it, at the end (the planner's #notice button)
+    // legs not worked out twice: the line with a clear filled „Route erneut berechnen“ under it (owner 2026-12-05: „Dazu ein
+    // deutlicher Knopf“) – the theme's filled primary button (ui-style: Buttons), the planner's #notice button
     if (retry != null) return Column(Modifier.fillMaxWidth()) {
         ErrorLine(text, onShow)
-        androidx.compose.material3.TextButton(onClick = retry, modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)) {
-            Text(str(Res.string.common_try_again), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+        androidx.compose.material3.Button(onClick = retry, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).heightIn(min = 48.dp)) {
+            Text(str(Res.string.plan_route_again), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
         }
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 4.dp).clip(MaterialTheme.shapes.small)

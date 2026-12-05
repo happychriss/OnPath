@@ -95,6 +95,7 @@ class GermanScreenshotTest {
     @Test fun planLegNoWay() = shots.planLegNoWay()
     @Test fun planLegNotWorkedOut() = shots.planLegNotWorkedOut()
     @Test fun planLegNotWorkedOutAsk() = shots.planLegNotWorkedOutAsk()
+    @Test fun planLegNotWorkedOutMore() = shots.planLegNotWorkedOutMore()
     @Test fun planWaitPillMap() = shots.planWaitPillMap()
     @Test fun planTourRunning() = shots.planTourRunning()
     @Test fun planRecalculatingBefore() = shots.planRecalculatingBefore()

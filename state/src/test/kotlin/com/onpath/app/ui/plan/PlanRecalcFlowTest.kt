@@ -1285,11 +1285,12 @@ class PlanRecalcFlowTest {
 
     // ---------------- legs not worked out: the shared NotRoutedRetry (route-not-ready rule 2, captain 2026-12-04) ----------------
 
-    private fun notRoutedText() = com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_not_routed)
+    private fun notRoutedText() = com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_not_routed, 1, 2)
 
     /**
      * An engine error on the same leg twice: exactly one run by itself – only once the router is free (rule 1) – then the sheet
-     * asks („Erneut versuchen“) and nothing runs without the user; a press is one more run, failing again the question is back.
+     * asks („Route erneut berechnen“) and nothing runs without the user; a press is one more run, failing again the question
+     * is back. Owner 2026-12-05: during the silent try the sheet shows only „calculating“ ([PlanRecalcSlice.retrying]).
      */
     @Test fun aLegNotWorkedOutIsRoutedOnceMoreByItselfThenOnlyWhenTheUserAsks() {
         plan(a, b); create()
@@ -1297,15 +1298,18 @@ class PlanRecalcFlowTest {
         engine.unexpectedFor = { it.first() == a && run { asked++; true } }
         recalcNow(); finishRun()
         assertEquals(1, asked)
-        assertTrue("the red line names the leg: $errorNow", errorNow.orEmpty().contains(notRoutedText()))
+        assertEquals("the one sentence names the leg", notRoutedText(), errorNow)
         assertFalse("no question yet", recalc.retryAsk)
+        assertTrue("the first failure: only „calculating“ on the sheet", recalc.retrying)
         routerFreeNow = false
         advance(10_000); finishRun()
         assertEquals("not while the router is busy", 1, asked)
+        assertTrue("still „calculating“ while it waits for the router", recalc.retrying)
         routerFreeNow = true
         advance(1_000); finishRun()
         assertEquals("once more by itself", 2, asked)
         assertTrue("failed again: the sheet asks", recalc.retryAsk)
+        assertFalse("the message now, no more „calculating“", recalc.retrying)
         advance(120_000); finishRun()
         assertEquals("no third run without the user", 2, asked)
         ui { recalc.retryAsked() }; finishRun()
@@ -1326,7 +1330,8 @@ class PlanRecalcFlowTest {
         recalcNow(); finishRun()
         advance(120_000); finishRun()
         assertEquals(1, engine.noRouteAsked.size)
-        assertFalse(recalc.retryAsk)
+        assertFalse("„kein Weg“ never offers the button", recalc.retryAsk)
+        assertFalse(recalc.retrying)
     }
 
     @Test fun anotherLegNotWorkedOutStartsAfresh() {
