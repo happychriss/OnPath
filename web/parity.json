@@ -353,11 +353,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/BackupScreens.kt",
-      "what": "RecycleBinScreen / BinCard – the planner's Papierkorb for its drafts: keep line, „Plan · date · km“, „Gelöscht am … · noch N Tage“, Wiederherstellen (no „Jetzt löschen“: its question speaks of the phone) · 2026-11-27 checked: „OnPath-Sicherung gefunden“ restore question is app only (phone backup); the planner's bin unchanged · 79723fce8 checked: restore offer dialog → a row in My routes (RestoreRow) – app only; the planner's bin unchanged",
+      "what": "RecycleBinScreen / BinCard – the planner's Papierkorb for its drafts: keep line, „Plan · date · km“, „Gelöscht am … · noch N Tage“, Wiederherstellen (no „Jetzt löschen“: its question speaks of the phone) · 2026-11-27 checked: „OnPath-Sicherung gefunden“ restore question is app only (phone backup); the planner's bin unchanged · 79723fce8 checked: restore offer dialog → a row in My routes (RestoreRow) – app only; the planner's bin unchanged · 2026-12-05 (feat/day-numbers-phone): BinCard leaves the km out for a plan whose numbers are not known yet (Tour.numbersUnknown, never „0 m“) – app only, the planner's bin unchanged",
       "web": [
         "web/app/src/plans.ts"
       ],
-      "blob": "4f468857dee36f157d06ee7664ea2075406b8851"
+      "blob": "1023124b907f46c31b0782bae4efc508e130dee6"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/cells/PoiDensity.kt",
@@ -454,12 +454,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RouteRowActions.kt",
-      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration) and each action in one place (plans.ts) (found 2026-11-27, was untracked) · 2026-12-05 checked (feat/day-numbers-phone): cardFacts – a trip changed on the phone that waits to be routed (MultiDay.routePending) has no facts on its card – app only, the row facts themselves unchanged · 2026-12-05 later: also no facts for a browser trip with a day without numbers (its total unknown) – app only · 2026-12-05 later 2: no facts for a plan from the browser not routed yet (stored with 0) – app only (the planner routes its plans itself)",
+      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration) and each action in one place (plans.ts) (found 2026-11-27, was untracked) · 2026-12-05 checked (feat/day-numbers-phone): cardFacts – a trip changed on the phone that waits to be routed (MultiDay.routePending) has no facts on its card – app only, the row facts themselves unchanged · 2026-12-05 later: also no facts for a browser trip with a day without numbers (its total unknown) – app only · 2026-12-05 later 2: no facts for a plan from the browser not routed yet (stored with 0) – app only (the planner routes its plans itself) · 2026-12-05 later 3: cardFacts asks Tour.numbersUnknown (derived: routePending / a day without numbers / stored 0 of a plan) – same three cases, app only",
       "web": [
         "web/app/src/planstats.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "7b6c2f997b10e279d786132b358bc2777d8b196f"
+      "blob": "e2f27e8790a473c7f2daa081d371f341a57f2153"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/PointMarkSize.kt",
@@ -495,11 +495,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
-      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of (found 2026-11-27, was untracked) · 2026-11-27 c3fb65034: the day sheet's tiles – with the planner's My routes day sheet (next task)",
+      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of (found 2026-11-27, was untracked) · 2026-11-27 c3fb65034: the day sheet's tiles – with the planner's My routes day sheet (next task) · 2026-12-05 (feat/day-numbers-phone): the preview's facts line is left out for a plan whose numbers are not known yet (Tour.numbersUnknown) – app only, the tile's look unchanged",
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "8d33e5fecfa4e6baf1b117fc1f636f1461b7e2aa"
+      "blob": "04d2c3d0a7e7dd56175cc0f48e790a77eeac0c14"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
