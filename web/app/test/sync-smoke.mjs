@@ -482,10 +482,17 @@ check(!(await titles(A)).includes('Vom Handy'), 'deleted on the phone → gone i
 
 // ---- 8. GPX goes with Save ----
 await newPlan(A); // an empty map: only the track is new
+// told when the sync's count includes the track: the page's own Save listener (main.ts, registered first) has run by then
+await A.evaluate(() => { window.__counted = false; window.__sync.onChange(() => { if (window.__sync.status.pending > 0) window.__counted = true; }); });
 await A.setInputFiles('#gpxFile', path.join(here, 'fixtures/komoot-hike.gpx'));
 await until(A, async () => (await window.__sync.list()).some((p) => p.kind === 'track'), null, { timeout: 120_000 }).catch(() => {});
 check((await A.evaluate(async () => (await window.__sync.list()).filter((p) => p.kind === 'track').map((p) => p.title))).join() === 'Meran 2000 & Ifinger Hütte', 'an imported GPX is kept in the folder as a track');
-check((await saveBtn(A)).unsaved, 'the imported track is unsaved: Save dark');
+// the import ends with the sync's own count (sync.ts saveTrack → refresh → its listeners: main.ts saveEntry) – the track is in
+// the list a moment before that (its ledger is written first). CI 2026-12-05 (7beded8a4) read the button inside that gap; slowed
+// on purpose (syncDevices + 1 s) the button stayed light for 790 ms. So: the sync's change that counts the track, then the button.
+await until(A, () => window.__counted === true, null, { timeout: 30_000 });
+const afterImport = await saveBtn(A);
+check(afterImport.unsaved, `the imported track is unsaved: Save dark (${JSON.stringify({ ...afterImport, pending: await A.evaluate(() => window.__sync.status.pending) })})`);
 await A.click('#closeTrack');
 await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-kind="track"]');
