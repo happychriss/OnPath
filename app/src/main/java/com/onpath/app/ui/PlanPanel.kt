@@ -200,6 +200,12 @@ data class PlanUi(
     val shownSize: PlanSize get() = size
     /** Rolled up to its one row. */
     val collapsed: Boolean get() = shownSize == PlanSize.COLLAPSED
+    /**
+     * Only a routed stretch has numbers (route-not-ready rule 2, captain 2026-12-04): with a leg drawn straight (no way, not
+     * worked out, not routed) the sheet shows no time, km, ↑ or difficulty – nothing, no 0, no number over the straight line;
+     * the red line names the leg. As the planner's summary (main.ts render: `straight`).
+     */
+    val numbers: Boolean get() = route != null && route.legs.none { it.straight }
 }
 
 /**
@@ -334,7 +340,7 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
                     ElevationProfile(route.points, height = PROFILE_HEIGHT, gradient = true,
                         onHighlight = highlight, onRelease = remember(highlight) { { highlight(null) } })
                     // the difficulty sits on the profile's top right (the facts are in the card's top row)
-                    DifficultyBadge(rememberRating(route, ui.activity),
+                    if (ui.numbers) DifficultyBadge(rememberRating(route, ui.activity),
                         Modifier.align(Alignment.TopEnd)
                             .clickable(enabled = !ui.routing, role = Role.Button, onClickLabel = str(Res.string.plan_show_route_details), onClick = cb.onDetails))
                 }
@@ -372,7 +378,7 @@ private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks, calcAsked: NotRouted? = 
     when {
         // an unreachable point and a failed leg are the same kind: one red line (+N more)
         ui.gapText != null -> ErrorLine(if (routeError != null && !PlanGaps.hasMore(ui.gapText)) PlanGaps.withMore(ui.gapText, 1) else ui.gapText,
-            onShow = cb.onShowGap)
+            onShow = cb.onShowGap, retry = if (ui.retryAsk && !ui.routing && routeError != null) cb.onRetry else null)
         routeError != null -> ErrorLine(routeError, retry = if (ui.retryAsk && !ui.routing) cb.onRetry else null)
     }
     ui.warnText?.let { Box(Modifier.calculating(ui.routing)) { WarnLine(it, cb.onWarnings) } }
@@ -451,7 +457,8 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
         ThumbActivityChip(ui.activity, ui.sac, cb.onActivity, words = false)
         Spacer(Modifier.width(8.dp))
         androidx.compose.foundation.layout.FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (route == null) Spacer(Modifier.height(40.dp)) // no title (owner 2026-11-26: „Neuer Plan“ goes)
+            // no title (owner 2026-11-26: „Neuer Plan“ goes); a leg not routed: no numbers either (rule 2, [PlanUi.numbers])
+            if (route == null || !ui.numbers) Spacer(Modifier.height(40.dp))
             // with a route: time · km · ↑ as pieces that wrap between them, never "…" (a tap on the time = Time details)
             else {
                 Text(instrument(Format.duration(route.durationS), MaterialTheme.typography.titleLarge),
@@ -463,7 +470,7 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
                     style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                     softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
             }
-            if (route != null) Text(instrument("↑${Format.meters(route.ascentM)}", MaterialTheme.typography.bodyLarge),
+            if (route != null && ui.numbers) Text(instrument("↑${Format.meters(route.ascentM)}", MaterialTheme.typography.bodyLarge),
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
             // rolled up the warning line is hidden: its ⚠ count stays in the row
