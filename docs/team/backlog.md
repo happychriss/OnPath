@@ -84,6 +84,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **[after 0.18.19] Held background areas: reason on pill + notification** → [detail](items/2026-12-05-held-background-areas-say-why-on-pill-and-notification.md)
 - [ ] **[later] Test runs use the testers' daily limit** → [detail](items/2026-12-05-test-runs-count-against-the-daily-limit.md)
 - [ ] **One number everywhere: day climb + trip time** → [detail](items/2026-12-05-one-number-everywhere-day-climb-and-trip-time.md)
 - [ ] **[later] eta_s trace per poll** → [detail](items/2026-12-05-app-logs-doorman-status-per-poll.md)
