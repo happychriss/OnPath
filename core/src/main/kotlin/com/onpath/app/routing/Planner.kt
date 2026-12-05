@@ -5,8 +5,12 @@ import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.debug.UserText
 
-/** One leg of a planned route; [straight] = routing failed, drawn dashed (R-12/R-13). */
-data class PlannedLeg(val points: List<GeoPoint>, val straight: Boolean)
+/**
+ * One leg of a planned route; [straight] = routing failed, drawn dashed (R-12/R-13). [direct] = a leg under [Planner.MINI_LEG_M]
+ * the router has no way for, counted with its metres as the direct line between its points – not checked: drawn like a straight
+ * leg and said in red ([com.onpath.app.domain.DirectLegs], Chriss 2026-12-05 „nicht heimlich“). Never stored (a route is re-run).
+ */
+data class PlannedLeg(val points: List<GeoPoint>, val straight: Boolean, val direct: Boolean = false)
 
 data class PlannedRoute(
     val legs: List<PlannedLeg>,
