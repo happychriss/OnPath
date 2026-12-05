@@ -67,6 +67,13 @@ data class MapLoadUi(
     val buildingAreas: Int = 0,
     /** The server's time left for the last of [buildingAreas] (seconds); null = not said for each of them – „ein paar Minuten“. */
     val buildEtaS: Int? = null,
+    /**
+     * Why the server holds the areas in its queue (the doorman's `wait`, map-hosting.md §7f): "hour", "day", "off" – of
+     * several the longest hold (off > day > hour); null = no limit holds them. Passed on only: nothing shown yet.
+     */
+    val serverWait: String? = null,
+    /** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */
+    val retryAtMs: Long? = null,
 ) {
     /**
      * FINISHING: everything is downloaded and is joined into the map / written into the routing file. SERVER: online, the
