@@ -54,7 +54,7 @@ abstract class BuildWaitShots(widthPx: Int, density: Int, fontScale: Float) {
     @Test fun mapOneOfFourBuilt() = map(trip.copy(route = false))
     /** A route that needs maps, no day: the flow with the build title. */
     @Test fun routeNoDay() = flow(trip, null)
-    /** A day of a trip: „Tag 1 wird vorbereitet“ keeps its rows, line and the old notes. */
+    /** A day of a trip while the server builds: the build window as everywhere (Chriss 2026-12-05 16:51). */
     @Test fun dayOne() = flow(trip.copy(multiDay = true), 1)
     /** Item a) after: a trip's areas (multiDay) without a followed day – the multi-day sentence is gone. */
     @Test fun multiDayNoDayAfter() = flow(trip.copy(multiDay = true), null)

@@ -23,7 +23,8 @@ import java.util.Locale
 
 /**
  * Review picture (harness only, 2026-12-05): the day's box „Tag 2 wird vorbereitet“ while the server builds ONE area
- * (12 min), as the app shows it – through [OneWait] with a day, not a hand-built window. DE, ≈ 390 dp.
+ * (12 min), as the app shows it – through [OneWait] with a day, not a hand-built window: the build window as everywhere
+ * (Chriss 2026-12-05 16:51). DE, ≈ 390 dp.
  */
 class DayWindowPicturesTest {
     @get:Rule

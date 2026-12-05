@@ -160,8 +160,8 @@ data class MapLoadUi(
 
     /**
      * The server builds at least one area now (queued / building – an area only refreshed is „ready“ and served at once,
-     * never this): the window says so in its own title and one text (Chriss 2026-12-05, picture nachher2). The day flow
-     * keeps its title and [buildNote] ([com.onpath.app.ui.progress.OneWait]).
+     * never this): the window says so in its own title and one text (Chriss 2026-12-05, picture nachher2).
+     * The route flow shows the same window, a day included ([com.onpath.app.ui.progress.OneWait], Chriss 2026-12-05 16:51).
      */
     val newBuild: Boolean get() = buildNote != null
 
