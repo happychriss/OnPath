@@ -34,12 +34,14 @@ import com.onpath.app.ui.progress.WaitWindowView
  * long each step really ran – what the shares learn from when the wait ends ([durations], only a wait without a pause:
  * [learnable]). When everything is there it shows one last picture at 100 %, then null. Pure (time passed in).
  */
-class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS: Int = DEFAULT_BUILD_S) {
+class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val defaultBuildS: Int = DEFAULT_BUILD_S) {
     private val bar = OneBar()
     /** The time left as said: only down, +10 s at first (owner 2026-11-27). */
     private val countdown = com.onpath.app.domain.Countdown()
     private val clock = StepClock()
     private val prep = PrepareProgress(defaultBuildS)
+    /** The server builds an area of this wait: the shares by the build's time, taken once ([StepShares.forBuild]). */
+    private var buildShares: StepShares? = null
     /** Routing data of this wait: its size and whether it was seen loading (gone = there). */
     private var routingBytes = 0L
     private var routingSeen = false
@@ -87,15 +89,25 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
                 secondsLeft = null, late = false, at = null)
         }
         val map = focus.isNotEmpty()
+        fun eta(s: CellState) = (s as? CellState.Queued)?.etaS ?: (s as? CellState.Building)?.etaS
         focus.forEach { c -> (MapLoads.knownBytes(states[c], sizes[c]) ?: known(c))?.let { seen[c] = it } }
         fun size(c: CellId) = seen[c] ?: MapLoads.ESTIMATED_REGION_BYTES
         val sized = focus.all { it in seen }
         val mapBytes = focus.sumOf(::size)
-        // prepare: per region the server's time left (re-anchored with each new estimate), never back
-        val prepFrac = if (!map) 1.0 else focus.map { c ->
+        // the server builds an area (queued / building): the shares by the build's time, once per wait – its estimate against
+        // the bytes still to load and join (field 2026-12-05, Kuusamo: the window opened at 40 % with nothing built)
+        val joinS = (sizes.filterKeys { it !in seen }.values.sum() + mapBytes) / joinBytesPerS
+        if (buildShares == null && map) open.map(::st).filter { it is CellState.Queued || it is CellState.Building }.takeIf { it.isNotEmpty() }
+            ?.let { b -> buildShares = shares.forBuild(b.maxOf { s -> eta(s) ?: defaultBuildS },
+                (mapBytes + routingBytes + besideLeft) / lastRate + joinS) }
+        val use = buildShares ?: shares
+        // prepare: per region the server's time left (re-anchored with each new estimate), never back; while built, the
+        // last area's (the wait's prepare ends with it – areas ready on the server do not fill the build's share)
+        val prepFracs = if (!map) listOf(1.0) else focus.map { c ->
             val s = st(c)
             prep.fraction(c.id, s, now) ?: if (s is CellState.Offline || s is CellState.Failed) 0.0 else 1.0
-        }.average()
+        }
+        val prepFrac = if (buildShares != null) prepFracs.min() else prepFracs.average()
         // download: the real bytes of the map and the routing data
         val mapGot = focus.sumOf { c ->
             when (val s = st(c)) {
@@ -125,10 +137,14 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         val joinFrac = ((mapJoined + rJoined) / allBytes).coerceIn(0.0, 1.0)
         // the steps there are (routing data only: no prepare) with their shares
         val steps = if (map) LoadStep.entries else listOf(LoadStep.DOWNLOAD, LoadStep.JOIN)
-        val sum = steps.sumOf { shares.of(it) }
-        fun share(s: LoadStep) = shares.of(s) / sum
+        val sum = steps.sumOf { use.of(it) }
+        fun share(s: LoadStep) = use.of(s) / sum
         val frac = mapOf(LoadStep.PREPARE to prepFrac, LoadStep.DOWNLOAD to dlFrac, LoadStep.JOIN to joinFrac)
-        val raw = steps.sumOf { share(it) * frac.getValue(it) }
+        // the server has not said yet whether it builds (every open area unanswered): what loads beside (the routing data)
+        // counts only once it has – else a build's bar starts where the learned shares put it (Kuusamo, 40 %)
+        val unanswered = map && buildShares == null && open.isNotEmpty() && open.all { st(it) == CellState.None || st(it) == CellState.Requested }
+        val counted = if (unanswered) frac + mapOf(LoadStep.DOWNLOAD to 0.0, LoadStep.JOIN to 0.0) else frac
+        val raw = steps.sumOf { share(it) * counted.getValue(it) }
         val many = focus.size > 1
         // several areas: the step that really runs (the batch being joined, else a download, else the server prepares) – an
         // area not asked for yet must not hold the window at „wird vorbereitet“ (Chriss 2026-11-29, München → Hilden)
@@ -144,7 +160,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
             LoadStep.DOWNLOAD.takeIf { !unprepared && dlFrac >= DONE })
         // where the running step's part ends – with what later steps already did (routing data loads while the map is prepared)
         val stepEnd = steps.takeWhile { it != step }.sumOf { share(it) } + share(step) +
-            steps.dropWhile { it != step }.drop(1).sumOf { share(it) * frac.getValue(it) }
+            steps.dropWhile { it != step }.drop(1).sumOf { share(it) * counted.getValue(it) }
         // what happens: failed / offline / Wi-Fi first, else the running step
         val openStates = open.map(::st)
         val rp = routing?.phase
@@ -174,7 +190,6 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         clock.at(step, now, running)
         // a number only from facts: every size said, every area's build time said by the server
         // the areas the server still builds: with several, said from the first picture, whatever step runs (owner 2026-12-04)
-        fun eta(s: CellState) = (s as? CellState.Queued)?.etaS ?: (s as? CellState.Building)?.etaS
         val etaAll = busy.filter { it.preparing }.all { eta(it) != null }
         val inBuild = open.filter { st(it).let { s -> s is CellState.Queued || s is CellState.Building } }
         val buildLeftS = if (!etaAll) null else inBuild.mapNotNull { c -> prep.leftS(c.id, st(c), now) }.maxOrNull()
@@ -184,8 +199,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
             step == LoadStep.PREPARE -> etaAll
             else -> true
         }
-        // what comes after the running step: the rest of the bytes, then every batch written into the store
-        val joinS = (sizes.filterKeys { it !in seen }.values.sum() + mapBytes) / joinBytesPerS
+        // what comes after the running step: the rest of the bytes, then every batch written into the store ([joinS])
         val loadS = rate?.takeIf { it > 0 }?.let { (allBytes - mapGot - rGot + besideLeft) / it }
         // the step's own time left: the server's estimate, the bytes at the measured rate, the pieces at their pace
         val stepLeftS: Int? = when (step) {
