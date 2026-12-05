@@ -480,7 +480,7 @@ class EditPlanFlowTest {
                 override fun tourPassed(plan: List<GeoPoint>): Set<Int> = emptySet()
                 override fun followLine(): List<GeoPoint>? = null
                 override fun wayThereFrom(): GeoPoint? = null
-                override fun gpsPoint(): GeoPoint? = null
+                override fun fromMeStart(): com.onpath.app.domain.FromMe.Start? = null // no position in this flow
                 override fun searchMark(): Place? = null
                 override fun takePin(lat: Double, lon: Double): Place? = null
                 override fun isCandidate(poi: com.onpath.app.poi.Poi): Boolean = false
