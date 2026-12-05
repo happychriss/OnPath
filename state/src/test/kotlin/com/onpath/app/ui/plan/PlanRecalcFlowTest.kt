@@ -584,6 +584,30 @@ class PlanRecalcFlowTest {
         assertTrue("the computed route has them", routeNow!!.numbersKnown)
     }
 
+    /**
+     * The same rule when the pace changes while a trip day's stand-in is shown (Settings → Pace → [PlanRouteSlice.retime]): its
+     * numbers stay the day's (or none) – never a time along the stored line; the computed route is timed again as before.
+     */
+    @Test fun aPaceChangeKeepsATripDaysStandInNumbers() {
+        plan(a, b); create()
+        standIn(listOf(a, b), day = StoredLine.Day(StoredLine.DayNumbers(65_500.0, 420.0, 380.0, 15_010.0)))
+        recalcNow()
+        ui { planRoute.retime() }
+        assertEquals("the day's numbers stay", listOf(65_500.0, 420.0, 380.0, 15_000.0),
+            routeNow!!.let { listOf(it.distanceM, it.ascentM, it.descentM, it.durationS) })
+        finishRun()
+        val routed = routeNow!!
+        routeNow = routed.copy(durationS = 1.0)
+        ui { planRoute.retime() }
+        assertTrue("a computed route is timed again", routeNow!!.durationS > 1.0)
+        standIn(listOf(a, b), day = StoredLine.Day(null))
+        recalcNow()
+        val before = routeNow!!
+        ui { planRoute.retime() }
+        assertFalse("still no numbers", routeNow!!.numbersKnown)
+        assertEquals("no time is worked out for it either", before.durationS, routeNow!!.durationS, 0.0)
+    }
+
     @Test fun aLoadedRoutesStoredLineIsShownAtOnceThenReplacedByTheRunsLine() {
         plan(a, b); create()
         standIn(listOf(a, b))

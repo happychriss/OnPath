@@ -53,8 +53,8 @@ object StoredLine {
      */
     fun dayShown(route: PlannedRoute, day: Day): PlannedRoute = day.numbers?.let { n ->
         route.copy(distanceM = n.distanceM, ascentM = n.ascentM, descentM = n.descentM,
-            durationS = com.onpath.app.time.TimeEstimate.round(n.timeS), numbersKnown = true)
-    } ?: route.copy(numbersKnown = false)
+            durationS = com.onpath.app.time.TimeEstimate.round(n.timeS), numbersKnown = true, dayStandIn = true)
+    } ?: route.copy(numbersKnown = false, dayStandIn = true)
 
     /**
      * The stand-in for [via] with [activity] / [sac] (see the object); [line] = the stored line (the activity and T level

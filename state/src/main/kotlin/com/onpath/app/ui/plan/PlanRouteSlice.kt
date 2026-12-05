@@ -338,7 +338,8 @@ class PlanRouteSlice(
 
     /** Pace or learned factors changed: new times for the plan and the route list (the route itself stays). */
     fun retime() {
-        host.route?.let { host.route = withModelTime(it, activity, planFactors()) }
+        // a trip day's stand-in keeps the day's numbers, or none (field S10 2026-12-05, rule 2) – never a time along its line
+        host.route?.takeUnless { it.dayStandIn }?.let { host.route = withModelTime(it, activity, planFactors()) }
         host.refreshTours()
     }
 
