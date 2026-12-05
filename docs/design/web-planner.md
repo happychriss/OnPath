@@ -173,11 +173,13 @@ Steps at the launch (Chriss):
    doorman and bucket must already be live (map-hosting.md).
 2. GitHub (repository level, not the environment): variables `PLANNER_HOST_PRODUCTION` = `plan.onpath.earth`,
    `SYNC_D1_ID_PRODUCTION` = the new database id; secret `ONPATH_MAP_KEY_PRODUCTION` = the newest entry of the
-   environment "production" secret `ONPATH_APP_KEYS` (the key the Play builds carry).
+   environment "production" secret `ONPATH_APP_KEYS` (the key the Play builds carry). In the GitHub environment
+   "production": required reviewer + *Deployment branches: main only* (a dispatch can start from any branch).
 3. Move test first: variable `PLANNER_HOST_TEST` = `plan-test.onpath.earth`, then Run workflow → deploy (test) – the
    custom domain moves with it (DNS for both hosts is the token's; check the old route is gone from the test worker).
 4. Run workflow → deploy + environment `production` → approve. Then check `https://plan.onpath.earth/` and the
-   assetlinks file (App Links, A-016 – the Play signing key's fingerprint in `ASSET_LINKS`).
+   assetlinks file (App Links, A-016 – the Play signing key's fingerprint must be in the `ASSET_LINKS` constant in
+   `web/host/src/index.js`: a code change before the launch, not a variable).
 5. At launch, separately: `INDEXING = "on"` and `SYNC_NEW_PER_IP_DAY` ("decide at launch") in `[env.production.vars]`.
 After that a release still deploys **test**; production stays a hand step until someone changes web.yml on purpose.
 

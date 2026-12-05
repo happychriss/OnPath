@@ -15,6 +15,8 @@ inputs:
   cloudflare-account: { required: false, default: "" }
   host: { required: false, default: "" }
   test-host: { required: false, default: "" } # production only: the test planner's host – must differ from host
+  test-sync-d1: { required: false, default: "" } # production only: the test D1 id – must differ from sync-d1
+  test-map-key: { required: false, default: "" } # production only: the test map key – must differ from map-key
   sync-d1: { required: false, default: "" }
   map-key: { required: false, default: "" }
   access-id: { required: false, default: "" }
@@ -41,10 +43,13 @@ runs:
         REQUESTED: ${{ inputs.requested-environment }}
         HOST: ${{ inputs.host }}
         TEST_HOST: ${{ inputs.test-host }}
+        TEST_SYNC_D1: ${{ inputs.test-sync-d1 }}
+        TEST_MAP_KEY: ${{ inputs.test-map-key }}
         SYNC_D1: ${{ inputs.sync-d1 }}
         MAP_KEY: ${{ inputs.map-key }}
       run: |
-        # every check before the first wrangler call: a missing value never leaves a half deploy
+        # every check before the first wrangler call: a missing value never leaves a half deploy (the map key itself is put
+        # right after the deploy, in the next step)
         case "$ENV_NAME" in
           test) ;;
           production)
@@ -58,8 +63,16 @@ runs:
             if [ -n "$missing" ]; then
               echo "::error::production deploy stopped, nothing deployed – missing:${missing%,} (web-planner.md §9 \"Planner production\")"; exit 1
             fi
-            if [ -z "$TEST_HOST" ] || [ "$HOST" = "$TEST_HOST" ]; then
+            norm() { printf '%s' "$1" | tr 'A-Z' 'a-z' | sed 's#^https\?://##; s#/.*$##; s#\.$##'; }
+            if [ -z "$TEST_HOST" ] || [ "$(norm "$HOST")" = "$(norm "$TEST_HOST")" ]; then
               echo "::error::production deploy stopped – PLANNER_HOST_PRODUCTION ($HOST) is still the test planner's host; move test first (PLANNER_HOST_TEST = plan-test.onpath.earth, deploy test)"; exit 1
+            fi
+            # a typo must never bind the test database or the test key to production
+            if [ -n "$TEST_SYNC_D1" ] && [ "$SYNC_D1" = "$TEST_SYNC_D1" ]; then
+              echo "::error::production deploy stopped – SYNC_D1_ID_PRODUCTION is the test database's id"; exit 1
+            fi
+            if [ -n "$TEST_MAP_KEY" ] && [ "$MAP_KEY" = "$TEST_MAP_KEY" ]; then
+              echo "::error::production deploy stopped – ONPATH_MAP_KEY_PRODUCTION is the test map key"; exit 1
             fi
             ;;
           *) echo "::error::unknown planner environment \"$ENV_NAME\" (test | production)"; exit 1 ;;

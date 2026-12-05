@@ -576,6 +576,8 @@ jobs:
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           host: ${{ vars.PLANNER_HOST_PRODUCTION }}
           test-host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          test-sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
+          test-map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           sync-d1: ${{ vars.SYNC_D1_ID_PRODUCTION }}
           map-key: ${{ secrets.ONPATH_MAP_KEY_PRODUCTION }}
           access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
