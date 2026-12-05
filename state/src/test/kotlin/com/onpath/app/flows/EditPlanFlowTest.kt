@@ -912,4 +912,30 @@ class EditPlanFlowTest {
         assertEquals("saved without routing data: its km stay", t.distanceM, mine.distanceM, 1.0)
         assertEquals("its line", t.points.map { it.lat to it.lon }, mine.line)
     }
+
+    /**
+     * „Los geht's“ while the edited plan is still calculated (captain 2026-12-05): the start stays open during a run (PlanStart.of
+     * asks only route != null) and its NAVIGATE_PLAN follows the plan ([TourFollow.followPlanned], what TourSession.startNavigation
+     * calls). The line the tour then follows must lead to the plan's destination – never the route from before the edit with the new
+     * points as its stops. Class 1: navigation along the old route.
+     */
+    @Test fun tourStartWhileTheEditedPlanIsStillCalculatedFollowsThisPlanNotTheOldRoute() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        phone.lay(five)
+        phone.settle(w, "first plan")
+        val goal = GeoPoint(50.600, 9.380)
+        phone.add.addPlace(Place("goal-f", "Ziel am Hang", "place", goal.lat, goal.lon), AddRole.DESTINATION)
+        var atStart: List<GeoPoint>? = null
+        phone.tap = phone.Tap(phone.asked + 1, before = true) {
+            assertTrue("the new plan is being calculated", phone.planRun.routing)
+            phone.follow.followPlanned()
+            atStart = phone.follow.followLine
+        }
+        phone.untilTapped(w, "start while calculating")
+        assertEquals("the tap came while the router computed", 0, phone.idleTaps)
+        val end = atStart?.lastOrNull()
+        assertTrue("the tour started while calculating follows a line that ends at $end – the old route's destination ⑤, not the " +
+            "plan's destination $goal", end != null && near(end, goal, 30.0))
+    }
 }
