@@ -188,6 +188,14 @@ await page.waitForTimeout(300);
 const off3d = await page.evaluate(() => ({ terrain: window.__map.getTerrain(), pitch: window.__map.getPitch(), max: window.__map.getMaxPitch(),
   note: !document.getElementById('threeDNote').hidden }));
 tcheck(!off3d.terrain && off3d.pitch === 0 && off3d.max === 0 && !off3d.note, `3D off: flat again ${JSON.stringify(off3d)}`);
+// the map has drawn the flat view before the next step (CI 2026-12-05 0e39e6013, ui-smoke:213: #fitRoute never „stable“ in 30 s):
+// leaving 3D under software GL leaves the GPU busy for seconds – no animation frame comes (measured on HP: 0–3 frames per 500 ms
+// for 6 s, no long task on the page; in 3D itself 0 frames in 2 s). Playwright's click needs frames to see a button stable. MapLibre's
+// 'idle' = every tile loaded and drawn, no transition: the map is ready then (polled, not by animation frames).
+const idleAfter3d = await page.evaluate(() => new Promise((res) => { const m = window.__map; const t0 = performance.now();
+  m.once('idle', () => res(Math.round(performance.now() - t0))); m.triggerRepaint(); setTimeout(() => res(-1), 90_000); }));
+console.log(`3D off: the map idle again after ${idleAfter3d} ms`);
+tcheck(idleAfter3d >= 0, `3D off: the map drew the flat view (idle) – it never did in 90 s`);
 tcheck(await page.evaluate(() => window.__fly.status.state) === 'idle' && await page.locator('#flyBar').isHidden(), 'flyover: leaving 3D stops it and hides its buttons');
 if (terrainFails.length) errors.push('terrain view: ' + terrainFails.join('; '));
 // the side panel (owner 2026-11-28, proposal v2): search on top of the panel; the tab „‹“ slides it out, the map shows
