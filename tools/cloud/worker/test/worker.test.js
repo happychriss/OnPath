@@ -971,3 +971,49 @@ test("ETA M1 (Lisbon → Porto, 2 vCPU, 10 slots): 13 areas, 3 wait for a slot �
   const shown = lastMin(j);
   assert.ok(Math.abs(shown - 13) / 13 < 0.2, `the last area: shown ${shown.toFixed(1)} min, needed 13`);
 });
+
+// ---- extracts in stock (captain 2026-12-05): the doorman's night run of the builder ----
+const NIGHT = Date.UTC(2026, 11, 6, 2, 0); // 02:00 UTC
+const stockRuns = (g) => g.calls.filter((c) => /:run$/.test(c.url) && JSON.parse(c.body).overrides.containerOverrides[0].env.some((e) => e.name === "STOCK"));
+
+test("stock: switched off (default) – nothing is started, also at night with nothing to do", async () => {
+  const env = testEnv();
+  const g = fakeGoogle();
+  const r = await pump(env, config(env), NIGHT, g);
+  assert.equal(stockRuns(g).length, 0);
+  assert.equal(r.stock, undefined);
+});
+
+test("stock: on – one run at night (STOCK=1, its count), never a second the same day, never by day or at 21:00 CET", async () => {
+  const env = testEnv({ STOCK_ENABLED: "true", STOCK_PER_RUN: "12" });
+  const cfg = config(env);
+  const g = fakeGoogle();
+  assert.equal(stockRuns(g).length, 0);
+  assert.equal((await pump(env, cfg, Date.UTC(2026, 11, 6, 14, 0), g)).stock, undefined, "by day: no");
+  assert.equal((await pump(env, cfg, Date.UTC(2026, 11, 6, 20, 0), g)).stock, undefined, "Geofabrik's update hour: no");
+  const r = await pump(env, cfg, NIGHT, g);
+  assert.ok(r.stock, JSON.stringify(r));
+  const [run] = stockRuns(g);
+  const e = Object.fromEntries(JSON.parse(run.body).overrides.containerOverrides[0].env.map((x) => [x.name, x.value]));
+  assert.deepEqual([e.STOCK, e.STOCK_PER_RUN, e.CELLS], ["1", "12", ""]);
+  assert.equal((await pump(env, cfg, NIGHT + 60_000, g)).stock, undefined, "one at a time");
+  const ex = g.executions.get(r.stock);
+  ex.completionTime = "now";
+  ex.succeededCount = 1;
+  await pump(env, cfg, NIGHT + 30 * 60_000, g); // records it as done
+  assert.equal((await pump(env, cfg, NIGHT + 31 * 60_000, g)).stock, undefined, "one run a day");
+  assert.equal(stockRuns(g).length, 1);
+  assert.ok((await pump(env, cfg, NIGHT + 86_400_000, g)).stock, "the next night again");
+});
+
+test("stock: never while someone waits for a map – the waiting cell gets the run, the stock waits", async () => {
+  const env = testEnv({ STOCK_ENABLED: "true", PARALLEL_BUILDS: "4", CELLS_PER_EXECUTION: "1" });
+  const cfg = config(env);
+  const g = fakeGoogle();
+  await requestCells(env, cfg, { cells: [MERAN], reason: "point" }, NIGHT);
+  const r = await pump(env, cfg, NIGHT, g);
+  assert.ok(r.started, JSON.stringify(r));
+  assert.equal(stockRuns(g).length, 0, "a queued waiting cell: no stock");
+  assert.equal((await pump(env, cfg, NIGHT + 60_000, g)).stock, undefined, "a waiting cell building: no stock");
+  assert.equal(stockRuns(g).length, 0);
+});

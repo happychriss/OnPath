@@ -490,12 +490,55 @@ export async function pump(env, cfg, now = Date.now(), fetchImpl = globalFetch) 
       stillRunning++;
     }
     if (started.length) return { started: started[0], all: started, running: stillRunning };
+    if (last.idle && stillRunning < slots) {
+      const s = await startStock(env, cfg, now, fetchImpl);
+      if (s.started) return { stock: s.started, running: stillRunning + 1 };
+    }
     return stillRunning && (last.idle || last.reserved) ? { running: stillRunning } : last;
   } finally {
     await db.prepare("DELETE FROM meta WHERE key = 'pump' AND value = ?").bind(token).run();
   }
 }
 
+
+/**
+ * Extracts in stock (captain 2026-12-05): one builder run that refreshes cfg.stockPerRun extracts one after the other
+ * (job_build.py stock, STOCK=1) – only when switched on, in the night hours, while no map anybody waits for is queued or
+ * building, no other stock run is on and fewer than cfg.stockRunsPerDay ran today (UTC), within the cost guard. Its
+ * execution has no cells ("[]"): it takes one slot and counts towards the hourly / daily starts like any run.
+ */
+export async function startStock(env, cfg, now, fetchImpl = globalFetch) {
+  if (!cfg.buildsEnabled || !cfg.stockEnabled) return { off: true };
+  const hour = new Date(now).getUTCHours();
+  if (hour < cfg.stockFromHour || hour >= cfg.stockToHour) return { hours: true };
+  const db = env.DB;
+  const waiting = await db.prepare("SELECT COUNT(*) AS n FROM cells WHERE job IN ('queued', 'building') AND priority <= ?")
+    .bind(WAITING_MAX).first();
+  if (waiting.n > 0) return { waiting: true };
+  const dayStart = Math.floor(now / DAY) * DAY;
+  const s = await db.prepare(`SELECT COALESCE(SUM(CASE WHEN state = 'running' THEN 1 ELSE 0 END), 0) AS running,
+      COALESCE(SUM(CASE WHEN started_at >= ?1 THEN 1 ELSE 0 END), 0) AS today FROM executions WHERE cells = '[]'`).bind(dayStart).first();
+  if (s.running > 0 || s.today >= cfg.stockRunsPerDay) return { done: true };
+  const c = await db.prepare(`SELECT COALESCE(SUM(CASE WHEN started_at > ?1 THEN 1 ELSE 0 END), 0) AS h, COUNT(*) AS d
+      FROM executions WHERE started_at > ?2`).bind(now - 3_600_000, now - DAY).first();
+  if (c.h >= cfg.maxExecPerHour || c.d >= cfg.maxExecPerDay) return { guard: true };
+  const format = cfg.formats[0] ?? 2;
+  let name;
+  try {
+    name = await gcp.runJob(env, cfg, [], format, fetchImpl,
+      [{ name: "STOCK", value: "1" }, { name: "STOCK_PER_RUN", value: String(cfg.stockPerRun) }]);
+  } catch (e) {
+    await db.prepare(`INSERT INTO executions (name, format, cells, started_at, finished_at, state, error)
+        VALUES (?1, ?2, '[]', ?3, ?3, 'start_failed', ?4)`)
+      .bind(`start-failed-${now}-${crypto.randomUUID().slice(0, 8)}`, format, now, String(e).slice(0, 500)).run();
+    log({ ev: "stock-start-failed", err: String(e).slice(0, 300) });
+    return { error: String(e) };
+  }
+  await db.prepare("INSERT INTO executions (name, format, cells, started_at, state, waiting) VALUES (?1, ?2, '[]', ?3, 'running', 0)")
+    .bind(name, format, now).run();
+  log({ ev: "stock-started", name, per_run: cfg.stockPerRun });
+  return { started: name };
+}
 
 /** Cron housekeeping: old rate-limit rows and new-area quota rows. */
 export async function housekeeping(env, now = Date.now()) {

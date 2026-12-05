@@ -939,5 +939,97 @@ class PartialRebuild(unittest.TestCase):
             s.copy("a", "b")
 
 
+class ExtractsInStock(unittest.TestCase):
+    """job_build.Builder.stock – the doorman's night run (captain 2026-12-05): which extracts, the same lock as a build,
+    an abort leaves no half extract. BuilderFlow's set-up and helpers, not its tests."""
+    tearDown = BuilderFlow.tearDown
+    download = BuilderFlow.download
+    builder = BuilderFlow.builder
+    real_sources = BuilderFlow.real_sources
+
+    def setUp(self):
+        BuilderFlow.setUp(self)
+        self.real_sources()  # the Geofabrik index (test subset), no pinned extracts
+        self.env["STOCK_DAYS"] = "25"
+
+    def put(self, b, region_id, age_days):
+        src = b.source_for(next(r for r in b.regions() if r.id == region_id))
+        os.makedirs(os.path.dirname(src["path"]), exist_ok=True)
+        with open(src["path"], "wb") as f:
+            f.write(b"\0" * 1_100_000)
+        with open(b._meta_path(src["path"]), "w") as f:
+            json.dump({"downloaded": int(time.time() - age_days * 86400)}, f)
+        return src
+
+    def test_candidates_are_the_leaves_a_build_picks_europe_first(self):
+        b = self.builder()
+        ids = [r.id for r in b.stock_candidates()]
+        self.assertIn("slovenia", ids)
+        self.assertIn("us/new-york", ids)
+        for never in ("europe", "dach", "alps", "germany", "us", "north-america"):  # containers / collections
+            self.assertNotIn(never, ids)
+        self.assertLess(max(ids.index(i) for i in ids if not i.startswith("us/")), min(ids.index(i) for i in ids if i.startswith("us/")))
+
+    def test_missing_first_then_the_oldest_and_never_more_than_per_run(self):
+        b = self.builder()
+        cands = [r.id for r in b.stock_candidates()]
+        for i, rid in enumerate(cands):  # everything there and fresh …
+            self.put(b, rid, 1)
+        self.put(b, "slovenia", 29)      # … but two old ones and one missing
+        self.put(b, "austria", 40)
+        os.remove(b.source_for(next(r for r in b.regions() if r.id == "us/new-jersey"))["path"])
+        self.downloads.clear()
+        done = b.stock(2)
+        self.assertEqual(done, ["us/new-jersey", "austria"])
+        self.assertEqual(len(self.downloads), 2)
+        self.assertEqual(b.max_age_s, 30 * 86400, "a build's max age is back afterwards")
+
+    def test_a_build_waiting_for_the_same_extract_gets_it_without_a_second_download(self):
+        import threading
+        b = self.builder()
+        cands = [r.id for r in b.stock_candidates()]
+        for rid in cands:
+            if rid != "slovenia":
+                self.put(b, rid, 1)
+        started, go = threading.Event(), threading.Event()
+
+        def slow(url, dest):
+            started.set()
+            go.wait(10)
+            self.download(url, dest)
+        stock = job_build.Builder(self.env, download=slow, sleep=lambda s: None)
+        t = threading.Thread(target=stock.stock, args=(12,))
+        t.start()
+        started.wait(10)
+        # a user's build needs Slovenia now: it waits on the stock run's lock (its sleep lets the download finish)
+        user = job_build.Builder(dict(self.env, CLOUD_RUN_EXECUTION="onpath-cell-test-user1"), download=self.download,
+                                 sleep=lambda s: (go.set(), time.sleep(0.05)))
+        src = user.source_for(next(r for r in user.regions() if r.id == "slovenia"))
+        self.assertEqual(user.ensure_source(src, "10-543-361"), src["path"])
+        t.join(10)
+        self.assertEqual(len(self.downloads), 1, "loaded once, by the stock run")
+        self.assertTrue(user.waited_for_source)
+
+    def test_an_abort_in_the_middle_leaves_no_half_extract_and_the_next_follows(self):
+        b = self.builder()
+        for rid in [r.id for r in b.stock_candidates()]:
+            if rid not in ("slovenia", "austria"):
+                self.put(b, rid, 1)
+
+        def breaks(url, dest):
+            with open(dest, "wb") as f:
+                f.write(b"\0" * 500_000)
+            if "slovenia" in url:
+                raise OSError("connection reset in the middle")
+            self.download(url, dest)
+        b.download = breaks
+        done = b.stock(12)
+        self.assertEqual(done, ["austria"])
+        sl = b.source_for(next(r for r in b.regions() if r.id == "slovenia"))["path"]
+        self.assertFalse(os.path.exists(sl), "no half extract where builds look")
+        self.assertFalse(os.path.exists(sl + ".lock"), "the lock is gone")
+
+
+
 if __name__ == "__main__":
     unittest.main()
