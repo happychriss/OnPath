@@ -11,7 +11,9 @@ Play start on**, which is a concept. Nothing of the second part is ordered yet; 
 | beta (for the owner: production) | the closed group, APK from the GitHub release, on the test map server | Play closed test, on the production map server |
 | public | not yet | Play production track |
 
-The owner decided (18:13): no internal update channel in the app and no switch for it. The dev app is the internal test.
+Internal updates (owner 2026-12-05 22:04–22:09, replaces his 18:13 „no internal update channel, no switch“): the update path
+is „so schön praktisch“ – the developer switch „Interne Updates“ (Settings → About, 7×, Developer tools; default off)
+also offers pre-releases `test-<hash>`; off = exactly the old `/releases/latest` path. The dev app stays the internal test.
 
 ## Today, until the Play start
 
@@ -28,7 +30,7 @@ A bug fix takes the same way, only narrower: a test that shows the bug, the fix,
 **Test builds through the updater** (Developer tools → „Interne Updates“, default off; captain 2026-12-05,
 `app/…/update/UpdateChoice.kt`): with the switch on, the app also offers a `test-<hash>` pre-release.
 - Every pre-release (`test-<hash>`) must carry the line `base: <versionName> (<versionCode>)` in its release text, for
-  example `base: 0.18.19 (77)`. This is mandatory from now on; without it the app does not offer the build.
+  example `base: 0.18.19 (1819)`. This is mandatory from now on; without it the app does not offer the build.
 - The known limit: rule (a) compares times, not commits (published later than the running APK's install time + 2 min).
   A newer build installed by cable can still be offered an older pre-release that was published later. That is
   acceptable for a developer switch.
