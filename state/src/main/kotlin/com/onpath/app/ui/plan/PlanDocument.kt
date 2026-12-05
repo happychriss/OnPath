@@ -153,6 +153,17 @@ class PlanDocument(
     /** Every point reachable by Undo or Redo. */
     fun historyPoints(): Set<GeoPoint> = session.historyPoints()
 
+    private var approxRev by mutableStateOf(0)
+
+    /**
+     * „Als Ziel“ from my position started the plan at [p] from an approximate position of ±[m] (null = an exact one):
+     * the sheet says „Start ungefähr (±… m)“ while [p] is the start ([approxStartM], [PlanSession.approxStart]).
+     */
+    fun approxStart(p: GeoPoint, m: Int?) { session.approxStart = m?.let { p to it }; approxRev++ }
+
+    /** ±m of the plan's approximate start, null = none (the user set / moved the start, another plan) – Compose state. */
+    val approxStartM: Int? get() { approxRev; return session.approxStartM() }
+
     /** The start the one-point rule put in during a tour ([PlanSession.oneLeftStart]); null = none. */
     val oneLeftStart: GeoPoint? get() = session.oneLeftStart
 

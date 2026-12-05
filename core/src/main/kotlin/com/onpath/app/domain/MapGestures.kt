@@ -97,14 +97,19 @@ object MapGestures {
     }
 
     /**
-     * Why „Als Ziel“ (from my position) in the first-point menu is disabled, or null when a usable position exists.
-     * A stale fix (status SEARCHING) is not used: the route would start in the wrong place.
+     * Why „Als Ziel“ (from my position) in the first-point menu is disabled, or null when a usable position exists
+     * ([FromMe.use]: a fresh GPS fix, or a fresh approximate Wi-Fi position – owner 2026-12-04). An old or very coarse
+     * fix is not used: the route would start in the wrong place.
      */
-    fun fromMeBlocked(status: GpsStatus, hasFix: Boolean): String? = when (status) {
+    fun fromMeBlocked(status: GpsStatus, fix: FromMe.Fix?): String? = blockedLine(status, FromMe.use(status, fix) != null)
+
+    /** The same line for the start [FromMe.start] gave (the app: the published fix and the tracker's planApprox). */
+    fun fromMeBlockedAt(status: GpsStatus, start: FromMe.Start?): String? = blockedLine(status, start != null)
+
+    private fun blockedLine(status: GpsStatus, usable: Boolean): String? = when (status) {
         GpsStatus.NO_PERMISSION -> Txt.s(Res.string.plan_no_location_permission)
         GpsStatus.OFF -> Txt.s(Res.string.plan_location_off)
-        GpsStatus.SEARCHING -> Txt.s(Res.string.plan_searching_gps)
-        GpsStatus.WEAK, GpsStatus.GOOD -> if (hasFix) null else Txt.s(Res.string.plan_searching_gps)
+        else -> if (usable) null else Txt.s(Res.string.plan_searching_gps)
     }
 
     /**

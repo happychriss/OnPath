@@ -46,6 +46,7 @@ class GermanScreenshotTest {
     @Test fun planOutAndBack() = shots.planOutAndBack()
     @Test fun planWholeRoute() = shots.planWholeRoute()
     @Test fun planTapHoldHint() = shots.planTapHoldHint()
+    @Test fun planStartApprox() = shots.planStartApprox()
     @Test fun planMapControlTip() = shots.planMapControlTip()
     @Test fun planOfflineReady() = shots.planOfflineReady()
     @Test fun planOfflineLoading() = shots.planOfflineLoading()

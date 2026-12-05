@@ -278,4 +278,5 @@
     <string name="plan_menu_help">Help</string>
     <string name="plan_maps_all_here">All maps for the route are loaded.</string>
     <string name="plan_maps_offline_count">Offline: %1$d of %2$d maps ready, the rest loads once you’re online.</string>
+    <string name="plan_start_approx">Approximate start (±%1$d m)</string>
 </resources>

@@ -42,6 +42,17 @@ class DayPickTest {
         Tour(id, TourKind.RECORDED, "Tour $id", ms, "BIKE_TOURING", 3, 1.0, 0.0, 0.0, 0.0, state, emptyList(), uuid = "r$id",
             deletedMs = deleted, planUuid = uuid, planDay = day, planEnds = ends, planReached = reached)
 
+    /** Captain 2026-12-05: the sheet's facts line says the table's „Gesamt“ – the days' sum, not the stored router length. */
+    @Test fun theFactsLineSaysTheTotalRowsNumbers() {
+        val rows = DayPick.rows(route, days, emptyList())
+        val ui = DayPickUi(route.copy(distanceM = 616_400.0), synthLine, rows, null)
+        val f = DayPick.facts(ui)!!
+        assertEquals(616_000.0, f.first, 0.1) // 120 + 81 + 200 + 215 km, not the stored 616,4
+        assertEquals(1000.0, f.second, 0.1)
+        assertEquals(com.onpath.app.data.Format.distance(f.first), DayPick.table(rows).total.km)
+        assertNull(DayPick.facts(ui.copy(routed = false)))
+    }
+
     @Test fun eachDayCarriesTheNamesAsThePlanHasThemElseNone() {
         val rows = DayPick.rows(route, days, emptyList())
         assertEquals(listOf(1, 2, 3, 4), rows.map { it.n })

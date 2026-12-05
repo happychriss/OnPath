@@ -684,7 +684,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun tourPassed(plan: List<GeoPoint>): Set<Int> = tourEdits.tourPassed(plan)
             override fun followLine(): List<GeoPoint>? = this@AppViewModel.tourFollow.followLine
             override fun wayThereFrom(): GeoPoint? = tourEdits.wayThereFrom()
-            override fun gpsPoint(): GeoPoint? = tracker.location.value?.let { GeoPoint(it.latitude, it.longitude) }
+            override fun fromMeStart(): com.onpath.app.domain.FromMe.Start? = tracker.fromMeStart()
             override fun searchMark(): com.onpath.app.search.Place? = this@AppViewModel.searchFlow.searchMark
             override fun takePin(lat: Double, lon: Double): com.onpath.app.search.Place? = this@AppViewModel.takePin(lat, lon)
             override fun isCandidate(poi: com.onpath.app.poi.Poi): Boolean = this@AppViewModel.searchFlow.isCandidate(poi)

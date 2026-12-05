@@ -32,9 +32,13 @@ object DayTable {
         }
     }
 
-    /** The total row („Gesamt“ is [totalLabel]): km, ↑ m and time of all days. */
+    /**
+     * The total row („Gesamt“ is [totalLabel]): km, ↑ m and time of all days – the length in the app's one format
+     * ([Format.distance], whole km from 100 km on), the same text as the trip's head „Gesamte Reise“ (captain 2026-12-05:
+     * one number for one thing; the day rows keep their one decimal).
+     */
     fun total(days: List<TourDay>): Cells =
-        Cells(km(days.sumOf { it.distanceM }), null, up(days.sumOf { it.ascentM }), time(days.sumOf { it.timeS }))
+        Cells(Format.distance(days.sumOf { it.distanceM }), null, up(days.sumOf { it.ascentM }), time(days.sumOf { it.timeS }))
 
     fun totalLabel(): String = Txt.s(Res.string.days_total)
 

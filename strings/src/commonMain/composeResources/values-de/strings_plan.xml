@@ -277,4 +277,5 @@
     <string name="plan_menu_help">Hilfe</string>
     <string name="plan_maps_all_here">Alle Karten für die Route sind geladen.</string>
     <string name="plan_maps_offline_count">Offline: %1$d von %2$d Karten da, der Rest kommt mit Netz.</string>
+    <string name="plan_start_approx">Start ungefähr (±%1$d m)</string>
 </resources>

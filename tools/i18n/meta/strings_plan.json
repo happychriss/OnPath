@@ -1379,5 +1379,12 @@
     "priority": 2,
     "confidence": "sicher",
     "max": 34
+  },
+  "plan_start_approx": {
+    "area": "Map (Plan)",
+    "context": "Grey line in the plan sheet under the time · km · ↑ row while the plan's start is an approximate (Wi-Fi) position (owner 2026-12-05, German exact; English a proposal: „Approximate start“, captain 2026-12-05). Only above ±50 m. %1$d = the position's accuracy in metres, rounded to 10 m.",
+    "priority": 2,
+    "confidence": "bitte prüfen",
+    "max": 34
   }
 }
