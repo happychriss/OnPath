@@ -41,7 +41,7 @@ zo stays a test machine: `tools/cells/run.sh` (BUILDER_MODE=local) is unchanged.
 | Question | Choice | Why |
 | --- | --- | --- |
 | Region | **europe-west1** (Belgium) | Cloud Run Jobs + Cloud Storage volumes available; Tier-1 prices (europe-west3 Frankfurt is Tier 2, ~20–40 % dearer CPU/RAM); low CO2. Latency is irrelevant for batch builds; bucket and job in the same region = free traffic |
-| Job size | **2 vCPU, 8 GiB, 60 min timeout, 1 retry, 1 task per execution; up to 4 executions at once (§7f)** | A cell peaks at ~2.3 GB RAM, but Cloud Run's disk is memory: Planetiler sources (~1.4 GB) + OSM extract + work folder live in RAM too. 8 GiB needs ≥ 2 vCPU. Settable via repository variables `JOB_CPU`, `JOB_MEMORY`, `JOB_TIMEOUT_S` |
+| Job size | **production: 2 vCPU, 8 GiB, 60 min timeout, 1 retry, 1 task per execution; up to 4 executions at once (§7f). Test server since 2026-12-05 (Chriss, measurements in `kartenbau-messungen.md`): 8 vCPU, 32 GiB (GitHub environment `test` variables), 1 area per execution, up to 30 at once** | A cell peaks at ~2.3 GB RAM, but Cloud Run's disk is memory: Planetiler sources (~1.4 GB) + OSM extract + work folder live in RAM too. 8 GiB needs ≥ 2 vCPU. Settable via variables `JOB_CPU`, `JOB_MEMORY`, `JOB_TIMEOUT_S` (repository or GitHub environment; an environment's value wins). Planetiler's heap stays `JAVA_XMX=2g` (job.yaml) whatever the memory |
 | Planetiler sources (water polygons, Natural Earth, ~1.4 GB) | **in the source bucket, copied in at start** (~15–30 s in-region) | Baking them in would make every image push ~2 GB and pin them to the image; downloading from the internet every run is slow and unfriendly to the hosts. First run: Planetiler downloads them, the builder saves them to the bucket |
 | OSM extracts | **chosen per cell from the Geofabrik index, kept in the source bucket, refreshed by the builder itself** when older than 30 days (§7e) | Any area works; the first cell in a new country waits for one download (minutes). No extra job or schedule. Open sea: answered "No map data exists for this area" by the builder |
 | Bucket access in the job | Cloud Storage **volume mount** at `/src` (gcsfuse) | No gcloud/gsutil in the image (keeps it small); plain file copies |
@@ -399,7 +399,7 @@ Why: with one builder, a waiting user's cell could sit behind background builds 
   that pump starts nothing more; the running builds go on and the next try comes when one of them has ended or after
   2 min, never more often (`meta` rows `start-refused` with Google's words + `start-refused-running`; the slots stay –
   Chriss 2026-12-05, before: one builder for 30 min). A refused start counts towards the hourly limit.
-- **Cost guards** with the parallelism: test 16 executions/hour, 60/day; production 16/80.
+- **Cost guards** with the parallelism: test 80 executions/hour, 160/day (since 2026-12-05; was 16/60); production 16/80.
   Worst case 4 × 2 vCPU × 8 GiB for an hour ≈ 0.8 USD.
 - **Extract lock across executions:** parallel executions run on different machines, each with its own gcsfuse
   mount – O_EXCL there is not atomic across machines (a new file stays local until closed) and the stat cache can
