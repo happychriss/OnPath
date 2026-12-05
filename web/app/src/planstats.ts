@@ -66,7 +66,7 @@ export function durationText(s: number): string | null {
  * 2026-11-13 carry none – then the time is left out rather than a made-up "0 min".
  */
 export function statsText(s: PlanStats): string {
-  const parts = [distance(s.m), `↑ ${Math.trunc(s.up)} m`]; // Format.distance / Format.meters
+  const parts = [distance(s.m), `↑ ${Math.round(s.up)} m`]; // Format.distance / Format.meters
   const time = Number.isFinite(s.s) && s.s! > 0 ? durationText(s.s!) : null;
   if (time) parts.push(time);
   return parts.map((p) => p.replace(/ /g, ' ')).join(' · ');

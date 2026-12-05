@@ -274,11 +274,11 @@
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/data/Format.kt",
-      "what": "Format.number / Format.distance – numbers the page writes itself (leg distances, profile axis): decimal comma in German",
+      "what": "Format.number / Format.distance – numbers the page writes itself (leg distances, profile axis): decimal comma in German · 2026-12-05 (fix/day-climb-one-number): Format.meters and Format.distance from 100 km round (Math.round) instead of cutting off – i18n.ts distance and planstats.ts ↑ m the same",
       "web": [
         "web/app/src/i18n.ts"
       ],
-      "blob": "aa590937851fe361f89c1d15951e621121a1146d"
+      "blob": "233e5d2901d69aaf35820b6b8ca4ed5ca248a577"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RoutesHead.kt",
@@ -907,7 +907,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/data/Format.kt": {
-      "blob": "aa590937851fe361f89c1d15951e621121a1146d",
+      "blob": "233e5d2901d69aaf35820b6b8ca4ed5ca248a577",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/Geo.kt": {
