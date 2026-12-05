@@ -24,6 +24,12 @@ class TripMapsWiringTest {
         assertTrue("both stay asked", load.contains("cells.tourCells = cells.tourCells + day + rest"))
     }
 
+    /** S10 2026-12-04: 675 ms on the main thread in Rd5Parts.forBox ← RoutingTiles.forLine here (CorridorKeysTest). */
+    @Test fun theTripsCorridorWalkRunsOffTheMainThreadDayFirst() {
+        assertTrue(load, load.contains("scope.launch { val keys = com.onpath.app.data.CorridorKeys.offMain(listOf(dayLine, line),"))
+        assertFalse("never walked on the main thread", load.contains("RoutingTiles.forLine("))
+    }
+
     @Test fun theOtherDaysShowNoSignOverTheMap() {
         assertTrue(flow.contains("BackgroundProgress.cellItems(states, cells.tourCells,"))
         assertTrue(flow.contains("BackgroundProgress.fate(states, installed, cells.tourCells)"))
@@ -43,7 +49,7 @@ class TripMapsWiringTest {
     /** Chriss 20:04: the state stands top right where „Offline verfügbar“ stands – only there. */
     @Test fun theLabelStandsWhereOfflineVerfuegbarStands() {
         val screen = File("src/main/java/com/onpath/app/ui/MapScreen.kt").readText()
-        assertTrue(screen.contains("vm.multiDay.tripMaps, { loadTripOnMobile(vm) }, mapBackgroundLabel(vm))"))
+        assertTrue(screen.contains("PlanWait.quiet(vm.multiDay.tripMaps), { loadTripOnMobile(vm) }, PlanWait.quiet(mapBackgroundLabel(vm)))"))
         // computed by the screen's OfflineStateLoop since 2026-12-04 (Plan and Navigate; the trip's line in Plan only)
         assertTrue(File("src/main/java/com/onpath/app/ui/MapBackgroundUi.kt").readText().contains("vm.multiDay.tripMaps = if (nav) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tripMapsUi(vm) }"))
         assertTrue(File("src/main/java/com/onpath/app/ui/MapFooter.kt").readText().contains("if (trip != null) TripMapsLabel(trip, onTripMobile, onOffline) else offline?.let { OfflineStateLabel(it, onOffline) }"))

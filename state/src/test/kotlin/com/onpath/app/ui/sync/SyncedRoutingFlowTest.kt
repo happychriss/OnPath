@@ -216,7 +216,12 @@ class SyncedRoutingFlowTest {
             override fun tourChanged(id: Long) { log += "$where: backup $id" }
             override fun loadRoutingData(points: List<GeoPoint>) { log += "$where: routing data for ${points.size}" }
         }
-        val slice = SyncedRoutingSlice(plan, planRoute, store, host, scope, io)
+        /** The router's gate (rule 1); the engine runs through it only where a test says so ([FakeRoutingEngine.gate]). */
+        var clock = 0L
+        val gate = com.onpath.app.routing.RouterGate { clock }
+        /** "The router is free again" for the routes that gave way: completed by the test. */
+        val routerFree = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val slice = SyncedRoutingSlice(plan, planRoute, store, host, scope, io, gate = gate, routerFree = { routerFree.await() })
 
         /** The plan as the user left it: [pts] linked to saved route [t] (name, id, the points as saved). */
         fun open(t: Tour, pts: List<GeoPoint> = t.waypoints.map { GeoPoint(it.lat, it.lon) }) {
@@ -262,6 +267,78 @@ class SyncedRoutingFlowTest {
     }
 
     /** An activity name this app does not know: the route is routed as a hike, so detour points of another profile do not belong to it (review finding 3). */
+    /**
+     * Rule 1 (S10 field case 0.18.19, docs/team/items/2026-12-04-route-not-ready.md): the user goes first at the router. A
+     * browser plan routed while the user's route has the router gives way at once – no straight line taken for missing data,
+     * nothing stored, no routing data asked for – and is routed when the router is free again.
+     */
+    @Test fun aBrowserPlanGivesWayToTheUsersRouteAndIsRoutedWhenTheRouterIsFreeAgain() {
+        val t = fromBrowser()
+        val app = rig()
+        app.engine.gate = app.gate
+        val userIn = java.util.concurrent.CountDownLatch(1); val userGo = java.util.concurrent.CountDownLatch(1)
+        val user = Thread {
+            app.gate.run(com.onpath.app.routing.RouteLimits(30_000), { true }, {}) { userIn.countDown(); userGo.await(30, java.util.concurrent.TimeUnit.SECONDS) }
+        }.apply { start() }
+        assertTrue(userIn.await(10, java.util.concurrent.TimeUnit.SECONDS))
+        val routed = ArrayList<Long>()
+        app.slice.routeSyncedPlans(listOf(t.id), routed = { routed += it })
+        app.settle()
+        assertTrue(app.calls().toString(), app.said("store.replacePlanned").isEmpty())
+        assertTrue("giving way is no missing data", app.said("routing data for").isEmpty())
+        assertTrue(routed.isEmpty())
+        assertEquals("its points stay", 3, db.loadSegments(t.id).single().size)
+        assertTrue(problems.said("sync", com.onpath.app.debug.Problems.Level.WARN).isEmpty())
+
+        userGo.countDown(); user.join(10_000)
+        app.clock += com.onpath.app.routing.RouterGate.QUIET_MS
+        app.routerFree.complete(Unit)
+        app.settle()
+        assertEquals(listOf(t.id), routed)
+        assertTrue("routed now (${db.loadSegments(t.id).single().size})", db.loadSegments(t.id).single().size > 3)
+        assertTrue("nothing was started, so nothing was lost or counted", problems.said("sync").none { it.contains("gave way") })
+    }
+
+    /**
+     * The user asks for a route while a browser plan's legs are being routed: the next leg gives way (its cancel), the finished
+     * leg stays in the leg cache and is not routed again, and – never a silent endless restart – each time is said with its
+     * count, and so is the route that made it at last.
+     */
+    @Test fun aBrowserPlanCancelledMidRunKeepsItsFinishedLegsAndSaysHowOftenItGaveWay() {
+        val t = fromBrowser()
+        val app = rig()
+        app.engine.gate = app.gate
+        val userIn = java.util.concurrent.CountDownLatch(1); val userGo = java.util.concurrent.CountDownLatch(1)
+        var user: Thread? = null
+        app.onRoute = {
+            if (user == null) {
+                // the first leg is done: now the user asks for a route and has the router
+                user = Thread {
+                    app.gate.run(com.onpath.app.routing.RouteLimits(30_000), { true }, {}) { userIn.countDown(); userGo.await(30, java.util.concurrent.TimeUnit.SECONDS) }
+                }.apply { start() }
+                assertTrue(userIn.await(10, java.util.concurrent.TimeUnit.SECONDS))
+            }
+        }
+        val routed = ArrayList<Long>()
+        app.slice.routeSyncedPlans(listOf(t.id), routed = { routed += it })
+        app.settle()
+        assertTrue(app.said("store.replacePlanned").isEmpty())
+        assertTrue("giving way is no missing data", app.said("routing data for").isEmpty())
+        assertEquals(listOf("Route \"Alm\" from the browser gave way to a user route (1×) – routed on when the router is free"),
+            problems.said("sync").filter { it.contains("gave way") })
+        assertTrue(problems.said("sync", com.onpath.app.debug.Problems.Level.WARN).isEmpty())
+        val firstLeg = app.engine.calls.count { it.waypoints == listOf(a, b) }
+        assertEquals("the first leg was routed once", 1, firstLeg)
+
+        userGo.countDown(); user!!.join(10_000)
+        app.clock += com.onpath.app.routing.RouterGate.QUIET_MS
+        app.routerFree.complete(Unit)
+        app.settle()
+        assertEquals(listOf(t.id), routed)
+        assertEquals("the finished leg came from the leg cache", 1, app.engine.calls.count { it.waypoints == listOf(a, b) })
+        assertTrue(problems.said("sync").contains("Route \"Alm\" from the browser routed after giving way 1×"))
+    }
+
     @Test fun aPlanOfAnUnknownActivityIsRoutedAndStoredWithoutItsDetourPoints() {
         val mid = GeoPoint((a.lat + b.lat) / 2, (a.lon + b.lon) / 2)
         val t = fromBrowser("Alm", activity = "SKI_TOURING", anchors = mapOf(1 to com.onpath.app.routing.Anchors(before = listOf(mid))))
@@ -343,6 +420,105 @@ class SyncedRoutingFlowTest {
         assertEquals(listOf("io: store.getTour ${gone.id}", "io: store.getTour ${ride.id}", "io: store.getTour ${one.id}", "io: store.getTour 999", "main: refreshTours"), app.calls())
         assertEquals("the stored rows stay as they were", 1, db.loadSegments(one.id).single().size)
         assertTrue(app.said("backup").isEmpty())
+    }
+
+    /** A 3-day trip of [a], [b], [c] as the pass stores it when the browser sent its day numbers and overview line (night decision 2026-12-04). */
+    private fun workedOutTrip(name: String = "Drei Tage"): Tour {
+        val trip = com.onpath.app.routing.SharedPlan(listOf(a, b, c), Activity.HIKE, 2, days = 2,
+            openEnds = listOf(com.onpath.app.routing.OpenEnd(0, 46.69, 11.13)),
+            dayFacts = listOf(com.onpath.app.routing.DayFacts(3_100, 120, 40, 3_600), com.onpath.app.routing.DayFacts(2_400, 80, 60, 2_700)))
+        val code = com.onpath.app.routing.PlanCode.encode(trip)
+        val overview = com.onpath.app.sync.PlanOverview.make(code, listOf(listOf(a, GeoPoint(46.69, 11.145), b, GeoPoint(46.704, 11.095), c)))
+        val p = com.onpath.app.plansync.RouteItems.planContent(com.onpath.app.sync.SyncItem("i", 1L, "web", kind = com.onpath.app.sync.SyncItem.PLAN, plan = code, overview = overview))!!
+        val id = db.insertTour(TourKind.PLANNED, name, p.activity.name, p.sac, p.line.map { s -> s.map { TrackPoint(it.lat, it.lon, null) } },
+            p.stops, uuid = "uuid-$name", days = p.multiDay, // the numbers as DbTourStore stores them: the planner's sums
+            distance = p.numbers[0], ascent = p.numbers[1], descent = p.numbers[2], duration = p.numbers[3])
+        return db.getTour(id)!!
+    }
+
+    /**
+     * Captain 2026-12-05: a trip the browser worked out shows the sum of the planner's day times (DayFacts.timeS) – never a model
+     * time over its thinned overview line; once the phone routed it whole (marker gone) the model time as today.
+     */
+    @Test fun aTripTheBrowserWorkedOutShowsTheSumOfItsDayTimesNotAModelTimeOverTheOverviewLine() {
+        val t = workedOutTrip()
+        val app = rig()
+        assertEquals("3 600 s + 2 700 s, the planner's", 6_300.0, app.planRoute.withModelTime(t).durationS, 0.0)
+        assertEquals(5_500.0, t.distanceM, 0.0); assertEquals(200.0, t.ascentM, 0.0)
+        assertFalse("no model time cached for it", app.planRoute.plannedTimes.containsKey(t.id))
+        val routed = t.copy(days = t.days!!.withoutDerived())
+        assertNotEquals("routed by the phone: its own model time", 6_300.0, app.planRoute.withModelTime(routed).durationS, 0.0)
+    }
+
+    /**
+     * Night decision 2026-12-04 (owner: "dann ist das handy nur noch für einen tag zuständig"): a trip the browser sent with its day
+     * numbers and overview line is never routed whole on the phone – no router call, nothing written; a normal plan in the same
+     * pass is routed as before.
+     */
+    @Test fun aTripTheBrowserWorkedOutIsNotRoutedWholeAndAPlanBesideItIs() {
+        val trip = workedOutTrip()
+        val overview = db.loadSegments(trip.id)
+        assertTrue("stored with the overview line, not its 3 stops", overview.flatten().size > 3)
+        val plain = fromBrowser()
+        val app = rig()
+        app.slice.routeSyncedPlans(listOf(trip.id, plain.id)); app.settle()
+        assertEquals("only the plan is written", listOf(plain.id), app.said("store.replacePlanned").map { it.substringAfter("replacePlanned ").substringBefore(" ").toLong() })
+        assertEquals("the trip's overview line stays", overview, db.loadSegments(trip.id))
+        assertTrue(db.getTour(trip.id)!!.days!!.overviewLine)
+        assertTrue(problems.traced("sync").any { it.contains("not routed whole, only the opened day") })
+    }
+
+    /**
+     * Missing information = today's way: the same trip whose numbers no longer belong to it (a point moved since) is routed whole
+     * in the background as before – and the routed line drops the overview mark and the stale numbers with it.
+     */
+    @Test fun aTripWhoseBrowserNumbersNoLongerBelongToItIsRoutedAsBeforeAndLosesTheMark() {
+        val t = workedOutTrip()
+        db.replacePlanned(t.id, t.activity, t.sac, 0.0, 0.0, 0.0, 0.0, db.loadSegments(t.id), t.waypoints.dropLast(1) + GpxWaypoint(46.712, 11.098, null),
+            days = t.days)
+        assertFalse(com.onpath.app.plansync.RouteItems.browserTrip(db.getTour(t.id)!!))
+        val app = rig()
+        app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
+        assertEquals(1, app.said("store.replacePlanned").size)
+        val d = db.getTour(t.id)!!.days!!
+        assertFalse("a routed line is no overview line", d.overviewLine)
+        assertNull(d.facts); assertNull(d.derivedKey)
+        assertEquals("the days themselves stay", 2, d.days)
+    }
+
+    /** [t] as MultiDaySlice saves it after a change on the phone: its points as the line, no numbers, waiting to be routed. */
+    private fun pending(t: Tour) {
+        db.replacePlanned(t.id, t.activity, t.sac, 0.0, 0.0, 0.0, 0.0, listOf(t.waypoints.map { TrackPoint(it.lat, it.lon, null) }), t.waypoints,
+            days = t.days!!.withoutDerived().copy(routePending = true))
+    }
+
+    /** Captain 2026-12-05: the changed trip is routed whole in the background as before; then it has numbers again and no mark. */
+    @Test fun aTripWaitingAfterAChangeOnThePhoneIsRoutedAndGetsItsNumbers() {
+        val t = workedOutTrip(); pending(t)
+        assertTrue(db.getTour(t.id)!!.days!!.routePending)
+        val app = rig()
+        app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
+        val now = db.getTour(t.id)!!
+        assertFalse("routed: no longer waiting", now.days!!.routePending)
+        assertTrue("numbers of the phone's route", now.distanceM > 0)
+        assertTrue(db.loadSegments(t.id).flatten().size > 3)
+    }
+
+    /** A browser entry with new numbers for the same trip, while the phone routes it: the browser's wins quietly, nothing written over it. */
+    @Test fun aBrowserEntryWithNumbersThatCameMeanwhileWinsQuietly() {
+        val worked = workedOutTrip(); val line = db.loadSegments(worked.id)
+        pending(worked)
+        val app = rig()
+        var reads = 0
+        app.failRead = { id ->
+            // the second read (before the write): the sync stored the browser's numbers and overview line meanwhile
+            if (id == worked.id && ++reads == 2) db.replacePlanned(id, worked.activity, worked.sac, worked.distanceM, 0.0, 0.0, 0.0, line, worked.waypoints, days = worked.days)
+            false
+        }
+        app.slice.routeSyncedPlans(listOf(worked.id)); app.settle()
+        assertTrue("nothing written over it", app.said("store.replacePlanned").isEmpty())
+        assertTrue(com.onpath.app.plansync.RouteItems.browserTrip(db.getTour(worked.id)!!))
+        assertEquals(line, db.loadSegments(worked.id))
     }
 
     @Test fun noIdsNothingAtAll() {
@@ -485,8 +661,11 @@ class SyncedRoutingFlowTest {
     @Test fun everyColumnOfTheWriteComesFromTheRoutedRouteOrTheStoredRowNeverFromThePrefs() {
         val t = fromBrowser(activity = "MTB", sac = 4, pinned = setOf(1))
         val app = rig { ascent = 321.0; descent = 123.0; prefs.activity = Activity.BIKE_TOURING; prefs.sac = 1 }
-        // the route list's cached time of this plan: gone after the write
-        app.planRoute.withModelTime(t)
+        // not routed yet (stored 0 = unknown, captain 2026-12-05): no model time from its stops, nothing cached
+        assertEquals(0.0, app.planRoute.withModelTime(t).durationS, 0.0)
+        assertFalse(app.planRoute.plannedTimes.containsKey(t.id))
+        // the route list's cached time of this plan (as an older routed version left it): gone after the write
+        app.planRoute.withModelTime(t.copy(distanceM = 1_000.0))
         assertTrue("cached before", app.planRoute.plannedTimes.containsKey(t.id))
         app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
         val row = db.getTour(t.id)!!

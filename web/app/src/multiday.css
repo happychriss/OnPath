@@ -175,3 +175,10 @@ body.tourpanel #sheet .sheethead > .sharebtn { padding: 0 6px; gap: 4px; }
 .proftitle { font-weight: 700; margin: 10px 0 2px; }
 /* the big profile along the map (desktop, pinned) replaces the sheet's: its title goes with it */
 @media (min-width: 701px) { body.bigprofile-open #sheet > #profTitle { display: none; } }
+/* a stretch without a route (option 1, 2026-12-04): the hint in place of the day table – amber attention, one action */
+.touroverview .togap { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 6px; padding: 10px 12px;
+  border-radius: var(--r-small); background: var(--warn-bg); color: var(--fg); font-size: 14px; }
+.touroverview .togap b { color: var(--warn); }
+.touroverview .togap .textbtn { padding-left: 0; }
+.touroverview .togap.error { background: var(--error-bg); }
+.touroverview .togap.error b { color: var(--error); }

@@ -19,7 +19,8 @@ import java.util.concurrent.TimeUnit
  * - [calls] – every request in order (how often and for what was routed);
  * - [fail] – a request that finds no route (throws [RoutingException] with the text it returns);
  * - [hold] / [release] – requests wait inside the engine until released: "a route is still running while …";
- * - [detour] – a leg that is that much longer than the straight way (a bulge to its left).
+ * - [detour] – a leg that is that much longer than the straight way (a bulge to its left);
+ * - [gate] – every request goes through this [RouterGate] with the engine's own lock, as BRouter's do (rule 1: the user first).
  * Thread-safe; blocking like the real engine, so it runs on whatever executor the code under test routes on
  * ([ManualExecutor] for a fixed order).
  */
@@ -32,14 +33,20 @@ class FakeRoutingEngine(private val stepM: Double = 10.0) : RoutingEngine {
     /** Factor ≥ 1 for a leg (from, to). */
     @Volatile var detour: (GeoPoint, GeoPoint) -> Double = { _, _ -> 1.0 }
 
-    @Volatile private var gate: CountDownLatch? = null
+    /** Not null: every request runs through this gate with [lock], like BRouterEngine's. */
+    @Volatile var gate: com.onpath.app.routing.RouterGate? = null
+    private val lock = java.util.concurrent.locks.ReentrantLock()
+
+    @Volatile private var held: CountDownLatch? = null
+    /** Which requests [hold] holds (default: all). */
+    @Volatile var holds: (Call) -> Boolean = { true }
     @Volatile private var waiting = CountDownLatch(0)
 
     /** From now on every request waits inside the engine until [release]. */
-    fun hold() { gate = CountDownLatch(1); waiting = CountDownLatch(1) }
+    fun hold() { held = CountDownLatch(1); waiting = CountDownLatch(1) }
 
     /** Lets the held requests (and all later ones) through. */
-    fun release() { gate?.countDown(); gate = null }
+    fun release() { held?.countDown(); held = null }
 
     /** Waits until a request is held inside the engine (it has been counted in [calls]); false = none came in time. */
     fun awaitHeld(timeoutMs: Long = 10_000): Boolean = waiting.await(timeoutMs, TimeUnit.MILLISECONDS)
@@ -47,12 +54,26 @@ class FakeRoutingEngine(private val stepM: Double = 10.0) : RoutingEngine {
     override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult =
         route(waypoints, activity, sacLimit, RouteLimits(30_000))
 
-    override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
+    override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult =
+        gate?.run(limits, { ms -> if (ms == null) { lock.lock(); true } else lock.tryLock(ms, TimeUnit.MILLISECONDS) }, lock::unlock) {
+            routeNow(waypoints, activity, sacLimit, limits)
+        } ?: routeNow(waypoints, activity, sacLimit, limits)
+
+    private fun routeNow(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int, limits: RouteLimits): RouteResult {
         val call = Call(waypoints.toList(), activity, sacLimit)
         calls += call
-        gate?.let { g ->
+        held?.takeIf { holds(call) }?.let { g ->
             waiting.countDown()
-            if (!g.await(60, TimeUnit.SECONDS)) throw RoutingException("FakeRoutingEngine: held for a minute and never released")
+            if (gate == null) {
+                if (!g.await(60, TimeUnit.SECONDS)) throw RoutingException("FakeRoutingEngine: held for a minute and never released")
+            } else {
+                // with a gate it searches like BRouter: a cancel ends the held request at once (terminate())
+                val until = System.currentTimeMillis() + 60_000
+                while (!g.await(10, TimeUnit.MILLISECONDS)) {
+                    if (limits.cancel?.isCancelled == true) throw RoutingException(com.onpath.app.routing.RouterRules.CANCELLED)
+                    if (System.currentTimeMillis() > until) throw RoutingException("FakeRoutingEngine: held for a minute and never released")
+                }
+            }
         }
         if (limits.cancel?.isCancelled == true) throw RoutingException("cancelled")
         fail(call)?.let { throw RoutingException(it) }

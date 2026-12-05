@@ -77,7 +77,7 @@ interface WasmEngine {
   mapTexts(): string;
   suggest(op: string, json: string): string;
   planCodeTour(points: string, activity: string, sac: number, pinned: string, names: string, title: string, tour: string, anchors: string,
-    trails: number, ends: string): string;
+    trails: number, ends: string, facts: boolean): string;
   legsWanted(points: string, activity: string, sac: number): string;
   legGive(name: string, text: string): void;
   /** The phone's leg store bounds (LegFiles.MAX_FILES / MAX_BYTES): `{"files":…,"bytes":…}`. */
@@ -120,7 +120,7 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   // My routes (owner 2026-11-13): the star (field 9) and a Zuletzt draft's activity line
   'syncSetFavourite', 'syncPlanFacts',
   // sync fields 7 / 8 (web-sync.md §5.2): Save with this engine's routing; the diagnostics line
-  'syncSaveRouted', 'routingInfo',
+  'syncSaveRouted', 'syncItemDerived', 'routingInfo', 'planRetryAsked',
   // the detour hint (WebApi detourStart / detourAt / detourGaps – the app's PlanDetourCheck), point by point after a route
   'detourStart', 'detourAt', 'detourGaps',
   // the app's search chips and a fresh search (WebSearch.kt: SearchKinds.Category, SearchSession's kept list)
@@ -487,7 +487,7 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       // its own marked-trails level (-1 = none, an old plan's); the open plan's day ends are worked out from its line, a stored one's carried
       const trails = p.trails ?? -1;
       reply({ id: req.id, ok: true, code: p.tour ? e.planCodeTour(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '', tourText(p.tour), anchors,
-        trails, p.live ? '' : p.ends ?? '')
+        trails, p.live ? '' : p.ends ?? '', !!p.derived)
         : e.planCode(pts, p.activity, p.sac, p.pinned.join(','), names, p.title ?? '', anchors, trails) });
       return;
     }

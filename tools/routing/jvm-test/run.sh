@@ -29,6 +29,8 @@
 #      FerryHintTest.kt = routes over a Rhine ferry show the amber ferry hint (needs E5_N50.rd5), pass/fail;
 #      HintInventory.kt = candidate route hints (ford, barriers, access, ...) counted on random routes (RAW_TAP=1);
 #      SafetyTest.kt = trail safety (SAC / via_ferrata / bike limits) metres per class, SAFETY_TAG=label;
+#      CancelLatencyJvmTest.kt = rule 1: from the gate's cancel of a long background leg (München → Verona bike, needs
+#      E10_N45.rd5, JAVA_XMX=512m) until the user's route has the router, at several moments of the search, pass/fail;
 #      SearchProgressTest.kt = the wait bar within one leg: BRouterEngine.searchProgress polled during the 98 km Ruhr leg, pass/fail;
 #      StoredLegsTest.kt = a saved route loaded after a restart takes its legs from the phone's leg store (LegFiles; needs E5_N50.rd5
 #      and EXTRA_KT, see its header), pass/fail;
@@ -99,7 +101,7 @@ EXTRA+=("$W/StringsStub.kt" "$W/StringsStubRes.kt")
 # EXTRA_KT="<file.kt> …" compiles more sources with the test (e.g. compare/PlannerV3.kt for LegsVsWholeTest.kt)
 for f in ${EXTRA_KT:-}; do EXTRA+=("$f"); done
 java -cp "$KCP" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 \
-  -cp "$STD:$W/stub:$LIBS" -d "$W/kt" "$R/RoutingContract.kt" "$R/Rd5Parts.kt" "$R/BRouterWayStats.kt" "$R/WaypointSnap.kt" "$W/BRouterEngine.kt" "$R/RouterRules.kt" \
+  -cp "$STD:$W/stub:$LIBS" -d "$W/kt" "$R/RoutingContract.kt" "$R/Rd5Parts.kt" "$R/BRouterWayStats.kt" "$R/WaypointSnap.kt" "$W/BRouterEngine.kt" "$R/RouterRules.kt" "$R/RouterGate.kt" \
   "$R/StraightLineEngine.kt" "$R/MarkedTrails.kt" "$R/RouteCost.kt" "$R/LongRoute.kt" "$R/RouteTimeLimit.kt" "$R/SlowPlan.kt" "$W/TrackToPlan.kt" "$R/TurnDetector.kt" "$R/Junctions.kt" "$N/JunctionCues.kt" "$N/CueRule.kt" "$N/JogRule.kt" "$N/SpeedWindow.kt" "$N/VoiceGuide.kt" "$N/GoalSide.kt" "$N/VoiceText.kt" "$N/RouteSide.kt" "$N/ScreenTurns.kt" "$D/Geo.kt" "$D/Format.kt" "$R/OfflineCorridor.kt" "$APPSRC/time/PaceModel.kt" "$APPSRC/time/RouteTimes.kt" "$N/NavLine.kt" "$N/StopSkip.kt" "$N/RerouteTargets.kt" "$N/Rerouter.kt" "$N/Onward.kt" "$N/TurnRound.kt" "$N/VisitRadius.kt" \
   "$R/Planner.kt" "$R/LegCache.kt" "$R/PlanAnchors.kt" "$R/LegSplit.kt" "$R/PlanCode.kt" "$R/RouteSummary.kt" "$APPSRC/domain/RouteWarnings.kt" "$D/LastActivity.kt" \
   "$HERE/NavTextStub.kt" "$HERE/ProblemsStub.kt" "$HERE/TimeEstimateStub.kt" ${EXTRA[@]+"${EXTRA[@]}"} "$W/$TN.kt"

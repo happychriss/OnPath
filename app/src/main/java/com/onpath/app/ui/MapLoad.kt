@@ -5,7 +5,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.onpath.app.cells.CellId
@@ -23,7 +22,6 @@ import com.onpath.app.domain.WaitStep
 import com.onpath.app.domain.WaitSteps
 import com.onpath.app.ui.progress.WaitButton
 import com.onpath.app.ui.progress.WaitSign
-import com.onpath.app.ui.progress.WaitWindowDialog
 import com.onpath.app.ui.progress.WaitWindowUi
 import com.onpath.app.ui.progress.WaitWindowView
 
@@ -66,11 +64,13 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
      * waited for, or there), [joining] (what is joined into the map now) at [now] (uptime ms). Everything there: one
      * last picture at 100 %, then null. [known] = the server's size of a region (null = not said yet); [besideLeft] = bytes
      * that load beside the wait on the same line (region packages, routing data not waited for): they cost its time.
+     * An area is there only when it is joined – visible (owner's variant A 2026-12-04) –; [held]: a tour holds the join
+     * ([MapCells.holdUpdates]), downloaded is all there is then.
      */
     fun update(
         focus: Collection<CellId>, states: Map<CellId, CellState>, sizes: Map<CellId, Long>,
         routing: RoutingDataLoader.Status?, joining: MapCells.Joining?, now: Long,
-        known: (CellId) -> Long? = { null }, besideLeft: Long = 0L,
+        known: (CellId) -> Long? = { null }, besideLeft: Long = 0L, held: Boolean = false,
     ): MapLoadUi? {
         if (ended) return null
         // a gap (the screen was off, the window was hidden): the rates start their measuring afresh
@@ -78,7 +78,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         lastMs = now
         if (routing != null) { routingSeen = true; routingBytes = maxOf(routingBytes, routing.totalBytes) }
         fun st(c: CellId): CellState = states[c] ?: if (c in sizes) CellState.Ready("") else CellState.Requested
-        fun ready(s: CellState) = s is CellState.Ready || s == CellState.Downloaded
+        fun ready(s: CellState) = s is CellState.Ready || held && s == CellState.Downloaded
         val open = focus.filter { !ready(st(it)) }
         if (open.isEmpty() && routing == null) {
             ended = true
@@ -111,7 +111,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
         // join: the pieces in of each region (map) and the routing file's bytes written
         val mapJoined = focus.sumOf { c ->
             when (val s = st(c)) {
-                CellState.Downloaded, is CellState.Ready -> size(c).toDouble()
+                is CellState.Ready -> size(c).toDouble()
+                CellState.Downloaded -> if (held) size(c).toDouble() else 0.0
                 CellState.Installing -> size(c) * (joining?.takeIf { c in it.cells }?.fraction ?: 0.0)
                 else -> 0.0
             }
@@ -207,7 +208,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, defaultBuildS
                 else if (failed.any { it.retryable }) Txt.s(Res.string.maps_load_failed_retry) else failed.firstOrNull()?.message,
             retryable = kind == MapLoadUi.Kind.FAILED && (!map || failed.any { it.retryable }),
             // an area counts once downloaded – a join of 38 s showed „0 von 5“ (S10, Chriss 2026-12-04)
-            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.count { c -> st(c).let { ready(it) || it == CellState.Installing } }, failed = busy.count { it is CellState.Failed },
+            regions = focus.size, bytes = mapBytes + rTotal, routing = routingSeen, regionsDone = focus.count { c -> st(c).let { ready(it) || it == CellState.Installing || it == CellState.Downloaded } }, failed = busy.count { it is CellState.Failed },
             at = step.takeIf { !running }, late = running && told && countdown.expired, done = done,
             // both numbers are sizes the server named – never a guess
             gotBytes = (mapGot + rGot).takeIf { sized && map && (!routingSeen || rTotal > 0) },
@@ -299,37 +300,8 @@ class MapLoadCallbacks(
     val onLoadOnMobile: () -> Unit = {},
     /** „Einstellung ändern“: Settings → Offline maps (the window makes room and comes back). */
     val onSetting: () -> Unit = {},
-    /** The window shows / went (after its no-flash gate): the other map notices stay away meanwhile (owner 2026-11-27). */
-    val onShown: (Boolean) -> Unit = {},
 )
 
-
-/**
- * The window over the map. [ui] null = nothing to wait for. No flash (owner rule): it appears only when the wait lasts
- * as long as [com.onpath.app.ui.progress.WaitForm] says (the loop before it, [MapWaitTitle]); a failure at once, a pause (offline, Wi-Fi,
- * the server) after 1 s; a step shows ≥ 2.5 s (the bar keeps moving), a tap answers at once ([NoFlash]).
- */
-@Composable
-fun MapLoadModal(ui: MapLoadUi?, cb: MapLoadCallbacks) {
-    val waited = com.onpath.app.ui.progress.rememberWaited(ui != null)
-    val box = ui?.opensBox(waited) == true
-    // [urgent]: a failure, and everything once the wait is long enough for the box (a step's change must not start the time anew)
-    val urgent = androidx.compose.runtime.rememberUpdatedState(box)
-    val gate = remember { NoFlash<MapLoadUi.Kind>(showDelayMs = com.onpath.app.ui.progress.WaitForm.PAUSE_MS, urgent = { it == MapLoadUi.Kind.FAILED || urgent.value }) }
-    val lastRef = remember { arrayOfNulls<MapLoadUi>(1) }
-    val opened = remember { booleanArrayOf(false) } // once open it stays through its steps
-    if (ui != null) lastRef[0] = ui
-    val gated = rememberNoFlash(ui?.takeIf { box || it.paused || it.kind == MapLoadUi.Kind.FAILED || opened[0] }?.kind, gate)
-    opened[0] = gated != null && ui != null
-    androidx.compose.runtime.SideEffect { com.onpath.app.ui.progress.MapWaitTitle.now = ui?.takeIf { gated == null && !it.asked }?.title }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.onpath.app.ui.progress.MapWaitTitle.now = null } }
-    androidx.compose.runtime.LaunchedEffect(gated != null) { cb.onShown(gated != null) }
-    val kind = gated ?: return
-    val shown = (ui ?: lastRef[0])?.copy(kind = kind, why = com.onpath.app.ui.progress.RouteWhy.text()) ?: return
-    fun acted(f: () -> Unit): () -> Unit = { gate.userActed(android.os.SystemClock.uptimeMillis()); f() }
-    val c = MapLoadCallbacks(acted(cb.onCancel), acted(cb.onRetry), acted(cb.onClose), acted(cb.onLoadOnMobile), acted(cb.onSetting))
-    WaitWindowDialog(shown.window, mapLoadButtons(shown, c), c.onSetting)
-}
 
 /** The window's content (also used by the screenshot tests, which cannot show a Dialog window). */
 @Composable
@@ -337,7 +309,7 @@ fun MapLoadPanel(ui: MapLoadUi, cb: MapLoadCallbacks) = WaitWindowView(ui.window
 
 /** „Im Hintergrund laden“ – the window goes, nothing stops (+ "Load now over mobile data" while it waits for Wi-Fi); failed: Close (+ Try again). */
 @Composable
-private fun mapLoadButtons(ui: MapLoadUi, cb: MapLoadCallbacks): List<WaitButton> = if (ui.kind == MapLoadUi.Kind.FAILED)
+internal fun mapLoadButtons(ui: MapLoadUi, cb: MapLoadCallbacks): List<WaitButton> = if (ui.kind == MapLoadUi.Kind.FAILED)
     listOfNotNull(WaitButton(str(Res.string.common_close), cb.onClose),
         if (ui.retryable) WaitButton(str(Res.string.common_try_again), cb.onRetry) else null)
 else listOfNotNull(WaitButton(str(Res.string.maps_to_background), cb.onCancel),

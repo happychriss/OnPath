@@ -25,6 +25,8 @@ class OnPathApp : Application() {
         // the chosen language first; a text that cannot be read is a problem, not a crash
         com.onpath.app.data.AppLanguage.apply(this)
         com.onpath.strings.Txt.onError = { msg, e -> Problems.error("text", msg, e) }
+        // the text tables' classes load off the main thread (S10: 1.7 s SettingsPage.<clinit> at the first Plan frame)
+        com.onpath.app.ui.StartupWarmUp.start()
         installMapLibreLogger()
         // Must happen before any MapView is created. No API key / network needed.
         MapLibre.getInstance(this)

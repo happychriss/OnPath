@@ -10,6 +10,7 @@ import type { MenuItem } from './menus';
 import { icon } from './icons';
 import { t, tp, locale } from './i18n';
 import { tourText, type Tour } from './tourtext';
+import { lineOf } from './profile';
 import './multiday.css';
 
 type LatLon = [number, number];
@@ -54,6 +55,10 @@ export interface DaysHost {
   tour(): Tour | null;
   /** The shown plan when it is routed for the points as they are now (else null). */
   routedPlan(): PlanResult | null;
+  /** A leg without a route: „Erneut versuchen“ (legs not worked out, tried by itself once) – or „Berechnen“ after a stop. */
+  gapAction(): { label: string; run: () => void; text?: string } | null;
+  /** The activity's name as the picker shows it („Fahrrad“). */
+  activityLabel(): string;
   /** One undo step: the plan a rule made. */
   apply(p: DayPlan): Promise<void>;
   status(text: string, kind?: 'info' | 'error'): void;
@@ -320,7 +325,9 @@ export class MultiDay {
         lim.timeMin ? chip('toHours', esc(t('days_chip_hours', num(lim.timeMin / 60)))) : ''}${
         lim.ascentM ? chip('toAscent', esc(t('days_chip_ascent', num(lim.ascentM)))) : ''}${
         !lim.timeMin && !lim.ascentM ? chip('toLimit', esc(t('web_days_chip_add_limit')), ' add') : ''}</div>
-      ${this.opened && this.selected != null && v.rows[this.selected - 1] ? this.dayHtml(v, v.rows[this.selected - 1]) : this.tableHtml(v)}`;
+      ${this.gap(v) ?? (this.opened && this.selected != null && v.rows[this.selected - 1] ? this.dayHtml(v, v.rows[this.selected - 1]) : this.tableHtml(v))}`;
+    const ga = this.box.querySelector<HTMLButtonElement>('#toGapAct');
+    if (ga) ga.onclick = () => this.h.gapAction()?.run();
     const b = (id: string) => this.box.querySelector<HTMLButtonElement>('#' + id);
     b('toDays')!.onclick = () => { void this.daysBox('days'); };
     for (const [id, f] of [['toHours', 'hours'], ['toAscent', 'ascent'], ['toLimit', 'hours']] as const) {
@@ -411,6 +418,28 @@ export class MultiDay {
           ${cells(r.cells)}
           ${r.kind ? endSymbol(r.kind, 22) : `<span class="daysym goal">${icon('flag', 14)}</span>`}</button></li>`).join('')}</ol>
       <div class="todtotal"><b class="dn">${esc(v.totalLabel)}</b>${cells(v.total)}<span></span></div>`;
+  }
+
+  /**
+   * A stretch without a route (option 1, captain 2026-12-04 night decision; Chriss' MV-MT „Tag 1 … ↑ 0 m“): only a routed
+   * stretch has numbers (route-not-ready rule 2) – while a leg has none, the sheet shows this hint in place of the day table:
+   * which day, which leg, and what helps (a point onto a way for „no way“; for a leg not worked out the planner tries again
+   * by itself, then „Erneut versuchen“). The dotted line stays on the map. Null = every leg routed (the table). Texts = proposals.
+   */
+  gap(v: DaysView): string | null {
+    const plan = this.h.routedPlan();
+    if (!plan || !plan.legs.some((l) => l.straight)) return null;
+    const leg = plan.legs.findIndex((l) => l.straight);
+    const [s, e] = lineOf(plan.legs).straight?.[0] ?? [0, 0];
+    const row = v.rows.find((r) => e > r.fromM + 1 && s < r.toM - 1) ?? v.rows[0];
+    const noWay = !!plan.error && plan.error.includes(t('plan_leg_no_path'));
+    const act = this.h.gapAction();
+    const text = noWay ? t('days_gap_noway', leg + 1, leg + 2, this.h.activityLabel())
+      : act?.text ?? (plan.retry === 'ask' ? t('days_gap_failed', leg + 1, leg + 2) : t('days_gap_notrouted', leg + 1, leg + 2));
+    // a leg's own error (no way, not worked out) in the error colour like the app (Chriss 2026-12-05 „rot“); after the
+    // user's own stop (the action carries its own text) amber
+    return `<div class="togap${act?.text ? '' : ' error'}" role="alert"><b>⚠ ${esc(t('days_gap_title', row?.n ?? 1))}</b>${text ? `<span>${esc(text)}</span>` : ''}${
+      act ? `<button class="textbtn" id="toGapAct">${esc(act.label)}</button>` : ''}</div>`;
   }
 
   /**
