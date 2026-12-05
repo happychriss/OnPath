@@ -92,6 +92,9 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **A recording that runs for hours without a single point says nothing** (donald 05.12., read on the S10): a tour active
+  for ~11 h 45 min overnight, 0 points, 0 m (at the desk: no fix or filtered away). Should the app say so ("seit X Stunden
+  kein Punkt") or ask? Recording is VISION ground: nothing built, a question for the owner after the device check.
 - **[laptop] poipin-smoke (c) "the stop dragged off the POI: no longer pinned, the plain ②" is red**, the same on main and on
   the night state (HP 2026-12-05). The test, not the planner (proven): it drags at the place remembered before the menu
   (`pb`, poipin-smoke.mjs:96, drag :108–111), but after menu and Escape ② lies 22 px lower (y 303 → 325) because the map
