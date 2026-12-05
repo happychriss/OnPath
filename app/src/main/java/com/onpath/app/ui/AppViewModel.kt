@@ -1049,7 +1049,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         follow = tourFollow, recording = recording, rows = tourRows, tours = toursStore, followHistory = followHistory,
         host = object : com.onpath.app.ui.tour.TourSessionHost {
             override val errorCard: String? get() = this@AppViewModel.notices.errorCard
-            override val route: PlannedRoute? get() = this@AppViewModel.route
+            override val route: PlannedRoute? get() = this@AppViewModel.route; override val routedFor get() = com.onpath.app.ui.plan.RoutedFor.of(route, planRecalc.routeOwner, planRun.routing, planRoute.activity, planRoute.sac)
             override var shown: ShownTrack?
                 get() = this@AppViewModel.routesFlow.shown
                 set(v) { this@AppViewModel.routesFlow.shown = v }

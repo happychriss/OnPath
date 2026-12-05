@@ -193,9 +193,11 @@ data class PlanUi(
     val offline: com.onpath.app.domain.OfflineReady.State? = null,
     /** „Los geht's“ checks the route's maps first: a spinner in the button. */
     val starting: Boolean = false,
+    /** [route] was worked out for exactly these points (TourSession.startReady); false while a run goes – the start waits for it. */
+    val routeFits: Boolean = true,
 ) {
     /** What Start does (the shown track has its own panel): navigate the line, wait for it, or only record. */
-    val start: PlanStart get() = PlanStart.of(trackPoints = null, hasRoute = route != null, pointCount = pointCount)
+    val start: PlanStart get() = PlanStart.of(trackPoints = null, hasRoute = route != null && routeFits, pointCount = pointCount)
     /** Without a point / with one point Start only records; while a route is being computed, wait for it. */
     val canStart: Boolean get() = start != PlanStart.WAIT_FOR_ROUTE
     /** The step the sheet shows – during a tour too it rolls up to one row (owner 2026-11-05). */

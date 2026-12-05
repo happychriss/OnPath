@@ -154,8 +154,10 @@ class TourSessionFlowTest {
     private fun ids(l: List<GeoPoint>?) = l?.joinToString("") { letters[it] ?: "." } ?: "-"
     private fun lineOf(pts: List<GeoPoint>): List<GeoPoint> =
         pts.zipWithNext().flatMap { (p, q) -> listOf(p, GeoPoint((p.lat + q.lat) / 2, (p.lon + q.lon) / 2)) } + pts.last()
+    /** The points each route of this test was made for (the app's RoutedFor: the run records them with its route). */
+    private val madeFor = java.util.IdentityHashMap<PlannedRoute, List<GeoPoint>>()
     private fun routeFor(pts: List<GeoPoint>, straight: Boolean = false) =
-        PlannedRoute(listOf(PlannedLeg(lineOf(pts), straight)), 4000.0, 100.0, 50.0, 3000.0, null)
+        PlannedRoute(listOf(PlannedLeg(lineOf(pts), straight)), 4000.0, 100.0, 50.0, 3000.0, null).also { madeFor[it] = pts.toList() }
     private val names = mapOf(a to "Start hut", b to "Pass", c to "Summit")
 
     private val tour7 = db.insertTour(TourKind.RECORDED, "Tour 7", "HIKE", 3, listOf(listOf(TrackPoint(46.6, 11.1, 600.0, 1_000L), TrackPoint(46.61, 11.13, 600.0, 400_000L))),
@@ -280,6 +282,7 @@ class TourSessionFlowTest {
     private val sessionHost = object : TourSessionHost {
         override val errorCard: String? get() = board.errorCard
         override val route: PlannedRoute? get() = routeNow
+        override val routedFor: List<GeoPoint>? get() = routeNow?.let { madeFor[it] }
         override var shown: ShownTrack?
             get() = shownNow
             set(v) { assertMain("shown"); log += "shown=${v?.name} ${st()}"; shownNow = v }
