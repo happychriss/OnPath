@@ -90,7 +90,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [ ] **[laptop, after the save fix] Planner: raw activity keys after the engine load fails** → [detail](items/2026-12-05-planner-raw-activity-keys-after-engine-load-fails.md)
+- [ ] **[later] eta_s trace per poll** → [detail](items/2026-12-05-app-logs-doorman-status-per-poll.md)
+- [ ] **[laptop] Planner raw keys on engine fail** → [detail](items/2026-12-05-planner-raw-activity-keys-after-engine-load-fails.md)
 - **Build window: time and bar not honest on a new country** → [detail](items/2026-12-05-build-window-time-and-bar-not-honest-on.md)
 - [ ] **Map server limits in the window** → [detail](items/2026-12-05-map-server-limits-in-the-window.md)
 - [ ] **Planner: header total and day table total differ** → [detail](items/2026-12-05-planner-header-total-and-day-table-total.md)
