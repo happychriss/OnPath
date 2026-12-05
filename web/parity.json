@@ -2372,9 +2372,10 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
-      "blob": "ddb3f1f54bed6901865e0a4f54b002449f1cc453",
+      "blob": "76db36be203bd33e0d4ed82f4120f061490f28d3",
       "perf": [
         "* timeout is not in it): what a cold device gets again, so the idle settling never asks them twice ([Planner.skipNoRoute]).",
+        "* ([NotRoutedRetry]). Neither a timeout nor a real „no route“ is in it.",
         "* points = same legs = same route: the cache saves time, never changes a line.",
         "* A leg without a route becomes a straight dashed line (R-12/R-13); after a timeout the legs still to route are straight",
         "* at once (each would wait its own limit) – or, in Plan, the user is asked \"Weiter warten?\" ([SlowPlan]).",
@@ -2395,6 +2396,9 @@
         "// at the time limit in Plan: the user is asked \"Weiter warten?\" (owner 2026-11-03, SlowPlan) – the legs",
         "// done so far are in the cache, the next run starts after them",
         "// each leg would get its own limit and the wait multiplies: the rest straight at once",
+        "// „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case 2026-12-04): a memory",
+        "// limit, an engine failure or an unexpected error is asked again next time, never kept as no way. A cancelled leg",
+        "// stays on the list as before: the cache-only engine answers a miss so (CacheOnlyEngine, the settling names it)",
         "* the normalized points and kept as an exact leg, so every device ends on the line a cold one routes. No cache or no",
         "* anchors: nothing, no request. Cancel stops with what is done kept; a failed leg keeps what the cache holds and is",
         "* reported; a timeout stops (each further leg would wait its own limit). Never throws for a routing failure.",
@@ -2412,6 +2416,7 @@
         "if (left < MIN_RETRY_MS) { retryUnfinished = true; Problems.trace(\"routing\", \"$leg → no time left to retry via the midpoint\"); return r }",
         "// expected: RoutingException = no route via the midpoint (an island, a timeout) – the first route stays",
         "/** The legs still to route after a timeout (straight lines at once). */",
+        "// „kein Weg“ only for a real router answer ([RoutingException.isNoRoute], rule 2): a memory limit is „too long“,",
         "/** A retry does not start with less than this left of its leg's time limit (ms). */",
         "const val MIN_RETRY_MS = 1_000L",
         "/** With a cancel signal: the overall wait for the router (each request keeps its own search budget). */",
@@ -3998,6 +4003,10 @@
         "val sizes = IntArray(n) { r.varint().also { v -> require(v in 2..MAX_POINTS.toLong()) }.toInt() }",
         "require(sizes.sumOf { it.toLong() } <= MAX_POINTS)"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/NotRoutedRetry.kt": {
+      "blob": "981803ac3af82a5b060855d741b77b5686a0699e",
+      "perf": []
     }
   },
   "refs": {

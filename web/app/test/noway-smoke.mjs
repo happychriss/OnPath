@@ -1,0 +1,74 @@
+// A leg without a way (Chriss 2026-12-04, MV-MT: „⚠ Punkt 1 → 2: kein Weg gefunden“ and days 1–3 with ↑ 0 m): the router
+// finds no way for a leg (Planner: RoutingException, not a time limit) and the plan keeps a straight line in its place.
+// That line is no way: the days must never be worked out on it as if it were one, and the chosen day must not draw it
+// as a solid route. Reproduced with a bike start on the Ortler summit (no way for bikes within reach) → Sulden → Meran.
+// Usage: node test/noway-smoke.mjs [segmentsDir]
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+import { serve } from './serve.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+if (!fs.existsSync(path.join(segments, 'E10_N45.rd5'))) { console.log('skip: needs E10_N45.rd5 in ' + segments); process.exit(0); }
+const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments });
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const fails = [];
+const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const PTS = [[46.5091, 10.5446], [46.62, 10.70], [46.67, 11.16]]; // Ortler summit, near Prad, Meran
+
+try {
+  const p = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'en-GB' })).newPage();
+  await p.goto(url + 'index.html?lang=en');
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  const code = await p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way',
+    tour: { days: 2, limits: { timeMin: null, ascentM: null }, nights: {} } }), PTS);
+  await p.goto(url + 'index.html?lang=en#p=' + code);
+  await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan && window.__days?.lastView, null, { timeout: 240_000 });
+  await p.waitForTimeout(1500);
+  const s = await p.evaluate(() => ({ legs: window.__state.plan.legs.map((l) => l.straight), notice: document.getElementById('notice')?.textContent ?? '' }));
+  check(JSON.stringify(s.legs) === '[true,false]' && /Point 1 → 2: no path found/.test(s.notice), `set-up: leg 1 has no way, said in the sheet (${JSON.stringify(s)})`);
+
+  // the whole trip's numbers never count the straight line as a way
+  const whole = await p.evaluate(() => document.querySelector('#sheet .thwhole')?.textContent ?? '');
+  check(!whole, `no whole-trip numbers while a leg has no way (${JSON.stringify(whole)})`);
+
+  // the days: never worked out on the straight line as if it were a way – no normal day row over it
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#sheet .todays .today')].filter((r) => r.offsetParent !== null)
+    .map((r) => ({ text: r.textContent.replace(/\s+/g, ' ').trim(), noway: r.classList.contains('noway') })));
+  const table = rows.length > 0;
+  check(!table || rows.length === 0 || rows[0].noway, `the day over the leg without a way is no normal day row (table shown: ${table}, ${JSON.stringify(rows.slice(0, 2))})`);
+
+  // option 1 (2026-12-04): the hint in place of the day table – which day, which leg, what helps; one sign (no second line)
+  const hint = await p.evaluate(() => ({ text: document.querySelector('#sheet .togap')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
+    notice: !document.getElementById('notice')?.hidden }));
+  check(/Day 1 cannot be worked out/.test(hint.text) && /no way for “Bike” from point 1 to point 2/.test(hint.text) && /Move point 1 onto a way/.test(hint.text),
+    `the hint names the day, the leg and what helps (${JSON.stringify(hint.text)})`);
+  check(!hint.notice, 'no second line for the same leg under the sheet');
+
+  // the chosen day: its highlight never draws the straight piece as a solid route
+  // (no table now: the day is chosen on the map, at the middle of the leg without a way)
+  await p.evaluate(([a, b]) => window.__days.openDayAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), [PTS[0], PTS[1]]);
+  await p.waitForTimeout(500);
+  const range = await p.evaluate((start) => { const src = window.__map.getSource('profile-range'); const d = src?.serialize?.().data ?? src?._data;
+    const g = (typeof d === 'object' && d?.geometry) || {};
+    const c = g.type === 'MultiLineString' ? g.coordinates.flat() : (g.coordinates || []);
+    return { n: c.length, start: c.some(([lo, la]) => Math.abs(la - start[0]) < 0.02 && Math.abs(lo - start[1]) < 0.02) }; }, PTS[0]);
+  check(range.n > 0, `the chosen day is marked on the map (${range.n} points)`);
+  check(!range.start, `the chosen day does not draw the leg without a way as a solid line (${JSON.stringify(range)})`);
+  // the same points as a plain plan (no tour): the summary counts no straight line either – no length, climb or time
+  const plain = await p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way plain' }), PTS);
+  await p.goto(url + 'index.html?lang=en#p=' + plain);
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan, null, { timeout: 240_000 });
+  await p.waitForTimeout(1500);
+  const sum = await p.evaluate(() => ({ legs: window.__state.plan.legs.map((l) => l.straight),
+    text: document.querySelector('#summary')?.textContent.replace(/\s+/g, ' ').trim() ?? '' }));
+  check(JSON.stringify(sum.legs) === '[true,false]', `plain plan set-up: leg 1 has no way (${JSON.stringify(sum.legs)})`);
+  check(!/\d\s*km|↑\s*\d/.test(sum.text), `the plain plan's summary has no numbers while a leg has no way (${JSON.stringify(sum.text)})`);
+} finally {
+  await browser.close(); server.close();
+}
+if (fails.length) { console.log(`\n${fails.length} FAILED`); process.exit(1); }
+console.log('\nnoway-smoke: all ok');

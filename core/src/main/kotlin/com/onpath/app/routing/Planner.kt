@@ -35,6 +35,12 @@ data class PlannedRoute(
      * timeout is not in it): what a cold device gets again, so the idle settling never asks them twice ([Planner.skipNoRoute]).
      */
     val noRoute: List<Pair<GeoPoint, GeoPoint>> = emptyList(),
+    /**
+     * The ends of the legs that were NOT worked out although nobody stopped them – an engine failure, an unexpected error
+     * (no answer about the way, route-not-ready rule 2): drawn straight, tried again a limited number of times
+     * ([NotRoutedRetry]). Neither a timeout nor a real „no route“ is in it.
+     */
+    val notWorkedOut: List<Pair<GeoPoint, GeoPoint>> = emptyList(),
 ) {
     val points: List<GeoPoint> by lazy {
         val out = ArrayList<GeoPoint>()
@@ -180,6 +186,7 @@ class Planner(
         var error: String? = null
         var timedOut = false
         val noRoute = ArrayList<Pair<GeoPoint, GeoPoint>>()
+        val notWorkedOut = ArrayList<Pair<GeoPoint, GeoPoint>>()
         var i = 0
         while (i < results.size) {
             if (settled[i]) { i++; continue }
@@ -229,7 +236,16 @@ class Planner(
                     timedOut = true
                     if (error == null) error = if (nVis == 1) legError(1, 2, e) else TOOK_TOO_LONG
                 } else if (error == null && !isMiniLeg(Geo.distance(pts[i], pts[i + 1]))) error = legError(v + 1, v + 2, e)
-                if (e is RoutingException && !e.timedOut) noRoute += (if (anchored) PlanAnchors.exact(pts[i]) to PlanAnchors.exact(pts[i + 1]) else pts[i] to pts[i + 1])
+                // „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case 2026-12-04): a memory
+                // limit, an engine failure or an unexpected error is asked again next time, never kept as no way. A cancelled leg
+                // stays on the list as before: the cache-only engine answers a miss so (CacheOnlyEngine, the settling names it)
+                if (e is RoutingException && (e.isNoRoute || e.kind == RoutingException.Kind.CANCELLED)) noRoute += (if (anchored) PlanAnchors.exact(pts[i]) to PlanAnchors.exact(pts[i + 1]) else pts[i] to pts[i + 1])
+                // not worked out: no answer about the way (an engine failure, an unexpected error) – the real text to the log
+                else if (!(e is RoutingException && (e.timedOut || e.kind == RoutingException.Kind.CANCELLED || e.kind == RoutingException.Kind.NO_DATA ||
+                        e.kind == RoutingException.Kind.TOO_COMPLEX || e.isNoRoute || UserText.of(e, "") == Txt.s(Res.string.plan_err_too_long)))) {
+                    notWorkedOut += pts[i] to pts[i + 1]
+                    if (e is RoutingException) Problems.warn("routing", "Leg ${v + 1} → ${v + 2} not worked out (${e.kind}): ${e.message} – no answer about the way, tried again")
+                }
                 null
             }
             settled[i] = true
@@ -238,6 +254,7 @@ class Planner(
             i++
         }
         return join(cur, results, activity, error, anchored).let { if (noRoute.isEmpty()) it else it.copy(noRoute = noRoute) }
+            .let { if (notWorkedOut.isEmpty()) it else it.copy(notWorkedOut = notWorkedOut) }
     }
 
     /** What [settle] did: legs routed, legs that failed (their old line stays), stopped by a cancel. */
@@ -536,10 +553,13 @@ class Planner(
             val msg = UserText.of(e, Txt.s(Res.string.plan_err_no_route))
             val kind = (e as? RoutingException)?.kind
             if (kind == RoutingException.Kind.NO_DATA || msg.contains(".rd5")) return msg
+            // „kein Weg“ only for a real router answer ([RoutingException.isNoRoute], rule 2): a memory limit is „too long“,
+            // an engine failure or an unexpected error „not worked out“ (field case 2026-12-04, Chriss' MV-MT in the planner)
             val why = when {
                 e is RoutingException && e.timedOut -> Txt.s(Res.string.plan_leg_took_too_long)
-                kind == RoutingException.Kind.TOO_COMPLEX -> Txt.s(Res.string.plan_leg_too_long)
-                else -> Txt.s(Res.string.plan_leg_no_path)
+                kind == RoutingException.Kind.TOO_COMPLEX || msg == Txt.s(Res.string.plan_err_too_long) -> Txt.s(Res.string.plan_leg_too_long)
+                e is RoutingException && e.isNoRoute -> Txt.s(Res.string.plan_leg_no_path)
+                else -> Txt.s(Res.string.plan_leg_not_routed)
             }
             return Txt.s(Res.string.plan_leg_error, from, to, why)
         }

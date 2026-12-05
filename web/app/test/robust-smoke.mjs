@@ -35,9 +35,10 @@ await clickAt(11.1600, 46.6700);
 await page.waitForSelector('.pointmenu');
 await page.click('.pointmenu button:first-of-type'); await page.waitForTimeout(300);
 await clickAt(11.1500, 46.6950);
-const settled = () => page.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1',
-  null, { timeout: 120_000 });
-await settled();
+// offline every leg is straight: a plan without numbers (route-not-ready rule 2, 2026-12-04) – so here the plan itself is waited for
+await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
+check(!(await page.evaluate(() => /\d\s*km/.test(document.querySelector('#summary .headline')?.textContent ?? ''))),
+  'offline, straight legs only: the summary shows no length (no straight line counted)');
 const offline = await page.evaluate(() => ({ info: document.getElementById('infoline').hidden ? '' : document.getElementById('infoline').textContent,
   status: document.getElementById('status').textContent, error: document.getElementById('status').classList.contains('error'),
   red: document.getElementById('notice')?.hidden === false ? document.getElementById('notice').textContent : '' }));
