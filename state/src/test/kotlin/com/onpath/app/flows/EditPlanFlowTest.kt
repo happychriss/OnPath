@@ -912,4 +912,47 @@ class EditPlanFlowTest {
         assertEquals("saved without routing data: its km stay", t.distanceM, mine.distanceM, 1.0)
         assertEquals("its line", t.points.map { it.lat to it.lon }, mine.line)
     }
+
+    /**
+     * The pace changed after the route stood (Settings → pace; PlanRouteSlice.retime gives the shown route a new time – a copy of it,
+     * no run): Save stores this plan with its numbers, the new time among them (captain 2026-12-05: every place that sets the route).
+     */
+    @Test fun aRouteRetimedByAPaceChangeIsSavedWithItsNumbers() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        val listed = phone.geplant()
+        phone.lay(five)
+        phone.settle(w, "first plan")
+        val before = phone.routeNow!!
+        phone.planRoute.retime()
+        assertTrue("the pace change set a new route object, no run", phone.routeNow !== before && !phone.planRun.routing)
+        phone.saveAndCheck(listed, "after a pace change")
+    }
+
+    /**
+     * Undo and Redo bring an earlier plan back (captain 2026-12-05: does Undo restore a remembered route without a run?): they change
+     * the points and run again (PlanEditState.step → recalc; the legs come from the leg store) – after each, Save stores that plan
+     * with its numbers.
+     */
+    @Test fun afterUndoAndRedoSaveStoresThatPlanWithItsNumbers() {
+        for (redo in listOf(false, true)) {
+            val phone = Phone().also { phones += it }
+            val w = OneWait()
+            val where = if (redo) "after undo and redo" else "after undo"
+            val listed = phone.geplant()
+            phone.lay(five)
+            phone.settle(w, "$where: first plan")
+            phone.add.addPlace(Place("goal-u", "Ziel am Hang", "place", 50.600, 9.380), AddRole.DESTINATION)
+            phone.settle(w, "$where: a new destination")
+            phone.planEdit.undoStep()
+            phone.settle(w, "$where: undo")
+            assertEquals("$where: the five points again", five, phone.plan.points.toList())
+            if (redo) {
+                phone.planEdit.redoStep()
+                phone.settle(w, "$where: redo")
+                assertEquals("$where: six points", 6, phone.plan.points.size)
+            }
+            phone.saveAndCheck(listed, where, if (redo) "Nach Wiederholen" else "Nach Rückgängig")
+        }
+    }
 }
