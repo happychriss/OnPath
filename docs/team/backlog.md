@@ -93,6 +93,9 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **Pace of a browser trip on the phone** (donald 05.12., proven while fixing `fix/day-open-numbers` 541f50f5d): the day sheet shows the planner's numbers (browser pace, WebPace.kt:32), but once the phone routes an opened day the time follows the PHONE's pace setting (PlanRecalcState.kt:391 → PlanRouteSlice.kt:289); no pace travels with the plan. Equal only while both are on „Average“ („Fit“ on the phone: 3 h 30 instead of 4 h 00). Against the owner's 09:38 „time of a browser trip follows the browser pace“ → question for the owner (queued, one at a time). Also: sync-smoke field 8 = null was donald's environment (HP on main cc06fe2db: 182/0).
+- **sync-smoke on donald: child starts without `--experimental-wasm-exnref`** (donald 05.12.): pairlink-engine.mjs:8 starts the child with `--liftoff-only --stack-size=492` only; Node 22.14 then fails („Invalid opcode 0x1f“). Same on main and on feat/day-keys = environment, not the branch. Open: pass the switch (HP).
+- **sync-smoke on main (donald's build): „Save writes field 7 … field 8 = the rd5 day“ gets field 8 = null** (05.12., main 0f2d50d00; not on feat/day-keys). Real on main or donald's local build? HP runs sync-smoke on main and says. Open – the planner is live from main.
 - **S10 check 05.12.…** → [detail](items/2026-12-05-s10-check-05-12-donald-test-build-of-mai.md)
 - **„kein Weg“ for any unknown router failure** → [detail](items/2026-12-05-kein-weg-for-any-unknown-router-failure.md)
 - **Trip without day numbers: empty rows, no sentence** → [detail](items/2026-12-05-trip-without-day-numbers-empty-rows-no-s.md)

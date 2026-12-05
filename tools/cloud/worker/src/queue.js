@@ -441,9 +441,11 @@ async function startNext(env, cfg, now, fetchImpl, free, slots) {
 
 /** Check the running executions, start new ones on free slots (cfg.parallelBuilds) when allowed. Called by the cron
  *  (every minute) and after a request. A D1 lease makes sure two pumps never run at once, so a cell is never put
- *  into two executions. When Google refuses a start while others run (quota, permissions), the pump falls back to
- *  one build at a time for PARALLEL_BLOCK_MS. */
-const PARALLEL_BLOCK_MS = 30 * 60_000;
+ *  into two executions. When Google refuses a start while others run (quota, permissions): this pump starts nothing
+ *  more, the running builds go on, and the next try comes when one of them has ended or after REFUSED_RETRY_MS – never
+ *  more often (Chriss 2026-12-05 11:51: with 30 slots the old fall-back to ONE builder for 30 min was a crash). The
+ *  refusal's words stay in the log and in meta 'start-refused'; a refused start counts towards the hourly limit. */
+const REFUSED_RETRY_MS = 2 * 60_000;
 
 export async function pump(env, cfg, now = Date.now(), fetchImpl = globalFetch) {
   const db = env.DB;
@@ -459,12 +461,25 @@ export async function pump(env, cfg, now = Date.now(), fetchImpl = globalFetch) 
     const slots = await slotCount(db, cfg, now);
     const started = [];
     let last = { running: stillRunning };
+    // a refusal while others ran: wait until one of them has ended or REFUSED_RETRY_MS have passed
+    // (meta has no extra column: the count of running builds at the refusal is its own row, no schema change)
+    const refused = await db.prepare("SELECT until FROM meta WHERE key = 'start-refused'").first();
+    const ranThen = await db.prepare("SELECT value FROM meta WHERE key = 'start-refused-running'").first();
+    if (refused && refused.until > now && stillRunning >= Number(ranThen?.value ?? 0)) {
+      return { refused: true, running: stillRunning };
+    }
     while (stillRunning < slots) {
       const r = await startNext(env, cfg, now, fetchImpl, slots - stillRunning, slots);
       if (r.error && stillRunning > 0) {
-        await db.prepare(`INSERT INTO meta (key, value, until) VALUES ('parallel-blocked', ?1, ?2)
-            ON CONFLICT (key) DO UPDATE SET value = ?1, until = ?2`).bind(r.error.slice(0, 300), now + PARALLEL_BLOCK_MS).run();
-        log({ ev: "parallel-blocked", running: stillRunning, err: r.error.slice(0, 300) });
+        await db.batch([
+          db.prepare(`INSERT INTO meta (key, value, until) VALUES ('start-refused', ?1, ?2)
+              ON CONFLICT (key) DO UPDATE SET value = ?1, until = ?2`).bind(r.error.slice(0, 300), now + REFUSED_RETRY_MS),
+          db.prepare(`INSERT INTO meta (key, value, until) VALUES ('start-refused-running', ?1, ?2)
+              ON CONFLICT (key) DO UPDATE SET value = ?1, until = ?2`).bind(String(stillRunning), now + REFUSED_RETRY_MS),
+        ]);
+        log({ ev: "start-refused", running: stillRunning, err: r.error.slice(0, 300) });
+        last = r;
+        break; // this pump starts nothing more; the running builds go on
       }
       if (!r.started) {
         last = r;
