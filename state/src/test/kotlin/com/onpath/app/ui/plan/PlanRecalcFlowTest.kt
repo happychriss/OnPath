@@ -163,6 +163,8 @@ class PlanRecalcFlowTest {
         /** A request (its points) the router answers with "no route" (a RoutingException); counted in [noRouteAsked]. */
         var noRouteFor: (List<GeoPoint>) -> Boolean = { false }
         val noRouteAsked = ArrayList<List<GeoPoint>>()
+        /** A request (its points) the engine answers with its own unexpected error (a broken file – not worked out, rule 2). */
+        var unexpectedFor: (List<GeoPoint>) -> Boolean = { false }
         /** A way of this many km (from, to, T level) instead of the kit's line: out to a bend and back. */
         var wayKm: ((GeoPoint, GeoPoint, Int) -> Double)? = null
         val threads = ArrayList<String>()
@@ -180,6 +182,7 @@ class PlanRecalcFlowTest {
             onRoute(inner.calls.size + 1)
             if (timeLimit) throw RoutingException("too long", timedOut = true)
             if (failFor(waypoints)) throw IllegalStateException("leg fails")
+            if (unexpectedFor(waypoints)) throw RoutingException(com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_err_unexpected))
             if (noRouteFor(waypoints)) { noRouteAsked += waypoints; throw RoutingException("No route found.") }
             wayKm?.let { km ->
                 val p = waypoints.first(); val q = waypoints.last()
@@ -1278,6 +1281,66 @@ class PlanRecalcFlowTest {
         advance(1_000); stepRouting(); advance(0)
         assertNotNull("worked out now that the router is free", reachNow)
         assertEquals(1, reachNow!!.index)
+    }
+
+    // ---------------- legs not worked out: the shared NotRoutedRetry (route-not-ready rule 2, captain 2026-12-04) ----------------
+
+    private fun notRoutedText() = com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_not_routed)
+
+    /**
+     * An engine error on the same leg twice: exactly one run by itself – only once the router is free (rule 1) – then the sheet
+     * asks („Erneut versuchen“) and nothing runs without the user; a press is one more run, failing again the question is back.
+     */
+    @Test fun aLegNotWorkedOutIsRoutedOnceMoreByItselfThenOnlyWhenTheUserAsks() {
+        plan(a, b); create()
+        var asked = 0
+        engine.unexpectedFor = { it.first() == a && run { asked++; true } }
+        recalcNow(); finishRun()
+        assertEquals(1, asked)
+        assertTrue("the red line names the leg: $errorNow", errorNow.orEmpty().contains(notRoutedText()))
+        assertFalse("no question yet", recalc.retryAsk)
+        routerFreeNow = false
+        advance(10_000); finishRun()
+        assertEquals("not while the router is busy", 1, asked)
+        routerFreeNow = true
+        advance(1_000); finishRun()
+        assertEquals("once more by itself", 2, asked)
+        assertTrue("failed again: the sheet asks", recalc.retryAsk)
+        advance(120_000); finishRun()
+        assertEquals("no third run without the user", 2, asked)
+        ui { recalc.retryAsked() }; finishRun()
+        assertEquals("the user's press is one run", 3, asked)
+        assertTrue("failed again: the question is back", recalc.retryAsk)
+        advance(120_000); finishRun()
+        assertEquals(3, asked)
+        // it works out now: the question goes
+        engine.unexpectedFor = { false }
+        ui { recalc.retryAsked() }; finishRun()
+        assertFalse(recalc.retryAsk)
+        assertNull(errorNow)
+    }
+
+    @Test fun aRealNoRouteIsNeverRoutedAgainByItself() {
+        plan(a, b); create()
+        engine.noRouteFor = { it.first() == a }
+        recalcNow(); finishRun()
+        advance(120_000); finishRun()
+        assertEquals(1, engine.noRouteAsked.size)
+        assertFalse(recalc.retryAsk)
+    }
+
+    @Test fun anotherLegNotWorkedOutStartsAfresh() {
+        plan(a, b); create()
+        engine.unexpectedFor = { it.first() == a }
+        recalcNow(); finishRun(); advance(1_000); finishRun()
+        assertTrue(recalc.retryAsk)
+        // another plan: its leg not worked out is tried once more by itself again
+        ui { plan.replace(listOf(c, d)) }; engine.unexpectedFor = { it.first() == c }
+        recalcNow(); finishRun()
+        assertFalse(recalc.retryAsk)
+        advance(1_000); finishRun()
+        assertEquals(problems.traced("routing").toString(), 2, problems.traced("routing").count { it.contains("routed once more by itself") })
+        assertTrue(recalc.retryAsk)
     }
 
     @Test fun whatReachesThePointCannotBeWorkedOutIsAWarningAndTheSheetSaysTheMissingMetres() {

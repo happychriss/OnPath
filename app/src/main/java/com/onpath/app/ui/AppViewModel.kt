@@ -1092,7 +1092,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * head, the result taken (`snapToRoute`), the failure said, what the tour does next. Declared after [tourEdits] (it reaches
      * `followCancel`) and above the small `init` and the big one that calls `recalc()`; its adapters touch `mapData` only when called.
      */
-    private val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice = com.onpath.app.ui.plan.PlanRecalcSlice(
+    val planRecalc: com.onpath.app.ui.plan.PlanRecalcSlice = com.onpath.app.ui.plan.PlanRecalcSlice(
         plan = plan, planRun = planRun, planRoute = planRoute, planEdit = planEdit, tourEdits = tourEdits, tourFollow = tourFollow,
         map = map, links = links, recording = recording,
         mapData = object : com.onpath.app.ui.plan.MapDataPort {
