@@ -85,13 +85,14 @@ check(pins.length === 3 && pins.every((p) => p.plain && plainSize(p)) && pins[1]
   `plan from a link: the stop pinned on the ${poi.kind} is the plain ② like the others (${JSON.stringify(pins.map((p) => [p.text, p.w]))})`);
 // the first route of a plan is framed whole 0.5 s after it came (WholeRoute.SETTLE_MS, main.ts fitRoute): the camera has
 // to be at rest – the pin still for a second – before its place is read, or the drag below grabs the map, not the pin
-await page.waitForFunction(() => {
+const pinStill = () => page.waitForFunction(() => {
   const el = document.querySelectorAll('.pin')[1], w = window, now = performance.now();
   if (!el || w.__map.isMoving()) { w.__still = null; return false; }
   const r = el.getBoundingClientRect(), at = `${Math.round(r.x)},${Math.round(r.y)}`;
   if (w.__still?.at !== at) { w.__still = { at, since: now }; return false; }
   return now - w.__still.since >= 1000;
 }, null, { timeout: 30_000, polling: 100 });
+await pinStill();
 const el = page.locator('.pin').nth(1);
 const pb = await el.boundingBox();
 await drainGpu();
@@ -104,10 +105,20 @@ check(await page.locator('.holdpopup .menuhead .poidetails').count() === 1, `the
 await page.keyboard.press('Escape');
 await page.waitForFunction(() => !document.querySelector('.holdpopup'), null, { timeout: 5_000 }).catch(() => {});
 
-// (c) dragged away: a new place – no longer pinned, the plain dot
-await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2);
+// (c) dragged away: a new place – no longer pinned, the plain dot. ② is read again here, after its menu, with the map at
+// rest: the menu moves the map once (PanOnce) and Escape leaves ② lower than before (HP 2026-12-05: y 303 → 325) – a drag
+// at the old place pressed the map. That move is a planner bug of its own, not this check's: backlog „Planner: the map
+// jerks 22 px when an existing pin's menu closes“ (docs/team/items/2026-12-05-planner-the-map-jerks-22-px-when-an-exis.md).
+// It is printed as KNOWN below (not a FAIL, not hidden); when the jerk is fixed the line says „stays“ – then make it a check.
+await pinStill();
+const pc = await el.boundingBox();
+const moved = Math.round(Math.hypot(pc.x - pb.x, pc.y - pb.y));
+console.log(moved > 2
+  ? `KNOWN ② moved ${moved} px after its menu closed (${Math.round(pb.x)},${Math.round(pb.y)} → ${Math.round(pc.x)},${Math.round(pc.y)}) – backlog „the map jerks 22 px“`
+  : `ok   ② stays where it was when its menu closed (${moved} px) – the 22 px jerk is gone: make this a check`);
+await page.mouse.move(pc.x + pc.width / 2, pc.y + pc.height / 2);
 await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.down();
-await page.mouse.move(pb.x + pb.width / 2 + 60, pb.y + pb.height / 2 + 40, { steps: 8 });
+await page.mouse.move(pc.x + pc.width / 2 + 60, pc.y + pc.height / 2 + 40, { steps: 8 });
 await page.mouse.up();
 await page.waitForFunction(() => !window.__state.meta[1]?.pinned, null, { timeout: 30_000 }).catch(() => {});
 pins = await pinInfo();
