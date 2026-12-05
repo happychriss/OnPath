@@ -60,6 +60,11 @@ MAX_CELLS_PER_REQUEST = "40"
 # country's 10 areas in ~10 min instead of ~34 (3 runs of 4 areas one after the other); production below stays as it is
 CELLS_PER_EXECUTION = "1"
 STARTUP_S = "50"   # measured 2026-12-05 (M3): request → the builder's first step ≈ 50 s (the default 90 is production's)
+# extracts in stock (captain 2026-12-05, Chriss' card 13:30 „Europa und Nordamerika“, ≈ 52 GB, ≈ 1.2 $ a month): one night
+# run a day, 01–05 UTC, 12 extracts one after the other, only while nobody waits; "false" switches it off
+STOCK_ENABLED = "true"
+STOCK_PER_RUN = "12"
+STOCK_RUNS_PER_DAY = "1"
 JOB_CPU = "2"   # = the GitHub environment test's JOB_CPU (machine size of the build job): the ETA's samples are of this size
 PARALLEL_BUILDS = "30"   # builds at the same time (map-hosting.md §7f); "1" = one builder – Chriss 2026-12-05 11:51: a route's areas all at once
 # background areas (a route's corridor) start only below MAX_EXEC_PER_HOUR − min(slots, MAX_EXEC_PER_HOUR / 2) runs an hour

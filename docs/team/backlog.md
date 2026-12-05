@@ -90,6 +90,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **Clean-up after the day window's build text** (donald 05.12.): `maps_build_areas_eta`, `maps_build_areas_few` and `MapLoadUi.buildNoteOf` no longer show anywhere (buildNote only tests newBuild). Remove only on the captain's go; `maps_here_ask_detail` stays (BackgroundDownloads.kt).
 - [ ] **Move a night along its route, stage 1 leftovers** (donald 05.12., `feat/move-night-no-routing`): the marker snaps only on release, not while dragging; after a reload the drag is routed again (moveCut reads the session's leg memory only); detour points on the stretch are routed. Shared code touched: `core/…/LegSplit.kt` (join, moveCut; the app does not call them).
 - [ ] **Map server: the stock run may replace an extract while a build reads it over gcsfuse** (HP 05.12., `job_build.py` stock; the same already happens with an extract older than 30 days): not checked what the reading build sees → HP checks.
 - [ ] **Planner: the monthly limit per browser says…** → [detail](items/2026-12-05-planner-the-monthly-limit-per-browser-sa.md)

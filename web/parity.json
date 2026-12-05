@@ -74,7 +74,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/MapController.kt",
-      "what": "addDirectionArrows / arrowBitmap; app layer order; poiMarker (a stop pinned on a POI: its symbol, blue ring, badge) – deliberately NOT mirrored: the planner draws such a stop as the plain numbered point (owner 2026-11-20: „ein normaler Punkt reicht“, a planner-only look on a big screen); the points' size by zoom (PointMarkSize, owner 2026-11-27 variant 2) → main.ts pinPx · 318272deb/2c5c034fe checked: the phone's day-end symbols + day band on the map removed (the phone guides one day, owner 2026-11-28 MD-1) – app only; the planner keeps its whole-trip Tag-N pills and day highlight",
+      "what": "addDirectionArrows / arrowBitmap; app layer order; poiMarker (a stop pinned on a POI: its symbol, blue ring, badge) – deliberately NOT mirrored: the planner draws such a stop as the plain numbered point (owner 2026-11-20: „ein normaler Punkt reicht“, a planner-only look on a big screen); the points' size by zoom (PointMarkSize, owner 2026-11-27 variant 2) → main.ts pinPx · 318272deb/2c5c034fe checked: the phone's day-end symbols + day band on the map removed (the phone guides one day, owner 2026-11-28 MD-1) – app only; the planner keeps its whole-trip Tag-N pills and day highlight · 2026-12-05 planner only (feat/move-night-no-routing, captain stage 1): a blue Übernachtung dragged along its route snaps onto the line and is cut again there, nothing routed (main.ts moveNight → WebDays moveNight → LegSplit.moveCut); a hotel, a plain point, a drop past a neighbour or beside the line is dragged as before – the app drags no points on its map, so nothing to mirror",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/gpximport.ts",
@@ -2181,7 +2181,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/LegSplit.kt": {
-      "blob": "0d37379336d785cc703a135a8a981986c00880bd",
+      "blob": "8aec9aa25955b3f3be8837891d508d714be06200",
       "perf": [
         "* put in on it) – that leg cut at the point ([split]) into the [cache]. Returns the number of legs cut. [memoryOnly]: the",
         "* legs read from memory only (no store read – the main thread's [seedBeforeRun]).",
@@ -2211,7 +2211,14 @@
         "if (cache.lookupLeg(plan, from, activity, sac) != null) return 0",
         "cache.put(plan.points[from], plan.points[to], activity, sac, leg, cut = anchored)",
         "val runs = IntArray(n); val best = IntArray(n) { -1 }; val bestD = DoubleArray(n) { Double.MAX_VALUE }",
-        "var j = -1; var best = Double.MAX_VALUE"
+        "var j = -1; var best = Double.MAX_VALUE",
+        "* known legs [a] → [p] and [p] → [c] (memory only) [join]ed and [split] again at [to], a line point strictly between",
+        "* (within [ON_LINE_M]); both new legs into the [cache]. Nothing routed, the line from [a] to [c] point for point the",
+        "fun moveCut(cache: LegCache, a: GeoPoint, p: GeoPoint, c: GeoPoint, to: GeoPoint, activity: Activity, sac: Int): GeoPoint? {",
+        "val first = cache.inMemory(a, p, activity, sac) ?: return null",
+        "val second = cache.inMemory(p, c, activity, sac) ?: return null",
+        "cache.put(a, at, activity, sac, x)",
+        "cache.put(at, c, activity, sac, y)"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/LongRoute.kt": {

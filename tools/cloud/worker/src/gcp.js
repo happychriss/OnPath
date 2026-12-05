@@ -78,11 +78,12 @@ async function call(env, method, url, body, fetchImpl) {
 }
 
 /** Start one execution of the builder job for these cells. Returns the execution's full resource name. */
-export async function runJob(env, cfg, cellIds, format, fetchImpl = globalFetch) {
+export async function runJob(env, cfg, cellIds, format, fetchImpl = globalFetch, extraEnv = []) {
   const url = `${RUN_API}/projects/${cfg.gcpProject}/locations/${cfg.gcpRegion}/jobs/${cfg.gcpJob}:run`;
   const op = await call(env, "POST", url, {
     overrides: {
-      containerOverrides: [{ env: [{ name: "CELLS", value: cellIds.join(" ") }, { name: "FORMAT", value: String(format) }] }],
+      containerOverrides: [{ env: [{ name: "CELLS", value: cellIds.join(" ") }, { name: "FORMAT", value: String(format) },
+        ...extraEnv] }],
       taskCount: 1,
     },
   }, fetchImpl);

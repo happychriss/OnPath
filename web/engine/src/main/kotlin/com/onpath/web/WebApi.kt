@@ -110,6 +110,17 @@ object Engine {
                 if (exp.touchesAnchor(i)) LegCache.key(a, b, act, sac, cut = true) else null)
         }
 
+    /**
+     * An Übernachtung at plan point [k] moved along its route to the line point [to] (WebDays moveNight): its two legs
+     * joined and cut there ([LegSplit.moveCut]) – null (the page routes it as any drag) when a detour point (anchor) lies
+     * on either leg: the plan's legs there are the expanded list's, not the two plain ones.
+     */
+    internal fun moveCut(wps: List<GeoPoint>, k: Int, to: GeoPoint, act: Activity, sac: Int): GeoPoint? {
+        val anchors = anchorsOf(wps, act, sac)
+        if (anchors[k - 1]?.after?.isNotEmpty() == true || anchors[k]?.isEmpty == false || anchors[k + 1]?.before?.isNotEmpty() == true) return null
+        return LegSplit.moveCut(legCache, wps[k - 1], wps[k], wps[k + 1], to, act, sac)
+    }
+
     /** The anchors that count for the plan [wps] on [act] / [sac]: the open plan's (its profile's, §8.16), none for any other list. */
     private fun anchorsOf(wps: List<GeoPoint>, act: Activity, sac: Int): Map<Int, Anchors> =
         if (same6(chain.plan.points.toList(), wps)) chain.plan.anchorsFor(act, sac) else emptyMap()
@@ -1691,3 +1702,4 @@ fun main() {}
 @JSExport fun liveSealHead(link: String, fields: String, nonce: String): String = WebLive.sealHead(link, fields, nonce)
 @JSExport fun liveSealRoute(link: String, line: String, nonce: String): String = WebLive.sealRoute(link, line, nonce)
 @JSExport fun liveSealChunk(link: String, n: Int, points: String, nonce: String): String = WebLive.sealChunk(link, n, points, nonce)
+
