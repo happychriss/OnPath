@@ -1067,5 +1067,18 @@
     "context": "Under „Außerdem“, before the device backup: the app's own backup folder (backup/Backups, captain 2026-12-04)",
     "priority": 1,
     "confidence": "sicher"
+  },
+  "settings_dev_internal_updates": {
+    "area": "Settings · Developer tools",
+    "context": "Switch title: the updater also offers test builds (test-… pre-releases); proposal, captain 2026-12-05",
+    "priority": 3,
+    "confidence": "bitte prüfen", "doubt": "Proposal, awaits the owner's yes",
+    "max": 30
+  },
+  "settings_dev_internal_updates_sub": {
+    "area": "Settings · Developer tools",
+    "context": "Grey line under the switch settings_dev_internal_updates; proposal",
+    "priority": 3,
+    "confidence": "bitte prüfen", "doubt": "Proposal, awaits the owner's yes"
   }
 }

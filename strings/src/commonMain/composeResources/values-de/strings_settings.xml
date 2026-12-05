@@ -191,4 +191,6 @@
     <string name="settings_privacy_det_shared">Einem Google-Maps-Kurzlink folgt OnPath nur bis zu seiner vollen Adresse; die Google-Maps-Seite selbst wird nicht geladen. Findet die Suche auf dem Handy nichts, geht die Adresse an die Photon-Suche (komoot, Deutschland), und findet die keinen sicheren Ort, an den Adressdienst deines Handys (auf den meisten Handys Google). Von Google behält OnPath nur Position, Name und Adresse des Orts – sonst wird nichts gespeichert oder gezeigt.</string>
     <string name="settings_privacy_det_link">Die Website oder Wikipedia-Seite eines Orts. Bei „Google Maps ↗“ erfährt Google den Ort, den du angetippt hast.</string>
     <string name="settings_privacy_det_diag">Die Datei enthält das Fehlerprotokoll und den Zustand der App, auch deinen letzten Standort und den aktuellen Plan. Sie verlässt das Handy nur, wenn du sie teilst.</string>
+    <string name="settings_dev_internal_updates">Interne Updates</string>
+    <string name="settings_dev_internal_updates_sub">Auch Testversionen anbieten</string>
 </resources>
