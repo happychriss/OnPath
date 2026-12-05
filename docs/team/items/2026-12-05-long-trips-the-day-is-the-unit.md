@@ -24,23 +24,30 @@ Handy unterschiedlich?" A concept, no build. Not again: splitting a long leg alo
 4. Two computations of the same day (browser and phone) can differ. Measured the same to 0.1 min tonight, but only with
    the same routing data on both sides.
 
-## Proposal: three rules
-1. **The whole trip is routed once, to find the day ends. From then on a day end is a fixed point of the route.** Routing,
-   keeping, sending and showing happen per day. A change in day 5 routes day 5 (or the days whose ends move), never the
-   trip. The day ends lie on the routed line, so the route through them is the same route.
-2. **The phone gets each day as the browser worked it out and never routes a whole trip.** Step one (built): numbers and
-   a coarse line. Step two (to measure first): the day's finished legs themselves, so the phone opens a day without
-   routing and shows exactly the browser's route. The phone routes only what was changed on the phone or left on a tour.
-3. **There is no limit for the length of a trip, only for one day.** Sizes are per day (overview line, numbers, legs),
-   so 3 000 km is 30 times a day, not one big thing. The existing rule for one too-long leg stays as it is.
+## Proposal (corrected after the owner's objection 05.12. 09:16 UTC)
 
-What this does not change: the user's points stay the plan (day ends are derived, they move when the plan changes);
-the first routing of a new long trip takes as long as today, with estimate and Cancel (owner 2026-11-29).
+Owner: "ist aber schlecht, wenn ich … eine Route mir ausrechnen lasse und möchte dann ganz anders fahren. Also … nicht
+über Straßburg, sondern über einen anderen Ort. Dann wird das ja nicht gehen, weil ich immer nur innerhalb der fliegenden
+Punkte rechnen kann." He is right: **a grey day end never holds the route.** The first form of rule 1 ("a day end is a
+fixed point of the route, a change in day 5 routes day 5") is withdrawn.
+
+1. **A change that does not change the route does not route.** Setting or moving an Übernachtung on the route, changing
+   the number of days: the finished leg is cut at that place instead of routed again (read from the code, not measured:
+   today a new point inside a leg routes both new legs in full).
+2. **A change that changes the route routes freely between the user's own points**, as today, with estimate and Cancel.
+   Grey ends in between dissolve and spread again.
+3. **The phone gets each day as the browser worked it out and never routes a whole trip.** Step one (built): numbers and
+   a coarse line. Step two (to measure first): the day's finished route itself.
+4. **Limits are per day, not per trip** (overview line, numbers), so 3 000 km is 30 times a day.
+
+The gain is on the phone and in the small edits in the browser, not in re-planning a long stretch; that stays as fast as
+the router is. Making the router faster for long legs is a separate question without a proven proposal.
 
 ## To prove before any decision (HP, measurements only)
-- Does an edit in the planner today route beyond the edited day? (expected yes: legs = user points.) Time for moving one
-  point in the middle of the 877 km trip, today vs with day ends as cut points (experiment, not shipped).
-- Is the route through a day end really identical to the route without it (via corrections at joins, `Planner`)?
+- Time today for setting / moving an Übernachtung on the route in the middle of the 877 km trip (expected: both new legs
+  are routed in full).
+- Is a finished leg cut at a point on its line really identical to routing its two halves (via corrections at joins,
+  `Planner`)?
 - Size of one day's finished legs (100 km, bike and hike) as sent data; what the sync item carries.
 - Do browser and phone have the same routing fingerprint and routing data version, i.e. would a sent leg count as fresh
   on the phone (LegFiles "fresh")? If not: what the phone does then (rule: it routes the day, as today).
