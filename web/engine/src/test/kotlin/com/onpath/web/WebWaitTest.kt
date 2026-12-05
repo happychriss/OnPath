@@ -431,8 +431,11 @@ class WebWaitTest {
         val held = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 300, "hour", at),
             WebWait.Area("b", "queued", 0.0, null, "day", at + 1000)), map = true))
         assertEquals("day", held.serverWait); assertEquals(at + 1000, held.retryAtMs)
+        // "hour": the window itself as before (stage 2: day / off pause it – theServerHoldsTheAreas…)
+        val hour = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 300, "hour", at),
+            WebWait.Area("b", "queued", 0.0, null, "hour", at + 1000)), map = true))
         val same = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 300), WebWait.Area("b", "queued", 0.0, null)), map = true))
-        assertEquals(same, held.copy(serverWait = null, retryAtMs = null)) // the window itself as before
+        assertEquals(same, hour.copy(serverWait = null, retryAtMs = null))
         // the page's lines: the 5th and 6th field; four fields (an older page) read as before
         WebWait.start("x", "y", "z")
         val j = WebWait.tick(0.0, "10-1-1\tqueued\t0\t-1\toff\t-1", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
@@ -446,5 +449,54 @@ class WebWaitTest {
         val old = WebWait.tick(0.0, "10-1-1\tqueued\t0\t120", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
         assertTrue(old, old.contains("\"serverWait\":null"))
         WebWait.end(10.0, false)
+    }
+
+    /** 2026-12-06 09:14:02 Berlin (UTC+60 min): the doorman's example `retry_at`. */
+    private val nineFourteen = 1_796_544_842_000L
+
+    /** Stage 2, wait=hour (Chriss 2026-12-05 17:27–17:32): the known build window with the server's time – as the app. */
+    @Test fun theServerHoldsTheAreasForAnHourTheBuildWindowWithItsTime() {
+        Txt.setLanguage("de")
+        val u = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 600, "hour", nineFourteen, 60)), map = true))
+        assertEquals("Karten für eine neue Gegend", u.title)
+        assertEquals("Das dauert einmalig etwa 10 Minuten, danach sind sie sofort da. OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf.", u.note)
+        assertFalse(u.paused); assertNull(u.line); assertNull(u.serverHold)
+    }
+
+    /** wait=day: the paused window (grey bar), his words with retry_at's local time (the page's zone); the bar stands. */
+    @Test fun theServerHoldsTheAreasForTheDayPausedWithTheLocalTime() {
+        Txt.setLanguage("de")
+        val text = "Kartenserver hat sein Tageslimit erreicht – weiter ab 9:14 Uhr. Fertige Karten laden weiter."
+        val w = fresh()
+        val area = WebWait.Area("a", "queued", 0.0, null, "day", nineFourteen, 60)
+        val u = w.tick(WebWait.Tick(0, listOf(area), map = true))
+        assertEquals(text, u.serverHold); assertEquals(text, u.line)
+        assertTrue(u.paused); assertNull(u.note)
+        assertEquals("Karte für deine Gegend", u.title)
+        assertTrue("its step rows, as the app's paused window", u.steps.isNotEmpty())
+        assertEquals("the bar stands", u.percent, w.tick(WebWait.Tick(120_000, listOf(area), map = true)).percent)
+        // the next day: the time only, no day (as the app)
+        assertEquals(text, fresh().tick(WebWait.Tick(0, listOf(area.copy(retryAtMs = nineFourteen + 86_400_000L)), map = true)).line)
+        // the page's line: the 7th field is the browser's UTC offset at retry_at (minutes); JSON says paused + serverHold
+        WebWait.start("x", "y", "z")
+        val j = WebWait.tick(0.0, "10-1-1\tqueued\t0\t-1\tday\t$nineFourteen\t60", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false)
+        assertTrue(j, j.contains("\"line\":\"$text\"") && j.contains("\"paused\":true") && j.contains("\"serverHold\":true"))
+        WebWait.end(10.0, false)
+        Txt.setLanguage("en")
+        assertEquals("Map server reached its daily limit – continues from 9:14. Finished maps keep loading.", fresh().tick(WebWait.Tick(0, listOf(area), map = true)).line)
+    }
+
+    /** wait=off: the paused window with his words. */
+    @Test fun theServerBuildsNoNewAreasPaused() {
+        Txt.setLanguage("de")
+        val u = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, null, "off", null)), map = true))
+        assertEquals("Neue Gebiete werden gerade nicht gebaut – fertige Karten laden weiter.", u.line)
+        assertTrue(u.paused); assertNull(u.note); assertEquals("Karte für deine Gegend", u.title)
+        Txt.setLanguage("en")
+        assertEquals("New areas are not being built right now – finished maps keep loading.",
+            fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, null, "off", null)), map = true)).line)
+        // no hold for a page without the reason
+        assertFalse(WebWait.tick(0.0, "10-1-1\tqueued\t0\t300", 0.0, 100.0, true, false, -1.0, 0, -1, false, "", 0, false).also { WebWait.end(1.0, false) }
+            .contains("\"serverHold\":true"))
     }
 }

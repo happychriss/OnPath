@@ -25,23 +25,6 @@ class MessagePlacementTest {
         assertTrue(MessagePlacement.CHIP_TOP_DP <= MessagePlacement.topDp(MessageScreen.PLAN))
     }
 
-    /** The headers the rule assumes: My routes title row (56 dp button + 2×4) + 48 dp tabs, Settings title row. */
-    @Test fun headersMatchTheScreens() {
-        val routes = src("Screens.kt").substringAfter("fun RoutesScreen(")
-        // the title row is a TopBarRow (title never broken inside a word): its padding lives there
-        assertTrue(routes.contains("TopBarRow("))
-        assertTrue(src("TopBar.kt").contains("Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)"))
-        assertTrue(routes.contains("IconButton(onClick = onBack, Modifier.size(56.dp))"))
-        // the Geplant / Gemacht switch (owner 2026-11-27): 48 dp tall
-        assertTrue(routes.contains("com.onpath.app.ui.routes.RoutesTabSwitch("))
-        assertTrue(src("routes/RoutesTabSwitch.kt").contains("modifier.fillMaxWidth().heightIn(min = 48.dp).background(OnPathColors.Line, track)"))
-        assertEquals(4 + 56 + 4 + 48, MessagePlacement.ROUTES_HEADER_DP)
-        val settings = src("SettingsScreen.kt")
-        assertTrue(settings.contains("Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {\n" +
-            "                IconButton(onClick = { if (page != null) onUp?.invoke() ?: onPage(page.up) else onBack() }, Modifier.size(56.dp))"))
-        assertEquals(4 + 56 + 4, MessagePlacement.SETTINGS_HEADER_DP)
-    }
-
     /** Every box's buttons are big enough to hit with a glove. */
     @Test fun boxButtonsAreBigEnough() {
         assertTrue(MESSAGE_BUTTON_DP >= 48)

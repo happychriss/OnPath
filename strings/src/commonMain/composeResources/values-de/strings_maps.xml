@@ -137,6 +137,9 @@
     </plurals>
     <!-- Noch keine Schätzung vom Server (Vorschlag an den Captain, 2026-12-05) -->
     <string name="maps_build_new_few">Das dauert einmalig ein paar Minuten, danach sind sie sofort da. OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf.</string>
+    <!-- Der Kartenserver hält neue Gebiete an (Doorman `wait`, Chriss 2026-12-05 17:27–17:32): day = sein Tageslimit, %1$s = die Uhrzeit von retry_at in Ortszeit (9:14); off = Bauen abgeschaltet. Das graue, angehaltene Fenster -->
+    <string name="maps_server_day_limit">Kartenserver hat sein Tageslimit erreicht – weiter ab %1$s Uhr. Fertige Karten laden weiter.</string>
+    <string name="maps_server_builds_off">Neue Gebiete werden gerade nicht gebaut – fertige Karten laden weiter.</string>
 
     <!-- Laden im Hintergrund -->
     <string name="maps_bg_chip_cd">Karte wird geladen: %1$s</string>

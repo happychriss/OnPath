@@ -12,6 +12,8 @@
 // C. Location denied → a red line that says how to allow it.
 // D. Planning: the sheet says "Loading the routing engine…"; the wait window "Map for your area · 45 %" (routing data)
 //    and "Calculating the route · 80 %" – one bar, a percent all the way.
+// B3. A limit of the map server holds the area (doorman `wait` hour / day / off): the build window, or the paused window
+//    with the app's words (MapLoadUi.serverHold) – German, Berlin time.
 // E. The map areas along a loaded route load beside the map: the sign (form B) – one percent, tap → details, Cancel all.
 // Usage: node test/areas-smoke.mjs [segmentsDir]
 import fs from 'node:fs';
@@ -289,6 +291,46 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   check(gone, 'B2: ready: the window closes by itself');
   check(end.other === 0 && end.pcts.every((v, i) => !i || v >= end.pcts[i - 1]), `B2: never back to the end (${[...new Set(end.pcts)].join(' ')})`);
   check(end.pcts.at(-1) === 100, `B2: 100 at the end (${end.pcts.at(-1)})`);
+  await ctx.close(); server.close();
+}
+
+// ---- B3: a limit of the map server holds the area (the doorman's `wait`, Chriss 2026-12-05 17:27–17:32) – the window
+//      as the app's (MapLoadUi.serverHold): hour → the build window with the server's minutes; day → paused (grey bar), „…
+//      weiter ab 9:14 Uhr. …“ in the browser's own clock (Berlin); off → paused with its words. German page, Berlin time.
+//      A picture of each window to web/engine/build/serverwait-<case>.png ----
+for (const [name, place, cell, want] of [
+  ['hour', { latitude: 48.306, longitude: 14.286 }, { state: 'queued', position: 1, eta_s: 290, wait: 'hour', retry_at: '2026-12-06T08:14:02.000Z' },
+    { title: 'Karten für eine neue Gegend', note: /^Das dauert einmalig etwa 5 Minuten, /, paused: false }],
+  ['day', { latitude: 47.809, longitude: 13.055 }, { state: 'queued', position: 1, wait: 'day', retry_at: '2026-12-06T08:14:02.000Z' },
+    { line: 'Kartenserver hat sein Tageslimit erreicht – weiter ab 9:14 Uhr. Fertige Karten laden weiter.', paused: true }],
+  ['off', { latitude: 47.269, longitude: 11.404 }, { state: 'queued', position: 1, wait: 'off' },
+    { line: 'Neue Gebiete werden gerade nicht gebaut – fertige Karten laden weiter.', paused: true }],
+]) {
+  const doorman = { fetch: async (req) => {
+    const u = new URL(req.url);
+    const ids = u.pathname === '/v1/cells/request' ? (await req.json()).cells : u.searchParams.get('ids').split(',');
+    return Response.json({ cells: ids.map((id) => ({ id, ...cell })), poll_s: 5 });
+  } };
+  const { page, ctx, server } = await open({ geolocation: { ...place, accuracy: 20 }, permissions: ['geolocation'], locale: 'de-DE', timezoneId: 'Europe/Berlin' },
+    '11.16,46.67,12', { maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  await idle(page);
+  await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 }).catch(() => {});
+  await page.evaluate(() => document.getElementById('locate').click());
+  const said = await page.waitForFunction((w) => { const e = document.getElementById('waitwin'); if (!e) return false;
+    return w.title ? e.querySelector('.wwtitle')?.textContent === w.title && !e.querySelector('.wwnote').hidden : e.querySelector('.wwline')?.textContent === w.line; },
+  { title: want.title ?? null, line: want.line ?? null }, { timeout: 30_000 }).then(() => true, () => false);
+  const w = await page.evaluate(() => { const e = document.getElementById('waitwin'); return e ? { title: e.querySelector('.wwtitle')?.textContent,
+    note: e.querySelector('.wwnote')?.hidden ? null : e.querySelector('.wwnote')?.textContent, line: e.querySelector('.wwline')?.textContent,
+    paused: e.classList.contains('paused'), sign: e.querySelector('.wwsign')?.dataset.sign, rows: e.querySelectorAll('.wwsteps li').length } : null; });
+  const ok = said && w && w.paused === want.paused && w.sign !== 'offline'
+    && (want.note ? want.note.test(w.note ?? '') && w.rows === 0 && !w.line : w.line === want.line && !w.note && w.title !== 'Karten für eine neue Gegend');
+  check(ok, `B3 ${name}: the server's limit in the window as the app's (${JSON.stringify(w)})`);
+  if (w) {
+    const pct = await page.evaluate(() => +document.getElementById('waitwin').dataset.pct);
+    if (want.paused) { await page.waitForTimeout(3000); const later = await page.evaluate(() => +(document.getElementById('waitwin')?.dataset.pct ?? -1));
+      check(later === pct, `B3 ${name}: the bar stands while the server holds the area (${pct} → ${later})`); }
+    await page.locator('#waitwin').screenshot({ path: path.join(here, `../../engine/build/serverwait-${name}.png`) }).catch(() => {});
+  }
   await ctx.close(); server.close();
 }
 
