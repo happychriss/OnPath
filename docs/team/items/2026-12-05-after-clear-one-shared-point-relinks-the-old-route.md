@@ -1,0 +1,5 @@
+# After Clear, one shared point relinks the old route
+
+- **Seen:** donald, 2026-12-05 22:48–22:50, smoke test on main 41810169b (Pixel 7). The plan loaded from saved route A was cleared („Clear route“), then a new plan was built from search with the same points as A. Save offered to overwrite A (name dialog prefilled with A's name); typing a new name renamed A instead of creating a second route (events: „Zuletzt: 1 plan(s) replaced by 32“, „route overwritten“).
+- **Code:** `core/src/main/kotlin/com/onpath/app/domain/RouteRules.kt` `linkedToSaved` (since 7326ff631, 2026-10-23, „owner“): a plan belongs to the last saved/loaded route when at least ONE point is one of its points; the link is kept after Clear so Undo brings it back. So any new plan after Clear that shares one point with A counts as A again. Same in v0.18.19.
+- **Captain (2026-12-05 22:57):** old rule with a name dialog – no blocker. He asks Chriss after 0.18.19 whether a new plan after Clear should relink at all (or only via Undo).
