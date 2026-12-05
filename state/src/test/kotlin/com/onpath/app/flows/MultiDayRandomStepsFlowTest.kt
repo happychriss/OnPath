@@ -1058,7 +1058,13 @@ class MultiDayRandomStepsFlowTest {
         val settled = !p.planRun.routing && p.routingEx.size == 0
         if (r != null && r.numbersKnown && r.distanceM <= 0.0) fail("$where: the plan sheet shows ${r.distanceM} m (dayStandIn=${r.dayStandIn})")
         val rd = ride
-        if (r != null && r.dayStandIn && rd != null && rd.points == pl) {
+        // the day's stand-in (set for exactly its points – RouteOwner.stored); while a run calculates the map may still show the
+        // route from before (another day's stand-in included) – the sheet shows that one as calculating (PlanPanel.calculating)
+        val owner = p.recalc.routeOwner
+        if (r != null && r.dayStandIn && owner?.points != pl && !p.planRun.routing)
+            fail("$where: nothing calculates, the plan sheet shows a day's stand-in (${r.distanceM.toInt()} m, numbers=${r.numbersKnown}) of " +
+                "other points (${owner?.points?.size}) than the plan's ${pl.size}")
+        if (r != null && r.dayStandIn && rd != null && rd.points == pl && owner?.points == pl) {
             saw("stand-in checked")
             if (rd.row.known != r.numbersKnown) fail("$where: day ${rd.n}'s stand-in shows numbers=${r.numbersKnown} – the day sheet showed numbers=${rd.row.known} for it")
             if (r.numbersKnown && !close(rd.row.distanceM, r.distanceM))
