@@ -332,6 +332,12 @@ Fix as HP proposes: such a leg comes back as not straight (two points, counts it
 Also found: the planner's Points list shows "+17,1 km" over a straight leg (same family as the profile gap → backlog).
 Picture pairs planner | phone A/B/C: `docs/team/items/2026-12-05-browser-to-phone.md`.
 
+**Owner 05.12. 09:01 UTC: "Merge und rot".** Merge of `night/route-not-ready` to main is released; colour of the
+"no route / not worked out" notices = red, app and planner the same (planner A, B, C turn red; phone unchanged). Not
+given: planner deploy, release, test build on the S10. Order: HP (mini leg < 20 m + red in the planner, full gate) →
+donald (merge HP's commits + main, full gate, the four smokes lowmem/kept/poipin/search with data, proof that no release
+trigger file is in the diff) → captain reads, go with hash → merge thread fast-forwards. Wordings stay proposals.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
