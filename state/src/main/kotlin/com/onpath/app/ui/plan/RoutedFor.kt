@@ -27,4 +27,36 @@ object RoutedFor {
         val same = o.route === route || (route.legs.isNotEmpty() && o.route.legs === route.legs)
         return o.points.takeIf { same && o.activity == activity && o.sac == sac && (!routing || o.stored) }
     }
+
+    /**
+     * Why [of] gives no points for the plan [points] although a route is shown – a line for Problems (diagnosis of donald's chain,
+     * captain 2026-12-05: a plan computed again after its routing data arrived was saved without numbers). Null = it is this plan's.
+     * Never coordinates: counts, the first differing index and its distance in metres.
+     */
+    fun why(route: PlannedRoute?, owner: RouteOwner?, routing: Boolean, activity: Activity, sac: Int, points: List<GeoPoint>): String? {
+        if (route == null) return null
+        val o = owner ?: return "no owner (no run set a route yet)"
+        val sameObject = o.route === route
+        val sameLegs = route.legs.isNotEmpty() && o.route.legs === route.legs
+        val reasons = ArrayList<String>()
+        if (!sameObject && !sameLegs) reasons += "not the owner's route (neither the object nor its legs list; owner ${o.route.legs.size} legs " +
+            "${Math.round(o.route.distanceM)} m, shown ${route.legs.size} legs ${Math.round(route.distanceM)} m)"
+        if (o.activity != activity || o.sac != sac) reasons += "profile differs (owner ${o.activity.name} T${o.sac}, now ${activity.name} T$sac)"
+        if (routing && !o.stored) reasons += "a run is going"
+        if (o.points != points) {
+            val i = (0 until minOf(o.points.size, points.size)).firstOrNull { o.points[it] != points[it] }
+            reasons += "points differ (owner ${o.points.size}, plan ${points.size}" + (i?.let { k ->
+                val same = o.points[k].lat == points[k].lat && o.points[k].lon == points[k].lon
+                ", first at ${k + 1}: " + if (same) "same place, other fields" else "${Math.round(metres(o.points[k], points[k]))} m apart"
+            } ?: "") + ")"
+        }
+        return reasons.takeIf { it.isNotEmpty() }?.joinToString("; ")
+    }
+
+    private fun metres(a: GeoPoint, b: GeoPoint): Double {
+        val r = 6_371_000.0
+        val dLat = Math.toRadians(b.lat - a.lat); val dLon = Math.toRadians(b.lon - a.lon)
+        val h = Math.sin(dLat / 2).let { it * it } + Math.cos(Math.toRadians(a.lat)) * Math.cos(Math.toRadians(b.lat)) * Math.sin(dLon / 2).let { it * it }
+        return 2 * r * Math.asin(Math.sqrt(h))
+    }
 }

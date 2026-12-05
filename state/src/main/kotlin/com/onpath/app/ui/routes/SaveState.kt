@@ -41,6 +41,8 @@ interface SavePorts : Say {
      * shows the route from before the edit) or without a route. Save stores [route] only for exactly these points.
      */
     val routedFor: List<GeoPoint>?
+    /** Diagnosis only: why the route shown is not this plan's ([com.onpath.app.ui.plan.RoutedFor.why]); null = not known. */
+    fun routeNotThePlansWhy(points: List<GeoPoint>): String? = null
     val activity: Activity
     /** The SAC level of the plan. */
     val sac: Int
@@ -130,7 +132,13 @@ open class SaveState(
      * that is still being calculated (flow 6, 2026-12-05). Null: the points are stored as the line and the numbers as not known
      * yet ([com.onpath.app.data.Tour.numbersUnknown]); opening it routes it.
      */
-    private fun routeOf(pts: List<GeoPoint>): PlannedRoute? = host.route?.takeIf { host.routedFor == pts }
+    private fun routeOf(pts: List<GeoPoint>): PlannedRoute? {
+        val r = host.route ?: return null
+        if (host.routedFor == pts) return r
+        // diagnosis (captain 2026-12-05): a route shown that Save does not store – why, for the field log
+        Problems.warn("plan", "Save: the route shown is not stored with the plan (${pts.size} points): ${host.routeNotThePlansWhy(pts) ?: "reason not known"}")
+        return null
+    }
 
     /**
      * Save – the sheet's green Save, ☰ "Save route", sheet ⋯ → Save route – always opens the name dialog (owner
