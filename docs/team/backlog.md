@@ -92,6 +92,12 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- **[laptop] poipin-smoke (c) "the stop dragged off the POI: no longer pinned, the plain ②" is red**, the same on main and on
+  the night state (HP 2026-12-05). The test, not the planner (proven): it drags at the place remembered before the menu
+  (`pb`, poipin-smoke.mjs:96, drag :108–111), but after menu and Escape ② lies 22 px lower (y 303 → 325) because the map
+  moves once with the menu (PanOnce, 074cb525) – the press lands on the map, point and `pinned` stay. Since when: not
+  proven (probably since PanOnce; last test change 00c63fe31). Fix without loosening: read ②'s box right before the drag
+  and wait until the map stands still.
 - **A day changed on the phone drops the numbers of all days** (donald 05.12., proven on main d9e9e811c): the day ends are
   part of the key part "days" (PlanCode.kt:370), the trip's content key changes, tag 10 and the overview line go
   (MultiDaySlice.kt:375–384), every day shows "wird noch gerechnet" and the phone routes the whole trip in the background
