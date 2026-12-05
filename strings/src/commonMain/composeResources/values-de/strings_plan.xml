@@ -278,4 +278,7 @@
     <string name="plan_maps_all_here">Alle Karten für die Route sind geladen.</string>
     <string name="plan_maps_offline_count">Offline: %1$d von %2$d Karten da, der Rest kommt mit Netz.</string>
     <string name="plan_start_approx">Start ungefähr (±%1$d m)</string>
+    <!-- Ein Abschnitt unter 20 m ohne Weg (Planner MINI_LEG_M): mit seinen Metern als direkte Linie gerechnet, rot zum Prüfen (Chriss 2026-12-05 21:55 / 21:56, Wortlaut Vorschlag des Captains, noch nicht freigegeben). %1$d/%2$d = Punkte, %3$s = Meter, %4$s = Höhenunterschied -->
+    <string name="plan_leg_direct">Punkt %1$d → %2$d: kein Weg gefunden, %3$s direkte Linie. Bitte prüfen.</string>
+    <string name="plan_leg_direct_height">Punkt %1$d → %2$d: kein Weg gefunden, %3$s direkte Linie, %4$s Höhenunterschied. Bitte prüfen.</string>
 </resources>

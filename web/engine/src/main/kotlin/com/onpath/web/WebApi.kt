@@ -670,10 +670,12 @@ object Engine {
         // "again" = route once more by itself when free, "ask" = the warning with „Erneut versuchen“, null = nothing
         append(",\"retry\":").append(when (retry) { com.onpath.app.routing.NotRoutedRetry.Step.AGAIN -> "\"again\""
             com.onpath.app.routing.NotRoutedRetry.Step.ASK -> "\"ask\""; else -> "null" })
+        // a leg taken as the direct line (DirectLegs, Chriss 2026-12-05): the red sentence, the same as the app's sheet
+        append(",\"directText\":").append(com.onpath.app.domain.DirectLegs.text(p)?.let { str(it) } ?: "null")
         append(",\"legs\":[")
         p.legs.forEachIndexed { li, leg ->
             if (li > 0) append(',')
-            append("{\"straight\":").append(leg.straight).append(",\"points\":")
+            append("{\"straight\":").append(leg.straight).append(",\"direct\":").append(leg.direct).append(",\"points\":")
             pointsJson(leg.points)
             append('}')
         }

@@ -5,8 +5,12 @@ import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
 import com.onpath.app.debug.UserText
 
-/** One leg of a planned route; [straight] = routing failed, drawn dashed (R-12/R-13). */
-data class PlannedLeg(val points: List<GeoPoint>, val straight: Boolean)
+/**
+ * One leg of a planned route; [straight] = routing failed, drawn dashed (R-12/R-13). [direct] = a leg under [Planner.MINI_LEG_M]
+ * the router has no way for, counted with its metres as the direct line between its points – not checked: drawn like a straight
+ * leg and said in red ([com.onpath.app.domain.DirectLegs], Chriss 2026-12-05 „nicht heimlich“). Never stored (a route is re-run).
+ */
+data class PlannedLeg(val points: List<GeoPoint>, val straight: Boolean, val direct: Boolean = false)
 
 data class PlannedRoute(
     val legs: List<PlannedLeg>,
@@ -200,6 +204,8 @@ class Planner(
         var done = 0
         if (total > 0) progress?.invoke(0, total)
         var error: String? = null
+        // legs taken as the direct line between two points under MINI_LEG_M (expanded index): marked, said in red (DirectLegs)
+        val direct = HashSet<Int>()
         var timedOut = false
         val noRoute = ArrayList<Pair<GeoPoint, GeoPoint>>()
         val notWorkedOut = ArrayList<Pair<GeoPoint, GeoPoint>>()
@@ -236,6 +242,9 @@ class Planner(
                     settled = BooleanArray(results.size)
                     for (k in 0 until from) { results[k] = oldResults[k]; settled[k] = oldSettled[k] }
                     for (k in to until oldResults.size) { results[k - m + 1] = oldResults[k]; settled[k - m + 1] = oldSettled[k] }
+                    // the direct lines move with their results: before the leg they stay, after it they shift; one inside it goes (routed anew)
+                    val movedDirect = direct.mapNotNull { k -> when { k < from -> k; k >= to -> k - m + 1; else -> null } }
+                    direct.clear(); direct += movedDirect
                     results[from] = lookupLeg(cur, from); settled[from] = results[from] != null
                     vOf = legOf(cur)
                     remaining.fill(0)
@@ -252,7 +261,8 @@ class Planner(
                     // a leg this short the router cannot do: the straight line between the two points IS the way (field bug
                     // 2026-11-06, the goal 11 m from the start) – a routed leg with its metres, never a straight one: else the
                     // plan had no numbers and no line saying why (rule 2: a straight leg has no numbers; captain 2026-12-05)
-                    Problems.trace("routing", "Leg ${v + 1} → ${v + 2}: ${miniM.toInt()} m the router has no way for – taken as the way")
+                    Problems.trace("routing", "Leg ${v + 1} → ${v + 2}: ${miniM.toInt()} m the router has no way for – taken as the direct line, said in red")
+                    direct += i
                     RouteResult(listOf(pts[i], pts[i + 1]), miniM, 0.0, 0.0, flatSeconds(miniM, activity))
                 } else {
                     if (e is RoutingException && e.kind == RoutingException.Kind.BUSY) {
@@ -297,7 +307,7 @@ class Planner(
             val first = Txt.s(Res.string.plan_leg_not_routed, notWorkedOutLegs.first() + 1, notWorkedOutLegs.first() + 2)
             if (error == first) error = com.onpath.app.domain.PlanGaps.withMore(first, notWorkedOutLegs.size - 1)
         }
-        return join(cur, results, activity, error, anchored).let { if (noRoute.isEmpty()) it else it.copy(noRoute = noRoute) }
+        return join(cur, results, activity, error, anchored, direct).let { if (noRoute.isEmpty()) it else it.copy(noRoute = noRoute) }
             .let { if (notWorkedOut.isEmpty()) it else it.copy(notWorkedOut = notWorkedOut) }
     }
 
@@ -400,7 +410,8 @@ class Planner(
     }
 
     /** The legs as one route: spikes at the joins trimmed ([trimSpike]), straight dashed lines where a leg failed. */
-    private fun join(plan: ExpandedPlan, results: Array<RouteResult?>, activity: Activity, error: String?, anchored: Boolean): PlannedRoute {
+    private fun join(plan: ExpandedPlan, results: Array<RouteResult?>, activity: Activity, error: String?, anchored: Boolean,
+                     direct: Set<Int> = emptySet()): PlannedRoute {
         // an anchored plan joins on the points a plan code hands a cold device (§8.15); a plain plan on its own points
         val waypoints = if (anchored) plan.points.map { PlanAnchors.exact(it) } else plan.points; val pinned = plan.pins
         val n = results.size
@@ -425,7 +436,8 @@ class Planner(
         for (i in 0 until n) {
             val l = legs[i]
             if (l != null) {
-                planned += PlannedLeg(l.points, false)
+                planned += if (i in direct) directLeg(l.points, legs.getOrNull(i - 1)?.points?.lastOrNull(), legs.getOrNull(i + 1)?.points?.firstOrNull())
+                    else PlannedLeg(l.points, false)
                 val gone = l.cut.sumOf { it.dist }
                 dist += (l.r.distanceM - gone).coerceAtLeast(0.0)
                 up += l.r.ascentM; down += l.r.descentM // only without elevations on the line ([lineClimb])
@@ -460,6 +472,17 @@ class Planner(
      * Meraner Höhenweg read ↑ 5891 m ↓ 5420 m while its days added up to ↑ 5422 m. The legs' sum only when the line
      * carries no elevations at all (an engine without them).
      */
+    /**
+     * A mini leg taken as the direct line ([PlannedLeg.direct]): its two ends get the heights of the routed legs beside it where
+     * those are known (the router's line carries elevations; the plan points themselves have none) – so the height difference
+     * counts in ↑ / ↓ ([lineClimb]) and the red sentence can name it ([com.onpath.app.domain.DirectLegs]); never an invented one.
+     */
+    private fun directLeg(points: List<GeoPoint>, before: GeoPoint?, after: GeoPoint?): PlannedLeg {
+        val a = points.first().let { p -> p.takeIf { it.ele != null } ?: before?.ele?.let { p.copy(ele = it) } ?: p }
+        val b = points.last().let { p -> p.takeIf { it.ele != null } ?: after?.ele?.let { p.copy(ele = it) } ?: p }
+        return PlannedLeg(listOf(a) + points.drop(1).dropLast(1) + b, false, direct = true)
+    }
+
     private fun lineClimb(r: PlannedRoute): PlannedRoute {
         val line = r.points
         if (line.none { it.ele != null }) return r

@@ -50,6 +50,8 @@ import com.onpath.app.poi.PoiGroup
 import com.onpath.app.poi.PoiKinds
 import org.junit.Rule
 import org.junit.Test
+import com.onpath.strings.plan_leg_direct
+import com.onpath.strings.plan_leg_direct_height
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlin.math.sin
 import com.onpath.app.domain.plan.LivePlan
@@ -434,6 +436,17 @@ class ScreenshotTest {
      */
     @Test fun planNotRoutedLong() = paparazzi.snapshot {
         Frame(route = false) { PlanPanel(planUi(n = 2, r = null).copy(notRouted = NotRouted.LONG), PlanCallbacks()) }
+    }
+
+    /**
+     * A goal 11 m from the last point the router has no way to (Chriss 2026-12-05 „nicht heimlich“, „auf höhenmeter achten“): the
+     * plan keeps its numbers, the red line asks to check – with the height difference between the leg's ends when known
+     * (DirectLegs). Shown in German in [GermanScreenshotTest] (the wording is a proposal).
+     */
+    fun planDirectLeg(height: Boolean) = paparazzi.snapshot {
+        val text = if (height) com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_direct_height, 3, 4, "11 m", "12 m")
+            else com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_direct, 3, 4, "11 m")
+        Frame { PlanPanel(planUi(size = PlanSize.COMPACT).copy(error = text), PlanCallbacks()) }
     }
 
     /**
