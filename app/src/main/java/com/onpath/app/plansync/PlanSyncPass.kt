@@ -276,15 +276,15 @@ class PlanSyncPass(
                         if (tour.deletedMs != null) { store.fromBin(tour); changed = true }
                         // changed HERE while the other side's change waited (a tour ran, the database was full – random sync days
                         // 2026-12-05, bug A): never overwritten. Against what both sides had ([SyncLinks.agreed]): a part only the
-                        // other side changed comes in; a part both changed keeps this phone's, the other side's version comes in
-                        // as a copy („… (copy)“, the rule „newer wins, the older stays as a copy“); the next export sends ours
+                        // other side changed comes in; when both changed the route (name or plan) this phone's stays and the other side's
+                        // version comes in as a copy („… (copy)“, the rule „newer wins, the older stays as a copy“); the next export sends ours
                         val base = links.agreed(id)
                         val localTitle = base != null && title(tour) != base.first
                         val localPlan = base != null && item.kind == SyncItem.PLAN && base.second != null &&
                             !RouteItems.samePlan(RouteItems.planOf(tour), base.second, RouteItems.PHONE_KEEPS_DAYS)
                         val remoteTitle = base == null || item.title != base.first
                         val remotePlan = base == null || (item.kind == SyncItem.PLAN && item.plan != base.second)
-                        if ((localTitle && remoteTitle) || (localPlan && remotePlan)) {
+                        if ((localTitle || localPlan) && (remoteTitle || remotePlan)) { // both changed the route: as SyncMerge does per item
                             val copyName = SyncMerge.shownTitle((item.title ?: name).take(SyncFormat.MAX_TITLE - SyncMerge.COPY.length) + SyncMerge.COPY, copyLabel) ?: name
                             val copy = if (item.kind == SyncItem.PLAN) RouteItems.planContent(item)?.let { store.addPlan(copyName, it) }
                                 else RouteItems.trackContent(item)?.let { store.addTrack(copyName, it) }
