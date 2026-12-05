@@ -396,7 +396,9 @@ Why: with one builder, a waiting user's cell could sit behind background builds 
   slots are free) and only within `MAX_EXEC_PER_HOUR/DAY` minus a reserve of `min(slots, hour/2)` starts – a waiting
   request never waits behind a refresh. Separate Cloud Run executions of the one job: no IAM change needed (the
   doorman's role already has `run.jobs.runWithOverrides`). If Google refuses a start while others run (quota),
-  the pump drops to **one builder for 30 min** (`meta` row `parallel-blocked`, `/v1/health` → `slots`).
+  that pump starts nothing more; the running builds go on and the next try comes when one of them has ended or after
+  2 min, never more often (`meta` rows `start-refused` with Google's words + `start-refused-running`; the slots stay –
+  Chriss 2026-12-05, before: one builder for 30 min). A refused start counts towards the hourly limit.
 - **Cost guards** with the parallelism: test 16 executions/hour, 60/day; production 16/80.
   Worst case 4 × 2 vCPU × 8 GiB for an hour ≈ 0.8 USD.
 - **Extract lock across executions:** parallel executions run on different machines, each with its own gcsfuse

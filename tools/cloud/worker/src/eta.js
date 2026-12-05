@@ -43,9 +43,8 @@ function neighbours(id) {
 
 /** Effective number of build slots: cfg.parallelBuilds, or 1 while Google refused a parallel start (meta row). */
 export async function slotCount(db, cfg, now) {
-  if (cfg.parallelBuilds <= 1) return 1;
-  const b = await db.prepare("SELECT until FROM meta WHERE key = 'parallel-blocked'").first();
-  return b && b.until > now ? 1 : cfg.parallelBuilds;
+  // a refused start no longer falls back to one builder (queue.js pump, 'start-refused'); the slots stay
+  return cfg.parallelBuilds <= 1 ? 1 : cfg.parallelBuilds;
 }
 
 /** Cells per execution for waiting cells: spread over the free slots (faster), at most cellsPerExecution. */
