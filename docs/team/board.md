@@ -358,6 +358,15 @@ nicht berechnet werden." + a clear button "Route erneut berechnen", app and plan
 "kein Weg gefunden" stays without a button (ordered: HP + donald, branch `fix/not-calculated-one-message`). (2) Pace of a
 browser trip: stays as it is. (3) Grey day ends stay grey in the browser after the trip was on the phone.
 
+**State 05.12. 09:55 UTC (captain):** main = `99dfda286` = night/route-not-ready + fix/main-thread-free + wait box with two
+steps ("Karte laden" / "Route berechnen", owner 09:35). Planner deploy released by the owner in the HP thread (09:53); kept /
+poipin / search = same as main (poipin 13/1 on both → backlog line from HP). Still to main: HP's three small branches
+(address-refetch, smoke-races, flows-shots-b14), then ONE test build on the S10 + device check (donald may operate it).
+Owner's decisions since 09:42 (all in `docs/team/items/2026-12-05-long-trips-the-day-is-the-unit.md` and the backlog): a
+change of one day on the phone touches only that day; only that day's two ends turn blue; day numbers bound per day –
+ONE format (tag 10 format 2, field 12 format 2, no second tag), the phone still writes no day numbers. Build not yet
+released: waits for HP's half of the format proposal.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
