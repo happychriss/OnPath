@@ -1,0 +1,3 @@
+# Pace of a browser trip on the phone
+
+- **Pace of a browser trip on the phone** (donald 05.12., proven while fixing `fix/day-open-numbers` 541f50f5d): the day sheet shows the planner's numbers (browser pace, WebPace.kt:32), but once the phone routes an opened day the time follows the PHONE's pace setting (PlanRecalcState.kt:391 → PlanRouteSlice.kt:289); no pace travels with the plan. Equal only while both are on „Average“ („Fit“ on the phone: 3 h 30 instead of 4 h 00). Against the owner's 09:38 „time of a browser trip follows the browser pace“ → question for the owner (queued, one at a time). Also: sync-smoke field 8 = null was donald's environment (HP on main cc06fe2db: 182/0).
