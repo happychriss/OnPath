@@ -66,15 +66,15 @@ C · failed twice
 D · after your own stop
 ![D DE](img/2026-12-05-gap-d-de.png) ![D EN](img/2026-12-05-gap-d-en.png)
 
-(A is the planner as built; B–D are the same sheet with the other texts put in for the picture.)
+(A is the planner as built – red since 05.12. like B and C; B–D are the same sheet with the other texts put in for the picture; D, after your own stop, stays amber.)
 
-### Planner | phone, the plain plan (the line under the sheet; colours as built tonight – a choice for Chriss)
+### Planner | phone, the plain plan (the line under the sheet) – red, Chriss 2026-12-05 „Merge und rot“
 
-Left the planner (the line's text for B/C put in for the picture), right the phone's screenshot test on
-`night/route-not-ready` 0d5d7944c (`GermanScreenshotTest` planLegNoWay / planLegNotWorkedOut / planLegNotWorkedOutAsk).
-Today the planner's line is amber for every case, the phone's red. Proposal (captain, ui-style.md:133–134): „kein Weg“ red
-(what the user asked for cannot be done so), „nicht berechnet – wird neu versucht“ amber (attention, often goes by itself),
-the same in app and planner; donald sees the other reading too (ui-style.md:9) – both on the list for Chriss.
+Left the planner (`fix/planner-kept-straight` 0c6c1e09b; the line's text for B/C put in for the picture), right the phone's
+screenshot test on `night/route-not-ready` 0d5d7944c (`GermanScreenshotTest` planLegNoWay / planLegNotWorkedOut /
+planLegNotWorkedOutAsk). **Decided (Chriss 2026-12-05): red** – the planner's line and the trip's hint for A, B and C are in
+the error colour like the phone; a gap („③ nicht erreichbar“) and the line after your own stop (D) stay amber. The wording
+is still a proposal.
 
 A · kein Weg gefunden
 ![A planner | phone](img/2026-12-05-pair-a.png)
