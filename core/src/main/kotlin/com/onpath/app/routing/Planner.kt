@@ -52,6 +52,11 @@ data class PlannedRoute(
      * change while it is shown keeps them (PlanRouteSlice.retime). A route the router worked out is always false.
      */
     val dayStandIn: Boolean = false,
+    /**
+     * Per leg the visible leg it belongs to (an anchored plan routes the expanded list: several legs per visible leg,
+     * detour-stitch §8); empty = one leg per visible point pair. The Points rows read it ([PlanPoints.straightTo]).
+     */
+    val legVisible: List<Int> = emptyList(),
 ) {
     val points: List<GeoPoint> by lazy {
         val out = ArrayList<GeoPoint>()
@@ -428,7 +433,8 @@ class Planner(
         // one entry per VISIBLE point (without anchors that is every point)
         val visible = if (anchored) plan.visible.map { PlanAnchors.exact(it) } else plan.visible
         val route = lineClimb(PlannedRoute(planned, dist, up, down, time, error, RouteSummary.mergeShares(ways),
-            RouteSummary.mergeShares(surf), visible.indices.map { snapped[plan.expandedIndex(it)] }))
+            RouteSummary.mergeShares(surf), visible.indices.map { snapped[plan.expandedIndex(it)] },
+            legVisible = if (plan.hasAnchors) { var v = 0; List(n) { i -> plan.visibleOf(i).let { if (it >= 0) v = it }; v } } else emptyList()))
         if (!all) return route
         // every leg routed: where each point lies on the whole line, as for one request (the matched spot when the line
         // passes it, else the point projected onto the line), and the points whose spot the line still misses

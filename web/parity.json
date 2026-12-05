@@ -190,7 +190,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PointsSection.kt",
-      "what": "Points list rows, ✕, drag – the row texts are shared now (PlanPoints.roleText / legText via Engine.rows) · 2026-12-05 checked (fix/points-straight-km, captain): a leg drawn straight (no way, not worked out) shows no km in its row – app PlanEditSlice.planPointRows, planner WebApi.rows (a22a0e853) the same rule; a round trip's start row („↺ …“ = the closing leg) is checked against the closing leg in both (planner WebApi.rowsJson, noway-smoke + WebPointsStraightTest)",
+      "what": "Points list rows, ✕, drag – the row texts are shared now (PlanPoints.roleText / legText via Engine.rows) · 2026-12-05 checked (fix/points-straight-km, captain): a leg drawn straight (no way, not worked out) shows no km in its row – app PlanEditSlice.planPointRows, planner WebApi.rows (a22a0e853) the same rule; a round trip's start row („↺ …“ = the closing leg) is checked against the closing leg in both (planner WebApi.rowsJson, noway-smoke + WebPointsStraightTest) · 2026-12-05 (fix/day-climb-one-number, captain): with hidden detour points (anchors) the legs no longer line up with the points – both take the shared PlanPoints.straightTo (Planner fills PlannedRoute.legVisible from the expanded plan), so the row behind a straight leg shows no km there too (PlanEditFlowTest with the real Planner, WebPointsStraightTest)",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/sortable.ts"
