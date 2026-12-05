@@ -308,6 +308,8 @@ exception): reminder in Plan, offline sign, saving at the tour's end. Website re
 - `fix/day-write-back` 7f97a3d40 ready. `fix/planner-kept-straight` (HP): only a real "no route" is named so.
 - Plan: ONE collect branch `night/route-not-ready`, full gate + web build + reach smoke, ONE captain go, then the owner.
 
+**Night state 05.12. 00:10 UTC:** collect branch `night/route-not-ready` a852f3257 (on main 139d77975), full gate green (app 2346, core 2315, state 1221, screenshots, parity): day-write-back, router-user-first (+ detour points stop at tour start), wait-one-box (+ build notice), day-numbers (tag 10 + overview line, HP), day-numbers-phone (reader, real SQLite round trip, MD-11 test, two states: has numbers / being worked out). Captain read the core pieces on the collect state. Still to come in: `fix/planner-kept-straight` e0198c70a (only a real "no route" is named so; bounded retry `NotRoutedRetry`; option 1), no straight-line km for a simple unrouted plan, elevation profile gap (if small). HP's page for the owner: `items/2026-12-05-browser-to-phone.md` (on main). Pictures for the owner: project files `nacht-0512/`. Not checked on a device; a test build on the S10 needs the owner's word.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
