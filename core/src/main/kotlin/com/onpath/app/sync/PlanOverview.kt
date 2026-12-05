@@ -56,6 +56,11 @@ object PlanOverview {
             Problems.warn("sync", "Overview line not sent: ${days.size} day piece(s) for a plan of ${keys.size} day(s)")
             return null
         }
+        // the reader takes at most PlanCode.MAX_DAYS entries (as tag 11's): more would be written and then dropped whole
+        if (keys.size > PlanCode.MAX_DAYS) {
+            Problems.warn("sync", "Overview line not sent: ${keys.size} days, the reader takes at most ${PlanCode.MAX_DAYS}")
+            return null
+        }
         val pieces = days.map { d -> d.filter { it.size >= 2 }.take(MAX_SEGMENTS) }
         if (pieces.all { it.isEmpty() }) return null
         for (tol in TOLERANCES) {

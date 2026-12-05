@@ -147,4 +147,26 @@ class PlanCodeDayFactsTest {
 
     private fun b64(s: String): ByteArray = java.util.Base64.getUrlDecoder().decode(s)
     private fun enc(b: ByteArray): String = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(b)
+
+    /**
+     * Captain's review 2026-12-05: writer and reader take the same number of days. A trip of more than [PlanCode.MAX_DAYS] days (a
+     * night at every stop) was written with its numbers and its overview line, and the reader dropped them whole; now neither is
+     * written (said), and numbers for another day count are said as the overview line's are.
+     */
+    @Test fun writerAndReaderTakeTheSameNumberOfDaysAndAMismatchIsSaid() {
+        val many = (0 until 103).map { GeoPoint(47.0 + it * 0.01, 11.0) }
+        val long = SharedPlan(many, Activity.BIKE_TOURING, days = PlanCode.MAX_DAYS, nights = (1..101).associateWith { NightMark.OVERNIGHT },
+            dayFacts = List(102) { DayFacts(10_000, 10, 10, 2_400) })
+        val code = PlanCode.encode(long)
+        assertEquals(102, PlanCode.dayKeys(code)!!.size)
+        assertNull(PlanCode.decode(code)!!.dayFacts)
+        val pieces = many.zipWithNext().map { (a, b) -> listOf(listOf(a, b)) }
+        assertNull("no overview line the reader would drop", com.onpath.app.sync.PlanOverview.makeDays(code, pieces))
+        val w = warnings().map { it.message }
+        assertEquals("nothing written that the reader drops", emptyList<String>(), w.filter { it.contains("ignored") })
+        assertEquals(w.toString(), 2, w.count { it.contains("at most ${PlanCode.MAX_DAYS}") })
+        Problems.clear()
+        PlanCode.encode(plan.copy(dayFacts = facts.take(3)))
+        assertEquals(1, warnings().count { it.message.contains("Day numbers not written: 3 for a plan of 4 day(s)") })
+    }
 }

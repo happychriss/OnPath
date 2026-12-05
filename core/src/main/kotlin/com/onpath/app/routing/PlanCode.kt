@@ -263,11 +263,20 @@ object PlanCode {
         return Base64Url.encode(out.toArray())
     }
 
-    /** Tag 11's payload over the code written so far [before]; null = nothing to write (no day keys, another day count). */
+    /**
+     * Tag 11's payload over the code written so far [before]; null = nothing to write (no day keys, another day count – said –,
+     * more days than the reader takes: [MAX_DAYS], as [readDayFacts] and the overview line's reader).
+     */
     private fun dayFactsField(plan: SharedPlan, before: ByteArray): ByteArray? {
         val facts = plan.dayFacts ?: return null
         val keys = keysOf(before) ?: return null
-        if (keys.size < 2 || facts.size != keys.size) return null
+        if (keys.size < 2) return null
+        if (facts.size != keys.size) {
+            com.onpath.app.debug.Problems.warn("sync", "Day numbers not written: ${facts.size} for a plan of ${keys.size} day(s)"); return null
+        }
+        if (keys.size > MAX_DAYS) {
+            com.onpath.app.debug.Problems.warn("sync", "Day numbers not written: ${keys.size} days, the reader takes at most $MAX_DAYS"); return null
+        }
         return dayFactsPayload(keys.zip(facts))
     }
 
