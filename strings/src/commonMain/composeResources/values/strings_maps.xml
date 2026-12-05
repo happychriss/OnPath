@@ -139,8 +139,8 @@
     </plurals>
     <!-- No estimate from the server yet (proposal to the captain, 2026-12-05) -->
     <string name="maps_build_new_few">This takes a few minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.</string>
-    <!-- The map server holds new areas (doorman `wait`, Chriss 2026-12-05): day = its daily limit, %1$s = retry_at local clock time (9:14); off = builds switched off. The paused window. English: proposal for the captain -->
-    <string name="maps_server_day_limit">Map server reached its daily limit – continues from %1$s. Finished maps keep loading.</string>
+    <!-- The map server holds new areas (doorman `wait`, Chriss 2026-12-05): day = its daily limit, %1$s = retry_at local clock time (9:14); off = builds switched off. The paused window. English day text: captain 2026-12-05 -->
+    <string name="maps_server_day_limit">Map server reached its daily limit – resumes at %1$s. Finished maps keep loading.</string>
     <string name="maps_server_builds_off">New areas are not being built right now – finished maps keep loading.</string>
 
     <!-- Background downloads: chip and details -->

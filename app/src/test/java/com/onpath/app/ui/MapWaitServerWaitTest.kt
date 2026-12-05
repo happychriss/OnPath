@@ -94,7 +94,7 @@ class MapWaitServerWaitTest {
         assertEquals(text, next.window.line)
         // the English proposal (for the captain)
         Locale.setDefault(Locale.US)
-        assertEquals("Map server reached its daily limit – continues from 9:14. Finished maps keep loading.", u.window.line)
+        assertEquals("Map server reached its daily limit – resumes at 9:14. Finished maps keep loading.", u.window.line)
     }
 
     /** wait=off: the paused window with his words, no time. */
