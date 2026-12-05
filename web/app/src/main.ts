@@ -436,6 +436,7 @@ const engine = new EngineClient();
 const planGaps = new PlanGapsLayer(map); // points the route does not reach (plangaps.ts)
 (window as unknown as { __engine: EngineClient }).__engine = engine; // for the browser tests (timings)
 (window as unknown as { __state: typeof state }).__state = state; // for the browser tests (pace: the plan the sheet shows)
+(window as unknown as { __render: () => void }).__render = () => render(); // for the browser tests (a state they set, drawn)
 status(t('web_engine_loading'), 'busy');
 /**
  * This browser's JS heap limit in MiB – Chromium only (performance.memory.jsHeapSizeLimit; the engine worker gets the same
@@ -2000,9 +2001,11 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   if (r.plan.notice === 'NOT_YET') setTimeout(retryMissingData, 20_000);
   // legs not worked out (an engine failure – never a „no route“): once more by itself as soon as the planner is free, then
   // only with „Erneut versuchen“ (the shared NotRoutedRetry decided „again“ / „ask“, captain 2026-12-04)
+  // the one silent try (NotRoutedRetry „again“, owner 2026-12-05 09:36: „Entweder es hat geklappt oder nicht“): routed again at
+  // once – the sheet shows the plan being worked out, no red line, no numbers; only a second failure says it („ask“)
   if (r.plan.retry === 'again') {
     const at = enc(state.points) + '|' + state.activity + state.sac;
-    setTimeout(() => { if (!state.planning && enc(state.points) + '|' + state.activity + state.sac === at) changed(); }, 1500);
+    setTimeout(() => { if (!state.planning && enc(state.points) + '|' + state.activity + state.sac === at) changed(); }, 0);
   }
   if (r.plan.moved) await adoptSnapped(routed, r.plan.points);
   planFor = enc(state.points); // the points this plan belongs to (keepPlanStats)
@@ -2359,7 +2362,8 @@ function render() {
     const red = state.notRouted ? notRoutedTexts.line : planGaps.last.text ?? (p.notice ? null : p.error);
     // a trip with a leg without a route: the days sheet's hint says it with its action (option 1) – one sign, not two
     const hinted = !!state.tour && p.legs.some((l) => l.straight);
-    notice.hidden = !red || hinted;
+    // during the one silent try the leg's sentence waits (it may still work out)
+    notice.hidden = !red || hinted || p.retry === 'again';
     // a leg's own error (no way, not worked out, too long) in the error colour like the app's route line (Chriss 2026-12-05
     // „rot“); a gap and the line after the user's own stop stay amber
     notice.classList.toggle('error', !state.notRouted && !planGaps.last.text && !!red);
@@ -2372,8 +2376,9 @@ function render() {
     }
     // tried once more by itself and still not worked out: only now the user's „Erneut versuchen“ (NotRoutedRetry)
     if (!state.notRouted && p.retry === 'ask') {
+      // a clear button (owner 2026-12-05: „Dazu ein deutlicher Knopf: Route erneut berechnen“): filled, not a text link
       const b = document.createElement('button');
-      b.className = 'textbtn'; b.id = 'planRetry'; b.textContent = t('common_try_again');
+      b.className = 'primary small'; b.id = 'planRetry'; b.textContent = t('plan_route_again');
       b.onclick = async () => {
         try { await engine.call('planRetryAsked'); } catch (e) { problem('routing', 'the retry count not told to the engine', e); }
         changed();
@@ -3277,7 +3282,7 @@ multiDay = new MultiDay({
   // itself); legs not worked out, tried once more already: „Erneut versuchen“ (NotRoutedRetry); else nothing to press
   activityLabel: () => picker.row(state.activity)?.label ?? state.activity,
   gapAction: () => state.notRouted ? { label: notRoutedTexts.button, text: notRoutedTexts.line, run: () => { void planAnyway(engine, state.points).then(() => changed()); } }
-    : state.plan?.retry === 'ask' ? { label: t('common_try_again'), run: () => {
+    : state.plan?.retry === 'ask' ? { label: t('plan_route_again'), run: () => {
       void engine.call('planRetryAsked').catch((e) => problem('routing', 'the retry count not told to the engine', e)).then(() => changed());
     } } : null,
   apply: applyDayPlan,
