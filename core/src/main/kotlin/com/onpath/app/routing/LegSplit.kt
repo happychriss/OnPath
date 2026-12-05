@@ -193,4 +193,45 @@ object LegSplit {
         val second = shares.indices.map { Share(shares[it].key, shares[it].meters - first[it].meters) }
         return first.filter { it.meters > 0.0 } to second.filter { it.meters > 0.0 }
     }
+
+    /**
+     * Two legs that meet ([first]'s last line point is [second]'s first) as one: the line without the double point, the
+     * numbers added, the way types and surfaces merged per key, matched from [first]'s start to [second]'s end – the
+     * whole leg [split] cut them from. Null = they do not meet, or the line turns back there (a spike the plan trims at a
+     * plan point, Planner.trimSpike – joined it would stay in the line).
+     */
+    fun join(first: RouteResult, second: RouteResult): RouteResult? {
+        val a = first.points; val b = second.points
+        if (a.size < 2 || b.size < 2) return null
+        if (a.last().lat != b.first().lat || a.last().lon != b.first().lon) return null
+        if (Geo.distance(a[a.size - 2], b[1]) < SPIKE_M) return null
+        fun merge(x: List<Share>, y: List<Share>) =
+            (x + y).groupBy { it.key }.map { (k, v) -> Share(k, v.sumOf { it.meters }) }.sortedByDescending { it.meters }
+        val m = if (first.matched.size >= 2 && second.matched.size >= 2) listOf(first.matched.first(), second.matched.last()) else emptyList()
+        return RouteResult(a + b.drop(1), first.distanceM + second.distanceM, first.ascentM + second.ascentM,
+            first.descentM + second.descentM, first.durationS + second.durationS,
+            merge(first.wayTypes, second.wayTypes), merge(first.surfaces, second.surfaces), m)
+    }
+
+    /** Line points this close on both sides of a join: the line goes back the way it came ([join]). */
+    private const val SPIKE_M = 1.0
+
+    /**
+     * An Übernachtung moved along its route (captain 2026-12-05, stage 1 – it „does not change the route“): its two
+     * known legs [a] → [p] and [p] → [c] (memory only) [join]ed and [split] again at [to], a line point strictly between
+     * (within [ON_LINE_M]); both new legs into the [cache]. Nothing routed, the line from [a] to [c] point for point the
+     * same, only the cut moves. Returns the new point (the line point), null when a leg is not known, the legs do not
+     * join or [to] is not inside the line – the caller then routes as for any drag. Only for a night: a plain point moved
+     * along the line stays free for the router ([seed] never joins).
+     */
+    fun moveCut(cache: LegCache, a: GeoPoint, p: GeoPoint, c: GeoPoint, to: GeoPoint, activity: Activity, sac: Int): GeoPoint? {
+        val first = cache.inMemory(a, p, activity, sac) ?: return null
+        val second = cache.inMemory(p, c, activity, sac) ?: return null
+        val whole = join(first, second) ?: return null
+        val (x, y) = split(whole, to) ?: return null
+        val at = x.points.last()
+        cache.put(a, at, activity, sac, x)
+        cache.put(at, c, activity, sac, y)
+        return at
+    }
 }
