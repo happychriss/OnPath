@@ -617,14 +617,15 @@ are not copied; objects already in the target (same size + ETag) are skipped, so
 - **When:** once, shortly before the Play start – the maps should be as young as possible: the doorman rebuilds a cell
   whose OSM date is older than `REFRESH_DAYS` 35 when it is asked for (production stays cloud-only, §7h), so copy
   maps built within the last ~30 days (area runs: `publish_area.sh`).
-- **Token:** Chriss makes one R2 token "Object Read on TEST + Object Write on PRODUCTION" (Cloudflare → R2 → Manage
+- **Token:** Chriss makes one R2 token "Object Read & Write, restricted to the two buckets" (`onpath-maps-test` and `onpath-maps-production`; HEAD and List on production are needed even for the dry run) (Cloudflare → R2 → Manage
   API tokens), puts it into an env file outside the repo (`R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
   `R2_JURISDICTION=eu`), and deletes the token (and the file) after the copy.
 - **First a dry run** (default, writes nothing; lists areas, objects, MB):
   `python3 -I tools/dev/copy_maps_to_production.py --env-file ~/.config/onpath/r2-copy.env [--cells cells.txt]`
 - **Then really:** the same plus `--write --i-am-chriss-copying-to-production`; without the second flag it aborts.
-  `--cells` takes a file with one `z/x/y` or `z-x-y` per line (e.g. the `cells.txt` of an area run); without it every
-  area found under `cells/f2/` of TEST is copied.
+  `--cells` takes a file with one `z/x/y` or `z-x-y` per line: the z10 cells of an area run (`cells.txt`) **and** its z7
+  region packages (`packages.txt`), e.g. `cat cells.txt packages.txt > all.txt`; without `--cells` every area found
+  under `cells/f2/` of TEST is copied. With `--env-file` only the file's values count; the endpoint host is printed.
 - Tests (no network): `python3 -m unittest tools/dev/test_copy_maps_to_production.py`.
 
 ## 8. Open points
