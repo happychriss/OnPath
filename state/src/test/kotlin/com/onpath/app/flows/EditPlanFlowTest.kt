@@ -97,6 +97,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -163,6 +164,9 @@ class EditPlanFlowTest {
             it.router.gate = RouterGate { it.clock.now }
             if (failIsland != null) it.router.failWith = { c -> if (c.waypoints.any { p -> near(p, island) }) failIsland else null }
         }
+
+        /** The routing data's fingerprint (RouterPort): new routing data → another one, the stored legs are routed again. */
+        var dataFingerprint = "fp1"
 
         /** Routing data of the route's corridor is not on the phone (MapDataPort.PostRoute.tilesMissing). */
         var tilesMissing = false
@@ -322,7 +326,7 @@ class EditPlanFlowTest {
         }, saveScope, Dispatchers.Unconfined)
         val save = SaveSlice(plan, routes, recent, saveStore, object : SaveHost {
             override val route: PlannedRoute? get() = routeNow
-            override val routedFor: List<GeoPoint>? get() = com.onpath.app.ui.plan.RoutedFor.of(routeNow, recalc.routeOwner, planRun.routing, planRoute.activity, planRoute.sac)
+            override val routedFor: List<GeoPoint>? get() = com.onpath.app.ui.plan.RoutedFor.of(routeNow, recalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails)
             override val activity: Activity get() = planRoute.activity
             override val sac: Int get() = planRoute.sac
             override fun stops(points: List<GeoPoint>) = PlanGpx.stops(points) { names[points[it]] }
@@ -349,9 +353,9 @@ class EditPlanFlowTest {
                 router = object : RouterPort {
                     override fun create(): RoutingEngine = engine
                     override val isRealRouter: Boolean get() = false
-                    override fun fingerprint() = "fp1"
+                    override fun fingerprint() = dataFingerprint
                     override val legsDir: File get() = File(tmp.root, "legs")
-                    override fun partVersion(part: Rd5Parts.Part) = "v1"
+                    override fun partVersion(part: Rd5Parts.Part) = if (dataFingerprint == "fp1") "v1" else "v2"
                 },
                 times = object : TimesStore {
                     override fun loadSegments(id: Long): List<List<TrackPoint>> = emptyList()
@@ -847,6 +851,14 @@ class EditPlanFlowTest {
         assertEquals("once under „Geplant“", 1, phone.geplant().count { it.points == mine.points })
     }
 
+
+    /** [edit] at the first router request that belongs to the plan's run (the settling and side checks also ask the router). */
+    private fun Phone.atRunRequest(edit: () -> Unit) {
+        lateinit var arm: () -> Unit
+        arm = { tap = Tap(asked + 1, before = true) { if (planRun.routing) edit() else arm() } }
+        arm()
+    }
+
     // ---------------- the other way round (captain 2026-12-05): a plan that IS this plan's keeps its numbers ----------------
 
     /** Route [name] of [pts] saved earlier, its line and numbers those of the real route (as the phone stored it then). */
@@ -954,5 +966,72 @@ class EditPlanFlowTest {
             }
             phone.saveAndCheck(listed, where, if (redo) "Nach Wiederholen" else "Nach Rückgängig")
         }
+    }
+
+    /**
+     * donald's chain on 5e2561505 (captain 2026-12-05, release blocker): a route stood, then routing data of the new area arrived
+     * and the plan was computed again for the SAME points (AppViewModel.routingDataArrived → recalc; its legs from the cache). The
+     * sheet showed the numbers; Save stored none and a straight line. Save after that run – and during it – stores this plan's route.
+     */
+    @Test fun aRouteComputedAgainForTheSamePointsIsSavedWithItsNumbers() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        val where = "saved after it was computed again"
+        val listed = phone.geplant()
+        phone.lay(five)
+        phone.settle(w, "$where: first plan")
+        phone.planRoute.dropEngine() // routing data arrived: a new engine reads it (its legs from the cache, as Route #10 on the phone)
+        phone.recalc.recalc()
+        phone.settle(w, "$where: the run again")
+        repeat(400) { phone.step(150) } // a minute idle: the settling (PlanRecalcSlice.routeTaken → takeQuiet) may run
+        phone.settle(w, "$where: idle a minute")
+        phone.saveAndCheck(listed, where, "Wieder gerechnet")
+        assertTrue("$where: its line, not the points", phone.geplant().last().line.size > five.size)
+    }
+
+    /**
+     * „Markierten Wegen folgen“ changed while the route stood (captain 2026-12-05, the other way round): the plan routes again for the
+     * same points with the new level – meanwhile the route shown is the old level's. Save stores no number of it: not the old
+     * level's route under the new level (none while it is computed, or the new one).
+     */
+    @Test fun aMarkedTrailsChangeDuringTheRunStoresNotTheOldLevelsRoute() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        val listed = phone.geplant()
+        phone.lay(five)
+        phone.settle(w, "first plan")
+        val old = phone.routeNow!!
+        phone.atRunRequest {
+            assertSame("the old level's route is still shown", old, phone.routeNow)
+            phone.save.request(); phone.save.confirm("Andere Stufe")
+        }
+        phone.dataFingerprint = "fp2" // the app's fingerprint holds the level: the stored legs of the old level are routed again
+        phone.planRoute.markedTrailsChanged()
+        phone.untilTapped(w, "save while the new level is computed")
+        phone.settle(w, "after the run")
+        val mine = phone.geplant().single { o -> listed.none { it.id == o.id } }
+        assertTrue("the old level's numbers are not stored as this plan's: ${mine.distanceM} m", mine.distanceM <= 0.0 || phone.routeNow !== old && kotlin.math.abs(mine.distanceM - phone.routeNow!!.distanceM) < 1.0)
+    }
+
+    /**
+     * donald's diagnosis on the Pixel 7 (6efa84591, Karasjok, 2026-12-05 21:52): after „Plan computed again after 2 routing part(s)
+     * arrived“ (Route #5 from the cache) Save said „not the owner's route (neither the object nor its legs list; owner 1 legs 5924 m,
+     * shown 1 legs 5924 m)“ – the route on the map was a NEW object for the same points and profile, and the rule compared objects. The
+     * path that showed it without the run's owner is not reproduced in these slices (the cache hit here sets the owner); its condition
+     * is: the route shown is another object of the same plan. Save and Los geht's must take it – the sheet shows its numbers.
+     */
+    @Test fun aNewRouteObjectForTheSamePointsAndProfileIsSavedAndStarted() {
+        val phone = Phone().also { phones += it }
+        val w = OneWait()
+        val listed = phone.geplant()
+        phone.lay(five)
+        phone.settle(w, "first plan")
+        val r = phone.routeNow!!
+        // the same route as a new object with a new legs list (as on the phone: 1 legs 5924 m both)
+        phone.routeNow = r.copy(legs = r.legs.map { it.copy(points = it.points.toList()) })
+        assertTrue("another object, another legs list", phone.routeNow !== r && phone.routeNow!!.legs !== r.legs)
+        phone.saveAndCheck(listed, "a new route object of the same plan", "Neues Objekt")
+        val mine = phone.geplant().single { o -> listed.none { it.id == o.id } }
+        assertEquals("its km, not „not known“", r.distanceM, mine.distanceM, 1.0)
     }
 }

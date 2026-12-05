@@ -19,7 +19,7 @@ class AppMultiDayHost(private val vm: AppViewModel, private val mapData: () -> M
     override val mode: AppMode get() = vm.tourSession.mode
     override val route: PlannedRoute? get() = vm.route
     // the last result while no run is going and it is still the shown route (RoutedFor, as Save asks it); else none
-    override val routedFor: List<GeoPoint>? get() = RoutedFor.of(vm.route, vm.planRecalc.routeOwner, vm.planRun.routing, vm.planRoute.activity, vm.planRoute.sac)
+    override val routedFor: List<GeoPoint>? get() = RoutedFor.of(vm.route, vm.planRecalc.routeOwner, vm.planRoute.activity, vm.planRoute.sac, vm.planRoute.trails)
     override val touring: Boolean get() = vm.recState.value != null
     override val cells: MapCells get() = vm.cells
     override fun placeNameOf(p: GeoPoint): String? = vm.searchFlow.stopName(p)
