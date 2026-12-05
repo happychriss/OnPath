@@ -185,9 +185,10 @@ class OneWait {
         }.coerceIn(0, 100)
         val raw = if (allDone) 100 else ((MAP_SHARE * mapPct + (1 - MAP_SHARE) * routePct).toInt()).coerceAtMost(99)
         pct = maxOf(pct, raw)
-        // the server builds an area: the route flow says so like the map window (Chriss 2026-12-05); a day keeps its title
-        val built = day == null && map?.newBuild == true && !allDone
-        val title = day?.let { Txt.s(Res.string.wait_title_day, it) } ?: if (built) MapLoadUi.BUILD_TITLE else Txt.s(Res.string.wait_title_map_route)
+        // the server builds an area: the route flow says so like the map window (Chriss 2026-12-05) – a day too (16:51), its
+        // „Tag N wird vorbereitet“ comes back once nothing is built any more
+        val built = map?.newBuild == true && !allDone
+        val title = if (built) MapLoadUi.BUILD_TITLE else day?.let { Txt.s(Res.string.wait_title_day, it) } ?: Txt.s(Res.string.wait_title_map_route)
         val line = when {
             allDone || built -> null
             map != null -> map.line

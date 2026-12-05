@@ -241,7 +241,7 @@ object WebDays {
      * – or, [n] < 0, the grey proposal at the line point nearest [text]'s 4th / 5th field: R1 + R3 –, the hotel at
      * [lat] / [lon], [text] = "name\taddress\tlink\t…"), `removeHotel` (R4, plan point [n]), `afterEdit` (R6: the points
      * changed to [text] = "lat,lon;…"; marks follow, a dragged night stays one), `placeNight` (a found place as a night,
-     * [placeNight]). The whole new plan as JSON, or "null" when nothing changes (not
+     * [placeNight]), `moveNight` (plan point [n]'s Übernachtung dragged to [lat] / [lon] along its route, [moveNight]). The whole new plan as JSON, or "null" when nothing changes (not
      * possible, not routed yet).
      */
     fun rule(op: String, points: String, activity: String, sac: Int, pinned: String, names: String, tour: String,
@@ -278,6 +278,8 @@ object WebDays {
                 planOut(r.plan, added || r.dayAdded, index)
             }
             "placeNight" -> placeNight(p, n, GeoPoint(lat, lon), text)
+            // a blue night dragged along its route: [text] = how near the line a drop snaps (m)
+            "moveNight" -> moveNight(p, n, GeoPoint(lat, lon), text.toDoubleOrNull() ?: 0.0)
             else -> "null"
         }
     } catch (e: Exception) {
@@ -461,4 +463,46 @@ object WebDays {
         }
         return PlanOverview.makeDays(code, pieces)
     }
+
+    /** The widest snap of a dragged night onto the line (the page sends its own, a few pixels as metres). */
+    private const val MAX_SNAP_M = 2_000.0
+
+    /**
+     * An Übernachtung dragged along its route (captain 2026-12-05, stage 1 – docs/team/items/2026-12-05-long-trips-the-day-
+     * is-the-unit.md): a blue night (no hotel) dropped within [tolM] of the routed line between its two neighbours goes
+     * onto that line point ([snapAlong]); its two legs are joined and cut there ([Engine.moveCut]) – nothing routed, the
+     * line the same, only the day border moves. Like the page's drag it is no longer pinned or named. "null" for anything
+     * else – a hotel, a plain point, past a neighbour, beside the line, out and back on the same way, a detour point on
+     * the stretch, a leg not known –: the page drags it as before (routed). Grey day ends never come here (R7, addNight).
+     */
+    private fun moveNight(p: SharedPlan, n: Int, drop: GeoPoint, tolM: Double): String {
+        if (n <= 0 || n >= p.points.lastIndex) return "null"
+        val mark = p.nights[n] ?: return "null"
+        if (mark.isHotel) return "null"
+        val l = line(p) ?: return "null"
+        val at = pointAt(p, l)
+        val from = at[n - 1]; val to = at[n + 1]
+        val k = snapAlong(l.points, from, to, drop, tolM.coerceIn(1.0, MAX_SNAP_M))
+        if (k < 0) return "null"
+        val moved = Engine.moveCut(p.points, n, l.points[k], p.activity, p.sac) ?: return "null"
+        val q = PlanDays.afterEdit(p, p.points.toMutableList().also { it[n] = moved })
+        return planOut(q.copy(pinned = q.pinned - n, names = q.names - n), index = n)
+    }
+
+    /**
+     * The line point a drop at [at] snaps to: the segments of [line] within [tolM] of it must form ONE stretch (out and
+     * back on the same way, or the line passing twice: never guessed) that lies between the line points [from] and [to];
+     * its line point nearest [at], strictly between them. -1 = none.
+     */
+    internal fun snapAlong(line: List<GeoPoint>, from: Int, to: Int, at: GeoPoint, tolM: Double): Int {
+        var runs = 0; var prev = -2; var first = -1; var last = -1
+        for (i in 0 until line.lastIndex) {
+            if (Geo.distanceToSegment(at, line[i], line[i + 1]) > tolM) continue
+            if (prev != i - 1) { runs++; first = i }
+            prev = i; last = i + 1
+        }
+        if (runs != 1 || first < from || last > to) return -1
+        return (maxOf(first, from + 1)..minOf(last, to - 1)).minByOrNull { Geo.distance(line[it], at) } ?: -1
+    }
 }
+

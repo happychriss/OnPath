@@ -74,7 +74,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/MapController.kt",
-      "what": "addDirectionArrows / arrowBitmap; app layer order; poiMarker (a stop pinned on a POI: its symbol, blue ring, badge) – deliberately NOT mirrored: the planner draws such a stop as the plain numbered point (owner 2026-11-20: „ein normaler Punkt reicht“, a planner-only look on a big screen); the points' size by zoom (PointMarkSize, owner 2026-11-27 variant 2) → main.ts pinPx · 318272deb/2c5c034fe checked: the phone's day-end symbols + day band on the map removed (the phone guides one day, owner 2026-11-28 MD-1) – app only; the planner keeps its whole-trip Tag-N pills and day highlight",
+      "what": "addDirectionArrows / arrowBitmap; app layer order; poiMarker (a stop pinned on a POI: its symbol, blue ring, badge) – deliberately NOT mirrored: the planner draws such a stop as the plain numbered point (owner 2026-11-20: „ein normaler Punkt reicht“, a planner-only look on a big screen); the points' size by zoom (PointMarkSize, owner 2026-11-27 variant 2) → main.ts pinPx · 318272deb/2c5c034fe checked: the phone's day-end symbols + day band on the map removed (the phone guides one day, owner 2026-11-28 MD-1) – app only; the planner keeps its whole-trip Tag-N pills and day highlight · 2026-12-05 planner only (feat/move-night-no-routing, captain stage 1): a blue Übernachtung dragged along its route snaps onto the line and is cut again there, nothing routed (main.ts moveNight → WebDays moveNight → LegSplit.moveCut); a hotel, a plain point, a drop past a neighbour or beside the line is dragged as before – the app drags no points on its map, so nothing to mirror",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/gpximport.ts",
@@ -392,13 +392,13 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-11-27: MapLoadUi.note / BUILD_TEXT → WebWait Ui.note (building areas in the prepare step) · 318272deb checked: MULTIDAY_TEXT „Es werden alle Karten der Mehrtagestour geladen …“ (MD-11) – app only: the phone loads all days' maps for offline; the planner loads map areas only for what it shows · 2026-11-29 8a39c690d / 8c264aaee / 22f1639cc / 811427435 checked: count line, route title, failed hint, mobile line, MULTIDAY_TEXT – compiled as is (WebWait uses BUILD_TEXT only); the count line with the three-ways-of-waiting task, the rest app only · 2026-11-30 three faces of waiting (Chriss 2026-11-29, F-PLAN-32; laptop/wait-forms on donald's feat/wait-forms c87cfe685): same – app and planner serve the same situation – MapLoadUi.why (wait_why_map_route / _long, a route's maps along it, regions > 1): app only – the planner never waits for maps along a route (they load quietly, no sign); compiled as is, unused by WebWait · 2026-11-30 41abc705f checked: MapLoadCancel gone, Cancel hides the window and the loading goes on (Chriss 2026-11-29) – the planner did so already (loadoverlay.ts cancel: a route stops, map areas load on quietly); WebWait never used MapLoadCancel · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): MapLoadUi.asked / opensBox – the planner the same (loadoverlay.ts mapAsked, WebWaitFaces.form map, WebWaitTest); MapBackground (the sign top right and its OK window) app only · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner · 2026-12-04 build notice from the first picture (Chriss, wording B; captain): reason (4) – the planner changed in this branch: WebWait says MapLoadUi.buildNoteOf (several areas: „Für N von M Kartenbereichen …“, the minutes only with the server's time for each area in build) whatever map step runs, WebWaitTest; the app's time with the build (told in DOWNLOAD / JOIN) is app only – the planner's line keeps its own countdown · 2026-12-05 feat/wait-one-box (owner's variant A 2026-12-04, item route-not-ready rule 3): MapLoadUi.steps ticks every row before the running one (never ○ before ●) – reason (3) shared code: WebWait compiles MapLoadUi as is and gets the same rows · 2026-12-05 checked (feat/build-wait-text, Chriss nachher2 + title 13:07): while the server builds an area the window has its own title „Karten für eine neue Gegend“ and one text with the running estimate (MapLoadUi.newBuild / buildText / buildTextOf), no step rows, no second number, no count – the planner the same (WebWait uses MapLoadUi.BUILD_TITLE / buildTextOf; .wwsteps:empty hidden); the day flow keeps „Tag N wird vorbereitet“ (app; the planner has no day flow)",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-11-27: MapLoadUi.note / BUILD_TEXT → WebWait Ui.note (building areas in the prepare step) · 318272deb checked: MULTIDAY_TEXT „Es werden alle Karten der Mehrtagestour geladen …“ (MD-11) – app only: the phone loads all days' maps for offline; the planner loads map areas only for what it shows · 2026-11-29 8a39c690d / 8c264aaee / 22f1639cc / 811427435 checked: count line, route title, failed hint, mobile line, MULTIDAY_TEXT – compiled as is (WebWait uses BUILD_TEXT only); the count line with the three-ways-of-waiting task, the rest app only · 2026-11-30 three faces of waiting (Chriss 2026-11-29, F-PLAN-32; laptop/wait-forms on donald's feat/wait-forms c87cfe685): same – app and planner serve the same situation – MapLoadUi.why (wait_why_map_route / _long, a route's maps along it, regions > 1): app only – the planner never waits for maps along a route (they load quietly, no sign); compiled as is, unused by WebWait · 2026-11-30 41abc705f checked: MapLoadCancel gone, Cancel hides the window and the loading goes on (Chriss 2026-11-29) – the planner did so already (loadoverlay.ts cancel: a route stops, map areas load on quietly); WebWait never used MapLoadCancel · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): MapLoadUi.asked / opensBox – the planner the same (loadoverlay.ts mapAsked, WebWaitFaces.form map, WebWaitTest); MapBackground (the sign top right and its OK window) app only · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner · 2026-12-04 build notice from the first picture (Chriss, wording B; captain): reason (4) – the planner changed in this branch: WebWait says MapLoadUi.buildNoteOf (several areas: „Für N von M Kartenbereichen …“, the minutes only with the server's time for each area in build) whatever map step runs, WebWaitTest; the app's time with the build (told in DOWNLOAD / JOIN) is app only – the planner's line keeps its own countdown · 2026-12-05 feat/wait-one-box (owner's variant A 2026-12-04, item route-not-ready rule 3): MapLoadUi.steps ticks every row before the running one (never ○ before ●) – reason (3) shared code: WebWait compiles MapLoadUi as is and gets the same rows · 2026-12-05 checked (feat/build-wait-text, Chriss nachher2 + title 13:07): while the server builds an area the window has its own title „Karten für eine neue Gegend“ and one text with the running estimate (MapLoadUi.newBuild / buildText / buildTextOf), no step rows, no second number, no count – the planner the same (WebWait uses MapLoadUi.BUILD_TITLE / buildTextOf; .wwsteps:empty hidden); the day flow keeps „Tag N wird vorbereitet“ (app; the planner has no day flow) · 2026-12-05 feat/day-window-build-text (Chriss 16:51): a day while the server builds shows the same build window too (OneWait: BUILD_TITLE, buildText, no rows, no line, no count; „Tag N wird vorbereitet“ again once nothing is built) – the app now as the planner, whose build window is the only one (a day there is a stretch of the whole route, no own wait); buildNote stays only as newBuild's test",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "f4d375af07760b2bfbc58605bbd9196ba2ea99a1"
+      "blob": "f5691b8abeb9ad693f4d9a0c43c418a619f757f3"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
@@ -673,8 +673,8 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt",
-      "why": "2026-12-05 feat/wait-two-steps (Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route; its own wait window (WebWait.kt + loadoverlay.ts) keeps its rows „vorbereitet · lädt Karte · einfügen“ + legs + „prüfen“ (not changed here – the captain decides whether it follows)",
-      "blob": "baf6c046fbcb03f9ccc3cfc0803b2d2954935744"
+      "why": "2026-12-05 feat/wait-two-steps (Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route; its own wait window (WebWait.kt + loadoverlay.ts) keeps its rows „vorbereitet · lädt Karte · einfügen“ + legs + „prüfen“ (not changed here – the captain decides whether it follows) · 2026-12-05 feat/day-window-build-text (Chriss 16:51): a day while the server builds shows the build window as everywhere (BUILD_TITLE, buildText, no rows, no line, no count), „Tag N wird vorbereitet“ with its two rows again once nothing is built – the app now as the planner (its build window is the same; it has no day box)",
+      "blob": "34f2b40489ca339d49ffc69db53866f3daf0dc32"
     }
   ],
   "shared": {
@@ -2181,7 +2181,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/LegSplit.kt": {
-      "blob": "0d37379336d785cc703a135a8a981986c00880bd",
+      "blob": "8aec9aa25955b3f3be8837891d508d714be06200",
       "perf": [
         "* put in on it) – that leg cut at the point ([split]) into the [cache]. Returns the number of legs cut. [memoryOnly]: the",
         "* legs read from memory only (no store read – the main thread's [seedBeforeRun]).",
@@ -2211,7 +2211,14 @@
         "if (cache.lookupLeg(plan, from, activity, sac) != null) return 0",
         "cache.put(plan.points[from], plan.points[to], activity, sac, leg, cut = anchored)",
         "val runs = IntArray(n); val best = IntArray(n) { -1 }; val bestD = DoubleArray(n) { Double.MAX_VALUE }",
-        "var j = -1; var best = Double.MAX_VALUE"
+        "var j = -1; var best = Double.MAX_VALUE",
+        "* known legs [a] → [p] and [p] → [c] (memory only) [join]ed and [split] again at [to], a line point strictly between",
+        "* (within [ON_LINE_M]); both new legs into the [cache]. Nothing routed, the line from [a] to [c] point for point the",
+        "fun moveCut(cache: LegCache, a: GeoPoint, p: GeoPoint, c: GeoPoint, to: GeoPoint, activity: Activity, sac: Int): GeoPoint? {",
+        "val first = cache.inMemory(a, p, activity, sac) ?: return null",
+        "val second = cache.inMemory(p, c, activity, sac) ?: return null",
+        "cache.put(a, at, activity, sac, x)",
+        "cache.put(at, c, activity, sac, y)"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/LongRoute.kt": {
@@ -3666,7 +3673,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "f4d375af07760b2bfbc58605bbd9196ba2ea99a1",
+      "blob": "f5691b8abeb9ad693f4d9a0c43c418a619f757f3",
       "perf": [
         "const val ESTIMATED_REGION_BYTES = 9L * 1_048_576",
         "/** Total size: known sizes, [ESTIMATED_REGION_BYTES] for the rest. */",

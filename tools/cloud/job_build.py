@@ -84,6 +84,11 @@ LAYER_STEPS = {"base": ("base", "base-own", "base-trim"), "overlays": ("overlays
                "contours": ("contours", "contours-own"), "suggest": ("suggest",)}
 
 
+def failed_step(tail):
+    """The step a build_cell.sh run names in its last „step NAME failed“ line, or None."""
+    return next((m.group(1) for line in reversed(tail) for m in [re.search(r"step (\S+) failed", line)] if m), None)
+
+
 class StepBar:
     """The build's bar from the builder's step lines (map-hosting.md §7e), never back. A step that starts while no other
     runs sets the bar to its table value, as before. Steps of the parallel lanes start together and end in any order
@@ -230,6 +235,8 @@ class Builder:
         return f"status/f{self.fmt}/{cid}.json"
 
     def status(self, cid, state, **kw):
+        if cid is None:
+            return  # the stock run (extracts in stock) has no cell to report on
         body = {"cell": cid, "format": self.fmt, "state": state, "execution": self.execution,
                 "updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **kw}
         cpu = machine_cpu(self.env)
@@ -306,14 +313,14 @@ class Builder:
         if pinned:
             return [dict(pinned, path=os.path.join(self.src_dir, "osm", f"{pinned['id']}.osm.pbf"))]
         box = buffered_bbox(cell_bbox(z, x, y), PACKAGE_BUFFER_KM if z == PACKAGE_Z else self.buffer_km)
-        out = []
-        for r in osm_sources.select(self.regions(), box,
-                                    PACKAGE_MAX_EXTRACTS if z == PACKAGE_Z else osm_sources.MAX_EXTRACTS):
-            rel = re.sub(r"^https?://[^/]+/", "", r.url)
-            rel = re.sub(r"(-latest)?\.osm\.pbf$", "", rel)
-            out.append({"id": r.id, "url": r.url,
-                        "path": os.path.join(self.src_dir, "osm", "geofabrik", f"{rel}.osm.pbf")})
-        return out
+        return [self.source_for(r) for r in osm_sources.select(
+            self.regions(), box, PACKAGE_MAX_EXTRACTS if z == PACKAGE_Z else osm_sources.MAX_EXTRACTS)]
+
+    def source_for(self, r):
+        """{id, url, path} of a Geofabrik region: the bucket path every build and the stock run use."""
+        rel = re.sub(r"^https?://[^/]+/", "", r.url)
+        rel = re.sub(r"(-latest)?\.osm\.pbf$", "", rel)
+        return {"id": r.id, "url": r.url, "path": os.path.join(self.src_dir, "osm", "geofabrik", f"{rel}.osm.pbf")}
 
     @staticmethod
     def _meta_path(path):
@@ -325,15 +332,21 @@ class Builder:
     def _fresh(self, path):
         """Extract in the bucket, big enough and younger than max_age_days – asked through self.objects (the GCS API
         on Cloud Run: the mount's stat cache may not see another execution's download yet)."""
+        age = self._age_s(path)
+        return age is not None and age < self.max_age_s
+
+    def _downloaded_at(self, path, min_bytes=0):
+        """When the extract in the bucket was downloaded (its meta, else the object's time); None = not there (or
+        smaller than min_bytes). The one place that reads it: _fresh, _age_s (stock), the recut check."""
         st = self.objects.stat(self._rel(path))
-        if not st or st["size"] < MIN_SOURCE_BYTES:
-            return False
+        if not st or st["size"] < min_bytes:
+            return None
         try:
             t = json.loads(self.objects.read(self._rel(self._meta_path(path))) or b"null")
             t = t.get("downloaded") if isinstance(t, dict) else None
         except ValueError:
-            t = None  # expected: pinned extracts saved before meta files existed → object time
-        return time.time() - (t or st["mtime"]) < self.max_age_s
+            t = None  # expected: an extract saved before meta files existed → object time
+        return t or st["mtime"]
 
     def _lock_info(self, lock):
         try:
@@ -641,16 +654,23 @@ class Builder:
             self.status(cid, "failed", reason=UNAVAILABLE, detail=str(e)[:500])
             return False
         t_build = time.time()
+        seen = {p: self._downloaded_at(p) for p in pbfs}
         plan = self.plan(z, x, y, pbfs, cid)
         n = self.rebuild_number(z, x, y, pbfs, cid)
         rc, tail = self.run_build(z, x, y, pbfs, cid, sources, plan, n)
+        if rc != 0 and failed_step(tail) in CUT_STEPS:
+            # another run replaced an extract while this one cut it (gcsfuse: the reader gets ESTALE; captain
+            # 2026-12-05): cut once more on the new one – only when it really changed, else the failure stands
+            changed = [os.path.basename(p) for p in pbfs if self._downloaded_at(p) != seen[p]]
+            if changed:
+                log(f"cell {cid}: recut – extract replaced during the cut: {', '.join(changed)}")
+                rc, tail = self.run_build(z, x, y, pbfs, cid, sources, plan, n)
         if rc != 0 and plan:
             log(f"cell {cid}: partial rebuild failed – building it whole")
             plan = None
             rc, tail = self.run_build(z, x, y, pbfs, cid, sources, rebuild=n)
         if rc != 0:
-            step = next((m.group(1) for line in reversed(tail) for m in [re.search(r"step (\S+) failed", line)] if m),
-                        None)
+            step = failed_step(tail)
             reason = f"Build step '{step}' failed" if step else "Build failed"
             self.status(cid, "failed", reason=reason, detail="\n".join(tail[-12:])[-1500:])
             return False
@@ -671,6 +691,59 @@ class Builder:
         log(f"cell {cid}: ready ({info['version']}, {info['size']} bytes)")
         return True
 
+    # ------------------------------------------------------------------ extracts in stock (captain 2026-12-05)
+    def stock_candidates(self):
+        """The extracts a build can pick in the stock's continents (STOCK_CONTINENTS, default europe,north-america):
+        the country leaves osm_sources.select starts from, without the collections it never picks – Europe first."""
+        regions = self.regions()
+        by = {r.id: r for r in regions}
+
+        def top(r):
+            while r.parent and r.parent in by:
+                r = by[r.parent]
+            return r.id
+        conts = [c.strip() for c in self.env.get("STOCK_CONTINENTS", "europe,north-america").split(",") if c.strip()]
+        leaves = [r for r in regions if r.leaf and r.country and top(r) in conts]
+        leaves = [r for r in leaves if not (any(osm_sources._is_container(r, q) for q in leaves if q is not r)
+                                            and osm_sources._is_collection(r, regions))]
+        return sorted(leaves, key=lambda r: conts.index(top(r)))
+
+    def _age_s(self, path):
+        """Seconds since the extract in the bucket was downloaded; None = not there (or too small)."""
+        t = self._downloaded_at(path, MIN_SOURCE_BYTES)
+        return None if t is None else time.time() - t
+
+    def stock(self, per_run):
+        """One night's share of the stock: the per_run extracts that are missing or older than STOCK_DAYS (25 – a build
+        takes them up to max_age_days, 30), missing ones first, then the oldest, Europe before North America. One after
+        the other with ensure_source (the same lock as a build: a build waiting for the same extract waits for it,
+        nothing is loaded twice); a failed one is logged and the next follows. Returns the ids refreshed."""
+        target_s = float(self.env.get("STOCK_DAYS", "25")) * 86400
+        cands = self.stock_candidates()
+        order = {r.id: i for i, r in enumerate(cands)}
+        due = []
+        for r in cands:
+            src = self.source_for(r)
+            age = self._age_s(src["path"])
+            if age is None or age > target_s:
+                # missing first (in continent order), then the oldest
+                due.append(((0, order[r.id]) if age is None else (1, -age), age, src))
+        due.sort(key=lambda d: d[0])
+        done = []
+        keep = self.max_age_s
+        self.max_age_s = target_s  # ensure_source loads it again when older than the stock's age
+        try:
+            for _, age, src in due[:per_run]:
+                try:
+                    self.ensure_source(src, None)
+                    done.append(src["id"])
+                except (SourceUnavailable, SourceTooLarge, OSError) as e:
+                    log(f"stock: {src['id']} not refreshed: {e}")
+        finally:
+            self.max_age_s = keep
+        log(f"stock: {len(done)} of {len(due)} due extracts refreshed ({len(cands)} in stock): {', '.join(done)}")
+        return done
+
     def main(self, cells):
         self.planetiler_sources_in()
         ok = 0
@@ -683,6 +756,13 @@ class Builder:
 
 def main():
     env = os.environ
+    if env.get("STOCK") == "1":  # the doorman's night run: extracts in stock, no cell
+        try:
+            Builder(env).stock(int(env.get("STOCK_PER_RUN", "12")))
+            return 0
+        except (OSError, urllib.request.URLError) as e:
+            log(f"ERROR: {e}")
+            return 1
     try:
         cells = parse_cells(" ".join(sys.argv[1:]) or env.get("CELLS", ""))
     except ValueError as e:

@@ -192,4 +192,67 @@ class LegSplitTest {
         assertTrue(e.calls.isEmpty())
         assertSameRoute(split, reloaded)
     }
+
+    /**
+     * An Übernachtung moved along its route (captain 2026-12-05, stage 1): the two known legs around it join and are cut
+     * at the new place – no router call, the plan's line point for point the old one, the numbers the same.
+     */
+    @Test fun twoKnownHalvesJoinAndCutAtTheNewPlace() {
+        val e = Engine(); val cache = LegCache()
+        val before = plan(e, cache, a, c, d)
+        val spot = before.legs[0].points[13] // the night, set on the line (cut, not routed)
+        assertEquals(1, LegSplit.seed(cache, listOf(a, spot, c, d), act, sac))
+        val withNight = plan(e, cache, a, spot, c, d)
+        // a fresh page: only the night's two legs are known, not the whole a → c it was cut from
+        val known = LegCache()
+        for ((x, y) in listOf(a to spot, spot to c, c to d)) known.put(x, y, act, sac, cache.inMemory(x, y, act, sac)!!)
+        e.calls.clear()
+        val to = before.legs[0].points[30]
+        assertEquals("the plan's own cut does not join", 0, LegSplit.seed(known, listOf(a, to, c, d), act, sac))
+        val moved = LegSplit.moveCut(known, a, spot, c, to, act, sac)
+        assertEquals(to, moved)
+        val after = plan(e, known, a, moved!!, c, d)
+        assertTrue("no router call: ${e.calls}", e.calls.isEmpty())
+        assertSameRoute(before, after)
+        assertSameRoute(withNight, after)
+        assertEquals(to, after.legs[0].points.last())
+        assertEquals(to, after.legs[1].points.first())
+        // the two days around the night add up as before
+        assertEquals(withNight.legs[0].points + withNight.legs[1].points.drop(1), after.legs[0].points + after.legs[1].points.drop(1))
+        // the joined leg is the whole one: numbers and breakdown add up
+        val whole = cache.inMemory(a, c, act, sac)!!
+        val joined = LegSplit.join(known.inMemory(a, spot, act, sac)!!, known.inMemory(spot, c, act, sac)!!)!!
+        assertEquals(whole.points, joined.points)
+        assertEquals(whole.distanceM, joined.distanceM, 1e-6)
+        assertEquals(whole.ascentM, joined.ascentM, 1e-6)
+        assertEquals(whole.durationS, joined.durationS, 1e-6)
+        for (s in whole.wayTypes) assertEquals(s.key, s.meters, joined.wayTypes.first { it.key == s.key }.meters, 1e-6)
+        assertEquals(listOf(whole.points.first(), whole.points.last()), joined.matched)
+    }
+
+    /** Not on the joined line, at its end, or a leg not known: nothing is cut – the caller routes as for any drag. */
+    @Test fun aMoveOffTheLineOrAtAnEndIsNotCut() {
+        val e = Engine(); val cache = LegCache()
+        val before = plan(e, cache, a, c, d)
+        val spot = before.legs[0].points[13]
+        LegSplit.seed(cache, listOf(a, spot, c, d), act, sac)
+        plan(e, cache, a, spot, c, d)
+        val q = before.legs[0].points[30]
+        assertNull(LegSplit.moveCut(cache, a, spot, c, GeoPoint(q.lat + 0.0001, q.lon), act, sac)) // 11 m beside
+        assertNull(LegSplit.moveCut(cache, a, spot, c, c, act, sac)) // the neighbour itself
+        assertNull(LegSplit.moveCut(cache, a, spot, d, q, act, sac)) // spot → d is no leg
+        assertNull(cache.inMemory(a, q, act, sac))
+    }
+
+    /** A plain point moved along the line is free for the router: the plan's cut ([LegSplit.seed]) never joins. */
+    @Test fun aPlainPointMovedIsNotJoined() {
+        val e = Engine(); val cache = LegCache()
+        val spot = GeoPoint(46.62, 11.105)
+        val before = plan(e, cache, a, spot, c, d) // a stop routed as its own point: its two legs known, a → c not
+        val to = before.legs[1].points[10]
+        e.calls.clear()
+        assertEquals(0, LegSplit.seed(cache, listOf(a, to, c, d), act, sac))
+        plan(e, cache, a, to, c, d)
+        assertEquals("both legs of the moved point routed", 2, e.calls.size)
+    }
 }

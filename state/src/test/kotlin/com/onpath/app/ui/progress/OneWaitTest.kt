@@ -169,25 +169,63 @@ class OneWaitTest {
     }
 
     /**
-     * Captain 2026-12-05: the build notice („Für 1 von 4 Kartenbereichen … etwa 9 Minuten“) and „dauert etwas länger…“ stand in the
-     * day's box as the map window had them – same note, same line, same hint and mobile line. Since the new build window
-     * (Chriss 2026-12-05, nachher2) the map window says „Wir erstellen Karten …“; the day keeps its title and these words.
+     * Chriss 2026-12-05 16:51: a day while the server builds an area shows the same build window as everywhere – „Karten für
+     * eine neue Gegend“, the build text, the bar, no rows, no second time line, no count; once nothing is built any more (only
+     * loading or the route) „Tag N wird vorbereitet“ with its two rows again. A pause or a failure stays as it was.
+     */
+    @Test fun aDayWhileTheServerBuildsShowsTheBuildWindow() {
+        val one = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, asked = true, route = true, multiDay = true,
+            building = true, buildingAreas = 1, buildEtaS = 720)
+        val w = OneWait()
+        w.next(OneWait.In(map = one, day = 2), 0)
+        val s = w.next(OneWait.In(map = one, day = 2), 500).window!!
+        assertEquals(MapLoadUi.BUILD_TITLE, s.title)
+        // exactly the build window without a day: the build text alone, no multi-day sentence in front
+        val noDay = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 500).window!!
+        assertEquals(noDay.note, s.note)
+        assertEquals(one.buildText, s.note)
+        assertEquals(emptyList<WaitStep>(), s.steps)
+        assertNull(s.line)
+        assertNull(s.count)
+        assertTrue(s.bar)
+        // the build is over, the area loads: the day's box again with its two rows and its line
+        val loads = one.copy(kind = MapLoadUi.Kind.LOADING, percent = 40, building = false)
+        val d = w.next(OneWait.In(map = loads, day = 2), 1_000).window!!
+        assertEquals("Tag 2 wird vorbereitet", d.title)
+        assertEquals(listOf("Karte laden", "Route berechnen"), d.steps.map(WaitStep::label))
+        assertEquals(loads.line, d.line)
+        assertEquals(MapLoadUi.MULTIDAY_TEXT, d.note)
+        // paused while building: as before – the day's box, its rows, the pause line, no build words
+        val paused = one.copy(kind = MapLoadUi.Kind.OFFLINE)
+        val p = OneWait().also { it.next(OneWait.In(map = paused, day = 2), 0) }.next(OneWait.In(map = paused, day = 2), 500).window!!
+        assertEquals("Tag 2 wird vorbereitet", p.title)
+        assertEquals(listOf("Karte laden", "Route berechnen"), p.steps.map(WaitStep::label))
+        assertEquals(paused.line, p.line)
+        assertEquals(MapLoadUi.MULTIDAY_TEXT, p.note)
+        // failed while building: the map's own failure window, as before
+        val failed = one.copy(kind = MapLoadUi.Kind.FAILED, reason = "x")
+        val f = OneWait().also { it.next(OneWait.In(map = failed, day = 2), 0) }.next(OneWait.In(map = failed, day = 2), 500).window!!
+        assertEquals(failed.window, f)
+    }
+
+    /**
+     * Captain 2026-12-05: the day's box as the map window – same note, same hint and mobile line. Since Chriss 2026-12-05 16:51
+     * a day while the server builds (here 1 of 4 areas, 9 min) is the build window itself: its title, the build text, no rows,
+     * no line – also when it runs late; hint and mobile line stay.
      */
     @Test fun theBuildNoticeAndTheLateLineAsInTheMapWindow() {
         val building = mapLoading.copy(regions = 4, regionsDone = 3, building = true, buildingAreas = 1, buildEtaS = 540, secondsLeft = 600)
         val w = OneWait()
         w.next(OneWait.In(map = building, day = 1), 0)
         val s = w.next(OneWait.In(map = building, day = 1), 500).window!!
-        assertEquals("Tag 1 wird vorbereitet", s.title)
-        assertEquals(MapLoadUi.MULTIDAY_TEXT + " " + building.buildNote, s.note)
-        assertTrue(s.note!!, s.note!!.contains(MapLoadUi.buildNoteOf(4, 1, 540)) && s.note!!.startsWith(MapLoadUi.MULTIDAY_TEXT))
-        assertEquals(building.line, s.line)
-        assertEquals(listOf("Karte laden", "Route berechnen"), s.steps.map(WaitStep::label))
+        assertEquals("Karten für eine neue Gegend", s.title)
+        assertEquals(MapLoadUi.buildTextOf(540), s.note)
+        assertNull(s.line)
+        assertEquals(emptyList<WaitStep>(), s.steps)
         val late = building.copy(late = true, failed = 1, mobile = true)
         val l = w.next(OneWait.In(map = late, day = 1), 1_000).window!!
-        assertEquals("dauert etwas länger…", l.line)
-        assertEquals(late.line, l.line)
-        assertEquals(MapLoadUi.MULTIDAY_TEXT + " " + late.buildNote, l.note)
+        assertNull(l.line)
+        assertEquals(late.buildText, l.note)
         assertEquals(late.window.hint, l.hint)
         assertEquals(late.window.mobileLine, l.mobileLine)
         // a plain route that needs maps (no other days): the new build window – its title, the one text, no rows, no line
