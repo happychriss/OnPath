@@ -346,6 +346,13 @@ measurements for HP listed there, after the merge work.
 **Owner 05.12. 09:31 UTC (card):** test build of the night on the S10 = yes, after the merge to main (donald installs
 then; the owner tests). Open questions go to him one at a time (his word 09:31).
 
+**05.12. 09:36 UTC: `night/route-not-ready` is on main = `d9e9e811c`** (fast-forward by the merge thread on the captain's go,
+owner "Merge und rot"; no release, no tag, no deploy). Owner by card since: planner deploy right after the merge (HP; hangs
+on kept / poipin / search compared with main and on his sentence in the HP thread); the four small branches go to main one
+by one (address-refetch, smoke-races, flows-shots-b14 = HP; main-thread-free = donald); then ONE test build on the S10 and
+donald may operate the S10 for the device check (nothing deleted). Ordered to donald after that: wait box with two steps
+"Karte laden" / "Route berechnen" (owner 09:35), "the place of a night always counts". HP: USA run New York → Boston.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
