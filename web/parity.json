@@ -573,8 +573,8 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PlanPanel.kt",
-      "why": "plan sheet layout and actions",
-      "blob": "71ae0711adc9e36614b42d5154773cc506b4b9e3"
+      "why": "plan sheet layout and actions · 2026-12-05 (fix/goal-wifi-position, owner 2026-12-05): „Start ungefähr (±%d m)“ (plan_start_approx, FromMe.hint) – a grey line under the facts while the plan's start is an approximate position (PlanDocument.approxStart, planning only, not stored) – app only: the planner shows no hint today (its browser position counts as exact; the captain asks separately)",
+      "blob": "83197414df03cdaac3ded3f9762b2c218701290b"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/SheetRise.kt",
@@ -4030,7 +4030,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/FromMe.kt": {
-      "blob": "cbd74b0a830abc1684cda020e075dc88ccb63f46",
+      "blob": "a547b3b212e49dd423f33dec505477ff07eb9d18",
       "perf": [
         "* limit for an indoor start ([Provisional.MAX_AGE_MS]); longer than the GPS chip's 20 s because Android throttles",
         "const val MAX_AGE_MS = Provisional.MAX_AGE_MS",
@@ -4039,8 +4039,7 @@
         "if (!fix.hasAccuracy || fix.accuracyM > APPROX_MAX_M || fix.ageMs > MAX_AGE_MS) return null",
         "* not usable and older than [GPS_FRESH_MS] (or there is none), the tracker's [planApprox] – a Wi-Fi / fused fix the",
         "* same [use] limits (≤ [APPROX_MAX_M], ≤ [MAX_AGE_MS] old, so it ages out by itself). null = no usable start.",
-        "if (published != null && published.fix.ageMs <= GPS_FRESH_MS) return null",
-        "fun gpsArrived(fix: Fix?): Boolean = fix != null && fix.gps && fix.ageMs <= GPS_FRESH_MS"
+        "if (published != null && published.fix.ageMs <= GPS_FRESH_MS) return null"
       ]
     }
   },

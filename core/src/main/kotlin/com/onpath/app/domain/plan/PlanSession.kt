@@ -73,31 +73,16 @@ class PlanSession(
     var oneLeftStart: GeoPoint? = null
 
     /**
-     * The start „Als Ziel“ put in from an approximate (Wi-Fi) position ([com.onpath.app.domain.FromMe], owner 2026-12-04)
-     * with its accuracy (±m). It counts while it is still the plan's start ([approxStartM]) – a start the user moved,
-     * reversed or replaced is his – and moves to the first GPS fix ([moveApproxStart]). Kept by value like [oneLeftStart];
-     * a snap of the router takes it along ([snapped]). Not stored: after a restart the start is a plain point.
+     * The start „Als Ziel“ put in from an approximate position ([com.onpath.app.domain.FromMe.start], owner 2026-12-04)
+     * with its accuracy (±m): the sheet's „Start ungefähr (±… m)“ line (owner 2026-12-05). It counts while it is still the
+     * plan's start ([approxStartM]) – a start the user set, moved, reversed or replaced is his. It never moves to a later
+     * GPS fix by itself (owner 2026-12-05). Kept by value like [oneLeftStart]; a snap of the router takes it along
+     * ([snapped]). Planning only, not stored: opening a plan ([forgetHistory]), emptying it or a restart drop it.
      */
     var approxStart: Pair<GeoPoint, Int>? = null
 
     /** ±m of the approximate start while it is the plan's start; null = the start is no approximate one. */
     fun approxStartM(): Int? = approxStart?.takeIf { points.firstOrNull() == it.first }?.second
-
-    /**
-     * The first GPS fix [to] arrived: the approximate start moves there – no Undo step of its own (Undo / Redo show the
-     * moved start too, as after a snap). False = the start is no approximate one (nothing changes).
-     */
-    fun moveApproxStart(to: GeoPoint): Boolean {
-        val from = approxStart?.first ?: return false
-        if (approxStartM() == null) return false
-        approxStart = null
-        if (from == to) return true
-        val before = points.toList()
-        points[0] = to
-        anchorSet = anchorSet.copy(anchors = PlanAnchors.edited(before, points.toList(), anchorSet.anchors))
-        history.replacePoints(mapOf(from to to))
-        return true
-    }
 
     val canUndo: Boolean get() = history.canUndo
     val canRedo: Boolean get() = history.canRedo
@@ -149,6 +134,7 @@ class PlanSession(
      * may still bring it back ([recallHistory]).
      */
     fun forgetHistory(keep: Boolean = false) {
+        approxStart = null // another plan: its start is no approximate one of this planning
         kept = if (keep) Kept(history.snapshot(), history.anchorSnapshot()) else null
         history.restore(emptyList(), emptyList())
     }
@@ -225,6 +211,7 @@ class PlanSession(
     /** The plan empties (the one-point rule found nothing to plan): no step of its own, the guidance ends. */
     fun empty() {
         oneLeftStart = null
+        approxStart = null
         points.clear()
         anchorSet = AnchorSet.NONE; incoming = null
     }

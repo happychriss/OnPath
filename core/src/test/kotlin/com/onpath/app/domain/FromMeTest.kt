@@ -45,7 +45,9 @@ class FromMeTest {
     /** A current GPS fix wins; the plan-only fix is read only when the dot's fix is older than 20 s. */
     @Test fun aFreshGpsFixWinsOverThePlanOnlyFix() {
         assertEquals(FromMe.Start(door, null), FromMe.start(GpsStatus.GOOD, gps(1_000), wifi(500)))
-        assertEquals(FromMe.Start(door, null), FromMe.start(GpsStatus.WEAK, gps(FromMe.GPS_FRESH_MS, acc = 40f), wifi(500)))
+        // a weak GPS fix (±40 m, the chip's WEAK) is the start too – approximate, the sheet says ±40 m (owner 2026-12-05)
+        assertEquals(FromMe.Start(door, 40), FromMe.start(GpsStatus.WEAK, gps(FromMe.GPS_FRESH_MS, acc = 40f), wifi(500)))
+        assertEquals(FromMe.Start(door, null), FromMe.start(GpsStatus.GOOD, gps(1_000, acc = FromMe.EXACT_GPS_M), wifi(500)))
         // a fresh but unusable published fix (no accuracy): the plan-only fix is not read
         assertNull(FromMe.start(GpsStatus.WEAK, FromMe.Seen(home, FromMe.Fix("network", false, 0f, 1_000)), wifi(500)))
     }
@@ -68,5 +70,16 @@ class FromMeTest {
         assertEquals("Searching GPS…", MapGestures.fromMeBlockedAt(searching, FromMe.start(searching, gps(125_000), wifi(FromMe.MAX_AGE_MS + 1))))
         assertEquals("No location permission", MapGestures.fromMeBlockedAt(GpsStatus.NO_PERMISSION, null))
         assertEquals("Location off", MapGestures.fromMeBlockedAt(GpsStatus.OFF, null))
+    }
+
+    /** The sheet's ±m: to the nearest 10 m, at least 10 (owner 2026-12-05 „Start ungefähr (±%d m)“). */
+    @Test fun theHintRoundsToTenMetres() {
+        assertEquals(200, FromMe.shownM(203))
+        assertEquals(210, FromMe.shownM(205))
+        assertEquals(40, FromMe.shownM(35))
+        assertEquals(10, FromMe.shownM(3))
+        assertEquals(300, FromMe.shownM(300))
+        assertNull(FromMe.hint(null))
+        assertEquals("Start approximate (±200 m)", FromMe.hint(198))
     }
 }

@@ -4,13 +4,16 @@ import com.onpath.app.navigation.Provisional
 import com.onpath.app.recording.GpsStatus
 import com.onpath.app.recording.useNetworkFix
 import com.onpath.app.routing.GeoPoint
+import com.onpath.strings.Res
+import com.onpath.strings.Txt
+import com.onpath.strings.plan_start_approx
 
 /**
  * „Als Ziel“ from my position (owner 2026-12-04, S10 indoors: „Ja, mit WLAN-Position planen“): which position a route
  * may start from. A GPS fix as before (the chip says WEAK / GOOD). Without one, a fresh approximate position – the
- * tracker's own Wi-Fi / fused fix, the one Navigate's „Nur WLAN-Position (±40 m)“ line stands on – is used too: the plan
- * says the start is approximate ([com.onpath.app.domain.plan.PlanSession.approxStart]) and the start moves to the first
- * GPS fix ([moveStart]). Old or very coarse stays blocked. Pure.
+ * tracker's own Wi-Fi / fused fix, published or kept for planning only (LocationTracker.planApprox) – is used too, and
+ * the plan sheet says „Start ungefähr (±… m)“ ([hint], [com.onpath.app.domain.plan.PlanSession.approxStart]; owner
+ * 2026-12-05). The start never moves to a later GPS fix by itself. Old or very coarse stays blocked. Pure.
  */
 object FromMe {
     /**
@@ -35,14 +38,15 @@ object FromMe {
         val gps: Boolean get() = provider == "gps"
     }
 
-    /** A usable start: [approxM] = how approximate (±m) when it is no GPS fix, null = a GPS fix (as before). */
+    /** A usable start: [approxM] = how approximate (±m: a Wi-Fi / fused fix, a GPS fix worse than [EXACT_GPS_M]), null = exact. */
     data class Use(val approxM: Int?)
 
     /** The position a route may start from now, or null (none usable: no permission, location off, old, coarse). */
     fun use(status: GpsStatus, fix: Fix?): Use? {
         if (status == GpsStatus.NO_PERMISSION || status == GpsStatus.OFF || fix == null) return null
         // a GPS fix: as before – the chip's status says whether it is current
-        if (fix.gps) return if (status == GpsStatus.WEAK || status == GpsStatus.GOOD) Use(null) else null
+        if (fix.gps) return if (status == GpsStatus.WEAK || status == GpsStatus.GOOD)
+            Use(if (fix.hasAccuracy && fix.accuracyM > EXACT_GPS_M) Math.round(fix.accuracyM) else null) else null
         if (!fix.hasAccuracy || fix.accuracyM > APPROX_MAX_M || fix.ageMs > MAX_AGE_MS) return null
         return Use(Math.round(fix.accuracyM).coerceAtLeast(1))
     }
@@ -50,7 +54,7 @@ object FromMe {
     /** A fix with its place: the tracker's published fix (the map's dot) or its [Route.PLAN_ONLY] fix. */
     data class Seen(val p: GeoPoint, val fix: Fix)
 
-    /** The start „Als Ziel“ from my position uses: [p], [approxM] = ±m when it is no GPS fix (null = a GPS fix). */
+    /** The start „Als Ziel“ from my position uses: [p], [approxM] = ±m when it is approximate ([Use]), null = exact. */
     data class Start(val p: GeoPoint, val approxM: Int?)
 
     /**
@@ -87,16 +91,15 @@ object FromMe {
         else -> Route.DROP
     }
 
-    /** [fix] is a current GPS fix: an approximate start may move to it ([moveStart]). */
-    fun gpsArrived(fix: Fix?): Boolean = fix != null && fix.gps && fix.ageMs <= GPS_FRESH_MS
-
     /**
-     * Whether the approximate start moves to the GPS fix now (the route is computed again): only while it still is the
-     * plan's start ([startStillApprox] – the user did not move, reverse or replace it), in Plan on an editable plan, no tour
-     * running, and never under the user's hands – no map / sheet gesture ([busy]) and no menu or place card open
-     * ([menuOpen]). Not now = at a later GPS fix (they come every second).
+     * A GPS fix worse than this is approximate too (the sheet says so): the GPS chip's WEAK (LocationTracker.status). A
+     * GOOD fix (≤ 25 m) is an exact start – the sheet says nothing.
      */
-    fun moveStart(startStillApprox: Boolean, gpsArrived: Boolean, planMode: Boolean, editable: Boolean, touring: Boolean,
-                  busy: Boolean, menuOpen: Boolean): Boolean =
-        startStillApprox && gpsArrived && planMode && editable && !touring && !busy && !menuOpen
+    const val EXACT_GPS_M = 25f
+
+    /** The ±m the sheet shows for [m]: to the nearest 10 m, at least 10 (±203 m → ±200 m; a fix is never that exact). */
+    fun shownM(m: Int): Int = maxOf(10, Math.round(m / 10.0).toInt() * 10)
+
+    /** The sheet's line for an approximate start of ±[m] (null = an exact start, no line): „Start ungefähr (±200 m)“. */
+    fun hint(m: Int?): String? = m?.let { Txt.s(Res.string.plan_start_approx, shownM(it)) }
 }

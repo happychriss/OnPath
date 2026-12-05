@@ -1,5 +1,7 @@
 package com.onpath.app.ui
 
+import androidx.compose.material.icons.outlined.MyLocation
+import com.onpath.app.domain.FromMe
 import com.onpath.app.domain.NotRouted
 import com.onpath.app.domain.PlanGaps
 import com.onpath.app.domain.PlanStart
@@ -193,6 +195,11 @@ data class PlanUi(
     val offline: com.onpath.app.domain.OfflineReady.State? = null,
     /** „Los geht's“ checks the route's maps first: a spinner in the button. */
     val starting: Boolean = false,
+    /**
+     * The plan's start is an approximate position (Wi-Fi, a weak GPS fix): „Start ungefähr (±200 m)“ ([FromMe.hint], owner
+     * 2026-12-05), one grey line under the facts row; null = an exact start or one the user set.
+     */
+    val startApprox: String? = null,
 ) {
     /** What Start does (the shown track has its own panel): navigate the line, wait for it, or only record. */
     val start: PlanStart get() = PlanStart.of(trackPoints = null, hasRoute = route != null, pointCount = pointCount)
@@ -312,7 +319,10 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
     // „Berechnen“ / „Trotzdem planen“ tapped (owner 2026-11-27): only that button spins while its run goes, no sentence
     var calcAsked by remember { mutableStateOf<NotRouted?>(null) }
     if (!ui.routing && calcAsked != null) androidx.compose.runtime.SideEffect { calcAsked = null }
-    Column(Modifier.fillMaxWidth().then(belowStep)) { SummaryLines(ui, cb, calcAsked) { calcAsked = it } }
+    Column(Modifier.fillMaxWidth().then(belowStep)) {
+        ui.startApprox?.let { StartApproxLine(it) }
+        SummaryLines(ui, cb, calcAsked) { calcAsked = it }
+    }
     // no step guide any more (owner 2026-11-26: the search card says how to begin)
     val guide = false
     // an empty plan during a tour shows no „Tour läuft noch“ sheet: emptying it goes back to Navigate (owner 2026-11-27)
@@ -732,6 +742,18 @@ private fun OfflineInfoLine(text: String, state: com.onpath.app.domain.OfflineRe
         Icon(OfflineSign.of(state) ?: Icons.Filled.CloudDone, null, tint = if (state == com.onpath.app.domain.OfflineReady.State.MISSING) OnPathColors.Warn else OnPathColors.PlanAccent, modifier = Modifier.padding(top = 1.dp).size(24.dp))
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** „Start ungefähr (±200 m)“ (owner 2026-12-05, picture a): small my-location sign, grey words, under the facts row. */
+@Composable
+private fun StartApproxLine(text: String) {
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.MyLocation, null, tint = grey, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = grey, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

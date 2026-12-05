@@ -33,6 +33,7 @@ import com.onpath.app.ui.plan.PointNames
 import com.onpath.strings.Res
 import com.onpath.strings.Txt
 import com.onpath.strings.plan_searching_gps
+import com.onpath.strings.plan_start_approx
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -380,5 +381,50 @@ class NoGpsFixFlowTest {
                 assertEquals("$what: the same start", menuPhone.plan.points.first(), routedFrom)
             }
         }
+    }
+
+    /**
+     * Owner 2026-12-05 („Start ungefähr (±%d m)“): „Als Ziel“ from a Wi-Fi position ±200 m – the sheet says the start is
+     * approximate, with the position's accuracy; the line goes as soon as the user moves the start, and it never comes with
+     * an exact GPS start. The start does not move to a later GPS fix by itself.
+     */
+    @Test fun anApproximateStartSaysSoUntilTheUserMovesIt() {
+        val phone = Phone()
+        phone.network(home)
+        phone.clock.advance(25_000)
+        phone.hold(goal)
+        phone.tapGoal(phone.menu())
+        assertEquals("the sheet's hint after „Als Ziel“ from Wi-Fi ±200 m", 200, phone.plan.approxStartM)
+        assertEquals(Txt.s(Res.string.plan_start_approx, 200), FromMe.hint(phone.plan.approxStartM))
+        // a GPS fix comes: the start stays where it is (and so does the line)
+        phone.gps(GeoPoint(home.lat + Geo.degLat(30.0), home.lon))
+        assertEquals(home, phone.plan.points.first())
+        assertEquals(200, phone.plan.approxStartM)
+        // he moves the start (drags it): his start, no line
+        val moved = GeoPoint(home.lat, home.lon + 0.001)
+        phone.edit.change { set(0, moved) }
+        assertNull("the start was moved: no hint", phone.plan.approxStartM)
+        assertNull(FromMe.hint(phone.plan.approxStartM))
+
+        // with a current GPS fix ±8 m the start is exact: no line
+        val gpsPhone = Phone()
+        gpsPhone.gps(home)
+        gpsPhone.clock.advance(2_000)
+        gpsPhone.hold(goal)
+        gpsPhone.tapGoal(gpsPhone.menu())
+        assertEquals(listOf(home, goal), gpsPhone.plan.points.toList())
+        assertNull("an exact GPS start: no hint", gpsPhone.plan.approxStartM)
+
+        // the place card's „Als Ziel“ the same; reversing makes the start his too; opening a plan drops it (not stored)
+        val card = Phone()
+        card.network(home)
+        card.clock.advance(3_000)
+        card.add.addPlace(Place("p1", "Café", "cafe", goal.lat, goal.lon), AddRole.DESTINATION)
+        assertEquals(200, card.plan.approxStartM)
+        card.edit.reverseRoute()
+        assertNull("reversed: the start is the goal now", card.plan.approxStartM)
+        card.edit.reverseRoute()
+        card.plan.forgetHistory()
+        assertNull("another plan opened: no hint", card.plan.approxStartM)
     }
 }

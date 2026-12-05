@@ -390,21 +390,22 @@ open class PlaceAddState(
     /** First-point menu → "Go here": start = current position, the held spot = destination. */
     fun routeFromMyLocation(p: GeoPoint) {
         firstPointMenu = null
-        val loc = host.fromMeStart()?.p ?: return // the menu only offers this with a usable position
-        if (waypoints.isEmpty()) planEdit.change { add(loc); add(p) } else addPoint(p)
+        val start = host.fromMeStart() ?: return // the menu only offers this with a usable position
+        if (waypoints.isEmpty()) { plan.approxStart(start.p, start.approxM); planEdit.change { add(start.p); add(p) } } else addPoint(p)
     }
 
     /** POI menu on an empty plan → "Go here": start = position, the POI (pinned, named) = destination. */
     fun poiFromMyLocation(poi: com.onpath.app.poi.Poi) {
         host.closeMapOverlays()
-        val loc = host.fromMeStart()?.p ?: return // the menu only offers this with a usable position
+        val start = host.fromMeStart() ?: return // the menu only offers this with a usable position
         if (waypoints.isNotEmpty()) { addPoiPoint(poi); return }
         val p = GeoPoint(poi.lat, poi.lon)
         host.rememberPlaceName(p, com.onpath.app.search.Place.fromPoi(poi).title())
         host.rememberPoiKind(p, poi.kind)
         val pin = host.takePin(poi.lat, poi.lon)
         plan.pin(p)
-        planEdit.change { add(loc); add(p) }
+        plan.approxStart(start.p, start.approxM)
+        planEdit.change { add(start.p); add(p) }
         planEdit.pinTaken = pin?.let { TakenPin(it, p) }
         Problems.trace("plan", "Go here from my location: \"${poi.name ?: poi.kind}\" (plan 0 → ${waypoints.size} points)")
     }
@@ -466,8 +467,8 @@ open class PlaceAddState(
             AddRole.SMART -> addPoint(p, onPoi = true)
             AddRole.START -> planEdit.change { add(0, p) }
             AddRole.DESTINATION -> {
-                val loc = host.fromMeStart()?.p // the menus' rule: no route from an old or coarse position
-                if (waypoints.isEmpty() && loc != null) planEdit.change { add(loc); add(p) }
+                val start = host.fromMeStart() // the menus' rule: no route from an old or coarse position
+                if (waypoints.isEmpty() && start != null) { plan.approxStart(start.p, start.approxM); planEdit.change { add(start.p); add(p) } }
                 else planEdit.change { add(p) }
             }
         }
