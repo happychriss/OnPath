@@ -431,8 +431,23 @@ class SyncedRoutingFlowTest {
         val overview = com.onpath.app.sync.PlanOverview.make(code, listOf(listOf(a, GeoPoint(46.69, 11.145), b, GeoPoint(46.704, 11.095), c)))
         val p = com.onpath.app.plansync.RouteItems.planContent(com.onpath.app.sync.SyncItem("i", 1L, "web", kind = com.onpath.app.sync.SyncItem.PLAN, plan = code, overview = overview))!!
         val id = db.insertTour(TourKind.PLANNED, name, p.activity.name, p.sac, p.line.map { s -> s.map { TrackPoint(it.lat, it.lon, null) } },
-            p.stops, uuid = "uuid-$name", days = p.multiDay)
+            p.stops, uuid = "uuid-$name", days = p.multiDay, // the numbers as DbTourStore stores them: the planner's sums
+            distance = p.numbers[0], ascent = p.numbers[1], descent = p.numbers[2], duration = p.numbers[3])
         return db.getTour(id)!!
+    }
+
+    /**
+     * Captain 2026-12-05: a trip the browser worked out shows the sum of the planner's day times (DayFacts.timeS) – never a model
+     * time over its thinned overview line; once the phone routed it whole (marker gone) the model time as today.
+     */
+    @Test fun aTripTheBrowserWorkedOutShowsTheSumOfItsDayTimesNotAModelTimeOverTheOverviewLine() {
+        val t = workedOutTrip()
+        val app = rig()
+        assertEquals("3 600 s + 2 700 s, the planner's", 6_300.0, app.planRoute.withModelTime(t).durationS, 0.0)
+        assertEquals(5_500.0, t.distanceM, 0.0); assertEquals(200.0, t.ascentM, 0.0)
+        assertFalse("no model time cached for it", app.planRoute.plannedTimes.containsKey(t.id))
+        val routed = t.copy(days = t.days!!.withoutDerived())
+        assertNotEquals("routed by the phone: its own model time", 6_300.0, app.planRoute.withModelTime(routed).durationS, 0.0)
     }
 
     /**
