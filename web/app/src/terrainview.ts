@@ -231,8 +231,10 @@ export class RouteProfile {
     if (!fromProfile && this.rangeTimer) { clearTimeout(this.rangeTimer); this.rangeTimer = 0; this.pendingRange = undefined; }
     this.marked = r;
     if (!fromProfile) this.big?.range(r);
+    // the routed pieces only (a straight leg keeps its dashes): one piece = a plain line as ever, pieces = a multi-line
+    const runs = r ? routedBetween(this.line, r[0], r[1]) : [];
     (this.map.getSource(RANGE) as GeoJSONSource | undefined)?.setData(r ? { type: 'Feature', properties: {},
-      geometry: { type: 'MultiLineString', coordinates: routedBetween(this.line, r[0], r[1]) } } : empty());
+      geometry: runs.length === 1 ? { type: 'LineString', coordinates: runs[0] } : { type: 'MultiLineString', coordinates: runs } } : empty());
     this.fadeRoute();
     const lbl = this.panel.querySelector<HTMLElement>('.bprange');
     const ask = ++this.rangeAsk;
