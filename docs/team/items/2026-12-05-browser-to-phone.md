@@ -68,6 +68,26 @@ D · after your own stop
 
 (A is the planner as built; B–D are the same sheet with the other texts put in for the picture.)
 
+### Planner | phone, the plain plan (the line under the sheet; colours as built tonight – a choice for Chriss)
+
+Left the planner (the line's text for B/C put in for the picture), right the phone's screenshot test on
+`night/route-not-ready` 0d5d7944c (`GermanScreenshotTest` planLegNoWay / planLegNotWorkedOut / planLegNotWorkedOutAsk).
+Today the planner's line is amber for every case, the phone's red. Proposal (captain, ui-style.md:133–134): „kein Weg“ red
+(what the user asked for cannot be done so), „nicht berechnet – wird neu versucht“ amber (attention, often goes by itself),
+the same in app and planner; donald sees the other reading too (ui-style.md:9) – both on the list for Chriss.
+
+A · kein Weg gefunden
+![A planner | phone](img/2026-12-05-pair-a.png)
+
+B · nicht berechnet – wird neu versucht (tried again by itself)
+![B planner | phone](img/2026-12-05-pair-b.png)
+
+C · the same, failed twice – „Erneut versuchen“
+![C planner | phone](img/2026-12-05-pair-c.png)
+
+Seen on the planner picture, still open: the Points list says „+17,1 km“ to point 2 along the straight leg – a distance
+over a stretch without a route (rule 2); same family as the elevation profile (backlog).
+
 Still open, seen on the pictures: the elevation profile draws the straight stretch from 0 m up to the next point – a line
 that is no way; by rule 2 it should leave a gap there too (planner + app, not built tonight).
 
