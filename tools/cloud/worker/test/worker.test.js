@@ -1020,6 +1020,32 @@ test("ETA M8: a status poll that sees a published area records it at once – no
   assert.equal(j.cells[0].state, "ready", `the next poll: the map, not „building“ until the cron pump (${JSON.stringify(j.cells[0])})`);
 });
 
+test("pump: three at the same time (two polls and the cron) – one does the work: one build row, one start, one count", async () => {
+  const env = testEnv({ PARALLEL_BUILDS: "1", ETA_SMOOTH_S: "0" });
+  const g = fakeGoogle();
+  const cfg = config(env);
+  const c = ctx();
+  await handle(req("/v1/cells/request", { method: "POST", body: { cells: [MERAN] } }), env, c, g);
+  await c.done();
+  const [exName] = [...g.executions.keys()];
+  await publish(env, MERAN);
+  await putStatus(env, MERAN, { state: "ready", version: "2026-10-19", osm_date: "2026-10-19", size: 1000, execution: gcp.shortName(exName),
+    build_s: 120, new_source: false, download_s: 0, download_mb: 0 });
+  // a second area waits: a start must not happen twice either
+  await requestCells(env, cfg, { cells: [BOZEN] }, Date.now());
+  const runsBefore = g.calls.filter((x) => x.url.endsWith(":run")).length;
+  const now = Date.now();
+  const all = await Promise.all([pump(env, cfg, now, g), pump(env, cfg, now, g), pump(env, cfg, now, g)]);
+  assert.equal(all.filter((r) => r.busy).length, 2, `two of them found the lease taken: ${JSON.stringify(all)}`);
+  const builds = await env.DB.prepare("SELECT COUNT(*) AS n FROM builds WHERE id = ?").bind(MERAN).first();
+  assert.equal(builds.n, 1, "one build row for the published area (the estimate's samples)");
+  assert.equal((await statusFor(env, cfg, [MERAN], 2)).cells[0].state, "ready");
+  const runs = g.calls.filter((x) => x.url.endsWith(":run")).length - runsBefore;
+  assert.ok(runs <= 1, `at most one new start for the waiting area: ${runs}`);
+  const ex = await env.DB.prepare("SELECT COUNT(*) AS n FROM executions WHERE cells LIKE ?").bind(`%${BOZEN}%`).first();
+  assert.ok(ex.n <= 1, `one execution counted for the waiting area: ${ex.n}`);
+});
+
 // ---- extracts in stock (captain 2026-12-05): the doorman's night run of the builder ----
 const NIGHT = Date.UTC(2026, 11, 6, 2, 0); // 02:00 UTC
 const stockRuns = (g) => g.calls.filter((c) => /:run$/.test(c.url) && JSON.parse(c.body).overrides.containerOverrides[0].env.some((e) => e.name === "STOCK"));
