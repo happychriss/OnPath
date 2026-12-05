@@ -267,6 +267,8 @@ lane_terrain() {
     if has terrain; then
       run terrain python3 "$TOOLS/build_terrain.py" "$TMP/out/terrain.pmtiles" --cell "$Z/$X/$Y" \
         --format 2 --cache "$TERRARIUM_CACHE"
+      # the CPUs it found (quota, os count, pool size) into the build log, so a cloud run shows them too
+      grep -m1 '^cpus:' "$TMP/logs/terrain.log" | sed 's/^/    terrain /' || true  # expected: no line (no re-encode)
     fi
     # 50 m lines at z12, 20 m at z13 from the original AWS tiles (+ one tile ring read, so lines meet the neighbour)
     if has contours; then
