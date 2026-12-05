@@ -105,7 +105,7 @@ abstract class PlaceMenusGalleryFullTest : PlaceMenusGalleryTest() {
     @Test fun firstPointMenuAndNoGps() = paparazzi.snapshot {
         Gallery {
             cell("firstPointMenu") { InOverlay { FirstPointMenu(null, onStartHere = {}, onFromMe = {}, onRoundTrip = {}) } }
-            cell("firstPointMenuNoGps") { InOverlay { FirstPointMenu(MapGestures.fromMeBlocked(GpsStatus.SEARCHING, false), onStartHere = {}, onFromMe = {}) } }
+            cell("firstPointMenuNoGps") { InOverlay { FirstPointMenu(MapGestures.fromMeBlocked(GpsStatus.SEARCHING, null), onStartHere = {}, onFromMe = {}) } }
         }
     }
 

@@ -1,6 +1,7 @@
 package com.onpath.app.flows
 
 import com.onpath.app.data.Geo
+import com.onpath.app.domain.FromMe
 import com.onpath.app.domain.MapGestures
 import com.onpath.app.domain.NotRouted
 import com.onpath.app.domain.PlanStatus
@@ -71,26 +72,29 @@ class NoGpsFixFlowTest {
     private inner class Phone {
         val life = RealLife()
         val clock get() = life.clock
-        /** The tracker's position (what the map's dot and `gpsPoint()` are): lat/lon, accuracy, when it came. */
+        /** The tracker's position (what the map's dot and `gpsPoint()` are): lat/lon, accuracy, when it came, its provider. */
         var shown: Shown? = null
         private var lastGpsMs = 0L
         private var lastGpsAcc = 0f
 
         init { clock.advance(3_600_000) } // an hour after boot: time 0 means "GPS never seen" in useNetworkFix
 
-        inner class Shown(val p: GeoPoint, val accuracyM: Float, val atMs: Long)
+        inner class Shown(val p: GeoPoint, val accuracyM: Float, val atMs: Long, val provider: String)
+
+        /** What the app hands the menu (LocationTracker.fromMeFix, :app): the tracker's position as [FromMe.Fix]. */
+        fun fix(): FromMe.Fix? = shown?.let { FromMe.Fix(it.provider, true, it.accuracyM, clock.now - it.atMs) }
 
         /** The network gives a position near [p] ([NetworkOnlyLocation]); the tracker takes it by its rule ([useNetworkFix]). */
         fun network(p: GeoPoint, accuracyM: Float = 200f) {
             val f = life.location.at(p.lat, p.lon, accuracyM)
             check(!life.location.gpsFix)
-            if (useNetworkFix(lastGpsMs, clock.now, true, f.accuracyM, lastGpsAcc)) shown = Shown(p, f.accuracyM, f.atMs)
+            if (useNetworkFix(lastGpsMs, clock.now, true, f.accuracyM, lastGpsAcc)) shown = Shown(p, f.accuracyM, f.atMs, "network")
         }
 
         /** A GPS fix (outdoors, before he went in). */
         fun gps(p: GeoPoint, accuracyM: Float = 8f) {
             lastGpsMs = clock.now; lastGpsAcc = accuracyM
-            shown = Shown(p, accuracyM, clock.now)
+            shown = Shown(p, accuracyM, clock.now, "gps")
         }
 
         /** Stand-in for LocationTracker.status (:app). */
@@ -197,7 +201,7 @@ class NoGpsFixFlowTest {
         /** The menu of the moment, while it is open (the map reads the status every second). */
         fun menu(): FirstMenu {
             assertNotNull("the first-point menu is open", add.firstPointMenu)
-            return FirstMenu(MapGestures.fromMeBlocked(status(), shown != null), MapGestures.offersStartHere(touring = false))
+            return FirstMenu(MapGestures.fromMeBlocked(status(), fix()), MapGestures.offersStartHere(touring = false))
         }
 
         /** He holds the empty map at [p]: what the gesture decides, then the menu opens. */

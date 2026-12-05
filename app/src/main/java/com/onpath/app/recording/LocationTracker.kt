@@ -293,5 +293,11 @@ class LocationTracker(context: Context, private var gpsIntervalMs: Long = 1000L,
 
         fun ageSeconds(loc: Location): Long =
             (SystemClock.elapsedRealtimeNanos() - loc.elapsedRealtimeNanos) / 1_000_000_000L
+
+        /** The tracker's fix as „Als Ziel“ from my position judges it ([com.onpath.app.domain.FromMe.use]); null = no fix. */
+        fun fromMeFix(loc: Location?): com.onpath.app.domain.FromMe.Fix? = loc?.let {
+            com.onpath.app.domain.FromMe.Fix(it.provider, it.hasAccuracy(), it.accuracy,
+                ((SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos) / 1_000_000L).coerceAtLeast(0L))
+        }
     }
 }
