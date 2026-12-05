@@ -97,9 +97,9 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
   (MultiDaySlice.kt:375–384), every day shows "wird noch gerechnet" and the phone routes the whole trip in the background
   (MultiDaySlice.kt:397). With fixed day ends on the phone a change in day 3 cannot touch the other days → bind the numbers
   per day, not per trip. **Owner 05.12. 09:42: build it** ("genauso wie dein Vorschlag … Ansonsten kommen wir in Teufelsküche"): a change of one
-  day on the phone touches only that day – ends stay, the other days' numbers and line stay, the planner takes the trip
-  back with its ends and does not spread the grey ones again while nothing is changed in the browser (planner side read
-  by HP: it saves only on click, re-spreads on open for display, WebDays.kt:381–390). Step 1: ONE format proposal from HP +
+  day on the phone touches only that day – ends stay, the other days' numbers and line stay, and (owner 09:45, card) only the two ends of the changed
+  day turn blue; all other ends stay grey – no hidden "grey but held" state (planner side read by HP: it saves only on
+  click, re-spreads on open for display, WebDays.kt:381–390). Step 1: ONE format proposal from HP +
   donald to the captain before anyone builds.
 - **Moving an Übernachtung along the route routes both neighbours** (HP 05.12., LegSplit.kt:31–36; details in
   `docs/team/items/2026-12-05-long-trips-the-day-is-the-unit.md`). Idea: join the two halves and cut at the new place –

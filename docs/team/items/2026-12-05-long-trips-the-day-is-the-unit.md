@@ -66,6 +66,17 @@ habe ich da ja dann meine Übernachtung."
 place of a day end that arrives on the phone always counts; the phone routes to it and never drops it for lying beside
 its own line (the 200 m rule above goes when this is built). Not yet ordered as a build.
 
+## A day changed on the phone (owner 05.12. 09:42–09:45 UTC, decided)
+- 09:42: "a change of one day on the phone touches only that day" is to be built ("sonst kommen wir in Teufelsküche").
+- 09:44: scenario 1 – day 1 opened, a stop added or the route changed, saved, start and goal the same: written back into
+  the trip and synced to the browser (built, MD-3 / MD-8). Scenario 2 – the day's ends are grey: "dann machen wir da
+  einfach blaue raus oder denkt das nochmal durch".
+- 09:45 (card): **only the two ends of the changed day turn blue** (an Übernachtung, a real point of the plan). All other
+  ends stay grey and float in the browser as ever. No hidden state "grey but held"; a trip not changed on the phone keeps
+  its grey ends in the browser (09:38).
+- Follows: the other days' numbers and line stay valid on the phone (bind per day, not per trip). Format proposal from
+  HP + donald to the captain first; nothing built yet.
+
 ## To prove before any decision (HP, measurements only)
 - Moving an existing Übernachtung along the route in the middle of the 877 km trip: is anything routed? (setting a new
   one is cut by `LegSplit`, nothing routed.)
