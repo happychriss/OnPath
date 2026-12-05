@@ -163,11 +163,11 @@ class LongTripArrivesFlowTest {
         if (withNumbers) {
             // the planner's numbers and overview line, bound to the plan code as the pass binds them (RouteItems.browserFacts)
             val t = db.getTour(id)!!
-            val key = PlanCode.contentKey(RouteItems.planOf(t)!!)!!.parts
+            val key = PlanCode.dayKeys(RouteItems.planOf(t)!!)!!
             val facts = (1..9).map { DayFacts(82_000, 410, 380, 5 * 3600) }
             // the pass stores the planner's sums as the trip's numbers (PlanContent.numbers = factsTotal), else 0 (shown as none)
             db.replacePlanned(id, "BIKE_TOURING", 2, 9 * 82_000.0, 9 * 410.0, 9 * 380.0, 9 * 5 * 3600.0, listOf(line.map { TrackPoint(it.lat, it.lon, 0.0) }), wps,
-                days = MultiDay(9, nights = nights, facts = facts, derivedKey = key, overviewLine = true))
+                days = MultiDay(9, nights = nights, facts = facts, dayKeys = key, overviewLine = true))
             assertTrue("set-up: the stored trip is a worked-out browser trip", RouteItems.browserTrip(db.getTour(id)!!))
         }
         return id
@@ -244,12 +244,12 @@ class LongTripArrivesFlowTest {
         val stored = db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) }
         val line = DayPick.daysLine(t, stored)
         if (withNumbers) {
-            val (days, _) = DayPick.days(t, line.line!!, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
-            val rows = DayPick.withNumbers(t, line.line!!, DayPick.rows(t, days, listOf(t), line.line!!), RouteItems.browserFacts(t))
+            val (days, _) = DayPick.days(t, line, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
+            val rows = DayPick.withNumbers(t, line, DayPick.rows(t, days, listOf(t), line), RouteItems.browserFacts(t))
             assertEquals(9, rows.size)
             assertTrue("every day opens with the planner's numbers: ${rows.map { it.known to it.distanceM }}", rows.all { it.known && it.distanceM == 82_000.0 })
         } else {
-            val ln = line.line
+            val ln: List<GeoPoint>? = line
             if (ln != null) {
                 val (days, _) = DayPick.days(t, ln, Activity.BIKE_TOURING, com.onpath.app.time.Factors.ONE)!!
                 val rows = DayPick.withNumbers(t, ln, DayPick.rows(t, days, listOf(t), ln), RouteItems.browserFacts(t))
