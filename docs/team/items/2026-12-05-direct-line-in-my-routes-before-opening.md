@@ -1,0 +1,3 @@
+# Direct line (mini leg) also in „Meine Touren“ before opening
+
+(captain 2026-12-05 after feat/mini-leg-says-so, not for this release): today the red „… direkte Linie. Bitte prüfen.“ shows after opening and at the start only – the leg flag is never stored. Needs a stored datum: a tour column (migration, backup) + a sync field for the planner card; a format change – proposal to the captain first. Same stored mark closes a second gap (captain 2026-12-05, known limit of this state): a saved route opened while its stored line stands in (StoredLine.preview / dayShown – a NoRouter planner over pieces of the saved line) shows the mini leg as an ordinary piece, without the red line, until the run has calculated it; with routing data missing (keepStored) it stays so.

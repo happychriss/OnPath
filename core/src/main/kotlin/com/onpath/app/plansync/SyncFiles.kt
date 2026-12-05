@@ -16,7 +16,8 @@ import java.io.File
  * (a lost link only means the tour is uploaded once more as a new item – nothing is lost on the phone).
  */
 class SyncLinks private constructor(private val byItem: LinkedHashMap<String, String>, private val pend: MutableSet<String>,
-                                    private val star: MutableMap<String, Boolean> = HashMap()) {
+                                    private val star: MutableMap<String, Boolean> = HashMap(),
+                                    private val base: MutableMap<String, Pair<String?, String?>> = HashMap()) {
     val pending: Set<String> get() = pend
     val all: Map<String, String> get() = byItem
 
@@ -28,17 +29,23 @@ class SyncLinks private constructor(private val byItem: LinkedHashMap<String, St
         byItem.entries.removeAll { it.value == tour && it.key != item }
         byItem[item] = tour
     }
-    fun unlink(item: String) { byItem.remove(item); pend.remove(item); star.remove(item) }
+    fun unlink(item: String) { byItem.remove(item); pend.remove(item); star.remove(item); base.remove(item) }
 
     /**
      * [item] changed on the other side and waits to come in; [agreedStar] = the star both sides had before (owner
      * 2026-11-13: a star set here meanwhile survives the import). The first one counts while it waits.
      */
-    fun markPending(item: String, agreedStar: Boolean? = null) {
+    fun markPending(item: String, agreedStar: Boolean? = null, agreed: com.onpath.app.sync.SyncItem? = null) {
         if (item !in pend && agreedStar != null) star[item] = agreedStar
+        // what both sides had before the change came (its name and plan): a change made here while it waits is told apart from
+        // the change still to come in (random sync days 2026-12-05, bug A: a rename here was overwritten by the import)
+        if (item !in pend && agreed != null && !agreed.deleted && agreed.isUserItem) base[item] = agreed.title to agreed.plan
         pend += item
     }
-    fun done(item: String) { pend -= item; star.remove(item) }
+    fun done(item: String) { pend -= item; star.remove(item); base.remove(item) }
+
+    /** The name and plan both sides had when [item] went pending; null = not known (an older file, a new route). */
+    fun agreed(item: String): Pair<String?, String?>? = base[item]
 
     /** The star both sides had when [item] went pending; null = not known. */
     fun agreedStar(item: String): Boolean? = star[item]
@@ -52,6 +59,9 @@ class SyncLinks private constructor(private val byItem: LinkedHashMap<String, St
         }
         // pending items without a tour yet (a new remote plan whose import failed)
         for (i in pend) if (i !in byItem) append(i).append(' ').append(NONE).append(" p\n")
+        // what both sides had for a pending item: `b <id> <name> <plan>` (Base64url, `-` = none) – an older reader skips these
+        // lines (their first word is no item id), nothing else changes
+        for ((i, b) in base) if (i in pend) append("b ").append(i).append(' ').append(enc(b.first)).append(' ').append(enc(b.second)).append('\n')
     }
 
     companion object {
@@ -60,12 +70,17 @@ class SyncLinks private constructor(private val byItem: LinkedHashMap<String, St
 
         fun empty() = SyncLinks(LinkedHashMap(), LinkedHashSet())
 
+        private fun enc(v: String?): String = v?.let { java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(it.toByteArray(Charsets.UTF_8)) } ?: NONE
+        private fun dec(v: String): String? = if (v == NONE) null else runCatching { String(java.util.Base64.getUrlDecoder().decode(v), Charsets.UTF_8) }
+            .onFailure { Problems.warn("sync", "A pending route's agreed state not read – it comes in as before", it) }.getOrNull()
+
         fun read(text: String?): SyncLinks {
             val out = empty()
             val lines = text.orEmpty().split('\n').filter { it.isNotBlank() }
             if (lines.firstOrNull() != HEADER) return out
             for (l in lines.drop(1)) {
                 val p = l.split(' ')
+                if (p.size == 4 && p[0] == "b" && SyncFormat.isId(p[1])) { out.base[p[1]] = dec(p[2]) to dec(p[3]); continue }
                 if (p.size !in 3..4 || !SyncFormat.isId(p[0])) continue
                 if (p[1] != NONE) out.byItem[p[0]] = p[1]
                 if (p[2] == "p") out.pend += p[0]
