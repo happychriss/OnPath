@@ -345,6 +345,24 @@ Same result: every tile of base, overlays, contours, terrain identical (decoded)
 suggest byte-identical; only time stamps differ (as between two runs of the old code). Memory: the cut stays the peak
 (4.0 GB); the lanes together peak at 1.9–2.5 GB, work folder 1.4–1.7 GB.
 
+## 7k. Extracts in stock (2026-12-05, captain's go; Chriss: Europe and North America)
+
+The first trip into a new region waited ~2.5 min for its country extract (M3: 13 areas, each 133–150 s). A night run
+keeps the extracts a build can pick ready in the source bucket (shared by test and production):
+- **Which:** the Geofabrik country leaves of `STOCK_CONTINENTS` (europe, north-america) that `osm_sources.select`
+  starts from, without the collections it never picks (us-west …): 292 extracts, 52.4 GB (HEAD sizes 2026-12-05),
+  ≈ 1.05 $ a month storage + ≈ 0.1 $ for the downloads.
+- **How:** `job_build.py stock` (`STOCK=1`, `STOCK_PER_RUN` 12): the extracts missing or older than `STOCK_DAYS` (25),
+  missing first (Europe before North America), then the oldest; one after the other through `ensure_source` – the
+  same lock as a build, so a user's build that needs the same extract waits for it and nothing is loaded twice; a
+  download goes to `.part` first, an abort leaves no half extract. Builds keep `max_age_days` 30 (the refresh loop with
+  `REFRESH_DAYS` 35 is checked before it changes).
+- **When:** the doorman (`queue.js startStock`, cron) starts one such run a day (`STOCK_RUNS_PER_DAY`) between
+  `STOCK_FROM_HOUR` 1 and `STOCK_TO_HOUR` 5 UTC – never in Geofabrik's update around 21:00 CET –, only while no map
+  anybody waits for is queued or building, within the cost guard; it takes one slot. `STOCK_ENABLED` "false" switches
+  it off (production: off until decided). The first fill takes ~25 nights, Europe first.
+- **Later:** replication diffs (pyosmium-up-to-date) instead of whole downloads – Geofabrik recommends them.
+
 ## 7e. Source data for any area
 
 Every cell is built, wherever it is:
