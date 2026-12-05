@@ -413,12 +413,19 @@ Why: with one builder, a waiting user's cell could sit behind background builds 
   estimate (+ its own download ETA while it downloads; startup left before its first status);
   (2) the queue in pump order on the slots as they free (+ `PUMP_LAG_S` 30 for the minute cron, hourly cost guard
   respected): start + `STARTUP_S` + per cell the extract wait + build estimate. **Extract wait**: none when a cell
-  in the 3 × 3 cells around it is built or building (cached); else the measured download estimate (= typical
-  extract MB ÷ measured MB/s + 15 s; Geofabrik's index has no sizes, so the size is the mean of real downloads) –
-  only once per area, later cells there wait for the same download. **Build estimate**: rolling mean of the last
-  `ETA_SAMPLES` (10) real builds per cache state (new extract / cached), from table `builds` – the builder reports
-  `build_s` (build + upload, without download), `new_source`, `download_s`, `download_mb` in the ready status;
-  fallbacks `AVG_CELL_S` / `NEW_AREA_S` until there are measurements.
+  in the 3 × 3 cells around it is built (cached); else the cells of its region (its z6 tile, roughly a country – the
+  doorman does not know the builder's extract) wait for ONE download, also while their neighbours build (2026-12-05
+  build-eta: before, a building neighbour counted as „cached“ – M3's 13 Irish areas each waited 140 s, the estimate
+  said 0). The download estimate = the measured wait of new-region areas (`builds.source_s`), else typical extract MB
+  ÷ measured MB/s + 15 s. **Build estimate**: the last `ETA_SAMPLES` (10) real builds per cache state (new extract /
+  cached) **of the machine size now** (`builds.cpu`; the size = a running build's status `cpu` (JOB_CPU), else the
+  worker's `JOB_CPU` var, else the newest build's; other sizes only while this one has none – M2 on 8 vCPU had made
+  M3's estimate on 2 vCPU too short). The areas in the order they will finish take their place among the samples:
+  the k-th of n the k/(n+1) quantile – the last of 13 a long build (the window shows the last), and an area waiting
+  for a slot starts when the FIRST one frees (M1 had counted every slot at the average). The builder reports
+  `build_s` (build + upload, without download), `source_s`, `new_source`, `download_s`, `download_mb` in the ready
+  status, `cpu` in every status; fallbacks `AVG_CELL_S` / `NEW_AREA_S` until there are measurements. Measured cases
+  (worker.test.js „ETA M1–M3“): shown then 18 / 8 / 7 min, needed 13 / 8.1 / 11.6, the model now 14.5 / 6.9 / 11.3.
 - **Smooth:** the reported finish time per cell (`cells.eta_at`) moves towards a new estimate by at least a quarter
   per answer and fully after `ETA_SMOOTH_S` (60 s) – no jumps, but no stale numbers either; a finish time already
   passed is replaced at once; never below 20 s.

@@ -324,8 +324,9 @@ async function finishCell(env, cfg, ex, id, s, now) {
     // measured times for the ETA's rolling averages (eta.js buildStats); older builders send none
     if (n(s.build_s) !== null) {
       writes.push(db.prepare(`INSERT INTO builds (id, format, execution, finished_at, build_s, new_source, download_s,
-          download_mb) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`).bind(id, ex.format, gcp.shortName(ex.name), now,
-        n(s.build_s), s.new_source ? 1 : 0, n(s.download_s) ?? 0, n(s.download_mb) ?? 0));
+          download_mb, cpu, source_s) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`).bind(id, ex.format,
+        gcp.shortName(ex.name), now, n(s.build_s), s.new_source ? 1 : 0, n(s.download_s) ?? 0, n(s.download_mb) ?? 0,
+        n(s.cpu), n(s.source_s)));
     }
     await db.batch(writes);
     log({ ev: "cell-ready", id, format: ex.format, version: s.version });

@@ -119,6 +119,15 @@ class SourceTooLarge(Exception):
     pass
 
 
+def machine_cpu(env):
+    """vCPUs of this job (JOB_CPU from job.yaml, e.g. "2" or "8"); None when not set or not a number."""
+    try:
+        v = float(str(env.get("JOB_CPU", "")).strip())
+    except ValueError:
+        return None  # expected: not rendered (local runs) – the doorman then counts the build as of unknown size
+    return v if v > 0 else None
+
+
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
@@ -183,6 +192,9 @@ class Builder:
     def status(self, cid, state, **kw):
         body = {"cell": cid, "format": self.fmt, "state": state, "execution": self.execution,
                 "updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), **kw}
+        cpu = machine_cpu(self.env)
+        if cpu:
+            body["cpu"] = cpu  # the machine size of every status: the doorman's ETA averages builds of this size
         self.store.put_bytes(self.status_key(cid), json.dumps(body).encode(), "application/json", "no-store")
 
     def already_ready(self, cid):

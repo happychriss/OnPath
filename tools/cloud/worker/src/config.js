@@ -35,6 +35,9 @@ export function config(env) {
     // first cell in an area without a cached source extract: download (+ lock wait) – measured, map-hosting.md
     newAreaS: num(env.NEW_AREA_S, 90), // measured: slovenia 20 s, nord-est + austria ~80 s
     etaSamples: num(env.ETA_SAMPLES, 10), // rolling average over the last N measured builds
+    // vCPUs of the build job (= the GitHub environment's JOB_CPU): the ETA averages builds of this size before a running
+    // build says its own (eta.js buildStats); null = the newest build's size
+    jobCpu: num(env.JOB_CPU, null),
     etaSmoothS: num(env.ETA_SMOOTH_S, 60), // an ETA moves fully to a new estimate only after this many seconds
     pumpLagS: num(env.PUMP_LAG_S, 30), // cron every minute: a freed slot is noticed after ~30 s on average
     buildRev: env.BUILD_REV || "",
