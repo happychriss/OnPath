@@ -165,7 +165,8 @@ class LongTripArrivesFlowTest {
             val t = db.getTour(id)!!
             val key = PlanCode.contentKey(RouteItems.planOf(t)!!)!!.parts
             val facts = (1..9).map { DayFacts(82_000, 410, 380, 5 * 3600) }
-            db.replacePlanned(id, "BIKE_TOURING", 2, 0.0, 0.0, 0.0, 0.0, listOf(line.map { TrackPoint(it.lat, it.lon, 0.0) }), wps,
+            // the pass stores the planner's sums as the trip's numbers (PlanContent.numbers = factsTotal), else 0 (shown as none)
+            db.replacePlanned(id, "BIKE_TOURING", 2, 9 * 82_000.0, 9 * 410.0, 9 * 380.0, 9 * 5 * 3600.0, listOf(line.map { TrackPoint(it.lat, it.lon, 0.0) }), wps,
                 days = MultiDay(9, nights = nights, facts = facts, derivedKey = key, overviewLine = true))
             assertTrue("set-up: the stored trip is a worked-out browser trip", RouteItems.browserTrip(db.getTour(id)!!))
         }
@@ -203,10 +204,18 @@ class LongTripArrivesFlowTest {
         val w = OneWait()
         val id = arrive(withNumbers)
 
-        // 3. „Meine Touren“ right after the pass: never „0 km“ (the row hides unknown numbers – RouteRowActions reads numbersUnknown)
+        // 3. „Meine Touren“ right after the pass: no numbers without a worked-out route – neither „0 km“ nor the length of the
+        // straight line through the stops (0.18.19 showed „596 km · ↑ 0 m · 0 min“); the row shows numbers only when they are
+        // known (RouteRowActions reads numbersUnknown) and then they are a route's: the planner's sums here
         val row = db.getTour(id)!!
-        assertFalse("„Meine Touren“ would show „0 km“ for the trip (distance ${row.distanceM}, numbers unknown ${row.numbersUnknown})",
-            row.distanceM <= 0.0 && !row.numbersUnknown)
+        val straightM = com.onpath.app.data.Geo.length(stops)
+        if (!row.numbersUnknown) {
+            assertTrue("„Meine Touren“ would show „0 km“ (distance ${row.distanceM})", row.distanceM > 0.0)
+            assertTrue("„Meine Touren“ would show the straight line's ${(straightM / 1000).toInt()} km as the trip's length",
+                kotlin.math.abs(row.distanceM - straightM) > straightM * 0.01)
+            assertEquals("the row's numbers are the planner's sums", RouteItems.browserFacts(row)!!.sumOf { it!!.distanceM.toDouble() }, row.distanceM, 1.0)
+        }
+        assertEquals("numbers on the row exactly when the browser worked the trip out", !withNumbers, row.numbersUnknown)
 
         // the pass hands the trip to the background routing (SyncedRoutingSlice, as SyncDriver does after a pass)
         phone.slice.routeSyncedPlans(listOf(id))
