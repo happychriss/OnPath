@@ -27,7 +27,7 @@ class WebWaitTest {
         val u = fresh().tick(WebWait.Tick(0, areas(520), dlDone = 0, dlTotal = 60_000_000, map = true))
         // Chriss 2026-12-05 (nachher2): the app's words – its own title, one text, no rows, no second number
         assertEquals("This takes about 9 minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.", u.note)
-        assertEquals("We are creating maps for a new area.", u.title)
+        assertEquals("Maps for a new area", u.title)
         assertTrue("no step rows while built", u.steps.isEmpty())
         assertNull("no second number", u.line)
         val none = fresh().tick(WebWait.Tick(0, areas(null), dlDone = 0, dlTotal = 60_000_000, map = true))

@@ -193,7 +193,7 @@ class OneWaitTest {
         // a plain route that needs maps (no other days): the new build window – its title, the one text, no rows, no line
         val one = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, null, regions = 1, asked = true, route = true, building = true)
         val p = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 500).window!!
-        assertEquals("Wir erstellen Karten für eine neue Gegend.", p.title)
+        assertEquals("Karten für eine neue Gegend", p.title)
         assertEquals(MapLoadUi.buildTextOf(null), p.note)
         assertEquals(emptyList<WaitStep>(), p.steps)
         assertEquals(null, p.line)

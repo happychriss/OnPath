@@ -26,7 +26,7 @@ class MapWaitBuildNoticeTest {
         val first = w.update(all, states(CellState.Downloading(0, 20 * mb), CellState.Building("base", 0.1, 540)), emptyMap(), null, null, 0, known = sizes)!!
         assertEquals(MapLoadUi.Kind.LOADING, first.kind)
         assertEquals("This takes about 9 minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.", first.window.note)
-        assertEquals("We are creating maps for a new area.", first.window.title)
+        assertEquals("Maps for a new area", first.window.title)
         assertTrue("no step rows while built", first.window.steps.isEmpty())
         assertNull("no second number", first.window.line)
         assertNull("no count either", first.window.count)
