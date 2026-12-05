@@ -132,14 +132,15 @@ class SyncRandomStepsFlowTest {
             Step(Op.PHONE_RENAME)).also { assertEquals(listOf("Tour 3 ★"), p.db.listTours().filter { RouteItems.synced(it) }.map { it.name + (if (it.favourite) " ★" else "") }.sorted()) }
 
     /**
-     * RED – bug A's last form (long run 2026-12-06 without MAILBOX_LOST, seeds 48, 52, 92, 273 of 300; seed 48 cut to 7
+     * Was RED (fixed 2026-12-06: the phone's change stays and goes back to the browser) – bug A's last form (long run 2026-12-06 without MAILBOX_LOST, seeds 48, 52, 92, 273 of 300; seed 48 cut to 7
      * steps): the browser deletes „Tour 1“; the phone pulls the delete while a tour starts (pending); during the tour the
      * user renames the route on the phone to „Tour 3“; after the tour the import bins it – the change made on the phone is in
      * the recycle bin and the browser never sees it (an edit the deleting side never saw must win over the delete).
      */
-    @Test fun red_aRenameOnThePhoneWhileABrowserDeleteWaitsIsBinned() =
+    @Test fun aRenameOnThePhoneWhileABrowserDeleteWaitsStaysAndGoesBackToTheBrowser() =
         day(0L, Step(Op.PHONE_RENAME), Step(Op.PHONE_SYNC), Step(Op.BROWSER_SYNC), Step(Op.BROWSER_DELETE), Step(Op.BROWSER_SYNC),
             Step(Op.PHONE_SYNC_TOUR_STARTS), Step(Op.PHONE_RENAME))
+            .also { assertEquals(listOf("Tour 3"), p.db.listTours().filter { RouteItems.synced(it) && it.deletedMs == null }.map { it.name }) }
 
     /**
      * RED – a real bug (long run with the mailbox's history lost, seed 6 of 500, cut to 7 steps). Invariant 1: the browser

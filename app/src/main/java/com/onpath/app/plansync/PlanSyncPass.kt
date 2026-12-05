@@ -159,6 +159,14 @@ class PlanSyncPass(
         return SyncPassResult(outcome, peer, skippedForRecording = true)
     }
 
+    /** [tour] changed on this phone since [id] went pending: its name, plan or star differs from what both sides had. */
+    private fun changedHere(links: SyncLinks, id: String, tour: Tour): Boolean {
+        val base = links.agreed(id)
+        val star = links.agreedStar(id)
+        return (base != null && (title(tour) != base.first || (base.second != null && tour.kind == TourKind.PLANNED &&
+            !RouteItems.samePlan(RouteItems.planOf(tour), base.second, RouteItems.PHONE_KEEPS_DAYS)))) || (star != null && tour.favourite != star)
+    }
+
     /** The star a live item said before the round (what both sides had); null = no live item before. */
     private fun agreedStar(before: SyncItem?): Boolean? = before?.takeIf { !it.deleted && it.isUserItem }?.let { it.favourite ?: false }
 
@@ -240,6 +248,10 @@ class PlanSyncPass(
             try {
                 val name = SyncMerge.shownTitle(item.title, copyLabel) ?: untitled(item.kind)
                 when {
+                    // deleted in the browser while this phone changed the route (the delete waited): the change made here
+                    // stays – an edit the deleting side never saw beats the delete; the next export sends it over the tombstone
+                    item.deleted && tour != null && tour.deletedMs == null && changedHere(links, id, tour) ->
+                        Problems.info("sync", "Sync: \"${tour.name}\" deleted in the browser but changed on the phone meanwhile – kept, sent again")
                     item.deleted -> if (tour != null && tour.deletedMs == null) { store.toBin(tour); binned++; files.marks.remove(tour.uuid) }
                     tour == null && twin(item, id, tours.values, links, ledger, device, claimed) != null -> {
                         // the same route is here already (same content and name): link it, never a second one
