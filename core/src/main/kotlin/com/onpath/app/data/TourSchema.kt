@@ -83,6 +83,12 @@ object TourSchema {
     const val HAS_PLAN = "EXISTS(SELECT 1 FROM tour_plan p WHERE p.tour_id = tours.id) AS has_plan"
 
     /**
+     * `line_n` beside a planned tour's row: how many points its stored line has (NULL for the other kinds – a recording's
+     * thousands are never counted). A short one is read to see whether it is only the plan's own points ([Tour.lineOfPoints]).
+     */
+    const val LINE_N = "CASE WHEN kind='PLANNED' THEN (SELECT COUNT(*) FROM points q WHERE q.tour_id = tours.id) END AS line_n"
+
+    /**
      * `plan_uuid` / `plan_day` beside a tour row ([Tour.planUuid], [Tour.planDay]): the multi-day route and day the recorded
      * tour rode, from its plan copy (schema 11) – both NULL unless the copy has a day.
      */

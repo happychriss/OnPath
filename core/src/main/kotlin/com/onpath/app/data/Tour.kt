@@ -124,6 +124,12 @@ data class Tour(
      * null = not known. Set when My routes reads the list (`DayPick.reached` over the recorded track). Not stored.
      */
     val planReached: Boolean? = null,
+    /**
+     * Planned: its stored line is only its own points ([isOwnPoints]: straight legs between the waypoints – saved on the phone
+     * without routing data), though a distance is stored (Chriss 2026-12-06: straight lines never silently count as a route).
+     * Set when the row is read (TourDb); false = a routed line or not known. Not stored.
+     */
+    val lineOfPoints: Boolean = false,
 ) {
     /**
      * Planned: its km / ascent / descent / time are not known – the stored 0 of [distanceM]..[durationS] means „unknown“,
@@ -132,14 +138,29 @@ data class Tour(
      * from the browser is not routed yet (stored 0 m). Derived, not stored – no schema change. Every reader that shows,
      * sorts or computes with the numbers asks this first (the list: docs in the day-numbers report, RouteNumbersTest).
      */
-    val numbersUnknown: Boolean get() = kind == TourKind.PLANNED && (distanceM <= 0.0 ||
+    val numbersUnknown: Boolean get() = kind == TourKind.PLANNED && (distanceM <= 0.0 || lineOfPoints && days?.overviewLine != true ||
         days?.let { d -> d.routePending || d.overviewLine && d.facts.orEmpty().let { f -> f.isEmpty() || null in f } } == true)
 
     /**
      * Planned: its stored line is its points, not routed yet – a plan synced from the browser before the phone routed it
-     * (stored 0 m), a trip waiting to be routed ([MultiDay.routePending]); not a browser trip with the planner's overview line.
-     * Its preview line is drawn dotted, without numbers (owner 2026-12-06, route-not-ready rule 2; implies [numbersUnknown]).
+     * (stored 0 m), a trip waiting to be routed ([MultiDay.routePending]), a plan saved as straight legs between its points
+     * ([lineOfPoints], Chriss 2026-12-06); not a browser trip with the planner's overview line. Its preview line is drawn dotted, without numbers (owner 2026-12-06, route-not-ready rule 2; implies [numbersUnknown]).
      */
     val lineUnrouted: Boolean get() = kind == TourKind.PLANNED &&
-        (days?.routePending == true || days?.overviewLine != true && distanceM <= 0.0)
+        (days?.routePending == true || days?.overviewLine != true && (distanceM <= 0.0 || lineOfPoints))
+
+    companion object {
+        /** How close (degrees, ~0.5 m) a line point lies to a waypoint to be that waypoint – a routed line is snapped onto ways. */
+        private const val SAME_DEG = 5e-6
+
+        /**
+         * [line] is nothing but [waypoints]: at least two points and every one of them a waypoint – straight legs, never
+         * routed. A routed line has the router's nodes between the points, and its ends snapped onto the way. Pure.
+         */
+        fun isOwnPoints(line: List<List<com.onpath.app.routing.GeoPoint>>, waypoints: List<com.onpath.app.routing.GeoPoint>): Boolean {
+            val all = line.flatten()
+            if (all.size < 2 || waypoints.size < 2) return false
+            return all.all { p -> waypoints.any { w -> kotlin.math.abs(w.lat - p.lat) <= SAME_DEG && kotlin.math.abs(w.lon - p.lon) <= SAME_DEG } }
+        }
+    }
 }
