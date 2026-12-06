@@ -91,8 +91,8 @@ simple = { limit = 30, period = 60 }
 INDEXING = "off"
 # New map areas (src/maps.js quotas, counted in the sync D1 database): per browser per day / month, per IP per day,
 # for everyone per day.
-MAPS_QUOTA_BROWSER_DAY = "40"
-MAPS_QUOTA_BROWSER_MONTH = "120"
+MAPS_QUOTA_BROWSER_DAY = "15"
+MAPS_QUOTA_BROWSER_MONTH = "60"
 # 120 per IP and day (Chriss 05.12. 15:51, card in the captain thread: „Auf 120 anheben und ausrollen“ – whole trips of
 # 10–13 new areas used up 40 a day on one connection)
 MAPS_QUOTA_IP_DAY = "120"

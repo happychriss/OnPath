@@ -472,8 +472,9 @@ export class MapAreas {
       const msg = (st(open[0]) as { message: string }).message;
       return { kind: 'info', title: msg === this.s('maps_err_no_connection') ? this.s('maps_card_offline') : msg, close };
     }
-    // a long route loading quietly: how many of its areas are there, the rest follows (nobody waits in a window for it)
-    if (!waitsHere && !job.own && job.why === 'planned' && all.length > LONG_TOUR) {
+    // a long route loading quietly: how many of its areas are there, the rest follows (nobody waits in a window for it);
+    // sent to the background, its sign „Karte lädt …“ says it – one message at a time
+    if (!waitsHere && !this.background.length && !job.own && job.why === 'planned' && all.length > LONG_TOUR) {
       const there = all.filter((id) => st(id).s === 'ready').length;
       return { kind: 'info', title: tp('web_maps_long_tour', all.length - there, there, all.length, all.length - there), close };
     }

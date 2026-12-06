@@ -605,7 +605,6 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   const line = Array.from({ length: 200 }, (_, i) => [46.6, 10.2 + i * 0.03]);
   const crossed = new Set(line.map(([la, lo]) => `10-${Math.floor(((lo + 180) / 360) * 1024)}-${Math.floor(((1 - Math.log(Math.tan((la * Math.PI) / 180) + 1 / Math.cos((la * Math.PI) / 180)) / Math.PI) / 2) * 1024)}`)).size;
   await page.evaluate((l) => window.__areas.wantLine(l), line);
-  await page.evaluate(() => window.__areas.handOver()); // as the window's „Load in the background“
   for (let i = 0; i < 50 && new Set(order).size < crossed; i++) await page.waitForTimeout(200);
   check(crossed > 12 && new Set(order).size === crossed && calls.every((n) => n <= 12) && calls.length >= 2,
     `a long tour: all ${crossed} areas it crosses are asked for, at most 12 per call (${new Set(order).size} asked in calls of ${calls.join(', ')})`);
@@ -613,8 +612,12 @@ const QUOTA_LINE_RE = QUOTA_LINE;
     const m = /Detailed maps: (\d+) of (\d+) areas loaded\. The other (\d+) will follow\./.exec(t);
     return m && +m[2] === n && +m[1] === 12 && +m[3] === n - 12 ? m[0] : null; }, crossed, { timeout: 20_000 }).then((h) => h.jsonValue(), () => null);
   check(!!said, `while some are missing: how many are there, the rest follows ("${said ?? (await strip(page)).slice(0, 120)}")`);
+  // sent to the background (the window's „Load in the background“): its sign says it, the line goes – one message at a time
+  await page.evaluate(() => window.__areas.handOver());
+  await page.waitForTimeout(500);
   const sign0 = await page.evaluate(() => document.getElementById('bgsign')?.textContent ?? null);
-  check(sign0 !== 'Map loaded', `meanwhile never „Map loaded“ (${JSON.stringify(sign0)})`);
+  const strip0 = await strip(page);
+  check(sign0 !== 'Map loaded' && (sign0 ?? '') !== '' && !/Detailed maps:/.test(strip0), `in the background: its sign, not „Map loaded“, and no line beside it (${JSON.stringify(sign0)}, "${strip0.slice(0, 80)}")`);
   const done = await page.waitForFunction(() => window.__areas.job?.ids.every((id) => window.__areas.states.get(id)?.s === 'ready'), null, { timeout: 30_000 }).then(() => true, () => false);
   await page.waitForTimeout(800);
   const sign = await page.evaluate(() => document.getElementById('bgsign')?.textContent ?? null);
