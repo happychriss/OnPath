@@ -63,11 +63,6 @@ const emptySearch = async (page) => {
   await page.fill('#q', 'x'); await page.fill('#q', '');
   await page.focus('#q');
   await page.waitForSelector('#results:not([hidden]) .searchchips', { timeout: 15_000 });
-  // the lists (or the hint when nothing is kept) come when the engine answers keptStart – right after a page start it is
-  // still indexing the map areas in view (search-smoke waits up to 60 s for the same); the wait is printed
-  const t0 = Date.now();
-  await page.waitForSelector('#results .startlists, #results .pad', { timeout: 60_000 });
-  console.log(`  (empty search's lists after ${Date.now() - t0} ms)`);
   await page.waitForTimeout(400);
   return page.evaluate(() => {
     const box = document.querySelector('#results .startlists');
