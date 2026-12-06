@@ -88,9 +88,7 @@
 
     <!-- search -->
     <string name="web_search_type">Type a name or address.</string>
-    <string name="web_search_nothing">Nothing found in the map areas in view.</string>
     <string name="web_search_online_credit">Online results © OpenStreetMap (Photon)</string>
-    <string name="web_search_unavailable">Online search unavailable.</string>
 
     <!-- GPX import -->
     <string name="web_gpx_importing">Importing %1$s…</string>

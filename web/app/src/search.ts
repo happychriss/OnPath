@@ -161,7 +161,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
         <span class="glyph" style="background:${h.color}">${esc(h.glyph)}</span>
         <span class="txt"><b>${esc(h.title)}</b><span class="muted">${esc(h.subtitle)}</span>
         ${h.address ? `<span class="muted small">${esc(h.address)}</span>` : ''}</span>
-      </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('web_search_nothing'))}</div>`) +
+      </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('search_nothing_on_map'))}</div>`) +
       (note ? `<div class="muted small pad">${esc(note)}</div>` : '');
     results.querySelectorAll<HTMLButtonElement>('.hit').forEach((b) => { b.onclick = () => pickRow(hits[Number(b.dataset.i)]); });
     wireChips();

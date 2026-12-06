@@ -79,9 +79,7 @@
     <string name="web_maps_quota_all">Der Planer hat heute schon viele neue Kartengebiete vorbereitet. Versuch es morgen wieder – die OnPath-App lädt jedes Gebiet.</string>
 
     <string name="web_search_type">Gib einen Namen oder eine Adresse ein.</string>
-    <string name="web_search_nothing">In den sichtbaren Kartengebieten nichts gefunden.</string>
     <string name="web_search_online_credit">Online-Ergebnisse © OpenStreetMap (Photon)</string>
-    <string name="web_search_unavailable">Online-Suche nicht verfügbar.</string>
 
     <string name="web_gpx_importing">%1$s wird importiert…</string>
     <string name="web_gpx_unreadable">Die Datei konnte nicht importiert werden – sie ließ sich nicht öffnen oder lesen.</string>

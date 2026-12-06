@@ -6,6 +6,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import fs from 'node:fs';
 import { serve } from './serve.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -14,6 +15,10 @@ const dataDir = path.resolve(process.argv[3] ?? '/home/user/build/cell/store');
 const { server, url } = await serve({ dist: path.resolve(process.env.DIST ?? path.resolve(here, '../dist')), segments, dataDir });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const fails = [];
+// the end words as the page has them (shared strings, web/app/src/gen/texts.ts – English first): a wording change stays one place
+const texts = fs.readFileSync(path.resolve(here, '../src/gen/texts.ts'), 'utf8');
+const word = (k) => JSON.parse(new RegExp(`"${k}": ("(?:[^"\\\\]|\\\\.)*")`).exec(texts)[1]);
+const ON_MAP = word('search_nothing_on_map'), ANYWHERE = word('search_nothing_anywhere');
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
 
 async function page(photon) {
@@ -45,7 +50,7 @@ const state = (p) => p.evaluate(() => ({
   console.log(`   (the spinner stopped ${Date.now() - t0} ms after the first look)`);
   const after = await state(p);
   check(!after.spinning && after.magnifier, `6 s without an answer: the spinner stops, the magnifier is back (${JSON.stringify({ spinning: after.spinning, magnifier: after.magnifier })})`);
-  check(/Nothing found in the map areas in view\.$/.test(after.text) && !/Searching online|Online search/.test(after.text),
+  check(after.text.endsWith(ON_MAP) && !/Searching online|Online search/.test(after.text),
     `6 s without an answer, nothing on the map: the map's own „nothing found“, no words about online (online unknown) („${after.text.slice(-120)}“)`);
   await ctx.close();
 }
@@ -55,7 +60,7 @@ const state = (p) => p.evaluate(() => ({
   await p.click('#q'); await p.fill('#q', 'xqzwvy'); await p.dispatchEvent('#q', 'input');
   await p.waitForTimeout(2500);
   const s = await state(p);
-  check(!s.spinning && /Nothing found – not on the map, not online\.$/.test(s.text), `both done, nothing anywhere: no spinner, one sentence for both („${s.text.slice(-100)}“)`);
+  check(!s.spinning && s.text.endsWith(ANYWHERE), `both done, nothing anywhere: no spinner, one sentence for both („${s.text.slice(-100)}“)`);
   await ctx.close();
 }
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok');
