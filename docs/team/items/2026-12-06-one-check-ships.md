@@ -79,6 +79,16 @@ Rule stays: never loosen or skip a test to get green; a timing test gets a real 
    relays results, not progress. Questions to the owner only for what the vision does not settle.
 5. **Small contexts.** A thread hands over and a fresh one starts at ~150 k context (today 240–345 k); the board stays
    under 10 KB.
+6. **Where work runs (owner 2026-12-06 „gut“, a fixed table, no weighing per case).**
+
+   | What | Where |
+   |---|---|
+   | The check whether something may ship | CI, one run on the train head |
+   | Test build (`test-<hash>`) and planner deploy | from exactly that run (`prerelease.yml`, `planner-ship.yml`) |
+   | Everything on a phone (install, Pixel 7 check, chain) | donald – installs, does not build for it |
+   | Quick builds while developing | HP (warm Gradle), donald when HP is busy |
+   | Emulator | the nightly E2E in CI; by day at most one, on donald |
+   | search-/kept-/poipin-smoke | HP, on the train head while CI runs, before a planner deploy (until a cell store is in CI) |
 
 ## Package 4 – tokens (on the branch / for the captain)
 - `tools/ci/pruefschein.sh [commit]`: every run on a commit in a few lines, red jobs with their FAIL lines. Every role
