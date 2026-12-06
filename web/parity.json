@@ -160,7 +160,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ImportExport.kt",
-      "what": "importGpx (its note is the shared GpxData.skippedNote; the activity from the file's sport, the one import stats, the name rule ImportRules.gpxName) = gpximport.ts / WebImport.kt – moved here from AppViewModel, rebuild phase 2 piece 7; the rest (map-data import, Export all, restore, the GPX share sheet) is the phone's · 2026-11-27 checked: the restore question only with Documents/OnPath on the phone – app only (no phone backup folder in the browser)",
+      "what": "importGpx (its note is the shared GpxData.skippedNote; the activity from the file's sport, the one import stats, the name rule ImportRules.gpxName) = gpximport.ts / WebImport.kt – moved here from AppViewModel, rebuild phase 2 piece 7; the rest (map-data import, Export all, restore, the GPX share sheet) is the phone's · 2026-11-27 checked: the restore question only with Documents/OnPath on the phone – app only (no phone backup folder in the browser) · OPEN: app keeps an imported GPX as a track – owner decides (the planner makes it a plan at once, the track only under it in this browser, feat/planner-gpx-one-entry)",
       "web": [
         "web/app/src/gpximport.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebImport.kt"
