@@ -148,6 +148,6 @@ class DbTourStoreTripTest {
         assertEquals(listOf(0.0, 0.0, 0.0, 0.0), listOf(t.distanceM, t.ascentM, t.descentM, t.durationS))
         assertEquals("", com.onpath.app.ui.routes.RouteRowActions.cardFacts(t).line)
         // routed (the phone's numbers): shown as always
-        assertTrue(com.onpath.app.ui.routes.RouteRowActions.cardFacts(t.copy(distanceM = 4_100.0, ascentM = 82.0, durationS = 4_500.0)).line.isNotEmpty())
+        assertTrue(com.onpath.app.ui.routes.RouteRowActions.cardFacts(t.copy(distanceM = 4_100.0, ascentM = 82.0, durationS = 4_500.0, lineOfPoints = false)).line.isNotEmpty())
     }
 }
