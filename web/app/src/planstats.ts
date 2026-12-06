@@ -72,7 +72,7 @@ export function statsText(s: PlanStats, planned = false): string {
   const time = planned && Number.isFinite(s.st) && s.st! > 0 ? sliceText('formatShownDuration', s.st!)
     : Number.isFinite(s.s) && s.s! > 0 ? (planned ? sliceText('formatPlannedDuration', s.s!) : durationText(s.s!)) : null;
   if (time) parts.push(time);
-  return parts.map((p) => p.replace(/ /g, ' ')).join(' · ');
+  return parts.map((p) => p.replace(/ /g, '\u00a0')).join(' · ');
 }
 
 function sliceText(name: 'formatShownDuration' | 'formatPlannedDuration', s: number): string | null {
