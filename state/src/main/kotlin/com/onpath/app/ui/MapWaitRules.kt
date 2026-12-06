@@ -222,7 +222,7 @@ data class MapLoadUi(
         fun buildTextOf(buildEtaS: Int?): String = buildEtaS?.takeIf { it > 0 }
             ?.let { s -> val min = ((s + 59) / 60).coerceAtLeast(1); Txt.p(Res.plurals.maps_build_new_eta, min, min) }
             ?: Txt.s(Res.string.maps_build_new_few)
-        /** „Karten für eine neue Gegend“ */
+        /** „Detailkarten für diese Gegend“ */
         val BUILD_TITLE: String get() = Txt.s(Res.string.maps_build_new_title)
         /** [buildNote]'s words – the planner's wait window says the same (WebWait, 2026-12-04). */
         fun buildNoteOf(regions: Int, buildingAreas: Int, buildEtaS: Int?): String = when {
