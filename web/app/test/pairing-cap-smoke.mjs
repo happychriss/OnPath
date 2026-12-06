@@ -18,7 +18,7 @@ const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Mera
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
 const segments = fs.existsSync(segArg) ? segArg : here;
-const env = { SYNC: fakeD1() };
+const env = { SYNC: fakeD1(), SYNC_NEW_PER_IP_DAY: '100' }; // many pairings from one IP in this test
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, sync: (r) => handleSync(r, env) });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const fails = [];
@@ -196,6 +196,32 @@ class Phone {
 }
 
 
+/**
+ * A phone that writes like the app (SyncRound: [WRITES_PER_ROUND] = 30 items per pass, [MAX_PASSES] = 2 per round, the hello
+ * first): a phone with many tours uploads them over several rounds – the browser sees only part of them at first.
+ */
+class AppPhone extends Phone {
+  async roundOnly() {
+    const k = await this.keys();
+    for (let pass = 0; pass < 2; pass++) {
+      const since = JSON.parse(await call('syncState', this.ledger)).since;
+      let r = await box('GET', k.mailbox, k.token, { since });
+      if (r.status === 404) { await box('POST', k.mailbox, k.token); r = await box('GET', k.mailbox, k.token, { since }); }
+      if (r.status !== 200) return r.status;
+      const out = await call('syncApply', this.ledger, this.pair, r.json.items.map((i) => `${i.id} ${i.rev} ${i.blob}`).join('\n'), r.json.rev);
+      this.ledger = out.slice(0, out.lastIndexOf('#bad '));
+      const lines = (await call('syncOutbox', this.ledger, this.pair, rnd(12 * 64))).split('\n').filter(Boolean).slice(0, 30);
+      if (!lines.length) return 200;
+      for (const line of lines) {
+        const [id, base, blob, sent] = line.split(' ');
+        const w = await box('PUT', k.mailbox, k.token, { path: '/' + id, body: Buffer.from(blob, 'base64url'), base });
+        if (w.status !== 200) continue;
+        this.ledger = await call('syncAcked', this.ledger, sent, w.json.rev);
+      }
+    }
+    return 200;
+  }
+}
 const SENTENCE = { de: /^OnPath verwaltet bis zu 250 Touren für dich\. Lösche (Touren|1 Tour|\d+ Touren) im Browser oder auf dem Handy, um aufzuräumen\.$/,
   en: /^OnPath keeps up to 250 tours for you\. Delete (tours|1 tour|\d+ tours) in the browser or on the phone to tidy up\.$/ };
 const NONE = 'none';
@@ -220,8 +246,8 @@ async function browserWith(n, old = 0) {
   await P.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 });
   return { P, ctx };
 }
-async function phoneWith(n, name = 'Pixel 8') {
-  const ph = await new Phone(name).init();
+async function phoneWith(n, name = 'Pixel 8', app = false) {
+  const ph = await (app ? new AppPhone(name) : new Phone(name)).init();
   for (let i = 0; i < n; i++) await ph.save(`${name} Tour ${i}`);
   return ph;
 }
@@ -291,6 +317,17 @@ async function pairDirect(P, ph) {
     `260 via JOIN (100 here + 160 on the phone): refused with the exact number („${text}“)`);
   check((await listCount(P)) === 100 && (await ph.titles()).length === 160, 'JOIN: nothing merged – browser 100, phone 160');
   await ctx.close(); await ctxX.close();
+}
+// 5. a first pairing of a phone that writes like the app (30 per pass, 2 passes a round): 100 here + 300 there → refused too
+{
+  const { P, ctx } = await browserWith(100);
+  const ph = await phoneWith(300, 'Pixel 8', true);
+  const r = await pairDirect(P, ph);
+  const seen = [];
+  for (let t = 0; t < 8; t++) { await ph.round(); await P.evaluate(() => window.__sync.syncNow()); await P.waitForTimeout(600); seen.push(await listCount(P)); }
+  console.log(`   (first pairing, app-like phone: paired ${r.paired}, browser list over the next rounds ${seen.join(' → ')}, phone ${(await ph.titles()).length}, save ${await P.evaluate(() => document.getElementById('menuSavePlan').dataset.state)}, line „${await P.evaluate(() => window.__sync.status.message)}“)`);
+  check(!r.paired && seen.every((n) => n === 100), `first pairing 100 + 300, the phone uploading 60 a round: refused, nothing merged (paired ${r.paired}, browser list ${seen.join(' → ')})`);
+  await ctx.close();
 }
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok');
 await browser.close(); server.close(); process.exit(fails.length ? 1 : 0);
