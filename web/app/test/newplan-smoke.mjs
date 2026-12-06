@@ -65,6 +65,23 @@ try {
   const a2 = l.find((p) => p.id === a.id);
   check(!!a2 && a2.title === 'Plan A' && a2.plan === a.plan, `plan A unchanged (${JSON.stringify(a2)})`);
   check(l.filter((p) => p.title === 'Plan B').length === 1 && l.length === 2, `plan B a second route (${JSON.stringify(l.map((p) => p.title))})`);
+  // Undo back to no point is an empty plan too (the app's long run, seed 399): plan B's points taken back one by one, a new plan
+  // clicked and saved under a new name – plan B stays
+  const b = (await list()).find((p) => p.title === 'Plan B');
+  for (let k = 2; k > 0; k--) { await P.click('#undo'); await P.waitForFunction((n) => window.__state.points.length === n - 1, k, { timeout: 10_000 }); }
+  check((await savedId()) === null, 'Undo to no point: no longer plan B');
+  xy = await px(c.lng - 0.012, c.lat - 0.004); await P.mouse.click(xy[0], xy[1]);
+  await P.waitForSelector('.pointmenu', { timeout: 10_000 }); await P.click('.pointmenu button:first-of-type');
+  await P.waitForFunction(() => window.__state.points.length === 1, null, { timeout: 10_000 });
+  xy = await px(c.lng - 0.02, c.lat + 0.008); await P.mouse.click(xy[0], xy[1]);
+  await P.waitForFunction(() => window.__state.points.length === 2, null, { timeout: 10_000 }).catch(() => {});
+  if ((await P.evaluate(() => window.__state.points.length)) !== 2) { await P.waitForSelector('.pointmenu', { timeout: 5_000 }).catch(() => {}); await P.click('.pointmenu button:first-of-type').catch(() => {}); }
+  await P.waitForFunction(() => window.__state.points.length === 2, null, { timeout: 10_000 });
+  await save('Plan C');
+  const l3 = await list();
+  const b2 = l3.find((p) => p.id === b?.id);
+  check(!!b2 && b2.title === 'Plan B' && b2.plan === b.plan, `after Undo to no point: plan B unchanged (${JSON.stringify(b2)})`);
+  check(l3.length === 3 && l3.some((p) => p.title === 'Plan C'), `plan C a third route (${JSON.stringify(l3.map((p) => p.title))})`);
   check(errors.length === 0, `no page errors (${errors.join(' | ')})`);
 } catch (e) {
   check(false, 'smoke ran: ' + e);
