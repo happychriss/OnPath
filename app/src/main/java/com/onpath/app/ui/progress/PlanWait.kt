@@ -74,7 +74,8 @@ fun PlanWaitHost(vm: AppViewModel, labels: List<String>?) {
             delay(TICK_MS)
         }
     }
-    DisposableEffect(Unit) { onDispose { PlanWait.set(OneWait.Shown.NONE, false); MapWaitTitle.now = null } }
+    // the host goes (Plan → Navigate, the box still up): its box goes with it – the sign's window is no longer blocked (owner 2026-12-06)
+    DisposableEffect(Unit) { onDispose { PlanWait.set(OneWait.Shown.NONE, false); MapWaitTitle.now = null; vm.mapData.loadWindowShown = false } }
     // the pill's title for a map (the overview pill steps aside meanwhile, PlanTop); the box's map part keeps the other map notices away
     SideEffect { MapWaitTitle.now = shown.pill?.takeIf { shown.content != OneWait.Content.ROUTE } }
     val mapBox = shown.sign == OneWait.Sign.BOX && shown.content != OneWait.Content.ROUTE
