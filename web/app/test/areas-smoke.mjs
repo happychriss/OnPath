@@ -165,9 +165,10 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   // the server builds the area (queued / building): the build window (Chriss 2026-12-05, nachher2) – its own title, the
   // server's minutes in the one text, no rows, no line under the bar
   const built = await page.waitForFunction(() => { const w = document.getElementById('waitwin');
-    return w?.querySelector('.wwtitle')?.textContent === 'Detailed maps for this area' && /^This takes about \d+ minutes? once; /.test(w.querySelector('.wwnote')?.textContent ?? ''); }, null, { timeout: 10_000 }).then(() => true, () => false);
-  const bw = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { note: w.querySelector('.wwnote')?.textContent ?? '', rows: w.querySelectorAll('.wwsteps li').length, line: w.querySelector('.wwline')?.textContent ?? '' } : null; });
-  check(built && bw?.rows === 0 && !/left/.test(bw?.line ?? ''), `while built: the server's estimate in the build text, no rows, no time line (${JSON.stringify(bw)})`);
+    return w?.querySelector('.wwtitle')?.textContent === 'Detailed maps for this area' && /^This takes a few minutes once; /.test(w.querySelector('.wwnote')?.textContent ?? ''); }, null, { timeout: 10_000 }).then(() => true, () => false);
+  const bw = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { note: w.querySelector('.wwnote')?.textContent ?? '', rows: w.querySelectorAll('.wwsteps li').length, line: w.querySelector('.wwline')?.textContent ?? '', left: w.querySelector('.wwleft')?.textContent ?? '' } : null; });
+  // since 2026-12-06 (Fassung C) the build text carries no number – the server's estimate stands at the bar's right end
+check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(bw?.left ?? ''), `while built: the build text without a number, the server's estimate at the bar, no rows, no time line (${JSON.stringify(bw)})`);
   {
     const at = answeredAt;
     const lines = await page.evaluate(() => { clearInterval(window.__lTimer); return window.__lines; });
@@ -231,10 +232,14 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 }).catch(() => {});
   // 1 MB a second of 150 MB: about 2–3 minutes left once the rate is measured
   await page.evaluate(() => { let d = 0; window.__rdTimer = setInterval(() => { d += 250_000; window.__wait.overlay().job('rd-test', d, 150_000_000, 'routing'); }, 250); });
-  const said = await page.waitForFunction(() => /minutes? left/.test(document.querySelector('#waitwin .wwline')?.textContent ?? ''), null, { timeout: 20_000 }).then(() => true, () => false);
-  const ow = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { title: w.querySelector('.wwtitle')?.textContent, rows: w.querySelectorAll('.wwsteps li').length,
-    line: w.querySelector('.wwline')?.textContent, note: w.querySelector('.wwnote')?.hidden ? null : w.querySelector('.wwnote')?.textContent ?? null } : null; });
-  check(said && ow?.title !== 'Detailed maps for this area' && ow.rows > 0 && !ow.note, `no area built: the old window with „minutes left“ (${JSON.stringify(ow)})`);
+  // the time left stands at the bar's right end, „3 min“ (Chriss 2026-12-06, Fassung C) – no sentence with a running number
+  const said = await page.waitForFunction(() => /^\d+ min$/.test(document.querySelector('#waitwin .wwleft')?.textContent ?? ''), null, { timeout: 20_000 }).then(() => true, () => false);
+  const ow = await page.evaluate(() => { const w = document.getElementById('waitwin'); if (!w) return null; const bar = w.querySelector('.wwbar').getBoundingClientRect(), left = w.querySelector('.wwleft')?.getBoundingClientRect() ?? { left: -1, top: 0, bottom: 0 };
+    return { title: w.querySelector('.wwtitle')?.textContent, rows: w.querySelectorAll('.wwsteps li').length, left: w.querySelector('.wwleft')?.textContent,
+      line: w.querySelector('.wwline')?.textContent, note: w.querySelector('.wwnote')?.hidden ? null : w.querySelector('.wwnote')?.textContent ?? null,
+      beside: left.left >= bar.right - 1 && Math.abs((left.top + left.bottom) / 2 - (bar.top + bar.bottom) / 2) < 12 }; });
+  check(said && ow?.title !== 'Detailed maps for this area' && ow.rows > 0 && !ow.note && ow.beside && !/\d/.test(ow.line ?? ''),
+    `no area built: the old window, the time left at the bar's right end, no number in the line (${JSON.stringify(ow)})`);
   await page.evaluate(() => { clearInterval(window.__rdTimer); window.__wait.overlay().finish('rd-test'); });
   await ctx.close(); server.close();
 }
@@ -310,7 +315,7 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
 //      A picture of each window to web/engine/build/serverwait-<case>.png ----
 for (const [name, place, cell, want] of [
   ['hour', { latitude: 48.306, longitude: 14.286 }, { state: 'queued', position: 1, eta_s: 290, wait: 'hour', retry_at: '2026-12-06T08:14:02.000Z' },
-    { title: 'Detailkarten für diese Gegend', note: /^Das dauert einmalig etwa 5 Minuten, /, paused: false }],
+    { title: 'Detailkarten für diese Gegend', note: /^Das dauert einmalig ein paar Minuten, /, paused: false }], // the number at the bar since 2026-12-06 (Fassung C)
   ['day', { latitude: 47.809, longitude: 13.055 }, { state: 'queued', position: 1, wait: 'day', retry_at: '2026-12-06T08:14:02.000Z' },
     { line: 'Kartenserver hat sein Tageslimit erreicht – weiter ab 9:14 Uhr. Fertige Karten laden weiter.', paused: true }],
   ['off', { latitude: 47.269, longitude: 11.404 }, { state: 'queued', position: 1, wait: 'off' },

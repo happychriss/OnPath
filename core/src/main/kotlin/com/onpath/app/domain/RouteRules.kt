@@ -190,10 +190,12 @@ object PlanAutoSave {
      * differs from what is stored; [changesASavedPlan] it belongs to a saved route; [fromDraft] it was loaded from
      * Entwurf. A plan from Entwurf is saved (changed or not); a never-saved plan is saved; a saved route – changed since or
      * not – stays as it was saved (Chriss 2026-12-03 22:30–22:37, option A: Geplant changes only by saving; what was walked
-     * is the tour's copy in `tour_plan`; the overwrite of 2026-11-07 is gone).
+     * is the tour's copy in `tour_plan`; the overwrite of 2026-11-07 is gone). [draftOfSaved]: the Entwurf was made from a saved
+     * route that is still there (Tour.draftOf, Chriss 2026-12-06) – nothing either, never a second route.
      */
-    fun atStart(points: Int, unsaved: Boolean, changesASavedPlan: Boolean, fromDraft: Boolean = false): AtStart = when {
+    fun atStart(points: Int, unsaved: Boolean, changesASavedPlan: Boolean, fromDraft: Boolean = false, draftOfSaved: Boolean = false): AtStart = when {
         points < 2 -> AtStart.NOTHING
+        fromDraft && draftOfSaved -> AtStart.NOTHING
         fromDraft -> AtStart.SAVE_NEW
         !unsaved -> AtStart.NOTHING
         changesASavedPlan -> AtStart.NOTHING

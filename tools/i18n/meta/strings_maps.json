@@ -1082,21 +1082,9 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "wait_left_seconds": {
+  "wait_bar_min": {
     "area": "Wait window / background loads",
-    "context": "Wait window: time left (in fives of seconds)",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "wait_left_minute": {
-    "area": "Wait window / background loads",
-    "context": "Wait window: time left",
-    "priority": 2,
-    "confidence": "sicher"
-  },
-  "wait_left_minutes": {
-    "area": "Wait window / background loads",
-    "context": "Wait window: time left in minutes",
+    "context": "Wait window: the time left at the right end of the progress bar, rounded up to whole minutes (short, like \"7 min\")",
     "priority": 2,
     "confidence": "sicher"
   },

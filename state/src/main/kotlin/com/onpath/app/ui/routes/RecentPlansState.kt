@@ -24,6 +24,8 @@ class DraftRow(
     /** The hidden via points by index of [waypoints]. */
     val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
     val trails: Int? = null,
+    /** The saved route this Entwurf was made from ([com.onpath.app.data.Tour.draftOf]); null = none. */
+    val draftOf: Long? = null,
 )
 
 /**
@@ -97,9 +99,11 @@ open class RecentPlansState(
         // for a place name in the background, and a kill in that window lost the plan). One row on the calling thread –
         // the plan points in the prefs go with the clear right after this, so the database must hold them first.
         var updated = false
+        // a saved route changed and left: its Entwurf remembers it (Chriss 2026-12-06 – „Los geht's“ on it makes no second route)
+        val from = plan.savedId.takeIf { routes.isSavedRoute(it) }
         fun row() = DraftRow(plan.dated, plan.activity.name, plan.sac,
             r?.distanceM ?: 0.0, r?.ascentM ?: 0.0, r?.descentM ?: 0.0, r?.durationS ?: 0.0,
-            listOf((r?.points ?: pts).map { TrackPoint.of(it) }), plan.stops, plan.pins, plan.difficulty(), plan.days, plan.anchors, plan.trails)
+            listOf((r?.points ?: pts).map { TrackPoint.of(it) }), plan.stops, plan.pins, plan.difficulty(), plan.days, plan.anchors, plan.trails, from)
         val id = runCatching {
             // not twice: no second draft with these points, none for a saved route with them; a changed plan opened from
             // Zuletzt updates its entry (RoutesState)

@@ -28,7 +28,7 @@ fun startMessage(box: StartBox, onGo: () -> Unit, onCancel: () -> Unit, load: St
     val missing = box.maps == StartMaps.MISSING
     // the maps load (variant 1A): the bar and line of the map wait behind the orange sign; without a network its own sentence
     val maps = if (missing) load?.offlineTitle ?: Txt.s(Res.string.plan_maps_not_all) else null
-    val progress = load?.takeIf { missing }?.let { MessageProgress(it.percent, it.line, it.paused) }
+    val progress = load?.takeIf { missing }?.let { MessageProgress(it.percent, it.line, it.paused, it.barLabel) }
     val buttons = listOf(MessageButton(Txt.s(Res.string.common_cancel), onCancel), MessageButton(go, onGo).apply { icon = Icons.Filled.Warning })
     return if (!box.straight) Message(MessageKind.FRAGE, maps ?: "", buttons = buttons, tone = ButtonTone.WARN, progress = progress)
     else Message(MessageKind.FRAGE, Txt.s(Res.string.plan_straight_title), listOfNotNull(Txt.s(Res.string.plan_straight_text), maps).joinToString("\n"),

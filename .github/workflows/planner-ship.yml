@@ -1,0 +1,80 @@
+# Planner ship – deploy the planner from the run that already checked it (2026-12-06, "one check ships":
+# docs/team/items/2026-12-06-one-check-ships.md). Before this, a deploy ran every web.yml check a second time (~17 min)
+# on code that main's own run had just passed.
+#
+# Actions → Planner ship → Run workflow (ref main), optional commit. It finds the green "Web planner" run that covers the
+# commit (tools/ci/green_run.sh: the commit's own run, or an older one when nothing web.yml checks changed since) and
+# deploys that run's web-build artifact to the TEST planner with the same action web.yml uses. Only commits on main;
+# no green run → nothing is deployed (run web.yml first). Production is never deployed from here (web.yml by hand).
+# Who may start it is unchanged: a planner deploy needs the owner's word (docs/team/owner-preferences.md).
+name: Planner ship
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit on main to ship (empty = main's head)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Only find the green run and say what would be deployed"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read # the green run and its artifact
+
+# one planner deploy at a time, never cancelled
+concurrency:
+  group: planner-deploy-test
+  cancel-in-progress: false
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.green.outputs.run }}
+      commit: ${{ steps.green.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The green Web planner run for this commit
+        id: green
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          git fetch -q origin main
+          WANT="${COMMIT:-origin/main}"
+          PATHS='^(web/|app/web-shared-files\.txt$|app/src/main/java/|app/src/test/java/com/onpath/app/|core/|state/|app/libs/|app/src/main/assets/|tools/routing/jvm-test/stubs/|strings/|gradle/|gradlew$|gradle\.properties$|settings\.gradle\.kts$|build\.gradle\.kts$|\.github/workflows/web\.yml$|\.github/actions/deploy-planner/)'
+          OUT=$(tools/ci/green_run.sh web.yml "$WANT" "$PATHS" web-build); read -r RUN C <<< "$OUT"
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"; echo "commit=$C" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Planner ship"
+            echo "- asked: \`$(git rev-parse --short=9 "$WANT")\` · ships the build checked in run [$RUN](https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN) of \`${C:0:9}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: find
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.find.outputs.commit }} # web/host and the action as they were checked
+      - uses: ./.github/actions/deploy-planner
+        with:
+          environment: test
+          run-id: ${{ needs.find.outputs.run }}
+          github-token: ${{ github.token }}
+          cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
+          cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
+          map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
+          access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}

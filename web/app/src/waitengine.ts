@@ -17,7 +17,9 @@ export interface WaitUi { title: string; route: boolean; percent: number; steps:
    *  filled (the running one partly when measured), the piece with the calm indeterminate bar (-1 = none). */
   pieces?: number; filled?: number; running?: number;
   /** A limit of the map server starts no build (doorman wait "day" / "off"): the paused window, its line the engine's words – the map's sign, never offline. */
-  serverHold?: boolean }
+  serverHold?: boolean;
+  /** The time left at the bar's right end, „7 min“ (Chriss 2026-12-06, Fassung C – the app's barLabel); null = none. */
+  barLabel?: string | null }
 export interface WaitEnd { full: WaitUi | null; shares?: string; check?: string; part?: string }
 
 interface Exports {
