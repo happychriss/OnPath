@@ -79,6 +79,30 @@ class RouteThumbsTest {
     }
 
     /**
+     * Owner 2026-12-06 (route-not-ready rule 2): the picture of a line not routed yet is made dotted ([ThumbRules.DOTTED] in
+     * its key) – also over a solid one made before this rule for the same line; once routed it is made solid again. The
+     * other tours keep their keys (no mark).
+     */
+    @Test fun aLineNotRoutedYetGetsADottedPictureAndASolidOneWhenRouted() {
+        val unrouted = tour(1, distance = 0.0)
+        assertTrue(unrouted.lineUnrouted)
+        assertTrue(ThumbRules.key(unrouted, "3:1:1").endsWith(ThumbRules.DOTTED))
+        assertFalse("a routed tour's key unchanged", ThumbRules.key(tour(2), "3:1:1").contains(ThumbRules.DOTTED))
+        // a solid picture of the same line made before (no mark): made again, dotted – not skipped, not only re-keyed
+        val solidBefore = ThumbRules.sig(unrouted) + "|3:1:1"
+        val again = ThumbRules.plan(listOf(unrouted), { solidBefore }, { "3:1:1" })
+        assertEquals(listOf(1L), again.make.map { it.first.id })
+        assertTrue(again.make.single().second.contains(ThumbRules.DOTTED))
+        // its dotted picture stays while it is not routed
+        assertTrue(ThumbRules.plan(listOf(unrouted), { ThumbRules.key(unrouted, "3:1:1") }, { "3:1:1" }).let { it.make.isEmpty() && it.rekey.isEmpty() })
+        // routed and stored: a new line and numbers – the picture made solid
+        val routed = unrouted.copy(distanceM = 12_300.0)
+        val solid = ThumbRules.plan(listOf(routed), { ThumbRules.key(unrouted, "3:1:1") }, { "240:9:9" })
+        assertEquals(listOf(1L), solid.make.map { it.first.id })
+        assertFalse(solid.make.single().second.contains(ThumbRules.DOTTED))
+    }
+
+    /**
      * Field report on 0.18.1 (owner 2026-11-19: „der Kartenhintergrund hinter den Routenbildern fehlt“): pictures drawn
      * while their map was not there stay as they are – the key knows the line, not the map. Raising [ThumbRules.VERSION]
      * must make every picture again, as its comment promises; a picture of an older version with the same line was only
