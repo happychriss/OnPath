@@ -929,4 +929,58 @@ class SyncedRoutingFlowTest {
         assertEquals("the level stays with the plan", 2, db.getTour(more.id)!!.trails)
         assertEquals("its legs are not the other level's", 1, app.planRoute.legCacheOf(2).let { if (it.has(a, b, com.onpath.app.routing.Activity.HIKE, 2)) 1 else 0 })
     }
+
+    // ---------------- browser tours load their maps by themselves (flow page 2026-12-06) ----------------
+
+    /** The map areas as the app's MapCells answers them: nothing on the phone, every request recorded. */
+    private class MapAreas : com.onpath.app.cells.CellSource {
+        val requests = ArrayList<Triple<List<com.onpath.app.cells.CellId>, com.onpath.app.cells.CellReason, Boolean>>()
+        private val queued = HashSet<com.onpath.app.cells.CellId>()
+        override fun cellsAround(p: GeoPoint, radiusM: Double) = com.onpath.app.cells.CellId.near(p, radiusM)
+        override fun cellsAlong(line: List<GeoPoint>, corridorM: Double) = com.onpath.app.cells.CellId.alongLine(line, corridorM)
+        override fun missing(cells: List<com.onpath.app.cells.CellId>) = cells.filter { it !in queued }
+        override fun hasDetailedMap(p: GeoPoint) = false
+        override fun request(cells: List<com.onpath.app.cells.CellId>, reason: com.onpath.app.cells.CellReason, ownPoint: Boolean): List<com.onpath.app.cells.CellId> {
+            requests += Triple(cells, reason, ownPoint); val added = cells.filter { queued.add(it) }; return added
+        }
+        override fun markUsed(cells: Collection<com.onpath.app.cells.CellId>) {}
+        override val downloadsAvailable = true
+    }
+
+    private fun Rig.toursStore() = object : com.onpath.app.ui.routes.ToursStore, SaveStore by store {
+        override fun planPoints(id: Long): List<GpxWaypoint>? = null
+        override fun tourTimes(): Map<Long, TourTimes> = emptyMap()
+        override fun listTours(): List<Tour> = db.listTours()
+        override fun getTourPlan(id: Long): com.onpath.app.data.TourPlan? = null
+    }
+
+    /**
+     * Chriss 2026-12-06 17:28: where maps are missing they are built and loaded in the background for every synced browser
+     * tour – without opening it. A pass brings a plan, it is routed; its corridor (T4: hike 10 km) is asked for, quietly (no
+     * own point). Reproduction: today a browser tour that was never opened asks for no detail map at all.
+     */
+    @Test fun aBrowserTourThatWasNeverOpenedAsksForItsCorridorAfterTheSync() {
+        val t = fromBrowser()
+        val app = rig()
+        val areas = MapAreas()
+        val count = ToursMapCount(app.toursStore(), { areas }, app.scope, app.io)
+        val d = SyncDriver(Engine(), object : SyncHost {
+            override val screen = emptyFlow<Pair<Boolean, Boolean>>()
+            override val shown = emptyFlow<com.onpath.app.plansync.SyncPoll.Shown>()
+            override fun ended() {}
+            override fun placesChanged() {}
+            override fun toursChanged(toRoute: List<Long>) { app.host.refreshTours(); app.slice.followSyncedSavedPlan(); app.slice.routeSyncedPlans(toRoute) }
+            override fun newerData(tiles: List<String>) {}
+            override fun passEnded(toursChanged: Boolean) = count.afterPass(toursChanged)
+        }, emptyFlow(), { false }, app.scope, app.io, clock = { 0L })
+        d.onReport(done(toRoute = listOf(t.id), changed = true))
+        app.settle()
+        val line = db.loadSegments(t.id).single().map { GeoPoint(it.lat, it.lon) }
+        assertTrue("routed (${line.size} points)", line.size > 3)
+        val corridor = com.onpath.app.cells.CellId.alongLine(line, com.onpath.app.routing.OfflineCorridor.HIKE_M)
+        val asked = areas.requests.flatMap { it.first }.toSet()
+        assertTrue("its corridor (${corridor.size} areas) is asked for after the sync, without opening it – asked: $asked",
+            asked.isNotEmpty() && asked.containsAll(corridor))
+        assertTrue("quietly: never as the own point", areas.requests.none { it.third })
+    }
 }
