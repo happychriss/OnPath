@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.Loop
+import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -630,6 +631,12 @@ private fun TourCard(
     val loop = remember(t, line) { com.onpath.app.domain.routes.RoundTrip.of(t, line) }
     val openLabel = str(Res.string.routes_open_row, t.name) + (if (loop) ", " + str(Res.string.plan_round_trip) else "")
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    // its maps (Fassung E, owner 2026-12-06): the corner sign on the tile, the red line + its box while they are missing
+    val mapsEntry = com.onpath.app.ui.routes.LocalTourMaps.current
+    val maps = com.onpath.app.ui.routes.tourMapsOf(t, mapsEntry)
+    var mapsBox by remember { mutableStateOf(false) }
+    // „Neu“ / „Geändert“ (from the browser) stand at the end of the activity line with the laptop sign; other tags after the name
+    val syncTag = tag?.takeIf { it == RouteTag.NEW || it == RouteTag.CHANGED }
     Surface(onClick = { onOpen?.invoke() }, enabled = onOpen != null, shape = OnPathShapes.Card, color = if (recent) OnPathColors.RecentCard else OnPathColors.CardPaper,
         modifier = Modifier.fillMaxWidth().warmShadow(OnPathShadow.LOW, OnPathShapes.Card)
             .semantics { onClick(label = openLabel) { onOpen?.invoke(); onOpen != null } }) {
@@ -659,19 +666,21 @@ private fun TourCard(
                         }
                     })
                     com.onpath.app.ui.routes.DaysBadge(t, Modifier.align(Alignment.TopStart)) // a multi-day route: „8 Tage“ (owner 2026-11-27)
+                    maps?.let { com.onpath.app.ui.routes.TourMapsCorner(it, Modifier.align(Alignment.BottomEnd)) } // ✓ / ⟳ / ⚠
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     // from the browser and not opened yet (owner 2026-10-31): a "New" / "Changed" tag after the name, until opened
-                    RouteTitle(t.name, tag, tag2)
+                    RouteTitle(t.name, tag.takeIf { syncTag == null }, tag2)
                     // a done tour with its average (owner 2026-11-16): "… · 10,3 km/h", the time beside the activity
                     val facts = RouteRowActions.cardFacts(t) // a trip waiting to be routed: none at all (MultiDay.routePending)
-                    ActivityLine(t, loop, facts.time, date = if (t.kind == TourKind.RECORDED) RouteRowDate.text(t.createdMs, nowMs) else null)
+                    ActivityLine(t, loop, facts.time, date = if (t.kind == TourKind.RECORDED) RouteRowDate.text(t.createdMs, nowMs) else null, syncTag = syncTag)
                     // a multi-day tour (stage 4, sketch round 2 step 9): "6 Tage · 564 km · …"
                     val days = t.days?.let { plural(Res.plurals.multiday_days_count, it.days, it.days) }
                     Text(instrument(listOfNotNull(days, facts.line.ifEmpty { null }).joinToString(" · "), MaterialTheme.typography.bodySmall, muted), style = MaterialTheme.typography.bodySmall)
-                    // its map areas are not all on the phone (§7: no dialog by itself – the question comes when it is opened)
-                    if (t.days != null && t.mapsMissing == true) Tag(str(Res.string.multiday_maps_missing), Modifier.padding(top = 4.dp))
+                    // its map areas are not all on the phone: the red line, a tap opens the box with „Karten laden“
+                    if (maps?.offline == com.onpath.app.cells.BrowserToursLoad.Offline.MISSING)
+                        com.onpath.app.ui.routes.TourMapsLine(maps, onTap = { mapsBox = true })
                     com.onpath.app.ui.routes.DayOfLine(t, onDays) // Gemacht: „Tag 3 von …“ (owner 2026-11-27)
                     if (recording) Text(str(Res.string.routes_recording_now), style = MaterialTheme.typography.bodySmall, color = OnPathColors.Rec)
                     if (justSaved) Text(str(Res.string.routes_just_saved), style = MaterialTheme.typography.labelLarge,
@@ -686,6 +695,8 @@ private fun TourCard(
             footer?.let { Box(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) { it() } }
         }
     }
+    if (mapsBox && maps != null) com.onpath.app.ui.routes.TourMapsBox(t.name, maps.lowStorage,
+        onLoad = { mapsBox = false; mapsEntry?.onLoad?.invoke(t) }, onCancel = { mapsBox = false })
 }
 
 /** The row's map tile (Chriss 2026-11-30: compacter cards; the picture is made at ThumbRules.TILE_DP, shown smaller). */
@@ -702,9 +713,9 @@ private val MAP_TILE_LARGE_FONT = 56.dp
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun ActivityLine(t: Tour, loop: Boolean, time: String? = null, date: String? = null) {
+private fun ActivityLine(t: Tour, loop: Boolean, time: String? = null, date: String? = null, syncTag: RouteTag? = null) {
     val a = t.activity?.let { n -> Activity.entries.firstOrNull { it.name == n } }
-    if (a == null && !loop && time == null && date == null) return
+    if (a == null && !loop && time == null && date == null && syncTag == null) return
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val small = MaterialTheme.typography.bodySmall
     // a separator ends its piece: a piece that wraps never starts with „ · “
@@ -714,16 +725,22 @@ private fun ActivityLine(t: Tour, loop: Boolean, time: String? = null, date: Str
             val text = if (a == Activity.HIKE && t.sac in 1..5) str(Res.string.activity_chip_with_level, a.chip, t.sac) else a.chip
             Icon(a.icon, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(text + (if (loop || words.isNotEmpty()) " · " else ""), style = small, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text + (if (loop || words.isNotEmpty() || syncTag != null) " · " else ""), style = small, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (loop) Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Loop, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(3.dp))
-            Text(str(Res.string.plan_round_trip) + (if (words.isNotEmpty()) " · " else ""), style = small, color = muted, maxLines = 1)
+            Text(str(Res.string.plan_round_trip) + (if (words.isNotEmpty() || syncTag != null) " · " else ""), style = small, color = muted, maxLines = 1)
         }
         words.forEachIndexed { i, w ->
-            Text(w + (if (i < words.lastIndex) " · " else ""), style = small, color = muted, maxLines = 1, softWrap = false,
+            Text(w + (if (i < words.lastIndex || syncTag != null) " · " else ""), style = small, color = muted, maxLines = 1, softWrap = false,
                 modifier = Modifier.align(Alignment.CenterVertically))
+        }
+        // from the browser (Fassung E, owner 2026-12-06): „💻 Neu“ / „💻 Geändert“ in the tag's blue at the end, never cut
+        if (syncTag != null) Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Computer, contentDescription = null, tint = OnPathColors.TagInk, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(3.dp))
+            Text(str(syncTag.text), style = small, fontWeight = FontWeight.Bold, color = OnPathColors.TagInk, maxLines = 1, softWrap = false)
         }
     }
 }

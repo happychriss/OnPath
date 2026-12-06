@@ -184,7 +184,9 @@ class MainActivity : ComponentActivity() {
                             val snap = com.onpath.app.ui.routes.rememberOverviewSnapshot(vm)
                             androidx.compose.runtime.CompositionLocalProvider(LocalRestoreRow provides RestoreRow.of(vm.restoreOffer,
                                 onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }),
-                                com.onpath.app.ui.LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen(
+                                com.onpath.app.ui.LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm),
+                                // browser tours' maps: ✓ / ⟳ / ⚠ on the tile, „Karten fehlen“ → „Karten laden“ (owner 2026-12-06)
+                                com.onpath.app.ui.routes.LocalTourMaps provides com.onpath.app.ui.routes.TourMapsEntry(vm.toursMaps) { vm.loadTourMaps(it) }) { RoutesScreen(
                                 tours = vm.routes.tours,
                                 recordingId = recNow?.tourId ?: -1L,
                                 onBack = { vm.routes.open = false },
