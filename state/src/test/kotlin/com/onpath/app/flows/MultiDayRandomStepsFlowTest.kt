@@ -338,6 +338,7 @@ class MultiDayRandomStepsFlowTest {
         override var savedName: String? = null
         override var savedId: Long = -1L
         override var savedPoints: List<GeoPoint>? = null
+        override var linkCut: Boolean = false // kept across a restart, as the app's prefs keep it (planLinkCut)
     }
     private val routePrefs = object : PlanRoutePrefs { override var activity: Activity = Activity.BIKE_TOURING; override var sac: Int = 2 }
     private val followPrefs = object : FollowPrefs { override var followIsTrack: Boolean = false }
@@ -818,7 +819,7 @@ class MultiDayRandomStepsFlowTest {
         db.close(); db = JdbcTours()
         dir = File(tmp.root, "day-$seed-${System.nanoTime()}").also { it.mkdirs() }
         opened = -1L; openedBefore = -1L; openedCut = null
-        planStore.points = emptyList(); planStore.pinned = emptySet(); planStore.savedName = null; planStore.savedId = -1L; planStore.savedPoints = null
+        planStore.points = emptyList(); planStore.pinned = emptySet(); planStore.savedName = null; planStore.savedId = -1L; planStore.savedPoints = null; planStore.linkCut = false
         routePrefs.activity = Activity.BIKE_TOURING; routePrefs.sac = 2; followPrefs.followIsTrack = false
         mdPrefs = MemoryMultiDayPrefs(); settings = AppSettings()
         noData = seed % 4 == 0L // some days start without routing data on the phone
@@ -862,8 +863,8 @@ class MultiDayRandomStepsFlowTest {
         leftTripBefore = p.multiDay.flow.following && p.multiDay.leavesTrip()
         guard("step ${done.size} ${s.op}", s.op) {
             act(s)
-            followOpened(s.op, ptsBefore)
             settle(routing = s.b % 3 != 0 || s.op == Op.ROUTE) // a third of the steps leave a route calculating
+            followOpened(s.op, ptsBefore) // after the settle: a Save / an opened day links when its work is done
         }
     }
 
