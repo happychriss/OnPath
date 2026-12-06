@@ -712,12 +712,14 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
 }
 
 /**
- * The Phone window – small (web-sync.md §14.6): the state with its dot and one sentence ([phoneState]); not paired
- * "Pair phone" (→ the pairing dialog: QR code, the steps, the check number), paired "Sync now" and "Unpair" (no
- * question – the routes stay here, A-017); "How does it work?" opens the explanation and the privacy line in place;
- * at the bottom, small: "Pair another phone"; Close. Silent for [PHONE_FRESH_MS] (yellow): one sentence and one button
- * "Pair again" (unpair + the pairing dialog in one step). Old phones' folders stay quietly (owner 2026-11-12, no lines). Follows the sync
- * live; the "… ago" text moves on every 30 s.
+ * The Phone window – small (web-sync.md §14.6): the state with its dot and one sentence ([phoneState]); paired the counter
+ * „N of 250 tours“ with a thin bar – over the limit no full bar but one fact line; not paired "Pair phone" (→ the pairing
+ * dialog: QR code, the steps, the check number), paired "Sync now"; "How does it work?" opens the explanation and the
+ * privacy line in place; small: "Pair another phone"; set apart under a thin line the small red "Unpair" (paired only) –
+ * it opens its own window [unpairDialog] (owner 2026-12-06: the disconnect in its own window); "Close" at the bottom.
+ * Silent for [PHONE_FRESH_MS] (yellow): one sentence and one button "Pair again" (unpair + the pairing dialog in one
+ * step). Old phones' folders stay quietly (owner 2026-11-12, no lines). Follows the sync live; the "… ago" text moves on
+ * every 30 s.
  */
 export function phoneDialog(sync: PlanSync, page: string) {
   const d = dialog('phone', `
@@ -725,6 +727,7 @@ export function phoneDialog(sync: PlanSync, page: string) {
     <div id="phoneState" class="phonestate">${icon('phone', 28)}<i class="pdot" aria-hidden="true"></i>
       <div><b id="phoneHead"></b><p id="phoneWhy" class="muted small"></p></div></div>
     <div id="phoneFill" class="phonefill" hidden><span class="filltext small"></span><span class="fillbar" aria-hidden="true"><i></i></span></div>
+    <p id="phoneOver" class="fillover muted small" hidden>${esc(t('web_phone_fill_over'))}</p>
     <div id="phoneStatus" class="status" role="status"></div>
     <div class="row wrap" id="phoneRow"><button id="pairPhone" class="primary" hidden>${esc(t('web_pair_phone'))}</button><button id="pairAgain" class="primary" hidden>${esc(t('web_pair_again'))}</button><button id="syncNow" hidden>${esc(t('web_plans_sync_now'))}</button></div>
     <button id="howToggle" class="textbtn quiet howtoggle" aria-expanded="false" aria-controls="howBox">${esc(t('web_phone_how_link'))}</button>
@@ -733,21 +736,14 @@ export function phoneDialog(sync: PlanSync, page: string) {
       <p class="muted small privacy">${esc(t('web_phone_privacy'))} <a href="${esc(t('web_url_privacy'))}" target="_blank" rel="noopener">${esc(t('web_phone_more'))}</a></p>
     </div>
     <div id="phoneWinMore" class="phonemore"><button id="pairOther" class="textbtn quiet" hidden>${esc(t('web_pair_other'))}</button></div>
-    <!-- Unpair away from "Sync now" (incident 2026-10-31: right beside it, one slip ended the pairing): a red text button
-         at the bottom, never the focused one; still no question (A-017 rule 3) -->
-    <div class="unpairline"><button id="unpair" class="textbtn danger" hidden>${esc(t('web_unpair'))}</button></div>
-    <!-- Unpair (owner 2026-12-04): it only stops the sync; one checkbox, off, for a shared computer -->
-    <div id="unpairBox" class="unpairbox" hidden>
-      <p>${esc(t('web_unpair_text'))}</p>
-      <label class="wipe"><input type="checkbox" id="unpairWipe"> ${esc(t('web_unpair_wipe'))}</label>
-      <p class="muted small">${esc(t('web_unpair_wipe_hint'))}</p>
-      <p id="unpairUnsent" class="status warning" hidden></p>
-      <div class="row end"><button id="unpairCancel">${esc(t('common_cancel'))}</button><button id="unpairGo" class="danger">${esc(t('web_unpair_go'))}</button></div>
-    </div>
-    <div class="row end"><button id="closePhone">${esc(t('common_close'))}</button></div>`);
+    <!-- Unpair away from "Sync now" (incident 2026-10-31: right beside it, one slip ended the pairing): a small red text
+         button under a thin line, never the focused one; it opens its own window (owner 2026-12-06) -->
+    <div class="unpairline" id="unpairLine" hidden><button id="unpair" class="textbtn danger" aria-haspopup="dialog">${esc(t('web_unpair'))}</button></div>
+    <div class="row end closerow"><button id="closePhone">${esc(t('common_close'))}</button></div>`);
   const $ = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;
   // the answer to a click on "Sync now" (field 2026-11-12: it showed nothing): kept until the next click or a sync message
   let note = '';
+  let unpairWin: HTMLDialogElement | null = null;
   const render = () => {
     const s = sync.status, st = phoneState(s);
     $('phoneState').dataset.kind = st.kind;
@@ -759,25 +755,31 @@ export function phoneDialog(sync: PlanSync, page: string) {
     $('phoneStatus').classList.toggle('error', s.kind === 'error' && !!s.message);
     $('phoneStatus').classList.toggle('warning', s.kind === 'warning' && !!s.message);
     $('phoneStatus').classList.toggle('muted', !s.message || s.kind === 'info');
-    // 250 tours per phone (SyncLimits, owner 2026-11-07): „N von 250 Touren“, a thin bar, amber from 200
+    // 250 tours per phone (SyncLimits, owner 2026-11-07): „N von 250 Touren“, a thin bar, amber from 200; over the limit
+    // the amber counter and one fact line instead of a full bar (owner 2026-12-06)
     $('phoneFill').hidden = !s.paired;
+    const over = s.paired && s.tours >= s.maxTours;
+    $('phoneOver').hidden = !over;
     if (s.paired) {
       const fill = $('phoneFill');
-      fill.querySelector('.filltext')!.textContent = t('web_phone_fill', s.tours, s.maxTours);
+      // over the limit one amber line in the owner's words (2026-12-06 10:39) instead of „N von 250 Touren“
+      fill.querySelector('.filltext')!.textContent = over ? t('web_phone_fill_cap', s.maxTours, s.tours) : t('web_phone_fill', s.tours, s.maxTours);
       fill.querySelector<HTMLElement>('.fillbar i')!.style.width = `${Math.min(100, (100 * s.tours) / s.maxTours)}%`;
-      fill.dataset.kind = s.tours >= s.maxTours ? 'full' : s.tours >= s.warnTours ? 'warn' : 'ok';
+      fill.querySelector<HTMLElement>('.fillbar')!.hidden = over;
+      fill.dataset.kind = over ? 'full' : s.tours >= s.warnTours ? 'warn' : 'ok';
       fill.title = s.use ? t('web_phone_fill_use', s.use.items, s.use.maxItems) : '';
     }
     $('syncNow').hidden = !s.paired || away;
     $('pairAgain').hidden = !away;
-    $('unpair').hidden = !s.paired;
+    $('unpairLine').hidden = !s.paired;
     $('pairPhone').hidden = s.paired;
     $('pairOther').hidden = !s.paired || away;
     $('phoneWinMore').hidden = !s.paired || away;
+    if (!s.paired) unpairWin?.close(); // unpaired elsewhere (the phone, another tab): nothing left to disconnect
   };
   const off = sync.onChange(() => { if (d.open) render(); });
   const tick = window.setInterval(render, 30_000);
-  d.addEventListener('close', () => { off(); clearInterval(tick); });
+  d.addEventListener('close', () => { off(); clearInterval(tick); unpairWin?.close(); });
   $('howToggle').onclick = () => {
     const open = $('howBox').hidden;
     $('howBox').hidden = !open;
@@ -796,28 +798,59 @@ export function phoneDialog(sync: PlanSync, page: string) {
     note = syncNowNote(sync.status);
     if (d.open) render();
   };
-  // Unpair (owner 2026-12-04, replaces A-017 point 8): a small box – the sync stops, everything stays on both sides; the
-  // checkbox (off) deletes this browser's lists too; with tours not on the phone yet it says how many, a second tap goes
+  $('unpair').onclick = () => {
+    if (unpairWin) return;
+    unpairWin = unpairDialog(sync, d, () => {
+      unpairWin = null;
+      if (!d.open) return;
+      render();
+      // after a disconnect the first button of the unpaired window (Pair phone), as before; after Cancel back on "Unpair"
+      (sync.status.paired ? $('unpair') : d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])'))?.focus();
+    });
+  };
+  $('closePhone').onclick = () => d.close();
+  render();
+  d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])')?.focus();
+  if (sync.status.paired) sync.syncNow(); // the phone's time fresh from the host
+}
+
+/**
+ * „Disconnect phone“ – its own window over the Phone window (owner 2026-12-04 / 2026-12-06, replaces A-017 point 8): the
+ * sync stops, everything stays on both sides; the checkbox (off) deletes this browser's lists too; with tours not on the
+ * phone yet it says how many, a second tap goes. "Cancel" (and Esc) goes back to the Phone window, the checkbox off; the
+ * Phone window waits behind, hidden, and shows the unpaired state after a disconnect. [done] runs once it closes.
+ */
+function unpairDialog(sync: PlanSync, phone: HTMLDialogElement, done: () => void): HTMLDialogElement {
+  const u = document.createElement('dialog');
+  u.className = 'share unpair';
+  u.id = 'unpairDialog';
+  u.setAttribute('aria-labelledby', 'unpairTitle');
+  u.innerHTML = `
+    <h2 id="unpairTitle">${esc(t('web_unpair_title'))}</h2>
+    <p class="utext">${esc(t('web_unpair_text'))}</p>
+    <div class="wipegrid"><input type="checkbox" id="unpairWipe"><label for="unpairWipe">${esc(t('web_unpair_wipe'))}</label>
+      <p class="muted small">${esc(t('web_unpair_wipe_hint'))}</p></div>
+    <p id="unpairUnsent" class="status warning" hidden></p>
+    <div class="row end"><button id="unpairCancel">${esc(t('common_cancel'))}</button><button id="unpairGo" class="danger">${esc(t('web_unpair_go'))}</button></div>`;
+  const $ = <T extends HTMLElement>(id: string) => u.querySelector<T>('#' + id)!;
+  document.body.append(u);
+  phone.classList.add('behind');
+  u.addEventListener('close', () => { u.remove(); phone.classList.remove('behind'); done(); });
   let armed = false;
-  const box = () => { $('unpairBox').hidden = true; $<HTMLInputElement>('unpairWipe').checked = false; $('unpairUnsent').hidden = true; armed = false; };
-  $('unpair').onclick = () => { box(); $('unpairBox').hidden = false; $('unpairGo').focus(); };
-  $('unpairCancel').onclick = () => { box(); $('unpair').focus(); };
   $<HTMLInputElement>('unpairWipe').onchange = () => { armed = false; $('unpairUnsent').hidden = true; };
+  $('unpairCancel').onclick = () => u.close(); // Esc closes it the same way (the dialog's own cancel)
   $('unpairGo').onclick = async () => {
     const wipe = $<HTMLInputElement>('unpairWipe').checked;
     if (wipe && !armed) {
       const n = await sync.unsent(sync.open);
       if (n > 0) { armed = true; $('unpairUnsent').textContent = tp('web_unpair_unsent', n, n); $('unpairUnsent').hidden = false; return; }
     }
-    box();
     await sync.unpair(wipe);
-    render();
-    d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])')?.focus();
+    u.close();
   };
-  $('closePhone').onclick = () => d.close();
-  render();
-  d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])')?.focus();
-  if (sync.status.paired) sync.syncNow(); // the phone's time fresh from the host
+  u.showModal();
+  $('unpairCancel').focus(); // never the red one first (incident 2026-10-31)
+  return u;
 }
 
 /**

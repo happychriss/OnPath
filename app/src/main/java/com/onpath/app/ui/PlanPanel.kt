@@ -46,7 +46,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Search
@@ -606,7 +605,7 @@ object PlanFoot {
 
 /**
  * ERROR line: the route does not do what was asked – a plan point it does not reach ("② erst ab T2 erreichbar") or a
- * leg the router could not do ("Point 1 → 2: no path found"). Red ✕ + bold red text, in the summary (visible in the
+ * leg the router could not do ("Point 1 → 2: no path found"). Red ⚠ + bold red text, in the summary (visible in the
  * small step), no OK and never self-dismissing – it goes when the plan changes. With [onShow] the whole line is the
  * tap target with a › like the amber line (owner 2026-11-07): the map shows the section.
  */
@@ -624,7 +623,8 @@ private fun ErrorLine(text: String, onShow: (() -> Unit)? = null, retry: (() -> 
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 4.dp).clip(MaterialTheme.shapes.small)
         .then(if (onShow != null) Modifier.clickable(role = Role.Button, onClickLabel = str(Res.string.common_show)) { onShow() } else Modifier)
         .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.Cancel, null, tint = red, modifier = Modifier.size(18.dp))
+        // the warning triangle in red (Chriss 2026-12-06: the ✕ „sieht immer aus wie etwas, das sich zumachen kann“) – the planner's red ⚠
+        Icon(Icons.Outlined.Warning, null, tint = red, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
             color = red, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

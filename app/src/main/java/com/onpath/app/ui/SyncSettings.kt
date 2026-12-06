@@ -1,5 +1,6 @@
 package com.onpath.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,10 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LinkOff
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Pin
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -274,60 +279,55 @@ fun SyncSection(ui: SyncUi, cb: SyncCallbacks, now: Long = System.currentTimeMil
         val start = System.currentTimeMillis()
         while (true) { delay(AGO_TICK_MS); value = now + (System.currentTimeMillis() - start) }
     }
-    Section(SettingsPage.SYNC.title) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            when {
-                ui.askCheck != null -> {
-                    // a scanned pairing code: the check digits, then Pair / Cancel (nothing is stored before Pair)
-                    Text(str(Res.string.sync_ask_title), style = MaterialTheme.typography.titleMedium)
-                    Text(str(Res.string.sync_ask_check, ui.askCheck), style = MaterialTheme.typography.bodyLarge)
-                    if (ui.joining) {
-                        // another browser is being sent into this phone's mailbox (A-017): one write, then "Paired – …"
-                        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                            CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Section(SettingsPage.SYNC.title) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    ui.askCheck != null -> {
+                        // a scanned pairing code: the check digits, then Pair / Cancel (nothing is stored before Pair)
+                        Text(str(Res.string.sync_ask_title), style = MaterialTheme.typography.titleMedium)
+                        Text(str(Res.string.sync_ask_check, ui.askCheck), style = MaterialTheme.typography.bodyLarge)
+                        if (ui.joining) {
+                            // another browser is being sent into this phone's mailbox (A-017): one write, then "Paired – …"
+                            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                            }
+                        } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = cb.onPair, Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.sync_pair)) }
+                            TextButton(onClick = cb.onCancelPair, Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) }
                         }
-                    } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = cb.onPair, Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.sync_pair)) }
-                        TextButton(onClick = cb.onCancelPair, Modifier.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) }
                     }
-                }
-                !ui.paired -> {
-                    // owner 2026-11-28 11:14: Kamera öffnen first (filled – it is harmless), then one short instruction,
-                    // the browser fallback and one quiet line – no long paragraphs
-                    Button(onClick = cb.onOpenCamera, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.sync_open_camera)) }
-                    Text(str(Res.string.sync_window_steps), style = MaterialTheme.typography.bodyMedium)
-                    Text(str(Res.string.sync_window_fallback), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(str(Res.string.sync_window_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                ui.unpairedInBrowser -> {
-                    // the browser unpaired itself (owner 2026-10-31): a grey line, pair again (a scanned code joins this
-                    // phone's mailbox, A-017), and the normal Unpair – no "Last synced" (no browser at the other end)
-                    SyncStatusLine(str(Res.string.sync_menu_unpaired_browser) to NoticeKind.INFO)
-                    Button(onClick = cb.onOpenCamera, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.sync_open_camera)) }
-                    Text(str(Res.string.sync_window_steps), style = MaterialTheme.typography.bodyMedium)
-                    ui.problem?.takeIf { it != SyncProblem.Offline }?.let { p -> SyncStatusLine(syncProblemText(p)) }
-                    UnpairButton { askUnpair = true }
-                }
-                else -> {
-                    // the status block (owner 2026-11-07): with whom, since when, last pass, the planner – then Trennen
-                    Text(peerLine(ui), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                    SyncStatusText.since(ui.sinceMs, shownNow)?.let {
-                        Text(SyncStatusText.sinceText(it), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    !ui.paired -> PairSteps(cb.onOpenCamera)
+                    ui.unpairedInBrowser -> {
+                        // the browser unpaired itself (owner 2026-10-31): a grey line, pair again (a scanned code joins this
+                        // phone's mailbox, A-017), and the normal Unpair – no "Last synced" (no browser at the other end)
+                        SyncStatusLine(str(Res.string.sync_menu_unpaired_browser) to NoticeKind.INFO)
+                        PairSteps(cb.onOpenCamera)
+                        ui.problem?.takeIf { it != SyncProblem.Offline }?.let { p -> SyncStatusLine(syncProblemText(p)) }
+                        UnpairButton { askUnpair = true }
                     }
-                    // ANZEIGE lines while the state holds (field bug 2026-10-31): the browser not seen yet; a tour defers the routes
-                    if (ui.waiting) SyncStatusLine(str(Res.string.sync_waiting_browser) to NoticeKind.INFO)
-                    if (ui.afterTour) SyncStatusLine(str(Res.string.sync_during_tour) to NoticeKind.INFO)
-                    ui.problem?.let { p -> SyncStatusLine(syncProblemText(p)) }
+                    else -> {
+                        // the status block (owner 2026-11-07): with whom, since when, last pass, the planner – then Trennen
+                        Text(peerLine(ui), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                        SyncStatusText.since(ui.sinceMs, shownNow)?.let {
+                            Text(SyncStatusText.sinceText(it), style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        // ANZEIGE lines while the state holds (field bug 2026-10-31): the browser not seen yet; a tour defers the routes
+                        if (ui.waiting) SyncStatusLine(str(Res.string.sync_waiting_browser) to NoticeKind.INFO)
+                        if (ui.afterTour) SyncStatusLine(str(Res.string.sync_during_tour) to NoticeKind.INFO)
+                        ui.problem?.let { p -> SyncStatusLine(syncProblemText(p)) }
+                    }
                 }
             }
+            if (ui.askCheck == null && ui.paired && !ui.unpairedInBrowser) {
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                SyncInfoRow(str(Res.string.sync_last_label), SyncStatusText.last(ui.lastOkMs, shownNow))
+                SyncInfoRow(str(Res.string.sync_planner_label), SyncStatusText.plannerHost)
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { UnpairButton { askUnpair = true } }
+            }
         }
-        if (ui.askCheck == null && ui.paired && !ui.unpairedInBrowser) {
-            HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            SyncInfoRow(str(Res.string.sync_last_label), SyncStatusText.last(ui.lastOkMs, shownNow))
-            SyncInfoRow(str(Res.string.sync_planner_label), SyncStatusText.plannerHost)
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) { UnpairButton { askUnpair = true } }
-        }
+        if (ui.askCheck == null && !ui.paired) PairInfoBox()
     }
     if (askUnpair) AlertDialog(
         onDismissRequest = { askUnpair = false },
@@ -339,6 +339,64 @@ fun SyncSection(ui: SyncUi, cb: SyncCallbacks, now: Long = System.currentTimeMil
 }
 
 private const val AGO_TICK_MS = 20_000L
+
+/**
+ * Not paired (and unpaired in the browser): three numbered steps (owner 2026-12-06 13:12, „Kurz, Knopfname berichtigt“,
+ * picture verbinden-vorschlag-3) – the planner's address large, its header button by name, Kamera öffnen under step 3.
+ */
+@Composable
+private fun PairSteps(onOpenCamera: () -> Unit) {
+    Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        PairStep(1, str(Res.string.sync_step_open)) {
+            // the address as people type it: PlanLinks.HOST via SyncStatusText.plannerHost (the one place)
+            Text(SyncStatusText.plannerHost, style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold, color = OnPathColors.Ink)
+        }
+        // the planner's button, by the same words as the planner (web_to_phone; PairWindowTextTest keeps them equal)
+        PairStep(2, str(Res.string.sync_step_planner, str(Res.string.sync_planner_to_phone)))
+        PairStep(3, str(Res.string.sync_step_scan)) {
+            Button(onClick = onOpenCamera, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(str(Res.string.sync_open_camera)) }
+        }
+    }
+}
+
+/** One step: a filled green circle with the number, the text beside it, [below] under the text. */
+@Composable
+private fun PairStep(n: Int, text: String, below: @Composable () -> Unit = {}) {
+    val number = MaterialTheme.typography.titleSmall
+    // 28 dp, larger with the font (2× = 44 dp) so the number is never cut
+    val circle = maxOf(28.dp, with(androidx.compose.ui.platform.LocalDensity.current) { number.lineHeight.toDp() } + 4.dp)
+    Row(verticalAlignment = Alignment.Top) {
+        Box(Modifier.size(circle).background(OnPathColors.Green, CircleShape), contentAlignment = Alignment.Center) {
+            Text("$n", style = number, color = OnPathColors.CardPaper)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f).padding(top = 3.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text, style = MaterialTheme.typography.bodyLarge)
+            below()
+        }
+    }
+}
+
+/** „Deine Daten gehören dir“ under the steps: quieter (the sage ground), a shield + heading, two points. */
+@Composable
+private fun PairInfoBox() {
+    Column(Modifier.fillMaxWidth().background(OnPathColors.PaperDim, OnPathShapes.Card).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Shield, null, tint = OnPathColors.Green, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(str(Res.string.sync_info_title), style = MaterialTheme.typography.titleSmall, color = OnPathColors.Green)
+        }
+        for ((icon, line) in listOf(Icons.Outlined.Pin to Res.string.sync_info_check, Icons.Outlined.Lock to Res.string.sync_info_encrypted)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 1.dp).size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(str(line), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
 
 /** A value row like the settings pages' (title left, the value in Walnuss right) – information only, no tap. */
 @Composable

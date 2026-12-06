@@ -130,6 +130,11 @@
         <item quantity="other">%1$d Touren sind noch nicht auf dem Handy und gingen verloren. Zum Löschen noch einmal tippen.</item>
     </plurals>
     <string name="web_unpair_go">Trennen</string>
+    <!-- the Disconnect window's title: DE owner 2026-12-06 13:10; EN a proposal -->
+    <string name="web_unpair_title">Handy trennen</string>
+    <!-- over the limit, the amber line, one line (owner 2026-12-06 13:10, the shared list); EN a proposal -->
+    <string name="web_phone_fill_cap">OnPath verwaltet bis zu %1$d Touren, du hast %2$d.</string>
+    <string name="web_phone_fill_over">Neue Touren erst nach dem Löschen. Ändern und Abgleich gehen weiter.</string>
     <string name="web_sync_unpaired_wiped">Getrennt. Deine geplanten Touren bleiben auf %1$s, in diesem Browser ist nichts mehr.</string>
     <string name="web_sync_the_phone">dem Handy</string>
     <!-- pairing refused: browser + phone together above 250 (owner 2026-12-06 09:40 / 09:47); the number only when certain -->
