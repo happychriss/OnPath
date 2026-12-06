@@ -204,6 +204,16 @@ class MultiDayRandomStepsFlowTest {
      */
     @Test fun aDaysGoalMovedThenEditedKeepsTheTripsNightThere() = day(150L, Step(Op.OPEN_DAY, 983, 654), Step(Op.ENDS, 181, 109), Step(Op.EDIT, 334, 808), Step(Op.EDIT, 35, 352), Step(Op.SAVE, 183, 799))
 
+    /**
+     * Seed 271 of the long run 2026-12-06, cut to 8 steps (green, the check made exact – captain 2026-12-06): a browser trip with the
+     * planner's numbers; day 2's start moved ~100 m and saved over the trip (days 1 and 2 lose the planner's numbers – they are
+     * no longer for their points); day 3 edited and saved, the trip is routed whole on the phone: day 1 gets numbers – those of
+     * exactly its points (19,866 m = the router's answer for its stops), which the check now allows.
+     */
+    @Test fun aDayWithoutNumbersGetsOnlyItsOwnPointsNumbersAfterASaveOverAnotherDay() =
+        day(271L, Step(Op.ARRIVE, 700, 687), Step(Op.ARRIVE, 905, 900), Step(Op.OPEN_DAY, 890, 406), Step(Op.ENDS, 692, 3), Step(Op.SAVE, 458, 261),
+            Step(Op.OPEN_DAY, 851, 470), Step(Op.EDIT, 734, 529), Step(Op.SAVE, 697, 611))
+
     /** The long run, off in the gate (see the class comment). */
     @Test fun manySeededDaysWithMultiDayTrips() {
         assumeTrue("the long run: ONPATH_RANDOM_LONG=true", System.getenv("ONPATH_RANDOM_LONG") == "true")
@@ -933,6 +943,23 @@ class MultiDayRandomStepsFlowTest {
 
     private fun line(id: Long) = db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) }
 
+    /** [t]'s days as their points: split at its nights, a planner's open end put in (a point of both days beside it). */
+    private fun dayPoints(t: Tour): List<List<GeoPoint>> {
+        val d = t.days ?: return emptyList()
+        val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
+        val out = ArrayList<List<GeoPoint>>()
+        var cur = mutableListOf(pts.first())
+        for (i in 1 until pts.size) {
+            for (e in d.openEnds.orEmpty().filter { it.after == i - 1 }) {
+                val q = GeoPoint(e.lat, e.lon); cur += q; out += cur; cur = mutableListOf(q)
+            }
+            cur += pts[i]
+            if (i < pts.lastIndex && d.nights.containsKey(i)) { out += cur; cur = mutableListOf(pts[i]) }
+        }
+        out += cur
+        return out
+    }
+
     private fun geplant(): Map<Long, String> = db.listTours().filter { it.kind == TourKind.PLANNED && !it.draft }.associate { t ->
         t.id to "${t.name} ${t.activity}/T${t.sac} ${t.waypoints.joinToString(",") { "%.5f/%.5f".format(it.lat, it.lon) }} " +
             "${t.distanceM.toInt()} m ↑${t.ascentM.toInt()} days=${t.days?.days} pending=${t.days?.routePending} line=${line(t.id).size}"
@@ -1040,7 +1067,12 @@ class MultiDayRandomStepsFlowTest {
                     op == Op.SAVE && dayBefore?.first == id && rowsBefore[id]?.days?.routePending != true -> dayBefore!!.second.let { setOf(it - 1, it, it + 1) }
                     else -> nums.indices.map { it + 1 }.toSet()
                 }
-                for (k in nums.indices) if ((k + 1) !in mayChange && !(before[k] == null && nums[k] == null || before[k] != null && nums[k] != null && close(before[k]!!, nums[k]!!)))
+                // a day without numbers may get some only when they were worked out for exactly its points (captain 2026-12-06,
+                // seed 271: after a Save over day 3 the whole trip was routed on the phone and day 1 got its own numbers)
+                val own = dayPoints(t)
+                fun ownNumbers(k: Int) = before[k] == null && nums[k] != null && own.size == nums.size && close(truth(own[k]).distanceM, nums[k]!!)
+                for (k in nums.indices) if ((k + 1) !in mayChange && !ownNumbers(k) &&
+                    !(before[k] == null && nums[k] == null || before[k] != null && nums[k] != null && close(before[k]!!, nums[k]!!)))
                     fail("$where: day ${k + 1} of trip $id showed ${before[k]?.toInt()} m in the day sheet, now ${nums[k]?.toInt()} m " +
                         "(trip written this step: ${id in changedNow}; the followed day: $dayBefore) – days before ${before.map { it?.toInt() }}, now ${nums.map { it?.toInt() }}")
             }
