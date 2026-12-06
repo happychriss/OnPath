@@ -1376,6 +1376,30 @@ class ScreenshotTest {
         OnPathTheme { RoutesScreen(listOf(oneDraft.copy(uuid = "u-100")) + favList, {}, {}, {}, {}, {}, recentId = 100L, thumbs = picSource) }
     }
 
+    /** A plan from the browser that the phone has not routed yet: its points as its line, 0 m stored (numbers unknown). */
+    private val notRouted = Tour(17, TourKind.PLANNED, "Waalweg vom Browser", 1_795_000_000_000, "HIKE", 1, 0.0, 0.0, 0.0, 0.0, "done",
+        viaPts, uuid = "u-17")
+    private val straightLegs = listOf(com.onpath.app.routing.GeoPoint(46.665, 11.145), com.onpath.app.routing.GeoPoint(46.680, 11.170),
+        com.onpath.app.routing.GeoPoint(46.668, 11.190), com.onpath.app.routing.GeoPoint(46.690, 11.205))
+
+    /**
+     * Owner 2026-12-06 (route-not-ready rule 2): a plan from the browser not routed on the phone yet – its preview line dotted
+     * (straight legs between its points) and no numbers in its row; under it Ifinger Steig, routed, without a map picture
+     * yet – its line solid, its numbers shown.
+     */
+    @Test fun routesNotRoutedYet() = paparazzi.snapshot {
+        val routed = sortList[1].copy(uuid = "u-12")
+        previewLines(listOf(routed))
+        RouteLineCache.put(notRouted, listOf(straightLegs))
+        OnPathTheme { RoutesScreen(listOf(notRouted, routed), {}, {}, {}, {}, {}, thumbs = picSource) }
+    }
+
+    /** The same plan's overview (owner 2026-12-06): the line dotted, no numbers under the name. */
+    @Test fun routesOverviewNotRoutedYet() = paparazzi.snapshot {
+        OnPathTheme { RouteOverview(notRouted, listOf(straightLegs), touring = false, snapshot = null, onPrimary = {},
+            onCancel = {}, onGo = {}) }
+    }
+
     /**
      * The activity filter (owner 2026-11-13): the L1 list with mixed activities (+ a gravel route; Gemacht: recorded tours
      * of three activities); [act] = the chip's choice (null = "Alle"). The chip's menu itself is a cell of
