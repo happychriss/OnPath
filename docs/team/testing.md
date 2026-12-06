@@ -31,8 +31,8 @@ New tests are written as flows. A field bug in a core feature first gets a test 
 - **Everything runs once before something leaves:** before a pre-release, before a planner deploy, before a release – a
   full run on the head of `main`.
 - **Nobody repeats what CI runs.** No local repetition of a CI smoke before a deploy.
-- **The four map smokes** (search, kept, poipin, routes) do not run in CI yet: before every planner deploy they run on
-  the laptop. Never dropped for speed. (To do: bring them into the one run.)
+- **Three map smokes** (search, kept, poipin) do not run in CI yet: before every planner deploy they run on the laptop.
+  Never dropped for speed. `routes` runs in CI since 2026-12-06 (group lang). (To do: bring the three into the one run.)
 - **A red run is looked at, never just started again.** One exception: the red test is in the list of known flaky tests
   and no branch of the train touched it → exactly that job runs once more. Red again = a real bug; the train stops.
   Every such case is counted in the flaky item.
