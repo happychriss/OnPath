@@ -128,8 +128,12 @@ class MapAreaNetworkLostFlowTest {
         // of its length (HttpDownload.Incomplete: "stopped at 50 %") – both UNREACHABLE, both plain (red on GitHub
         // 2026-11-25 with the second while the first came locally)
         waitFor("told") { mc.state(area) is CellState.Offline }
-        // the stop is said at once, exactly once, with its cause – in the problem log, written before anything can follow it
-        val stop = com.onpath.app.debug.Problems.snapshot().filter { it.area == "cells" && it.message == "Map cell ${area.id} download stopped (UNREACHABLE)" }
+        // the stop is said at once, exactly once, with its cause – in the problem log. MapCells sets the state first and writes
+        // the log line right after it (MapCells.download, ApiException), so the line is waited for, not read in that gap
+        // (red on GitHub on ee5142d14 – a busy runner read the log between the two)
+        fun stops() = com.onpath.app.debug.Problems.snapshot().filter { it.area == "cells" && it.message == "Map cell ${area.id} download stopped (UNREACHABLE)" }
+        waitFor("the stop in the problem log") { stops().isNotEmpty() }
+        val stop = stops()
         assertEquals(stop.toString(), 1, stop.size)
         assertEquals(stop.toString(), 1, stop.single().count)
         assertTrue(stop.toString(), listOf("Connection to the map server broke – trying again.", "Map download stopped at 50 % – continues when connected.")
