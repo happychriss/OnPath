@@ -55,8 +55,8 @@ import kotlinx.coroutines.delay
  */
 data class BrowserRowUi(val kind: Kind, val title: String, val line: String?, val sync: Sync = Sync.NONE) {
     enum class Kind { OFFER, CONNECTED, PROBLEM }
-    /** The ⟳: none (not paired), on, or grey (offline / the server's quiet – a tap could not reach it). */
-    enum class Sync { NONE, ON, OFF }
+    /** The ⟳: none (not paired), on, or grey – offline (TalkBack says sync_offline, captain 2026-12-06) or the server's quiet; a tap could not reach it. */
+    enum class Sync { NONE, ON, OFFLINE, QUIET }
 
     companion object {
         fun shows(tab: RoutesTab) = tab == RoutesTab.PLANNED
@@ -65,7 +65,8 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?, va
         fun of(s: SyncState, now: Long, arriving: Boolean = false, quiet: Boolean = false): BrowserRowUi {
             val sync = when {
                 !s.paired -> Sync.NONE
-                s.problem == SyncProblem.Offline || quiet -> Sync.OFF
+                s.problem == SyncProblem.Offline -> Sync.OFFLINE
+                quiet -> Sync.QUIET
                 else -> Sync.ON
             }
             SyncTrouble.attention(s)?.let { return BrowserRowUi(Kind.PROBLEM, Txt.s(Res.string.sync_menu_paired), SyncTrouble.reason(it), sync) }
@@ -177,7 +178,7 @@ private fun State(ui: BrowserRowUi, onOpen: () -> Unit, onSync: () -> Unit, modi
         if (turning) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Spinner(20, still) }
         // greyed 38 % when a tap could not reach the server (ui-style: buttons that cannot be used)
         else IconButton(onClick = onSync, enabled = ui.sync == BrowserRowUi.Sync.ON, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Outlined.Sync, str(Res.string.sync_now), modifier = Modifier.size(22.dp),
+            Icon(Icons.Outlined.Sync, str(if (ui.sync == BrowserRowUi.Sync.OFFLINE) Res.string.sync_offline else Res.string.sync_now), modifier = Modifier.size(22.dp),
                 tint = if (ui.sync == BrowserRowUi.Sync.ON) colour else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
         }
         arrow()

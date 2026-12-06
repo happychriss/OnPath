@@ -75,10 +75,10 @@ class BrowserRowUiTest {
         assertEquals("ended in the browser: no ⟳", BrowserRowUi.Sync.NONE, BrowserRowUi.of(SyncState(ended = true), now).sync)
         assertEquals(BrowserRowUi.Sync.ON, BrowserRowUi.of(ok, now).sync)
         val offline = BrowserRowUi.of(ok.copy(problem = SyncProblem.Offline), now)
-        assertEquals(BrowserRowUi.Sync.OFF, offline.sync)
+        assertEquals(BrowserRowUi.Sync.OFFLINE, offline.sync)
         assertEquals("offline: the text stays", "abgeglichen vor 3 min", offline.line)
         val quiet = BrowserRowUi.of(ok, now, quiet = true)
-        assertEquals(BrowserRowUi.Sync.OFF, quiet.sync)
+        assertEquals(BrowserRowUi.Sync.QUIET, quiet.sync)
         assertEquals("abgeglichen vor 3 min", quiet.line)
         val tour = BrowserRowUi.of(ok.copy(afterTour = true), now)
         assertEquals("during a tour: on", BrowserRowUi.Sync.ON, tour.sync)
@@ -92,7 +92,7 @@ class BrowserRowUiTest {
         assertEquals("1 Änderung noch nicht im Browser", BrowserRowUi.of(ok.copy(unsent = 1), now).line)
         assertEquals("3 Änderungen noch nicht im Browser", BrowserRowUi.of(ok.copy(unsent = 3), now).line)
         assertEquals("offline with changes: counted, ⟳ grey", BrowserRowUi(BrowserRowUi.Kind.CONNECTED, "Browser verbunden",
-            "2 Änderungen noch nicht im Browser", BrowserRowUi.Sync.OFF), BrowserRowUi.of(ok.copy(unsent = 2, problem = SyncProblem.Offline), now))
+            "2 Änderungen noch nicht im Browser", BrowserRowUi.Sync.OFFLINE), BrowserRowUi.of(ok.copy(unsent = 2, problem = SyncProblem.Offline), now))
         assertEquals("abgeglichen vor 3 min", BrowserRowUi.of(ok.copy(unsent = 0), now).line)
         assertEquals("during a tour the tour's line stays", "Geplante Touren gleichen sich nach der Tour ab",
             BrowserRowUi.of(ok.copy(unsent = 2, afterTour = true), now).line)
