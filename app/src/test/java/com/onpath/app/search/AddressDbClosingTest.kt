@@ -15,8 +15,7 @@ import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Monkey run 2026-12-05: "SQLiteConnection … was leaked" for onpath/addresses/10-*.sqlite. Every address db that is
- * opened must be closed: a file that opens but cannot be read, a replaced index, and the session's end.
+ * An address db that is opened but not closed leaks its SQLiteConnection. Every one opened must be closed: a file that opens but cannot be read, a replaced index, and the session's end.
  */
 class AddressDbClosingTest {
     @get:Rule val tmp = TemporaryFolder()

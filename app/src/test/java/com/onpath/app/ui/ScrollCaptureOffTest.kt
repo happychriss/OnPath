@@ -10,8 +10,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 /**
- * Monkey run 2026-12-05: a system long screenshot ("Capture more") crashed Compose's scroll capture
- * (`LayoutNode should be attached to an owner`) while a menu closed. The app window opts out of scroll capture.
+ * The app window opts out of the system scroll capture ("long screenshot"): Compose's capture throws
+ * `LayoutNode should be attached to an owner` when a menu closes while it draws.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)

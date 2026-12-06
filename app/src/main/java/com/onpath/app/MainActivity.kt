@@ -118,6 +118,7 @@ class MainActivity : ComponentActivity() {
         ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.onpath.app.ui.ScrollCaptureOff.apply(window.decorView) // no system long screenshot: Compose's scroll capture crashes when a layout node detaches during capture
         // the app is light: dark status/nav bar icons also when the phone is in dark mode
         enableEdgeToEdge(
             androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
