@@ -10,6 +10,8 @@
     <string name="search_no_match">No match in the offline map – try online results or Google Maps.</string>
     <string name="search_online_attribution">Online results © OpenStreetMap</string>
     <string name="search_searching_online">Searching online…</string>
+    <!-- both searches done (map + online), nothing (owner 2026-12-06 10:20; app and planner the same words) -->
+    <string name="search_nothing_anywhere">Nothing found – not on the map, not online.</string>
     <string name="search_google_maps">Google Maps</string>
     <string name="search_preparing">Preparing offline search…</string>
     <string name="search_near_route">near your route</string>

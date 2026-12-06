@@ -153,14 +153,15 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     b.onclick = (e) => { e.stopPropagation(); category = category === b.dataset.cat ? '' : b.dataset.cat!; showChip(); run(); q.focus(); };
   });
 
-  const render = (hits: Hit[], note: string) => {
+  /** [nothing]: the end words when the list stays empty (default: nothing in the map areas in view). */
+  const render = (hits: Hit[], note: string, nothing?: string) => {
     results.hidden = false; results.removeAttribute('aria-busy');
     results.innerHTML = chipRow() + (hits.length ? hits.map((h, i) => `
       <button class="hit" data-i="${i}" data-kind="${esc(h.kind)}">
         <span class="glyph" style="background:${h.color}">${esc(h.glyph)}</span>
         <span class="txt"><b>${esc(h.title)}</b><span class="muted">${esc(h.subtitle)}</span>
         ${h.address ? `<span class="muted small">${esc(h.address)}</span>` : ''}</span>
-      </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : t('web_search_nothing'))}</div>`) +
+      </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('web_search_nothing'))}</div>`) +
       (note ? `<div class="muted small pad">${esc(note)}</div>` : '');
     results.querySelectorAll<HTMLButtonElement>('.hit').forEach((b) => { b.onclick = () => pickRow(hits[Number(b.dataset.i)]); });
     wireChips();
@@ -261,7 +262,9 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       if (my !== gen) return;
       spin(false);
       const list = mixed ?? offline;
-      render(list, list.some((h) => h.online) ? t('web_search_online_credit') : mixed ? '' : t('web_search_unavailable'));
+      // the end (owner 2026-12-06 10:20, captain): online answered and nothing anywhere – one sentence for both; online failed
+      // or ran into the 6 s – no words about it: the map's hits stay, or the map's own „nothing found“ (online unknown)
+      render(list, list.some((h) => h.online) ? t('web_search_online_credit') : '', mixed ? t('search_nothing_anywhere') : undefined);
     }, DEBOUNCE_MS);
   };
 

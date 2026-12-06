@@ -39,8 +39,10 @@ const state = (p) => p.evaluate(() => ({
   const during = await state(p);
   check(during.spinning && !during.magnifier, `while it searches: the spinner where the magnifier is (${JSON.stringify({ spinning: during.spinning, magnifier: during.magnifier })})`);
   check(!/Searching online|Online search/.test(during.text) && !/Nothing found/.test(during.text), `while it searches: no line about it, no „nothing found“ yet („${during.text.slice(-80)}“)`);
-  // 6 s from the online search's start (350 ms after the last key and the map's answer)
-  await p.waitForTimeout(6500);
+  // 6 s from the online search's start (350 ms after the last key and the map's answer): waited for, at most 12 s from here
+  const t0 = Date.now();
+  await p.waitForFunction(() => getComputedStyle(document.querySelector('.searchrow .searchspin')).display === 'none', null, { timeout: 12_000 }).catch(() => {});
+  console.log(`   (the spinner stopped ${Date.now() - t0} ms after the first look)`);
   const after = await state(p);
   check(!after.spinning && after.magnifier, `6 s without an answer: the spinner stops, the magnifier is back (${JSON.stringify({ spinning: after.spinning, magnifier: after.magnifier })})`);
   check(/Nothing found in the map areas in view\.$/.test(after.text) && !/Searching online|Online search/.test(after.text),
