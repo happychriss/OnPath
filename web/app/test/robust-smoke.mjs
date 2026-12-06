@@ -332,7 +332,19 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
     return until - x.t > 10_000 && !log.slice(i, j).some((y) => /longer/.test(y.line ?? ''));
   });
   check(held.length === 0, `long plan: the number never stands (${held.map((x) => x.num + ' ' + x.title).join(' | ')})`);
-  check(open.some((x) => /seconds? left|minutes? left|longer/.test(x.line)), `long plan: the time left once it can be estimated (${[...new Set(open.map((x) => x.line))].join(' · ')})`);
+  // what the planner promises here (web/engine/.../WebWait.kt): the route's step says how long it runs (the app's RouteWaitUi:
+  // „running for m:ss“, „· about …“ only with the run's estimate); the map's step gives a time left only while no route is
+  // attached yet (`inMap && hadRoute -> null` once it is) and only counting down (Countdown: a later estimate never raises it) –
+  // whether it shows one at all, or „taking a bit longer…“ when the bar overruns its step, depends on how the held segment
+  // downloads fall, so neither is a condition. „The time left once it can be estimated“ stays checked in areas-smoke (the map's
+  // own wait: „no area built: the old window with „minutes left““).
+  const routeLines = open.filter((x) => /Calculating the route/.test(x.title)).map((x) => x.line ?? '');
+  const ran = routeLines.map((l) => l.match(/running for (\d+):(\d\d)/)).filter(Boolean).map((m) => Number(m[1]) * 60 + Number(m[2]));
+  check(routeLines.length > 0 && ran.length === routeLines.length && ran.every((v, i) => i === 0 || v >= ran[i - 1]) && new Set(ran).size >= 2,
+    `long plan: the route's step says how long it has been running, counting up (${[...new Set(routeLines)].join(' · ')})`);
+  const secsOf = (l) => { const m = (l ?? '').match(/about (\d+) seconds? left/); if (m) return Number(m[1]); const n = (l ?? '').match(/about (\d+) minutes left/); return n ? Number(n[1]) * 60 : /about 1 minute left/.test(l ?? '') ? 60 : null; };
+  const mapLeft = open.filter((x) => /Map for/.test(x.title)).map((x) => secsOf(x.line)).filter((v) => v != null);
+  check(mapLeft.every((v, i) => i === 0 || v <= mapLeft[i - 1]), `long plan: a time left in the map's step only counts down (${mapLeft.join(' → ')})`);
   check(open.every((x) => !x.other), 'long plan: one wait – no wait box, no busy strip beside the window');
   // Cancel still stops the calculation (the worker is stopped – client.ts dropPlans)
   await p.click('#waitwin .wwcancel').catch(() => {});
