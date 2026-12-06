@@ -14,7 +14,7 @@
 // and go up with that first round.
 import { linkPage } from './linkpage';
 import type { EngineClient } from './engine/client';
-import { t, locale } from './i18n';
+import { t, tp, locale } from './i18n';
 import { BIN_DAYS } from './recent';
 import { problem } from './diag';
 import type { KeptPlaces, KeptSync } from './keptplaces';
@@ -77,6 +77,12 @@ export interface SyncStatus {
   ask: { tours: number; name: string } | null;
   /** Tours of earlier phones that joined the list once (joinHidden): the one quiet line in Meine Touren; null = none. */
   joined: { tours: number; names: string } | null;
+  /**
+   * The last pairing was refused: browser and phone together hold more than [maxTours] (owner 2026-12-06 09:40, „250 touren
+   * sind hart und gelten für beide zusammen“). [over] = how many tours must go – only when the number is certain (the phone's
+   * mailbox read whole, JOIN), null when the phone may still be uploading (a first pairing); null = nothing refused.
+   */
+  refused: { over: number | null } | null;
 }
 /** The open route's unsaved state, kept per folder (A-017 point 1): it comes back with its folder. */
 export interface Draft { code: string; savedId: string | null; savedTitle: string | null; savedCode: string | null; savedFolder?: string | null;
@@ -186,7 +192,7 @@ export class PlanSync {
   onWipe(f: () => void | Promise<void>) { this.wipeListeners.add(f); return () => this.wipeListeners.delete(f); }
   private dir: Dir = { open: NONE, list: [] };
   status: SyncStatus = { paired: false, check: null, devices: [], pending: 0, lastSync: null, phoneSeen: null,
-    folder: { key: NONE, name: '' }, phone: null, closed: [], waiting: false, full: false, message: '', kind: 'info', ask: null, joined: null,
+    folder: { key: NONE, name: '' }, phone: null, closed: [], waiting: false, full: false, message: '', kind: 'info', ask: null, joined: null, refused: null,
     tours: 0, maxTours: 250, warnTours: 200, use: null };
   /** [status.full] came from the tour cap (not a 507): it goes again as soon as there is room. */
   private tourCapped = false;
@@ -444,6 +450,7 @@ export class PlanSync {
       await this.syncNow();
       if (!(await this.pending()) && this.dir.open !== before && this.status.paired) return { paired: true };
     }
+    this.status.refused = null;
     const pair = await this.call('syncPairNew', rand(32));
     const k = await this.keys(pair);
     try {
@@ -834,6 +841,14 @@ export class PlanSync {
     if (peek.join) {
       const to = await this.keys(peek.join.code);
       await this.store.set('pending', null);
+      // over the 250 together: the phone's mailbox read whole – the number is certain
+      const theirs = await this.readWhole(to, peek.join.code);
+      const n = await this.together(theirs);
+      if (n > this.status.maxTours) {
+        await this.refusePairing(peek.join.code, theirs, n - this.status.maxTours);
+        this.endMailbox(p.pair); // the transitional mailbox (A-017 point 3)
+        return;
+      }
       if (await this.askFirst({ key: peek.join.device, pair: peek.join.code, mailbox: to.mailbox, name: null, ledger: null, transitional: p.pair })) return;
       this.endMailbox(p.pair); // the transitional mailbox (A-017 point 3)
       await this.openFolder(peek.join.device, peek.join.code, to.mailbox, null, null);
@@ -842,6 +857,9 @@ export class PlanSync {
     const phone = phoneHello(peek.hellos, device);
     if (phone) {
       await this.store.set('pending', null);
+      // over the 250 together: the phone uploads its tours in batches (30 per pass) – what is read now is at least what it
+      // holds, so a refusal is certain, the number is not (said without it)
+      if ((await this.together(ledger)) > this.status.maxTours) { await this.refusePairing(p.pair, ledger, null); return; }
       if (await this.askFirst({ key: phone.device, pair: p.pair, mailbox: k.mailbox, name: phone.name, ledger, transitional: null })) return;
       await this.openFolder(phone.device, p.pair, k.mailbox, phone.name, ledger);
       return;
@@ -855,6 +873,59 @@ export class PlanSync {
       if (r.ok) ledger = await this.call('syncAcked', ledger, sent, (await r.json() as { rev: number }).rev);
     }
     await this.store.set('pending', JSON.stringify({ pair: p.pair, ledger } satisfies Pending));
+  }
+
+  /**
+   * The tours this browser's list and a phone's [phoneLedger] hold together (SyncLimits: live tours, no tombstones, no copy
+   * history): twins once – the same item id (a phone paired here before) or the same name and plan (the phone's
+   * PlanSyncPass.twin joins those into one tour).
+   */
+  private async together(phoneLedger: string): Promise<number> {
+    const mine = await this.list(this.dir.open);
+    const theirs = JSON.parse(await this.call('syncList', phoneLedger, await this.device())) as SavedPlan[];
+    const ids = new Set(mine.map((x) => x.id));
+    const same = new Set(mine.map((x) => `${x.kind}\n${x.title}\n${x.plan || x.track}`));
+    return mine.length + theirs.filter((x) => !ids.has(x.id) && !same.has(`${x.kind}\n${x.title}\n${x.plan || x.track}`)).length;
+  }
+
+  /** The whole mailbox [k] (every page from the start) applied to an empty ledger: what the phone holds there. */
+  private async readWhole(k: Keys, pair: string): Promise<string> {
+    let ledger = '';
+    for (let since = 0, pages = 0; pages < 50; pages++) {
+      const body = await this.read(k, since);
+      const out = await this.call('syncApply', ledger, pair, body.items.map((i) => `${i.id} ${i.rev} ${i.blob}`).join('\n'), body.rev);
+      ledger = out.slice(0, out.lastIndexOf('#bad '));
+      if (!body.more || !body.items.length) break;
+      since = body.rev;
+    }
+    return ledger;
+  }
+
+  /**
+   * The pairing is refused (over the 250 together): this browser's hello goes into [pair]'s mailbox as deleted, so the phone
+   * does not show this browser as connected (as case 6's „No“); nothing is merged, nothing sent, both keep their tours. The
+   * pairing window and the phone window say why ([SyncStatus.refused]).
+   */
+  private async refusePairing(pair: string, ledger: string, over: number | null) {
+    await this.deletedHello(pair, ledger);
+    this.status.refused = { over };
+    problem('sync', `pairing refused: over ${this.status.maxTours} tours together${over != null ? ` (${over} too many)` : ''}`, null, 'warn');
+    this.say(refusedText(over), 'warning');
+  }
+
+  /** This browser's hello as deleted in [pair]'s mailbox ([ledger] = what this browser holds of that mailbox): the phone does not show it. */
+  private async deletedHello(pair: string, ledger: string) {
+    try {
+      const dev = await this.device();
+      const hello = await this.call('syncHelloId', dev);
+      const led = await this.call('syncDelete', await this.call('syncHelloAs', ledger, dev, deviceName(), Date.now(), ROLE_BROWSER), hello, Date.now() + 1, dev);
+      const k = await this.keys(pair);
+      for (const line of (await this.call('syncOutboxOf', led, pair, rand(12 * 4), hello)).split('\n').filter(Boolean)) {
+        const [id, base, blob] = line.split(' ');
+        await this.fetch(`${k.mailbox}/${id}`, { method: 'PUT', body: fromB64url(blob) as BufferSource,
+          headers: { 'x-onpath-base': base, 'content-type': 'application/octet-stream' } }, k.token);
+      }
+    } catch (e) { problem('sync', 'a phone not taken: its mailbox did not get the deleted hello (offline?)', e); }
   }
 
   /**
@@ -964,17 +1035,7 @@ export class PlanSync {
         await this.openFolder(a.key, a.pair, a.mailbox, a.name, a.ledger);
         return;
       }
-      try {
-        const dev = await this.device();
-        const hello = await this.call('syncHelloId', dev);
-        const ledger = await this.call('syncDelete', await this.call('syncHelloAs', a.ledger ?? '', dev, deviceName(), Date.now(), ROLE_BROWSER), hello, Date.now() + 1, dev);
-        const k = await this.keys(a.pair);
-        for (const line of (await this.call('syncOutboxOf', ledger, a.pair, rand(12 * 4), hello)).split('\n').filter(Boolean)) {
-          const [id, base, blob] = line.split(' ');
-          await this.fetch(`${k.mailbox}/${id}`, { method: 'PUT', body: fromB64url(blob) as BufferSource,
-            headers: { 'x-onpath-base': base, 'content-type': 'application/octet-stream' } }, k.token);
-        }
-      } catch (e) { problem('sync', 'another phone not taken: its mailbox did not get the deleted hello (offline?)', e); }
+      await this.deletedHello(a.pair, a.ledger ?? '');
       if (a.transitional) this.endMailbox(a.transitional);
     });
     await this.refresh();
@@ -1213,6 +1274,11 @@ export class PlanSync {
 interface Keys { mailbox: string; token: string; check: string }
 /** Pacing (SyncRound, web-sync.md §8): PUTs per round, ms to the next batch, back-off start and cap (ms). */
 interface Pace { writes: number; batchMs: number; retryMs: number; maxRetryMs: number }
+
+/** The refusal's sentence (owner 2026-12-06 09:42/09:47): with the number of tours to delete when it is certain, else without. */
+export function refusedText(over: number | null): string {
+  return over == null ? t('web_pair_over_cap_plain') : tp('web_pair_over_cap', over, over);
+}
 
 /** The phone's hello among [hellos]: role 1, else (an app from before the role) one that is not a browser and not us. */
 function phoneHello(hellos: Hello[], me: string): Hello | null {
