@@ -70,3 +70,8 @@ unit.yml on a08683fd2: the cut stream ended as a clean short end (`HttpDownload.
 
 ## Seen once since (laptop 2026-11-25)
 - robust-smoke (c) „Cancel: nothing learned from the stopped run“ (`onpath.progress.mapSteps` written), run 45570599195 on ab07f1cd6, green on rerun, 3/3 green locally. Guess: a job of the cancelled run still open after Cancel starts a new (dismissed) wait whose finished end writes the shares – `loadoverlay.ts` `cancel()` → `end(false)` → `update()` → `begin()`. Next time red: log `__wait.overlay()` jobs at the check.
+
+## Seen once under CI load (captain 2026-12-06)
+- core `RealLifeTest.withoutTheGateTheUserWaitsForTheWholeBackgroundSearch:55` – red once, run 47696202818; 10/10 green on the laptop (7ff6a5621). Guess: a wall-clock comparison; under load the search thread is scheduled late or early.
+- core `PoiTilesRebuildTest.aDownloadGoesFirst:85` – red once, run 47698219339 (also once on 2026-11-29, 71b0499b2). Guess: an ordering race between the download and the rebuild worker on a busy runner.
+- web `smokes (cells)` „E generation: current.json read again, the cell draws from the new version“ – red once, run 47698221920 (cancelled by the next head); green on the next head.
