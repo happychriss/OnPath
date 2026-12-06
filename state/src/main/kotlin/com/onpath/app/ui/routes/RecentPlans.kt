@@ -92,6 +92,8 @@ class RecentPlans(
         /** The hidden via points by index of [waypoints]. */
         val anchors: Map<Int, com.onpath.app.routing.Anchors> = emptyMap(),
         val trails: Int? = null,
+        /** The saved route this Entwurf was made from; null = none. */
+        val draftOf: Long? = null,
     )
 
     /** [RecentPlansState.keep] for a plan as [Leaving]. */
@@ -108,7 +110,7 @@ class RecentPlans(
 /** [RecentPlansHost] as the [RecentPlansPorts] of [RecentPlansState] (the row converted field by field). */
 private class HostAsPorts(private val host: RecentPlansHost) : RecentPlansPorts {
     private fun DraftRow.toApp() = RecentPlans.DraftRow(name, activity, sac, distanceM, ascentM, descentM, durationS,
-        segments, waypoints, pinned, difficulty, days, anchors, trails)
+        segments, waypoints, pinned, difficulty, days, anchors, trails, draftOf)
 
     override fun insertDraft(row: DraftRow): Long = host.insertDraft(row.toApp())
     override fun updateDraft(id: Long, row: DraftRow): Boolean = host.updateDraft(id, row.toApp())

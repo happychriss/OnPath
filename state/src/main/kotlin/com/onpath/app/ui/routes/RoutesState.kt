@@ -155,6 +155,9 @@ class RoutesState(private val store: RoutesStore, private val clock: () -> Long 
      * 4-day plan on a saved 3-day route's points is kept, field bug 2026-11-27 in the planner). Returns the id written
      * (new or updated), null = nothing written (blocking).
      */
+    /** [id] is a saved route (not an Entwurf) in My routes, not in the recycle bin – read from the store, not the shown list. */
+    fun isSavedRoute(id: Long): Boolean = id >= 0 && store.listTours().any { it.id == id && !it.draft && it.deletedMs == null }
+
     fun keepDraft(key: List<Pair<Double, Double>>, unsaved: Boolean, savedId: Long = -1L, update: ((Long) -> Boolean)? = null,
                   days: com.onpath.app.data.MultiDay? = null, insert: () -> Long): Long? {
         keptAs = -1L

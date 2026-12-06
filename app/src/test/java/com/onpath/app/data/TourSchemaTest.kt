@@ -52,6 +52,9 @@ class TourSchemaTest {
     }
 
     private fun Connection.assertUpgraded() {
+        // 13 → 14 (Chriss 2026-12-06): an Entwurf's saved route; every existing row NULL
+        assertTrue("draft_of" in columns("tours"))
+        assertEquals(1, count("SELECT COUNT(*) FROM tours WHERE name='Waalweg' AND draft_of IS NULL"))
         assertTrue("rides" in columns("tours"))
         // 4 → 5 (Zuletzt): every existing tour stays saved
         assertTrue("draft" in columns("tours"))
