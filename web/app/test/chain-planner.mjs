@@ -114,11 +114,15 @@ try {
         // Save: the page sends it to the phone (the header's Save, paired = saved and sent)
         const mark = await page.evaluate(() => window.__sync.status.lastSync ?? 0);
         await page.click('#menuSavePlan');
-        await wait('change-sent', () => page.waitForFunction((m) => (window.__sync.status.lastSync ?? 0) > m && window.__sync.status.pending === 0, mark, { timeout: 60_000 }), true);
-        const st = await page.evaluate(() => ({ pending: window.__sync.status.pending, paired: window.__sync.status.paired }));
+        // Save opens „Plan speichern“ with the trip's name (run 4: left open, nothing saved, yet pending was 0) → „Speichern“
+        await wait('save-dialog', () => page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 30_000 }));
+        await page.click('dialog.savename[open] #saveOk');
+        // saved AND sent: the header's Save shows ✓ „Gespeichert“ (no „nicht gespeichert“, nothing waiting), a sync round
+        // after Save, nothing pending – red when it does not come
+        await wait('change-sent', () => page.waitForFunction((m) => document.getElementById('menuSavePlan')?.dataset.state === 'done' &&
+          !/nicht gespeichert/.test(document.body.innerText) && (window.__sync.status.lastSync ?? 0) > m && window.__sync.status.pending === 0, mark, { timeout: 90_000 }));
         if (shots) await page.screenshot({ path: path.join(shots, 'planner-2-saved.png') });
-        if (st.pending !== 0) fail(`the change was not sent (${JSON.stringify(st)})`);
-        else console.log(`edited title=${title} points=${after.points} km=${after.km}`);
+        console.log(`edited title=${title} points=${after.points} km=${after.km}`);
       }
     }
   }
