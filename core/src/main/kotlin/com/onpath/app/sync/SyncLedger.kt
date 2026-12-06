@@ -182,13 +182,16 @@ class SyncLedger private constructor(
     /**
      * This device's hello (its name for the other side's "Paired with …" and its [role]: [SyncItem.ROLE_PHONE] /
      * [SyncItem.ROLE_BROWSER], so a browser tells the phone's hello from other browsers'); written again only when it
-     * changes. [role] null = say none (an older caller) – an existing role is then kept as it is.
+     * changes. [role] null = say none (an older caller) – an existing role is then kept as it is. [tours] = the phone's live
+     * tours (field 14, owner 2026-12-06); null = say none – an existing count is kept.
      */
-    fun hello(device: String, name: String, now: Long, role: Int? = null) {
+    fun hello(device: String, name: String, now: Long, role: Int? = null, tours: Int? = null) {
         val id = SyncFormat.deviceItemId(device)
         val old = entries[id]
-        if (old != null && !old.item.deleted && old.item.name == name && (role == null || old.item.role == role)) return
-        put(SyncItem(id, stamp(old, now), device, kind = SyncItem.DEVICE, name = name, role = role ?: old?.item?.role), old)
+        if (old != null && !old.item.deleted && old.item.name == name && (role == null || old.item.role == role) &&
+            (tours == null || old.item.tours == tours)) return
+        put(SyncItem(id, stamp(old, now), device, kind = SyncItem.DEVICE, name = name, role = role ?: old?.item?.role,
+            tours = tours ?: old?.item?.tours?.takeIf { !old.item.deleted }), old)
     }
 
     /**

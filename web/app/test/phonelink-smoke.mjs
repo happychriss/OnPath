@@ -242,8 +242,12 @@ for (const height of [760, 640]) {
   const page = await ctx.newPage();
   const release = await slowSegments(page);
   await page.goto(url + 'index.html?waitMs=0&lang=en#p=' + CODE);
-  await page.waitForSelector('#waitwin .wwcancel', { timeout: 60_000 }).catch(() => {});
-  await page.click('#waitwin .wwcancel').catch(() => {});
+  // the route's Cancel: until the link's plan is in the page the window is the map's alone and its button says „Load in the
+  // background“ (it sends the maps on, the route comes after) – the same race robust-smoke 7 waits out (92f9e33b0); CI
+  // 47645071578 / 47644955602 clicked that one (reproduced with a slow engine, also on the live build c0133e9bc)
+  await page.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === 'Cancel', null, { timeout: 60_000 }).catch(() => {});
+  const clicked = await page.click('#waitwin .wwcancel', { timeout: 10_000 }).then(() => true, (e) => { console.log('  Cancel click: ' + e.message.split('\n')[0]); return false; });
+  check(clicked, 'wide: the route\'s Cancel button is there and takes the click');
   const stopped = await page.waitForFunction(() => /calculation stopped/.test(document.getElementById('summary').textContent), null, { timeout: 10_000 }).then(() => true, () => false);
   check(stopped, 'wide: Cancel in the overlay stops – "Route not calculated – calculation stopped."');
   check(await overlayGone(page), 'wide: after Cancel the overlay goes');

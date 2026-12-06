@@ -427,6 +427,22 @@ class CorePlanSyncTest {
         assertEquals(SyncItem.ROLE_PHONE, browser.devices(web).single().role)
     }
 
+    /**
+     * Owner 2026-12-06 (250 tours for phone + browser together): the phone's first hello in a mailbox says how many tours it
+     * brings (field 14) – planned and imported, not recorded; later changes do not rewrite it.
+     */
+    @Test fun thePhonesFirstHelloSaysHowManyToursItBrings() {
+        store.savePlanned("Waalweg", listOf(a, b))
+        store.savePlanned("Ifinger", listOf(a, b))
+        store.saveImported("Ultental GPX", listOf(List(50) { i -> TrackPoint((4_660_000 + i * 20) / 1e5, (1_110_000 + i * 10) / 1e5, 600.0 + i) }), emptyList(), Activity.MTB)
+        store.saveRecorded("Tour 29 Oct")
+        phoneSync(); browserSync()
+        assertEquals(3, browser.devices(web).single().tours)
+        store.savePlanned("Meran", listOf(a, b))
+        phoneSync(); browserSync()
+        assertEquals("a later tour does not rewrite the hello", 3, browser.devices(web).single().tours)
+    }
+
     /** A-017: the browser shows the phone by the name the user gave it; without one the model; never fails. */
     @Test fun phoneNameIsTheUsersDeviceNameElseTheModel() {
         assertEquals("Christophs Pixel", PlanSync.deviceName({ " Christophs Pixel " }, "Pixel 8"))
