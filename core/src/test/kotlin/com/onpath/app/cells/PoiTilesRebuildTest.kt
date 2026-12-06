@@ -83,6 +83,9 @@ class PoiTilesRebuildTest {
         mc.start()
         waitFor("b loaded") { mc.state(b) == CellState.Ready("v1") }
         assertEquals("the user's download is not held up by the rebuild", true, downloadedFirst)
+        // the join's generation, waited for (a fixed 300 ms was short on a busy runner: red 47698219339, 71b0499b2), then
+        // as long again as before for a second write that must not come
+        waitFor("the join's generation") { mc.generation.value >= old + 1 }
         Thread.sleep(300)
         assertEquals("the join brought the new tiles: written once, not twice", old + 1, mc.generation.value)
         assertFalse(needs())
