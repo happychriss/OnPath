@@ -24,6 +24,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
+import org.robolectric.annotation.SQLiteMode
 
 /**
  * Half sync during a recording (Chriss 2026-12-06, „Ja, so, vor dem Release“; captain's go on C): while a tour records, a
@@ -35,6 +36,7 @@ import org.robolectric.annotation.LooperMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 @LooperMode(LooperMode.Mode.LEGACY)
+@SQLiteMode(SQLiteMode.Mode.LEGACY) // native SQLite would load a native runtime that breaks Paparazzi (layoutlib) in the same test JVM
 class PlanSyncDuringTourTest {
     @get:Rule val tmp = TemporaryFolder()
 
