@@ -77,6 +77,21 @@ class MapBackgroundTest {
         for (s in listOf(Sign.WIFI, Sign.OFFLINE, Sign.SERVER, Sign.FAILED)) assertNull("$s", label(OfflineReady.State.MISSING, s))
     }
 
+    /**
+     * Owner 2026-12-06 (the pill „Offline: lädt …“ did not react): the sign's window found nothing to show while an area was
+     * downloaded but not joined yet (the join waits for its batch while others are built, up to a minute) or while only routing
+     * data loaded – the window closed at once. Rule: what the pill calls loading, the window shows – until it is in the map.
+     */
+    @Test fun downloadedButNotJoinedAndRoutingDataCountAsLoading() {
+        val states = mapOf(a to CellState.Downloaded, b to CellState.Ready("1"))
+        assertEquals("downloaded, not in the map yet", setOf(a), MapBackground.loading(states, installed = setOf(b), held = false))
+        assertEquals("a tour holds the join: downloaded is all there is", emptySet<CellId>(), MapBackground.loading(states, setOf(b), held = true))
+        assertEquals("in the map", emptySet<CellId>(), MapBackground.loading(states, setOf(a, b), held = false))
+        assertTrue("routing data alone", MapBackground.hasWork(emptySet(), routingLoading = true))
+        assertTrue(MapBackground.hasWork(setOf(a), routingLoading = false))
+        assertFalse("nothing loads: no window", MapBackground.hasWork(emptySet(), routingLoading = false))
+    }
+
     /** A wait or a failure that a pill or a box already says is not said again. */
     @Test fun neverSaidTwice() {
         for (s in listOf(Sign.WIFI, Sign.OFFLINE, Sign.SERVER, Sign.FAILED)) {
