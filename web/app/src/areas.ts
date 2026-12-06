@@ -86,6 +86,9 @@ export class MapAreas {
     map.on('movestart', () => { if (this.restAbsent) { this.restAbsent = null; this.show(); } });
     map.on('moveend', () => this.rested());
     map.once('idle', () => this.rested()); // the page may open on a spot without detailed map
+    // … and says so at once, not only once every tile of the first view is in (map „idle“ waited for the whole overview:
+    // 30 s at 8 Mbit/s on a first visit – planer-erstkontakt 2026-12-06)
+    setTimeout(() => this.rested(), 0);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && this.pending().length) this.poll(); });
   }
 
@@ -131,6 +134,22 @@ export class MapAreas {
     const id = cellOf(lat, lon);
     if ((await this.cells.exists(...xy(id))) !== false) return; // built, or not known now (server busy): nothing asked
     this.request([id], 'point', why, id);
+  }
+
+  /** The first visit's area at the rough place, asked for on the user's tap (main.ts „Karten laden“): reason near. */
+  async wantNear(lat: number, lon: number) {
+    const id = cellOf(lat, lon);
+    if ((await this.cells.exists(...xy(id))) !== false) return;
+    this.request([id], 'near', 'here', id);
+  }
+
+  /** While the first visit's question stands it says it all: no „Overview only“ line beside it (one message at a time). */
+  private restQuiet = false;
+  quietRest(on: boolean) { this.restQuiet = on; this.show(); }
+
+  /** True only when the area at [lat], [lon] is known not to be built (its cell answered „not there“). */
+  async absentAt(lat: number, lon: number): Promise<boolean> {
+    return (await this.cells.exists(...xy(cellOf(lat, lon)))) === false;
   }
 
   /** T4: the areas the computed route crosses (at most 12, nearest the start first). */
@@ -324,7 +343,7 @@ export class MapAreas {
     if (this.quota && !this.naHidden && (!job || job.ids.every((id) => this.done(id)))) {
       return { kind: 'info', title: this.quotaText ?? t('web_maps_quota'), close: hide };
     }
-    if (!job || this.hidden || job.ids.length === 0) return this.restAbsent ? { kind: 'info', title: t('web_maps_overview_only') } : null;
+    if (!job || this.hidden || job.ids.length === 0) return this.restAbsent && !this.restQuiet ? { kind: 'info', title: t('web_maps_overview_only') } : null;
     const all = job.ids;
     const st = (id: string) => this.states.get(id)!;
     if (all.every((id) => st(id).s === 'ready')) return null; // closes by itself when every area is there (MapLoad)

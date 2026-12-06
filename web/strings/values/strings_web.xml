@@ -80,6 +80,11 @@
     <string name="web_no_name">No name could be proposed – type one.</string>
 
     <!-- map areas (the strip) -->
+    <!-- first visit at the rough place without a built area (owner 2026-12-06 11:08): the question; the name from the host's rough place -->
+    <string name="web_near_welcome">Welcome to OnPath</string>
+    <string name="web_near_question">You are probably near %1$s – a rough guess from your internet address. Load maps?</string>
+    <string name="web_near_question_plain">There is no map for this area yet. Load maps?</string>
+    <string name="web_near_load">Load maps</string>
     <string name="web_maps_overview_only">Overview only – set a point here to load the detailed map.</string>
     <string name="web_maps_not_on_web">The detailed map for this area is not available on the web yet – the overview map is shown.</string>
     <string name="web_maps_cell_failed">The detailed map for this area could not be loaded – the overview map is shown. Reload the page to try again.</string>

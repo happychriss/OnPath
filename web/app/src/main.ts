@@ -101,12 +101,24 @@ const startAt = (params.get('at') ?? lastView ?? keptView ?? import.meta.env.VIT
  * while the style loads; no answer, another host, an error: the default view as before.
  */
 const NEAR_WAIT_MS = 800;
-const nearAsk: Promise<[number, number] | null> = params.get('at') ?? lastView ?? keptView ?? import.meta.env.VITE_START ?? (/[#&]p=/.test(location.hash) ? 'plan' : null)
-  ? Promise.resolve(null)
-  : Promise.race([
-    fetch(base + 'near', { cache: 'no-store' })
+type Near = { lon: number; lat: number; city: string | null };
+/** Asked once per browser, ever (owner 2026-12-06 11:10: „diese meldung sollte nur einmal kommen!!“): set when /near is asked. */
+const NEAR_ONCE_KEY = 'onpath.nearAsked';
+const nearDone = (() => { try { return localStorage.getItem(NEAR_ONCE_KEY) === '1'; } catch { return true; } })(); // expected: storage blocked → never asked (it could not stay once)
+/** ?debug&near=lon,lat,Town – stands in for the host's answer (a test where the own place is built already); without ?debug nothing. */
+const nearFake = ((): Near | null => {
+  const v = DEBUG ? params.get('near') : null;
+  const [lon, lat, ...town] = (v ?? '').split(',');
+  return v && Number.isFinite(Number(lon)) && Number.isFinite(Number(lat)) ? { lon: Number(lon), lat: Number(lat), city: town.join(',').trim() || null } : null;
+})();
+const nearWanted = !nearDone && !(params.get('at') ?? lastView ?? keptView ?? import.meta.env.VITE_START) && !/[#&]p=/.test(location.hash);
+if (nearWanted) { try { localStorage.setItem(NEAR_ONCE_KEY, '1'); } catch { /* expected: storage blocked */ } }
+const nearAsk: Promise<Near | null> = !nearWanted ? Promise.resolve(null) : nearFake ? Promise.resolve(nearFake) : Promise.race([
+    // a fixed sign „this is the page“ (the host answers only the page, not a bare fetcher) – no browser id: the privacy text names none
+    fetch(base + 'near', { cache: 'no-store', headers: { 'x-onpath-page': '1' } })
       .then((r) => (r.status === 200 ? r.json() : null))
-      .then((j: { lon?: number; lat?: number } | null) => (j && Number.isFinite(j.lon) && Number.isFinite(j.lat) ? [j.lon!, j.lat!] as [number, number] : null))
+      .then((j: { lon?: number; lat?: number; city?: unknown } | null) => (j && Number.isFinite(j.lon) && Number.isFinite(j.lat)
+        ? { lon: j.lon!, lat: j.lat!, city: typeof j.city === 'string' && j.city.trim() ? j.city.trim().slice(0, 64) : null } : null))
       .catch(() => null), // expected: no such endpoint (a local or static host), offline – the default view
     new Promise<null>((done) => setTimeout(() => done(null), NEAR_WAIT_MS)),
   ]);
@@ -353,7 +365,7 @@ if (near) console.info('[map] first visit: opens near the rough place the host g
 const baseIds = { sources: new Set(Object.keys(baseStyle.sources)), layers: new Set(baseStyle.layers.map((l) => l.id)) };
 const map = new maplibregl.Map({
   // start view: ?at=lon,lat,zoom, else the build's VITE_START (preview), else Meran
-  container: 'map', style: baseStyle, center: near ?? [startAt[0], startAt[1]], zoom: near ? NEAR_ZOOM : startAt[2],
+  container: 'map', style: baseStyle, center: near ? [near.lon, near.lat] : [startAt[0], startAt[1]], zoom: near ? NEAR_ZOOM : startAt[2],
   attributionControl: false, maxPitch: 0, // like the app: turn yes, tilt no
 });
 (window as unknown as { __viewText: () => string }).__viewText = () => { // read by i18n.switchLanguage before it reloads
@@ -618,6 +630,23 @@ const notices = new MapNotices($('mapnotes'), (busy) => waits.set('strip', busy)
 const mapTexts: Promise<MapTexts> = ready.then(async (ok) => (ok ? JSON.parse(await engine.call('mapTexts')) as MapTexts : {}))
   .catch((e) => { console.warn('map texts not loaded', e); return {}; });
 const areas = useCells ? new MapAreas(map, cells, params.get('mapsApi') ?? base + 'maps/v1/', mapTexts, notices) : null;
+/**
+ * A first visit at the rough place (near) where no detailed map is built yet (owner 2026-12-06 11:08: „du bist vermutlich in
+ * der gegend von (xxss), karten laden?“): one question over the overview – „Karten laden“ asks for that one area (reason
+ * near) and the wait window comes as for any new area; „Schließen“ leaves the overview, the question does not come back on
+ * this visit. Nothing is asked before the tap, so a page loaded by a fetcher builds nothing. A built area: no question.
+ * The place's name is shown, never logged.
+ */
+if (near && areas) void (async () => {
+  if (!(await areas.absentAt(near.lat, near.lon))) return; // built, or not known now: nothing to ask
+  areas.quietRest(true);
+  post({ id: 'nearmaps', kind: 'frage', at: mapMiddle,
+    title: t('web_near_welcome'), detail: near.city ? t('web_near_question', near.city) : t('web_near_question_plain'),
+    buttons: [
+      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); } },
+      { label: t('web_near_load'), act: () => { dismiss('nearmaps'); areas.quietRest(false); void areas.wantNear(near.lat, near.lon); } },
+    ] });
+})();
 // a cell in view whose detailed map does not load (cells.ts): grey while it is tried again, red when it is left out –
 // the overview stays visible there either way (never a blank map)
 function showCellTrouble() {
