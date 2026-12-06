@@ -298,7 +298,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
       const last = window.__card.at(-1);
       const now = el ? { pct: Number(el.dataset.pct), num: el.querySelector('.wwpct')?.textContent ?? '', title: el.querySelector('.wwtitle')?.textContent ?? '',
         rows: [...el.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.querySelector('.lab').textContent),
-        line: el.querySelector('.wwline')?.textContent ?? '', other: !!box || strip } : null;
+        line: el.querySelector('.wwline')?.textContent ?? '', left: el.querySelector('.wwleft')?.textContent ?? '', other: !!box || strip } : null;
       const key = JSON.stringify(now);
       if (!last || last.key !== key) window.__card.push({ key, t: performance.now(), ...(now ?? { gone: true }) });
     }, 50);
@@ -341,12 +341,15 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   // whether it shows one at all, or „taking a bit longer…“ when the bar overruns its step, depends on how the held segment
   // downloads fall, so neither is a condition. „The time left once it can be estimated“ stays checked in areas-smoke (the map's
   // own wait: „no area built: the old window with „minutes left““).
-  const routeLines = open.filter((x) => /Calculating the route/.test(x.title)).map((x) => x.line ?? '');
-  const ran = routeLines.map((l) => l.match(/running for (\d+):(\d\d)/)).filter(Boolean).map((m) => Number(m[1]) * 60 + Number(m[2]));
-  check(routeLines.length > 0 && ran.length === routeLines.length && ran.every((v, i) => i === 0 || v >= ran[i - 1]) && new Set(ran).size >= 2,
-    `long plan: the route's step says how long it has been running, counting up (${[...new Set(routeLines)].join(' · ')})`);
-  const secsOf = (l) => { const m = (l ?? '').match(/about (\d+) seconds? left/); if (m) return Number(m[1]); const n = (l ?? '').match(/about (\d+) minutes left/); return n ? Number(n[1]) * 60 : /about 1 minute left/.test(l ?? '') ? 60 : null; };
-  const mapLeft = open.filter((x) => /Map for/.test(x.title)).map((x) => secsOf(x.line)).filter((v) => v != null);
+  // since 2026-12-06 (Fassung C): no running number in the route's line any more – its time left, when the run has an estimate,
+  // stands at the bar's right end and only counts down; past it the number goes and the line says „taking a bit longer…“
+  const routeRows = open.filter((x) => /Calculating the route/.test(x.title));
+  check(routeRows.length > 0 && routeRows.every((x) => !/\d/.test(x.line ?? '')), `long plan: the route's line carries no number (${[...new Set(routeRows.map((x) => x.line))].join(' · ')})`);
+  const routeLeft = routeRows.map((x) => (x.left ?? '').match(/^(\d+) min$/)).filter(Boolean).map((m) => Number(m[1]));
+  check(routeLeft.every((v, i) => i === 0 || v <= routeLeft[i - 1]), `long plan: a time left at the route's bar only counts down (${routeLeft.join(' → ')})`);
+  // the time left stands at the bar's right end since 2026-12-06 („7 min“, Fassung C)
+  const secsOf = (l) => { const m = (l ?? '').match(/^(\d+) min$/); return m ? Number(m[1]) * 60 : null; };
+  const mapLeft = open.filter((x) => /Map for/.test(x.title)).map((x) => secsOf(x.left)).filter((v) => v != null);
   check(mapLeft.every((v, i) => i === 0 || v <= mapLeft[i - 1]), `long plan: a time left in the map's step only counts down (${mapLeft.join(' → ')})`);
   check(open.every((x) => !x.other), 'long plan: one wait – no wait box, no busy strip beside the window');
   // Cancel still stops the calculation (the worker is stopped – client.ts dropPlans)
