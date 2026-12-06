@@ -594,6 +594,14 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.waitForTimeout(800);
   const sign = await page.evaluate(() => document.getElementById('bgsign')?.textContent ?? null);
   check(asked === 12 && done && sign !== 'Map loaded', `a tour cut at 12 corridor areas, those 12 there: no „Map loaded“ (asked ${asked}, ready ${done}, sign ${JSON.stringify(sign)})`);
+  // then the tour goes and a point's area goes to the background (captain 2026-12-06): once it is there, „Map loaded“ is true
+  await page.evaluate(() => window.__areas.wantPoint(47.9, 13.4, 'planned'));
+  await page.waitForFunction(() => window.__areas.job?.ids.includes(window.__areas.job?.own), null, { timeout: 10_000 }).catch(() => {});
+  await page.evaluate(() => window.__areas.handOver());
+  const done2 = await page.waitForFunction(() => window.__areas.job?.ids.every((id) => window.__areas.states.get(id)?.s === 'ready'), null, { timeout: 30_000 }).then(() => true, () => false);
+  await page.waitForTimeout(800);
+  const sign2 = await page.evaluate(() => document.getElementById('bgsign')?.textContent ?? null);
+  check(done2 && sign2 === 'Map loaded', `after the cut tour, a point's area there: „Map loaded“ (ready ${done2}, sign ${JSON.stringify(sign2)})`);
   await ctx.close(); server.close();
   fs.rmSync(cutStore, { recursive: true, force: true });
 }
