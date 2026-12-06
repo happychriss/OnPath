@@ -441,7 +441,7 @@ class ScreenshotTest {
     /**
      * A goal 11 m from the last point the router has no way to (Chriss 2026-12-05 „nicht heimlich“, „auf höhenmeter achten“): the
      * plan keeps its numbers, the red line asks to check – with the height difference between the leg's ends when known
-     * (DirectLegs). Shown in German in [GermanScreenshotTest] (the wording is a proposal).
+     * (DirectLegs). Shown in German in [GermanScreenshotTest] (wording released 2026-12-06).
      */
     fun planDirectLeg(height: Boolean) = paparazzi.snapshot {
         val text = if (height) com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_direct_height, 3, 4, "11 m", "12 m")
