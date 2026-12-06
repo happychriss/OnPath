@@ -185,8 +185,10 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   }
   // the own area once (point); since 2026-12-06 the neighbours within 5 km may follow as one more request (near, never the own)
   const ownAsks = asked.filter((b) => b.reason === 'point'), nearAsks = asked.filter((b) => b.reason === 'near');
-  check(ownAsks.length === 1 && ownAsks[0].cells.join() === CELL && asked.every((b) => b.formats.join() === '2') && asked.length === ownAsks.length + nearAsks.length
-    && nearAsks.every((b) => !b.cells.includes(CELL)), `the own area through the proxy (point), its neighbours near: ${JSON.stringify(asked)}`);
+  const pkAsks = asked.filter((b) => b.reason === 'refresh'); // the region packages under them (map-cells.md §20)
+  check(ownAsks.length === 1 && ownAsks[0].cells.join() === CELL && asked.every((b) => b.formats.join() === '2') && asked.length === ownAsks.length + nearAsks.length + pkAsks.length
+    && nearAsks.every((b) => !b.cells.includes(CELL)) && pkAsks.every((b) => b.cells.every((c) => c.startsWith('7-'))),
+    `the own area through the proxy (point), its neighbours near, the region packages quietly (refresh): ${JSON.stringify(asked)}`);
   check(ids.length >= 1 && ids.every((x) => x === ids[0]) && /^[0-9a-f]{32}$/.test(ids[0] ?? ''), `every request carries the browser's random id (quotas): ${ids[0]}`);
   const p0 = (await win())?.pct ?? 0;
   // it moves on with the doorman's 40 % – unless a slow runner's time-based bar already stands that high (84 / 94 % on CI
