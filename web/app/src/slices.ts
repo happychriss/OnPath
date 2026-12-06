@@ -51,6 +51,10 @@ interface Slices {
   addMenuEmphasised(main: string): string;
   /** The app's Format.duration of [s] seconds (My routes' row facts): a JSON string, "4 h 05 min" / "25 min". */
   formatDuration(s: number): string;
+  /** The app's PlannedNumbers.time: a planned time, rounded as every planned time (under 20 min to the minute, else to 5). */
+  formatPlannedDuration(s: number): string;
+  /** The app's PlannedNumbers.shown: an already shown (summed) planned time, not rounded again. */
+  formatShownDuration(s: number): string;
   /** The app's RouteShape.of – the row's preview line in [w] × [h] with [pad]: `{ lines, sx, sy, ex, ey }` or null.
    * [segs] = "lat,lon;lat,lon|lat,lon;…" (one "|" between two segments). */
   routeShape(segs: string, w: number, h: number, pad: number): string;

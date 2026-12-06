@@ -63,7 +63,7 @@ object WebPace {
         val a = Activity.valueOf(activity)
         val p = Engine.lastPlanPoints(Engine.parsePoints(points), a, sac) ?: return "null"
         val s = if (p.size >= 2) TimeEstimate.planSeconds(p, a, factors(a)) else 0.0
-        return "{\"timeS\":" + Engine.num(s) + ",\"time\":" + Engine.str(Format.duration(s)) + "}"
+        return "{\"timeS\":" + Engine.num(s) + ",\"time\":" + Engine.str(com.onpath.app.routing.PlannedNumbers.time(s)) + "}"
     }
 
     /** [RouteTimes] of the last line asked for in [rangeStats] (dragging asks many times for the same line). */
