@@ -47,10 +47,11 @@ object MapBackground {
      * [installed] = in the map; [held]: a tour holds the join ([com.onpath.app.cells.MapCells.holdUpdates]), downloaded is all there is then.
      */
     fun loading(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean): Set<CellId> =
-        states.filter { (c, s) -> c !in installed && s != CellState.None && s !is CellState.Ready && s != CellState.Downloaded }.keys
+        // downloaded but not joined yet loads on (its batch waits, owner 2026-12-06: the pill said „lädt …“, the window had nothing)
+        states.filter { (c, s) -> c !in installed && s != CellState.None && s !is CellState.Ready && !(held && s == CellState.Downloaded) }.keys
 
     /** The sign's window has something to show: [pending] areas ([loading]), or routing data loading. */
-    fun hasWork(pending: Set<CellId>, routingLoading: Boolean): Boolean = pending.isNotEmpty()
+    fun hasWork(pending: Set<CellId>, routingLoading: Boolean): Boolean = pending.isNotEmpty() || routingLoading
 
     /** What [areas] do together; null = nothing to say. */
     fun sign(areas: Set<CellId>, state: (CellId) -> CellState, onPhone: (CellId) -> Boolean): Sign? {
