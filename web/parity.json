@@ -573,6 +573,14 @@
         "web/app/src/plans.ts"
       ],
       "blob": "547a6c857c1477236d263b0a07b712d5e9bd6ca1"
+    },
+    {
+      "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
+      "what": "packagesFor: the region packages (z7) under areas and across an edge next to them – areas.ts packagesFor, asked quietly with reason refresh under the areas the planner asks for (2026-12-06, captain: counted like an area)",
+      "web": [
+        "web/app/src/areas.ts"
+      ],
+      "blob": "ca0b30aec5d8ad038c702d7b80a300495eae20b8"
     }
   ],
   "watch": [
