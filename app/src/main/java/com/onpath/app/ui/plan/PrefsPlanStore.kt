@@ -29,4 +29,7 @@ class PrefsPlanStore(private val prefs: Prefs) : PlanStore {
     override var savedProfile: String?
         get() = prefs.planSavedProfile
         set(v) { prefs.planSavedProfile = v }
+    override var linkCut: Boolean
+        get() = prefs.planLinkCut
+        set(v) { prefs.planLinkCut = v }
 }
