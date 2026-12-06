@@ -93,7 +93,8 @@ step() { # step NAME … extra instrumentation args: run the phone's step, colle
   local name=$1; shift
   local t0; t0=$(date +%s)
   dev adb logcat -c
-  dev adb shell am instrument -w -e class com.onpath.app.e2e.ChainE2ETest -e step "$name" -e title "$TITLE" "$@" \
+  # adb shell hands one joined line to the phone's shell: the title (it has a space) quoted for it, or am prints its help
+  dev adb shell am instrument -w -e class com.onpath.app.e2e.ChainE2ETest -e step "$name" -e title "'$TITLE'" "$@" \
     com.onpath.app.test/androidx.test.runner.AndroidJUnitRunner > "$OUT/step-$name.txt" 2>&1 || true
   dev adb logcat -d -s ONPATH_CHAIN:I >> "$OUT/logcat.txt"
   local f; f=$(mark "fail step=$name")
@@ -111,7 +112,10 @@ log "chain: $(mark 'area=') · $(mark 'plan saved')"
 LINK=$(node "$REPO/web/app/test/chain-planner.mjs" link --url "$PLANNER" --profile "$OUT/browser" | sed -n 's/^pair-link=//p')
 [ -n "$LINK" ] || { log "chain: RED – the planner gave no pairing link"; exit 1; }
 step pair -e link "$LINK"
-node "$REPO/web/app/test/chain-planner.mjs" edit --url "$PLANNER" --profile "$OUT/browser" --title "$TITLE" --shots "$OUT" | tee -a "$OUT/chain.log"
+if ! node "$REPO/web/app/test/chain-planner.mjs" edit --url "$PLANNER" --profile "$OUT/browser" --title "$TITLE" --shots "$OUT" > "$OUT/planner-edit.txt" 2>&1; then
+  log "chain: RED in the planner's edit – $(grep -m1 '^fail' "$OUT/planner-edit.txt" || tail -1 "$OUT/planner-edit.txt")"; exit 1
+fi
+log "chain: $(grep -m1 '^edited' "$OUT/planner-edit.txt")"
 
 # 3 · back on the phone: pulled, „Geändert“, the new days
 step pull
