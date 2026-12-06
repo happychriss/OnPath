@@ -155,7 +155,15 @@ export class MapAreas {
   /** T4: the areas the computed route crosses (at most 12, nearest the start first). */
   async wantLine(line: [number, number][]) {
     const ids: string[] = [];
-    for (const [la, lo] of line) { const id = cellOf(la, lo); if (!ids.includes(id)) ids.push(id); if (ids.length >= MAX_CORRIDOR) break; }
+    let cut = false;
+    for (const [la, lo] of line) {
+      const id = cellOf(la, lo);
+      if (ids.includes(id)) continue;
+      if (ids.length >= MAX_CORRIDOR) { cut = true; break; }
+      ids.push(id);
+    }
+    // the tour crosses more areas than are asked for: „Karte geladen“ would not be true for it (Chriss 2026-12-06 17:06)
+    this.corridorCut = cut;
     const built = await Promise.all(ids.map((id) => this.cells.exists(...xy(id))));
     const missing = ids.filter((_, i) => built[i] === false);
     if (missing.length) this.request(missing, 'corridor', 'planned', null);
@@ -314,9 +322,13 @@ export class MapAreas {
     // a map the user sent to the background (the window's „Im Hintergrund laden“): its sign top right (the app's
     // MapBackground, F-PLAN-33); the route's quiet margin shows none
     if (this.background.length && !wait) {
-      const states = this.background.map((id) => { const x = this.states.get(id);
+      // the handed areas and those of the same job that joined later (the route's corridor): „Karte geladen“ only when
+      // all of them are there, and never for a route whose corridor was cut at [MAX_CORRIDOR] (captain 2026-12-06)
+      const ids = [...new Set([...this.background, ...(job ? job.ids : [])])];
+      const states = ids.map((id) => { const x = this.states.get(id);
         return !x ? 'requested' : x.s === 'offline' ? (x.message === this.s('maps_err_no_connection') ? 'offline' : 'server') : x.s; });
-      this.onBackground?.(states.join('\n'), !!n && !busy);
+      if (this.corridorCut && states.every((x) => x === 'ready')) this.onBackground?.('', false);
+      else this.onBackground?.(states.join('\n'), !!n && !busy);
     } else this.onBackground?.('', false);
   }
 
@@ -324,6 +336,8 @@ export class MapAreas {
   onWait: ((areas: { id: string; state: string; progress: number; eta?: number; message?: string; wait?: string; retryAt?: number }[], here: boolean) => void) | null = null;
   /** The window's Cancel: the job's areas load on quietly until they are there. */
   private handedOver = false;
+  /** The shown route crosses more areas than [MAX_CORRIDOR]: the rest was never asked for – no green „Karte geladen“. */
+  private corridorCut = false;
   /** The areas sent to the background with „Im Hintergrund laden“ (the app's MapBackground): their sign top right. */
   private background: string[] = [];
   handOver() { this.handedOver = true; this.background = this.job ? [...this.job.ids] : []; this.show(); }
