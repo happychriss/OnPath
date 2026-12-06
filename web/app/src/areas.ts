@@ -13,7 +13,7 @@
 import type * as maplibregl from 'maplibre-gl';
 import type { Cells } from './cells';
 import type { MapNotices, Notice } from './mapnotice';
-import { t, fill } from './i18n';
+import { t, tp, fill } from './i18n';
 
 export type Why = 'here' | 'planned' | 'searched';
 type Reason = 'point' | 'near' | 'corridor';
@@ -25,7 +25,10 @@ type State =
 export type MapTexts = Record<string, string | { one: string | null; other: string }>;
 
 const CELL_Z = 10;
-const MAX_CORRIDOR = 12;
+/** A route crossing more areas than this says how many are there while the rest is built (web_maps_long_tour). */
+const LONG_TOUR = 12;
+/** Areas per build request (the host's MAX_IDS): a long route goes out in steps. */
+const PER_CALL = 12;
 const MAX_ROWS = 3; // CellCards.MAX_ROWS
 const BACKOFF_S = [30, 60, 120, 300]; // server down / 5xx (the app: 1, 2, 5, 10 min – shorter while the page is open)
 const BROWSER_KEY = 'onpath.browserId';
@@ -193,18 +196,13 @@ export class MapAreas {
     return (await this.cells.exists(...xy(cellOf(lat, lon)))) === false;
   }
 
-  /** T4: the areas the computed route crosses (at most 12, nearest the start first). */
+  /** T4: every area the computed route crosses, nearest the start first (asked in steps of [PER_CALL]). */
   async wantLine(line: [number, number][]) {
     const ids: string[] = [];
-    let cut = false;
     for (const [la, lo] of line) {
       const id = cellOf(la, lo);
-      if (ids.includes(id)) continue;
-      if (ids.length >= MAX_CORRIDOR) { cut = true; break; }
-      ids.push(id);
+      if (!ids.includes(id)) ids.push(id);
     }
-    // the tour crosses more areas than are asked for: „Karte geladen“ would not be true for it (Chriss 2026-12-06 17:06)
-    this.corridorCut = cut;
     const built = await Promise.all(ids.map((id) => this.cells.exists(...xy(id))));
     const missing = ids.filter((_, i) => built[i] === false);
     if (!missing.length) return;
@@ -284,8 +282,6 @@ export class MapAreas {
     if (!fresh.length) return;
     if (!this.job || this.job.ids.every((id) => this.done(id))) {
       this.job = { why, own, ids: [] }; this.hidden = false; this.handedOver = false; this.background = [];
-      // a new job that is not a route's corridor: the cut of an earlier route says nothing about it
-      if (reason !== 'corridor') this.corridorCut = false;
     }
     for (const id of fresh) { this.job.ids.push(id); this.states.set(id, { s: 'requested' }); }
     if (!this.job.own && own) { this.job.own = own; this.job.why = why; }
@@ -295,7 +291,12 @@ export class MapAreas {
     }
     if (!this.available) { this.show(); return; }
     this.show();
-    return this.send('request', fresh, reason);
+    return this.sendSteps(fresh, reason);
+  }
+
+  /** [ids] in calls of [PER_CALL], one after the other (a long route: the first areas are on their way at once). */
+  private async sendSteps(ids: string[], reason: Reason) {
+    for (let i = 0; i < ids.length && !this.quota; i += PER_CALL) await this.send('request', ids.slice(i, i + PER_CALL), reason);
   }
 
   /** „Erneut versuchen“: the failed areas are asked for again, the same job (its wait or sign follows). */
@@ -303,7 +304,7 @@ export class MapAreas {
     for (const id of ids) this.states.set(id, { s: 'requested' });
     this.hidden = false;
     this.show();
-    for (let i = 0; i < ids.length; i += 12) this.send('request', ids.slice(i, i + 12), 'point');
+    void this.sendSteps(ids, 'point');
   }
 
   private done(id: string) { const s = this.states.get(id)?.s; return s === 'ready' || s === 'failed'; }
@@ -419,12 +420,11 @@ export class MapAreas {
     // MapBackground, F-PLAN-33); the route's quiet margin shows none
     if (this.background.length && !wait) {
       // the handed areas and those of the same job that joined later (the route's corridor): „Karte geladen“ only when
-      // all of them are there, and never for a route whose corridor was cut at [MAX_CORRIDOR] (captain 2026-12-06)
+      // all of them are there
       const ids = [...new Set([...this.background, ...(job ? job.ids : [])])];
       const states = ids.map((id) => { const x = this.states.get(id);
         return !x ? 'requested' : x.s === 'offline' ? (x.message === this.s('maps_err_no_connection') ? 'offline' : 'server') : x.s; });
-      if (this.corridorCut && states.every((x) => x === 'ready')) this.onBackground?.('', false);
-      else this.onBackground?.(states.join('\n'), !!n && !busy);
+      this.onBackground?.(states.join('\n'), !!n && !busy);
     } else this.onBackground?.('', false);
   }
 
@@ -432,8 +432,6 @@ export class MapAreas {
   onWait: ((areas: { id: string; state: string; progress: number; eta?: number; message?: string; wait?: string; retryAt?: number }[], here: boolean) => void) | null = null;
   /** The window's Cancel: the job's areas load on quietly until they are there. */
   private handedOver = false;
-  /** The shown route crosses more areas than [MAX_CORRIDOR]: the rest was never asked for – no green „Karte geladen“. */
-  private corridorCut = false;
   /** The areas sent to the background with „Im Hintergrund laden“ (the app's MapBackground): their sign top right. */
   private background: string[] = [];
   handOver() { this.handedOver = true; this.background = this.job ? [...this.job.ids] : []; this.show(); }
@@ -473,6 +471,11 @@ export class MapAreas {
     if (!busy.length && !quotaPause) {
       const msg = (st(open[0]) as { message: string }).message;
       return { kind: 'info', title: msg === this.s('maps_err_no_connection') ? this.s('maps_card_offline') : msg, close };
+    }
+    // a long route loading quietly: how many of its areas are there, the rest follows (nobody waits in a window for it)
+    if (!waitsHere && !job.own && job.why === 'planned' && all.length > LONG_TOUR) {
+      const there = all.filter((id) => st(id).s === 'ready').length;
+      return { kind: 'info', title: tp('web_maps_long_tour', all.length - there, there, all.length, all.length - there), close };
     }
     const eta = open.map((id) => st(id)).map((x) => (x.s === 'queued' || x.s === 'building' ? x.eta : undefined)).filter((e): e is number => e != null);
     const title = eta.length ? this.s('maps_card_preparing_min', Math.max(1, Math.ceil(Math.max(...eta) / 60))) : this.s('maps_card_preparing');
