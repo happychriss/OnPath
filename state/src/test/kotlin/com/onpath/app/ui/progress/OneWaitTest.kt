@@ -219,22 +219,25 @@ class OneWaitTest {
         w.next(OneWait.In(map = building, day = 1), 0)
         val s = w.next(OneWait.In(map = building, day = 1), 500).window!!
         assertEquals("Detailkarten für diese Gegend", s.title)
-        assertEquals(MapLoadUi.buildTextOf(540), s.note)
+        assertEquals("one text, no number in it (Fassung C)", MapLoadUi.BUILD_NEW_TEXT, s.note)
+        assertEquals("the countdown at the bar's right end", "10 Min.", s.barLabel)
         assertNull(s.line)
         assertEquals(emptyList<WaitStep>(), s.steps)
         val late = building.copy(late = true, failed = 1, mobile = true)
         val l = w.next(OneWait.In(map = late, day = 1), 1_000).window!!
         assertNull(l.line)
         assertEquals(late.buildText, l.note)
+        assertEquals("late: the server's build time at the bar", "9 Min.", l.barLabel)
         assertEquals(late.window.hint, l.hint)
         assertEquals(late.window.mobileLine, l.mobileLine)
         // a plain route that needs maps (no other days): the new build window – its title, the one text, no rows, no line
         val one = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, null, regions = 1, asked = true, route = true, building = true)
         val p = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 500).window!!
         assertEquals("Detailkarten für diese Gegend", p.title)
-        assertEquals(MapLoadUi.buildTextOf(null), p.note)
+        assertEquals(MapLoadUi.BUILD_NEW_TEXT, p.note)
         assertEquals(emptyList<WaitStep>(), p.steps)
         assertEquals(null, p.line)
+        assertNull("no estimate – no label at the bar", p.barLabel)
     }
 
     /** A searched place, then „Hierhin“: the map's own window, then the route's – one box on, never a flow title for a place. */
@@ -298,7 +301,9 @@ class OneWaitTest {
         }
         shown.forEachIndexed { s, win ->
             assertEquals("second $s of the insert: no tick at „Karte laden“", WaitStepState.NOW, win.steps[0].state)
-            assertNotNull("second $s: the time left stands under the bar", win.line)
+            // Chriss 2026-12-06, Fassung C: the time left at the bar's right end, whole minutes – no sentence carries it
+            assertEquals("second $s: the time left at the bar's right end", com.onpath.app.domain.TimeLeft.barLabel(30 - s), win.barLabel)
+            assertNull("second $s: no time in the line", win.line)
             if (s >= 2) assertTrue("second $s: the bar stood 2 s at ${win.percent}", win.percent > shown[s - 2].percent)
             if (s >= 1) assertTrue("never back", win.percent >= shown[s - 1].percent)
         }
@@ -352,7 +357,8 @@ class OneWaitTest {
         val s = w.next(OneWait.In(map = built), 500)
         assertEquals(OneWait.Content.MAP, s.content)
         assertEquals("Detailkarten für diese Gegend", s.window!!.title)
-        assertEquals(MapLoadUi.buildTextOf(720), s.window!!.note)
+        assertEquals(MapLoadUi.BUILD_NEW_TEXT, s.window!!.note)
+        assertEquals("12 Min.", s.window!!.barLabel)
         assertEquals("no step rows while built", emptyList<WaitStep>(), s.window!!.steps)
         assertNull(s.window!!.line)
         assertEquals("with a run seen too", emptyList<WaitStep>(), w.next(OneWait.In(map = built, route = route()), 1_000).window!!.steps)

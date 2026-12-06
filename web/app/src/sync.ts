@@ -55,6 +55,12 @@ export interface SyncStatus {
   pending: number; lastSync: number | null;
   /** When the phone app last used the mailbox (the host's appSeen, to the minute); null = not known / not yet. */
   phoneSeen: number | null;
+  /**
+   * Tours of the open folder the phone has not fetched yet (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): waiting in this
+   * browser (not sent), or put in the mailbox after the phone's last visit (the server's time of our write ≥ its appSeen,
+   * the minute the phone was last there). Without the host's appSeen: only the unsent ones.
+   */
+  notOnPhone: number;
   /** The open folder: its key ("none" = Without phone) and its shown name ("Pixel 8", "Without phone"). */
   folder: FolderInfo;
   /** The paired phone's shown name (the open folder), null when not paired. */
@@ -194,7 +200,7 @@ export class PlanSync {
   /** The unpair dialog's „Auch aus diesem Browser löschen“ ran: the page empties what it keeps itself (recent searches). */
   onWipe(f: () => void | Promise<void>) { this.wipeListeners.add(f); return () => this.wipeListeners.delete(f); }
   private dir: Dir = { open: NONE, list: [] };
-  status: SyncStatus = { paired: false, check: null, devices: [], pending: 0, lastSync: null, phoneSeen: null,
+  status: SyncStatus = { paired: false, check: null, devices: [], pending: 0, lastSync: null, phoneSeen: null, notOnPhone: 0,
     folder: { key: NONE, name: '' }, phone: null, closed: [], waiting: false, full: false, message: '', kind: 'info', ask: null, joined: null, refused: null,
     // until the engine's limits() came (the shared SyncLimits, the one place for the number – 500 since 2026-12-06)
     tours: 0, maxTours: 500, warnTours: 400, use: null };
@@ -817,6 +823,8 @@ export class PlanSync {
       if (!r.ok) await this.refused(r);
       const { rev } = await r.json() as { rev: number };
       await this.setLedger(await this.call('syncAcked', await this.ledger(), sent, rev));
+      // when the mailbox took it, on the server's clock (its Date header – the same clock as the phone's appSeen)
+      await this.wroteAt(id, Date.parse(r.headers.get('date') ?? '') || Date.now());
     }
     return { conflict, sent: lines.length };
   }
@@ -1191,6 +1199,22 @@ export class PlanSync {
     throw new Error(t('web_sync_answered', r.status));
   }
 
+  /** The server's time of our last write of each item of the open folder ([SyncStatus.notOnPhone]). */
+  private async wroteAt(id: string, at: number) {
+    const key = `fach:${this.dir.open}:wrote`;
+    const all = JSON.parse((await this.store.get(key)) ?? '{}') as Record<string, number>;
+    all[id] = at;
+    await this.store.set(key, JSON.stringify(all));
+  }
+
+  /** [SyncStatus.notOnPhone] for the open folder's live tours in [ledger]. */
+  private async countNotOnPhone(ledger: string): Promise<number> {
+    const list = JSON.parse(await this.call('syncList', ledger, await this.device())) as SavedPlan[];
+    const wrote = JSON.parse((await this.store.get(`fach:${this.dir.open}:wrote`)) ?? '{}') as Record<string, number>;
+    const seen = this.status.phoneSeen;
+    return list.filter((p) => p.dirty || (seen != null && wrote[p.id] != null && wrote[p.id] >= seen)).length;
+  }
+
   private async refresh() {
     // the folders as they are now – another tab may have paired or unpaired (backlog: re-read in refresh() too)
     this.dir = await this.readDir();
@@ -1209,6 +1233,7 @@ export class PlanSync {
     this.status.closed = this.dir.list.filter((x) => x.key !== this.dir.open).map((x) => ({ key: x.key, name: this.folderName(x) }));
     this.status.waiting = !!(await this.store.get('pending'));
     this.status.tours = this.status.paired ? await this.count(this.dir.open) : 0;
+    this.status.notOnPhone = this.status.paired ? await this.countNotOnPhone(ledger) : 0;
     if (this.tourCapped && this.status.tours < this.status.maxTours) { // a tour was deleted (here or on the phone): room again
       this.tourCapped = false; this.status.full = false;
       if (this.status.message === t('web_sync_tour_cap', this.status.maxTours)) { this.status.message = ''; this.status.kind = 'info'; }

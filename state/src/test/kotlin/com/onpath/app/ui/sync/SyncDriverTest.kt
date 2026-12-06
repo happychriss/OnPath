@@ -226,15 +226,21 @@ class SyncDriverTest {
         assertEquals(listOf(SyncPoll.BASE_MS), waits)
     }
 
-    /** Never during a recording – and what waited comes when the tour ends. */
-    @Test fun duringATourNothingIsAskedAndItsEndAsksOnce() {
+    /**
+     * During a recording no poll and no pass on open (battery); only the ⟳ / pull asks – its half pass (Chriss 2026-12-06,
+     * captain's go on C). What waited comes when the tour ends.
+     */
+    @Test fun duringATourOnlyTheManualSyncIsAskedAndItsEndAsksOnce() {
         recording.value = true
         driver.start()
         host.show(SyncPoll.Shown.ROUTES_PLANNED)
-        assertTrue(engine.asked.isEmpty()); assertTrue(waits.isEmpty())
+        assertTrue("no pass on open, no poll", engine.asked.isEmpty()); assertTrue(waits.isEmpty())
         driver.pull()
-        assertFalse("no spinner that waits for the end of the tour", driver.pulling)
-        assertTrue(engine.asked.isEmpty())
+        assertTrue("the ⟳ during a tour: the spinner until its pass ends", driver.pulling)
+        assertEquals(listOf("pulled (manual)"), engine.asked)
+        driver.onReport(SyncReport(true, null))
+        assertFalse(driver.pulling)
+        engine.asked.clear()
         recording.value = false
         assertEquals("tour ended", engine.asked.first())
         assertEquals("…and the poll takes up while My routes is shown", 1, waits.size)

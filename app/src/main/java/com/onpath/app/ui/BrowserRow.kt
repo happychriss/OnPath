@@ -19,8 +19,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material.icons.outlined.DesktopWindows
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -37,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.onpath.app.domain.RoutesTab
 import com.onpath.app.plansync.BrowserLink
+import com.onpath.app.plansync.SyncProblem
 import com.onpath.app.plansync.SyncState
 import com.onpath.strings.*
 import kotlinx.coroutines.delay
@@ -46,26 +49,39 @@ import kotlinx.coroutines.delay
  * scrolls away with it. Not connected: the light green card „Am Computer planen · Browser verbinden“. Connected: a quiet
  * row. A problem that once made the amber dot on ☰ ([SyncTrouble.attention]): the same row in amber with its reason. A tap
  * opens the pairing window; its card in Settings stays. Never in Gemacht: import and sync only bring planned tours.
+ * Paired (Chriss 2026-12-06, „Ja, so, vor dem Release“): a ⟳ beside › syncs now – what pull to refresh does ([sync]); grey
+ * while offline or while the server asked for quiet, on during a tour (the half pass). Changes of the phone not in the
+ * mailbox yet: the line says how many („1 Änderung noch nicht im Browser“).
  */
-data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
+data class BrowserRowUi(val kind: Kind, val title: String, val line: String?, val sync: Sync = Sync.NONE) {
     enum class Kind { OFFER, CONNECTED, PROBLEM }
+    /** The ⟳: none (not paired), on, or grey – offline (TalkBack says sync_offline, captain 2026-12-06) or the server's quiet; a tap could not reach it. */
+    enum class Sync { NONE, ON, OFFLINE, QUIET }
 
     companion object {
         fun shows(tab: RoutesTab) = tab == RoutesTab.PLANNED
 
-        fun of(s: SyncState, now: Long, arriving: Boolean = false): BrowserRowUi {
-            SyncTrouble.attention(s)?.let { return BrowserRowUi(Kind.PROBLEM, Txt.s(Res.string.sync_menu_paired), SyncTrouble.reason(it)) }
+        /** [quiet] = the server asked for quiet ([com.onpath.app.ui.sync.SyncDriver.quiet]): the ⟳ is grey. */
+        fun of(s: SyncState, now: Long, arriving: Boolean = false, quiet: Boolean = false): BrowserRowUi {
+            val sync = when {
+                !s.paired -> Sync.NONE
+                s.problem == SyncProblem.Offline -> Sync.OFFLINE
+                quiet -> Sync.QUIET
+                else -> Sync.ON
+            }
+            SyncTrouble.attention(s)?.let { return BrowserRowUi(Kind.PROBLEM, Txt.s(Res.string.sync_menu_paired), SyncTrouble.reason(it), sync) }
             if (!s.paired || s.browser == BrowserLink.UNPAIRED)
                 return BrowserRowUi(Kind.OFFER, Txt.s(Res.string.routes_browser_plan), Txt.s(Res.string.routes_browser_connect))
             // not seen yet: never „connected“ before its hello
             if (s.browser == BrowserLink.WAITING)
-                return BrowserRowUi(Kind.CONNECTED, Txt.s(Res.string.sync_menu_paired), Txt.s(Res.string.sync_waiting_browser))
+                return BrowserRowUi(Kind.CONNECTED, Txt.s(Res.string.sync_menu_paired), Txt.s(Res.string.sync_waiting_browser), sync)
             return BrowserRowUi(Kind.CONNECTED, Txt.s(Res.string.routes_browser_connected), when {
                 s.afterTour -> Txt.s(Res.string.sync_during_tour)
                 arriving -> Txt.s(Res.string.sync_plans_coming)
+                s.unsent > 0 -> Txt.p(Res.plurals.sync_unsent, s.unsent, s.unsent)
                 s.lastOkMs > 0 -> Txt.s(Res.string.sync_menu_synced, syncAgo(s.lastOkMs, now))
                 else -> null
-            })
+            }, sync)
         }
     }
 }
@@ -73,7 +89,11 @@ data class BrowserRowUi(val kind: Kind, val title: String, val line: String?) {
 /** The sync state and what a tap does; null = no browser row (screenshots of other things). [now] fixed = screenshots. */
 class BrowserEntry(val state: SyncState, val now: Long? = null, val landed: SyncNote? = null, val onLanded: () -> Unit = {},
     /** Just paired, the browser's plans not here yet (captain 2026-12-03, variant B): „Geplante Touren werden geladen …“ beside the ring. */
-    val arriving: Boolean = false, val onOpen: () -> Unit)
+    val arriving: Boolean = false,
+    /** The server asked for quiet: the ⟳ is grey. */
+    val quiet: Boolean = false,
+    /** The ⟳: what pull to refresh does ([com.onpath.app.ui.sync.SyncDriver.pull]). */
+    val onSync: () -> Unit = {}, val onOpen: () -> Unit)
 
 val LocalBrowserEntry = compositionLocalOf<BrowserEntry?> { null }
 
@@ -84,7 +104,7 @@ val LocalBrowserEntry = compositionLocalOf<BrowserEntry?> { null }
 @Composable
 fun browserEntry(vm: AppViewModel) = BrowserEntry(vm.sync.state.collectAsState().value, landed = vm.pairing.landed,
     onLanded = { if (vm.pairing.landed == SyncNote.PAIRED) vm.syncDriver.awaitFirst(); vm.pairing.landedShown() },
-    arriving = vm.syncDriver.awaitingTours, onOpen = vm.pairing::openFromRoutes)
+    arriving = vm.syncDriver.awaitingTours, quiet = vm.syncDriver.quiet(), onSync = vm.syncDriver::pull, onOpen = vm.pairing::openFromRoutes)
 
 /** Just back in Meine Touren after pairing: [show] the whole list. */
 @Composable
@@ -94,9 +114,9 @@ fun BrowserLanded(show: () -> Unit) {
 }
 
 /**
- * The row for [tab], nothing where it does not show. [busy] = the pass after pairing (or a pull) runs: its one sign turns
- * in the row in place of › (captain 2026-12-02, variant A: it moves nothing and covers nothing – the pull's ring covered
- * the row and the first tour).
+ * The row for [tab], nothing where it does not show. [busy] = the pass after pairing (or a pull / the ⟳) runs: its one sign
+ * turns in the row in place of the ⟳ (captain 2026-12-02, variant A: it moves nothing and covers nothing – the pull's ring
+ * covered the row and the first tour).
  */
 @Composable
 fun BrowserRow(tab: RoutesTab, modifier: Modifier = Modifier, busy: Boolean = false) {
@@ -105,8 +125,8 @@ fun BrowserRow(tab: RoutesTab, modifier: Modifier = Modifier, busy: Boolean = fa
     val now by produceState(e.now ?: System.currentTimeMillis(), e.now, e.state) {
         while (e.now == null) { value = System.currentTimeMillis(); delay(30_000) }
     }
-    val ui = BrowserRowUi.of(e.state, now, e.arriving)
-    if (ui.kind == BrowserRowUi.Kind.OFFER) Offer(ui, e.onOpen, modifier) else State(ui, e.onOpen, modifier, busy, still = e.now != null)
+    val ui = BrowserRowUi.of(e.state, now, e.arriving, e.quiet)
+    if (ui.kind == BrowserRowUi.Kind.OFFER) Offer(ui, e.onOpen, modifier) else State(ui, e.onOpen, e.onSync, modifier, busy, still = e.now != null)
 }
 
 /** Turning; in a picture ([still], Paparazzi draws an indeterminate ring as a dot) a ring a third full, so it can be judged. */
@@ -135,7 +155,7 @@ private fun Offer(ui: BrowserRowUi, onOpen: () -> Unit, modifier: Modifier) =
     }
 
 @Composable
-private fun State(ui: BrowserRowUi, onOpen: () -> Unit, modifier: Modifier, busy: Boolean, still: Boolean) {
+private fun State(ui: BrowserRowUi, onOpen: () -> Unit, onSync: () -> Unit, modifier: Modifier, busy: Boolean, still: Boolean) {
     val problem = ui.kind == BrowserRowUi.Kind.PROBLEM
     val colour = if (problem) OnPathColors.Warn else OnPathColors.Green
     Row(modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onOpen).padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -148,7 +168,19 @@ private fun State(ui: BrowserRowUi, onOpen: () -> Unit, modifier: Modifier, busy
             Text(ui.title, style = MaterialTheme.typography.labelLarge, color = OnPathColors.Ink)
             ui.line?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colour) }
         }
-        if (busy && com.onpath.app.ui.progress.WaitMotion.othersMove()) Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { Spinner(20, still) }
-        else Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        val turning = busy && com.onpath.app.ui.progress.WaitMotion.othersMove()
+        // the ⟳ (Chriss 2026-12-06): its own 48 dp target beside ›, the rest of the row opens the window; while a pass runs its ring
+        val arrow = @Composable { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (ui.sync == BrowserRowUi.Sync.NONE) {
+            if (turning) Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { Spinner(20, still) } else arrow()
+            return@Row
+        }
+        if (turning) Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Spinner(20, still) }
+        // greyed 38 % when a tap could not reach the server (ui-style: buttons that cannot be used)
+        else IconButton(onClick = onSync, enabled = ui.sync == BrowserRowUi.Sync.ON, modifier = Modifier.size(48.dp)) {
+            Icon(Icons.Outlined.Sync, str(if (ui.sync == BrowserRowUi.Sync.OFFLINE) Res.string.sync_offline else Res.string.sync_now), modifier = Modifier.size(22.dp),
+                tint = if (ui.sync == BrowserRowUi.Sync.ON) colour else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f))
+        }
+        arrow()
     }
 }
