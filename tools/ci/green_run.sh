@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# The green run that covers a commit (2026-12-06, "one check ships": a deploy or a test build uses the run that already
-# checked the code, never a second run of the same checks – docs/team/items/2026-12-06-one-check-ships.md).
+# The green full run that covers a commit: a deploy or a test build uses the run that already checked the code, never a
+# second run of the same checks (docs/team/testing.md).
+#
+# Only full runs count: a train's partial run ("[partial run]" in its name, tools/ci/pick_checks.py) never ships.
 #
 # Walks back from SHA along main's first parents (at most 40 commits) to the newest commit that has a successful run of
 # WORKFLOW, and accepts it only when nothing between it and SHA touches a file that WORKFLOW checks (PATHS, an extended
@@ -20,7 +22,7 @@ git merge-base --is-ancestor "$SHA" origin/main || { echo "green_run: $SHA is no
 
 for C in $(git rev-list --first-parent -n 40 "$SHA"); do
   RUN=$(gh api "repos/$REPO/actions/workflows/$WF/runs?head_sha=$C&per_page=30" \
-    --jq '[.workflow_runs[] | select(.conclusion == "success")] | sort_by(.created_at) | last | .id // empty')
+    --jq '[.workflow_runs[] | select(.conclusion == "success" and (.display_title | contains("[partial run]") | not))] | sort_by(.created_at) | last | .id // empty')
   if [ -z "$RUN" ]; then
     # no green run here: allowed only when this commit changes nothing the workflow checks
     if git diff --name-only "$C^" "$C" | grep -Eq "$PATHS"; then
