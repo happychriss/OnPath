@@ -63,7 +63,7 @@ const entry = (P) => P.evaluate(() => { const b = document.getElementById('syncB
   const line = sub.hidden ? '' : sub.textContent;
   const l = b.querySelector('.lbl');
   return { label: l.textContent.trim(), shown: l.getClientRects().length > 0, sub: line, phone: b.classList.contains('paired') ? l.textContent.trim() : '', title: b.title, dot: !d.hidden, kind: d.dataset.kind,
-    more: !!document.getElementById('phoneMore')?.getClientRects().length }; });
+    more: !!document.getElementById('phoneMore')?.getClientRects().length, mini: !!document.getElementById('syncNowMini')?.getClientRects().length }; });
 /** The header's Save (§14.6): its state (dark / done / empty / full), label, whether it is filled, and that no hint is beside it. */
 const saveBtn = (P) => P.evaluate(() => { const b = document.getElementById('menuSavePlan');
   return { state: b.dataset.state, label: b.textContent.trim(), phone: !!b.querySelector('.savephone'), unsaved: b.classList.contains('unsaved'), filled: getComputedStyle(b).backgroundColor === 'rgb(51, 90, 133)',
@@ -282,7 +282,9 @@ check(sb2.state === 'done' && !sb2.filled && sb2.label === 'Saved' && (await sta
 check(sb2.phone && sb2.title === 'Everything is on Pixel 8', `paired: Save carries a small phone, its tooltip says everything is on the phone (owner 2026-11-06) (${JSON.stringify(sb2)})`);
 sb = sb2;
 e = await entry(A);
-check(e.shown && !e.more && e.phone === 'Pixel 8' && /^synced /.test(e.sub) && e.dot && e.kind === 'fresh' && /^Pixel 8 · synced /.test(e.title), `paired: To phone is the phone's status "📱 Pixel 8 🟢 / synced …" (owner 2026-11-07: big enough to see), no ▾ (${JSON.stringify(e)})`);
+// the pill's second line is a state, not a time (Chriss 2026-12-06 19:08): „Phone connected“ or how many tours the phone has not fetched
+check(e.shown && !e.more && e.phone === 'Pixel 8' && /^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(e.sub) && e.dot && e.kind === 'fresh' && /^Pixel 8 · /.test(e.title) && e.mini,
+  `paired: To phone is the phone's status "📱 Pixel 8 🟢 / <state>", ⟳ beside it, no ▾ (${JSON.stringify(e)})`);
 await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-id]');
 for (const n of ['Altroute', 'Zweitroute']) {
@@ -297,8 +299,8 @@ await A.click('#closePlans');
 await phoneWin(A);
 await A.waitForSelector('dialog.phone[open] #unpair:not([hidden])');
 const buttons = await A.evaluate(() => [...document.querySelectorAll('#phoneRow button')].filter((b) => !b.hidden).map((b) => b.textContent));
-check(buttons.join() === 'Sync now', 'the Phone window: Sync now in the button row ' + JSON.stringify(buttons));
-const unp = await A.evaluate(() => { const u = document.getElementById('unpair'), s = document.getElementById('syncNow'), line = document.getElementById('unpairLine');
+check(buttons.length === 0 && !(await A.$('dialog.phone #syncNow')), 'the Phone window: no „Sync now“ text button any more (⟳ beside the pill) ' + JSON.stringify(buttons));
+const unp = await A.evaluate(() => { const u = document.getElementById('unpair'), s = document.getElementById('phoneRow'), line = document.getElementById('unpairLine');
   const other = document.getElementById('pairOther'), close = document.getElementById('closePhone');
   return { shown: !u.hidden && !line.hidden && u.checkVisibility(), red: getComputedStyle(u).color === 'rgb(198, 40, 40)', below: u.getBoundingClientRect().top - s.getBoundingClientRect().bottom,
     focused: document.activeElement === u, text: u.textContent, plain: u.children.length === 0, popup: u.getAttribute('aria-haspopup'),
@@ -319,23 +321,19 @@ await A.click('#closePhone');
 // "Paired · phone last 4 days ago" – and "Sync now" showed nothing. Owner's rule ("like WhatsApp Web"): a click on
 // Sync now answers in a short line; silent for 3 days and more the phone turns yellow, and its window says it in one
 // sentence with one button "Connect again" (unpair + a new code in one step; the plans stay in the browser).
+// since 2026-12-06 (Chriss „Zustand statt Knopf“): ⟳ beside the pill runs the round; no answer sentence – the pill's state is it
 const byHand = async (P) => {
-  await phoneWin(P);
-  await P.waitForSelector('dialog.phone[open] #syncNow:not([hidden])');
-  await P.evaluate(() => { document.getElementById('phoneStatus').textContent = ''; });
-  await P.click('#syncNow');
-  await P.waitForFunction(() => !!document.getElementById('phoneStatus')?.textContent, null, { timeout: 15_000 }).catch(() => {});
-  const text = await P.textContent('#phoneStatus');
-  await P.click('#closePhone');
-  return text;
+  await P.click('#syncNowMini');
+  await P.waitForFunction(() => !document.getElementById('syncNowMini').classList.contains('turning'), null, { timeout: 15_000 }).catch(() => {});
+  return (await entry(P)).sub;
 };
 const keysP = await phone.keys();
 await box('GET', keysP.mailbox, keysP.token, { since: 0 }, Date.now() - 2 * 86_400_000);
 await syncNow(A);
 e = await entry(A);
-check(e.kind === 'fresh' && e.sub === 'synced 2 days ago', `phone away 2 days: still green (${JSON.stringify(e)})`);
+check(e.kind === 'fresh' && /^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(e.sub), `phone away 2 days: still green, the state – no time in the pill (${JSON.stringify(e)})`);
 let said = await byHand(A);
-check(said === 'Synced – nothing new from the phone.', `Sync now with the phone away a while: a short "nothing new" line (${JSON.stringify(said)})`);
+check(/^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(said) && !(await A.$('#phoneStatus:not(:empty)')), `⟳ with the phone away a while: the round runs, the pill keeps its state, no sentence (${JSON.stringify(said)})`);
 await box('GET', keysP.mailbox, keysP.token, { since: 0 }, Date.now() - 4 * 86_400_000);
 await syncNow(A);
 e = await entry(A);
@@ -365,7 +363,7 @@ await phone.round();
 await syncNow(A);
 check((await entry(A)).kind === 'fresh', 'the phone syncs again → green');
 said = await byHand(A);
-check(said === 'Synced – everything is up to date.', `Sync now with the phone near: a short "synced" line (${JSON.stringify(said)})`);
+check(/^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(said), `⟳ with the phone near: the state, never „everything is up to date“ (${JSON.stringify(said)})`);
 
 // ---- 4. an unsaved change (⋮ Rename) stays over a reload and is NOT sent; Save sends it at once (no field) ----
 await menu(A, '#menuPlans');
@@ -377,6 +375,13 @@ await A.click('#closePlans');
 sb = await saveBtn(A);
 check(sb.unsaved && sb.state === 'dark', `unsaved rename: Save dark (${JSON.stringify(sb)})`);
 check(sb.phone && sb.title === 'Save – to the phone too (Pixel 8)', `paired, something waits: Save's tooltip says it goes to the phone too (owner 2026-11-06) (${JSON.stringify(sb)})`);
+// the pill's state (Chriss 2026-12-06 19:08): the renamed tour waits in this browser – „1 tour is not on the phone yet.“
+await A.waitForFunction(() => window.__sync.status.notOnPhone > 0, null, { timeout: 10_000 }).catch(() => {});
+const waitsHere = (await entry(A)).sub;
+const nHere = await A.evaluate(() => window.__sync.status.notOnPhone);
+// the rename waits here, and what went up since the phone's last visit is not fetched yet either – the count says both
+check(nHere >= 1 && waitsHere === (nHere === 1 ? '1 tour is not on the phone yet.' : `${nHere} tours are not on the phone yet.`),
+  `an unsaved rename: the pill counts it among the tours not on the phone yet (${nHere}: ${JSON.stringify(waitsHere)})`);
 await syncNow(A);
 await phone.round();
 check(!(await phone.titles()).includes('Waalweg'), 'a pull does not send: the phone has no "Waalweg" yet');
@@ -394,8 +399,15 @@ check(await A.locator('dialog.savename[open]').count() === 0, 'Save with only a 
 await A.waitForFunction(() => !document.getElementById('menuSavePlan').classList.contains('unsaved'), null, { timeout: 30_000 }).catch(() => {});
 sb = await saveBtn(A);
 check(!sb.unsaved && sb.state === 'done', `Save: the button is light again (${JSON.stringify(sb)})`);
+const stillWaits = (await entry(A)).sub;
+check(/^(1 tour is|\d+ tours are) not on the phone yet\.$/.test(stillWaits), `sent, the phone not here since: still not on the phone (${JSON.stringify(stillWaits)})`);
 await phone.round();
 check((await phone.titles()).includes('Waalweg'), 'Save sent it: the phone has "Waalweg"');
+// the phone's visit counts from the minute after our write (appSeen is the minute): its next visit a minute on
+{ const kp = await phone.keys(); await box('GET', kp.mailbox, kp.token, { since: 0 }, Date.now() + 61_000); }
+await syncNow(A);
+const fetchedNow = (await entry(A)).sub;
+check(fetchedNow === 'Phone connected', `the phone came after it: „Phone connected“ (${JSON.stringify(fetchedNow)})`);
 // sync fields 7 / 8 (web-sync.md §5.2): the browser's Save writes its routing fingerprint and the rd5 day it routed with
 const waal = (await phone.list()).find((x) => x.title === 'Waalweg');
 const ownFp = (await A.evaluate(() => window.__diag())).match(/routing: (r1-[0-9a-f]{12})/)?.[1];

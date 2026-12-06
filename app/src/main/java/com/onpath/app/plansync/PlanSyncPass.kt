@@ -52,8 +52,9 @@ interface TourStore {
  * what the round changed is pending in the links until it is in the phone's places ([PlaceSync.import]).
  *
  * The ledger and the links are written after the round, also when it failed, and before the import starts; an import
- * that fails stays [SyncLinks.pending] and is tried again next pass. Runs on a background thread; never during a
- * recording ([recording] is asked before the import too) – then only the pairing [handshake].
+ * that fails stays [SyncLinks.pending] and is tried again next pass. Runs on a background thread. During a
+ * recording (Chriss 2026-12-06: a change on the phone or the ⟳) [run] sends and fetches and stops before the import
+ * ([recording] is asked before it), what came stays pending until the tour has ended; or the pairing [handshake].
  */
 class PlanSyncPass(
     private val files: SyncFiles,

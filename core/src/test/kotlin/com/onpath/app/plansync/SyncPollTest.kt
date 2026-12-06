@@ -26,10 +26,9 @@ class SyncPollTest {
     }
 
     @Test fun pullToRefreshStartsAPassOnlyWhenItCan() {
-        assertTrue(SyncPoll.pullStarts(paired = true, recording = false, quiet = false))
-        assertFalse("not paired: no gesture, no server", SyncPoll.pullStarts(paired = false, recording = false, quiet = false))
-        assertFalse("during a tour the routes wait for its end", SyncPoll.pullStarts(paired = true, recording = true, quiet = false))
-        assertFalse("the server asked for quiet: its back-off wins, the spinner stops", SyncPoll.pullStarts(paired = true, recording = false, quiet = true))
+        assertTrue(SyncPoll.pullStarts(paired = true, quiet = false))
+        assertFalse("not paired: no gesture, no server", SyncPoll.pullStarts(paired = false, quiet = false))
+        assertFalse("the server asked for quiet: its back-off wins, the spinner stops", SyncPoll.pullStarts(paired = true, quiet = true))
     }
 
     @Test fun pollsOnlyWhenVisiblePairedNoTourAndOnARoutesScreen() {
