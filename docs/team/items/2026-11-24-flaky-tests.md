@@ -75,3 +75,4 @@ unit.yml on a08683fd2: the cut stream ended as a clean short end (`HttpDownload.
 - core `RealLifeTest.withoutTheGateTheUserWaitsForTheWholeBackgroundSearch:55` – red once, run 47696202818; 10/10 green on the laptop (7ff6a5621). Guess: a wall-clock comparison; under load the search thread is scheduled late or early.
 - core `PoiTilesRebuildTest.aDownloadGoesFirst:85` – red once, run 47698219339 (also once on 2026-11-29, 71b0499b2). Guess: an ordering race between the download and the rebuild worker on a busy runner.
 - web `smokes (cells)` „E generation: current.json read again, the cell draws from the new version“ – red once, run 47698221920 (cancelled by the next head); green on the next head.
+- web `smokes (ui-live)` „Planner page click test“ `ui-smoke.mjs:218` – `#sheetTab` never became stable for the click (TimeoutError), red once, run 47700759110 on main e64a8606b; green on ac32e51de. A second red goes to HP.
