@@ -176,12 +176,12 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
 
     /** My routes: everything not in the recycle bin. */
     fun listTours(): List<Tour> = readableDatabase.rawQuery(
-        "SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE deleted_at IS NULL ORDER BY created DESC", null
+        "SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE deleted_at IS NULL ORDER BY created DESC", null
     ).use { c -> buildList { while (c.moveToNext()) add(readTour(c)) } }
 
     /** The recycle bin, most recently deleted first. */
     fun listDeleted(): List<Tour> = readableDatabase.rawQuery(
-        "SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC", null
+        "SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC", null
     ).use { c -> buildList { while (c.moveToNext()) add(readTour(c)) } }
 
     /** Number of tours including the recycle bin (restore offer on an empty database). */
@@ -219,7 +219,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
     }
 
     fun getTour(id: Long): Tour? = readableDatabase.rawQuery(
-        "SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE id=?", arrayOf(id.toString())
+        "SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE id=?", arrayOf(id.toString())
     ).use { c -> if (c.moveToFirst()) readTour(c) else null }
 
     fun findActiveRecording(): Tour? = readableDatabase.rawQuery(
@@ -493,18 +493,21 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
     private fun readTour(c: Cursor): Tour {
         fun s(n: String) = c.getString(c.getColumnIndexOrThrow(n))
         fun d(n: String) = c.getDouble(c.getColumnIndexOrThrow(n))
+        val id = c.getLong(c.getColumnIndexOrThrow("id"))
+        val kind = runCatching { TourKind.valueOf(s("kind")) }.getOrElse {
+            Problems.warn("db", "Tour with unknown kind, shown as imported", it); TourKind.IMPORTED
+        }
+        val waypoints = jsonToWaypoints(s("waypoints"))
         return Tour(
-            id = c.getLong(c.getColumnIndexOrThrow("id")),
-            kind = runCatching { TourKind.valueOf(s("kind")) }.getOrElse {
-                Problems.warn("db", "Tour with unknown kind, shown as imported", it); TourKind.IMPORTED
-            },
+            id = id,
+            kind = kind,
             name = s("name"),
             createdMs = c.getLong(c.getColumnIndexOrThrow("created")),
             activity = s("activity"),
             sac = c.getInt(c.getColumnIndexOrThrow("sac")),
             distanceM = d("distance"), ascentM = d("ascent"), descentM = d("descent"), durationS = d("duration"),
             state = s("state") ?: "done",
-            waypoints = jsonToWaypoints(s("waypoints")),
+            waypoints = waypoints,
             uuid = opt(c, "uuid")?.let { c.getString(it) } ?: "",
             pinned = opt(c, "pinned")?.let { jsonToPinned(c.getString(it)) } ?: emptySet(),
             deletedMs = opt(c, "deleted_at")?.let { c.getLong(it) },
@@ -518,7 +521,22 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
             planUuid = opt(c, "plan_uuid")?.let { c.getString(it) }, planDay = opt(c, "plan_day")?.let { c.getInt(it) },
             trails = com.onpath.app.routing.MarkedTrails.known(opt(c, "trails")?.let { c.getInt(it) }),
             draftOf = opt(c, "draft_of")?.let { c.getLong(it) },
+            lineOfPoints = kind == TourKind.PLANNED && lineOfPoints(id, opt(c, "line_n")?.let { c.getInt(it) } ?: 0, waypoints),
         )
+    }
+
+    /**
+     * A planned tour's stored line is only its own points ([Tour.isOwnPoints]; straight legs never count as
+     * a route): read only when it has at most two points per waypoint ([lineN]) – a routed line has far more.
+     */
+    private fun lineOfPoints(id: Long, lineN: Int, waypoints: List<GpxWaypoint>): Boolean {
+        if (waypoints.size < 2 || lineN !in 2..2 * waypoints.size) return false
+        return try {
+            Tour.isOwnPoints(loadSegments(id).map { s -> s.map { GeoPoint(it.lat, it.lon) } }, waypoints.map { GeoPoint(it.lat, it.lon) })
+        } catch (e: Exception) {
+            Problems.warn("db", "Tour $id: its line could not be read to see whether it is routed – shown as routed", e)
+            false
+        }
     }
 
     /** Column index when the column exists and is not null. */

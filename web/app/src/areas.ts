@@ -53,6 +53,35 @@ const tileY = (lat: number) => {
 };
 export const cellOf = (lat: number, lon: number) => `10-${tileX(lon)}-${tileY(lat)}`;
 const xy = (id: string) => id.split('-').slice(1).map(Number) as [number, number];
+/** The app's CellTriggers.NEAR_M: the areas within this distance of a point set come with it (reason near). */
+const NEAR_M = 5_000;
+const lonOf = (x: number) => (x / 2 ** CELL_Z) * 360 - 180;
+const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** CELL_Z))) * 180) / Math.PI;
+/** The areas other than [lat], [lon]'s own whose edge lies within [m] metres of it (the app's MapCells.cellsAround, minus the own). */
+export function neighboursOf(lat: number, lon: number, m = NEAR_M): string[] {
+  const x0 = tileX(lon), y0 = tileY(lat), out: string[] = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (!dx && !dy) continue;
+    const x = x0 + dx, y = y0 + dy;
+    // the nearest point of the area to [lat], [lon] (the area: lon x..x+1, lat y+1..y)
+    const nLon = Math.min(Math.max(lon, lonOf(x)), lonOf(x + 1)), nLat = Math.min(Math.max(lat, latOf(y + 1)), latOf(y));
+    const k = 111_320, d = Math.hypot((nLat - lat) * k, (nLon - lon) * k * Math.cos((lat * Math.PI) / 180));
+    if (d <= m) out.push(`10-${x}-${y}`);
+  }
+  return out;
+}
+
+/** Region packages (map-cells.md §20): z7 tiles, 8 × 8 areas each. */
+const PACKAGE_SHIFT = CELL_Z - 7;
+/** The app's CellMath.packagesFor: the package of each area, then the packages of its eight neighbours (an area on a
+ *  package's edge brings the one across it). */
+export function packagesFor(ids: string[]): string[] {
+  const out = new Set<string>(), n = 2 ** CELL_Z;
+  const add = (x: number, y: number) => { if (y >= 0 && y < n) out.add(`7-${((x + n) % n) >> PACKAGE_SHIFT}-${y >> PACKAGE_SHIFT}`); };
+  for (const id of ids) add(...xy(id));
+  for (const id of ids) { const [x, y] = xy(id); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) add(x + dx, y + dy); }
+  return [...out];
+}
 
 /** XmlStrings.format: `%N$s` / `%N$d` → the N-th argument. */
 export const fmt = fill;
@@ -131,16 +160,28 @@ export class MapAreas {
 
   /** T1 / T2 / T3: the area of a point set, a search result shown, the own position. */
   async wantPoint(lat: number, lon: number, why: Why) {
-    const id = cellOf(lat, lon);
-    if ((await this.cells.exists(...xy(id))) !== false) return; // built, or not known now (server busy): nothing asked
-    this.request([id], 'point', why, id);
+    await this.wantWithNeighbours(lat, lon, 'point', why);
   }
 
   /** The first visit's area at the rough place, asked for on the user's tap (main.ts „Karten laden“): reason near. */
   async wantNear(lat: number, lon: number) {
-    const id = cellOf(lat, lon);
-    if ((await this.cells.exists(...xy(id))) !== false) return;
-    this.request([id], 'near', 'here', id);
+    await this.wantWithNeighbours(lat, lon, 'near', 'here');
+  }
+
+  /**
+   * As the app's CellTriggers.pointSet (Chriss 2026-12-06 18:01): the own area ([reason]) and, at the same moment, the
+   * areas within [NEAR_M] that are not built (reason near) – one job, one window. Sent together as the app queues them:
+   * a neighbour asked only after the own area's answer had no estimate meanwhile, and the window's time stood empty
+   * (the app's etaAll; captain 2026-12-06, run 47700829739). Nothing when the own area is built or not known now.
+   */
+  private async wantWithNeighbours(lat: number, lon: number, reason: Reason, why: Why) {
+    const id = cellOf(lat, lon), around = neighboursOf(lat, lon);
+    const [own, ...built] = await Promise.all([id, ...around].map((c) => this.cells.exists(...xy(c))));
+    if (own !== false) return; // built, or not known now (server busy): nothing asked
+    const missing = around.filter((_, i) => built[i] === false);
+    await Promise.all([this.request([id], reason, why, id), missing.length ? this.request(missing, 'near', why, null) : undefined]);
+    // then, quietly, the region packages under them (only when the server took them – a limit asks nothing more)
+    await this.wantPackages([id, ...missing]);
   }
 
   /** While the first visit's question stands it says it all: no „Overview only“ line beside it (one message at a time). */
@@ -166,7 +207,58 @@ export class MapAreas {
     this.corridorCut = cut;
     const built = await Promise.all(ids.map((id) => this.cells.exists(...xy(id))));
     const missing = ids.filter((_, i) => built[i] === false);
-    if (missing.length) this.request(missing, 'corridor', 'planned', null);
+    if (!missing.length) return;
+    await this.request(missing, 'corridor', 'planned', null);
+    if (!this.quota) await this.wantPackages(missing);
+  }
+
+  // ---- region packages (map-cells.md §20): the z7 tiles under the areas asked for, quietly ----
+  /** Packages asked for on this page: never asked twice, never in the strip or the wait window (the app: no card). */
+  private packagesAsked = new Set<string>();
+  private packageTimer = 0;
+
+  /**
+   * As the app's MapCells.ensurePackages: the region packages under [ids] (and across an edge next to them,
+   * CellMath.packagesFor) that are not built are asked for with reason refresh (background on the server). Only for
+   * areas this page asks for – a package counts like an area in the host's quota (captain 2026-12-06).
+   */
+  private async wantPackages(ids: string[]) {
+    if (!this.available || this.quota) return;
+    // only under areas the server took: one held by a limit or not reached asks nothing more (its line says why)
+    ids = ids.filter((id) => { const st = this.states.get(id)?.s; return st !== 'offline' && st !== 'failed'; });
+    const want = packagesFor(ids).filter((p) => !this.packagesAsked.has(p));
+    const built = await Promise.all(want.map((p) => this.cells.packageExists(...xy(p))));
+    const missing = want.filter((_, i) => built[i] === false);
+    for (const p of missing) this.packagesAsked.add(p);
+    for (let i = 0; i < missing.length; i += 12) await this.sendPackages('request', missing.slice(i, i + 12));
+  }
+
+  /** One quiet call for packages: a failure only logs (asked again on a later page); ready ones are drawn. */
+  private async sendPackages(kind: 'request' | 'status', ids: string[]) {
+    let r: Response;
+    try {
+      r = kind === 'request'
+        ? await this.fetchImpl(this.api + 'cells/request', { method: 'POST', headers: { 'content-type': 'application/json', 'x-onpath-browser': browserId() },
+          body: JSON.stringify({ cells: ids, reason: 'refresh', formats: [2] }) })
+        : await this.fetchImpl(this.api + 'cells/status?ids=' + ids.join(','));
+    } catch (e) {
+      console.info('region packages: no connection to the map server', e); // expected offline: quiet, the areas say it
+      return;
+    }
+    if (!r.ok) { console.info(`region packages: ${kind} not answered (HTTP ${r.status}) – left for a later page`); return; }
+    const a = (await r.json().catch(() => ({}))) as { cells?: { id: string; state: string }[]; poll_s?: number };
+    const ready: [number, number][] = [], open: string[] = [];
+    for (const c of a.cells ?? []) {
+      if (!ids.includes(c.id)) continue;
+      if (c.state === 'ready') ready.push(xy(c.id));
+      else if (c.state === 'queued' || c.state === 'building') open.push(c.id);
+    }
+    if (ready.length) await this.cells.refreshPackages(this.map, ready);
+    if (!open.length) return;
+    clearTimeout(this.packageTimer);
+    this.packageTimer = window.setTimeout(() => {
+      if (document.visibilityState === 'visible') void this.sendPackages('status', open);
+    }, Math.min(120, Math.max(30, a.poll_s ?? 60)) * 1000);
   }
 
   /** The map rests: at zoom >= 10 on a spot without detailed map the strip says so (nothing is asked for). */
@@ -187,7 +279,7 @@ export class MapAreas {
   }
 
   /** Ids not asked for yet; joins the open job (several triggers, one strip) or starts one. */
-  private request(ids: string[], reason: Reason, why: Why, own: string | null) {
+  private request(ids: string[], reason: Reason, why: Why, own: string | null): Promise<void> | undefined {
     const fresh = ids.filter((id) => !this.states.has(id));
     if (!fresh.length) return;
     if (!this.job || this.job.ids.every((id) => this.done(id))) {
@@ -203,7 +295,7 @@ export class MapAreas {
     }
     if (!this.available) { this.show(); return; }
     this.show();
-    this.send('request', fresh, reason);
+    return this.send('request', fresh, reason);
   }
 
   /** „Erneut versuchen“: the failed areas are asked for again, the same job (its wait or sign follows). */

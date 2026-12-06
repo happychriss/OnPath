@@ -70,6 +70,8 @@ export class Cells {
   generation = 0;
   /** Region packages that exist, "x/y" of their z7 tile (overview.ts followPackages). */
   readonly packages = new Set<string>();
+  /** Region packages looked up and not built – map areas on demand (areas.ts) asks for these, quietly. */
+  readonly absentPackages = new Set<string>();
 
   /** [root] = the store root, e.g. ".../" with cells/f2/10/<x>/<y>/current.json below. */
   constructor(private root: string) {}
@@ -89,7 +91,7 @@ export class Cells {
         let r: Response | null = null, err: unknown = null;
         try { r = await fetch(base + 'current.json', { cache: 'no-cache' }); } catch (e) { err = e; }
         if (r?.status === 404) { // nothing built here (yet) – remembered (map areas on demand asks for it)
-          if (z === CELL_Z) this.absent.add(`${x}/${y}`);
+          if (z === CELL_Z) this.absent.add(`${x}/${y}`); else this.absentPackages.add(`${x}/${y}`);
           if (failed) { this.lookupFails.delete(key); this.onChange(); }
           return null;
         }
@@ -108,7 +110,7 @@ export class Cells {
           return null;
         }
         if (failed) { this.lookupFails.delete(key); this.onChange(); }
-        if (z === CELL_Z) this.absent.delete(`${x}/${y}`); else this.packages.add(`${x}/${y}`);
+        if (z === CELL_Z) this.absent.delete(`${x}/${y}`); else { this.absentPackages.delete(`${x}/${y}`); this.packages.add(`${x}/${y}`); }
         return { z, x, y, version, dir: `${base}${version}/`, archives: {} };
       })();
       this.cells.set(key, p);
@@ -137,6 +139,19 @@ export class Cells {
     await Promise.all(ids.map(([x, y]) => this.cell(x, y)));
     this.reload(map, LAYERS);
     await this.loadPois(map);
+  }
+
+  /** True when the region package at z7 tile [x],[y] is built, false when not, null when not known now. */
+  async packageExists(x: number, y: number): Promise<boolean | null> {
+    if (await this.cell(x, y, PACKAGE_Z)) return true;
+    return this.absentPackages.has(`${x}/${y}`) ? false : null;
+  }
+
+  /** Region packages just built (areas.ts): read afresh, their sources reload (the overview's labels follow them). */
+  async refreshPackages(map: maplibregl.Map, ids: [number, number][]) {
+    for (const [x, y] of ids) this.forget(cellKey(PACKAGE_Z, x, y));
+    await Promise.all(ids.map(([x, y]) => this.cell(x, y, PACKAGE_Z)));
+    this.reload(map, PACKAGE_LAYERS);
   }
 
   /** Drops what is known about a cell (its version, files, failures, POIs) – it is read afresh on the next tile. */

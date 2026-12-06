@@ -105,6 +105,20 @@ class UpdateChoiceTest {
         assertTrue(warned("base"))
     }
 
+    /**
+     * The texts prerelease.yml writes: while the emulator probe runs, and after a red probe, the release has no base line
+     * and is not offered; after a green probe it has one and is.
+     */
+    @Test fun aTestBuildIsOfferedOnlyAfterItsEmulatorProbeIsGreen() {
+        val notes = "Internal test build of main abc for the owner's end-to-end test.\n\nChanges since test-xyz:\n- a fix"
+        val probing = "Offered to phones with „Internal updates“ once the emulator probe is green.\n\n$notes"
+        val red = "⚠ Emulator probe failure (start test, one plan) – not offered to phones: https://example/run\n\n$notes"
+        val green = "Emulator probe green (start test, one plan): https://example/run\n\nbase: 0.18.19 (77)\n\n$notes"
+        assertNull(on(list(entry("test-abc", "2026-12-05T12:00:00Z", probing))))
+        assertNull(on(list(entry("test-abc", "2026-12-05T12:00:00Z", red))))
+        assertEquals("test-abc", on(list(entry("test-abc", "2026-12-05T12:00:00Z", green)))?.version)
+    }
+
     /** (c) a base versionCode below the app's own → not offered (never a downgrade); equal or higher → offered. */
     @Test fun onBaseVersionCodeLowerIsNotOffered() {
         assertNull(on(list(entry("test-abc", "2026-12-05T12:00:00Z", "base: 0.18.18 (76)"))))

@@ -60,5 +60,6 @@ the tester note. Details: `items/2026-12-05-production-map-server-first-rollout.
 
 - The Play build, the bundle script, the upload: `docs/play-build.md`
 - The cycle (chain, newcomer run, pre-releases, two approvals later): `docs/team/release-cycle.md`
+- How we test (risk classes, the order of a change, the rules): `docs/team/testing.md`
 - Production: what a first rollout needs and the owner's decisions: `items/2026-12-05-production-map-server-first-rollout.md`
 - Step-by-step instructions for the owner: private repo, `auftraege/go-live-produktion.md`

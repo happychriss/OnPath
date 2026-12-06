@@ -68,6 +68,10 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   = back to the thread, no merge.
 
 ## How sessions work
+- **Documents hold the current state, not the history** (owner 2026-12-06): every `.md` file, and comments in code, say what
+  holds now and what the reader needs – no log of how it came about, no dated chain of decisions (git has it). Nothing is
+  written twice in documentation and code unless that has a direct use; one place holds a fact, the others point to it.
+  A new result replaces the old text, it is not appended.
 - **The owner must notice when a session waits** (owner 2026-11-02): on donald / the laptop the Claude push is on
   (`/config`: "Push when actions required" + "Push when Claude decides" – `docs/team/roles/multi-agent-lernen.md` §2); an
   open question outlives the session only as a line under "Waiting for the owner" in `docs/team/backlog.md`.
