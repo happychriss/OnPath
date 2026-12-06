@@ -969,6 +969,7 @@ class SyncedRoutingFlowTest {
         val line = db.loadSegments(t.id).flatten()
         assertTrue("routed: a real line stored", line.size > 3)
         assertTrue("routed: its distance is known", after.distanceM > 0.0 && !after.numbersUnknown)
+        assertTrue("the log says it", problems.traced("sync").any { it.contains("from the browser routed and stored (") && it.endsWith(" km)") })
         val pass = ThumbRules.plan(listOf(after), { if (it == after.uuid) earlier else null }, ::lineKey)
         val made = pass.make.singleOrNull { it.first.id == t.id }
         assertTrue("the next pass makes the picture again", made != null)
