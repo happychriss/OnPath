@@ -35,7 +35,8 @@ New tests are written as flows. A field bug in a core feature first gets a test 
   Never dropped for speed. `routes` runs in CI since 2026-12-06 (group lang). (To do: bring the three into the one run.)
 - **A red run is looked at, never just started again.** One exception: the red test is in the list of known flaky tests
   and no branch of the train touched it → exactly that job runs once more. Red again = a real bug; the train stops.
-  Every such case is counted in the flaky item.
+  Every such case is counted in the flaky item. Never for class 1 (recording, storage, sync, migrations): a red test there
+  is always looked at first, also when it is in the list.
 - **A flaky test is repaired, not hidden:** a controlled clock instead of measured time, waiting for the event instead of
   a fixed pause; where the order of two things is really open, first check whether the app handles it – if not, it is a
   bug. Never: `@Ignore`, a wider bound, an automatic retry rule.
