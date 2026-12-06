@@ -301,7 +301,15 @@ for (const height of [760, 640]) {
     check(log.maxWaits <= 1, `${who}: never more than one wait at a time, sampled every 16 ms (${log.overlaps ?? 0} overlapping samples ${JSON.stringify(log.many)})`);
     await ctx.close();
   };
-  const routed = (page) => page.waitForFunction(() => document.querySelector('#summary .big') || /not calculated|failed|missing|Straight/i.test(document.getElementById('summary').textContent + document.getElementById('status').textContent), null, { timeout: 120_000 }).catch(() => {});
+  // the end of a load: numbers, a red line, or the grey line of missing routing data („Map loads when online – straight line
+  // for now“, the app's RoutingDataNotice) – that one is in #infoline, not in the summary: waiting only on the summary ran
+  // each „routing data fails“ case into the 120 s timeout (8 of the smoke's 11 min, CI 2026-12-06)
+  const routed = (page) => page.waitForFunction(() => document.querySelector('#summary .big') || /not calculated|failed|missing|Straight/i.test(['summary', 'status', 'infoline'].map((id) => { const el = document.getElementById(id); return el && !el.hidden ? el.textContent : ''; }).join(' ')), null, { timeout: 120_000 }).catch(() => {});
+  // routing data that fails ends in the grey line of missing data, a straight line for now – never a wait that stays
+  const dataFailed = async (page, who) => {
+    const shown = await page.waitForFunction(() => { const el = document.getElementById('infoline'); return el && !el.hidden && el.textContent.trim() ? el.textContent.trim() : null; }, null, { timeout: 30_000 }).then((h) => h.jsonValue()).catch(() => null);
+    check(shown != null && /straight line/i.test(shown), `${who}: the routing data fails – the grey line says it, a straight line for now (${JSON.stringify(shown)})`);
+  };
   const cancel = async (page, release) => {
     await page.click('#waitwin .wwcancel').catch(() => {});
     await page.waitForTimeout(800); release();
@@ -315,7 +323,7 @@ for (const height of [760, 640]) {
     // Cancel while the area is being prepared and the route waits
     await run(`${who}, Cancel while an area is prepared`, vp, { maps: 'queued', hold: 100, later }, cancel);
     // the routing data fails while the area is prepared
-    await run(`${who}, routing data fails`, vp, { maps: 'queued', hold: 100, failData: true, later }, async (page, release) => { release(); await routed(page); });
+    await run(`${who}, routing data fails`, vp, { maps: 'queued', hold: 100, failData: true, later }, async (page, release) => { release(); await dataFailed(page, who); });
   }
   s2.server.close();
 }

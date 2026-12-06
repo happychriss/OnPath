@@ -712,5 +712,23 @@
     "context": "Date pattern of a done tour (java SimpleDateFormat), another year",
     "priority": 3,
     "confidence": "sicher"
+  },
+  "routes_maps_load": {
+    "area": "My routes",
+    "context": "Button in the box that opens from the red „Maps missing“ line of a browser tour's row: loads the tour's detail maps now (any network the Wi-Fi setting allows). Owner-approved German text.",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "routes_maps_missing_title": {
+    "area": "My routes",
+    "context": "Title of the box from the red „Maps missing“ line of a tour's row. %1$s = the tour's name. Owner-approved German text.",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "routes_maps_low_storage": {
+    "area": "My routes",
+    "context": "In a tour's row (red line) and its box when its maps wait because less than 2 GB of storage would stay free. Owner-approved German text.",
+    "priority": 2,
+    "confidence": "sicher"
   }
 }

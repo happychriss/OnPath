@@ -53,6 +53,8 @@ interface SyncHost {
     fun toursChanged(toRoute: List<Long>)
     /** A plan from the browser was routed with newer routing data than the phone's: get these tiles now. */
     fun newerData(tiles: List<String>)
+    /** A pass ended (after the above): [toursChanged] = it brought routes (the browser tours' map count, [ToursMapCount]). */
+    fun passEnded(toursChanged: Boolean) = Unit
 }
 
 /**
@@ -199,6 +201,7 @@ class SyncDriver(
         if (res?.toursChanged == true) host.toursChanged(res.toRoute)
         // a plan from the browser was routed with newer routing data than the phone's: get it now, not after 35 days
         res?.newerData?.takeIf { it.isNotEmpty() }?.let { host.newerData(it) }
+        host.passEnded(res?.toursChanged == true)
     }
 
     companion object {
