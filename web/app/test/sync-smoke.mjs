@@ -1130,7 +1130,8 @@ await newPlan(O);
 await openRoute(O, '#p=' + CODE);
 await O.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 60_000 }).catch(() => {});
 await O.click('#menuSavePlan');
-await O.waitForFunction(() => window.__sync.status.full, null, { timeout: 10_000 }).catch(() => {});
+// the button's tooltip, not status.full: refuseTour sets full before its line (say), the button follows both
+await O.waitForFunction(() => { const b = document.getElementById('menuSavePlan'); return b?.dataset.state === 'full' && !!b.title; }, null, { timeout: 10_000 }).catch(() => {});
 sb = await saveBtn(O);
 check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete some first.` && await O.locator('dialog.savename[open]').count() === 0
   && (await ownerPhone.list()).length === CAP, `the ${CAP + 1}st tour is refused before its name is asked: Save amber, "${CAP} tours on the phone – …" (${JSON.stringify(sb)})`);
