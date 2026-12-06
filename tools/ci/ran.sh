@@ -10,10 +10,12 @@
 #   ran their checks, newest first, one id per line.
 # Needs: gh (GH_TOKEN), REPO.
 
+SKIP_JOB="already green" # the `name:` of that job in unit.yml and web.yml (test_ran.py checks it)
+
 ran_checks() {
   # a count, not `| grep -q`: grep stops reading early and pipefail would turn a found job into a failure
   [ "$(gh api "repos/$REPO/actions/runs/$1/jobs?per_page=100" \
-    --jq '[.jobs[] | select(.name != "already green" and .conclusion == "success")] | length')" -gt 0 ]
+    --jq '[.jobs[] | select(.name != "'"$SKIP_JOB"'" and .conclusion == "success")] | length')" -gt 0 ]
 }
 
 full_green_runs() {

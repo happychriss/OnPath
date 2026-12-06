@@ -1,6 +1,6 @@
 """ran.sh / already_green.sh against a fake `gh`: a push run that skipped (job "already green") never counts as the
 green run of a commit, a partial run never counts, and a push skips only when unit AND web ran in full."""
-import json, os, subprocess, tempfile, textwrap, unittest
+import json, os, re, subprocess, tempfile, textwrap, unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -30,6 +30,16 @@ RAN = jobs(("already green", "skipped"), ("unit", "success"), ("web-build", "suc
 
 
 class RanTest(unittest.TestCase):
+    def test_the_skip_job_has_the_name_ran_sh_filters(self):
+        # GitHub names a job without `name:` by its id ("already-green"); the filter must match the shown name
+        wanted = re.search(r'^SKIP_JOB="([^"]+)"', (HERE / "ran.sh").read_text(), re.M).group(1)
+        for wf in ("unit.yml", "web.yml"):
+            text = (HERE.parent.parent / ".github/workflows" / wf).read_text()
+            job = re.search(r"^  already-green:\n((?:    .*\n|\n)+)", text, re.M)
+            self.assertIsNotNone(job, wf)
+            name = re.search(r"^    name: ([^#\n]+?)\s*(?:#.*)?$", job.group(1), re.M)
+            self.assertEqual(name and name.group(1), wanted, wf)
+
     def sh(self, data, script, env_extra=None):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "gh").write_text(FAKE_GH); os.chmod(Path(d) / "gh", 0o755)

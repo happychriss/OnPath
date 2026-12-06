@@ -47,6 +47,7 @@ jobs:
   # A push brings a commit a train already checked in full (fast-forward): skip, and name the runs that count
   # (tools/ci/already_green.sh; green_run.sh and pruefschein.sh pass over this run for them).
   already-green:
+    name: already green # tools/ci/ran.sh knows a skipped run by this name (test_ran.py checks both agree)
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -56,7 +57,7 @@ jobs:
     outputs:
       runs: ${{ steps.look.outputs.runs }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: tools/ci
       - id: look
