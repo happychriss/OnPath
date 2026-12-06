@@ -226,6 +226,14 @@ class MultiDayRandomStepsFlowTest {
     @Test fun aNewPlanWithTheSameStartIsSavedAsANewRouteAfterEveryPointWasDeleted() =
         newPlanSameStart { p -> while (p.plan.points.isNotEmpty()) { p.planEdit.deletePointFromList(p.plan.points.lastIndex); settle(routing = true) } }
 
+    /**
+     * Was RED (fixed 2026-12-06: an Undo that empties the plan cuts the link too) – the long run on main 27808810a (seed 399 of 500, cut to 5 steps): a plan saved („Mein Tag 3“), Undo back to no point,
+     * a new plan with the same start saved – it overwrites „Mein Tag 3“. Undo to an empty plan empties it as „Neu planen“ does:
+     * a new plan after it is a new route (Redo of that Undo brings the link back).
+     */
+    @Test fun aNewPlanAfterUndoToNoPointIsSavedAsANewRoute() =
+        day(399L, Step(Op.EDIT, 535, 789), Step(Op.SAVE, 247, 205), Step(Op.UNDO, 509, 518), Step(Op.EDIT, 199, 156), Step(Op.SAVE, 69, 678))
+
     /** Stays: a saved plan opened, changed and saved is overwritten as ever (Geplant changes only by the Save). */
     @Test fun aSavedPlanChangedAndSavedIsStillOverwritten() {
         val (p, a) = savedPlanA()
@@ -338,6 +346,7 @@ class MultiDayRandomStepsFlowTest {
         override var savedName: String? = null
         override var savedId: Long = -1L
         override var savedPoints: List<GeoPoint>? = null
+        override var linkCut: Boolean = false // kept across a restart, as the app's prefs keep it (planLinkCut)
     }
     private val routePrefs = object : PlanRoutePrefs { override var activity: Activity = Activity.BIKE_TOURING; override var sac: Int = 2 }
     private val followPrefs = object : FollowPrefs { override var followIsTrack: Boolean = false }
@@ -818,7 +827,7 @@ class MultiDayRandomStepsFlowTest {
         db.close(); db = JdbcTours()
         dir = File(tmp.root, "day-$seed-${System.nanoTime()}").also { it.mkdirs() }
         opened = -1L; openedBefore = -1L; openedCut = null
-        planStore.points = emptyList(); planStore.pinned = emptySet(); planStore.savedName = null; planStore.savedId = -1L; planStore.savedPoints = null
+        planStore.points = emptyList(); planStore.pinned = emptySet(); planStore.savedName = null; planStore.savedId = -1L; planStore.savedPoints = null; planStore.linkCut = false
         routePrefs.activity = Activity.BIKE_TOURING; routePrefs.sac = 2; followPrefs.followIsTrack = false
         mdPrefs = MemoryMultiDayPrefs(); settings = AppSettings()
         noData = seed % 4 == 0L // some days start without routing data on the phone
@@ -862,8 +871,8 @@ class MultiDayRandomStepsFlowTest {
         leftTripBefore = p.multiDay.flow.following && p.multiDay.leavesTrip()
         guard("step ${done.size} ${s.op}", s.op) {
             act(s)
-            followOpened(s.op, ptsBefore)
             settle(routing = s.b % 3 != 0 || s.op == Op.ROUTE) // a third of the steps leave a route calculating
+            followOpened(s.op, ptsBefore) // after the settle: a Save / an opened day links when its work is done
         }
     }
 

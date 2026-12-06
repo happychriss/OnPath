@@ -112,30 +112,26 @@ class PlanDocument(
     }
 
     /** The plan Undo brings back (taken off the undo stack, not applied yet – [replace]); null = nothing to undo. */
-    fun undo(): List<GeoPoint>? {
-        val wasEmpty = points.isEmpty()
-        return session.undo().also { prev ->
-            history()
-            // Undo of the step that emptied the plan: it belongs to its saved route again
-            if (cut && wasEmpty && prev != null && prev == cutBefore) markCut(false)
-        }
-    }
+    fun undo(): List<GeoPoint>? = session.undo().also { stepped(it); history() }
 
     /** The plan Redo brings back (like [undo]); null = nothing to redo. */
-    fun redo(): List<GeoPoint>? {
-        val wasFull = points.isNotEmpty()
-        return session.redo().also { next ->
-            history()
-            // Redo of that step: the link goes again
-            if (!cut && cutBefore != null && wasFull && next != null && next.isEmpty()) markCut(true)
-        }
+    fun redo(): List<GeoPoint>? = session.redo().also { stepped(it); history() }
+
+    /**
+     * An Undo / Redo to [next]: one that empties the plan cuts the link as an edit does (long run seed 399: Undo back to no point,
+     * a new plan with the same start overwrote the saved one); one that brings back exactly the plan the cut took restores it.
+     */
+    private fun stepped(next: List<GeoPoint>?) {
+        if (next == null) return
+        if (next.isEmpty() && points.isNotEmpty()) cutLink(points.toList())
+        else if (cut && points.isEmpty() && next == cutBefore) markCut(false)
     }
 
     /** Puts [list] in place of the points without an Undo step (Undo / Redo, rules that rewrite the same step). */
     fun replace(list: List<GeoPoint>) { session.replace(list); stored() }
 
     /** The plan empties (the one-point rule found nothing to plan): no step of its own. */
-    fun empty() { session.empty(); stored() }
+    fun empty() { val before = points.toList(); session.empty(); stored(); if (before.isNotEmpty()) cutLink(before) } // a new plan after it is a new route
 
     /** The plan becomes position → the one point left (like "Hierhin"), in the same Undo step. */
     fun fromHere(position: GeoPoint, goal: GeoPoint) { session.fromHere(position, goal); stored() }

@@ -73,7 +73,6 @@ class AppUpdates(
         } catch (e: Exception) {
             Problems.warn("update", "Install time of the app unknown; no test build offered", e); null
         },
-        lastInstalledTestTag = prefs.lastInstalledTestTag,
     )
 
     /** A tour is recording and the user tapped Install: ask first (installing closes OnPath, recording stops). */
@@ -99,8 +98,6 @@ class AppUpdates(
                 }
                 withContext(Dispatchers.Main) {
                     update = UpdateState.Available(rel)
-                    // a test build: remember its tag, so it is never offered again (UpdateChoice rule b)
-                    if (rel.version.startsWith(com.onpath.app.update.UpdateChoice.TEST_PREFIX)) prefs.lastInstalledTestTag = rel.version
                     app.startActivity(com.onpath.app.update.AppUpdater.installIntent(app, apk))
                 }
             } catch (e: Exception) {
