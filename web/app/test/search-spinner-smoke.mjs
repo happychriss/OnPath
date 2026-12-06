@@ -26,7 +26,7 @@ async function page(photon) {
   return { p, ctx };
 }
 const state = (p) => p.evaluate(() => ({
-  spinning: !!document.querySelector('.searchrow .searchspin'),
+  spinning: !!document.querySelector('.searchrow .searchspin') && getComputedStyle(document.querySelector('.searchrow .searchspin')).display !== 'none',
   magnifier: !!document.querySelector('.searchrow > svg:not([hidden])') && getComputedStyle(document.querySelector('.searchrow > svg')).display !== 'none',
   text: document.getElementById('results')?.innerText.replace(/\s+/g, ' ').trim() ?? '',
 }));
@@ -39,7 +39,8 @@ const state = (p) => p.evaluate(() => ({
   const during = await state(p);
   check(during.spinning && !during.magnifier, `while it searches: the spinner where the magnifier is (${JSON.stringify({ spinning: during.spinning, magnifier: during.magnifier })})`);
   check(!/Searching online|Online search/.test(during.text) && !/Nothing found/.test(during.text), `while it searches: no line about it, no „nothing found“ yet („${during.text.slice(-80)}“)`);
-  await p.waitForTimeout(6000);
+  // 6 s from the online search's start (350 ms after the last key and the map's answer)
+  await p.waitForTimeout(6500);
   const after = await state(p);
   check(!after.spinning && after.magnifier, `6 s without an answer: the spinner stops, the magnifier is back (${JSON.stringify({ spinning: after.spinning, magnifier: after.magnifier })})`);
   check(/Nothing found/.test(after.text) && !/Searching online/.test(after.text), `6 s without an answer: an end state („${after.text.slice(-120)}“)`);
