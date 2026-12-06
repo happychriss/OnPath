@@ -472,7 +472,7 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
             if (route == null || !ui.numbers) Spacer(Modifier.height(40.dp))
             // with a route: time · km · ↑ as pieces that wrap between them, never "…" (a tap on the time = Time details)
             else {
-                Text(instrument(Format.duration(route.durationS), MaterialTheme.typography.titleLarge),
+                Text(instrument(com.onpath.app.routing.PlannedNumbers.time(route.durationS), MaterialTheme.typography.titleLarge),
                     style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false,
                     modifier = Modifier.align(Alignment.CenterVertically).heightIn(min = 40.dp).clip(MaterialTheme.shapes.small)
                         .clickable(role = Role.Button, onClickLabel = str(Res.string.plan_time_details), onClick = cb.onTimeDetails)
@@ -481,7 +481,7 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
                     style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                     softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
             }
-            if (route != null && ui.numbers) Text(instrument("↑${Format.meters(route.ascentM)}", MaterialTheme.typography.bodyLarge),
+            if (route != null && ui.numbers) Text(instrument("↑${Format.meters(com.onpath.app.routing.PlannedNumbers.dayAscentM(route.ascentM))}", MaterialTheme.typography.bodyLarge),
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
             // rolled up the warning line is hidden: its ⚠ count stays in the row
@@ -697,7 +697,7 @@ private fun Title(ui: PlanUi, route: PlannedRoute?, onTimeDetails: () -> Unit) {
     Row(Modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small)
         .clickable(role = Role.Button, onClickLabel = str(Res.string.plan_time_details), onClick = onTimeDetails),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(instrument(Format.duration(route.durationS), MaterialTheme.typography.titleLarge),
+        Text(instrument(com.onpath.app.routing.PlannedNumbers.time(route.durationS), MaterialTheme.typography.titleLarge),
             style = MaterialTheme.typography.titleLarge, maxLines = 1)
         Spacer(Modifier.width(8.dp))
         Text(instrument(Format.distance(route.distanceM), MaterialTheme.typography.titleMedium),
