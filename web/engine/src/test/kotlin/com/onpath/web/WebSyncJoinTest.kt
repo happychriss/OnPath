@@ -56,7 +56,12 @@ class WebSyncJoinTest {
         val phoneHello = WebSync.outbox(pl, browserCode, b64.encodeToString(ByteArray(12) { 4 })).split(' ')
         val peek = WebSync.peek(browserCode, "$id 1 $blob\n${phoneHello[0]} 2 ${phoneHello[2]}")
         assertTrue(peek, peek.contains("\"join\":{\"device\":\"$phone\",\"code\":\"$phoneCode\"}"))
-        assertTrue(peek, peek.contains("\"device\":\"$phone\",\"name\":\"Pixel 8\",\"role\":1,\"deleted\":false"))
+        assertTrue(peek, peek.contains("\"device\":\"$phone\",\"name\":\"Pixel 8\",\"role\":1,\"tours\":null,\"deleted\":false"))
+        // the app's hello with its tour count (field 14): peek says it
+        val pt = WebSync.hello("", phone, "Pixel 8", 10.0, SyncItem.ROLE_PHONE, 300)
+        val countHello = WebSync.outbox(pt, browserCode, b64.encodeToString(ByteArray(12) { 5 })).split(' ')
+        val peek2 = WebSync.peek(browserCode, "${countHello[0]} 3 ${countHello[2]}")
+        assertTrue(peek2, peek2.contains("\"role\":1,\"tours\":300,\"deleted\":false"))
         // another mailbox's key cannot open it
         assertEquals("{\"join\":null,\"hellos\":[]}", WebSync.peek(phoneCode, "$id 1 $blob"))
         // and the shared ledger never lists a JOIN as a route

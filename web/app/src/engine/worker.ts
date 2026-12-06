@@ -114,7 +114,7 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   'syncPairNew', 'syncPairParse', 'syncKeys', 'syncNewId', 'syncNewDevice', 'syncList', 'syncDevices', 'syncState', 'syncLimits', 'syncSave',
   'syncRename', 'syncDelete', 'syncHello', 'syncForget', 'syncApply', 'syncOutbox', 'syncAcked',
   // A-017 folders (web-sync.md §5.1): JOIN, role, tracks, push only on Save
-  'syncOutboxOf', 'syncHelloAs', 'syncPeek', 'syncJoinBlob', 'syncHelloId', 'syncRebase', 'syncSaveTrack', 'syncTrackFit', 'syncTrackGpx',
+  'syncOutboxOf', 'syncHelloAs', 'syncHelloTours', 'syncPeek', 'syncJoinBlob', 'syncHelloId', 'syncRebase', 'syncSaveTrack', 'syncTrackFit', 'syncTrackGpx',
   // moving tours between folders is not an edit (owner 2026-11-12): never stamped newer
   'syncTake',
   // My routes (owner 2026-11-13): the star (field 9) and a Zuletzt draft's activity line

@@ -11,9 +11,15 @@
     <string name="sync_menu_unpaired_browser">Disconnected in the browser</string>
     <string name="sync_waiting_browser">Waiting for the browser …</string>
     <string name="sync_menu_synced">synced %1$s</string>
-    <string name="sync_window_steps">Open plan.onpath.earth on your computer, click “Connect phone” and scan the code.</string>
-    <string name="sync_window_fallback">If the browser opens instead of OnPath: tap “Open in OnPath” there.</string>
-    <string name="sync_window_note">Your planned tours and GPX tracks in the web planner too – encrypted.</string>
+    <!-- the pairing window, not paired: three numbered steps + "Your data belongs to you" (owner 2026-12-06 13:12) -->
+    <string name="sync_step_open">Open on your computer</string>
+    <string name="sync_step_planner">Click “%1$s”</string>
+    <!-- the planner's header button: the same text as web/strings web_to_phone (PairWindowTextTest checks it) -->
+    <string name="sync_planner_to_phone">To phone</string>
+    <string name="sync_step_scan">Scan the QR code</string>
+    <string name="sync_info_title">Your data belongs to you</string>
+    <string name="sync_info_check">For safety: compare the numbers</string>
+    <string name="sync_info_encrypted">Your data is encrypted and stored on your phone</string>
     <string name="sync_card_off">Not connected</string>
     <string name="sync_card_on">Connected</string>
     <string name="sync_open_camera">Open camera</string>
