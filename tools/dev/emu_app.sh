@@ -18,7 +18,8 @@ export PATH="$JAVA_HOME/bin:$PATH"
 export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$WORK/avd}
 export ANDROID_TMP=${ANDROID_TMP:-$WORK/emu-tmp}
 AVD=${AVD:-Rundgang}
-PKG=com.onpath.app
+# the debug build is „OnPath Test“, application id com.onpath.app.test (owner 2026-12-06: next to the Play app)
+PKG=${ONPATH_PKG:-com.onpath.app.test}
 EMU_STARTED=""
 
 emu_cleanup() {

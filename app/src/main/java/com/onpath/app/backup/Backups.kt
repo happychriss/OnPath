@@ -35,7 +35,7 @@ object Backups {
 
     data class Status(val folder: String, val lastMs: Long, val count: Int, val lastError: String?, val custom: Boolean)
 
-    private val _status = MutableStateFlow(Status("Documents/OnPath", 0L, 0, null, false))
+    private val _status = MutableStateFlow(Status(BackupFolder.DOCUMENTS, 0L, 0, null, false))
     val status: StateFlow<Status> = _status
     /** "Backup to Documents/OnPath failed – <reason>": shown until OK (owner: no self-dismissing messages). */
     val failure = MutableStateFlow<String?>(null)

@@ -236,7 +236,9 @@ class NewcomerE2ETest : E2EBase() {
         TourDb.get(ctx).let { db -> (db.listTours() + db.listDeleted()).forEach { db.deleteTour(it.id) } }
         dataDir.deleteRecursively(); dataDir.mkdirs()
         forgetProcessMaps()
-        device.executeShellCommand("rm -rf /sdcard/Documents/OnPath")
+        // this build's backup folder (BackupFolder.NAME, "OnPath Test" in the test app): no shell here, so find matches the
+        // name – a space as "?" – and removes it
+        device.executeShellCommand("find /sdcard/Documents -maxdepth 1 -name ${com.onpath.app.backup.BackupFolder.NAME.replace(' ', '?')} -exec rm -rf {} +")
         Problems.clear()
         network(online)
         gpsAt(meran.lat, meran.lon)

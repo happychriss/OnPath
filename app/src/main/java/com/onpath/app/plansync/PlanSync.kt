@@ -395,7 +395,7 @@ class PlanSync(
 
     companion object {
         /** The mailbox's host (docs/design/web-sync.md §8: the planner's host, no CORS) – the one constant. */
-        const val SERVER = PlanLinks.BASE
+        val SERVER: String get() = PlanLinks.BASE
 
         /**
          * Emulator tests only (Release-Rundgang, docs/release-rundgang.md): a mailbox in memory instead of [SERVER], so

@@ -184,7 +184,7 @@ abstract class E2EBase {
         // what UiAutomator sees (accessibility tree) – a text on screen it cannot find shows up here
         try { device.dumpWindowHierarchy(java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "${javaClass.simpleName}-${testName.methodName}-$name.xml")) } catch (_: Exception) {} // expected: diagnostics only
-        device.executeShellCommand("sh -c 'cp /sdcard/Android/data/com.onpath.app/files/*.xml /sdcard/e2e/ 2>/dev/null'")
+        device.executeShellCommand("sh -c 'cp /sdcard/Android/data/${InstrumentationRegistry.getInstrumentation().targetContext.packageName}/files/*.xml /sdcard/e2e/ 2>/dev/null'")
     }
 
     /**

@@ -29,6 +29,21 @@ class PlayBuildTest {
         assertTrue(manifest, Regex("""android\.permission\.REQUEST_INSTALL_PACKAGES"\s+tools:node="remove"""").containsMatchIn(manifest))
     }
 
+    @Test fun theTestAppLivesNextToThePlayApp() {
+        // owner 2026-12-06: „OnPath Test“ (debug, the GitHub APK) and the Play app side by side on one phone – own id,
+        // name, backup folder and planner; the Play app keeps com.onpath.app (its id at Google Play never changes)
+        assertEquals("com.onpath.app.test", com.onpath.app.BuildConfig.APPLICATION_ID)
+        assertEquals("OnPath Test", com.onpath.app.BuildConfig.BACKUP_FOLDER)
+        assertEquals("plan-test.onpath.earth", com.onpath.app.BuildConfig.PLANNER_HOST)
+        assertTrue(gradle.contains("applicationId = \"com.onpath.app\""))
+        val play = gradle.substringAfter("create(\"play\") {").substringBefore("\n        }\n")
+        assertTrue(play, "applicationIdSuffix" !in play && "BACKUP_FOLDER" !in play && "plannerHost" !in play)
+        val defaults = gradle.substringAfter("defaultConfig {").substringBefore("\n    }")
+        assertTrue(defaults.contains("resValue(\"string\", \"app_name\", \"OnPath\")"))
+        assertTrue(defaults.contains("buildConfigField(\"String\", \"BACKUP_FOLDER\", quoted(\"OnPath\"))"))
+        assertTrue(defaults.contains("buildConfigField(\"String\", \"PLANNER_HOST\", quoted(\"plan.onpath.earth\"))"))
+    }
+
     @Test fun everyUpdaterPathAsksSelfUpdate() {
         // check, download, install and Settings → Updates all hang on updatesEnabled
         val updates = src("src/main/java/com/onpath/app/ui/AppUpdates.kt")

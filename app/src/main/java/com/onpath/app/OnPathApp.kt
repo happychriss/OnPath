@@ -12,6 +12,9 @@ import org.maplibre.android.log.LoggerDefinition
 class OnPathApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // the planner of this build before anything builds a link or opens the mailbox: „OnPath Test“ (debug build) has
+        // plan-test.onpath.earth, the Play app plan.onpath.earth (owner 2026-12-06: two apps on one phone)
+        com.onpath.app.routing.PlanLinks.host = BuildConfig.PLANNER_HOST
         // Problems first: everything after this may report into it (debug/Problems.kt).
         Problems.logSink = { level, tag, msg, t ->
             when (level) {

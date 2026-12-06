@@ -100,7 +100,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" />
-                <data android:host="plan.onpath.earth" />
+                <!-- the planner of this build (app/build.gradle.kts plannerHost): plan-test.onpath.earth for „OnPath Test“ -->
+                <data android:host="${plannerHost}" />
                 <!-- only the app's own path (plan / pairing links "/p/#p=…", owner 2026-11-28 14:44): the planner page „/“
                      and every other page of the host stay in the browser; old "/#p=" links open the planner, which hands
                      them on („In der App öffnen“) -->

@@ -16,6 +16,8 @@ SDK=${ANDROID_HOME:-$HOME/Android/Sdk}
 WORK=${WORK:-$HOME/onpath-cells-work}
 SERIAL=emulator-5600
 A=("$SDK/platform-tools/adb" -s "$SERIAL")
+# the debug build „OnPath Test“ (owner 2026-12-06: its own application id next to the Play app)
+PKG=${ONPATH_PKG:-com.onpath.app.test}
 LINK='https://plan.onpath.earth/#p=AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'
 case "${1:-}" in
   start)
@@ -35,7 +37,7 @@ case "${1:-}" in
     echo "emulator $SERIAL ready" ;;
   setup)
     lang=${2:?de|en}; loc=$([ "$lang" = de ] && echo de-DE || echo en-US)
-    "${A[@]}" shell cmd locale set-app-locales com.onpath.app --locales "$loc"
+    "${A[@]}" shell cmd locale set-app-locales "$PKG" --locales "$loc"
     "${A[@]}" shell settings put global sysui_demo_allowed 1
     for c in "enter" "clock -e hhmm 0930" "network -e wifi show -e level 4 -e fully true -e mobile hide" \
              "battery -e level 100 -e plugged false" "notifications -e visible false"; do
@@ -44,11 +46,11 @@ case "${1:-}" in
     done
     "${A[@]}" emu geo fix 11.1094 46.6955 > /dev/null   # Korblift Vellau, valley station
     echo "app language $loc, demo status bar, GPS at Vellau" ;;
-  plan) "${A[@]}" shell am start -a android.intent.action.VIEW -d "$LINK" com.onpath.app > /dev/null; echo "plan link opened" ;;
+  plan) "${A[@]}" shell am start -a android.intent.action.VIEW -d "$LINK" "$PKG" > /dev/null; echo "plan link opened" ;;
   gps) "${A[@]}" emu geo fix "${2:?lon}" "${3:?lat}" > /dev/null ;;
   shot) "${A[@]}" exec-out screencap -p > "${2:?file.png}"; echo "${2}" ;;
   stop)
-    "${A[@]}" shell cmd locale set-app-locales com.onpath.app --locales "" || true
+    "${A[@]}" shell cmd locale set-app-locales "$PKG" --locales "" || true
     "${A[@]}" shell am broadcast -a com.android.systemui.demo -e command exit > /dev/null || true
     "${A[@]}" emu kill > /dev/null 2>&1 || true
     echo "emulator off" ;;
