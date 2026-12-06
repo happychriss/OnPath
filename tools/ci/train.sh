@@ -107,7 +107,7 @@ case "$cmd" in
     done
     echo "$CARD"
     for wf in "${NEED[@]}"; do
-      echo "$CARD" | grep -q "^  $wf *grün" || { echo "no green $wf on the train's head – nothing lands" >&2; exit 1; }
+      echo "$CARD" | grep -Eq "^  $wf( \[partial run\])? +grün" || { echo "no green $wf on the train's head – nothing lands" >&2; exit 1; }
     done
     [ $rc -eq 0 ] || { echo "the card is not all green – nothing lands" >&2; exit 1; }
     [ $retried = 0 ] || echo "  note: a known flaky test ran once more and was green – counted in the flaky item"

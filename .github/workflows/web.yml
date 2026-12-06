@@ -85,7 +85,7 @@ on:
       # deliberately no "environment" input here: a call (release.yml, cloudflare-setup.yml) always deploys test
 
 # a partial run says so in its name: green_run.sh never ships from it (before a deploy / pre-release everything runs once)
-run-name: ${{ inputs.groups != '' && format('Web planner [partial run] {0}', github.ref_name) || github.event.head_commit.message || format('Web planner {0}', github.ref_name) }}
+run-name: ${{ inputs.groups != '' && 'Web planner [partial run]' || github.workflow }}
 
 # actions: read = jvm / smokes ask the API whether this run's build job is done (cloudflare-setup.yml grants the same)
 permissions:

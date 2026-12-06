@@ -37,7 +37,7 @@ on:
         default: ""
 
 # a partial run says so in its name: green_run.sh never ships from it (before a deploy / pre-release everything runs once)
-run-name: ${{ inputs.scope == 'gate' && format('Unit tests [partial run] {0}', github.ref_name) || github.event.head_commit.message || format('Unit tests {0}', github.ref_name) }}
+run-name: ${{ inputs.scope == 'gate' && 'Unit tests [partial run]' || github.workflow }}
 
 concurrency:
   group: unit-${{ github.ref }}
