@@ -32,5 +32,30 @@ check(near(await view(p), there), `second visit: opens where the map was left ${
 // a link with a place goes first
 await p.goto(url + 'index.html?at=11.30,47.26,13'); await ready(p);
 check(near(await view(p), { lng: 11.30, lat: 47.26, zoom: 13 }), `a link with a place (?at=) goes first ${JSON.stringify(await view(p))}`);
+// a first visit asks the host for the request's rough place (/near, owner 2026-12-06 09:48): with an answer it opens there
+{
+  const c2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await c2.route('**/near', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: '{"lon":7,"lat":50.9}' }));
+  const q = await c2.newPage();
+  await q.goto(url + 'index.html'); await ready(q);
+  check(near(await view(q), { lng: 7, lat: 50.9, zoom: 10 }), `first visit with a rough place: opens there, town zoom ${JSON.stringify(await view(q))}`);
+  await c2.close();
+}
+// the rough place does not come in time (or the host has none: 204 / 404 – this test server has no /near): as before
+{
+  const c3 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await c3.route('**/near', async (r) => { await new Promise((res) => setTimeout(res, 3000)); await r.fulfill({ status: 200, contentType: 'application/json', body: '{"lon":7,"lat":50.9}' }).catch(() => {}); });
+  const q = await c3.newPage();
+  const t0 = Date.now();
+  await q.goto(url + 'index.html'); await ready(q);
+  check(near(await view(q), MERAN), `first visit, the rough place too late: opens as before (Meran) ${JSON.stringify(await view(q))}`);
+  await c3.close();
+  const c4 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await c4.route('**/near', (r) => r.fulfill({ status: 204, headers: { 'cache-control': 'no-store' } }));
+  const q4 = await c4.newPage();
+  await q4.goto(url + 'index.html'); await ready(q4);
+  check(near(await view(q4), MERAN), `first visit, no place known (204): opens as before (Meran) ${JSON.stringify(await view(q4))}`);
+  await c4.close();
+}
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok');
 await browser.close(); server.close(); process.exit(fails.length ? 1 : 0);
