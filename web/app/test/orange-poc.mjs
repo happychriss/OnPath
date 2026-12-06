@@ -8,7 +8,9 @@ import { serve } from './serve.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [segments, gpx, ptsArg, shot] = process.argv.slice(2);
 const pts = ptsArg.split(';').map((p) => p.split(',').map(Number));
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments: path.resolve(segments) });
+// ORANGE_URL=http://localhost:5199/ = a running scripts/orange-preview.mjs instead of the test server
+const { server, url } = process.env.ORANGE_URL ? { server: { close() {} }, url: process.env.ORANGE_URL }
+  : await serve({ dist: path.resolve(here, '../dist'), segments: path.resolve(segments) });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE', deviceScaleFactor: 2 })).newPage();
 page.on('console', (m) => { if (/orange|error|Route #|leg/i.test(m.text())) console.log('  [page]', m.text().slice(0, 200)); });

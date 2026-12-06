@@ -433,13 +433,15 @@ public final class OnPathExtraWays {
   private static byte[] shape(OsmNode from, int[] lon, int[] lat, short[] ele, int a, int b, int[] foot, short footEle, boolean up) {
     byte[] buf = new byte[16 * (Math.abs(b - a) + 3)];
     btools.util.ByteDataWriter w = new btools.util.ByteDataWriter(buf);
-    int olon = from.ilon, olat = from.ilat, oele = from.selev;
+    int olon = from.ilon, olat = from.ilat;
     if (up) {
-      for (int i = a; i <= b; i++) { w.writeVarLengthSigned(lon[i] - olon); w.writeVarLengthSigned(lat[i] - olat); w.writeVarLengthSigned(ele[i] - oele); olon = lon[i]; olat = lat[i]; oele = ele[i]; }
+      for (int i = a; i <= b; i++) { w.writeVarLengthSigned(lon[i] - olon); w.writeVarLengthSigned(lat[i] - olat); w.writeVarLengthSigned(0); olon = lon[i]; olat = lat[i]; }
     } else {
-      for (int i = a; i >= b; i--) { w.writeVarLengthSigned(lon[i] - olon); w.writeVarLengthSigned(lat[i] - olat); w.writeVarLengthSigned(ele[i] - oele); olon = lon[i]; olat = lat[i]; oele = ele[i]; }
+      for (int i = a; i >= b; i--) { w.writeVarLengthSigned(lon[i] - olon); w.writeVarLengthSigned(lat[i] - olat); w.writeVarLengthSigned(0); olon = lon[i]; olat = lat[i]; }
     }
-    w.writeVarLengthSigned(foot[0] - olon); w.writeVarLengthSigned(foot[1] - olat); w.writeVarLengthSigned(footEle - oele);
+    // elevation: every shape point keeps the start node's (deltas 0) – the start may still be hollow here (no elevation
+    // yet); the router takes the real elevation at both ends. Proof of concept: good enough.
+    w.writeVarLengthSigned(foot[0] - olon); w.writeVarLengthSigned(foot[1] - olat); w.writeVarLengthSigned(0);
     byte[] geometry = new byte[w.size()];
     System.arraycopy(buf, 0, geometry, 0, geometry.length);
     return geometry;
@@ -456,4 +458,26 @@ public final class OnPathExtraWays {
   private static int[] grow(int[] a) { int[] b = new int[a.length * 2]; System.arraycopy(a, 0, b, 0, a.length); return b; }
 
   private static short[] grow(short[] a) { short[] b = new short[a.length * 2]; System.arraycopy(a, 0, b, 0, a.length); return b; }
+
+  /**
+   * Planning points may snap onto an extra way too: its pieces near the points go through BRouter's waypoint matcher
+   * like the rd5 ways (the nearest wins). Called by NodesCache.matchWaypointsToNodes after it read the rd5 around them.
+   */
+  static void feedMatcher(btools.codec.WaypointMatcher m, List<MatchedWaypoint> wps) {
+    if (!active || m == null) return;
+    synchronized (OnPathExtraWays.class) {
+      for (MatchedWaypoint mw : wps) {
+        int wx = mw.waypoint.ilon, wy = mw.waypoint.ilat;
+        for (Own o : near(wx, wy, 600)) {
+          for (int i = 0; i < o.n; i++) {
+            if (o.reverse[i]) continue; // each piece once, from its forward end
+            long t = o.links[i];
+            int tx = (int) (t >> 32), ty = (int) (t & 0xffffffffL);
+            if (dist(wx, wy, o.ilon, o.ilat) > 600 && dist(wx, wy, tx, ty) > 600) continue;
+            if (m.start(o.ilon, o.ilat, tx, ty, false)) m.end();
+          }
+        }
+      }
+    }
+  }
 }

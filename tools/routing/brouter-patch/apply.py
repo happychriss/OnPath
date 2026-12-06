@@ -2,10 +2,11 @@
 """OnPath proof of concept "orange ways" (poc/orange-ways): weaves OnPathExtraWays into BRouter's NodesCache.
 
 Applied to a BRouter source tree (abrensch/brouter 29898106) before tools/routing/build_brouter_jars.sh compiles it.
-Three small edits in btools/mapaccess/NodesCache.java, plus the new file OnPathExtraWays.java:
+Four small edits in btools/mapaccess/NodesCache.java, plus the new file OnPathExtraWays.java:
  1. direct weaving off while extra ways are loaded (one hook place instead of two);
  2. an own node the rd5 does not have is completed from the table;
- 3. after BRouter parsed an rd5 node, its links to own nodes nearby are added.
+ 3. after BRouter parsed an rd5 node, its links to own nodes nearby are added;
+ 4. planning points may snap onto extra ways (the waypoint matcher gets their pieces).
 With no extra ways loaded every hook returns at once: routes stay as before.
 Usage: apply.py <brouter source dir>   (idempotent)
 """
@@ -42,6 +43,15 @@ edits = [
     } else if (node.isHollow()) {
       OnPathExtraWays.fillOwn(this, node, nodesMap, expCtxWay); // OnPath: an own node (not in the rd5)
     }"""),
+    ("""    if (first_file_access_failed) {
+      throw new IllegalArgumentException("datafile " + first_file_access_name + " not found");
+    }
+    int len = unmatchedWaypoints.size();""",
+     """    if (first_file_access_failed) {
+      throw new IllegalArgumentException("datafile " + first_file_access_name + " not found");
+    }
+    OnPathExtraWays.feedMatcher(waypointMatcher, unmatchedWaypoints); // OnPath: planning points may snap onto extra ways
+    int len = unmatchedWaypoints.size();"""),
 ]
 for old, new in edits:
     if s.count(old) != 1:
