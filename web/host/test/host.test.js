@@ -149,3 +149,77 @@ test("security headers: on every worker answer and equal to web/app/public/_head
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) assert.equal(r.headers.get(k), v, p + " " + k);
   }
 });
+
+// the overview files (/overview/*.pmtiles, 2.8 + 11.5 MB) are static assets – the assets answer a range with the whole file
+// (planer-start-messung 2026-12-06: 14 MB on every start); the host cuts the range itself: 206, only the bytes asked for
+const big = "0123456789".repeat(100000); // 1 MB
+const envAssets = { ...env, ASSETS: { fetch: async (r) => new URL(r.url).pathname === "/overview/base.pmtiles"
+  ? new Response(big, { headers: { etag: '"ov1"', "content-type": "application/octet-stream", "content-length": String(big.length) } }) : new Response("page", { status: 200 }) } };
+
+test("overview file: a range comes back as 206 with only those bytes", async () => {
+  const r = await handle(new Request(H + "/overview/base.pmtiles", { headers: { range: "bytes=500003-500012" } }), envAssets);
+  assert.equal(r.status, 206);
+  assert.equal(await r.text(), "3456789012");
+  assert.equal(r.headers.get("content-range"), `bytes 500003-500012/${big.length}`);
+  assert.equal(r.headers.get("accept-ranges"), "bytes");
+  assert.equal(r.headers.get("etag"), '"ov1"');
+});
+
+test("overview file: an open range to the end, and no range = the whole file", async () => {
+  const r = await handle(new Request(H + "/overview/base.pmtiles", { headers: { range: `bytes=${big.length - 4}-` } }), envAssets);
+  assert.equal(r.status, 206);
+  assert.equal(await r.text(), "6789");
+  const w = await handle(new Request(H + "/overview/base.pmtiles"), envAssets);
+  assert.equal(w.status, 200);
+  assert.equal((await w.text()).length, big.length);
+});
+
+test("overview file: a range past the end is 416", async () => {
+  const r = await handle(new Request(H + "/overview/base.pmtiles", { headers: { range: `bytes=${big.length + 10}-${big.length + 20}` } }), envAssets);
+  assert.equal(r.status, 416);
+  assert.equal(r.headers.get("content-range"), `bytes */${big.length}`);
+});
+
+// the first visit's rough place (owner 2026-12-06 09:48: „beim ersten mal brauchen wir den ungefähren ort aus der
+// internet-adresse“): /near answers Cloudflare's place of the request rounded to 0.1° (about 10 km) – nothing stored, no IP
+test("near: the request's rough place, rounded to 0.1°, never cached", async () => {
+  const req = new Request(H + "/near", { headers: { "x-onpath-page": "1" } });
+  Object.defineProperty(req, "cf", { value: { latitude: "50.94129", longitude: "6.95777", city: "Köln", country: "DE" } });
+  const r = await handle(req, env);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { lon: 7, lat: 50.9, city: "Köln" });
+  assert.equal(r.headers.get("cache-control"), "no-store");
+});
+
+test("near: no place known → 204, the page opens as before", async () => {
+  const r = await handle(new Request(H + "/near", { headers: { "x-onpath-page": "1" } }), env);
+  assert.equal(r.status, 204);
+});
+
+test("near: a fetcher without the page's sign gets nothing (204), even with a place – also with a browser id", async () => {
+  const req = new Request(H + "/near", { headers: { "x-onpath-browser": "0123456789abcdef0123456789abcdef" } });
+  Object.defineProperty(req, "cf", { value: { latitude: "50.94129", longitude: "6.95777", city: "Köln" } });
+  const r = await handle(req, env);
+  assert.equal(r.status, 204);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+});
+
+test("near keeps what the privacy text promises: only the rounded place to the browser, no binding touched, nothing logged", async () => {
+  const touched = [];
+  const watched = new Proxy({}, { get(_, k) { touched.push(String(k)); return undefined; } }); // any D1 / KV / R2 / limiter would show here
+  const said = [];
+  const keep = { log: console.log, info: console.info, warn: console.warn, error: console.error };
+  for (const k of Object.keys(keep)) console[k] = (...a) => said.push(a.join(" "));
+  try {
+    const req = new Request(H + "/near", { headers: { "cf-connecting-ip": "203.0.113.7", "x-onpath-page": "1" } });
+    Object.defineProperty(req, "cf", { value: { latitude: "50.94129", longitude: "6.95777", city: "Köln", postalCode: "50667", country: "DE" } });
+    const r = await handle(req, watched);
+    const body = await r.text();
+    assert.equal(body, '{"lon":7,"lat":50.9,"city":"Köln"}', "only the place rounded to 0.1° and the town's name – no postcode, country or IP");
+    assert.equal(r.headers.get("cache-control"), "no-store", "never cached: the next visitor is somewhere else");
+    assert.ok(!r.headers.get("set-cookie"), "no cookie");
+  } finally { Object.assign(console, keep); }
+  // INDEXING is the deploy switch for robots headers (handle), no storage – every binding (D1, KV, R2, limiter) would show here
+  assert.deepEqual(touched.filter((k) => !["then", "INDEXING"].includes(k)), [], `no binding read for /near (no D1, KV, R2, cache): ${touched}`);
+  assert.deepEqual(said, [], "nothing logged");
+});

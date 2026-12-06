@@ -62,6 +62,8 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -126,7 +128,7 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SearchField(ui.query, actions, Modifier.weight(1f).focusRequester(focus)) { focusManager.clearFocus() }
+                SearchField(ui.query, ui.searching, actions, Modifier.weight(1f).focusRequester(focus)) { focusManager.clearFocus() }
                 TextButton(onClick = actions.onBack) { Text(str(Res.string.common_cancel), style = MaterialTheme.typography.bodyLarge) }
             }
             // the categories always – while typing too: a category filters the typed text, a second tap undoes it, nothing to
@@ -144,9 +146,13 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
     }
 }
 
-/** The field: a grey rounded box (the theme's deeper sage), 🔍, the text, ⊗ to clear it – no underline, 48 dp high. */
+/**
+ * The field: a grey rounded box (the theme's deeper sage), 🔍, the text, ⊗ to clear it – no underline, 48 dp high. While
+ * [searching] ([SearchUi.searching]: offline or online still on its way) a spinner stands in the 🔍's place, as Google
+ * does (owner 2026-12-06) – no text line for it.
+ */
 @Composable
-private fun SearchField(query: String, actions: SearchActions, modifier: Modifier, onSearch: () -> Unit) {
+private fun SearchField(query: String, searching: Boolean, actions: SearchActions, modifier: Modifier, onSearch: () -> Unit) {
     androidx.compose.foundation.text.BasicTextField(
         value = query, onValueChange = actions.onQuery, singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
@@ -157,7 +163,10 @@ private fun SearchField(query: String, actions: SearchActions, modifier: Modifie
         decorationBox = { inner ->
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).background(OnPathColors.PaperDeep, RoundedCornerShape(12.dp))
                 .padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                // the same 22 dp box either way: the text never moves when the spinner comes or goes
+                Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                    if (searching) SearchSpinner() else Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                }
                 Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f)) {
                     if (query.isEmpty()) Text(str(Res.string.search_placeholder), style = MaterialTheme.typography.bodyLarge,
@@ -171,6 +180,26 @@ private fun SearchField(query: String, actions: SearchActions, modifier: Modifie
             }
         },
     )
+}
+
+/**
+ * The field's spinner (18 dp in the 🔍's 22 dp box): a ¾ ring turning once a second. Its own ring, not Material's
+ * indeterminate one: that one is a mere dot at its first frame (screenshots) and grows and shrinks beside the text.
+ */
+@Composable
+private fun SearchSpinner() {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val turn by androidx.compose.animation.core.rememberInfiniteTransition(label = "search spinner").animateFloat(
+        0f, 360f, androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(1000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "turn")
+    androidx.compose.foundation.Canvas(Modifier.size(18.dp)) {
+        val w = 2.dp.toPx()
+        drawArc(color, startAngle = turn - 90f, sweepAngle = 270f, useCenter = false,
+            topLeft = androidx.compose.ui.geometry.Offset(w / 2, w / 2),
+            size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+    }
 }
 
 /** The categories in the owner's order (2026-11-27): [SearchKinds.Category] itself – app row and planner chips alike. */
@@ -333,20 +362,20 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
         GroupLine(i)
         Box(groupRow(i, results.size)) { ResultRow(h, actions.onPick) }
     }
-    if (results.isEmpty() && !ui.indexing) {
+    // „nothing found“ only once both searches have ended (owner 2026-12-06); until then the field's spinner says it
+    ui.nothingFound?.let { n ->
         item {
-            Hint(if (ui.query.isBlank()) str(Res.string.search_nothing_of_kind) else str(Res.string.search_no_match))
+            Hint(str(when (n) {
+                NothingFound.OF_KIND -> Res.string.search_nothing_of_kind
+                NothingFound.ANYWHERE -> Res.string.search_nothing_anywhere
+                NothingFound.ON_MAP -> Res.string.search_nothing_on_map
+            }))
         }
     }
     if (ui.online.isNotEmpty()) {
         item {
             Text(str(Res.string.search_online_attribution), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
-        }
-    } else if (ui.onlineState == OnlineState.LOADING) {
-        item {
-            Text(str(Res.string.search_searching_online), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp))
         }
     }
 }

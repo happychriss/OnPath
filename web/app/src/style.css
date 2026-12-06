@@ -86,6 +86,13 @@ body[data-loadover="1"] #waitwin *, body[data-loadover="1"] #waitwin *::before, 
 .searchrow { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 6px 0 16px; box-sizing: border-box; color: var(--muted); }
 .searchrow input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--fg); font: inherit; font-size: 16px; }
 .searchrow input::-webkit-search-cancel-button { display: none; }
+/* the search's one waiting sign (owner 2026-12-06): a calm spinner where the magnifier is while a search runs */
+.searchrow .searchspin { display: none; width: 18px; height: 18px; margin: 0 3px; flex: none; box-sizing: border-box; border: 2.5px solid currentColor;
+  border-right-color: transparent; border-radius: 50%; opacity: .6; animation: searchspin 0.9s linear infinite; }
+.searchrow.busy > svg { display: none; }
+.searchrow.busy .searchspin { display: inline-block; }
+@keyframes searchspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .searchrow .searchspin { animation-duration: 2.4s; } }
 .round { flex: none; width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--map-ground); box-shadow: var(--float-shadow);
   display: grid; place-items: center; color: var(--fg); }
 #results { position: absolute; z-index: 2; left: 0; right: 0; top: calc(100% + 8px); min-width: min(360px, calc(100vw - 24px)); background: var(--card); border-radius: var(--r-card); box-shadow: 0 4px 16px var(--shadow); padding: 8px 12px; max-height: 60vh; overflow: auto; }

@@ -80,7 +80,50 @@ const lastView = (() => {
   try { const v = sessionStorage.getItem('onpath.viewOnce'); sessionStorage.removeItem('onpath.viewOnce'); return v; }
   catch { return null; } // expected: storage blocked → the default view
 })();
-const startAt = (params.get('at') ?? lastView ?? import.meta.env.VITE_START ?? '11.16,46.67,12').split(',').map(Number);
+/**
+ * The view the map was left at in this browser (owner 2026-12-06 09:48: „mit meran starten ist irgendwie seltsam“): kept on
+ * every move (rounded, `onpath.view`), the start view of the next visit; never leaves this browser. Blocked storage or a
+ * value that does not read: none (the default view).
+ */
+const VIEW_KEY = 'onpath.view';
+const keptView = (() => {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    const [lng, lat, zoom] = (v ?? '').split(',').map(Number);
+    return v && Number.isFinite(lng) && Number.isFinite(lat) && Number.isFinite(zoom) && Math.abs(lat) <= 85 && Math.abs(lng) <= 180 && zoom >= 0 && zoom <= 22 ? v : null;
+  } catch { return null; } // expected: storage blocked → the default view
+})();
+const startAt = (params.get('at') ?? lastView ?? keptView ?? import.meta.env.VITE_START ?? '11.16,46.67,12').split(',').map(Number);
+/**
+ * A first visit (no place in the link, no kept view, no plan in the link): the planner host's rough place of this request
+ * (`near`: Cloudflare's place from the IP address, rounded to about 10 km, nothing stored – owner 2026-12-06 09:48, „beim
+ * ersten mal brauchen wir den ungefähren ort aus der internet-adresse“). Asked at once, waited for at most [NEAR_WAIT_MS]
+ * while the style loads; no answer, another host, an error: the default view as before.
+ */
+const NEAR_WAIT_MS = 800;
+type Near = { lon: number; lat: number; city: string | null };
+/** Asked once per browser, ever (owner 2026-12-06 11:10: „diese meldung sollte nur einmal kommen!!“): set when /near is asked. */
+const NEAR_ONCE_KEY = 'onpath.nearAsked';
+const nearDone = (() => { try { return localStorage.getItem(NEAR_ONCE_KEY) === '1'; } catch { return true; } })(); // expected: storage blocked → never asked (it could not stay once)
+/** ?debug&near=lon,lat,Town – stands in for the host's answer (a test where the own place is built already); without ?debug nothing. */
+const nearFake = ((): Near | null => {
+  const v = DEBUG ? params.get('near') : null;
+  const [lon, lat, ...town] = (v ?? '').split(',');
+  return v && Number.isFinite(Number(lon)) && Number.isFinite(Number(lat)) ? { lon: Number(lon), lat: Number(lat), city: town.join(',').trim() || null } : null;
+})();
+const nearWanted = !nearDone && !(params.get('at') ?? lastView ?? keptView ?? import.meta.env.VITE_START) && !/[#&]p=/.test(location.hash);
+if (nearWanted) { try { localStorage.setItem(NEAR_ONCE_KEY, '1'); } catch { /* expected: storage blocked */ } }
+const nearAsk: Promise<Near | null> = !nearWanted ? Promise.resolve(null) : nearFake ? Promise.resolve(nearFake) : Promise.race([
+    // a fixed sign „this is the page“ (the host answers only the page, not a bare fetcher) – no browser id: the privacy text names none
+    fetch(base + 'near', { cache: 'no-store', headers: { 'x-onpath-page': '1' } })
+      .then((r) => (r.status === 200 ? r.json() : null))
+      .then((j: { lon?: number; lat?: number; city?: unknown } | null) => (j && Number.isFinite(j.lon) && Number.isFinite(j.lat)
+        ? { lon: j.lon!, lat: j.lat!, city: typeof j.city === 'string' && j.city.trim() ? j.city.trim().slice(0, 64) : null } : null))
+      .catch(() => null), // expected: no such endpoint (a local or static host), offline – the default view
+    new Promise<null>((done) => setTimeout(() => done(null), NEAR_WAIT_MS)),
+  ]);
+/** The zoom a rough place opens at: the town and its surroundings. */
+const NEAR_ZOOM = 10;
 
 /** [kind]: the POI a pinned point was picked from (tap / search hit); not stored – the planner draws the plain point (owner 2026-11-20). */
 /** [code] = the kept-place line of a place added from a menu or the search (its „Merken“ in the point menu, owner 2026-11-26). */
@@ -316,11 +359,13 @@ installSuggestSwitch(DEBUG); // ?debug → „Tourvorschläge: an / aus“: the 
 watchVersion(); // a newer planner deployed while this tab is open: one box "New version of the planner" [Reload] (version.ts)
 addDiagSection(() => `build: ${BUILD}`);
 const baseStyle = await loadStyle();
+const near = await nearAsk;
+if (near) console.info('[map] first visit: opens near the rough place the host gave'); // never the place itself – no diagnostics, no screenshot carries it
 /** The style's own sources and layers – what Meine Touren's map pictures draw (routethumbs.ts), never the page's additions. */
 const baseIds = { sources: new Set(Object.keys(baseStyle.sources)), layers: new Set(baseStyle.layers.map((l) => l.id)) };
 const map = new maplibregl.Map({
   // start view: ?at=lon,lat,zoom, else the build's VITE_START (preview), else Meran
-  container: 'map', style: baseStyle, center: [startAt[0], startAt[1]], zoom: startAt[2],
+  container: 'map', style: baseStyle, center: near ? [near.lon, near.lat] : [startAt[0], startAt[1]], zoom: near ? NEAR_ZOOM : startAt[2],
   attributionControl: false, maxPitch: 0, // like the app: turn yes, tilt no
 });
 (window as unknown as { __viewText: () => string }).__viewText = () => { // read by i18n.switchLanguage before it reloads
@@ -333,6 +378,12 @@ const map = new maplibregl.Map({
 $('footer').prepend(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 90 }).onAdd(map));
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right'); // zoom ± (wide screens; the compass is in the toolbar)
 if (useCells) map.on('moveend', () => cells.loadPois(map));
+// the start view of the next visit (keptView): where the map is left, rounded to about 10 m
+map.on('moveend', () => {
+  const c = map.getCenter();
+  try { localStorage.setItem(VIEW_KEY, `${c.lng.toFixed(4)},${c.lat.toFixed(4)},${map.getZoom().toFixed(2)}`); }
+  catch { /* expected: storage blocked – the next visit opens on the default view */ }
+});
 // the terrain view (terrainview.ts, owner 2026-11-05): the profile linked to the map, 3D on demand
 const routeProfile = new RouteProfile(map, ROUTE, $('profile'), $('bigProfile'), (open, auto) => {
   document.body.classList.toggle('bigprofile-open', open);
@@ -579,6 +630,23 @@ const notices = new MapNotices($('mapnotes'), (busy) => waits.set('strip', busy)
 const mapTexts: Promise<MapTexts> = ready.then(async (ok) => (ok ? JSON.parse(await engine.call('mapTexts')) as MapTexts : {}))
   .catch((e) => { console.warn('map texts not loaded', e); return {}; });
 const areas = useCells ? new MapAreas(map, cells, params.get('mapsApi') ?? base + 'maps/v1/', mapTexts, notices) : null;
+/**
+ * A first visit at the rough place (near) where no detailed map is built yet (owner 2026-12-06 11:08: „du bist vermutlich in
+ * der gegend von (xxss), karten laden?“): one question over the overview – „Karten laden“ asks for that one area (reason
+ * near) and the wait window comes as for any new area; „Schließen“ leaves the overview, the question does not come back on
+ * this visit. Nothing is asked before the tap, so a page loaded by a fetcher builds nothing. A built area: no question.
+ * The place's name is shown, never logged.
+ */
+if (near && areas) void (async () => {
+  if (!(await areas.absentAt(near.lat, near.lon))) return; // built, or not known now: nothing to ask
+  areas.quietRest(true);
+  post({ id: 'nearmaps', kind: 'frage', at: mapMiddle,
+    title: t('web_near_welcome'), detail: near.city ? t('web_near_question', near.city) : t('web_near_question_plain'),
+    buttons: [
+      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); } },
+      { label: t('web_near_load'), act: () => { dismiss('nearmaps'); areas.quietRest(false); void areas.wantNear(near.lat, near.lon); } },
+    ] });
+})();
 // a cell in view whose detailed map does not load (cells.ts): grey while it is tried again, red when it is left out –
 // the overview stays visible there either way (never a blank map)
 function showCellTrouble() {

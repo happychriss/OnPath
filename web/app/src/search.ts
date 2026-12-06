@@ -88,6 +88,8 @@ const phone = () => matchMedia('(max-width: 700px)').matches;
 /** A category's sign (the app's SearchScreen Category.sign). */
 const SIGN: Record<string, IconName> = { PLACES: 'place', SIGHTS: 'landscape', FOOD: 'restaurant', WATER: 'waterDrop', TRANSIT: 'train', PARKING: 'localParking', SLEEP: 'hotel' };
 
+/** The online search gives up after this long (the app's OnlineSearch timeoutMs): the spinner always stops (owner 2026-12-06). */
+const ONLINE_TIMEOUT_MS = 6000;
 const DEBOUNCE_MS = 350; // the app's SearchState.DEBOUNCE_MS (shared; the keystroke timer needs it at once, so the page keeps the number)
 
 /**
@@ -97,7 +99,7 @@ const DEBOUNCE_MS = 350; // the app's SearchState.DEBOUNCE_MS (shared; the keyst
  */
 export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElement): PlaceCard {
   box.innerHTML = `
-    <div class="searchrow">${icon('search')}<input id="q" type="search" placeholder="${esc(t('search_placeholder'))}" autocomplete="off" aria-label="${esc(t('search_placeholder'))}">
+    <div class="searchrow">${icon('search')}<span class="searchspin" aria-hidden="true"></span><input id="q" type="search" placeholder="${esc(t('search_placeholder'))}" autocomplete="off" aria-label="${esc(t('search_placeholder'))}">
       <button id="qclear" class="iconbtn" aria-label="${esc(t('search_clear_query'))}" hidden>${icon('close', 20)}</button></div>
     <div id="results" hidden></div>`;
   card.hidden = true;
@@ -106,6 +108,13 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   const clear = box.querySelector<HTMLButtonElement>('#qclear')!;
   let gen = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * The one waiting sign (owner 2026-12-06 09:49: „einfach nur den kreisel, für beide suchen“): the spinner where the
+   * magnifier is while the map's search or the online search runs – no line about it; „nothing found“ only once both are done.
+   */
+  const row = box.querySelector<HTMLElement>('.searchrow')!;
+  let busy = false;
+  const spin = (on: boolean) => { busy = on; row.classList.toggle('busy', on); row.setAttribute('aria-busy', String(on)); };
   /** The found place's pin and its name chip (the app's CandidateMarker + MapOverlays PinChip): they outlive its menu. */
   let marker: maplibregl.Marker | null = null;
   let chip: maplibregl.Marker | null = null;
@@ -144,14 +153,15 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     b.onclick = (e) => { e.stopPropagation(); category = category === b.dataset.cat ? '' : b.dataset.cat!; showChip(); run(); q.focus(); };
   });
 
-  const render = (hits: Hit[], note: string) => {
+  /** [nothing]: the end words when the list stays empty (default: nothing in the map areas in view). */
+  const render = (hits: Hit[], note: string, nothing?: string) => {
     results.hidden = false; results.removeAttribute('aria-busy');
     results.innerHTML = chipRow() + (hits.length ? hits.map((h, i) => `
       <button class="hit" data-i="${i}" data-kind="${esc(h.kind)}">
         <span class="glyph" style="background:${h.color}">${esc(h.glyph)}</span>
         <span class="txt"><b>${esc(h.title)}</b><span class="muted">${esc(h.subtitle)}</span>
         ${h.address ? `<span class="muted small">${esc(h.address)}</span>` : ''}</span>
-      </button>`).join('') : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : t('web_search_nothing'))}</div>`) +
+      </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('search_nothing_on_map'))}</div>`) +
       (note ? `<div class="muted small pad">${esc(note)}</div>` : '');
     results.querySelectorAll<HTMLButtonElement>('.hit').forEach((b) => { b.onclick = () => pickRow(hits[Number(b.dataset.i)]); });
     wireChips();
@@ -226,7 +236,8 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     if (timer) clearTimeout(timer);
     await loadChips();
     // nothing typed, no chip: the next search starts afresh (the app's inactive search); the chips stay to pick from
-    if (!text.trim() && !category) { void host.engine.call('searchReset'); if (my === gen && document.activeElement === q) await renderStart(my); else results.hidden = true; return; }
+    if (!text.trim() && !category) { spin(false); void host.engine.call('searchReset'); if (my === gen && document.activeElement === q) await renderStart(my); else results.hidden = true; return; }
+    spin(true);
     // the engine is asked: the list on screen is busy until its answer (the chip already shows, showChip)
     if (!results.hidden) results.setAttribute('aria-busy', 'true');
     const c = host.map.getCenter();
@@ -234,21 +245,26 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     const offline = await host.engine.search(text, c.lat, c.lng, host.route(), category);
     if (my !== gen) return;
     const online = text.trim().length >= 3;
-    render(offline, online ? t('search_searching_online') : '');
+    if (!online) spin(false);
+    render(offline, '');
     if (!online) return;
     timer = setTimeout(async () => {
       let mixed: Hit[] | null = null;
       try {
         // the shared code's requests (PhotonProvider.requests: normal + places only – owner 2026-11-27 „Berlin“ from Hilden)
-        const answer = await host.engine.searchOnlineFetch(text, c.lat, c.lng, category);
+        const answer = await Promise.race([host.engine.searchOnlineFetch(text, c.lat, c.lng, category),
+          new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS))]);
         // a newer search (a chip clicked, a key typed) came meanwhile: this answer must not reach the engine's list
         // (owner's bug 2026-11-19 – the app cancels it, SearchSession.run)
         if (my !== gen) return;
         mixed = answer;
       } catch { /* expected: offline or Photon unreachable – the offline rows stay (the app is silent too) */ }
       if (my !== gen) return;
+      spin(false);
       const list = mixed ?? offline;
-      render(list, list.some((h) => h.online) ? t('web_search_online_credit') : mixed ? '' : t('web_search_unavailable'));
+      // the end (owner 2026-12-06 10:20, captain): online answered and nothing anywhere – one sentence for both; online failed
+      // or ran into the 6 s – no words about it: the map's hits stay, or the map's own „nothing found“ (online unknown)
+      render(list, list.some((h) => h.online) ? t('web_search_online_credit') : '', mixed ? t('search_nothing_anywhere') : undefined);
     }, DEBOUNCE_MS);
   };
 
@@ -260,6 +276,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
    */
   const pick = (h: Hit, fly = true, pinOnly = false) => {
     gen++; // a search still running (online results after 350 ms) must not open the list again over the menu
+    spin(false);
     if (timer) clearTimeout(timer);
     results.hidden = true;
     removePin();

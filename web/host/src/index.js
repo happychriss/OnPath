@@ -99,6 +99,8 @@ async function route(request, env, fetchImpl) {
     out.set("cache-control", "public, max-age=86400");
     return new Response(r.body, { status: r.status, headers: out });
   }
+  if (p === "/near") return near(request);
+  if (p.startsWith("/overview/") && request.method === "GET" && request.headers.get("range")) return overviewRange(request, env);
   if (p === "/version.json") {
     // the deployed build (the page's version.ts asks on focus): never from a cache, or an open tab never learns of it
     const r = await env.ASSETS.fetch(request);
@@ -107,6 +109,66 @@ async function route(request, env, fetchImpl) {
     return out;
   }
   return env.ASSETS.fetch(request);
+}
+
+/**
+ * The planner's first view without a kept one (owner 2026-12-06 09:48: „beim ersten mal brauchen wir den ungefähren ort aus
+ * der internet-adresse“): the place Cloudflare gives this request (request.cf, from the IP address), rounded to 0.1° – about
+ * 10 km, a town, never an address – and the town's name (cf.city) for the first visit's question. Only the page is answered
+ * (header x-onpath-page: 1 – a fixed sign, no browser id). Nothing is stored or logged, no third party; no place known → 204 and the page opens as before.
+ * Never cached (another visitor is somewhere else).
+ */
+function near(request) {
+  // the planner page says it is the page (a fixed header, no browser id – the privacy text names none); a bare fetcher gets nothing
+  if (request.headers.get("x-onpath-page") !== "1") return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+  const cf = request.cf ?? {};
+  const lat = Number(cf.latitude), lon = Number(cf.longitude);
+  const headers = { "cache-control": "no-store", "content-type": "application/json" };
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+  const r = (v) => Math.round(v * 10) / 10;
+  // the town's name as Cloudflare gives it (owner 2026-12-06 11:08: „du bist vermutlich in der gegend von …“) – a town, never
+  // an address: no country, postcode, region or IP
+  const city = typeof cf.city === "string" && cf.city.trim() ? cf.city.trim().slice(0, 64) : undefined;
+  return new Response(JSON.stringify({ lon: r(lon), lat: r(lat), ...(city ? { city } : {}) }), { headers });
+}
+
+/**
+ * A range of an overview file (/overview/*.pmtiles: base 2.8 MB, hillshade 11.5 MB). The static assets answer a range with
+ * the whole file, so the page loaded 14 MB on every start (planer-start-messung 2026-12-06); here the host cuts the range
+ * from the asset's stream – only the bytes up to the range's end are read, only the range goes out (206). One range
+ * `bytes=a-b` / `bytes=a-` (what pmtiles asks); anything else, or an asset without a size: the asset as it is.
+ */
+async function overviewRange(request, env) {
+  const m = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get("range") ?? "");
+  const whole = await env.ASSETS.fetch(new Request(request.url, { method: "GET" }));
+  if (!m || !whole.ok || !whole.body) return whole;
+  const size = Number(whole.headers.get("content-length") ?? NaN);
+  const start = Number(m[1]);
+  const known = Number.isFinite(size);
+  if (known && start >= size) {
+    whole.body.cancel().catch(() => {}); // expected: the body is not needed
+    return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}`, "accept-ranges": "bytes" } });
+  }
+  const last = m[2] ? Number(m[2]) : (known ? size - 1 : Infinity);
+  const end = known ? Math.min(last, size - 1) : last;
+  if (!known && !Number.isFinite(end)) return whole; // an open range without a size: the whole file, as before
+  const out = new Uint8Array(end - start + 1);
+  let at = 0, got = 0;
+  const reader = whole.body.getReader();
+  while (got < out.length) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const from = Math.max(0, start - at), to = Math.min(value.length, end + 1 - at);
+    if (to > from) { out.set(value.subarray(from, to), got); got += to - from; }
+    at += value.length;
+  }
+  reader.cancel().catch(() => {}); // expected: the rest of the file is not needed
+  const total = known ? size : "*";
+  const headers = new Headers({ "content-type": whole.headers.get("content-type") ?? "application/octet-stream", "accept-ranges": "bytes",
+    "content-range": `bytes ${start}-${start + got - 1}/${total}`, "cache-control": whole.headers.get("cache-control") ?? "public, max-age=0, must-revalidate" });
+  const etag = whole.headers.get("etag");
+  if (etag) headers.set("etag", etag);
+  return new Response(out.subarray(0, got), { status: 206, headers });
 }
 
 export default {

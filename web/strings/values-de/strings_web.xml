@@ -72,6 +72,11 @@
     <string name="web_plan_unreadable">Dieser gespeicherte Plan konnte nicht gelesen werden.</string>
     <string name="web_no_name">Kein Name vorgeschlagen – gib einen ein.</string>
 
+    <!-- first visit at the rough place without a built area (owner 2026-12-06 11:08): the question; the name from the host's rough place -->
+    <string name="web_near_welcome">Willkommen bei OnPath</string>
+    <string name="web_near_question">Du bist vermutlich in der Gegend von %1$s – grob geschätzt aus deiner Internetadresse. Karten laden?</string>
+    <string name="web_near_question_plain">Für diese Gegend gibt es noch keine Karte. Karten laden?</string>
+    <string name="web_near_load">Karten laden</string>
     <string name="web_maps_overview_only">Nur Übersicht – setze hier einen Punkt, dann lädt die Detailkarte.</string>
     <string name="web_maps_not_on_web">Die Detailkarte für dieses Gebiet gibt es im Web noch nicht – die Übersichtskarte wird gezeigt.</string>
     <string name="web_maps_cell_failed">Die Detailkarte für dieses Gebiet konnte nicht geladen werden – die Übersichtskarte wird gezeigt. Lade die Seite neu, um es noch einmal zu versuchen.</string>
@@ -79,9 +84,7 @@
     <string name="web_maps_quota_all">Der Planer hat heute schon viele neue Kartengebiete vorbereitet. Versuch es morgen wieder – die OnPath-App lädt jedes Gebiet.</string>
 
     <string name="web_search_type">Gib einen Namen oder eine Adresse ein.</string>
-    <string name="web_search_nothing">In den sichtbaren Kartengebieten nichts gefunden.</string>
     <string name="web_search_online_credit">Online-Ergebnisse © OpenStreetMap (Photon)</string>
-    <string name="web_search_unavailable">Online-Suche nicht verfügbar.</string>
 
     <string name="web_gpx_importing">%1$s wird importiert…</string>
     <string name="web_gpx_unreadable">Die Datei konnte nicht importiert werden – sie ließ sich nicht öffnen oder lesen.</string>
