@@ -106,6 +106,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
@@ -213,6 +214,79 @@ class MultiDayRandomStepsFlowTest {
     @Test fun aDayWithoutNumbersGetsOnlyItsOwnPointsNumbersAfterASaveOverAnotherDay() =
         day(271L, Step(Op.ARRIVE, 700, 687), Step(Op.ARRIVE, 905, 900), Step(Op.OPEN_DAY, 890, 406), Step(Op.ENDS, 692, 3), Step(Op.SAVE, 458, 261),
             Step(Op.OPEN_DAY, 851, 470), Step(Op.EDIT, 734, 529), Step(Op.SAVE, 697, 611))
+
+    /**
+     * RED – donald's smoke on fb13da244 (2026-12-06): plan A (start S, goal X) saved; „Neu planen“; plan B with the same start S
+     * and another goal Y, saved under a new name. A must stay as it was (name, points, line, numbers), B a second route. Today
+     * B overwrites A: RouteRules.linkedToSaved – one shared point keeps the link to the saved route (since 2026-10-23).
+     */
+    @Test fun red_aNewPlanWithTheSameStartIsSavedAsANewRouteAfterNeuPlanen() = newPlanSameStart { it.planEdit.clearPlan() }
+
+    /** RED – the same with every point deleted in the Points list instead of „Neu planen“. */
+    @Test fun red_aNewPlanWithTheSameStartIsSavedAsANewRouteAfterEveryPointWasDeleted() =
+        newPlanSameStart { p -> while (p.plan.points.isNotEmpty()) { p.planEdit.deletePointFromList(p.plan.points.lastIndex); settle(routing = true) } }
+
+    /** Stays: a saved plan opened, changed and saved is overwritten as ever (Geplant changes only by the Save). */
+    @Test fun aSavedPlanChangedAndSavedIsStillOverwritten() {
+        val (p, a) = savedPlanA()
+        p.planEdit.change { add(1, GeoPoint(50.43, 8.97)) }; settle(routing = true)
+        assertEquals("Geplant changes only by a Save", geplantRow(a), geplantRow(a))
+        saveAs(p, null)
+        val now = db.getTour(a.id)!!
+        assertEquals("Plan A", now.name)
+        assertEquals(3, now.waypoints.size)
+        assertEquals("no second route", 1, db.listTours().count { it.kind == TourKind.PLANNED && !it.draft && it.days == null })
+    }
+
+    /** Stays: „Neu planen“, then Undo – the plan is the saved route again (its name), Save overwrites it, no second route. */
+    @Test fun undoOfNeuPlanenBringsTheSavedRouteBack() {
+        val (p, a) = savedPlanA()
+        p.planEdit.clearPlan(); settle(routing = true)
+        assertEquals(null, p.plan.savedName)
+        p.planEdit.undoStep(); settle(routing = true)
+        assertEquals("Plan A", p.plan.savedName)
+        assertEquals(a.id, p.plan.savedId)
+    }
+
+    private val sS = GeoPoint(50.40, 8.90)
+    private val sX = GeoPoint(50.45, 8.95)
+    private val sY = GeoPoint(50.36, 8.84)
+
+    private fun geplantRow(t: Tour) = geplant()[t.id]
+
+    /** Saves the plan: the name dialog answered with [name] (null = take what it offers); a Save without a dialog just saves. */
+    private fun saveAs(p: Phone, name: String?) {
+        p.save.request(); settle(routing = false)
+        p.save.ask?.let { ask -> p.save.confirm(name ?: ask.name) }
+        settle(routing = true)
+    }
+
+    private fun savedPlanA(): Pair<Phone, Tour> {
+        begin(1L)
+        val p = phone!!
+        p.planEdit.clearPlan(); settle(routing = true)
+        p.planEdit.change { add(sS) }; settle(routing = true)
+        p.planEdit.change { add(sX) }; settle(routing = true)
+        saveAs(p, "Plan A")
+        val a = db.listTours().single { it.name == "Plan A" }
+        return p to a
+    }
+
+    private fun newPlanSameStart(empty: (Phone) -> Unit) {
+        val (p, a) = savedPlanA()
+        val before = geplantRow(a)
+        val aLine = line(a.id)
+        empty(p); settle(routing = true)
+        p.planEdit.change { add(sS) }; settle(routing = true)
+        p.planEdit.change { add(sY) }; settle(routing = true)
+        saveAs(p, "Plan B")
+        val now = db.getTour(a.id) ?: fail("plan A is gone from the database (deleted: ${db.listDeleted().any { it.id == a.id }})")
+        assertEquals("plan A unchanged (name, points, numbers)", before, geplantRow(now))
+        assertEquals("plan A's line unchanged", aLine, line(a.id))
+        val b = db.listTours().filter { it.kind == TourKind.PLANNED && !it.draft && it.name == "Plan B" }
+        assertEquals("plan B a second route: ${geplant().values}", 1, b.size)
+        assertEquals(listOf(sS, sY), b.single().waypoints.map { GeoPoint(it.lat, it.lon) })
+    }
 
     /** The long run, off in the gate (see the class comment). */
     @Test fun manySeededDaysWithMultiDayTrips() {
@@ -706,6 +780,14 @@ class MultiDayRandomStepsFlowTest {
     private var ride: Ride? = null
     /** Before a step: the plan's link, whether a followed day still belonging to its trip was the plan. */
     private var linkBefore = -1L
+    /**
+     * The saved route the user has open, as the test sees it (not the app's link): a day opened, a Save; none after the plan was
+     * emptied (Neu planen, every point deleted) – Undo of that brings it back. A Save never changes a saved plan that is not
+     * open (captain 2026-12-06 after donald's smoke on fb13da244: a new plan sharing only the start overwrote a saved one).
+     */
+    private var opened = -1L
+    private var openedBefore = -1L
+    private var openedCut: Pair<List<GeoPoint>, Long>? = null
     private var dayBelongedBefore = false
     private var leftTripBefore = false
     /** Before a step: the followed day (its trip and number), while it still belongs to its trip. */
@@ -735,6 +817,7 @@ class MultiDayRandomStepsFlowTest {
         lastGeplant = emptyMap(); lastRows = emptyMap(); lastSheet.clear()
         db.close(); db = JdbcTours()
         dir = File(tmp.root, "day-$seed-${System.nanoTime()}").also { it.mkdirs() }
+        opened = -1L; openedBefore = -1L; openedCut = null
         planStore.points = emptyList(); planStore.pinned = emptySet(); planStore.savedName = null; planStore.savedId = -1L; planStore.savedPoints = null
         routePrefs.activity = Activity.BIKE_TOURING; routePrefs.sac = 2; followPrefs.followIsTrack = false
         mdPrefs = MemoryMultiDayPrefs(); settings = AppSettings()
@@ -772,12 +855,26 @@ class MultiDayRandomStepsFlowTest {
         done += s
         val p = phone!!
         linkBefore = p.plan.linkId
+        openedBefore = opened
+        val ptsBefore = p.plan.points.toList()
         dayBelongedBefore = p.multiDay.flow.following && !p.multiDay.leavesTrip()
         dayBefore = p.multiDay.flow.day?.takeIf { dayBelongedBefore }?.let { it.tour.id to it.part.first }
         leftTripBefore = p.multiDay.flow.following && p.multiDay.leavesTrip()
         guard("step ${done.size} ${s.op}", s.op) {
             act(s)
+            followOpened(s.op, ptsBefore)
             settle(routing = s.b % 3 != 0 || s.op == Op.ROUTE) // a third of the steps leave a route calculating
+        }
+    }
+
+    /** [opened] after a step (see there). */
+    private fun followOpened(op: Op, ptsBefore: List<GeoPoint>) {
+        val p = phone!!
+        val now = p.plan.points.toList()
+        when {
+            op == Op.NEW_PLAN || (now.isEmpty() && ptsBefore.isNotEmpty()) -> { openedCut = ptsBefore to opened; opened = -1L }
+            op == Op.UNDO && ptsBefore.isEmpty() && openedCut?.first == now -> opened = openedCut!!.second
+            op == Op.OPEN_DAY || op == Op.SAVE -> opened = p.plan.linkId
         }
     }
 
@@ -837,7 +934,9 @@ class MultiDayRandomStepsFlowTest {
                 p.synced.routeSyncedPlans(waiting, routed = p.dayPick::routed)
             }
             Op.NEW_PLAN -> {
-                val pts = extra.shuffled(Random(a.toLong())).take(2 + b % 3)
+                // half of the new plans start where the open one did (the same start, another goal – donald's smoke 2026-12-06)
+                val start = p.plan.points.firstOrNull()?.takeIf { b % 2 == 0 }
+                val pts = listOfNotNull(start) + extra.shuffled(Random(a.toLong())).filter { it != start }.take(2 + b % 3 - (if (start != null) 1 else 0))
                 p.planEdit.clearPlan(); p.planEdit.set(pts)
             }
             Op.UNDO -> if (a % 3 == 0) p.planEdit.redoStep() else p.planEdit.undoStep()
@@ -1015,9 +1114,9 @@ class MultiDayRandomStepsFlowTest {
                     // a Save writes only the route the plan was linked to – a trip only while one of its days still belonging to it was the plan
                     bySave.forEach { saw(if (it in trips) "save over a trip" else "save over a route") }
                     added.forEach { saw(if (leftTripBefore) "save: own tour of a day" else "save: new route") }
-                    val wrong = bySave.filter { id -> id != linkBefore || (id in trips && !dayBelongedBefore) }
+                    val wrong = bySave.filter { id -> id != linkBefore || id != openedBefore || (id in trips && !dayBelongedBefore) }
                     if (wrong.isNotEmpty()) fail("$where: Save changed ${wrong.map { "$it: ${lastGeplant[it]} → ${g[it]}" }} – the plan was linked to " +
-                        "$linkBefore (a day of its trip that still belongs to it: $dayBelongedBefore)")
+                        "$linkBefore, the route open $openedBefore – a Save never changes a saved plan that is not open (a day of its trip that still belongs to it: $dayBelongedBefore)")
                     if (leftTripBefore && bySave.isNotEmpty()) fail("$where: the day had left its trip (MD-4/MD-12) – Save still wrote ${bySave.map { lastGeplant[it] + " → " + g[it] }}")
                     val ownWithDays = added.filter { byId[it]?.days != null && it !in trips }
                     if (ownWithDays.isNotEmpty()) fail("$where: Save made a route with days: ${ownWithDays.map { g[it] }}")
