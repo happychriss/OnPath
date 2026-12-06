@@ -179,3 +179,19 @@ test("overview file: a range past the end is 416", async () => {
   assert.equal(r.status, 416);
   assert.equal(r.headers.get("content-range"), `bytes */${big.length}`);
 });
+
+// the first visit's rough place (owner 2026-12-06 09:48: „beim ersten mal brauchen wir den ungefähren ort aus der
+// internet-adresse“): /near answers Cloudflare's place of the request rounded to 0.1° (about 10 km) – nothing stored, no IP
+test("near: the request's rough place, rounded to 0.1°, never cached", async () => {
+  const req = new Request(H + "/near");
+  Object.defineProperty(req, "cf", { value: { latitude: "50.94129", longitude: "6.95777", city: "Köln", country: "DE" } });
+  const r = await handle(req, env);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { lon: 7, lat: 50.9 });
+  assert.equal(r.headers.get("cache-control"), "no-store");
+});
+
+test("near: no place known → 204, the page opens as before", async () => {
+  const r = await handle(new Request(H + "/near"), env);
+  assert.equal(r.status, 204);
+});
