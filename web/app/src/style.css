@@ -590,6 +590,7 @@ dialog.share .scanline { margin: 0 0 8px; font-weight: 600; }
 .savebtn[data-state="done"] { border-color: var(--site-line); color: var(--site-fg); font-weight: 500; }
 .savebtn[data-state="done"] .ic { color: var(--green-fg); }
 .savebtn:disabled + .splitmore, .savebtn[data-state="done"] + .splitmore { border-color: var(--site-line); }
+.newbtn:disabled + .splitmore { border-color: var(--site-line); } /* Neu ▾ stays usable on an empty plan (GPX importieren) */
 .savebtn[data-state="full"], .savebtn[data-state="full"] + .splitmore { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
 /* Aufs Handy: outlined; paired its dot and "Pixel 8 · synced 2 min. ago" below */
 .phonebtn .lines { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
