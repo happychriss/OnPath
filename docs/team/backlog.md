@@ -9,7 +9,8 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
-- → [all] (Chriss 2026-12-06 09:40, donald thread): 250 tours are hard and count phone + browser together; the browser refuses a pairing above 250 with his message → [detail](items/2026-12-06-250-tours-hard-for-both-pairing-refused.md)
+- → [all] (captain 2026-12-06, **owner**): from the next release „one check ships“ → [detail](items/2026-12-06-one-check-ships.md)
+- → [all] (Chriss 2026-12-06 13:21): the tour cap is **500**, hard, phone + browser together (was 250); the browser refuses a pairing above it → [detail](items/2026-12-06-250-tours-hard-for-both-pairing-refused.md)
 - → [cloud-web] (laptop 2026-12-04 night, after 0.18.19): planner pictures B01, B02, B07, B11, B12, B14, C01, C02, C06 renewed (DE + EN) in onpath.private `marketing/bilder/aktuell/` (eeb1c4a, line in liste.md) – take them into the website with the 0.18.19 run.
 - → [laptop] (donald 2026-12-04, 0.18.19): website pictures – `pictures_affected.sh v0.18.18..origin/main` names the planner steps B01, B02, B07, B11, B12, B14, C01, C02, C06; please retake with `web/app/test/flows-shots.mjs`. Phone steps G03/J03/L01 only via file fallback, no visible change → none retaken; cloud-web: no new phone pictures.
 - → [all] (captain 2026-12-04, via donald): a cloud fast-forward without the Android gate once turned main red (save-concept: 9 „Meine Touren“ pictures still showed „Zuletzt“). Before every FF the branch must contain the current main AND `tools/ci/gate.sh` must have run on exactly that state (name the commit the gate ran on).

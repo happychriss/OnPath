@@ -7,3 +7,10 @@
 - **Open, not decided by the owner yet:** (1) pairings already over 250 today (e.g. his own browser after the 2026-12-06 join, 371) – refused / frozen / allowed until under; (2) a NEW tour on the phone at 250 (refuse like the browser – follows from „hart, für beide“); (3) the mailbox caps (1000 entries / 4 MiB, tombstones never removed) so that 250 tours with tracks always fit.
 - **Evidence:** `tourengrenze-250-pruefung.md` in the project library (donald, 2026-12-06).
 - **Parity:** app + planner (count, counter line, refusal texts).
+
+## 2026-12-06 13:21 UTC – the owner raised the cap to 500 (captain)
+„500, hart, für beide“: 500 planned + imported tours for phone and browser together; recorded tracks never count and
+are never refused. In this release: `SyncLimits.MAX_TOURS = 500`, the texts take the number as a placeholder, the
+mailbox's safety net is 2 000 items / 10 MiB (feat/tour-cap-500, live since 14:40 UTC). Next release: the phone itself
+refuses the 501st (donald's proposal with pictures), and what happens to an existing pairing above the cap (the
+laptop's flow page: after unpairing the browser still holds every tour and saving stays blocked – the owner decides).
