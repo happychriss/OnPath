@@ -226,6 +226,14 @@ class MultiDayRandomStepsFlowTest {
     @Test fun aNewPlanWithTheSameStartIsSavedAsANewRouteAfterEveryPointWasDeleted() =
         newPlanSameStart { p -> while (p.plan.points.isNotEmpty()) { p.planEdit.deletePointFromList(p.plan.points.lastIndex); settle(routing = true) } }
 
+    /**
+     * RED – the long run on main 27808810a (seed 399 of 500, cut to 5 steps): a plan saved („Mein Tag 3“), Undo back to no point,
+     * a new plan with the same start saved – it overwrites „Mein Tag 3“. Undo to an empty plan empties it as „Neu planen“ does:
+     * a new plan after it is a new route (Redo of that Undo brings the link back).
+     */
+    @Test fun red_aNewPlanAfterUndoToNoPointIsSavedAsANewRoute() =
+        day(399L, Step(Op.EDIT, 535, 789), Step(Op.SAVE, 247, 205), Step(Op.UNDO, 509, 518), Step(Op.EDIT, 199, 156), Step(Op.SAVE, 69, 678))
+
     /** Stays: a saved plan opened, changed and saved is overwritten as ever (Geplant changes only by the Save). */
     @Test fun aSavedPlanChangedAndSavedIsStillOverwritten() {
         val (p, a) = savedPlanA()
