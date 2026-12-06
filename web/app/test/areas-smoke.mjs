@@ -245,13 +245,18 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   const vx = Math.floor(((GRAZ.longitude + 180) / 360) * 1024);
   const vy = Math.floor(((1 - Math.log(Math.tan((GRAZ.latitude * Math.PI) / 180) + 1 / Math.cos((GRAZ.latitude * Math.PI) / 180)) / Math.PI) / 2) * 1024);
   let polls = 0;
+  // what the doorman was asked and what the window showed, for the failure message (red once on CI 2026-12-06, web.yml
+  // 47592798023, not reproduced locally – also not with the CPU 6× / 12× slower or the page hanging 7 s)
+  const calls = [];
   const doorman = { fetch: async (req) => {
     const u = new URL(req.url);
     if (u.pathname === '/v1/cells/request') {
       const b = await req.json();
+      calls.push(`request ${b.cells} at ${Date.now()}`);
       return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 290 })), poll_s: 5 });
     }
     const ids = u.searchParams.get('ids').split(',');
+    calls.push(`status ${ids} #${polls + 1} at ${Date.now()}`);
     if (++polls >= 2) {
       writeFakeCell(store, vx, vy, 'web-test-b2');
       return Response.json({ cells: ids.map((id) => ({ id, state: 'ready', version: 'web-test-b2' })), poll_s: 60 });
@@ -272,6 +277,8 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
       if (!w) { if (!b.closed) b.gaps++; return; }
       if (w !== b.el) b.other++;
       b.pcts.push(+w.dataset.pct);
+      const rows = [...w.querySelectorAll('.wwsteps li')].map((li) => li.className + ':' + li.textContent).join('|');
+      if (rows !== b.lastRows) { (b.rowlog ??= []).push(`${Date.now()} ${w.querySelector('.wwtitle')?.textContent ?? ''} [${rows || 'no rows'}]`); b.lastRows = rows; }
     }, 25);
   });
   const before = await page.evaluate(() => +document.getElementById('waitwin').dataset.pct);
@@ -281,7 +288,8 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   // a join that comes within the first 25 ms leaves no sample yet (CI flaked with „()“): the window's number now is one
   const during = await page.evaluate(() => { const w = document.getElementById('waitwin'); if (w) window.__b2.pcts.push(+w.dataset.pct);
     return { running: window.__wait.overlay().isOpen('held'), title: document.querySelector('#waitwin .wwtitle')?.textContent, ...window.__b2, el: undefined }; });
-  check(joined && during.running, `B2: the area joined while that wait was still running (from ${before} %)`);
+  check(joined && during.running, `B2: the area joined while that wait was still running (from ${before} %)` +
+    (joined && during.running ? '' : ` – joined ${joined}, running ${during.running}; window: ${JSON.stringify(during.rowlog)}; doorman: ${JSON.stringify(calls)}`));
   check(during.title === 'Map for your area', `B2: the joined window says the area's title ("${during.title}")`);
   check(during.gaps === 0 && during.other === 0, `B2: one window through the join (${during.gaps} samples without it, ${during.other} in another)`);
   check(during.pcts.length > 0 && during.pcts.every((v, i) => v >= before && (!i || v >= during.pcts[i - 1])), `B2: the number never goes back at the join (${[...new Set(during.pcts)].join(' ')})`);
