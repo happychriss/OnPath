@@ -62,7 +62,11 @@ object MapBackground {
      * is the route's words, in orange. [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].
      */
     fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean, green: Boolean = false): Label? = when {
-        trip || route == OfflineReady.State.MISSING -> null
+        trip -> null
+        // an incomplete route while maps load in the background: „Offline: lädt …“, a tap opens the window (captain 2026-12-06,
+        // field 17:50 – the route's „unvollständig“ hid the loading); nothing loads any more: the route's own label again
+        route == OfflineReady.State.MISSING -> if (sign == Sign.LOADING)
+            Label(OfflineReady.pillWord(OfflineReady.State.LOADING), Look.ORANGE, turning = true, opens = true) else null
         route == OfflineReady.State.LOADING -> Label(OfflineReady.pillWord(route), Look.ORANGE, turning = true, opens = true)
         sign == Sign.LOADING -> Label(Txt.s(Res.string.maps_sign_loading), Look.ORANGE, turning = true, opens = true)
         route == OfflineReady.State.READY && green -> Label(OfflineReady.pillWord(route), Look.GREEN)
