@@ -46,7 +46,7 @@ import { MapNotices } from './mapnotice';
 import { LoadOverlay, watchTiles, ENGINE_UNITS, LINK_UNITS, type PlanIn } from './loadoverlay';
 import { WaitFaces } from './waitfaces';
 import { loadWaitEngine, waitEngineReady, waitEstimate, loadMs as waitLoadMs, bgSign } from './waitengine';
-import { MapAreas, browserId, type MapTexts } from './areas';
+import { MapAreas, type MapTexts } from './areas';
 import { t, tp, lang, languages, switchLanguage, number } from './i18n';
 import { appHint } from './apphint';
 import { setupSheetSteps } from './sheetstep';
@@ -114,8 +114,8 @@ const nearFake = ((): Near | null => {
 const nearWanted = !nearDone && !(params.get('at') ?? lastView ?? keptView ?? import.meta.env.VITE_START) && !/[#&]p=/.test(location.hash);
 if (nearWanted) { try { localStorage.setItem(NEAR_ONCE_KEY, '1'); } catch { /* expected: storage blocked */ } }
 const nearAsk: Promise<Near | null> = !nearWanted ? Promise.resolve(null) : nearFake ? Promise.resolve(nearFake) : Promise.race([
-    // the browser's random id goes along as for the map areas (/maps/): the host answers only a page, not a bare fetcher
-    fetch(base + 'near', { cache: 'no-store', headers: { 'x-onpath-browser': browserId() } })
+    // a fixed sign „this is the page“ (the host answers only the page, not a bare fetcher) – no browser id: the privacy text names none
+    fetch(base + 'near', { cache: 'no-store', headers: { 'x-onpath-page': '1' } })
       .then((r) => (r.status === 200 ? r.json() : null))
       .then((j: { lon?: number; lat?: number; city?: unknown } | null) => (j && Number.isFinite(j.lon) && Number.isFinite(j.lat)
         ? { lon: j.lon!, lat: j.lat!, city: typeof j.city === 'string' && j.city.trim() ? j.city.trim().slice(0, 64) : null } : null))

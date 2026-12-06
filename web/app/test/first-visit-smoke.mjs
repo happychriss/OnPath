@@ -40,7 +40,7 @@ async function firstVisit({ near = SALIDA, built = false, answer = 'queued', que
   const { server, url } = await serve({ dist, segments, dataDir: store, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
   const asked = [];
-  await ctx.route('**/near', (r) => { asked.push(r.request().headers()['x-onpath-browser'] ?? ''); return near ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify({ lon: near.lon, lat: near.lat, ...(near.city ? { city: near.city } : {}) }) }) : r.fulfill({ status: 204 }); });
+  await ctx.route('**/near', (r) => { asked.push(JSON.stringify({ page: r.request().headers()['x-onpath-page'] ?? null, browser: r.request().headers()['x-onpath-browser'] ?? null })); return near ? r.fulfill({ status: 200, contentType: 'application/json', headers: { 'cache-control': 'no-store' }, body: JSON.stringify({ lon: near.lon, lat: near.lat, ...(near.city ? { city: near.city } : {}) }) }) : r.fulfill({ status: 204 }); });
   const page = await ctx.newPage();
   await page.goto(url + 'index.html' + query);
   await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map, null, { timeout: 120_000 });
@@ -60,7 +60,7 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   const q = await question(page);
   check(q && /Welcome to OnPath/.test(q.title) && /You are probably near Salida – a rough guess from your internet address\. Load maps\?/.test(q.title) && q.buttons.join('|') === 'Close|Load maps',
     `first visit, no area there: the welcome question with the town („${JSON.stringify(q)}“)`);
-  check(asked.length === 1 && /^[0-9a-f]{32}$/.test(asked[0]), `the page asks /near with its browser id (${asked})`);
+  check(asked.length === 1 && asked[0] === JSON.stringify({ page: '1', browser: null }), `the page asks /near with the fixed page sign, no browser id (${asked})`);
   const beside = await note(page);
   check(!/Overview only/.test(beside), `one message at a time: no „Overview only“ line beside the question („${beside.slice(0, 80)}“)`);
   await page.mouse.click(1100, 700); await page.mouse.wheel(0, -100); // touching the map is no answer

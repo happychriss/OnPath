@@ -183,7 +183,7 @@ test("overview file: a range past the end is 416", async () => {
 // the first visit's rough place (owner 2026-12-06 09:48: „beim ersten mal brauchen wir den ungefähren ort aus der
 // internet-adresse“): /near answers Cloudflare's place of the request rounded to 0.1° (about 10 km) – nothing stored, no IP
 test("near: the request's rough place, rounded to 0.1°, never cached", async () => {
-  const req = new Request(H + "/near", { headers: { "x-onpath-browser": "0123456789abcdef0123456789abcdef" } });
+  const req = new Request(H + "/near", { headers: { "x-onpath-page": "1" } });
   Object.defineProperty(req, "cf", { value: { latitude: "50.94129", longitude: "6.95777", city: "Köln", country: "DE" } });
   const r = await handle(req, env);
   assert.equal(r.status, 200);
@@ -192,12 +192,12 @@ test("near: the request's rough place, rounded to 0.1°, never cached", async ()
 });
 
 test("near: no place known → 204, the page opens as before", async () => {
-  const r = await handle(new Request(H + "/near", { headers: { "x-onpath-browser": "0123456789abcdef0123456789abcdef" } }), env);
+  const r = await handle(new Request(H + "/near", { headers: { "x-onpath-page": "1" } }), env);
   assert.equal(r.status, 204);
 });
 
-test("near: a fetcher without the page's browser id gets nothing (204), even with a place", async () => {
-  const req = new Request(H + "/near");
+test("near: a fetcher without the page's sign gets nothing (204), even with a place – also with a browser id", async () => {
+  const req = new Request(H + "/near", { headers: { "x-onpath-browser": "0123456789abcdef0123456789abcdef" } });
   Object.defineProperty(req, "cf", { value: { latitude: "50.94129", longitude: "6.95777", city: "Köln" } });
   const r = await handle(req, env);
   assert.equal(r.status, 204);
@@ -211,7 +211,7 @@ test("near keeps what the privacy text promises: only the rounded place to the b
   const keep = { log: console.log, info: console.info, warn: console.warn, error: console.error };
   for (const k of Object.keys(keep)) console[k] = (...a) => said.push(a.join(" "));
   try {
-    const req = new Request(H + "/near", { headers: { "cf-connecting-ip": "203.0.113.7", "x-onpath-browser": "0123456789abcdef0123456789abcdef" } });
+    const req = new Request(H + "/near", { headers: { "cf-connecting-ip": "203.0.113.7", "x-onpath-page": "1" } });
     Object.defineProperty(req, "cf", { value: { latitude: "50.94129", longitude: "6.95777", city: "Köln", postalCode: "50667", country: "DE" } });
     const r = await handle(req, watched);
     const body = await r.text();

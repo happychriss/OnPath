@@ -114,13 +114,13 @@ async function route(request, env, fetchImpl) {
 /**
  * The planner's first view without a kept one (owner 2026-12-06 09:48: „beim ersten mal brauchen wir den ungefähren ort aus
  * der internet-adresse“): the place Cloudflare gives this request (request.cf, from the IP address), rounded to 0.1° – about
- * 10 km, a town, never an address – and the town's name (cf.city) for the first visit's question. Only a page with its
- * browser id is answered. Nothing is stored or logged, no third party; no place known → 204 and the page opens as before.
+ * 10 km, a town, never an address – and the town's name (cf.city) for the first visit's question. Only the page is answered
+ * (header x-onpath-page: 1 – a fixed sign, no browser id). Nothing is stored or logged, no third party; no place known → 204 and the page opens as before.
  * Never cached (another visitor is somewhere else).
  */
 function near(request) {
-  // a page asks with its random browser id (as for /maps/); a bare fetcher gets nothing
-  if (!/^[0-9a-f]{32}$/.test(request.headers.get("x-onpath-browser") ?? "")) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+  // the planner page says it is the page (a fixed header, no browser id – the privacy text names none); a bare fetcher gets nothing
+  if (request.headers.get("x-onpath-page") !== "1") return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
   const cf = request.cf ?? {};
   const lat = Number(cf.latitude), lon = Number(cf.longitude);
   const headers = { "cache-control": "no-store", "content-type": "application/json" };
