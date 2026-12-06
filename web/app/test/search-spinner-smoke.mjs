@@ -11,7 +11,7 @@ import { serve } from './serve.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
 const dataDir = path.resolve(process.argv[3] ?? '/home/user/build/cell/store');
-const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
+const { server, url } = await serve({ dist: path.resolve(process.env.DIST ?? path.resolve(here, '../dist')), segments, dataDir });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const fails = [];
 const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
@@ -43,16 +43,17 @@ const state = (p) => p.evaluate(() => ({
   await p.waitForTimeout(6500);
   const after = await state(p);
   check(!after.spinning && after.magnifier, `6 s without an answer: the spinner stops, the magnifier is back (${JSON.stringify({ spinning: after.spinning, magnifier: after.magnifier })})`);
-  check(/Nothing found/.test(after.text) && !/Searching online/.test(after.text), `6 s without an answer: an end state („${after.text.slice(-120)}“)`);
+  check(/Nothing found in the map areas in view\.$/.test(after.text) && !/Searching online|Online search/.test(after.text),
+    `6 s without an answer, nothing on the map: the map's own „nothing found“, no words about online (online unknown) („${after.text.slice(-120)}“)`);
   await ctx.close();
 }
-// 2. Photon answers at once with nothing: the spinner goes, „nothing found“
+// 2. Photon answers at once with nothing: the spinner goes, one sentence for both searches (owner 2026-12-06 10:20)
 {
   const { p, ctx } = await page('empty');
   await p.click('#q'); await p.fill('#q', 'xqzwvy'); await p.dispatchEvent('#q', 'input');
   await p.waitForTimeout(2500);
   const s = await state(p);
-  check(!s.spinning && /Nothing found/.test(s.text), `both done, nothing: no spinner, „nothing found“ („${s.text.slice(-100)}“)`);
+  check(!s.spinning && /Nothing found – not on the map, not online\.$/.test(s.text), `both done, nothing anywhere: no spinner, one sentence for both („${s.text.slice(-100)}“)`);
   await ctx.close();
 }
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok');
