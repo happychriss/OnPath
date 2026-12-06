@@ -88,7 +88,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [ ] **[laptop] Planner: old route numbers while loading** → [detail](items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md)
 - [ ] **[donald] Monkey: scroll-capture crash + address DB leak** → [detail](items/2026-12-06-monkey-scroll-capture-crash-and-address-db-leak.md)
 - [ ] **[donald, later] E2E: mixed list runs Newcomer keyless** → [detail](items/2026-12-05-newcomer-e2e-mixed-list-runs-keyless.md)
-- [ ] **[donald] Internal updates: drop rule (b)** → [detail](items/2026-12-05-internal-updates-rule-b-marks-the-tag-at-the-tap.md)
 - [ ] **[ask Chriss after 0.18.19] After Clear, one shared point relinks the old route** → [detail](items/2026-12-05-after-clear-one-shared-point-relinks-the-old-route.md)
 - [ ] **[after 0.18.19] Held background areas: reason on pill + notification** → [detail](items/2026-12-05-held-background-areas-say-why-on-pill-and-notification.md)
 - [ ] **[later, captain's go] Sync: mailbox restart unnoticed (bug B)** → [detail](items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md)

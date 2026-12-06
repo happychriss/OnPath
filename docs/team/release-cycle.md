@@ -34,6 +34,10 @@ A bug fix takes the same way, only narrower: a test that shows the bug, the fix,
 - The known limit: rule (a) compares times, not commits (published later than the running APK's install time + 2 min).
   A newer build installed by cable can still be offered an older pre-release that was published later. That is
   acceptable for a developer switch.
+- Only rules (a) and (c) decide; the app remembers no tag at the tap (rule b, dropped 2026-12-06). An update stopped in
+  Android's dialogs (Cancel, Play Protect „Nicht installieren“) is offered again at the next check.
+- Android may show Google Play Protect „App-Scan empfohlen“ for a test build. Its „Ohne Scan installieren“ takes no
+  automated tap; the owner taps it himself. Never „App scannen“ (it uploads the APK to Google), never a way around it.
 
 ## The chain
 
