@@ -1674,9 +1674,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override fun placesChanged() { keptPlaces.savedPlaces = null }
             override fun toursChanged(toRoute: List<Long>) { routesFlow.refreshTours(); syncedRouting.followSyncedSavedPlan(); syncedRouting.routeSyncedPlans(toRoute) }
             override fun newerData(tiles: List<String>) { refreshRoutingTiles(tiles, "a plan from the browser was routed with newer data") }
+            override fun passEnded(toursChanged: Boolean) { toursMapCount.afterPass(toursChanged) }
         },
         recording = recState.map { it != null }, isRecording = { recState.value != null },
         scope = viewModelScope, io = Dispatchers.IO, clock = { android.os.SystemClock.elapsedRealtime() })
+
+    /** Browser tours' map areas counted into the event log after the first pass and after passes that changed tours (step 1 of their own map loading). */
+    private val toursMapCount by lazy { com.onpath.app.ui.sync.ToursMapCount(toursStore, { cells }, viewModelScope, Dispatchers.IO) }
 
     /** Opened (load as plan / open the track): the route's "New from / Changed in the browser" mark goes. */
     private fun syncMarkSeen(t: Tour) = syncDriver.markSeen(t.uuid)
