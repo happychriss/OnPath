@@ -7,6 +7,7 @@
     <string name="search_recent">Recent</string>
     <string name="search_recent_shared">Shared</string>
     <string name="search_nothing_of_kind">Nothing of this kind in the offline map.</string>
+    <string name="search_no_match">No match in the offline map – try online results or Google Maps.</string>
     <string name="search_nothing_anywhere">Nothing found – not on the map, not online.</string>
     <string name="search_nothing_on_map">Nothing found on the map.</string>
     <string name="search_online_attribution">Online results © OpenStreetMap</string>
