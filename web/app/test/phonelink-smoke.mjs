@@ -242,9 +242,23 @@ for (const height of [760, 640]) {
   const page = await ctx.newPage();
   const release = await slowSegments(page);
   await page.goto(url + 'index.html?waitMs=0&lang=en#p=' + CODE);
-  await page.waitForSelector('#waitwin .wwcancel', { timeout: 60_000 }).catch(() => {});
-  await page.click('#waitwin .wwcancel').catch(() => {});
+  const seen = await page.waitForSelector('#waitwin .wwcancel', { timeout: 60_000 }).then(() => 'there', (e) => `not there: ${String(e).slice(0, 120)}`);
+  // diagnosis (diag/phonelink-cancel, captain 2026-12-06 – CI 47645071578 red here): what the button said and was, the click's own error
+  const state = () => page.evaluate(() => ({ t: Math.round(performance.now()), engine: document.body.dataset.engine, button: document.querySelector('#waitwin .wwcancel')?.textContent ?? null,
+    hidden: document.querySelector('#waitwin .wwcancel')?.hidden ?? null, win: document.getElementById('waitwin')?.innerText.replace(/\s+/g, ' ').slice(0, 200) ?? null,
+    summary: document.getElementById('summary')?.innerText.replace(/\s+/g, ' ').slice(0, 160) ?? null, status: document.getElementById('status')?.textContent ?? null,
+    veil: !!document.querySelector('.waitveil'), points: window.__state?.points?.length ?? null }));
+  const before = await state();
+  const clicked = await page.click('#waitwin .wwcancel').then(() => 'ok', (e) => `threw: ${String(e).slice(0, 300)}`);
+  const after = await state();
   const stopped = await page.waitForFunction(() => /calculation stopped/.test(document.getElementById('summary').textContent), null, { timeout: 10_000 }).then(() => true, () => false);
+  if (!stopped) {
+    console.log('DIAG selector', seen, '| click', clicked);
+    console.log('DIAG before the click', JSON.stringify(before));
+    console.log('DIAG right after the click', JSON.stringify(after));
+    console.log('DIAG 10 s later', JSON.stringify(await state()));
+    if (process.env.DIAG_DIR) await page.screenshot({ path: path.join(process.env.DIAG_DIR, `cancel-fail-${Date.now()}.png`) });
+  }
   check(stopped, 'wide: Cancel in the overlay stops – "Route not calculated – calculation stopped."');
   check(await overlayGone(page), 'wide: after Cancel the overlay goes');
   release();
