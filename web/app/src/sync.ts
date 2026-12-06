@@ -1275,12 +1275,12 @@ interface Keys { mailbox: string; token: string; check: string }
 /** Pacing (SyncRound, web-sync.md §8): PUTs per round, ms to the next batch, back-off start and cap (ms). */
 interface Pace { writes: number; batchMs: number; retryMs: number; maxRetryMs: number }
 
-/** The phone's hello among [hellos]: role 1, else (an app from before the role) one that is not a browser and not us. */
 /** The refusal's sentence (owner 2026-12-06 09:42/09:47): with the number of tours to delete when it is certain, else without. */
 export function refusedText(over: number | null): string {
   return over == null ? t('web_pair_over_cap_plain') : tp('web_pair_over_cap', over, over);
 }
 
+/** The phone's hello among [hellos]: role 1, else (an app from before the role) one that is not a browser and not us. */
 function phoneHello(hellos: Hello[], me: string): Hello | null {
   const live = hellos.filter((h) => !h.deleted && h.device !== me);
   return live.find((h) => h.role === ROLE_PHONE) ?? live.find((h) => h.role == null) ?? null;
