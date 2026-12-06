@@ -1646,10 +1646,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val sync = com.onpath.app.plansync.PlanSync(app, com.onpath.app.plansync.DbTourStore(app, db) { a -> planRoute.planFactors(a) },
         recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) })
 
-    /**
-     * When the sync runs and what follows a pass ([com.onpath.app.ui.sync.SyncDriver], cleanup piece 4): the triggers
-     * while the app is open, pull to refresh, the "New / Changed" marks, a pass's report.
-     */
+    /** When the sync runs and what follows a pass ([com.onpath.app.ui.sync.SyncDriver]): triggers, pull to refresh, the marks, the report. */
     val syncDriver: com.onpath.app.ui.sync.SyncDriver = com.onpath.app.ui.sync.SyncDriver(
         engine = object : com.onpath.app.ui.sync.SyncEngine {
             override val state get() = sync.state
@@ -1672,12 +1669,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             override fun ended() { notices.sayInfo(Txt.s(Res.string.sync_ended), NoticePlace.SETTINGS) }
             override fun placesChanged() { keptPlaces.savedPlaces = null }
-            override fun toursChanged(toRoute: List<Long>) { routesFlow.refreshTours(); syncedRouting.followSyncedSavedPlan(); syncedRouting.routeSyncedPlans(toRoute) }
+            override fun toursChanged(toRoute: List<Long>) { routesFlow.refreshTours(); syncedRouting.followSyncedSavedPlan(); syncedRouting.routeSyncedPlans(toRoute) { toursMapCount.recheck() } }
             override fun newerData(tiles: List<String>) { refreshRoutingTiles(tiles, "a plan from the browser was routed with newer data") }
+            override fun passEnded(toursChanged: Boolean) { toursMapCount.afterPass(toursChanged) }
         },
         recording = recState.map { it != null }, isRecording = { recState.value != null },
         scope = viewModelScope, io = Dispatchers.IO, clock = { android.os.SystemClock.elapsedRealtime() })
 
+    /** Browser tours load their maps by themselves (owner 2026-12-06): count, background queue, My routes' signs ([browserToursQueue]). */
+    internal val toursMapCount by lazy { browserToursQueue(getApplication(), toursStore, { cells }, viewModelScope) }
     /** Opened (load as plan / open the track): the route's "New from / Changed in the browser" mark goes. */
     private fun syncMarkSeen(t: Tour) = syncDriver.markSeen(t.uuid)
 

@@ -83,7 +83,9 @@ class SyncWiringTest {
     @Test fun theDriversHostSaysItInTheSamePlacesAndRunsTheThreeStepsInOrder() {
         assertTrue(driverHost.contains("override fun ended() { notices.sayInfo(Txt.s(Res.string.sync_ended), NoticePlace.SETTINGS) }"))
         assertTrue(driverHost.contains("override fun placesChanged() { keptPlaces.savedPlaces = null }"))
-        assertTrue(driverHost.contains("override fun toursChanged(toRoute: List<Long>) { routesFlow.refreshTours(); syncedRouting.followSyncedSavedPlan(); syncedRouting.routeSyncedPlans(toRoute) }"))
+        // a routed plan makes the browser tours' map queue look again (its routed corridor – ToursMapCount, owner 2026-12-06)
+        assertTrue(driverHost.contains("override fun toursChanged(toRoute: List<Long>) { routesFlow.refreshTours(); syncedRouting.followSyncedSavedPlan(); syncedRouting.routeSyncedPlans(toRoute) { toursMapCount.recheck() } }"))
+        assertTrue(driverHost.contains("override fun passEnded(toursChanged: Boolean) { toursMapCount.afterPass(toursChanged) }"))
         assertTrue(driverHost.contains("override fun newerData(tiles: List<String>) { refreshRoutingTiles(tiles, \"a plan from the browser was routed with newer data\") }"))
         assertTrue(driverHost.contains("SyncPoll.routesScreen(routes.open, settingsSlice.showSettings, settingsSlice.settingsPage?.showsSync == true)"))
         assertTrue(driverHost.contains("SyncPoll.shown(map.appOnScreen, routes.open, routes.tab == RoutesTab.PLANNED, settingsSlice.showSettings,"))

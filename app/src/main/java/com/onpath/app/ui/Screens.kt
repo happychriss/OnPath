@@ -658,20 +658,19 @@ private fun TourCard(
                             Icon(icon, contentDescription = t.kind.label, tint = color.copy(alpha = pale.icon))
                         }
                     })
-                    com.onpath.app.ui.routes.DaysBadge(t, Modifier.align(Alignment.TopStart)) // a multi-day route: „8 Tage“ (owner 2026-11-27)
+                    com.onpath.app.ui.routes.TileSigns(t) // „8 Tage“ top left (owner 2026-11-27), its maps ✓ / ⟳ / ⚠ bottom right (2026-12-06)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     // from the browser and not opened yet (owner 2026-10-31): a "New" / "Changed" tag after the name, until opened
-                    RouteTitle(t.name, tag, tag2)
+                    RouteTitle(t.name, tag.takeIf { RouteTag.sync(it) == null }, tag2) // „Neu“ / „Geändert“: the activity line's end (Fassung E)
                     // a done tour with its average (owner 2026-11-16): "… · 10,3 km/h", the time beside the activity
                     val facts = RouteRowActions.cardFacts(t) // a trip waiting to be routed: none at all (MultiDay.routePending)
-                    ActivityLine(t, loop, facts.time, date = if (t.kind == TourKind.RECORDED) RouteRowDate.text(t.createdMs, nowMs) else null)
+                    ActivityLine(t, loop, facts.time, date = if (t.kind == TourKind.RECORDED) RouteRowDate.text(t.createdMs, nowMs) else null, syncTag = RouteTag.sync(tag))
                     // a multi-day tour (stage 4, sketch round 2 step 9): "6 Tage · 564 km · …"
                     val days = t.days?.let { plural(Res.plurals.multiday_days_count, it.days, it.days) }
                     Text(instrument(listOfNotNull(days, facts.line.ifEmpty { null }).joinToString(" · "), MaterialTheme.typography.bodySmall, muted), style = MaterialTheme.typography.bodySmall)
-                    // its map areas are not all on the phone (§7: no dialog by itself – the question comes when it is opened)
-                    if (t.days != null && t.mapsMissing == true) Tag(str(Res.string.multiday_maps_missing), Modifier.padding(top = 4.dp))
+                    com.onpath.app.ui.routes.TourMapsMissing(t) // maps missing: the red line, a tap opens „Karten laden“
                     com.onpath.app.ui.routes.DayOfLine(t, onDays) // Gemacht: „Tag 3 von …“ (owner 2026-11-27)
                     if (recording) Text(str(Res.string.routes_recording_now), style = MaterialTheme.typography.bodySmall, color = OnPathColors.Rec)
                     if (justSaved) Text(str(Res.string.routes_just_saved), style = MaterialTheme.typography.labelLarge,
@@ -702,9 +701,9 @@ private val MAP_TILE_LARGE_FONT = 56.dp
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun ActivityLine(t: Tour, loop: Boolean, time: String? = null, date: String? = null) {
+private fun ActivityLine(t: Tour, loop: Boolean, time: String? = null, date: String? = null, syncTag: RouteTag? = null) {
     val a = t.activity?.let { n -> Activity.entries.firstOrNull { it.name == n } }
-    if (a == null && !loop && time == null && date == null) return
+    if (a == null && !loop && time == null && date == null && syncTag == null) return
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val small = MaterialTheme.typography.bodySmall
     // a separator ends its piece: a piece that wraps never starts with „ · “
@@ -714,17 +713,18 @@ private fun ActivityLine(t: Tour, loop: Boolean, time: String? = null, date: Str
             val text = if (a == Activity.HIKE && t.sac in 1..5) str(Res.string.activity_chip_with_level, a.chip, t.sac) else a.chip
             Icon(a.icon, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(text + (if (loop || words.isNotEmpty()) " · " else ""), style = small, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text + (if (loop || words.isNotEmpty() || syncTag != null) " · " else ""), style = small, color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (loop) Row(Modifier.align(Alignment.CenterVertically), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Loop, contentDescription = null, tint = muted, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(3.dp))
-            Text(str(Res.string.plan_round_trip) + (if (words.isNotEmpty()) " · " else ""), style = small, color = muted, maxLines = 1)
+            Text(str(Res.string.plan_round_trip) + (if (words.isNotEmpty() || syncTag != null) " · " else ""), style = small, color = muted, maxLines = 1)
         }
         words.forEachIndexed { i, w ->
-            Text(w + (if (i < words.lastIndex) " · " else ""), style = small, color = muted, maxLines = 1, softWrap = false,
+            Text(w + (if (i < words.lastIndex || syncTag != null) " · " else ""), style = small, color = muted, maxLines = 1, softWrap = false,
                 modifier = Modifier.align(Alignment.CenterVertically))
         }
+        if (syncTag != null) SyncTagWord(syncTag, Modifier.align(Alignment.CenterVertically)) // „💻 Neu“ (Fassung E)
     }
 }
 
