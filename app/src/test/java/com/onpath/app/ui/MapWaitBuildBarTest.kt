@@ -9,7 +9,7 @@ import org.junit.Test
 
 /**
  * Field 2026-12-05 19:18 (Pixel 7, main a573233f9, Kuusamo FI – cell 10-595-259 never built, doorman „none“ → queued,
- * eta about 146–178 s, the build took 228 s): the window „Karten für eine neue Gegend“ opened with its bar at about 40 %
+ * eta about 146–178 s, the build took 228 s): the window „Detailkarten für diese Gegend“ opened with its bar at about 40 %
  * before anything was built. The learned shares came from loads the server had ready (prepare 0.4 s → prepare 0.18), and
  * the area's routing data (about 1.9 MB, there in 0.3 s) was half of the bytes of a 2 MB area – half of „laden“ +
  * „einfügen“ counted as done. The bar must start empty and move with the build's time.

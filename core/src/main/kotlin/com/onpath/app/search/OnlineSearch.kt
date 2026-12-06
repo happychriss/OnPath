@@ -76,17 +76,25 @@ class PhotonProvider(
         fun requests(query: String, lat: Double, lon: Double, limit: Int = LIMIT, base: String = BASE_URL): List<String> =
             listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT))
 
-        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String {
+        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12): String {
             val q = URLEncoder.encode(query.trim(), "UTF-8")
             // The server gets only a rough position (a 0.03° grid ≈ 3 km, Chriss 2026-12-04), never the exact GPS fix
             // (Settings → Privacy says ~3 km); results are ranked by the exact position on the phone (OnlineRanking / SearchRanking).
             // zoom 12 / scale 0.3: nearby first without losing far cities ("Innsbruck"). A lower zoom let DE/AT results
             // with higher importance win; a stronger bias dropped towns named in the query.
-            return "$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=12&location_bias_scale=0.3&limit=$limit&lang=de"
+            return "$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=de"
         }
 
+        /**
+         * The places-only request is for far cities (owner 2026-11-27, „Berlin“ near Hilden): a far zoom ([PLACES_ZOOM]), so a
+         * short name with many places nearby that start like it does not hide the world city (field bug 2026-12-06: „Rom“ from
+         * Germany gave five German Rom*, no Rome). Nearby places still come with the normal request.
+         */
         fun placesUrlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String =
-            urlOf(base, query, lat, lon, limit) + PLACE_LAYERS.joinToString("") { "&layer=$it" }
+            urlOf(base, query, lat, lon, limit, PLACES_ZOOM) + PLACE_LAYERS.joinToString("") { "&layer=$it" }
+
+        /** Photon's bias zoom of the places request: the continent, not the town (recorded from Kassel: „Rom“ → Rome, then Rom DE). */
+        const val PLACES_ZOOM = 5
 
         /** Photon layers of the places request. */
         val PLACE_LAYERS = listOf("city", "locality", "district", "county", "state", "country")

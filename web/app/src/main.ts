@@ -2488,9 +2488,10 @@ function render() {
     const hinted = !!state.tour && p.legs.some((l) => l.straight);
     // during the one silent try the leg's sentence waits (it may still work out)
     notice.hidden = !red || hinted || p.retry === 'again';
-    // a leg's own error (no way, not worked out, too long) in the error colour like the app's route line (Chriss 2026-12-05
-    // „rot“); a gap and the line after the user's own stop stay amber
-    notice.classList.toggle('error', !state.notRouted && !planGaps.last.text && !!red);
+    // a leg's own error (no way, not worked out, too long) and a point the route does not reach („② nicht erreichbar“) in
+    // the error colour like the app's red line (Chriss 2026-12-05 „rot“; the gap since 2026-12-06, captain – the app's
+    // ErrorLine carries both); only the line after the user's own stop stays amber
+    notice.classList.toggle('error', !state.notRouted && !!red);
     notice.innerHTML = red ? `⚠ ${escapeHtml(red)}` : '';
     if (state.notRouted) {
       const b = document.createElement('button');

@@ -6,7 +6,7 @@
 // B. Key + a fake doorman behind the host's real proxy (web/host/src/maps.js): Locate → "Finding your position…" →
 //    the own area is requested once (reason point) → the wait window (form A, owner 2026-11-19) says it with the app's
 //    words: "Map for your area", one bar with its percent, the row "being prepared"; once the server builds it the build
-//    window "Maps for a new area" with "This takes about 5 minutes once; …" (no rows, no time line); the doorman's
+//    window "Detailed maps for this area" with "This takes about 5 minutes once; …" (no rows, no time line); the doorman's
 //    40 % moves the bar → ready: current.json appears in the store, the page reloads the cell sources (requests go to
 //    the new version folder) and the window closes by itself.
 // C. Location denied → a red line that says how to allow it.
@@ -165,7 +165,7 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   // the server builds the area (queued / building): the build window (Chriss 2026-12-05, nachher2) – its own title, the
   // server's minutes in the one text, no rows, no line under the bar
   const built = await page.waitForFunction(() => { const w = document.getElementById('waitwin');
-    return w?.querySelector('.wwtitle')?.textContent === 'Maps for a new area' && /^This takes about \d+ minutes? once; /.test(w.querySelector('.wwnote')?.textContent ?? ''); }, null, { timeout: 10_000 }).then(() => true, () => false);
+    return w?.querySelector('.wwtitle')?.textContent === 'Detailed maps for this area' && /^This takes about \d+ minutes? once; /.test(w.querySelector('.wwnote')?.textContent ?? ''); }, null, { timeout: 10_000 }).then(() => true, () => false);
   const bw = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { note: w.querySelector('.wwnote')?.textContent ?? '', rows: w.querySelectorAll('.wwsteps li').length, line: w.querySelector('.wwline')?.textContent ?? '' } : null; });
   check(built && bw?.rows === 0 && !/left/.test(bw?.line ?? ''), `while built: the server's estimate in the build text, no rows, no time line (${JSON.stringify(bw)})`);
   {
@@ -232,7 +232,7 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   const said = await page.waitForFunction(() => /minutes? left/.test(document.querySelector('#waitwin .wwline')?.textContent ?? ''), null, { timeout: 20_000 }).then(() => true, () => false);
   const ow = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { title: w.querySelector('.wwtitle')?.textContent, rows: w.querySelectorAll('.wwsteps li').length,
     line: w.querySelector('.wwline')?.textContent, note: w.querySelector('.wwnote')?.hidden ? null : w.querySelector('.wwnote')?.textContent ?? null } : null; });
-  check(said && ow?.title !== 'Maps for a new area' && ow.rows > 0 && !ow.note, `no area built: the old window with „minutes left“ (${JSON.stringify(ow)})`);
+  check(said && ow?.title !== 'Detailed maps for this area' && ow.rows > 0 && !ow.note, `no area built: the old window with „minutes left“ (${JSON.stringify(ow)})`);
   await page.evaluate(() => { clearInterval(window.__rdTimer); window.__wait.overlay().finish('rd-test'); });
   await ctx.close(); server.close();
 }
@@ -308,7 +308,7 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
 //      A picture of each window to web/engine/build/serverwait-<case>.png ----
 for (const [name, place, cell, want] of [
   ['hour', { latitude: 48.306, longitude: 14.286 }, { state: 'queued', position: 1, eta_s: 290, wait: 'hour', retry_at: '2026-12-06T08:14:02.000Z' },
-    { title: 'Karten für eine neue Gegend', note: /^Das dauert einmalig etwa 5 Minuten, /, paused: false }],
+    { title: 'Detailkarten für diese Gegend', note: /^Das dauert einmalig etwa 5 Minuten, /, paused: false }],
   ['day', { latitude: 47.809, longitude: 13.055 }, { state: 'queued', position: 1, wait: 'day', retry_at: '2026-12-06T08:14:02.000Z' },
     { line: 'Kartenserver hat sein Tageslimit erreicht – weiter ab 9:14 Uhr. Fertige Karten laden weiter.', paused: true }],
   ['off', { latitude: 47.269, longitude: 11.404 }, { state: 'queued', position: 1, wait: 'off' },
@@ -331,7 +331,7 @@ for (const [name, place, cell, want] of [
     note: e.querySelector('.wwnote')?.hidden ? null : e.querySelector('.wwnote')?.textContent, line: e.querySelector('.wwline')?.textContent,
     paused: e.classList.contains('paused'), sign: e.querySelector('.wwsign')?.dataset.sign, rows: e.querySelectorAll('.wwsteps li').length } : null; });
   const ok = said && w && w.paused === want.paused && w.sign !== 'offline'
-    && (want.note ? want.note.test(w.note ?? '') && w.rows === 0 && !w.line : w.line === want.line && !w.note && w.title !== 'Karten für eine neue Gegend');
+    && (want.note ? want.note.test(w.note ?? '') && w.rows === 0 && !w.line : w.line === want.line && !w.note && w.title !== 'Detailkarten für diese Gegend');
   check(ok, `B3 ${name}: the server's limit in the window as the app's (${JSON.stringify(w)})`);
   if (w) {
     const pct = await page.evaluate(() => +document.getElementById('waitwin').dataset.pct);
@@ -523,6 +523,87 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   check(held > 0 && !late.win && !late.pill && !late.sign, `a late answer about a spot already left: nothing shows (${JSON.stringify({ held, ...late })})`);
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '-background.png' });
   await ctx.close(); server.close();
+}
+
+// ===== One sign, a bar that belongs to the loading (Chriss 2026-12-06 16:32 / 16:39) =====
+// A plan into an open page whose areas the map server builds (the doorman: building, the progress rising slowly). The faces
+// as for a person (no ?waitMs): (1) between the plan and the window no pill – an area built is known to take long, its window
+// comes at once; (2) „Im Hintergrund laden“, later the sign tapped: the window again, its bar never below what it showed
+{
+  const t0 = Date.now();
+  const doorman = { fetch: async (req) => { const u = new URL(req.url);
+    const p = Math.min(0.9, (Date.now() - t0) / 240_000);
+    const ids = u.pathname === '/v1/cells/request' ? (await req.json()).cells : u.searchParams.get('ids').split(',');
+    return Response.json({ cells: ids.map((id) => ({ id, state: 'building', step: 'base', progress: p, eta_s: 200 })), poll_s: 2 }); } };
+  const emptyStore = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-onesign-'));
+  const { server, url } = await serve({ dist, segments, dataDir: emptyStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,12');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map, null, { timeout: 120_000 });
+  await page.waitForTimeout(1500);
+  const code = await page.evaluate(() => window.__engine.encode({ points: [[46.67, 11.16], [46.80, 11.40], [46.95, 11.62]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
+  await page.evaluate(() => { const W = window.__seen = { pills: [], win: null, t0: performance.now() };
+    const id = setInterval(() => { const p = window.__wait?.pill?.() ?? ''; if (p && !W.pills.includes(p)) W.pills.push(p);
+      if (document.getElementById('waitwin') && W.win == null) { W.win = Math.round(performance.now() - W.t0); clearInterval(id); } }, 30); });
+  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await page.waitForSelector('#waitwin', { timeout: 30_000 }).catch(() => {});
+  const seen = await page.evaluate(() => window.__seen);
+  check(seen.win != null && seen.pills.length === 0, `areas to build: the window at once, no pill before it (${JSON.stringify(seen)})`);
+  // (2) the bar after „Im Hintergrund laden“ and the sign
+  await page.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === 'Load in the background', null, { timeout: 60_000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  const pct = () => page.evaluate(() => parseFloat(document.querySelector('#waitwin .wwbar i')?.style.width ?? 'NaN'));
+  const before = await pct();
+  await page.click('#waitwin .wwcancel');
+  await page.waitForTimeout(5000);
+  await page.click('#bgsign', { timeout: 5_000 }).catch(() => {});
+  const again = await page.waitForSelector('#waitwin', { timeout: 5_000 }).then(() => true, () => false);
+  await page.waitForTimeout(600);
+  const after = await pct();
+  check(again && after >= before, `the sign tapped: the window again, its bar where the loading stands – never back (${before} % → ${after} %)`);
+  await ctx.close(); server.close();
+  fs.rmSync(emptyStore, { recursive: true, force: true });
+}
+
+// ===== „Karte geladen“ only when it is true (Chriss 2026-12-06 17:06, captain): a tour that crosses more than the 12
+// corridor areas the page asks for – the first 12 there, the sign must not say „Map loaded“ (the rest was never asked) =====
+{
+  const cutStore = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-cut-'));
+  const doorman = { fetch: async (req) => { const u = new URL(req.url);
+    if (u.pathname === '/v1/cells/request') { const b = await req.json(); return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 10 })), poll_s: 2 }); }
+    const ids = u.searchParams.get('ids').split(',');
+    for (const id of ids) { const [, x, y] = id.split('-').map(Number); writeFakeCell(cutStore, x, y, 'web-test-cut'); }
+    return Response.json({ cells: ids.map((id) => ({ id, state: 'ready', version: 'web-test-cut' })), poll_s: 60 }); } };
+  const { server, url } = await serve({ dist, segments, dataDir: cutStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,9');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas, null, { timeout: 120_000 });
+  // a long line east–west over the Alps: about 20 z10 areas (the page asks for 12, nearest the start)
+  const line = Array.from({ length: 200 }, (_, i) => [46.6, 10.2 + i * 0.03]);
+  await page.evaluate((l) => window.__areas.wantLine(l), line);
+  await page.waitForFunction(() => (window.__areas.job?.ids.length ?? 0) > 0, null, { timeout: 10_000 }).catch(() => {});
+  const asked = await page.evaluate(() => window.__areas.job?.ids.length ?? 0);
+  await page.evaluate(() => window.__areas.handOver()); // as the window's „Load in the background“
+  const done = await page.waitForFunction(() => window.__areas.job?.ids.every((id) => window.__areas.states.get(id)?.s === 'ready'), null, { timeout: 30_000 }).then(() => true, () => false);
+  await page.waitForTimeout(800);
+  const sign = await page.evaluate(() => document.getElementById('bgsign')?.textContent ?? null);
+  check(asked === 12 && done && sign !== 'Map loaded', `a tour cut at 12 corridor areas, those 12 there: no „Map loaded“ (asked ${asked}, ready ${done}, sign ${JSON.stringify(sign)})`);
+  // then the tour goes and a point's area goes to the background (captain 2026-12-06): once it is there, „Map loaded“ is true
+  await page.evaluate(() => window.__areas.wantPoint(47.9, 13.4, 'planned'));
+  await page.waitForFunction(() => window.__areas.job?.ids.includes(window.__areas.job?.own), null, { timeout: 10_000 }).catch(() => {});
+  await page.evaluate(() => window.__areas.handOver());
+  const done2 = await page.waitForFunction(() => window.__areas.job?.ids.every((id) => window.__areas.states.get(id)?.s === 'ready'), null, { timeout: 30_000 }).then(() => true, () => false);
+  await page.waitForTimeout(800);
+  const sign2 = await page.evaluate(() => document.getElementById('bgsign')?.textContent ?? null);
+  check(done2 && sign2 === 'Map loaded', `after the cut tour, a point's area there: „Map loaded“ (ready ${done2}, sign ${JSON.stringify(sign2)})`);
+  await ctx.close(); server.close();
+  fs.rmSync(cutStore, { recursive: true, force: true });
 }
 
 await browser.close();

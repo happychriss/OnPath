@@ -42,6 +42,17 @@ object MapBackground {
     fun kept(areas: Set<CellId>, state: (CellId) -> CellState, onPhone: (CellId) -> Boolean): Set<CellId> =
         areas.filterTo(HashSet()) { there(it, state, onPhone) || state(it) != CellState.None }
 
+    /**
+     * What still loads for the sign's window ([MapBackgroundState.windowUi]): every area asked for that is not in the map yet –
+     * [installed] = in the map; [held]: a tour holds the join ([com.onpath.app.cells.MapCells.holdUpdates]), downloaded is all there is then.
+     */
+    fun loading(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean): Set<CellId> =
+        // downloaded but not joined yet loads on (its batch waits, owner 2026-12-06: the pill said „lädt …“, the window had nothing)
+        states.filter { (c, s) -> c !in installed && s != CellState.None && s !is CellState.Ready && !(held && s == CellState.Downloaded) }.keys
+
+    /** The sign's window has something to show: [pending] areas ([loading]), or routing data loading. */
+    fun hasWork(pending: Set<CellId>, routingLoading: Boolean): Boolean = pending.isNotEmpty() || routingLoading
+
     /** What [areas] do together; null = nothing to say. */
     fun sign(areas: Set<CellId>, state: (CellId) -> CellState, onPhone: (CellId) -> Boolean): Sign? {
         val all = kept(areas, state, onPhone)
@@ -62,7 +73,11 @@ object MapBackground {
      * is the route's words, in orange. [notice]: a pill or a box says the wait or the failure already – never twice. [green]: [Done.green].
      */
     fun label(route: OfflineReady.State?, sign: Sign?, trip: Boolean, notice: Boolean, green: Boolean = false): Label? = when {
-        trip || route == OfflineReady.State.MISSING -> null
+        trip -> null
+        // an incomplete route while maps load in the background: „Offline: lädt …“, a tap opens the window (captain 2026-12-06,
+        // field 17:50 – the route's „unvollständig“ hid the loading); nothing loads any more: the route's own label again
+        route == OfflineReady.State.MISSING -> if (sign == Sign.LOADING)
+            Label(OfflineReady.pillWord(OfflineReady.State.LOADING), Look.ORANGE, turning = true, opens = true) else null
         route == OfflineReady.State.LOADING -> Label(OfflineReady.pillWord(route), Look.ORANGE, turning = true, opens = true)
         sign == Sign.LOADING -> Label(Txt.s(Res.string.maps_sign_loading), Look.ORANGE, turning = true, opens = true)
         route == OfflineReady.State.READY && green -> Label(OfflineReady.pillWord(route), Look.GREEN)

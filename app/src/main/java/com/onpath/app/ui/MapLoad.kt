@@ -76,7 +76,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
     ): MapLoadUi? {
         if (ended) return null
         // a gap (the screen was off, the window was hidden): the rates start their measuring afresh
-        if (lastMs >= 0 && now - lastMs > OneBar.MAX_GAP_MS) { rateAt = -1L; joinAt = -1L; speedAt = -1L }
+        val gapFrom = lastMs.takeIf { it >= 0 && now - it > OneBar.MAX_GAP_MS }
+        if (gapFrom != null) { rateAt = -1L; joinAt = -1L; speedAt = -1L }
         lastMs = now
         if (routing != null) { routingSeen = true; routingBytes = maxOf(routingBytes, routing.totalBytes) }
         fun st(c: CellId): CellState = states[c] ?: if (c in sizes) CellState.Ready("") else CellState.Requested
@@ -214,8 +215,20 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         // a batch loads or is joined while areas are still built: the wait lasts at least their build, load and join
         val tailS = if (many && step != LoadStep.PREPARE && unprepared) buildLeftS?.let { b ->
             b + (inBuild.sumOf(::size) / lastRate + joinS).toInt() } else null
-        val pct = bar.next(raw, stepEnd, stepLeftS?.let { it * 1000L }, now, paused = !running,
-            stepStart = steps.takeWhile { it != step }.sumOf { share(it) })
+        val stepStart = steps.takeWhile { it != step }.sumOf { share(it) }
+        // the bar belongs to the loading, not to the window (Boston 2026-12-06: hidden, reopened from the pill a minute later –
+        // it stood where it had been): the seconds it was not asked go by as if it had been – the measurement moving evenly from
+        // where it was to what is measured now, the creep running where it would have stood
+        if (gapFrom != null && running) {
+            val from = maxOf(gapFrom, now - MAX_CATCH_UP_MS)
+            val rawFrom = bar.measured
+            var t = from + 1000L
+            while (t < now) {
+                val r = rawFrom + (raw - rawFrom) * (t - from) / (now - from)
+                bar.next(r, stepEnd, stepLeftS?.let { it * 1000L + (now - t) }, t, stepStart = stepStart); t += 1000L
+            }
+        }
+        val pct = bar.next(raw, stepEnd, stepLeftS?.let { it * 1000L }, now, paused = !running, stepStart = stepStart)
         val left = countdown.next(if (running && told) listOfNotNull(TimeLeft.seconds(bar.share, clock.elapsed, stepLeftS), tailS).maxOrNull() else null, now, paused = !running)
             ?.takeIf { running && told }
         val failed = openStates.filterIsInstance<CellState.Failed>()
@@ -276,6 +289,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         const val DEFAULT_BUILD_S = PrepareProgress.DEFAULT_S
         /** A step is done at this fraction (sums of bytes may miss a few). */
         const val DONE = 0.999
+        /** A gap longer than this ([MapWaits.FORGET_MS] at most) catches up only its last part. */
+        private const val MAX_CATCH_UP_MS = 30 * 60_000L
 
         /**
          * This phone's join speed, bytes written per second, measured from the store's reports (start: 20 MB/s – the

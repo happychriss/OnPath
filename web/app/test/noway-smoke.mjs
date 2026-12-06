@@ -92,6 +92,17 @@ try {
   check(JSON.stringify(lp.legs) === '[true,false,true]', `round trip set-up: first and closing leg have no way (${JSON.stringify(lp.legs)})`);
   check(lp.rows.length === 3 && lp.rows[0] === '' && !/↺|km/.test(lp.rows[0]) && /km/.test(lp.rows[2] ?? ''),
     `the round trip's start row: no way back („↺ …“) over the straight closing leg, the routed leg keeps its km (${JSON.stringify(lp.rows)})`);
+  // a point on the foreland beside the dike (Chriss 2026-12-06, Nij Altoenae, Bike): „… not reachable“ with its dashed piece –
+  // the line in the error colour, as the app's red line (captain 2026-12-06: „rot in App+Planer“); E5_N50 only
+  if (fs.existsSync(path.join(segments, 'E5_N50.rd5'))) {
+    const c3 = await p.evaluate(() => window.__engine.encode({ points: [[53.315, 5.64], [53.32, 5.673]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
+    await p.goto(url + 'index.html?lang=en&x=reach#p=' + c3);
+    await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan, null, { timeout: 240_000 });
+    await p.waitForTimeout(1500);
+    const n = await p.evaluate(() => { const e = document.getElementById('notice'); return { shown: !e.hidden, text: e.textContent.trim(), error: e.classList.contains('error'), gaps: window.__state.plan.gaps.gaps.length }; });
+    check(n.shown && /not reachable/.test(n.text) && n.gaps > 0, `a point on the foreland: „… not reachable“ with its gap (${JSON.stringify(n)})`);
+    check(n.error, `„… not reachable“ in the error colour, as the app's red line (${JSON.stringify(n)})`);
+  }
 } finally {
   await browser.close(); server.close();
 }
