@@ -214,6 +214,12 @@ const pstateNow = () => page.evaluate(() => {
     sheetRight: Math.round(s.getBoundingClientRect().right) };
 });
 const pp0 = await pstate();
+// a click needs the page to draw (Playwright's „stable“ = the same box in two animation frames). After 3D off, software
+// GL under load gives one frame in about 7 s for a while (seen 2026-12-06: no frame in 8 s, the tab visible and still), so
+// the click timed out although nothing covered or moved the tab: wait until frames come at a normal pace again
+const drawing = () => page.waitForFunction(() => new Promise((res) => { const t0 = performance.now();
+  requestAnimationFrame(() => requestAnimationFrame(() => res(performance.now() - t0 < 500))); }), null, { timeout: 120_000, polling: 1000 }).then(() => true, () => false);
+if (!(await drawing())) panelFails.push('the page drew no two frames within half a second for 120 s');
 if (!(pp0.sheet && pp0.searchIn === 'sheet' && pp0.tab && pp0.expanded === 'true' && Math.abs(pp0.tabLeft - pp0.sheetRight) <= 14)) panelFails.push(`open: ${JSON.stringify(pp0)}`);
 await page.click('#sheetTab'); await page.waitForTimeout(1500);
 const pp1 = await pstate();
@@ -224,6 +230,7 @@ if (!(!pp1.sheet && pp1.searchIn === 'topbar' && pp1.tab && pp1.tabLeft <= 2 && 
 await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 }).catch(() => {}); await page.waitForFunction(() => !!window.__map && !!document.getElementById("sheetTab"), null, { timeout: 60_000 }).catch(() => {}); await page.waitForTimeout(2000);
 const pp2 = await pstate();
 if (!(!pp2.sheet && pp2.tab && pp2.tabLeft <= 2)) panelFails.push(`after reload still collapsed: ${JSON.stringify(pp2)}`);
+if (!(await drawing())) panelFails.push('after reload: the page drew no two frames within half a second for 120 s');
 await page.click('#sheetTab'); await page.waitForTimeout(800);
 const pp3 = await pstate();
 if (!(pp3.sheet && pp3.searchIn === 'sheet')) panelFails.push(`reopened: ${JSON.stringify(pp3)}`);
