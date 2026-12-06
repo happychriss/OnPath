@@ -12,6 +12,7 @@ import com.onpath.app.domain.RouteRules
 import com.onpath.app.domain.plan.PlanSession
 import com.onpath.app.routing.Activity
 import com.onpath.app.routing.AnchorProfile
+import com.onpath.app.debug.Problems
 import com.onpath.app.routing.AnchorSet
 import com.onpath.app.routing.Anchors
 import com.onpath.app.routing.ExpandedPlan
@@ -25,6 +26,14 @@ import com.onpath.app.routing.VisibleLines
  */
 interface PlanStore {
     var points: List<GeoPoint>
+    /**
+     * The plan was emptied (Neu planen, Leeren, its last point deleted) since it was saved / loaded: it is no longer that route,
+     * whatever points it shares with it ([PlanDocument.linked]). A store that does not keep it relinks a plan that shares a point
+     * after a restart.
+     */
+    var linkCut: Boolean
+        get() = false
+        set(_) {}
     var pinned: Set<GeoPoint>
     var savedName: String?
     var savedId: Long
@@ -97,13 +106,30 @@ class PlanDocument(
         private set
 
     /** One undoable change: records the step, applies [block], stores the points; returns the points before it. */
-    fun edit(block: MutableList<GeoPoint>.() -> Unit): List<GeoPoint> = session.edit(block).also { history(); stored() }
+    fun edit(block: MutableList<GeoPoint>.() -> Unit): List<GeoPoint> = session.edit(block).also { before ->
+        history(); stored()
+        if (points.isEmpty() && before.isNotEmpty()) cutLink(before)
+    }
 
     /** The plan Undo brings back (taken off the undo stack, not applied yet – [replace]); null = nothing to undo. */
-    fun undo(): List<GeoPoint>? = session.undo().also { history() }
+    fun undo(): List<GeoPoint>? {
+        val wasEmpty = points.isEmpty()
+        return session.undo().also { prev ->
+            history()
+            // Undo of the step that emptied the plan: it belongs to its saved route again
+            if (cut && wasEmpty && prev != null && prev == cutBefore) markCut(false)
+        }
+    }
 
     /** The plan Redo brings back (like [undo]); null = nothing to redo. */
-    fun redo(): List<GeoPoint>? = session.redo().also { history() }
+    fun redo(): List<GeoPoint>? {
+        val wasFull = points.isNotEmpty()
+        return session.redo().also { next ->
+            history()
+            // Redo of that step: the link goes again
+            if (!cut && cutBefore != null && wasFull && next != null && next.isEmpty()) markCut(true)
+        }
+    }
 
     /** Puts [list] in place of the points without an Undo step (Undo / Redo, rules that rewrite the same step). */
     fun replace(list: List<GeoPoint>) { session.replace(list); stored() }
@@ -139,7 +165,7 @@ class PlanDocument(
     var onLinked: ((Long) -> Unit)? = null
 
     /** Opening a route is no edit: Undo / Redo start afresh ([PlanSession.forgetHistory]). */
-    fun forgetHistory(keep: Boolean = false) { session.forgetHistory(keep); history() }
+    fun forgetHistory(keep: Boolean = false) { session.forgetHistory(keep); history(); if (!keep) cutBefore = null }
 
     /** "Rückgängig" on the "Neuer Plan" line: the replaced plan is the next Undo step again ([PlanSession.recallHistory]). */
     fun recallHistory(): Boolean = session.recallHistory().also { history() }
@@ -237,10 +263,26 @@ class PlanDocument(
         private set
 
     /**
-     * The plan still belongs to that saved route (RouteRules.linkedToSaved): after Clear or with every point replaced
-     * it is a new plan – no saved name, Save asks for a new name; Undo back to the old points restores the link.
+     * The plan still belongs to that saved route (RouteRules.linkedToSaved): with every point replaced it is a new plan – no
+     * saved name, Save asks for a new name; Undo back to the old points restores the link. A plan emptied (Neu planen, Leeren,
+     * its last point deleted) has no link at all ([cutLink]): a new plan that shares a point with the saved one – the same start
+     * – is a new plan, never that route (donald's smoke on fb13da244: Save overwrote the saved plan; captain 2026-12-06,
+     * option 1). Only Undo of that step brings the link back.
      */
-    val linked: Boolean get() = RouteRules.linkedToSaved(points, savedPoints)
+    val linked: Boolean get() = !cut && RouteRules.linkedToSaved(points, savedPoints)
+
+    /** The step that emptied the plan cut the link; [before] = the plan before that step: Undo of it brings the link back. */
+    private var cutBefore: List<GeoPoint>? = null
+    /** The link is cut ([cutLink]): the link itself (name, id, points) is kept for that Undo. */
+    private var cut by mutableStateOf(store.linkCut)
+
+    private fun cutLink(before: List<GeoPoint>) {
+        if (savedPoints == null || cut) return
+        cutBefore = before; markCut(true)
+        Problems.trace("plan", "Plan emptied: no longer the saved route \"${linkName ?: "?"}\" (Undo brings the link back)")
+    }
+    private fun markCut(v: Boolean) { cut = v; store.linkCut = v; onLinked?.invoke(savedId) }
+
     /** Name the plan was saved / loaded as, while it still belongs to that route. */
     val savedName: String? get() = linkName.takeIf { linked }
     /** The saved route's tour id, while the plan still belongs to it; -1 = none. */
@@ -287,6 +329,7 @@ class PlanDocument(
 
     /** The plan was saved / loaded as the route [id] called [name] with [points] – or belongs to none (null, -1, null). */
     fun setSaved(name: String?, id: Long, points: List<GeoPoint>?) {
+        if (!relink) { cutBefore = null; cut = false; store.linkCut = false } // saved or loaded: a link of its own
         linkName = name; linkId = id; savedPoints = points
         if (!relink || points == null) savedAnchors = if (points != null) session.anchorSet else null
         if (!relink || points == null) savedProfile = if (points != null) profile() else null

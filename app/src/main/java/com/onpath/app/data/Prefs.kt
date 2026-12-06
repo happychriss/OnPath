@@ -265,6 +265,10 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
     var planSavedProfile: String?
         get() = sp.getString("planSavedProfile", null)
         set(v) = sp.edit().putString("planSavedProfile", v).apply()
+    /** The plan was emptied since it was saved / loaded: no longer that route (PlanStore.linkCut). */
+    var planLinkCut: Boolean
+        get() = sp.getBoolean("planLinkCut", false)
+        set(v) = sp.edit().putBoolean("planLinkCut", v).apply()
 
     /** The open plan's hidden via points with their profile ([AnchorsJson.writeSet]); null = none. */
     var planAnchors: String?

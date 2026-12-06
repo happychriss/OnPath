@@ -216,14 +216,14 @@ class MultiDayRandomStepsFlowTest {
             Step(Op.OPEN_DAY, 851, 470), Step(Op.EDIT, 734, 529), Step(Op.SAVE, 697, 611))
 
     /**
-     * RED – donald's smoke on fb13da244 (2026-12-06): plan A (start S, goal X) saved; „Neu planen“; plan B with the same start S
+     * Was RED (fixed 2026-12-06: the plan emptied has no link) – donald's smoke on fb13da244 (2026-12-06): plan A (start S, goal X) saved; „Neu planen“; plan B with the same start S
      * and another goal Y, saved under a new name. A must stay as it was (name, points, line, numbers), B a second route. Today
      * B overwrites A: RouteRules.linkedToSaved – one shared point keeps the link to the saved route (since 2026-10-23).
      */
-    @Test fun red_aNewPlanWithTheSameStartIsSavedAsANewRouteAfterNeuPlanen() = newPlanSameStart { it.planEdit.clearPlan() }
+    @Test fun aNewPlanWithTheSameStartIsSavedAsANewRouteAfterNeuPlanen() = newPlanSameStart { it.planEdit.clearPlan() }
 
-    /** RED – the same with every point deleted in the Points list instead of „Neu planen“. */
-    @Test fun red_aNewPlanWithTheSameStartIsSavedAsANewRouteAfterEveryPointWasDeleted() =
+    /** Was RED – the same with every point deleted in the Points list instead of „Neu planen“. */
+    @Test fun aNewPlanWithTheSameStartIsSavedAsANewRouteAfterEveryPointWasDeleted() =
         newPlanSameStart { p -> while (p.plan.points.isNotEmpty()) { p.planEdit.deletePointFromList(p.plan.points.lastIndex); settle(routing = true) } }
 
     /** Stays: a saved plan opened, changed and saved is overwritten as ever (Geplant changes only by the Save). */
