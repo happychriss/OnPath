@@ -427,8 +427,9 @@ await page.evaluate((text) => {
   box.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
 }, dropText);
 // its two waypoints sit at the route's ends: an OnPath-style plan GPX (PlanGpx.stopsOf) – straight to its plan, the notes said
-await page.waitForFunction(() => window.__state.points.length === 2 && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
+await page.waitForFunction(() => window.__state.title === 'Lana – Völlan <MTB>' && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
 await planned();
+await page.waitForFunction(() => document.getElementById('status').textContent.includes('MTB'), null, { timeout: 30_000 }).catch(() => {});
 const st3 = await page.textContent('#status');
 check(st3.includes('Activity set to MTB from the file') && st3.includes('Some parts of the file were skipped.') && !(await page.$('#trackUnder')) && !(await page.$('#trackPanel')),
   `dropped GPX with stops at its ends: straight to the plan, MTB from the file and the skipped point said ("${st3}")`);
