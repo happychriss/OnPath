@@ -39,26 +39,17 @@ support (slow) – back up the two files somewhere that is not this disk.
 uninstall first – that deletes the phone's tours and maps, so back up (Settings → Backup) before. Later Play builds
 update in place.
 
-## Two apps on one phone: „OnPath Test“ and the Play app (owner 2026-12-06)
+## Two apps on one phone: „OnPath Test“ and the Play app
 
-The debug build – the GitHub APK with the in-app updater and the switch „Interne Updates“ – is **„OnPath Test“**: its
-own application id `com.onpath.app.test`, so it installs next to the Play app (`com.onpath.app`) instead of over it.
-Per build (`app/build.gradle.kts`):
-
-| | Play app (`play`) | OnPath Test (`debug`) |
-| --- | --- | --- |
-| application id | `com.onpath.app` | `com.onpath.app.test` |
-| name on the phone | OnPath | OnPath Test |
-| backup folder | `Documents/OnPath` | `Documents/OnPath Test` (`BACKUP_FOLDER`) |
-| planner (App Links, plan links, sync mailbox, live page) | `plan.onpath.earth` | `plan-test.onpath.earth` (`PLANNER_HOST`, manifest `plannerHost`) |
-| own updater | no (`SELF_UPDATE=false`) | yes |
+The debug build (the GitHub APK with the in-app updater) is „OnPath Test“: its own application id, name, backup folder
+and planner host, so it installs next to the Play app instead of over it. The values per build are in
+`app/build.gradle.kts` (`applicationIdSuffix`, `app_name`, `BACKUP_FOLDER`, `PLANNER_HOST`, `plannerHost`).
 
 App Links verify only when each planner host serves `/.well-known/assetlinks.json` for its app: `plan-test` with
-`com.onpath.app.test` + the test key's SHA-256, `plan.onpath.earth` with `com.onpath.app` + the Play app-signing key's
-SHA-256 (Play Console → Test and release → App integrity). Scripts take the package from `ONPATH_PKG`
-(default `com.onpath.app.test`); the instrumentation runner is `com.onpath.app.test.test`.
+`com.onpath.app.test` and the test key's SHA-256, `plan.onpath.earth` with `com.onpath.app` and the SHA-256 of the
+Play app-signing key (Play Console → Test and release → App integrity). Scripts take the package from `ONPATH_PKG`
+(default `com.onpath.app.test`).
 
-A phone with the old debug build (`com.onpath.app`, test key) keeps it as a separate app: the new GitHub APK installs
-as „OnPath Test“ beside it, empty. The Play app cannot install while that old build is there (same id, other key) –
-it has to be uninstalled first, which wipes its database; tours come back from `Documents/OnPath` (Settings → Backup →
-restore). No device check by us for this switch (owner 2026-12-06 19:23 UTC): the owner tests it himself.
+An old debug build with id `com.onpath.app` stays on the phone as a separate app; the Play app cannot install over it
+(same id, other key). Uninstalling it wipes its database; tours come back from `Documents/OnPath` (Settings → Backup →
+restore). The owner tests this switch himself; no device check by the roles.

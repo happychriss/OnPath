@@ -35,7 +35,7 @@ if [ "${1:-}" = "--force" ]; then FORCE=1; shift; fi
 [ $# -eq 1 ] || { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 CELL=$(cell_norm "$1")
 IFS=- read -r Z X Y <<<"$CELL"
-# the debug build is „OnPath Test“, application id com.onpath.app.test (owner 2026-12-06: next to the Play app)
+# the debug build „OnPath Test“; ONPATH_PKG=com.onpath.app for the Play app
 PKG=${ONPATH_PKG:-com.onpath.app.test}
 PHONE_CELLS=/sdcard/Android/data/$PKG/files/onpath/cells
 command -v adb >/dev/null || cell_die "adb is missing"

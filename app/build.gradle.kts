@@ -46,8 +46,7 @@ android {
         // Own updater from GitHub Releases (update/AppUpdater). Off in the Google Play build (A-003): Play forbids an
         // app that updates itself past the store.
         buildConfigField("boolean", "SELF_UPDATE", "true")
-        // The Play app (owner 2026-12-06): name, backup folder and planner of the official app. The debug build –
-        // „OnPath Test“, the GitHub APK – overrides all three below, so both apps live side by side on one phone.
+        // The Play app's name, backup folder and planner; the debug build („OnPath Test“) overrides them (docs/play-build.md).
         resValue("string", "app_name", "OnPath")
         buildConfigField("String", "BACKUP_FOLDER", quoted("OnPath"))
         buildConfigField("String", "PLANNER_HOST", quoted("plan.onpath.earth"))
@@ -94,10 +93,7 @@ android {
 
     buildTypes {
         debug {
-            // „OnPath Test“ (owner 2026-12-06): the GitHub APK with the in-app updater (SELF_UPDATE, switch „Interne
-            // Updates“) next to the Play app on the same phone – its own application id (the Play app keeps
-            // com.onpath.app), its own name, its own backup folder (Documents/<BACKUP_FOLDER>) and its own planner
-            // (plan-test.onpath.earth: App Links, plan links, the sync mailbox, the live page).
+            // „OnPath Test“: the GitHub APK next to the Play app on one phone (docs/play-build.md)
             applicationIdSuffix = ".test"
             resValue("string", "app_name", "OnPath Test")
             buildConfigField("String", "BACKUP_FOLDER", quoted("OnPath Test"))

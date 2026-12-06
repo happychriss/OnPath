@@ -137,7 +137,7 @@ class PlanLinksTest {
         for (part in listOf("android.intent.action.VIEW", "android.intent.category.BROWSABLE", "android.intent.category.DEFAULT",
             """android:scheme="https"""", """android:host="${'$'}{plannerHost}"""", """android:pathPrefix="/p/""""))
             assertTrue(part, part in filter)
-        // the host per build (owner 2026-12-06: „OnPath Test“ has its own planner): Play = this default, debug = plan-test
+        // the host per build: Play = the default, debug („OnPath Test“) = plan-test
         val gradle = File("../app/build.gradle.kts").readText()
         val defaults = gradle.substringAfter("defaultConfig {").substringBefore("\n    }")
         assertTrue("the Play app opens the production planner's links",

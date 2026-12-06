@@ -30,8 +30,7 @@ class PlayBuildTest {
     }
 
     @Test fun theTestAppLivesNextToThePlayApp() {
-        // owner 2026-12-06: „OnPath Test“ (debug, the GitHub APK) and the Play app side by side on one phone – own id,
-        // name, backup folder and planner; the Play app keeps com.onpath.app (its id at Google Play never changes)
+        // the unit tests run debug = „OnPath Test“; the Play app keeps com.onpath.app (an id at Google Play never changes)
         assertEquals("com.onpath.app.test", com.onpath.app.BuildConfig.APPLICATION_ID)
         assertEquals("OnPath Test", com.onpath.app.BuildConfig.BACKUP_FOLDER)
         assertEquals("plan-test.onpath.earth", com.onpath.app.BuildConfig.PLANNER_HOST)

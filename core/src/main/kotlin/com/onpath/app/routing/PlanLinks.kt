@@ -11,9 +11,7 @@ object PlanLinks {
     const val DEFAULT_HOST = "plan.onpath.earth"
     /**
      * The web planner's host – also the App Link host (`/.well-known/assetlinks.json` lives there). The app sets it once
-     * at start from BuildConfig.PLANNER_HOST (OnPathApp): the test app „OnPath Test“ (debug build, the GitHub APK) has its
-     * own planner, plan-test.onpath.earth, and the Play app plan.onpath.earth (owner 2026-12-06: two apps on one phone).
-     * Set before anything reads it; never changed after that.
+     * at start from BuildConfig.PLANNER_HOST (OnPathApp), before anything reads it.
      */
     var host: String = DEFAULT_HOST
     val HOST: String get() = host

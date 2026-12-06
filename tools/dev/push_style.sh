@@ -19,7 +19,7 @@
 # Env: ANDROID_SERIAL picks the phone when several are connected.
 set -euo pipefail
 
-# the debug build is „OnPath Test“, application id com.onpath.app.test (owner 2026-12-06: next to the Play app)
+# the debug build „OnPath Test“; ONPATH_PKG=com.onpath.app for the Play app
 PKG=${ONPATH_PKG:-com.onpath.app.test}
 DEST=/sdcard/Android/data/$PKG/files/onpath/dev/style.json
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)

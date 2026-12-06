@@ -209,12 +209,9 @@ internal class TreeBackupStore(context: Context, private val tree: Uri, override
 object BackupFolder {
     data class Doc(val uri: Uri, val name: String, val isDir: Boolean, val size: Long)
 
-    /**
-     * The backup folder's name below Documents: "OnPath" in the Play app, "OnPath Test" in the test app (debug build,
-     * owner 2026-12-06: two apps on one phone never share a folder) – BuildConfig.BACKUP_FOLDER.
-     */
+    /** The backup folder below Documents, one per app (BuildConfig.BACKUP_FOLDER): two apps never share a folder. */
     val NAME: String = com.onpath.app.BuildConfig.BACKUP_FOLDER
-    /** "Documents/OnPath" (the test app: "Documents/OnPath Test") – the default folder's label. */
+    /** The default folder's label. */
     val DOCUMENTS: String = "Documents/$NAME"
 
     /** Where the folder picker opens: Documents/OnPath on the phone's storage. */

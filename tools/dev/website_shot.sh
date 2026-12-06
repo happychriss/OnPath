@@ -16,7 +16,7 @@ SDK=${ANDROID_HOME:-$HOME/Android/Sdk}
 WORK=${WORK:-$HOME/onpath-cells-work}
 SERIAL=emulator-5600
 A=("$SDK/platform-tools/adb" -s "$SERIAL")
-# the debug build „OnPath Test“ (owner 2026-12-06: its own application id next to the Play app)
+# the debug build „OnPath Test“; ONPATH_PKG=com.onpath.app for the Play app
 PKG=${ONPATH_PKG:-com.onpath.app.test}
 LINK='https://plan.onpath.earth/#p=AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'
 case "${1:-}" in

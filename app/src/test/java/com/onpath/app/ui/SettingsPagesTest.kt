@@ -468,7 +468,6 @@ class SettingsPagesTest {
             assertEquals("noch nie", SyncStatusText.last(0, now, zone))
             assertTrue(SyncStatusText.last(at(6, 9, 12), now, zone).startsWith("gestern"))
         } finally { Locale.setDefault(before) }
-        // the build's planner (owner 2026-12-06): the Play app plan.onpath.earth, „OnPath Test“ plan-test.onpath.earth
         assertEquals(com.onpath.app.routing.PlanLinks.HOST, SyncStatusText.plannerHost)
         assertTrue(SyncStatusText.plannerHost in setOf("plan.onpath.earth", "plan-test.onpath.earth"))
     }
