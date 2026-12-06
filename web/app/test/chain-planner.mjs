@@ -90,8 +90,10 @@ try {
       await page.click('#menuPlans');
       await wait('plan-list', () => page.waitForSelector('dialog.plans[open] #planList li[data-id]', { timeout: 30_000 }));
       await page.locator('#planList li[data-id]', { hasText: title }).first().locator('.open').click();
-      await wait('trip-opened', () => page.waitForFunction(() => window.__state?.plan && !window.__state.planning && window.__days?.lastView, null, { timeout: 300_000 }));
-      const before = await page.evaluate(() => ({ days: window.__days.lastView.days, km: Math.round(window.__state.plan.distanceM / 100) / 10 }));
+      // opened = routed (`__days.lastView` stays null for a plan that is no multi-day trip yet – the phone's one-day plan:
+      // run 2026-12-06 01:55, the route was there after 10 s and the wait ran 300 s for the days); a plain plan counts 1 day
+      await wait('trip-opened', () => page.waitForFunction(() => window.__state?.plan && !window.__state.planning, null, { timeout: 300_000 }));
+      const before = await page.evaluate(() => ({ days: window.__days?.lastView?.days ?? 1, km: Math.round(window.__state.plan.distanceM / 100) / 10 }));
       if (shots) await page.screenshot({ path: path.join(shots, 'planner-1-opened.png') });
       // a click on the route at a third of its length → „Als Übernachtung“ (a night on the route: nothing routed, a day more)
       await page.click('#fitRoute').catch(() => {});
@@ -102,8 +104,8 @@ try {
       await page.mouse.click(xy[0], xy[1]);
       await wait('point-menu', () => page.waitForSelector('.holdpopup .pointmenu', { timeout: 15_000 }));
       await page.locator('.holdpopup .pointmenu button', { hasText: 'Als Übernachtung' }).first().click();
-      await wait('day-added', () => page.waitForFunction((n) => window.__days.lastView?.days > n, before.days, { timeout: 60_000 }), true);
-      const after = await page.evaluate(() => ({ days: window.__days.lastView.days, km: Math.round(window.__state.plan.distanceM / 100) / 10 }));
+      await wait('day-added', () => page.waitForFunction((n) => (window.__days?.lastView?.days ?? 1) > n, before.days, { timeout: 60_000 }), true);
+      const after = await page.evaluate(() => ({ days: window.__days?.lastView?.days ?? 1, km: Math.round(window.__state.plan.distanceM / 100) / 10 }));
       if (after.days <= before.days) fail(`„Als Übernachtung“ added no day (${before.days} → ${after.days})`);
       else {
         // Save: the page sends it to the phone (the header's Save, paired = saved and sent)
