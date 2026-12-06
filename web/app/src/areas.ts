@@ -190,7 +190,11 @@ export class MapAreas {
   private request(ids: string[], reason: Reason, why: Why, own: string | null) {
     const fresh = ids.filter((id) => !this.states.has(id));
     if (!fresh.length) return;
-    if (!this.job || this.job.ids.every((id) => this.done(id))) { this.job = { why, own, ids: [] }; this.hidden = false; this.handedOver = false; this.background = []; }
+    if (!this.job || this.job.ids.every((id) => this.done(id))) {
+      this.job = { why, own, ids: [] }; this.hidden = false; this.handedOver = false; this.background = [];
+      // a new job that is not a route's corridor: the cut of an earlier route says nothing about it
+      if (reason !== 'corridor') this.corridorCut = false;
+    }
     for (const id of fresh) { this.job.ids.push(id); this.states.set(id, { s: 'requested' }); }
     if (!this.job.own && own) { this.job.own = own; this.job.why = why; }
     if (this.quota) { // the limit is reached: these are not asked either, the line says why (they stood „asked“ for good)
