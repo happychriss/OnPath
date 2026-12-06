@@ -5,9 +5,9 @@
 //    Algund + Hilden "As start" → the question names the point, "Start a new route here" (undo brings it back) /
 //    "Add to the route" (= Plan anyway); "1 point · Algund" in the small step; "Your route is outside the map · Show";
 //    Delete (Clear route) in the Points head + undo;
-// 2. ☰ → Import GPX with a Komoot hike: the track panel, Activity set to Hike T2 from the file, "Plan a route from it"
-//    (TrackToPlan) → a plan with few points along the track;
-// 3. a .gpx dropped on the map (route + waypoints, <type>MTB</type>), Close track;
+// 2. Neu ▾ → Import GPX with a Komoot hike: Activity set to Hike T2 from the file, the track dark grey, the plan made at
+//    once (TrackToPlan) with the track under it and how much it follows; Save keeps only the plan; Cancel → the panel;
+// 3. a .gpx dropped on the map (route + waypoints, <type>MTB</type>), the track removed;
 // 4. Export GPX ⇄ Import GPX keeps the sport and the line;
 // 5. a point the route does not reach: the app's PlanGaps red line + Show.
 // Needs only the rd5 (no map data, CI). Usage: node test/import-smoke.mjs [segmentsDir]
@@ -278,60 +278,98 @@ check(sv.line && !sv.chev && sv.acts === 0 && JSON.stringify(sv.menu) === '["Pla
   `a saved row: line, no › (the app's L1), no buttons on the row, ⋮ Plan · Rename · Save as copy · Export GPX · Share plan · Delete (${JSON.stringify(sv)})`);
 await page.click('#closePlans');
 
-// 2. ☰ → Import GPX (Komoot hike) while the activity is Bike
+// 2. Neu ▾ → GPX importieren (Komoot hike) while the activity is Bike: one way into a plan (Chriss 2026-12-06) – the
+// track dark grey, the map areas along it asked for, the plan made at once, the track stays under it; nothing kept as a tour
 await page.evaluate(() => { localStorage.setItem('onpath.activity', 'BIKE_TOURING'); });
 await emptyPlan();
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
-// the plan bar (owner 2026-11-06, A): wide Open → its Import GPX; phone width Plan ▾ → Import GPX
-let importBtn = '#menuImportGpx';
-if (await page.isVisible('#menuBtn')) await page.click('#menuBtn'); else { await page.click('#menuPlans'); importBtn = '#plansImportGpx'; }
-check(await page.isVisible(importBtn) && (await page.textContent(importBtn)).includes('Import GPX'), 'Open (wide) / Plan ▾ (phone) has Import GPX');
+const toursBefore = await page.evaluate(async () => (await window.__sync.list()).length);
+// wide: Neu ▾ (usable on an empty plan) → GPX importieren; phone width: Plan ▾ → Import GPX
+let importBtn = '#newImportGpx';
+if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; } else await page.click('#newMore');
+check(await page.isVisible(importBtn) && (await page.textContent(importBtn)).includes('Import GPX'), 'Neu ▾ (wide) / Plan ▾ (phone) has Import GPX, also on an empty plan');
 const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
 await chooser.setFiles(fixture('komoot-hike.gpx'));
-await page.waitForSelector('#trackPanel', { timeout: 30_000 });
-const tp = await page.textContent('#trackPanel');
-console.log('track panel:', tp.replace(/\s+/g, ' ').trim());
-check(tp.includes('Meran 2000 & Ifinger Hütte') && /2[.,]4 km/.test(tp) && tp.includes('1 h 09 min'), 'track panel: name, distance, the file\'s own moving time (main 6460dc98: stops left out)');
-check(tp.includes('Activity set to Hike T2 from the file'), 'Komoot <type>hike</type> → Hike T2, said in one grey line');
-check((await page.textContent('#activityChip')).includes('T2') && (await page.getAttribute('#activityChip', 'aria-label')).includes('Hike'), 'the activity chip shows Hike · T2');
-const drawn = await page.waitForFunction(() => (window.__map.getSource('gpx-track')?.serialize().data.features.length ?? 0) >= 1, null, { timeout: 15_000 }).then(() => true).catch(() => false);
-check(drawn, 'the track is drawn (gpx-track)');
-// My routes keeps the track's length and climb for its row (owner 2026-11-06, planstats.ts – kept when imported)
-let trackStats = null;
-for (let i = 0; i < 60 && !trackStats; i++) {
-  trackStats = await page.evaluate(async () => {
-    const tr = (await window.__sync.list()).find((p) => p.kind === 'track');
-    return (tr && JSON.parse(localStorage.getItem('onpath.planStats') ?? '{}')['t' + tr.id]) ?? null;
-  });
-  if (!trackStats) await page.waitForTimeout(250);
-}
-check(!!trackStats && trackStats.m > 2300 && trackStats.m < 2500 && trackStats.up > 0, `imported track: My routes keeps its length and climb (${JSON.stringify(trackStats)})`);
-// "Plan a route from it" shows the app's modal box with Cancel; Cancel keeps the track and the plan as they were
-const beforePins = await pins();
-const box = await page.evaluate(async () => {
-  document.getElementById('planFromTrack').click();
-  document.querySelector('dialog.discard[open] #discardOk')?.click(); // Discard: the plan may go
-  let d = null;
-  for (let i = 0; i < 200 && !d; i++) { d = document.querySelector('dialog.trackbusy[open]'); if (!d) await new Promise((r) => setTimeout(r, 0)); }
-  const text = d?.textContent ?? '';
-  document.getElementById('cancelTrackPlan')?.click(); return text; });
-check(/Making a plan from the tour/.test(box) && /Cancel/.test(box), `Plan a route from it: the modal box with Cancel ("${box.replace(/\s+/g, ' ').trim().slice(0, 60)}…")`);
-await page.waitForFunction(() => !document.getElementById('planFromTrack')?.disabled, null, { timeout: 120_000 }).catch(() => {});
-await page.waitForTimeout(500);
-check(!!(await page.$('#trackPanel')) && await pins() === beforePins && !(await page.$('dialog.trackbusy')), 'Cancel: the track stays, the plan is not replaced, the box is gone');
-// … "Plan a route from it": the app's TrackToPlan (Discard when "Save plan?" asks)
-const planFrom = async () => {
-  await page.click('#planFromTrack');
-  const a = await page.waitForSelector('dialog.discard[open]', { timeout: 1_500 }).catch(() => null);
-  if (a) await page.click('dialog.discard #discardOk');
-};
-await planFrom();
-await page.waitForFunction(() => !document.getElementById('trackPanel'), null, { timeout: 120_000 });
+// the busy box comes by itself (no "Plan a route from it" to press)
+const autoBox = await page.waitForSelector('dialog.trackbusy[open]', { timeout: 30_000 }).then(() => true).catch(() => false);
+check(autoBox, 'the plan is made at once: the busy box without a press');
+const grey = await page.evaluate(() => window.__gpx.under && (window.__map.getSource('gpx-track')?.serialize().data.features ?? []).some((f) => f.properties.c === 'under'));
+check(grey, 'the track is drawn dark grey while the plan is made');
+await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 });
 await planned();
+await page.waitForFunction(() => !!window.__under, null, { timeout: 30_000 }).catch(() => {});
+check(!(await page.$('#trackPanel')) && !!(await page.$('#trackUnder')), 'no track panel: the bar above the plan');
+const tu = await page.textContent('#trackUnder');
+console.log('track bar:', tu.replace(/\s+/g, ' ').trim());
+check(tu.includes('Meran 2000 & Ifinger Hütte') && tu.includes('Activity set to Hike T2 from the file'), 'the bar: the track\'s name and the activity from the file');
+check((await page.textContent('#activityChip')).includes('T2') && (await page.getAttribute('#activityChip', 'aria-label')).includes('Hike'), 'the activity chip shows Hike · T2');
 const n = await pins();
 const sum = await page.textContent('#summary');
-check(n >= 2 && n <= 8 && /2[.,][345] km/.test(sum), `Plan a route from it: ${n} route points, ${sum.match(/[\d.,]+ km/)?.[0]} along the track`);
-check(await page.evaluate(() => window.__map.getSource('gpx-track').serialize().data.features.length) === 0, 'the track is gone once it is a plan');
+check(n >= 2 && n <= 8 && /2[.,][345] km/.test(sum), `the plan from the track: ${n} route points, ${sum.match(/[\d.,]+ km/)?.[0]} along the track`);
+const under = await page.evaluate(() => window.__under);
+const follow = await page.textContent('#underFollow');
+check(/^The plan follows the track for \d+ %\.$/.test(follow.trim()) && under.pct >= 80, `the line: "${follow.trim()}"`);
+check(await page.evaluate(() => window.__gpx.under && window.__map.getSource('gpx-track').serialize().data.features.length > 0), 'the track stays under the plan');
+check(await page.evaluate(() => (window.__areasAsked ?? []).some((w) => w === 'track')), 'the map areas along the track are asked for');
+check(await page.evaluate(async () => (await window.__sync.list()).length) === toursBefore, 'nothing kept as a tour by the import (no track in My routes)');
+// hide / show the grey track
+await page.click('#toggleTrack');
+check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'none' && (await page.textContent('#toggleTrack')).trim() === 'Show track', 'Hide track: the line goes, the button says Show track');
+await page.click('#toggleTrack');
+check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'visible', 'Show track: the line is back');
+// a plan away from the track (here: one straight leg start → goal, not routed): the track there in the GPX colour, the
+// share goes down and the line names the place the map does not know; the shown plan again puts it back
+{
+  const before = under.pct;
+  const u2 = await page.evaluate(() => { const l = window.__state.plan.legs.flatMap((x) => x.points);
+    window.__gpx.planShown({ legs: [{ straight: true, points: [l[0], l[l.length - 1]] }] });
+    return { ...window.__under, line: document.getElementById('underFollow').textContent,
+      devs: window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.properties.c === 'dev').length }; });
+  // the source's data is set synchronously; serialize() returns it
+  check(u2.pct < before && u2.devs > 0 && u2.unknown === 1 && /In 1 place the map does not know the way\.$/.test(u2.line),
+    `a plan away from the track: ${before} % → ${u2.pct} %, ${u2.devs} parts in the GPX colour, "${u2.line}"`);
+  await page.evaluate(() => window.__gpx.planShown(window.__state.plan));
+  check((await page.evaluate(() => window.__under.pct)) === before, 'the shown plan again: the share as before');
+}
+// Save keeps the plan (one tour, a plan) – the track goes with it in this browser only
+await page.click('#menuSavePlan');
+await page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 10_000 }).then(async () => { await page.click('dialog.savename #saveOk'); }).catch(() => {});
+await page.waitForFunction((b) => window.__sync.list().then((l) => l.length > b), toursBefore, { timeout: 30_000 }).catch(() => {});
+const kinds = await page.evaluate(async (b) => (await window.__sync.list()).slice(0).map((p) => p.kind), toursBefore);
+const savedPlan = await page.evaluate(async () => (await window.__sync.list()).find((p) => p.title === 'Meran 2000 & Ifinger Hütte'));
+check(kinds.length === toursBefore + 1 && savedPlan?.kind === 'plan', `Save: one tour more, the plan (${savedPlan?.kind}), no track`);
+check(!!(await page.$('#trackUnder')), 'after Save the track still lies under the plan');
+// opened again from My routes: the track comes back grey under it
+await page.click('#newPlan');
+await page.waitForFunction(() => !document.getElementById('trackUnder') && document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
+check(!(await page.$('#trackUnder')) && !(await page.evaluate(() => window.__gpx.shown)), 'Neu: the track goes with the plan');
+await page.click('#menuPlans');
+await page.waitForSelector('dialog.plans[open] li.tourrow.saved');
+await page.evaluate((title) => { const li = [...document.querySelectorAll('dialog.plans li.tourrow.saved')].find((l) => l.textContent.includes(title)); li?.querySelector('.tile')?.click(); }, 'Meran 2000 & Ifinger Hütte');
+await planned().catch(() => {});
+await page.waitForSelector('#trackUnder', { timeout: 15_000 }).catch(() => {});
+check(!!(await page.$('#trackUnder')) && await page.evaluate(() => window.__gpx.under), 'the saved plan opened again: its track grey under it (kept in this browser)');
+await page.click('#closeTrack');
+check(!(await page.$('#trackUnder')) && await page.evaluate(() => window.__map.getSource('gpx-track').serialize().data.features.length) === 0 && await pins() === n,
+  '✕ removes the track; the plan stays');
+// Cancel in the busy box: the track panel with "Plan a route from it" (the way as before)
+await page.evaluate(() => window.__sync.setDraft(null));
+await page.evaluate(async (text) => {
+  const p = window.__gpx.importFile(new File([text], 'komoot-hike.gpx', { type: 'application/gpx+xml' }));
+  let d = null;
+  for (let i = 0; i < 2000 && !d; i++) { d = document.querySelector('dialog.trackbusy[open]'); if (!d) await new Promise((r) => setTimeout(r, 5)); }
+  document.getElementById('cancelTrackPlan')?.click();
+  await p;
+}, fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
+await page.waitForSelector('#trackPanel', { timeout: 30_000 }).catch(() => {});
+check(!!(await page.$('#trackPanel #planFromTrack')) && !(await page.$('dialog.trackbusy[open]')), 'Cancel: the track panel with "Plan a route from it", the box is gone');
+await page.click('#planFromTrack');
+const disc = await page.waitForSelector('dialog.discard[open]', { timeout: 1_500 }).catch(() => null);
+if (disc) await page.click('dialog.discard #discardOk');
+await page.waitForFunction(() => !document.getElementById('trackPanel'), null, { timeout: 120_000 });
+await planned();
+check(!!(await page.$('#trackUnder')) && await pins() === n, 'then "Plan a route from it": the same plan, the track under it');
+await page.click('#closeTrack');
 
 // 4. Export GPX ⇄ Import GPX: the sport and the line come back
 await page.click('#share');
@@ -349,18 +387,10 @@ await page.evaluate(async (text) => {
   const f = new File([text], 'exported.gpx', { type: 'application/gpx+xml' });
   await window.__gpx.importFile(f);
 }, gpx);
-await page.waitForSelector('#trackPanel');
-const tp2 = await page.textContent('#trackPanel');
-check(tp2.includes(planDist) && !tp2.includes('Activity set to'), `re-import of the export: same ${planDist}, activity unchanged (no grey line)`);
-// over the plan made from the track (not saved), "Plan a route from it" asks nothing any more (the app, owner 2026-11-06):
-// the plan goes under Recent and the track becomes the plan
-const recentT = await recentN();
-await planFrom();
-await page.waitForFunction(() => !document.getElementById('trackPanel'), null, { timeout: 60_000 });
-check(await recentN() === recentT + 1, 'Plan a route from it over an unsaved plan: no question, the plan is kept under Recent');
-// "Plan a route from it" on an OnPath plan GPX: its <wpt> come back as the plan, exactly (PlanGpx.stopsOf) – no fitting
 await planned();
-check(await pins() === n && await page.evaluate(() => location.hash) === planHash, `re-import → plan: the same ${n} route points (the plan GPX's <wpt>, no fitting)`);
+check(!(await page.$('#trackPanel')) && !(await page.$('#trackUnder')) && !(await page.evaluate(() => window.__gpx.shown)), 're-import of the export (an OnPath plan GPX): straight to the plan, no track under it');
+// an OnPath plan GPX: its <wpt> come back as the plan, exactly (PlanGpx.stopsOf) – no fitting
+check(await pins() === n && await page.evaluate(() => location.hash) === planHash && (await page.textContent('#summary')).includes(planDist), `re-import → plan: the same ${n} route points, ${planDist} (the plan GPX's <wpt>, no fitting)`);
 // pinned points (a POI / place, passed exactly) go out as <wpt><type>pinned</type> and come back pinned (PlanGpx, 23f64bc3)
 const pinCode = await page.evaluate(() => window.__engine.encode({ points: [[46.677, 11.161], [46.6879, 11.1111]], activity: 'HIKE', sac: 2,
   pinned: [1], names: { 1: 'Leiteralm' }, title: 'Pin test' }));
@@ -381,9 +411,7 @@ await page.click('#closeShare');
 const gpx2 = fs.readFileSync(await dl2.path(), 'utf8');
 check((gpx2.match(/<type>pinned<\/type>/g) ?? []).length === 1, 'Export GPX: the pinned point as <wpt><type>pinned</type>');
 await page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'pins.gpx', { type: 'application/gpx+xml' })); }, gpx2);
-await page.waitForSelector('#trackPanel');
-await planFrom();
-await page.waitForFunction(() => !document.getElementById('trackPanel'), null, { timeout: 60_000 });
+await page.waitForFunction(() => window.__state.points.length === 2 && window.__state.meta?.[1]?.pinned === true, null, { timeout: 60_000 }).catch(() => {});
 await planned();
 const pinsBack = await page.evaluate(() => window.__state.meta.map((m) => !!m.pinned));
 check(JSON.stringify(pinsBack) === '[false,true]', `re-import → plan: the pinned point is pinned again (${JSON.stringify(pinsBack)})`);
@@ -397,8 +425,9 @@ await page.evaluate((text) => {
   box.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
   box.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
 }, dropText);
-await page.waitForSelector('#trackPanel');
-const tp3 = await page.textContent('#trackPanel');
+await page.waitForSelector('#trackUnder', { timeout: 120_000 });
+await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 });
+const tp3 = await page.textContent('#trackUnder');
 check(tp3.includes('Lana – Völlan <MTB>') && tp3.includes('Activity set to MTB from the file') && tp3.includes('Some parts of the file were skipped.'),
   'dropped GPX: its name, MTB from the file, the skipped point said');
 check(await page.evaluate(() => window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.geometry.type === 'Point').length) === 2, 'its two waypoints are drawn');
@@ -406,8 +435,9 @@ await page.click('#closeTrack');
 
 // a broken file: the readable part, never an error box
 await page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'broken.gpx')); }, fs.readFileSync(fixture('broken.gpx'), 'utf8'));
-await page.waitForSelector('#trackPanel');
-check((await page.textContent('#trackPanel')).includes('Some parts of the file were skipped.'), 'broken GPX: the readable part with the grey line');
+await page.waitForSelector('#trackPanel, #trackUnder', { timeout: 120_000 });
+await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 });
+check((await page.textContent('#trackPanel, #trackUnder')).includes('Some parts of the file were skipped.'), 'broken GPX: the readable part with the grey line');
 await page.click('#closeTrack');
 await page.evaluate(async () => { await window.__gpx.importFile(new File(['<gpx></gpx>'], 'empty.gpx')); });
 await page.waitForFunction(() => document.getElementById('status').classList.contains('error'), null, { timeout: 10_000 }).catch(() => {});
@@ -484,12 +514,13 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
 // panel and line go; it stays in My tours), the opened route alone on the map
 {
   await page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'yield.gpx', { type: 'application/gpx+xml' })); }, fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
-  await page.waitForSelector('#trackPanel', { timeout: 30_000 }).catch(() => {});
-  const shownBefore = await page.evaluate(() => !!window.__gpx.shown && !!document.getElementById('trackPanel'));
+  await page.waitForSelector('#trackUnder', { timeout: 30_000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
+  const shownBefore = await page.evaluate(() => !!window.__gpx.shown && !!document.getElementById('trackUnder'));
   await page.evaluate((c) => { location.hash = 'p=' + c; }, CODE);
   await page.waitForFunction(() => window.__state.points.length >= 2, null, { timeout: 60_000 }).catch(() => {});
   await page.waitForTimeout(1500);
-  const after = await page.evaluate(() => ({ panel: !!document.getElementById('trackPanel'), shown: !!window.__gpx.shown, pts: window.__state.points.length }));
+  const after = await page.evaluate(() => ({ panel: !!document.getElementById('trackUnder'), shown: !!window.__gpx.shown, pts: window.__state.points.length }));
   check(shownBefore && !after.panel && !after.shown && after.pts >= 2, `another route opened over a shown track: the track gives way, the route alone (${JSON.stringify({ shownBefore, ...after })})`);
 }
 

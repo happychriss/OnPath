@@ -301,24 +301,6 @@ export class PlanSync {
     return key;
   }
 
-  /** Keeps an imported GPX track in the open folder (A-017 rule 14: it goes to the phone with Save). Its id, or null. */
-  async saveTrack(segments: [number, number, number | null][][], marks: { lat: number; lon: number; name: string | null }[],
-    activity: string, sac: number, title: string): Promise<string | null> {
-    const segs = segments.map((s) => s.map(([la, lo, e]) => `${la},${lo}` + (e == null ? '' : `,${e}`)).join(';')).join('|');
-    const wpts = marks.map((m) => `${m.lat} ${m.lon} ${(m.name ?? '').replace(/\s+/g, ' ')}`).join('\n');
-    const track = await this.call('syncTrackFit', segs, wpts, activity, sac);
-    if (!track) return null;
-    const folder = this.dir.open;
-    if (!(await this.hasRoom(folder))) throw this.refuseTour();
-    const key = await this.locked(async () => {
-      const k = await this.call('syncNewId', rand(16));
-      await this.setLedgerOf(folder, await this.call('syncSaveTrack', await this.ledgerOf(folder), k, track, title, Date.now(), await this.device()));
-      return k;
-    });
-    await this.refresh();
-    return key;
-  }
-
   /** A synced track as GPX text (to show it like an imported file). */
   trackGpx(p: SavedPlan): Promise<string> { return this.call('syncTrackGpx', p.track, p.title ?? ''); }
 
