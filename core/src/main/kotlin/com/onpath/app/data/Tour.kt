@@ -88,6 +88,12 @@ data class Tour(
      */
     val trails: Int? = null,
     /**
+     * Planned, an Entwurf ([draft]): the saved route it was made from (a saved route changed and left the map, Chriss 2026-12-06 –
+     * „Los geht's“ on it then makes no second route); null = none (a plan never saved, every row before schema 14). Local only:
+     * never synced, never backed up.
+     */
+    val draftOf: Long? = null,
+    /**
      * Recorded: the multi-day route (its stable [uuid]) and day (1-based, [planDay]) this tour rode – set when the day was
      * loaded from the day sheet / "Tag n fahren" and then recorded (owner 2026-11-27). Read from the plan copy beside the
      * row ([TourPlan.day], `tour_plan.day`, schema 11); null = no day of a multi-day route (every tour before schema 11).
