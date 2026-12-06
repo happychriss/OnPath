@@ -487,11 +487,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/PlanWait.kt",
-      "what": "the wait window's tick (TICK_MS 500, the bar creeps between two reports) – loadoverlay.ts (found 2026-11-27, was untracked) · 2026-12-05 feat/wait-one-box (owner's variant A 2026-12-04, item route-not-ready rule 3): RouteWaitWindow gone; the tick lives in PlanWaitHost (TICK_MS 500, unchanged), which draws the ONE box of the plan's / day's wait decided by OneWait (state/…/progress/OneWait.kt: one sign, ≥ 1 s, a new run resets nothing, maps done only when joined, steps only forward, the chip silent) – reason (1) app only: the planner never waits for maps along a route and plans the whole trip (no day box); its route wait keeps loadoverlay.ts",
+      "what": "the wait window's tick (TICK_MS 500, the bar creeps between two reports) – loadoverlay.ts (found 2026-11-27, was untracked) · 2026-12-05 feat/wait-one-box (owner's variant A 2026-12-04, item route-not-ready rule 3): RouteWaitWindow gone; the tick lives in PlanWaitHost (TICK_MS 500, unchanged), which draws the ONE box of the plan's / day's wait decided by OneWait (state/…/progress/OneWait.kt: one sign, ≥ 1 s, a new run resets nothing, maps done only when joined, steps only forward, the chip silent) – reason (1) app only: the planner never waits for maps along a route and plans the whole trip (no day box); its route wait keeps loadoverlay.ts · 2026-12-06 fix/wait-window-keeps-progress (owner: the pill no longer reacted): PlanWaitHost gives MapDataFlow.loadWindowShown back in onDispose (Plan → Navigate with the box up blocked every later tap on the sign) – app only: the planner has no Plan/Navigate hosts and no sign window blocked by the box",
       "web": [
         "web/app/src/loadoverlay.ts"
       ],
-      "blob": "57e62b8724dcd762ef44e1acac649d2dd36cfdcc"
+      "blob": "0295425ee6d9823e189ee0b783af2d51a988000d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
