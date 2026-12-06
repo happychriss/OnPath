@@ -233,9 +233,13 @@
     <!-- Save, Phone, My routes as the owner wants them shown (docs/design/web-sync.md §14.6) -->
     <string name="web_saved_title_here">Alles ist in diesem Browser gespeichert</string>
     <string name="web_saved_title_phone">Alles ist auf %1$s gesichert</string>
+    <!-- the phone pill's state (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): connected, or how many tours the phone has not fetched -->
+    <string name="web_phone_connected">Handy verbunden</string>
+    <plurals name="web_sync_not_on_phone">
+        <item quantity="one">%1$d Tour ist noch nicht auf dem Handy.</item>
+        <item quantity="other">%1$d Touren sind noch nicht auf dem Handy.</item>
+    </plurals>
     <string name="web_phone_synced_ago">abgeglichen %1$s</string>
-    <string name="web_sync_now_done">Abgeglichen – alles ist auf dem neuesten Stand.</string>
-    <string name="web_sync_now_nothing">Abgeglichen – vom Handy kam nichts Neues.</string>
     <string name="web_pair_again">Neu verbinden</string>
     <plurals name="web_phone_away">
         <item quantity="one">seit %1$d Tag nicht verbunden</item>

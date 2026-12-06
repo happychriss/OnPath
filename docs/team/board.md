@@ -19,6 +19,8 @@ one window without pills before it, „Karte geladen“ only when true, „nicht
 **Question round with the owner – through (20:10 CET):** decisions and the build order in the findings item, section
 „question round“. Orders are out (one per machine). Planner live cc5f7166b. Before the release now also: sync on both
 sides (state + ⟳ sign), long tours without the 12-area cap, first visit with neighbours + region package.
+**ONE version (owner 20:19 CET):** everything of the round in one pre-release + one planner deploy, his test in one go,
+then the release over Google Play (closed group). Also in: snapping, region view (finding first), kind change saves new.
 Rule (learned 18:17): no docs push to main while a merge head is in CI – it breaks the fast-forward.
 
 **The owner's test since 17:25 CET:** findings and who has them → `items/2026-12-06-owner-test-findings.md`.

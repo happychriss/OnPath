@@ -653,7 +653,7 @@ private fun TourCard(
                     if (thumb != null) androidx.compose.foundation.Image(thumb, contentDescription = null,
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit, modifier = Modifier.fillMaxSize()
                             .then(if (t.draft) Modifier.alpha(0.6f) else Modifier))
-                    else RoutePreviewTile(line, RouteShape.tint(t.kind), pale = t.draft, tile = tile - 8.dp, placeholder = {
+                    else RoutePreviewTile(line, RouteShape.tint(t.kind), pale = t.draft, tile = tile - 8.dp, dotted = t.lineUnrouted, placeholder = {
                         Box(Modifier.size(44.dp).clip(CircleShape).background(color.copy(alpha = pale.circle)), contentAlignment = Alignment.Center) {
                             Icon(icon, contentDescription = t.kind.label, tint = color.copy(alpha = pale.icon))
                         }

@@ -40,6 +40,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -108,7 +109,9 @@ internal fun RoutePreviewTile(segments: List<List<GeoPoint>>?, tint: RouteShape.
                               /** A tap on the tile: the large overview; non-null = the ⤢ badge (owner 2026-11-07 09:40). */
                               onEnlarge: (() -> Unit)? = null,
                               /** The tile's edge: [PREVIEW_TILE], or the L1 row's map tile when there is no map picture. */
-                              tile: androidx.compose.ui.unit.Dp = PREVIEW_TILE) {
+                              tile: androidx.compose.ui.unit.Dp = PREVIEW_TILE,
+                              /** The line is not routed yet ([Tour.lineUnrouted]): drawn dotted (owner 2026-12-06). */
+                              dotted: Boolean = false) {
     val label = str(if (onEnlarge != null) Res.string.routes_overview_enlarge else Res.string.routes_overview_show)
     // the badge sits on the tile's corner, a little outside it: the outer box is that much larger
     Box(modifier.size(tile + (if (onEnlarge != null || tile == PREVIEW_TILE) ENLARGE_OUT else 0.dp)).let { m ->
@@ -122,7 +125,7 @@ internal fun RoutePreviewTile(segments: List<List<GeoPoint>>?, tint: RouteShape.
                 else with(density) { RouteShape.cornerFor((ENLARGE_BADGE - ENLARGE_OUT).toPx(), (3.dp * 1.6f).toPx()) }
             val shape = remember(segments, px, corner) { segments?.let { RouteShape.of(it, px, px, with(density) { 8.dp.toPx() }, corner = corner) } }
             if (shape == null) placeholder()
-            else RouteCanvas(shape, tint.color().copy(alpha = if (pale) 0.45f else 1f), 2.5.dp, 3.dp, Modifier.size(tile))
+            else RouteCanvas(shape, tint.color().copy(alpha = if (pale) 0.45f else 1f), 2.5.dp, 3.dp, Modifier.size(tile), dotted)
         }
         // ⤢ "vergrößern": a paper ring round an ink-blue disc with a 16 dp paper sign – plain on paper, and on the line
         if (onEnlarge != null) Box(Modifier.align(Alignment.BottomEnd).size(ENLARGE_BADGE).clip(CircleShape)
@@ -139,12 +142,12 @@ internal val ENLARGE_ICON = 16.dp
 internal val ENLARGE_OUT = 6.dp
 
 @Composable
-private fun RouteCanvas(shape: RouteShape.Shape, color: Color, width: Dp, dot: Dp, modifier: Modifier) {
+private fun RouteCanvas(shape: RouteShape.Shape, color: Color, width: Dp, dot: Dp, modifier: Modifier, dotted: Boolean = false) {
     Canvas(modifier) {
         // a recorded tour's followed plan: thin, plan blue, faint, under the track (owner 2026-11-07)
         shape.under?.let { u -> drawLine(u, OnPathColors.ActionEdit.copy(alpha = com.onpath.app.map.RouteLook.PLAN_UNDER_OPACITY),
             com.onpath.app.map.RouteLook.PLAN_UNDER_DP.dp.toPx()) }
-        drawShape(shape, color, width.toPx(), dot.toPx())
+        drawShape(shape, color, width.toPx(), dot.toPx(), dotted)
     }
 }
 
@@ -164,8 +167,10 @@ private fun DrawScope.drawStart(at: Offset, color: Color, dot: Float) {
     drawCircle(color, dot, at)
 }
 
-private fun DrawScope.drawShape(shape: RouteShape.Shape, color: Color, width: Float, dot: Float) {
-    val stroke = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+private fun DrawScope.drawShape(shape: RouteShape.Shape, color: Color, width: Float, dot: Float, dotted: Boolean = false) {
+    // not routed yet (owner 2026-12-06): round dots – a dash of (almost) no length with round caps, the map pictures' gap
+    val stroke = Stroke(width = width, cap = StrokeCap.Round, join = StrokeJoin.Round,
+        pathEffect = if (dotted) PathEffect.dashPathEffect(floatArrayOf(0.01f, width * com.onpath.app.map.RouteLook.DOT_GAP)) else null)
     for (l in shape.lines) {
         val path = Path().apply {
             moveTo(l[0], l[1])
@@ -276,7 +281,7 @@ internal fun OverviewMapPicture(t: Tour, segments: List<List<GeoPoint>>?, snapsh
             Canvas(Modifier.fillMaxSize()) { drawStart(pic.start, tint.color(), 6.dp.toPx()) }
             GoalFlag(pic.goal.x, pic.goal.y, density)
         } ?: shape?.let { s ->
-            RouteCanvas(s, tint.color(), 4.dp, 6.dp, Modifier.fillMaxSize())
+            RouteCanvas(s, tint.color(), 4.dp, 6.dp, Modifier.fillMaxSize(), t.lineUnrouted)
             GoalFlag(s.endX, s.endY, density)
         }
         if (image == null && loading) Text(str(Res.string.routes_overview_loading), style = MaterialTheme.typography.bodySmall,

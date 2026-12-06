@@ -22,6 +22,9 @@ object ThumbRules {
     /** The route line on the small picture against the map's ([RouteLook]): 3.6 dp in a 6 dp casing on 84 dp. */
     const val LINE_SCALE = 0.6f
 
+    /** The mark in a picture's key ([key]) when its line is drawn dotted ([Tour.lineUnrouted], owner 2026-12-06). */
+    const val DOTTED = " dotted"
+
     /**
      * The map region for a picture of [points] (south, west, north, east): square in Web Mercator around the points'
      * middle, so a long thin route and a round trip fit whole, with [MARGIN] + a marker's radius free on every side.
@@ -68,7 +71,10 @@ object ThumbRules {
      * The key a picture is made for: "[sig]|line" – line = the stored points' summary ("count:sumLat:sumLon", TourDb.lineKey;
      * null = no stored points → its via points, as the list's line does).
      */
-    fun key(t: Tour, points: String?): String = sig(t) + "|" + (points ?: "none") + rideTag(t)
+    fun key(t: Tour, points: String?): String = sig(t) + "|" + (points ?: "none") + dottedTag(t) + rideTag(t)
+
+    /** [DOTTED] for a line not routed yet ([Tour.lineUnrouted]: drawn dotted), else "" – the other tours keep their keys. */
+    fun dottedTag(t: Tour): String = if (t.lineUnrouted) DOTTED else ""
 
     /**
      * What a ride choice ("Fahrten bearbeiten", 2026-11-21) does to the drawn line, part of every line key: the stored
@@ -107,7 +113,8 @@ object ThumbRules {
             if (t.state != "done" || t.uuid.isEmpty()) continue
             val have = stored(t.uuid)
             val sig = sig(t)
-            if (have != null && have.substringBefore('|') == sig && storedRideTag(have) == rideTag(t)) continue
+            if (have != null && have.substringBefore('|') == sig && storedRideTag(have) == rideTag(t) &&
+                have.contains(DOTTED) == t.lineUnrouted) continue
             queried++
             val key = key(t, lineKey(t))
             if (key in skip) continue

@@ -128,4 +128,12 @@ data class Tour(
      */
     val numbersUnknown: Boolean get() = kind == TourKind.PLANNED && (distanceM <= 0.0 ||
         days?.let { d -> d.routePending || d.overviewLine && d.facts.orEmpty().let { f -> f.isEmpty() || null in f } } == true)
+
+    /**
+     * Planned: its stored line is its points, not routed yet – a plan synced from the browser before the phone routed it
+     * (stored 0 m), a trip waiting to be routed ([MultiDay.routePending]); not a browser trip with the planner's overview line.
+     * Its preview line is drawn dotted, without numbers (owner 2026-12-06, route-not-ready rule 2; implies [numbersUnknown]).
+     */
+    val lineUnrouted: Boolean get() = kind == TourKind.PLANNED &&
+        (days?.routePending == true || days?.overviewLine != true && distanceM <= 0.0)
 }
