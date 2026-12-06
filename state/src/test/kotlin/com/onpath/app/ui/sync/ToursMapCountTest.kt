@@ -29,8 +29,9 @@ import org.junit.Test
 
 /**
  * Browser tours load their maps by themselves, step 1 (captain 2026-12-06): the count goes into the event log after the
- * first pass of the app start and after a pass that changed tours – through the real [SyncDriver] – counts only browser
- * tours, and requests nothing. The count itself: core `BrowserToursMapsTest`.
+ * first pass of the app start and after a pass that changed tours – through the real [SyncDriver] – and counts only browser
+ * tours; what is asked for after it (step 2) only for them. The count itself: core `BrowserToursMapsTest`; the queue's rules:
+ * core `BrowserToursLoadTest`, its runs: `BrowserToursQueueTest`.
  */
 class ToursMapCountTest {
     @get:Rule val problems = ProblemsRule()
@@ -109,7 +110,9 @@ class ToursMapCountTest {
         pass(changed = true)
         assertEquals(2, summaries().size)
         assertTrue(summaries()[1], summaries()[1].contains(": 2 tour(s)"))
-        assertTrue("nothing requested, nothing loaded", requests.isEmpty())
+        // step 2 (owner 2026-12-06): the count asks nothing itself – the queue after it asks for the browser tours' corridors only
+        val corridor = CellId.alongLine(listOf(a, b), com.onpath.app.routing.OfflineCorridor.HIKE_M).toSet()
+        assertEquals("only the browser tours' corridor, quietly", corridor, requests.flatten().toSet())
         assertTrue(problems.none("cells"))
     }
 

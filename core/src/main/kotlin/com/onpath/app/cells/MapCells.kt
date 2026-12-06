@@ -183,6 +183,13 @@ class MapCells(
     @Volatile var tourCells: Set<CellId> = emptySet()
         set(v) { field = v; wake() }
 
+    /** Browser tours' corridor areas asked for by their background queue ([browserTours]): kept like [tourCells]. */
+    @Volatile private var browserCells: Set<CellId> = emptySet()
+    /** Of [browserCells]: those that load only on Wi-Fi / unmetered (a large tour not tapped, [BrowserToursLoad] rule 3). */
+    @Volatile private var browserWifiCells: Set<CellId> = emptySet()
+
+    override fun browserTours(keep: Set<CellId>, wifiOnly: Set<CellId>) { browserCells = keep; browserWifiCells = wifiOnly; wake() }
+
     /** Wi-Fi / Ethernet / unmetered now (a multi-day tour's map question says whether it waits for Wi-Fi). */
     fun unmetered(): Boolean = try { network.unmetered() } catch (e: Exception) {
         Problems.warn("cells", "Network kind unknown – taken as mobile data", e); false
@@ -406,8 +413,9 @@ class MapCells(
      * cells stay); those inside belong to the plan again (after a restart they wait for this). Returns the dropped cells.
      */
     override fun keepCorridor(keep: Collection<CellId>): List<CellId> {
-        val k = keep.toSet() + tourCells // a multi-day tour's maps stay asked for (§7)
-        planCorridor = k
+        val plan = keep.toSet() + tourCells // a multi-day tour's maps stay asked for (§7)
+        planCorridor = plan
+        val k = plan + browserCells // … and the browser tours' ([browserTours]; [whyInvalid] keeps them apart)
         val drop = ArrayList<CellId>()
         synchronized(queue) {
             for (p in queue.values.toList()) if (p.reason == CellReason.CORRIDOR) {
@@ -839,7 +847,7 @@ class MapCells(
      * ([Relevance]).
      */
     private fun whyInvalid(p: Pending, rel: Relevance?, inst: Set<CellId>, t: Long): String? = when (p.reason) {
-        CellReason.CORRIDOR -> if (p.id !in tourCells && planCorridor?.let { p.id !in it } == true) "no longer on the plan's route" else null
+        CellReason.CORRIDOR -> if (p.id !in tourCells && p.id !in browserCells && planCorridor?.let { p.id !in it } == true) "no longer on the plan's route" else null
         CellReason.POINT, CellReason.NEAR ->
             if (rel != null && t - p.at >= freshMs && !rel.stillNear(p.id)) "no longer near a planned point, the search or the position" else null
         CellReason.REFRESH, CellReason.UPDATE -> if (p.id !in inst) "area no longer on the phone" else null
@@ -1061,7 +1069,9 @@ class MapCells(
 
     /** Mobile data rule: mobile data by default; "Maps only on Wi-Fi" waits unless the user said yes. */
     // a multi-day tour's maps load like any others since MD-11 (2026-11-28: no Wi-Fi wait of their own)
-    private fun allowed(p: Pending): Boolean = network.unmetered() || p.approvedMobile || !wifiOnly; private fun stillAllowed(c: CellId, p: Pending) = WifiRule.allows(wifiOnly, synchronized(queue) { queue[c] ?: p }.approvedMobile, ::unmetered) // while it loads ([WifiRule])
+    // a large browser tour's area (not tapped) waits for Wi-Fi like under the setting – unless a plan / point asked for it too
+    private fun allowed(p: Pending): Boolean = network.unmetered() || p.approvedMobile || (!wifiOnly && !browserWifi(p)); private fun stillAllowed(c: CellId, p: Pending) = synchronized(queue) { queue[c] ?: p }.let { q -> WifiRule.allows(wifiOnly || browserWifi(q), q.approvedMobile, ::unmetered) } // while it loads ([WifiRule])
+    private fun browserWifi(p: Pending) = p.reason == CellReason.CORRIDOR && p.id in browserWifiCells && planCorridor?.contains(p.id) != true && p.id !in tourCells
 
     private fun failed(e: CellApi.ApiException, pending: List<Pending>): Long {
         val delays = longArrayOf(60_000, 120_000, 300_000, 600_000)
