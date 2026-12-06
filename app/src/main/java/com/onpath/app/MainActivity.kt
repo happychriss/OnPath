@@ -183,8 +183,8 @@ class MainActivity : ComponentActivity() {
                             val recNow = vm.recState.collectAsState().value
                             val snap = com.onpath.app.ui.routes.rememberOverviewSnapshot(vm)
                             androidx.compose.runtime.CompositionLocalProvider(LocalRestoreRow provides RestoreRow.of(vm.restoreOffer,
-                                onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }),
-                                com.onpath.app.ui.LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm), com.onpath.app.ui.routes.LocalTourMaps provides com.onpath.app.ui.routes.tourMapsEntry(vm)) { RoutesScreen(
+                                onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }), com.onpath.app.ui.routes.LocalTourMaps provides com.onpath.app.ui.routes.tourMapsEntry(vm),
+                                com.onpath.app.ui.LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen(
                                 tours = vm.routes.tours,
                                 recordingId = recNow?.tourId ?: -1L,
                                 onBack = { vm.routes.open = false },
