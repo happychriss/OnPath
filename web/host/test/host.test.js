@@ -154,7 +154,7 @@ test("security headers: on every worker answer and equal to web/app/public/_head
 // (planer-start-messung 2026-12-06: 14 MB on every start); the host cuts the range itself: 206, only the bytes asked for
 const big = "0123456789".repeat(100000); // 1 MB
 const envAssets = { ...env, ASSETS: { fetch: async (r) => new URL(r.url).pathname === "/overview/base.pmtiles"
-  ? new Response(big, { headers: { etag: '"ov1"', "content-type": "application/octet-stream" } }) : new Response("page", { status: 200 }) } };
+  ? new Response(big, { headers: { etag: '"ov1"', "content-type": "application/octet-stream", "content-length": String(big.length) } }) : new Response("page", { status: 200 }) } };
 
 test("overview file: a range comes back as 206 with only those bytes", async () => {
   const r = await handle(new Request(H + "/overview/base.pmtiles", { headers: { range: "bytes=500003-500012" } }), envAssets);

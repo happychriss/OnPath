@@ -99,6 +99,7 @@ async function route(request, env, fetchImpl) {
     out.set("cache-control", "public, max-age=86400");
     return new Response(r.body, { status: r.status, headers: out });
   }
+  if (p.startsWith("/overview/") && request.method === "GET" && request.headers.get("range")) return overviewRange(request, env);
   if (p === "/version.json") {
     // the deployed build (the page's version.ts asks on focus): never from a cache, or an open tab never learns of it
     const r = await env.ASSETS.fetch(request);
@@ -107,6 +108,45 @@ async function route(request, env, fetchImpl) {
     return out;
   }
   return env.ASSETS.fetch(request);
+}
+
+/**
+ * A range of an overview file (/overview/*.pmtiles: base 2.8 MB, hillshade 11.5 MB). The static assets answer a range with
+ * the whole file, so the page loaded 14 MB on every start (planer-start-messung 2026-12-06); here the host cuts the range
+ * from the asset's stream – only the bytes up to the range's end are read, only the range goes out (206). One range
+ * `bytes=a-b` / `bytes=a-` (what pmtiles asks); anything else, or an asset without a size: the asset as it is.
+ */
+async function overviewRange(request, env) {
+  const m = /^bytes=(\d+)-(\d*)$/.exec(request.headers.get("range") ?? "");
+  const whole = await env.ASSETS.fetch(new Request(request.url, { method: "GET" }));
+  if (!m || !whole.ok || !whole.body) return whole;
+  const size = Number(whole.headers.get("content-length") ?? NaN);
+  const start = Number(m[1]);
+  const known = Number.isFinite(size);
+  if (known && start >= size) {
+    whole.body.cancel().catch(() => {}); // expected: the body is not needed
+    return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}`, "accept-ranges": "bytes" } });
+  }
+  const last = m[2] ? Number(m[2]) : (known ? size - 1 : Infinity);
+  const end = known ? Math.min(last, size - 1) : last;
+  if (!known && !Number.isFinite(end)) return whole; // an open range without a size: the whole file, as before
+  const out = new Uint8Array(end - start + 1);
+  let at = 0, got = 0;
+  const reader = whole.body.getReader();
+  while (got < out.length) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const from = Math.max(0, start - at), to = Math.min(value.length, end + 1 - at);
+    if (to > from) { out.set(value.subarray(from, to), got); got += to - from; }
+    at += value.length;
+  }
+  reader.cancel().catch(() => {}); // expected: the rest of the file is not needed
+  const total = known ? size : "*";
+  const headers = new Headers({ "content-type": whole.headers.get("content-type") ?? "application/octet-stream", "accept-ranges": "bytes",
+    "content-range": `bytes ${start}-${start + got - 1}/${total}`, "cache-control": whole.headers.get("cache-control") ?? "public, max-age=0, must-revalidate" });
+  const etag = whole.headers.get("etag");
+  if (etag) headers.set("etag", etag);
+  return new Response(out.subarray(0, got), { status: 206, headers });
 }
 
 export default {
