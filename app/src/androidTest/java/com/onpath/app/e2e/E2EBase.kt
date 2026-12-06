@@ -41,6 +41,9 @@ abstract class E2EBase {
     @get:Rule val testName = org.junit.rules.TestName()
     protected val device: UiDevice = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
     protected lateinit var scenario: ActivityScenario<MainActivity>
+    /** Before every test, also those that start the app themselves: the blank map when the run asks for it ([NeedsMap]). */
+    @org.junit.Before fun mapDrawingForThisClass() = setMapDrawingFor(this::class.java)
+
     /** The app was started in this test ([launch]). */
     protected val launched: Boolean get() = ::scenario.isInitialized
     protected val dataDir: File get() = InstrumentationRegistry.getInstrumentation().targetContext.let { File(it.getExternalFilesDir(null) ?: it.filesDir, "onpath") }

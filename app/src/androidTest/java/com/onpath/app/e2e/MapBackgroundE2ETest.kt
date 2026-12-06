@@ -44,6 +44,7 @@ import java.net.URLStreamHandler
  * (no map key needed): every area is being built.
  */
 @RunWith(AndroidJUnit4::class)
+@NeedsMap
 class MapBackgroundE2ETest : E2EBase() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var before: Any? = null

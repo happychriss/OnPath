@@ -31,6 +31,7 @@ import org.junit.runners.Parameterized
  * map, not that one read.
  */
 @RunWith(Parameterized::class)
+@NeedsMap
 class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
 
     private lateinit var symbol: Pair<Float, Float>

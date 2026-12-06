@@ -89,6 +89,7 @@ import kotlin.concurrent.thread
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING) // newcomerPath before newcomerStartOffline: only the first meets an ungranted location
+@NeedsMap
 class NewcomerE2ETest : E2EBase() {
     /** No permission granted before the test: the newcomer meets Android's own dialog. */
     override val permissions: TestRule = RuleChain.emptyRuleChain()

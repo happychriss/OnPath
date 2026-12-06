@@ -32,7 +32,11 @@ import java.io.File
  * builds pass – the test checks the right one.
  */
 @RunWith(AndroidJUnit4::class)
+@NeedsMap
 class FreshInstallE2ETest {
+    /** Draws the map in every run (it checks the style on a fresh install): resets a blank map left by an earlier class. */
+    @org.junit.Before fun mapDrawing() = setMapDrawingFor(FreshInstallE2ETest::class.java)
+
     @get:Rule val permissions: GrantPermissionRule = if (Build.VERSION.SDK_INT >= 33)
         GrantPermissionRule.grant(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
             Manifest.permission.POST_NOTIFICATIONS)

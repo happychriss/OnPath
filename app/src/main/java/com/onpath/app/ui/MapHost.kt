@@ -189,7 +189,7 @@ fun MapHost(
                 val cover = vm.mapData.detailedAreas(); val dev = vm.settingsSlice.devToolsShown; val packages = vm.mapData.packageAreas()
                 val seq = ++buildSeq
                 styleScope.launch {
-                    val json = try {
+                    val json = if (com.onpath.app.map.MapDrawing.blank) com.onpath.app.map.MapDrawing.BLANK_STYLE else try {
                         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                             StyleLoader.load(context, dataDir, theme, mapDir, cover, dev, packages)
                         }

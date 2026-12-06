@@ -11,6 +11,7 @@ import org.junit.Test
  * once after every camera stop, also when the map's idle comes before the camera's idle. A press the list misses still
  * finds the symbol by asking the map, so this test checks the list itself: that path must not have run (its field-log line).
  */
+@NeedsMap
 class CorePoiTapStillMapE2ETest : E2EBase() {
     @Before fun setUp() {
         launch(extraData = { dir -> java.io.File(dir, "pois.geojson").writeText(CorePoiTapE2ETest.POIS) })

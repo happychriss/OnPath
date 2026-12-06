@@ -30,6 +30,7 @@ import java.io.File
  * the world overview and runs only this class.
  */
 @RunWith(AndroidJUnit4::class)
+@NeedsMap
 class FirstMapDownloadE2ETest : E2EBase() {
 
     private val meran = GeoPoint(MERAN_LAT, MERAN_LON)

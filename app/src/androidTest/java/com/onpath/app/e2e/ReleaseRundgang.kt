@@ -87,6 +87,7 @@ import java.util.concurrent.TimeUnit
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
+@NeedsMap
 class ReleaseRundgang : E2EBase() {
     private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val db get() = TourDb.get(ctx)
