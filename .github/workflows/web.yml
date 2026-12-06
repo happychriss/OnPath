@@ -389,6 +389,11 @@ jobs:
         working-directory: web/app
         run: node test/newplan-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: Pairing refuses above 250 tours – browser + phone together, nothing merged or sent, the owner's sentence with the number to delete
+        if: matrix.group == 'sheet-sync'
+        working-directory: web/app
+        run: node test/pairing-cap-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Live tracking – a fake phone through the real live box, the viewer page's states and its request count
         if: matrix.group == 'sheet-sync'
         working-directory: web/app
