@@ -68,9 +68,10 @@ for (const [name, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', {
     if (st === 'fresh') {
       await page.click('#howToggle');
       await page.screenshot({ path: path.join(out, `${name}-phone-${st}-how.png`) });
-      await page.click('#unpair'); // the section "Connection": "Disconnect ▾" folds the box open
-      await page.waitForTimeout(300); // the ▾ turns (0.15 s)
+      await page.click('#unpair'); // "Disconnect" opens its own window over the Phone window (owner 2026-12-06)
+      await page.waitForSelector('dialog#unpairDialog[open]');
       await page.screenshot({ path: path.join(out, `${name}-phone-${st}-unpair.png`) });
+      await page.click('#unpairCancel'); // back to the Phone window
     }
     await page.click('#closePhone');
   }

@@ -140,9 +140,9 @@
         <item quantity="one">%1$d tour is not on the phone yet and would be lost. Tap again to delete.</item>
         <item quantity="other">%1$d tours are not on the phone yet and would be lost. Tap again to delete.</item>
     </plurals>
-    <string name="web_unpair_go_now">Disconnect now</string>
-    <string name="web_phone_sec_sync">Sync</string>
-    <string name="web_phone_sec_link">Connection</string>
+    <string name="web_unpair_go">Disconnect</string>
+    <!-- the Disconnect window's title: a PROPOSAL awaiting the owner (2026-12-06) -->
+    <string name="web_unpair_title">Disconnect phone</string>
     <string name="web_phone_fill_over">New tours only after deleting some. Editing and sync keep working.</string>
     <string name="web_sync_unpaired_wiped">Disconnected. Your planned tours stay on %1$s; nothing is left in this browser.</string>
     <string name="web_sync_the_phone">the phone</string>
