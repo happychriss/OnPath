@@ -20,6 +20,8 @@ in the same task (old race, seen as a red routes-smoke under load; not a new reg
 Rule: search / kept / poipin / routes smokes do not run in CI (they need the map store) – once locally on the laptop
 before every planner deploy. Known wobble: kept-smoke „after a reload: favourites / Recent“ under load (after the release).
 
+**The owner's test since 17:25 CET:** findings and who has them → `items/2026-12-06-owner-test-findings.md`.
+
 **The owner, 06.12. (cards in the captain thread unless said):**
 - Tour cap: **500, hard, for phone and browser** (planned + imported tours; recordings never count, never refused) –
   replaces „250 stays“. In this release: the number 500 in the browser and at pairing, after the laptop measured that
