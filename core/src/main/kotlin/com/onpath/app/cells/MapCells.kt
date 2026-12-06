@@ -493,8 +493,8 @@ class MapCells(
     /** Installed areas waiting to be removed ([delete]) – Settings shows "removed after the tour". */
     fun removing(): Set<CellId> = synchronized(toRemove) { toRemove.toSet() }
 
-    /** Connectivity changed (Wi-Fi came back …): check at once instead of waiting for the next round. */
-    fun networkChanged() = wake()
+    /** Connectivity changed (Wi-Fi came back …): check at once instead of waiting for the next round; [networkChanges] passes it on (browser tours' queue). */
+    val networkChanges = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST); fun networkChanged() { wake(); networkChanges.tryEmit(Unit) }
 
     /** The app came to the foreground (true) or left it (false). Polling runs in the foreground, on a tour, or while MapLoadService runs. */
     fun setForeground(on: Boolean) {

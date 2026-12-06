@@ -111,6 +111,32 @@ class BrowserToursQueueTest {
         assertEquals(Offline.READY, state(id))
     }
 
+    /** Captain 2026-12-06: Wi-Fi arriving starts what waits for it at once – on the network signal MapCells already has, no sync pass, no timer. */
+    @Test fun wifiArrivingLoadsWhatWaitsForItWithoutASyncPass() {
+        val (id, corridor) = tour(3)
+        net = BrowserToursLoad.Net(wifiOnly = true, unmetered = false)
+        q.afterPass(true)
+        assertTrue(areas.requests.isEmpty())
+        q.networkChanged() // a change that is no Wi-Fi (signal, another mobile cell): nothing
+        assertTrue(areas.requests.isEmpty())
+        net = net.copy(unmetered = true)
+        q.networkChanged()
+        assertEquals(corridor.toSet(), areas.asked())
+        assertEquals(Offline.LOADING, state(id))
+        val n = areas.requests.size
+        q.networkChanged() // the same Wi-Fi again: nothing waits, nothing runs
+        assertEquals(n, areas.requests.size)
+    }
+
+    @Test fun theSettingTurnedOffLoadsOnMobileDataWithoutASyncPass() {
+        val (_, corridor) = tour(2)
+        net = BrowserToursLoad.Net(wifiOnly = true, unmetered = false)
+        q.afterPass(true)
+        net = net.copy(wifiOnly = false)
+        q.networkChanged()
+        assertEquals(corridor.toSet(), areas.asked())
+    }
+
     @Test fun aTourOf300MbOrMoreWaitsForWifiUntilTapped() {
         val (big, bigAreas) = tour(2)
         areas.size = 200L * 1_048_576 // 2 × 200 MB

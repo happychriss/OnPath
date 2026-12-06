@@ -12,6 +12,7 @@ cascade (web-build „Web ⇄ app parity“ red → every other job „Wait for 
 | ReleaseRundgang flow10 step c) name chip „Restaurant Sissi ›“ (ReleaseRundgang.kt ~440) | e2e (dispatch) | 44497175210 red / 44496395033 green, same SHA 6b71c967 | chip looked up once with 10 s right after `closeMapOverlays` | `waitUntil` the chip in the semantic tree, 30 s like steps a) b) |
 | nowebgl-smoke „the wait box: spinner, 'Preparing map …32%…'“ | web, short | 43965797223 red / 43965795072 green, same SHA | text compared while the percent ticks | regexp, ignore the number |
 | Playwright Chromium install „exited with code 100“ | web, sheet-sync | 43764893116 red / 43764893332 green, same SHA | apt infra | retry the step once in web.yml – needs a pull request (workflows) |
+| NoStaleDownloadsTest.planWithoutRouteDropsTheWholeCorridorButNotPoints (core, `cells/NoStaleDownloadsTest.kt` ~88) | core unit (local gate) | red once in a `gate.sh` run on donald 2026-12-06 (feat/browser-tours-load-their-maps: `keepCorridor` returned [] instead of [a]); green alone 3/3 and in the next gates | suspected race in `MapCells.keepCorridor`: `planCorridor` is set before its locked loop, so the worker's `prune` may drop the area first – not chased now | not decided (fix the order in `keepCorridor`, or assert the area is gone instead of the return value) |
 
 ## Fixed already (no red on main since)
 OverviewSwipeE2ETest pill (4f4ec3795) · areas-smoke „own area: the wait window“ (5f4ba88c) · areas-smoke beside-sign

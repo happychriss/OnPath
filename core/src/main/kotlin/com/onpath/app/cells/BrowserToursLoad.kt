@@ -46,6 +46,12 @@ object BrowserToursLoad {
         return Go(take, if (take.size < missing.size) Wait.DAY else null)
     }
 
+    /**
+     * A network change opened something a waiting tour may wait for ([was] → [now]): Wi-Fi / unmetered came, or the setting
+     * „nur WLAN“ went off; [was] null = not looked yet. Anything else (signal, Wi-Fi gone, the same network again) opens nothing.
+     */
+    fun opened(was: Net?, now: Net): Boolean = was == null || (now.unmetered && !was.unmetered) || (!now.wifiOnly && was.wifiOnly)
+
     // ------------------------------------------------------------------------------------------- the day's count
 
     /** Areas asked for on [day] ("2026-12-06") as kept in [stored] ("2026-12-06|17"); another day or unreadable = 0. */

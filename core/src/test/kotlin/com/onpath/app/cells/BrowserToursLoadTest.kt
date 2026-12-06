@@ -5,7 +5,9 @@ import com.onpath.app.cells.BrowserToursLoad.Offline
 import com.onpath.app.cells.BrowserToursLoad.Wait
 import com.onpath.app.routing.GeoPoint
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -75,6 +77,14 @@ class BrowserToursLoadTest {
         assertEquals("2026-12-07|3", BrowserToursLoad.add(s, "2026-12-07", 3))
         assertEquals("unreadable = nothing used", 40, BrowserToursLoad.leftToday("rubbish", "2026-12-06"))
         assertEquals(0, BrowserToursLoad.leftToday("2026-12-06|99", "2026-12-06"))
+    }
+
+    @Test fun whatANetworkChangeOpens() {
+        assertTrue("Wi-Fi came", BrowserToursLoad.opened(mobileWifiOnly, mobileWifiOnly.copy(unmetered = true)))
+        assertTrue("the setting went off", BrowserToursLoad.opened(mobileWifiOnly, mobile))
+        assertTrue("first look", BrowserToursLoad.opened(null, wifi))
+        assertFalse("the same", BrowserToursLoad.opened(mobileWifiOnly, mobileWifiOnly))
+        assertFalse("Wi-Fi gone", BrowserToursLoad.opened(wifi, mobile))
     }
 
     @Test fun aRowsSign() {

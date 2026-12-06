@@ -73,6 +73,22 @@ class ToursMapCount(
     /** Something a waiting tour waits for may have changed (a map generation, a tour routed here): look again. */
     fun recheck() { if (counted) run(count = false) }
 
+    /** The network as the last run or change saw it ([networkChanged]). */
+    @Volatile private var lastNet: BrowserToursLoad.Net? = null
+
+    /**
+     * The network changed (MapCells' network signal – the app passes it on, no timer of its own): when it opened what a waiting
+     * tour may wait for ([BrowserToursLoad.opened]: Wi-Fi came, „nur WLAN“ went off), look again at once – no sync pass needed.
+     */
+    fun networkChanged() {
+        val now = try { net() } catch (e: Exception) { Problems.warn("cells", "Network unknown – browser tours' maps wait", e); null } ?: return
+        val was = lastNet; lastNet = now
+        if (counted && waiting && BrowserToursLoad.opened(was, now)) {
+            Problems.trace("cells", "Browser tours' queue: network opened (Wi-Fi ${now.unmetered}, nur WLAN ${now.wifiOnly}) – looks again")
+            run(count = false)
+        }
+    }
+
     /** The user's „Karten laden“ in [tourId]'s box: now, on any network the setting allows (rule 3), not held by the day. */
     fun load(tourId: Long) {
         tapped += tourId
@@ -125,6 +141,7 @@ class ToursMapCount(
      */
     private fun queue(lines: List<BrowserToursMaps.TourLine>, c: CellSource, taps: Set<Long>): Map<Long, BrowserToursLoad.TourMaps> {
         val net = try { net() } catch (e: Exception) { Problems.warn("cells", "Network unknown – browser tours' maps wait", e); null }
+        if (net != null) lastNet = net
         var free = try { freeBytes() } catch (e: Exception) { Problems.warn("cells", "Free storage unknown – no 2 GB check now", e); null }
         val day = today()
         val keep = LinkedHashSet<CellId>(); val wifi = LinkedHashSet<CellId>()
