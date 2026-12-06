@@ -58,7 +58,10 @@ const state = (p) => p.evaluate(() => ({
 {
   const { p, ctx } = await page('empty');
   await p.click('#q'); await p.fill('#q', 'xqzwvy'); await p.dispatchEvent('#q', 'input');
-  await p.waitForTimeout(2500);
+  // both answers in (the spinner stops) – waited for, at most 12 s, as in step 1
+  const t0 = Date.now();
+  await p.waitForFunction(() => getComputedStyle(document.querySelector('.searchrow .searchspin')).display === 'none' && !document.getElementById('results').hidden, null, { timeout: 12_000 }).catch(() => {});
+  console.log(`   (both answers in ${Date.now() - t0} ms after the typing)`);
   const s = await state(p);
   check(!s.spinning && s.text.endsWith(ANYWHERE), `both done, nothing anywhere: no spinner, one sentence for both („${s.text.slice(-100)}“)`);
   await ctx.close();
