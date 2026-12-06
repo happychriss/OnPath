@@ -94,6 +94,18 @@ class MapBackgroundWiringTest {
         assertTrue("a change is traced", loop.contains("Problems.trace(\"cells\", \"Offline state of the"))
     }
 
+    /**
+     * Owner 2026-12-06 („nach mehrmaligem Tippen reagiert es nicht mehr“): the sign's window is blocked while the Plan's own map
+     * box stands ([MapDataFlow.loadWindowShown]). The box's host set it only when its box changed – when the host left (Plan →
+     * Navigate, the box still up) the flag stood true and every later tap on the pill was blocked, in both modes. Rule: while
+     * the pill is visible, every tap opens the window – the host gives the flag back when it goes.
+     */
+    @Test fun theBoxHostGivesTheBlockBackWhenItGoes() {
+        val host = src("progress/PlanWait.kt").substringAfter("fun PlanWaitHost(").substringBefore("\n}\n")
+        val dispose = host.substringAfter("DisposableEffect(Unit) { onDispose {").substringBefore("} }")
+        assertTrue("onDispose resets the block: $dispose", dispose.contains("vm.mapData.loadWindowShown = false"))
+    }
+
     /** A mode switch closes the window (read from the source: building MapBackgroundState here made later Navigate pictures of the same JVM fail). */
     @Test fun aModeSwitchClosesTheWindow() {
         val st = src("MapBackgroundState.kt")

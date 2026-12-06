@@ -75,6 +75,12 @@ export class LoadOverlay {
    * user's next route run.
    */
   private linkCancelledAt = 0;
+  /**
+   * Map areas sent to the background („Im Hintergrund laden“) and the bar's percent then: the bar belongs to the loading,
+   * not to the window (Chriss 2026-12-06 16:39) – the sign's window for the same areas starts there, never lower; new
+   * areas start a new count.
+   */
+  private handed: { ids: Set<string>; pct: number } | null = null;
   /** A wait runs (the engine's WebWait ticks from its first moment, also before the window shows). */
   private active = false;
   /** Cancel closed the window: it stays away until this wait is over. */
@@ -163,6 +169,7 @@ export class LoadOverlay {
     // „vorbereiten“ step would otherwise stand before steps already done (the app's MapWait is one per place)
     // A window already up stays up (no gap, no second window: the user sees one wait) and its number never goes back
     if (this.active && open(list) && !open(this.areaList)) { this.carry = this.visible; this.end(false); this.dismissed = false; }
+    if (list.length && !open(list)) this.handed = null; // all there: the next areas count afresh ([] = none waited for now, they may load on beside the map)
     this.areaList = list;
     this.update();
   }
@@ -234,7 +241,9 @@ export class LoadOverlay {
     if (this.boxWanted && this.boxable()) this.show();
   }
   /** Map areas the user waits for (not only routing data, not a route run) – the app's MapLoadUi.asked. */
-  private mapAsked() { return !this.planIn && (this.areasOpen() || this.openJobs().some((j) => j.opens && j.kind === 'map')); }
+  // an area the map server prepares is known to take long from its first moment – also while a route runs beside it: its
+  // window at once, no pill first that the window replaces a few seconds later (Chriss 2026-12-06 16:32)
+  private mapAsked() { return this.areasOpen() || (!this.planIn && this.openJobs().some((j) => j.opens && j.kind === 'map')); }
   private mapOpens() { return this.openJobs().some((j) => j.opens) || this.areasOpen(); }
   /** There is something for the window to show: a map that opens it, a route run that reported – or one that the faces
    *  gave the box (from 5 s, the app's RouteWait): then its legs, not known yet, are its steps. */
@@ -250,10 +259,19 @@ export class LoadOverlay {
     this.active = true;
     this.since = performance.now();
     // a carried window keeps its picture and its number until the new wait's first tick (never back from it)
-    if (!carry) { this.ui = null; this.drawn = 0; }
+    if (!carry) { this.ui = null; this.drawn = this.resumed(); }
     this.fallbackPct = this.drawn; this.started = false;
     this.tick();
     this.tickTimer = window.setInterval(() => this.tick(), TICK_MS);
+  }
+
+  /** The handed areas' percent when this wait is for them again (none of them new), else 0. */
+  private resumed(): number {
+    const h = this.handed;
+    const ids = this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed').map((a) => a.id);
+    if (!h || !ids.length) return 0;
+    if (ids.some((id) => !h.ids.has(id))) { this.handed = null; return 0; }
+    return h.pct;
   }
 
   /** The wait is over ([finished]: everything is there – a moment at 100 %, and what it teaches is kept). */
@@ -351,6 +369,7 @@ export class LoadOverlay {
     // the link's plan is not in the page yet: its run stops as soon as it starts
     if (!plan && this.linkWait) { this.cancelAhead = true; this.linkCancelledAt = performance.now(); }
     const handover = this.areasOpen();
+    if (handover) this.handed = { ids: new Set(this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed').map((a) => a.id)), pct: Math.max(pct, this.handed?.pct ?? 0) };
     this.dismissed = true;
     this.end(false);
     this.hide();

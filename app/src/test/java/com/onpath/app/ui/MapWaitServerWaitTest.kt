@@ -63,7 +63,7 @@ class MapWaitServerWaitTest {
     /** 2026-12-06 09:14:02 in Berlin (the doorman's example `retry_at`). */
     private val nineFourteen = Instant.parse("2026-12-06T08:14:02Z").toEpochMilli()
 
-    /** wait=hour: the known build window „Karten für eine neue Gegend“ with the server's time (eta_s) – no new text. */
+    /** wait=hour: the known build window „Detailkarten für diese Gegend“ with the server's time (eta_s) – no new text. */
     @Test fun hourShowsTheBuildWindowWithTheServersTime() {
         val u = MapWait().update(listOf(a), mapOf(a to CellState.Queued(1, 600, "hour", nineFourteen)), emptyMap(), null, null, 0)!!
         assertEquals("hour", u.serverWait)
