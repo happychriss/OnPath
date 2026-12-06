@@ -70,7 +70,10 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   await tap(page, 'Load maps');
   await page.waitForFunction(() => document.querySelector('#waitwin'), null, { timeout: 10_000 }).catch(() => {});
   await page.waitForTimeout(1500);
-  check(requests.length === 1 && requests[0].reason === 'near' && JSON.stringify(requests[0].cells) === JSON.stringify([cellOf(SALIDA.lat, SALIDA.lon)]),
+  // beside it only the region packages under it, quietly (reason refresh, z7 – map-cells.md §20, captain 2026-12-06)
+  const areaAsks = requests.filter((r) => r.reason !== 'refresh');
+  check(areaAsks.length === 1 && areaAsks[0].reason === 'near' && JSON.stringify(areaAsks[0].cells) === JSON.stringify([cellOf(SALIDA.lat, SALIDA.lon)])
+    && requests.filter((r) => r.reason === 'refresh').every((r) => r.cells.every((c) => c.startsWith('7-'))),
     `„Load maps“: one request for the area at the rough place, reason near (${JSON.stringify(requests)})`);
   check(/Detailed maps for this area/.test((await win(page)) ?? ''), `„Load maps“: the window „Detailed maps for this area“ (${await win(page)})`);
   check(!(await question(page)), 'the question is gone');

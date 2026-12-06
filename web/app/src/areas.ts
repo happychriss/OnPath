@@ -71,6 +71,18 @@ export function neighboursOf(lat: number, lon: number, m = NEAR_M): string[] {
   return out;
 }
 
+/** Region packages (map-cells.md §20): z7 tiles, 8 × 8 areas each. */
+const PACKAGE_SHIFT = CELL_Z - 7;
+/** The app's CellMath.packagesFor: the package of each area, then the packages of its eight neighbours (an area on a
+ *  package's edge brings the one across it). */
+export function packagesFor(ids: string[]): string[] {
+  const out = new Set<string>(), n = 2 ** CELL_Z;
+  const add = (x: number, y: number) => { if (y >= 0 && y < n) out.add(`7-${((x + n) % n) >> PACKAGE_SHIFT}-${y >> PACKAGE_SHIFT}`); };
+  for (const id of ids) add(...xy(id));
+  for (const id of ids) { const [x, y] = xy(id); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) add(x + dx, y + dy); }
+  return [...out];
+}
+
 /** XmlStrings.format: `%N$s` / `%N$d` → the N-th argument. */
 export const fmt = fill;
 
@@ -152,15 +164,16 @@ export class MapAreas {
     if ((await this.cells.exists(...xy(id))) !== false) return; // built, or not known now (server busy): nothing asked
     // the neighbours after the own area's answer: a limit reached on it asks nothing more (the quota line says why)
     await this.request([id], 'point', why, id);
-    if (!this.quota) await this.wantNeighbours(lat, lon, why);
+    if (!this.quota) await this.wantPackages([id, ...await this.wantNeighbours(lat, lon, why)]);
   }
 
   /** As the app's CellTriggers.pointSet (Chriss 2026-12-06 18:01): the areas within [NEAR_M] that are not built join (reason near). */
-  private async wantNeighbours(lat: number, lon: number, why: Why) {
+  private async wantNeighbours(lat: number, lon: number, why: Why): Promise<string[]> {
     const ids = neighboursOf(lat, lon);
     const built = await Promise.all(ids.map((id) => this.cells.exists(...xy(id))));
     const missing = ids.filter((_, i) => built[i] === false);
-    if (missing.length) this.request(missing, 'near', why, null);
+    if (missing.length) await this.request(missing, 'near', why, null);
+    return missing;
   }
 
   /** The first visit's area at the rough place, asked for on the user's tap (main.ts „Karten laden“): reason near. */
@@ -168,7 +181,7 @@ export class MapAreas {
     const id = cellOf(lat, lon);
     if ((await this.cells.exists(...xy(id))) !== false) return;
     await this.request([id], 'near', 'here', id);
-    if (!this.quota) await this.wantNeighbours(lat, lon, 'here');
+    if (!this.quota) await this.wantPackages([id, ...await this.wantNeighbours(lat, lon, 'here')]);
   }
 
   /** While the first visit's question stands it says it all: no „Overview only“ line beside it (one message at a time). */
@@ -194,7 +207,58 @@ export class MapAreas {
     this.corridorCut = cut;
     const built = await Promise.all(ids.map((id) => this.cells.exists(...xy(id))));
     const missing = ids.filter((_, i) => built[i] === false);
-    if (missing.length) this.request(missing, 'corridor', 'planned', null);
+    if (!missing.length) return;
+    await this.request(missing, 'corridor', 'planned', null);
+    if (!this.quota) await this.wantPackages(missing);
+  }
+
+  // ---- region packages (map-cells.md §20): the z7 tiles under the areas asked for, quietly ----
+  /** Packages asked for on this page: never asked twice, never in the strip or the wait window (the app: no card). */
+  private packagesAsked = new Set<string>();
+  private packageTimer = 0;
+
+  /**
+   * As the app's MapCells.ensurePackages: the region packages under [ids] (and across an edge next to them,
+   * CellMath.packagesFor) that are not built are asked for with reason refresh (background on the server). Only for
+   * areas this page asks for – a package counts like an area in the host's quota (captain 2026-12-06).
+   */
+  private async wantPackages(ids: string[]) {
+    if (!this.available || this.quota) return;
+    // only under areas the server took: one held by a limit or not reached asks nothing more (its line says why)
+    ids = ids.filter((id) => { const st = this.states.get(id)?.s; return st !== 'offline' && st !== 'failed'; });
+    const want = packagesFor(ids).filter((p) => !this.packagesAsked.has(p));
+    const built = await Promise.all(want.map((p) => this.cells.packageExists(...xy(p))));
+    const missing = want.filter((_, i) => built[i] === false);
+    for (const p of missing) this.packagesAsked.add(p);
+    for (let i = 0; i < missing.length; i += 12) await this.sendPackages('request', missing.slice(i, i + 12));
+  }
+
+  /** One quiet call for packages: a failure only logs (asked again on a later page); ready ones are drawn. */
+  private async sendPackages(kind: 'request' | 'status', ids: string[]) {
+    let r: Response;
+    try {
+      r = kind === 'request'
+        ? await this.fetchImpl(this.api + 'cells/request', { method: 'POST', headers: { 'content-type': 'application/json', 'x-onpath-browser': browserId() },
+          body: JSON.stringify({ cells: ids, reason: 'refresh', formats: [2] }) })
+        : await this.fetchImpl(this.api + 'cells/status?ids=' + ids.join(','));
+    } catch (e) {
+      console.info('region packages: no connection to the map server', e); // expected offline: quiet, the areas say it
+      return;
+    }
+    if (!r.ok) { console.info(`region packages: ${kind} not answered (HTTP ${r.status}) – left for a later page`); return; }
+    const a = (await r.json().catch(() => ({}))) as { cells?: { id: string; state: string }[]; poll_s?: number };
+    const ready: [number, number][] = [], open: string[] = [];
+    for (const c of a.cells ?? []) {
+      if (!ids.includes(c.id)) continue;
+      if (c.state === 'ready') ready.push(xy(c.id));
+      else if (c.state === 'queued' || c.state === 'building') open.push(c.id);
+    }
+    if (ready.length) await this.cells.refreshPackages(this.map, ready);
+    if (!open.length) return;
+    clearTimeout(this.packageTimer);
+    this.packageTimer = window.setTimeout(() => {
+      if (document.visibilityState === 'visible') void this.sendPackages('status', open);
+    }, Math.min(120, Math.max(30, a.poll_s ?? 60)) * 1000);
   }
 
   /** The map rests: at zoom >= 10 on a spot without detailed map the strip says so (nothing is asked for). */
