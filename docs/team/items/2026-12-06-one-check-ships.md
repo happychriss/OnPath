@@ -49,6 +49,14 @@ Proposal (the captain decides):
       in the train thread. Never repeated after CI.
    Recommendation: 1 now, b at once, a once Chriss set the secret; then b ends.
 
+### After the merge (captain's second reading, 2026-12-06 16:06 CET: approved, merge only on his word after the release)
+- The first `Planner ship` run is a `dry_run`; its result goes to the captain before a real deploy. A planner deploy still
+  needs Chriss' word or his standing pre-approval.
+- `prerelease.yml` publishes without a device check. Until the E2E runs without map drawing stand, donald installs every
+  `test-<hash>` once on the Pixel 7 (start, map, one plan) before Chriss gets the link.
+- Known gap: search-, kept- and poipin-smoke stay out of CI (above); before every planner deploy they are a must on HP
+  until a cell store is in CI.
+
 ## Package 2 – flaky tests (orders for after the release; red runs 29.11.–06.12.)
 | Test | Red | Evidence | Likely cause |
 | --- | --- | --- | --- |
