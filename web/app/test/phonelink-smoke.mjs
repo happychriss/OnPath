@@ -237,6 +237,8 @@ for (const height of [760, 640]) {
 }
 
 // 5. wide, Cancel in the overlay stops the plan like the wait box's Cancel did (the app's cancelRouting)
+for (let rep = 1; rep <= Number(process.env.REPEAT5 ?? 6); rep++) { // diag: case 5 several times (the CI red came 2 of 4)
+  console.log(`DIAG case 5, round ${rep}`);
 {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
   const page = await ctx.newPage();
@@ -263,6 +265,7 @@ for (const height of [760, 640]) {
   check(await overlayGone(page), 'wide: after Cancel the overlay goes');
   release();
   await ctx.close();
+}
 }
 
 // 6. one wait at a time while a map area is being prepared and the route waits (owner 2026-11-13: „das irritiert den
