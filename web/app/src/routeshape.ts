@@ -16,8 +16,8 @@ export interface Shape { lines: number[][]; sx: number; sy: number; ex: number; 
  */
 const STORE_POINTS = 200;
 const KEY = 'onpath.planShapes';
-/** One per tour of a phone's 250 and the newest drafts; older ones go. */
-const MAX = 300;
+/** One per tour (the limit of 500, SyncLimits – 2026-12-06) and the newest drafts; older ones go (~0.8 KB each). */
+const MAX = 550;
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 
 interface Stored { b: [number, number, number, number]; q: string }

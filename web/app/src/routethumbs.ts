@@ -30,8 +30,8 @@ const QUALITY = 0.82;
 const LINE_COLOR = '#335A85', GOAL = '#A32020';
 /** RouteThumbImages.MAX_BYTES: the decoded pictures in memory. */
 const MEMORY_BYTES = 8 * 1024 * 1024;
-/** The stored pictures in IndexedDB (2–10 KB each: room for the 250 tours of a phone and more). */
-export const STORE_BYTES = 4 * 1024 * 1024;
+/** The stored pictures in IndexedDB (2–10 KB each: room for the 500 tours of the limit – 2026-12-06, was 4 MB for 250). */
+export const STORE_BYTES = 6 * 1024 * 1024;
 /** A picture taking longer is given up (the row keeps its line) – the app's RouteSnapshot.TIMEOUT_MS is 15 s on its offline map; the browser fetches the map first. */
 const TIMEOUT_MS = 30_000;
 /** The pause between two pictures (the app's 400 ms; the list waits for none of them). */
