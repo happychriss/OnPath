@@ -50,8 +50,20 @@ data class SearchUi(
     val shown: List<SearchHit>? = null,
     /** The text (normalised) and category [shown] was ranked for. */
     val shownFor: String? = null,
+    /** The [key] whose offline answer is there ([SearchState.offlineDone]); another key = the offline search still runs. */
+    val offlineFor: String? = null,
 ) {
     val active: Boolean get() = query.isNotBlank() || category != null
+
+    /** What one ranked list is for: the normalised text and the category (a space or case change is the same text). */
+    val key: String get() = SearchText.normalize(query) + "|" + (category?.name ?: "")
+
+    /**
+     * The spinner in place of the 🔍 (owner 2026-12-06: „einfach nur den kreisel, für beide suchen“): from the first
+     * letter until the offline search for this text has answered AND the online one (3+ letters, a provider) has ended –
+     * answered, failed or timed out. „Nothing found“ shows only when this is false. The planner shows the same.
+     */
+    val searching: Boolean get() = active && (offlineFor != key || onlineState == OnlineState.LOADING)
 
     /** Offline and online results as ONE list, best first. */
     val results: List<SearchHit> get() = shown ?: SearchRanking.mix(hits, online)
@@ -134,7 +146,7 @@ abstract class SearchState(
 
     fun onCategory(c: SearchKinds.Category?) { ui = ui.copy(category = if (ui.category == c) null else c); run() }
 
-    fun clear() { ui = ui.copy(query = "", hits = emptyList(), online = emptyList(), onlineState = OnlineState.IDLE); run() }
+    fun clear() { ui = ui.copy(query = "", hits = emptyList(), online = emptyList(), onlineState = OnlineState.IDLE, offlineFor = null); run() }
 
     fun remember(p: Place) { ports.addRecent(p) }
 
@@ -177,8 +189,8 @@ abstract class SearchState(
      */
     fun resolve(p: Place): Place = ui.hits.firstOrNull { it.place.id == p.id }?.place ?: ports.indexedPlace(p.id) ?: p
 
-    /** What one ranked list is for: the normalised text and the category (a space or case change is the same text). */
-    protected fun keyOf(u: SearchUi) = SearchText.normalize(u.query) + "|" + (u.category?.name ?: "")
+    /** What one ranked list is for ([SearchUi.key]). */
+    protected fun keyOf(u: SearchUi) = u.key
 
     /** [next] as the list on screen: for the text already shown, rows on screen stay and new ones go below. */
     protected fun shownList(cur: SearchUi, key: String, next: List<SearchHit>, query: String? = null): List<SearchHit> {
@@ -199,12 +211,16 @@ abstract class SearchState(
         val ctx = context()
         if (!u.active) {
             ui = u.copy(hits = emptyList(), online = emptyList(), onlineState = OnlineState.IDLE, hasRoute = ctx.route != null,
-                shown = null, shownFor = null)
+                shown = null, shownFor = null, offlineFor = null)
             return null
         }
         val text = u.query.trim()
+        val useOnline = hasOnline && text.length >= 3
+        // the online search counts from the keystroke on (its 350 ms wait too): the spinner never drops between the two
+        // answers, and the online state of the text before never ends this one's ([SearchUi.searching])
+        ui = u.copy(onlineState = if (useOnline) OnlineState.LOADING else OnlineState.IDLE)
         return Search(gen, keyOf(u), u.query, SearchQuery(u.query, u.category, ctx.refLat, ctx.refLon, ctx.route), text,
-            hasOnline && text.length >= 3, u.category?.kinds,
+            useOnline, u.category?.kinds,
             // online rows on screen (an earlier text) that still match this one stay in its list: typing on never loses them
             u.online.map { it.place }, ctx)
     }
@@ -231,7 +247,7 @@ abstract class SearchState(
         if (s.gen != generation) return false
         val cur = ui
         ui = cur.copy(hits = hits, online = carried, hasRoute = s.ctx.route != null,
-            shown = shownList(cur, s.key, SearchRanking.mix(hits, carried)), shownFor = s.key)
+            shown = shownList(cur, s.key, SearchRanking.mix(hits, carried)), shownFor = s.key, offlineFor = s.key)
         return true
     }
 

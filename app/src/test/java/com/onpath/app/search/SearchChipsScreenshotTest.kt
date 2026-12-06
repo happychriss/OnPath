@@ -31,7 +31,7 @@ abstract class SearchChipsScreenshotTest {
             SearchScreen(SearchUi(query = "", category = SearchKinds.Category.FOOD, hits = listOf(
                 SearchHit(Place("n1", "Restaurant Olive", "restaurant", 51.1655, 6.9395), 90.0, 1, 600.0, false),
                 SearchHit(Place("n2", "Meraner Hütte", "hut", 46.732, 11.091, ele = 1960), 80.0, 1, 2400.0, false),
-            )), SearchActions(), autoFocus = false)
+            )).answered(), SearchActions(), autoFocus = false)
         }
     }
 }

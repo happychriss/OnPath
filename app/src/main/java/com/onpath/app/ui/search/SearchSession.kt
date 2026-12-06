@@ -231,15 +231,21 @@ class SearchSession(
         offlineJob?.cancel(); onlineJob?.cancel()
         if (s == null) return
         offlineJob = scope.launch {
-            val idx = ensureIndex()
-            val (hits, carried) = withContext(Dispatchers.IO) {
-                // a newer keystroke cancels this job: the address files not searched yet are skipped
-                val addr = if (s.wantsAddresses) ensureAddresses().search(AddressQuery.parse(s.query)) { !isActive } else emptyList()
-                ensureActive()
-                val hits = idx.search(s.q, addr)
-                val keep = offlineKeep(s)
-                val carried = if (keep.isEmpty()) emptyList() else carried(s, hits, keep, ensureAddresses().townsNamed(SearchText.tokens(s.text)))
-                hits to carried
+            val (hits, carried) = try {
+                val idx = ensureIndex()
+                withContext(Dispatchers.IO) {
+                    // a newer keystroke cancels this job: the address files not searched yet are skipped
+                    val addr = if (s.wantsAddresses) ensureAddresses().search(AddressQuery.parse(s.query)) { !isActive } else emptyList()
+                    ensureActive()
+                    val hits = idx.search(s.q, addr)
+                    val keep = offlineKeep(s)
+                    val carried = if (keep.isEmpty()) emptyList() else carried(s, hits, keep, ensureAddresses().townsNamed(SearchText.tokens(s.text)))
+                    hits to carried
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                // an empty offline answer still ends the field's spinner ([SearchUi.searching]); online may still answer
+                Problems.warn("search", "Offline search failed; shown without offline results", e)
+                emptyList<SearchHit>() to emptyList()
             }
             offlineDone(s, hits, carried)
         }
