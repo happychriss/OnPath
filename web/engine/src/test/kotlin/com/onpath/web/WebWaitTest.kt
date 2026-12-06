@@ -169,26 +169,30 @@ class WebWaitTest {
             map = 6_000, legs = 1, legMs = 120_000, checkMs = 4_000))
     }
 
-    @Test fun theRoutePartSaysHowLongItRunsLikeTheApp() {
-        // the app's RouteWaitUi line (owner 2026-11-27 „realistischer … transparenter“): how long it runs, no time left
+    @Test fun theRoutePartWithoutAnEstimateSaysNoNumberLikeTheApp() {
+        // the app's RouteWaitUi (captain 2026-12-06, Fassung C everywhere): „läuft seit 0:42“ is a running number too – gone
         WebWait.estimate(-1.0)
         val seen = run(fresh(), map = 0, legs = 3, legMs = 20_000, checkMs = 3_000)
         assertHonest("three legs of 20 s", seen)
-        assertEquals("running for 0:42", seen.first { it.first == 42_000L }.second.line)
-        assertTrue("no estimate without one: ${seen.map { it.second.line }.distinct()}", seen.none { it.second.line?.contains("about") == true })
+        assertTrue("no number in the route part's line: ${seen.map { it.second.line }.distinct()}",
+            seen.filter { it.first >= 1_000L }.none { it.second.line?.contains(Regex("\\d")) == true })
         assertTrue("the route part has no label at the bar (its legs are no measure)", seen.all { it.second.barLabel == null })
     }
 
-    @Test fun aLongRunsEstimateShowsInTheLine() {
-        // the run head's estimate (the app's RouteEstimate from LongRule.runS): above 5 s it reads „· about 1–2 min“
+    @Test fun aLongRunsEstimateStandsAtTheBar() {
+        // the run head's estimate (the app's RouteEstimate from LongRule.runS), captain 2026-12-06 (Fassung C everywhere):
+        // its upper end (90 s × 1.5 = 135 s) less the time run, at the bar's right end – the line carries no number
         WebWait.estimate(90.0)
         try {
             val u = fresh().let { w -> w.tick(WebWait.Tick(0, route = WebWait.Route(0, 1, false, null))); w.tick(WebWait.Tick(42_000, route = WebWait.Route(0, 1, false, null))) }
-            assertTrue("estimate in the line: ${u.line}", u.line!!.startsWith("running for 0:42 · ") && u.line!!.contains("about"))
-            // a short run (4 s estimate): no estimate shown
+            assertEquals("the time left at the bar: 93 s → 2 min", "2 min", u.barLabel)
+            assertEquals(93, u.barLeftS)
+            assertFalse("no number in the line: ${u.line}", u.line?.contains(Regex("\\d")) == true)
+            // a short run (4 s estimate): no time anywhere
             WebWait.estimate(4.0)
             val v = fresh().let { w -> w.tick(WebWait.Tick(0, route = WebWait.Route(0, 1, false, null))); w.tick(WebWait.Tick(3_000, route = WebWait.Route(0, 1, false, null))) }
-            assertEquals("running for 0:03", v.line)
+            assertNull(v.barLabel)
+            assertFalse("no number in the line: ${v.line}", v.line?.contains(Regex("\\d")) == true)
         } finally { WebWait.estimate(-1.0) }
     }
 
