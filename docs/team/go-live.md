@@ -5,10 +5,12 @@ differ from this page, this page holds the newer decision and the other file is 
 
 ## The order
 
-1. **Collected version** (owner 2026-12-06 19:19 UTC): one pre-release `test-<hash>` + one planner deploy, phone and
+1. **Sammelversion** (the owner's word, 2026-12-06 19:19 / 21:55 UTC – a version, not a release): one pre-release `test-<hash>` + one planner deploy, phone and
    planner consistent, with everything of the question round (`items/2026-12-06-owner-test-findings.md`).
 2. **The owner tests it** in one go.
-3. **Release through Google Play, closed test** (not through GitHub any more), on his word.
+3. **Go-live release** (owner 2026-12-06 21:55 UTC): the first release, through Google Play to the closed group (not
+   through GitHub any more), on his word. Before it: „OnPath Test“ (PR 39), the Play bundle, the videos for the
+   foreground services, his steps in the Play Console.
 4. Later, its own step: **public start** on Play, with the production servers.
 
 ## Two apps side by side (owner 2026-12-06 19:24 / 19:25 UTC)
