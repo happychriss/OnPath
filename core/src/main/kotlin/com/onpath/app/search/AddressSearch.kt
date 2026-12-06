@@ -307,7 +307,12 @@ class AddressIndex(val files: List<AddressFile>, val signature: String = "") : C
         /** Opens every address file; a broken one is skipped and logged. */
         fun open(dataDir: File, opener: (File) -> AddressDb): AddressIndex {
             val files = sources(dataDir).mapNotNull { f ->
-                try { AddressFile(opener(f), f.nameWithoutExtension) } catch (e: Exception) {
+                var db: AddressDb? = null
+                try { AddressFile(opener(f).also { db = it }, f.nameWithoutExtension) } catch (e: Exception) {
+                    // opened but unreadable (older schema, half-written): the handle must not leak (monkey 2026-12-05)
+                    try { db?.close() } catch (c: Exception) {
+                        Problems.warn("search", "Offline address file ${f.name} not closed after a failed read", c)
+                    }
                     Problems.warn("search", "Offline address file ${f.name} unreadable; skipped", e); null
                 }
             }
