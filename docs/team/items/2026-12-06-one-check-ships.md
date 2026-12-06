@@ -95,3 +95,10 @@ Rule stays: never loosen or skip a test to get green; a timing test gets a real 
   after the current release (the owner: this release is built the way it runs now). Not read yet.
 - **Package 2:** orders to the laptop after the release; the product question of „routing data fails“ (what does the
   user see, for how long) is the captain's to settle first.
+
+## Measured after the merge (2026-12-06 evening)
+- phonelink-smoke 11.3 → 5.8 min (`test/phonelink-notice-wait` 908339cc2): the four „routing data fails“ cases waited on
+  `#summary`/`#status`, the grey line of missing data is in `#infoline`; now each checks that line within 30 s.
+- E2E without map drawing (`test/e2e-without-map-drawing` 44f8d7861, not merged, kept as evidence): per shard 12.1 / 10.6 /
+  14.5 / 16.7 min against 13.1 / 11.1 / 13.9 / 14.3 drawn – noise; the E2E map package is tiny. The time is in the tests'
+  own waits: 139 fixed `pause(...)` ≈ 250 s plus 3 s after each map start → own item after the release (captain).
