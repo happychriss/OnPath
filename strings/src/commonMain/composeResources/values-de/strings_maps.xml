@@ -175,8 +175,6 @@
     <!-- Die Restzeit steht nur rechts am Ende des Balkens, nie in einem Satz (Chriss 2026-12-06, Fassung C): aufgerundet auf ganze Minuten, mindestens 1 -->
     <string name="wait_bar_min">%1$d Min.</string>
     <string name="wait_late">dauert etwas länger…</string>
-    <string name="wait_running_since">läuft seit %1$s</string>
-    <string name="wait_running_since_est">läuft seit %1$s · %2$s</string>
     <string name="wait_step_map_loaded">Karte geladen</string>
     <string name="maps_phase_done">fertig</string>
 

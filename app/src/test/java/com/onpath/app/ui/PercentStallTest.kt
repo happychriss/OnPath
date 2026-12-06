@@ -193,7 +193,8 @@ class PercentStallTest {
         assertMovesOn("route window", shown, maxS = 15)
         assertTrue("a leg that overruns borrows slowly from the rest: ${shown.last()}", shown.last() < 70)
         assertTrue("it says it takes longer (inside)", uis.last().late)
-        assertEquals("the window shows how long it runs, no number (owner 2026-11-27)", "running for 1:04", uis.last().window.line)
+        // captain 2026-12-06 (Fassung C everywhere): no running number in the line („running for 1:04“ before)
+        assertNull("no running number in the line", uis.last().window.line)
     }
 
     /** Every leg routed; the times, warnings and the reach search follow: „prüfen“ is its own step – no bar standing full. */

@@ -176,8 +176,6 @@
     <!-- The time left stands only at the right end of the bar, never in a sentence (Chriss 2026-12-06, version C): rounded up to whole minutes, at least 1 -->
     <string name="wait_bar_min">%1$d min</string>
     <string name="wait_late">taking a bit longer…</string>
-    <string name="wait_running_since">running for %1$s</string>
-    <string name="wait_running_since_est">running for %1$s · %2$s</string>
     <string name="wait_step_map_loaded">Map loaded</string>
     <string name="maps_phase_done">done</string>
 

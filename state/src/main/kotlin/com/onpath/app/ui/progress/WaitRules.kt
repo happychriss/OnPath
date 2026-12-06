@@ -34,15 +34,24 @@ data class RouteWaitUi(val percent: Int, val steps: List<WaitStep>, val secondsL
                        val pieceFill: Float = -1f) {
     val window: WaitWindowUi get() = WaitWindowUi(WaitSign.ROUTE, Txt.s(Res.string.wait_title_route), percent,
         if (afterMap) WaitSteps.shown(listOf(WaitStep(Txt.s(Res.string.wait_step_map_loaded), com.onpath.app.domain.WaitStepState.DONE, null)) + steps) else steps,
-        line, pieces = pieces.coerceAtLeast(1), piecesDone = piecesDone, pieceFill = pieceFill)
+        line, pieces = pieces.coerceAtLeast(1), piecesDone = piecesDone, pieceFill = pieceFill, barLabel = barLabel)
 
-    /** „läuft seit 0:42“, with an estimate „läuft seit 0:42 · etwa 1–2 min“. */
-    val line: String get() {
-        val since = "${elapsedS / 60}:${(elapsedS % 60).toString().padStart(2, '0')}"
-        val est = estimateS?.takeIf { it > com.onpath.app.routing.RouteCost.SHOW_IN_WAIT_ABOVE_S && !it.isInfinite() }
-        return if (est == null) Txt.s(Res.string.wait_running_since, since)
-            else Txt.s(Res.string.wait_running_since_est, since, com.onpath.app.routing.RouteCost.words(est, short = true))
-    }
+    /** The run's estimate when it is worth saying (above [com.onpath.app.routing.RouteCost.SHOW_IN_WAIT_ABOVE_S]). */
+    private val shownEstimateS: Double? get() =
+        estimateS?.takeIf { it > com.onpath.app.routing.RouteCost.SHOW_IN_WAIT_ABOVE_S && !it.isInfinite() && !it.isNaN() }
+
+    /**
+     * The time left at the bar's right end (captain 2026-12-06, the owner's Fassung C everywhere – it was „läuft seit 0:42
+     * · etwa 1–2 min“ in the sentence): the estimate's upper end ([com.onpath.app.routing.RouteCost.RANGE_HIGH], the „2“
+     * of „1–2 min“) less the time it runs; null without an estimate or once past it.
+     */
+    val barLeftS: Int? get() = shownEstimateS?.let { (it * com.onpath.app.routing.RouteCost.RANGE_HIGH).toInt() - elapsedS }?.takeIf { it > 0 }
+
+    /** „2 Min.“ ([barLeftS]). */
+    val barLabel: String? get() = barLeftS?.let(com.onpath.app.domain.TimeLeft::barLabel)
+
+    /** No running number (Fassung C): nothing while the estimate holds or none is known, „dauert etwas länger…“ past it. */
+    val line: String? get() = if (shownEstimateS != null && barLeftS == null) com.onpath.app.domain.TimeLeft.LATE else null
 }
 
 /**

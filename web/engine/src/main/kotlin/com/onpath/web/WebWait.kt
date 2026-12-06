@@ -250,13 +250,16 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             labels += (if (checking) Txt.s(Res.string.wait_step_checking) else Txt.s(Res.string.wait_step_check)) to null
         }
         val late = running && (bar.late || (inMap && countdown.expired))
+        // the route part as the app's RouteWaitUi: no running number in its line, the run estimate's time left at the bar
+        // (captain 2026-12-06, Fassung C everywhere – it was „läuft seit 0:42 · etwa 1–2 min“)
+        val routeUi = if (!inMap && startMs >= 0) com.onpath.app.ui.progress.RouteWaitUi(pct, emptyList(), null,
+            elapsedS = ((now - startMs) / 1000).toInt(), estimateS = estimateS) else null
         val line = when {
             t.paused -> Txt.s(Res.string.maps_offline_text)
             hold != null -> hold
-            // the route part: the app's RouteWaitUi line – how long it runs, with the run's estimate above 5 s („läuft seit
-            // 0:42 · etwa 1–2 min“, owner 2026-11-27); the planner's estimate comes from its run head ([estimate])
-            !inMap && startMs >= 0 -> com.onpath.app.ui.progress.RouteWaitUi(pct, emptyList(), null,
-                elapsedS = ((now - startMs) / 1000).toInt(), estimateS = estimateS).line
+            // the route part: the app's RouteWaitUi line – nothing, or „dauert etwas länger…“ past the run's estimate; the
+            // planner's estimate comes from its run head ([estimate])
+            routeUi != null -> routeUi.line
             late || overLeg -> TimeLeft.LATE
             else -> null
         }
@@ -270,9 +273,11 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         val buildEta = if (t.areas.filter { it.state == "requested" || it.state == "queued" || it.state == "building" }.all { it.etaS != null })
             inBuild.mapNotNull { it.etaS }.maxOrNull() else null
         // the time left at the bar's right end, the app's MapLoadUi.barSeconds: the map part's countdown, past it (or before
-        // it) while the server builds its own time; none while paused / held, in the route part (its legs are no measure)
+        // it) while the server builds its own time; none while paused / held; in the route part only the run's estimate
+        // (RouteWaitUi.barLeftS) – its legs are no measure
         val barLeftS = when {
-            !inMap || !running || t.paused || hold != null -> null
+            !running || t.paused || hold != null -> null
+            !inMap -> routeUi?.barLeftS
             !late && left != null -> left
             building -> buildEta?.takeIf { it > 0 }
             else -> null
