@@ -333,11 +333,12 @@ check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'vis
 }
 // Save keeps the plan (one tour, a plan) – the track goes with it in this browser only
 await page.click('#menuSavePlan');
-await page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 10_000 }).then(async () => { await page.click('dialog.savename #saveOk'); }).catch(() => {});
+const proposed = await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 }).then(async () => { await page.waitForTimeout(1500); const v = await page.inputValue('#saveTitle'); await page.click('dialog.savename #saveOk'); return v; }).catch(() => null);
+check(proposed === 'Meran 2000 & Ifinger Hütte', `Save proposes the file's name ("${proposed}")`);
 await page.waitForFunction((b) => window.__sync.list().then((l) => l.length > b), toursBefore, { timeout: 30_000 }).catch(() => {});
-const kinds = await page.evaluate(async (b) => (await window.__sync.list()).slice(0).map((p) => p.kind), toursBefore);
-const savedPlan = await page.evaluate(async () => (await window.__sync.list()).find((p) => p.title === 'Meran 2000 & Ifinger Hütte'));
-check(kinds.length === toursBefore + 1 && savedPlan?.kind === 'plan', `Save: one tour more, the plan (${savedPlan?.kind}), no track`);
+const tours = await page.evaluate(async () => (await window.__sync.list()).map((p) => [p.kind, p.title]));
+const savedPlan = tours.find(([, title]) => title === 'Meran 2000 & Ifinger Hütte');
+check(tours.length === toursBefore + 1 && savedPlan?.[0] === 'plan', `Save: one tour more, the plan, no track (${JSON.stringify(tours)})`);
 check(!!(await page.$('#trackUnder')), 'after Save the track still lies under the plan');
 // opened again from My routes: the track comes back grey under it
 await page.click('#newPlan');

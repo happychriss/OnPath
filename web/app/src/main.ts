@@ -3381,6 +3381,7 @@ const gpxImport = setupGpxImport({
   setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, true); },
   plan: async (points, title, names, pinned) => {
     state.title = title; forgetSaved();
+    linkTitle = { title, at: enc(points) }; // Save proposes the file's name while the points are unchanged
     nextTour = null; // a new route from a track: a normal plan until the days are set
     nextPlain = true;
     await commit(points, names ? points.map((_, i) => ({ pinned: !!pinned?.[i], name: names[i] ?? undefined })) : undefined);

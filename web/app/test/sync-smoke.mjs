@@ -512,7 +512,7 @@ await answerSave(A, null); // the file's name is proposed
 await sent(A);
 await phone.round();
 const fromGpx = (await phone.list()).filter((x) => x.title === 'Meran 2000 & Ifinger Hütte');
-check(fromGpx.length === 1 && fromGpx[0].kind !== 'track', `Save sent the plan made from the GPX, no track (${JSON.stringify(fromGpx.map((x) => x.kind))})`);
+check(fromGpx.length === 1 && fromGpx[0].kind !== 'track', `Save sent the plan made from the GPX under the file's name, no track (${JSON.stringify((await phone.list()).map((x) => [x.kind, x.title]))})`);
 await A.click('#closeTrack');
 // a track recorded on the phone (the app's syncSaveTrack): its row in the browser and ⋮ → Export GPX
 {
