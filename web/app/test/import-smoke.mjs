@@ -480,6 +480,19 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
   check(back && ms < 7000, `an edit during a long detour check: the new route in ${ms} ms (not after the check)`);
 }
 
+// Chriss 2026-12-06 20:22 (captain, 8c): a track shown, then another route opened – the track gives way as in the app (its
+// panel and line go; it stays in My tours), the opened route alone on the map
+{
+  await page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'yield.gpx', { type: 'application/gpx+xml' })); }, fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
+  await page.waitForSelector('#trackPanel', { timeout: 30_000 }).catch(() => {});
+  const shownBefore = await page.evaluate(() => !!window.__gpx.shown && !!document.getElementById('trackPanel'));
+  await page.evaluate((c) => { location.hash = 'p=' + c; }, CODE);
+  await page.waitForFunction(() => window.__state.points.length >= 2, null, { timeout: 60_000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  const after = await page.evaluate(() => ({ panel: !!document.getElementById('trackPanel'), shown: !!window.__gpx.shown, pts: window.__state.points.length }));
+  check(shownBefore && !after.panel && !after.shown && after.pts >= 2, `another route opened over a shown track: the track gives way, the route alone (${JSON.stringify({ shownBefore, ...after })})`);
+}
+
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE|ERROR) /.test(e));
 if (real.length) { console.log('errors:', real); fails.push('page errors'); }

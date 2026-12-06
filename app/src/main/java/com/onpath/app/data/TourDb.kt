@@ -144,6 +144,8 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
         anchors: Map<Int, Anchors> = emptyMap(),
         /** [Tour.trails] of a planned route; null = not known. */
         trails: Int? = null,
+        /** [Tour.draftOf] of an Entwurf; null = none. */
+        draftOf: Long? = null,
     ): Long {
         val db = writableDatabase
         db.beginTransaction()
@@ -161,6 +163,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
                 if (days != null) put("days", days.toJson())
                 AnchorsJson.writeRow(waypoints.map { GeoPoint(it.lat, it.lon) }, anchors, activity, sac)?.let { put("anchors", it) }
                 if (trails != null) put("trails", trails)
+                if (draftOf != null) put("draft_of", draftOf)
             })
             var seq = 0
             segments.forEachIndexed { segIdx, seg -> seg.forEach { insertPoint(db, id, seq++, segIdx, it) } }
@@ -514,6 +517,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
             anchors = opt(c, "anchors")?.let { i -> AnchorsJson.readRow(c.getString(i), jsonToWaypoints(s("waypoints")).map { GeoPoint(it.lat, it.lon) }, s("activity"), c.getInt(c.getColumnIndexOrThrow("sac"))) } ?: emptyMap(),
             planUuid = opt(c, "plan_uuid")?.let { c.getString(it) }, planDay = opt(c, "plan_day")?.let { c.getInt(it) },
             trails = com.onpath.app.routing.MarkedTrails.known(opt(c, "trails")?.let { c.getInt(it) }),
+            draftOf = opt(c, "draft_of")?.let { c.getLong(it) },
         )
     }
 

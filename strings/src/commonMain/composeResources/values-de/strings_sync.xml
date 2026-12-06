@@ -73,4 +73,9 @@
     <string name="sync_last_never">noch nie</string>
     <string name="sync_planner_label">Planer</string>
     <string name="sync_plans_coming">Geplante Touren werden geladen …</string>
+    <string name="sync_now">Jetzt abgleichen</string>
+    <plurals name="sync_unsent">
+        <item quantity="one">%1$d Änderung noch nicht im Browser</item>
+        <item quantity="other">%1$d Änderungen noch nicht im Browser</item>
+    </plurals>
 </resources>

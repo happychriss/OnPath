@@ -228,7 +228,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       ${hb('menuSaveAs', 'edit', t('web_save_as'), 'ponly', 'disabled')}
       ${hb('menuExportGpx', 'download', t('common_export_gpx'), 'ponly', 'disabled')}
       <span class="split">${hb('syncBadge', 'phone', t('web_to_phone'), 'phonebtn', 'aria-haspopup="dialog"').replace('<span class="lbl">' + escapeHtml(t('web_to_phone')) + '</span>',
-        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}${more('phoneMore', 'phoneMenu', t('web_phone_title'))}</span>
+        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}${more('phoneMore', 'phoneMenu', t('web_phone_title'))}<button id="syncNowMini" class="pb syncnow" type="button" hidden title="${escapeHtml(t('web_plans_sync_now'))}" aria-label="${escapeHtml(t('web_plans_sync_now'))}">${icon('sync', 18)}</button></span>
       ${hb('menuPhone', 'sync', t('web_phone_menu'), 'ponly')}
       <span class="sep ponly" aria-hidden="true"></span>
       ${hb('menuAboutP', 'help', t('web_nav_help'), 'ponly')}
@@ -620,6 +620,12 @@ const syncReady = ready.then(async (ok) => {
   sync.onFolder((_from, to) => { folderSwitch = openDraft(to).catch((e) => problem('sync', 'the open route did not follow the folder switch', e, 'error')); });
   saveEntry(saveState);
   $('syncBadge').dataset.ready = '1'; // the sync runs (tests wait for this)
+  $('syncNowMini').onclick = async () => {
+    const b = $<HTMLButtonElement>('syncNowMini');
+    if (b.classList.contains('turning')) return;
+    b.classList.add('turning');
+    try { await sync.syncNow(); } finally { b.classList.remove('turning'); }
+  };
   return true;
 });
 addEventListener('hashchange', () => openFromLink());
@@ -1761,6 +1767,8 @@ let linkTitle: { title: string; at: string } | null = null;
 /** Shows [shared] as the plan (from a link or from My plans). */
 async function loadShared(shared: SharedPlan) {
   engine.dropPlans(); // another plan replaces the shown one – a long plan still routing must not hold it
+  // a GPX track shown gives way, as in the app (Chriss 2026-12-06): it stays in My tours, the opened route is alone on the map
+  if (gpxImport.shown) gpxImport.close();
   state.title = shared.title;
   setActivity(shared.activity, shared.sac, false);
   planTrails(shared.trails, false); // before its route: the plan's own level, the same line on every device
@@ -3302,6 +3310,9 @@ function syncBadge() {
   mini.title = b.title; mini.setAttribute('aria-label', t('web_phone_title') + ' – ' + b.title);
   mini.querySelector<HTMLElement>('.syncdot')!.dataset.kind = pill.kind;
   $('phoneMore').hidden = s.paired; // paired the button itself opens the Phone window
+  // ⟳ beside it (Chriss 2026-12-06 19:08): the same round as the former „Jetzt abgleichen“ – it reads at once; the pill's
+  // state is the answer (no „alles ist auf dem neuesten Stand“: the browser cannot know what waits on the phone)
+  $('syncNowMini').hidden = !s.paired;
   $('menuPhone').hidden = s.paired;
 }
 window.setInterval(() => syncBadge(), 30_000);

@@ -373,5 +373,19 @@
     "priority": 1,
     "confidence": "sicher",
     "max": 26
+  },
+  "sync_now": {
+    "area": "My routes · browser row",
+    "context": "TalkBack label of the ⟳ button beside › in the browser row (Chriss 2026-12-06); same words as the planner's web_plans_sync_now",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 24
+  },
+  "sync_unsent": {
+    "area": "My routes · browser row",
+    "context": "Second line of the browser row while the phone has changes not sent yet (Chriss 2026-12-06). %1$d = count",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 40
   }
 }

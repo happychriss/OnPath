@@ -26,7 +26,10 @@ the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new 
 - A field bug in a core feature (`docs/core-features.md`) first gets a test that reproduces it, then the fix.
 - Every `catch` / `runCatching` that recovers reports to `debug/Problems` (`Problems.warn/error(area, message, e)`);
   an empty catch needs an `// expected:` reason.
-- Git: push straight to `main` (app and planner), no pull request, ignore the session's `claude/…` branch. A pull
+- Git: work on a branch, push it early and claim it in `docs/team/backlog.md`; it reaches `main` only after the captain's go,
+  through the merge thread, when CI on the head is green (owner 2026-12-05). The captain may push `docs/team/` straight to
+  `main`. Not: a release, a planner deploy, production – those need the owner's word. No pull request; ignore the
+  session's `claude/…` branch. A pull
   request only for `.github/workflows/`, signing / build config, keys, privacy / licence texts; the session merges it itself
   once all checks are green and a second model read it (owner 2026-11-24; not: secrets / signing keys, outside contributions,
   anything red or unclear – those ask him). Never commit map data,

@@ -88,6 +88,12 @@ data class Tour(
      */
     val trails: Int? = null,
     /**
+     * Planned, an Entwurf ([draft]): the saved route it was made from (a saved route changed and left the map, Chriss 2026-12-06 –
+     * „Los geht's“ on it then makes no second route); null = none (a plan never saved, every row before schema 14). Local only:
+     * never synced, never backed up.
+     */
+    val draftOf: Long? = null,
+    /**
      * Recorded: the multi-day route (its stable [uuid]) and day (1-based, [planDay]) this tour rode – set when the day was
      * loaded from the day sheet / "Tag n fahren" and then recorded (owner 2026-11-27). Read from the plan copy beside the
      * row ([TourPlan.day], `tour_plan.day`, schema 11); null = no day of a multi-day route (every tour before schema 11).
@@ -128,4 +134,12 @@ data class Tour(
      */
     val numbersUnknown: Boolean get() = kind == TourKind.PLANNED && (distanceM <= 0.0 ||
         days?.let { d -> d.routePending || d.overviewLine && d.facts.orEmpty().let { f -> f.isEmpty() || null in f } } == true)
+
+    /**
+     * Planned: its stored line is its points, not routed yet – a plan synced from the browser before the phone routed it
+     * (stored 0 m), a trip waiting to be routed ([MultiDay.routePending]); not a browser trip with the planner's overview line.
+     * Its preview line is drawn dotted, without numbers (owner 2026-12-06, route-not-ready rule 2; implies [numbersUnknown]).
+     */
+    val lineUnrouted: Boolean get() = kind == TourKind.PLANNED &&
+        (days?.routePending == true || days?.overviewLine != true && distanceM <= 0.0)
 }

@@ -8,6 +8,7 @@ import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.map.ThumbRules
 import com.onpath.app.plansync.SyncMark
 import com.onpath.app.plansync.SyncPassResult
 import com.onpath.app.plansync.SyncReport
@@ -982,5 +983,54 @@ class SyncedRoutingFlowTest {
         assertTrue("its corridor (${corridor.size} areas) is asked for after the sync, without opening it – asked: $asked",
             asked.isNotEmpty() && asked.containsAll(corridor))
         assertTrue("quietly: never as the own point", areas.requests.none { it.third })
+    }
+
+    // ---------------- the row picture of a plan from the browser that is not routed yet ----------------
+
+    /** The line key as `TourDb.lineKey` makes it from the stored points ("count:sumLat:sumLon"); null = no stored points. */
+    private fun lineKey(t: Tour): String? = db.loadSegments(t.id).flatten().takeIf { it.isNotEmpty() }?.let { p ->
+        "${p.size}:" + "%.3f".format(java.util.Locale.ROOT, p.sumOf { it.lat }) + ":" + "%.3f".format(java.util.Locale.ROOT, p.sumOf { it.lon })
+    }
+
+    /**
+     * Owner test 2026-12-06 (route-not-ready rule 2): a single-day plan from the browser comes with its points only; with no
+     * routing data on the phone it is stored with its points as its line and 0 m. The row picture of My routes was then made
+     * as a normal map picture of those straight legs – a route that is not one. Owner's decision (via the captain, 2026-12-06):
+     * while it is not routed on the phone its preview line is drawn dotted and without numbers ([ThumbRules.DOTTED] in the
+     * picture's key, [Tour.numbersUnknown]); a normal (solid) picture of straight points is never made.
+     */
+    @Test fun aSingleDayPlanWithoutRoutingDataGetsNoNormalPictureOfItsStraightPoints() {
+        val t = fromBrowser("Waalweg")
+        val app = rig { engine.fail = { "No detailed map here yet." } }
+        app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
+        val stored = db.getTour(t.id)!!
+        assertTrue("not routed yet: points as its line, numbers unknown", stored.numbersUnknown && db.loadSegments(t.id).single().size == 3)
+        val pass = ThumbRules.plan(listOf(stored), { null }, ::lineKey)
+        val made = pass.make.singleOrNull { it.first.id == t.id }
+        assertTrue("its picture is made (dotted), not left out", made != null)
+        assertTrue("no normal (solid) map picture of the straight points of a route that is not computed yet: ${made!!.second}",
+            made.second.contains(ThumbRules.DOTTED))
+    }
+
+    /** The same plan once its routing data arrived ([SyncedRoutingSlice.routeWaiting]): line and numbers stored, the picture made from the routed line. */
+    @Test fun whenTheRoutingDataArrivesThePlanIsRoutedAndItsPictureIsMadeFromTheRoutedLine() {
+        val t = fromBrowser("Waalweg")
+        val app = rig { engine.fail = { "No detailed map here yet." } }
+        app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
+        val before = db.getTour(t.id)!!
+        // what a pass would have keyed before (whether or not it drew a picture then)
+        val earlier = ThumbRules.key(before, lineKey(before))
+        app.engine.fail = { null }
+        app.slice.routeWaiting(); app.settle()
+        val after = db.getTour(t.id)!!
+        val line = db.loadSegments(t.id).flatten()
+        assertTrue("routed: a real line stored", line.size > 3)
+        assertTrue("routed: its distance is known", after.distanceM > 0.0 && !after.numbersUnknown)
+        assertTrue("the log says it", problems.traced("sync").any { it.contains("from the browser routed and stored (") && it.endsWith(" km)") })
+        val pass = ThumbRules.plan(listOf(after), { if (it == after.uuid) earlier else null }, ::lineKey)
+        val made = pass.make.singleOrNull { it.first.id == t.id }
+        assertTrue("the next pass makes the picture again", made != null)
+        assertEquals("from the routed line", lineKey(after), made!!.second.substringAfter('|'))
+        assertTrue("drawn solid now: no dotted mark", !made.second.contains(ThumbRules.DOTTED))
     }
 }

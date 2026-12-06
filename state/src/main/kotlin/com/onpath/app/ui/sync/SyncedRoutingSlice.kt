@@ -188,6 +188,7 @@ class SyncedRoutingSlice(
                             .also { if (it) { planRoute.plannedTimes.remove(id); planRoute.storePlanTimes(id, r, act) } }
                     } catch (e: Exception) { Problems.error("db", "A routed route from the browser could not be saved", e); false }
                 }
+                if (ok) Problems.trace("sync", "Route \"${t.name}\" from the browser routed and stored (${"%.1f".format(java.util.Locale.ROOT, r.distanceM / 1000)} km)")
                 if (ok) { gaveWayTimes.remove(id)?.let { Problems.info("sync", "Route \"${t.name}\" from the browser routed after giving way $it×") }; host.tourChanged(id); routed(id) }
             }
             host.refreshTours()

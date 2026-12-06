@@ -3,14 +3,14 @@
   "mirrors": [
     {
       "app": "app/src/main/java/com/onpath/app/ui/Screens.kt",
-      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-11-27 checked: the activity picker variant C moved to ActivityPicker.kt (own mirror → activity.ts, a883f5683) · 2026-11-27 c3fb65034: My routes „8 Tage“ badge + day sheet (load a day) – next planner task (backlog parity line, captain 4fe615177); ridden ✓ / „Tag 3 von …“ app only (owner: done tours only on the phone) · ce41e7ca1 checked: cleanup only (unused SacScale.line), nothing visible · cb4102b8f checked: cleanup only (SacChips + routes_sac_row gone, unused since variant C), nothing visible · 79723fce8 checked: the restore row „OnPath-Sicherung gefunden“ in the empty My routes – app only (phone backup) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: only a set filter is a chip, ☆ and the sliders sign (activity, sort) in the search box, the „Aktivität ▾“ chip and the sort row gone, the browser row first in Geplant (BrowserRow.kt) – app only for now: the planner keeps its chips, sort row and „Handy verbinden“ (captain 2026-11-30); F-PLAN-27 says „Planner: not yet“ – open, backlog parity line · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): pairing from Meine Touren lands there, the browser row stays when a filter hides every tour – app only (the planner keeps „Handy verbinden“) · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner · 2026-12-02 176477a06 checked: after pairing the wait turns in the browser row instead of the pull's ring (captain, variant A) – app only: the planner has no browser row · 2026-12-03 (feat/save-concept, Chriss assumption 6): Entwurf shows no saved route (LivePlanRows.of showSaved = false) – app only for now; the planner keeps showing a saved route there (WebState / recent.ts) until it follows (backlog)4 checked: „Kartenbilder © OpenStreetMap“ at the end of Meine Touren while a row shows a map picture (routes/mapPicturesCredit, Chriss „1“) – the planner the same (plans.ts li.mapcredit) · 2026-12-05 checked (feat/day-numbers-phone): a trip changed on the phone that waits to be routed (MultiDay.routePending) shows only „N Tage“ on its card, no km / ↑ / time (RouteRowActions.cardFacts) – app only: the planner works out its own trips and has no such state · 2026-12-06 checked (feat/browser-tours-load-their-maps, owner + captain, Fassung E): a tour row's maps as a corner sign on the tile (✓ / ⟳ / ⚠), the red „Karten fehlen“ line → box „Karten für „%1$s“ fehlen“ · „Karten laden“, „Neu“ / „Geändert“ moved from after the name to the end of the activity line with the laptop sign – app only: the planner keeps no maps on a device and keeps its tags after the name",
+      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-11-27 checked: the activity picker variant C moved to ActivityPicker.kt (own mirror → activity.ts, a883f5683) · 2026-11-27 c3fb65034: My routes „8 Tage“ badge + day sheet (load a day) – next planner task (backlog parity line, captain 4fe615177); ridden ✓ / „Tag 3 von …“ app only (owner: done tours only on the phone) · ce41e7ca1 checked: cleanup only (unused SacScale.line), nothing visible · cb4102b8f checked: cleanup only (SacChips + routes_sac_row gone, unused since variant C), nothing visible · 79723fce8 checked: the restore row „OnPath-Sicherung gefunden“ in the empty My routes – app only (phone backup) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: only a set filter is a chip, ☆ and the sliders sign (activity, sort) in the search box, the „Aktivität ▾“ chip and the sort row gone, the browser row first in Geplant (BrowserRow.kt) – app only for now: the planner keeps its chips, sort row and „Handy verbinden“ (captain 2026-11-30); F-PLAN-27 says „Planner: not yet“ – open, backlog parity line · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): pairing from Meine Touren lands there, the browser row stays when a filter hides every tour – app only (the planner keeps „Handy verbinden“) · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner · 2026-12-02 176477a06 checked: after pairing the wait turns in the browser row instead of the pull's ring (captain, variant A) – app only: the planner has no browser row · 2026-12-03 (feat/save-concept, Chriss assumption 6): Entwurf shows no saved route (LivePlanRows.of showSaved = false) – app only for now; the planner keeps showing a saved route there (WebState / recent.ts) until it follows (backlog)4 checked: „Kartenbilder © OpenStreetMap“ at the end of Meine Touren while a row shows a map picture (routes/mapPicturesCredit, Chriss „1“) – the planner the same (plans.ts li.mapcredit) · 2026-12-05 checked (feat/day-numbers-phone): a trip changed on the phone that waits to be routed (MultiDay.routePending) shows only „N Tage“ on its card, no km / ↑ / time (RouteRowActions.cardFacts) – app only: the planner works out its own trips and has no such state · 2026-12-06 checked (feat/browser-tours-load-their-maps, owner + captain, Fassung E): a tour row's maps as a corner sign on the tile (✓ / ⟳ / ⚠), the red „Karten fehlen“ line → box „Karten für „%1$s“ fehlen“ · „Karten laden“, „Neu“ / „Geändert“ moved from after the name to the end of the activity line with the laptop sign – app only: the planner keeps no maps on a device and keeps its tags after the name · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
       "web": [
         "web/app/src/activity.ts",
         "web/app/src/plans.ts",
         "web/app/src/routefilter.ts",
         "web/app/src/style.css"
       ],
-      "blob": "4aa907dbf792b9bbad70c1cd33b4aeeee9086bc6"
+      "blob": "fb0bb8a8560efc723c74216a3778c48122fad775"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
@@ -150,13 +150,13 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt",
-      "what": "Save's writes (C18): request / saveRoute / overwriteSaved (sync changed the stored route → a copy and a line; deleted meanwhile → a new route) / copyRoute / rename / setFavourite – plans.ts save, overwrite, copy (moved here from AppViewModel, rebuild phase 2 piece 3); the app-only parts (backup file, the tour start's save, Zuletzt) are not in the planner · 318272deb checked: MD-4 (a followed day whose start/goal moved saves as its own route) and „Zuletzt keeps the day“ – app only: the planner has no followed day, it edits the whole trip; MD-12 (another activity / T level makes the day its own tour, leavesTripNote) app only too · 5a0480417 checked (owner 2026-11-29 „die Meldung kann weg“): keepAsDraft asks nothing any more – the planner's „Deinen alten Plan wiederherstellen?“ went too (aed2bd4d2); both: an unchanged saved route stays, a changed or new plan goes under Zuletzt (one place, Drafts.MAX) · 2026-11-29 c7c5dac6c checked: Save stores the plan's marked-trails level (SavePorts.trails) – the planner: every code it writes carries it (WebDays/Engine.planCode trails, PlanCode tag 8, main.ts sharedPlan) · 2026-12-02 18b699590 checked: a rename of the open route is no save (relinking keeps the saved profile) – the planner's rename never marks a plan saved either · 2026-12-02 schema 13 checked: the stored line keeps its way attributes (TrackPoint.of) so the phone's day times are the planner's – nothing to mirror: the planner routes its line itself and stores only plan codes · 2026-12-03 b33574e7b checked (save concept, Chriss 22:30–22:37 option A): „Los geht's“ no longer overwrites a saved route (updateSavedAtStart gone) – app only: the planner has no tour start; its Save is unchanged · 2026-12-03 checked: Recent.keepReplaced has an empty body now (no caller in the app) – kept only for WebTrackToPlan's stub (backlog)4 6076cb58b checked (Chriss 2026-12-02 22:15): the marked-trails level belongs to the whole trip – the planner routes the whole trip again with another level, the days and nights stay, the trip is to save (multiday-smoke); a phone day with another level leaving the trip is app only · 2026-12-04 save-concept checked (Chriss 2026-12-03): Recent.keepReplaced gone – the planner's stub out (WebTrackToPlan); Entwurf never shows a saved route – WebState.row calls LivePlanRows.of(…, showSaved = false), recent.ts's fallback the same; „Los geht's“ / tour end rules app only (the planner starts no tour); 2026-12-04 another activity / (hiking) T level makes a saved plan unsaved, opening a saved route with the same points takes its own profile (main.ts savedPlanChanged / open, the app's PlanRouteSlice.profile; edit-smoke) · 2026-12-04 copyRoute keeps the days of a multi-day tour – the planner already does (plans.ts copyRoute saves p.plan with its tour) · 2026-12-05 checked (fix/save-while-calculating, flow 6 – captain): Save, Los geht's and a day's Save store a route only when it was worked out for exactly the plan's points (state ui/plan/RoutedFor over PlanRecalcState.routeOwner – the run's route or a saved route's stored line, with the points and profile it was worked out for; SavePorts/RoutesHost.routedFor = RoutedFor.of in the app's hosts); while a run goes the points are the line and the numbers unknown (Tour.numbersUnknown) – the planner already waits for the run before it encodes (main.ts settledForSave, edit-smoke.mjs __savedFrom): reason (3), nothing to do on the web · 2026-12-05 checked (diag/save-route-owner, captain: diagnosis only, no behaviour change): Save / Los geht's write to Problems why a route shown is not stored (RoutedFor.why: owner, route identity, profile, run, points) – app only: the planner's Save waits for its run (settledForSave) and has no route owner",
+      "what": "Save's writes (C18): request / saveRoute / overwriteSaved (sync changed the stored route → a copy and a line; deleted meanwhile → a new route) / copyRoute / rename / setFavourite – plans.ts save, overwrite, copy (moved here from AppViewModel, rebuild phase 2 piece 3); the app-only parts (backup file, the tour start's save, Zuletzt) are not in the planner · 318272deb checked: MD-4 (a followed day whose start/goal moved saves as its own route) and „Zuletzt keeps the day“ – app only: the planner has no followed day, it edits the whole trip; MD-12 (another activity / T level makes the day its own tour, leavesTripNote) app only too · 5a0480417 checked (owner 2026-11-29 „die Meldung kann weg“): keepAsDraft asks nothing any more – the planner's „Deinen alten Plan wiederherstellen?“ went too (aed2bd4d2); both: an unchanged saved route stays, a changed or new plan goes under Zuletzt (one place, Drafts.MAX) · 2026-11-29 c7c5dac6c checked: Save stores the plan's marked-trails level (SavePorts.trails) – the planner: every code it writes carries it (WebDays/Engine.planCode trails, PlanCode tag 8, main.ts sharedPlan) · 2026-12-02 18b699590 checked: a rename of the open route is no save (relinking keeps the saved profile) – the planner's rename never marks a plan saved either · 2026-12-02 schema 13 checked: the stored line keeps its way attributes (TrackPoint.of) so the phone's day times are the planner's – nothing to mirror: the planner routes its line itself and stores only plan codes · 2026-12-03 b33574e7b checked (save concept, Chriss 22:30–22:37 option A): „Los geht's“ no longer overwrites a saved route (updateSavedAtStart gone) – app only: the planner has no tour start; its Save is unchanged · 2026-12-03 checked: Recent.keepReplaced has an empty body now (no caller in the app) – kept only for WebTrackToPlan's stub (backlog)4 6076cb58b checked (Chriss 2026-12-02 22:15): the marked-trails level belongs to the whole trip – the planner routes the whole trip again with another level, the days and nights stay, the trip is to save (multiday-smoke); a phone day with another level leaving the trip is app only · 2026-12-04 save-concept checked (Chriss 2026-12-03): Recent.keepReplaced gone – the planner's stub out (WebTrackToPlan); Entwurf never shows a saved route – WebState.row calls LivePlanRows.of(…, showSaved = false), recent.ts's fallback the same; „Los geht's“ / tour end rules app only (the planner starts no tour); 2026-12-04 another activity / (hiking) T level makes a saved plan unsaved, opening a saved route with the same points takes its own profile (main.ts savedPlanChanged / open, the app's PlanRouteSlice.profile; edit-smoke) · 2026-12-04 copyRoute keeps the days of a multi-day tour – the planner already does (plans.ts copyRoute saves p.plan with its tour) · 2026-12-05 checked (fix/save-while-calculating, flow 6 – captain): Save, Los geht's and a day's Save store a route only when it was worked out for exactly the plan's points (state ui/plan/RoutedFor over PlanRecalcState.routeOwner – the run's route or a saved route's stored line, with the points and profile it was worked out for; SavePorts/RoutesHost.routedFor = RoutedFor.of in the app's hosts); while a run goes the points are the line and the numbers unknown (Tour.numbersUnknown) – the planner already waits for the run before it encodes (main.ts settledForSave, edit-smoke.mjs __savedFrom): reason (3), nothing to do on the web · 2026-12-05 checked (diag/save-route-owner, captain: diagnosis only, no behaviour change): Save / Los geht's write to Problems why a route shown is not stored (RoutedFor.why: owner, route identity, profile, run, points) – app only: the planner's Save waits for its run (settledForSave) and has no route owner · 2026-12-06 checked (fix/draft-of-saved-route-no-second-tour, schema 14 tours.draft_of): an Entwurf made from a saved route remembers it, „Los geht's“ on it saves nothing (PlanAutoSave draftOfSaved) – app only: the planner starts no tour and keeps no Entwurf of a saved route",
       "web": [
         "web/app/src/plans.ts",
         "web/app/src/main.ts",
         "web/app/src/recent.ts"
       ],
-      "blob": "9b4cc7e03d067e17c558f86cb8f2755b3937ea6f"
+      "blob": "6b6686a6a7114508596b8b74024da99861c91ade"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ImportExport.kt",
@@ -169,7 +169,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/AppViewModel.kt",
-      "what": "recalc's long-route ask moved to PlanRecalcSlice (rebuild phase 2 piece 9b); answerLongRoute stays here; the done tours' Ø speed is not in the planner (no recorded tours) – pinnedPoiKinds / refreshPinnedKinds, placeMenu and keepPlaces / placesChanged moved to PlaceMenusSlice / KeptPlacesSlice (rebuild phase 2 piece 12) · 2026-11-27 checked: the long-leg question weighs the legs as routed (support points) – the planner does so since cdf78f4a0 (run head) · 2026-11-27 c3fb65034: loading one day of a multi-day route as the plan – with the planner's My routes day sheet (next task) · 318272deb/2c5c034fe checked: wiring of the phone's one-day multi-day flow (openDays → day sheet, leavesTrip) – app only (owner 2026-11-28: exactly one day on the phone; the planner plans the whole trip) · 2026-11-28 a7b1688e6 a plan link with days lands as the whole tour in Meine Touren (MD-2) – app only: the planner opens such a link as the plan with its tour (it plans the whole trip, owner 2026-11-27); MD-12 followedDay / leave reasons app only · 79723fce8 checked: a synced plan loads its routing data on the phone (SyncedPlanData) and the restore row – app only; the grey line for other routing is gone on both sides (owner 2026-11-29, planner ce227eebd) · 2026-11-29 5d1c87321 checked: another route stops the trip days' background map loading – app only · 2026-11-30 c20103e60 / 982f25977 checked: first map card (firstMapJob), the check before going (mapsMissing, loadTrackMaps) – app only: the planner starts no tour and keeps no maps on a device · 2026-11-29 c7c5dac6c checked: a plan keeps its marked-trails level through draft / open / save; fingerprint per level – the planner: main.ts planTrails on open, the engine's level = the open plan's (fingerprint with it) · 2026-11-30 checked fa40fd26f: routingComing = the plan notice's „when online“ while the app's own routing download waits – app only: the planner always passes loading = false and shows it after a failed fetch · 2026-11-30 41abc705f / 66190f3bc / 8de210a80 checked: the loading window's Abbrechen hides it and the maps load on (no MapLoadCancel), the open box asks again for what is missing, never two pills (the overview pill goes while that map is waited for), PlanTop – the planner's Cancel already lets map areas load on quietly (loadoverlay.ts cancel, areas.ts); box asks again, overview pill and PlanTop app only (the planner has no offline maps and no overview pill) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: pairing without the ☰ entry and its hint (PairingFlow without prefs, openPairCamera without fromSettings) – app only: the planner's „Handy verbinden“ stays · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): a pairing link received while pairing from Meine Touren stays there – app only; first start without the welcome page – app only (the planner has no setup) · 2026-12-02 18b699590 checked: the plan document's profile (activity, T level, marked-trails level) – a saved plan with another one is unsaved (Chriss 2026-12-02 21:55); the planner: savedPlanChanged counts the level (0b3087e7e); activity / T level and the trip day are HP's backlog line „Parity: another level is a new route“ · 2026-12-03 b33574e7b checked: the tour's end clears the plan without an Entwurf when the tour holds it (TourEndHost.clearPlan(keepDraft)) – app only: the planner records no tours · 2026-12-05 checked (fix/router-user-first, rule 1): routing data arrived → the open plan's recalc first, then the browser routes that waited (routeWaiting) – app only: the planner routes no synced trips in the background · 2026-12-05 checked (feat/day-numbers-phone): syncedRouting internal (AppMultiDayHost.routeWhole routes a trip changed on the phone in the background) – app only, nothing for the planner · 2026-12-05 checked (fix/phone-not-routed-retry, rule 2): planRecalc readable for the plan sheet's retryAsk / retryAsked – the same NotRoutedRetry the planner holds (WebApi notRoutedRetry, main.ts #planRetry / planRetryAsked): reason (3), shared code compiled as is · 2026-12-05 (fix/not-calculated-one-message, owner 2026-12-05 09:36): one message for legs not worked out – the shared strings plan_leg_not_routed = „Route von Punkt %1$d bis Punkt %2$d konnte nicht berechnet werden.“ (Planner.legError gives it as the whole line, several legs „(+N weitere)“ via PlanGaps.withMore), new plan_route_again „Route erneut berechnen“, days_gap_notrouted / days_gap_failed = the same sentence; the phone: the silent try (AGAIN) is only „calculating“ on the sheet (PlanRecalcSlice.retrying, MapScreen hides the red line), at ASK the line + a filled button (PlanPanel) – the planner side (main.ts #notice / #planRetry, multiday.ts day hint: no text during „again“, plan_route_again as a filled button) follows on the same branch by HP: reason (2), open on the web until then · 2026-12-05 checked (fix/day-open-numbers): planResult readable for AppMultiDayHost.routedFor (a changed trip day's own numbers only from a route of exactly its points) – app only: the planner saves no single day of a trip: reason (3), shared code compiled as is · 2026-12-05 checked (fix/goal-wifi-position, owner 2026-12-04 „mit WLAN-Position planen“): „Als Ziel“ from my position decides by FromMe.start (the tracker's dot fix, else its plan-only Wi-Fi fix ≤ ±300 m, ≤ 120 s old – LocationTracker.planApprox / fromMeStart), the menus via MapGestures.fromMeBlockedAt and the place card via PlaceAddHost.fromMeStart alike – app only: the planner's browser position has no provider and no age limit, WebApi.fromMeBlocked hands it as a GPS fix (the result as before); the indoor cases (Wi-Fi between two scans, Wi-Fi after GPS at the door) are no bug there · 2026-12-05 checked (fix/save-while-calculating, flow 6 – captain): Save, Los geht's and a day's Save store a route only when it was worked out for exactly the plan's points (state ui/plan/RoutedFor over PlanRecalcState.routeOwner – the run's route or a saved route's stored line, with the points and profile it was worked out for; SavePorts/RoutesHost.routedFor = RoutedFor.of in the app's hosts); while a run goes the points are the line and the numbers unknown (Tour.numbersUnknown) – the planner already waits for the run before it encodes (main.ts settledForSave, edit-smoke.mjs __savedFrom): reason (3), nothing to do on the web · 2026-12-05 checked (fix/tour-start-old-route, flow 6 – captain, class 1): „Los geht's“ goes only by a route of exactly the plan's points (TourSessionHost.routedFor, TourSession.startRoute / startReady → PlanUi.routeFits) – while a run goes it waits as WAIT_FOR_ROUTE and checks no maps along the route from before the edit: app only, the planner starts no tour · 2026-12-05 checked (diag/save-route-owner, captain: diagnosis only, no behaviour change): Save / Los geht's write to Problems why a route shown is not stored (RoutedFor.why: owner, route identity, profile, run, points) – app only: the planner's Save waits for its run (settledForSave) and has no route owner · 2026-12-05 checked (fix/save-while-refreshing, donald's device diagnosis): RoutedFor decides by points and profile (activity, T level, marked trails) of RouteOwner, set by PlanRecalcState only together with the route (show) – no object identity, no „run going“ condition; the watch line stays – app only (the planner encodes after its run) · 2026-12-05 checked (fix/tour-plan-copy-route, random recording days seed 22/93): the tour's plan copy takes the route only for exactly the plan's points (TourFollowHost.routedFor = RoutedFor.of) – app only: the planner records no tours · 2026-12-06 checked (feat/browser-tours-load-their-maps): browser tours' background map queue wired (ToursMapCount: Wi-Fi setting, free storage, day count; rechecks after a routed synced plan and a new map generation), toursMaps / loadTourMaps for My routes – app only: the planner keeps no maps on a device",
+      "what": "recalc's long-route ask moved to PlanRecalcSlice (rebuild phase 2 piece 9b); answerLongRoute stays here; the done tours' Ø speed is not in the planner (no recorded tours) – pinnedPoiKinds / refreshPinnedKinds, placeMenu and keepPlaces / placesChanged moved to PlaceMenusSlice / KeptPlacesSlice (rebuild phase 2 piece 12) · 2026-11-27 checked: the long-leg question weighs the legs as routed (support points) – the planner does so since cdf78f4a0 (run head) · 2026-11-27 c3fb65034: loading one day of a multi-day route as the plan – with the planner's My routes day sheet (next task) · 318272deb/2c5c034fe checked: wiring of the phone's one-day multi-day flow (openDays → day sheet, leavesTrip) – app only (owner 2026-11-28: exactly one day on the phone; the planner plans the whole trip) · 2026-11-28 a7b1688e6 a plan link with days lands as the whole tour in Meine Touren (MD-2) – app only: the planner opens such a link as the plan with its tour (it plans the whole trip, owner 2026-11-27); MD-12 followedDay / leave reasons app only · 79723fce8 checked: a synced plan loads its routing data on the phone (SyncedPlanData) and the restore row – app only; the grey line for other routing is gone on both sides (owner 2026-11-29, planner ce227eebd) · 2026-11-29 5d1c87321 checked: another route stops the trip days' background map loading – app only · 2026-11-30 c20103e60 / 982f25977 checked: first map card (firstMapJob), the check before going (mapsMissing, loadTrackMaps) – app only: the planner starts no tour and keeps no maps on a device · 2026-11-29 c7c5dac6c checked: a plan keeps its marked-trails level through draft / open / save; fingerprint per level – the planner: main.ts planTrails on open, the engine's level = the open plan's (fingerprint with it) · 2026-11-30 checked fa40fd26f: routingComing = the plan notice's „when online“ while the app's own routing download waits – app only: the planner always passes loading = false and shows it after a failed fetch · 2026-11-30 41abc705f / 66190f3bc / 8de210a80 checked: the loading window's Abbrechen hides it and the maps load on (no MapLoadCancel), the open box asks again for what is missing, never two pills (the overview pill goes while that map is waited for), PlanTop – the planner's Cancel already lets map areas load on quietly (loadoverlay.ts cancel, areas.ts); box asks again, overview pill and PlanTop app only (the planner has no offline maps and no overview pill) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: pairing without the ☰ entry and its hint (PairingFlow without prefs, openPairCamera without fromSettings) – app only: the planner's „Handy verbinden“ stays · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): a pairing link received while pairing from Meine Touren stays there – app only; first start without the welcome page – app only (the planner has no setup) · 2026-12-02 18b699590 checked: the plan document's profile (activity, T level, marked-trails level) – a saved plan with another one is unsaved (Chriss 2026-12-02 21:55); the planner: savedPlanChanged counts the level (0b3087e7e); activity / T level and the trip day are HP's backlog line „Parity: another level is a new route“ · 2026-12-03 b33574e7b checked: the tour's end clears the plan without an Entwurf when the tour holds it (TourEndHost.clearPlan(keepDraft)) – app only: the planner records no tours · 2026-12-05 checked (fix/router-user-first, rule 1): routing data arrived → the open plan's recalc first, then the browser routes that waited (routeWaiting) – app only: the planner routes no synced trips in the background · 2026-12-05 checked (feat/day-numbers-phone): syncedRouting internal (AppMultiDayHost.routeWhole routes a trip changed on the phone in the background) – app only, nothing for the planner · 2026-12-05 checked (fix/phone-not-routed-retry, rule 2): planRecalc readable for the plan sheet's retryAsk / retryAsked – the same NotRoutedRetry the planner holds (WebApi notRoutedRetry, main.ts #planRetry / planRetryAsked): reason (3), shared code compiled as is · 2026-12-05 (fix/not-calculated-one-message, owner 2026-12-05 09:36): one message for legs not worked out – the shared strings plan_leg_not_routed = „Route von Punkt %1$d bis Punkt %2$d konnte nicht berechnet werden.“ (Planner.legError gives it as the whole line, several legs „(+N weitere)“ via PlanGaps.withMore), new plan_route_again „Route erneut berechnen“, days_gap_notrouted / days_gap_failed = the same sentence; the phone: the silent try (AGAIN) is only „calculating“ on the sheet (PlanRecalcSlice.retrying, MapScreen hides the red line), at ASK the line + a filled button (PlanPanel) – the planner side (main.ts #notice / #planRetry, multiday.ts day hint: no text during „again“, plan_route_again as a filled button) follows on the same branch by HP: reason (2), open on the web until then · 2026-12-05 checked (fix/day-open-numbers): planResult readable for AppMultiDayHost.routedFor (a changed trip day's own numbers only from a route of exactly its points) – app only: the planner saves no single day of a trip: reason (3), shared code compiled as is · 2026-12-05 checked (fix/goal-wifi-position, owner 2026-12-04 „mit WLAN-Position planen“): „Als Ziel“ from my position decides by FromMe.start (the tracker's dot fix, else its plan-only Wi-Fi fix ≤ ±300 m, ≤ 120 s old – LocationTracker.planApprox / fromMeStart), the menus via MapGestures.fromMeBlockedAt and the place card via PlaceAddHost.fromMeStart alike – app only: the planner's browser position has no provider and no age limit, WebApi.fromMeBlocked hands it as a GPS fix (the result as before); the indoor cases (Wi-Fi between two scans, Wi-Fi after GPS at the door) are no bug there · 2026-12-05 checked (fix/save-while-calculating, flow 6 – captain): Save, Los geht's and a day's Save store a route only when it was worked out for exactly the plan's points (state ui/plan/RoutedFor over PlanRecalcState.routeOwner – the run's route or a saved route's stored line, with the points and profile it was worked out for; SavePorts/RoutesHost.routedFor = RoutedFor.of in the app's hosts); while a run goes the points are the line and the numbers unknown (Tour.numbersUnknown) – the planner already waits for the run before it encodes (main.ts settledForSave, edit-smoke.mjs __savedFrom): reason (3), nothing to do on the web · 2026-12-05 checked (fix/tour-start-old-route, flow 6 – captain, class 1): „Los geht's“ goes only by a route of exactly the plan's points (TourSessionHost.routedFor, TourSession.startRoute / startReady → PlanUi.routeFits) – while a run goes it waits as WAIT_FOR_ROUTE and checks no maps along the route from before the edit: app only, the planner starts no tour · 2026-12-05 checked (diag/save-route-owner, captain: diagnosis only, no behaviour change): Save / Los geht's write to Problems why a route shown is not stored (RoutedFor.why: owner, route identity, profile, run, points) – app only: the planner's Save waits for its run (settledForSave) and has no route owner · 2026-12-05 checked (fix/save-while-refreshing, donald's device diagnosis): RoutedFor decides by points and profile (activity, T level, marked trails) of RouteOwner, set by PlanRecalcState only together with the route (show) – no object identity, no „run going“ condition; the watch line stays – app only (the planner encodes after its run) · 2026-12-05 checked (fix/tour-plan-copy-route, random recording days seed 22/93): the tour's plan copy takes the route only for exactly the plan's points (TourFollowHost.routedFor = RoutedFor.of) – app only: the planner records no tours · 2026-12-06 checked (feat/browser-tours-load-their-maps): browser tours' background map queue wired (ToursMapCount: Wi-Fi setting, free storage, day count; rechecks after a routed synced plan and a new map generation), toursMaps / loadTourMaps for My routes – app only: the planner keeps no maps on a devic · 2026-12-06 checked (fix/draft-of-saved-route-no-second-tour, schema 14 tours.draft_of): an Entwurf made from a saved route remembers it, „Los geht's“ on it saves nothing (PlanAutoSave draftOfSaved) – app only: the planner starts no tour and keeps no Entwurf of a saved route",
       "web": [
         "web/app/src/main.ts",
         "web/app/src/longroute.ts",
@@ -178,7 +178,7 @@
         "web/engine/src/main/kotlin/com/onpath/web/WebApi.kt",
         "web/app/src/plans.ts"
       ],
-      "blob": "97cb1a583273fd64a90196ccda221bafc52a5777"
+      "blob": "73b9db94c95d47edc46b557350e2e062f1600149"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/Panels.kt",
@@ -301,27 +301,27 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/RouteSnapshot.kt",
-      "what": "withoutNetworks (every routes-* layer and the routes data) and withLine (casing / line width × LINE_SCALE) for the map pictures",
+      "what": "withoutNetworks (every routes-* layer and the routes data) and withLine (casing / line width × LINE_SCALE) for the map pictures · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "00e202992efdf084baf32331be339364ada8b4de"
+      "blob": "f097124d46d5cca8c016697ba54412effedc69e4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/ThumbMaker.kt",
-      "what": "one picture at a time with a pause, QUALITY 82 WebP, start (line colour) + goal (red) dots in a white ring, a failure keeps the drawn line and is not tried again this run",
+      "what": "one picture at a time with a pause, QUALITY 82 WebP, start (line colour) + goal (red) dots in a white ring, a failure keeps the drawn line and is not tried again this run · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "44766be7b612a02c97418ebe75061e68209c3f75"
+      "blob": "d09e1192855e551e2b3e2fc42950e1570d9e2054"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/map/ThumbRules.kt",
-      "what": "ThumbRules: VERSION, TILE_DP 84, MARGIN, marker sizes, LINE_SCALE, region (square in Web Mercator) / project – the web keys pictures by line, not by sig / lineKey – shared code since 2026-11-20 ([umbau]) – stays a mirror (laptop 2026-11-21): the sizes are CSS / MapLibre numbers on the page, used at once",
+      "what": "ThumbRules: VERSION, TILE_DP 84, MARGIN, marker sizes, LINE_SCALE, region (square in Web Mercator) / project – the web keys pictures by line, not by sig / lineKey – shared code since 2026-11-20 ([umbau]) – stays a mirror (laptop 2026-11-21): the sizes are CSS / MapLibre numbers on the page, used at once · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "1aa06a9dcce8d93ee160c8eaf0f6e54234518be1"
+      "blob": "9025bbfb7948da54840775765d94aa0c2d69c725"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/ActivityFilter.kt",
@@ -392,32 +392,32 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt",
-      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-11-27: MapLoadUi.note / BUILD_TEXT → WebWait Ui.note (building areas in the prepare step) · 318272deb checked: MULTIDAY_TEXT „Es werden alle Karten der Mehrtagestour geladen …“ (MD-11) – app only: the phone loads all days' maps for offline; the planner loads map areas only for what it shows · 2026-11-29 8a39c690d / 8c264aaee / 22f1639cc / 811427435 checked: count line, route title, failed hint, mobile line, MULTIDAY_TEXT – compiled as is (WebWait uses BUILD_TEXT only); the count line with the three-ways-of-waiting task, the rest app only · 2026-11-30 three faces of waiting (Chriss 2026-11-29, F-PLAN-32; laptop/wait-forms on donald's feat/wait-forms c87cfe685): same – app and planner serve the same situation – MapLoadUi.why (wait_why_map_route / _long, a route's maps along it, regions > 1): app only – the planner never waits for maps along a route (they load quietly, no sign); compiled as is, unused by WebWait · 2026-11-30 41abc705f checked: MapLoadCancel gone, Cancel hides the window and the loading goes on (Chriss 2026-11-29) – the planner did so already (loadoverlay.ts cancel: a route stops, map areas load on quietly); WebWait never used MapLoadCancel · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): MapLoadUi.asked / opensBox – the planner the same (loadoverlay.ts mapAsked, WebWaitFaces.form map, WebWaitTest); MapBackground (the sign top right and its OK window) app only · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner · 2026-12-04 build notice from the first picture (Chriss, wording B; captain): reason (4) – the planner changed in this branch: WebWait says MapLoadUi.buildNoteOf (several areas: „Für N von M Kartenbereichen …“, the minutes only with the server's time for each area in build) whatever map step runs, WebWaitTest; the app's time with the build (told in DOWNLOAD / JOIN) is app only – the planner's line keeps its own countdown · 2026-12-05 feat/wait-one-box (owner's variant A 2026-12-04, item route-not-ready rule 3): MapLoadUi.steps ticks every row before the running one (never ○ before ●) – reason (3) shared code: WebWait compiles MapLoadUi as is and gets the same rows · 2026-12-05 checked (feat/build-wait-text, Chriss nachher2 + title 13:07): while the server builds an area the window has its own title „Karten für eine neue Gegend“ and one text with the running estimate (MapLoadUi.newBuild / buildText / buildTextOf), no step rows, no second number, no count – the planner the same (WebWait uses MapLoadUi.BUILD_TITLE / buildTextOf; .wwsteps:empty hidden); the day flow keeps „Tag N wird vorbereitet“ (app; the planner has no day flow) · 2026-12-05 fix/doorman-says-why-it-waits (captain, stage 1): the doorman's reason a queued area waits (wait hour / day / off + retry_at, map-hosting.md §7f) – the planner the same: areas.ts reads it, loadoverlay.ts sends it as the line's 5th/6th field, WebWait.Area → Ui.serverWait / retryAtMs by MapLoadUi.serverWaitOf (shared), WebWaitTest; passed on only, nothing shown in either · 2026-12-05 feat/day-window-build-text (Chriss 16:51): a day while the server builds shows the same build window too (OneWait: BUILD_TITLE, buildText, no rows, no line, no count; „Tag N wird vorbereitet“ again once nothing is built) – the app now as the planner, whose build window is the only one (a day there is a stretch of the whole route, no own wait); buildNote stays only as newBuild's test · 2026-12-05 feat/server-wait-in-the-window (Chriss 17:27–17:32): the window shows the doorman's reason – \"hour\" the build window with the server's time (no new text), \"day\" / \"off\" the paused window (grey bar, the bar stands, the map's sign) with his words maps_server_day_limit („… weiter ab 9:14 Uhr …“, retry_at's local clock time) / maps_server_builds_off – one rule MapLoadUi.serverHold / serverHoldOf / holds (shared); the planner the same: loadoverlay.ts sends the browser's UTC offset as the line's 7th field, WebWait pauses with MapLoadUi.serverHoldOf (Ui.serverHold, JSON \"serverHold\" keeps the map sign), WebWaitTest + areas-smoke B3; PrepareProgress holds a held area's prepare fraction (both) · 2026-12-06: the build window title changed in both (DE „Detailkarten für diese Gegend“, EN „Detailed maps for this area“), same shared key maps_build_new_title (owner)",
+      "what": "(moved from ui/MapLoad.kt, web-ready) MapLoadUi's steps and words, MapLoadWait.waits, MapLoadCancel, MapLoads sizes – WebWait.kt (map part), loadoverlay.ts, areas.ts · 2026-11-27: MapLoadUi.note / BUILD_TEXT → WebWait Ui.note (building areas in the prepare step) · 318272deb checked: MULTIDAY_TEXT „Es werden alle Karten der Mehrtagestour geladen …“ (MD-11) – app only: the phone loads all days' maps for offline; the planner loads map areas only for what it shows · 2026-11-29 8a39c690d / 8c264aaee / 22f1639cc / 811427435 checked: count line, route title, failed hint, mobile line, MULTIDAY_TEXT – compiled as is (WebWait uses BUILD_TEXT only); the count line with the three-ways-of-waiting task, the rest app only · 2026-11-30 three faces of waiting (Chriss 2026-11-29, F-PLAN-32; laptop/wait-forms on donald's feat/wait-forms c87cfe685): same – app and planner serve the same situation – MapLoadUi.why (wait_why_map_route / _long, a route's maps along it, regions > 1): app only – the planner never waits for maps along a route (they load quietly, no sign); compiled as is, unused by WebWait · 2026-11-30 41abc705f checked: MapLoadCancel gone, Cancel hides the window and the loading goes on (Chriss 2026-11-29) – the planner did so already (loadoverlay.ts cancel: a route stops, map areas load on quietly); WebWait never used MapLoadCancel · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): MapLoadUi.asked / opensBox – the planner the same (loadoverlay.ts mapAsked, WebWaitFaces.form map, WebWaitTest); MapBackground (the sign top right and its OK window) app only · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner · 2026-12-04 build notice from the first picture (Chriss, wording B; captain): reason (4) – the planner changed in this branch: WebWait says MapLoadUi.buildNoteOf (several areas: „Für N von M Kartenbereichen …“, the minutes only with the server's time for each area in build) whatever map step runs, WebWaitTest; the app's time with the build (told in DOWNLOAD / JOIN) is app only – the planner's line keeps its own countdown · 2026-12-05 feat/wait-one-box (owner's variant A 2026-12-04, item route-not-ready rule 3): MapLoadUi.steps ticks every row before the running one (never ○ before ●) – reason (3) shared code: WebWait compiles MapLoadUi as is and gets the same rows · 2026-12-05 checked (feat/build-wait-text, Chriss nachher2 + title 13:07): while the server builds an area the window has its own title „Karten für eine neue Gegend“ and one text with the running estimate (MapLoadUi.newBuild / buildText / buildTextOf), no step rows, no second number, no count – the planner the same (WebWait uses MapLoadUi.BUILD_TITLE / buildTextOf; .wwsteps:empty hidden); the day flow keeps „Tag N wird vorbereitet“ (app; the planner has no day flow) · 2026-12-05 fix/doorman-says-why-it-waits (captain, stage 1): the doorman's reason a queued area waits (wait hour / day / off + retry_at, map-hosting.md §7f) – the planner the same: areas.ts reads it, loadoverlay.ts sends it as the line's 5th/6th field, WebWait.Area → Ui.serverWait / retryAtMs by MapLoadUi.serverWaitOf (shared), WebWaitTest; passed on only, nothing shown in either · 2026-12-05 feat/day-window-build-text (Chriss 16:51): a day while the server builds shows the same build window too (OneWait: BUILD_TITLE, buildText, no rows, no line, no count; „Tag N wird vorbereitet“ again once nothing is built) – the app now as the planner, whose build window is the only one (a day there is a stretch of the whole route, no own wait); buildNote stays only as newBuild's test · 2026-12-05 feat/server-wait-in-the-window (Chriss 17:27–17:32): the window shows the doorman's reason – \"hour\" the build window with the server's time (no new text), \"day\" / \"off\" the paused window (grey bar, the bar stands, the map's sign) with his words maps_server_day_limit („… weiter ab 9:14 Uhr …“, retry_at's local clock time) / maps_server_builds_off – one rule MapLoadUi.serverHold / serverHoldOf / holds (shared); the planner the same: loadoverlay.ts sends the browser's UTC offset as the line's 7th field, WebWait pauses with MapLoadUi.serverHoldOf (Ui.serverHold, JSON \"serverHold\" keeps the map sign), WebWaitTest + areas-smoke B3; PrepareProgress holds a held area's prepare fraction (both) · 2026-12-06: the build window title changed in both (DE „Detailkarten für diese Gegend“, EN „Detailed maps for this area“), same shared key maps_build_new_title (owner) · 2026-12-06 feat/wait-time-at-the-bar (Chriss 17:38, Fassung C – every wait window): the time left stands ONLY at the right end of the bar („7 Min.“ / \"7 min\", new shared string wait_bar_min, TimeLeft.barLabel: whole minutes rounded up, at least 1), no sentence carries a running number – MapLoadUi.line no longer has the time (only reasons / „dauert etwas länger…“), new MapLoadUi.barSeconds / barLabel (the countdown, else the server's build time while it builds), buildText = MapLoadUi.BUILD_NEW_TEXT always (maps_build_new_few; buildTextOf and the plurals maps_build_new_eta / maps_build_areas_eta gone), buildNoteOf without the time; the engine done in this branch: WebWait Ui.barLabel / barLeftS (JSON \"barLabel\", \"barLeftS\"), its line and note without a number (WebWaitTest) – OPEN for HP in loadoverlay.ts: draw u.barLabel at the right end of .wwbar (one row: bar flex 1, label after it, muted, no wrap; hidden when null), the .wwline keeps only u.line",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/areas.ts"
       ],
-      "blob": "f805b95a34c25e431e157d672c229f88d24f840f"
+      "blob": "ce9547281e7385d3db725d87a0f7ee72abd3d39b"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/WaitWindow.kt",
-      "what": "form A's look: sign + title, the ONE bar with its number beside it, at most 3 step rows (✓ done, ● now, ○ later), the time left / why it waits, Cancel; paused = grey bar – loadoverlay.ts draw(), style.css .waitwin · 2026-11-27: the note under the title → loadoverlay .wwnote; the app's step bar without percent is the next planner task (VISION 2026-11-27 honest waiting) · 2026-11-27 a68b24f24 / db73fbd64 / 9b0a247ce: the step bar (pieces per leg, no number, calm indeterminate piece) – the planner's wait window still shows a percent: NEXT planner task „wait window without percent, step bar like the app“ (VISION 2026-11-27 honest waiting) · 2026-11-29 8a39c690d / 811427435 checked: count, hint, mobile line with „Einstellung ändern“ – with the three-ways-of-waiting task; the mobile line app only · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): the button „Im Hintergrund laden“ (maps_to_background) – the planner the same while only maps load; „Abbrechen“ stays while a route runs (it stops it, captain 2026-12-01) – loadoverlay.ts",
+      "what": "form A's look: sign + title, the ONE bar with its number beside it, at most 3 step rows (✓ done, ● now, ○ later), the time left / why it waits, Cancel; paused = grey bar – loadoverlay.ts draw(), style.css .waitwin · 2026-11-27: the note under the title → loadoverlay .wwnote; the app's step bar without percent is the next planner task (VISION 2026-11-27 honest waiting) · 2026-11-27 a68b24f24 / db73fbd64 / 9b0a247ce: the step bar (pieces per leg, no number, calm indeterminate piece) – the planner's wait window still shows a percent: NEXT planner task „wait window without percent, step bar like the app“ (VISION 2026-11-27 honest waiting) · 2026-11-29 8a39c690d / 811427435 checked: count, hint, mobile line with „Einstellung ändern“ – with the three-ways-of-waiting task; the mobile line app only · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): the button „Im Hintergrund laden“ (maps_to_background) – the planner the same while only maps load; „Abbrechen“ stays while a route runs (it stops it, captain 2026-12-01) – loadoverlay.ts · 2026-12-06 feat/wait-time-at-the-bar (Chriss 17:38, Fassung C): the plain bar has the time left at its right end (WaitWindowUi.barLabel, „7 Min.“, bodyMedium muted, one line) – the line under the bar never carries it; the piece bar (route) has none – OPEN for HP: loadoverlay.ts draw() puts the engine's u.barLabel right of .wwbar (style.css: bar and label in one row) · 2026-12-06 route part (captain, Fassung C everywhere): the piece bar has the label at its right end too (the route's run estimate) – loadoverlay.ts: the same label beside the planner's piece bar",
       "web": [
         "web/app/src/loadoverlay.ts",
         "web/app/src/style.css"
       ],
-      "blob": "a813d0a4c38d0017eb2bd4c3685585f7d6309949"
+      "blob": "ae8321b4db9a73e5dd048e7ffd1901467c77f7aa"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt",
-      "what": "(moved to :state, web-ready: RouteWait, RouteWaitUi, WaitSign, WaitWindowUi, WaitButton, BesideRow) the route's wait (form A): the legs the router works on + „prüfen“ as steps, their shares (RouteShares), the check's time learned at the end, the legs' names „A → B“ (legLabels), the window after a slow second – WebWait.kt (route part), loadoverlay.ts plan(), main.ts planRun · 2026-11-27: WaitWindowUi.note → WebWait Ui.note; the step bar without percent: next planner task · 2026-11-27 a68b24f24 / db73fbd64 / 9b0a247ce: the step bar (pieces per leg, no number, calm indeterminate piece) – the planner's wait window still shows a percent: NEXT planner task „wait window without percent, step bar like the app“ (VISION 2026-11-27 honest waiting) · 2026-11-29 8a39c690d / 811427435 checked: WaitWindowUi count / hint / mobileLine (defaults) – compiles unchanged; the step bar is still the open planner task",
+      "what": "(moved to :state, web-ready: RouteWait, RouteWaitUi, WaitSign, WaitWindowUi, WaitButton, BesideRow) the route's wait (form A): the legs the router works on + „prüfen“ as steps, their shares (RouteShares), the check's time learned at the end, the legs' names „A → B“ (legLabels), the window after a slow second – WebWait.kt (route part), loadoverlay.ts plan(), main.ts planRun · 2026-11-27: WaitWindowUi.note → WebWait Ui.note; the step bar without percent: next planner task · 2026-11-27 a68b24f24 / db73fbd64 / 9b0a247ce: the step bar (pieces per leg, no number, calm indeterminate piece) – the planner's wait window still shows a percent: NEXT planner task „wait window without percent, step bar like the app“ (VISION 2026-11-27 honest waiting) · 2026-11-29 8a39c690d / 811427435 checked: WaitWindowUi count / hint / mobileLine (defaults) – compiles unchanged; the step bar is still the open planner task · 2026-12-06 feat/wait-time-at-the-bar (Chriss 17:38, Fassung C): WaitWindowUi.barLabel („7 Min.“ at the bar's right end, the only running number); line never carries the time – the engine's WebWait Ui.barLabel; loadoverlay.ts open for HP; the route's „läuft seit 0:42“ unchanged (open question to the owner) · 2026-12-06 route part (captain, Fassung C everywhere): RouteWaitUi.line has no running number any more („läuft seit 0:42 · etwa 1–2 min“ gone; null, past the estimate „dauert etwas länger…“), the run estimate's time left at the bar's right end – RouteWaitUi.barLeftS / barLabel (estimate × RouteCost.RANGE_HIGH less the time run); strings wait_running_since(_est) gone; the engine the same in this branch (WebWait route part: line from RouteWaitUi, Ui.barLabel / barLeftS from it, WebWaitTest) – loadoverlay.ts already shows u.barLabel once HP draws it",
       "web": [
         "web/engine/src/main/kotlin/com/onpath/web/WebWait.kt",
         "web/app/src/loadoverlay.ts",
         "web/app/src/main.ts"
       ],
-      "blob": "012999b7e4e2ae17f9db738609938c3a8f7a9ee7"
+      "blob": "f31bdd346b0c98cd3aeb9524a7588c7bea35bf39"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/data/ProgressMemory.kt",
@@ -437,11 +437,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
-      "what": "the one message box: Messages.pick (a question first, then the oldest), MessagePlacement (12 px under the top element), ButtonTone (the primary button's colour by what it does) – msgcard.ts (found 2026-11-27, was untracked) · 2026-11-27 checked: colour rule 1 (one green, blue in a plan box) – the planner follows since cef54cb6c · 2026-11-27 c3edfe3db „one motion while waiting“: the planner does the same since the cancel fix (only the wait window moves – run bar, sheet line, spinners still) · 2026-11-30 982f25977 checked: ButtonTone.WARN (yellow „Los geht's“ with ⚠) for the check before going – app only: the planner has no „Los geht's“",
+      "what": "the one message box: Messages.pick (a question first, then the oldest), MessagePlacement (12 px under the top element), ButtonTone (the primary button's colour by what it does) – msgcard.ts (found 2026-11-27, was untracked) · 2026-11-27 checked: colour rule 1 (one green, blue in a plan box) – the planner follows since cef54cb6c · 2026-11-27 c3edfe3db „one motion while waiting“: the planner does the same since the cancel fix (only the wait window moves – run bar, sheet line, spinners still) · 2026-11-30 982f25977 checked: ButtonTone.WARN (yellow „Los geht's“ with ⚠) for the check before going – app only: the planner has no „Los geht's“ · 2026-12-06 feat/wait-time-at-the-bar (Chriss 17:38, Fassung C): MessageProgress.barLabel – the time left at the right end of the box's bar („7 Min.“), never in its line – app only: the box with a load bar is the check before „Los geht's“ (StartBoxLoad), the planner has none",
       "web": [
         "web/app/src/msgcard.ts"
       ],
-      "blob": "bb27aff4990f02283cb8b8ddcb061710e85672c2"
+      "blob": "34cb1c35a0e8a08cc6bbba7d2dbdc839c4f98748"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/RouteReveal.kt",
@@ -495,11 +495,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
-      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of (found 2026-11-27, was untracked) · 2026-11-27 c3fb65034: the day sheet's tiles – with the planner's My routes day sheet (next task) · 2026-12-05 (feat/day-numbers-phone): the preview's facts line is left out for a plan whose numbers are not known yet (Tour.numbersUnknown) – app only, the tile's look unchanged",
+      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of (found 2026-11-27, was untracked) · 2026-11-27 c3fb65034: the day sheet's tiles – with the planner's My routes day sheet (next task) · 2026-12-05 (feat/day-numbers-phone): the preview's facts line is left out for a plan whose numbers are not known yet (Tour.numbersUnknown) – app only, the tile's look unchanged · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "04d2c3d0a7e7dd56175cc0f48e790a77eeac0c14"
+      "blob": "40cb4a4d45836a6a27ee19852a83d9b9bd6d902c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
@@ -549,12 +549,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/progress/SuggestWait.kt",
-      "what": "the round-trip search's wait (2026-11-30, three faces – same: app and planner serve the same situation): the pill „Rundtouren werden gesucht“ from 0.4 s, the box from 5 s with Cancel, the map takes no press meanwhile, no spinner line in the panel (SuggestSheet's WAIT row gone) – suggest.ts find(), waitfaces.ts SuggestWaitBox. Exception: the box's three learned steps (SuggestWait / ProgressMemory.suggestShares) app only – the planner's engine reports no phase of the search but the routing data's bytes: one bar (bytes, else the calm running bar), the line suggest_ui_loading_routing while they load",
+      "what": "the round-trip search's wait (2026-11-30, three faces – same: app and planner serve the same situation): the pill „Rundtouren werden gesucht“ from 0.4 s, the box from 5 s with Cancel, the map takes no press meanwhile, no spinner line in the panel (SuggestSheet's WAIT row gone) – suggest.ts find(), waitfaces.ts SuggestWaitBox. Exception: the box's three learned steps (SuggestWait / ProgressMemory.suggestShares) app only – the planner's engine reports no phase of the search but the routing data's bytes: one bar (bytes, else the calm running bar), the line suggest_ui_loading_routing while they load · 2026-12-06 feat/wait-time-at-the-bar (Chriss 17:38, Fassung C): the search's time left at the bar's right end (WaitWindowUi.barLabel, „1 Min.“), the line never carries it – app only like the three learned steps: the planner's search box has no time left",
       "web": [
         "web/app/src/suggest.ts",
         "web/app/src/waitfaces.ts"
       ],
-      "blob": "41a4c5af579c6006bf7c1faeab98872f6bab8ab7"
+      "blob": "5924d11202363643ff5a41e516d3b015d97f28f0"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapBackgroundUi.kt",
@@ -567,7 +567,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PairWindow.kt",
-      "what": "pairing window (F-PLAN-28) ⇄ the planner's phone window and pair dialog – one sync model (owner 2026-12-04, items/2026-12-04-planner-pairing-model.md): Unpair only stops the sync, both sides keep every tour (the app's sync_unpaired_plan, the planner sync.ts unpair → dropPair, one list); another phone: the planner asks first with the number of tours (case 6, sync.ts askFirst / answerOther; Cancel writes the hello deleted so the phone does not show it connected); planner only: the Unpair box's checkbox „Auch aus diesem Browser löschen“ (case 7 – the phone is the home of the data), the migration line of earlier hidden folders (joinHidden). sync-smoke 11, 14–14g · 2026-12-06 feat/pair-window-three-steps (owner 13:12 „Kurz, Knopfname berichtigt“, picture verbinden-vorschlag-3): not paired (and unpaired in the browser) the window shows three numbered steps – plan.onpath.earth, „Auf „Aufs Handy“ gehen“, QR-Code scannen + Kamera öffnen (SyncSettings PairSteps) – and the box „Deine Daten gehören dir“ (PairInfoBox): reason (1) app only – the planner has no window to scan from, it shows the QR code; step 2 names the planner's button by its own words (sync_planner_to_phone = web_to_phone, PairWindowTextTest) · 2026-12-06 planner only (feat/phone-dialog-layout-2, owner 2026-12-06 „die 2. box ist gut“, then 10:21 „das Trennen in ein eigenes Fenster“, rule 1 in spirit): two windows – „Handy“ (state, counter, Jetzt abgleichen, Wie funktioniert das?, Anderes Handy verbinden, set apart under a thin line the small red „Trennen“, Schließen; no section headings; from 250 one amber line „OnPath verwaltet bis zu 250 Touren, du hast 375.“ (owner 13:10, the shared list; web_phone_fill_cap) and the fact line instead of a full bar) and its own window „Handy trennen“ (title owner 13:10, web_unpair_title; EN proposals): the sentence, the checkbox in a grid (box | label, the hint under the label), the unsent warning with its second tap, Abbrechen (and Esc) back to „Handy“ | red „Trennen“ (plans.ts phoneDialog / unpairDialog) – no app counterpart: the app's Abgleich page has its own Material dialog „Browser trennen?“. sync-smoke 3, 11, 14d, 17",
+      "what": "pairing window (F-PLAN-28) ⇄ the planner's phone window and pair dialog – one sync model (owner 2026-12-04, items/2026-12-04-planner-pairing-model.md): Unpair only stops the sync, both sides keep every tour (the app's sync_unpaired_plan, the planner sync.ts unpair → dropPair, one list); another phone: the planner asks first with the number of tours (case 6, sync.ts askFirst / answerOther; Cancel writes the hello deleted so the phone does not show it connected); planner only: the Unpair box's checkbox „Auch aus diesem Browser löschen“ (case 7 – the phone is the home of the data), the migration line of earlier hidden folders (joinHidden). sync-smoke 11, 14–14g · 2026-12-06 feat/pair-window-three-steps (owner 13:12 „Kurz, Knopfname berichtigt“, picture verbinden-vorschlag-3): not paired (and unpaired in the browser) the window shows three numbered steps – plan.onpath.earth, „Auf „Aufs Handy“ gehen“, QR-Code scannen + Kamera öffnen (SyncSettings PairSteps) – and the box „Deine Daten gehören dir“ (PairInfoBox): reason (1) app only – the planner has no window to scan from, it shows the QR code; step 2 names the planner's button by its own words (sync_planner_to_phone = web_to_phone, PairWindowTextTest) · 2026-12-06 planner only (feat/phone-dialog-layout-2, owner 2026-12-06 „die 2. box ist gut“, then 10:21 „das Trennen in ein eigenes Fenster“, rule 1 in spirit): two windows – „Handy“ (state, counter, Jetzt abgleichen, Wie funktioniert das?, Anderes Handy verbinden, set apart under a thin line the small red „Trennen“, Schließen; no section headings; from 250 one amber line „OnPath verwaltet bis zu 250 Touren, du hast 375.“ (owner 13:10, the shared list; web_phone_fill_cap) and the fact line instead of a full bar) and its own window „Handy trennen“ (title owner 13:10, web_unpair_title; EN proposals): the sentence, the checkbox in a grid (box | label, the hint under the label), the unsent warning with its second tap, Abbrechen (and Esc) back to „Handy“ | red „Trennen“ (plans.ts phoneDialog / unpairDialog) – no app counterpart: the app's Abgleich page has its own Material dialog „Browser trennen?“. sync-smoke 3, 11, 14d, 17 · 2026-12-06 feat/phone-sync-sign (Chriss 2026-12-06 card „Ja, so, vor dem Release“): the manual sync moves to the phone – Meine Touren's browser row (BrowserRow.kt) has a ⟳ beside › (sync_now „Jetzt abgleichen“ = web_plans_sync_now; what pull to refresh does, its ring while it runs, grey offline / server quiet) and „N Änderungen noch nicht im Browser“ (sync_unsent, SyncState.unsent = dirty user items after a pass); during a recording only the ⟳ and the phone's own changes (PlanSync.changed) sync, half: send + fetch, nothing into the tours until the tour ends (PassGate.Step.HALF); no 15 s poll and no pass on open during a tour (SyncPoll.wanted / openDue), the tour's end runs the full pass (PassGateTest, PlanSyncDuringTourTest). Planner: its „Jetzt abgleichen“ button goes, the phone window shows the state only – reason (2), done by another machine (HP)",
       "web": [
         "web/app/src/sync.ts",
         "web/app/src/plans.ts"
@@ -584,7 +584,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/PlanPanel.kt",
       "why": "plan sheet layout and actions · 2026-12-05 (fix/goal-wifi-position, owner 2026-12-05): „Start ungefähr (±%d m)“ (plan_start_approx, FromMe.hint) – a grey line under the facts while the plan's start is an approximate position (PlanDocument.approxStart, planning only, not stored) – app only: the planner shows no hint today (its browser position counts as exact; the captain asks separately)",
-      "blob": "d29930ee11e2bc96f2bbeb43735e0d6025b97c6c"
+      "blob": "7821723bfcfba1a1c08040ed6ad8897f813027a0"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/SheetRise.kt",
@@ -599,7 +599,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapScreen.kt",
       "why": "plan screen wiring, dialogs",
-      "blob": "969c673aaa99da4065c13c39bfcc210d6949c1aa"
+      "blob": "916432e855fb67c73a5d4240ee4f0f70709c1164"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/domain/PlanGuidance.kt",
@@ -654,7 +654,7 @@
     {
       "app": "app/src/main/java/com/onpath/app/data/RoutingDataLoader.kt",
       "why": "routing data loading (web: worker.ts ensureParts)",
-      "blob": "bf106f8710aefdec620309718d9f4bd8cc2db33f"
+      "blob": "aa9bb00c64e3e97490eed6665f11fe72ab95da96"
     },
     {
       "app": "app/src/main/java/com/onpath/app/data/Rd5PartStore.kt",
@@ -684,7 +684,7 @@
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/progress/OneWait.kt",
       "why": "2026-12-05 feat/wait-two-steps (Chriss: „Im Prinzip reicht es doch Karte laden und Route berechnen.“; captain): the Plan map's one box (a day of a trip, a route that needs maps, a map alone) has exactly two rows „Karte laden · Route berechnen“ (wait_step_load_map, wait_step_route); prepare, download, routing data and the join into the map store count to „Karte laden“, ticked only when everything is joined – reason (1) app only: the planner has no map store join, no day box and never waits for maps along a route; its own wait window (WebWait.kt + loadoverlay.ts) keeps its rows „vorbereitet · lädt Karte · einfügen“ + legs + „prüfen“ (not changed here – the captain decides whether it follows) · 2026-12-05 feat/day-window-build-text (Chriss 16:51): a day while the server builds shows the build window as everywhere (BUILD_TITLE, buildText, no rows, no line, no count), „Tag N wird vorbereitet“ with its two rows again once nothing is built – the app now as the planner (its build window is the same; it has no day box)",
-      "blob": "34f2b40489ca339d49ffc69db53866f3daf0dc32"
+      "blob": "ec341b4a97c88e44338bb2a3db4fdf80191cbfa9"
     }
   ],
   "shared": {
@@ -717,6 +717,29 @@
     "core/src/main/kotlin/com/onpath/app/cells/AddressFetch.kt": {
       "blob": "64e58cecc0b90aa658a17742f611e13dd847cc89",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/BrowserTourCells.kt": {
+      "blob": "d62ee13f27a42df11738d095094055c12e093732",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/BrowserToursLoad.kt": {
+      "blob": "244eda3efb2ca8c337cd83492bc280851bb9681f",
+      "perf": [
+        "*  3. a tour of [CellTriggers.ASK_BYTES] or more loads by itself only on Wi-Fi; a user tap ([decide]'s `tapped`) loads at once on",
+        "*  4. a load starts only when at least [RESERVE_BYTES] of storage stay free after it, else it waits until space is free.",
+        "const val RESERVE_BYTES = 2L * 1024 * 1_048_576",
+        "/** Rule 4: less than [RESERVE_BYTES] would stay free. */",
+        "if (!tapped && !net.unmetered && (net.wifiOnly || tourBytes >= CellTriggers.ASK_BYTES)) return Go(emptyList(), Wait.WIFI)",
+        "if (freeBytes != null && freeBytes - bytesOf(take) < RESERVE_BYTES) return Go(emptyList(), Wait.STORAGE)",
+        "/** In memory (tests, and until the app gives its own). */"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/BrowserToursMaps.kt": {
+      "blob": "57993c72f8bd04564d4810176f9ede9569be6e71",
+      "perf": [
+        "* of browser tours (flow page §2g.3, open question 4: the IP limit is 150, so 110 stay for planning). Used by the",
+        "areas.sumOf { cells.knownSize(it)?.takeIf { s -> s > 0 } ?: TourCorridor.CELL_BYTES }"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/BuildTimes.kt": {
       "blob": "69b7306556a34228b8b2e78bacf2f62856e64a9e",
@@ -790,7 +813,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/cells/MapCells.kt": {
-      "blob": "1503cd70384b1fefb108ab472e88f61731d76eb0",
+      "blob": "266c03fc113d1c2e78af9062c09a2030c529e3ad",
       "perf": [
         "private val backgroundPollMs: Long = BACKGROUND_POLL_MS,",
         "private val batchMs: Long = BATCH_MS,",
@@ -894,6 +917,10 @@
         "* size of an area, null = not known yet ([CELL_BYTES] then).",
         "return Maps(all, missing, missing.sumOf { knownSize(it)?.takeIf { s -> s > 0 } ?: CELL_BYTES })"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/WifiRule.kt": {
+      "blob": "e1df3f67fc9611b65f12ccd651ddfc4501b3b73e",
+      "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/AnchorsJson.kt": {
       "blob": "3f7b71e863af25226cda30daa82ff7eeaa5f169c",
@@ -1004,7 +1031,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/Tour.kt": {
-      "blob": "7a8f9fae3be14b761d1f3d068227af6f605d55e9",
+      "blob": "858b4c238d459a9e24f447c27c7cefe02f05de20",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/TourJson.kt": {
@@ -1016,7 +1043,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/TourSchema.kt": {
-      "blob": "c8d9afb09a9d9647728422b3af7a23bd484a4941",
+      "blob": "c9bddfbdc09a88d7bd39166544a0db6f63709b1e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/debug/EventLog.kt": {
@@ -1082,6 +1109,10 @@
     },
     "core/src/main/kotlin/com/onpath/app/domain/AppMode.kt": {
       "blob": "8f7452f7e7001fe41492adba454d142828d320ea",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/domain/DirectLegs.kt": {
+      "blob": "d7b3579a3013e47eb1b4833027e4e843c1eb46d9",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/FromMe.kt": {
@@ -1209,7 +1240,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/RouteRules.kt": {
-      "blob": "09caac0de29a5e86ce7947d7d1a7cdd3191327dd",
+      "blob": "55b0c0b09edaa2607eb3af049ffcbe890b72574d",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/RouteShape.kt": {
@@ -1263,7 +1294,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/WaitProgress.kt": {
-      "blob": "2ce53b1c3cfa75ab516b1ef8760e077312d4c00c",
+      "blob": "2bee0a4c31a6d5fff7efb0556847ea8d92862138",
       "perf": [
         "if (ran.size < 2 || sum < MIN_LEARN_MS) return this",
         "const val MIN_LEARN_MS = 2_000L",
@@ -1302,7 +1333,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/DayFollow.kt": {
-      "blob": "431e6331c4a39a56b55cc726237ea52b297eec78",
+      "blob": "0fce163ca8e4cb79618708b1e07b11dfb38a42ac",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/domain/plan/FollowHistory.kt": {
@@ -1629,7 +1660,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/map/ThumbRules.kt": {
-      "blob": "1aa06a9dcce8d93ee160c8eaf0f6e54234518be1",
+      "blob": "9025bbfb7948da54840775765d94aa0c2d69c725",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/ActivityCheck.kt": {
@@ -1696,10 +1727,9 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/Navigator.kt": {
-      "blob": "1bfdfe59fc8be7fad8d0434ae7b9c709cfab0834",
+      "blob": "a4f1dfa5c81095cff49d206ba5628ac593bc58eb",
       "perf": [
         "/** No way back (no data, nothing found, timeout): arrow + distance to the route. */",
-        "session.sac, perRequestMs = LEAD_REQUEST_MS, totalMs = LEAD_TOTAL_MS, toStart = true, trails = session.trails))",
         "if (moved >= REFRESH_MOVE_M && since >= REFRESH_MIN_MS) {",
         "if (failures < MAX_FAILURES && pr.reason != Rerouter.Reason.UNAVAILABLE && (moved >= RETRY_MOVE_M || since >= RETRY_MS)) {",
         "val wait = min(KEEP_WAIT_MS shl (keeps - 1).coerceIn(0, 2), KEEP_WAIT_MAX_MS)",
@@ -1779,7 +1809,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/navigation/Rerouter.kt": {
-      "blob": "bfdc58c7765a3ef5eb53d1ae32f8e2b39092ead0",
+      "blob": "ca9fd4e3f243192ef7ce61bf0a2caa436b60b5b3",
       "perf": [
         "* background thread. At most [RerouteTargets.MAX_CANDIDATES] short engine requests ([PER_REQUEST_MS] each,",
         "* [TOTAL_MS] together); the candidate with the lowest \"way back + rest of the original\" time wins (ties → nearer).",
@@ -1907,6 +1937,12 @@
       "blob": "0df185c695727c204081743962020440b9fe9e55",
       "perf": []
     },
+    "core/src/main/kotlin/com/onpath/app/navigation/WholeLead.kt": {
+      "blob": "7cf7c046cb3ce6b921c0d21761908c2c8045aca0",
+      "perf": [
+        "perRequestMs = Navigator.LEAD_REQUEST_MS, totalMs = Navigator.LEAD_TOTAL_MS, toStart = true,"
+      ]
+    },
     "core/src/main/kotlin/com/onpath/app/net/HttpDownload.kt": {
       "blob": "320c3ca8e874efbcbb3418aa1d75c94fe6c334f6",
       "perf": [
@@ -1937,7 +1973,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/plansync/PassGate.kt": {
-      "blob": "c6a8fca828fd8bba81af0437564b91e36cef64f8",
+      "blob": "6858c0bb4835807294ddb17a5d15ffd6ea763e2d",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/RouteItems.kt": {
@@ -1949,7 +1985,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncFiles.kt": {
-      "blob": "e2ba6b0f923fc3adae28f8ab551a00a055bac5c5",
+      "blob": "72ed09fb10ceac97186565cd3e554aa7af80843b",
       "perf": [
         "val d = SyncFormat.newDevice(random(SyncFormat.DEVICE_BYTES))"
       ]
@@ -1965,7 +2001,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncPoll.kt": {
-      "blob": "8b105a11b39c4408818201ce5486d3b654335163",
+      "blob": "94e42a155ea0e50bda38d1f271711ea1bc347c9a",
       "perf": [
         "* - **How often:** every [BASE_MS] (15 s, owner 2026-11-13: \"a minute is blöd\" when a tour is saved in the browser",
         "*   [MAX_MS]; a pass that reached it resets it to [BASE_MS] ([passEnded]).",
@@ -1988,7 +2024,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncState.kt": {
-      "blob": "b7b9922b0558acbaa33a9b995a546868e414de05",
+      "blob": "8a65c73faf6f60e17047563db945aa12d3d6c0e2",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/plansync/SyncedRouting.kt": {
@@ -2516,7 +2552,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/Planner.kt": {
-      "blob": "79ba61b3017a00ff63a2eae6fa6350dcae9fec12",
+      "blob": "e980b6efac40e1364ba0a0e5409f8d7405fd0bcf",
       "perf": [
         "* timeout is not in it): what a cold device gets again, so the idle settling never asks them twice ([Planner.skipNoRoute]).",
         "* ([NotRoutedRetry]). Neither a timeout nor a real „no route“ is in it.",
@@ -2790,7 +2826,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/OnlineSearch.kt": {
-      "blob": "5b55fe91364ce1c50bd26c9341d98cc20281787b",
+      "blob": "b602006662db4013fbb493868c271feeb61c8656",
       "perf": [
         "fun search(query: String, lat: Double, lon: Double, limit: Int = 10): List<Place>",
         "fun url(query: String, lat: Double, lon: Double, limit: Int): String = urlOf(baseUrl, query, lat, lon, limit)",
@@ -2800,10 +2836,10 @@
         "const val LIMIT = 10",
         "fun requests(query: String, lat: Double, lon: Double, limit: Int = LIMIT, base: String = BASE_URL): List<String> =",
         "listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT))",
-        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String {",
-        "return \"$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=12&location_bias_scale=0.3&limit=$limit&lang=de\"",
+        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12): String {",
+        "return \"$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=de\"",
         "fun placesUrlOf(base: String, query: String, lat: Double, lon: Double, limit: Int): String =",
-        "urlOf(base, query, lat, lon, limit) + PLACE_LAYERS.joinToString(\"\") { \"&layer=$it\" }",
+        "urlOf(base, query, lat, lon, limit, PLACES_ZOOM) + PLACE_LAYERS.joinToString(\"\") { \"&layer=$it\" }",
         "const val PLACES_LIMIT = 5"
       ]
     },
@@ -3095,12 +3131,12 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncItem.kt": {
-      "blob": "07fc505318144c1f987fe384dab19e63c2f79f55",
+      "blob": "4ec9131865495838d1a6af53c456e94d70dd2573",
       "perf": [
         "* only, missing = unknown), 7 = routing fingerprint (ASCII, \"r1-\" + 12 hex, ≤ [MAX_ROUTING]; kind 1 plan only),",
         "* 8 = routing data dates (ASCII, [SyncRoutingData] text, ≤ [MAX_ROUTING_DATA]; kind 1 plan only) – 7 and 8 are no",
         "* ≤ [MAX_PLACE] bytes; kind 5 place only, also on its tombstone – [SyncPlaces]), 12 = the whole trip's overview line of",
-        "* ([PlanOverview] bytes, ≤ [PlanOverview.MAX_BYTES]; kind 1 plan only, derived – no content). Unknown tags are skipped",
+        "* ([PlanOverview] bytes, ≤ [PlanOverview.MAX_BYTES]; kind 1 plan only, derived – no content), 14 = tour count (one varint;",
         "const val ID_BYTES = 16",
         "const val DEVICE_BYTES = 8",
         "const val MAX_TITLE = 100",
@@ -3134,6 +3170,7 @@
         ".takeIf { it.isNotEmpty() && it.length <= MAX_PAIR_CODE && it.all(B64::isCodeChar) }",
         "?.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt()",
         "TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(B64::encode)",
+        "?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.toInt()",
         "/** A title as an item keeps it (no control characters, trimmed, at most [MAX_TITLE]) – to compare with a local name. */",
         "fun cleanTitle(s: String?): String? = clean(s, MAX_TITLE)",
         "byteArrayOf(BLOB_VERSION.toByte()) + keys.mailboxBytes + (B64.decode(itemId) ?: ByteArray(0))",
@@ -3149,14 +3186,14 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncLedger.kt": {
-      "blob": "e50136a230d0b897458ea9466f1f384a48706329",
+      "blob": "443e9fef268cb1bf93373060d8478b32a9a417dc",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/sync/SyncLimits.kt": {
-      "blob": "3cb012c76ff6b420b21034353224772894278f5d",
+      "blob": "77490489004fb0474c387a8d78f6cc899d63058e",
       "perf": [
         "* deleted ones (tombstones) and the history of copies do not count. Saving a NEW tour beyond [MAX_TOURS] is refused on",
-        "const val MAX_TOURS = 250",
+        "const val MAX_TOURS = 500",
         "const val WARN_TOURS = MAX_TOURS * 4 / 5",
         "fun canAdd(tours: Int): Boolean = tours < MAX_TOURS"
       ]
@@ -3435,7 +3472,7 @@
       ]
     },
     "core/src/test/kotlin/com/onpath/app/sync/PlanSyncTest.kt": {
-      "blob": "70303cc5444dcc0cc5533afd44066a1188a58ee3",
+      "blob": "ce72488d5a15860dc3e769eb935857e4064ee944",
       "perf": [
         "private val phone = SyncFormat.newDevice(ByteArray(8) { 1 })",
         "private val web = SyncFormat.newDevice(ByteArray(8) { 2 })",
@@ -3489,9 +3526,9 @@
       ]
     },
     "core/src/test/kotlin/com/onpath/app/sync/SyncLimitsTest.kt": {
-      "blob": "cf94734e683e08a487eeded3003be8c0d13e05c9",
+      "blob": "a2218fce4cb67a063593311937687e1db1292cad",
       "perf": [
-        "assertEquals(250, SyncLimits.MAX_TOURS)"
+        "assertEquals(500, SyncLimits.MAX_TOURS)"
       ]
     },
     "core/src/testkit/kotlin/com/onpath/app/sync/MemoryMailbox.kt": {
@@ -3594,7 +3631,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesState.kt": {
-      "blob": "5554ef55f3dd04d3f1472223af40ff34170f1520",
+      "blob": "cd1fcb4eb1a8cf8a2787d70c2eea084114a90750",
       "perf": [
         "* recycle bin), Zuletzt ↔ saved, the recycle bin, the draft limit and a tour's line."
       ]
@@ -3604,11 +3641,11 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/SaveState.kt": {
-      "blob": "9b4cc7e03d067e17c558f86cb8f2755b3937ea6f",
+      "blob": "6b6686a6a7114508596b8b74024da99861c91ade",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/routes/RecentPlansState.kt": {
-      "blob": "a169772e412196c9c258961c54781b4a475abd90",
+      "blob": "a1b0704fb5944adae525d04707446b45c4d2f676",
       "perf": [
         "private val nameWaitMs: Long = NAME_WAIT_MS,",
         "const val NAME_WAIT_MS = 5_000L"
@@ -3631,7 +3668,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanDocument.kt": {
-      "blob": "ab5607506af11da4bc15023174d16df418f71bdb",
+      "blob": "9b245e33e5c8fe79eb97c5d5fb62365b75041bfa",
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/NoticeBoard.kt": {
@@ -3639,7 +3676,7 @@
       "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/MultiDayFlow.kt": {
-      "blob": "96643fd1676e7a0c5655d221dbe2bd8e991050c5",
+      "blob": "5971976958236c6a13c56d72785581f6d4091572",
       "perf": [
         "*   memory; Save stores the trip while the day's start and goal stay (MD-3), a copy otherwise (MD-4).",
         "Problems.trace(\"plan\", \"Day ${c.part.first}–${c.part.last}: change written back into the trip in memory (${whole.points.size} points; stored only by Save)\")"
@@ -3653,7 +3690,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRecalcState.kt": {
-      "blob": "c93ddead71b98152523da2a5089995e6ec4d02cb",
+      "blob": "1993d425dee31603b2eda80ba5ffe10b3971aeca",
       "perf": [
         "*  2. [route] / [findReach] (the routing thread; pure: engine, leg cache and cancel signal are passed in).",
         "// a point put in ON the known line (a stop, a night – owner 2026-11-27): its leg cut first, from memory, so the long-leg",
@@ -3665,6 +3702,10 @@
         "* computation the web planner shares. Pure: the engine, the leg cache and the cancel signal are passed in. [onPlanner]",
         "// askAtLimit: in Plan the time limit asks \"Weiter warten?\" (SlowPlan); a run for Navigate keeps the straight lines"
       ]
+    },
+    "state/src/main/kotlin/com/onpath/app/ui/plan/RoutedFor.kt": {
+      "blob": "946ded9b88cb919373636fc20d0de6965672b641",
+      "perf": []
     },
     "state/src/main/kotlin/com/onpath/app/ui/plan/PlanSettle.kt": {
       "blob": "ff20a5ee11c473fcb9125cf7f2a0882d34d94d72",
@@ -3826,7 +3867,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": {
-      "blob": "012999b7e4e2ae17f9db738609938c3a8f7a9ee7",
+      "blob": "f31bdd346b0c98cd3aeb9524a7588c7bea35bf39",
       "perf": [
         "const val FOLLOWS_MS = 10_000L",
         "fun follows(routeStartMs: Long): Boolean = mapDoneAt >= 0 && routeStartMs - mapDoneAt in 0..FOLLOWS_MS",
@@ -3858,7 +3899,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": {
-      "blob": "f805b95a34c25e431e157d672c229f88d24f840f",
+      "blob": "ce9547281e7385d3db725d87a0f7ee72abd3d39b",
       "perf": [
         "* several the longest hold (off > day > hour); null = no limit holds them. \"day\" / \"off\" pause the window ([serverHold]).",
         "/** When that limit makes room (the doorman's `retry_at`, epoch ms; of several the latest); null = not known. */",
@@ -3870,7 +3911,7 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/MapBackground.kt": {
-      "blob": "7ab1fb9ea539724729800605a2894cf3e8da2698",
+      "blob": "db5b925f0571a4f143ab9c116c82996592260496",
       "perf": [
         "const val GREEN_MS = 10_000L",
         "fun green(now: Long): Boolean = doneAt >= 0 && now - doneAt < GREEN_MS"
@@ -3933,7 +3974,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_maps.xml": {
-      "blob": "6fbf74d6f83bc4ff723121295c8c38bd5e62ccf7",
+      "blob": "eabd495867f472f7ce9cc4cbb581948cb234ff56",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_messages.xml": {
@@ -3949,7 +3990,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_plan.xml": {
-      "blob": "4cf67bb3ec2e127c6da1e86a1f928e7cd2c335fd",
+      "blob": "2a4a787b981af6131260c631a747661a205727a4",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_poi.xml": {
@@ -3957,15 +3998,15 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_routes.xml": {
-      "blob": "528c88de60cb2730eba153777a8714850f708736",
+      "blob": "976fc19f1eeb565cf25c84547dda63ba82661cbb",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_search.xml": {
-      "blob": "b1b90f11bca44e01c88522aa6a142554ab76b984",
+      "blob": "8225d655aa3ff9e5d7354d4ff3336aabb8400896",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_settings.xml": {
-      "blob": "f6b0f804fd20666ce19e397626d0c08d14635fac",
+      "blob": "69d3972e65a21706e822590013d5b97ff2a30b79",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_setup.xml": {
@@ -3977,7 +4018,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_sync.xml": {
-      "blob": "23c5da104f36879501dce564b2b58cbede453b5e",
+      "blob": "32e19099864fc5ab4458020d65e705964a8dfcf0",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values/strings_voice.xml": {
@@ -4005,7 +4046,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_maps.xml": {
-      "blob": "00ccc7716e2b8d7245d5deb86311a8e3f2024939",
+      "blob": "11e4c3b36f5c5f4f3833e281fb9e4586414e8d5a",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_messages.xml": {
@@ -4021,7 +4062,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_plan.xml": {
-      "blob": "b499c539ced9ab3c963f00dc1351723871d48338",
+      "blob": "55a91eaa12ccc17c6bc28563ef8aef710c4189aa",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_poi.xml": {
@@ -4029,15 +4070,15 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_routes.xml": {
-      "blob": "91c57049c4727cf7d1c202a46026a03752251d32",
+      "blob": "fd8f26d36add2785b3a0742ae7e7508c3a646ed5",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_search.xml": {
-      "blob": "6c1b62d5f4bc0ad51990d95e49ad5f6eddc64da0",
+      "blob": "d1f5a80f0bf3fe27bdae02c90021ab7e08601eab",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_settings.xml": {
-      "blob": "48337e7a5aef3c0d954ac6c187029d5b55c89960",
+      "blob": "f85a6b5415154f82cf010314e6351abab3dff1c6",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_setup.xml": {
@@ -4049,7 +4090,7 @@
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_sync.xml": {
-      "blob": "fdc7d09d8f641674afdf1f984c6dd91653d3f7dd",
+      "blob": "390172222b55e5babe3d5db6280c18e3b120bbd9",
       "perf": []
     },
     "strings/src/commonMain/composeResources/values-de/strings_voice.xml": {
@@ -4102,41 +4143,6 @@
     },
     "app/src/main/assets/style/f2/onpath.json": {
       "blob": "b228f7c4fd55ab5053d6f21646d826bca822afdc",
-      "perf": []
-    },
-    "state/src/main/kotlin/com/onpath/app/ui/plan/RoutedFor.kt": {
-      "blob": "946ded9b88cb919373636fc20d0de6965672b641",
-      "perf": []
-    },
-    "core/src/main/kotlin/com/onpath/app/cells/WifiRule.kt": {
-      "blob": "e1df3f67fc9611b65f12ccd651ddfc4501b3b73e",
-      "perf": []
-    },
-    "core/src/main/kotlin/com/onpath/app/domain/DirectLegs.kt": {
-      "blob": "d7b3579a3013e47eb1b4833027e4e843c1eb46d9",
-      "perf": []
-    },
-    "core/src/main/kotlin/com/onpath/app/cells/BrowserToursLoad.kt": {
-      "blob": "bc859cc2339039a047f3eafd4e42b86754fee0cd",
-      "perf": [
-        "*  3. a tour of [CellTriggers.ASK_BYTES] or more loads by itself only on Wi-Fi; a user tap ([decide]'s `tapped`) loads at once on",
-        "*  4. a load starts only when at least [RESERVE_BYTES] of storage stay free after it, else it waits until space is free.",
-        "const val RESERVE_BYTES = 2L * 1024 * 1_048_576",
-        "/** Rule 4: less than [RESERVE_BYTES] would stay free. */",
-        "if (!tapped && !net.unmetered && (net.wifiOnly || tourBytes >= CellTriggers.ASK_BYTES)) return Go(emptyList(), Wait.WIFI)",
-        "if (freeBytes != null && freeBytes - bytesOf(take) < RESERVE_BYTES) return Go(emptyList(), Wait.STORAGE)",
-        "/** In memory (tests, and until the app gives its own). */"
-      ]
-    },
-    "core/src/main/kotlin/com/onpath/app/cells/BrowserToursMaps.kt": {
-      "blob": "57993c72f8bd04564d4810176f9ede9569be6e71",
-      "perf": [
-        "* of browser tours (flow page §2g.3, open question 4: the IP limit is 150, so 110 stay for planning). Used by the",
-        "areas.sumOf { cells.knownSize(it)?.takeIf { s -> s > 0 } ?: TourCorridor.CELL_BYTES }"
-      ]
-    },
-    "core/src/main/kotlin/com/onpath/app/cells/BrowserTourCells.kt": {
-      "blob": "d62ee13f27a42df11738d095094055c12e093732",
       "perf": []
     }
   },

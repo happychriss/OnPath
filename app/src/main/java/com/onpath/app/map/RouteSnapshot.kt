@@ -67,19 +67,21 @@ object RouteSnapshot {
                      /** The map region (south, west, north, east) instead of the line's bounds (My routes' pictures: [ThumbRules.region]). */
                      region: DoubleArray? = null,
                      /** Leave out the route networks (hiking / cycling relations, `routes-*`): My routes' pictures show only the map and the line. */
-                     withoutNetworks: Boolean = false): Shot? = one.withLock {
-        makeNow(context, styleJson, segments, color, widthPx, heightPx, paddingPx, density, under, underColor, lineScale, region, withoutNetworks)
+                     withoutNetworks: Boolean = false,
+                     /** The line not routed yet ([com.onpath.app.data.Tour.lineUnrouted]): drawn dotted (owner 2026-12-06). */
+                     dotted: Boolean = false): Shot? = one.withLock {
+        makeNow(context, styleJson, segments, color, widthPx, heightPx, paddingPx, density, under, underColor, lineScale, region, withoutNetworks, dotted)
     }
 
     private suspend fun makeNow(context: Context, styleJson: String, segments: List<List<GeoPoint>>, color: Int,
                                 widthPx: Int, heightPx: Int, paddingPx: Int, density: Float,
                                 under: List<GeoPoint>, underColor: Int, lineScale: Float, region: DoubleArray?,
-                                withoutNetworks: Boolean): Shot? {
+                                withoutNetworks: Boolean, dotted: Boolean): Shot? {
         val all = segments.flatten()
         if (all.isEmpty()) return null
         val b = region ?: OverviewRegion.of(all + under) ?: return null
         val scale = Scale.of(widthPx, heightPx, paddingPx, density) ?: return null
-        val json = try { withLine(if (withoutNetworks) withoutNetworks(styleJson) else styleJson, segments, color, under, underColor, lineScale) } catch (e: Exception) {
+        val json = try { withLine(if (withoutNetworks) withoutNetworks(styleJson) else styleJson, segments, color, under, underColor, lineScale, dotted) } catch (e: Exception) {
             Problems.warn("routes", "Overview: the route could not be added to the map style – the shape is shown alone", e)
             return null
         }
@@ -121,10 +123,12 @@ object RouteSnapshot {
 
     /**
      * [styleJson] with the route on top: a white casing and the line's colour, as wide as the map's planned route
-     * ([RouteLook], in dp – the snapshot's pixel ratio turns them into pixels). Pure JSON work.
+     * ([RouteLook], in dp – the snapshot's pixel ratio turns them into pixels); [dotted] = a line not routed yet: round dots
+     * on the white casing (owner 2026-12-06, route-not-ready rule 2). Pure JSON work.
      */
     internal fun withLine(styleJson: String, segments: List<List<GeoPoint>>, color: Int,
-                          under: List<GeoPoint> = emptyList(), underColor: Int = 0, lineScale: Float = 1f): String {
+                          under: List<GeoPoint> = emptyList(), underColor: Int = 0, lineScale: Float = 1f,
+                          dotted: Boolean = false): String {
         fun coords(s: List<GeoPoint>) = JSONArray().apply { s.forEach { put(JSONArray().put(it.lon).put(it.lat)) } }
         val lines = JSONArray().apply { segments.filter { it.size >= 2 }.forEach { put(coords(it)) } }
         val o = JSONObject(styleJson)
@@ -148,7 +152,10 @@ object RouteSnapshot {
         layers.put(JSONObject().put("id", LAYER_CASE).put("type", "line").put("source", SRC_LINE).put("layout", round())
             .put("paint", JSONObject().put("line-color", "#FFFFFF").put("line-width", (RouteLook.CASING_DP * lineScale).toDouble())))
         layers.put(JSONObject().put("id", LAYER_LINE).put("type", "line").put("source", SRC_LINE).put("layout", round())
-            .put("paint", JSONObject().put("line-color", hex).put("line-width", (RouteLook.LINE_DP * lineScale).toDouble())))
+            .put("paint", JSONObject().put("line-color", hex).put("line-width", (RouteLook.LINE_DP * lineScale).toDouble()).apply {
+                // a dash of length 0 with round caps is a dot; the gap in line widths
+                if (dotted) put("line-dasharray", JSONArray().put(0).put(RouteLook.DOT_GAP.toDouble()))
+            }))
         return o.toString()
     }
 
