@@ -131,6 +131,14 @@ Tag 5 belongs to JOIN and tag 6 to the role, so one tag never means two things (
 item decoder reads tags without looking at the kind, hence two numbers). `SyncItem` gets `pairCode: String?` (kind
 JOIN) and `role: Int?` (kind DEVICE); `isUserItem` stays plans + tracks only, so JOIN and hellos never become copies.
 
+**Tour count in the phone's hello (field 14, owner 2026-12-06: 250 tours for phone + browser together).** `14 = tours
+(varint)`, kind DEVICE only, missing = not said (an older app, a browser). The phone's `PlanSyncPass.run` says its live
+tours (saved plans + imported tracks in its ledger after the export) in every hello; the hello is written again when the
+number changes. The handshake during a tour says none (the existing number is kept). A browser pairing for the first time
+uses it while the phone's tours still come up (30 a pass, `SyncRound.WRITES_PER_ROUND`): browser + count ≤ 250 → pair at
+once; a certain sum above 250 from what is read → refuse; else wait until the phone's tours have all come up, then count
+exactly (twins once) – refuse with the number, or pair.
+
 **Redirect round (phone, already paired with mailbox P, scans the code B of another browser):**
 1. Shows the check number of code B → the user taps Pair (no other question).
 2. Derives B's keys and token; claims B's mailbox if needed (`POST /sync/v1/<B>/claim`, §8) and `PUT`s the JOIN item

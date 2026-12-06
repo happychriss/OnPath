@@ -201,6 +201,12 @@ class Phone {
  * first): a phone with many tours uploads them over several rounds – the browser sees only part of them at first.
  */
 class AppPhone extends Phone {
+  /** The app's hello says how many tours it holds (field 14, PlanSyncPass.run). */
+  async pairDirect(code) {
+    this.pair = code; this.ledger = await call('syncRebase', this.ledger, 0);
+    this.ledger = await call('syncHelloTours', this.ledger, this.device, this.name, Date.now(), 1, (await this.list()).length);
+    await this.round();
+  }
   async roundOnly() {
     const k = await this.keys();
     for (let pass = 0; pass < 2; pass++) {
@@ -246,9 +252,9 @@ async function browserWith(n, old = 0) {
   await P.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 });
   return { P, ctx };
 }
-async function phoneWith(n, name = 'Pixel 8', app = false) {
+async function phoneWith(n, name = 'Pixel 8', app = false, label = `${name} Tour`) {
   const ph = await (app ? new AppPhone(name) : new Phone(name)).init();
-  for (let i = 0; i < n; i++) await ph.save(`${name} Tour ${i}`);
+  for (let i = 0; i < n; i++) await ph.save(`${label} ${i}`);
   return ph;
 }
 const listCount = (P) => P.evaluate(async () => (await window.__sync.list()).length);
@@ -327,6 +333,31 @@ async function pairDirect(P, ph) {
   for (let t = 0; t < 8; t++) { await ph.round(); await P.evaluate(() => window.__sync.syncNow()); await P.waitForTimeout(600); seen.push(await listCount(P)); }
   console.log(`   (first pairing, app-like phone: paired ${r.paired}, browser list over the next rounds ${seen.join(' → ')}, phone ${(await ph.titles()).length}, save ${await P.evaluate(() => document.getElementById('menuSavePlan').dataset.state)}, line „${await P.evaluate(() => window.__sync.status.message)}“)`);
   check(!r.paired && seen.every((n) => n === 100), `first pairing 100 + 300, the phone uploading 60 a round: refused, nothing merged (paired ${r.paired}, browser list ${seen.join(' → ')})`);
+  check(SENTENCE.en.test(await pairText(P)), `100 + 300: the pairing window says the sentence („${await pairText(P)}“)`);
+  check((await ph.titles()).length === 300 && JSON.parse(await call('syncDevices', ph.ledger, ph.device)).length === 0, '100 + 300: the phone keeps its 300 and does not see this browser as connected');
+  await ctx.close();
+}
+// 6. the same, under the 250 by the hello's count: 100 + 120 (the phone says 120 before they all came up) → paired at once
+{
+  const { P, ctx } = await browserWith(100);
+  const ph = await phoneWith(120, 'Pixel 8', true);
+  const r = await pairDirect(P, ph);
+  check(r.paired && r.phoneSees.length === 1, `first pairing 100 + 120, app-like phone: paired (${JSON.stringify({ paired: r.paired, sees: r.phoneSees.length, text: r.text.slice(0, 60) })})`);
+  await ctx.close();
+}
+// 7. 150 here + the same 150 on the phone (twins: a phone unpaired and paired again): 150 together – the browser waits until
+//    all came up, counts the twins once and pairs; never refused on the sum of both counts
+{
+  const { P, ctx } = await browserWith(150);
+  const ph = await phoneWith(150, 'Pixel 8', true, 'Browser');
+  const c = await showCode(P);
+  await ph.pairDirect(c.code);
+  let paired = false, refused = null;
+  for (let t = 0; t < 10 && !paired && !refused; t++) {
+    await P.evaluate(() => window.__sync.syncNow()); await P.waitForTimeout(800); await ph.round();
+    paired = await P.evaluate(() => window.__sync.status.paired); refused = await P.evaluate(() => window.__sync.status.refused);
+  }
+  check(paired && !refused, `150 + the same 150 (twins): paired once all came up (${JSON.stringify({ paired, refused, text: (await pairText(P)).slice(0, 80) })})`);
   await ctx.close();
 }
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok');

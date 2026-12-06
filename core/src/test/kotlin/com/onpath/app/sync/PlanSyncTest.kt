@@ -150,6 +150,37 @@ class PlanSyncTest {
         assertEquals(SyncItem.ROLE_PHONE, l.get(SyncFormat.deviceItemId(phone))!!.role)
     }
 
+    /**
+     * Field 14 (owner 2026-12-06, 250 tours for phone + browser together): the phone's hello says how many tours it holds, so a
+     * browser pairing for the first time knows the number before the phone's tours have all come up (30 a pass).
+     */
+    @Test fun helloCarriesTheTourCountAndOldReadersSkipIt() {
+        val hello = SyncItem(SyncFormat.deviceItemId(phone), 5, phone, kind = SyncItem.DEVICE, name = "Pixel 8", role = SyncItem.ROLE_PHONE, tours = 300)
+        assertEquals(hello, SyncFormat.decode(SyncFormat.encode(hello)))
+        assertEquals(0, SyncFormat.decode(SyncFormat.encode(hello.copy(tours = 0)))!!.tours)
+        // without the count (an older app, a browser): no field 14, the bytes as before
+        val old = hello.copy(tours = null)
+        assertNull(SyncFormat.decode(SyncFormat.encode(old))!!.tours)
+        assertTrue(SyncFormat.encode(hello).copyOf(SyncFormat.encode(old).size).contentEquals(SyncFormat.encode(old)))
+        // an older reader (fields up to 13) skips it and reads the same hello
+        assertEquals(old, SyncFormat.decode(SyncFormat.encode(hello), knownTags = 13))
+        // only a hello carries it
+        assertNull(SyncFormat.decode(SyncFormat.encode(item(1, 10).copy(tours = 5)))!!.tours)
+        // the ledger: the hello is written again when the count changes; a caller without a count keeps the one there
+        val l = SyncLedger.empty()
+        val id = SyncFormat.deviceItemId(phone)
+        l.hello(phone, "Pixel 8", 10, SyncItem.ROLE_PHONE, tours = 3)
+        assertEquals(3, l.get(id)!!.tours)
+        l.acked(l.entries.getValue(id).item, 1)
+        l.hello(phone, "Pixel 8", 20, SyncItem.ROLE_PHONE, tours = 3)
+        l.hello(phone, "Pixel 8", 30, SyncItem.ROLE_PHONE)
+        assertTrue("same count: nothing to upload", l.outbox().isEmpty())
+        assertEquals(3, l.get(id)!!.tours)
+        l.hello(phone, "Pixel 8", 40, SyncItem.ROLE_PHONE, tours = 4)
+        assertEquals(4, l.get(id)!!.tours)
+        assertEquals(listOf(id), l.outbox().map { it.item.id })
+    }
+
     // ---- routing fingerprint + routing data dates in a plan item (docs/design/routing-fingerprint.md "Sync fields") ----
 
     private val fp = "r1-3fa9c2e81b04"
