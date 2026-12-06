@@ -1,6 +1,7 @@
 // Pictures of the one-way-in GPX import (gpximport.ts) for the owner to look at – no checks. German, 1440×900 and phone
 // width, deviceScaleFactor 2: (1) Neu ▾ open, (2) the plan over the dark grey track with the line how much it follows,
-// (3) a plan away from the track (the track there in the GPX colour, "An 1 Stelle …"), (4) the track hidden.
+// (3) a track with a stretch across country (no way there): the plan takes the ways, the track's stretch in the GPX colour,
+// zoomed to it, (4) the track hidden.
 // Usage: node test/gpx-entry-shots.mjs [segmentsDir] [mapStoreDir] [outDir]  → outDir/gpx-einstieg-*.png
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,6 +18,21 @@ const gpx = path.join(here, 'fixtures', 'komoot-hike.gpx');
 const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segments, dataDir });
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 
+/** The fixture's track with its middle third pushed sideways by up to ~250 m (a smooth bulge): across country, no way. */
+function bulged() {
+  const text = fs.readFileSync(gpx, 'utf8');
+  const pts = [...text.matchAll(/<trkpt lat="([\d.-]+)" lon="([\d.-]+)"/g)];
+  const n = pts.length, a = Math.floor(n / 3), b = Math.floor((2 * n) / 3);
+  let i = 0;
+  return text.replace(/<trkpt lat="([\d.-]+)" lon="([\d.-]+)"/g, (m, la, lo) => {
+    const k = i++; if (k <= a || k >= b) return m;
+    const f = Math.sin((Math.PI * (k - a)) / (b - a)); // 0 → 1 → 0
+    return `<trkpt lat="${(+la + 0.0022 * f).toFixed(6)}" lon="${(+lo - 0.0015 * f).toFixed(6)}"`;
+  }).replace(/<name>[^<]*<\/name>/, '<name>Querfeldein</name>');
+}
+const planned = (page) => page.waitForFunction(() => !!window.__under && !document.querySelector('dialog.trackbusy[open]') && document.body.dataset.planning !== '1', null, { timeout: 180_000 })
+  .then(() => page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 })).catch(() => {});
+
 for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['phone', { width: 412, height: 839 }]]) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, locale: 'de-DE' });
   await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ contentType: 'application/json', body: '{"type":"FeatureCollection","features":[]}' }));
@@ -30,13 +46,17 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
   await shot('1-neu-menue');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
   await chooser.setFiles(gpx);
-  await page.waitForFunction(() => !!window.__under && !document.querySelector('dialog.trackbusy[open]') && document.body.dataset.planning !== '1', null, { timeout: 180_000 }).catch(() => {});
-  await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {});
+  await planned(page);
   await shot('2-plan-ueber-track');
-  await page.evaluate(() => { const l = window.__state.plan.legs.flatMap((x) => x.points); const m = l[Math.floor(l.length / 2)];
-    window.__gpx.planShown({ legs: [{ straight: false, points: l.slice(0, Math.floor(l.length / 3)) }, { straight: true, points: [l[Math.floor(l.length / 3)], [m[0] + 0.003, m[1] + 0.004]] }, { straight: false, points: l.slice(Math.floor((2 * l.length) / 3)) }] }); });
+  // the same hike with its middle third pushed ~250 m sideways (across country): a real deviation
+  await page.click('#closeTrack');
+  await page.evaluate(async (text) => { window.__under = null; await window.__gpx.importFile(new File([text], 'querfeldein.gpx', { type: 'application/gpx+xml' })); }, bulged());
+  await planned(page);
+  await page.evaluate(() => { const f = window.__map.getSource('gpx-track').serialize().data.features.filter((x) => x.properties.c === 'dev');
+    const c = f.flatMap((x) => x.geometry.coordinates); if (!c.length) return;
+    const lo = c.map((p) => p[0]), la = c.map((p) => p[1]);
+    window.__map.fitBounds([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { padding: Math.min(160, innerWidth / 5), maxZoom: 16, duration: 0 }); });
   await shot('3-abweichung');
-  await page.evaluate(() => window.__gpx.planShown(window.__state.plan));
   await page.click('#toggleTrack');
   await shot('4-track-ausgeblendet');
   await ctx.close();

@@ -310,6 +310,16 @@ const under = await page.evaluate(() => window.__under);
 const follow = await page.textContent('#underFollow');
 check(/^The plan follows the track for \d+ %\.$/.test(follow.trim()) && under.pct >= 80, `the line: "${follow.trim()}"`);
 check(await page.evaluate(() => window.__gpx.under && window.__map.getSource('gpx-track').serialize().data.features.length > 0), 'the track stays under the plan');
+// "dunkelgrau hinterlegt": the grey track is a band wider than the plan's line with its white edge, so a seam shows beside it
+{
+  const w = await page.evaluate(() => {
+    const at = (layer, c) => { const e = window.__map.getPaintProperty(layer, 'line-width');
+      if (typeof e === 'number') return e; const i = e.indexOf(c); return i > 0 ? e[i + 1] : e[e.length - 1]; };
+    const below = (a, b) => window.__map.getStyle().layers.findIndex((l) => l.id === a) < window.__map.getStyle().layers.findIndex((l) => l.id === b);
+    return { under: at('gpx-track', 'under'), route: window.__map.getPaintProperty('planned-route-casing', 'line-width'), below: below('gpx-track', 'planned-route-casing') };
+  });
+  check(w.below && w.under >= w.route + 4, `the grey track lies under the plan, wider than its line with the white edge (${JSON.stringify(w)})`);
+}
 check(await page.evaluate(() => (window.__areasAsked ?? []).some((w) => w === 'track')), 'the map areas along the track are asked for');
 check(await page.evaluate(async () => (await window.__sync.list()).length) === toursBefore, 'nothing kept as a tour by the import (no track in My routes)');
 // hide / show the grey track
@@ -330,6 +340,24 @@ check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'vis
     `a plan away from the track: ${before} % → ${u2.pct} %, ${u2.devs} parts in the GPX colour, "${u2.line}"`);
   await page.evaluate(() => window.__gpx.planShown(window.__state.plan));
   check((await page.evaluate(() => window.__under.pct)) === before, 'the shown plan again: the share as before');
+}
+// a track with a stretch across country (its middle third pushed ~250 m sideways, no way there): after the real fit the
+// plan takes the ways and that stretch is drawn in the GPX colour, the share below 100 % (then the hike again)
+{
+  const text = fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8');
+  const n = (text.match(/<trkpt /g) ?? []).length, a = Math.floor(n / 3), b = Math.floor((2 * n) / 3);
+  let i = 0;
+  const bulged = text.replace(/<trkpt lat="([\d.-]+)" lon="([\d.-]+)"/g, (m, la, lo) => { const k = i++; if (k <= a || k >= b) return m;
+    const f = Math.sin((Math.PI * (k - a)) / (b - a)); return `<trkpt lat="${(+la + 0.0022 * f).toFixed(6)}" lon="${(+lo - 0.0015 * f).toFixed(6)}"`; });
+  await page.evaluate(async (t) => { window.__under = null; await window.__gpx.importFile(new File([t], 'querfeldein.gpx', { type: 'application/gpx+xml' })); }, bulged);
+  await page.waitForFunction(() => !!window.__under && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
+  await planned();
+  const q = await page.evaluate(() => ({ ...window.__under, devs: window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.properties.c === 'dev').length,
+    shown: window.__map.getLayoutProperty('gpx-track', 'visibility') !== 'none' }));
+  check(q.devs > 0 && q.pct < 95 && q.shown, `a stretch across country: drawn in the GPX colour after the real fit (${JSON.stringify(q)})`);
+  await page.evaluate(async (t) => { window.__under = null; await window.__gpx.importFile(new File([t], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); }, text);
+  await page.waitForFunction(() => !!window.__under && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
+  await planned();
 }
 // Save keeps the plan (one tour, a plan) – the track goes with it in this browser only
 await page.click('#menuSavePlan');
