@@ -2,7 +2,7 @@
 // routes live in this browser in folders – one per paired phone, plus "Without phone" (owner order A-017) – and, after
 // Save, on the phone, end-to-end encrypted through the mailbox. Conflict copies show as "… (copy)" / "… (Kopie)".
 import qrcode from 'qrcode-generator';
-import { NONE, shownTitle, type BinnedRoute, type PlanSync, type SavedPlan, type SyncStatus } from './sync';
+import { NONE, refusedText, shownTitle, type BinnedRoute, type PlanSync, type SavedPlan, type SyncStatus } from './sync';
 import { icon } from './icons';
 import { t, tp, locale, distance } from './i18n';
 import { problem } from './diag';
@@ -1053,6 +1053,15 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
         $('askYes').onclick = async () => { await sync.answerOther(true); };
         $('askNo').onclick = async () => { await sync.answerOther(false); d.close(); };
       }
+      return;
+    }
+    // the pairing refused: browser and phone together over the 250 (owner 2026-12-06) – the sentence, Close
+    if (s.refused && !s.paired) {
+      clearInterval(poll);
+      $('pairBody').innerHTML = `<p id="pairRefused">${esc(refusedText(s.refused.over))}</p>`;
+      $('pairStatus').textContent = '';
+      $('pairButtons').innerHTML = `<button id="closePair">${esc(t('common_close'))}</button>`;
+      $('closePair').onclick = () => d.close();
       return;
     }
     if (d.querySelector('#askOther') && s.paired) {
