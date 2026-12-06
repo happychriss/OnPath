@@ -142,6 +142,8 @@ class DataFiles internal constructor(private val storage: DataStorage) {
 
         /** Written by tools/build_region.sh into the package: region, bbox, OSM date, size of every file. */
         const val PACKAGE_FILE = DataNames.PACKAGE_FILE
-        const val ADB_COMMAND = "adb push onpath-data/. /sdcard/Android/data/" + com.onpath.app.BuildConfig.APPLICATION_ID + "/files/onpath/"
+        // the Play app's folder; „OnPath Test“ is com.onpath.app.test (owner 2026-12-06) – the text stays as in the screenshot
+        // test's picture (ScreenshotTest.missingData) until that picture is recorded again
+        const val ADB_COMMAND = "adb push onpath-data/. /sdcard/Android/data/com.onpath.app/files/onpath/"
     }
 }

@@ -61,4 +61,4 @@ SHA-256 (Play Console → Test and release → App integrity). Scripts take the 
 A phone with the old debug build (`com.onpath.app`, test key) keeps it as a separate app: the new GitHub APK installs
 as „OnPath Test“ beside it, empty. The Play app cannot install while that old build is there (same id, other key) –
 it has to be uninstalled first, which wipes its database; tours come back from `Documents/OnPath` (Settings → Backup →
-restore). Try that on the Pixel 7 before any tester is told to do it.
+restore). No device check by us for this switch (owner 2026-12-06 19:23 UTC): the owner tests it himself.
