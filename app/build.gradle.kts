@@ -16,6 +16,7 @@ val localProps = Properties().apply {
 }
 fun mapSetting(name: String, env: String, default: String): String =
     (project.findProperty(name) as String?) ?: localProps.getProperty(name) ?: System.getenv(env) ?: default
+val playMapKey = mapSetting("onpath.mapKey.production", "ONPATH_MAP_KEY_PRODUCTION", "")
 fun quoted(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 /** The one Android jar Robolectric runs on (sdk 35, TourInterruptedReceiverTest); it fetched it itself at run time: HTTP 429 on GitHub, 2026-11-30. */
@@ -97,8 +98,7 @@ android {
         // (SELF_UPDATE = false, src/play/AndroidManifest.xml drops REQUEST_INSTALL_PACKAGES), not debuggable, signed
         // with the upload key from .secrets/. A build type, not a product flavour: every debug task the tools and workflows use
         // (assembleDebug, installDebug, testDebugUnitTest, recordPaparazziDebug, connectedDebugAndroidTest) keeps its
-        // name. Map server: the TEST server like the GitHub APK – the first testers stay there (owner 2026-11-02,
-        // onpath.private#5 A); production comes with the public Play release. tools/dev/play_bundle.sh → dist/onpath-<version>.aab.
+        // name. Map server: PRODUCTION (owner 2026-12-05; before that the TEST server, owner 2026-11-02). tools/dev/play_bundle.sh → dist/onpath-<version>.aab.
         create("play") {
             initWith(getByName("release"))
             isDebuggable = false
@@ -108,10 +108,13 @@ android {
             // GitHub APK: R8 could strip what MapLibre / BRouter reach by reflection – shrinking is its own step later.
             signingConfig = signingConfigs.findByName("upload")
             buildConfigField("boolean", "SELF_UPDATE", "false")
-            buildConfigField("String", "MAP_SERVER_ENV", quoted("test"))
-            buildConfigField("String", "MAP_SERVER_URL", quoted(mapSetting("onpath.mapServer.test",
-                "ONPATH_MAP_SERVER_TEST", "https://maps-test.free-your-pictures.org")))
-            buildConfigField("String", "MAP_SERVER_KEY", quoted(mapSetting("onpath.mapKey.test", "ONPATH_MAP_KEY_TEST", "")))
+            // Map server: PRODUCTION, like release (owner 2026-12-05: only the Play build moves to production at the
+            // public Play start; the GitHub APK = debug stays on TEST). Without the key generatePlayBuildConfig fails
+            // (guard below the android block), so no play bundle is built that cannot download maps.
+            buildConfigField("String", "MAP_SERVER_ENV", quoted("production"))
+            buildConfigField("String", "MAP_SERVER_URL", quoted(mapSetting("onpath.mapServer.production",
+                "ONPATH_MAP_SERVER_PRODUCTION", "https://maps.free-your-pictures.org")))
+            buildConfigField("String", "MAP_SERVER_KEY", quoted(playMapKey))
         }
         release {
             isMinifyEnabled = false
@@ -226,6 +229,18 @@ androidComponents {
                 inputs.files(task).withPropertyName("licenceDeps")
                 jvmArgumentProviders.add(CommandLineArgumentProvider { listOf("-Donpath.licenceDeps=${deps.get()}") })
             }
+        }
+    }
+}
+
+// Any play task that really runs (assemble, bundle, build, abbreviations, IDE) goes through generatePlayBuildConfig and stops
+// here without the production key; debug tasks and unit tests never touch it. A value, not the script, is captured (config cache).
+tasks.configureEach {
+    if (name == "generatePlayBuildConfig") {
+        val key = playMapKey
+        doFirst {
+            if (key.isBlank()) throw GradleException("OnPath: the play build needs the production map key " +
+                "(onpath.mapKey.production in ~/.gradle/gradle.properties or local.properties, or env ONPATH_MAP_KEY_PRODUCTION) – docs/design/map-hosting.md")
         }
     }
 }

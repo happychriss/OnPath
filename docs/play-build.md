@@ -1,7 +1,8 @@
 # Google Play build (A-003)
 
-The Play build is build type `play` in `app/build.gradle.kts`: the same app as the GitHub APK (test map server, same
-`com.onpath.app`, same version), but **no own updater** (`BuildConfig.SELF_UPDATE = false`, no Settings → Updates, no
+The Play build is build type `play` in `app/build.gradle.kts`: the same app as the GitHub APK (same
+`com.onpath.app`, same version), with two differences: it talks to the **production** map server (the GitHub APK stays on
+test; without `onpath.mapKey.production` a play task fails) and it has **no own updater** (`BuildConfig.SELF_UPDATE = false`, no Settings → Updates, no
 GitHub row in Settings → Privacy, `src/play/AndroidManifest.xml` drops `REQUEST_INSTALL_PACKAGES`), **not
 debuggable**, **unminified** (R8 could strip what MapLibre / BRouter reach by reflection; shrinking is a later step
 with its own test), signed with the **upload key**. All debug task names (`assembleDebug`, `installDebug`, …) are
@@ -17,7 +18,7 @@ Play refuses a versionCode it has seen on any track, so a new upload needs a new
 The script checks the built files, not the source: signed with the upload key (its SHA-256 fingerprint is shown – Play
 shows the same under *App integrity → Upload key certificate*), not debuggable, versionCode / versionName, targetSdk ≥ 36
 (Play minimum since 2026-08-31), no `REQUEST_INSTALL_PACKAGES`, arm64 native libraries, the assets (style, BRouter,
-fonts, sprites, licences, overview map – `onpath.overviewAssets`) and a map key (`onpath.mapKey.test`).
+fonts, sprites, licences, overview map – `onpath.overviewAssets`) and the production map key (`onpath.mapKey.production`; without it a play task fails).
 
 ## The upload key
 `.secrets/upload-keystore.jks` + `.secrets/upload-keystore.properties` (`storeFile` relative to `.secrets/`,
