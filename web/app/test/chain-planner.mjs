@@ -29,6 +29,10 @@ const ctx = await chromium.launchPersistentContext(profile, {
 const page = ctx.pages()[0] ?? await ctx.newPage();
 const consoleLines = [];
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') consoleLines.push(`${new Date().toISOString()} ${m.type()}: ${m.text()}`); });
+// every answer ≥ 400 (URL, status, method) into planner-net-<step>.txt beside the other files (captain 2026-12-06: 14× 404 in run 2)
+const netFile = path.join(shots ?? profile, `planner-net-${mode}.txt`);
+fs.writeFileSync(netFile, '');
+page.on('response', (r) => { if (r.status() >= 400) fs.appendFileSync(netFile, `${new Date().toISOString()} ${r.status()} ${r.request().method()} ${r.url()}\n`); });
 page.on('pageerror', (e) => consoleLines.push(`${new Date().toISOString()} pageerror: ${String(e).split('\n')[0]}`));
 /** What the page shows when a wait ran out: a picture + a text file; returns both names for the fail line. */
 const timedOut = async (wait) => {
