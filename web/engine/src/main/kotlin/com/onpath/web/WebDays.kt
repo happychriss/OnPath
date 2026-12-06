@@ -130,7 +130,7 @@ object WebDays {
      * The trip's head „Gesamte Reise“: „33,5 km · 1 h 30 min · ↑ 18 m · ↓ 58 m“ from the same line as the days and their
      * total row (captain 2026-12-05: the head had BRouter's own length – „33,5 km“ over „Gesamt 33,4 km“).
      */
-    internal fun wholeTrip(l: DayLine): String {
+    internal fun wholeTrip(l: DayLine, days: List<com.onpath.app.routing.TourDay>): String {
         val n = l.distM.lastIndex
         return Format.distance(l.distM[n]) + " · " + Format.duration(TimeEstimate.round(l.timeS[n])) + " · ↑ " +
             Format.meters(l.upM[n]) + " · ↓ " + Format.meters(l.downM[n])
@@ -210,7 +210,7 @@ object WebDays {
             append(",\"perDay\":").append(Engine.str(Txt.s(Res.string.days_per_day, stats(total / days, up / days, time / days))))
             append(",\"limits\":").append(if (p.limits.isNone) "null" else Engine.str(Txt.s(Res.string.days_limits_line, limitsText(p.limits))))
             append(",\"totalM\":").append(Engine.num(total, 1))
-            append(",\"whole\":").append(Engine.str(wholeTrip(l)))
+            append(",\"whole\":").append(Engine.str(wholeTrip(l, td.days)))
             append(",\"rows\":[")
             td.days.forEachIndexed { k, d ->
                 if (k > 0) append(',')
