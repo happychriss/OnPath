@@ -30,15 +30,22 @@ class BrowserToursLoadTest {
     @Test fun nothingMissingNothingToDo() = assertEquals(BrowserToursLoad.Go(emptyList(), null), go(emptyList(), mobileWifiOnly))
 
     @Test fun theSettingWifiOnlyHoldsTheBackgroundLoadOffWifi() {
-        assertEquals(BrowserToursLoad.Go(emptyList(), Wait.WIFI), go(some(3), mobileWifiOnly))
+        assertEquals(BrowserToursLoad.Go(emptyList(), Wait.WIFI_SETTING), go(some(3), mobileWifiOnly))
         assertEquals("on Wi-Fi it loads", some(3), go(some(3), Net(wifiOnly = true, unmetered = true)).load)
         assertEquals("the setting off: mobile data is fine for a small tour", some(3), go(some(3), mobile).load)
     }
 
     @Test fun aTapLoadsAtOnceOnAnyNetworkTheSettingAllows() {
-        // under „nur WLAN“ the areas are asked for; MapCells holds their download until Wi-Fi like every other map
-        assertEquals(some(3), go(some(3), mobileWifiOnly, tapped = true).load)
         assertEquals(some(30), go(some(30), mobile, tapped = true).load)
+        assertEquals(some(3), go(some(3), Net(wifiOnly = true, unmetered = true), tapped = true).load)
+    }
+
+    /** „nur WLAN“ and no Wi-Fi: a tap cannot load either – nothing is asked for, the row says it waits for Wi-Fi (no ⟳ „0 von 5“). */
+    @Test fun underWifiOnlyWithoutWifiATapWaitsForWifiToo() {
+        assertEquals(BrowserToursLoad.Go(emptyList(), Wait.WIFI_SETTING), go(some(3), mobileWifiOnly, tapped = true))
+        assertEquals(BrowserToursLoad.TourMaps(Offline.MISSING, waitsWifi = true), BrowserToursLoad.stateOf(5, 3, 3, Wait.WIFI_SETTING))
+        assertEquals("a big tour on mobile data with the setting off: a tap loads, so the row says „Karten fehlen“",
+            BrowserToursLoad.TourMaps(Offline.MISSING), BrowserToursLoad.stateOf(5, 3, 3, Wait.WIFI))
     }
 
     @Test fun aTourOf300MbOrMoreLoadsByItselfOnlyOnWifi() {

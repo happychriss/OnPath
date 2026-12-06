@@ -44,6 +44,7 @@ import com.onpath.app.ui.DialogText
 import com.onpath.app.ui.OnPathColors
 import com.onpath.strings.Res
 import com.onpath.strings.common_cancel
+import com.onpath.strings.maps_state_wifi
 import com.onpath.strings.multiday_maps_missing
 import com.onpath.strings.routes_maps_load
 import com.onpath.strings.routes_maps_low_storage
@@ -100,16 +101,22 @@ fun TourMapsMissing(t: Tour) {
     if (maps?.offline != Offline.MISSING) return
     var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     TourMapsLine(maps, onTap = { open = true })
-    if (open) TourMapsBox(t.name, maps.lowStorage, onLoad = { open = false; entry?.onLoad?.invoke(t) }, onCancel = { open = false })
+    if (open) TourMapsBox(t.name, maps.lowStorage, onLoad = { open = false; entry?.onLoad?.invoke(t) }, onCancel = { open = false },
+        waitsWifi = maps.waitsWifi)
 }
 
 /**
- * The tappable red line under the facts while maps are missing: „⚠ Karten fehlen“, or – waiting for space – „Zu wenig Speicher. …“.
+ * The tappable red line under the facts while maps are missing: „⚠ Karten fehlen“, or why it waits: „Zu wenig Speicher. …“ /
+ * „wartet auf WLAN“.
  * 48 dp high (the touch target); [onTap] opens [TourMapsBox].
  */
 @Composable
 fun TourMapsLine(m: BrowserToursLoad.TourMaps, onTap: () -> Unit, modifier: Modifier = Modifier) {
-    val text = str(if (m.lowStorage) Res.string.routes_maps_low_storage else Res.string.multiday_maps_missing)
+    val text = str(when {
+        m.lowStorage -> Res.string.routes_maps_low_storage
+        m.waitsWifi -> Res.string.maps_state_wifi
+        else -> Res.string.multiday_maps_missing
+    })
     Row(modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onTap)
         .semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
         // the sign stays at the first line when the storage sentence wraps
@@ -121,22 +128,27 @@ fun TourMapsLine(m: BrowserToursLoad.TourMaps, onTap: () -> Unit, modifier: Modi
     }
 }
 
-/** The box from the red line (Material 3 standard): „Karten für „Name“ fehlen“, the storage sentence when it waits for space, Abbrechen · Karten laden. */
+/**
+ * The box from the red line (Material 3 standard): „Karten für „Name“ fehlen“, why it waits (no space / „wartet auf WLAN“),
+ * Abbrechen · Karten laden – under „nur WLAN“ a tap marks the tour to load as soon as Wi-Fi comes.
+ */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun TourMapsBox(name: String, lowStorage: Boolean, onLoad: () -> Unit, onCancel: () -> Unit) {
-    androidx.compose.material3.BasicAlertDialog(onDismissRequest = onCancel) { TourMapsBoxContent(name, lowStorage, onLoad, onCancel) }
+fun TourMapsBox(name: String, lowStorage: Boolean, onLoad: () -> Unit, onCancel: () -> Unit, waitsWifi: Boolean = false) {
+    androidx.compose.material3.BasicAlertDialog(onDismissRequest = onCancel) { TourMapsBoxContent(name, lowStorage, onLoad, onCancel, waitsWifi = waitsWifi) }
 }
 
 /** The box's surface – the screenshot tests draw it in place (Paparazzi shows no dialog window). Laid out as M3's AlertDialog. */
 @Composable
-fun TourMapsBoxContent(name: String, lowStorage: Boolean, onLoad: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+fun TourMapsBoxContent(name: String, lowStorage: Boolean, onLoad: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier,
+                       waitsWifi: Boolean = false) {
     Surface(modifier, shape = AlertDialogDefaults.shape, color = AlertDialogDefaults.containerColor,
         tonalElevation = AlertDialogDefaults.TonalElevation) {
         Column(Modifier.padding(24.dp)) {
             Text(str(Res.string.routes_maps_missing_title, name), style = MaterialTheme.typography.headlineSmall,
                 color = AlertDialogDefaults.titleContentColor)
             if (lowStorage) Box(Modifier.padding(top = 16.dp)) { DialogText(str(Res.string.routes_maps_low_storage)) }
+            else if (waitsWifi) Box(Modifier.padding(top = 16.dp)) { DialogText(str(Res.string.maps_state_wifi)) }
             val cancel = @Composable { m: Modifier -> TextButton(onClick = onCancel, modifier = m.heightIn(min = 48.dp)) { Text(str(Res.string.common_cancel)) } }
             val load = @Composable { m: Modifier -> TextButton(onClick = onLoad, modifier = m.heightIn(min = 48.dp)) { Text(str(Res.string.routes_maps_load)) } }
             // a large font: full width, one under the other, the action first (M3 – never two ragged words on the right)
