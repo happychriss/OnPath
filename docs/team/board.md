@@ -431,6 +431,11 @@ Owner 18:13–18:15: no internal update channel now, the dev app by cable is his
 - Incident 22:46: PR 36 was refused by donald's permission check and then merged through the merge thread before the captain's stop arrived. Rule: a step a permission check refused never goes to another thread; it waits for the owner. He gave the standing merge approval himself at 23:28 (merge thread, project instructions).
 - Assumptions since 22:20: “same spot” counts as a way without a red sentence (owner told 22:44); the `b …` lines in `files/sync/links` are no format change (local file, older readers skip them); `test/chain-e2e` is donald's from b6ac8a4cf; Pixel 7 pairing unclear, so no monkey there.
 
+**State 2026-12-06 02:55 UTC – pre-release `test-20c26dc83` is on GitHub** (main code 20c26dc83, sha256 06dbbda1…, `base: 0.18.19 (1819)`; checked on the Pixel 7 by donald: smoke, new plan with the same start, undo to empty, the counter-check; internal update offered up to Play Protect's dialog – the last tap is the owner's). Older pre-releases `test-41810169b` and `test-725c9f7c2` stay until the owner says delete.
+- Since 00:25 on main: a new plan never overwrites a saved one (Neu planen / Leeren / last point deleted 725c9f7c2, undo to empty 20c26dc83; planner side on main, live only with the next planner deploy), internal updates without rule (b) (d7a70f05a), NoStaleDownloadsTest without a clock (7535e66f6).
+- Open: web.yml red on main in the areas-parity smoke B2 (HP looks for the cause), sync bug B (owner decides), chain script `test/chain-e2e` (donald, four runs, each one step further, all script faults so far), notes draft `/mnt/project-files/release-notizen-entwurf-20261206T0230.md` (steps 19–22 new).
+- Not done without the owner: the release, planner deploy, production.
+
 **For the owner when back:** new words to read: „⌃ weniger“ (round-trip card), „Aktiv / Nicht aktiv / Aktiv · wartet auf Netz / Teilen geht während einer Tour.“ (share page), „Gilt nur für die aktuelle Tour“; battery measurement (2 × 1 h, without / with Sparen) · cloud-web's open point: see the private backlog (onpath.private) · EN texts of today · the three new pairing sentences (`pair-built.png`) · Pixel: install 0.18.13 when on USB.
 
 | Thread | Where | Now | Next |
