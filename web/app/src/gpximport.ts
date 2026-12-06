@@ -126,8 +126,8 @@ export function setupGpxImport(h: GpxHost) {
   let devs: boolean[] | null = null;
   /** Tracks read from a file now (not a synced track opened again): only these stay under the plan made from them. */
   const fresh = new WeakSet<Track>();
-  /** A plan GPX's notes (activity from the file, skipped parts), said once its route is shown. */
-  let noteOnPlan: string | null = null;
+  /** A plan GPX's notes (activity from the file, skipped parts), said while its own plan is shown ([at] = its points). */
+  let noteOnPlan: { text: string; at: LatLon[] | null } | null = null;
   /** The trim of the shown track (multi-day tours): [from, to] metres along its points, and its handles. */
   let trim: { from: number; to: number; cum: number[]; pts: LatLon[]; marks: maplibre.Marker[] } | null = null;
   const input = document.createElement('input');
@@ -195,7 +195,8 @@ export function setupGpxImport(h: GpxHost) {
     if (track.stops) { // an OnPath plan GPX: its own points, nothing to lie under it
       close(); shown = track;
       // no track bar: the file's notes go to the status line once its route is shown (planShown)
-      noteOnPlan = [track.note, track.skippedNote].filter(Boolean).join(' ') || null;
+      const text = [track.note, track.skippedNote].filter(Boolean).join(' ');
+      noteOnPlan = text ? { text, at: null } : null;
       if (!(await asPlan(track))) { noteOnPlan = null; if (shown === track) show(track); }
       return;
     }
@@ -403,8 +404,12 @@ export function setupGpxImport(h: GpxHost) {
    * The plan on the map changed (main.ts, each route shown; null = no route): the track's parts away from it and the
    * line "Der Plan folgt dem Track auf 87 %. An 2 Stellen kennt die Karte den Weg nicht." follow it.
    */
-  function planShown(plan: Pick<PlanResult, 'legs'> | null) {
-    if (plan && noteOnPlan) { h.status(noteOnPlan); noteOnPlan = null; }
+  function planShown(plan: Pick<PlanResult, 'legs' | 'points'> | Pick<PlanResult, 'legs'> | null) {
+    // a re-run of the same plan clears the status line: said again while the points are the file's (an edit ends it)
+    if (plan && noteOnPlan?.at) {
+      const pts = (plan as Partial<PlanResult>).points ?? [], at = noteOnPlan.at;
+      if (pts.length === at.length && pts.every((q, i) => metres(q, at[i]) < 100)) h.status(noteOnPlan.text); else noteOnPlan = null;
+    }
     if (!shown || !under) return;
     const pts = shown.segments.flat().map(([la, lo]) => [la, lo] as LatLon);
     const route = plan ? plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon)) : [];
@@ -538,6 +543,7 @@ export function setupGpxImport(h: GpxHost) {
     const stays = !isPlan && !trim && fresh.has(t);
     if (stays) { if (!under) show(t, true); } else close();
     // names / pins only when the state brought some (a plan GPX); a fitted track is plain points
+    if (noteOnPlan && isPlan) noteOnPlan.at = r.points;
     const any = !!(r.names?.some((n) => n != null) || r.pinned?.some((x) => x));
     await h.plan(r.points, t.name, any ? r.names : undefined, any ? r.pinned : undefined);
     return true;
