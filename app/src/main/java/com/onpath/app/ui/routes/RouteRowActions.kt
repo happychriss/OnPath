@@ -56,7 +56,13 @@ object RouteRowActions {
     fun cardFacts(t: com.onpath.app.data.Tour): RowFacts =
         // also a browser trip with a day it sent no numbers for, and a plan from the browser not routed yet (stored 0):
         // none, never a straight line's km (rule 2, [com.onpath.app.data.Tour.numbersUnknown])
-        if (t.numbersUnknown) RowFacts("", null) else rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
+        if (t.numbersUnknown) RowFacts("", null) else if (t.kind == com.onpath.app.data.TourKind.PLANNED) plannedFacts(t.distanceM, com.onpath.app.routing.PlannedNumbers.ofTour(t))
+        else rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
+
+    /** A planned tour's facts: the shown ↑ and time ([com.onpath.app.routing.PlannedNumbers], a trip = the sum of its days); no average – it was not driven. */
+    fun plannedFacts(distanceM: Double, n: com.onpath.app.routing.PlannedNumbers.Trip): RowFacts =
+        RowFacts(facts(com.onpath.app.data.Format.distance(distanceM), com.onpath.app.data.Format.meters(n.ascentM),
+            com.onpath.app.routing.PlannedNumbers.shown(n.timeS)), null)
 
     /** [inline] on the row, [menu] in its ⋮ (in this order), [chevron] = "›" (a tap opens the overview). */
     data class Row(val inline: List<Action>, val menu: List<Action>, val chevron: Boolean, val opensOverview: Boolean)

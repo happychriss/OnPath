@@ -8,6 +8,7 @@ import com.onpath.app.routing.Activity
 import com.onpath.app.routing.DayFacts
 import com.onpath.app.routing.DayTable
 import com.onpath.app.routing.GeoPoint
+import com.onpath.app.routing.NightMark
 import com.onpath.app.routing.PlanCode
 import com.onpath.app.routing.PlannedNumbers
 import com.onpath.app.routing.TourDay
@@ -17,7 +18,7 @@ import org.junit.Test
 import java.util.Locale
 
 /**
- * Captain 2026-12-06 „one number everywhere“: a trip with days shows the SUM OF THE SHOWN day values – the trip's header, its
+ * One number everywhere: a trip with days shows the SUM OF THE SHOWN day values – the trip's header, its
  * tile in My routes and the day table's „Gesamt“ say the same, so 13 + 16 is 29 (never 30) and the ↑ adds up as well.
  */
 class OneTotalEverywhereTest {
@@ -45,8 +46,8 @@ class OneTotalEverywhereTest {
         val facts = listOf(DayFacts(40_000, 520, 0, 780), DayFacts(40_000, 510, 0, 960))
         val stops = listOf(a, b, c).map { GpxWaypoint(it.lat, it.lon, null) }
         val bare = Tour(1, TourKind.PLANNED, "MV", 0L, Activity.BIKE_TOURING.name, 2, 80_000.0, 1031.0, 1000.0, 1815.0, "done",
-            stops, uuid = "u", days = MultiDay(2, overviewLine = true))
-        val md = MultiDay(2, facts = facts, dayKeys = PlanCode.dayKeys(RouteItems.planOf(bare)!!), overviewLine = true)
+            stops, uuid = "u", days = MultiDay(2, nights = mapOf(1 to NightMark.OVERNIGHT), overviewLine = true))
+        val md = bare.days!!.copy(facts = facts, dayKeys = PlanCode.dayKeys(RouteItems.planOf(bare)!!), overviewLine = true)
         val tour = bare.copy(days = md)
         assertEquals("the tile is the same as the header", text(header), text(PlannedNumbers.ofTour(tour)))
         assertEquals("29 min" to 1030L, text(PlannedNumbers.ofTour(tour)))
