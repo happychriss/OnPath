@@ -298,11 +298,17 @@ await phoneWin(A);
 await A.waitForSelector('dialog.phone[open] #unpair:not([hidden])');
 const buttons = await A.evaluate(() => [...document.querySelectorAll('#phoneRow button')].filter((b) => !b.hidden).map((b) => b.textContent));
 check(buttons.join() === 'Sync now', 'the Phone window: Sync now in the button row ' + JSON.stringify(buttons));
-const unp = await A.evaluate(() => { const u = document.getElementById('unpair'), s = document.getElementById('syncNow');
-  return { shown: !u.hidden, red: getComputedStyle(u).color === 'rgb(198, 40, 40)', below: u.getBoundingClientRect().top - s.getBoundingClientRect().bottom,
-    focused: document.activeElement === u, text: u.textContent }; });
-check(unp.shown && unp.red && unp.below > 40 && !unp.focused && unp.text === 'Disconnect',
-  `Unpair: a red text button at the bottom, away from Sync now, never focused (${JSON.stringify(unp)})`);
+const unp = await A.evaluate(() => { const u = document.getElementById('unpair'), s = document.getElementById('syncNow'), line = document.getElementById('unpairLine');
+  const other = document.getElementById('pairOther'), close = document.getElementById('closePhone');
+  return { shown: !u.hidden && !line.hidden && u.checkVisibility(), red: getComputedStyle(u).color === 'rgb(198, 40, 40)', below: u.getBoundingClientRect().top - s.getBoundingClientRect().bottom,
+    focused: document.activeElement === u, text: u.textContent, plain: u.children.length === 0, popup: u.getAttribute('aria-haspopup'),
+    apart: getComputedStyle(line).borderTopWidth === '1px' && getComputedStyle(line).borderTopStyle === 'solid' && line.getBoundingClientRect().top >= other.getBoundingClientRect().bottom,
+    aboveClose: u.getBoundingClientRect().bottom <= close.getBoundingClientRect().top,
+    heads: document.querySelectorAll('dialog.phone h3, dialog.phone .sechead, dialog.phone section').length, second: !!document.getElementById('unpairDialog') };
+});
+check(unp.shown && unp.red && unp.below > 40 && !unp.focused && unp.text === 'Disconnect' && unp.plain && unp.popup === 'dialog' && unp.apart && unp.aboveClose
+  && unp.heads === 0 && !unp.second,
+  `Unpair: a small red text button (no chevron) set apart under a thin line below the links, above Close, away from Sync now, never focused; no section headings; its window not open yet (${JSON.stringify(unp)})`);
 check((await A.textContent('#phoneWhy')) === 'Connected to Pixel 8', 'the Phone window names the folder\'s phone');
 check(await A.isHidden('#howBox') && await A.isVisible('#pairOther'), 'the explanation is behind "How does it work?"; "Pair another phone" small at the bottom');
 await A.click('#howToggle');
@@ -563,13 +569,44 @@ const friendSees = JSON.parse(await call('syncDevices', friend.ledger, friend.de
 check(friendSees.length === 0 && !(await friend.titles()).includes('Laptop unsaved'), `Cancel: the other phone does not see this browser as connected (${JSON.stringify(friendSees)}), nothing crossed`);
 await phone.round();
 check(!(await phone.titles()).includes('Freundesweg'), 'nothing of the other phone crossed to the first');
-// Unpair (case 3): the small box, the checkbox off – the sync stops, the list stays as it is
+// Unpair (case 3): its own window „Disconnect phone“ (owner 2026-12-06), the checkbox off – the sync stops, the list stays
 await phoneWin(L);
 await L.click('dialog.phone #unpair');
-const ub = await L.evaluate(() => ({ open: !document.getElementById('unpairBox').hidden, wipe: document.getElementById('unpairWipe').checked,
-  text: document.querySelector('#unpairBox p').textContent, label: document.querySelector('#unpairBox .wipe').textContent.trim() }));
-check(ub.open && !ub.wipe && ub.text === 'The sync stops. Your planned tours stay here and on the phone.' && ub.label === 'Also delete from this browser',
-  `Unpair: the small box, „Also delete from this browser“ off (${JSON.stringify(ub)})`);
+await L.waitForSelector('dialog#unpairDialog[open]', { timeout: 10_000 }).catch(() => {});
+const unpairWin = () => L.evaluate(() => { const u = document.getElementById('unpairDialog'), ph = document.querySelector('dialog.phone');
+  if (!u) return { open: false, phoneShown: !!ph?.checkVisibility({ visibilityProperty: true }), phoneOpen: !!ph?.open };
+  const r = u.getBoundingClientRect(), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  const bs = [...u.querySelectorAll('button')], row = u.querySelector('.row.end');
+  return { open: u.open, shown: u.checkVisibility(), onTop: u.contains(top), phoneOpen: !!ph?.open, phoneShown: !!ph?.checkVisibility({ visibilityProperty: true }),
+    title: u.querySelector('h2').textContent, text: u.querySelector('.utext').textContent, wipe: document.getElementById('unpairWipe').checked,
+    label: u.querySelector('.wipegrid label[for="unpairWipe"]').textContent.trim(), hint: u.querySelector('.wipegrid p').textContent,
+    buttons: bs.map((b) => b.id + ':' + b.textContent).join('|'), focused: document.activeElement?.id,
+    goRed: getComputedStyle(document.getElementById('unpairGo')).color === 'rgb(198, 40, 40)',
+    oneRow: bs.length === 2 && bs.every((b) => b.parentElement === row) && Math.abs(bs[0].getBoundingClientRect().top - bs[1].getBoundingClientRect().top) < 1,
+    right: Math.abs(bs[1].getBoundingClientRect().right - row.getBoundingClientRect().right) < 1, unsent: document.getElementById('unpairUnsent').hidden };
+});
+const ub = await unpairWin();
+check(ub.open && ub.shown && ub.onTop && ub.phoneOpen && !ub.phoneShown && ub.title === 'Disconnect phone'
+  && ub.text === 'The sync stops. Your planned tours stay here and on the phone.' && !ub.wipe && ub.label === 'Also delete from this browser'
+  && ub.hint.startsWith('For a shared computer:') && ub.buttons === 'unpairCancel:Cancel|unpairGo:Disconnect' && ub.focused === 'unpairCancel'
+  && ub.goRed && ub.oneRow && ub.right && ub.unsent,
+  `Unpair: its own window on top (the Phone window waits behind, unseen), the sentence, „Also delete from this browser“ off with its hint, exactly Cancel | red Disconnect right-aligned in one row, Cancel focused (${JSON.stringify(ub)})`);
+// Cancel goes back to the Phone window: still paired, the checkbox forgotten; Esc the same
+await L.check('#unpairWipe');
+await L.click('#unpairCancel');
+await L.waitForFunction(() => !document.getElementById('unpairDialog'), null, { timeout: 10_000 }).catch(() => {}); // the dialog's close event comes a task later
+const back11 = { ...(await unpairWin()), paired: await L.evaluate(() => window.__sync.status.paired), focus: await L.evaluate(() => document.activeElement?.id) };
+await L.click('dialog.phone #unpair');
+await L.waitForSelector('dialog#unpairDialog[open]', { timeout: 10_000 }).catch(() => {});
+const again2 = await unpairWin();
+await L.keyboard.press('Escape');
+await L.waitForFunction(() => !document.getElementById('unpairDialog'), null, { timeout: 10_000 }).catch(() => {}); // the dialog's close event comes a task later
+const esc2 = { ...(await unpairWin()), paired: await L.evaluate(() => window.__sync.status.paired) };
+check(!back11.open && back11.phoneOpen && back11.phoneShown && back11.paired && back11.focus === 'unpair' && again2.open && !again2.wipe
+  && !esc2.open && esc2.phoneOpen && esc2.phoneShown && esc2.paired,
+  `Unpair: Cancel (and Esc) closes the window back to the Phone window, still paired; opened again the checkbox is off (${JSON.stringify({ back11, again2, esc2 })})`);
+await L.click('dialog.phone #unpair');
+await L.waitForSelector('dialog#unpairDialog[open]', { timeout: 10_000 }).catch(() => {});
 await L.click('#unpairGo');
 await L.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
 st = await status(L);
@@ -579,6 +616,11 @@ await L.waitForFunction(() => document.getElementById('phoneStatus')?.textConten
 const quiet = await L.textContent('#phoneStatus');
 check(quiet.startsWith('Disconnected. The planned tours of Pixel 8'), 'the quiet line says the routes stay ' + quiet);
 check(st.closed.length === 0, 'no hidden folders (one list)');
+await L.waitForFunction(() => !document.getElementById('unpairDialog'), null, { timeout: 10_000 }).catch(() => {}); // the dialog's close event comes a task later
+const after11 = await L.evaluate(() => ({ second: !!document.getElementById('unpairDialog'), phone: !!document.querySelector('dialog.phone')?.checkVisibility({ visibilityProperty: true }),
+  pair: !document.getElementById('pairPhone').hidden, line: document.getElementById('unpairLine').hidden, focus: document.activeElement?.id }));
+check(!after11.second && after11.phone && after11.pair && after11.line && after11.focus === 'pairPhone',
+  `after Disconnect its window closes; the Phone window shows the unpaired state with „Pair phone“ focused (${JSON.stringify(after11)})`);
 await L.click('#closePhone');
 // the same phone again (it is still paired, so it redirects): no question, the list goes on, the unsaved change goes up
 const pL2 = await showCode(L);
@@ -718,8 +760,8 @@ await phoneWin(R);
 await R.click('dialog.phone #unpair');
 await R.check('#unpairWipe');
 await R.click('#unpairGo');
-await R.waitForFunction(() => !document.getElementById('unpairUnsent').hidden || !window.__sync.status.paired, null, { timeout: 10_000 }).catch(() => {});
-const warnR = await R.evaluate(() => ({ shown: !document.getElementById('unpairUnsent').hidden, text: document.getElementById('unpairUnsent').textContent, paired: window.__sync.status.paired }));
+await R.waitForFunction(() => document.getElementById('unpairUnsent')?.hidden === false || !window.__sync.status.paired, null, { timeout: 10_000 }).catch(() => {});
+const warnR = await R.evaluate(() => ({ shown: document.getElementById('unpairUnsent')?.hidden === false, text: document.getElementById('unpairUnsent')?.textContent ?? null, paired: window.__sync.status.paired }));
 check(warnR.shown && /^\d+ tours? (is|are) not on the phone yet and would be lost\. Tap again to delete\.$/.test(warnR.text) && warnR.paired,
   `„Also delete“ with an unsent tour: the number first, still paired, nothing deleted (${JSON.stringify(warnR)})`);
 await R.click('#unpairGo');
@@ -1044,7 +1086,9 @@ check(JSON.stringify(await favOf(O, 'Meine Runde X')) === '[false]' && !(await t
 // from 200; a NEW tour beyond 250 is refused before the name is asked (Save amber, why in its tooltip); room again
 // after a delete. Seeded by the phone (its tours come over by sync) ----
 const fillOf = async (P) => { await phoneWin(P); await P.waitForSelector('dialog.phone #phoneFill:not([hidden])', { timeout: 10_000 }).catch(() => {});
-  const f = await P.evaluate(() => { const e = document.getElementById('phoneFill'); return e ? { text: e.textContent.trim(), kind: e.dataset.kind, width: e.querySelector('.fillbar i').style.width } : null; });
+  const f = await P.evaluate(() => { const e = document.getElementById('phoneFill'), o = document.getElementById('phoneOver');
+    return e ? { text: e.textContent.trim(), kind: e.dataset.kind, width: e.querySelector('.fillbar i').style.width, bar: e.querySelector('.fillbar').checkVisibility(),
+      over: o.checkVisibility() ? o.textContent : null } : null; });
   await P.click('#closePhone'); return f; };
 const toursAre = async (n) => { // one pull round brings them (a page is 200 items); once more if the first ran before the phone's last write
   for (let i = 0; i < 2 && (await status(O)).tours !== n; i++) {
@@ -1059,13 +1103,16 @@ const seed = async (n) => { // the phone sends its outbox in batches (64 a round
 await seed(199 - (await ownerPhone.list()).length);
 await toursAre(199);
 let fl = await fillOf(O);
-check(fl?.text === '199 of 250 tours' && fl.kind === 'ok', `250 per phone: the Phone window says "199 of 250 tours" (${JSON.stringify(fl)})`);
+check(fl?.text === '199 of 250 tours' && fl.kind === 'ok' && fl.bar && fl.over === null, `250 per phone: the Phone window says "199 of 250 tours" (${JSON.stringify(fl)})`);
 await seed(1);
 await toursAre(200);
 fl = await fillOf(O);
-check(fl?.text === '200 of 250 tours' && fl.kind === 'warn' && fl.width === '80%', `from 200 (80 %) the fill is amber (${JSON.stringify(fl)})`);
+check(fl?.text === '200 of 250 tours' && fl.kind === 'warn' && fl.width === '80%' && fl.bar && fl.over === null, `from 200 (80 %) the fill is amber (${JSON.stringify(fl)})`);
 await seed(50);
 await toursAre(250);
+fl = await fillOf(O);
+check(fl?.text === 'OnPath manages up to 250 tours, you have 250.' && fl.kind === 'full' && !fl.bar && fl.over === 'New tours only after deleting some. Editing and sync keep working.',
+  `at 250 the amber line in the owner's words (10:39) and the fact line instead of a full bar (owner 2026-12-06) (${JSON.stringify(fl)})`);
 await newPlan(O);
 await openRoute(O, '#p=' + CODE);
 await O.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 60_000 }).catch(() => {});
