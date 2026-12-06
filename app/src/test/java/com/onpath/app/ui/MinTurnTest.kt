@@ -12,10 +12,10 @@ class MinTurnTest {
         assertFalse("idle", t.shows(busy = false, nowMs = 0))
         assertTrue(t.shows(busy = true, nowMs = 1_000))
         assertTrue("the pass ended after 50 ms: still turning", t.shows(busy = false, nowMs = 1_050))
-        assertEquals(550, t.leftMs(1_050))
+        assertEquals(550L, t.leftMs(1_050))
         assertTrue(t.shows(busy = false, nowMs = 1_599))
         assertFalse("one turn done", t.shows(busy = false, nowMs = 1_600))
-        assertEquals(0, t.leftMs(1_600))
+        assertEquals(0L, t.leftMs(1_600))
     }
 
     @Test fun aLongPassTurnsAsLongAsItRunsAndStopsWithIt() {

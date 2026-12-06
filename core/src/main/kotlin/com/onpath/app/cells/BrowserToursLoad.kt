@@ -7,7 +7,8 @@ package com.onpath.app.cells
  *  1. at most [BrowserToursMaps.NEW_AREAS_PER_PHONE_DAY] areas per phone and day ([leftToday]) – the rest waits for the next day;
  *  2. the network follows Settings → „Karten nur im WLAN“ ([Net.wifiOnly]) as all background map loading;
  *  3. a tour of [CellTriggers.ASK_BYTES] or more loads by itself only on Wi-Fi; a user tap ([decide]'s `tapped`) loads at once on
- *     any network the setting allows (and is not held by the day's count – it is the user's own load, as planning is);
+ *     any network the setting allows (and is not held by the day's count – it is the user's own load, as planning is); under
+ *     „nur WLAN“ without Wi-Fi a tap waits too ([Wait.WIFI_SETTING]) and the row says so;
  *  4. a load starts only when at least [RESERVE_BYTES] of storage stay free after it, else it waits until space is free.
  * `BrowserToursLoadTest`.
  */
@@ -20,8 +21,10 @@ object BrowserToursLoad {
 
     /** Why (part of) a tour waits. */
     enum class Wait {
-        /** Rule 2 / 3: waits for Wi-Fi. */
+        /** Rule 3: a large tour waits for Wi-Fi; a tap loads it on mobile data. */
         WIFI,
+        /** Rule 2: „nur WLAN“ and no Wi-Fi – nothing loads, a tap neither; the row says „wartet auf WLAN“. */
+        WIFI_SETTING,
         /** Rule 1: today's areas are used up – the next day. */
         DAY,
         /** Rule 4: less than [RESERVE_BYTES] would stay free. */
@@ -39,7 +42,8 @@ object BrowserToursLoad {
     fun decide(missing: List<CellId>, tourBytes: Long, bytesOf: (List<CellId>) -> Long, tapped: Boolean, net: Net,
                freeBytes: Long?, leftToday: Int): Go {
         if (missing.isEmpty()) return Go(emptyList(), null)
-        if (!tapped && !net.unmetered && (net.wifiOnly || tourBytes >= CellTriggers.ASK_BYTES)) return Go(emptyList(), Wait.WIFI)
+        if (!net.unmetered && net.wifiOnly) return Go(emptyList(), Wait.WIFI_SETTING)
+        if (!tapped && !net.unmetered && tourBytes >= CellTriggers.ASK_BYTES) return Go(emptyList(), Wait.WIFI)
         val take = if (tapped) missing else missing.take(leftToday.coerceAtLeast(0))
         if (take.isEmpty()) return Go(emptyList(), Wait.DAY)
         if (freeBytes != null && freeBytes - bytesOf(take) < RESERVE_BYTES) return Go(emptyList(), Wait.STORAGE)
@@ -77,8 +81,11 @@ object BrowserToursLoad {
     /** A tour's maps in My routes (Fassung E): ✓ there, ⟳ loading, ⚠ missing. */
     enum class Offline { READY, LOADING, MISSING }
 
-    /** What the row shows; [lowStorage] = it waits for free space (rule 4: the row and its box say so). */
-    data class TourMaps(val offline: Offline, val lowStorage: Boolean = false)
+    /**
+     * What the row shows; [lowStorage] = it waits for free space (rule 4), [waitsWifi] = it waits for Wi-Fi under „nur WLAN“
+     * ([Wait.WIFI_SETTING]) – the row and its box say why.
+     */
+    data class TourMaps(val offline: Offline, val lowStorage: Boolean = false, val waitsWifi: Boolean = false)
 
     /**
      * The state of a corridor of [areas] areas of which [notOnPhone] are not on the phone and [notAsked] of those not asked
@@ -88,6 +95,6 @@ object BrowserToursLoad {
         areas <= 0 -> null
         notOnPhone <= 0 -> TourMaps(Offline.READY)
         notAsked <= 0 -> TourMaps(Offline.LOADING)
-        else -> TourMaps(Offline.MISSING, lowStorage = wait == Wait.STORAGE)
+        else -> TourMaps(Offline.MISSING, lowStorage = wait == Wait.STORAGE, waitsWifi = wait == Wait.WIFI_SETTING)
     }
 }
