@@ -68,6 +68,8 @@ for (const [name, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', {
     if (st === 'fresh') {
       await page.click('#howToggle');
       await page.screenshot({ path: path.join(out, `${name}-phone-${st}-how.png`) });
+      await page.click('#unpair'); // the section "Connection": "Disconnect ▾" folds the box open
+      await page.screenshot({ path: path.join(out, `${name}-phone-${st}-unpair.png`) });
     }
     await page.click('#closePhone');
   }

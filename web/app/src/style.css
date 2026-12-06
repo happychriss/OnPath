@@ -536,7 +536,7 @@ dialog.plans > .row.end, dialog.phone > .row.end { margin-top: 16px; } /* Close,
 dialog.phone .phonestate { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--surface2); }
 dialog.phone .phonestate > .ic { color: var(--muted); margin-top: 2px; }
 /* 250 tours per phone (owner 2026-11-07): „N von 250 Touren“ + a thin bar, amber from 80 %, red-free when full (amber) */
-dialog.phone .phonefill { display: flex; align-items: center; gap: 10px; margin: 8px 2px 0; color: var(--muted); }
+dialog.phone .phonefill { display: flex; align-items: center; gap: 10px; margin: 10px 2px 0; color: var(--muted); }
 dialog.phone .phonefill .fillbar { flex: 1; height: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
 dialog.phone .phonefill .fillbar i { display: block; height: 100%; background: var(--green); }
 dialog.phone .phonefill[data-kind="warn"] .fillbar i, dialog.phone .phonefill[data-kind="full"] .fillbar i { background: var(--warn); }
@@ -548,6 +548,7 @@ dialog.phone .pdot { display: none; position: absolute; top: 11px; left: 30px; w
 dialog.phone .phonestate[data-kind="fresh"] .pdot { display: block; background: var(--good); }
 dialog.phone .phonestate[data-kind="stale"] .pdot { display: block; background: var(--weak); }
 dialog.phone #phoneStatus:not(:empty) { margin-top: 8px; }
+dialog.phone #phoneStatus:empty { min-height: 0; }
 dialog.phone #phoneRow { margin-top: 12px; flex-wrap: wrap; }
 dialog.phone { max-height: calc(100dvh - 32px); overflow: auto; } /* phone width: scrolls */
 dialog.phone ul.how { margin: 0; padding-left: 18px; font-size: 14px; }
@@ -656,9 +657,9 @@ a.quietbtn { padding: 0 8px; }
 .planlist .rowmenu[hidden] { display: none; }
 .planlist .rowmenu button { border: none; background: none; text-align: left; padding: 10px 16px; }
 /* the Phone window: "How does it work?" opens in place; the quiet lines at the bottom */
-dialog.phone .howtoggle { margin-top: 10px; padding-left: 0; }
+dialog.phone .howtoggle { margin-top: 6px; padding-left: 0; }
 dialog.phone .howbox[hidden] { display: none; }
-dialog.phone .phonemore { display: flex; flex-direction: column; align-items: flex-start; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+dialog.phone .phonemore { display: flex; flex-direction: column; align-items: flex-start; }
 dialog.phone .phonemore[hidden] { display: none; }
 dialog.phone .phonemore .textbtn { padding-left: 0; }
 .textbtn.quiet { color: var(--muted); font-weight: 400; font-size: 13px; padding: 4px 6px; }
@@ -691,9 +692,17 @@ dialog.phone .phonemore .textbtn { padding-left: 0; }
 .msgbtn.edit { color: var(--plan); } .msgbtn.primary.edit { background: var(--plan); color: #fff; } /* waiting for a plan = planning (ButtonTone.EDIT) */
 .msgbtn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
-/* Unpair: a red text button on its own line at the bottom of the Phone window, away from Sync now (plans.ts) */
-dialog.phone .unpairline { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
-dialog.phone .unpairline .textbtn.danger { color: var(--error); }
+/* the Phone window in two sections (owner 2026-12-06): "Sync" | a line | "Connection" with the red "Unpair ▾" fold-out,
+   away from Sync now (plans.ts phoneDialog); over the limit the amber counter + one fact line, no full bar */
+dialog.phone [hidden] { display: none; }
+dialog.phone .sechead { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+dialog.phone .unpairsec { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+dialog.phone .unpairsec > .textbtn.danger { color: var(--error); padding-left: 0; }
+dialog.phone .unfold .chev { font-size: 11px; display: inline-block; transition: transform .15s; }
+dialog.phone .unfold[aria-expanded="true"] .chev { transform: rotate(180deg); }
+dialog.phone .phonefill[data-kind="full"] .filltext { font-weight: 600; }
+dialog.phone .fillover { margin: 2px 2px 0; }
+dialog.phone > .closerow { margin-top: 20px; }
 
 /* My routes: the name ellipsizes, the tag after it never gets cut (the app's RouteTag) */
 .planlist .nameline { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -1019,10 +1028,15 @@ body.sheet-hidden .sheettab { left: 0; }
 @keyframes bgspin { to { transform: rotate(360deg); } }
 
 /* Unpair (owner 2026-12-04): the small box under the red text button – the sentence, one checkbox (off), its hint */
-.unpairbox { border: 1px solid var(--line); border-radius: var(--r-small, 8px); padding: 10px 12px; margin-top: 8px; }
-.unpairbox p { margin: 0 0 8px; }
-.unpairbox .wipe { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.unpairbox .wipe + .muted { margin: 2px 0 8px 26px; }
+/* the Unpair box (plans.ts phoneDialog): a red line at its left; the checkbox in a grid – box | label, the hint under the label */
+dialog.phone .unpairbox { margin-top: 4px; padding-left: 12px; border-left: 2px solid var(--error-bg); }
+dialog.phone .unpairbox .utext { margin: 4px 0 12px; }
+dialog.phone .wipegrid { display: grid; grid-template-columns: 18px 1fr; column-gap: 10px; row-gap: 2px; align-items: start; margin: 0 0 12px; }
+dialog.phone .wipegrid input { width: 18px; height: 18px; margin: 1px 0 0; padding: 0; accent-color: var(--green); }
+dialog.phone .wipegrid label { font-weight: 600; line-height: 20px; cursor: pointer; }
+dialog.phone .wipegrid p { grid-column: 2; margin: 0; }
+dialog.phone #unpairUnsent:not([hidden]) { margin: 0 0 8px; }
+dialog.phone .unpairbox .row { margin-top: 4px; }
 /* tours of earlier phones joined the list once: one quiet line with × */
 dialog.plans .planlist > li.joinedline { justify-content: space-between; border-top: none; padding: 6px 8px; }
 dialog.plans .planlist > li.joinedline .x { background: none; border: none; font-size: 18px; cursor: pointer; color: inherit; }
