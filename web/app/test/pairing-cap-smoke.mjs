@@ -202,9 +202,9 @@ class Phone {
  */
 class AppPhone extends Phone {
   /** The app's hello says how many tours it holds (field 14, PlanSyncPass.run). */
-  async pairDirect(code) {
+  async pairDirect(code, says = null) {
     this.pair = code; this.ledger = await call('syncRebase', this.ledger, 0);
-    this.ledger = await call('syncHelloTours', this.ledger, this.device, this.name, Date.now(), 1, (await this.list()).length);
+    this.ledger = await call('syncHelloTours', this.ledger, this.device, this.name, Date.now(), 1, says ?? (await this.list()).length);
     await this.round();
   }
   async roundOnly() {
@@ -358,6 +358,27 @@ async function pairDirect(P, ph) {
     paired = await P.evaluate(() => window.__sync.status.paired); refused = await P.evaluate(() => window.__sync.status.refused);
   }
   check(paired && !refused, `150 + the same 150 (twins): paired once all came up (${JSON.stringify({ paired, refused, text: (await pairText(P)).slice(0, 80) })})`);
+  await ctx.close();
+}
+// 8. the hello says more than ever comes up (tours deleted on the phone after its hello was stored, a track the server refuses
+//    for good, a full mailbox – 507): after STALL_MS (2 minutes) and 2 rounds without a new phone tour the browser decides on
+//    what it read (captain 2026-12-06: never wait without end). Above the 250, what is read is refused at once anyway.
+for (const [here, says, comes] of [[100, 300, 120], [60, 200, 180]]) {
+  const { P, ctx } = await browserWith(here);
+  const ph = await phoneWith(comes, 'Pixel 8', true);
+  const c = await showCode(P);
+  await ph.pairDirect(c.code, says);
+  // the page's clock runs 30 s on per round once the phone is quiet
+  await P.evaluate(() => { const real = Date.now.bind(Date); let off = 0; Date.now = () => real() + off; window.__later = (ms) => { off += ms; }; });
+  let paired = false, rounds = 0;
+  for (; rounds < 30 && !paired; rounds++) {
+    if (rounds < 4) await ph.round(); else await P.evaluate(() => window.__later(30_000));
+    await P.evaluate(() => window.__sync.syncNow());
+    paired = await P.evaluate(() => window.__sync.status.paired);
+  }
+  const quiet = Math.max(0, rounds - 4);
+  check(paired && !(await P.evaluate(() => window.__sync.status.refused)) && quiet >= 4,
+    `the phone says ${says}, ${comes} come up, ${here} here: paired on what is read once nothing came for 2 minutes (${JSON.stringify({ paired, quietRounds: quiet })})`);
   await ctx.close();
 }
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok');

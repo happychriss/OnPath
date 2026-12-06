@@ -169,8 +169,12 @@ class PlanSyncTest {
         // the ledger: the hello is written again when the count changes; a caller without a count keeps the one there
         val l = SyncLedger.empty()
         val id = SyncFormat.deviceItemId(phone)
+        l.hello(phone, "Pixel 8", 5, SyncItem.ROLE_PHONE, tours = 2)
+        // the number changes between two passes while the mailbox has not stored the hello (rev 0): the new hello says it
         l.hello(phone, "Pixel 8", 10, SyncItem.ROLE_PHONE, tours = 3)
         assertEquals(3, l.get(id)!!.tours)
+        assertEquals(0L, l.entries.getValue(id).rev)
+        assertEquals("one hello waits, with the new number", listOf(3), l.outbox().map { it.item.tours })
         l.acked(l.entries.getValue(id).item, 1)
         l.hello(phone, "Pixel 8", 20, SyncItem.ROLE_PHONE, tours = 3)
         l.hello(phone, "Pixel 8", 30, SyncItem.ROLE_PHONE)
