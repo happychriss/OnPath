@@ -92,6 +92,8 @@ export interface Draft { code: string; savedId: string | null; savedTitle: strin
 /** The folder for planning without a phone (A-017 rule 1). */
 export const NONE = 'none';
 const EVERY_MS = 60_000;
+/** A first pairing waiting for the phone's tours decides on what it read when none came for this long (captain 2026-12-06). */
+const STALL_MS = 120_000;
 /** Store key: the pairing that just opened a folder still has to send what waits there (owner 2026-11-12). */
 const SEND_AFTER_PAIR = 'sendAfterPair';
 const TIMEOUT_MS = 15_000;
@@ -103,7 +105,7 @@ interface Folder { key: string; name: string | null; mailbox: string | null; pai
 interface Ask { key: string; pair: string; mailbox: string; name: string | null; ledger: string | null; transitional: string | null; tours: number; who: string }
 interface Dir { open: string; list: Folder[] }
 /** A pairing waiting for the phone; [phone] = its hello once seen while its tours still come up (a later page lacks it). */
-interface Pending { pair: string; ledger: string; phone?: Hello }
+interface Pending { pair: string; ledger: string; phone?: Hello; seen?: number; grewAt?: number; rounds?: number }
 interface Hello { device: string; name: string | null; role: number | null; tours: number | null; deleted: boolean; updatedAt: number }
 
 /** Key–value store: IndexedDB, or memory when the browser blocks it (private window) – the page still works. */
@@ -862,14 +864,23 @@ export class PlanSync {
       // many it holds (field 14): browser + that ≤ 250 is certainly fine; else wait until they all came up and count
       // exactly (twins once). A hello without the count (an older app): decide on what is read, as before.
       const n = await this.together(ledger);
-      const all = phone.tours == null || (await this.phoneTours(ledger)) >= phone.tours;
+      const read = await this.phoneTours(ledger);
+      // the tours stopped coming before the hello's number (deleted on the phone after its hello was stored, a track the
+      // server refuses for good – captain 2026-12-06: never wait without end): after [STALL_MS] and 2 rounds without a new
+      // one, decide on what is read
+      const grew = p.seen == null || read > p.seen;
+      const grewAt = grew ? Date.now() : p.grewAt ?? Date.now();
+      const rounds = grew ? 0 : (p.rounds ?? 0) + 1;
+      const stalled = !grew && rounds >= 2 && Date.now() - grewAt >= STALL_MS;
+      const all = phone.tours == null || read >= phone.tours || stalled;
       if (n > this.status.maxTours) {
         await this.store.set('pending', null);
-        await this.refusePairing(p.pair, ledger, all && phone.tours != null ? n - this.status.maxTours : null);
+        await this.refusePairing(p.pair, ledger, phone.tours != null && read >= phone.tours ? n - this.status.maxTours : null);
         return;
       }
       if (!all && (await this.list(this.dir.open)).length + (phone.tours ?? 0) > this.status.maxTours) {
-        await this.store.set('pending', JSON.stringify({ pair: p.pair, ledger, phone } satisfies Pending)); // more to come: wait
+        // more to come: wait
+        await this.store.set('pending', JSON.stringify({ pair: p.pair, ledger, phone, seen: read, grewAt, rounds } satisfies Pending));
         return;
       }
       await this.store.set('pending', null);
