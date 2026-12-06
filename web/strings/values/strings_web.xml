@@ -143,6 +143,12 @@
     <string name="web_unpair_go">Disconnect</string>
     <string name="web_sync_unpaired_wiped">Disconnected. Your planned tours stay on %1$s; nothing is left in this browser.</string>
     <string name="web_sync_the_phone">the phone</string>
+    <!-- pairing refused: browser + phone together above 250 (owner 2026-12-06 09:40 / 09:47); the number only when certain -->
+    <plurals name="web_pair_over_cap">
+        <item quantity="one">OnPath keeps up to 250 tours for you. Delete %1$d tour in the browser or on the phone to tidy up.</item>
+        <item quantity="other">OnPath keeps up to 250 tours for you. Delete %1$d tours in the browser or on the phone to tidy up.</item>
+    </plurals>
+    <string name="web_pair_over_cap_plain">OnPath keeps up to 250 tours for you. Delete tours in the browser or on the phone to tidy up.</string>
     <plurals name="web_pair_other_ask">
         <item quantity="one">This browser holds %1$d planned tour. It goes to the new phone too.</item>
         <item quantity="other">This browser holds %1$d planned tours. They go to the new phone too.</item>

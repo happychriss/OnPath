@@ -274,5 +274,23 @@ async function pairDirect(P, ph) {
   check(r.browserTours === 371 && r.phoneTours === 1 && r.phoneSees.length === 0, `371 + 1: neither openFolder nor adopt – browser ${r.browserTours}, phone ${r.phoneTours}, phone sees ${r.phoneSees.length}`);
   await ctx.close();
 }
+// 4. an already paired phone (JOIN): its mailbox is read whole – the number is certain: 100 here + 160 there = 260 → „Delete 10 tours“
+{
+  const ctxX = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const X = await open(ctxX);
+  const ph = await phoneWith(160);
+  const cx = await showCode(X);
+  await ph.pairDirect(cx.code);
+  for (let r = 0; r < 8; r++) await ph.round(); // all 160 up (30 a pass, 2 passes a round)
+  const { P, ctx } = await browserWith(100);
+  const c = await showCode(P);
+  check((await ph.redirect(c.code)) === 200, 'JOIN: the paired phone answers the new code with its own');
+  for (let r = 0; r < 3; r++) { await P.evaluate(() => window.__sync.syncNow()); await P.waitForTimeout(800); }
+  const text = await pairText(P);
+  check(!(await P.evaluate(() => window.__sync.status.paired)) && text === 'OnPath keeps up to 250 tours for you. Delete 10 tours in the browser or on the phone to tidy up.',
+    `260 via JOIN (100 here + 160 on the phone): refused with the exact number („${text}“)`);
+  check((await listCount(P)) === 100 && (await ph.titles()).length === 160, 'JOIN: nothing merged – browser 100, phone 160');
+  await ctx.close(); await ctxX.close();
+}
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok');
 await browser.close(); server.close(); process.exit(fails.length ? 1 : 0);
