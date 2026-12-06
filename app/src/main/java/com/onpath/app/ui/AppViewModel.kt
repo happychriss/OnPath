@@ -942,9 +942,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         com.onpath.app.time.PlanTimesStore(File(getApplication<Application>().filesDir, com.onpath.app.time.PlanTimesStore.FILE))
     }
     private val searchStore by lazy { com.onpath.app.search.SearchStore(getApplication()) }
-    @Volatile private var searchStarted = false
     val search by lazy {
-        searchStarted = true
         com.onpath.app.ui.search.SearchSession(helperScope, dataFiles.dir, getApplication<Application>().filesDir, searchStore,
             com.onpath.app.search.PhotonProvider(com.onpath.app.search.PhotonProvider.userAgent(com.onpath.app.BuildConfig.VERSION_NAME)),
             areaPlan = { com.onpath.app.search.AreaPlan.of(dataFiles.dir) },
@@ -1877,7 +1875,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         mapData.stop()
         sync.stop()
         placeAdd.close()
-        if (searchStarted) search.close() // the offline address files
         planRoute.close() // the four routing threads
         super.onCleared()
     }

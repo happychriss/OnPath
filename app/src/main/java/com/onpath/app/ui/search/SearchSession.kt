@@ -67,6 +67,9 @@ class SearchSession(
 ) : SearchState(AppPorts(store), online != null, context) {
     @Volatile private var addresses: AddressIndex? = null
 
+    // the view model's scope ends with it: the address files close then ([close])
+    init { scope.coroutineContext[kotlinx.coroutines.Job]?.invokeOnCompletion { close() } }
+
     /** Address files (re)opened when they changed; never throws. */
     @Synchronized private fun ensureAddresses(): AddressIndex {
         val sig = AddressIndex.signature(dataDir)
@@ -75,7 +78,7 @@ class SearchSession(
         return AddressIndex.open(dataDir, openAddresses).also { addresses = it }
     }
 
-    /** The session ends (the app's view model is cleared): the address files are closed. */
+    /** The session ends (its scope ends with the app's view model): the address files are closed. */
     @Synchronized fun close() {
         addresses?.close()
         addresses = null

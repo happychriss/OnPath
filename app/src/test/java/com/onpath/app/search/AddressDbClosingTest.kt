@@ -70,8 +70,8 @@ class AddressDbClosingTest {
             s.onQuery("laurinstrasse 7")
             waitFor("re-open ${opened.size}") { opened.size == 3 }
             assertTrue("old index closed when replaced", opened[0].closed >= 1)
-            s.close()
-            assertTrue("every db closed at the session's end", opened.all { it.closed >= 1 })
+            scope.cancel() // the view model ends: its scope ends
+            waitFor("every db closed at the session's end") { opened.all { it.closed >= 1 } }
         } finally { scope.cancel() }
     }
 }
