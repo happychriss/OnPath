@@ -61,6 +61,20 @@ export class LoadOverlay {
   private here = true;
   private planIn: PlanIn | null = null;
   private onCancelPlan: (() => void) | null = null;
+  /**
+   * The page opened with a plan link whose plan is not in the page yet (the engine still loads – Chriss 2026-12-06 „Nur ein
+   * Fenster“): the window is the route's from the start – „Karte für diesen Ort“ with „Abbrechen“, never the map's own
+   * „Im Hintergrund laden“ and a second window after it.
+   */
+  private linkWait = false;
+  /** Cancel was pressed in that early window: the link's route run stops as soon as it starts ([plan]). */
+  private cancelAhead = false;
+  /**
+   * When that early Cancel came (0 = none): the link place's map areas, asked for only after it, load on quietly in the
+   * background like the window's „Im Hintergrund laden“ – no second window after Cancel. A minute at most, or until the
+   * user's next route run.
+   */
+  private linkCancelledAt = 0;
   /** A wait runs (the engine's WebWait ticks from its first moment, also before the window shows). */
   private active = false;
   /** Cancel closed the window: it stays away until this wait is over. */
@@ -116,13 +130,18 @@ export class LoadOverlay {
     this.jobs.set(id, { done: Math.min(Math.max(done, old?.total === total ? old.done : 0), total), total, kind, opens });
     this.update();
   }
+  /** The page opens with a plan link (#p=): until its route run starts ([plan]) the window is that run's. */
+  linkOpening() { this.linkWait = true; this.update(); }
+  /** The link brings no route run (unreadable, one point, the plan already shown): an early Cancel has nothing left to stop. */
+  private linkOver(id: string) { if (id === 'link') { this.linkWait = false; this.cancelAhead = false; } }
   finish(id: string) { const j = this.jobs.get(id); if (j) { j.done = j.total; this.update(); } }
-  remove(id: string) { if (this.jobs.delete(id)) this.update(); }
+  remove(id: string) { this.linkOver(id); if (this.jobs.delete(id)) this.update(); }
   /**
    * The load of [id] failed (a map that cannot be loaded – its red line says so): its step is over. Nothing else open:
    * the wait ends at once – no full bar (nothing came), no window beside the red line, never stuck at 88 %.
    */
   fail(id: string) {
+    this.linkOver(id);
     if (!this.jobs.delete(id)) return;
     this.failing = true;
     try { this.update(); } finally { this.failing = false; }
@@ -134,6 +153,8 @@ export class LoadOverlay {
 
   /** The map areas the server prepares that this wait waits for (the user's own point / search; [] = none). */
   areas(list: AreaIn[], here = true) {
+    if (this.linkCancelledAt && performance.now() - this.linkCancelledAt > 60_000) this.linkCancelledAt = 0;
+    if (this.linkCancelledAt && list.some((a) => a.state !== 'ready' && a.state !== 'failed')) { this.onHandover(0); return; }
     this.here = here;
     const open = (l: AreaIn[]) => l.some((a) => a.state !== 'ready' && a.state !== 'failed');
     // a map area to prepare joins a wait that had none (the page's first map, tiles): a wait of its own – its
@@ -150,6 +171,19 @@ export class LoadOverlay {
    * full bar, nothing learned.
    */
   plan(p: PlanIn | null, onCancel?: () => void, routed = false) {
+    if (p) this.linkWait = false;
+    if (p && !this.cancelAhead) this.linkCancelledAt = 0; // the user's own next run: its maps wait as ever
+    // the link's run after Cancel in its early window: it stops at once, its window does not come back
+    if (p && this.cancelAhead) {
+      this.cancelAhead = false;
+      this.unfinished = false;
+      this.planIn = p;
+      this.onCancelPlan = onCancel ?? null;
+      this.dismissed = true;
+      this.update();
+      if (onCancel) window.setTimeout(onCancel, 0);
+      return;
+    }
     // a new route the user starts after Cancel brings its window although another job still held the wait open
     if (p && !this.planIn && this.dismissed) this.dismissed = false;
     if (p) this.unfinished = false;
@@ -273,7 +307,7 @@ export class LoadOverlay {
     // the sign says the fact too: offline only when there is no connection – a server's limit or pause keeps the map's
     // sign, as the app's window (MapLoadUi.window: WaitSign.OFFLINE only for Kind.OFFLINE)
     this.serverPause = this.ui.paused && (!!said || !!this.ui.serverHold);
-    if (!this.here && this.ui.title === t('wait_title_map')) this.ui = { ...this.ui, title: t('wait_title_map_place') };
+    if ((!this.here || this.linkWait) && this.ui.title === t('wait_title_map')) this.ui = { ...this.ui, title: t('wait_title_map_place') };
     // the engine came while the plain bar showed: never back from what was drawn
     if (this.ui.percent < this.drawn) this.ui = { ...this.ui, percent: this.drawn };
     if (this.visible) this.draw();
@@ -312,6 +346,8 @@ export class LoadOverlay {
   private cancel() {
     const pct = this.ui?.percent ?? 0;
     const plan = this.onCancelPlan;
+    // the link's plan is not in the page yet: its run stops as soon as it starts
+    if (!plan && this.linkWait) { this.cancelAhead = true; this.linkCancelledAt = performance.now(); }
     const handover = this.areasOpen();
     this.dismissed = true;
     this.end(false);
@@ -380,7 +416,7 @@ export class LoadOverlay {
     // window (OneWait); every other line stays beside the button
     el.querySelector('.wwfoot')!.classList.toggle('hold', !!u.serverHold);
     // „Im Hintergrund laden“ while only maps load (the window goes, they load on – F-PLAN-33); „Abbrechen“ while a route runs: it stops it
-    el.querySelector('.wwcancel')!.textContent = this.planIn ? t('common_cancel') : t('maps_to_background');
+    el.querySelector('.wwcancel')!.textContent = this.planIn || this.linkWait ? t('common_cancel') : t('maps_to_background');
     el.querySelector<HTMLButtonElement>('.wwcancel')!.hidden = !this.active; // the last picture at 100 %: nothing to cancel
     el.classList.toggle('done', !this.active); // … and it lets a click through to the map while it goes
     this.modal(this.active);
