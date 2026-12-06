@@ -1,10 +1,10 @@
 // „Die Kette“ (tools/ci/chain.sh, Chriss 2026-12-05 18:03): the planner's part in a headless Chromium against the real planner
 // (CHAIN_TARGET test: plan.onpath.earth). One browser profile per chain run (--profile), so the pairing made in `link` is the
 // browser's own in `edit`. Only what a user does on the page: the phone window → „Mit Handy verbinden“; „Meine Touren“ → the
-// phone's trip opened; a click on its route → „Als Übernachtung“; Save.
+// phone's trip opened; a click on its route → a stop there (a plain plan: no menu); Save.
 //   node test/chain-planner.mjs link --url URL --profile DIR              prints pair-link=<the /p/#pair=… link>
 //   node test/chain-planner.mjs edit --url URL --profile DIR --title T [--shots DIR]
-//                                                                           prints edited title=<T> days=<n> km=<km>, or fail …
+//                                                                           prints edited title=<T> points=<n> km=<km>, or fail …
 // Exit 1 on a failure (the line says which step); the chain stops there. A wait that times out leaves a picture and a text
 // file (planner-timeout-<wait>.png/.txt in --shots, else in --profile): __state.planning, a wait window/box shown, the days
 // and how many have numbers, __days.lastView, the console errors + warnings since the page opened (captain 2026-12-06).
@@ -97,20 +97,19 @@ try {
       // opened = routed (`__days.lastView` stays null for a plan that is no multi-day trip yet – the phone's one-day plan:
       // run 2026-12-06 01:55, the route was there after 10 s and the wait ran 300 s for the days); a plain plan counts 1 day
       await wait('trip-opened', () => page.waitForFunction(() => window.__state?.plan && !window.__state.planning, null, { timeout: 300_000 }));
-      const before = await page.evaluate(() => ({ days: window.__days?.lastView?.days ?? 1, km: Math.round(window.__state.plan.distanceM / 100) / 10 }));
+      const before = await page.evaluate(() => ({ points: window.__state.points.length, km: Math.round(window.__state.plan.distanceM / 100) / 10 }));
       if (shots) await page.screenshot({ path: path.join(shots, 'planner-1-opened.png') });
-      // a click on the route at a third of its length → „Als Übernachtung“ (a night on the route: nothing routed, a day more)
+      // a click on the route at a third of its length: on a plain plan a stop at once, no menu (captain 2026-12-06, variant b:
+      // „Als Übernachtung“ is only in a multi-day tour's menu – run 3 waited for a menu that never comes)
       await page.click('#fitRoute').catch(() => {});
       await wait('route-fitted', () => page.waitForFunction(() => !document.querySelector('.waitveil') && !window.__map.isMoving(), null, { timeout: 60_000 }), true);
       await page.waitForTimeout(1500);
       const spot = await page.evaluate(() => { const pts = window.__days.h.routedPlan().legs.flatMap((l) => l.points); return pts[Math.floor(pts.length / 3)]; });
       const xy = await page.evaluate(([la, lo]) => { const r = window.__map.getCanvas().getBoundingClientRect(); const q = window.__map.project([lo, la]); return [q.x + r.left, q.y + r.top]; }, spot);
       await page.mouse.click(xy[0], xy[1]);
-      await wait('point-menu', () => page.waitForSelector('.holdpopup .pointmenu', { timeout: 15_000 }));
-      await page.locator('.holdpopup .pointmenu button', { hasText: 'Als Übernachtung' }).first().click();
-      await wait('day-added', () => page.waitForFunction((n) => (window.__days?.lastView?.days ?? 1) > n, before.days, { timeout: 60_000 }), true);
-      const after = await page.evaluate(() => ({ days: window.__days?.lastView?.days ?? 1, km: Math.round(window.__state.plan.distanceM / 100) / 10 }));
-      if (after.days <= before.days) fail(`„Als Übernachtung“ added no day (${before.days} → ${after.days})`);
+      await wait('stop-added', () => page.waitForFunction((n) => window.__state.points.length === n + 1 && window.__state.plan && !window.__state.planning, before.points, { timeout: 60_000 }));
+      const after = await page.evaluate(() => ({ points: window.__state.points.length, km: Math.round(window.__state.plan.distanceM / 100) / 10 }));
+      if (after.points !== before.points + 1) fail(`the click on the route added no stop (${before.points} → ${after.points} points)`);
       else {
         // Save: the page sends it to the phone (the header's Save, paired = saved and sent)
         const mark = await page.evaluate(() => window.__sync.status.lastSync ?? 0);
@@ -119,7 +118,7 @@ try {
         const st = await page.evaluate(() => ({ pending: window.__sync.status.pending, paired: window.__sync.status.paired }));
         if (shots) await page.screenshot({ path: path.join(shots, 'planner-2-saved.png') });
         if (st.pending !== 0) fail(`the change was not sent (${JSON.stringify(st)})`);
-        else console.log(`edited title=${title} days=${after.days} km=${after.km}`);
+        else console.log(`edited title=${title} points=${after.points} km=${after.km}`);
       }
     }
   }

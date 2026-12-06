@@ -3,12 +3,12 @@
 # sync → changed in the browser → back on the phone → navigation → saved → listed in „Meine Touren“. One run of the whole chain
 # against the TEST servers (map server maps-test, planner plan.onpath.earth) with the emulator and a headless Chromium:
 #   phone steps   app/src/androidTest/.../e2e/ChainE2ETest.kt (donald; real taps), started per step with `-e step plan|pair|pull|ride`
-#   planner steps web/app/test/chain-planner.mjs (link: a fresh pairing link; edit: the phone's trip opened, an overnight stop
-#                 put on its route, saved)
+#   planner steps web/app/test/chain-planner.mjs (link: a fresh pairing link; edit: the phone's trip opened, a stop put on
+#                 its route by a click, saved)
 #   the pairing   the planner's #pair= link opened on the phone (the stand-in for the camera scan) by the phone step `pair`
 #                 (`-e link`), which taps „Verbinden“ – nothing is stored before that tap, a bare `am start` never pairs
 # Marks the phone test writes (logcat tag ONPATH_CHAIN): `area=<z>-<x>-<y> ready wait_s=<s>` · `plan saved uuid=<uuid>` · `paired` ·
-# `pulled days=<n> km=<km> changed=<yes|no>` · `ride done` · `listed done uuid=<uuid>` · `fail step=<plan|pull|ride> why=<text>`.
+# `pulled points=<n> km=<km> changed=<yes|no>` · `ride done` · `listed done uuid=<uuid>` · `fail step=<plan|pull|ride> why=<text>`.
 # The unknown area: a random zoom-10 cell the map server does not know yet (state „none“), from inland boxes far from the
 # owner's trips; its neighbour to the east is the destination (a short route over 2–3 new areas ≈ 0.05–0.08 $ at 4 vCPU).
 # Every doorman answer for those cells is written down (doorman.log, every 15 s while the chain runs).
@@ -117,7 +117,7 @@ if ! node "$REPO/web/app/test/chain-planner.mjs" edit --url "$PLANNER" --profile
 fi
 log "chain: $(grep -m1 '^edited' "$OUT/planner-edit.txt")"
 
-# 3 · back on the phone: pulled, „Geändert“, the new days
+# 3 · back on the phone: pulled, one point more, „Geändert“ on its row
 step pull
 log "chain: $(mark 'pulled')"
 case "$(mark 'pulled')" in *changed=yes*) ;; *) log "chain: RED – the phone did not show the browser's change"; exit 1 ;; esac

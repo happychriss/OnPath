@@ -26,7 +26,6 @@ import com.onpath.strings.common_ok
 import com.onpath.strings.common_save
 import com.onpath.strings.common_resume
 import com.onpath.strings.maps_build_new_title
-import com.onpath.strings.multiday_days_count
 import com.onpath.strings.nav_action_pause
 import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_end_tour_title
@@ -326,20 +325,22 @@ class ChainE2ETest : E2EBase() {
 
     // ---------------------------------------------------------------------------------------------------------- pull
 
+    /**
+     * The browser's change back on the phone (captain 2026-12-06, variant b): the browser put one stop on the route, so the
+     * same plan (uuid) comes back with one point more, and its row in Meine Touren → Geplant carries „Geändert“.
+     */
     private fun pull() {
         val db = TourDb.get(ctx)
         val before = db.listTours().filter { it.kind == TourKind.PLANNED && it.name == title }.maxByOrNull { it.createdMs }
             ?: failStep("no plan „$title“ on the phone")
-        val daysBefore = before.days?.days ?: 1
+        val pointsBefore = before.waypoints.size
         open()
         // the browser's change comes with the app's sync (about every 15 s while it is open)
-        val changed = waitTour("the browser's change (days > $daysBefore)", 3 * 60_000L) {
-            it.kind == TourKind.PLANNED && it.uuid == before.uuid && (it.days?.days ?: 1) > daysBefore
+        val changed = waitTour("the browser's change (points $pointsBefore → ${pointsBefore + 1})", 3 * 60_000L) {
+            it.kind == TourKind.PLANNED && it.uuid == before.uuid && it.waypoints.size == pointsBefore + 1
         }
-        val days = changed.days?.days ?: 1
         openMyRoutes(Txt.s(Res.string.routes_tab_planned))
         findFresh(By.text(title), 15_000) ?: failStep("„$title“ not in Meine Touren")
-        val daysText = Txt.p(Res.plurals.multiday_days_count, days, days)
         val changedWord = Txt.s(Res.string.routes_tag_changed)
         // the tag on THIS row: the title's card (title and tag share a parent; the card is a level or two up)
         var tagSeen = false
@@ -349,12 +350,10 @@ class ChainE2ETest : E2EBase() {
             tagSeen = generateSequence(r?.parent) { it.parent }.take(3).any { it.findObject(By.text(changedWord)) != null }
             if (!tagSeen) pause(500, "poll interval: the row's tag")
         }
-        val daysSeen = findFresh(By.textContains(daysText), 5_000) != null
         shot("0-meine-touren")
         val km = "%.1f".format(java.util.Locale.ROOT, changed.distanceM / 1000)
-        mark("pulled days=$days km=$km changed=${if (tagSeen) "yes" else "no"}")
-        if (!daysSeen) note("„$daysText“ not seen on the row")
-        if (!tagSeen) failStep("„$changedWord“ not shown at „$title“ (days $daysBefore → $days)")
+        mark("pulled points=${changed.waypoints.size} km=$km changed=${if (tagSeen) "yes" else "no"}")
+        if (!tagSeen) failStep("„$changedWord“ not shown at „$title“ (points $pointsBefore → ${changed.waypoints.size})")
     }
 
     private fun openMyRoutes(tab: String) {
