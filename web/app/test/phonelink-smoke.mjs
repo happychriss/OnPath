@@ -320,6 +320,82 @@ for (const height of [760, 640]) {
   s2.server.close();
 }
 
+// 7. a link opened while the engine still loads (Chriss 2026-12-06 „Nur ein Fenster“): ONE wait window from the start – the
+// route's („Map for this place“, „Cancel“), never the map's own („Load in the background“), never two one after the other;
+// its Cancel stops the calculation also when pressed before the engine has read the link. Phone and wide; the engine file
+// and the routing data held back; the window sampled every 16 ms.
+for (const vp of ['phone', 'wide']) {
+  const ctx = await browser.newContext({ ...(vp === 'phone' ? { viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true } : { viewport: { width: 1280, height: 800 } }), locale: 'en-US' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.addInitScript(watchWaits, 16);
+  await page.addInitScript(() => {
+    const W = window.__wins = { seen: [], sessions: 0, up: false };
+    setInterval(() => {
+      const w = document.getElementById('waitwin');
+      if (!w) { W.up = false; return; }
+      if (!W.up) { W.up = true; W.sessions++; }
+      const k = (w.querySelector('.wwtitle')?.textContent ?? '') + ' / ' + (w.querySelector('.wwcancel')?.textContent ?? '');
+      if (!W.seen.includes(k)) W.seen.push(k);
+    }, 16);
+  });
+  let engineGo; const engineHeld = new Promise((ok) => { engineGo = ok; });
+  await page.route(/onpath-web-engine\.wasm/, async (r) => { await engineHeld; await r.continue().catch(() => {}); });
+  const release = await slowSegments(page);
+  await page.goto(url + 'index.html?waitMs=0&lang=en#p=' + CODE);
+  const up = await page.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 }).then(() => true, () => false);
+  await page.waitForTimeout(300);
+  const early = await page.evaluate(() => ({ engine: document.body.dataset.engine ?? null, points: window.__state?.points?.length ?? 0,
+    title: document.querySelector('#waitwin .wwtitle')?.textContent ?? null, button: document.querySelector('#waitwin .wwcancel')?.textContent ?? null }));
+  check(up && early.points === 0 && early.engine !== 'ready', `${vp}, link while the engine loads: the window is up before the link's plan is in the page (${JSON.stringify(early)})`);
+  check(early.button === 'Cancel' && early.title === 'Map for this place', `${vp}, link: from the start the route's window – „Map for this place“ with „Cancel“ (${JSON.stringify(early)})`);
+  const clicked = await page.click('#waitwin .wwcancel', { timeout: 5_000 }).then(() => true, (e) => { console.log('  early Cancel click: ' + e.message.split('\n')[0]); return false; });
+  engineGo();
+  await page.waitForTimeout(500);
+  release();
+  const stopped = await page.waitForFunction(() => /calculation stopped/.test(document.getElementById('summary').textContent), null, { timeout: 60_000 }).then(() => true, () => false);
+  check(clicked && stopped, `${vp}, link: Cancel pressed before the engine had the plan stops the calculation – „calculation stopped“ (${JSON.stringify({ clicked, stopped })})`);
+  await page.waitForTimeout(1500);
+  const W = await page.evaluate(() => window.__wins);
+  const log = await page.evaluate(() => window.__log);
+  check(!W.seen.some((k) => /Load in the background/.test(k)), `${vp}, link: never a window with „Load in the background“ (${JSON.stringify(W.seen)})`);
+  check(W.sessions === 1, `${vp}, link: one window, not two one after the other (${W.sessions} windows: ${JSON.stringify(W.seen)})`);
+  check(log.maxWaits <= 1, `${vp}, link: never more than one wait at a time (${JSON.stringify(log.many)})`);
+  check(await overlayGone(page), `${vp}, link: after Cancel the window is gone and stays gone`);
+  await ctx.close();
+}
+
+// 8. the link's wait ends also when its plan never runs (captain 2026-12-06): a link beyond the 1500 km limit – early Cancel in
+// the one window, then the refusal's OK. Afterwards the user's own next run routes as ever (no early Cancel left over to stop
+// it) and a map-only window would say „Load in the background“ again.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 90_000 });
+  const far = await page.evaluate(() => window.__engine.encode({ points: [[46.67, 11.16], [60.60, 11.16]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
+  const page2 = await ctx.newPage();
+  page2.on('pageerror', (e) => errors.push(String(e)));
+  let engineGo; const engineHeld = new Promise((ok) => { engineGo = ok; });
+  await page2.route(/onpath-web-engine\.wasm/, async (r) => { await engineHeld; await r.continue().catch(() => {}); });
+  await page2.goto(url + 'index.html?waitMs=0&lang=en&x=8#p=' + far);
+  await page2.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 }).catch(() => {});
+  await page2.click('#waitwin .wwcancel', { timeout: 5_000 }).catch((e) => console.log('  early Cancel: ' + e.message.split('\n')[0]));
+  engineGo();
+  const refused = await page2.waitForSelector('dialog.longroute[open] #lrCancel', { timeout: 60_000 }).then(() => true, () => false);
+  if (refused) await page2.click('dialog.longroute #lrCancel');
+  await page2.waitForTimeout(1000);
+  const left = await page2.evaluate(() => { const o = window.__wait.overlay(); return { linkWait: o.linkWait, cancelAhead: o.cancelAhead }; });
+  check(refused && !left.linkWait && !left.cancelAhead, `link beyond the limit, early Cancel, refusal OK: the link's wait is over – nothing left to stop a later run (${JSON.stringify({ refused, ...left })})`);
+  // the user's own next plan (a plan into the open page): it routes, it is not stopped
+  await page2.evaluate((c) => { location.hash = 'p=' + c; }, CODE);
+  const routed = await page2.waitForFunction(() => document.querySelector('#summary .big') || /calculation stopped/.test(document.getElementById('summary').textContent), null, { timeout: 120_000 })
+    .then(() => page2.evaluate(() => (/calculation stopped/.test(document.getElementById('summary').textContent) ? 'stopped' : 'routed')), () => 'nothing');
+  check(routed === 'routed', `after it, the next plan routes as ever – not stopped by the old early Cancel (${routed})`);
+  await ctx.close();
+}
+
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
 if (real.length) { console.log('errors:', real); fails.push('page errors'); }
