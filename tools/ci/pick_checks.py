@@ -5,7 +5,8 @@ answers, for the train (tools/ci/train.sh):
     unit=none|gate|full        unit.yml: nothing, the gate's selection (tools/ci/gate.sh), or everything
     web=none|full|groups:a,b   web.yml: nothing, everything, or only these smoke groups (no jvm job)
     docs=0|1                   the doc checks without Gradle (backlog size, web parity) – always for a docs change
-    release=0|1                the version line or the release notes: a release – train.sh refuses it
+    release=0|1                the version line, the release notes or release.yml: a release – train.sh refuses it
+    warn='…'                   what landing also does (the test map server rolls out) – said, not refused
     why='…'
 
 Rules: core, state, strings, web/parity.json, Gradle, workflows and tools/ci itself → full on both
@@ -26,7 +27,9 @@ RANK = {"none": 0, "gate": 1, "groups": 1, "full": 2}
 FULL_BOTH = re.compile(
     r"^(core/|state/|strings/|web/parity\.json$|web/strings/|gradle/|gradlew(\.bat)?$|[^/]+\.gradle\.kts$|gradle\.properties$"
     r"|\.github/|tools/ci/|tools/routing/jvm-test/|app/libs/|app/src/main/assets/|app/src/main/AndroidManifest\.xml$|app/proguard)")
-RELEASE = re.compile(r"^(app/build\.gradle\.kts$|docs/release-notes/)")
+RELEASE = re.compile(r"^(app/build\.gradle\.kts$|docs/release-notes/|\.github/workflows/release\.yml$)")
+# a push of these to main rolls the test map server out (maps-deploy.yml) – said, not refused
+MAP_SERVER = re.compile(r"^(tools/cloud/|tools/cells/|tools/[^/]+\.py$)")
 DOCS = re.compile(r"^(docs/|[^/]+\.md$|\.claude/)")
 SMOKE = re.compile(r"^web/app/test/([A-Za-z0-9_-]+-smoke)\.mjs$")
 
@@ -83,7 +86,7 @@ def wobblers(root=ROOT):
 def select(files, shared=None, smokes=None):
     shared = shared_app_files() if shared is None else shared
     smokes = smoke_groups() if smokes is None else smokes
-    unit, web, groups, docs, release, why = "none", "none", set(), 0, 0, []
+    unit, web, groups, docs, release, why, warn = "none", "none", set(), 0, 0, [], []
 
     def up(u=None, w=None, reason=""):
         nonlocal unit, web
@@ -95,6 +98,8 @@ def select(files, shared=None, smokes=None):
             why.append(reason)
 
     for f in files:
+        if MAP_SERVER.match(f) and "landing rolls the test map server out (maps-deploy.yml)" not in warn:
+            warn.append("landing rolls the test map server out (maps-deploy.yml)")
         if RELEASE.match(f):
             release = 1
             up("full", "full", f"release file {f}")
@@ -118,7 +123,8 @@ def select(files, shared=None, smokes=None):
     if docs == 0 and files and unit == "none" and web == "none":
         docs = 1
     web_out = "groups:" + ",".join(sorted(groups)) if web == "groups" else web
-    return {"unit": unit, "web": web_out, "docs": docs, "release": release, "why": "; ".join(why) or "nothing changed"}
+    return {"unit": unit, "web": web_out, "docs": docs, "release": release, "why": "; ".join(why) or "nothing changed",
+            "warn": "; ".join(warn)}
 
 
 def main(argv):
@@ -128,14 +134,16 @@ def main(argv):
         return
     if argv[:1] == ["--diff"]:
         base, head = argv[1], argv[2]
-        files = subprocess.run(["git", "diff", "--name-only", "--no-renames", f"{base}...{head}"], cwd=ROOT,
-                               check=True, capture_output=True, text=True).stdout.split()
+        out = subprocess.run(["git", "diff", "-z", "--name-only", "--no-renames", f"{base}...{head}"], cwd=ROOT,
+                             check=True, capture_output=True, text=True).stdout
+        files = [f for f in out.split("\0") if f]
     else:
         files = argv
     r = select(files)
     for k in ("unit", "web", "docs", "release"):
         print(f"{k}={r[k]}")
     print("why='" + r["why"].replace("'", "") + "'")
+    print("warn='" + r["warn"].replace("'", "") + "'")
 
 
 if __name__ == "__main__":

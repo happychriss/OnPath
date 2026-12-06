@@ -10,9 +10,12 @@
 #       nothing for docs – the doc checks (backlog size, web parity) run here. Prints the train's head and the choice.
 #   tools/ci/train.sh land TRAIN_BRANCH [--wait]
 #       the runs the choice asked for green on the train's head and main still its base → fast-forward main to it.
-#       A red job whose failure is a known flaky test (tools/ci/wobblers.txt) that no branch of the train touched runs
-#       once more (that job only); red again, or any other red → nothing lands, the card says what failed.
-#       --wait: poll every 60 s (up to 30 min) inside this one call instead of ending the turn.
+#       When every red job's failure is a known flaky test (tools/ci/wobblers.txt) that no branch of the train touched,
+#       those jobs run once more; red again, or any other red → nothing lands, the card says what failed.
+#       --wait: poll every 60 s (up to 30 min) inside this one call instead of ending the turn; after a partial check it
+#       also waits for main's full runs and says MAIN RED at once when one is red.
+#   tools/ci/train.sh main-check [SHA]
+#       the full runs on main's commit (after a train with a partial check): green, or MAIN RED – tell the captain.
 # Never: a push to main that is not a fast-forward, a release (app/build.gradle.kts or docs/release-notes/** in the diff
 # stops it – that needs the owner's word), a second re-run of a job.
 set -euo pipefail
@@ -28,24 +31,46 @@ choice() { # BASE HEAD → sets unit, web, docs, release, why
   eval "$(python3 tools/ci/pick_checks.py --diff "$1" "$2")"
 }
 
-# a red job of a run whose failure lines match a known flaky test no branch of the train touched → its job again, once
-retry_wobbler() { # RUN_ID BASE HEAD → 0 when a re-run was started
-  local run="$1" base="$2" head="$3" attempt touched logs pat file
-  attempt=$(gh api "repos/$REPO/actions/runs/$run" --jq '.run_attempt')
-  [ "$attempt" = 1 ] || return 1
+# The red jobs of a run, each a known flaky test (tools/ci/wobblers.txt) that no branch of the train touched → each of
+# those jobs once more. One red job that is not → no re-run at all: a rare real failure must not slip through beside it.
+retry_wobblers() { # RUN_ID BASE HEAD → 0 when the re-runs were started
+  local run="$1" base="$2" head="$3" touched jobs jid attempt log hit pat file
   touched=$(git diff --name-only "$base...$head")
-  logs=$(gh api "repos/$REPO/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure") | .id' |
-    while read -r jid; do gh api "repos/$REPO/actions/jobs/$jid/logs" 2>/dev/null | grep -E 'FAIL|FAILED|AssertionError|Exception|TimeoutError'; done)
-  [ -n "$logs" ] || return 1
-  while IFS=$'\t' read -r pat file; do
-    [ -n "$pat" ] || continue
-    echo "$logs" | grep -qF -- "$pat" || continue
-    if echo "$touched" | grep -qxF -- "$file"; then echo "  $pat: the train touches $file – no re-run, look at it"; return 1; fi
-    echo "  known flaky test, untouched by the train: $pat – the failed job of run $run once more"
-    gh api -X POST "repos/$REPO/actions/runs/$run/rerun-failed-jobs" >/dev/null
-    return 0
-  done < <(python3 tools/ci/pick_checks.py --wobblers)
-  return 1
+  jobs=$(gh api "repos/$REPO/actions/runs/$run/jobs?per_page=100" --jq '.jobs[] | select(.conclusion == "failure") | "\(.id) \(.run_attempt)"')
+  [ -n "$jobs" ] || return 1
+  local -a again=()
+  while read -r jid attempt; do
+    [ "$attempt" = 1 ] || { echo "  job $jid already ran twice – look at it"; return 1; }
+    log=$(gh api "repos/$REPO/actions/jobs/$jid/logs" 2>/dev/null | grep -E 'FAIL|FAILED|AssertionError|Exception|TimeoutError' || true)
+    hit=""
+    while IFS=$'\t' read -r pat file; do
+      [ -n "$pat" ] && echo "$log" | grep -qF -- "$pat" || continue
+      if echo "$touched" | grep -qxF -- "$file"; then echo "  $pat: the train touches $file – no re-run, look at it"; return 1; fi
+      hit="$pat"; break
+    done < <(python3 tools/ci/pick_checks.py --wobblers)
+    [ -n "$hit" ] || { echo "  job $jid: a failure that is not a known flaky test – no re-run, look at it"; return 1; }
+    again+=("$jid:$hit")
+  done <<< "$jobs"
+  for j in "${again[@]}"; do
+    echo "  known flaky test, untouched by the train: ${j#*:} – job ${j%%:*} once more"
+    gh api -X POST "repos/$REPO/actions/jobs/${j%%:*}/rerun" >/dev/null
+  done
+  return 0
+}
+
+# After a train with a partial run, main's push starts the full runs: their result, so a red main is seen at once.
+main_check() { # SHA
+  local sha="$1" card rc
+  for i in $(seq 1 40); do
+    set +e; card=$(tools/ci/pruefschein.sh "$sha"); rc=$?; set -e
+    [ $rc -eq 2 ] && { sleep 60; continue; }
+    break
+  done
+  echo "$card" | grep -E '^  (Unit tests|Web planner) ' | grep -v 'partial run' | grep -E ' push ' || true
+  if echo "$card" | grep -E ' push ' | grep -v 'partial run' | grep -q 'ROT'; then
+    echo "MAIN RED: the full run on main ${sha:0:9} is red – tell the captain now" >&2; return 1
+  fi
+  [ $rc -eq 0 ] && echo "main ${sha:0:9}: the full runs are green" || { echo "main ${sha:0:9}: the full runs did not finish in 40 min" >&2; return 1; }
 }
 
 case "$cmd" in
@@ -74,6 +99,7 @@ case "$cmd" in
     echo "train $NAME head $(git rev-parse --short=9 HEAD) on main $(git rev-parse --short=9 origin/main)"
     echo "  rode: ${RODE[*]}"; [ ${#DROPPED[@]} -eq 0 ] || echo "  dropped: ${DROPPED[*]}"
     echo "  checks: unit=$unit web=$web docs=$docs – $why"
+    [ -z "$warn" ] || echo "  note: $warn"
     case "$unit" in
       full) dispatch unit.yml "$NAME" -f "inputs[scope]=full" ;;
       gate) dispatch unit.yml "$NAME" -f "inputs[scope]=gate" -f "inputs[base]=$(git rev-parse origin/main)" ;;
@@ -98,7 +124,7 @@ case "$cmd" in
       [ ${#NEED[@]} -eq 0 ] && { rc=0; break; }
       if [ $rc -eq 1 ] && [ $retried = 0 ]; then
         RED=$(gh api "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=50" --jq '.workflow_runs[] | select(.conclusion == "failure") | .id')
-        for r in $RED; do retry_wobbler "$r" "$BASE" "$HEAD" && retried=1; done
+        for r in $RED; do retry_wobblers "$r" "$BASE" "$HEAD" && retried=1; done
         [ $retried = 1 ] && { sleep 60; continue; }
       fi
       [ $rc -eq 2 ] && [ "$WAIT" = --wait ] && { sleep 60; continue; }
@@ -113,6 +139,15 @@ case "$cmd" in
     [ $retried = 0 ] || echo "  note: a known flaky test ran once more and was green – counted in the flaky item"
     git push origin "$HEAD:refs/heads/main"   # a fast-forward; git refuses anything else
     echo "main = ${HEAD:0:9} (fast-forward). Ship it with Planner ship / Test build – with the approval the rules ask for (planner deploy: the owner's word or his standing go)."
+    [ -z "$warn" ] || echo "  note: $warn"
+    if [ "$unit" = gate ] || [ "${web%%:*}" = groups ]; then
+      echo "  the train ran a partial check: main's full runs follow"
+      if [ "$WAIT" = --wait ]; then main_check "$HEAD"; else echo "  then: tools/ci/train.sh main-check ${HEAD:0:9}"; fi
+    fi
     ;;
-  *) sed -n '2,18p' "$0"; exit 2 ;;
+  main-check)
+    git fetch -q origin main
+    main_check "$(git rev-parse "${1:-origin/main}")"
+    ;;
+  *) sed -n '2,21p' "$0"; exit 2 ;;
 esac

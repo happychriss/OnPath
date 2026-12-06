@@ -44,6 +44,7 @@ class Table(unittest.TestCase):
             (["something/new.txt"], "full", "full", 0, 0),
             (["app/build.gradle.kts"], "full", "full", 0, 1),
             (["docs/release-notes/v0.19.0.md"], "full", "full", 0, 1),
+            ([".github/workflows/release.yml"], "full", "full", 0, 1),
             (["docs/team/board.md", "app/src/main/java/com/onpath/app/ui/MapHost.kt"], "gate", "none", 1, 0),
             (["docs/team/board.md", "web/app/test/ui-smoke.mjs"], "none", "groups:ui-live", 1, 0),
         ]
@@ -54,6 +55,11 @@ class Table(unittest.TestCase):
     def test_never_less_than_full_for_a_full_file(self):
         # a full file among many small ones keeps everything full
         self.assertEqual(("full", "full"), pick("web/app/test/ui-smoke.mjs", "app/src/main/java/a.kt", "core/x.kt")[:2])
+
+    def test_the_map_server_rollout_is_said(self):
+        for f in ("tools/cloud/job_build.py", "tools/cells/build_cell.sh", "tools/make_style.py"):
+            self.assertIn("test map server", p.select([f], shared=SHARED, smokes=SMOKES)["warn"], f)
+        self.assertEqual("", p.select(["tools/dev/push_cell.sh"], shared=SHARED, smokes=SMOKES)["warn"])
 
     def test_nothing_changed(self):
         self.assertEqual(("none", "none", 0, 0), pick())
