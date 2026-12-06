@@ -75,6 +75,9 @@ class SearchSession(
         return AddressIndex.open(dataDir, openAddresses).also { addresses = it }
     }
 
+    /** The session ends (the app's view model is cleared). */
+    fun close() {}
+
     /** The app's side of [SearchPorts]: the store, and the index the session holds (volatile: read off the main thread). */
     private class AppPorts(private val store: SearchStore) : SearchPorts {
         @Volatile var index: PlaceIndex? = null
