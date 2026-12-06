@@ -99,6 +99,7 @@ async function route(request, env, fetchImpl) {
     out.set("cache-control", "public, max-age=86400");
     return new Response(r.body, { status: r.status, headers: out });
   }
+  if (p === "/near") return near(request);
   if (p.startsWith("/overview/") && request.method === "GET" && request.headers.get("range")) return overviewRange(request, env);
   if (p === "/version.json") {
     // the deployed build (the page's version.ts asks on focus): never from a cache, or an open tab never learns of it
@@ -108,6 +109,21 @@ async function route(request, env, fetchImpl) {
     return out;
   }
   return env.ASSETS.fetch(request);
+}
+
+/**
+ * The planner's first view without a kept one (owner 2026-12-06 09:48: „beim ersten mal brauchen wir den ungefähren ort aus
+ * der internet-adresse“): the place Cloudflare gives this request (request.cf, from the IP address), rounded to 0.1° – about
+ * 10 km, a town, never an address. Nothing is stored or logged, no third party; no place known → 204 and the page opens as
+ * before. Never cached (another visitor is somewhere else).
+ */
+function near(request) {
+  const cf = request.cf ?? {};
+  const lat = Number(cf.latitude), lon = Number(cf.longitude);
+  const headers = { "cache-control": "no-store", "content-type": "application/json" };
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 85 || Math.abs(lon) > 180) return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
+  const r = (v) => Math.round(v * 10) / 10;
+  return new Response(JSON.stringify({ lon: r(lon), lat: r(lat) }), { headers });
 }
 
 /**
