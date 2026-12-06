@@ -348,7 +348,7 @@ watchVersion(); // a newer planner deployed while this tab is open: one box "New
 addDiagSection(() => `build: ${BUILD}`);
 const baseStyle = await loadStyle();
 const near = await nearAsk;
-if (near) console.info(`[map] first visit: opens near the request's rough place (${near[1]}, ${near[0]})`);
+if (near) console.info('[map] first visit: opens near the rough place the host gave'); // never the place itself – no diagnostics, no screenshot carries it
 /** The style's own sources and layers – what Meine Touren's map pictures draw (routethumbs.ts), never the page's additions. */
 const baseIds = { sources: new Set(Object.keys(baseStyle.sources)), layers: new Set(baseStyle.layers.map((l) => l.id)) };
 const map = new maplibregl.Map({
