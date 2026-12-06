@@ -32,7 +32,7 @@ enum class NothingFound {
     ANYWHERE,
     /**
      * The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no
-     * provider): „In den sichtbaren Kartengebieten nichts gefunden.“ (search_nothing_on_map) – no line about online.
+     * provider): „In der Karte nichts gefunden.“ (search_nothing_on_map, owner 2026-12-06 10:33) – no line about online.
      */
     ON_MAP,
 }

@@ -7,7 +7,7 @@
     <string name="search_recent_shared">Geteilt</string>
     <string name="search_nothing_of_kind">Nichts dieser Art in der Offline-Karte.</string>
     <string name="search_nothing_anywhere">Nichts gefunden – weder in der Karte noch online.</string>
-    <string name="search_nothing_on_map">In den sichtbaren Kartengebieten nichts gefunden.</string>
+    <string name="search_nothing_on_map">In der Karte nichts gefunden.</string>
     <string name="search_online_attribution">Online-Ergebnisse © OpenStreetMap</string>
     <string name="search_searching_online">Online-Suche läuft…</string>
     <string name="search_google_maps">Google Maps</string>

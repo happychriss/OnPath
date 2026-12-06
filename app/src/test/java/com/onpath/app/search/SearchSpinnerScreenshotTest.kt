@@ -22,7 +22,7 @@ internal fun SearchUi.answered() = copy(offlineFor = key)
  * suchen“ + „wenn nichts gefunden, weder in den karten noch online als meldung“), one picture each, German:
  * 1 searching – only the ring in place of the 🔍, no text; 2 both ended, nothing – „Nichts gefunden – weder in der Karte
  * noch online.“; 3 online down (offline / error / 6 s), map hits – the hits, no text; 4 online down, map nothing –
- * „In den sichtbaren Kartengebieten nichts gefunden.“, no line about online. [SearchUi.searching], [SearchUi.nothingFound].
+ * „In der Karte nichts gefunden.“ (owner 2026-12-06 10:33), no line about online. [SearchUi.searching], [SearchUi.nothingFound].
  */
 class SearchSpinnerScreenshotTest {
     @get:Rule
