@@ -10,6 +10,8 @@ import com.onpath.app.routing.RouteLimits
 import com.onpath.app.routing.RouteResult
 import com.onpath.app.routing.RoutingEngine
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -69,5 +71,80 @@ class LeadShortWayFirstTest {
         val shown = nav.session.active
         assertTrue("the shown line starts at the position", Geo.distance(shown.first(), pt(-780.0, 30.0)) < 20.0)
         assertTrue("and leads to point ①", shown.any { Geo.distance(it, stops[0]) < 15.0 })
+    }
+
+    /** "Guide me" with the short way taken (fake router): the step that carries the background whole-tour job. */
+    private fun shortTaken(nav: Navigator): Navigator.Job {
+        val job = nav.leadThere(farStart(nav).id).job!!
+        assertEquals(Rerouter.Lead.SHORT, job.request.lead)
+        val step = nav.onResult(job.id, Rerouter(PolyEngine()).reroute(job.request))
+        assertTrue(step.lineChanged)
+        val whole = step.job!!
+        assertEquals("the whole tour is computed next, in the background", Rerouter.Lead.WHOLE, whole.request.lead)
+        assertNull("nothing is asked meanwhile – the user rides off on the short way", nav.prompt)
+        return whole
+    }
+
+    @Test fun theWholeTour_arrivesLater_isSwappedIn() {
+        val nav = Navigator(session())
+        val whole = shortTaken(nav)
+        val short = nav.session.active
+        val v = nav.session.version
+        val out = Rerouter(PolyEngine()).reroute(whole.request) as Rerouter.Found
+        val step = nav.onResult(whole.id, out)
+        assertTrue(step.lineChanged)
+        assertEquals(out.line, nav.session.active)
+        assertTrue(nav.session.version > v)
+        assertTrue("still led there", nav.session.lead)
+        assertFalse(short == nav.session.active)
+        assertNull(nav.prompt)
+    }
+
+    @Test fun theWholeTour_fails_theShortWayStays() {
+        val nav = Navigator(session())
+        val whole = shortTaken(nav)
+        val short = nav.session.active
+        val step = nav.onResult(whole.id, Rerouter.Failed(Rerouter.Reason.TIMEOUT, "x", 30_000))
+        assertFalse(step.lineChanged)
+        assertEquals(short, nav.session.active)
+        assertNull("no red note – the user is already on the way", nav.prompt)
+    }
+
+    @Test fun theWholeTour_cannotEnterAtPointOne_isAFailureNotAFallback() {
+        val stopsReq = Rerouter.Request(pt(-780.0, 30.0), NavLine(route), 0.0,
+            listOf(NavStop(stops[0], 0.0), NavStop(stops[1], 700.0)), emptySet(), Activity.BIKE_TOURING, 2,
+            toStart = true, lead = Rerouter.Lead.WHOLE)
+        val engine = PolyEngine()
+        val out = Rerouter(engine).reroute(stopsReq)
+        assertTrue("found through ① and ②: $out", out is Rerouter.Found)
+        assertTrue("one fresh request only, no way to the start", engine.calls.size == 1 && engine.calls[0].size == 3)
+    }
+
+    @Test fun aNewerRequest_dropsTheOldWholeTour() {
+        val nav = Navigator(session())
+        val whole = shortTaken(nav)
+        // off the short way: the off-route question computes a new way – the late whole tour belongs to the old request
+        val steps = Trace.walk(-760.0 to 30.0, -760.0 to 500.0, speed = 5.0, t0Ms = 100_000).map { nav.onFix(it) }
+        val newer = steps.mapNotNull { it.job }.firstOrNull()
+        assertNotNull("an off-route search started", newer)
+        assertFalse(newer!!.request.toStart)
+        val shown = nav.session.active
+        val prompt = nav.prompt
+        val late = nav.onResult(whole.id, Rerouter(PolyEngine()).reroute(whole.request))
+        assertFalse(late.lineChanged)
+        assertEquals(shown, nav.session.active)
+        assertEquals(prompt, nav.prompt)
+    }
+
+    @Test fun reachedMeanwhile_theWholeTourIsNotTaken() {
+        val nav = Navigator(session())
+        val whole = shortTaken(nav)
+        // rode the short way to point ① quickly: reached – the line from the old position is no use any more
+        Trace.walk(-780.0 to 30.0, 0.0 to 0.0, 200.0 to 0.0, speed = 6.0, t0Ms = 100_000).forEach { nav.onFix(it) }
+        assertTrue(nav.session.reached)
+        val shown = nav.session.active
+        val late = nav.onResult(whole.id, Rerouter(PolyEngine()).reroute(whole.request))
+        assertFalse(late.lineChanged)
+        assertEquals(shown, nav.session.active)
     }
 }

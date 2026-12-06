@@ -161,6 +161,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     private var leftAtM = session.leftAtM
     private var jobId = 0
     private var runningJob = -1
+    private val wholeLead = WholeLead() // "Guide me": the whole tour in the background after the short way
     private var vibrateOnResult = false
     private var refreshing = false
     /** Refreshes of the open question in this off-route episode (owner 2026-10-30: only the first one vibrates). */
@@ -310,6 +311,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
 
     /** Result of [Job] [id]; stale results are ignored. */
     fun onResult(id: Int, outcome: Rerouter.Outcome): Step {
+        if (wholeLead.isFor(id)) return wholeLead.result(outcome, session, idle = prompt == null && runningJob < 0, take = ::takeLine)
         if (id != runningJob) return Step()
         runningJob = -1
         val wasRefresh = refreshing; refreshing = false
@@ -326,9 +328,9 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
             return takeLine(asked.line, asked.legM, asked.resumeAlongM, asked.skipStop, asked.turnRound)
         }
         if (prompt is NavPrompt.FarStart || prompt is NavPrompt.MidStart) return when (outcome) {
-            // "Guide me": the user asked – taken at once; remembered for a plan edited before the route is reached
+            // "Guide me": the short way taken at once, the whole tour follows ([WholeLead]); remembered for a plan edit
             is Rerouter.Found -> takeLine(outcome.line, outcome.legM, outcome.resumeAlongM, skipStop = null, turnRound = false)
-                .also { session = session.copy(lead = true) }
+                .also { session = session.copy(lead = true) } + wholeLead.start(++jobId, session, original, lastFix?.point ?: jobFrom)
             is Rerouter.Failed -> {
                 if (outcome.reason == Rerouter.Reason.CANCELLED) return Step()
                 prompt = NavPrompt.LeadFailed(++questionId)
@@ -480,9 +482,8 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
 
     private fun leadJob(f: OffRouteDetector.Fix): Job {
         val jid = ++jobId
-        runningJob = jid; refreshing = false; vibrateOnResult = false; jobFrom = f.point
-        return Job(jid, Rerouter.Request(f.point, original, 0.0, session.stops, session.visited, session.activity,
-            session.sac, perRequestMs = LEAD_REQUEST_MS, totalMs = LEAD_TOTAL_MS, toStart = true, trails = session.trails))
+        runningJob = jid; refreshing = false; vibrateOnResult = false; jobFrom = f.point; wholeLead.drop()
+        return Job(jid, WholeLead.request(f.point, original, session, Rerouter.Lead.SHORT)) // the short way first
     }
 
     /**
@@ -630,7 +631,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
 
     private fun newJob(f: OffRouteDetector.Fix, refresh: Boolean, vibrateOnResult: Boolean): Job {
         val id = ++jobId
-        runningJob = id; refreshing = refresh; this.vibrateOnResult = vibrateOnResult
+        runningJob = id; refreshing = refresh; this.vibrateOnResult = vibrateOnResult; wholeLead.drop() // the service cancels it
         jobFrom = f.point
         // a stop passed by is behind the rider (never a target), though not "reached"
         return Job(id, Rerouter.Request(f.point, original, leftAtM, session.stops, session.visited + session.passedBy,
