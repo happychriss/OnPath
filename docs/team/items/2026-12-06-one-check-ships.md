@@ -61,3 +61,12 @@ Rule stays: never loosen or skip a test to get green; a timing test gets a real 
 - `tools/ci/train.sh`: the merge thread's work as a script (waiting costs no tokens); later possibly a scheduled workflow.
 - Board: `docs/team/board.md` is 128 KB, of which lines 54–end (124 KB) are history from 27./28.11. Proposal: move them to
   `docs/team/board-archive-2026-11.md`; the board keeps ~4 KB. The captain alone edits the board.
+
+## The captain's reading (2026-12-06 ~15:50 CET)
+- **Package 4, board:** done – `board.md` is 4.6 KB, the history lives in `board-archive-2026-11.md`.
+- **Package 3:** points 1–5 accepted as the way of working from the next release; the captain writes them into
+  `captains-guide.md` and the role sheets after the current release is out.
+- **Package 1:** a workflow change – it goes as a pull request with green checks and the captain's second reading,
+  after the current release (the owner: this release is built the way it runs now). Not read yet.
+- **Package 2:** orders to the laptop after the release; the product question of „routing data fails“ (what does the
+  user see, for how long) is the captain's to settle first.

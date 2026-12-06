@@ -112,7 +112,7 @@ object WebSync {
         "{\"name\":" + str(it.name ?: "") + ",\"device\":" + str(it.device) + ",\"updatedAt\":" + it.updatedAt + "}"
     }
 
-    /** Tours per phone (the shared [SyncLimits]): {"max":250,"warn":200}. */
+    /** Tours per phone (the shared [SyncLimits]): {"max":500,"warn":400}. */
     /** The tour limits, and the pacing every device keeps (SyncRound: writes per round, next batch, back-off – §8). */
     fun limits(): String = "{\"max\":" + SyncLimits.MAX_TOURS + ",\"warn\":" + SyncLimits.WARN_TOURS +
         ",\"writes\":" + SyncRound.WRITES_PER_ROUND + ",\"batchMs\":" + SyncRound.NEXT_BATCH_MS +

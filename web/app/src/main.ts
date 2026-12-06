@@ -741,7 +741,8 @@ ready.then(() => overlay.finish('engine'), () => overlay.remove('engine'));
 void loadWaitEngine(base, lang);
 (window as unknown as { __wait: unknown }).__wait = { loadMs: () => waitLoadMs, ready: waitEngineReady, now: () => overlay.now, overlay: () => overlay, faces: () => faces, pill: () => faces.pill }; // for the browser tests
 // a shared link: its routing data is not known before the engine read the link – a share of the bar until then
-if (/[#&?]p=/.test(location.href)) overlay.job('link', 0, LINK_UNITS, 'routing');
+// … and its window is the route's from the start (one window, „Abbrechen“ – Chriss 2026-12-06 „Nur ein Fenster“)
+if (/[#&?]p=/.test(location.href)) { overlay.job('link', 0, LINK_UNITS, 'routing'); overlay.linkOpening(); }
 if (areas) {
   areas.onWait = (list, here) => overlay.areas(list, here);
 }

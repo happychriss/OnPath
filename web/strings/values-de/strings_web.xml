@@ -137,12 +137,12 @@
     <string name="web_phone_fill_over">Neue Touren erst nach dem Löschen. Ändern und Abgleich gehen weiter.</string>
     <string name="web_sync_unpaired_wiped">Getrennt. Deine geplanten Touren bleiben auf %1$s, in diesem Browser ist nichts mehr.</string>
     <string name="web_sync_the_phone">dem Handy</string>
-    <!-- pairing refused: browser + phone together above 250 (owner 2026-12-06 09:40 / 09:47); the number only when certain -->
+    <!-- pairing refused: browser + phone together above the limit (owner 2026-12-06 09:40 / 09:47; 500 since 13:21); the number only when certain. %1$d = tours to delete, %2$d = the limit -->
     <plurals name="web_pair_over_cap">
-        <item quantity="one">OnPath verwaltet bis zu 250 Touren für dich. Lösche %1$d Tour im Browser oder auf dem Handy, um aufzuräumen.</item>
-        <item quantity="other">OnPath verwaltet bis zu 250 Touren für dich. Lösche %1$d Touren im Browser oder auf dem Handy, um aufzuräumen.</item>
+        <item quantity="one">OnPath verwaltet bis zu %2$d Touren für dich. Lösche %1$d Tour im Browser oder auf dem Handy, um aufzuräumen.</item>
+        <item quantity="other">OnPath verwaltet bis zu %2$d Touren für dich. Lösche %1$d Touren im Browser oder auf dem Handy, um aufzuräumen.</item>
     </plurals>
-    <string name="web_pair_over_cap_plain">OnPath verwaltet bis zu 250 Touren für dich. Lösche Touren im Browser oder auf dem Handy, um aufzuräumen.</string>
+    <string name="web_pair_over_cap_plain">OnPath verwaltet bis zu %1$d Touren für dich. Lösche Touren im Browser oder auf dem Handy, um aufzuräumen.</string>
     <plurals name="web_pair_other_ask">
         <item quantity="one">In diesem Browser ist %1$d geplante Tour. Sie geht auch auf das neue Handy.</item>
         <item quantity="other">In diesem Browser sind %1$d geplante Touren. Sie gehen auch auf das neue Handy.</item>

@@ -65,9 +65,9 @@ export interface SyncStatus {
   waiting: boolean;
   /** The mailbox refused the last Save as full (507), or a NEW tour beyond [maxTours]: amber hint beside Save, nothing lost. */
   full: boolean;
-  /** Live tours (saved plans + imported tracks) of the open phone folder – the phone window's „N von 250 Touren“. */
+  /** Live tours (saved plans + imported tracks) of the open phone folder – the phone window's „N von 500 Touren“. */
   tours: number;
-  /** Tours per phone and the amber mark (the shared SyncLimits: 250 / 200). */
+  /** Tours of phone + browser and the amber mark (the shared SyncLimits: 500 / 400). */
   maxTours: number; warnTours: number;
   /** The mailbox's use as the host saw it on the last pull (all items incl. deleted ones, bytes, its safety cap); null = not known. */
   use: { items: number; bytes: number; maxItems: number } | null;
@@ -155,7 +155,7 @@ class Full extends Error {}
  * [retryAfterS] (0 = the back-off decides) – no red line (field bug 2026-11-12).
  */
 class Busy extends Error { constructor(readonly status: number, readonly retryAfterS: number) { super(`server busy (${status})`); } }
-/** A NEW tour beyond the 250 per phone (SyncLimits.MAX_TOURS) – refused before anything is stored. */
+/** A NEW tour beyond the limit (SyncLimits.MAX_TOURS) – refused before anything is stored. */
 export class TourCap extends Error {}
 
 /** The host's cap on new mailboxes per network and day (web/host/src/sync.js, web-sync.md §8): 429 code "new-mailbox-cap". */
@@ -196,7 +196,8 @@ export class PlanSync {
   private dir: Dir = { open: NONE, list: [] };
   status: SyncStatus = { paired: false, check: null, devices: [], pending: 0, lastSync: null, phoneSeen: null,
     folder: { key: NONE, name: '' }, phone: null, closed: [], waiting: false, full: false, message: '', kind: 'info', ask: null, joined: null, refused: null,
-    tours: 0, maxTours: 250, warnTours: 200, use: null };
+    // until the engine's limits() came (the shared SyncLimits, the one place for the number – 500 since 2026-12-06)
+    tours: 0, maxTours: 500, warnTours: 400, use: null };
   /** [status.full] came from the tour cap (not a 507): it goes again as soon as there is room. */
   private tourCapped = false;
 
@@ -939,7 +940,7 @@ export class PlanSync {
     await this.deletedHello(pair, ledger);
     this.status.refused = { over };
     problem('sync', `pairing refused: over ${this.status.maxTours} tours together${over != null ? ` (${over} too many)` : ''}`, null, 'warn');
-    this.say(refusedText(over), 'warning');
+    this.say(refusedText(over, this.status.maxTours), 'warning');
   }
 
   /** This browser's hello as deleted in [pair]'s mailbox ([ledger] = what this browser holds of that mailbox): the phone does not show it. */
@@ -1305,8 +1306,8 @@ interface Keys { mailbox: string; token: string; check: string }
 interface Pace { writes: number; batchMs: number; retryMs: number; maxRetryMs: number }
 
 /** The refusal's sentence (owner 2026-12-06 09:42/09:47): with the number of tours to delete when it is certain, else without. */
-export function refusedText(over: number | null): string {
-  return over == null ? t('web_pair_over_cap_plain') : tp('web_pair_over_cap', over, over);
+export function refusedText(over: number | null, max: number): string {
+  return over == null ? t('web_pair_over_cap_plain', max) : tp('web_pair_over_cap', over, over, max);
 }
 
 /** The phone's hello among [hellos]: role 1, else (an app from before the role) one that is not a browser and not us. */
