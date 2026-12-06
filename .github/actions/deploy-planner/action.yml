@@ -21,6 +21,9 @@ inputs:
   map-key: { required: false, default: "" }
   access-id: { required: false, default: "" }
   access-secret: { required: false, default: "" }
+  # planner-ship.yml: the green Web planner run whose web-build artifact is deployed (empty = this run's own artifact)
+  run-id: { required: false, default: "" }
+  github-token: { required: false, default: "" }
 runs:
   using: composite
   steps:
@@ -32,6 +35,8 @@ runs:
       with:
         name: web-build
         path: web
+        run-id: ${{ inputs.run-id }}
+        github-token: ${{ inputs.github-token }}
 
     - name: Deploy the planner host (${{ inputs.environment }})
       shell: bash
