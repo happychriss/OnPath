@@ -335,7 +335,7 @@ check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'vis
 await page.click('#menuSavePlan');
 const proposed = await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 }).then(async () => { await page.waitForTimeout(1500); const v = await page.inputValue('#saveTitle'); await page.click('dialog.savename #saveOk'); return v; }).catch(() => null);
 check(proposed === 'Meran 2000 & Ifinger Hütte', `Save proposes the file's name ("${proposed}")`);
-await page.waitForFunction((b) => window.__sync.list().then((l) => l.length > b), toursBefore, { timeout: 30_000 }).catch(() => {});
+for (let i = 0; i < 60 && (await page.evaluate(async () => (await window.__sync.list()).length)) <= toursBefore; i++) await page.waitForTimeout(250);
 const tours = await page.evaluate(async () => (await window.__sync.list()).map((p) => [p.kind, p.title]));
 const savedPlan = tours.find(([, title]) => title === 'Meran 2000 & Ifinger Hütte');
 check(tours.length === toursBefore + 1 && savedPlan?.[0] === 'plan', `Save: one tour more, the plan, no track (${JSON.stringify(tours)})`);
@@ -426,13 +426,13 @@ await page.evaluate((text) => {
   box.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
   box.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
 }, dropText);
-await page.waitForSelector('#trackUnder', { timeout: 120_000 });
-await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 });
-const tp3 = await page.textContent('#trackUnder');
-check(tp3.includes('Lana – Völlan <MTB>') && tp3.includes('Activity set to MTB from the file') && tp3.includes('Some parts of the file were skipped.'),
-  'dropped GPX: its name, MTB from the file, the skipped point said');
-check(await page.evaluate(() => window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.geometry.type === 'Point').length) === 2, 'its two waypoints are drawn');
-await page.click('#closeTrack');
+// its two waypoints sit at the route's ends: an OnPath-style plan GPX (PlanGpx.stopsOf) – straight to its plan, the notes said
+await page.waitForFunction(() => window.__state.points.length === 2 && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
+await planned();
+const st3 = await page.textContent('#status');
+check(st3.includes('Activity set to MTB from the file') && st3.includes('Some parts of the file were skipped.') && !(await page.$('#trackUnder')) && !(await page.$('#trackPanel')),
+  `dropped GPX with stops at its ends: straight to the plan, MTB from the file and the skipped point said ("${st3}")`);
+check(await page.evaluate(() => window.__state.title) === 'Lana – Völlan <MTB>', 'its name is the plan\'s');
 
 // a broken file: the readable part, never an error box
 await page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'broken.gpx')); }, fs.readFileSync(fixture('broken.gpx'), 'utf8'));
