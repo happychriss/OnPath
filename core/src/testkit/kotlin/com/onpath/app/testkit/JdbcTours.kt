@@ -169,7 +169,7 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
         args.forEachIndexed { i, v -> st.setObject(i + 1, v) }
         st.executeQuery().use { r ->
             buildList {
-                while (r.next()) add(Tour(
+                while (r.next()) add(r.getInt("line_n") to Tour(
                     id = r.getLong("id"), kind = TourKind.valueOf(r.getString("kind")), name = r.getString("name"),
                     createdMs = r.getLong("created"), activity = r.getString("activity"), sac = r.getInt("sac"),
                     distanceM = r.getDouble("distance"), ascentM = r.getDouble("ascent"), descentM = r.getDouble("descent"),
@@ -186,15 +186,21 @@ class JdbcTours(path: String = ":memory:") : AutoCloseable {
                 ))
             }
         }
+    }.map { (lineN, t) -> t.copy(lineOfPoints = t.kind == TourKind.PLANNED && lineOfPoints(t.id, lineN, t.waypoints)) }
+
+    /** [TourDb]'s lineOfPoints: a short planned line is read to see whether it is only the plan's own points. */
+    private fun lineOfPoints(id: Long, lineN: Int, waypoints: List<com.onpath.app.gpx.GpxWaypoint>): Boolean {
+        if (waypoints.size < 2 || lineN !in 2..2 * waypoints.size) return false
+        return Tour.isOwnPoints(loadSegments(id).map { s -> s.map { GeoPoint(it.lat, it.lon) } }, waypoints.map { GeoPoint(it.lat, it.lon) })
     }
 
     /** [TourDb.listTours]: My routes – everything not in the recycle bin, newest first. */
-    fun listTours(): List<Tour> = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE deleted_at IS NULL ORDER BY created DESC")
-    fun listDeleted(): List<Tour> = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC")
-    fun getTour(id: Long): Tour? = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE id=?", id).firstOrNull()
+    fun listTours(): List<Tour> = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE deleted_at IS NULL ORDER BY created DESC")
+    fun listDeleted(): List<Tour> = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC")
+    fun getTour(id: Long): Tour? = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE id=?", id).firstOrNull()
 
     /** [TourDb.findActiveRecording]: the tour still marked as recording (a restart mid-tour). */
-    fun findActiveRecording(): Tour? = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY} FROM tours WHERE kind=? AND state='active' AND deleted_at IS NULL " +
+    fun findActiveRecording(): Tour? = query("SELECT *, ${TourSchema.HAS_PLAN}, ${TourSchema.PLAN_DAY}, ${TourSchema.LINE_N} FROM tours WHERE kind=? AND state='active' AND deleted_at IS NULL " +
         "ORDER BY created DESC LIMIT 1", TourKind.RECORDED.name).firstOrNull()
 
     /** [TourDb.recordingCursor]: the next point's number and the last piece of a tour being continued (0 to 0 = no points). */
