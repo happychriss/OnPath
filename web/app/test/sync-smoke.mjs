@@ -1082,8 +1082,8 @@ check(renamed.length === 1 && renamed[0].title === 'Meine Runde X' && renamed[0]
   `a star meeting a rename from the phone: one route, the phone's name, the browser's star – no copy (${JSON.stringify(renamed.map((x) => [x.title, x.favourite]))})`);
 check(JSON.stringify(await favOf(O, 'Meine Runde X')) === '[false]' && !(await titles(O)).some((x) => /Kopie|copy/.test(x)), 'the browser agrees: "Meine Runde X", no star, no copy');
 
-// ---- 17. 250 tours per phone (owner 2026-11-07, the shared SyncLimits): „N of 250 tours“ in the Phone window, amber
-// from 200; a NEW tour beyond 250 is refused before the name is asked (Save amber, why in its tooltip); room again
+// ---- 17. the tour limit (owner 2026-11-07: 250; 2026-12-06: 500 – the shared SyncLimits, read from the engine, never typed
+// in): „N of M tours“ in the Phone window, amber from 80 %; a NEW tour beyond M is refused before the name is asked (Save amber, why in its tooltip); room again
 // after a delete. Seeded by the phone (its tours come over by sync) ----
 const fillOf = async (P) => { await phoneWin(P); await P.waitForSelector('dialog.phone #phoneFill:not([hidden])', { timeout: 10_000 }).catch(() => {});
   const f = await P.evaluate(() => { const e = document.getElementById('phoneFill'), o = document.getElementById('phoneOver');
@@ -1100,36 +1100,37 @@ const seed = async (n) => { // the phone sends its outbox in batches (64 a round
   for (let i = 0; i < n; i++) await ownerPhone.save(`Seed ${ownerPhone.seeded = (ownerPhone.seeded ?? 0) + 1}`);
   for (let r = 0; r < 10; r++) { await ownerPhone.round(); if (JSON.parse(await call('syncState', ownerPhone.ledger)).pending === 0) break; }
 };
-await seed(199 - (await ownerPhone.list()).length);
-await toursAre(199);
+const { max: CAP, warn: WARN } = JSON.parse(await call('syncLimits'));
+await seed(WARN - 1 - (await ownerPhone.list()).length);
+await toursAre(WARN - 1);
 let fl = await fillOf(O);
-check(fl?.text === '199 of 250 tours' && fl.kind === 'ok' && fl.bar && fl.over === null, `250 per phone: the Phone window says "199 of 250 tours" (${JSON.stringify(fl)})`);
+check(fl?.text === `${WARN - 1} of ${CAP} tours` && fl.kind === 'ok' && fl.bar && fl.over === null, `${CAP} tours: the Phone window says "${WARN - 1} of ${CAP} tours" (${JSON.stringify(fl)})`);
 await seed(1);
-await toursAre(200);
+await toursAre(WARN);
 fl = await fillOf(O);
-check(fl?.text === '200 of 250 tours' && fl.kind === 'warn' && fl.width === '80%' && fl.bar && fl.over === null, `from 200 (80 %) the fill is amber (${JSON.stringify(fl)})`);
-await seed(50);
-await toursAre(250);
+check(fl?.text === `${WARN} of ${CAP} tours` && fl.kind === 'warn' && fl.width === '80%' && fl.bar && fl.over === null, `from ${WARN} (80 %) the fill is amber (${JSON.stringify(fl)})`);
+await seed(CAP - WARN);
+await toursAre(CAP);
 fl = await fillOf(O);
-check(fl?.text === 'OnPath manages up to 250 tours, you have 250.' && fl.kind === 'full' && !fl.bar && fl.over === 'New tours only after deleting some. Editing and sync keep working.',
-  `at 250 the amber line in the owner's words (10:39) and the fact line instead of a full bar (owner 2026-12-06) (${JSON.stringify(fl)})`);
+check(fl?.text === `OnPath manages up to ${CAP} tours, you have ${CAP}.` && fl.kind === 'full' && !fl.bar && fl.over === 'New tours only after deleting some. Editing and sync keep working.',
+  `at ${CAP} the amber line in the owner's words (10:39) and the fact line instead of a full bar (owner 2026-12-06) (${JSON.stringify(fl)})`);
 await newPlan(O);
 await openRoute(O, '#p=' + CODE);
 await O.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 60_000 }).catch(() => {});
 await O.click('#menuSavePlan');
 await O.waitForFunction(() => window.__sync.status.full, null, { timeout: 10_000 }).catch(() => {});
 sb = await saveBtn(O);
-check(sb.state === 'full' && sb.title === '250 tours on the phone – delete some first.' && await O.locator('dialog.savename[open]').count() === 0
-  && (await ownerPhone.list()).length === 250, `the 251st tour is refused before its name is asked: Save amber, "250 tours on the phone – …" (${JSON.stringify(sb)})`);
+check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete some first.` && await O.locator('dialog.savename[open]').count() === 0
+  && (await ownerPhone.list()).length === CAP, `the ${CAP + 1}st tour is refused before its name is asked: Save amber, "${CAP} tours on the phone – …" (${JSON.stringify(sb)})`);
 await ownerPhone.remove(await ownerPhone.idOf('Seed 1'));
 await ownerPhone.round();
-await toursAre(249);
+await toursAre(CAP - 1);
 check(!(await status(O)).full && (await saveBtn(O)).state !== 'full', 'a tour deleted on the phone: room again, Save no longer amber');
 await O.click('#menuSavePlan');
-await answerSave(O, 'Tour 250');
-await until(O, async () => (await window.__sync.list()).some((p) => p.title === 'Tour 250'));
-await O.waitForFunction(() => window.__sync.status.tours === 250, null, { timeout: 10_000 }).catch(() => {}); // the count follows the save a moment later
-check((await status(O)).tours === 250, 'the 250th tour may be saved');
+await answerSave(O, 'Tour last');
+await until(O, async () => (await window.__sync.list()).some((p) => p.title === 'Tour last'));
+await O.waitForFunction((n) => window.__sync.status.tours === n, CAP, { timeout: 10_000 }).catch(() => {}); // the count follows the save a moment later
+check((await status(O)).tours === CAP, `the ${CAP}th tour may be saved`);
 await ctxO.close();
 
 // ---- 18. kept places (owner 2026-11-15 „Ja, mit Abgleich“, web-sync.md §5.4): a place kept in the browser before the

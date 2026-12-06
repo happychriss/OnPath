@@ -26,11 +26,12 @@ import { ipHash } from "./maps.js";
 
 export const LIMITS = {
   blobBytes: 32 * 1024,       // one item (a plan of 500 points is ~3 KB)
-  // per mailbox, tombstones and conflict copies included – only a safety net: the user-facing limit is 250 tours per
-  // phone (the shared SyncLimits.MAX_TOURS, owner 2026-11-07), counted by app and browser, which can read the items.
-  // Deleted tours stay here as tombstones (never purged), so the cap leaves room for them.
-  items: 1000,
-  mailboxBytes: 4 * 1024 * 1024,
+  // per mailbox, tombstones and conflict copies included – only a safety net: the user-facing limit is 500 tours (the
+  // shared SyncLimits.MAX_TOURS, owner 2026-12-06), counted by app and browser, which can read the items. Deleted tours
+  // stay here as tombstones (never purged), so the cap leaves room for them; 500 long imported tracks (16 KB each) are ~8 MB
+  // (measurement 2026-12-06, tourengrenze-500-messung.md)
+  items: 2000,
+  mailboxBytes: 10 * 1024 * 1024,
   page: 200,
   idleDays: 365,              // a mailbox nobody used for this long is deleted (scheduled job)
   newPerIpDay: 5,             // new mailboxes (pairings) per IP per UTC day

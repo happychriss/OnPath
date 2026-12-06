@@ -1,4 +1,4 @@
-// Pairing refuses above 250 tours (owner 2026-12-06 09:40: „250 touren sind hart und gelten für beide zusammen. der browser
+// Pairing refuses above the tour limit (SyncLimits – 500 since 2026-12-06 13:21; owner 2026-12-06 09:40, then 250: „250 touren sind hart und gelten für beide zusammen. der browser
 // schickt die fehlermeldung beim koppeln und lehnt die kopplung ab, bis 250 unterschritten ist“): browser + phone together,
 // twins once. 251 → refused, nothing merged, nothing sent, both keep their tours, the phone does not see this browser as
 // connected; 250 → paired as ever; 371 tours of earlier phones back in the list (joinHidden) + a phone → refused with the
@@ -228,8 +228,12 @@ class AppPhone extends Phone {
     return 200;
   }
 }
-const SENTENCE = { de: /^OnPath verwaltet bis zu 250 Touren für dich\. Lösche (Touren|1 Tour|\d+ Touren) im Browser oder auf dem Handy, um aufzuräumen\.$/,
-  en: /^OnPath keeps up to 250 tours for you\. Delete (tours|1 tour|\d+ tours) in the browser or on the phone to tidy up\.$/ };
+// the limit from the shared SyncLimits (the engine's syncLimits – 500 since 2026-12-06, was 250): every case below is written
+// against it, never a number typed in
+const M = JSON.parse(await call('syncLimits')).max;
+console.log(`   (the tour limit: ${M})`);
+const SENTENCE = { de: new RegExp(`^OnPath verwaltet bis zu ${M} Touren für dich\\. Lösche (Touren|1 Tour|\\d+ Touren) im Browser oder auf dem Handy, um aufzuräumen\\.$`),
+  en: new RegExp(`^OnPath keeps up to ${M} tours for you\\. Delete (tours|1 tour|\\d+ tours) in the browser or on the phone to tidy up\\.$`) };
 const NONE = 'none';
 /** A fresh browser holding [n] tours in Without phone (and, with [old], [old] tours in a hidden folder of an earlier phone). */
 async function browserWith(n, old = 0) {
@@ -276,94 +280,97 @@ async function pairDirect(P, ph) {
   };
 }
 
-// 1. 200 + 51 = 251: refused
+// 1. (M − 50) + 51 = M + 1: refused
 {
-  const { P, ctx } = await browserWith(200);
+  const { P, ctx } = await browserWith(M - 50);
   const ph = await phoneWith(51);
   const r = await pairDirect(P, ph);
-  check(!r.paired, `251 (200 here + 51 on the phone): the pairing is refused (${JSON.stringify({ paired: r.paired })})`);
+  check(!r.paired, `${M + 1} (${M - 50} here + 51 on the phone): the pairing is refused (${JSON.stringify({ paired: r.paired })})`);
   check(SENTENCE.en.test(r.text), `251: the pairing window says the sentence („${r.text}“)`);
-  check(r.browserTours === 200 && r.phoneTours === 51, `251: nothing merged, nothing sent – browser ${r.browserTours}, phone ${r.phoneTours}`);
+  check(r.browserTours === M - 50 && r.phoneTours === 51, `${M + 1}: nothing merged, nothing sent – browser ${r.browserTours}, phone ${r.phoneTours}`);
   check(r.phoneSees.length === 0, `251: the phone does not see this browser as connected (${JSON.stringify(r.phoneSees)})`);
   await ctx.close();
 }
-// 2. 200 + 50 = 250: paired as ever
+// 2. (M − 50) + 50 = M: paired as ever
 {
-  const { P, ctx } = await browserWith(200);
+  const { P, ctx } = await browserWith(M - 50);
   const ph = await phoneWith(50);
   const r = await pairDirect(P, ph);
-  check(r.paired && r.phoneSees.length === 1, `250 (200 + 50): paired as ever (${JSON.stringify({ paired: r.paired, sees: r.phoneSees.length, text: r.text.slice(0, 60) })})`);
+  check(r.paired && r.phoneSees.length === 1, `${M} (${M - 50} + 50): paired as ever (${JSON.stringify({ paired: r.paired, sees: r.phoneSees.length, text: r.text.slice(0, 60) })})`);
   await ctx.close();
 }
-// 3. 371 tours of an earlier phone back in the list + a phone with 1 tour: refused with the same sentence, no adopt
+// 3. M + 121 tours of an earlier phone back in the list + a phone with 1 tour: refused with the same sentence, no adopt
 {
-  const { P, ctx } = await browserWith(0, 371);
+  const OLD = M + 121;
+  const { P, ctx } = await browserWith(0, OLD);
   const before = await listCount(P);
   const ph = await phoneWith(1);
   const r = await pairDirect(P, ph);
-  check(before === 371 && !r.paired, `371 back in the list + 1 on the phone: refused (${JSON.stringify({ before, paired: r.paired })})`);
-  check(SENTENCE.en.test(r.text), `371 + 1: the same sentence, not silence („${r.text}“)`);
-  check(r.browserTours === 371 && r.phoneTours === 1 && r.phoneSees.length === 0, `371 + 1: neither openFolder nor adopt – browser ${r.browserTours}, phone ${r.phoneTours}, phone sees ${r.phoneSees.length}`);
+  check(before === OLD && !r.paired, `${OLD} back in the list + 1 on the phone: refused (${JSON.stringify({ before, paired: r.paired })})`);
+  check(SENTENCE.en.test(r.text), `${OLD} + 1: the same sentence, not silence („${r.text}“)`);
+  check(r.browserTours === OLD && r.phoneTours === 1 && r.phoneSees.length === 0, `${OLD} + 1: neither openFolder nor adopt – browser ${r.browserTours}, phone ${r.phoneTours}, phone sees ${r.phoneSees.length}`);
   await ctx.close();
 }
-// 4. an already paired phone (JOIN): its mailbox is read whole – the number is certain: 100 here + 160 there = 260 → „Delete 10 tours“
+// 4. an already paired phone (JOIN): its mailbox is read whole – the number is certain: 100 here + (M − 90) there → „Delete 10 tours“
 {
   const ctxX = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const X = await open(ctxX);
-  const ph = await phoneWith(160);
+  const ph = await phoneWith(M - 90);
   const cx = await showCode(X);
   await ph.pairDirect(cx.code);
-  for (let r = 0; r < 8; r++) await ph.round(); // all 160 up (30 a pass, 2 passes a round)
+  for (let r = 0; r < 8; r++) await ph.round(); // all up
   const { P, ctx } = await browserWith(100);
   const c = await showCode(P);
   check((await ph.redirect(c.code)) === 200, 'JOIN: the paired phone answers the new code with its own');
   for (let r = 0; r < 3; r++) { await P.evaluate(() => window.__sync.syncNow()); await P.waitForTimeout(800); }
   const text = await pairText(P);
-  check(!(await P.evaluate(() => window.__sync.status.paired)) && text === 'OnPath keeps up to 250 tours for you. Delete 10 tours in the browser or on the phone to tidy up.',
-    `260 via JOIN (100 here + 160 on the phone): refused with the exact number („${text}“)`);
-  check((await listCount(P)) === 100 && (await ph.titles()).length === 160, 'JOIN: nothing merged – browser 100, phone 160');
+  check(!(await P.evaluate(() => window.__sync.status.paired)) && text === `OnPath keeps up to ${M} tours for you. Delete 10 tours in the browser or on the phone to tidy up.`,
+    `${M + 10} via JOIN (100 here + ${M - 90} on the phone): refused with the exact number („${text}“)`);
+  check((await listCount(P)) === 100 && (await ph.titles()).length === M - 90, `JOIN: nothing merged – browser 100, phone ${M - 90}`);
   await ctx.close(); await ctxX.close();
 }
-// 5. a first pairing of a phone that writes like the app (30 per pass, 2 passes a round): 100 here + 300 there → refused too
+// 5. a first pairing of a phone that writes like the app (30 per pass, 2 passes a round): 100 here + (M + 50) there → refused too
 {
   const { P, ctx } = await browserWith(100);
-  const ph = await phoneWith(300, 'Pixel 8', true);
+  const BIG = M + 50;
+  const ph = await phoneWith(BIG, 'Pixel 8', true);
   const r = await pairDirect(P, ph);
   const seen = [];
   for (let t = 0; t < 8; t++) { await ph.round(); await P.evaluate(() => window.__sync.syncNow()); await P.waitForTimeout(600); seen.push(await listCount(P)); }
   console.log(`   (first pairing, app-like phone: paired ${r.paired}, browser list over the next rounds ${seen.join(' → ')}, phone ${(await ph.titles()).length}, save ${await P.evaluate(() => document.getElementById('menuSavePlan').dataset.state)}, line „${await P.evaluate(() => window.__sync.status.message)}“)`);
-  check(!r.paired && seen.every((n) => n === 100), `first pairing 100 + 300, the phone uploading 60 a round: refused, nothing merged (paired ${r.paired}, browser list ${seen.join(' → ')})`);
-  check(SENTENCE.en.test(await pairText(P)), `100 + 300: the pairing window says the sentence („${await pairText(P)}“)`);
-  check((await ph.titles()).length === 300 && JSON.parse(await call('syncDevices', ph.ledger, ph.device)).length === 0, '100 + 300: the phone keeps its 300 and does not see this browser as connected');
+  check(!r.paired && seen.every((n) => n === 100), `first pairing 100 + ${BIG}, the phone uploading 60 a round: refused, nothing merged (paired ${r.paired}, browser list ${seen.join(' → ')})`);
+  check(SENTENCE.en.test(await pairText(P)), `100 + ${BIG}: the pairing window says the sentence („${await pairText(P)}“)`);
+  check((await ph.titles()).length === BIG && JSON.parse(await call('syncDevices', ph.ledger, ph.device)).length === 0, `100 + ${BIG}: the phone keeps its ${BIG} and does not see this browser as connected`);
   await ctx.close();
 }
-// 6. the same, under the 250 by the hello's count: 100 + 120 (the phone says 120 before they all came up) → paired at once
+// 6. the same, under the limit by the hello's count: 100 + (M − 130) (the phone says it before they all came up) → paired at once
 {
   const { P, ctx } = await browserWith(100);
-  const ph = await phoneWith(120, 'Pixel 8', true);
+  const ph = await phoneWith(M - 130, 'Pixel 8', true);
   const r = await pairDirect(P, ph);
-  check(r.paired && r.phoneSees.length === 1, `first pairing 100 + 120, app-like phone: paired (${JSON.stringify({ paired: r.paired, sees: r.phoneSees.length, text: r.text.slice(0, 60) })})`);
+  check(r.paired && r.phoneSees.length === 1, `first pairing 100 + ${M - 130}, app-like phone: paired (${JSON.stringify({ paired: r.paired, sees: r.phoneSees.length, text: r.text.slice(0, 60) })})`);
   await ctx.close();
 }
-// 7. 150 here + the same 150 on the phone (twins: a phone unpaired and paired again): 150 together – the browser waits until
+// 7. M − 200 here + the same M − 200 on the phone (twins: a phone unpaired and paired again): 150 together – the browser waits until
 //    all came up, counts the twins once and pairs; never refused on the sum of both counts
 {
-  const { P, ctx } = await browserWith(150);
-  const ph = await phoneWith(150, 'Pixel 8', true, 'Browser');
+  const T = M - 200;
+  const { P, ctx } = await browserWith(T);
+  const ph = await phoneWith(T, 'Pixel 8', true, 'Browser');
   const c = await showCode(P);
   await ph.pairDirect(c.code);
   let paired = false, refused = null;
-  for (let t = 0; t < 10 && !paired && !refused; t++) {
+  for (let t = 0; t < 20 && !paired && !refused; t++) {
     await P.evaluate(() => window.__sync.syncNow()); await P.waitForTimeout(800); await ph.round();
     paired = await P.evaluate(() => window.__sync.status.paired); refused = await P.evaluate(() => window.__sync.status.refused);
   }
-  check(paired && !refused, `150 + the same 150 (twins): paired once all came up (${JSON.stringify({ paired, refused, text: (await pairText(P)).slice(0, 80) })})`);
+  check(paired && !refused, `${T} + the same ${T} (twins): paired once all came up (${JSON.stringify({ paired, refused, text: (await pairText(P)).slice(0, 80) })})`);
   await ctx.close();
 }
 // 8. the hello says more than ever comes up (tours deleted on the phone after its hello was stored, a track the server refuses
 //    for good, a full mailbox – 507): after STALL_MS (2 minutes) and 2 rounds without a new phone tour the browser decides on
-//    what it read (captain 2026-12-06: never wait without end). Above the 250, what is read is refused at once anyway.
-for (const [here, says, comes] of [[100, 300, 120], [60, 200, 180]]) {
+//    what it read (captain 2026-12-06: never wait without end). Above the limit, what is read is refused at once anyway.
+for (const [here, says, comes] of [[100, M + 50, 120], [M - 240, 300, 180]]) {
   const { P, ctx } = await browserWith(here);
   const ph = await phoneWith(comes, 'Pixel 8', true);
   const c = await showCode(P);

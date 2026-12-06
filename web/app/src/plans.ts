@@ -755,14 +755,14 @@ export function phoneDialog(sync: PlanSync, page: string) {
     $('phoneStatus').classList.toggle('error', s.kind === 'error' && !!s.message);
     $('phoneStatus').classList.toggle('warning', s.kind === 'warning' && !!s.message);
     $('phoneStatus').classList.toggle('muted', !s.message || s.kind === 'info');
-    // 250 tours per phone (SyncLimits, owner 2026-11-07): „N von 250 Touren“, a thin bar, amber from 200; over the limit
+    // the tour limit (SyncLimits, owner 2026-11-07; 500 since 2026-12-06): „N von 500 Touren“, a thin bar, amber from 80 %; over the limit
     // the amber counter and one fact line instead of a full bar (owner 2026-12-06)
     $('phoneFill').hidden = !s.paired;
     const over = s.paired && s.tours >= s.maxTours;
     $('phoneOver').hidden = !over;
     if (s.paired) {
       const fill = $('phoneFill');
-      // over the limit one amber line in the owner's words (2026-12-06 10:39) instead of „N von 250 Touren“
+      // over the limit one amber line in the owner's words (2026-12-06 10:39) instead of „N von 500 Touren“
       fill.querySelector('.filltext')!.textContent = over ? t('web_phone_fill_cap', s.maxTours, s.tours) : t('web_phone_fill', s.tours, s.maxTours);
       fill.querySelector<HTMLElement>('.fillbar i')!.style.width = `${Math.min(100, (100 * s.tours) / s.maxTours)}%`;
       fill.querySelector<HTMLElement>('.fillbar')!.hidden = over;
@@ -949,8 +949,8 @@ async function askName(kind: boolean | 'as', ask: SaveAsk, linked: string | null
  * everything waiting goes to the phone).
  */
 /**
- * Room for one more NEW tour in [folder] (250 per phone, the shared SyncLimits – owner 2026-11-07)? If not: Save turns
- * amber and the line says why („250 Touren auf dem Handy – lösche erst welche.“), before any name is asked.
+ * Room for one more NEW tour in [folder] (the shared SyncLimits – owner 2026-11-07, 500 since 2026-12-06)? If not: Save turns
+ * amber and the line says why („500 Touren auf dem Handy – lösche erst welche.“, the number from the limit), before any name is asked.
  */
 async function roomFor(sync: PlanSync, host: PlanHost, folder: string): Promise<boolean> {
   if (await sync.hasRoom(folder)) return true;
@@ -1091,7 +1091,7 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
     // the pairing refused: browser and phone together over the 250 (owner 2026-12-06) – the sentence, Close
     if (s.refused && !s.paired) {
       clearInterval(poll);
-      $('pairBody').innerHTML = `<p id="pairRefused">${esc(refusedText(s.refused.over))}</p>`;
+      $('pairBody').innerHTML = `<p id="pairRefused">${esc(refusedText(s.refused.over, s.maxTours))}</p>`;
       $('pairStatus').textContent = '';
       $('pairButtons').innerHTML = `<button id="closePair">${esc(t('common_close'))}</button>`;
       $('closePair').onclick = () => d.close();
