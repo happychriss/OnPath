@@ -18,11 +18,13 @@ import java.util.Locale
 internal fun SearchUi.answered() = copy(offlineFor = key)
 
 /**
- * The search's four moments (owner 2026-12-06: „nix mit online suche, einfach nur den kreisel, für beide suchen“):
- * searching – a spinner in place of the 🔍, no text line; hits – the 🔍 back; nothing – „Kein Treffer …“ only once
- * offline AND online have ended; online unreachable – the offline answer, the same end text. [SearchUi.searching].
+ * The search's four end states, the same on app and planner (owner 2026-12-06: „einfach nur den kreisel, für beide
+ * suchen“ + „wenn nichts gefunden, weder in den karten noch online als meldung“), one picture each, German:
+ * 1 searching – only the ring in place of the 🔍, no text; 2 both ended, nothing – „Nichts gefunden – weder in der Karte
+ * noch online.“; 3 online down (offline / error / 6 s), map hits – the hits, no text; 4 online down, map nothing –
+ * „In den sichtbaren Kartengebieten nichts gefunden.“, no line about online. [SearchUi.searching], [SearchUi.nothingFound].
  */
-abstract class SearchSpinnerScreenshots(private val locale: Locale) {
+class SearchSpinnerScreenshotTest {
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5.copy(
@@ -32,10 +34,8 @@ abstract class SearchSpinnerScreenshots(private val locale: Locale) {
     )
 
     private val before = Locale.getDefault()
-    @Before fun language() = Locale.setDefault(locale)
+    @Before fun language() = Locale.setDefault(Locale.GERMANY)
     @After fun back() = Locale.setDefault(before)
-
-    private fun SearchUi.offlineDone() = answered()
 
     private val hits = listOf(
         SearchHit(Place("m1", "Algund", "place", 46.68, 11.12, sub = "village", source = Place.Source.MAP), 128.0, 3, 3100.0, false),
@@ -44,21 +44,15 @@ abstract class SearchSpinnerScreenshots(private val locale: Locale) {
 
     private fun shot(u: SearchUi) = paparazzi.snapshot { OnPathTheme { SearchScreen(u, SearchActions(), autoFocus = false) } }
 
-    /** Offline and online still on their way: the spinner in the field, nothing under the categories. */
-    @Test fun searching() = shot(SearchUi(query = "Spar Algund", onlineState = OnlineState.LOADING))
+    /** 1: offline and online still on their way – the ring in the field, nothing under the categories. */
+    @Test fun state1Searching() = shot(SearchUi(query = "Spar Algund", onlineState = OnlineState.LOADING))
 
-    /** Offline answered, online still on its way: the offline rows, the spinner stays, no „Online-Suche läuft…“. */
-    @Test fun searchingWithHits() = shot(SearchUi(query = "Spar Algund", hits = hits, onlineState = OnlineState.LOADING).offlineDone())
+    /** 2: both answered, both empty – one line. */
+    @Test fun state2NothingAnywhere() = shot(SearchUi(query = "Spar Algunt", onlineState = OnlineState.DONE).answered())
 
-    @Test fun hits() = shot(SearchUi(query = "Spar Algund", hits = hits, onlineState = OnlineState.DONE).offlineDone())
+    /** 3: online down, the map's hits stay – no text. */
+    @Test fun state3MapHitsOnlineDown() = shot(SearchUi(query = "Spar Algund", hits = hits, onlineState = OnlineState.FAILED).answered())
 
-    /** Both ended, nothing: only now the end text. */
-    @Test fun nothing() = shot(SearchUi(query = "Spar Algunt", onlineState = OnlineState.DONE).offlineDone())
-
-    /** Online unreachable (offline / timeout after 6 s): the offline answer – here none – with the same end text. */
-    @Test fun onlineUnreachable() = shot(SearchUi(query = "Spar Algunt", onlineState = OnlineState.FAILED).offlineDone())
+    /** 4: online down, the map found nothing – the map's line only. */
+    @Test fun state4MapNothingOnlineDown() = shot(SearchUi(query = "Spar Algunt", onlineState = OnlineState.FAILED).answered())
 }
-
-class SearchSpinnerGermanScreenshotTest : SearchSpinnerScreenshots(Locale.GERMANY)
-
-class SearchSpinnerEnglishScreenshotTest : SearchSpinnerScreenshots(Locale.UK)

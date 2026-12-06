@@ -21,6 +21,22 @@ data class SearchContext(val refLat: Double, val refLon: Double, val route: List
 
 enum class OnlineState { IDLE, LOADING, DONE, FAILED }
 
+/**
+ * The one end line when a finished search found nothing ([SearchUi.nothingFound]; owner 2026-12-06 „wenn nichts gefunden,
+ * weder in den karten noch online als meldung“) – the same on app and planner.
+ */
+enum class NothingFound {
+    /** Only a category, no text: nothing of that kind in the map (search_nothing_of_kind). */
+    OF_KIND,
+    /** Map and online both answered, both empty: „Nichts gefunden – weder in der Karte noch online.“ (search_nothing_anywhere). */
+    ANYWHERE,
+    /**
+     * The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no
+     * provider): „In den sichtbaren Kartengebieten nichts gefunden.“ (search_nothing_on_map) – no line about online.
+     */
+    ON_MAP,
+}
+
 /** Everything the search view shows (plain data, also used by the screenshot tests). */
 data class SearchUi(
     val query: String = "",
@@ -67,6 +83,17 @@ data class SearchUi(
 
     /** Offline and online results as ONE list, best first. */
     val results: List<SearchHit> get() = shown ?: SearchRanking.mix(hits, online)
+
+    /**
+     * The end line under an empty list – null while [searching], while the first index is built, with rows, or with
+     * nothing typed. Rows from the map with online down show no line at all (the rows say it).
+     */
+    val nothingFound: NothingFound? get() = when {
+        !active || searching || indexing || results.isNotEmpty() -> null
+        query.isBlank() -> NothingFound.OF_KIND
+        onlineState == OnlineState.DONE -> NothingFound.ANYWHERE
+        else -> NothingFound.ON_MAP
+    }
 
     /** The row's ★ is filled: [p] was not tapped off in this open search. */
     fun starred(p: Place): Boolean = unstarred.none { SavedPlaces.same(it, p) }

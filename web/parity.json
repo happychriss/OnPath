@@ -36,7 +36,7 @@
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "8b79092ba9c7bf652a22c9b1344dbf98f97bb6de"
+      "blob": "4a33001828b25d374d38ee22124e5ab4b3d05a5f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/PlaceCard.kt",
@@ -370,14 +370,14 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/SearchScreen.kt",
-      "what": "the empty search (recentSection, owner 2026-11-15 compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off since 2026-11-19: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-11-27 checked: round coloured category signs + the category staying while typing (b2cfe13b6, d1a00154a) – NOT yet in the planner: next planner task „search signs like the app“ (owner's yes 2026-11-27, backlog [laptop]) · 2026-11-28 5e6d33829 Zuhause out of the app (function verdict): the app shows no Zuhause row / „Als Zuhause festlegen“ any more – the planner already hid both (HOME_ROW_SHOWN off since 2026-11-19); the planner keeps its stored home item (sync format unchanged, the app leaves it alone) · 2026-11-29 (owner „in eine Zeile … ohne abschneiden“): the planner's sign row follows the app's CategoryRow rule (max(40 px, bold word + 2), ≥ 2 px apart, 11 px words; else a row to swipe) – the app already did; nothing for donald · 2026-12-06 (owner „nix mit online suche, einfach nur den kreisel, für beide suchen“, branch feat/search-spinner-app): a spinner in place of the 🔍 while SearchUi.searching (offline not answered for this text, or online – 3+ letters – not ended), no „Online-Suche läuft…“ line, „Kein Treffer …“ only after both ended – NOT yet in the planner: same rules on its branch feat/search-spinner (other session)",
+      "what": "the empty search (recentSection, owner 2026-11-15 compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off since 2026-11-19: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-11-27 checked: round coloured category signs + the category staying while typing (b2cfe13b6, d1a00154a) – NOT yet in the planner: next planner task „search signs like the app“ (owner's yes 2026-11-27, backlog [laptop]) · 2026-11-28 5e6d33829 Zuhause out of the app (function verdict): the app shows no Zuhause row / „Als Zuhause festlegen“ any more – the planner already hid both (HOME_ROW_SHOWN off since 2026-11-19); the planner keeps its stored home item (sync format unchanged, the app leaves it alone) · 2026-11-29 (owner „in eine Zeile … ohne abschneiden“): the planner's sign row follows the app's CategoryRow rule (max(40 px, bold word + 2), ≥ 2 px apart, 11 px words; else a row to swipe) – the app already did; nothing for donald · 2026-12-06 search end states, same on both sides (reason 4; owner Chriss 2026-12-06 „einfach nur den kreisel, für beide suchen“ + 10:20 „wenn nichts gefunden, weder in den karten noch online als meldung“; app branch feat/search-spinner-app, planner branch feat/search-spinner): 1 searching – only the ring where the 🔍 is, no text; 2 map + online both answered, nothing – one line search_nothing_anywhere „Nichts gefunden – weder in der Karte noch online.“ / „Nothing found – not on the map, not online.“; 3 online failed / 6 s timeout, map hits – the ring stops, the hits stay, no text; 4 online failed / timeout (or not run), map nothing – search_nothing_on_map „In den sichtbaren Kartengebieten nichts gefunden.“ (the words of the planner's web_search_nothing), no „Online-Suche nicht verfügbar.“ line. Shared strings (strings_search.xml) + SearchUi.nothingFound (shared SearchState) pick the line; search_no_match gone",
       "web": [
         "web/app/src/pinmenu.ts",
         "web/app/src/search.ts",
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "f12136bbcaa17e75cc236de9fc0e7aed1dc2de00"
+      "blob": "0384258d56a76a028e08bdce67fb8be7d37755e3"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -429,11 +429,11 @@
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt",
-      "what": "remember (a pick goes to the recent list), clearRecent, showAllFavourites – the page keeps these itself (search.ts pickRow / renderStart; the web ports addRecent / clearRecent do nothing); the rest of SearchState runs as it is (WebSearch) · 2026-12-06 (owner „nur den kreisel, für beide suchen“): SearchUi.searching / offlineFor, begin() sets onlineState LOADING at once – the page does not read onlineState; its own spinner rules (same as the app's) come with the planner branch feat/search-spinner",
+      "what": "remember (a pick goes to the recent list), clearRecent, showAllFavourites – the page keeps these itself (search.ts pickRow / renderStart; the web ports addRecent / clearRecent do nothing); the rest of SearchState runs as it is (WebSearch) · 2026-12-06 (owner „nur den kreisel, für beide suchen“): SearchUi.searching / offlineFor, begin() sets onlineState LOADING at once – the page does not read onlineState; its own spinner rules (same as the app's) come with the planner branch feat/search-spinner · 2026-12-06 SearchUi.nothingFound (NothingFound OF_KIND / ANYWHERE / ON_MAP): the search end line – see the SearchScreen.kt line (reason 4, branches feat/search-spinner-app + feat/search-spinner)",
       "web": [
         "web/app/src/search.ts"
       ],
-      "blob": "8b79092ba9c7bf652a22c9b1344dbf98f97bb6de"
+      "blob": "4a33001828b25d374d38ee22124e5ab4b3d05a5f"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MessageCard.kt",
@@ -3819,8 +3819,9 @@
       ]
     },
     "state/src/main/kotlin/com/onpath/app/ui/search/SearchState.kt": {
-      "blob": "8b79092ba9c7bf652a22c9b1344dbf98f97bb6de",
+      "blob": "4a33001828b25d374d38ee22124e5ab4b3d05a5f",
       "perf": [
+        "* The map had nothing and online did not answer (offline, failed, 6 s timeout) or did not run (under 3 letters, no",
         "const val DEBOUNCE_MS = 350L"
       ]
     },

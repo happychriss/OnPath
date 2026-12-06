@@ -5,6 +5,7 @@ import com.onpath.app.search.SavedPlaces
 import com.onpath.app.search.SearchHit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -99,5 +100,49 @@ class SearchSpinnerRulesTest {
         d.onQuery("spar")
         d.clear()
         assertFalse(d.ui.searching)
+    }
+
+    // the end states (owner 2026-12-06 „wenn nichts gefunden, weder in den karten noch online als meldung“), the same on
+    // app and planner: SearchUi.nothingFound picks the one line under the empty list
+
+    @Test fun bothEndedNothingAnywhereIsOneMessage() {
+        val d = Driven(online = true)
+        d.onQuery("spar algunt")
+        val s = d.last!!
+        assertNull("while searching: only the ring, no line", d.ui.nothingFound)
+        d.offlineDone(s, emptyList(), emptyList())
+        assertNull("map empty, online still on its way: no line yet", d.ui.nothingFound)
+        d.onlineDone(s, OnlineAnswer(emptyList(), emptySet(), 51.17, 6.94))
+        assertEquals("both answered, both empty: „Nichts gefunden – weder in der Karte noch online.“",
+            NothingFound.ANYWHERE, d.ui.nothingFound)
+    }
+
+    @Test fun onlineDownMapEmptySaysOnlyTheMapLine() {
+        val d = Driven(online = true)
+        d.onQuery("spar algunt")
+        val s = d.last!!
+        d.offlineDone(s, emptyList(), emptyList())
+        d.onlineDone(s, null) // offline, server unreachable, or the 6 s limit
+        assertFalse(d.ui.searching)
+        assertEquals("online never answered: not „weder … noch online“, the map's own line",
+            NothingFound.ON_MAP, d.ui.nothingFound)
+    }
+
+    @Test fun onlineDownMapHitsNoLine() {
+        val d = Driven(online = true)
+        d.onQuery("spar algund")
+        val s = d.last!!
+        d.offlineDone(s, listOf(hit), emptyList())
+        d.onlineDone(s, null)
+        assertFalse(d.ui.searching)
+        assertEquals(1, d.ui.results.size)
+        assertNull("map rows stay, no text", d.ui.nothingFound)
+    }
+
+    @Test fun shortTextNothingIsTheMapLine() {
+        val d = Driven(online = true)
+        d.onQuery("sp")
+        d.offlineDone(d.last!!, emptyList(), emptyList())
+        assertEquals("online never ran for 2 letters: not „noch online“", NothingFound.ON_MAP, d.ui.nothingFound)
     }
 }

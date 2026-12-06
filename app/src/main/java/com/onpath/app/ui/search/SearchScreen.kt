@@ -363,9 +363,13 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
         Box(groupRow(i, results.size)) { ResultRow(h, actions.onPick) }
     }
     // „nothing found“ only once both searches have ended (owner 2026-12-06); until then the field's spinner says it
-    if (results.isEmpty() && !ui.indexing && !ui.searching) {
+    ui.nothingFound?.let { n ->
         item {
-            Hint(if (ui.query.isBlank()) str(Res.string.search_nothing_of_kind) else str(Res.string.search_no_match))
+            Hint(str(when (n) {
+                NothingFound.OF_KIND -> Res.string.search_nothing_of_kind
+                NothingFound.ANYWHERE -> Res.string.search_nothing_anywhere
+                NothingFound.ON_MAP -> Res.string.search_nothing_on_map
+            }))
         }
     }
     if (ui.online.isNotEmpty()) {
