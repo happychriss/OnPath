@@ -63,6 +63,8 @@ const emptySearch = async (page) => {
   await page.fill('#q', 'x'); await page.fill('#q', '');
   await page.focus('#q');
   await page.waitForSelector('#results:not([hidden]) .searchchips', { timeout: 15_000 });
+  // the lists (or the hint when nothing is kept) come a moment after the chips – on a slow machine later than 400 ms
+  await page.waitForSelector('#results .startlists, #results .pad', { timeout: 15_000 });
   await page.waitForTimeout(400);
   return page.evaluate(() => {
     const box = document.querySelector('#results .startlists');
