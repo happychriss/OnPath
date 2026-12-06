@@ -1767,6 +1767,8 @@ let linkTitle: { title: string; at: string } | null = null;
 /** Shows [shared] as the plan (from a link or from My plans). */
 async function loadShared(shared: SharedPlan) {
   engine.dropPlans(); // another plan replaces the shown one – a long plan still routing must not hold it
+  // a GPX track shown gives way, as in the app (Chriss 2026-12-06): it stays in My tours, the opened route is alone on the map
+  if (gpxImport.shown) gpxImport.close();
   state.title = shared.title;
   setActivity(shared.activity, shared.sac, false);
   planTrails(shared.trails, false); // before its route: the plan's own level, the same line on every device
