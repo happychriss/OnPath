@@ -55,10 +55,41 @@ class MapBackgroundTest {
         assertEquals(OfflineReady.pillWord(OfflineReady.State.LOADING), label(OfflineReady.State.LOADING, Sign.LOADING)!!.text)
         assertEquals("the route is there, another map still loads", Look.ORANGE, label(OfflineReady.State.READY, Sign.LOADING)!!.look)
         assertNull("the route's own grey label", label(OfflineReady.State.READY, Sign.DONE))
-        assertNull("incomplete: the route's own label says the worse", label(OfflineReady.State.MISSING, Sign.LOADING))
         assertNull("the trip's label stands there", label(OfflineReady.State.READY, Sign.LOADING, trip = true))
         assertEquals(Look.GREY, label(s = Sign.DONE)!!.look)
         assertNull(label())
+    }
+
+    /**
+     * Field 2026-12-06 17:50 (Pixel, 673 km route „Offline: unvollständig“, 4 areas sent to the background, 3 of them still
+     * built): the tap only toggled the route's line „… mit Netz wird sie geladen“ – nothing said that maps were loading.
+     * Captain's rule: while something loads, the pill says „Offline: lädt …“ and a tap opens the loading window; when
+     * nothing loads any more the route's own „Offline: unvollständig“ comes back.
+     */
+    @Test fun incompleteRouteWhileMapsLoad_thePillSaysLoadingAndOpensTheWindow() {
+        val l = label(OfflineReady.State.MISSING, Sign.LOADING)
+        assertEquals(OfflineReady.pillWord(OfflineReady.State.LOADING), l?.text)
+        assertEquals(Look.ORANGE, l!!.look)
+        assertTrue("a tap opens the loading window", l.opens)
+        assertTrue(l.turning)
+        assertNull("nothing loads: the route's own label says the worse", label(OfflineReady.State.MISSING, Sign.DONE))
+        assertNull(label(OfflineReady.State.MISSING, null))
+        for (s in listOf(Sign.WIFI, Sign.OFFLINE, Sign.SERVER, Sign.FAILED)) assertNull("$s", label(OfflineReady.State.MISSING, s))
+    }
+
+    /**
+     * Owner 2026-12-06 (the pill „Offline: lädt …“ did not react): the sign's window found nothing to show while an area was
+     * downloaded but not joined yet (the join waits for its batch while others are built, up to a minute) or while only routing
+     * data loaded – the window closed at once. Rule: what the pill calls loading, the window shows – until it is in the map.
+     */
+    @Test fun downloadedButNotJoinedAndRoutingDataCountAsLoading() {
+        val states = mapOf(a to CellState.Downloaded, b to CellState.Ready("1"))
+        assertEquals("downloaded, not in the map yet", setOf(a), MapBackground.loading(states, installed = setOf(b), held = false))
+        assertEquals("a tour holds the join: downloaded is all there is", emptySet<CellId>(), MapBackground.loading(states, setOf(b), held = true))
+        assertEquals("in the map", emptySet<CellId>(), MapBackground.loading(states, setOf(a, b), held = false))
+        assertTrue("routing data alone", MapBackground.hasWork(emptySet(), routingLoading = true))
+        assertTrue(MapBackground.hasWork(setOf(a), routingLoading = false))
+        assertFalse("nothing loads: no window", MapBackground.hasWork(emptySet(), routingLoading = false))
     }
 
     /** A wait or a failure that a pill or a box already says is not said again. */
