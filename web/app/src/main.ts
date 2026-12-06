@@ -80,7 +80,20 @@ const lastView = (() => {
   try { const v = sessionStorage.getItem('onpath.viewOnce'); sessionStorage.removeItem('onpath.viewOnce'); return v; }
   catch { return null; } // expected: storage blocked → the default view
 })();
-const startAt = (params.get('at') ?? lastView ?? import.meta.env.VITE_START ?? '11.16,46.67,12').split(',').map(Number);
+/**
+ * The view the map was left at in this browser (owner 2026-12-06 09:48: „mit meran starten ist irgendwie seltsam“): kept on
+ * every move (rounded, `onpath.view`), the start view of the next visit; never leaves this browser. Blocked storage or a
+ * value that does not read: none (the default view).
+ */
+const VIEW_KEY = 'onpath.view';
+const keptView = (() => {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    const [lng, lat, zoom] = (v ?? '').split(',').map(Number);
+    return v && Number.isFinite(lng) && Number.isFinite(lat) && Number.isFinite(zoom) && Math.abs(lat) <= 85 && Math.abs(lng) <= 180 && zoom >= 0 && zoom <= 22 ? v : null;
+  } catch { return null; } // expected: storage blocked → the default view
+})();
+const startAt = (params.get('at') ?? lastView ?? keptView ?? import.meta.env.VITE_START ?? '11.16,46.67,12').split(',').map(Number);
 
 /** [kind]: the POI a pinned point was picked from (tap / search hit); not stored – the planner draws the plain point (owner 2026-11-20). */
 /** [code] = the kept-place line of a place added from a menu or the search (its „Merken“ in the point menu, owner 2026-11-26). */
@@ -333,6 +346,12 @@ const map = new maplibregl.Map({
 $('footer').prepend(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 90 }).onAdd(map));
 map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right'); // zoom ± (wide screens; the compass is in the toolbar)
 if (useCells) map.on('moveend', () => cells.loadPois(map));
+// the start view of the next visit (keptView): where the map is left, rounded to about 10 m
+map.on('moveend', () => {
+  const c = map.getCenter();
+  try { localStorage.setItem(VIEW_KEY, `${c.lng.toFixed(4)},${c.lat.toFixed(4)},${map.getZoom().toFixed(2)}`); }
+  catch { /* expected: storage blocked – the next visit opens on the default view */ }
+});
 // the terrain view (terrainview.ts, owner 2026-11-05): the profile linked to the map, 3D on demand
 const routeProfile = new RouteProfile(map, ROUTE, $('profile'), $('bigProfile'), (open, auto) => {
   document.body.classList.toggle('bigprofile-open', open);
