@@ -201,7 +201,10 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   const t0 = Date.now();
   // while only the link's map loads the button says „Load in the background“ (a map the user waits for, F-PLAN-33); the
   // route's run makes it „Cancel“ (it stops the route) – CI 2026-12-01: the map's window came first, by chance
-  const box = await p.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === 'Cancel', null, { timeout: 30_000 }).then(() => true, () => false);
+  // since 2026-12-06 („Nur ein Fenster“) a link's window says „Cancel“ from the start, before its plan is in the page: the
+  // checks below are about the route's run, so they wait for it (planning) – the link's own points and camera fit come first
+  const box = await p.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === 'Cancel' && document.body.dataset.planning === '1',
+    null, { timeout: 30_000 }).then(() => true, () => false);
   const at = Date.now() - t0;
   const card = box ? await p.evaluate(() => { const c = document.getElementById('waitwin'); if (!c) return null; const r = c.getBoundingClientRect(),
     sheet = document.getElementById('sheet').getBoundingClientRect();
