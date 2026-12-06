@@ -448,7 +448,9 @@ open class SaveState(
     fun atTourStart() {
         val pts = plan.points.toList()
         val draft = linkedDraft
-        val how = PlanAutoSave.atStart(pts.size, plan.unsaved, currentSaveMode() == SaveMode.OVERWRITE, draft != null)
+        // an Entwurf of a saved route that is still there: the route stays as it was saved, no second one (Chriss 2026-12-06)
+        val ofSaved = draft?.draftOf?.let { routes.isSavedRoute(it) } ?: false
+        val how = PlanAutoSave.atStart(pts.size, plan.unsaved, currentSaveMode() == SaveMode.OVERWRITE, draft != null, ofSaved)
         if (how == PlanAutoSave.AtStart.NOTHING || saving) return
         saving = true
         val r = routeOf(pts)
