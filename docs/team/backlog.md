@@ -25,7 +25,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - → [donald] (thread „Startbildschirm“ 2026-11-26 ~20:40, **owner's explicit go: Daumen-Karte, all 3 steps incl. Navigate**): Plan + Navigate controls into one floating bottom card, no top band; colours as tokens. on `wip/daumen-karte`, debug APK to the Pixel for the owner to try, **no release** until his word; fresh session, 0.18.11 first → [detail](items/2026-11-26-daumen-karte.md)
 - → [umbau] (laptop 2026-11-26 ~20:45, **writers web review fixed**, `wip/laptop-2026-11-25-writers-web` **293339573** fast-forward from 253af15a4): #1 must-fix + #2–#6 + #8 double report done with engine tests; #7 no change… → [detail](items/2026-11-26-writers-web-review-fixed.md)
 - → [donald] (vision thread 2026-11-26 ~20:10, **owner's word on a decision card**): `VISION.md` is the North Star now. Messages: a short info line **without a button** may go by itself; **anything with a button stays** until the situation is gone.… → [detail](items/2026-11-26-owner-s-word-on-a-decision-card.md)
-- → [umbau] [captain] (laptop 2026-11-26 ~19:45, **verbinden is on main**, a79671ba5, owner's word): pairing reads „verbinden“ (DE) / „Connect“ (EN) in app + planner; shared strings in `strings_sync.xml` reach the app (Paparazzi re-recorded, gate green; pairphone/sync/restore/phonelink/share smokes green). Open: app `sync_steps` still says scan with the camera. Delete your tag when read.
+- → [umbau] (laptop 2026-11-26 ~19:45, **verbinden is on main**, a79671ba5, owner's word): pairing reads „verbinden“ (DE) / „Connect“ (EN) in app + planner; shared strings in `strings_sync.xml` reach the app (Paparazzi re-recorded, gate green; pairphone/sync/restore/phonelink/share smokes green). Open: app `sync_steps` still says scan with the camera. Delete your tag when read.
 - →… → [detail](items/2026-11-26-review-of-your-writers-web-part-not-read.md)
 - → [umbau] (captain 2026-11-25 ~16:15, **owner: 0.18.11 = every open point in ONE version, writers included**, asked one by one): the list per role → [detail](items/2026-11-25-release-0-18-11-plan.md)
 - → [umbau] (captain 2026-11-25 morning, **owner's answers, asked one by one**): „Ganz neu berechnen“ = **picture B** (plan group after „Neu planen“, route icon), **shown only when relevant** (the plan holds stitched legs); EN **„Recalculate from scratch“**. W4 may be built (app; planner the same place).
@@ -83,7 +83,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [ ] **[laptop, pre-prod] Overview ranges: Worker requests** → [detail](items/2026-12-06-overview-ranges-cost-worker-requests.md)
+- [ ] **[laptop, pre-prod] Overview ranges cost requests** → [detail](items/2026-12-06-overview-ranges-cost-worker-requests.md)
 - [ ] **[laptop] Planner console: 14× 404 + CSP after routing** → [detail](items/2026-12-06-planner-console-404s-after-routing.md)
 - [ ] **[captain] Pocket ended, screen stays off – wanted?** → [detail](items/2026-12-06-pocket-ended-screen-stays-off.md)
 - [ ] **[laptop] Planner: old route numbers while loading** → [detail](items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md)
@@ -95,8 +95,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [ ] **[later] Test runs use the testers' daily limit** → [detail](items/2026-12-05-test-runs-count-against-the-daily-limit.md)
 - [ ] **One number everywhere: day climb + trip time** → [detail](items/2026-12-05-one-number-everywhere-day-climb-and-trip-time.md)
 - [ ] **[donald] In-app update: log trail, hint text, Back** → [detail](items/2026-12-06-in-app-update-trail-hint-and-back.md)
-- [ ] **[laptop] Planner ui-shots stops at My routes „…“ (main too)** → [detail](items/2026-12-06-ui-shots-stops-at-my-routes-more.md)
-- [ ] **[donald] Flaky MapAreaNetworkLostFlowTest** → [detail](items/2026-12-06-flaky-map-area-network-lost-flow-test.md)
+- [ ] **[laptop] ui-shots stops at My routes** → [detail](items/2026-12-06-ui-shots-stops-at-my-routes-more.md)
+- [ ] **[donald] Flaky MapAreaNetworkLost** → [detail](items/2026-12-06-flaky-map-area-network-lost-flow-test.md)
 - [ ] **[donald, after release] Second chain: multi-day…** → [detail](items/2026-12-06-second-chain-multi-day-als-ubernachtung.md)
 - [ ] **[later] eta_s trace per poll** → [detail](items/2026-12-05-app-logs-doorman-status-per-poll.md)
 - [ ] **[laptop] Planner raw keys on engine fail** → [detail](items/2026-12-05-planner-raw-activity-keys-after-engine-load-fails.md)
@@ -146,7 +146,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[donald] Device test…** → [detail](items/2026-12-04-device-test-los-geht-s-while-map-areas-a.md)
 - **[donald] First map: the bar stands at 99 % while the…** → [detail](items/2026-12-02-first-map-the-bar-stands-at-99-while-the.md)
 - [donald] seven :state test classes expect English without → [detail](items/2026-11-30-seven-state-test-classes-expect-english.md)
-- **[laptop] Flaky: cells-smoke…** → [detail](items/2026-11-30-flaky-cells-smoke-d-429-one-line-in-the.md)
+- **[laptop] Flaky: cells-smoke…** → [detail](items/2026-11-30-flaky-cells-smoke-d-429-one-line-in-the.md) · [Cancel](items/2026-12-06-phonelink-cancel.md)
 - **[donald] `RoutingSpot` leftovers** (waiting 2026-11-30): unused in the app, the planner names its `DELAY_MS` – with HP.
 - **[donald] Enforce the test inputs** → [detail](items/2026-11-30-enforce-the-test-inputs.md)
 - **[laptop] Planner: `openInAppIntent` (plans.ts) and…** → [detail](items/2026-12-01-planner-openinappintent-plans-ts-and-pla.md)
