@@ -74,4 +74,9 @@
     <string name="sync_last_never">never</string>
     <string name="sync_planner_label">Planner</string>
     <string name="sync_plans_coming">Loading planned tours …</string>
+    <string name="sync_now">Sync now</string>
+    <plurals name="sync_unsent">
+        <item quantity="one">%1$d change not in the browser yet</item>
+        <item quantity="other">%1$d changes not in the browser yet</item>
+    </plurals>
 </resources>

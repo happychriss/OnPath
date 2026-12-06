@@ -493,10 +493,10 @@ open the page in two browser windows (one private). The claude.ai preview cannot
 
 ## 11. App side (built)
 
-`plansync/` (rules: `.claude/rules/sync-web.md`): `PlanSync` (background thread, never during a recording; `SyncPoll`
+`plansync/` (rules: `.claude/rules/sync-web.md`): `PlanSync` (background thread; during a recording only half – the ⟳ / pull and the phone's own changes send + fetch, nothing into the tours until the tour ends, no poll (Chriss 2026-12-06, `PassGate.Step.HALF`); `SyncPoll`
 every 15 s while My routes / Browser sync is shown – owner 2026-11-13, was 60 s; a failed pass doubles it up to 10 min,
 the server's busy quiet time wins; a pass is ~2 requests, so ≤ 8 a minute per phone; right away when one of them opens;
-pull to refresh on My routes → Planned when paired = a pass at once, the spinner until it ends, nothing while quiet or
+pull to refresh / the browser row's ⟳ on My routes → Planned when paired = a pass at once, the spinner until it ends, nothing while quiet; half
 during a tour), `PlanSyncPass` (saved routes and imported GPX tracks ⇄
 items; a delete from outside → recycle bin, never a hard delete), `HttpMailbox`, `SyncFiles` (`files/sync/`, atomic,
 excluded from Android backup so a restored phone does not reuse an old mailbox). Pairing (Meine Touren → Geplant or the Settings card, Chriss 2026-11-30; before that ☰) – Kamera öffnen opens

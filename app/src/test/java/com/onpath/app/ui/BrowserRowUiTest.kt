@@ -29,7 +29,7 @@ class BrowserRowUiTest {
     }
 
     @Test fun connectedSaysWhenItSynced() = german {
-        assertEquals(BrowserRowUi(BrowserRowUi.Kind.CONNECTED, "Browser verbunden", "abgeglichen vor 3 min"), BrowserRowUi.of(ok, now))
+        assertEquals(BrowserRowUi(BrowserRowUi.Kind.CONNECTED, "Browser verbunden", "abgeglichen vor 3 min", BrowserRowUi.Sync.ON), BrowserRowUi.of(ok, now))
         assertEquals("no pass yet: no time made up", null, BrowserRowUi.of(ok.copy(lastOkMs = 0, checkedMs = 0), now).line)
         // offline is never a warning
         assertEquals(BrowserRowUi.Kind.CONNECTED, BrowserRowUi.of(ok.copy(problem = SyncProblem.Offline), now).kind)
@@ -39,7 +39,7 @@ class BrowserRowUiTest {
     /** Not seen yet: never „verbunden“. */
     @Test fun waitingForTheBrowserIsNotConnected() = german {
         val u = BrowserRowUi.of(ok.copy(browser = BrowserLink.WAITING), now)
-        assertEquals(BrowserRowUi(BrowserRowUi.Kind.CONNECTED, "Browser-Verbindung", "Wartet auf den Browser …"), u)
+        assertEquals(BrowserRowUi(BrowserRowUi.Kind.CONNECTED, "Browser-Verbindung", "Wartet auf den Browser …", BrowserRowUi.Sync.ON), u)
     }
 
     /** Field bug 2026-10-31: unpaired or waiting, a real problem still wins; a tour recording never says „verbunden“ while waiting. */
@@ -63,6 +63,48 @@ class BrowserRowUiTest {
             assertEquals(text, BrowserRowUi.Kind.PROBLEM, u.kind)
             assertEquals(text, u.line)
         }
+    }
+
+    /**
+     * The ⟳ beside › (Chriss 2026-12-06, „Ja, so, vor dem Release“): there when paired, on – also during a tour (the half
+     * pass) –, grey while offline or while the server asked for quiet; the row's text stays as it is then. The pass done:
+     * „abgeglichen gerade eben“.
+     */
+    @Test fun theSyncButtonIsOnWhenPairedGreyOfflineOrQuietAndOnDuringATour() = german {
+        assertEquals("not paired: no ⟳", BrowserRowUi.Sync.NONE, BrowserRowUi.of(SyncState(), now).sync)
+        assertEquals("ended in the browser: no ⟳", BrowserRowUi.Sync.NONE, BrowserRowUi.of(SyncState(ended = true), now).sync)
+        assertEquals(BrowserRowUi.Sync.ON, BrowserRowUi.of(ok, now).sync)
+        val offline = BrowserRowUi.of(ok.copy(problem = SyncProblem.Offline), now)
+        assertEquals(BrowserRowUi.Sync.OFF, offline.sync)
+        assertEquals("offline: the text stays", "abgeglichen vor 3 min", offline.line)
+        val quiet = BrowserRowUi.of(ok, now, quiet = true)
+        assertEquals(BrowserRowUi.Sync.OFF, quiet.sync)
+        assertEquals("abgeglichen vor 3 min", quiet.line)
+        val tour = BrowserRowUi.of(ok.copy(afterTour = true), now)
+        assertEquals("during a tour: on", BrowserRowUi.Sync.ON, tour.sync)
+        assertEquals("Geplante Touren gleichen sich nach der Tour ab", tour.line)
+        assertEquals("a real problem: the ⟳ can try again", BrowserRowUi.Sync.ON, BrowserRowUi.of(ok.copy(problem = SyncProblem.Storage), now).sync)
+        assertEquals("abgeglichen gerade eben", BrowserRowUi.of(ok.copy(lastOkMs = now), now).line)
+    }
+
+    /** Changes of the phone not in the mailbox yet: the line counts them (one / more); none – the line as before. */
+    @Test fun unsentChangesAreCounted() = german {
+        assertEquals("1 Änderung noch nicht im Browser", BrowserRowUi.of(ok.copy(unsent = 1), now).line)
+        assertEquals("3 Änderungen noch nicht im Browser", BrowserRowUi.of(ok.copy(unsent = 3), now).line)
+        assertEquals("offline with changes: counted, ⟳ grey", BrowserRowUi(BrowserRowUi.Kind.CONNECTED, "Browser verbunden",
+            "2 Änderungen noch nicht im Browser", BrowserRowUi.Sync.OFF), BrowserRowUi.of(ok.copy(unsent = 2, problem = SyncProblem.Offline), now))
+        assertEquals("abgeglichen vor 3 min", BrowserRowUi.of(ok.copy(unsent = 0), now).line)
+        assertEquals("during a tour the tour's line stays", "Geplante Touren gleichen sich nach der Tour ab",
+            BrowserRowUi.of(ok.copy(unsent = 2, afterTour = true), now).line)
+    }
+
+    @Test fun unsentInEnglish() {
+        val before = Locale.getDefault()
+        Locale.setDefault(Locale.UK)
+        try {
+            assertEquals("1 change not in the browser yet", BrowserRowUi.of(ok.copy(unsent = 1), now).line)
+            assertEquals("4 changes not in the browser yet", BrowserRowUi.of(ok.copy(unsent = 4), now).line)
+        } finally { Locale.setDefault(before) }
     }
 
     /** Import and sync only bring planned tours: on Gemacht there is nothing of the browser. */

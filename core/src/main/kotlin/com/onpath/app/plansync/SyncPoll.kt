@@ -19,8 +19,11 @@ import com.onpath.app.sync.SyncRound
  * - **Right away on open** (owner 2026-10-30, "can it pull when My routes is opened?"): My routes opens, its Planned tab
  *   is chosen or Settings → Browser sync opens ([opened]) → a pass at once ([openDue]) – not if one ran, runs or waits
  *   within [OPEN_DEBOUNCE_MS]; never during a tour. The poll then counts from there.
- * - **Pull to refresh** on My routes → Planned (owner 2026-11-13; only when paired): a pass at once ([pullStarts]),
- *   the spinner until it ends; while the server asked for quiet or a tour records nothing is asked, the spinner stops.
+ * - **Pull to refresh** / the browser row's ⟳ on My routes → Planned (owner 2026-11-13, Chriss 2026-12-06; only when
+ *   paired): a pass at once ([pullStarts]), the spinner until it ends; while the server asked for quiet nothing is asked,
+ *   the spinner stops. During a tour it runs too – the half pass ([PassGate.Step.HALF]); the poll does not ([wanted]).
+ * - **During a recording** (Chriss 2026-12-06, captain's go): only the ⟳ / pull and the phone's own changes sync (half);
+ *   no poll, no pass on open – battery. The tour's end runs the full pass.
  */
 class SyncPoll(private val baseMs: Long = BASE_MS, private val maxMs: Long = MAX_MS) {
     /** The current interval (ms): [baseMs], doubled after each failed pass up to [maxMs]. */
@@ -82,11 +85,11 @@ class SyncPoll(private val baseMs: Long = BASE_MS, private val maxMs: Long = MAX
         }
 
         /**
-         * Pull to refresh on My routes → Planned: ask for a pass now (true – the spinner shows until it ends) or not
-         * (false – the spinner stops at once): never unpaired (no gesture then), during a tour (the routes wait for its
-         * end) or while the server asked for quiet ([PlanSync.quiet] – its back-off wins).
+         * Pull to refresh / the ⟳ on My routes → Planned: ask for a pass now (true – the spinner shows until it ends) or
+         * not (false – the spinner stops at once): never unpaired (no gesture then) or while the server asked for quiet
+         * ([PlanSync.quiet] – its back-off wins). During a tour yes (Chriss 2026-12-06): the half pass – send and fetch.
          */
-        fun pullStarts(paired: Boolean, recording: Boolean, quiet: Boolean): Boolean = paired && !recording && !quiet
+        fun pullStarts(paired: Boolean, quiet: Boolean): Boolean = paired && !quiet
 
         /** Poll at all: app on screen, paired, no tour recording, and My routes / Settings → Browser sync shown. */
         fun wanted(visible: Boolean, paired: Boolean, recording: Boolean, routesScreen: Boolean): Boolean =

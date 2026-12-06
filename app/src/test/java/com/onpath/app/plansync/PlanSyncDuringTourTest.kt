@@ -78,6 +78,17 @@ class PlanSyncDuringTourTest {
         while (sync.busy()) { check(System.currentTimeMillis() < until) { "the sync pass did not end" }; Thread.sleep(20) }
     }
 
+    /** Offline: the phone's change stays in the outbox and the row counts it; back online the ⟳ sends it. */
+    @Test fun unsentChangesAreCountedAfterAPass() {
+        store.savePlanned("Waalweg", listOf(a, b, c))
+        server.offline = true
+        sync.request("first", manual = true); settle()
+        assertEquals(1, sync.state.value.unsent)
+        server.offline = false
+        sync.request("pulled", manual = true); settle()
+        assertEquals(0, sync.state.value.unsent)
+    }
+
     @Test fun duringARecordingThePhonesDeleteReachesTheBrowserButNothingComesIntoTheToursUntilTheEnd() {
         val gone = store.savePlanned("Waalweg", listOf(a, b, c))
         store.savePlanned("Followed", listOf(a, c))
@@ -112,6 +123,7 @@ class PlanSyncDuringTourTest {
         sync.request("pulled", manual = true); settle()
         assertEquals(followed, store.byName("Followed"))
         assertTrue("the row says the routes come after the tour", sync.state.value.afterTour)
+        assertEquals("nothing left unsent", 0, sync.state.value.unsent)
 
         // the tour ended: the full pass brings in what came
         recording = false

@@ -27,13 +27,13 @@ abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
     private val on = SyncState(paired = true, peer = "Chrome on Linux", lastOkMs = now - 3 * 60_000, sinceMs = now - 86_400_000, checkedMs = now - 3 * 60_000)
     private val tours: List<Tour> = (0..2).flatMap { k -> routesFixtureTours.map { it.copy(id = it.id + 100 * k, uuid = "u-$k-${it.id}", favourite = k == 1) } }
 
-    private fun shot(s: SyncState, list: List<Tour> = tours, tab: RoutesTab = RoutesTab.PLANNED, fav: Boolean = false) = paparazzi.snapshot {
+    private fun shot(s: SyncState, list: List<Tour> = tours, tab: RoutesTab = RoutesTab.PLANNED, fav: Boolean = false, pulling: Boolean = false) = paparazzi.snapshot {
         list.forEach { t -> RouteLineCache.put(t, listOf((0..80).map { i -> val a = i / 80.0 * 1.7 * Math.PI; val r = 1 + 0.25 * Math.sin(3 * a + t.id)
             GeoPoint(46.67 + 0.012 * r * Math.sin(a), 11.16 + 0.016 * r * Math.cos(a)) })) }
         OnPathTheme {
             CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(s, now) {}, LocalRestoreRow provides RestoreRow.of(true, {}, {})) {
                 RoutesScreen(list, {}, {}, {}, {}, {}, liveNowMs = now, initialTab = tab, recentId = list.firstOrNull()?.id ?: -1L, initialFavouritesOnly = fav,
-                    initialActivity = if (fav) com.onpath.app.routing.Activity.HIKE else null)
+                    initialActivity = if (fav) com.onpath.app.routing.Activity.HIKE else null, pulling = pulling)
             }
         }
     }
@@ -69,6 +69,12 @@ abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
     @Test fun emptyOffer() = shot(SyncState(), emptyList())
     @Test fun done() = shot(on, tab = RoutesTab.DONE)
     @Test fun filtered() = shot(on, fav = true)
+    // the ⟳ beside › (Chriss 2026-12-06): running (its ring), done, grey offline, on during a tour, changes not sent yet
+    @Test fun syncRunning() = shot(on, pulling = true)
+    @Test fun syncDone() = shot(on.copy(lastOkMs = now))
+    @Test fun syncOffline() = shot(on.copy(problem = SyncProblem.Offline))
+    @Test fun syncDuringTour() = shot(on.copy(afterTour = true))
+    @Test fun syncUnsent() = shot(on.copy(unsent = 2))
 }
 
 class BrowserRowGermanTest : BrowserRowShots(Locale.GERMANY, 1f)
