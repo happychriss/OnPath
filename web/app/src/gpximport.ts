@@ -194,9 +194,9 @@ export function setupGpxImport(h: GpxHost) {
     if (!keep || (h.tourMode?.() ?? 'off') !== 'off' || (pts.length < 2 && !track.stops)) { show(track); return; }
     if (track.stops) { // an OnPath plan GPX: its own points, nothing to lie under it
       close(); shown = track;
-      if (!(await asPlan(track))) { if (shown === track) show(track); return; }
       // no track bar: the file's notes go to the status line once its route is shown (planShown)
       noteOnPlan = [track.note, track.skippedNote].filter(Boolean).join(' ') || null;
+      if (!(await asPlan(track))) { noteOnPlan = null; if (shown === track) show(track); }
       return;
     }
     show(track, true);
