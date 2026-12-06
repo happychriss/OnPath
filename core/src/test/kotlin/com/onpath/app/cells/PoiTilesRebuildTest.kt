@@ -34,9 +34,16 @@ class PoiTilesRebuildTest {
     @Before fun setUp() { server = FakeDoorman(tmp.newFolder("server")); data = tmp.newFolder("data"); server.buildPolls = 0 }
     @After fun tearDown() { scope.cancel(); server.close() }
 
-    private fun waitFor(what: String, cond: () -> Boolean) {
+    private fun waitFor(what: String, now: () -> Any? = { null }, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + 15_000
-        while (!cond()) { if (System.currentTimeMillis() > end) fail("timeout waiting for $what"); Thread.sleep(20) }
+        while (!cond()) { if (System.currentTimeMillis() > end) fail("timeout waiting for $what (now: ${now()})"); Thread.sleep(20) }
+    }
+
+    /** The new generation is shown, written exactly once: waited for as "at least", so a generation polled past is never
+     *  missed, then checked as "exactly" – a second write fails with its number instead of a timeout. */
+    private fun waitRebuilt(what: String, mc: MapCells, old: Int) {
+        waitFor(what, { "generation ${mc.generation.value}, old $old, ${mc.state(a)}" }) { mc.generation.value >= old + 1 }
+        assertEquals("$what: written once", old + 1, mc.generation.value)
     }
 
     @Volatile private var free: Long? = null
@@ -49,7 +56,7 @@ class PoiTilesRebuildTest {
         server.publish(a, "v1"); server.publish(b, "v1")
         val mc = cells().also { it.start() }
         mc.request(listOf(a), CellReason.POINT)
-        waitFor("a loaded") { mc.state(a) == CellState.Ready("v1") }
+        waitFor("a loaded", { mc.state(a) }) { mc.state(a) == CellState.Ready("v1") }
         scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val cur = mc.store.current()!!
         val json = File(cur.dir, CellStore.STORE_JSON)
@@ -67,7 +74,7 @@ class PoiTilesRebuildTest {
         onWrite = { if (seen == null) { seen = mc.generation.value; oldThere = File(mc.store.storeDir, "g%06d".format(old)).isDirectory } }
         mc = cells() // assigned before the worker runs: its write asks for mc (red on GitHub 2026-11-30: start() first, the worker was faster)
         mc.start()
-        waitFor("rebuilt") { mc.generation.value == old + 1 }
+        waitRebuilt("rebuilt", mc, old)
         assertEquals("the map shown while it is written", old, seen)
         assertTrue(oldThere)
         assertFalse(needs())
@@ -100,7 +107,7 @@ class PoiTilesRebuildTest {
         assertEquals(old, mc.generation.value)
         assertTrue(needs())
         mc.holdUpdates = false
-        waitFor("rebuilt after the tour") { mc.generation.value == old + 1 }
+        waitRebuilt("rebuilt after the tour", mc, old)
     }
 
     @Test fun aTourThatStartsMeanwhileKeepsItsMap() {
@@ -113,7 +120,7 @@ class PoiTilesRebuildTest {
         assertEquals("the map does not switch under the user's feet", old, mc.generation.value)
         onWrite = {}
         mc.holdUpdates = false
-        waitFor("shown after the tour") { mc.generation.value == old + 1 }
+        waitRebuilt("shown after the tour", mc, old)
     }
 
     @Test fun cutOffItStartsAgainFromTheBeginning() {
@@ -124,7 +131,7 @@ class PoiTilesRebuildTest {
         File(half, PoiTiles.FILE).writeText("half a file"); File(half, "base.pmtiles").writeText("half a file")
         assertEquals("the old map stays the current one", old, CellStore(data).current()!!.number)
         val mc = cells().also { it.start() }
-        waitFor("rebuilt") { mc.generation.value == old + 1 }
+        waitRebuilt("rebuilt", mc, old)
         assertFalse(needs())
         assertFalse(half.exists())
         PmTiles.verify(File(CellStore(data).current()!!.dir, PoiTiles.FILE))
@@ -144,7 +151,7 @@ class PoiTilesRebuildTest {
         onWrite = {}
         scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val next = cells().also { it.start() }
-        waitFor("rebuilt at the next start") { next.generation.value == old + 1 }
+        waitRebuilt("rebuilt at the next start", next, old)
     }
 
     /** Captain 2026-11-29: the rebuild needs room for a second store – too little: the old map stays, nothing half written, said, tried again. */
@@ -163,7 +170,7 @@ class PoiTilesRebuildTest {
         scope.cancel(); scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         free = null
         val next = cells().also { it.start() }
-        waitFor("rebuilt at the next start") { next.generation.value == old + 1 }
+        waitRebuilt("rebuilt at the next start", next, old)
         assertFalse(needs())
     }
 }
