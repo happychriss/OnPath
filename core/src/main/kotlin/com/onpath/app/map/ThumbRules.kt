@@ -22,6 +22,9 @@ object ThumbRules {
     /** The route line on the small picture against the map's ([RouteLook]): 3.6 dp in a 6 dp casing on 84 dp. */
     const val LINE_SCALE = 0.6f
 
+    /** The mark in a picture's key ([key]) when its line is drawn dotted ([dotted]). */
+    const val DOTTED = " dotted"
+
     /**
      * The map region for a picture of [points] (south, west, north, east): square in Web Mercator around the points'
      * middle, so a long thin route and a round trip fit whole, with [MARGIN] + a marker's radius free on every side.

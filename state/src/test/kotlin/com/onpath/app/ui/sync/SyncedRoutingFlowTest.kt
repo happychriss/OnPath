@@ -941,8 +941,9 @@ class SyncedRoutingFlowTest {
     /**
      * Owner test 2026-12-06 (route-not-ready rule 2): a single-day plan from the browser comes with its points only; with no
      * routing data on the phone it is stored with its points as its line and 0 m. The row picture of My routes was then made
-     * as a normal map picture of those straight legs – a route that is not one. An unrouted stretch is drawn dotted and
-     * without numbers; a normal picture of straight points is never made. Red until the look is approved and built.
+     * as a normal map picture of those straight legs – a route that is not one. Owner's decision (via the captain, 2026-12-06):
+     * while it is not routed on the phone its preview line is drawn dotted and without numbers ([ThumbRules.DOTTED] in the
+     * picture's key, [Tour.numbersUnknown]); a normal (solid) picture of straight points is never made.
      */
     @Test fun aSingleDayPlanWithoutRoutingDataGetsNoNormalPictureOfItsStraightPoints() {
         val t = fromBrowser("Waalweg")
@@ -951,8 +952,10 @@ class SyncedRoutingFlowTest {
         val stored = db.getTour(t.id)!!
         assertTrue("not routed yet: points as its line, numbers unknown", stored.numbersUnknown && db.loadSegments(t.id).single().size == 3)
         val pass = ThumbRules.plan(listOf(stored), { null }, ::lineKey)
-        assertTrue("no normal map picture of the straight points of a route that is not computed yet: ${pass.make.map { it.second }}",
-            pass.make.none { it.first.id == t.id })
+        val made = pass.make.singleOrNull { it.first.id == t.id }
+        assertTrue("its picture is made (dotted), not left out", made != null)
+        assertTrue("no normal (solid) map picture of the straight points of a route that is not computed yet: ${made!!.second}",
+            made.second.contains(ThumbRules.DOTTED))
     }
 
     /** The same plan once its routing data arrived ([SyncedRoutingSlice.routeWaiting]): line and numbers stored, the picture made from the routed line. */
@@ -974,5 +977,6 @@ class SyncedRoutingFlowTest {
         val made = pass.make.singleOrNull { it.first.id == t.id }
         assertTrue("the next pass makes the picture again", made != null)
         assertEquals("from the routed line", lineKey(after), made!!.second.substringAfter('|'))
+        assertTrue("drawn solid now: no dotted mark", !made.second.contains(ThumbRules.DOTTED))
     }
 }
