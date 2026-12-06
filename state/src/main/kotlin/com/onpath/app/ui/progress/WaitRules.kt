@@ -170,7 +170,7 @@ enum class WaitSign { MAP, ROUTE, OFFLINE, FAILED }
 /**
  * Form A ("ich muss warten", owner 2026-11-19): one window over the map, always the same frame – sign + title, ONE bar
  * 0–100 over all steps with its number beside it (never back, never standing – [com.onpath.app.domain.OneBar]), at most
- * 3 step rows with ticks ([WaitSteps]), the time left ("noch etwa 20 Sekunden") or why it waits ([line]), the buttons
+ * 3 step rows with ticks ([WaitSteps]), the time left at the bar's right end („7 Min.“, [barLabel]), why it waits ([line]), the buttons
  * (Cancel). [paused]: the bar stands grey (offline, waiting for Wi-Fi); [bar] false: no bar (failed).
  */
 data class WaitWindowUi(
@@ -179,7 +179,7 @@ data class WaitWindowUi(
     /** 0..100 over all steps. */
     val percent: Int,
     val steps: List<WaitStep>,
-    /** "noch etwa 20 Sekunden", or why it waits / what failed; null = nothing (not estimable yet). */
+    /** Why it waits / what failed / „dauert etwas länger…“ – never the time left ([barLabel]); null = nothing. */
     val line: String?,
     val paused: Boolean = false,
     val bar: Boolean = true,
@@ -204,6 +204,11 @@ data class WaitWindowUi(
     val hint: String? = null,
     /** „Lädt über Mobilfunk.“ – with the link „Einstellung ändern“ beside it; null = none. */
     val mobileLine: String? = null,
+    /**
+     * The time left at the right end of the bar, „7 Min.“ ([com.onpath.app.domain.TimeLeft.barLabel]) – the one place a
+     * running number stands (Chriss 2026-12-06, Fassung C: no sentence of the window carries one); null = none.
+     */
+    val barLabel: String? = null,
 ) {
     /** The router reports real progress for the running piece. */
     val measured: Boolean get() = pieceFill >= 0f

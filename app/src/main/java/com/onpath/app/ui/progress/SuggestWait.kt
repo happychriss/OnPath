@@ -18,14 +18,14 @@ import com.onpath.app.ui.suggest.SuggestPhase
 import com.onpath.app.ui.suggest.SuggestSlice
 import com.onpath.strings.*
 
-/** The round-trip search's wait window: the ONE bar, its three steps, the time left – or why it waits (routing data). */
+/** The round-trip search's wait window: the ONE bar with the time left at its end („1 Min.“), its three steps – or why it waits (routing data). */
 data class SuggestWaitUi(val percent: Int, val steps: List<WaitStep>, val secondsLeft: Int?, val late: Boolean = false,
                          val loadingRouting: Boolean = false) {
     val window: WaitWindowUi get() = WaitWindowUi(WaitSign.ROUTE, Txt.s(Res.string.wait_title_suggest), percent, steps, when {
         loadingRouting -> Txt.s(Res.string.suggest_ui_loading_routing)
         late -> TimeLeft.LATE
-        else -> secondsLeft?.let(TimeLeft::text)
-    })
+        else -> null
+    }, barLabel = secondsLeft?.takeIf { !late && !loadingRouting }?.let(TimeLeft::barLabel))
 }
 
 /**

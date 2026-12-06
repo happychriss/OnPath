@@ -139,9 +139,17 @@ class WaitProgressTest {
         assertNull(TimeLeft.seconds(0.5, 1_000))
         assertEquals(10, TimeLeft.seconds(0.5, 10_000))
         assertEquals("the step's own estimate when longer", 120, TimeLeft.seconds(0.5, 10_000, stepLeftS = 120))
-        assertEquals("about 20 seconds left", TimeLeft.text(18))
-        assertEquals("about 1 minute left", TimeLeft.text(70))
-        assertEquals("about 3 minutes left", TimeLeft.text(185))
+    }
+
+    /** Chriss 2026-12-06, Fassung C: the time left at the bar's right end – whole minutes rounded up, never „0 min“. */
+    @Test fun timeLeftAtTheBarInWholeMinutes() {
+        assertEquals("under a minute is 1", "1 min", TimeLeft.barLabel(18))
+        assertEquals("1 min", TimeLeft.barLabel(60))
+        assertEquals("rounded up", "2 min", TimeLeft.barLabel(61))
+        assertEquals("4 min", TimeLeft.barLabel(185))
+        assertEquals("never 0", 1, TimeLeft.minutes(0))
+        assertEquals("never 0, also below", 1, TimeLeft.minutes(-5))
+        assertEquals(7, TimeLeft.minutes(400))
     }
 
     // ---------------------------------------------------------------- form B: one number over the action

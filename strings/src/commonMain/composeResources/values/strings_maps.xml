@@ -125,19 +125,10 @@
     <string name="maps_btn_load">Load</string>
     <string name="maps_here_ask">Detailed map for here? · %1$d MB</string>
     <string name="maps_here_ask_detail">There is no OnPath map for this area yet. Making it takes a few minutes.</string>
-    <!-- Several areas, some still built by the server (Chriss 2026-12-04, wording B): %1$d of %2$d areas, %3$d minutes -->
-    <plurals name="maps_build_areas_eta">
-        <item quantity="one">There is no OnPath map yet for %1$d of %2$d map areas. Making it takes about %3$d minute.</item>
-        <item quantity="other">There is no OnPath map yet for %1$d of %2$d map areas. Making it takes about %3$d minutes.</item>
-    </plurals>
     <string name="maps_build_areas_few">There is no OnPath map yet for %1$d of %2$d map areas. Making it takes a few minutes.</string>
-    <!-- The server builds at least one area (Chriss 2026-12-05, picture nachher2, title 13:07): title, one text, the bar – no step rows, no second number. %1$d minutes = the running estimate -->
+    <!-- The server builds at least one area (Chriss 2026-12-05, picture nachher2, title 13:07): title, one text, the bar – no step rows, no second number. The time left stands at the bar (wait_bar_min, Chriss 2026-12-06) -->
     <string name="maps_build_new_title">Detailed maps for this area</string>
-    <plurals name="maps_build_new_eta">
-        <item quantity="one">This takes about %1$d minute once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.</item>
-        <item quantity="other">This takes about %1$d minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.</item>
-    </plurals>
-    <!-- No estimate from the server yet (proposal to the captain, 2026-12-05) -->
+    <!-- The build window's one sentence, no running number (Chriss 2026-12-06, version C) -->
     <string name="maps_build_new_few">This takes a few minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.</string>
     <!-- The map server holds new areas (doorman `wait`, Chriss 2026-12-05): day = its daily limit, %1$s = retry_at local clock time (9:14); off = builds switched off. The paused window. English day text: captain 2026-12-05 -->
     <string name="maps_server_day_limit">Map server reached its daily limit – resumes at %1$s. Finished maps keep loading.</string>
@@ -182,9 +173,8 @@
     <string name="wait_title_day">Preparing day %1$d</string>
     <string name="wait_step_route">Calculating route</string>
     <string name="wait_step_load_map">Loading map</string>
-    <string name="wait_left_seconds">about %1$d seconds left</string>
-    <string name="wait_left_minute">about 1 minute left</string>
-    <string name="wait_left_minutes">about %1$d minutes left</string>
+    <!-- The time left stands only at the right end of the bar, never in a sentence (Chriss 2026-12-06, version C): rounded up to whole minutes, at least 1 -->
+    <string name="wait_bar_min">%1$d min</string>
     <string name="wait_late">taking a bit longer…</string>
     <string name="wait_running_since">running for %1$s</string>
     <string name="wait_running_since_est">running for %1$s · %2$s</string>

@@ -62,7 +62,13 @@ class WebWait(private var shares: StepShares, private var check: Double, private
                   /** Real progress of the pieces (WaitWindowUi.pieceFill): 1 while „prüfen“ runs, -1 = not measured (the running piece's calm indeterminate bar). */
                   val pieceFill: Float = -1f,
                   /** Why the server holds the areas, when it goes on (the app's MapLoadUi.serverWait / retryAtMs); [serverHold] = the paused window's line at "day" / "off" (MapLoadUi.serverHold). */
-                  val serverWait: String? = null, val retryAtMs: Long? = null, val serverHold: String? = null)
+                  val serverWait: String? = null, val retryAtMs: Long? = null, val serverHold: String? = null,
+                  /**
+                   * The time left at the right end of the bar, „7 Min.“ (the app's WaitWindowUi.barLabel / MapLoadUi.barLabel,
+                   * Chriss 2026-12-06, Fassung C): the only running number of the window – [line] and [note] never carry one;
+                   * null = none (the route part, paused, late, not measured). JSON `barLabel`, [barLeftS] its seconds.
+                   */
+                  val barLabel: String? = null, val barLeftS: Int? = null)
 
     private val bar = OneBar()
     /** The map part's time left as said: only down, +10 s at first (the app's MapLoad, owner 2026-11-27). */
@@ -252,24 +258,36 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             !inMap && startMs >= 0 -> com.onpath.app.ui.progress.RouteWaitUi(pct, emptyList(), null,
                 elapsedS = ((now - startMs) / 1000).toInt(), estimateS = estimateS).line
             late || overLeg -> TimeLeft.LATE
-            else -> left?.let(TimeLeft::text)
+            else -> null
         }
         val title = if (inMap) Txt.s(Res.string.wait_title_map) else Txt.s(Res.string.wait_title_route)
         // the build notice from the first picture, whatever map step runs (the app's MapLoadUi.buildNote, 2026-12-04): with
         // several areas how many the server still builds and, when it gave a time for each, the longest one
         val inBuild = t.areas.filter { it.state == "queued" || it.state == "building" }
         val building = inMap && !stopped && inBuild.isNotEmpty()
-        val buildEta = if (inBuild.all { it.etaS != null }) inBuild.mapNotNull { it.etaS }.maxOrNull() else null
+        // the server's time only when it said one for every area still prepared (the app's MapWait etaAll): one area's
+        // estimate is not another's, an area only requested has none yet
+        val buildEta = if (t.areas.filter { it.state == "requested" || it.state == "queued" || it.state == "building" }.all { it.etaS != null })
+            inBuild.mapNotNull { it.etaS }.maxOrNull() else null
+        // the time left at the bar's right end, the app's MapLoadUi.barSeconds: the map part's countdown, past it (or before
+        // it) while the server builds its own time; none while paused / held, in the route part (its legs are no measure)
+        val barLeftS = when {
+            !inMap || !running || t.paused || hold != null -> null
+            !late && left != null -> left
+            building -> buildEta?.takeIf { it > 0 }
+            else -> null
+        }
         // the server builds at least one area (an area only refreshed is „ready“, served at once): the app's words – its own
-        // title, one text with the running estimate, the bar; no step rows, no second number (Chriss 2026-12-05, nachher2)
+        // title, one text, the bar with the time left at its end; no step rows, no second number (Chriss 2026-12-05 / 12-06)
         return Ui(if (building) com.onpath.app.ui.MapLoadUi.BUILD_TITLE else title, !inMap, pct,
             if (building) emptyList() else WaitSteps.shown(WaitSteps.of(labels, cur)), line.takeIf { !building }, stopped,
             late || overLeg,
-            note = if (building) com.onpath.app.ui.MapLoadUi.buildTextOf(buildEta) else null,
+            note = if (building) com.onpath.app.ui.MapLoadUi.BUILD_NEW_TEXT else null,
             // the route part: one piece per visible leg, the finished ones full, all of them while checking; the router tells
             // the planner nothing within a leg, so the running piece is never filled by time (VISION: honest waiting)
             pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs else done,
-            pieceFill = if (checking) 1f else -1f, serverWait = serverWait, retryAtMs = retryAtMs, serverHold = hold).also { last = it }
+            pieceFill = if (checking) 1f else -1f, serverWait = serverWait, retryAtMs = retryAtMs, serverHold = hold,
+            barLabel = barLeftS?.let(TimeLeft::barLabel), barLeftS = barLeftS).also { last = it }
     }
 
     /**
@@ -307,7 +325,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
     }
 
     /** The last window shown, at 100 % (the wait is over: a moment of the full bar before it goes). */
-    fun full(now: Long): Ui? = last?.let { it.copy(percent = bar.next(1.0, 1.0, null, now, finished = true), line = null, late = false,
+    fun full(now: Long): Ui? = last?.let { it.copy(percent = bar.next(1.0, 1.0, null, now, finished = true), line = null, late = false, barLabel = null, barLeftS = null,
         steps = it.steps.map { s -> s.copy(state = WaitStepState.DONE) }, piecesDone = it.pieces, pieceFill = 1f) }
 
     data class Learned(val shares: StepShares, val check: Double, val routePart: Double)
@@ -444,7 +462,10 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             append(",\"running\":").append(w.runningPiece ?: -1)
             append(",\"serverWait\":").append(u.serverWait?.let { Engine.str(it) } ?: "null")
             append(",\"retryAt\":").append(u.retryAtMs ?: "null")
-            append(",\"serverHold\":").append(u.serverHold != null).append('}')
+            append(",\"serverHold\":").append(u.serverHold != null)
+            // the time left at the bar's right end („7 Min.“) – loadoverlay.ts shows it there, never in a sentence
+            append(",\"barLabel\":").append(u.barLabel?.let { Engine.str(it) } ?: "null")
+            append(",\"barLeftS\":").append(u.barLeftS ?: "null").append('}')
         }
     }
 }

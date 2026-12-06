@@ -25,15 +25,19 @@ class WebWaitTest {
         // 3 areas loading, 1 still built by the server (the app's MapLoadUi.buildNote, Chriss 2026-12-04 wording B)
         fun areas(eta: Int?) = (0 until 3).map { WebWait.Area("a$it", "ready", 1.0, null) } + WebWait.Area("b", "building", 0.1, eta)
         val u = fresh().tick(WebWait.Tick(0, areas(520), dlDone = 0, dlTotal = 60_000_000, map = true))
-        // Chriss 2026-12-05 (nachher2): the app's words – its own title, one text, no rows, no second number
-        assertEquals("This takes about 9 minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.", u.note)
+        // Chriss 2026-12-05 (nachher2): the app's words – its own title, one text, no rows, no second number; Chriss
+        // 2026-12-06 (Fassung C): the text without a number, the server's minutes only at the bar's right end
+        assertEquals("This takes a few minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.", u.note)
+        assertTrue("the server's 520 s at the bar: ${u.barLabel}", claimedS(u)!! >= 520)
         assertEquals("Detailed maps for this area", u.title)
         assertTrue("no step rows while built", u.steps.isEmpty())
         assertNull("no second number", u.line)
         val none = fresh().tick(WebWait.Tick(0, areas(null), dlDone = 0, dlTotal = 60_000_000, map = true))
         assertEquals("This takes a few minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.", none.note)
+        assertNull("no estimate: no label at the bar", claimedS(none))
         val one = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("b", "queued", 0.0, 300)), map = true))
-        assertEquals("This takes about 5 minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.", one.note)
+        assertEquals("This takes a few minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.", one.note)
+        assertTrue("the server's 300 s at the bar: ${one.barLabel}", claimedS(one)!! >= 300)
         assertEquals(null, fresh().tick(WebWait.Tick(0, areas(520).map { it.copy(state = "ready") }, map = true)).note)
     }
 
@@ -111,21 +115,23 @@ class WebWaitTest {
         assertTrue("says it takes longer: ${seen.distinct()}", late)
     }
 
-    /** The most seconds a line can mean ("about 5 seconds left" = 5, "about 3 minutes left" = 209 – minutes are rounded); null = no number. */
-    private fun claimedS(line: String?): Int? {
-        if (line == null) return null
-        Regex("about (\\d+) seconds left").find(line)?.let { return it.groupValues[1].toInt() }
-        if (line == "about 1 minute left") return 89
-        Regex("about (\\d+) minutes left").find(line)?.let { return it.groupValues[1].toInt() * 60 + 29 }
-        return null
+    /**
+     * The most seconds the window claims are left: the label at the bar's right end ("7 min" = 420 – whole minutes rounded
+     * up); null = no label. Chriss 2026-12-06, Fassung C: the time left stands only there – the line never carries one.
+     */
+    private fun claimedS(u: WebWait.Ui): Int? {
+        assertFalse("no time left in the line (Fassung C): ${u.line}", u.line?.contains(" left") == true)
+        assertFalse("no time left in the note (Fassung C): ${u.note}", u.note?.let { Regex("\\d+ min").containsMatchIn(it) } == true)
+        assertEquals("the label and its seconds come together: ${u.barLabel} / ${u.barLeftS}", u.barLabel == null, u.barLeftS == null)
+        return u.barLabel?.let { Regex("^(\\d+) min$").find(it)!!.groupValues[1].toInt() * 60 }
     }
 
     /**
      * Runs a wait every half second: [map] ms of map download (0 = none), then [legMs] for each of [legs] legs (the router
-     * says nothing within a leg), then [checkMs] of check; returns (time, line, seconds really left) at each tick.
+     * says nothing within a leg), then [checkMs] of check; returns (time, window, seconds really left) at each tick.
      */
-    private fun run(w: WebWait, map: Long, legs: Int, legMs: Long, checkMs: Long): List<Triple<Long, String?, Long>> {
-        val out = ArrayList<Triple<Long, String?, Long>>()
+    private fun run(w: WebWait, map: Long, legs: Int, legMs: Long, checkMs: Long): List<Triple<Long, WebWait.Ui, Long>> {
+        val out = ArrayList<Triple<Long, WebWait.Ui, Long>>()
         val end = map + legs * legMs + checkMs
         var t = 0L
         while (t < end) {
@@ -135,17 +141,17 @@ class WebWaitTest {
             val dl = if (map == 0L) 0L else 10_000_000L
             val tk = WebWait.Tick(t, dlDone = if (inMap) dl * t / map else dl, dlTotal = dl, routing = map > 0,
                 route = WebWait.Route(done, if (inMap) 0 else legs, done >= legs, null))
-            out += Triple(t, w.tick(tk).line, (end - t) / 1000)
+            out += Triple(t, w.tick(tk), (end - t) / 1000)
             t += 500
         }
         return out
     }
 
-    private fun assertHonest(what: String, seen: List<Triple<Long, String?, Long>>) {
-        // a number is never less than the wait really needs (rounding: the text is in fives / whole minutes)
-        val lies = seen.filter { (_, line, left) -> claimedS(line)?.let { it + 5 < left } == true }
+    private fun assertHonest(what: String, seen: List<Triple<Long, WebWait.Ui, Long>>) {
+        // the bar's label is never less than the wait really needs (whole minutes, rounded up)
+        val lies = seen.filter { (_, u, left) -> claimedS(u)?.let { it + 5 < left } == true }
         assertTrue("$what: the time left claims less than is left: " +
-            lies.take(6).joinToString { (t, l, left) -> "${t / 1000} s: \"$l\" (really $left s)" }, lies.isEmpty())
+            lies.take(6).joinToString { (t, u, left) -> "${t / 1000} s: \"${u.barLabel}\" (really $left s)" }, lies.isEmpty())
     }
 
     @Test fun aSingleLongLegAfterAQuickMapClaimsNoShortTime() {
@@ -168,8 +174,9 @@ class WebWaitTest {
         WebWait.estimate(-1.0)
         val seen = run(fresh(), map = 0, legs = 3, legMs = 20_000, checkMs = 3_000)
         assertHonest("three legs of 20 s", seen)
-        assertEquals("running for 0:42", seen.first { it.first == 42_000L }.second)
-        assertTrue("no estimate without one: ${seen.map { it.second }.distinct()}", seen.none { it.second?.contains("about") == true })
+        assertEquals("running for 0:42", seen.first { it.first == 42_000L }.second.line)
+        assertTrue("no estimate without one: ${seen.map { it.second.line }.distinct()}", seen.none { it.second.line?.contains("about") == true })
+        assertTrue("the route part has no label at the bar (its legs are no measure)", seen.all { it.second.barLabel == null })
     }
 
     @Test fun aLongRunsEstimateShowsInTheLine() {
@@ -189,15 +196,15 @@ class WebWaitTest {
         // a short leg (5 s), then a long one (90 s): the pace of the short one would say "5 s" – past it the window says
         // it takes longer instead of a number it cannot keep
         val w = fresh()
-        val seen = ArrayList<Triple<Long, String?, Long>>()
+        val seen = ArrayList<Triple<Long, WebWait.Ui, Long>>()
         var t = 0L
         while (t < 99_000) {
             val done = when { t < 5_000 -> 0; t < 95_000 -> 1; else -> 2 }
-            seen += Triple(t, w.tick(WebWait.Tick(t, route = WebWait.Route(done, 2, done >= 2, null))).line, (99_000 - t) / 1000)
+            seen += Triple(t, w.tick(WebWait.Tick(t, route = WebWait.Route(done, 2, done >= 2, null))), (99_000 - t) / 1000)
             t += 500
         }
         val late = seen.filter { it.first in 15_000..90_000 }
-        assertTrue("no number in the long leg past the short one's time: ${late.map { it.second }.distinct()}",
+        assertTrue("no number in the long leg past the short one's time: ${late.map { it.second.barLabel }.distinct()}",
             late.all { claimedS(it.second) == null })
     }
 
@@ -206,24 +213,27 @@ class WebWaitTest {
         // the prepare step's 3 minutes are only the assumed default (PrepareProgress.DEFAULT_S), no measurement
         val w = fresh()
         var t = 0L
-        val before = ArrayList<String?>()
+        val before = ArrayList<WebWait.Ui>()
         while (t < 10_000) {
             before += w.tick(WebWait.Tick(t, areas = listOf(WebWait.Area("10-1-1", if (t < 5_000) "requested" else "queued", 0.0, null)),
-                dlTotal = 1_000_000, map = true)).line
+                dlTotal = 1_000_000, map = true))
             t += 500
         }
-        assertTrue("no time before the server's estimate: ${before.distinct()}", before.all { claimedS(it) == null })
-        // the server says 60 s: the build window (Chriss 2026-12-05, nachher2) says its minutes in the one text, no line
+        assertTrue("no time before the server's estimate: ${before.map { it.barLabel }.distinct()}", before.all { claimedS(it) == null })
+        // the server says 60 s: the build window (Chriss 2026-12-05, nachher2) – one text without a number, no line, the
+        // minutes only at the bar's right end (Chriss 2026-12-06, Fassung C)
         val after = ArrayList<WebWait.Ui>()
         while (t < 14_000) {
             after += w.tick(WebWait.Tick(t, areas = listOf(WebWait.Area("10-1-1", "building", 0.1, 60)), dlTotal = 1_000_000, map = true))
             t += 500
         }
-        assertTrue("the server's time in the text once it came: ${after.map { it.note }.distinct()}", after.all { it.note == com.onpath.app.ui.MapLoadUi.buildTextOf(60) })
+        assertTrue("the one text, never a number in it: ${after.map { it.note }.distinct()}", after.all { it.note == com.onpath.app.ui.MapLoadUi.BUILD_NEW_TEXT })
+        assertTrue("the server's time at the bar once it came: ${after.map { it.barLabel }.distinct()}", after.all { claimedS(it) != null })
+        assertEquals("and in the JSON for loadoverlay.ts", after.last().barLabel, Regex("\"barLabel\":\"([^\"]*)\"").find(WebWait.json(after.last()))?.groupValues?.get(1))
         assertTrue("while built no second number: ${after.map { it.line }.distinct()}", after.all { it.line == null })
     }
 
-    /** No area is being built (owner 2026-12-05: the old window stays for it): a measured map + routing data load says its time in the line. */
+    /** No area is being built (owner 2026-12-05: the old window stays for it): a measured map + routing data load says its time at the bar (Fassung C), not in the line. */
     @Test fun noAreaBuiltTheLineSaysTheTime() {
         val w = fresh()
         var t = 0L
@@ -232,7 +242,7 @@ class WebWaitTest {
             seen += w.tick(WebWait.Tick(t, areas = listOf(WebWait.Area("10-1-1", "ready", 1.0, null)), dlDone = t * 500, dlTotal = 10_000_000, map = true, routing = true))
             t += 500
         }
-        assertTrue("a time in the line: ${seen.map { it.line }.distinct()}", seen.any { claimedS(it.line) != null })
+        assertTrue("a time at the bar: ${seen.map { it.barLabel }.distinct()}", seen.any { claimedS(it) != null })
         assertTrue("the old title and rows, no build text", seen.all { it.title == "Map for your area" && it.steps.isNotEmpty() && it.note == null })
     }
 
@@ -240,13 +250,13 @@ class WebWaitTest {
         // one area's estimate is not the other's: the step's time left is unknown while one has none
         val w = fresh()
         var t = 0L
-        val lines = ArrayList<String?>()
+        val lines = ArrayList<WebWait.Ui>()
         while (t < 6_000) {
             lines += w.tick(WebWait.Tick(t, areas = listOf(WebWait.Area("a", "building", 0.5, 20), WebWait.Area("b", "requested", 0.0, null)),
-                dlTotal = 1_000_000, map = true)).line
+                dlTotal = 1_000_000, map = true))
             t += 500
         }
-        assertTrue("no time while an area has no estimate: ${lines.distinct()}", lines.all { claimedS(it) == null })
+        assertTrue("no time while an area has no estimate: ${lines.map { it.barLabel }.distinct()}", lines.all { claimedS(it) == null })
     }
 
     @Test fun mapTilesAloneShowNoTime() {
@@ -254,18 +264,18 @@ class WebWaitTest {
         // as they load at an assumed size, their number grows as the map asks for more – no measure of what is left
         val w = fresh()
         var t = 0L
-        val lines = ArrayList<String?>()
-        while (t < 20_000) { lines += w.tick(WebWait.Tick(t, dlDone = t * 500, dlTotal = 10_000_000, map = true)).line; t += 500 }
-        assertTrue("no number for map tiles: ${lines.distinct()}", lines.all { claimedS(it) == null })
+        val lines = ArrayList<WebWait.Ui>()
+        while (t < 20_000) { lines += w.tick(WebWait.Tick(t, dlDone = t * 500, dlTotal = 10_000_000, map = true)); t += 500 }
+        assertTrue("no number for map tiles: ${lines.map { it.barLabel }.distinct()}", lines.all { claimedS(it) == null })
     }
 
     @Test fun routingDataAloneShowsItsTime() {
         // the routing data by its real bytes at the measured rate (no route after it in this wait): the number stays
         val w = fresh()
         var t = 0L
-        val lines = ArrayList<String?>()
-        while (t < 20_000) { lines += w.tick(WebWait.Tick(t, dlDone = t * 500, dlTotal = 10_000_000, routing = true)).line; t += 500 }
-        assertTrue("a number for the routing data: ${lines.distinct()}", lines.any { claimedS(it) != null })
+        val lines = ArrayList<WebWait.Ui>()
+        while (t < 20_000) { lines += w.tick(WebWait.Tick(t, dlDone = t * 500, dlTotal = 10_000_000, routing = true)); t += 500 }
+        assertTrue("a number for the routing data, at the bar: ${lines.map { it.barLabel }.distinct()}", lines.any { claimedS(it) != null })
     }
 
     @Test fun atMostThreeRowsMovingAlongTheLegs() {
@@ -479,7 +489,8 @@ class WebWaitTest {
         Txt.setLanguage("de")
         val u = fresh().tick(WebWait.Tick(0, listOf(WebWait.Area("a", "queued", 0.0, 600, "hour", nineFourteen, 60)), map = true))
         assertEquals("Detailkarten für diese Gegend", u.title)
-        assertEquals("Das dauert einmalig etwa 10 Minuten, danach sind sie sofort da. OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf.", u.note)
+        assertEquals("Das dauert einmalig ein paar Minuten, danach sind sie sofort da. OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf.", u.note)
+        assertTrue("the server's time at the bar, in German: ${u.barLabel}", u.barLabel!!.matches(Regex("\\d+ Min\\.")) && u.barLeftS!! >= 600)
         assertFalse(u.paused); assertNull(u.line); assertNull(u.serverHold)
     }
 

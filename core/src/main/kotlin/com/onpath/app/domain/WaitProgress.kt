@@ -255,7 +255,7 @@ class OneBar {
     }
 }
 
-/** "noch etwa 20 Sekunden" (owner 2026-11-19) – as soon as it can be estimated. Pure. */
+/** The time left (owner 2026-11-19) – as soon as it can be estimated; shown at the bar as „7 Min.“ ([barLabel]). Pure. */
 object TimeLeft {
     /** Not before this much of the wait is behind (a guess from 1 % would jump about). */
     const val MIN_SHARE = 0.03
@@ -275,12 +275,15 @@ object TimeLeft {
     /** "dauert etwas länger…": the running step is past its own estimate ([OneBar.late]) – no frozen number. */
     val LATE: String get() = Txt.s(Res.string.wait_late)
 
-    /** "noch etwa 20 Sekunden" / "noch etwa 1 Minute" / "noch etwa 3 Minuten": seconds in fives, minutes rounded. */
-    fun text(s: Int): String = when {
-        s < 55 -> Txt.s(Res.string.wait_left_seconds, ((s + 4) / 5 * 5).coerceAtLeast(5))
-        s < 90 -> Txt.s(Res.string.wait_left_minute)
-        else -> Txt.s(Res.string.wait_left_minutes, (s + 30) / 60)
-    }
+    /**
+     * The time left at the right end of the bar (Chriss 2026-12-06, Fassung C – every wait window: the time stands only
+     * there, no sentence carries a number that changes): whole minutes, rounded up, at least 1 („1 Min.“ under a minute).
+     * Whole minutes only, so the label moves in steps of a minute, never by the second.
+     */
+    fun minutes(s: Int): Int = ((s.coerceAtLeast(0) + 59) / 60).coerceAtLeast(1)
+
+    /** „7 Min.“ / "7 min" ([minutes]). */
+    fun barLabel(s: Int): String = Txt.s(Res.string.wait_bar_min, minutes(s))
 }
 
 /**

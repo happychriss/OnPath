@@ -63,6 +63,10 @@ class SuggestWaitTest {
         val left = (0..42).mapNotNull { t ->
             val now = t * 500L
             val ui = w.update(true, false, done.take(ends.count { it <= now }), now)!!
+            // Chriss 2026-12-06, Fassung C: the time only at the bar's right end, never in the line
+            if (!ui.late) assertEquals(ui.secondsLeft?.let(com.onpath.app.domain.TimeLeft::barLabel), ui.window.barLabel)
+            else assertNull("late: no time at the bar", ui.window.barLabel)
+            if (!ui.late) assertNull("no time in the line: ${ui.window.line}", ui.window.line)
             ui.secondsLeft.takeIf { now >= 6_000 && !ui.late }
         }
         assertTrue("a time is said in the long phase", left.size > 10)
@@ -74,6 +78,7 @@ class SuggestWaitTest {
         val w = SuggestWait(ProgressMemory.InMemory())
         val ui = (0 until 20).map { t -> w.update(true, true, emptyList(), t * 500L)!! }
         assertEquals("Wegedaten werden geladen …", ui.last().window.line)
+        assertNull("no time at the bar while the routing data loads", ui.last().window.barLabel)
         assertEquals(WaitStepState.NOW, ui.last().steps[0].state)
         val after = w.update(true, false, laps(1), 10_500)!!
         assertTrue(after.percent >= ui.last().percent)

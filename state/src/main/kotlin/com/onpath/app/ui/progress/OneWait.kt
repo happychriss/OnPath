@@ -200,7 +200,9 @@ class OneWait {
             // the map window's sentences as they are: the rest in the background, then the build notice (server builds an area)
             note = if (built) map?.buildText else
                 listOfNotNull(if (multiDay) MapLoadUi.MULTIDAY_TEXT else null, map?.buildNote).joinToString(" ").ifEmpty { null },
-            count = map?.count?.takeIf { !allDone && !built }, hint = mapWin?.hint, mobileLine = mapWin?.mobileLine)
+            count = map?.count?.takeIf { !allDone && !built }, hint = mapWin?.hint, mobileLine = mapWin?.mobileLine,
+            // the map part's time left at the bar's right end (Chriss 2026-12-06, Fassung C); the route part has none
+            barLabel = map?.barLabel?.takeIf { !allDone })
     }
 
     /** The two rows of every map wait in the box (Chriss 2026-12-05): „Karte laden · Route berechnen“. */
