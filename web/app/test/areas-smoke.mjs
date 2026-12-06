@@ -377,10 +377,11 @@ for (const [name, place, cell, want] of [
     return /Enough new map areas for today/.test(t) ? t : null;
   }, null, { timeout: 15_000 }).then((h) => h.jsonValue(), () => null);
   check(!!said, `quota: "${(said ?? (await strip(page))).trim().split('\n')[0]}"`);
+  const firstRound = calls; // the own area and its neighbours within 5 km go out together (the app's pointSet)
   check(await page.evaluate(() => !document.querySelector('.mapnote.error') && (document.querySelector('.mapnote.info') != null || !!document.querySelector('#waitwin.paused'))),
     'quota is grey (a paused window or an INFO line), not an error');
   await page.waitForTimeout(6000);
-  check(calls === 1, `one request, then nothing more is asked (${calls} calls)`);
+  check(firstRound >= 1 && firstRound <= 2 && calls === firstRound, `one round (own area + its neighbours at once), then nothing more is asked (${firstRound} then ${calls} calls)`);
   await ctx.close(); server.close();
 }
 
@@ -402,6 +403,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
     return new RegExp(re).test(t) ? t : null;
   }, QUOTA_LINE.source, { timeout: 15_000 }).then((h) => h.jsonValue(), () => null);
   check(!!said, `quota ip, a place's map: the app's line with the host's number and time ("${(said ?? (await strip(page))).trim().slice(0, 120)}")`);
+  const firstRound = calls;
   await page.waitForTimeout(4000);
   const win = await page.evaluate(() => { const w = document.getElementById('waitwin');
     return w ? { prep: /being prepared/.test(w.innerText), paused: w.classList.contains('paused'), button: !!w.querySelector('.wwcancel:not([hidden])') } : null; });
@@ -409,7 +411,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   // „being prepared“ with a moving bar
   const line = await page.evaluate(() => document.querySelector('#waitwin .wwline')?.textContent ?? '');
   check(!win || (win.paused && win.button && QUOTA_LINE_RE.test(line)), `the window never runs on at „being prepared“: paused, grey, the line, its button (${JSON.stringify(win)}, "${line}")`);
-  check(calls === 1, `one request, then nothing more is asked (${calls} calls)`);
+  check(firstRound >= 1 && firstRound <= 2 && calls === firstRound, `one round (own area + its neighbours at once), then nothing more is asked (${firstRound} then ${calls} calls)`);
   await ctx.close(); server.close();
 }
 

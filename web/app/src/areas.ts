@@ -148,27 +148,26 @@ export class MapAreas {
 
   /** T1 / T2 / T3: the area of a point set, a search result shown, the own position. */
   async wantPoint(lat: number, lon: number, why: Why) {
-    const id = cellOf(lat, lon);
-    if ((await this.cells.exists(...xy(id))) !== false) return; // built, or not known now (server busy): nothing asked
-    // the neighbours after the own area's answer: a limit reached on it asks nothing more (the quota line says why)
-    await this.request([id], 'point', why, id);
-    if (!this.quota) await this.wantNeighbours(lat, lon, why);
-  }
-
-  /** As the app's CellTriggers.pointSet (Chriss 2026-12-06 18:01): the areas within [NEAR_M] that are not built join (reason near). */
-  private async wantNeighbours(lat: number, lon: number, why: Why) {
-    const ids = neighboursOf(lat, lon);
-    const built = await Promise.all(ids.map((id) => this.cells.exists(...xy(id))));
-    const missing = ids.filter((_, i) => built[i] === false);
-    if (missing.length) this.request(missing, 'near', why, null);
+    await this.wantWithNeighbours(lat, lon, 'point', why);
   }
 
   /** The first visit's area at the rough place, asked for on the user's tap (main.ts „Karten laden“): reason near. */
   async wantNear(lat: number, lon: number) {
-    const id = cellOf(lat, lon);
-    if ((await this.cells.exists(...xy(id))) !== false) return;
-    await this.request([id], 'near', 'here', id);
-    if (!this.quota) await this.wantNeighbours(lat, lon, 'here');
+    await this.wantWithNeighbours(lat, lon, 'near', 'here');
+  }
+
+  /**
+   * As the app's CellTriggers.pointSet (Chriss 2026-12-06 18:01): the own area ([reason]) and, at the same moment, the
+   * areas within [NEAR_M] that are not built (reason near) – one job, one window. Sent together as the app queues them:
+   * a neighbour asked only after the own area's answer had no estimate meanwhile, and the window's time stood empty
+   * (the app's etaAll; captain 2026-12-06, run 47700829739). Nothing when the own area is built or not known now.
+   */
+  private async wantWithNeighbours(lat: number, lon: number, reason: Reason, why: Why) {
+    const id = cellOf(lat, lon), around = neighboursOf(lat, lon);
+    const [own, ...built] = await Promise.all([id, ...around].map((c) => this.cells.exists(...xy(c))));
+    if (own !== false) return; // built, or not known now (server busy): nothing asked
+    const missing = around.filter((_, i) => built[i] === false);
+    await Promise.all([this.request([id], reason, why, id), missing.length ? this.request(missing, 'near', why, null) : undefined]);
   }
 
   /** While the first visit's question stands it says it all: no „Overview only“ line beside it (one message at a time). */
