@@ -74,12 +74,52 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "sync_steps": {
+  "sync_step_open": {
     "area": "Settings · Browser sync",
-    "context": "How to pair: the web planner's header button is \"Pair phone\" (the German web text must match)",
+    "context": "Pairing window step 1; the planner's address plan.onpath.earth stands large under it",
     "priority": 1,
-    "confidence": "bitte prüfen",
-    "doubt": "Must match the web planner's German header button text"
+    "confidence": "sicher",
+    "max": 32
+  },
+  "sync_step_planner": {
+    "area": "Settings · Browser sync",
+    "context": "Pairing window step 2: %1$s = sync_planner_to_phone, the planner's header button",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 32
+  },
+  "sync_planner_to_phone": {
+    "area": "Settings · Browser sync",
+    "context": "The web planner's header button – must equal web/strings web_to_phone in each language (PairWindowTextTest)",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 16
+  },
+  "sync_step_scan": {
+    "area": "Settings · Browser sync",
+    "context": "Pairing window step 3; the button Open camera stands under it",
+    "priority": 1,
+    "confidence": "sicher",
+    "max": 32
+  },
+  "sync_info_title": {
+    "area": "Settings · Browser sync",
+    "context": "Heading of the quiet info box under the steps (owner 2026-12-06)",
+    "priority": 2,
+    "confidence": "sicher",
+    "max": 32
+  },
+  "sync_info_check": {
+    "area": "Settings · Browser sync",
+    "context": "Info box point: phone and browser show the same six digits before Connect",
+    "priority": 2,
+    "confidence": "sicher"
+  },
+  "sync_info_encrypted": {
+    "area": "Settings · Browser sync",
+    "context": "Info box point: the sync is end-to-end encrypted, the tours are stored on the phone",
+    "priority": 2,
+    "confidence": "sicher"
   },
   "sync_open_camera": {
     "area": "Settings · Browser sync",
