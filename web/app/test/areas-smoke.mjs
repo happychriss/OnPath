@@ -525,6 +525,49 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await ctx.close(); server.close();
 }
 
+// ===== One sign, a bar that belongs to the loading (Chriss 2026-12-06 16:32 / 16:39) =====
+// A plan into an open page whose areas the map server builds (the doorman: building, the progress rising slowly). The faces
+// as for a person (no ?waitMs): (1) between the plan and the window no pill – an area built is known to take long, its window
+// comes at once; (2) „Im Hintergrund laden“, later the sign tapped: the window again, its bar never below what it showed
+{
+  const t0 = Date.now();
+  const doorman = { fetch: async (req) => { const u = new URL(req.url);
+    const p = Math.min(0.9, (Date.now() - t0) / 240_000);
+    const ids = u.pathname === '/v1/cells/request' ? (await req.json()).cells : u.searchParams.get('ids').split(',');
+    return Response.json({ cells: ids.map((id) => ({ id, state: 'building', step: 'base', progress: p, eta_s: 200 })), poll_s: 2 }); } };
+  const emptyStore = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-onesign-'));
+  const { server, url } = await serve({ dist, segments, dataDir: emptyStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,12');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map, null, { timeout: 120_000 });
+  await page.waitForTimeout(1500);
+  const code = await page.evaluate(() => window.__engine.encode({ points: [[46.67, 11.16], [46.80, 11.40], [46.95, 11.62]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
+  await page.evaluate(() => { const W = window.__seen = { pills: [], win: null, t0: performance.now() };
+    const id = setInterval(() => { const p = window.__wait?.pill?.() ?? ''; if (p && !W.pills.includes(p)) W.pills.push(p);
+      if (document.getElementById('waitwin') && W.win == null) { W.win = Math.round(performance.now() - W.t0); clearInterval(id); } }, 30); });
+  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await page.waitForSelector('#waitwin', { timeout: 30_000 }).catch(() => {});
+  const seen = await page.evaluate(() => window.__seen);
+  check(seen.win != null && seen.pills.length === 0, `areas to build: the window at once, no pill before it (${JSON.stringify(seen)})`);
+  // (2) the bar after „Im Hintergrund laden“ and the sign
+  await page.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === 'Load in the background', null, { timeout: 60_000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  const pct = () => page.evaluate(() => parseFloat(document.querySelector('#waitwin .wwbar i')?.style.width ?? 'NaN'));
+  const before = await pct();
+  await page.click('#waitwin .wwcancel');
+  await page.waitForTimeout(5000);
+  await page.click('#bgsign', { timeout: 5_000 }).catch(() => {});
+  const again = await page.waitForSelector('#waitwin', { timeout: 5_000 }).then(() => true, () => false);
+  await page.waitForTimeout(600);
+  const after = await pct();
+  check(again && after >= before, `the sign tapped: the window again, its bar where the loading stands – never back (${before} % → ${after} %)`);
+  await ctx.close(); server.close();
+  fs.rmSync(emptyStore, { recursive: true, force: true });
+}
+
 await browser.close();
 fs.rmSync(store, { recursive: true, force: true });
 const real = errors.filter((e) => !/status of 404/.test(e) && !/status of 503/.test(e) && !/status of 429/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
