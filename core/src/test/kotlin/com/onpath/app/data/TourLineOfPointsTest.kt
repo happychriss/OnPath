@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Owner rule (Chriss 2026-12-06): straight lines never silently count as a route. A saved plan whose stored line is only its
+ * Straight lines never silently count as a route. A saved plan whose stored line is only its
  * own points (straight legs between the waypoints – saved on the phone without routing data) has a distance stored (7.8 km),
  * yet it is not routed: dotted, no numbers, like a plan synced before the phone routed it. A routed line is never flagged.
  */

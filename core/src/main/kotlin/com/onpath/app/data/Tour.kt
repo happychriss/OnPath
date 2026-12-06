@@ -126,7 +126,7 @@ data class Tour(
     val planReached: Boolean? = null,
     /**
      * Planned: its stored line is only its own points ([isOwnPoints]: straight legs between the waypoints – saved on the phone
-     * without routing data), though a distance is stored (Chriss 2026-12-06: straight lines never silently count as a route).
+     * without routing data), though a distance is stored: straight lines never silently count as a route.
      * Set when the row is read (TourDb); false = a routed line or not known. Not stored.
      */
     val lineOfPoints: Boolean = false,
@@ -135,7 +135,7 @@ data class Tour(
      * Planned: its km / ascent / descent / time are not known – the stored 0 of [distanceM]..[durationS] means „unknown“,
      * never „0 km“ (captain 2026-12-05, two states: numbers or being routed). True while a trip waits to be routed
      * ([MultiDay.routePending]), a browser trip lacks a day's numbers ([MultiDay.facts] with a null) or a plan synced
-     * from the browser is not routed yet (stored 0 m). Derived, not stored – no schema change. Every reader that shows,
+     * from the browser is not routed yet (stored 0 m), or its line is only its points ([lineOfPoints]). Derived, not stored. Every reader that shows,
      * sorts or computes with the numbers asks this first (the list: docs in the day-numbers report, RouteNumbersTest).
      */
     val numbersUnknown: Boolean get() = kind == TourKind.PLANNED && (distanceM <= 0.0 || lineOfPoints && days?.overviewLine != true ||
@@ -144,7 +144,7 @@ data class Tour(
     /**
      * Planned: its stored line is its points, not routed yet – a plan synced from the browser before the phone routed it
      * (stored 0 m), a trip waiting to be routed ([MultiDay.routePending]), a plan saved as straight legs between its points
-     * ([lineOfPoints], Chriss 2026-12-06); not a browser trip with the planner's overview line. Its preview line is drawn dotted, without numbers (owner 2026-12-06, route-not-ready rule 2; implies [numbersUnknown]).
+     * ([lineOfPoints]); not a browser trip with the planner's overview line. Its preview line is drawn dotted, without numbers (implies [numbersUnknown]).
      */
     val lineUnrouted: Boolean get() = kind == TourKind.PLANNED &&
         (days?.routePending == true || days?.overviewLine != true && (distanceM <= 0.0 || lineOfPoints))

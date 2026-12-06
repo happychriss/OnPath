@@ -1031,7 +1031,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/Tour.kt": {
-      "blob": "36998f6f95c84d9a0629f39753e69554a5cb5373",
+      "blob": "a28b127e3c19e00fb29f04075fa77d8a783dd02f",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/TourJson.kt": {

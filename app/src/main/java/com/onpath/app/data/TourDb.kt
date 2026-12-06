@@ -526,7 +526,7 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
     }
 
     /**
-     * A planned tour's stored line is only its own points ([Tour.isOwnPoints], Chriss 2026-12-06: straight legs never count as
+     * A planned tour's stored line is only its own points ([Tour.isOwnPoints]; straight legs never count as
      * a route): read only when it has at most two points per waypoint ([lineN]) – a routed line has far more.
      */
     private fun lineOfPoints(id: Long, lineN: Int, waypoints: List<GpxWaypoint>): Boolean {
