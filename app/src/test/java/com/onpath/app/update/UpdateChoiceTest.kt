@@ -88,6 +88,14 @@ class UpdateChoiceTest {
         assertEquals("test-def", on(list(entry("test-def", "2026-12-05T12:00:00Z", goodBase)), running.copy(lastInstalledTestTag = "test-abc"))?.version)
     }
 
+    /**
+     * Pixel 7 2026-12-06 (test-725c9f7c2): the update was handed to Android, then stopped at Play Protect („Nicht
+     * installieren“). The app still runs the older APK, so the same test build is offered again on the next check.
+     */
+    @Test fun onUpdateHandedToAndroidButNotInstalledIsOfferedAgain() {
+        assertEquals("test-abc", on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)), running.copy(lastInstalledTestTag = "test-abc"))?.version)
+    }
+
     /** (c) without a readable base line: not offered + a warning in Problems. */
     @Test fun onMissingBaseLineIsNotOfferedAndWarns() {
         assertNull(on(list(entry("test-abc", "2026-12-05T12:00:00Z", "Test build, no base"))))
