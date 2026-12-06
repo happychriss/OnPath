@@ -131,7 +131,7 @@ class PlanDocument(
     fun replace(list: List<GeoPoint>) { session.replace(list); stored() }
 
     /** The plan empties (the one-point rule found nothing to plan): no step of its own. */
-    fun empty() { session.empty(); stored() }
+    fun empty() { val before = points.toList(); session.empty(); stored(); if (before.isNotEmpty()) cutLink(before) } // a new plan after it is a new route
 
     /** The plan becomes position → the one point left (like "Hierhin"), in the same Undo step. */
     fun fromHere(position: GeoPoint, goal: GeoPoint) { session.fromHere(position, goal); stored() }
