@@ -94,6 +94,24 @@ const keptView = (() => {
   } catch { return null; } // expected: storage blocked → the default view
 })();
 const startAt = (params.get('at') ?? lastView ?? keptView ?? import.meta.env.VITE_START ?? '11.16,46.67,12').split(',').map(Number);
+/**
+ * A first visit (no place in the link, no kept view, no plan in the link): the planner host's rough place of this request
+ * (`near`: Cloudflare's place from the IP address, rounded to about 10 km, nothing stored – owner 2026-12-06 09:48, „beim
+ * ersten mal brauchen wir den ungefähren ort aus der internet-adresse“). Asked at once, waited for at most [NEAR_WAIT_MS]
+ * while the style loads; no answer, another host, an error: the default view as before.
+ */
+const NEAR_WAIT_MS = 800;
+const nearAsk: Promise<[number, number] | null> = params.get('at') ?? lastView ?? keptView ?? import.meta.env.VITE_START ?? (/[#&]p=/.test(location.hash) ? 'plan' : null)
+  ? Promise.resolve(null)
+  : Promise.race([
+    fetch(base + 'near', { cache: 'no-store' })
+      .then((r) => (r.status === 200 ? r.json() : null))
+      .then((j: { lon?: number; lat?: number } | null) => (j && Number.isFinite(j.lon) && Number.isFinite(j.lat) ? [j.lon!, j.lat!] as [number, number] : null))
+      .catch(() => null), // expected: no such endpoint (a local or static host), offline – the default view
+    new Promise<null>((done) => setTimeout(() => done(null), NEAR_WAIT_MS)),
+  ]);
+/** The zoom a rough place opens at: the town and its surroundings. */
+const NEAR_ZOOM = 10;
 
 /** [kind]: the POI a pinned point was picked from (tap / search hit); not stored – the planner draws the plain point (owner 2026-11-20). */
 /** [code] = the kept-place line of a place added from a menu or the search (its „Merken“ in the point menu, owner 2026-11-26). */
@@ -329,11 +347,13 @@ installSuggestSwitch(DEBUG); // ?debug → „Tourvorschläge: an / aus“: the 
 watchVersion(); // a newer planner deployed while this tab is open: one box "New version of the planner" [Reload] (version.ts)
 addDiagSection(() => `build: ${BUILD}`);
 const baseStyle = await loadStyle();
+const near = await nearAsk;
+if (near) console.info(`[map] first visit: opens near the request's rough place (${near[1]}, ${near[0]})`);
 /** The style's own sources and layers – what Meine Touren's map pictures draw (routethumbs.ts), never the page's additions. */
 const baseIds = { sources: new Set(Object.keys(baseStyle.sources)), layers: new Set(baseStyle.layers.map((l) => l.id)) };
 const map = new maplibregl.Map({
   // start view: ?at=lon,lat,zoom, else the build's VITE_START (preview), else Meran
-  container: 'map', style: baseStyle, center: [startAt[0], startAt[1]], zoom: startAt[2],
+  container: 'map', style: baseStyle, center: near ?? [startAt[0], startAt[1]], zoom: near ? NEAR_ZOOM : startAt[2],
   attributionControl: false, maxPitch: 0, // like the app: turn yes, tilt no
 });
 (window as unknown as { __viewText: () => string }).__viewText = () => { // read by i18n.switchLanguage before it reloads
