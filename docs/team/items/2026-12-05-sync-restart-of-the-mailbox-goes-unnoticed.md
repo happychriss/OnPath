@@ -2,7 +2,7 @@
 
 Found 2026-12-05 night by the random sync days (`SyncRandomStepsFlowTest`, step `MAILBOX_LOST` = the mailbox row and its
 items are gone, `MemoryServer.purge`). Captain: not tonight. The three cases stay red on `test/random-steps-2-sync`
-(on main they carry `@Ignore` pointing here).
+(they are not on main: nothing is skipped there). Captain 2026-12-06: open find of class 1 for the owner – how real the trigger is decides whether it is fixed before the release for the closed group.
 
 ## Cause
 A device notices a lost history only in two ways (`core/.../sync/SyncRound.kt`):
