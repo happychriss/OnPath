@@ -149,3 +149,33 @@ test("security headers: on every worker answer and equal to web/app/public/_head
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) assert.equal(r.headers.get(k), v, p + " " + k);
   }
 });
+
+// the overview files (/overview/*.pmtiles, 2.8 + 11.5 MB) are static assets – the assets answer a range with the whole file
+// (planer-start-messung 2026-12-06: 14 MB on every start); the host cuts the range itself: 206, only the bytes asked for
+const big = "0123456789".repeat(100000); // 1 MB
+const envAssets = { ...env, ASSETS: { fetch: async (r) => new URL(r.url).pathname === "/overview/base.pmtiles"
+  ? new Response(big, { headers: { etag: '"ov1"', "content-type": "application/octet-stream" } }) : new Response("page", { status: 200 }) } };
+
+test("overview file: a range comes back as 206 with only those bytes", async () => {
+  const r = await handle(new Request(H + "/overview/base.pmtiles", { headers: { range: "bytes=500003-500012" } }), envAssets);
+  assert.equal(r.status, 206);
+  assert.equal(await r.text(), "3456789012");
+  assert.equal(r.headers.get("content-range"), `bytes 500003-500012/${big.length}`);
+  assert.equal(r.headers.get("accept-ranges"), "bytes");
+  assert.equal(r.headers.get("etag"), '"ov1"');
+});
+
+test("overview file: an open range to the end, and no range = the whole file", async () => {
+  const r = await handle(new Request(H + "/overview/base.pmtiles", { headers: { range: `bytes=${big.length - 4}-` } }), envAssets);
+  assert.equal(r.status, 206);
+  assert.equal(await r.text(), "6789");
+  const w = await handle(new Request(H + "/overview/base.pmtiles"), envAssets);
+  assert.equal(w.status, 200);
+  assert.equal((await w.text()).length, big.length);
+});
+
+test("overview file: a range past the end is 416", async () => {
+  const r = await handle(new Request(H + "/overview/base.pmtiles", { headers: { range: `bytes=${big.length + 10}-${big.length + 20}` } }), envAssets);
+  assert.equal(r.status, 416);
+  assert.equal(r.headers.get("content-range"), `bytes */${big.length}`);
+});
