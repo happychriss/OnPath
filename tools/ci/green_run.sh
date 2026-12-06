@@ -2,7 +2,9 @@
 # The green full run that covers a commit: a deploy or a test build uses the run that already checked the code, never a
 # second run of the same checks (docs/team/testing.md).
 #
-# Only full runs count: a train's partial run ("[partial run]" in its name, tools/ci/pick_checks.py) never ships.
+# Only full runs that ran their checks count: a train's partial run ("[partial run]" in its name, tools/ci/pick_checks.py)
+# never ships, and a push run that skipped because the train already checked the commit is passed over for the train's
+# run (tools/ci/ran.sh).
 #
 # Walks back from SHA along main's first parents (at most 40 commits) to the newest commit that has a successful run of
 # WORKFLOW, and accepts it only when nothing between it and SHA touches a file that WORKFLOW checks (PATHS, an extended
@@ -16,13 +18,13 @@
 set -euo pipefail
 WF="${1:?workflow file, e.g. web.yml}"; SHA="${2:?commit}"; PATHS="${3:?paths regex}"; ARTIFACT="${4:-}"
 REPO="${GITHUB_REPOSITORY:?}"
+. "$(dirname "$0")/ran.sh"
 
 SHA=$(git rev-parse "$SHA^{commit}")
 git merge-base --is-ancestor "$SHA" origin/main || { echo "green_run: $SHA is not on main – only main is shipped" >&2; exit 1; }
 
 for C in $(git rev-list --first-parent -n 40 "$SHA"); do
-  RUN=$(gh api "repos/$REPO/actions/workflows/$WF/runs?head_sha=$C&per_page=30" \
-    --jq '[.workflow_runs[] | select(.conclusion == "success" and (.display_title | contains("[partial run]") | not))] | sort_by(.created_at) | last | .id // empty')
+  RUN=$(full_green_runs "$WF" "$C" | sed -n 1p) # sed reads it all: head would end the pipe early (pipefail)
   if [ -z "$RUN" ]; then
     # no green run here: allowed only when this commit changes nothing the workflow checks
     if git diff --name-only "$C^" "$C" | grep -Eq "$PATHS"; then
