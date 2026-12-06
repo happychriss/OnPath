@@ -83,7 +83,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [ ] **[laptop, pre-prod] Overview ranges: Worker requests** → [detail](items/2026-12-06-overview-worker-requests.md)
+- [ ] **[laptop, pre-prod] Overview ranges: Worker requests** → [detail](items/2026-12-06-overview-ranges-cost-worker-requests.md)
 - [ ] **[laptop] Planner console: 14× 404 + CSP after routing** → [detail](items/2026-12-06-planner-console-404s-after-routing.md)
 - [ ] **[captain] Pocket ended, screen stays off – wanted?** → [detail](items/2026-12-06-pocket-ended-screen-stays-off.md)
 - [ ] **[laptop] Planner: old route numbers while loading** → [detail](items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md)
@@ -96,7 +96,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [ ] **One number everywhere: day climb + trip time** → [detail](items/2026-12-05-one-number-everywhere-day-climb-and-trip-time.md)
 - [ ] **[donald] In-app update: log trail, hint text, Back** → [detail](items/2026-12-06-in-app-update-trail-hint-and-back.md)
 - [ ] **[laptop] Planner ui-shots stops at My routes „…“ (main too)** → [detail](items/2026-12-06-ui-shots-stops-at-my-routes-more.md)
-- [ ] **[donald, after release] Second chain: multi-day („Als Übernachtung“ in the browser)** – captain 2026-12-06 02:07; chain 1 uses variant (b)
+- [ ] **[donald] Flaky MapAreaNetworkLostFlowTest** → [detail](items/2026-12-06-flaky-map-area-network-lost-flow-test.md)
+- [ ] **[donald, after release] Second chain: multi-day…** → [detail](items/2026-12-06-second-chain-multi-day-als-ubernachtung.md)
 - [ ] **[later] eta_s trace per poll** → [detail](items/2026-12-05-app-logs-doorman-status-per-poll.md)
 - [ ] **[laptop] Planner raw keys on engine fail** → [detail](items/2026-12-05-planner-raw-activity-keys-after-engine-load-fails.md)
 - **Build window: time and bar not honest on a new country** → [detail](items/2026-12-05-build-window-time-and-bar-not-honest-on.md)

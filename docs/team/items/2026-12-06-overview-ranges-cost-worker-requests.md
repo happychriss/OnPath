@@ -20,3 +20,12 @@ Since e875a5204 the planner host cuts byte ranges of /overview/base.pmtiles (2.8
 
 Measured and written by HP (laptop), 2026-12-06; the first-visit place (`/near`, feat/planner-start-near) adds one more
 Worker request per first visit.
+
+## Owner's decision (2026-12-06, captain thread)
+Way 1 goes into the backlog: cut the overview file into slices at build time (about 200 plain files of ~64 kB),
+the browser works out which slices hold the bytes it needs and fetches those as ordinary static files, which
+Cloudflare serves without the Worker and without counting on the 100,000 requests a day. Expected cost: the
+browser loads whole slices, so an estimated 0.3–0.5 MB per start instead of 0.16 MB (an estimate, not measured).
+First a trial with a measurement (requests per start, bytes per start, start time at 8 Mbit), then the owner sees
+the numbers. Not chosen: the file in R2 behind its own address (10 million reads a month free, still a limit, and
+a new address in the owner's account). Due before the public start; it does not hold up today's rollout.
