@@ -568,6 +568,36 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   fs.rmSync(emptyStore, { recursive: true, force: true });
 }
 
+// ===== „Karte geladen“ only when it is true (Chriss 2026-12-06 17:06, captain): a tour that crosses more than the 12
+// corridor areas the page asks for – the first 12 there, the sign must not say „Map loaded“ (the rest was never asked) =====
+{
+  const cutStore = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-cut-'));
+  const doorman = { fetch: async (req) => { const u = new URL(req.url);
+    if (u.pathname === '/v1/cells/request') { const b = await req.json(); return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 10 })), poll_s: 2 }); }
+    const ids = u.searchParams.get('ids').split(',');
+    for (const id of ids) { const [, x, y] = id.split('-').map(Number); writeFakeCell(cutStore, x, y, 'web-test-cut'); }
+    return Response.json({ cells: ids.map((id) => ({ id, state: 'ready', version: 'web-test-cut' })), poll_s: 60 }); } };
+  const { server, url } = await serve({ dist, segments, dataDir: cutStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,9');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas, null, { timeout: 120_000 });
+  // a long line east–west over the Alps: about 20 z10 areas (the page asks for 12, nearest the start)
+  const line = Array.from({ length: 200 }, (_, i) => [46.6, 10.2 + i * 0.03]);
+  await page.evaluate((l) => window.__areas.wantLine(l), line);
+  await page.waitForFunction(() => (window.__areas.job?.ids.length ?? 0) > 0, null, { timeout: 10_000 }).catch(() => {});
+  const asked = await page.evaluate(() => window.__areas.job?.ids.length ?? 0);
+  await page.evaluate(() => window.__areas.handOver()); // as the window's „Load in the background“
+  const done = await page.waitForFunction(() => window.__areas.job?.ids.every((id) => window.__areas.states.get(id)?.s === 'ready'), null, { timeout: 30_000 }).then(() => true, () => false);
+  await page.waitForTimeout(800);
+  const sign = await page.evaluate(() => document.getElementById('bgsign')?.textContent ?? null);
+  check(asked === 12 && done && sign !== 'Map loaded', `a tour cut at 12 corridor areas, those 12 there: no „Map loaded“ (asked ${asked}, ready ${done}, sign ${JSON.stringify(sign)})`);
+  await ctx.close(); server.close();
+  fs.rmSync(cutStore, { recursive: true, force: true });
+}
+
 await browser.close();
 fs.rmSync(store, { recursive: true, force: true });
 const real = errors.filter((e) => !/status of 404/.test(e) && !/status of 503/.test(e) && !/status of 429/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
