@@ -5,7 +5,8 @@
 # Actions → Test build → Run workflow (ref main), optional commit. Rules it keeps (docs/team/release-cycle.md):
 # - never a release: prerelease true, never "latest"; the version line and the notes are not touched (a push with
 #   app/build.gradle.kts or docs/release-notes/** is the release – this workflow pushes nothing);
-# - the release text carries `base: <versionName> (<versionCode>)` (without it the app does not offer the build);
+# - the release text carries `base: <versionName> (<versionCode>)` only once the emulator probe is green (without it the app
+#   does not offer the build: UpdateChoice.testFits);
 # - the same debug build and test key as release.yml, on the TEST map server (ONPATH_APP_KEYS, environment test);
 # - published only for a commit on main with a green "Unit tests" run (tools/ci/green_run.sh); a tag that exists is left
 #   as it is. The APK is built at once, while CI still checks the commit (a train head not on main yet): the job then waits
@@ -41,6 +42,7 @@ jobs:
       published: ${{ steps.publish.outcome == 'success' }}
       sha: ${{ steps.pick.outputs.sha }}
       tag: ${{ steps.pick.outputs.tag }}
+      base: ${{ steps.pick.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,7 +68,7 @@ jobs:
           {
             echo "SHA=$SHA"; echo "SHORT=$SHORT"; echo "VERSION=$VERSION"; echo "CODE=$CODE"; echo "PREV=$PREV"
           } >> "$GITHUB_ENV"
-          echo "skip=false" >> "$GITHUB_OUTPUT"; echo "sha=$SHA" >> "$GITHUB_OUTPUT"; echo "tag=test-$SHORT" >> "$GITHUB_OUTPUT"
+          echo "skip=false" >> "$GITHUB_OUTPUT"; echo "sha=$SHA" >> "$GITHUB_OUTPUT"; echo "tag=test-$SHORT" >> "$GITHUB_OUTPUT"; echo "base=base: $VERSION ($CODE)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         if: steps.pick.outputs.skip != 'true'
@@ -133,7 +135,7 @@ jobs:
           {
             echo "Internal test build of main $SHORT for the owner's end-to-end test. Not a release – please do not install; the next release follows."
             echo
-            echo "base: $VERSION ($CODE)"
+            echo "Offered to phones with „Internal updates“ once the emulator probe is green."
             echo
             [ -z "$NOTE" ] || { echo "$NOTE"; echo; }
             if [ -n "$PREV" ] && PSHA=$(git rev-list -n1 "$PREV" 2>/dev/null); then
@@ -148,8 +150,9 @@ jobs:
             --target "$SHA" --title "Test build $SHORT" --notes-file notes.md --prerelease --latest=false
           echo "### Test build test-$SHORT · base $VERSION ($CODE)" >> "$GITHUB_STEP_SUMMARY"
 
-  # After shipping, not before (docs/team/testing.md): the start test and one plan on the emulator, the same commit. Red
-  # puts a warning line at the top of the release text; donald's Pixel 7 check runs beside it.
+  # After shipping, not before (docs/team/testing.md): the start test and one plan on the emulator, the same commit. The
+  # app offers a test build only with a `base: <versionName> (<versionCode>)` line (UpdateChoice.testFits): the release is
+  # published without it and gets it only when the probe is green – a red probe leaves it unoffered, never deleted.
   probe:
     needs: build
     if: needs.build.outputs.published == 'true'
@@ -165,17 +168,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: The emulator probe in the release text
+      - name: Green – the base line, the phones are offered it; red – a warning, not offered
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.build.outputs.tag }}
+          BASE: ${{ needs.build.outputs.base }}
           RESULT: ${{ needs.probe.result }}
         run: |
           RUN="https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          if [ "$RESULT" = success ]; then LINE="Emulator probe green (start test, one plan): $RUN"
-          else LINE="⚠ Emulator probe $RESULT (start test, one plan) – look before installing: $RUN"; fi
-          BODY=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
-          printf '%s\n\n%s\n' "$LINE" "$BODY" > notes.md
+          BODY=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -v '^Offered to phones with')
+          if [ "$RESULT" = success ]; then
+            printf 'Emulator probe green (start test, one plan): %s\n\n%s\n\n%s\n' "$RUN" "$BASE" "$BODY" > notes.md
+          else
+            printf '⚠ Emulator probe %s (start test, one plan) – not offered to phones: %s\n\n%s\n' "$RESULT" "$RUN" "$BODY" > notes.md
+          fi
           gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
-          echo "### $TAG – $LINE" >> "$GITHUB_STEP_SUMMARY"
+          echo "### $TAG – emulator probe $RESULT" >> "$GITHUB_STEP_SUMMARY"
           [ "$RESULT" = success ]
