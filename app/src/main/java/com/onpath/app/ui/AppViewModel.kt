@@ -1646,10 +1646,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val sync = com.onpath.app.plansync.PlanSync(app, com.onpath.app.plansync.DbTourStore(app, db) { a -> planRoute.planFactors(a) },
         recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) })
 
-    /**
-     * When the sync runs and what follows a pass ([com.onpath.app.ui.sync.SyncDriver], cleanup piece 4): the triggers
-     * while the app is open, pull to refresh, the "New / Changed" marks, a pass's report.
-     */
+    /** When the sync runs and what follows a pass ([com.onpath.app.ui.sync.SyncDriver]): triggers, pull to refresh, the marks, the report. */
     val syncDriver: com.onpath.app.ui.sync.SyncDriver = com.onpath.app.ui.sync.SyncDriver(
         engine = object : com.onpath.app.ui.sync.SyncEngine {
             override val state get() = sync.state
@@ -1679,24 +1676,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         recording = recState.map { it != null }, isRecording = { recState.value != null },
         scope = viewModelScope, io = Dispatchers.IO, clock = { android.os.SystemClock.elapsedRealtime() })
 
-    /**
-     * Browser tours load their maps by themselves (owner 2026-12-06): counted into the event log after the first pass and after
-     * passes that changed tours, then their background queue ([com.onpath.app.cells.BrowserToursLoad]: 40 areas a day,
-     * „Karten nur im WLAN“, a 300 MB tour only on Wi-Fi unless tapped, 2 GB stay free); [toursMaps] for My routes' rows.
-     */
-    internal val toursMapCount by lazy {
-        com.onpath.app.ui.sync.ToursMapCount(toursStore, { cells }, viewModelScope, Dispatchers.IO,
-            net = { com.onpath.app.cells.BrowserToursLoad.Net(cells.wifiOnly, cells.unmetered()) },
-            freeBytes = { cells.store.root.apply { mkdirs() }.usableSpace.takeIf { it > 0 } },
-            dayCount = com.onpath.app.cells.StoredBrowserToursDay(getApplication()))
-    }
-
-    /** Each browser tour's maps in My routes (✓ / ⟳ / ⚠ + „Karten fehlen“). */
-    val toursMaps: Map<Long, com.onpath.app.cells.BrowserToursLoad.TourMaps> get() = toursMapCount.maps
-
-    /** „Karten laden“ in a row's box: the tour's maps load now (any network the setting allows). */
-    fun loadTourMaps(t: Tour) = toursMapCount.load(t.id)
-
+    /** Browser tours load their maps by themselves (owner 2026-12-06): count, background queue, My routes' signs ([browserToursQueue]). */
+    internal val toursMapCount by lazy { browserToursQueue(getApplication(), toursStore, { cells }, viewModelScope) }
     /** Opened (load as plan / open the track): the route's "New from / Changed in the browser" mark goes. */
     private fun syncMarkSeen(t: Tour) = syncDriver.markSeen(t.uuid)
 
@@ -1872,10 +1853,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         // not at start – an unchanged index needs nothing), so the next search or route name does not wait for it
         viewModelScope.launchSafe("app", "start-up work") {
             cells.generation.drop(1).collectLatest { delay(5_000); search.prepare() }
-        }
-        // a joined map area: the browser tours' rows (⟳ → ✓) and their queue look again
-        viewModelScope.launchSafe("app", "start-up work") {
-            cells.generation.drop(1).collectLatest { delay(2_000); toursMapCount.recheck() }
         }
         // map cells (map-cells.md §9): Wi-Fi setting, relevance, cells still loading from the last run, T3 on fixes
         mapData.start(); multiDay.start() // multi-day tours: kept map areas, a followed day's write-back

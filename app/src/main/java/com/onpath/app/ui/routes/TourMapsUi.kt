@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -25,6 +26,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,9 +59,19 @@ class TourMapsEntry(val maps: Map<Long, BrowserToursLoad.TourMaps>, val onLoad: 
 /** Provided around My routes by the app (MainActivity); none = no signs (other screens, older screenshots). */
 val LocalTourMaps = compositionLocalOf<TourMapsEntry?> { null }
 
+/** The app's entry: the browser tours' queue's states, „Karten laden“ = load that tour now. */
+fun tourMapsEntry(vm: com.onpath.app.ui.AppViewModel) = TourMapsEntry(vm.toursMapCount.maps) { vm.toursMapCount.load(it.id) }
+
 /** [t]'s maps: the queue's state, else a multi-day tour's own „maps missing“ ([Tour.mapsMissing]); null = no sign. */
 fun tourMapsOf(t: Tour, entry: TourMapsEntry?): BrowserToursLoad.TourMaps? =
     entry?.maps?.get(t.id) ?: if (t.days != null && t.mapsMissing == true) BrowserToursLoad.TourMaps(Offline.MISSING) else null
+
+/** The tile's signs: a multi-day route's „8 Tage“ top left ([DaysBadge]), its maps' [TourMapsCorner] bottom right. */
+@Composable
+fun TileSigns(t: Tour) = Box(Modifier.fillMaxSize()) {
+    DaysBadge(t, Modifier.align(Alignment.TopStart))
+    tourMapsOf(t, LocalTourMaps.current)?.let { TourMapsCorner(it, Modifier.align(Alignment.BottomEnd)) }
+}
 
 /**
  * The corner sign at the bottom right of the 60 dp tile, on a white circle: ✓ green 18 dp, ⟳ amber 18 dp, ⚠ red 22 dp.
@@ -78,6 +91,17 @@ fun TourMapsCorner(m: BrowserToursLoad.TourMaps, modifier: Modifier = Modifier) 
 }
 
 private fun innerGap(size: Dp): Dp = if (size > 20.dp) 6.dp else 5.dp
+
+/** [t]'s red line while its maps are missing and the box it opens; „Karten laden“ = [TourMapsEntry.onLoad]. */
+@Composable
+fun TourMapsMissing(t: Tour) {
+    val entry = LocalTourMaps.current
+    val maps = tourMapsOf(t, entry)
+    if (maps?.offline != Offline.MISSING) return
+    var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    TourMapsLine(maps, onTap = { open = true })
+    if (open) TourMapsBox(t.name, maps.lowStorage, onLoad = { open = false; entry?.onLoad?.invoke(t) }, onCancel = { open = false })
+}
 
 /**
  * The tappable red line under the facts while maps are missing: „⚠ Karten fehlen“, or – waiting for space – „Zu wenig Speicher. …“.

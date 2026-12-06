@@ -225,6 +225,11 @@ My routes (owner 2026-10-31).
 - **Look:** `TagContainer` pill (fully rounded), `TagInk` text, 12 sp bold (`labelSmall`), 8 dp side padding – one
   colour family for every tag (the info blue family; never amber / red / green: a tag is not a warning, not a failure
   and not a button). Code: `ui/RouteTag.kt` – `Tag(text)`, `TitleWithTag`, `RouteTitle(name, RouteTag)`.
+- **My routes since 2026-12-06 (Fassung E, owner):** „Neu“ / „Geändert“ stand at the end of the activity line with the
+  laptop sign (`Icons.Outlined.Computer`, 16 dp, `TagInk`, bold word, no pill – `SyncTagWord`), e.g. „Wandern · T3 · 💻 Geändert“;
+  a browser tour's maps show as a corner sign at the bottom right of the 60 dp tile on a white circle (✓ `Good` 18 dp,
+  ⟳ `Warn` 18 dp, ⚠ `Error` 22 dp) and, while missing, a tappable red line „⚠ Karten fehlen“ (48 dp) that opens the box
+  „Karten für „Name“ fehlen“ · Abbrechen · Karten laden (`ui/routes/TourMapsUi.kt`, `TourMapsRow*Test`).
 - **Place:** on the title row, 8 dp after the name. The name ellipsizes before the tag is cut; when the name would keep
   less than 55 % of the row (largest font) the tag goes under the name (`TagRow.sameRow`, unit-tested). Never cut.
 - **One word**, at most one tag per item; no tap of its own (the row's tap opens the item).
