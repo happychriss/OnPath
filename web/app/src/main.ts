@@ -123,6 +123,17 @@ let multiDay: MultiDay | null = null;
  * every tour action is one undo step like a point edit (multi-day tours §2: „each is one undo step“).
  */
 const tourUndo: (Tour | null)[] = [], tourRedo: (Tour | null)[] = [];
+/**
+ * The saved route a step cut off, beside the history like the tour (null = the step cut nothing): a plan emptied – Neu planen,
+ * Clear, its last point deleted – is a new plan, never the saved one it shared a start with; Undo of that step brings the link
+ * back, Redo cuts it again (the app's PlanDocument.cutLink, captain 2026-12-06 after donald's smoke on fb13da244).
+ */
+type SavedLink = { savedId: string | null; savedTitle: string | null; savedCode: string | null; savedFolder: string | null; storedCode: string | null; title: string | null };
+const linkUndo: (SavedLink | null)[] = [], linkRedo: (SavedLink | null)[] = [];
+const savedLinkNow = (): SavedLink => ({ savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode, title: state.title });
+function setSavedLink(l: SavedLink) {
+  state.savedId = l.savedId; state.savedTitle = l.savedTitle; state.savedCode = l.savedCode; state.savedFolder = l.savedFolder; state.storedCode = l.storedCode; state.title = l.title;
+}
 /** The tour the next commit sets (a rule's result, a loaded plan, Neu); undefined = the marks follow the edit (R6). */
 let nextTour: Tour | null | undefined;
 /** Names and pins by point value, also for points only undo / redo can bring back (the app: PlanHistory.allPoints). */
@@ -721,6 +732,10 @@ async function commit(points: LatLon[], meta?: Meta[]) {
   // the tour beside the history: a fresh plan starts with none to undo; else the tour as it was is one undo step
   const tourBefore = state.tour, pointsBefore = state.points, metaBefore = state.meta;
   if (fresh) { tourUndo.length = 0; tourRedo.length = 0; } else { tourUndo.push(tourBefore); if (tourUndo.length > 100) tourUndo.shift(); tourRedo.length = 0; }
+  // the plan emptied: no longer the saved route (SavedLink) – kept beside the step for its Undo
+  const cut = !points.length && pointsBefore.length && state.savedId ? savedLinkNow() : null;
+  if (cut) { state.title = null; forgetSaved(); }
+  if (fresh) { linkUndo.length = 0; linkRedo.length = 0; } else { linkUndo.push(cut); if (linkUndo.length > 100) linkUndo.shift(); linkRedo.length = 0; }
   const wantTour = nextTour; nextTour = undefined;
   // the plan's first route, or a place from the card (the app's routing/RouteFit.firstRoute / fitAfterPlace, shared):
   // the map shows it whole once it is there, unless the map was touched meanwhile (fitFirstRoute). Asked before the
@@ -830,6 +845,14 @@ function stepTo(op: 'undo' | 'redo', t: string): { planned: Promise<void> } | nu
   // the tour of that step (kept beside the history in commit)
   const from = op === 'undo' ? tourUndo : tourRedo, to = op === 'undo' ? tourRedo : tourUndo;
   if (from.length) { to.push(state.tour); state.tour = from.pop()!; }
+  // a step that cut the saved route: Undo brings the link back, Redo cuts it again (SavedLink)
+  const lFrom = op === 'undo' ? linkUndo : linkRedo, lTo = op === 'undo' ? linkRedo : linkUndo;
+  if (lFrom.length) {
+    const l = lFrom.pop()!;
+    if (l && op === 'undo') { setSavedLink(l); lTo.push(l); }
+    else if (l) { lTo.push(savedLinkNow()); state.title = null; forgetSaved(); }
+    else lTo.push(null);
+  }
   setPoints(dec(t));
   return { planned: changed() };
 }
@@ -2226,7 +2249,7 @@ async function startFresh(p: LatLon) {
 }
 
 /** Clear route (⋯ and the Points head; the app's RouteRules.canClear: from one point): no question – ↶ brings it back. */
-function clearRoute() { closeMenus(); state.title = null; forgetSaved(); nextTour = null; commit([], []); }
+function clearRoute() { closeMenus(); nextTour = null; if (!state.points.length) { state.title = null; forgetSaved(); } commit([], []); } // commit cuts the link (SavedLink)
 
 /**
  * A plan the map does not show (owner 2026-10-30: a point left in Meran, the map in Hilden): when no point and no piece
