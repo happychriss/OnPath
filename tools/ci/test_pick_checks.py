@@ -6,7 +6,7 @@ import pick_checks as p
 
 SHARED = {"app/src/main/java/com/onpath/app/routing/BRouterEngine.kt",
           "app/src/test/java/com/onpath/app/routing/PlanCodeTest.kt"}
-SMOKES = {"phonelink-smoke": {"link"}, "routes-smoke": {"lang"}, "ui-smoke": {"ui-live"}, "sheet-smoke": {"sheet"}}
+SMOKES = {"phonelink-smoke": {"link"}, "routes-smoke": {"lang"}, "ui-smoke": {"ui-live"}, "sheet-smoke": {"sheet"}, "search-smoke": {"maps"}}
 
 
 def pick(*files):
@@ -24,7 +24,7 @@ class Table(unittest.TestCase):
             (["web/app/test/phonelink-smoke.mjs"], "none", "groups:link", 0, 0),
             (["web/app/test/phonelink-smoke.mjs", "web/app/test/routes-smoke.mjs"], "none", "groups:lang,link", 0, 0),
             (["web/app/test/serve.mjs"], "none", "full", 0, 0),                 # a helper every smoke uses
-            (["web/app/test/search-smoke.mjs"], "none", "full", 0, 0),          # not in web.yml's matrix: full
+            (["web/app/test/search-smoke.mjs"], "none", "groups:maps", 0, 0),   # the map cell store group
             (["web/app/test/phonelink-smoke.mjs", "web/app/src/main.ts"], "none", "full", 0, 0),
             (["app/src/main/java/com/onpath/app/ui/MapHost.kt"], "gate", "none", 0, 0),
             (["app/src/main/java/com/onpath/app/routing/BRouterEngine.kt"], "gate", "full", 0, 0),
@@ -71,9 +71,8 @@ class TheRealFiles(unittest.TestCase):
         g = p.smoke_groups()
         for name in ("phonelink-smoke", "routes-smoke", "ui-smoke", "robust-smoke", "cells-smoke"):
             self.assertIn(name, g)
-        # the map-store smokes run only on the laptop: a change to them is full, not „no group“
         for name in ("search-smoke", "kept-smoke", "poipin-smoke"):
-            self.assertNotIn(name, g)
+            self.assertEqual({"maps"}, g[name], name)
 
     def test_shared_files_are_paths_in_the_repository(self):
         shared = p.shared_app_files()
