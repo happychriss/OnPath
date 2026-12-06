@@ -233,7 +233,7 @@ class AppPhone extends Phone {
 const M = JSON.parse(await call('syncLimits')).max;
 console.log(`   (the tour limit: ${M})`);
 const SENTENCE = { de: new RegExp(`^OnPath verwaltet bis zu ${M} Touren für dich\\. Lösche (Touren|1 Tour|\\d+ Touren) im Browser oder auf dem Handy, um aufzuräumen\\.$`),
-  en: new RegExp(`^OnPath keeps up to ${M} tours for you\\. Delete (tours|1 tour|\\d+ tours) in the browser or on the phone to tidy up\\.$`) };
+  en: new RegExp(`^OnPath manages up to ${M} tours for you\\. Delete (tours|1 tour|\\d+ tours) in the browser or on the phone to tidy up\\.$`) };
 const NONE = 'none';
 /** A fresh browser holding [n] tours in Without phone (and, with [old], [old] tours in a hidden folder of an earlier phone). */
 async function browserWith(n, old = 0) {
@@ -324,7 +324,7 @@ async function pairDirect(P, ph) {
   check((await ph.redirect(c.code)) === 200, 'JOIN: the paired phone answers the new code with its own');
   for (let r = 0; r < 3; r++) { await P.evaluate(() => window.__sync.syncNow()); await P.waitForTimeout(800); }
   const text = await pairText(P);
-  check(!(await P.evaluate(() => window.__sync.status.paired)) && text === `OnPath keeps up to ${M} tours for you. Delete 10 tours in the browser or on the phone to tidy up.`,
+  check(!(await P.evaluate(() => window.__sync.status.paired)) && text === `OnPath manages up to ${M} tours for you. Delete 10 tours in the browser or on the phone to tidy up.`,
     `${M + 10} via JOIN (100 here + ${M - 90} on the phone): refused with the exact number („${text}“)`);
   check((await listCount(P)) === 100 && (await ph.titles()).length === M - 90, `JOIN: nothing merged – browser 100, phone ${M - 90}`);
   await ctx.close(); await ctxX.close();
