@@ -64,7 +64,7 @@ class TourDbMigrationTest {
             assertEquals(12.5, acc[1]!!, 0.01)
             assertNull(acc[2])
             assertEquals(TourSchema.VERSION, tdb.readableDatabase.version)
-            assertEquals(13, TourSchema.VERSION) // a new schema version gets its own case here
+            assertEquals(14, TourSchema.VERSION) // a new schema version gets its own case here (14: tours.draft_of, NULL for every existing row – checked below)
             val t = tdb.getTour(1)!!
             assertEquals("u1", t.uuid)
             assertNull(t.rides)
@@ -73,6 +73,10 @@ class TourDbMigrationTest {
             val saved = tdb.listTours().single { it.id == 2L }
             assertEquals("Saved route", saved.name)
             assertFalse("an old saved route stays saved", saved.draft)
+            // 14: tours.draft_of – no old row has an origin; an Entwurf written now keeps its saved route
+            assertNull(saved.draftOf)
+            val entwurf = tdb.insertTour(TourKind.PLANNED, "Entwurf", "HIKE", 3, 1.0, 0.0, 0.0, 1.0, emptyList(), draft = true, draftOf = 2L)
+            assertEquals(2L, tdb.getTour(entwurf)!!.draftOf)
             // 7: tours.difficulty – an old route has none; a new one stores it, an overwrite replaces it
             assertNull(saved.difficulty)
             val rated = tdb.insertTour(TourKind.PLANNED, "Rated", "HIKE", 3, 9600.0, 1350.0, 1350.0, 5.0, emptyList(), difficulty = "DIFFICULT")

@@ -390,7 +390,7 @@ export class LoadOverlay {
       el.setAttribute('role', 'status');
       el.setAttribute('aria-live', 'polite');
       el.innerHTML = '<div class="wwhead"><span class="wwsign"></span><span class="wwtitle"></span></div><div class="wwnote" hidden></div>'
-        + '<div class="wwprog"><div class="wwbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>'
+        + '<div class="wwprog"><div class="wwbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="wwleft"></span></div>'
         + '<ul class="wwsteps"></ul><div class="wwfoot"><span class="wwline"></span><button type="button" class="wwcancel"></button></div>';
       el.querySelector<HTMLButtonElement>('.wwcancel')!.onclick = () => this.cancel();
       document.body.append(el);
@@ -433,6 +433,8 @@ export class LoadOverlay {
       li.querySelector('.lab')!.textContent = r.label;
     });
     el.querySelector('.wwline')!.textContent = u.line ?? '';
+    // the time left at the bar's right end, on the bar's line (Chriss 2026-12-06, Fassung C): the window's only running number
+    el.querySelector('.wwleft')!.textContent = u.barLabel ?? '';
     // the server's hold sentence (day / off) has its own full-width line, the button below it on the right – as the app's
     // window (OneWait); every other line stays beside the button
     el.querySelector('.wwfoot')!.classList.toggle('hold', !!u.serverHold);

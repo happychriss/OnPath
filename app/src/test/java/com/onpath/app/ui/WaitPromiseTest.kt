@@ -45,22 +45,35 @@ class WaitPromiseTest {
         for (i in 1 until shown.size) assertTrue("never back: $shown", shown[i] >= shown[i - 1])
         assertStandsAtMost("route window, long check", shown.take(120), 30)
         assertTrue(shown.all { it <= 99 })
-        assertEquals("the window shows how long it runs, no number (owner 2026-11-27)", "running for 3:20", uis[200].window.line)
+        // captain 2026-12-06 (Fassung C everywhere): „running for 3:20“ was a running number in the sentence – none now
+        assertNull("no running number in the line", uis[200].window.line)
+        assertNull("no estimate: no time at the bar", uis[200].window.barLabel)
         // the step bar (owner 2026-11-27 evening): pieces, still no number
         assertTrue(uis[200].window.bar && uis[200].window.pieces >= 1)
     }
 
-    /** Owner 2026-11-27: the run's estimate on this phone beside the time it runs – only for its own run and above 5 s. */
+    /**
+     * Owner 2026-11-27: the run's estimate on this phone – only for its own run and above 5 s. Captain 2026-12-06 (Fassung C
+     * everywhere): as the time left at the bar's right end (the range's upper end less the time run), not in the line.
+     */
     @Test fun routeWindow_showsTheRunsEstimate() {
         val est = com.onpath.app.ui.progress.RouteEstimate
         try {
             est.set(7, 70.0)
             val rw = RouteWait(ProgressMemory.InMemory())
             rw.update(true, 0 to 1, null, null, 0L, gen = 7)
-            assertEquals("running for 0:42 · about 1–2 min", rw.update(true, 0 to 1, null, null, 42_000L, gen = 7)!!.window.line)
-            assertEquals("another run: no estimate", "running for 0:00", RouteWait(ProgressMemory.InMemory()).update(true, 0 to 1, null, null, 0L, gen = 8)!!.window.line)
+            val w = rw.update(true, 0 to 1, null, null, 42_000L, gen = 7)!!.window
+            assertEquals("70 s × 1.5 = 105 s, 42 s run: 63 s left", "2 min", w.barLabel)
+            assertNull("no number in the line", w.line)
+            val other = RouteWait(ProgressMemory.InMemory()).update(true, 0 to 1, null, null, 0L, gen = 8)!!.window
+            assertNull("another run: no estimate", other.barLabel)
+            assertNull(other.line)
             est.set(9, 4.0)
-            assertEquals("5 s or less: none", "running for 0:00", RouteWait(ProgressMemory.InMemory()).update(true, 0 to 1, null, null, 0L, gen = 9)!!.window.line)
+            assertNull("5 s or less: none", RouteWait(ProgressMemory.InMemory()).update(true, 0 to 1, null, null, 0L, gen = 9)!!.window.barLabel)
+            est.set(7, 70.0)
+            val past = RouteWait(ProgressMemory.InMemory()).also { it.update(true, 0 to 1, null, null, 0L, gen = 7) }.update(true, 0 to 1, null, null, 110_000L, gen = 7)!!.window
+            assertNull("past the estimate's upper end: no number", past.barLabel)
+            assertEquals("taking a bit longer…", past.line)
         } finally { est.set(-1, null) }
     }
 
@@ -70,15 +83,15 @@ class WaitPromiseTest {
      */
     @Test fun routeWindow_aLegWithoutAnyProgressPromisesNoTime() {
         val rw = RouteWait(ProgressMemory.InMemory())
-        val lines = (0 until 600).map { t -> rw.update(true, 0 to 1, null, null, t * 1000L, gen = 1)!!.window.line }.toSet()
-        assertTrue("no time is promised: $lines", lines.all { it?.startsWith("running for ") == true })
+        val wins = (0 until 600).map { t -> rw.update(true, 0 to 1, null, null, t * 1000L, gen = 1)!!.window }
+        assertTrue("no time is promised: ${wins.map { it.line to it.barLabel }.toSet()}", wins.all { it.line == null && it.barLabel == null })
     }
 
     /** A quick first leg, then a long one the router reports nothing of: no „10 seconds“ counting up or down – no time. */
     @Test fun routeWindow_aLongLegAfterAQuickOneWithoutProgressPromisesNoTime() {
         val rw = RouteWait(ProgressMemory.InMemory())
-        val lines = (0 until 300).map { t -> rw.update(true, (if (t < 3) 0 else 1) to 2, null, null, t * 1000L, gen = 1)!!.window.line }.toSet()
-        assertTrue("no time is promised: $lines", lines.all { it?.startsWith("running for ") == true })
+        val wins = (0 until 300).map { t -> rw.update(true, (if (t < 3) 0 else 1) to 2, null, null, t * 1000L, gen = 1)!!.window }
+        assertTrue("no time is promised: ${wins.map { it.line to it.barLabel }.toSet()}", wins.all { it.line == null && it.barLabel == null })
     }
 
     /** The router reported 30 % in 10 s and then nothing for minutes: the time left never counts down while nothing happens. */
@@ -198,14 +211,14 @@ class WaitPromiseTest {
         assertTrue("the map was just loaded", first.afterMap)
         assertEquals("Map loaded", first.window.steps.first().label)
         val at45 = rw.update(true, 0 to 1, null, null, 146_000L, gen = 1)!!
-        assertEquals("running for 0:45", at45.window.line)
+        assertEquals("it runs 45 s", 45, at45.elapsedS)
         assertNull(rw.update(false, null, null, null, 147_000L, gen = 1)) // the time limit: the run ends, the question asks
         val again = rw.update(true, 0 to 1, null, null, 157_000L, gen = 2)!!
-        assertEquals("one wait: the time goes on", "running for 0:56", again.window.line)
+        assertEquals("one wait: the time goes on", 56, again.elapsedS)
         assertTrue(again.afterMap)
         assertNull(rw.update(false, null, null, null, 160_000L, gen = 2))
         val later = rw.update(true, 0 to 1, null, null, 400_000L, gen = 3)!!
-        assertEquals("a later route is a new wait", "running for 0:00", later.window.line)
+        assertEquals("a later route is a new wait", 0, later.elapsedS)
         assertFalse(later.afterMap)
         com.onpath.app.ui.progress.WaitChain.mapDoneAt = -1L
     }

@@ -1,0 +1,123 @@
+# Test build – the pre-release test-<hash> for the owner's phone, built by CI from a commit on main whose unit run is
+# green (2026-12-06, "one check ships": docs/team/items/2026-12-06-one-check-ships.md). Before this, donald built,
+# checked and uploaded it by hand (24–28 min from commit to link). The Pixel 7 check on donald still follows, after the link.
+#
+# Actions → Test build → Run workflow (ref main), optional commit. Rules it keeps (docs/team/release-cycle.md):
+# - never a release: prerelease true, never "latest"; the version line and the notes are not touched (a push with
+#   app/build.gradle.kts or docs/release-notes/** is the release – this workflow pushes nothing);
+# - the release text carries `base: <versionName> (<versionCode>)` (without it the app does not offer the build);
+# - the same debug build and test key as release.yml, on the TEST map server (ONPATH_APP_KEYS, environment test);
+# - only commits on main with a green "Unit tests" run (tools/ci/green_run.sh); a tag that exists is left as it is.
+name: Test build
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit on main to build (empty = main's head)"
+        required: false
+        default: ""
+      note:
+        description: "One line for the release text (what to try)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write # the pre-release
+  actions: read
+
+concurrency:
+  group: test-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: The commit, its green unit run, the tag
+        id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          git fetch -q --tags origin main
+          SHA=$(git rev-parse "${COMMIT:-origin/main}^{commit}")
+          PATHS='^(app/|core/|state/|strings/|tools/ci/|[^/]*\.gradle\.kts$|gradle/|\.github/workflows/unit\.yml$)'
+          OUT=$(tools/ci/green_run.sh unit.yml "$SHA" "$PATHS"); read -r RUN C <<< "$OUT"
+          SHORT=${SHA:0:9}
+          if gh release view "test-$SHORT" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::test-$SHORT exists – nothing to do"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git checkout -q "$SHA"
+          VERSION=$(sed -n 's/.*?: "\([0-9][0-9.]*\)".*/\1/p' app/build.gradle.kts | head -1)
+          IFS=. read -r MA MI PA <<< "$VERSION"
+          CODE=$((MA * 10000 + MI * 100 + PA))
+          PREV=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq '[.[] | select(.prerelease and (.tag_name | startswith("test-")))][0].tag_name // empty')
+          {
+            echo "SHA=$SHA"; echo "SHORT=$SHORT"; echo "VERSION=$VERSION"; echo "CODE=$CODE"; echo "PREV=$PREV"; echo "UNIT_RUN=$RUN"
+          } >> "$GITHUB_ENV"
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        if: steps.pick.outputs.skip != 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        if: steps.pick.outputs.skip != 'true'
+        with:
+          packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+        if: steps.pick.outputs.skip != 'true'
+
+      - name: Overview map (as release.yml)
+        if: steps.pick.outputs.skip != 'true'
+        env:
+          OVERVIEW_URL: ${{ vars.ONPATH_OVERVIEW_URL }}
+        run: |
+          if [ -z "$OVERVIEW_URL" ]; then echo "::warning::ONPATH_OVERVIEW_URL not set – no overview map in this APK"; exit 0; fi
+          DIR="$RUNNER_TEMP/overview-assets/overview"; mkdir -p "$DIR"
+          for f in SHA256SUMS base.pmtiles hillshade.pmtiles; do curl -fsSL --retry 5 --retry-delay 5 -o "$DIR/$f" "${OVERVIEW_URL%/}/$f"; done
+          (cd "$DIR" && grep -E ' \*?(base|hillshade)\.pmtiles$' SHA256SUMS | sha256sum -c -) && rm "$DIR/SHA256SUMS"
+          echo "ONPATH_OVERVIEW_ASSETS=$RUNNER_TEMP/overview-assets" >> "$GITHUB_ENV"
+
+      - name: Build the debug APK (test key, test map server)
+        if: steps.pick.outputs.skip != 'true'
+        env:
+          APP_KEYS: ${{ secrets.ONPATH_APP_KEYS }}
+        run: |
+          KEY="${APP_KEYS##*,}"; KEY="$(echo "$KEY" | tr -d '[:space:]')"
+          if [ -n "$KEY" ]; then echo "::add-mask::$KEY"; else echo "::error::ONPATH_APP_KEYS is empty – this APK could not download maps"; exit 1; fi
+          ONPATH_MAP_KEY_TEST="$KEY" ./gradlew --no-daemon assembleDebug -PappVersion="$VERSION"
+          mkdir -p dist && cp app/build/outputs/apk/debug/app-debug.apk "dist/onpath-$SHORT-debug.apk"
+          (cd dist && sha256sum ./*.apk > SHA256SUMS && cat SHA256SUMS)
+
+      - name: Publish the pre-release test-<hash>
+        if: steps.pick.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTE: ${{ inputs.note }}
+        run: |
+          {
+            echo "Internal test build of main $SHORT for the owner's end-to-end test. Not a release – please do not install; the next release follows."
+            echo
+            echo "base: $VERSION ($CODE)"
+            echo
+            [ -z "$NOTE" ] || { echo "$NOTE"; echo; }
+            if [ -n "$PREV" ] && PSHA=$(git rev-list -n1 "$PREV" 2>/dev/null); then
+              echo "Changes since $PREV:"
+              git log --no-merges --format='- %s' "$PSHA..$SHA" -- app core state strings | head -40
+            fi
+            echo
+            echo "Built by CI from the green unit run $UNIT_RUN. The Pixel 7 check follows on donald."
+          } > notes.md
+          cat notes.md
+          gh release create "test-$SHORT" "dist/onpath-$SHORT-debug.apk" dist/SHA256SUMS --repo "$GITHUB_REPOSITORY" \
+            --target "$SHA" --title "Test build $SHORT" --notes-file notes.md --prerelease --latest=false
+          echo "### Test build test-$SHORT · base $VERSION ($CODE)" >> "$GITHUB_STEP_SUMMARY"

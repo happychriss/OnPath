@@ -5,36 +5,17 @@ Current release: see "Where things are" below. Open work: `docs/team/backlog.md`
 release's notes) and the git history – this file keeps only the current state and the decisions that still apply.
 
 ## Where things are
-<!-- Kept by the captain every round (docs/team/roles/captain.md). -->
-- **GitHub release:** v0.18.11 (2026-11-27 00:05 UTC, bc388b880, owner's word 2026-11-26 23:04): the Daumen-Karte (search,
-  ☰ and activity in the plan card, no top band), menus likeliest row first, T1–T5 as rows, „Als Übernachtung“.
-- **Planner (plan.onpath.earth):** deployed by the 0.18.10 release run (planner job green, 2026-11-25), with the detour line
-  and the modal wait window.
-- **Pixel:** the owner gets updates from GitHub this weekend (not on USB); whether 0.18.7 is installed is not known.
-- **Google Play internal test (owner 2026-11-07): live.** App `com.onpath.app`, Play App Signing (Google holds the app key),
-  upload key only on donald in `.secrets/` (gitignored), `tools/dev/play_bundle.sh` → `dist/onpath-<version>.aab`,
-  uploaded by hand (`docs/play-build.md`); first release 0.17.3 (versionCode 1703), 0.17.4 (1704) live 2026-11-07, 3–4 testers by email list. Every new
-  upload needs a higher versionCode. The owner's Pixel stays on donald's debug builds (Play over GitHub/debug = uninstall).
-- **Owner decisions 2026-11-07:** "on the line" = 24 dp (the `metersPerPixel` fix has been on main since 46e93b09);
-  offline corridor 10 km on foot, 20 km for bike activities (donald). Smaller open items: `docs/team/backlog.md`; open questions: backlog "Waiting for the owner"; the owner's own questions: the Fragenregister.
+<!-- Kept short on purpose (cleanup 2026-12-06): the live state is on the board, not here. -->
+- **Last release:** see GitHub Releases (`v0.18.19`, 2026-12-04, at the time of this cleanup). Pre-releases `test-<hash>`
+  for the owner's dev app: `docs/team/release-cycle.md`.
+- **Current work, who does what:** `docs/team/board.md` and `docs/team/backlog.md`.
+- **Go-live (two apps, test and production servers, order):** `docs/team/go-live.md`.
+- **Google Play:** app `com.onpath.app`, Play App Signing, upload key only on donald; build and upload: `docs/play-build.md`.
+  Every new upload needs a higher versionCode.
 
 ## Last session
-- **donald, 2026-11-27 – 0.18.11 released** (Daumen-Karte); cleanup branch `chore/aufraeumen-0.18.11` waits for the owner.
-- **donald, 2026-11-25 – 0.18.10 released + planner deployed** (night list: restore box, detour reason, share-name blocker fixed test-first, E2E hold test steady under new brouter.de data) – `docs/team/handoffs/handoff-donald-2026-11-24.md` top.
-- **donald, 2026-11-24 late – standing-still GPS by the motion sensor, on main (42ddd8bcc), test APK on his Pixel 23:03:** owner's word after his Pixel lying indoors woke 9 times in 48 min: poor fixes no longer wake while the sensor says still, a sensor minute rests, the sensor moving wakes at once, GPS OFF after 1 h still (owner) – back on at the first move or when the sensor loses its word (`recording/RestGps`, `RestWatch.onTick`). Gate full green; NOT checked: E2E, a real tour.
-- **laptop, 2026-11-24 – long plan link online, wait window modal + pairing-link fix on main (READ `docs/team/handoffs/handoff-laptop-2026-11-17.md`, top):** the owner starts planner deploys in Actions; the next one carries the modal window and the pairing fix. LordTriangel's PRs: planner notes in the laptop chat.
-- **donald, 2026-11-24 – detour line on main in the owner's words** („Umweg 17,4 km notwendig, ② erst ab Wandern T2 erreichbar“; gate full, planner check green; the laptop has the web line). Readers-all merged with main (3c7779e2c, gate full green), waits for the captain's Wasm check + [umbau]'s review. Restore-plan box: picture approved, stays until answered, not built. LordTriangel PRs 20–22 read (notes in the backlog „For the captain“). Pixel log 2026-11-24: nothing new (known perf / snapshot warnings).
-- **donald, 2026-11-22 evening – 0.18.8 and 0.18.9 released (READ `docs/team/handoffs/handoff-donald-2026-11-21.md`, top):** a field-log line per POI press; a press now answers after the next drawn frame, because a turning compass can keep the map from ever going idle (measured on the emulator, not proven on his Pixel). Planner deployed.
-- **donald, 2026-11-21 evening – 0.18.7 released (READ `docs/team/handoffs/handoff-donald-2026-11-21.md`):** POI press waits for the map's idle (cause on the owner's Pixel still unproven; the field log now says whether the list was stale), ride question at save, off-route voice with side and metres only when sure, far-start warning. Full E2E 106/106 on 53031a337. The release run's planner check went red (areas-smoke), so the planner was not deployed: the laptop has it. Rests: `docs/team/items/2026-11-21-review-rests-off-route-ride-question.md`.
-- **umbau, 2026-11-21 – multi-day day rows (READ `docs/team/handoffs/handoff-umbau-2026-11-19.md`, top state):** the owner's variant A in the app and the shared `DayRowText`; the planner follows from the web-ready line; a hotel at the only known end reads „ab …“ / „bis …“ (owner); the detour stitch is being built on `wip/umbau-2026-11-21-detour-stitch` (pieces 1 + 2a), nothing of it on main until `SameRouteTest` passes on JVM + Wasm.
-- **umbau, 2026-11-21 morning – planner block closed (READ `docs/team/handoffs/handoff-umbau-2026-11-19.md`, top state):** route run for the planner (`begin(askLong)`, `PlanTourPort`, `MapDataPort.None`) and the pure moves (ThumbRules, CellCards, MapCredits, RoundTrip + RouteNamer, ProfileRules, SearchLines) on main; owner: only logic mirrors count, no further cuts; the laptop wires the rests.
-- **umbau, 2026-11-20 afternoon – after 0.18.2 (READ `docs/team/handoffs/handoff-umbau-2026-11-19.md`, top state):** Zuletzt updates its entry (`RoutesState.keepDraft` with an update port; the planner still to follow – [laptop]); the owner's test cuts built (566 → 505 pictures, colour pins out, `docs/team/items/2026-11-20-test-streichliste.md`); planner block in `state/`: the laptop's wishes, and the cut `XState` + `XSlice : XState` for `PlaceMenus`, `PlanEdit`, `PlaceAdd` – all three listed in `web-ready.txt` (`docs/design/web-ready-status.md` §6). Next: `SaveSlice` / `RoutesSlice` the same way on the laptop's word.
-- **tidy, 2026-11-20 night – repo tidy-up for 0.18.2 (READ `docs/team/items/2026-11-20-tidy-done-and-the-wip-branches.md`):** the sessions' notes are in `docs/team/`, guide page `docs/README.md`, spikes in `experiments/`, 91 done items and 12 old handoffs out, personal things cut. Open: the wip branches (list there, nothing deleted), test places in code – the owner's call.
-- **IR, 2026-11-18/19 – tour suggestions live (READ `docs/team/handoffs/handoff-ir-2026-11-19.md`):** planner + app on by default, swipe card row, „Rundtour von hier“ only for the first point, suggest files in all cells, core lean (bike 3 h < 96 MB), README + website pictures.
-- **umbau-hp, 2026-11-20 night – release hardening for 0.18.2 done (READ `docs/team/items/2026-11-20-umbau-hp-hardening-findings.md`):** everything since v0.18.1 reviewed in two rounds, no track-losing or crashing bug; five app fixes (plan-sync race, late „Übernehmen“, route picture retry, the route window's time line, a real C13 race in `MapCells` behind a flaky test – last 399e55b6) and the planner wait window (07b07800), each test first + fresh review. Next for umbau-hp: the routing port 5b after the release.
-- **donald, 2026-11-19 – 0.18.1 released (dccc49789):** round trips for everyone, progress design (A window / B ring), Undo in the points list, „Tag 2 starten“, Zuhause hidden; four red tests fixed (TourDb 8→9, hold-measure, overview swipe, Rundgang flow 10 = a real double map move). Planner deploy pending ([laptop]). State: `docs/team/items/2026-11-19-donald-fresh-session-state.md`.
-- **donald, 2026-11-18 late – READ `docs/team/handoffs/handoff-donald-2026-11-18-late.md`:** v0.18.0 released; calm line dropped; website pictures; open: 0.18.1 (owner's word), Zuhause branch, Undo in the points sheet, E06.
-<!-- Newest first; keep the newest 2–3 entries – older ones go (git history has them). Who (donald / laptop / captain / cloud-web), date, what changed, what's half done, next. -->
+Hand-overs live in `docs/team/handoffs/` (newest per role) and on the board. Older session notes were removed in the
+2026-12-06 cleanup; git history has them.
 
 ## Where we are
 - Android app, Kotlin + Compose + MapLibre, fully offline: map cells and routing data load per area from the map
@@ -44,7 +25,7 @@ release's notes) and the git history – this file keeps only the current state 
   backups, in-app updates, UI in English and German (`docs/i18n.md`).
 - Browser planner plan.onpath.earth (`web/`, `docs/design/web-planner.md`) compiles the app's shared Kotlin – same
   routes, same plan sheet numbers.
-- Owner tests on a Pixel 8 (Android 17). Releases go out from `main` (`.claude/rules/release.md`); E2E (emulator) and
+- The owner's own phone is a Pixel 8 (Android 17); the test phone is a Pixel 7 on USB at donald. Releases go out from `main` (`.claude/rules/release.md`); E2E (emulator) and
   the full unit suite run after every push.
 - Map pipeline and cell builds: `docs/map-pipeline.md`, `tools/cells/`, `tools/cloud/`, dev loop `tools/dev/`.
 

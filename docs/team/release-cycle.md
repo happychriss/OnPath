@@ -8,7 +8,7 @@ Play start on**, which is a concept. Nothing of the second part is ordered yet; 
 | Word | Today | From the Play start on |
 | --- | --- | --- |
 | dev / internal | the debug app on the test phone, installed by cable (adb, donald) | Play track "Internal testing" |
-| beta (for the owner: production) | the closed group, APK from the GitHub release, on the test map server | Play closed test, on the production map server |
+| beta (for the owner: production) | the closed group, APK from the GitHub release, on the test map server | Play closed test, on the test map server (owner 2026-12-05 14:20 UTC; production only from the public start, see `go-live.md`) |
 | public | not yet | Play production track |
 
 Internal updates (owner 2026-12-05 22:04–22:09, replaces his 18:13 „no internal update channel, no switch“): the update path
@@ -60,6 +60,9 @@ It takes long, so it runs **only on request and before a release**, not on every
 phone starts with: uninstall, install, the first five minutes as a beginner (only he can do that on a phone).
 
 ## From the Play start on (concept)
+
+The whole go-live picture (two apps, which server when, order): [`go-live.md`](go-live.md). Until the public start the
+Play build runs on the test map server; the production steps below apply from the public start on.
 
 1. Branch → `main` → the test map server and the test planner, by themselves.
 2. Nightly the chain against test; the owner in the dev app.
