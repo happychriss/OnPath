@@ -4115,6 +4115,12 @@
     "core/src/main/kotlin/com/onpath/app/domain/DirectLegs.kt": {
       "blob": "d7b3579a3013e47eb1b4833027e4e843c1eb46d9",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/WholeLead.kt": {
+      "blob": "7cf7c046cb3ce6b921c0d21761908c2c8045aca0",
+      "perf": [
+        "perRequestMs = Navigator.LEAD_REQUEST_MS, totalMs = Navigator.LEAD_TOTAL_MS, toStart = true,"
+      ]
     }
   },
   "refs": {
