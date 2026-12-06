@@ -42,6 +42,16 @@ object MapBackground {
     fun kept(areas: Set<CellId>, state: (CellId) -> CellState, onPhone: (CellId) -> Boolean): Set<CellId> =
         areas.filterTo(HashSet()) { there(it, state, onPhone) || state(it) != CellState.None }
 
+    /**
+     * What still loads for the sign's window ([MapBackgroundState.windowUi]): every area asked for that is not in the map yet –
+     * [installed] = in the map; [held]: a tour holds the join ([com.onpath.app.cells.MapCells.holdUpdates]), downloaded is all there is then.
+     */
+    fun loading(states: Map<CellId, CellState>, installed: Set<CellId>, held: Boolean): Set<CellId> =
+        states.filter { (c, s) -> c !in installed && s != CellState.None && s !is CellState.Ready && s != CellState.Downloaded }.keys
+
+    /** The sign's window has something to show: [pending] areas ([loading]), or routing data loading. */
+    fun hasWork(pending: Set<CellId>, routingLoading: Boolean): Boolean = pending.isNotEmpty()
+
     /** What [areas] do together; null = nothing to say. */
     fun sign(areas: Set<CellId>, state: (CellId) -> CellState, onPhone: (CellId) -> Boolean): Sign? {
         val all = kept(areas, state, onPhone)
