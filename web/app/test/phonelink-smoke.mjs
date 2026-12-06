@@ -365,6 +365,37 @@ for (const vp of ['phone', 'wide']) {
   await ctx.close();
 }
 
+// 8. the link's wait ends also when its plan never runs (captain 2026-12-06): a link beyond the 1500 km limit – early Cancel in
+// the one window, then the refusal's OK. Afterwards the user's own next run routes as ever (no early Cancel left over to stop
+// it) and a map-only window would say „Load in the background“ again.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 90_000 });
+  const far = await page.evaluate(() => window.__engine.encode({ points: [[46.67, 11.16], [60.60, 11.16]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
+  const page2 = await ctx.newPage();
+  page2.on('pageerror', (e) => errors.push(String(e)));
+  let engineGo; const engineHeld = new Promise((ok) => { engineGo = ok; });
+  await page2.route(/onpath-web-engine\.wasm/, async (r) => { await engineHeld; await r.continue().catch(() => {}); });
+  await page2.goto(url + 'index.html?waitMs=0&lang=en&x=8#p=' + far);
+  await page2.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 }).catch(() => {});
+  await page2.click('#waitwin .wwcancel', { timeout: 5_000 }).catch((e) => console.log('  early Cancel: ' + e.message.split('\n')[0]));
+  engineGo();
+  const refused = await page2.waitForSelector('dialog.longroute[open] #lrCancel', { timeout: 60_000 }).then(() => true, () => false);
+  if (refused) await page2.click('dialog.longroute #lrCancel');
+  await page2.waitForTimeout(1000);
+  const left = await page2.evaluate(() => { const o = window.__wait.overlay(); return { linkWait: o.linkWait, cancelAhead: o.cancelAhead }; });
+  check(refused && !left.linkWait && !left.cancelAhead, `link beyond the limit, early Cancel, refusal OK: the link's wait is over – nothing left to stop a later run (${JSON.stringify({ refused, ...left })})`);
+  // the user's own next plan (a plan into the open page): it routes, it is not stopped
+  await page2.evaluate((c) => { location.hash = 'p=' + c; }, CODE);
+  const routed = await page2.waitForFunction(() => document.querySelector('#summary .big') || /calculation stopped/.test(document.getElementById('summary').textContent), null, { timeout: 120_000 })
+    .then(() => page2.evaluate(() => (/calculation stopped/.test(document.getElementById('summary').textContent) ? 'stopped' : 'routed')), () => 'nothing');
+  check(routed === 'routed', `after it, the next plan routes as ever – not stopped by the old early Cancel (${routed})`);
+  await ctx.close();
+}
+
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
 if (real.length) { console.log('errors:', real); fails.push('page errors'); }
