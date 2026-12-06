@@ -4134,6 +4134,10 @@
         "* of browser tours (flow page §2g.3, open question 4: the IP limit is 150, so 110 stay for planning). Used by the",
         "areas.sumOf { cells.knownSize(it)?.takeIf { s -> s > 0 } ?: TourCorridor.CELL_BYTES }"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/BrowserTourCells.kt": {
+      "blob": "d62ee13f27a42df11738d095094055c12e093732",
+      "perf": []
     }
   },
   "refs": {
