@@ -141,8 +141,10 @@
         <item quantity="other">%1$d tours are not on the phone yet and would be lost. Tap again to delete.</item>
     </plurals>
     <string name="web_unpair_go">Disconnect</string>
-    <!-- the Disconnect window's title: a PROPOSAL awaiting the owner (2026-12-06) -->
+    <!-- the Disconnect window's title: DE owner 2026-12-06 13:10; EN a proposal -->
     <string name="web_unpair_title">Disconnect phone</string>
+    <!-- over the limit, the amber line, one line (owner 2026-12-06 13:10, the shared list); EN a proposal -->
+    <string name="web_phone_fill_cap">OnPath manages up to %1$d tours, you have %2$d.</string>
     <string name="web_phone_fill_over">New tours only after deleting some. Editing and sync keep working.</string>
     <string name="web_sync_unpaired_wiped">Disconnected. Your planned tours stay on %1$s; nothing is left in this browser.</string>
     <string name="web_sync_the_phone">the phone</string>

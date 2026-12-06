@@ -1111,8 +1111,8 @@ check(fl?.text === '200 of 250 tours' && fl.kind === 'warn' && fl.width === '80%
 await seed(50);
 await toursAre(250);
 fl = await fillOf(O);
-check(fl?.text === '250 of 250 tours' && fl.kind === 'full' && !fl.bar && fl.over === 'New tours only after deleting some. Editing and sync keep working.',
-  `at 250 the amber counter and the fact line instead of a full bar (owner 2026-12-06) (${JSON.stringify(fl)})`);
+check(fl?.text === 'OnPath manages up to 250 tours, you have 250.' && fl.kind === 'full' && !fl.bar && fl.over === 'New tours only after deleting some. Editing and sync keep working.',
+  `at 250 the amber line in the owner's words (10:39) and the fact line instead of a full bar (owner 2026-12-06) (${JSON.stringify(fl)})`);
 await newPlan(O);
 await openRoute(O, '#p=' + CODE);
 await O.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 60_000 }).catch(() => {});

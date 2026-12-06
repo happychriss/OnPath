@@ -762,7 +762,8 @@ export function phoneDialog(sync: PlanSync, page: string) {
     $('phoneOver').hidden = !over;
     if (s.paired) {
       const fill = $('phoneFill');
-      fill.querySelector('.filltext')!.textContent = t('web_phone_fill', s.tours, s.maxTours);
+      // over the limit one amber line in the owner's words (2026-12-06 10:39) instead of „N von 250 Touren“
+      fill.querySelector('.filltext')!.textContent = over ? t('web_phone_fill_cap', s.maxTours, s.tours) : t('web_phone_fill', s.tours, s.maxTours);
       fill.querySelector<HTMLElement>('.fillbar i')!.style.width = `${Math.min(100, (100 * s.tours) / s.maxTours)}%`;
       fill.querySelector<HTMLElement>('.fillbar')!.hidden = over;
       fill.dataset.kind = over ? 'full' : s.tours >= s.warnTours ? 'warn' : 'ok';
