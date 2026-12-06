@@ -720,6 +720,9 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
  * live; the "… ago" text moves on every 30 s.
  */
 export function phoneDialog(sync: PlanSync, page: string) {
+  // POC poc/phone-dialog-layout: ?phoneLayout=1|2|3 shows a layout proposal; without it the dialog is as on main
+  const lay = new URLSearchParams(location.search).get('phoneLayout');
+  if (lay === '1' || lay === '2' || lay === '3') { phoneDialogProposal(sync, page, lay); return; }
   const d = dialog('phone', `
     <h2>${esc(t('web_phone_title'))}</h2>
     <div id="phoneState" class="phonestate">${icon('phone', 28)}<i class="pdot" aria-hidden="true"></i>
@@ -818,6 +821,143 @@ export function phoneDialog(sync: PlanSync, page: string) {
   render();
   d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])')?.focus();
   if (sync.status.paired) sync.syncNow(); // the phone's time fresh from the host
+}
+
+/**
+ * POC (poc/phone-dialog-layout, owner 2026-12-06: "Unterschied zwischen Abbrechen und Schließen? klare Trennung zwischen
+ * Abgleich und Trennen, sauberes Layout für die Checkbox"): three layout proposals of the Phone window, the same logic.
+ * All: a section "Abgleich" (state, counter, Sync now, How, Pair another) and a section "Verbindung" with Unpair last;
+ * the checkbox in a two-column grid (box | label, the hint under the label); over the limit the bar gives way to a fact line.
+ * 1 = the Unpair box replaces the Unpair button and Close: its Cancel / Unpair are the only buttons while it is open.
+ * 2 = the Unpair button is a fold-out (chevron); the box has no Cancel, one red "Disconnect now"; Close stays.
+ * 3 = "Disconnect …" opens its own step in the dialog (title "Disconnect phone?", Cancel / Disconnect), never both.
+ */
+function phoneDialogProposal(sync: PlanSync, page: string, lay: '1' | '2' | '3') {
+  const wipe = `<div class="wipegrid"><input type="checkbox" id="unpairWipe"><label for="unpairWipe">${esc(t('web_unpair_wipe'))}</label>
+      <p class="muted small">${esc(t('web_unpair_wipe_hint'))}</p></div>`;
+  const toggle = lay === '2'
+    ? `<button id="unpair" class="textbtn danger unfold" aria-expanded="false" aria-controls="unpairBox" hidden>${esc(t('web_unpair'))}<span class="chev" aria-hidden="true">▾</span></button>`
+    : `<button id="unpair" class="textbtn danger" hidden>${esc(t(lay === '3' ? 'web_unpair_step' : 'web_unpair'))}</button>`;
+  const buttons = lay === '2'
+    ? `<div class="row"><button id="unpairGo" class="danger">${esc(t('web_unpair_go_now'))}</button></div>`
+    : `<div class="row end"><button id="unpairCancel">${esc(t('common_cancel'))}</button><button id="unpairGo" class="danger">${esc(t('web_unpair_go'))}</button></div>`;
+  const box = `<div id="unpairBox" class="unpairbox2" hidden>
+      ${lay === '3' ? `<h2>${esc(t('web_unpair_title'))}</h2>` : ''}
+      <p class="utext">${esc(t('web_unpair_text'))}</p>
+      ${wipe}
+      <p id="unpairUnsent" class="status warning" hidden></p>
+      ${buttons}
+    </div>`;
+  const d = dialog('phone', `
+    <div id="phoneMain">
+    <h2>${esc(t('web_phone_title'))}</h2>
+    <section class="psec"><h3 class="sechead" id="secSync" hidden>${esc(t('web_phone_sec_sync'))}</h3>
+    <div id="phoneState" class="phonestate">${icon('phone', 28)}<i class="pdot" aria-hidden="true"></i>
+      <div><b id="phoneHead"></b><p id="phoneWhy" class="muted small"></p></div></div>
+    <div id="phoneFill" class="phonefill" hidden><span class="filltext small"></span><span class="fillbar" aria-hidden="true"><i></i></span></div>
+    <p id="phoneOver" class="fillover muted small" hidden>${esc(t('web_phone_fill_over'))}</p>
+    <div id="phoneStatus" class="status" role="status"></div>
+    <div class="row wrap" id="phoneRow"><button id="pairPhone" class="primary" hidden>${esc(t('web_pair_phone'))}</button><button id="pairAgain" class="primary" hidden>${esc(t('web_pair_again'))}</button><button id="syncNow" hidden>${esc(t('web_plans_sync_now'))}</button></div>
+    <button id="howToggle" class="textbtn quiet howtoggle" aria-expanded="false" aria-controls="howBox">${esc(t('web_phone_how_link'))}</button>
+    <div id="howBox" class="howbox" hidden>
+      <ul class="how"><li>${esc(t('web_phone_why'))}</li></ul>
+      <p class="muted small privacy">${esc(t('web_phone_privacy'))} <a href="${esc(t('web_url_privacy'))}" target="_blank" rel="noopener">${esc(t('web_phone_more'))}</a></p>
+    </div>
+    <div id="phoneWinMore" class="phonemore2"><button id="pairOther" class="textbtn quiet" hidden>${esc(t('web_pair_other'))}</button></div>
+    </section>
+    <section class="psec unpairsec" id="unpairSec" hidden><h3 class="sechead">${esc(t('web_phone_sec_link'))}</h3>
+      ${toggle}
+      ${lay === '3' ? '' : box}
+    </section>
+    <div class="row end closerow" id="closeRow"><button id="closePhone">${esc(t('common_close'))}</button></div>
+    </div>
+    ${lay === '3' ? box : ''}`);
+  d.dataset.layout = lay;
+  const $ = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;
+  let note = '';
+  const render = () => {
+    const s = sync.status, st = phoneState(s);
+    $('phoneState').dataset.kind = st.kind;
+    $('phoneHead').textContent = st.head;
+    $('phoneWhy').textContent = st.why;
+    $('phoneWhy').hidden = !st.why;
+    const away = s.paired && st.kind === 'stale';
+    $('phoneStatus').textContent = s.message || (s.paired ? note : '');
+    $('phoneStatus').classList.toggle('error', s.kind === 'error' && !!s.message);
+    $('phoneStatus').classList.toggle('warning', s.kind === 'warning' && !!s.message);
+    $('phoneStatus').classList.toggle('muted', !s.message || s.kind === 'info');
+    $('phoneFill').hidden = !s.paired;
+    const over = s.paired && s.tours >= s.maxTours;
+    $('phoneOver').hidden = !over;
+    if (s.paired) {
+      const fill = $('phoneFill');
+      fill.querySelector('.filltext')!.textContent = t('web_phone_fill', s.tours, s.maxTours);
+      fill.querySelector<HTMLElement>('.fillbar i')!.style.width = `${Math.min(100, (100 * s.tours) / s.maxTours)}%`;
+      fill.querySelector<HTMLElement>('.fillbar')!.hidden = over; // over the limit: the fact line, no full bar
+      fill.dataset.kind = over ? 'full' : s.tours >= s.warnTours ? 'warn' : 'ok';
+      fill.title = s.use ? t('web_phone_fill_use', s.use.items, s.use.maxItems) : '';
+    }
+    $('secSync').hidden = !s.paired;
+    $('syncNow').hidden = !s.paired || away;
+    $('pairAgain').hidden = !away;
+    $('unpairSec').hidden = !s.paired;
+    $('pairPhone').hidden = s.paired;
+    $('pairOther').hidden = !s.paired || away;
+    $('phoneWinMore').hidden = !s.paired || away;
+    if (!s.paired) fold();
+    // 1: while the box is open it is the end of the dialog – no Unpair button above it, no Close below it
+    const boxOpen = !$('unpairBox').hidden;
+    $('unpair').hidden = lay === '1' && boxOpen;
+    $('closeRow').hidden = lay === '1' && boxOpen;
+  };
+  const off = sync.onChange(() => { if (d.open) render(); });
+  const tick = window.setInterval(render, 30_000);
+  d.addEventListener('close', () => { off(); clearInterval(tick); });
+  $('howToggle').onclick = () => {
+    const open = $('howBox').hidden;
+    $('howBox').hidden = !open;
+    $('howToggle').setAttribute('aria-expanded', String(open));
+  };
+  $('pairPhone').onclick = () => pairDialog(sync, page);
+  $('pairOther').onclick = () => pairDialog(sync, page);
+  $('pairAgain').onclick = async () => { await sync.pairAgain(); pairDialog(sync, page); };
+  $('syncNow').onclick = async () => {
+    const b = $<HTMLButtonElement>('syncNow');
+    if (b.disabled) return;
+    b.disabled = true; note = ''; render();
+    try { await sync.syncNow(); } finally { b.disabled = false; }
+    note = syncNowNote(sync.status);
+    if (d.open) render();
+  };
+  let armed = false;
+  const shown = (open: boolean) => {
+    $('unpairBox').hidden = !open;
+    if (lay === '3') $('phoneMain').hidden = open;
+    if (lay === '2') $('unpair').setAttribute('aria-expanded', String(open));
+  };
+  function fold() { shown(false); $<HTMLInputElement>('unpairWipe').checked = false; $('unpairUnsent').hidden = true; armed = false; }
+  $('unpair').onclick = () => {
+    const open = $('unpairBox').hidden;
+    fold();
+    if (open) { shown(true); render(); $('unpairGo').focus(); } else render();
+  };
+  d.querySelector<HTMLButtonElement>('#unpairCancel')?.addEventListener('click', () => { fold(); render(); $('unpair').focus(); });
+  $<HTMLInputElement>('unpairWipe').onchange = () => { armed = false; $('unpairUnsent').hidden = true; };
+  $('unpairGo').onclick = async () => {
+    const w = $<HTMLInputElement>('unpairWipe').checked;
+    if (w && !armed) {
+      const n = await sync.unsent(sync.open);
+      if (n > 0) { armed = true; $('unpairUnsent').textContent = tp('web_unpair_unsent', n, n); $('unpairUnsent').hidden = false; return; }
+    }
+    fold();
+    await sync.unpair(w);
+    render();
+    d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])')?.focus();
+  };
+  $('closePhone').onclick = () => d.close();
+  render();
+  d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])')?.focus();
+  if (sync.status.paired) sync.syncNow();
 }
 
 /**

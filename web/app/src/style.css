@@ -1023,6 +1023,30 @@ body.sheet-hidden .sheettab { left: 0; }
 .unpairbox p { margin: 0 0 8px; }
 .unpairbox .wipe { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .unpairbox .wipe + .muted { margin: 2px 0 8px 26px; }
+/* POC poc/phone-dialog-layout (?phoneLayout=1|2|3): sections Abgleich | Verbindung, the checkbox in a grid */
+dialog.phone[data-layout] .sechead { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+dialog.phone[data-layout] .sechead[hidden], dialog.phone[data-layout] [hidden] { display: none; }
+dialog.phone[data-layout] .unpairsec { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); }
+dialog.phone[data-layout] .unpairsec > .textbtn.danger { color: var(--error); padding-left: 0; }
+dialog.phone[data-layout] .phonemore2 { display: flex; flex-direction: column; align-items: flex-start; }
+dialog.phone[data-layout] .phonemore2 .textbtn { padding-left: 0; }
+dialog.phone[data-layout] .howtoggle { margin-top: 6px; }
+dialog.phone[data-layout] .phonefill { margin-top: 10px; }
+dialog.phone[data-layout] .phonefill[data-kind="full"] .filltext { font-weight: 600; }
+dialog.phone[data-layout] .fillover { margin: 2px 2px 0; }
+dialog.phone[data-layout] #phoneStatus:empty { min-height: 0; }
+dialog.phone[data-layout] .unfold .chev { font-size: 11px; transition: transform .15s; }
+dialog.phone[data-layout] .unfold[aria-expanded="true"] .chev { transform: rotate(180deg); }
+dialog.phone[data-layout] .unpairbox2 .utext { margin: 4px 0 12px; }
+dialog.phone[data-layout="2"] .unpairbox2 { margin-top: 4px; padding-left: 12px; border-left: 2px solid var(--error-bg); }
+dialog.phone[data-layout="3"] .unpairbox2 .utext { margin-top: 0; }
+dialog.phone .wipegrid { display: grid; grid-template-columns: 18px 1fr; column-gap: 10px; row-gap: 2px; align-items: start; margin: 0 0 12px; }
+dialog.phone .wipegrid input { width: 18px; height: 18px; margin: 1px 0 0; padding: 0; accent-color: var(--green); }
+dialog.phone .wipegrid label { font-weight: 600; line-height: 20px; cursor: pointer; }
+dialog.phone .wipegrid p { grid-column: 2; margin: 0; }
+dialog.phone[data-layout] .unpairbox2 .row { margin-top: 4px; }
+dialog.phone[data-layout] .closerow { margin-top: 20px; }
+dialog.phone[data-layout] #unpairUnsent:not([hidden]) { margin: 0 0 8px; }
 /* tours of earlier phones joined the list once: one quiet line with × */
 dialog.plans .planlist > li.joinedline { justify-content: space-between; border-top: none; padding: 6px 8px; }
 dialog.plans .planlist > li.joinedline .x { background: none; border: none; font-size: 18px; cursor: pointer; color: inherit; }

@@ -127,6 +127,13 @@
         <item quantity="other">%1$d Touren sind noch nicht auf dem Handy und gingen verloren. Zum Löschen noch einmal tippen.</item>
     </plurals>
     <string name="web_unpair_go">Trennen</string>
+    <!-- POC poc/phone-dialog-layout: proposals only, not chosen -->
+    <string name="web_phone_sec_sync">Abgleich</string>
+    <string name="web_phone_sec_link">Verbindung</string>
+    <string name="web_phone_fill_over">Neue Touren erst nach dem Löschen. Ändern und Abgleich gehen weiter.</string>
+    <string name="web_unpair_go_now">Jetzt trennen</string>
+    <string name="web_unpair_step">Trennen …</string>
+    <string name="web_unpair_title">Handy trennen?</string>
     <string name="web_sync_unpaired_wiped">Getrennt. Deine geplanten Touren bleiben auf %1$s, in diesem Browser ist nichts mehr.</string>
     <string name="web_sync_the_phone">dem Handy</string>
     <plurals name="web_pair_other_ask">
