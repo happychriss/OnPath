@@ -134,7 +134,9 @@ export class LoadOverlay {
   linkOpening() { this.linkWait = true; this.update(); }
   /** The link brings no route run (unreadable, one point, the plan already shown): an early Cancel has nothing left to stop. */
   private linkOver(id: string) { if (id === 'link') { this.linkWait = false; this.cancelAhead = false; } }
-  finish(id: string) { const j = this.jobs.get(id); if (j) { j.done = j.total; this.update(); } }
+  // the link's own part is over (its plan ran, or was refused / asked first and turned down – main.ts openLink, cancelLongRoute):
+  // an early Cancel never reaches a later run
+  finish(id: string) { this.linkOver(id); const j = this.jobs.get(id); if (j) { j.done = j.total; this.update(); } }
   remove(id: string) { this.linkOver(id); if (this.jobs.delete(id)) this.update(); }
   /**
    * The load of [id] failed (a map that cannot be loaded – its red line says so): its step is over. Nothing else open:
