@@ -7,7 +7,8 @@
 // through the service binding DOORMAN when bound, else https://<MAPS_HOST>/v1/…. Files are not fetched here – the page
 // reads the built cells in place through /data/ (index.js).
 // Limits on top of the doorman's own: MAPS_RATE (per IP) and MAPS_RATE_ALL (all browsers together) – Workers rate
-// limit bindings; at most MAX_IDS cells per request (MAX_STATUS_IDS per status poll), only zoom-10 cells, only the doorman's reasons.
+// limit bindings; at most MAX_IDS cells per request (MAX_STATUS_IDS per status poll), only zoom-10 cells (zoom-7 region packages
+// with reason refresh), only the doorman's reasons.
 // Without MAP_KEY (owner step not done yet) every call answers 503 {"error":"not available","code":"no-key"}: the page
 // says the detailed map is not available on the web yet and keeps the overview – nothing hangs.
 // Quotas for NEW map areas (public page, A-011 / web-planner.md §18), counted in the sync D1 database (binding SYNC,
@@ -23,6 +24,9 @@ export const MAX_IDS = 12;
 export const MAX_STATUS_IDS = 40;
 const REASONS = new Set(["point", "near", "corridor", "refresh"]);
 const CELL = /^10-\d{1,4}-\d{1,4}$/;
+// a region package (map-cells.md §20): the z7 tile, asked for quietly with reason refresh (the app's CellReason.PACKAGE);
+// counted like an area (captain 2026-12-06: Chriss' limits, „a first visit costs 2 to 5 areas“)
+const PACKAGE = /^7-\d{1,3}-\d{1,3}$/;
 const MAX_BODY = 2048;
 const UPSTREAM_MS = 15_000;
 export const QUOTA = { browserDay: 15, browserMonth: 60, ipDay: 40, globalDay: 200 };
@@ -86,8 +90,9 @@ export async function purgeQuota(env, now = Date.now()) {
 const json = (body, status = 200, extra = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...extra } });
 
-const validIds = (ids, max = MAX_IDS) => Array.isArray(ids) && ids.length >= 1 && ids.length <= max &&
-  ids.every((s) => typeof s === "string" && CELL.test(s) && s.split("-").slice(1).every((n) => Number(n) < 1024));
+const validIds = (ids, max = MAX_IDS, packages = true) => Array.isArray(ids) && ids.length >= 1 && ids.length <= max &&
+  ids.every((s) => typeof s === "string" && (CELL.test(s) ? s.split("-").slice(1).every((n) => Number(n) < 1024)
+    : packages && PACKAGE.test(s) && s.split("-").slice(1).every((n) => Number(n) < 128)));
 
 export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now()) {
   const url = new URL(request.url);
@@ -109,7 +114,8 @@ export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now
     let b;
     try { b = JSON.parse(text); } catch { return json({ error: "JSON body expected" }, 400); } // expected: a bad body is the caller's error
     const reason = b?.reason ?? "point";
-    if (!validIds(b?.cells) || !REASONS.has(reason)) return json({ error: `cells: 1–${MAX_IDS} zoom-10 cell ids; reason: point, near, corridor, refresh` }, 400);
+    if (!validIds(b?.cells, MAX_IDS, reason === "refresh") || !REASONS.has(reason))
+      return json({ error: `cells: 1–${MAX_IDS} zoom-10 cell ids (zoom-7 region packages with reason refresh); reason: point, near, corridor, refresh` }, 400);
     body = JSON.stringify({ cells: [...new Set(b.cells)], reason, formats: [2] }); // rebuilt: nothing else passes
     if (env.SYNC) {
       const browser = (request.headers.get("x-onpath-browser") ?? "").toLowerCase();
@@ -121,7 +127,7 @@ export async function handleMaps(request, env, fetchImpl = fetch, now = Date.now
     }
   } else {
     const ids = (url.searchParams.get("ids") ?? "").split(",").filter(Boolean);
-    if (!validIds(ids, MAX_STATUS_IDS)) return json({ error: `ids: 1–${MAX_STATUS_IDS} zoom-10 cell ids` }, 400);
+    if (!validIds(ids, MAX_STATUS_IDS)) return json({ error: `ids: 1–${MAX_STATUS_IDS} zoom-10 cell ids or zoom-7 region packages` }, 400);
     target += "?ids=" + [...new Set(ids)].join(",") + "&format=2";
   }
 
