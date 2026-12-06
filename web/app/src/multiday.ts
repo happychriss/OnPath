@@ -31,6 +31,8 @@ interface Cells { km: string; sum: string | null; up: string; time: string; over
 interface DaysView {
   routed: boolean; days: number; canRemove: boolean; suggested: number | null; suggestedText: string | null; countText: string;
   totals: string; perDay: string; limits: string | null; totalM: number;
+  /** The trip's time and ascent as shown: the sums of the shown days (My routes' row). */
+  tripTimeS?: number; tripUpM?: number;
   /** The head „Gesamte Reise“ from the same line as the days and „Gesamt“ (captain 2026-12-05: one number). */
   whole?: string;
   rows: { n: number; day: string; places: string | null; stats: string; fromM: number; toM: number; kind: EndKind | null; plan: number | null; over: boolean;
@@ -113,6 +115,12 @@ export class MultiDay {
   /** „Gespeicherte Route öffnen“ under „Noch etwas anhängen“: the next saved route opened is appended. */
   private appendSaved = false;
   private view: DaysView | null = null;
+  /** The shown trip's sums of its shown days (My routes' row, planstats.ts), or null: no trip, or its days not worked out for the shown route. */
+  tripNumbers(): { timeS: number; upM: number } | null {
+    const v = this.view;
+    if (!v?.routed || this.viewPlan !== this.h.routedPlan() || !(Number(v.tripTimeS) > 0)) return null;
+    return { timeS: v.tripTimeS!, upM: v.tripUpM ?? 0 };
+  }
   /** The routed plan [view] was worked out for: the head takes the view's „whole“ only for that plan (never a stale one). */
   private viewPlan: unknown = null;
   private viewFor = '';
