@@ -182,9 +182,11 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
     check(at != null && lines.some((x) => x.t < at) && early.length === 0,
       `no time before the server's first estimate (${lines.filter((x) => at != null && x.t < at).length} samples before it; ${[...new Set(early.map((x) => x.line + ' [' + x.rows + ']'))].join(' · ')})`);
   }
-  check(asked.length === 1 && asked[0].reason === 'point' && asked[0].cells.join() === CELL && asked[0].formats.join() === '2',
-    `one request through the proxy: ${JSON.stringify(asked)}`);
-  check(ids.length === 1 && /^[0-9a-f]{32}$/.test(ids[0] ?? ''), `the request carries the browser's random id (quotas): ${ids[0]}`);
+  // the own area once (point); since 2026-12-06 the neighbours within 5 km may follow as one more request (near, never the own)
+  const ownAsks = asked.filter((b) => b.reason === 'point'), nearAsks = asked.filter((b) => b.reason === 'near');
+  check(ownAsks.length === 1 && ownAsks[0].cells.join() === CELL && asked.every((b) => b.formats.join() === '2') && asked.length === ownAsks.length + nearAsks.length
+    && nearAsks.every((b) => !b.cells.includes(CELL)), `the own area through the proxy (point), its neighbours near: ${JSON.stringify(asked)}`);
+  check(ids.length >= 1 && ids.every((x) => x === ids[0]) && /^[0-9a-f]{32}$/.test(ids[0] ?? ''), `every request carries the browser's random id (quotas): ${ids[0]}`);
   const p0 = (await win())?.pct ?? 0;
   // it moves on with the doorman's 40 % – unless a slow runner's time-based bar already stands that high (84 / 94 % on CI
   // before the answer came): then it may only stand (never back: checked below over the whole window)
@@ -201,7 +203,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   check(log.some((u) => u.includes(`/data/cells/f2/10/${cellX}/${cellY}/web-test-s7/`)), 'ready: the page reloads the cell sources and reads the new version in place');
   await page.evaluate(() => window.__map.jumpTo({ center: [11.6, 48.15], zoom: 14 })); // moves and rests inside the same area again
   await page.waitForTimeout(5000);
-  check(asked.length === 1, `the area is asked for once (dedupe; ${asked.length} requests)`);
+  check(asked.filter((b) => b.cells.includes(CELL)).length === 1, `the area is asked for once (dedupe; ${asked.filter((b) => b.cells.includes(CELL)).length} requests for it)`);
   // a failed area: the map's note says it with „Try again“ (the app's CellCards.Failed card, common_try_again – captain
   // 2026-12-04: the same situation, the same button); a tap asks for the area again
   const before = asked.length;
@@ -375,10 +377,11 @@ for (const [name, place, cell, want] of [
     return /Enough new map areas for today/.test(t) ? t : null;
   }, null, { timeout: 15_000 }).then((h) => h.jsonValue(), () => null);
   check(!!said, `quota: "${(said ?? (await strip(page))).trim().split('\n')[0]}"`);
+  const firstRound = calls; // the own area and its neighbours within 5 km go out together (the app's pointSet)
   check(await page.evaluate(() => !document.querySelector('.mapnote.error') && (document.querySelector('.mapnote.info') != null || !!document.querySelector('#waitwin.paused'))),
     'quota is grey (a paused window or an INFO line), not an error');
   await page.waitForTimeout(6000);
-  check(calls === 1, `one request, then nothing more is asked (${calls} calls)`);
+  check(firstRound >= 1 && firstRound <= 2 && calls === firstRound, `one round (own area + its neighbours at once), then nothing more is asked (${firstRound} then ${calls} calls)`);
   await ctx.close(); server.close();
 }
 
@@ -400,6 +403,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
     return new RegExp(re).test(t) ? t : null;
   }, QUOTA_LINE.source, { timeout: 15_000 }).then((h) => h.jsonValue(), () => null);
   check(!!said, `quota ip, a place's map: the app's line with the host's number and time ("${(said ?? (await strip(page))).trim().slice(0, 120)}")`);
+  const firstRound = calls;
   await page.waitForTimeout(4000);
   const win = await page.evaluate(() => { const w = document.getElementById('waitwin');
     return w ? { prep: /being prepared/.test(w.innerText), paused: w.classList.contains('paused'), button: !!w.querySelector('.wwcancel:not([hidden])') } : null; });
@@ -407,7 +411,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   // „being prepared“ with a moving bar
   const line = await page.evaluate(() => document.querySelector('#waitwin .wwline')?.textContent ?? '');
   check(!win || (win.paused && win.button && QUOTA_LINE_RE.test(line)), `the window never runs on at „being prepared“: paused, grey, the line, its button (${JSON.stringify(win)}, "${line}")`);
-  check(calls === 1, `one request, then nothing more is asked (${calls} calls)`);
+  check(firstRound >= 1 && firstRound <= 2 && calls === firstRound, `one round (own area + its neighbours at once), then nothing more is asked (${firstRound} then ${calls} calls)`);
   await ctx.close(); server.close();
 }
 
@@ -609,6 +613,31 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   check(done2 && sign2 === 'Map loaded', `after the cut tour, a point's area there: „Map loaded“ (ready ${done2}, sign ${JSON.stringify(sign2)})`);
   await ctx.close(); server.close();
   fs.rmSync(cutStore, { recursive: true, force: true });
+}
+
+// ===== A point near an area's edge (Chriss 2026-12-06 18:01 „Regionspaket und Nachbarn“, captain): as the app's
+// CellTriggers.pointSet – its own area (reason point) and the neighbours within 5 km (reason near), not only the one =====
+{
+  const nbStore = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-nb-'));
+  const asked = [];
+  const doorman = { fetch: async (req) => { const u = new URL(req.url);
+    if (u.pathname === '/v1/cells/request') { const b = await req.json(); asked.push(b); return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 200 })), poll_s: 30 }); }
+    return Response.json({ cells: u.searchParams.get('ids').split(',').map((id) => ({ id, state: 'queued', position: 1, eta_s: 200 })), poll_s: 30 }); } };
+  const { server, url } = await serve({ dist, segments, dataDir: nbStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,9');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas, null, { timeout: 120_000 });
+  // 11.24 E lies 0.8 km west of the edge of 10-543-* (11.25 E): the area east of it is a neighbour within 5 km
+  await page.evaluate(() => window.__areas.wantPoint(46.67, 11.24, 'planned'));
+  for (let i = 0; i < 50 && asked.length < 2; i++) await page.waitForTimeout(100);
+  const point = asked.find((b) => b.reason === 'point'), near = asked.find((b) => b.reason === 'near');
+  check(point?.cells.join() === '10-543-361' && !!near && near.cells.includes('10-544-361') && !near.cells.includes('10-543-361'),
+    `a point 0.8 km from an area's edge: its own area (point) and the neighbour within 5 km (near) (${JSON.stringify(asked)})`);
+  await ctx.close(); server.close();
+  fs.rmSync(nbStore, { recursive: true, force: true });
 }
 
 await browser.close();

@@ -53,6 +53,23 @@ const tileY = (lat: number) => {
 };
 export const cellOf = (lat: number, lon: number) => `10-${tileX(lon)}-${tileY(lat)}`;
 const xy = (id: string) => id.split('-').slice(1).map(Number) as [number, number];
+/** The app's CellTriggers.NEAR_M: the areas within this distance of a point set come with it (reason near). */
+const NEAR_M = 5_000;
+const lonOf = (x: number) => (x / 2 ** CELL_Z) * 360 - 180;
+const latOf = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** CELL_Z))) * 180) / Math.PI;
+/** The areas other than [lat], [lon]'s own whose edge lies within [m] metres of it (the app's MapCells.cellsAround, minus the own). */
+export function neighboursOf(lat: number, lon: number, m = NEAR_M): string[] {
+  const x0 = tileX(lon), y0 = tileY(lat), out: string[] = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (!dx && !dy) continue;
+    const x = x0 + dx, y = y0 + dy;
+    // the nearest point of the area to [lat], [lon] (the area: lon x..x+1, lat y+1..y)
+    const nLon = Math.min(Math.max(lon, lonOf(x)), lonOf(x + 1)), nLat = Math.min(Math.max(lat, latOf(y + 1)), latOf(y));
+    const k = 111_320, d = Math.hypot((nLat - lat) * k, (nLon - lon) * k * Math.cos((lat * Math.PI) / 180));
+    if (d <= m) out.push(`10-${x}-${y}`);
+  }
+  return out;
+}
 
 /** XmlStrings.format: `%N$s` / `%N$d` → the N-th argument. */
 export const fmt = fill;
@@ -131,16 +148,26 @@ export class MapAreas {
 
   /** T1 / T2 / T3: the area of a point set, a search result shown, the own position. */
   async wantPoint(lat: number, lon: number, why: Why) {
-    const id = cellOf(lat, lon);
-    if ((await this.cells.exists(...xy(id))) !== false) return; // built, or not known now (server busy): nothing asked
-    this.request([id], 'point', why, id);
+    await this.wantWithNeighbours(lat, lon, 'point', why);
   }
 
   /** The first visit's area at the rough place, asked for on the user's tap (main.ts „Karten laden“): reason near. */
   async wantNear(lat: number, lon: number) {
-    const id = cellOf(lat, lon);
-    if ((await this.cells.exists(...xy(id))) !== false) return;
-    this.request([id], 'near', 'here', id);
+    await this.wantWithNeighbours(lat, lon, 'near', 'here');
+  }
+
+  /**
+   * As the app's CellTriggers.pointSet (Chriss 2026-12-06 18:01): the own area ([reason]) and, at the same moment, the
+   * areas within [NEAR_M] that are not built (reason near) – one job, one window. Sent together as the app queues them:
+   * a neighbour asked only after the own area's answer had no estimate meanwhile, and the window's time stood empty
+   * (the app's etaAll; captain 2026-12-06, run 47700829739). Nothing when the own area is built or not known now.
+   */
+  private async wantWithNeighbours(lat: number, lon: number, reason: Reason, why: Why) {
+    const id = cellOf(lat, lon), around = neighboursOf(lat, lon);
+    const [own, ...built] = await Promise.all([id, ...around].map((c) => this.cells.exists(...xy(c))));
+    if (own !== false) return; // built, or not known now (server busy): nothing asked
+    const missing = around.filter((_, i) => built[i] === false);
+    await Promise.all([this.request([id], reason, why, id), missing.length ? this.request(missing, 'near', why, null) : undefined]);
   }
 
   /** While the first visit's question stands it says it all: no „Overview only“ line beside it (one message at a time). */
@@ -187,7 +214,7 @@ export class MapAreas {
   }
 
   /** Ids not asked for yet; joins the open job (several triggers, one strip) or starts one. */
-  private request(ids: string[], reason: Reason, why: Why, own: string | null) {
+  private request(ids: string[], reason: Reason, why: Why, own: string | null): Promise<void> | undefined {
     const fresh = ids.filter((id) => !this.states.has(id));
     if (!fresh.length) return;
     if (!this.job || this.job.ids.every((id) => this.done(id))) {
@@ -203,7 +230,7 @@ export class MapAreas {
     }
     if (!this.available) { this.show(); return; }
     this.show();
-    this.send('request', fresh, reason);
+    return this.send('request', fresh, reason);
   }
 
   /** „Erneut versuchen“: the failed areas are asked for again, the same job (its wait or sign follows). */
