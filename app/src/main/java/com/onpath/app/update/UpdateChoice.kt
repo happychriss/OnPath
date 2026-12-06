@@ -12,19 +12,18 @@ import org.json.JSONArray
  * - Switch ON: `/releases?per_page=10`, the newest entry by `published_at` that is no draft and has an APK asset:
  *   - tag `v…`: offered iff newer by the normal compare;
  *   - tag `test-…`: offered only if (a) published later than the running APK's install time + [INSTALL_GRACE_MS],
- *     (b) not the tag the updater itself installed last, (c) its text carries `base: <versionName> (<versionCode>)`
+ *     (c) its text carries `base: <versionName> (<versionCode>)`
  *     with a versionCode ≥ the app's own;
  *   - nothing offered from the list (unfit test build, list error, unreadable answer, no entry): the OFF path
  *     still runs, so an unfit test build never hides a real release.
  * Known limit (docs/team/release-cycle.md): (a) compares times, not commits.
  */
 object UpdateChoice {
-    /** The running app: its version, its versionCode, when its APK was installed (null = unknown) and the test tag the updater installed last. */
+    /** The running app: its version, its versionCode and when its APK was installed (null = unknown). */
     data class Running(
         val versionName: String,
         val versionCode: Int,
         val installedAtMs: Long?,
-        val lastInstalledTestTag: String?,
     )
 
     /** Time after the install in which a test build counts as "the same build" (CI publishes a few seconds to a minute after the APK). */
@@ -81,11 +80,14 @@ object UpdateChoice {
         }
     }
 
-    /** Rules (a)–(c) for a `test-…` release published at [publishedAtMs] with the release text [body]. */
+    /**
+     * Rules (a) and (c) for a `test-…` release published at [publishedAtMs] with the release text [body]. No tag is
+     * remembered at the tap: an update stopped in Android's dialogs (Play Protect, Cancel) is offered again, and after a
+     * real install (a) alone keeps the same build from coming back (captain 2026-12-06, Pixel 7 test-725c9f7c2).
+     */
     fun testFits(tag: String, publishedAtMs: Long, body: String, running: Running): Boolean {
         val installed = running.installedAtMs ?: return false
         if (publishedAtMs <= installed + INSTALL_GRACE_MS) return false        // (a) not after this APK
-        if (tag == running.lastInstalledTestTag) return false                  // (b) installed by the updater already
         val base = baseVersionCode(body)                                       // (c) never older than the app
         if (base == null) {
             Problems.warn("update", "Internal updates: $tag has no readable 'base: <versionName> (<versionCode>)' line; not offered")

@@ -16,7 +16,7 @@ import java.time.Instant
  */
 class UpdateChoiceTest {
     private val installed = Instant.parse("2026-12-05T10:00:00Z").toEpochMilli()
-    private val running = UpdateChoice.Running("0.18.19", 77, installedAtMs = installed, lastInstalledTestTag = null)
+    private val running = UpdateChoice.Running("0.18.19", 77, installedAtMs = installed)
 
     @Before fun clean() = Problems.clear()
 
@@ -82,10 +82,18 @@ class UpdateChoiceTest {
         assertNull("install time unknown", on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)), running.copy(installedAtMs = null)))
     }
 
-    /** (b) the tag the updater installed last is never offered again. */
-    @Test fun onSameTagAsLastInstalledIsNotOffered() {
-        assertNull(on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)), running.copy(lastInstalledTestTag = "test-abc")))
-        assertEquals("test-def", on(list(entry("test-def", "2026-12-05T12:00:00Z", goodBase)), running.copy(lastInstalledTestTag = "test-abc"))?.version)
+    /** After a real install of a test build, (a) alone keeps it from being offered again (rule b dropped 2026-12-06). */
+    @Test fun onSameTestBuildAfterItsInstallIsNotOffered() {
+        val afterInstall = running.copy(installedAtMs = Instant.parse("2026-12-05T12:00:30Z").toEpochMilli())
+        assertNull(on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)), afterInstall))
+    }
+
+    /**
+     * Pixel 7 2026-12-06 (test-725c9f7c2): the update was handed to Android, then stopped at Play Protect („Nicht
+     * installieren“). The app still runs the older APK, so the same test build is offered again on the next check.
+     */
+    @Test fun onUpdateHandedToAndroidButNotInstalledIsOfferedAgain() {
+        assertEquals("test-abc", on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)), running)?.version)
     }
 
     /** (c) without a readable base line: not offered + a warning in Problems. */
@@ -118,8 +126,9 @@ class UpdateChoiceTest {
         val unfit = list(entry("test-abc", "2026-12-05T12:00:00Z", "no base line"), entry("v0.18.20", "2026-12-04T00:00:00Z"))
         assertEquals("0.18.20", on(unfit, latest = { release("v0.18.20") })?.version)
         assertEquals("0.18.20", on(list(entry("test-abc", "2026-12-05T09:00:00Z", goodBase)), latest = { release("v0.18.20") })?.version)
+        val afterInstall = running.copy(installedAtMs = Instant.parse("2026-12-05T12:00:30Z").toEpochMilli())
         assertEquals("0.18.20", on(list(entry("test-abc", "2026-12-05T12:00:00Z", goodBase)),
-            running.copy(lastInstalledTestTag = "test-abc"), latest = { release("v0.18.20") })?.version)
+            afterInstall, latest = { release("v0.18.20") })?.version)
         assertNull(on(unfit, latest = { release("v0.18.19") }))
     }
 

@@ -435,11 +435,6 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getBoolean("internalUpdates", false)
         set(v) = sp.edit().putBoolean("internalUpdates", v).apply()
 
-    /** The `test-…` tag the updater last handed to the installer (UpdateChoice rule b: never offered again). */
-    var lastInstalledTestTag: String?
-        get() = sp.getString("lastInstalledTestTag", null)
-        set(v) = sp.edit().putString("lastInstalledTestTag", v).apply()
-
     /** Last visit to Settings → Diagnostics (ms): newer serious problems colour its list line red (owner). */
     var diagnosticsSeenMs: Long
         get() = sp.getLong("diagnosticsSeenMs", 0L)
