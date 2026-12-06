@@ -929,6 +929,7 @@ class CorePlanSyncTest {
         com.onpath.app.data.TourSchema.CREATE.forEach { x(it) }
         for (t in listOf("tours", "tour_plan")) x("ALTER TABLE $t DROP COLUMN trails")
         x("ALTER TABLE points DROP COLUMN way") // a version-11 database (schema 13 added it)
+        x("ALTER TABLE tours DROP COLUMN draft_of") // … and schema 14 draft_of
         val wps = com.onpath.app.data.TourJson.waypointsToJson(listOf(a, b, c).map { GpxWaypoint(it.lat, it.lon, null) })
         val days = com.onpath.app.data.MultiDay(2, nights = mapOf(1 to com.onpath.app.routing.NightMark.OVERNIGHT)).toJson()
         x("INSERT INTO tours(kind, name, created, activity, sac, uuid, waypoints, pinned) VALUES ('PLANNED', 'Waalweg', 1, 'HIKE', 2, 'u1', '$wps', '[]')")

@@ -221,7 +221,7 @@ class TourSchemaTest {
             c.upgrade(5) // twice: nothing breaks
         }
         // the onOpen check (TourDb.addColumn over stepsFrom(9)) finds both columns of a version-10 database that lost one
-        assertEquals(listOf("tours.anchors", "tour_plan.anchors", "tour_plan.day", "tours.trails", "tour_plan.trails", "points.way"), TourSchema.stepsFrom(9).map { "${it.table}.${it.column}" })
+        assertEquals(listOf("tours.anchors", "tour_plan.anchors", "tour_plan.day", "tours.trails", "tour_plan.trails", "points.way", "tours.draft_of"), TourSchema.stepsFrom(9).map { "${it.table}.${it.column}" })
     }
 
     /**
@@ -299,8 +299,9 @@ class TourSchemaTest {
             assertTrue("difficulty" in c.columns("tours"))
             assertTrue("favourite" in c.columns("tours"))
             assertTrue("days" in c.columns("tours"))
-            assertEquals(13, TourSchema.VERSION)
+            assertEquals(14, TourSchema.VERSION)
             assertTrue("way" in c.columns("points"))
+            assertTrue("draft_of" in c.columns("tours"))
             assertTrue("day" in c.columns("tour_plan"))
             assertTrue("anchors" in c.columns("tours"))
             assertTrue("anchors" in c.columns("tour_plan"))
