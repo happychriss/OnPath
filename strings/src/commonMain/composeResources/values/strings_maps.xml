@@ -132,7 +132,7 @@
     </plurals>
     <string name="maps_build_areas_few">There is no OnPath map yet for %1$d of %2$d map areas. Making it takes a few minutes.</string>
     <!-- The server builds at least one area (Chriss 2026-12-05, picture nachher2, title 13:07): title, one text, the bar – no step rows, no second number. %1$d minutes = the running estimate -->
-    <string name="maps_build_new_title">Maps for a new area</string>
+    <string name="maps_build_new_title">Detailed maps for this area</string>
     <plurals name="maps_build_new_eta">
         <item quantity="one">This takes about %1$d minute once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.</item>
         <item quantity="other">This takes about %1$d minutes once; after that they are there right away. OnPath is free and open source, so we create maps only when they are needed.</item>

@@ -55,7 +55,17 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
         val recent: List<GeoPoint> = emptyList(),
         /** The followed plan's marked-trails level ([com.onpath.app.routing.MarkedTrails]); null = the engine's own. */
         val trails: Int? = null,
+        /** Which part of [leadThere] is asked for ([toStart] only); [Lead.ALL] = the whole tour, else the short way. */
+        val lead: Lead = Lead.ALL,
     )
+
+    /**
+     * Parts of "Guide me" (owner test 2026-12-06: 45 s for 780 m – the whole tour was routed before anything was shown):
+     * [SHORT] = only the way to the start + the whole planned line (shown at once); [WHOLE] = only the fresh route through
+     * all points (in the background, swapped in when found – no fallback, the short way is shown already); [ALL] = the
+     * fresh route, else the short way.
+     */
+    enum class Lead { ALL, SHORT, WHOLE }
 
     enum class Reason { NO_DATA, NO_WAY, TIMEOUT, CANCELLED, UNAVAILABLE }
 
@@ -260,11 +270,13 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
      * router meets an off-street point 1 at the nearest way – coming from the other side that is the corner towards
      * point 2, and the fresh line entered the loop between 1 and 2 (point 1 only at the end). So the fresh line is taken
      * only when it reaches point 1 ([entersAtFirst]) before point 2; else the way to the start + the whole planned line.
+     * [Request.lead] asks for one of the two only (the navigator shows the short way first, [Navigator.leadThere]).
      */
     private fun leadThere(req: Request, t0: Long, cancel: RouteCancel?): Outcome {
         val deadline = t0 + req.totalMs
         val total = req.original.lengthM
-        if (req.stops.size >= 2) {
+        if (req.lead == Lead.WHOLE && req.stops.size < 2) return Failed(Reason.NO_WAY, "No points to route through", 0)
+        if (req.stops.size >= 2 && req.lead != Lead.SHORT) {
             freshRoute(req, req.stops.indices.toList(), deadline, cancel)?.let { r ->
                 if (entersAtFirst(r.points, req.stops, req.activity)) {
                     val len = Geo.length(r.points)
@@ -275,6 +287,7 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
                     "first, then the whole planned line")
             }
             if (cancel?.isCancelled == true) return Failed(Reason.CANCELLED, "Cancelled", clock() - t0)
+            if (req.lead == Lead.WHOLE) return Failed(Reason.NO_WAY, "No fresh route through all points", clock() - t0)
         }
         val left = deadline - clock()
         if (left < MIN_LEFT_MS) return Failed(Reason.TIMEOUT, "No time left", clock() - t0)
@@ -291,7 +304,7 @@ class Rerouter(private val engine: RoutingEngine, private val clock: () -> Long 
         val legM = Geo.length(leg.points)
         return Found(RerouteTargets.splice(leg.points, req.original, 0.0), legM, 0.0, legM, legM,
             Geo.distance(req.position, leg.points.first()), targetStop = null, skippedStops = emptySet(),
-            tried = if (req.stops.size >= 2) 2 else 1,
+            tried = if (req.stops.size >= 2 && req.lead != Lead.SHORT) 2 else 1,
             tookMs = clock() - t0)
     }
 

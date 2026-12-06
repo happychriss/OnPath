@@ -305,7 +305,13 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
     chips.innerHTML = favChipHtml(favouritesPill.get()) + actChipHtml(openAct, actRows()) + sortChipsHtml(openSort);
   };
   drawChips();
-  const toTop = () => void render().then(() => { $('planList').scrollTop = 0; });
+  // a chip's choice changes no route: the list is drawn again from what was read last, in the same task (never a moment of
+  // the old rows or none – routes-smoke „× on the set filter“). Every change of the routes themselves reads anew (render);
+  // a star sets its row's object in place, so the kept list has it too
+  const toTop = () => {
+    if (shown && !binMode && shown.folder === sync.open) { paint(shown); $('planList').scrollTop = 0; return; }
+    void render().then(() => { $('planList').scrollTop = 0; });
+  };
   const closeActMenu = () => { actMenu.hidden = true; chips.querySelector('.actchip')?.setAttribute('aria-expanded', 'false'); };
   chips.addEventListener('click', (e) => {
     const el = e.target as HTMLElement;
@@ -587,13 +593,31 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   $('plansBin').onclick = () => showBin(true);
   $('binBack').onclick = () => showBin(false);
 
-  const render = async () => {
-    if (binMode) { await renderBin(); return; }
+  /** What the list is drawn from (the folder's routes, the bin's count, the recent draft's facts) – read from the engine. */
+  type Shown = { folder: string; paired: boolean; all: SavedPlan[]; binnedSaved: number; facts: Map<string, Item['facts']> };
+  const load = async (): Promise<Shown> => {
     const folder = sync.open, paired = sync.status.paired;
     const all = await sync.list(folder);
     let binnedSaved = 0;
     try { binnedSaved = (await sync.binnedRoutes()).length; } catch (e) { problem('routes', 'the recycle bin\'s saved routes could not be read', e); }
+    const facts = new Map<string, Item['facts']>();
+    const live = host.live();
+    const rr = recentRow(live ? { savedId: live.savedId && all.some((p) => p.id === live.savedId) ? live.savedId : null, unsaved: live.unsaved } : null,
+      recentPlans(), all.map((p) => p.id));
+    if (rr && !rr.live && 'draft' in rr) facts.set(rr.draft.id, await sync.planFacts(rr.draft.code));
+    return { folder, paired, all, binnedSaved, facts };
+  };
+  /** The list as last read from the engine: a chip's choice (a filter, its ×, the order) draws from it in the same task –
+   *  never a moment of the old rows or none – and the fresh read follows. */
+  let shown: Shown | null = null;
+  const render = async () => {
+    if (binMode) { await renderBin(); return; }
+    const data = await load();
     if (binMode) return; // the bin opened meanwhile
+    shown = data;
+    paint(data);
+  };
+  const paint = ({ folder, paired, all, binnedSaved, facts }: Shown) => {
     const live = host.live();
     // the plan on the map is that saved row whenever its id is in this folder's list (a pairing moves Without phone's
     // routes into the phone's folder with the same id – the page's savedFolder may still name the old one)
@@ -616,8 +640,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
       : null;
     // Zuletzt (the plan worked on) shows whatever the filters (app 82167d11); only the search applies
     const recent = rr && !rr.live && 'draft' in rr ? searchPlans([rr.draft], query) : [];
-    const draftFacts = new Map<string, Item['facts']>();
-    for (const r of recent) draftFacts.set(r.id, await sync.planFacts(r.code));
+    const draftFacts = facts;
     const placeSaved = rr && !rr.live && 'savedId' in rr ? searchPlans(all.filter((p) => p.id === rr.savedId), query) : [];
     const savedItem = (p: SavedPlan): Item => {
       const lineKey = p.kind === 'track' ? trackKey(p.id) : planKey(p.plan);
