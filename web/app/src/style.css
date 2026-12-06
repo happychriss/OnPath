@@ -490,6 +490,9 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwtitle { font-size: 16px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .waitwin .wwprog { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-right: 8px; }
 .waitwin .wwbar { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+/* the time left at the bar's right end, on its line, muted, never wrapped (Chriss 2026-12-06, Fassung C) */
+.waitwin .wwleft { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.waitwin .wwleft:empty { display: none; }
 .waitwin .wwbar > i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--green); transition: width .45s linear; }
 .waitwin.paused .wwbar > i { background: var(--muted); }
 /* the route as the app's step bar: one piece per leg, the running one with a calm indeterminate stripe (no number) */
