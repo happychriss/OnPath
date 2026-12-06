@@ -37,3 +37,18 @@ Plan with numbers: `/mnt/project-files/produktion-plan-2026-12-05.md` (donald). 
 - Captain's defaults, not asked: `INDEXING` on only at the start day; production deploy stays by hand.
 - Open, only he can look: the four secrets and `GCP_DEPLOYER_SA` in the GitHub environment `production`; the
   production app key on his computer.
+
+## Note for the Google Play variant: what to mind when testers change over (owner 2026-12-06 20:23 CET)
+
+The owner: no emulator check now, only a note for the day the Play variant is made. The internal testers pause, the closed
+group is not open yet; the many tours on the owner's own phone are test data (their loss is no problem).
+
+- The GitHub variant and the Play variant are both `com.onpath.app` with different signatures: a tester who has the
+  GitHub variant must uninstall it first. That deletes the app's data (tours, tracks, plans, imports, maps, pairing,
+  settings). What stays: the folder Documents/OnPath (a GPX per tour / plan / import, the places file).
+- The way that keeps the data exists already: „Alle jetzt sichern“ → uninstall → install from Play → „Wiederherstellen“
+  (the app asks on the first start without tours) → pair with the browser again; the maps load anew.
+- Before testers are told to do it: walk this way once from start to end (not done), and put it into the tester note.
+- Option, not decided: give the GitHub variant its own id (`com.onpath.app.test`, „OnPath Test“) so both can be
+  installed side by side – useful for the owner's own phone, it does not spare the testers the restore.
+- Never name „uninstall“ as a step to anybody before this note is in the tester note.

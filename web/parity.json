@@ -3,14 +3,14 @@
   "mirrors": [
     {
       "app": "app/src/main/java/com/onpath/app/ui/Screens.kt",
-      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-11-27 checked: the activity picker variant C moved to ActivityPicker.kt (own mirror → activity.ts, a883f5683) · 2026-11-27 c3fb65034: My routes „8 Tage“ badge + day sheet (load a day) – next planner task (backlog parity line, captain 4fe615177); ridden ✓ / „Tag 3 von …“ app only (owner: done tours only on the phone) · ce41e7ca1 checked: cleanup only (unused SacScale.line), nothing visible · cb4102b8f checked: cleanup only (SacChips + routes_sac_row gone, unused since variant C), nothing visible · 79723fce8 checked: the restore row „OnPath-Sicherung gefunden“ in the empty My routes – app only (phone backup) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: only a set filter is a chip, ☆ and the sliders sign (activity, sort) in the search box, the „Aktivität ▾“ chip and the sort row gone, the browser row first in Geplant (BrowserRow.kt) – app only for now: the planner keeps its chips, sort row and „Handy verbinden“ (captain 2026-11-30); F-PLAN-27 says „Planner: not yet“ – open, backlog parity line · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): pairing from Meine Touren lands there, the browser row stays when a filter hides every tour – app only (the planner keeps „Handy verbinden“) · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner · 2026-12-02 176477a06 checked: after pairing the wait turns in the browser row instead of the pull's ring (captain, variant A) – app only: the planner has no browser row · 2026-12-03 (feat/save-concept, Chriss assumption 6): Entwurf shows no saved route (LivePlanRows.of showSaved = false) – app only for now; the planner keeps showing a saved route there (WebState / recent.ts) until it follows (backlog)4 checked: „Kartenbilder © OpenStreetMap“ at the end of Meine Touren while a row shows a map picture (routes/mapPicturesCredit, Chriss „1“) – the planner the same (plans.ts li.mapcredit) · 2026-12-05 checked (feat/day-numbers-phone): a trip changed on the phone that waits to be routed (MultiDay.routePending) shows only „N Tage“ on its card, no km / ↑ / time (RouteRowActions.cardFacts) – app only: the planner works out its own trips and has no such state",
+      "what": "SacScale – T1–T5 rows (names and descriptions are the app's strings routes_sac_<n>_name / _text); My routes L1 (TourCard: 84 dp map tile, name, ActivityLine „Wandern · T2 · ↻ Rundtour“, facts, ⋮ over the star, no ›; the chips row Favoriten · activity · sort; the empty texts routes_fav_none / routes_act_none) · 2026-11-27 checked: the activity picker variant C moved to ActivityPicker.kt (own mirror → activity.ts, a883f5683) · 2026-11-27 c3fb65034: My routes „8 Tage“ badge + day sheet (load a day) – next planner task (backlog parity line, captain 4fe615177); ridden ✓ / „Tag 3 von …“ app only (owner: done tours only on the phone) · ce41e7ca1 checked: cleanup only (unused SacScale.line), nothing visible · cb4102b8f checked: cleanup only (SacChips + routes_sac_row gone, unused since variant C), nothing visible · 79723fce8 checked: the restore row „OnPath-Sicherung gefunden“ in the empty My routes – app only (phone backup) · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: only a set filter is a chip, ☆ and the sliders sign (activity, sort) in the search box, the „Aktivität ▾“ chip and the sort row gone, the browser row first in Geplant (BrowserRow.kt) – app only for now: the planner keeps its chips, sort row and „Handy verbinden“ (captain 2026-11-30); F-PLAN-27 says „Planner: not yet“ – open, backlog parity line · 2026-12-01 checked (01bac2bfc, aa751ae1f, 3858a028d; Chriss 2026-11-30 21:12–22:30): pairing from Meine Touren lands there, the browser row stays when a filter hides every tour – app only (the planner keeps „Handy verbinden“) · 2026-12-02 e6ab2612d checked (donald, HP off; captain): clean-up only (5234833a3: comments to today's state), no behaviour changed – nothing for the planner · 2026-12-02 176477a06 checked: after pairing the wait turns in the browser row instead of the pull's ring (captain, variant A) – app only: the planner has no browser row · 2026-12-03 (feat/save-concept, Chriss assumption 6): Entwurf shows no saved route (LivePlanRows.of showSaved = false) – app only for now; the planner keeps showing a saved route there (WebState / recent.ts) until it follows (backlog)4 checked: „Kartenbilder © OpenStreetMap“ at the end of Meine Touren while a row shows a map picture (routes/mapPicturesCredit, Chriss „1“) – the planner the same (plans.ts li.mapcredit) · 2026-12-05 checked (feat/day-numbers-phone): a trip changed on the phone that waits to be routed (MultiDay.routePending) shows only „N Tage“ on its card, no km / ↑ / time (RouteRowActions.cardFacts) – app only: the planner works out its own trips and has no such state · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
       "web": [
         "web/app/src/activity.ts",
         "web/app/src/plans.ts",
         "web/app/src/routefilter.ts",
         "web/app/src/style.css"
       ],
-      "blob": "f5eb4619803d9e4efaeddd66ee3fd7d6bfb1d4a6"
+      "blob": "7a4074fe44e13a9c2a16555e3f6d97a22b766499"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapOverlays.kt",
@@ -301,27 +301,27 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/RouteSnapshot.kt",
-      "what": "withoutNetworks (every routes-* layer and the routes data) and withLine (casing / line width × LINE_SCALE) for the map pictures",
+      "what": "withoutNetworks (every routes-* layer and the routes data) and withLine (casing / line width × LINE_SCALE) for the map pictures · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "00e202992efdf084baf32331be339364ada8b4de"
+      "blob": "f097124d46d5cca8c016697ba54412effedc69e4"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/ThumbMaker.kt",
-      "what": "one picture at a time with a pause, QUALITY 82 WebP, start (line colour) + goal (red) dots in a white ring, a failure keeps the drawn line and is not tried again this run",
+      "what": "one picture at a time with a pause, QUALITY 82 WebP, start (line colour) + goal (red) dots in a white ring, a failure keeps the drawn line and is not tried again this run · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "44766be7b612a02c97418ebe75061e68209c3f75"
+      "blob": "d09e1192855e551e2b3e2fc42950e1570d9e2054"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/map/ThumbRules.kt",
-      "what": "ThumbRules: VERSION, TILE_DP 84, MARGIN, marker sizes, LINE_SCALE, region (square in Web Mercator) / project – the web keys pictures by line, not by sig / lineKey – shared code since 2026-11-20 ([umbau]) – stays a mirror (laptop 2026-11-21): the sizes are CSS / MapLibre numbers on the page, used at once",
+      "what": "ThumbRules: VERSION, TILE_DP 84, MARGIN, marker sizes, LINE_SCALE, region (square in Web Mercator) / project – the web keys pictures by line, not by sig / lineKey – shared code since 2026-11-20 ([umbau]) – stays a mirror (laptop 2026-11-21): the sizes are CSS / MapLibre numbers on the page, used at once · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
       "web": [
         "web/app/src/routethumbs.ts"
       ],
-      "blob": "1aa06a9dcce8d93ee160c8eaf0f6e54234518be1"
+      "blob": "9025bbfb7948da54840775765d94aa0c2d69c725"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/ActivityFilter.kt",
@@ -495,11 +495,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
-      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of (found 2026-11-27, was untracked) · 2026-11-27 c3fb65034: the day sheet's tiles – with the planner's My routes day sheet (next task) · 2026-12-05 (feat/day-numbers-phone): the preview's facts line is left out for a plan whose numbers are not known yet (Tour.numbersUnknown) – app only, the tile's look unchanged",
+      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of (found 2026-11-27, was untracked) · 2026-11-27 c3fb65034: the day sheet's tiles – with the planner's My routes day sheet (next task) · 2026-12-05 (feat/day-numbers-phone): the preview's facts line is left out for a plan whose numbers are not known yet (Tour.numbersUnknown) – app only, the tile's look unchanged · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "04d2c3d0a7e7dd56175cc0f48e790a77eeac0c14"
+      "blob": "40cb4a4d45836a6a27ee19852a83d9b9bd6d902c"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
@@ -1629,7 +1629,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/map/ThumbRules.kt": {
-      "blob": "1aa06a9dcce8d93ee160c8eaf0f6e54234518be1",
+      "blob": "9025bbfb7948da54840775765d94aa0c2d69c725",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/ActivityCheck.kt": {
@@ -4115,6 +4115,12 @@
     "core/src/main/kotlin/com/onpath/app/domain/DirectLegs.kt": {
       "blob": "d7b3579a3013e47eb1b4833027e4e843c1eb46d9",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/WholeLead.kt": {
+      "blob": "7cf7c046cb3ce6b921c0d21761908c2c8045aca0",
+      "perf": [
+        "perRequestMs = Navigator.LEAD_REQUEST_MS, totalMs = Navigator.LEAD_TOTAL_MS, toStart = true,"
+      ]
     }
   },
   "refs": {

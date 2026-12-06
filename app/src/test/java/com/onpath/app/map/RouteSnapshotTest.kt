@@ -57,6 +57,24 @@ class RouteSnapshotTest {
         assertEquals(RouteLook.CASING_DP * ThumbRules.LINE_SCALE.toDouble(), layers.getJSONObject(layers.length() - 2).getJSONObject("paint").getDouble("line-width"), 1e-6)
     }
 
+    /**
+     * Owner 2026-12-06 (route-not-ready rule 2): a line not routed yet is drawn dotted – round dots on the white casing; a
+     * routed line stays solid (no dash at all).
+     */
+    @Test fun aLineNotRoutedYetIsDottedARoutedOneSolid() {
+        val seg = listOf(GeoPoint(46.6, 11.1), GeoPoint(46.61, 11.12))
+        fun lineAndCase(dotted: Boolean) = JSONObject(RouteSnapshot.withLine(style, listOf(seg), 0, lineScale = ThumbRules.LINE_SCALE, dotted = dotted))
+            .getJSONArray("layers").let { it.getJSONObject(it.length() - 1) to it.getJSONObject(it.length() - 2) }
+        val (dots, dotsCase) = lineAndCase(true)
+        val dash = dots.getJSONObject("paint").getJSONArray("line-dasharray")
+        assertEquals(0.0, dash.getDouble(0), 0.0)
+        assertEquals(RouteLook.DOT_GAP.toDouble(), dash.getDouble(1), 1e-6)
+        assertEquals("round", dots.getJSONObject("layout").getString("line-cap"))
+        assertTrue("the casing stays solid", !dotsCase.getJSONObject("paint").has("line-dasharray"))
+        val (solid, _) = lineAndCase(false)
+        assertTrue("routed: solid", !solid.getJSONObject("paint").has("line-dasharray"))
+    }
+
     /** Owner 2026-11-13: My routes' pictures without the route networks („blaue Wege und dann lilane Wege“), both formats. */
     @Test fun thePicturesLeaveOutTheRouteNetworks() {
         val style = """{"version":8,"sources":{},"layers":[{"id":"bg","type":"background"},

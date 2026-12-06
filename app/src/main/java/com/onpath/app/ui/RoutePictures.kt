@@ -66,7 +66,7 @@ class RoutePictures(
             // kept only when drawn on the map as it still is (MapPictureGuard, field report 2026-11-19)
             snap = { json, segs, t ->
                 com.onpath.app.map.MapPictureGuard.drawn(thumbStyle?.takeIf { it.json === json }, { snapshotStyle() }, { mapDirNow() },
-                    { j -> com.onpath.app.map.ThumbMaker.render(app, j, segs, argbOf(RouteShape.tint(t.kind))) })
+                    { j -> com.onpath.app.map.ThumbMaker.render(app, j, segs, argbOf(RouteShape.tint(t.kind)), t.lineUnrouted) })
             },
             busy = { host.mode == AppMode.NAVIGATE || host.recState.value != null },
             made = { scope.launchSafe("routes", "Map picture shown", Dispatchers.Main) { thumbVersion++ } })
@@ -86,7 +86,7 @@ class RoutePictures(
             under = { t -> host.followedPlanLine(t) },
             line = { t -> withContext(io) { routes.line(t) { emptyList() } } },
             theme = { withContext(Dispatchers.Main) { host.settings.mapTheme } },
-            snap = { segs, t, under, w, h, pad -> routeSnapshot(segs, RouteShape.tint(t.kind), w, h, pad, under) },
+            snap = { segs, t, under, w, h, pad -> routeSnapshot(segs, RouteShape.tint(t.kind), w, h, pad, under, t.lineUnrouted) },
             busy = { host.mode == AppMode.NAVIGATE || host.recState.value != null })
     }
 
@@ -111,7 +111,7 @@ class RoutePictures(
                     ?: null.also { Problems.info("routes", "Overview picture of ${t.uuid} not decoded – drawn again") }
             }
         }?.let { return it }
-        val shot = routeSnapshot(segments, tint, widthPx, heightPx, paddingPx, under) ?: return null
+        val shot = routeSnapshot(segments, tint, widthPx, heightPx, paddingPx, under, t.lineUnrouted) ?: return null
         if (key != null) withContext(io) { com.onpath.app.map.OverviewMaker.store(overviewPictures, t.uuid, key, shot) }
         return shot
     }
@@ -121,11 +121,11 @@ class RoutePictures(
 
     /**
      * The overview's map picture ([com.onpath.app.map.RouteSnapshot]): the app's own style (offline cells, overview map
-     * where there is no detail) with the line fitted. Null when the map cannot be drawn (reported) – the overview then
+     * where there is no detail) with the line fitted ([dotted]: not routed yet). Null when the map cannot be drawn (reported) – the overview then
      * keeps the drawn shape.
      */
     suspend fun routeSnapshot(segments: List<List<GeoPoint>>, tint: RouteShape.Tint, widthPx: Int, heightPx: Int,
-                              paddingPx: Int, under: List<GeoPoint> = emptyList()): com.onpath.app.map.RouteSnapshot.Shot? {
+                              paddingPx: Int, under: List<GeoPoint> = emptyList(), dotted: Boolean = false): com.onpath.app.map.RouteSnapshot.Shot? {
         val color = argbOf(tint)
         val planBlue = RouteShape.Tint.PLAN.color().let { c ->
             android.graphics.Color.argb(255, (c.red * 255).toInt(), (c.green * 255).toInt(), (c.blue * 255).toInt())
@@ -133,7 +133,7 @@ class RoutePictures(
         // kept only when drawn on the map as it still is (MapPictureGuard, field report 2026-11-19)
         return com.onpath.app.map.MapPictureGuard.drawn(null, { snapshotStyle() }, { mapDirNow() }, { json ->
             com.onpath.app.map.RouteSnapshot.make(app, json, segments, color, widthPx, heightPx, paddingPx,
-                app.resources.displayMetrics.density, under, planBlue)
+                app.resources.displayMetrics.density, under, planBlue, dotted = dotted)
         }, { it.bitmap.recycle() })
     }
 
