@@ -606,6 +606,31 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   fs.rmSync(cutStore, { recursive: true, force: true });
 }
 
+// ===== A point near an area's edge (Chriss 2026-12-06 18:01 „Regionspaket und Nachbarn“, captain): as the app's
+// CellTriggers.pointSet – its own area (reason point) and the neighbours within 5 km (reason near), not only the one =====
+{
+  const nbStore = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-nb-'));
+  const asked = [];
+  const doorman = { fetch: async (req) => { const u = new URL(req.url);
+    if (u.pathname === '/v1/cells/request') { const b = await req.json(); asked.push(b); return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 200 })), poll_s: 30 }); }
+    return Response.json({ cells: u.searchParams.get('ids').split(',').map((id) => ({ id, state: 'queued', position: 1, eta_s: 200 })), poll_s: 30 }); } };
+  const { server, url } = await serve({ dist, segments, dataDir: nbStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,9');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas, null, { timeout: 120_000 });
+  // 11.24 E lies 0.8 km west of the edge of 10-543-* (11.25 E): the area east of it is a neighbour within 5 km
+  await page.evaluate(() => window.__areas.wantPoint(46.67, 11.24, 'planned'));
+  for (let i = 0; i < 50 && asked.length < 2; i++) await page.waitForTimeout(100);
+  const point = asked.find((b) => b.reason === 'point'), near = asked.find((b) => b.reason === 'near');
+  check(point?.cells.join() === '10-543-361' && !!near && near.cells.includes('10-544-361') && !near.cells.includes('10-543-361'),
+    `a point 0.8 km from an area's edge: its own area (point) and the neighbour within 5 km (near) (${JSON.stringify(asked)})`);
+  await ctx.close(); server.close();
+  fs.rmSync(nbStore, { recursive: true, force: true });
+}
+
 await browser.close();
 fs.rmSync(store, { recursive: true, force: true });
 const real = errors.filter((e) => !/status of 404/.test(e) && !/status of 503/.test(e) && !/status of 429/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
