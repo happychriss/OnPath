@@ -61,8 +61,8 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   check(q && /Welcome to OnPath/.test(q.title) && /You are probably near Salida – a rough guess from your internet address\. Load maps\?/.test(q.title) && q.buttons.join('|') === 'Close|Load maps',
     `first visit, no area there: the welcome question with the town („${JSON.stringify(q)}“)`);
   check(asked.length === 1 && /^[0-9a-f]{32}$/.test(asked[0]), `the page asks /near with its browser id (${asked})`);
-  const early = await note(page);
-  check(/Overview only/.test(early), `the line „Overview only – …“ is there early („${early.slice(0, 80)}“)`);
+  const beside = await note(page);
+  check(!/Overview only/.test(beside), `one message at a time: no „Overview only“ line beside the question („${beside.slice(0, 80)}“)`);
   await page.mouse.click(1100, 700); await page.mouse.wheel(0, -100); // touching the map is no answer
   await page.waitForTimeout(WAIT_NO_INPUT_MS);
   check(requests.length === 0, `no tap on „Load maps“ for ${WAIT_NO_INPUT_MS / 1000} s: no build asked (${requests.length})`);
@@ -81,6 +81,8 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   const { page, requests, close, asked } = await firstVisit();
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
   await tap(page, 'Close');
+  await page.waitForFunction(() => /Overview only/.test(document.getElementById('mapnotes')?.innerText ?? ''), null, { timeout: 5_000 }).catch(() => {});
+  check(/Overview only/.test(await note(page)), `„Close“: the line „Overview only – …“ stays as the way on („${(await note(page)).slice(0, 60)}“)`);
   await page.mouse.click(640, 420); await page.waitForTimeout(3000);
   check(requests.length === 0 && !(await question(page)), `„Close“: nothing asked, the question stays away (${requests.length})`);
   // the next visit in this browser (the map not moved by hand): no question, /near not even asked – once per browser, ever

@@ -639,11 +639,12 @@ const areas = useCells ? new MapAreas(map, cells, params.get('mapsApi') ?? base 
  */
 if (near && areas) void (async () => {
   if (!(await areas.absentAt(near.lat, near.lon))) return; // built, or not known now: nothing to ask
+  areas.quietRest(true);
   post({ id: 'nearmaps', kind: 'frage', at: mapMiddle,
     title: t('web_near_welcome'), detail: near.city ? t('web_near_question', near.city) : t('web_near_question_plain'),
     buttons: [
-      { label: t('common_close'), act: () => dismiss('nearmaps') },
-      { label: t('web_near_load'), act: () => { dismiss('nearmaps'); void areas.wantNear(near.lat, near.lon); } },
+      { label: t('common_close'), act: () => { dismiss('nearmaps'); areas.quietRest(false); } },
+      { label: t('web_near_load'), act: () => { dismiss('nearmaps'); areas.quietRest(false); void areas.wantNear(near.lat, near.lon); } },
     ] });
 })();
 // a cell in view whose detailed map does not load (cells.ts): grey while it is tried again, red when it is left out –

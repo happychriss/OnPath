@@ -143,6 +143,10 @@ export class MapAreas {
     this.request([id], 'near', 'here', id);
   }
 
+  /** While the first visit's question stands it says it all: no „Overview only“ line beside it (one message at a time). */
+  private restQuiet = false;
+  quietRest(on: boolean) { this.restQuiet = on; this.show(); }
+
   /** True only when the area at [lat], [lon] is known not to be built (its cell answered „not there“). */
   async absentAt(lat: number, lon: number): Promise<boolean> {
     return (await this.cells.exists(...xy(cellOf(lat, lon)))) === false;
@@ -339,7 +343,7 @@ export class MapAreas {
     if (this.quota && !this.naHidden && (!job || job.ids.every((id) => this.done(id)))) {
       return { kind: 'info', title: this.quotaText ?? t('web_maps_quota'), close: hide };
     }
-    if (!job || this.hidden || job.ids.length === 0) return this.restAbsent ? { kind: 'info', title: t('web_maps_overview_only') } : null;
+    if (!job || this.hidden || job.ids.length === 0) return this.restAbsent && !this.restQuiet ? { kind: 'info', title: t('web_maps_overview_only') } : null;
     const all = job.ids;
     const st = (id: string) => this.states.get(id)!;
     if (all.every((id) => st(id).s === 'ready')) return null; // closes by itself when every area is there (MapLoad)
