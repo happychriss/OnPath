@@ -313,10 +313,10 @@ object WebRules {
     fun duration(s: Double): String = Engine.str(com.onpath.app.data.Format.duration(s))
 
     /** A planned time as the app writes it ([com.onpath.app.routing.PlannedNumbers.time]). */
-    fun plannedDuration(s: Double): String = Engine.str(com.onpath.app.data.Format.duration(s))
+    fun plannedDuration(s: Double): String = Engine.str(com.onpath.app.routing.PlannedNumbers.time(s))
 
     /** An already shown (rounded or summed) planned time ([com.onpath.app.routing.PlannedNumbers.shown]). */
-    fun shownDuration(s: Double): String = Engine.str(com.onpath.app.data.Format.duration(s))
+    fun shownDuration(s: Double): String = Engine.str(com.onpath.app.routing.PlannedNumbers.shown(s))
 
     /**
      * [com.onpath.app.domain.RouteShape.of] – the row's preview line fitted into [w] × [h] with [pad] on every side:

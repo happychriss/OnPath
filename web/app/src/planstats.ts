@@ -8,7 +8,8 @@ import { slice } from './slices';
 
 /** [s] = the model time in seconds (Meine Touren's sort by Dauer), [lv] = the rating's level (the app stores it at saving,
  * 362459fc – for a later sort by difficulty); both missing in numbers kept before 2026-11-13. */
-export interface PlanStats { m: number; up: number; down: number; s?: number; lv?: string }
+/** [st] = a trip's time as shown: the sum of its shown days (WebDays tripTimeS, PlannedNumbers.trip) – never rounded again. */
+export interface PlanStats { m: number; up: number; down: number; s?: number; st?: number; lv?: string }
 
 const KEY = 'onpath.planStats';
 /** The newest entries are kept; old ones go (a plan changed many times leaves its older codes behind). */
@@ -44,7 +45,8 @@ export function keepStats(key: string, s: PlanStats) {
   if (!(Number.isFinite(s.m) && s.m > 0)) return;
   const all = load();
   delete all[key]; // re-inserted last = newest
-  all[key] = { m: s.m, up: s.up || 0, down: s.down || 0, ...(Number.isFinite(s.s) && s.s! > 0 ? { s: s.s } : {}), ...(s.lv ? { lv: s.lv } : {}) };
+  all[key] = { m: s.m, up: s.up || 0, down: s.down || 0, ...(Number.isFinite(s.s) && s.s! > 0 ? { s: s.s } : {}),
+    ...(Number.isFinite(s.st) && s.st! > 0 ? { st: s.st } : {}), ...(s.lv ? { lv: s.lv } : {}) };
   const keys = Object.keys(all);
   for (const k of keys.slice(0, Math.max(0, keys.length - MAX))) delete all[k];
   try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* expected: storage blocked – numbers not kept */ }
@@ -60,14 +62,20 @@ export function durationText(s: number): string | null {
 }
 
 /**
- * The row's facts, as the app's My routes card (RouteRowActions.facts): "12,5 km · ↑ 842 m · 4 h 00 min" – length,
- * climb, the model time; no-break spaces inside each value (a value never breaks, the line wraps only between them).
- * The app always has a time (it recomputes the model time for every planned or imported row); numbers kept here before
- * 2026-11-13 carry none – then the time is left out rather than a made-up "0 min".
+ * The row's facts, as the app's My routes card (RouteRowActions.facts / plannedFacts): "12,5 km · ↑ 842 m · 4 h 00 min" –
+ * length, climb, the model time; no-break spaces inside each value (a value never breaks, the line wraps only between them).
+ * A [planned] row's time is rounded as every planned time (PlannedNumbers.time), a trip's is the sum of its shown days
+ * ([PlanStats.st]); an imported track's stays as it is. Numbers without a time leave it out rather than a made-up "0 min".
  */
-export function statsText(s: PlanStats): string {
+export function statsText(s: PlanStats, planned = false): string {
   const parts = [distance(s.m), `↑ ${Math.round(s.up)} m`]; // Format.distance / Format.meters
-  const time = Number.isFinite(s.s) && s.s! > 0 ? durationText(s.s!) : null;
+  const time = planned && Number.isFinite(s.st) && s.st! > 0 ? sliceText('formatShownDuration', s.st!)
+    : Number.isFinite(s.s) && s.s! > 0 ? (planned ? sliceText('formatPlannedDuration', s.s!) : durationText(s.s!)) : null;
   if (time) parts.push(time);
-  return parts.map((p) => p.replace(/ /g, ' ')).join(' · ');
+  return parts.map((p) => p.replace(/ /g, ' ')).join(' · ');
+}
+
+function sliceText(name: 'formatShownDuration' | 'formatPlannedDuration', s: number): string | null {
+  const t = slice<string>(name, s);
+  return typeof t === 'string' ? t : null;
 }
