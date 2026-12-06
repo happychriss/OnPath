@@ -24,6 +24,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { writeFakePackage, writeFakeCell } from './fake-package.mjs';
 import { handleMaps } from '../../host/src/maps.js';
+import { fakeD1 } from '../../host/test/fake-d1.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(here, '../dist');
@@ -616,7 +617,8 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   const doorman = { fetch: async (req) => { const u = new URL(req.url);
     if (u.pathname === '/v1/cells/request') { const b = await req.json(); asked.push(b); return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 200 })), poll_s: 30 }); }
     return Response.json({ cells: u.searchParams.get('ids').split(',').map((id) => ({ id, state: 'queued', position: 1, eta_s: 200 })), poll_s: 30 }); } };
-  const { server, url } = await serve({ dist, segments, dataDir: nbStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const quotaDb = fakeD1(); // the host's real counting (captain 2026-12-06: a package counts like an area)
+  const { server, url } = await serve({ dist, segments, dataDir: nbStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman, SYNC: quotaDb }) });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
   await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
   const page = await ctx.newPage();
@@ -629,6 +631,18 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   const point = asked.find((b) => b.reason === 'point'), near = asked.find((b) => b.reason === 'near');
   check(point?.cells.join() === '10-543-361' && !!near && near.cells.includes('10-544-361') && !near.cells.includes('10-543-361'),
     `a point 0.8 km from an area's edge: its own area (point) and the neighbour within 5 km (near) (${JSON.stringify(asked)})`);
+  // the region packages under them, quietly (reason refresh, as the app's MapCells.ensurePackages + CellMath.packagesFor):
+  // 10-543-361 and 10-544-361 lie in z7 tiles 67-45 and 68-45
+  for (let i = 0; i < 50 && !asked.some((b) => b.reason === 'refresh'); i++) await page.waitForTimeout(100);
+  await page.waitForTimeout(500);
+  const pk = asked.filter((b) => b.reason === 'refresh').flatMap((b) => b.cells);
+  check(pk.length === 2 && pk.includes('7-67-45') && pk.includes('7-68-45') && asked.filter((b) => b.reason !== 'refresh').every((b) => b.cells.every((c) => c.startsWith('10-'))),
+    `the region packages under the areas asked for (refresh, each once): ${JSON.stringify(asked)}`);
+  check(!(await page.evaluate(() => document.getElementById('waitwin')?.textContent ?? '')).includes('7-'), 'a package is never named in the wait window');
+  // a first visit counts at most what it asks for: one per id, the browser's day = all ids asked (areas + packages)
+  const distinct = new Set(asked.flatMap((b) => b.cells)).size;
+  const counted = quotaDb.sqlite.prepare("SELECT n FROM map_quota WHERE k LIKE 'b:%' AND length(period) = 10").all().map((x) => x.n);
+  check(counted.length === 1 && counted[0] === distinct && distinct <= 5 + 4, `the quota counts what was asked, no more (${counted} counted, ${distinct} asked)`);
   await ctx.close(); server.close();
   fs.rmSync(nbStore, { recursive: true, force: true });
 }
