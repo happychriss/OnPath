@@ -125,8 +125,8 @@ let multiDay: MultiDay | null = null;
 const tourUndo: (Tour | null)[] = [], tourRedo: (Tour | null)[] = [];
 /**
  * The saved route a step cut off, beside the history like the tour (null = the step cut nothing): a plan emptied – Neu planen,
- * Clear, its last point deleted – is a new plan, never the saved one it shared a start with; Undo of that step brings the link
- * back, Redo cuts it again (the app's PlanDocument.cutLink, captain 2026-12-06 after donald's smoke on fb13da244).
+ * Clear, its last point deleted, an Undo back to no point – is a new plan, never the saved one it shared a start with; the step
+ * back brings the link back, the step forth cuts it again (the app's PlanDocument.cutLink, captain 2026-12-06 after donald's smoke on fb13da244).
  */
 type SavedLink = { savedId: string | null; savedTitle: string | null; savedCode: string | null; savedFolder: string | null; storedCode: string | null; title: string | null };
 const linkUndo: (SavedLink | null)[] = [], linkRedo: (SavedLink | null)[] = [];
@@ -846,14 +846,17 @@ function stepTo(op: 'undo' | 'redo', t: string): { planned: Promise<void> } | nu
   const from = op === 'undo' ? tourUndo : tourRedo, to = op === 'undo' ? tourRedo : tourUndo;
   if (from.length) { to.push(state.tour); state.tour = from.pop()!; }
   // a step that cut the saved route: Undo brings the link back, Redo cuts it again (SavedLink)
+  // a mark toggles: cut now → the link comes back, linked to that route → it goes; an Undo / Redo that empties the plan cuts it
+  // like an edit (the app's long run, seed 399: Undo back to no point, a new plan overwrote the saved one) and marks its
+  // reverse step to bring it back
   const lFrom = op === 'undo' ? linkUndo : linkRedo, lTo = op === 'undo' ? linkRedo : linkUndo;
-  if (lFrom.length) {
-    const l = lFrom.pop()!;
-    if (l && op === 'undo') { setSavedLink(l); lTo.push(l); }
-    else if (l) { lTo.push(savedLinkNow()); state.title = null; forgetSaved(); }
-    else lTo.push(null);
-  }
-  setPoints(dec(t));
+  const next = dec(t);
+  let mark: SavedLink | null = lFrom.length ? lFrom.pop()! : null;
+  if (mark && !state.savedId) setSavedLink(mark);
+  else if (mark && state.savedId === mark.savedId) { state.title = null; forgetSaved(); }
+  else if (!next.length && state.points.length && state.savedId) { mark = savedLinkNow(); state.title = null; forgetSaved(); }
+  lTo.push(mark);
+  setPoints(next);
   return { planned: changed() };
 }
 

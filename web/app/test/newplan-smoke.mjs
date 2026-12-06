@@ -71,9 +71,11 @@ try {
   for (let k = 2; k > 0; k--) { await P.click('#undo'); await P.waitForFunction((n) => window.__state.points.length === n - 1, k, { timeout: 10_000 }); }
   check((await savedId()) === null, 'Undo to no point: no longer plan B');
   xy = await px(c.lng - 0.012, c.lat - 0.004); await P.mouse.click(xy[0], xy[1]);
-  await P.waitForSelector('.pointmenu', { timeout: 10_000 }); await P.click('.pointmenu button:first-of-type');
+  await P.waitForSelector('.pointmenu', { timeout: 10_000 });
+  await P.click('.pointmenu button:first-of-type');
   await P.waitForFunction(() => window.__state.points.length === 1, null, { timeout: 10_000 });
-  xy = await px(c.lng - 0.02, c.lat + 0.008); await P.mouse.click(xy[0], xy[1]);
+  await P.waitForTimeout(600); // the click before must not count as a double click
+  xy = await px(c.lng - 0.004, c.lat + 0.006); await P.mouse.click(xy[0], xy[1]);
   await P.waitForFunction(() => window.__state.points.length === 2, null, { timeout: 10_000 }).catch(() => {});
   if ((await P.evaluate(() => window.__state.points.length)) !== 2) { await P.waitForSelector('.pointmenu', { timeout: 5_000 }).catch(() => {}); await P.click('.pointmenu button:first-of-type').catch(() => {}); }
   await P.waitForFunction(() => window.__state.points.length === 2, null, { timeout: 10_000 });
