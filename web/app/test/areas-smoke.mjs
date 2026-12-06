@@ -181,9 +181,11 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
     check(at != null && lines.some((x) => x.t < at) && early.length === 0,
       `no time before the server's first estimate (${lines.filter((x) => at != null && x.t < at).length} samples before it; ${[...new Set(early.map((x) => x.line + ' [' + x.rows + ']'))].join(' · ')})`);
   }
-  check(asked.length === 1 && asked[0].reason === 'point' && asked[0].cells.join() === CELL && asked[0].formats.join() === '2',
-    `one request through the proxy: ${JSON.stringify(asked)}`);
-  check(ids.length === 1 && /^[0-9a-f]{32}$/.test(ids[0] ?? ''), `the request carries the browser's random id (quotas): ${ids[0]}`);
+  // the own area once (point); since 2026-12-06 the neighbours within 5 km may follow as one more request (near, never the own)
+  const ownAsks = asked.filter((b) => b.reason === 'point'), nearAsks = asked.filter((b) => b.reason === 'near');
+  check(ownAsks.length === 1 && ownAsks[0].cells.join() === CELL && asked.every((b) => b.formats.join() === '2') && asked.length === ownAsks.length + nearAsks.length
+    && nearAsks.every((b) => !b.cells.includes(CELL)), `the own area through the proxy (point), its neighbours near: ${JSON.stringify(asked)}`);
+  check(ids.length >= 1 && ids.every((x) => x === ids[0]) && /^[0-9a-f]{32}$/.test(ids[0] ?? ''), `every request carries the browser's random id (quotas): ${ids[0]}`);
   const p0 = (await win())?.pct ?? 0;
   // it moves on with the doorman's 40 % – unless a slow runner's time-based bar already stands that high (84 / 94 % on CI
   // before the answer came): then it may only stand (never back: checked below over the whole window)
@@ -200,7 +202,7 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   check(log.some((u) => u.includes(`/data/cells/f2/10/${cellX}/${cellY}/web-test-s7/`)), 'ready: the page reloads the cell sources and reads the new version in place');
   await page.evaluate(() => window.__map.jumpTo({ center: [11.6, 48.15], zoom: 14 })); // moves and rests inside the same area again
   await page.waitForTimeout(5000);
-  check(asked.length === 1, `the area is asked for once (dedupe; ${asked.length} requests)`);
+  check(asked.filter((b) => b.cells.includes(CELL)).length === 1, `the area is asked for once (dedupe; ${asked.filter((b) => b.cells.includes(CELL)).length} requests for it)`);
   // a failed area: the map's note says it with „Try again“ (the app's CellCards.Failed card, common_try_again – captain
   // 2026-12-04: the same situation, the same button); a tap asks for the area again
   const before = asked.length;
