@@ -97,9 +97,12 @@ class PlanSyncPass(
         val now = clock()
         export(ledger, links, now, device)
         val seen = exportPlaces(ledger, links, now, device, recording)
-        // the hello says how many tours this phone holds (field 14): a browser pairing for the first time knows the 250
-        // together before all of them came up (owner 2026-12-06); the handshake during a tour exports nothing, says none
-        ledger.hello(device, deviceName, now, SyncItem.ROLE_PHONE, tours = ledger.plans().size + ledger.tracks().size)
+        // the hello says how many tours this phone brings into a mailbox (field 14): a browser pairing for the first time
+        // knows the 250 together before all of them came up (owner 2026-12-06). Only until the mailbox has stored this
+        // hello – later changes do not rewrite it (a later browser comes by JOIN and reads the whole mailbox); the
+        // handshake during a tour exports nothing and says none
+        val tours = if ((ledger.entries[SyncFormat.deviceItemId(device)]?.rev ?: 0L) == 0L) ledger.plans().size + ledger.tracks().size else null
+        ledger.hello(device, deviceName, now, SyncItem.ROLE_PHONE, tours = tours)
         val before = ledger.entries.mapValues { it.value.item }
         val outcome = SyncRound(keys, mailbox(keys), { random(12) }, aead).run(ledger)
         // what the round changed (only the other side and the merge change items): new or different items, and the
