@@ -5,3 +5,4 @@
 - **Captain (2026-12-06 01:02):** a line for laptop; not for tonight.
 - **Wanted:** first know which URLs fail. donald adds a network log to `chain-planner.mjs` (requests with status ≥ 400 and their URLs) and names them in the next chain run; then laptop decides fix or harmless.
 - **Parity:** planner only.
+- **Run 3 (2026-12-06 ~02:00 UTC, Spain, seed 2026, network log on, test/chain-e2e 805bb335e):** no response ≥ 400 in either planner step – the 404s did not come back (maybe tied to the Polish area or that moment). The CSP „inline script blocked“ message showed again, so that one is reproducible.
