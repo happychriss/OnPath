@@ -124,14 +124,14 @@ class ThumbMaker(
         const val PAUSE_MS = 400L
         const val QUALITY = 82
 
-        /** The picture of [segments] in [color] on [styleJson] as WebP bytes; null = the snapshot failed (reported). */
-        suspend fun render(context: Context, styleJson: String, segments: List<List<GeoPoint>>, color: Int): ByteArray? {
+        /** The picture of [segments] in [color] (dotted: not routed yet) on [styleJson] as WebP bytes; null = the snapshot failed (reported). */
+        suspend fun render(context: Context, styleJson: String, segments: List<List<GeoPoint>>, color: Int, dotted: Boolean = false): ByteArray? {
             val density = context.resources.displayMetrics.density
             val px = (ThumbRules.TILE_DP * density).toInt()
             val region = ThumbRules.region(segments.flatten()) ?: return null
             // the room is in the region itself (square, larger by the margin and a marker) – no snapshot padding
             val shot = RouteSnapshot.make(context, styleJson, segments, color, px, px, 0, density,
-                lineScale = ThumbRules.LINE_SCALE, region = region, withoutNetworks = true) ?: return null
+                lineScale = ThumbRules.LINE_SCALE, region = region, withoutNetworks = true, dotted = dotted) ?: return null
             return try { encode(withEnds(shot, color, density)) } catch (e: Exception) {
                 Problems.info("routes", "Map picture of a route not encoded – its row keeps the drawn line", e); null
             } finally { shot.bitmap.recycle() }
