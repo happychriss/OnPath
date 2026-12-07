@@ -222,6 +222,7 @@ if (!(pp0.sheet && pp0.searchIn === 'sheet' && pp0.tab && pp0.expanded === 'true
 await page.click('#sheetTab'); await page.waitForTimeout(1500);
 const pp1 = await pstate();
 // the map took the whole-route view of the room it has now: the same camera „Show whole route“ gives (fitRoute)
+if (!(await drawing())) panelFails.push('before Show whole route: the page drew no two frames within half a second for 120 s');
 await page.click('#fitRoute'); await page.waitForTimeout(1500);
 const ppf = await pstate();
 if (!(!pp1.sheet && pp1.searchIn === 'topbar' && pp1.tab && pp1.tabLeft <= 2 && pp1.expanded === 'false' && pp1.n > 0 && Math.abs(pp1.z - ppf.z) < 0.1 && pp1.z < pp0.z)) panelFails.push(`collapsed: ${JSON.stringify(pp1)} (whole route: z ${ppf.z})`);
