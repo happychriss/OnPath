@@ -395,15 +395,15 @@ check(!(await page.$('#trackUnder')) && await page.evaluate(() => window.__map.g
   '✕ removes the track; the plan stays');
 // Cancel in the busy box: the track panel with "Plan a route from it" (the way as before)
 await page.evaluate(() => window.__sync.setDraft(null));
-await page.evaluate(async (text) => {
-  const p = window.__gpx.importFile(new File([text], 'komoot-hike.gpx', { type: 'application/gpx+xml' }));
-  let d = null;
-  for (let i = 0; i < 2000 && !d; i++) { d = document.querySelector('dialog.trackbusy[open]'); if (!d) await new Promise((r) => setTimeout(r, 5)); }
-  document.getElementById('cancelTrackPlan')?.click();
-  await p;
-}, fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
+// the box is waited for as long as a loaded runner needs to read the file (a 10 s poll missed it once and the plan finished)
+await page.evaluate((text) => { window.__cancelImport = window.__gpx.importFile(new File([text], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); },
+  fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
+const boxSeen = await page.waitForSelector('dialog.trackbusy[open] #cancelTrackPlan', { timeout: 60_000 }).then(() => true).catch(() => false);
+if (boxSeen) await page.click('#cancelTrackPlan');
+await page.evaluate(() => window.__cancelImport);
 await page.waitForSelector('#trackPanel', { timeout: 30_000 }).catch(() => {});
-check(!!(await page.$('#trackPanel #planFromTrack')) && !(await page.$('dialog.trackbusy[open]')), 'Cancel: the track panel with "Plan a route from it", the box is gone');
+const cx = await page.evaluate(() => ({ panel: !!document.querySelector('#trackPanel #planFromTrack'), box: !!document.querySelector('dialog.trackbusy[open]'), bar: !!document.getElementById('trackUnder') }));
+check(boxSeen && cx.panel && !cx.box, `Cancel: the track panel with "Plan a route from it", the box is gone (${JSON.stringify({ boxSeen, ...cx })})`);
 await page.click('#planFromTrack');
 const disc = await page.waitForSelector('dialog.discard[open]', { timeout: 1_500 }).catch(() => null);
 if (disc) await page.click('dialog.discard #discardOk');
