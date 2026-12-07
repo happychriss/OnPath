@@ -17,7 +17,8 @@ import kotlinx.coroutines.withContext
  * App updates from GitHub Releases (F-OFF-06) – out of AppViewModel (review Arch 3, owner 2026-11-01), the same code:
  * the automatic / manual check, the download and the hand-over to the Android installer. The ViewModel owns it and
  * forwards its members (the UI and the emulator tests use them there); [UpdateState] stays in the ViewModel.
- * [recording] = a tour records (installing closes OnPath), [say] = a line where the user acted (updatePlace()).
+ * [recording] = a tour records (installing closes OnPath), [say] = a line where the user acted (updatePlace()),
+ * [canInstall] = Android lets OnPath install apps ([com.onpath.app.update.AppUpdater.canInstall]).
  */
 class AppUpdates(
     private val app: Application,
@@ -25,9 +26,16 @@ class AppUpdates(
     private val prefs: Prefs,
     private val recording: () -> Boolean,
     private val say: (String, NoticeKind) -> Unit,
+    private val canInstall: () -> Boolean = { com.onpath.app.update.AppUpdater.canInstall(app) },
 ) {
     var update by mutableStateOf<UpdateState>(UpdateState.Idle)
-        private set
+        internal set
+
+    /**
+     * The user tapped Install and was sent to Android's install-permission screen: when OnPath comes back with the
+     * permission granted, the download starts once by itself ([backFromPermission]). Memory only – gone after a restart.
+     */
+    private var installAsked: Boolean? = null // the request's duringTourOk
     /** Release the user dismissed on the home screen (no nagging; still visible in Settings). */
     var updateDismissed by mutableStateOf<String?>(null)
 
@@ -89,11 +97,13 @@ class AppUpdates(
         if (!duringTourOk && recording()) { askUpdateDuringTour = true; return }
         askUpdateDuringTour = false
         val rel = (update as? UpdateState.Available)?.release ?: return
-        if (!com.onpath.app.update.AppUpdater.canInstall(app)) {
+        installAsked = null
+        if (!canInstall()) {
             say(Txt.s(Res.string.msg_update_allow_install), NoticeKind.INFO)
             val ctx = from ?: app
             try {
                 ctx.startActivity(com.onpath.app.update.AppUpdater.permissionIntent(ctx))
+                installAsked = duringTourOk
                 Problems.trace("update", "install v${rel.version}: permission missing, Android's screen opened " +
                     "(${if (ctx is android.app.Activity) "in OnPath's task" else "own task"})")
             } catch (e: Exception) {
@@ -125,5 +135,18 @@ class AppUpdates(
                 }
             }
         }
+    }
+
+    /**
+     * OnPath is on screen again (Activity.onResume). After the install-permission screen: with the permission now
+     * granted the requested update goes on by itself, once; without it nothing happens (no second hint). Either way the
+     * request is used up.
+     */
+    fun backFromPermission(from: android.content.Context) {
+        val duringTourOk = installAsked ?: return
+        installAsked = null
+        val allowed = canInstall()
+        Problems.trace("update", "back from the permission screen: ${if (allowed) "allowed, update goes on" else "not allowed, nothing done"}")
+        if (allowed) install(from, duringTourOk)
     }
 }

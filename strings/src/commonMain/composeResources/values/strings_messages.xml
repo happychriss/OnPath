@@ -20,7 +20,7 @@
     <string name="msg_track_delete_failed_here">The tour could not be deleted here. You can delete it in My tours.</string>
     <string name="msg_package_mixed">Map files from another package: %1$s – the map has gaps there. Import every part of the map package (for South Tyrol: both zips).</string>
     <string name="msg_update_check_failed">Could not check for updates. Check the internet connection and try again.</string>
-    <string name="msg_update_allow_install">Allow OnPath to install updates, then tap Install again.</string>
+    <string name="msg_update_allow_install">Allow OnPath to install updates. The update then continues by itself.</string>
     <string name="msg_update_download_failed">Update download failed – check the internet connection and tap Install again. Your current version keeps working.</string>
     <string name="msg_import_busy">Importing map data…</string>
     <string name="msg_import_busy_file">Importing %1$s…</string>

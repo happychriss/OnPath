@@ -544,7 +544,7 @@ class MainActivity : ComponentActivity() {
         if (stoodDown) return
         refreshPhone() // the user may come back from a settings screen of the guide
         readUnusedReset()
-        recheckVoice()
+        recheckVoice(); vm.updates.backFromPermission(this) // an update asked for the install permission goes on
     }
 
     override fun onStop() {
