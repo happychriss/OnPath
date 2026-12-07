@@ -69,6 +69,10 @@ on:
         type: choice
         options: [test, production]
         default: test
+      groups:
+        description: 'Only these smoke groups, as JSON (e.g. ["link","lang"]) – a partial run of a train (tools/ci/pick_checks.py): no jvm job, never a deploy; empty = everything'
+        required: false
+        default: ""
   # called by cloudflare-setup.yml after the one-time setup (a dispatch needs the file on main; a call does not)
   workflow_call:
     inputs:
@@ -79,6 +83,9 @@ on:
         type: boolean
         default: false
       # deliberately no "environment" input here: a call (release.yml, cloudflare-setup.yml) always deploys test
+
+# a partial run says so in its name: green_run.sh never ships from it (before a deploy / pre-release everything runs once)
+run-name: ${{ inputs.groups != '' && 'Web planner [partial run]' || github.workflow }}
 
 # actions: read = jvm / smokes ask the API whether this run's build job is done (cloudflare-setup.yml grants the same)
 permissions:
@@ -194,6 +201,7 @@ jobs:
   # jvm and smokes start with build (no `needs`, so their setup – Gradle tests, Chromium – runs while the engine is
   # built) and wait for the build job before they read its artifact. deploy still `needs` all three.
   jvm:
+    if: inputs.groups == ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -307,7 +315,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [link, sheet, sync, robust, areas, ui-live, cells-edit, gpx, lang]
+        group: ${{ fromJSON(inputs.groups != '' && inputs.groups || '["link","sheet","sync","robust","areas","ui-live","cells-edit","gpx","lang"]') }}
     name: smokes (${{ matrix.group }})
     steps:
       - uses: actions/checkout@v4
@@ -527,7 +535,7 @@ jobs:
     needs: [web-build, jvm, smokes]
     # one branch (owner 2026-11-06): no deploy on a plain push to main – only on purpose (release.yml / dispatch).
     # Always test: a call has no environment input (empty), a dispatch only reaches production through deploy-production.
-    if: inputs.deploy && !inputs.quick && inputs.environment != 'production'
+    if: inputs.deploy && !inputs.quick && inputs.environment != 'production' && inputs.groups == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -547,7 +555,7 @@ jobs:
   # right after the build; jvm and the smokes keep running in the same run – a red one is fixed and deployed again.
   deploy-quick:
     needs: [web-build]
-    if: inputs.deploy && inputs.quick && inputs.environment != 'production'
+    if: inputs.deploy && inputs.quick && inputs.environment != 'production' && inputs.groups == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -572,7 +580,7 @@ jobs:
   # ONPATH_MAP_KEY_PRODUCTION is missing, or when the production host is still the test planner's.
   deploy-production:
     needs: [web-build, jvm, smokes]
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && inputs.environment == 'production'
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && inputs.environment == 'production' && inputs.groups == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production # no url: an unset host must reach the action's clear message, not an invalid-url error

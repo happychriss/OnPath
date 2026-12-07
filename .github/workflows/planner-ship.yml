@@ -33,7 +33,7 @@ concurrency:
 jobs:
   find:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 25
     outputs:
       run: ${{ steps.green.outputs.run }}
       commit: ${{ steps.green.outputs.commit }}
@@ -50,7 +50,15 @@ jobs:
           git fetch -q origin main
           WANT="${COMMIT:-origin/main}"
           PATHS='^(web/|app/web-shared-files\.txt$|app/src/main/java/|app/src/test/java/com/onpath/app/|core/|state/|app/libs/|app/src/main/assets/|tools/routing/jvm-test/stubs/|strings/|gradle/|gradlew$|gradle\.properties$|settings\.gradle\.kts$|build\.gradle\.kts$|\.github/workflows/web\.yml$|\.github/actions/deploy-planner/)'
-          OUT=$(tools/ci/green_run.sh web.yml "$WANT" "$PATHS" web-build); read -r RUN C <<< "$OUT"
+          # after a train with a partial run, the full run of main's push is still going: wait for it (up to 20 min)
+          for i in $(seq 1 40); do
+            OUT=$(tools/ci/green_run.sh web.yml "$WANT" "$PATHS" web-build 2>/tmp/why) && break
+            [ "$i" = 40 ] && { cat /tmp/why >&2; exit 1; }
+            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/web.yml/runs?head_sha=$(git rev-parse "$WANT")&per_page=30" \
+              --jq '.workflow_runs[] | select(.status != "completed") | .id' | grep -q . || { cat /tmp/why >&2; exit 1; }
+            echo "waiting for the full run on ${WANT:0:9} ($i/40)"; sleep 30
+          done
+          read -r RUN C <<< "$OUT"
           echo "run=$RUN" >> "$GITHUB_OUTPUT"; echo "commit=$C" >> "$GITHUB_OUTPUT"
           {
             echo "### Planner ship"
