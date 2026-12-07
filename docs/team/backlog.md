@@ -213,6 +213,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- [ ] **[app, voice] Junction announcement on the bike** (owner 2026-12-07, not to build yet): at the important junctions BRouter already gives (a crossing road at least as important as the own), say "Kreuzung überqueren, dann noch X km weiter". On foot (owner 2026-12-07): "Geradeaus" at lonely junctions only, against the doubt "should I turn here?" – said when the last junction (or the last sentence) is a while back, e.g. ≥ 300 m (threshold open); dense town crossings drop out by themselves. Street and way names ("rechts in die Laurinstraße") as the next step; measurement and plan in the voice thread's findings (donald 2026-12-07).
 - **GPX round trip keeps only points, pins, activity, T** → [detail](items/2026-12-04-gpx-round-trip-keeps-only-points-pins-ac.md)
 - **Plan a done day of a multi-day tour again: the day…** → [detail](items/2026-12-04-plan-a-done-day-of-a-multi-day-tour-agai.md)
 - **[donald + laptop] Send a finished recorded tour…** → [detail](items/2026-11-28-send-a-finished-recorded-tour-its-gpx-tr.md)
