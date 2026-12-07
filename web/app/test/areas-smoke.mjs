@@ -290,11 +290,14 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
       const rows = [...w.querySelectorAll('.wwsteps li')].map((li) => li.className + ':' + li.textContent).join('|');
       if (rows !== b.lastRows) { (b.rowlog ??= []).push(`${Date.now()} ${w.querySelector('.wwtitle')?.textContent ?? ''} [${rows || 'no rows'}]`); b.lastRows = rows; }
     }, 25);
+    // the join's "being prepared" row can pass within a frame on a loaded runner: a DOM observer sees every state of it
+    const seen = () => { const r = document.querySelector('#waitwin .wwsteps li'); if (r?.className === 'now' && r.textContent === 'being prepared') window.__b2.prepared = true; };
+    window.__b2o = new MutationObserver(seen); window.__b2o.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
   });
   const before = await page.evaluate(() => +document.getElementById('waitwin').dataset.pct);
   // the wait window is modal since 56abfc513 (its veil takes clicks): the locate button's own action, as a fix would start it
   await page.evaluate(() => document.getElementById('locate').click());
-  const joined = await page.waitForFunction(() => { const r = document.querySelector('#waitwin .wwsteps li'); return r?.className === 'now' && r.textContent === 'being prepared'; }, null, { timeout: 30_000 }).then(() => true, () => false);
+  const joined = await page.waitForFunction(() => window.__b2.prepared === true, null, { timeout: 30_000 }).then(() => true, () => false);
   // a join that comes within the first 25 ms leaves no sample yet (CI flaked with „()“): the window's number now is one
   const during = await page.evaluate(() => { const w = document.getElementById('waitwin'); if (w) window.__b2.pcts.push(+w.dataset.pct);
     return { running: window.__wait.overlay().isOpen('held'), title: document.querySelector('#waitwin .wwtitle')?.textContent, ...window.__b2, el: undefined }; });
@@ -305,7 +308,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   check(during.pcts.length > 0 && during.pcts.every((v, i) => v >= before && (!i || v >= during.pcts[i - 1])), `B2: the number never goes back at the join (${[...new Set(during.pcts)].join(' ')})`);
   await page.evaluate(() => window.__wait.overlay().finish('held'));
   const gone = await page.waitForFunction(() => { if (document.getElementById('waitwin')) return false; window.__b2.closed = true; return document.getElementById('mapnotes').hidden; }, null, { timeout: 40_000 }).then(() => true, () => false);
-  const end = await page.evaluate(() => { clearInterval(window.__b2t); return { pcts: window.__b2.pcts, other: window.__b2.other }; });
+  const end = await page.evaluate(() => { clearInterval(window.__b2t); window.__b2o.disconnect(); return { pcts: window.__b2.pcts, other: window.__b2.other }; });
   check(gone, 'B2: ready: the window closes by itself');
   check(end.other === 0 && end.pcts.every((v, i) => !i || v >= end.pcts[i - 1]), `B2: never back to the end (${[...new Set(end.pcts)].join(' ')})`);
   check(end.pcts.at(-1) === 100, `B2: 100 at the end (${end.pcts.at(-1)})`);
