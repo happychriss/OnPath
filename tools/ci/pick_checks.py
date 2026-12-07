@@ -53,7 +53,7 @@ def shared_app_files(root=ROOT):
 
 
 def smoke_groups(root=ROOT):
-    """{smoke name: {groups}} from web.yml: a step `if: matrix.group == 'g'` whose run is `node test/<name>.mjs …`."""
+    """{smoke name: {groups}} from web.yml: a step `if: matrix.group == 'g'` whose run (one line or a block) is `node test/<name>.mjs …`."""
     groups, cond = {}, None
     for line in (root / ".github/workflows/web.yml").read_text().splitlines():
         if re.match(r"\s*- (name|uses):", line):
@@ -61,7 +61,7 @@ def smoke_groups(root=ROOT):
         m = re.search(r"if:\s*(.*matrix\.group.*)$", line)
         if m:
             cond = re.findall(r"matrix\.group == '([a-z-]+)'", m.group(1))
-        m = re.search(r"run:\s*node test/([A-Za-z0-9_-]+-smoke)\.mjs", line)
+        m = re.search(r"(?:run:\s*|^\s*)node test/([A-Za-z0-9_-]+-smoke)\.mjs", line)  # one-line run or a run: | block
         if m and cond:
             groups.setdefault(m.group(1), set()).update(cond)
     return groups
