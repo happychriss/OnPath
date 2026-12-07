@@ -8,7 +8,7 @@ import kotlin.math.abs
 //   (run.sh compiles all of :core – no EXTRA_KT needed)
 // The real Planner's route, then the real PlanDetour.find. The hint shows only where the T level causes the detour: never on
 // a summit planned as a spur, never where the stretch is as long without the point, and a point the route does not reach
-// names it only when a harder level gets there (Vellau → Mutkopf → Leiteralm at T1: 17.4 km). The route is the same before and after.
+// names it only when a harder level gets there (Vellau → Mutkopf → Leiteralm at T1: 17.6 km – with the marked trails at Standard, BRouter hiking_routes_preference 0.5). The route is the same before and after.
 
 class FakeCtx(private val dir: File) : android.content.Context() {
     override fun getApplicationContext(): android.content.Context = this
@@ -32,7 +32,7 @@ fun main() {
         Case("the stretch is as long at T1 without the point",
             listOf(p(46.67483, 11.12594), p(46.66383, 11.09826), p(46.66198, 11.10452)), 1, null),
         Case("a summit on purpose: Vellau → Mutkopf → Leiteralm at T2", listOf(vellau, mutkopf, leiteralm), 2, null),
-        Case("a point not reached, T2 gets there: the same plan at T1", listOf(vellau, mutkopf, leiteralm), 1, 17_400.0),
+        Case("a point not reached, T2 gets there: the same plan at T1", listOf(vellau, mutkopf, leiteralm), 1, 17_600.0),
     )
     var failed = 0
     for (c in cases) {
