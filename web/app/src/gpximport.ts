@@ -162,11 +162,12 @@ export function setupGpxImport(h: GpxHost) {
     h.map.addSource('gpx-track', { type: 'geojson', data: empty() });
     // under the plan's line when that is there already (a track under a plan)
     const below = h.map.getLayer('planned-route-casing') ? 'planned-route-casing' : undefined;
+    // under a plan the track is a grey band wider than the plan's line with its white edge (10 px): a seam on each side
     h.map.addLayer({ id: 'gpx-track-casing', type: 'line', source: 'gpx-track', filter: ['==', '$type', 'LineString'],
-      layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': 8 } }, below);
+      layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['match', ['get', 'c'], 'under', 18, 'dev', 10, 8] } }, below);
     h.map.addLayer({ id: 'gpx-track', type: 'line', source: 'gpx-track', filter: ['==', '$type', 'LineString'],
       layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': ['match', ['get', 'c'], 'out', TRIM_OUT, 'under', UNDER, GPX], 'line-width': ['match', ['get', 'c'], 'dev', 6, 4] } }, below);
+      paint: { 'line-color': ['match', ['get', 'c'], 'out', TRIM_OUT, 'under', UNDER, GPX], 'line-width': ['match', ['get', 'c'], 'under', 16, 'dev', 7, 4] } }, below);
     h.map.addLayer({ id: 'gpx-waypoints', type: 'circle', source: 'gpx-track', filter: ['==', '$type', 'Point'],
       paint: { 'circle-radius': 5, 'circle-color': '#fff', 'circle-stroke-color': GPX, 'circle-stroke-width': 3 } }, below);
   };
