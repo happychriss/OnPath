@@ -540,6 +540,11 @@ jobs:
         working-directory: web/app
         run: node test/overview-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: A point the route does not reach is always said (pinned / named stops, start, goal, a night, the profile changed)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/unreached-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: My routes list (filter, ×, sort, open) – without a cell store here, so the picture asks for the line only
         if: matrix.group == 'lang'
         working-directory: web/app
