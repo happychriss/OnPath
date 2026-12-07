@@ -69,9 +69,8 @@ const pickAct = async (P, key) => {
   // then never passes; the item is there and visible (checked above), so the click goes straight to it
   const t0 = Date.now();
   await P.click(`#actFilterMenu .actpick[data-act="${key}"]`, { timeout: 5_000 }).catch(async () => {
-    console.log(`  (the menu item was not "stable" for ${Date.now() - t0} ms – clicked in the page)`);
-    // a forced Playwright click still waits for the starved frames (CI 47727364709) – the page's own click does not
-    await P.evaluate((k) => document.querySelector(`#actFilterMenu .actpick[data-act="${k}"]`)?.click(), key);
+    console.log(`  (the menu item was not "stable" for ${Date.now() - t0} ms – clicked directly)`);
+    await P.click(`#actFilterMenu .actpick[data-act="${key}"]`, { force: true });
   });
   await drawnAfter(P, before);
 };
