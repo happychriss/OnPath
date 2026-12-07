@@ -79,8 +79,10 @@ object RouteRules {
      * @param savedId tour id the plan was last saved / loaded as (-1 = none)
      * @param plannedIds ids of the planned routes in My routes
      */
-    fun saveMode(savedId: Long, savedName: String?, plannedIds: Collection<Long>): SaveMode =
+    fun saveMode(savedId: Long, savedName: String?, plannedIds: Collection<Long>, kindChanged: Boolean = false): SaveMode =
         if (savedId >= 0 && savedName != null && savedId in plannedIds) SaveMode.OVERWRITE else SaveMode.NEW_ROUTE
+
+    fun kindChanged(savedIsTrip: Boolean, nowIsTrip: Boolean): Boolean = false
 
     /**
      * Name proposed in Save's dialog for a new route: the [proposed] one – a plan link's title while

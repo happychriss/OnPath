@@ -176,7 +176,7 @@ object WebState {
      * Save: the dialog opens ([RouteRules.saveMode]: the route [savedId] named [savedName] (empty = none) still among
      * [plannedIds] → overwrite it, else a new route under the date name [dated]); [taken] = the saved routes' names.
      */
-    fun saveRequest(savedId: Double, savedName: String, plannedIds: String, dated: String, taken: String): String {
+    fun saveRequest(savedId: Double, savedName: String, plannedIds: String, dated: String, taken: String, savedCode: String = "", nowCode: String = ""): String {
         val ids = lines(plannedIds).mapNotNull { it.toLongOrNull() }
         val name = savedName.takeIf { it.isNotEmpty() }
         this.dated = dated; this.taken = lines(taken); askNo++
@@ -392,8 +392,8 @@ object WebStateApi {
         WebState.row(tours, recent, livePoints, liveLinked, liveUnsaved)
     @JvmStatic @JSExport fun routesOpen(fresh: Boolean): String = WebState.open(fresh)
     @JvmStatic @JSExport fun routesTapSort(key: String): String = WebState.tapSort(key)
-    @JvmStatic @JSExport fun saveRequest(savedId: Double, savedName: String, plannedIds: String, dated: String, taken: String): String =
-        WebState.saveRequest(savedId, savedName, plannedIds, dated, taken)
+    @JvmStatic @JSExport fun saveRequest(savedId: Double, savedName: String, plannedIds: String, dated: String, taken: String, savedCode: String, nowCode: String): String =
+        WebState.saveRequest(savedId, savedName, plannedIds, dated, taken, savedCode, nowCode)
     @JvmStatic @JSExport fun saveRequestCopy(name: String, id: Double, taken: String): String = WebState.saveRequestCopy(name, id, taken)
     @JvmStatic @JSExport fun saveProposed(no: Int, proposal: String): String = WebState.saveProposed(no, proposal)
     @JvmStatic @JSExport fun saveCancel() = WebState.saveCancel()
