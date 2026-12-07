@@ -3,15 +3,18 @@
 # run for all of them, and main moves only by fast-forward to the commit that run checked. For the merge thread; a script,
 # so the waiting costs no tokens.
 #
-#   tools/ci/train.sh build BRANCH@SHA [BRANCH@SHA …]
+#   tools/ci/train.sh build [--full] BRANCH@SHA [BRANCH@SHA …]
 #       a train branch train/<UTC time> from origin/main, each branch merged at exactly the SHA the captain read
 #       (a conflict drops that branch and says so), pushed. Then only what the change can break
 #       (tools/ci/pick_checks.py): unit.yml full or the gate's selection, web.yml full or only the touched smoke groups,
 #       nothing for docs – the doc checks (backlog size, web parity) run here. Prints the train's head and the choice.
-#   tools/ci/train.sh land TRAIN_BRANCH [--wait]
+#       --full: unit.yml and web.yml in full, whatever the change.
+#   tools/ci/train.sh land TRAIN_BRANCH [--wait] [--full] [--no-retry | --retry]
 #       the runs the choice asked for green on the train's head and main still its base → fast-forward main to it.
 #       When every red job's failure is a known flaky test (tools/ci/wobblers.txt) that no branch of the train touched,
-#       those jobs run once more; red again, or any other red → nothing lands, the card says what failed.
+#       those jobs run once more (only with --retry); red again, or any other red → nothing lands, the card says what
+#       failed. --no-retry is the default until the owner has settled the refused job re-run: a script does not do on
+#       its own what the permission check refused a thread. --full: the train was built with --full.
 #       --wait: poll every 60 s (up to 30 min) inside this one call instead of ending the turn; after a partial check it
 #       also waits for main's full runs and says MAIN RED at once when one is red.
 #   tools/ci/train.sh main-check [SHA]
@@ -21,6 +24,16 @@
 set -euo pipefail
 REPO="${GITHUB_REPOSITORY:-happychriss/OnPath}"
 cmd="${1:-}"; shift || true
+FULL=0; RETRY=0; ARGS=()
+for a in "$@"; do
+  case "$a" in
+    --full) FULL=1 ;;
+    --no-retry) RETRY=0 ;;
+    --retry) RETRY=1 ;;
+    *) ARGS+=("$a") ;;
+  esac
+done
+set -- ${ARGS[@]+"${ARGS[@]}"}
 
 dispatch() { # workflow ref [-f inputs[...]=... …]
   local wf="$1" ref="$2"; shift 2
@@ -29,6 +42,7 @@ dispatch() { # workflow ref [-f inputs[...]=... …]
 
 choice() { # BASE HEAD → sets unit, web, docs, release, why
   eval "$(python3 tools/ci/pick_checks.py --diff "$1" "$2")"
+  if [ "$FULL" = 1 ]; then unit=full; web=full; why="--full: everything, whatever the change"; fi
 }
 
 # The red jobs of a run, each a known flaky test (tools/ci/wobblers.txt) that no branch of the train touched → each of
@@ -75,7 +89,7 @@ main_check() { # SHA
 
 case "$cmd" in
   build)
-    [ $# -ge 1 ] || { echo "usage: train.sh build BRANCH@SHA …" >&2; exit 2; }
+    [ $# -ge 1 ] || { echo "usage: train.sh build [--full] BRANCH@SHA …" >&2; exit 2; }
     git fetch -q origin main
     NAME="train/$(date -u +%Y%m%d-%H%M)"
     git checkout -q -B "$NAME" origin/main
@@ -123,7 +137,7 @@ case "$cmd" in
     for i in $(seq 1 30); do
       set +e; CARD=$(tools/ci/pruefschein.sh "$HEAD"); rc=$?; set -e
       [ ${#NEED[@]} -eq 0 ] && { rc=0; break; }
-      if [ $rc -eq 1 ] && [ $retried = 0 ]; then
+      if [ $rc -eq 1 ] && [ $retried = 0 ] && [ "$RETRY" = 1 ]; then
         RED=$(gh api "repos/$REPO/actions/runs?head_sha=$HEAD&per_page=50" --jq '.workflow_runs[] | select(.conclusion == "failure") | .id')
         for r in $RED; do retry_wobblers "$r" "$BASE" "$HEAD" && retried=1; done
         [ $retried = 1 ] && { sleep 60; continue; }
@@ -150,5 +164,5 @@ case "$cmd" in
     git fetch -q origin main
     main_check "$(git rev-parse "${1:-origin/main}")"
     ;;
-  *) sed -n '2,21p' "$0"; exit 2 ;;
+  *) sed -n '2,23p' "$0"; exit 2 ;;
 esac
