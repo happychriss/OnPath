@@ -7,6 +7,20 @@ import { t } from './i18n';
 
 export interface ActivityRow { key: Activity; label: string; line: string; chip: string }
 
+/**
+ * The six names from the page's own texts (the app's strings, bundled at build), in the engine's order (Activity.entries):
+ * shown until the engine's rows come – and for good when the engine does not load – so the page never shows a raw key.
+ */
+const OWN: [Activity, string, string, string][] = [
+  ['BIKE_TOURING', 'activity_bike_touring', 'activity_bike_touring_line', 'activity_bike_touring_chip'],
+  ['BIKE_TREKKING', 'activity_bike_trekking', 'activity_bike_trekking_line', 'activity_bike_trekking_chip'],
+  ['EBIKE', 'activity_ebike', 'activity_ebike_line', 'activity_ebike_chip'],
+  ['MTB', 'activity_mtb', 'activity_mtb_line', 'activity_mtb_chip'],
+  ['EMTB', 'activity_emtb', 'activity_emtb_line', 'activity_emtb_chip'],
+  ['HIKE', 'activity_hike', 'activity_hike_line', 'activity_hike_chip'],
+];
+const ownRows = (): ActivityRow[] => OWN.map(([key, label, line, chip]) => ({ key, label: t(label), line: t(line), chip: t(chip) }));
+
 /** The drop-down's pace section (engine call paceChoices – the app's Settings → Pace, ui/PaceSettings.kt PaceSection). */
 export interface PaceChoices {
   title: string; group: 'hike' | 'bike'; groupLabel: string; intro: string; selected: string;
@@ -40,7 +54,7 @@ const SAC = SAC_KEYS.map(([n, d, s]) => [t(n), t(d), t(s)]);
  * closes; Hike carries its T1–T5 row in the same list – a T level picks Hike with that level and closes.
  */
 export class ActivityPicker {
-  private rows: ActivityRow[] = [];
+  private rows: ActivityRow[] = ownRows();
   private box: HTMLDivElement;
   private act: Activity = 'HIKE';
   private sac = 2;

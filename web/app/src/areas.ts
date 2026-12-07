@@ -126,11 +126,11 @@ export class MapAreas {
 
   private s(key: string, ...args: (string | number)[]) {
     const v = this.t[key];
-    return typeof v === 'string' ? fmt(v, ...args) : key;
+    return typeof v === 'string' ? fmt(v, ...args) : t(key, ...args); // the engine's texts not there: the page's own (never a raw key)
   }
   private p(key: string, count: number, ...args: (string | number)[]) {
     const v = this.t[key];
-    return v && typeof v === 'object' ? fmt((count === 1 ? v.one : null) ?? v.other, ...args) : key;
+    return v && typeof v === 'object' ? fmt((count === 1 ? v.one : null) ?? v.other, ...args) : tp(key, count, ...args);
   }
 
   /**
