@@ -18,7 +18,7 @@ interface Slices {
   routesRow(tours: string, recent: number, livePoints: number, liveLinked: number, liveUnsaved: boolean): string;
   routesOpen(fresh: boolean): string;
   routesTapSort(key: string): string;
-  saveRequest(savedId: number, savedName: string, plannedIds: string, dated: string, taken: string): string;
+  saveRequest(savedId: number, savedName: string, plannedIds: string, dated: string, taken: string, savedCode: string, nowCode: string): string;
   saveRequestCopy(name: string, id: number, taken: string): string;
   saveProposed(no: number, proposal: string): string;
   saveCancel(): void;
@@ -121,6 +121,7 @@ export interface RoutesAnswer<R> { result: R; recent: number; /** The tour that 
   | { op: 'rename'; id: number; name: string } | { op: 'draft'; id: number; draft: boolean })[] }
 
 /** Save's name dialog as the slice holds it: [no] = which opening, [kind] NEW / OVERWRITE / COPY. */
-export interface SaveAsk { no: number; kind: 'NEW' | 'OVERWRITE' | 'COPY'; name: string; routeId: number }
+/** [copy]: a new route made of the saved one whose kind changed – its name is a copy's, no place proposal replaces it. */
+export interface SaveAsk { no: number; kind: 'NEW' | 'OVERWRITE' | 'COPY'; name: string; routeId: number; copy?: boolean }
 /** What the dialog's Save decided (SaveFlow.Write). */
 export interface SaveWrite { write: 'NEW' | 'OVERWRITE' | 'COPY'; routeId: number; name: string }

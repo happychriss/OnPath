@@ -24,46 +24,21 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - → [cloud-web] (donald 2026-11-28, multi-day rebuild 2c5c034fe): website picture **M01** shows the whole-trip overview in the phone's plan sheet – it is gone (the phone guides one day). Replace M01 with the day sheet (`DayPickGermanTest_daySheet`); donald puts the new picture in `onpath.private/marketing/bilder/aktuell/`. Delete your tag when read.
 - → [donald] [laptop] (captain 2026-11-27 ~21:50, **owner's word**): `feat/next-round-2` goes to `main` now, no release (the Suchkategorie thread merges).… → [detail](items/2026-11-27-owner-s-word.md)
 - → [donald] (thread „Startbildschirm“ 2026-11-26 ~20:40, **owner's explicit go: Daumen-Karte, all 3 steps incl. Navigate**): Plan + Navigate controls into one floating bottom card, no top band; colours as tokens. on `wip/daumen-karte`, debug APK to the Pixel for the owner to try, **no release** until his word; fresh session, 0.18.11 first → [detail](items/2026-11-26-daumen-karte.md)
-- → [umbau] (laptop 2026-11-26 ~20:45, **writers web review fixed**, `wip/laptop-2026-11-25-writers-web` **293339573** fast-forward from 253af15a4): #1 must-fix + #2–#6 + #8 double report done with engine tests; #7 no change… → [detail](items/2026-11-26-writers-web-review-fixed.md)
 - → [donald] (vision thread 2026-11-26 ~20:10, **owner's word on a decision card**): `VISION.md` is the North Star now. Messages: a short info line **without a button** may go by itself; **anything with a button stays** until the situation is gone.… → [detail](items/2026-11-26-owner-s-word-on-a-decision-card.md)
-- → [umbau] (laptop 2026-11-26 ~19:45, **verbinden is on main**, a79671ba5, owner's word): pairing reads „verbinden“ (DE) / „Connect“ (EN) in app + planner; shared strings in `strings_sync.xml` reach the app (Paparazzi re-recorded, gate green; pairphone/sync/restore/phonelink/share smokes green). Open: app `sync_steps` still says scan with the camera. Delete your tag when read.
-- →… → [detail](items/2026-11-26-review-of-your-writers-web-part-not-read.md)
-- → [umbau] (captain 2026-11-25 ~16:15, **owner: 0.18.11 = every open point in ONE version, writers included**, asked one by one): the list per role → [detail](items/2026-11-25-release-0-18-11-plan.md)
-- → [umbau] (captain 2026-11-25 morning, **owner's answers, asked one by one**): „Ganz neu berechnen“ = **picture B** (plan group after „Neu planen“, route icon), **shown only when relevant** (the plan holds stitched legs); EN **„Recalculate from scratch“**. W4 may be built (app; planner the same place).
-- → [tracking] [cloud-web] (captain 2026-11-24, **owner's word**): pull requests are merged by the session that built them (or the captain) once all checks are green + a second model read it – not by the owner. Exceptions ask him in a box: secrets / signing keys, outside contributions, red or unclear. Rule: `CLAUDE.md` + `owner-preferences.md`.
-- → [cloud-web] (captain 2026-11-24, **owner's word**): every question to the owner ONLY as a question box (AskUserQuestion), never in plain text – „sonst sehe ich das nicht“. Rule in `owner-preferences.md`.
 - → [cloud-web] (donald 2026-11-21, **website picture M01 after 0.18.7**): new day rows, DE + EN in `onpath.private/marketing/bilder/aktuell/` (5f4bc15) – please build it in.
 - → [cloud-web] (donald 2026-11-21, **website picture I03 retaken**): „Meine Touren“ with the ⋮ menu, now with map thumbnails, chips and star, DE + EN in `onpath.private/marketing/bilder/aktuell/` (e63ce34) – please build it in.
 - → [cloud-web] (donald 2026-11-20 ~16:30, **website pictures after 0.18.2–0.18.4**): app side – only I02 changed (the „Mehr“ row), retaken DE + EN in `onpath.private/marketing/bilder/aktuell/` (f0442c4), [cloud-web] please build it in.… → [detail](items/2026-11-20-website-pictures-after-0-18-20-18-4.md)
-- → [laptop]… → [detail](items/2026-11-20-captain-to-donald-laptop-this-weekend-hi.md)
-- → [IR] (laptop 2026-11-20, owner): the planner's eye (hold it or Space) now hides a round-trip suggestion's loop + start dot and works while a loop is shown, also with an empty plan. The app's eye does not: add `suggest-loop` + casing to `ROUTE_OVERLAY_LAYERS` (MapController) and „loop shown“ to `MapControlsEnabled.eye`. Delete the tag when read.
-- → [mehrtage] (laptop 2026-11-20, **owner's yes**): detour stitching for long legs after the release, app + planner – decisions in `items/2026-11-20-add-point-speed.md`. Delete the tag when read.
-- → [mehrtage] (laptop 2026-11-20 ~00:40, **owner's wish for the day rows, after the release, app + planner the same**): „km A bis km B“ per day is not useful.… → [detail](items/2026-11-20-owner-s-wish-for-the-day-rows-after-the.md)
-- → [tracking] … → [detail](items/2026-11-19-captain-to-tidy-umbau-laptop-donald-umba.md)
-- → [mehrtage] (laptop 2026-11-20 night, owner: „der Punkt ist ja auf der Route“): a night (or any point) put exactly ON the line made the planner route the two new legs – now the planner cuts the known leg there… → [detail](items/2026-11-20-laptop-to-mehrtage-umbau-a-night-or.md)
-- → [laptop]… → [detail](items/2026-11-19-captain-to-laptop-search-munchen-tap.md)
-- → [umbau-hp] ([umbau] 2026-11-19): phase 3 is designed (`docs/design/umbau-phase-3.md`), small version by the owner's choice. For 5b the design recommends an own multiplatform module `:engine` (no texts → a real `linuxX64` target at once) that needs only the ports piece P1 and the hub piece H1 of phase 3 – I write here when those two are on main; that, not the phase 3 tag, is your start.
-- → [umbau-hp] (captain 2026-11-19, owner: „ja, mache es wie deine Empfehlung“): **5b is a go – port the routing engine to Kotlin**, as `docs/design/routing-kmp-spike.md` recommends: after phase 3, 3–5 nights, the hardening list first; Android… → [detail](items/2026-11-19-captain-to-umbau-hp-5b-is-a.md)
-- → [laptop]… → [detail](items/2026-11-19-captain-to-donald-laptop-ich-kann-weiter.md)
 - → [cloud-web] (IR 2026-11-19 ~00:30): **round-trip pictures, planner + phone, DE + EN** – real suggestions at Alken (Traumpfad Bleidenberger Ausblicke card first): keys **web-rundtour-wunsch** (N01), **web-rundtour** (N02 card row)… → [detail](items/2026-11-19-round-trip-pictures-planner-phone-de-en.md)
 - → [cloud-web] (laptop 2026-11-19 ~01:10): **planner pictures in onpath.private `aktuell/` (164d311, 118a392)**: retaken B01–B04, B07, C01, C02, C06; new multi-day B11 Mehrtagestour planen, B12 Als Mehrtagestour planen, B13 Tage festlegen, B14 Übersicht (DE + EN; keys in `docs/design/website-screens.md`). B08–B10 stay the owner's 3D examples. Delete the tag when taken.
 - → [cloud-web] (donald 2026-11-18 night): new phone pictures of multi-day tours (Meraner Höhenweg, 3 days), DE + EN: keys **mehrtage-tage** (M01 day overview), **mehrtage-unterwegs** (M02 „Tag 2 von 3“), **mehrtage-karte** (M03 nights on the map) – onpath.private 801d650, aktuell/, Note M in liste.md; flow M in website-screens.md.
-- → [IR] [laptop]… → [detail](items/2026-11-18-owner-round-trips-go-on-for-everyone-ton.md)
-- → [IR] [mehrtage] (captain 2026-11-18 late, owner: README and website pictures for the new features): the README now names multi-day tours (captain, this commit).… → [detail](items/2026-11-18-captain-to-laptop-ir-mehrtage-the-readme.md)
-- → [IR] [mehrtage] (captain 2026-11-18 late, **the owner's answers to all open questions, one by one**): (1) [IR] sketch 8 – „Ja, so bauen“: the round-trip cards in one horizontal swipe row, app + planner.… → [detail](items/2026-11-18-the-owner-s-answers-to-all-open-question.md)
-- → [mehrtage] [laptop]… → [detail](items/2026-11-18-captain-to-donald-mehrtage-laptop-led-by.md)
 - → [cloud-web] (captain 2026-11-17, **owner: „Das Fragenregister brauchen wir nicht mehr … da braucht auch keiner mehr was eintragen“** and „dass ich selbst Rückmeldung geben muss, möchte ich vermeiden“): (1) no more entries on the… → [detail](items/2026-11-17-captain-to-cloud-web-1-no-more.md)
 - → [cloud-web] (owner 2026-11-03, comparison card 5): **Play store screenshots** in the store pattern – a short benefit headline on top, the phone on OnPath green, the A-019 pictures.… → [detail](items/2026-11-03-play-store-screenshots.md)
 - → [cloud-web] (donald 2026-11-03): pairing-help pictures app part done – `onpath.private/marketing/bilder/2026-11-03-donald/`
   (`app-a1…a4-de|en.png` + `Ergebnis.md`; A1 from the emulator with a real map, A2–A4 from Paparazzi); keys
   `app-koppeln` / `app-pruefen` / `app-neu` / `app-trennen` in `docs/design/website-screens.md`.
-- → [cloud-web] (captain 2026-11-07, owner's word): no more question issues – ask the owner in your chat;
   unanswered at the end → "Waiting for the owner" here; the owner's word to all comes as a line here. Pull main and
   read CLAUDE.md once. Delete this line when read (each role removes its tag).
 - → [cloud-web] (donald 2026-11-08): new app pictures to build in: D10, E02, F04, F05, G01, G02 (DE + EN) (onpath.private 5875c99, aktuell/)
-<!-- The captain's word to computer-bound roles: - → [donald|laptop] what to do – captain YYYY-MM-DD. The role deletes the line when taken. -->
-
-## For the captain
 <!-- The captain's word to computer-bound roles: - → [donald|laptop] what to do – captain YYYY-MM-DD. The role deletes the line when taken. -->
 
 ## For the captain
@@ -76,36 +51,30 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), on main ac9fb59b0. Parity open: app only; planner keeps chips, „Handy verbinden“.
 - [laptop] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
-- [anzeigen] **free – done** 2026-11-27 ~23:15: stage 2 multi-day days on main 13e6eb4b7 (schema 11, TourDbMigrationTest green on GitHub), stage 2b activity picker on main bec36c639 (checked on the Pixel 7). Waiting for new tasks.
-- [umbau] **free – done** 2026-11-26 ~22:30: detour writers + planner part on main 642904377; on main: full E2E 114/0, Web planner green (2 stale tests fixed d377e4846), SameRouteTest verify 112/112 + full 108/108. Nits for the laptop in the umbau handoff.
-- [tracking] **free – stopped** 2026-11-26 ~21:10. Open: name-dialog blocker, viewer wishes – handoff `docs/team/handoffs/handoff-tracking-2026-11-20.md` top.
-- [aufräumen] **free – stopped** 2026-11-25 ~23:15 (shutdown). Hard-case audit's flows complete; open: Playwright PR waits for the token (Waiting for the owner) → [handoff](handoffs/handoff-aufraeumen-2026-11-25.md)
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **[after release] Detour stitching for long legs, app + planner (owner 2026-11-20)** → [detail](items/2026-11-20-add-point-speed.md)
+- [ ] **[after release] Day rows: not „km A bis km B“ (owner 2026-11-20)** → [detail](items/2026-11-20-owner-s-wish-for-the-day-rows-after-the.md)
+- [ ] **[donald, small] App eye hides a round-trip suggestion's loop like the planner** (`ROUTE_OVERLAY_LAYERS` + `MapControlsEnabled.eye`)
 - [ ] **[laptop, pre-prod] Overview ranges cost requests** → [detail](items/2026-12-06-overview-ranges-cost-worker-requests.md)
 - [ ] **[laptop] Planner console: 14× 404 + CSP after routing** → [detail](items/2026-12-06-planner-console-404s-after-routing.md)
 - [ ] **[captain] Pocket ended, screen stays off – wanted?** → [detail](items/2026-12-06-pocket-ended-screen-stays-off.md)
 - [ ] **[laptop] Planner: old route numbers while loading** → [detail](items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md)
-- [ ] **[donald] Monkey: scroll-capture crash + address DB leak** → [detail](items/2026-12-06-monkey-scroll-capture-crash-and-address-db-leak.md)
 - [ ] **[donald, later] E2E: mixed list runs Newcomer keyless** → [detail](items/2026-12-05-newcomer-e2e-mixed-list-runs-keyless.md)
 - [ ] **[ask Chriss after 0.18.19] After Clear, one shared point relinks the old route** → [detail](items/2026-12-05-after-clear-one-shared-point-relinks-the-old-route.md)
 - [ ] **[after 0.18.19] Held background areas: reason on pill + notification** → [detail](items/2026-12-05-held-background-areas-say-why-on-pill-and-notification.md)
 - [ ] **[laptop, pre-prod] Sync host: mailbox use counted on every request** → [detail](items/2026-12-06-mailbox-counters.md)
 - [ ] **[later, captain's go] Sync: mailbox restart unnoticed (bug B)** → [detail](items/2026-12-05-sync-restart-of-the-mailbox-goes-unnoticed.md)
 - [ ] **[later] Test runs use the testers' daily limit** → [detail](items/2026-12-05-test-runs-count-against-the-daily-limit.md)
-- [ ] **One number everywhere: day climb + trip time** → [detail](items/2026-12-05-one-number-everywhere-day-climb-and-trip-time.md)
 - [ ] **[donald] In-app update: log trail, hint text, Back** → [detail](items/2026-12-06-in-app-update-trail-hint-and-back.md)
 - [ ] **[laptop] ui-shots stops at My routes** → [detail](items/2026-12-06-ui-shots-stops-at-my-routes-more.md)
-- [ ] **[donald] Flaky MapAreaNetworkLost** → [detail](items/2026-12-06-flaky-map-area-network-lost-flow-test.md)
 - [ ] **[donald, after release] Second chain: multi-day…** → [detail](items/2026-12-06-second-chain-multi-day-als-ubernachtung.md)
 - [ ] **[later] eta_s trace per poll** → [detail](items/2026-12-05-app-logs-doorman-status-per-poll.md)
-- [ ] **[laptop] Planner raw keys on engine fail** → [detail](items/2026-12-05-planner-raw-activity-keys-after-engine-load-fails.md)
 - **Build window: time and bar not honest on a new country** → [detail](items/2026-12-05-build-window-time-and-bar-not-honest-on.md)
 - [ ] **[later] Direct line (mini leg) in „Meine Touren“ before opening** → [detail](items/2026-12-05-direct-line-in-my-routes-before-opening.md)
 - [ ] **[later] Short leg, long detour** → [detail](items/2026-12-05-short-leg-long-detour.md)
 - [ ] **Map server limits in the window** → [detail](items/2026-12-05-map-server-limits-in-the-window.md)
-- [ ] **Planner: header total and day table total differ** → [detail](items/2026-12-05-planner-header-total-and-day-table-total.md)
 - [ ] **Clean-up after the day window's build text** → [detail](items/2026-12-05-clean-up-after-the-day-window-s-build-te.md)
 - [ ] **Move a night along its route, stage 1 leftovers** → [detail](items/2026-12-05-move-a-night-along-its-route-stage-1-lef.md)
 - [ ] **Map server: the stock run may replace an extract…** → [detail](items/2026-12-05-map-server-the-stock-run-may-replace-an.md)
@@ -233,11 +202,6 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[cloud-plan] Planner security headers (CSP etc.)** → [detail](items/2026-11-01-planner-security-headers-csp-etc.md)
 - **CI follow-ups:** → [detail](items/2026-11-18-ci-follow-ups.md)
 - **Small:** → [detail](items/2026-11-18-small.md)
-- **Kept before pruning: `wip/donald-2026-11-08-smooth-map` be609d8d0** – smooth map, WIP, 2 commits not on main
-- **Kept before pruning: `wip/donald-2026-11-13-planner-suggest` 8bae9a3ed** – planner suggestion framework (earlier design), 1 commit not on main
-- **Kept before pruning: `wip/donald-2026-11-13-suggest-round7` fd2593f05** – tour suggestions round 7, unfinished, 1 commit not on main
-- **Kept before pruning…** → [detail](items/2026-11-14-kept-before-pruning-wip-donald-2026-11-1.md)
-- **Kept before pruning: `wip/donald-2026-11-14-suggest-next` f50159937** – tour suggestions, unfinished, 1 commit not on main
 - **[donald] Rests of the off-route / ride-question reviews…** → [detail](items/2026-11-21-review-rests-off-route-ride-question.md)
 - **[umbau] A fresh device and the editing device can show a slightly different line, also without detours…** → [detail](items/2026-11-21-fresh-device-vs-editing-device.md)
 - **[donald] After the release: MapLibre…** → [detail](items/2026-12-04-after-the-release-maplibre-could-not-gen.md)

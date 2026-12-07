@@ -79,8 +79,14 @@ object RouteRules {
      * @param savedId tour id the plan was last saved / loaded as (-1 = none)
      * @param plannedIds ids of the planned routes in My routes
      */
-    fun saveMode(savedId: Long, savedName: String?, plannedIds: Collection<Long>): SaveMode =
-        if (savedId >= 0 && savedName != null && savedId in plannedIds) SaveMode.OVERWRITE else SaveMode.NEW_ROUTE
+    fun saveMode(savedId: Long, savedName: String?, plannedIds: Collection<Long>, kindChanged: Boolean = false): SaveMode =
+        if (!kindChanged && savedId >= 0 && savedName != null && savedId in plannedIds) SaveMode.OVERWRITE else SaveMode.NEW_ROUTE
+
+    /**
+     * A day tour became a multi-day tour, or a multi-day tour a day tour ([kindChanged] of [saveMode]): Save never writes
+     * it over the saved one – a new route, proposed as "<name> (2)" ([SaveFlow.ask] copyOf), the original stays (owner 2026-12-06).
+     */
+    fun kindChanged(savedIsTrip: Boolean, nowIsTrip: Boolean): Boolean = savedIsTrip != nowIsTrip
 
     /**
      * Name proposed in Save's dialog for a new route: the [proposed] one – a plan link's title while

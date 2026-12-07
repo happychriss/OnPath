@@ -104,6 +104,15 @@
     <string name="web_gpx_importing">Importing %1$s…</string>
     <string name="web_gpx_unreadable">Could not import this file – it could not be opened or read.</string>
     <string name="web_gpx_imported">Imported “%1$s”</string>
+    <string name="web_new_more">More ways to start a plan</string>
+    <string name="web_gpx_follows">The plan follows the track for %1$d %.</string>
+    <plurals name="web_gpx_unknown_ways">
+        <item quantity="one">In %1$d place the map does not know the way.</item>
+        <item quantity="other">In %1$d places the map does not know the way.</item>
+    </plurals>
+    <string name="web_gpx_track_hide">Hide track</string>
+    <string name="web_gpx_track_show">Show track</string>
+    <string name="web_gpx_track_close">Remove track</string>
 
     <!-- Map content -->
     <string name="web_mc_map">Map</string>

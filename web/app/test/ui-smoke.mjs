@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitForDrawing } from './drawing.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -214,11 +215,8 @@ const pstateNow = () => page.evaluate(() => {
     sheetRight: Math.round(s.getBoundingClientRect().right) };
 });
 const pp0 = await pstate();
-// a click needs the page to draw (Playwright's „stable“ = the same box in two animation frames). After 3D off, software
-// GL under load gives one frame in about 7 s for a while (seen 2026-12-06: no frame in 8 s, the tab visible and still), so
-// the click timed out although nothing covered or moved the tab: wait until frames come at a normal pace again
-const drawing = () => page.waitForFunction(() => new Promise((res) => { const t0 = performance.now();
-  requestAnimationFrame(() => requestAnimationFrame(() => res(performance.now() - t0 < 500))); }), null, { timeout: 120_000, polling: 1000 }).then(() => true, () => false);
+// after 3D off, software GL under load gives one frame in about 7 s for a while: the tab is clicked once the page draws again
+const drawing = () => waitForDrawing(page);
 if (!(await drawing())) panelFails.push('the page drew no two frames within half a second for 120 s');
 if (!(pp0.sheet && pp0.searchIn === 'sheet' && pp0.tab && pp0.expanded === 'true' && Math.abs(pp0.tabLeft - pp0.sheetRight) <= 14)) panelFails.push(`open: ${JSON.stringify(pp0)}`);
 await page.click('#sheetTab'); await page.waitForTimeout(1500);

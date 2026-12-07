@@ -126,11 +126,11 @@ export class MapAreas {
 
   private s(key: string, ...args: (string | number)[]) {
     const v = this.t[key];
-    return typeof v === 'string' ? fmt(v, ...args) : key;
+    return typeof v === 'string' ? fmt(v, ...args) : t(key, ...args); // the engine's texts not there: the page's own (never a raw key)
   }
   private p(key: string, count: number, ...args: (string | number)[]) {
     const v = this.t[key];
-    return v && typeof v === 'object' ? fmt((count === 1 ? v.one : null) ?? v.other, ...args) : key;
+    return v && typeof v === 'object' ? fmt((count === 1 ? v.one : null) ?? v.other, ...args) : tp(key, count, ...args);
   }
 
   /**
@@ -319,8 +319,11 @@ export class MapAreas {
           body: JSON.stringify({ cells: ids, reason, formats: [2] }) })
         : await this.fetchImpl(this.api + 'cells/status?ids=' + ids.join(','));
     } catch (e) {
-      console.info('map areas: no connection to the map server', e); // expected offline: INFO, the strip says it
-      return this.offline(ids, this.s('maps_err_no_connection'));
+      // the browser offline: no connection; online, the call to the map server broke – the server is not reachable (the
+      // app's Failure.OFFLINE / UNREACHABLE), never „no internet“ while the browser has its network
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      console.info(`map areas: ${offline ? 'offline' : 'the map server not reachable'}`, e); // expected: INFO, the strip says it
+      return this.offline(ids, this.s(offline ? 'maps_err_no_connection' : 'maps_err_unreachable'));
     }
     if (r.status === 503 || r.status === 404) { // no key on this host (owner step open), or no proxy at all (a static host)
       console.info(`map areas: not available on this host (HTTP ${r.status})`);

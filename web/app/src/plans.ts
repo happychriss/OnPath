@@ -921,8 +921,10 @@ const NAME_WAIT_MS = 5_000;
 // name, else the date name; never an overwrite – and the problem is reported.
 const savedNum = (id: string | null | undefined) => (id ? numOf('s:' + id) : -1);
 /** The dialog for a plan: [savedId] / [savedName] = the saved route it is (its name; "" none), [ids] = the folder's routes. */
-function requestSave(savedId: string | null, savedName: string, ids: string[], dated: string, taken: string[]): SaveAsk {
-  return slice<SaveAsk>('saveRequest', savedNum(savedId), savedName, ids.map((i) => numOf('s:' + i)).join('\n'), dated, taken.join('\n'))
+function requestSave(savedId: string | null, savedName: string, ids: string[], dated: string, taken: string[], savedCode = '', nowCode = ''): SaveAsk {
+  // [savedCode] / [nowCode]: the saved route's code and the plan's now – a day tour that became a multi-day tour, or back, is
+  // a new route proposed as „<name> (2)“ (RouteRules.kindChanged), never written over the saved one
+  return slice<SaveAsk>('saveRequest', savedNum(savedId), savedName, ids.map((i) => numOf('s:' + i)).join('\n'), dated, taken.join('\n'), savedCode, nowCode)
     ?? { no: -1, kind: 'NEW', name: dated, routeId: -1 };
 }
 /** The dialog for a copy of the route [id] named [name]. */
@@ -989,13 +991,14 @@ export async function saveRoute(sync: PlanSync, host: PlanHost, then?: () => voi
       return;
     }
     const link = host.linkTitle();
-    const ask = requestSave(existing ? existing.id : null, existing ? titleOf(existing) : '', plans.map((p) => p.id), datedName(), taken);
+    const ask = requestSave(existing ? existing.id : null, existing ? titleOf(existing) : '', plans.map((p) => p.id), datedName(), taken,
+      existing?.plan ?? '', cur.code);
     if (ask.kind !== 'OVERWRITE') {
       // NEW_ROUTE: room first; the link's title while unchanged at once, else the place proposal when it arrives
       if (!(await roomFor(sync, host, sync.open))) { if (ask.no >= 0) slice('saveCancel'); return; }
-      if (link) ask.name = propose(ask, link) ?? ask.name;
+      if (link && !ask.copy) ask.name = propose(ask, link) ?? ask.name;
     }
-    const w = await askName(false, ask, existing ? existing.id : null, ask.kind === 'OVERWRITE' || link ? undefined : placeProposal(host));
+    const w = await askName(false, ask, existing ? existing.id : null, ask.kind === 'OVERWRITE' || link || ask.copy ? undefined : placeProposal(host));
     if (!w) return;
     if (w.write === 'OVERWRITE' && existing) { // a new version of the open saved route, renamed when the name changed
       const old = titleOf(existing), title = w.name === old ? existing.title : storedTitle(w.name);

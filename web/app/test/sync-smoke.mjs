@@ -498,37 +498,45 @@ await phone.round();
 await syncNow(A);
 check(!(await titles(A)).includes('Vom Handy'), 'deleted on the phone → gone in the browser');
 
-// ---- 8. GPX goes with Save ----
-await newPlan(A); // an empty map: only the track is new
-// told when the sync's count includes the track: the page's own Save listener (main.ts, registered first) has run by then
-await A.evaluate(() => { window.__counted = false; window.__sync.onChange(() => { if (window.__sync.status.pending > 0) window.__counted = true; }); });
+// ---- 8. GPX is one way into a plan: Save sends the plan, never a track; a track from the phone is a track row ----
+await newPlan(A); // an empty map: only the file is new
+const toursA = await A.evaluate(async () => (await window.__sync.list()).length);
 await A.setInputFiles('#gpxFile', path.join(here, 'fixtures/komoot-hike.gpx'));
-await until(A, async () => (await window.__sync.list()).some((p) => p.kind === 'track'), null, { timeout: 120_000 }).catch(() => {});
-check((await A.evaluate(async () => (await window.__sync.list()).filter((p) => p.kind === 'track').map((p) => p.title))).join() === 'Meran 2000 & Ifinger Hütte', 'an imported GPX is kept in the folder as a track');
-// the import ends with the sync's own count (sync.ts saveTrack → refresh → its listeners: main.ts saveEntry) – the track is in
-// the list a moment before that (its ledger is written first). CI 2026-12-05 (7beded8a4) read the button inside that gap; slowed
-// on purpose (syncDevices + 1 s) the button stayed light for 790 ms. So: the sync's change that counts the track, then the button.
-await until(A, () => window.__counted === true, null, { timeout: 30_000 });
+await until(A, () => !!window.__under && !document.querySelector('dialog.trackbusy[open]') && document.body.dataset.planning !== '1', null, { timeout: 120_000 }).catch(() => {});
+check(await A.evaluate(async () => (await window.__sync.list()).length) === toursA, 'an imported GPX is no tour by itself (the plan made from it is)');
 const afterImport = await saveBtn(A);
-check(afterImport.unsaved, `the imported track is unsaved: Save dark (${JSON.stringify({ ...afterImport, pending: await A.evaluate(() => window.__sync.status.pending) })})`);
+check(afterImport.unsaved, `the plan from the GPX is unsaved: Save dark (${JSON.stringify(afterImport)})`);
+await sendMark(A);
+await A.click('#menuSavePlan');
+await answerSave(A, null); // the file's name is proposed
+await sent(A);
+await phone.round();
+const fromGpx = (await phone.list()).filter((x) => x.title === 'Meran 2000 & Ifinger Hütte');
+check(fromGpx.length === 1 && fromGpx[0].kind !== 'track', `Save sent the plan made from the GPX under the file's name, no track (${JSON.stringify((await phone.list()).map((x) => [x.kind, x.title]))})`);
 await A.click('#closeTrack');
+// a track recorded on the phone (the app's syncSaveTrack): its row in the browser and ⋮ → Export GPX
+{
+  const g = fs.readFileSync(path.join(here, 'fixtures/komoot-hike.gpx'), 'utf8');
+  const segs = [...g.matchAll(/<trkpt lat="([\d.-]+)" lon="([\d.-]+)"/g)].map((m) => `${m[1]},${m[2]}`).join(';');
+  const tr = await call('syncTrackFit', segs, '', 'HIKE', 2);
+  const id = await call('syncNewId', rnd(16));
+  phone.ledger = await call('syncSaveTrack', phone.ledger, id, tr, 'Ifinger & Meran 2000', Date.now(), phone.device);
+  await phone.round();
+  await syncNow(A);
+}
 await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-kind="track"]');
-let tr = await listRow(A, 'Meran 2000 & Ifinger Hütte');
-check(tr?.kind === 'track' && /^Hike · T\d$/.test(tr.sub) && tr.bold && tr.where === HERE, `the track's row: its activity line "Hike · T2" (the app's L1 row), bold, 🖥 (${JSON.stringify(tr)})`);
+let tr = await listRow(A, 'Ifinger & Meran 2000');
+check(tr?.kind === 'track' && /^Hike · T\d$/.test(tr.sub), `a track from the phone: its row with the activity line "Hike · T2" (the app's L1 row) (${JSON.stringify(tr)})`);
 const dl = A.waitForEvent('download', { timeout: 30_000 }).catch(() => null);
 // the name the page gives (headless Chromium reports non-ASCII download names as "download")
 await A.evaluate(() => { const c = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { window.__dlName = this.download; return c.call(this); }; });
-await rowMenu(A, 'Meran 2000 & Ifinger Hütte', 'export');
+await rowMenu(A, 'Ifinger & Meran 2000', 'export');
 const file = await dl;
 const gpx = file ? fs.readFileSync(await file.path(), 'utf8') : '';
 const dlName = await A.evaluate(() => window.__dlName);
-check(dlName === 'Meran 2000 _ Ifinger Hütte.gpx' && /<trkpt /.test(gpx), `⋮ → Export GPX: the track as a GPX file, named as the app names it (${dlName}, ${gpx.length} bytes)`);
-await sendMark(A);
-await A.click('#menuSavePlan');
-await sent(A);
-await phone.round();
-check((await phone.list()).some((x) => x.kind === 'track' && x.title === 'Meran 2000 & Ifinger Hütte' && x.track.length > 100), 'Save sent the track (kind TRACK) to the phone');
+check(dlName === 'Ifinger _ Meran 2000.gpx' && /<trkpt /.test(gpx), `⋮ → Export GPX: the track as a GPX file, named as the app names it (${dlName}, ${gpx.length} bytes)`);
+await A.keyboard.press('Escape').catch(() => {});
 
 // ---- 10. a second browser (laptop) via the phone's JOIN: since = 0, transitional mailbox deleted ----
 const ctxL = await browser.newContext({ viewport: { width: 1100, height: 760 } });
@@ -1130,7 +1138,8 @@ await newPlan(O);
 await openRoute(O, '#p=' + CODE);
 await O.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 60_000 }).catch(() => {});
 await O.click('#menuSavePlan');
-await O.waitForFunction(() => window.__sync.status.full, null, { timeout: 10_000 }).catch(() => {});
+// the button's tooltip, not status.full: refuseTour sets full before its line (say), the button follows both
+await O.waitForFunction(() => { const b = document.getElementById('menuSavePlan'); return b?.dataset.state === 'full' && !!b.title; }, null, { timeout: 10_000 }).catch(() => {});
 sb = await saveBtn(O);
 check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete some first.` && await O.locator('dialog.savename[open]').count() === 0
   && (await ownerPhone.list()).length === CAP, `the ${CAP + 1}st tour is refused before its name is asked: Save amber, "${CAP} tours on the phone – …" (${JSON.stringify(sb)})`);

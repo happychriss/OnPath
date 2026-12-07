@@ -22,8 +22,9 @@ class SaveDialog {
     class Confirmed(val write: SaveFlow.Write, val then: (() -> Unit)?)
 
     /** Opens the dialog for a plan ([SaveFlow.ask]) with the date name; returns it (the place proposal replaces its name later, [proposed]). */
-    fun request(mode: SaveMode, savedName: String?, savedId: Long, dated: String, taken: List<String>, then: (() -> Unit)?): SaveAsk {
-        val ask = SaveFlow.ask(mode, savedName, savedId, proposal = null, dated, taken, then)
+    fun request(mode: SaveMode, savedName: String?, savedId: Long, dated: String, taken: List<String>, then: (() -> Unit)?,
+                copyOf: String? = null): SaveAsk {
+        val ask = SaveFlow.ask(mode, savedName, savedId, proposal = null, dated, taken, then, copyOf)
         this.ask = ask
         return ask
     }

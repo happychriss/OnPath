@@ -301,7 +301,7 @@ export class PlanSync {
     return key;
   }
 
-  /** Keeps an imported GPX track in the open folder (A-017 rule 14: it goes to the phone with Save). Its id, or null. */
+  /** Keeps a track in the open folder as a phone sends one (tests: sort-smoke); the planner itself keeps no tracks. Its id, or null. */
   async saveTrack(segments: [number, number, number | null][][], marks: { lat: number; lon: number; name: string | null }[],
     activity: string, sac: number, title: string): Promise<string | null> {
     const segs = segments.map((s) => s.map(([la, lo, e]) => `${la},${lo}` + (e == null ? '' : `,${e}`)).join(';')).join('|');
