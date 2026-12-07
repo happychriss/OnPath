@@ -82,6 +82,11 @@
     <string name="web_maps_cell_failed">Die Detailkarte für dieses Gebiet konnte nicht geladen werden – die Übersichtskarte wird gezeigt. Lade die Seite neu, um es noch einmal zu versuchen.</string>
     <string name="web_maps_quota">Für heute genug neue Kartengebiete in diesem Browser. Die OnPath-App lädt jedes Gebiet – oder versuch es morgen wieder.</string>
     <string name="web_maps_quota_all">Der Planer hat heute schon viele neue Kartengebiete vorbereitet. Versuch es morgen wieder – die OnPath-App lädt jedes Gebiet.</string>
+    <!-- A long route's areas load quietly: %1$d of %2$d are there, %3$d still follow (quantity = the ones that follow). -->
+    <plurals name="web_maps_long_tour">
+        <item quantity="one">Detailkarten: %1$d von %2$d Gebieten geladen. Das letzte folgt.</item>
+        <item quantity="other">Detailkarten: %1$d von %2$d Gebieten geladen. Die übrigen %3$d folgen.</item>
+    </plurals>
 
     <string name="web_search_type">Gib einen Namen oder eine Adresse ein.</string>
     <string name="web_search_online_credit">Online-Ergebnisse © OpenStreetMap (Photon)</string>
@@ -89,6 +94,15 @@
     <string name="web_gpx_importing">%1$s wird importiert…</string>
     <string name="web_gpx_unreadable">Die Datei konnte nicht importiert werden – sie ließ sich nicht öffnen oder lesen.</string>
     <string name="web_gpx_imported">„%1$s“ importiert</string>
+    <string name="web_new_more">Weitere Wege, einen Plan zu beginnen</string>
+    <string name="web_gpx_follows">Der Plan folgt dem Track auf %1$d %.</string>
+    <plurals name="web_gpx_unknown_ways">
+        <item quantity="one">An %1$d Stelle kennt die Karte den Weg nicht.</item>
+        <item quantity="other">An %1$d Stellen kennt die Karte den Weg nicht.</item>
+    </plurals>
+    <string name="web_gpx_track_hide">Track ausblenden</string>
+    <string name="web_gpx_track_show">Track zeigen</string>
+    <string name="web_gpx_track_close">Track entfernen</string>
 
     <string name="web_mc_map">Karte</string>
     <string name="web_mc_find">Art suchen (z. B. Wasser, Hütte)</string>

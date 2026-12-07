@@ -33,12 +33,14 @@ object DayTable {
     }
 
     /**
-     * The total row („Gesamt“ is [totalLabel]): km, ↑ m and time of all days – the length in the app's one format
-     * ([Format.distance], whole km from 100 km on), the same text as the trip's head „Gesamte Reise“ (captain 2026-12-05:
-     * one number for one thing; the day rows keep their one decimal).
+     * The total row („Gesamt“ is [totalLabel]): ↑ m and time are the sum of the shown day values ([PlannedNumbers.trip]), so
+     * the column adds up. The length is in the app's one format ([Format.distance], whole km from 100 km on), the same text
+     * as the trip's head „Gesamte Reise“; the day rows keep their one decimal.
      */
     fun total(days: List<TourDay>): Cells =
-        Cells(Format.distance(days.sumOf { it.distanceM }), null, up(days.sumOf { it.ascentM }), time(days.sumOf { it.timeS }))
+        PlannedNumbers.trip(days, 0.0, 0.0).let { t ->
+            Cells(Format.distance(days.sumOf { it.distanceM }), null, up(t.ascentM), timeShown(t.timeS))
+        }
 
     fun totalLabel(): String = Txt.s(Res.string.days_total)
 
@@ -73,8 +75,10 @@ object DayTable {
     private fun meters(m: Double): String = String.format(Format.locale(), "%,d m", Math.round(m.coerceAtLeast(0.0)))
 
     /** „4 h 10“ (the table's short time, rounded like every planned time), under an hour „45 min“. */
-    fun time(s: Double): String {
-        val r = TimeEstimate.round(s.coerceAtLeast(0.0))
+    fun time(s: Double): String = timeShown(TimeEstimate.round(s.coerceAtLeast(0.0)))
+
+    /** [time] of a value already rounded (the total row's sum of the shown days – never rounded a second time). */
+    private fun timeShown(r: Double): String {
         val total = Math.round(r / 60)
         val h = total / 60; val m = total % 60
         return if (h > 0) "$h h ${m.toString().padStart(2, '0')}" else "$m min"

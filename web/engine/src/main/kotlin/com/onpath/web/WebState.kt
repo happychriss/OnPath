@@ -312,6 +312,12 @@ object WebRules {
     /** [com.onpath.app.data.Format.duration] of [s] seconds as a JSON string: "4 h 05 min", under an hour "25 min". */
     fun duration(s: Double): String = Engine.str(com.onpath.app.data.Format.duration(s))
 
+    /** A planned time as the app writes it ([com.onpath.app.routing.PlannedNumbers.time]). */
+    fun plannedDuration(s: Double): String = Engine.str(com.onpath.app.routing.PlannedNumbers.time(s))
+
+    /** An already shown (rounded or summed) planned time ([com.onpath.app.routing.PlannedNumbers.shown]). */
+    fun shownDuration(s: Double): String = Engine.str(com.onpath.app.routing.PlannedNumbers.shown(s))
+
     /**
      * [com.onpath.app.domain.RouteShape.of] – the row's preview line fitted into [w] × [h] with [pad] on every side:
      * `{"lines":[[x,y,…],…],"sx":…,"sy":…,"ex":…,"ey":…}` (pixels, one decimal) or `null` = no shape (fewer than two
@@ -409,5 +415,7 @@ object WebStateApi {
         WebRules.pinMenuRows(main, pin, keep, fromMe)
     @JvmStatic @JSExport fun addMenuEmphasised(main: String): String = WebRules.addMenuEmphasised(main)
     @JvmStatic @JSExport fun formatDuration(s: Double): String = WebRules.duration(s)
+    @JvmStatic @JSExport fun formatPlannedDuration(s: Double): String = WebRules.plannedDuration(s)
+    @JvmStatic @JSExport fun formatShownDuration(s: Double): String = WebRules.shownDuration(s)
     @JvmStatic @JSExport fun routeShape(segs: String, w: Double, h: Double, pad: Double): String = WebRules.routeShape(segs, w, h, pad)
 }

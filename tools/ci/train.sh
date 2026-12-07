@@ -85,6 +85,7 @@ case "$cmd" in
       git fetch -q origin "$BR"
       [ "$(git rev-parse "origin/$BR")" = "$(git rev-parse "$SHA")" ] || echo "  note: $BR moved past $SHA – the train takes $SHA (what the captain read)"
       if git merge -q --no-edit -m "train: $BR @ ${SHA:0:9}" "$SHA" 2>/dev/null; then RODE+=("$BR@${SHA:0:9}")
+      elif tools/ci/append_resolve.py && git commit -q --no-edit; then RODE+=("$BR@${SHA:0:9}") # items: both only appended
       else git merge --abort; DROPPED+=("$BR (conflict)"); fi
     done
     [ ${#RODE[@]} -gt 0 ] || { echo "nothing rode: ${DROPPED[*]}" >&2; exit 1; }

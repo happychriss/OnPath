@@ -28,6 +28,11 @@ on:
         type: string
         required: false
         default: ""
+      ref:
+        description: "The commit to test (prerelease.yml: the published test build's); empty = the caller's"
+        type: string
+        required: false
+        default: ""
 
 concurrency:
   # own queue per caller: the release's short start test never cancels (or waits for) the full run beside it
@@ -73,6 +78,8 @@ jobs:
         shard: ${{ fromJSON(inputs.tests != '' && '[0]' || '[0, 1, 2, 3]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:

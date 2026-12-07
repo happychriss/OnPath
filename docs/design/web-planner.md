@@ -540,15 +540,24 @@ nothing more is said), **Add to the route** (= Plan anyway), **Cancel** (as the 
 reasons (many points spread out, a loaded link, undo / redo, an activity change) keeps the app's question
 (`longroute.ts farPoint`; texts `web_far_*`).
 
-**GPX import (owner item 10).** Header / ☰ → **Import GPX**, or drop a `.gpx` on the map. The engine runs the app's
+**GPX import (owner item 10; one way into a plan, owner 2026-12-06).** **Neu ▾ → Import GPX** (wide), ☰ → Import GPX
+(phone width), My tours → Import GPX, or drop a `.gpx` on the map. The engine runs the app's
 `GpxParser` unchanged: TeaVM has no XML parser, so the Wasm build maps `javax.xml.parsers` / `org.xml.sax` to a small
 SAX stand-in (`web/engine/src/main/java/onpathweb/…`, `XmlSubstitution`), and java.time to ThreeTen backport (TeaVM's
 own mapping); `WebImportTest` checks the stand-in reports the JDK's events on the fixtures and `gpx-engine.mjs` that
 Wasm gives the JVM's JSON byte for byte. Then like the app: Komoot's `<trk><type>` sets activity and T level
-(`SportType.importChoice`, "Activity set to Hike T2 from the file"), time = the file's own, else the time model, the
-track panel (name · Close track, distance, time, climb, grey lines, profile) takes the sheet's place, and the app's two
-ways on: keep it shown, or **Plan a route from it** (`TrackToPlan`: few route points, our router, one undo step).
-Following the track (Navigate) is phone-only. Export ⇄ import keeps sport and line. Tests: `import-smoke.mjs`
+(`SportType.importChoice`, "Activity set to Hike T2 from the file"), time = the file's own, else the time model. A file
+is one way into a plan, not a tour of its own: the track is drawn dark grey, the map areas along it are asked for
+(`areas.wantLine`, the route's limits), and the plan is made from it at once (`TrackToPlan`: few route points, our
+router, the busy box with Cancel, one undo step). The track stays under the plan; where it is more than 40 m from the
+shown plan (`TrackToPlan.DEVIATION_M`) it is drawn in the GPX colour, and one line says "The plan follows the track for
+87 %. In 2 places the map does not know the way." (places = straight legs; both follow every edit). Hide track / ✕ in
+that bar. **Save stores the plan** (the file's name), which goes to the phone like any plan; the track is kept with the
+saved plan in this browser only (`trackunder.ts`, IndexedDB by plan id – never synced, never counted) and lies under it
+again when the plan is opened here. An OnPath plan GPX becomes its plan directly (its own points, names, pins). Cancel,
+a multi-day tour (trim handles first) and a synced track opened from My tours show the track panel (name · Close
+track, distance, time, climb, grey lines, profile) with **Plan a route from it**. The app keeps an imported GPX as a
+track (parity: asked). Following the track (Navigate) is phone-only. Export ⇄ import keeps sport and line. Tests: `import-smoke.mjs`
 (fixtures in `web/app/test/fixtures`: a Komoot hike, a GPX 1.0 route with prefixes / CDATA / references, a broken file).
 
 ## 16. World overview below the cells (cloud, 2026-10-29)

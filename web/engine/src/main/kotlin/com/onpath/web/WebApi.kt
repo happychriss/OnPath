@@ -635,7 +635,7 @@ object Engine {
         append(",\"level\":").append(str(res.rating.level.name.lowercase()))
         append(",\"because\":").append(res.rating.because?.let { str(it) } ?: "null")
         val top = p.points.mapNotNull { it.ele }.maxOrNull()
-        append(",\"texts\":{\"time\":").append(str(Format.duration(p.durationS)))
+        append(",\"texts\":{\"time\":").append(str(com.onpath.app.routing.PlannedNumbers.time(p.durationS))) // a planned time, rounded as everywhere
         append(",\"distance\":").append(str(Format.distance(p.distanceM)))
         append(",\"climb\":").append(str("↑ ${Format.meters(p.ascentM)}  ↓ ${Format.meters(p.descentM)}" +
             (top?.let { "  ·  " + Txt.s(Res.string.plan_max_height, Format.meters(it)) } ?: ""))).append('}')

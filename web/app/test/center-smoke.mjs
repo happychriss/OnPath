@@ -132,14 +132,13 @@ for (const [W, H] of SIZES) {
   await opened('dialog.plans[open]', null, 'plans');
   await P.keyboard.press('Escape');
   await P.waitForTimeout(300);
-  // "Planning from the tour…" (the app's PlanFromTrackDialog): open only while the engine works – measured at once
+  // "Planning from the tour…" (the app's PlanFromTrackDialog): an imported file is planned at once – open only while the
+  // engine works, measured as soon as it shows
   await P.setInputFiles('#gpxFile', path.join(here, 'fixtures/komoot-hike.gpx'));
-  await P.waitForSelector('#planFromTrack:not([disabled])', { timeout: 120_000 }).catch(() => {});
   const busy = await P.evaluate(async (fn) => {
     const measure = new Function('return ' + fn)();
-    document.getElementById('planFromTrack')?.click();
     let d = null;
-    for (let i = 0; i < 400 && !d; i++) { d = document.querySelector('dialog.trackbusy[open]'); if (!d) await new Promise((r) => setTimeout(r, 0)); }
+    for (let i = 0; i < 6000 && !d; i++) { d = document.querySelector('dialog.trackbusy[open]'); if (!d) await new Promise((r) => setTimeout(r, 5)); }
     const m = d ? measure(['dialog.trackbusy[open]', null]) : null;
     document.getElementById('cancelTrackPlan')?.click();
     return m;

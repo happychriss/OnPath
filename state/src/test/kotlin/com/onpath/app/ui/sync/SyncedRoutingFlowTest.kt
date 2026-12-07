@@ -669,7 +669,7 @@ class SyncedRoutingFlowTest {
         assertEquals(0.0, app.planRoute.withModelTime(t).durationS, 0.0)
         assertFalse(app.planRoute.plannedTimes.containsKey(t.id))
         // the route list's cached time of this plan (as an older routed version left it): gone after the write
-        app.planRoute.withModelTime(t.copy(distanceM = 1_000.0))
+        app.planRoute.withModelTime(t.copy(distanceM = 1_000.0, lineOfPoints = false)) // a routed line, not its own points
         assertTrue("cached before", app.planRoute.plannedTimes.containsKey(t.id))
         app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
         val row = db.getTour(t.id)!!
