@@ -398,9 +398,20 @@ await page.evaluate(() => window.__sync.setDraft(null));
 // the box is waited for as long as a loaded runner needs to read the file (a 10 s poll missed it once and the plan finished)
 await page.evaluate((text) => { window.__cancelImport = window.__gpx.importFile(new File([text], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); },
   fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
-// pressed in the page the moment it shows (a Playwright click waits for "stable" – the swiftshader frames can starve it)
-const boxSeen = await page.waitForFunction(() => { const b = document.querySelector('dialog.trackbusy[open] #cancelTrackPlan'); b?.click(); return !!b; },
-  null, { timeout: 60_000, polling: 20 }).then(() => true).catch(() => false);
+// Cancel must be pressed while the box is open, so no wait for drawing in between: the moment it shows, the page checks
+// that its Cancel is visible and nothing covers it (the element at its centre), then presses it – its own FAIL otherwise
+const cancelAt = await page.waitForFunction(() => {
+  const b = document.querySelector('dialog.trackbusy[open] #cancelTrackPlan');
+  if (!b) return null;
+  const q = b.getBoundingClientRect(), st = getComputedStyle(b);
+  const visible = q.width > 0 && q.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !b.disabled;
+  const top = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2);
+  const free = top === b || b.contains(top);
+  if (visible && free) b.click();
+  return { visible, free };
+}, null, { timeout: 60_000, polling: 20 }).then((h) => h.jsonValue()).catch(() => null);
+const boxSeen = !!cancelAt;
+check(!!cancelAt?.visible && !!cancelAt?.free, `the busy box shows, its Cancel visible and not covered (${JSON.stringify(cancelAt)})`);
 await page.evaluate(() => window.__cancelImport);
 await page.waitForSelector('#trackPanel', { timeout: 30_000 }).catch(() => {});
 const cx = await page.evaluate(() => ({ panel: !!document.querySelector('#trackPanel #planFromTrack'), box: !!document.querySelector('dialog.trackbusy[open]'), bar: !!document.getElementById('trackUnder') }));
