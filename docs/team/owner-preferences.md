@@ -29,7 +29,7 @@ Shared by every session (donald, laptop, captain, cloud-web). Product rules (UX,
 - No diffs or file dumps in the terminal; quiet tool calls, one-line results.
 - **Test builds without the owner** (owner 2026-12-07: „Testläufe und Testbauten ohne Rückfrage“): the captain starts a pre-release `test-<hash>` from a green, read main hash without asking. A release and Play still need his word.
 - **Workflow PRs without the owner** (owner 2026-12-07: „nicht mehr bei Workflow-related PRs zu einer Überprüfung gefragt werden“): a `.github/workflows/` PR merges once the captain read it and its checks are green. Still his word: a release trigger (`release.yml`), secrets, signing keys.
-- **German words toward the owner** (owner 2026-12-07): English terms are welcome where they are the usual word – „Smoke-Test“, never „Rauchprobe“.
+- **German words toward the owner** (owner 2026-12-07, „ich bin ein ITler“): software terms stay English – „Smoke-Test“ (never „Rauchprobe“), „Merge-Train“ (never „Zug“), Deploy, Pre-Release, Merge.
 - Never name internals toward the owner as product words ("cells", "routing data") – it's "map areas", "the map".
 - Komoot is the UX reference (the owner is a long-time Komoot user).
 
