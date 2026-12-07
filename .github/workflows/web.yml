@@ -269,7 +269,8 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          # a second try after 20 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
+          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
 
       # test = the app's own tests of the shared files (appTests) + WebImportTest (writes build/jvm-gpx.json)
       - name: The app's tests of the shared files + routes on the JVM (same engine code)
@@ -378,7 +379,8 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          # a second try after 20 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
+          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
 
       - name: Wait for the build job (engine + page)
         env:
