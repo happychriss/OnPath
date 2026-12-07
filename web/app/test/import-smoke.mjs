@@ -398,8 +398,9 @@ await page.evaluate(() => window.__sync.setDraft(null));
 // the box is waited for as long as a loaded runner needs to read the file (a 10 s poll missed it once and the plan finished)
 await page.evaluate((text) => { window.__cancelImport = window.__gpx.importFile(new File([text], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); },
   fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
-const boxSeen = await page.waitForSelector('dialog.trackbusy[open] #cancelTrackPlan', { timeout: 60_000 }).then(() => true).catch(() => false);
-if (boxSeen) await page.click('#cancelTrackPlan');
+// pressed in the page the moment it shows (a Playwright click waits for "stable" – the swiftshader frames can starve it)
+const boxSeen = await page.waitForFunction(() => { const b = document.querySelector('dialog.trackbusy[open] #cancelTrackPlan'); b?.click(); return !!b; },
+  null, { timeout: 60_000, polling: 20 }).then(() => true).catch(() => false);
 await page.evaluate(() => window.__cancelImport);
 await page.waitForSelector('#trackPanel', { timeout: 30_000 }).catch(() => {});
 const cx = await page.evaluate(() => ({ panel: !!document.querySelector('#trackPanel #planFromTrack'), box: !!document.querySelector('dialog.trackbusy[open]'), bar: !!document.getElementById('trackUnder') }));
