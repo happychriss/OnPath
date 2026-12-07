@@ -169,7 +169,9 @@ object WebState {
     private var dated = ""
     private var taken: List<String> = emptyList()
 
-    private fun askJson(a: SaveAsk) = "{\"no\":$askNo,\"kind\":${Engine.str(a.kind.name)},\"name\":${Engine.str(a.name)},\"routeId\":${a.routeId}}"
+    /** The open dialog proposes a copy's name (a saved route whose kind changed): the page asks no place name for it. */
+    private var askCopy = false
+    private fun askJson(a: SaveAsk) = "{\"no\":$askNo,\"kind\":${Engine.str(a.kind.name)},\"name\":${Engine.str(a.name)},\"routeId\":${a.routeId},\"copy\":$askCopy}"
     private fun lines(s: String) = s.split('\n').filter { it.isNotEmpty() }
 
     /**
@@ -180,14 +182,19 @@ object WebState {
         val ids = lines(plannedIds).mapNotNull { it.toLongOrNull() }
         val name = savedName.takeIf { it.isNotEmpty() }
         this.dated = dated; this.taken = lines(taken); askNo++
-        val a = dialog.request(RouteRules.saveMode(savedId.toLong(), name, ids), name, savedId.toLong(), dated, this.taken, null)
+        // a day tour that became a multi-day tour, or back: a new route, never over the saved one ([RouteRules.kindChanged])
+        fun trip(code: String) = com.onpath.app.routing.PlanCode.decode(code)?.days != null
+        val kindChanged = name != null && savedCode.isNotEmpty() && nowCode.isNotEmpty() && RouteRules.kindChanged(trip(savedCode), trip(nowCode))
+        askCopy = kindChanged
+        val a = dialog.request(RouteRules.saveMode(savedId.toLong(), name, ids, kindChanged), name, savedId.toLong(), dated, this.taken, null,
+            copyOf = name.takeIf { kindChanged })
         asked = a
         return askJson(a)
     }
 
     /** Save as copy of the route [id] named [name]: "<name> (2)". */
     fun saveRequestCopy(name: String, id: Double, taken: String): String {
-        askNo++
+        askNo++; askCopy = false
         dialog.requestCopy(Tour(id.toLong(), TourKind.PLANNED, name, 0L, null, 0, 0.0, 0.0, 0.0, 0.0, "done", emptyList()), lines(taken))
         val a = dialog.ask!!
         asked = a

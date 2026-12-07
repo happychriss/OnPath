@@ -13,8 +13,10 @@ import com.onpath.app.domain.SaveMode
 object SaveFlow {
     /** What Save's dialog opens with. [proposal] null = the date name until the proposal arrives. */
     fun ask(mode: SaveMode, savedName: String?, savedId: Long, proposal: String?, dated: String, taken: List<String>,
-            then: (() -> Unit)?): SaveAsk =
+            then: (() -> Unit)?, copyOf: String? = null): SaveAsk =
         if (mode == SaveMode.OVERWRITE && savedName != null) SaveAsk(SaveAsk.Kind.OVERWRITE, savedName, savedId, then)
+        // a new route made of a saved one ([RouteRules.kindChanged]): its name as a copy's, "<name> (2)"
+        else if (copyOf != null) SaveAsk(SaveAsk.Kind.NEW, RouteRules.copyName(copyOf, taken), -1L, then)
         else SaveAsk(SaveAsk.Kind.NEW, RouteRules.newRouteName(proposal, dated, taken), -1L, then)
 
     /** My routes → ⋮ → Save as copy of [routeName] (id [routeId]). */

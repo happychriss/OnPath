@@ -153,8 +153,10 @@ open class SaveState(
         if (pts.size < 2 || saving) return
         val dated = host.datedName()
         val taken = plannedNames()
-        val ask = dialog.request(currentSaveMode(), plan.savedName, plan.savedId, dated, taken, then)
-        if (ask.kind == SaveAsk.Kind.OVERWRITE) return
+        val kindChanged = kindChanged()
+        val ask = dialog.request(currentSaveMode(kindChanged), plan.savedName, plan.savedId, dated, taken, then,
+            copyOf = plan.savedName.takeIf { kindChanged })
+        if (ask.kind == SaveAsk.Kind.OVERWRITE || kindChanged) return // a copy's name: no place proposal replaces it
         // the proposal (plan link title / "Vellau → Leiteralm") replaces the date name in the field until the user types
         val r = routeOf(pts)
         names.ask("askSave", pts, r, nameWaitMs) { proposed ->
@@ -214,9 +216,20 @@ open class SaveState(
 
     // a plan from "Zuletzt" is no saved route: Save makes a new one (and the draft goes – [insertPlanned]); a day of a multi-day
     // tour whose start or goal moved neither (MD-4: a standalone copy, the trip stays)
-    private fun currentSaveMode() =
+    private fun currentSaveMode(kindChanged: Boolean = kindChanged()) =
         RouteRules.saveMode(if (host.leavesTrip()) -1L else plan.savedId, plan.savedName,
-            routes.tours.filter { it.kind == TourKind.PLANNED && !it.draft }.map { it.id })
+            routes.tours.filter { it.kind == TourKind.PLANNED && !it.draft }.map { it.id }, kindChanged)
+
+    /**
+     * The saved day tour became a multi-day tour ([RouteRules.kindChanged]): Save makes a new route. Only this way round on the
+     * phone – a plan without days here may also be a write that does not know them (a followed day, an old path), so
+     * no days now never reads as „a day tour now“.
+     */
+    private fun kindChanged(): Boolean {
+        if (plan.savedId < 0 || host.leavesTrip()) return false
+        val saved = routes.tours.firstOrNull { it.id == plan.savedId && it.kind == TourKind.PLANNED && !it.draft } ?: return false
+        return saved.days == null && host.days(plan.points.toList()) != null
+    }
 
     private fun plannedNames() = routes.tours.filter { it.kind == TourKind.PLANNED && !it.draft }.map { it.name }
 
