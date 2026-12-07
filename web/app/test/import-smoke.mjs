@@ -250,10 +250,10 @@ check(!(await page.$('dialog.plans[open]')) && !(await page.$('dialog.overview')
 {
   // the page records each step it draws (routereveal.ts __revealSteps) – sampling the map's source by frames missed
   // the partial line on a loaded runner (CI flake 2026-11)
-  await page.evaluate(() => { window.__reveal = true; window.__revealSteps = null; });
+  await page.evaluate(() => { window.__reveal = true; window.__revealSteps = null; window.__revealDone = false; });
   await page.click('#reverse');
-  await page.waitForFunction(() => { const s = window.__revealSteps; return s && s.length > 1 && s.at(-1) > 2 && !document.body.dataset.planning; }, null, { timeout: 30_000 }).catch(() => {});
-  await page.waitForTimeout(800); // the reveal's last frame (0.5 s)
+  // the reveal says when its whole line is drawn (__revealDone) – no fixed 0.8 s for its last frame
+  await page.waitForFunction(() => window.__revealDone === true && !document.body.dataset.planning, null, { timeout: 30_000 }).catch(() => {});
   const c = await page.evaluate(() => window.__revealSteps ?? []);
   await page.evaluate(() => { window.__reveal = false; });
   const last = c[c.length - 1], partial = c.some((x) => x > 1 && x < last);
