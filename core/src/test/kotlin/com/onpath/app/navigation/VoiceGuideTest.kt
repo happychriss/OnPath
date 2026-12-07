@@ -207,7 +207,7 @@ class VoiceGuideTest {
         assertEquals(Phrase.OffRoute(), g.update(base.copy(nowMs = 2_000, onRoute = false, offRoute = true)))
         assertNull(g.update(base.copy(nowMs = 20_000, onRoute = false, offRoute = true)))
         // "back on the route" only when the question was open for a while (a flapping fix says nothing twice)
-        assertEquals(Phrase.BackOnRoute, g.update(base.copy(nowMs = 70_000)))
+        assertEquals(Phrase.BackOnRoute(), g.update(base.copy(nowMs = 70_000)))
     }
 
     /** Owner 2026-11-21: side and metres of that moment; no heading or no distance = the plain sentence, never a wrong one. */
@@ -251,7 +251,7 @@ class VoiceGuideTest {
         assertNull("standing still: quiet", g.questionAgain(40_000, quiet = true))
         assertEquals(Phrase.OffRoute(), g.questionAgain(45_000, quiet = false))
         assertNull(g.update(base.copy(nowMs = 50_000, onRoute = false, offRoute = true)))
-        assertEquals(Phrase.BackOnRoute, g.update(base.copy(nowMs = 70_000)))
+        assertEquals(Phrase.BackOnRoute(), g.update(base.copy(nowMs = 70_000)))
         assertNull("back on the route: nothing", g.questionAgain(90_000, quiet = false))
     }
 
@@ -499,7 +499,7 @@ class VoiceGuideTest {
         val base = VoiceGuide.Input(0, l, 1, 100.0, onRoute = true, speedMps = 5.0, bike = true)
         assertTrue(g.update(base) is Phrase.Start)
         assertEquals(Phrase.OffRoute(), g.update(base.copy(nowMs = 30_000, onRoute = false, offRoute = true)))
-        assertEquals(Phrase.BackOnRoute, g.update(base.copy(nowMs = 55_000, alongM = 400.0)))
+        assertEquals(Phrase.BackOnRoute(), g.update(base.copy(nowMs = 55_000, alongM = 400.0)))
     }
 
     /** Jumping fixes open and close the question again and again: "off the route" at most every 2 min, no "back on". */
@@ -516,7 +516,7 @@ class VoiceGuideTest {
             t += 20_000
         }
         assertEquals("$said", 2, said.count { it is Phrase.OffRoute })
-        assertTrue("$said", said.none { it == Phrase.BackOnRoute })
+        assertTrue("$said", said.none { it is Phrase.BackOnRoute })
     }
 
     /** "Ziel erreicht" once: a second arrival question after "Not yet" within 5 min says nothing. */
@@ -553,7 +553,7 @@ class VoiceGuideTest {
         assertEquals(Phrase.OffRoute(), g.update(base.copy(nowMs = 20_000, onRoute = false, offRoute = true)))
         g.lineFromApp()
         val said = (1..20).mapNotNull { g.update(base.copy(nowMs = 100_000L + it * 1000, version = 2)) }
-        assertTrue("$said", said.none { it == Phrase.BackOnRoute })
+        assertTrue("$said", said.none { it is Phrase.BackOnRoute })
     }
 
     /** Owner 2026-11-06: the plan changed during the tour, the new line ridden – "Weiter geht's" with its length, once. */
@@ -774,5 +774,71 @@ class VoiceGuideTest {
         val said = startless(ride(VoiceGuide(), l, bike = true, speed = 5.0, from = 300) { m, i -> if (m == 400) i.copy(speedMps = 40.0) else i })
         val left = nows(said, Turn.LEFT)
         assertTrue("a now 25–45 m before the turn: $said", left.any { 500 - it in 25..45 })
+    }
+
+    // ---- long straight stretches (Chriss 2026-12-07, captain's go): a reminder on the way, "Zuerst … geradeaus" ----
+
+    private fun straights(said: List<Pair<Int, Phrase>>) = said.filter { it.second is Phrase.Straight }
+        .map { it.first to (it.second as Phrase.Straight).distanceM }
+
+    /** Bike: "Noch 6 Kilometer geradeaus." every 3 km, none once the next turn is closer than 1.5 km. */
+    @Test fun bikeRemindsEveryThreeKilometresOnALongStretch() {
+        val l = line(10_000, mapOf(9_000 to JunctionCue.RIGHT))
+        val said = ride(VoiceGuide(), l, bike = true, speed = 6.0)
+        val start = said.first().second as Phrase.Start
+        // a turn follows: "Zuerst 9 Kilometer geradeaus."
+        assertEquals(9_000.0, start.straightM!!, 1.0)
+        val s = straights(said)
+        assertEquals(listOf(3_000, 6_000), s.map { it.first })
+        assertEquals(6_000.0, s[0].second, 1.0)
+        assertEquals(3_000.0, s[1].second, 1.0)
+    }
+
+    /** On foot every kilometre, down to 0.7 km before the next turn. */
+    @Test fun hikeRemindsEveryKilometre() {
+        val l = line(4_000, mapOf(3_800 to JunctionCue.LEFT))
+        val said = ride(VoiceGuide(), l, bike = false, speed = 1.4)
+        assertEquals(3_800.0, (said.first().second as Phrase.Start).straightM!!, 1.0)
+        assertEquals(listOf(1_000, 2_000, 3_000), straights(said).map { it.first })
+    }
+
+    /** Counted from the last sentence said: the turn's "Gleich links, dann 7 Kilometer geradeaus." starts the count. */
+    @Test fun theReminderCountsFromTheLastSentence() {
+        val l = line(10_000, mapOf(2_500 to JunctionCue.LEFT, 9_500 to JunctionCue.RIGHT))
+        val said = ride(VoiceGuide(), l, bike = true, speed = 6.0)
+        val now = said.last { it.first < 2_500 && it.second is Phrase.Junction }
+        assertEquals(7_000.0, (now.second as Phrase.Junction).straightM!!, 1.0)
+        val s = straights(said)
+        assertEquals("$said", 1, s.size)
+        assertTrue("$s", s[0].first - now.first in 3_000..3_005)
+    }
+
+    /** No turn ahead before the goal: the start sentence's distance says it all – no "Zuerst". A short stretch: none. */
+    @Test fun noFirstStraightWithoutATurnOrOnAShortStretch() {
+        assertNull((ride(VoiceGuide(), line(5_000, emptyMap()), bike = true, speed = 6.0).first().second as Phrase.Start).straightM)
+        assertNull((ride(VoiceGuide(), line(3_000, mapOf(1_500 to JunctionCue.LEFT)), bike = true, speed = 6.0)
+            .first().second as Phrase.Start).straightM)
+    }
+
+    /** A new route far from its first turn: "Neue Route. Zuerst 4 Kilometer geradeaus." */
+    @Test fun aNewRouteSaysItsFirstStraight() {
+        val g = VoiceGuide()
+        assertTrue(g.update(VoiceGuide.Input(0, line(3_000, emptyMap()), 1, 0.0, onRoute = true, speedMps = 5.0, bike = true)) is Phrase.Start)
+        val second = line(6_000, mapOf(4_000 to JunctionCue.RIGHT))
+        val said = g.update(VoiceGuide.Input(60_000, second, 2, 0.0, onRoute = true, speedMps = 5.0, bike = true, rerouted = true))
+        val p = said as Phrase.NewRoute
+        assertNull(p.next)
+        assertEquals(4_000.0, p.straightM!!, 1.0)
+    }
+
+    /** Back on the route far from the next turn: "Wieder auf der Route. Zuerst 2 Kilometer geradeaus." */
+    @Test fun backOnTheRouteSaysTheStraight() {
+        val g = VoiceGuide()
+        val l = line(5_000, mapOf(2_600 to JunctionCue.LEFT))
+        val base = VoiceGuide.Input(0, l, 1, 100.0, onRoute = true, speedMps = 5.0, bike = true)
+        assertTrue(g.update(base) is Phrase.Start)
+        assertTrue(g.update(base.copy(nowMs = 2_000, onRoute = false, offRoute = true)) is Phrase.OffRoute)
+        val back = g.update(base.copy(nowMs = 70_000, alongM = 400.0)) as Phrase.BackOnRoute
+        assertEquals(2_200.0, back.straightM!!, 1.0)
     }
 }

@@ -108,4 +108,26 @@ class VoiceTextTest {
         assertEquals(listOf(50, 50, 100, 150, 200, 300, 500, 800),
             listOf(30.0, 70.0, 110.0, 160.0, 240.0, 330.0, 600.0, 820.0).map { VoiceText.roundAhead(it) })
     }
+
+    /** Long straight stretches (Chriss 2026-12-07): from 2 km whole kilometres, below to 500 m. */
+    @Test fun longStraightStretches() {
+        assertEquals("Another 4 kilometers straight on.", VoiceText.of(Phrase.Straight(4_400.0)))
+        assertEquals("Off we go. 12 kilometers to Lana, about 50 minutes. First 9 kilometers straight on.",
+            VoiceText.of(Phrase.Start(12_200.0, 2_950.0, "Lana", straightM = 9_300.0)))
+        assertEquals("New route. First 3 kilometers straight on.", VoiceText.of(Phrase.NewRoute(null, straightM = 2_900.0)))
+        assertEquals("Back on the route. First 2 kilometers straight on.", VoiceText.of(Phrase.BackOnRoute(2_200.0)))
+        de {
+            assertEquals("Noch 4 Kilometer geradeaus.", VoiceText.of(Phrase.Straight(4_400.0)))
+            assertEquals("Noch 1,5 Kilometer geradeaus.", VoiceText.of(Phrase.Straight(1_600.0)))
+            assertEquals("Noch ein Kilometer geradeaus.", VoiceText.of(Phrase.Straight(800.0)))
+            assertEquals("Noch 500 Meter geradeaus.", VoiceText.of(Phrase.Straight(700.0)))
+            assertEquals("Los geht's. 12 Kilometer bis Lana, etwa 50 Minuten. Zuerst 9 Kilometer geradeaus.",
+                VoiceText.of(Phrase.Start(12_200.0, 2_950.0, "Lana", straightM = 9_300.0)))
+            assertEquals("Weiter geht's. 5 Kilometer. Zuerst 2 Kilometer geradeaus.",
+                VoiceText.of(Phrase.Start(5_000.0, null, null, carryOn = true, straightM = 2_100.0)))
+            assertEquals("Neue Route. Zuerst 3 Kilometer geradeaus.", VoiceText.of(Phrase.NewRoute(null, straightM = 2_900.0)))
+            assertEquals("Wieder auf der Route. Zuerst 2 Kilometer geradeaus.", VoiceText.of(Phrase.BackOnRoute(2_200.0)))
+            assertEquals("Wieder auf der Route.", VoiceText.of(Phrase.BackOnRoute()))
+        }
+    }
 }
