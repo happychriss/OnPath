@@ -112,16 +112,16 @@ data class PlanResult(
             r.copy(durationS = TimeEstimate.planSeconds(r.points, a, f))
 
         /**
-         * Moves free points of [routed] onto the way the router used for [route] (owner: no off-road guidance), so
-         * marker, stored plan and route line agree. [pins], [named] and every point the route does not reach or skips
-         * although it lies on a way ([PlannedRoute.skipped]: never moved silently – its gap is shown) keep their place.
-         */
-        /**
          * The points that keep their place ([pins], [named]): the one set [snap] hands WaypointSnap and [PlanGaps.of] checks
          * against the drawn line – a kept point the line passes by is said, never left unreached without a word.
          */
         fun kept(pins: Set<Int>, named: Set<Int>): Set<Int> = pins + named
 
+        /**
+         * Moves free points of [routed] onto the way the router used for [route] (owner: no off-road guidance), so
+         * marker, stored plan and route line agree. [pins], [named] and every point the route does not reach or skips
+         * although it lies on a way ([PlannedRoute.skipped]: never moved silently – its gap is shown) keep their place.
+         */
         fun snap(routed: List<GeoPoint>, route: PlannedRoute, pins: Set<Int>, named: Set<Int>): Snap {
             // a point the route does not reach – or skips although it lies on a way – keeps its place: the gap is shown
             // (PlanGaps), not hidden by moving the point (field bug 2026-10-30: a stop moved 47 m onto the line, no word)
