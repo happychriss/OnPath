@@ -39,10 +39,29 @@ New tests are written as flows. A field bug in a core feature first gets a test 
   is always looked at first, also when it is in the list.
 - **A flaky test is repaired, not hidden:** a controlled clock instead of measured time, waiting for the event instead of
   a fixed pause; where the order of two things is really open, first check whether the app handles it – if not, it is a
-  bug. Never: `@Ignore`, a wider bound, an automatic retry rule.
+  bug. Never: `@Ignore`, a wider bound, an automatic retry rule. The forms that flaked so far, and their repair:
+  wait for a state, never read at a fixed moment; wait for „at least“, then check „exactly“; „closed“ means cancel and
+  join; every timeout prints the state it waited for; a browser smoke clicks only after `test/drawing.mjs`
+  `waitForDrawing` (software GL under load draws one frame in seconds); clear a field as a user does (✕), not by `fill('')`.
 - **On a device only the affected flows.** The chain and the newcomer run only before a release and on request.
 - **Never push docs to `main` while a train is in CI** (it breaks the fast-forward).
 - A release, a planner deploy, production: only with the owner's word.
+
+## What the tests are worth (measured 2026-12-06/07, about 20 trains)
+
+| Found real faults before `main` | Cost time only (test-side, repaired) |
+| --- | --- |
+| areas-smoke: the neighbour request left the bar empty; parity-smoke: a lost no-break space wrapped „2 h 15 min“; every red-first test of a fix | RealLife, PoiTilesRebuild (2×), CellReuse, MapAreaNetworkLost, cells „E generation“, ui-smoke #sheetTab, routes-smoke „Alle“, import-smoke Cancel, kept-smoke empty field, sync-smoke tooltip |
+| Monkey on the emulator: a crash in the system long screenshot, an address-database leak | E2E without map drawing: measured no gain, not used |
+| The captain's eye on real pictures: the GPX track under the plan was not visible; a picture script faked the deviation | |
+
+- All repaired flaky tests ran real threads or a software-drawn browser against the wall clock. The rules above are the result.
+- One class-1 case stays open and is never repeated: sync-smoke „after a reload … Save not dark“ (once; diagnosis in the
+  test, flaky item).
+- Weakest place: „looks right“ on a real map. Pictures are generated from the real code path only, and the captain looks at
+  them before the owner does.
+- Proposals for the owner (nothing deleted without his word): MapCells tests on a virtual clock like RealLifeTest; no test
+  is proposed for deletion.
 
 ## Who
 
