@@ -41,7 +41,7 @@ abstract class StopPassedByShots(private val locale: Locale) {
                 MapPlaceholder(Modifier.fillMaxSize())
                 Column(Modifier.padding(top = 40.dp, start = 12.dp, end = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     NavStatusCard(ui().copy(stopNote = named), onResume = {})
-                    NavStatusCard(ui().copy(stopNote = numbered, routeNote = "New route · was 16:25"), onResume = {})
+                    NavStatusCard(ui().copy(stopNote = numbered, routeNote = com.onpath.app.time.LineNote((16 * 3600 + 25 * 60) * 1000L, (16 * 3600 + 40 * 60) * 1000L).text()), onResume = {})
                     NavStatusCard(ui().copy(stopNote = named), onResume = {}, profileOpen = true)
                 }
             }
