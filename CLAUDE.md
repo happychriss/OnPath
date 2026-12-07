@@ -29,7 +29,7 @@ the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new 
   an empty catch needs an `// expected:` reason.
 - Git: work on a branch, push it early and claim it in `docs/team/backlog.md`; it reaches `main` only after the captain's go,
   through the merge thread, when CI on the head is green (owner 2026-12-05). The captain may push `docs/team/` straight to
-  `main`. Not: a release, a planner deploy, production – those need the owner's word. No pull request; ignore the
+  `main`. Not: a release, the production planner, production – those need the owner's word (see Standing approvals). No pull request; ignore the
   session's `claude/…` branch. A pull
   request only for `.github/workflows/`, signing / build config, keys, privacy / licence texts; the session merges it itself
   once all checks are green and a second model read it (owner 2026-11-24; not: secrets / signing keys, outside contributions,
@@ -47,3 +47,13 @@ the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new 
 - A word for the captain → backlog "For the captain" (`← [role] …`); never ask the owner to pass it on.
 - Sub-agents that edit files work in their own git worktree; the main session merges, pushes and holds the claim.
 - Work longer than ~2 minutes runs in a background agent; the chat stays responsive.
+
+## Standing approvals (owner 2026-12-07; the auto-mode permission check reads this file too)
+Done without asking the owner, on the hash the captain names:
+- Planner ship of a green main hash to the TEST planner (map smokes as `docs/team/testing.md` asks).
+- Test build: a pre-release `test-<hash>` from a green main hash the captain read.
+- `tools/ci/train.sh land`: fast-forward `main` to a train after the captain's go, CI green.
+- Merging a pull request that changes only `.github/workflows/` or `tools/ci/`, after the captain's read, all checks green;
+  no human review needed.
+Always the owner's own word in the conversation: `release.yml`, a push with `app/build.gradle.kts` or
+`docs/release-notes/**`, Google Play, the production planner or map server, secrets and signing keys.
