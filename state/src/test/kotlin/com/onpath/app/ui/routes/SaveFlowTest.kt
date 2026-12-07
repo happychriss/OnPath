@@ -378,6 +378,26 @@ class SaveFlowTest {
         assertEquals(3, planned().single().days?.days)
     }
 
+    /** A saved day tour that became a multi-day tour (Chriss 2026-12-06 20:20): Save makes a new route "<name> (2)", the day tour stays. */
+    @Test fun aSavedDayTourThatBecameAMultiDayTourIsSavedAsANewRoute() {
+        val app = App()
+        app.draw(a, b); app.saveAs(proposalName)
+        val original = planned().single()
+        app.open(original)
+        app.plan.edit { add(c) }; app.daysNow = MultiDay(2)
+        app.save.request()
+        assertEquals(SaveAsk.Kind.NEW, app.save.ask?.kind)
+        assertEquals("$proposalName (2)", app.save.ask?.name)
+        app.save.confirm("$proposalName (2)")
+        val all = planned()
+        assertEquals(2, all.size)
+        val kept = all.first { it.id == original.id }
+        assertEquals("the day tour stays as it was", listOf(a, b), kept.points()); assertNull(kept.days)
+        val made = all.first { it.id != original.id }
+        assertEquals("$proposalName (2)", made.name); assertEquals(2, made.days?.days)
+        assertEquals("the plan is the new route now", made.id, app.plan.savedId)
+    }
+
     @Test fun overwriteWithAChangedNameRenamesTheSameRouteInTheSameWrite() {
         val app = App()
         app.draw(a, b); app.saveAs(proposalName)
