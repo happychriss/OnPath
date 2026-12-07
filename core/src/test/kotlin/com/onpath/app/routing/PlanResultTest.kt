@@ -153,5 +153,25 @@ class PlanResultTest {
         assertEquals(listOf(0, 1, 2, 3), r.withNamed(setOf(2, 3)).gaps.map { it.index })
         assertEquals(PlanResult.kept(setOf(0, 1), setOf(3)), setOf(0, 1, 3))
     }
+
+    /**
+     * The app's planGaps without a plan result (a saved tour opened, nothing routed in this run – donald's read): the named
+     * stops come from the CURRENT points ([PlanResult.namedOf], the one source PlanRecalcState uses too), so a named stop
+     * 40 m beside the line is said; a point put in before it moves its number, and the gap follows.
+     */
+    @Test fun withoutAPlanResultTheNamedStopsComeFromTheCurrentPoints() {
+        val hut = north(base[3], 40.0)
+        val names = mapOf(hut to "Hütte")
+        val pts = listOf(base[0], hut, base[6])
+        val route = PlannedRoute(listOf(PlannedLeg(base, false)), 1800.0, 50.0, 10.0, 999.0, null, snapped = pts.map(::onBase))
+        val gaps = PlanResult.gapsOf(pts, route, pins = emptySet()) { names[it] }
+        assertEquals(listOf(1), gaps.map { it.index })
+        assertEquals(40.0, gaps.single().distanceM, 2.0)
+        // a point put in before the hut: it is ③ now, the gap goes with it
+        val more = listOf(base[0], base[1], hut, base[6])
+        val route2 = route.copy(snapped = more.map(::onBase))
+        assertEquals(listOf(2), PlanResult.gapsOf(more, route2, pins = emptySet()) { names[it] }.map { it.index })
+        assertEquals(setOf(2), PlanResult.namedOf(more) { names[it] })
+    }
 }
 
