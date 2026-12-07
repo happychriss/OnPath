@@ -37,6 +37,8 @@ class AppUpdates(
      * permission granted, the download starts once by itself ([backFromPermission]). Memory only – gone after a restart.
      */
     private var installAsked: Boolean? = null // the request's duringTourOk
+    /** The version handed to Android's installer: OnPath back on screen with it still set = not installed (events.log). */
+    private var installerOpenedFor: String? = null
     /** Release the user dismissed on the home screen (no nagging; still visible in Settings). */
     var updateDismissed by mutableStateOf<String?>(null)
 
@@ -90,12 +92,24 @@ class AppUpdates(
     /** A tour is recording and the user tapped Install: ask first (installing closes OnPath, recording stops). */
     var askUpdateDuringTour by mutableStateOf(false)
 
+    /** The tour question answered "after the tour" (or dismissed): nothing installs now – a line in events.log. */
+    fun putOffUntilAfterTour() {
+        if (!askUpdateDuringTour) return
+        askUpdateDuringTour = false
+        val v = (update as? UpdateState.Available)?.release?.version
+        Problems.trace("update", "install${v?.let { " v$it" } ?: ""}: put off until after the tour")
+    }
+
     /**
      * Downloads the update and opens the Android installer (the user confirms there). [from] = the Activity the tap came
      * from: the install-permission screen opens in OnPath's task, so Back returns to OnPath ([AppUpdater.permissionIntent]).
      */
     fun install(from: android.content.Context? = null, duringTourOk: Boolean = false) {
-        if (!duringTourOk && recording()) { askUpdateDuringTour = true; return }
+        if (!duringTourOk && recording()) {
+            askUpdateDuringTour = true
+            Problems.trace("update", "install tapped during a tour: asked first")
+            return
+        }
         askUpdateDuringTour = false
         val rel = (update as? UpdateState.Available)?.release ?: return
         installAsked = null
@@ -123,8 +137,9 @@ class AppUpdates(
                 withContext(Dispatchers.Main) {
                     update = UpdateState.Available(rel)
                     Problems.trace("update", "install v${rel.version}: download done (${apk.length()} bytes, " +
-                        "${if (rel.apkSha256 != null) "sha256 matches" else "no sha256 to check"})")
+                        "${rel.apkSha256?.let { "sha256 ${it.take(12)} matches" } ?: "no sha256 to check"})")
                     app.startActivity(com.onpath.app.update.AppUpdater.installIntent(app, apk))
+                    installerOpenedFor = rel.version
                     Problems.trace("update", "install v${rel.version}: Android installer opened")
                 }
             } catch (e: Exception) {
@@ -144,6 +159,11 @@ class AppUpdates(
      * request is used up.
      */
     fun backFromPermission(from: android.content.Context) {
+        // an installed update restarts OnPath: back here with the installer's version still set = cancelled or failed there
+        installerOpenedFor?.let { v ->
+            installerOpenedFor = null
+            Problems.trace("update", "back from Android's installer: v$v not installed (cancelled there or failed), current version kept")
+        }
         val duringTourOk = installAsked ?: return
         installAsked = null
         val allowed = canInstall()

@@ -410,10 +410,10 @@ class MainActivity : ComponentActivity() {
                 // "Allow all the time" is never asked (owner) – only the quiet hint in Settings → Navigation
                 if (vm.updates.askUpdateDuringTour) {
                     AlertDialog(
-                        onDismissRequest = { vm.updates.askUpdateDuringTour = false },
+                        onDismissRequest = { vm.updates.putOffUntilAfterTour() },
                         title = { Text(str(Res.string.msg_update_tour_title)) },
                         text = { com.onpath.app.ui.DialogText(str(Res.string.msg_update_tour_text)) },
-                        confirmButton = { TextButton(onClick = { vm.updates.askUpdateDuringTour = false }) { Text(str(Res.string.msg_update_after_tour)) } },
+                        confirmButton = { TextButton(onClick = { vm.updates.putOffUntilAfterTour() }) { Text(str(Res.string.msg_update_after_tour)) } },
                         dismissButton = { TextButton(onClick = { vm.updates.install(from = this@MainActivity, duringTourOk = true) }) { Text(str(Res.string.msg_update_install_now)) } },
                     )
                 }
