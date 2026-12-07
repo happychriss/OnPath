@@ -134,6 +134,11 @@ data class NavUi(
      * more than 5 min; stays until the next change (owner: nothing disappears by itself). null = none.
      */
     val routeNote: String? = null,
+    /**
+     * "② Taser Alm nicht erreicht – nächster Punkt am Weg passiert": a stop the line never reaches, gone by, while it is
+     * near behind ([NextStop.passedByNote], Chriss 2026-12-07: never unreached without a word). null = none.
+     */
+    val stopNote: String? = null,
     /** What is navigated / recorded as (icon first in the status card, tap = check-and-switch sheet); null = not shown. */
     val activity: Activity? = null,
     val sac: Int = 3,
@@ -752,6 +757,11 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
                     color = OnPathColors.Warn, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
+        ui.stopNote?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
+        }
         ui.routeNote?.let {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -1092,6 +1102,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         movingS = rec?.time?.movingS, breakS = rec?.time?.breakS,
         paceNote = rec?.time?.learned?.let { paceNote(it) },
         routeNote = rec?.time?.lineNote?.text(),
+        stopNote = remaining?.let { r -> nav?.session?.let { NextStop.passedByNote(it, (total - r.distanceM).coerceAtLeast(0.0))?.text } },
         // what the service navigates is the truth; free recording: the app's activity
         activity = rec?.nav?.session?.activity ?: vm.planRoute.activity,
         sac = rec?.nav?.session?.sac ?: vm.planRoute.sac,

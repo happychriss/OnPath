@@ -326,6 +326,23 @@ class VoiceGuideTest {
         assertEquals(7, (p as Phrase.StopReached).number)
     }
 
+    /**
+     * A stop the line never reaches, gone by at the nearest place on the way (`NavSession.passedBy`): said once, never
+     * "reached" (Chriss 2026-12-07: a point is never left unreached without a word) – with its name or the map's number.
+     */
+    @Test fun aStopPassedByIsSaidNotReached() {
+        val g = VoiceGuide()
+        val l = line(3000, emptyMap())
+        val stops = listOf(NavStop(l[0], 0.0), NavStop(l[100], 1000.0, "Taser Alm"), NavStop(l[200], 2000.0), NavStop(l.last(), 3000.0))
+        val base = VoiceGuide.Input(0, l, 1, 10.0, onRoute = true, speedMps = 5.0, bike = true, stops = stops, visited = setOf(0))
+        g.update(base)
+        val said = listOfNotNull(
+            g.update(base.copy(nowMs = 300_000, alongM = 1010.0, passedBy = setOf(1))),
+            g.update(base.copy(nowMs = 320_000, alongM = 1110.0, passedBy = setOf(1))),
+            g.update(base.copy(nowMs = 600_000, alongM = 2010.0, passedBy = setOf(1, 2))))
+        assertEquals(listOf(Phrase.StopPassedBy("Taser Alm", 2), Phrase.StopPassedBy(null, 3)), said)
+    }
+
     /** A stop left out on purpose ("Neue Route ohne Stopp 7") is never "reached" (owner 2026-11-01). */
     @Test fun aSkippedStopIsNotReached() {
         val g = VoiceGuide()
