@@ -16,6 +16,7 @@ the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new 
   the browser planner is `web/` on `main` (`web-spike` is frozen).
 
 ## Build and test
+- Before you write or change a test, or touch CI: read `docs/team/testing.md` (risk classes, order of a change, flaky tests). Not needed otherwise.
 - `tools/ci/gate.sh` before every push (picks the tests from the changes; the push hook checks it). Other Gradle runs only
   in a slot: `tools/dev/gradle_slot.sh -- ./gradlew …`. Unit tests run in UTC. A single `:app:testDebugUnitTest` run also runs `:core:test` and `:state:test` unless `-Ponpath.coreTests=explicit` is given.
 - Emulator and Pixel only through `tools/dev/device.sh emulator|pixel -- <command>`; never a second emulator.
