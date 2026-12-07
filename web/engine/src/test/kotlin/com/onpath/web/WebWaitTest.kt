@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 
@@ -18,6 +19,8 @@ import org.junit.Test
  */
 class WebWaitTest {
     @Before fun en() { Txt.setLanguage("en") }
+    /** Tests here switch to German; the next class must not inherit it ([Txt] is global). */
+    @After fun backToEn() { Txt.setLanguage("en") }
 
     private fun fresh() = WebWait(StepShares.DEFAULT, RouteShares.DEFAULT_CHECK, WebWait.ROUTE_PART)
 
