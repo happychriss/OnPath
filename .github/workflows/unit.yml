@@ -44,7 +44,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A push brings a commit a train already checked in full (fast-forward): skip, and name the runs that count
+  # (tools/ci/already_green.sh; green_run.sh and pruefschein.sh pass over this run for them).
+  already-green:
+    name: already green # tools/ci/ran.sh knows a skipped run by this name (test_ran.py checks both agree)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the train's runs on this commit
+    outputs:
+      runs: ${{ steps.look.outputs.runs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/ci
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if RUNS=$(tools/ci/already_green.sh "$GITHUB_SHA"); then
+            echo "runs=$RUNS" >> "$GITHUB_OUTPUT"
+            echo "Already green in the train: $RUNS – nothing is checked twice" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   unit:
+    needs: already-green
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -74,7 +101,7 @@ jobs:
       - name: Mark the start
         run: touch "$RUNNER_TEMP/unit-start"
       - name: Risk selection + CI choice scripts
-        run: cd tools/ci && python3 -m unittest -q test_risk_tests test_pick_checks
+        run: cd tools/ci && python3 -m unittest -q test_risk_tests test_pick_checks test_ran
       - name: All unit tests + screenshot check
         if: inputs.scope != 'gate'
         run: ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug # --continue: a red test in one module must not hide the others
@@ -108,6 +135,8 @@ jobs:
           retention-days: 7
 
   lint:
+    needs: already-green
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

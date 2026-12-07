@@ -10,6 +10,7 @@
 set -uo pipefail
 REPO="${GITHUB_REPOSITORY:-happychriss/OnPath}"
 REF="${1:-origin/main}"
+. "$(dirname "$0")/ran.sh"
 git fetch -q origin 2>/dev/null || true
 SHA=$(git rev-parse --verify -q "$REF^{commit}" || git rev-parse --verify -q "origin/$REF^{commit}" || echo "$REF")
 echo "Prüfschein $REPO ${SHA:0:9} ($(git log -1 --format='%s' "$SHA" 2>/dev/null | cut -c1-70))"
@@ -23,7 +24,7 @@ rc=0
 while IFS=$'\t' read -r ID NAME EVENT STATUS CONCL START END BRANCH; do
   MIN=$(( ( $(date -d "$END" +%s) - $(date -d "$START" +%s) ) / 60 ))
   case "$STATUS/$CONCL" in
-    completed/success) MARK="grün"; ;;
+    completed/success) MARK="grün"; [ "$EVENT" = push ] && ! ran_checks "$ID" && MARK="übersprungen (Zug grün)" ;;
     completed/skipped|completed/cancelled) MARK="$CONCL"; ;;
     completed/*) MARK="ROT ($CONCL)"; rc=1 ;;
     *) MARK="läuft ($STATUS)"; [ $rc -eq 0 ] && rc=2 ;;

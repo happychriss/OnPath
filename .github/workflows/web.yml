@@ -98,7 +98,34 @@ concurrency:
   cancel-in-progress: ${{ !inputs.deploy }}
 
 jobs:
+  # A push brings a commit a train already checked in full (fast-forward): skip, and name the runs that count
+  # (tools/ci/already_green.sh; green_run.sh and pruefschein.sh pass over this run for them).
+  already-green:
+    name: already green # tools/ci/ran.sh knows a skipped run by this name (test_ran.py checks both agree)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the train's runs on this commit
+    outputs:
+      runs: ${{ steps.look.outputs.runs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/ci
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if RUNS=$(tools/ci/already_green.sh "$GITHUB_SHA"); then
+            echo "runs=$RUNS" >> "$GITHUB_OUTPUT"
+            echo "Already green in the train: $RUNS – nothing is checked twice" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   web-build:
+    needs: already-green
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -198,10 +225,11 @@ jobs:
           ls -la web/engine/build/generated/teavm/wasm-gc/ || true
           gzip -9c web/engine/build/generated/teavm/wasm-gc/onpath-web-engine.wasm | wc -c || true
 
-  # jvm and smokes start with build (no `needs`, so their setup – Gradle tests, Chromium – runs while the engine is
+  # jvm and smokes start with build (only `needs: already-green`, a few seconds on a push, so their setup – Gradle tests, Chromium – runs while the engine is
   # built) and wait for the build job before they read its artifact. deploy still `needs` all three.
   jvm:
-    if: inputs.groups == ''
+    needs: already-green
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' && inputs.groups == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -310,6 +338,8 @@ jobs:
   # runs here, except search-, kept- and poipin-smoke: they need a real map cell store, which CI does not have (routes-smoke
   # runs without one, in `lang`).
   smokes:
+    needs: already-green
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
