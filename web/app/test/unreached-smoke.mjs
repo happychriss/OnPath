@@ -56,13 +56,16 @@ said('(b) a point far from any way', await judge({ points: [[46.5091, 10.5446], 
 // (g) start and goal beside the way, not only stops
 said('(g) the start 100 m beside the way, pinned', await judge({ points: [HUT, A, Z], activity: 'BIKE_TOURING', pinned: [0] }));
 said('(g) the goal 100 m beside the way, pinned', await judge({ points: [A, Z, HUT], activity: 'BIKE_TOURING', pinned: [2] }));
-// (c) the profile changed afterwards: a hiking plan to a path point, then the bike
+// (c) the profile changed afterwards: on foot (T5) to the Ortler summit, then the bike – only on foot reachable: said
 {
-  const P = [[46.6700, 11.1600], [46.6905, 11.1150], [46.672, 11.150]];
-  said('(c) on foot first', await judge({ points: P, activity: 'HIKE', sac: 2 }));
+  const P = [[46.5091, 10.5446], [46.62, 10.70], [46.67, 11.16]];
+  const foot = await judge({ points: P, activity: 'HIKE', sac: 5 });
+  said('(c) on foot T5 first', foot);
   await page.click('#activityChip'); await page.click('#activityMenu [data-group=bike]'); await page.click('#activityMenu [data-act=BIKE_TOURING]').catch(() => {});
   await page.waitForTimeout(1000);
-  said('(c) then by bike', await look());
+  const bike = await look();
+  said('(c) then by bike', bike);
+  check(bike.red !== '' || bike.gaps.length > 0, `(c) by bike the summit is not reachable and a red line says so ("${bike.red}")`);
 }
 // a multi-day tour: the night as a point beside the way (pinned)
 said('a multi-day tour, its night 100 m beside the way', await judge({ points: [A, HUT, Z], activity: 'BIKE_TOURING', pinned: [1],
