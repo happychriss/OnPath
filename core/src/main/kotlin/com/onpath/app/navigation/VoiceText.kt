@@ -12,27 +12,15 @@ import kotlin.math.roundToInt
  */
 object VoiceText {
     fun of(p: Phrase): String = when (p) {
-        is Phrase.Start -> {
-            val dist = distance(p.distanceM)
-            val time = p.durationS?.let { duration(it) }
-            if (p.carryOn) when {
-                p.destination != null && time != null -> Txt.s(Res.string.voice_carry_on_dest_time, dist, p.destination, time)
-                p.destination != null -> Txt.s(Res.string.voice_carry_on_dest, dist, p.destination)
-                time != null -> Txt.s(Res.string.voice_carry_on_time, dist, time)
-                else -> Txt.s(Res.string.voice_carry_on, dist)
-            } else when {
-                p.destination != null && time != null -> Txt.s(Res.string.voice_start_dest_time, dist, p.destination, time)
-                p.destination != null -> Txt.s(Res.string.voice_start_dest, dist, p.destination)
-                time != null -> Txt.s(Res.string.voice_start_time, dist, time)
-                else -> Txt.s(Res.string.voice_start, dist)
-            }
-        }
+        is Phrase.Start -> listOfNotNull(start(p), p.straightM?.let { first(it) }).joinToString(" ")
+        is Phrase.Straight -> Txt.s(Res.string.voice_still_straight, straightLength(p.distanceM))
         is Phrase.Junction -> junction(p)
         is Phrase.OffRoute -> if (p.side == null || p.meters == null) Txt.s(Res.string.voice_off_route)
             else Txt.s(Res.string.voice_off_route_side, routeSide(p.side), offDistance(p.meters))
-        Phrase.BackOnRoute -> Txt.s(Res.string.voice_back_on_route)
+        is Phrase.BackOnRoute -> listOfNotNull(Txt.s(Res.string.voice_back_on_route), p.straightM?.let { first(it) }).joinToString(" ")
         is Phrase.NewRoute -> listOfNotNull(Txt.s(Res.string.voice_new_route),
-            if (p.turnRound) Txt.s(Res.string.voice_turn_round) else p.next?.let { junction(it) }).joinToString(" ")
+            if (p.turnRound) Txt.s(Res.string.voice_turn_round) else p.next?.let { junction(it) } ?: p.straightM?.let { first(it) })
+            .joinToString(" ")
         is Phrase.StopReached -> {
             val reached = p.name?.takeIf { it.isNotBlank() }?.let { Txt.s(Res.string.voice_stop_named, it) }
                 ?: Txt.s(Res.string.voice_stop_number, p.number)
@@ -48,6 +36,31 @@ object VoiceText {
         }
         Phrase.NoGps -> Txt.s(Res.string.voice_no_gps)
         Phrase.NoDestination -> Txt.s(Res.string.voice_no_destination)
+    }
+
+    /** "Zuerst 4 Kilometer geradeaus." – the long first stretch after the start, a new route, back on the route. */
+    private fun first(m: Double): String = Txt.s(Res.string.voice_first_straight, straightLength(m))
+
+    /** A long straight stretch's length (Chriss 2026-12-07): from 2 km whole kilometres, below to 500 m. */
+    fun straightLength(m: Double): String {
+        val r = if (m >= 1_750) (m / 1000).roundToInt() * 1000 else ((m / 500).roundToInt() * 500).coerceAtLeast(500)
+        return distance(r.toDouble())
+    }
+
+    private fun start(p: Phrase.Start): String {
+            val dist = distance(p.distanceM)
+            val time = p.durationS?.let { duration(it) }
+            return if (p.carryOn) when {
+                p.destination != null && time != null -> Txt.s(Res.string.voice_carry_on_dest_time, dist, p.destination, time)
+                p.destination != null -> Txt.s(Res.string.voice_carry_on_dest, dist, p.destination)
+                time != null -> Txt.s(Res.string.voice_carry_on_time, dist, time)
+                else -> Txt.s(Res.string.voice_carry_on, dist)
+            } else when {
+                p.destination != null && time != null -> Txt.s(Res.string.voice_start_dest_time, dist, p.destination, time)
+                p.destination != null -> Txt.s(Res.string.voice_start_dest, dist, p.destination)
+                time != null -> Txt.s(Res.string.voice_start_time, dist, time)
+                else -> Txt.s(Res.string.voice_start, dist)
+            }
     }
 
     /** The test sentence of the phone setup. */

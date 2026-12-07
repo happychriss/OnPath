@@ -316,5 +316,17 @@
     "context": "Spoken, not shown – whole phrases with placeholders (docs/design/voice-guidance.md §3); German dative after 'In' (Metern / Kilometern)",
     "priority": 2,
     "confidence": "bitte prüfen"
+  },
+  "voice_still_straight": {
+    "area": "Spoken directions (text-to-speech)",
+    "context": "Spoken, not shown – a long straight stretch (Chriss 2026-12-07); %1$s = '4 Kilometer' / '500 Meter'",
+    "priority": 2,
+    "confidence": "bitte prüfen"
+  },
+  "voice_first_straight": {
+    "area": "Spoken directions (text-to-speech)",
+    "context": "Spoken, not shown – a long straight stretch (Chriss 2026-12-07); %1$s = '4 Kilometer' / '500 Meter'",
+    "priority": 2,
+    "confidence": "bitte prüfen"
   }
 }

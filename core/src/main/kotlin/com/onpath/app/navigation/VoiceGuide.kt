@@ -14,7 +14,9 @@ sealed interface Phrase {
      * The tour starts with a route: [distanceM] to go, [durationS] (null = not known yet), [destination] name.
      * [carryOn]: the plan was changed during the tour and the new line is ridden – "Weiter geht's" (owner 2026-11-06).
      */
-    data class Start(val distanceM: Double, val durationS: Double?, val destination: String?, val carryOn: Boolean = false) : Phrase
+    data class Start(val distanceM: Double, val durationS: Double?, val destination: String?, val carryOn: Boolean = false,
+                     /** The long stretch to the first turn ([VoiceGuide.firstStraight]): "Zuerst 4 Kilometer geradeaus." */
+                     val straightM: Double? = null) : Phrase
     /**
      * A junction [inM] ahead (under [VoiceGuide.SOON_M]: "now"); [onto] = the kind of way it turns onto when that
      * changes; [then] = a second turn right after it (said together), [thenOnto] the kind of way that one turns onto;
@@ -32,12 +34,20 @@ sealed interface Phrase {
      * the plain "Abseits der Route. Bitte aufs Handy schauen."; the numbers are of the moment it is said.
      */
     data class OffRoute(val side: RouteSide? = null, val meters: Double? = null) : Phrase
-    data object BackOnRoute : Phrase
+    /** "Wieder auf der Route." – [straightM]: the long stretch to the next turn ("Zuerst 2 Kilometer geradeaus."). */
+    data class BackOnRoute(val straightM: Double? = null) : Phrase
     /**
      * A new route was taken; [next] = its first junction when it is close; [turnRound] = it starts behind the user:
      * "Neue Route. Bitte umdrehen." (owner 2026-11-01 – the U sign on the map, "Umdrehen" on the turn card).
      */
-    data class NewRoute(val next: Junction?, val turnRound: Boolean = false) : Phrase
+    data class NewRoute(val next: Junction?, val turnRound: Boolean = false,
+                        /** No close turn: the long stretch to the first one ("Zuerst 4 Kilometer geradeaus."). */
+                        val straightM: Double? = null) : Phrase
+    /**
+     * A long stretch without a turn (Chriss 2026-12-07, bike): "Noch 4 Kilometer geradeaus." – [distanceM] to the next
+     * turn (or the goal), said every [VoiceGuide.BIKE_REMIND_EVERY_M] / [VoiceGuide.HIKE_REMIND_EVERY_M].
+     */
+    data class Straight(val distanceM: Double) : Phrase
     /** Stop [number] (1-based, as in the plan) reached; then on to [nextName] [nextM] away (either may be null). */
     data class StopReached(val name: String?, val number: Int, val nextName: String?, val nextM: Double?,
                            /** The route goes back the way it came at the stop ([Reversals]): "Bitte umdrehen." */
@@ -102,6 +112,9 @@ enum class WayKind { PATH, TRACK, ROAD, CYCLEWAY, WAY }
  *   turn ([Phrase.GoalAhead]); never waiting for fixes that do not come ([arrivalTick]).
  * - Two close turns in one sentence (the merge distance of [JunctionCues]); the kind of way when it changes; a quiet
  *   stretch after it ≥ [BIKE_STRAIGHT_M] / [HIKE_STRAIGHT_M] is said ("then 3 km straight on").
+ * - Long stretches (Chriss 2026-12-07): "Noch 4 Kilometer geradeaus." every [BIKE_REMIND_EVERY_M] (on foot
+ *   [HIKE_REMIND_EVERY_M]) ridden since the last sentence, while the next turn is at least [BIKE_REMIND_MIN_M] /
+ *   [HIKE_REMIND_MIN_M] away; the start, a new route and "back on the route" name a long first stretch ([firstStraight]).
  * - At least [GAP_MS] between sentences; off route / arrival / no destination never wait. A sentence that had to wait
  *   is dropped after [STALE_MS]; a junction is simply said at the next fix (with its distance then).
  * - Quiet while paused; "No GPS" once after [GPS_LOST_MS] without a fix while moving (owner 2026-11-01: a short gap is no
@@ -215,6 +228,9 @@ class VoiceGuide {
     /** GPS good again and walking since (after "No GPS" was said); null = not yet / standing. */
     private var gpsGoodSince: Long? = null
     private val waiting = ArrayDeque<Pair<Phrase, Long>>()
+    /** Progress of the last fix ([update]) and where on the line the last sentence was said (NaN = not yet on this line). */
+    private var curAlong: Double? = null
+    private var lastSpokenAlong = Double.NaN
 
     /** The tour's voice memory, to keep with the tour ([continueTour] after a restart). */
     fun memory(): Memory = Memory(started, offRouteSaidMs, noGpsSaidMs, arrivedSaidMs)
@@ -238,6 +254,7 @@ class VoiceGuide {
         carryOnPending = false; goalAheadSaid = false; arrivalSince = null
         lastSpokenMs = Long.MIN_VALUE / 2; lastOffRoute = false; lastRerouted = false; lastVisited = null
         gpsLostSince = null; gpsSaid = false; gpsGoodSince = null; waiting.clear()
+        curAlong = null; lastSpokenAlong = Double.NaN
     }
 
     /** The phrase to say now for this fix, or null. */
@@ -245,6 +262,9 @@ class VoiceGuide {
         if (i.paused) { gpsLostSince = null; return null }
         val newLine = load(i.line, i.version, i.bike)
         rewind(i.alongM)
+        curAlong = i.alongM
+        // the reminder counts from the last sentence – on a new line (or after riding back a good way) from here
+        i.alongM?.let { if (lastSpokenAlong.isNaN() || lastSpokenAlong - it > JunctionCues.REWIND_M) lastSpokenAlong = it }
         // the off-route question: said once when it opens (at most every OFF_ROUTE_EVERY_MS – jumping fixes open and
         // close it again and again); closed by riding back → "back on the route" when it was said a while ago
         if (i.offRoute && !lastOffRoute) {
@@ -255,7 +275,7 @@ class VoiceGuide {
         if (!i.offRoute && lastOffRoute) {
             lastOffRoute = false
             if (offRouteSpoken && !(newLine && i.rerouted) && since(offRouteSaidMs, i.nowMs) >= BACK_ON_AFTER_MS) {
-                queue(Phrase.BackOnRoute, i.nowMs)
+                queue(Phrase.BackOnRoute(i.alongM?.let { firstStraight(it) }), i.nowMs)
             }
             // answered with a new route: no flapping – the next question is news and said (field log owner 2026-11-07,
             // tour 221: four questions in 2½ minutes, the 2nd and 3rd silent)
@@ -267,7 +287,12 @@ class VoiceGuide {
         // every new route is said, not just the first one away from the plan (owner 2026-11-01, Rosellen replay: the
         // second and third re-route came without a word – "keine Nachricht, bitte wenden")
         if (newLine && i.rerouted && started) {
-            queue(if (i.turnRound) Phrase.NewRoute(null, turnRound = true) else Phrase.NewRoute(nextJunction(i, closeOnly = true)), i.nowMs)
+            val next = if (i.turnRound) null else nextJunction(i, closeOnly = true)
+            queue(when {
+                i.turnRound -> Phrase.NewRoute(null, turnRound = true)
+                next != null -> Phrase.NewRoute(next)
+                else -> Phrase.NewRoute(null, straightM = i.alongM?.let { firstStraight(it) })
+            }, i.nowMs)
         }
         lastRerouted = i.rerouted
         // GPS: said once; again only after the GPS was good for [GPS_REARM_MS] while walking (owner 2026-11-01: "einmal und
@@ -289,11 +314,12 @@ class VoiceGuide {
         if (!started && i.line.size >= 2 && i.alongM != null && i.onRoute) {
             started = true
             val dest = i.stops.lastOrNull()?.name
-            queue(Phrase.Start((lineLength - i.alongM).coerceAtLeast(0.0), i.toGoS, dest), i.nowMs)
+            queue(Phrase.Start((lineLength - i.alongM).coerceAtLeast(0.0), i.toGoS, dest, straightM = firstStraight(i.alongM)), i.nowMs)
         } else if (carryOnPending && started && i.line.size >= 2 && i.alongM != null && i.onRoute) {
             // the changed plan's line is ridden: its length and destination, like the start sentence
             carryOnPending = false
-            queue(Phrase.Start((lineLength - i.alongM).coerceAtLeast(0.0), i.toGoS, i.stops.lastOrNull()?.name, carryOn = true), i.nowMs)
+            queue(Phrase.Start((lineLength - i.alongM).coerceAtLeast(0.0), i.toGoS, i.stops.lastOrNull()?.name, carryOn = true,
+                straightM = firstStraight(i.alongM)), i.nowMs)
         }
         // stops reached (not the start, not the destination – the arrival is its own event)
         // another list of stops (a plan edited during the tour, the plan followed again after deleting a point): its
@@ -336,7 +362,32 @@ class VoiceGuide {
         if (!onLine) return null
         nextJunction(i, closeOnly = false)?.let { return speak(it, i.nowMs) }
         goalAhead(i)?.let { return speak(it, i.nowMs) }
+        straightReminder(i)?.let { return speak(it, i.nowMs) }
         return null
+    }
+
+    /**
+     * The stretch from [along] to the next turn when it is long (≥ [BIKE_STRAIGHT_M] / [HIKE_STRAIGHT_M]), else null; null
+     * too when no turn follows before the goal (the start sentence's distance says it already).
+     */
+    private fun firstStraight(along: Double): Double? {
+        val k = alongs.indices.firstOrNull { needed[it] && alongs[it] > along } ?: return null
+        return (alongs[k] - along).takeIf { it >= (if (bike) BIKE_STRAIGHT_M else HIKE_STRAIGHT_M) }
+    }
+
+    /**
+     * "Noch 4 Kilometer geradeaus." (Chriss 2026-12-07): [BIKE_REMIND_EVERY_M] (on foot [HIKE_REMIND_EVERY_M]) ridden since
+     * the last sentence, the next turn (or the goal) still at least [BIKE_REMIND_MIN_M] / [HIKE_REMIND_MIN_M] away –
+     * closer, its own sentence comes soon.
+     */
+    private fun straightReminder(i: Input): Phrase.Straight? {
+        val along = i.alongM ?: return null
+        if (arrivalSince != null || lastSpokenAlong.isNaN()) return null
+        if (along - lastSpokenAlong < (if (bike) BIKE_REMIND_EVERY_M else HIKE_REMIND_EVERY_M)) return null
+        val end = alongs.indices.firstOrNull { needed[it] && alongs[it] > along }?.let { alongs[it] } ?: lineLength
+        val left = end - along
+        if (left < (if (bike) BIKE_REMIND_MIN_M else HIKE_REMIND_MIN_M)) return null
+        return Phrase.Straight(left)
     }
 
     /** The speed the voice plans with: the window's GPS speed (no fix with one: the activity's typical), capped. */
@@ -559,7 +610,7 @@ class VoiceGuide {
 
     private fun queue(p: Phrase, nowMs: Long) { if (waiting.size < 3) waiting.addLast(p to nowMs) }
 
-    private fun speak(p: Phrase, nowMs: Long): Phrase { lastSpokenMs = nowMs; return p }
+    private fun speak(p: Phrase, nowMs: Long): Phrase { lastSpokenMs = nowMs; curAlong?.let { lastSpokenAlong = it }; return p }
 
     /** True when a new line was loaded (not the first one). */
     private fun load(given: List<GeoPoint>, v: Int, isBike: Boolean): Boolean {
@@ -582,6 +633,7 @@ class VoiceGuide {
         }
         reversals = if (line.size >= 3) Reversals.of(line, cum).map { cum[it] }.toDoubleArray() else DoubleArray(0)
         said.clear(); early.clear(); nowSaid.clear(); repeated.clear(); lastAlong = Double.NEGATIVE_INFINITY
+        lastSpokenAlong = Double.NaN
         return !first
     }
 
@@ -655,6 +707,12 @@ class VoiceGuide {
         const val SOON_M = 30.0
         const val BIKE_STRAIGHT_M = 2_000.0
         const val HIKE_STRAIGHT_M = 1_000.0
+        /** "Noch … geradeaus." every this much ridden since the last sentence (Chriss 2026-12-07, captain) … */
+        const val BIKE_REMIND_EVERY_M = 3_000.0
+        const val HIKE_REMIND_EVERY_M = 1_000.0
+        /** … while the next turn is at least this far. */
+        const val BIKE_REMIND_MIN_M = 1_500.0
+        const val HIKE_REMIND_MIN_M = 700.0
         const val GAP_MS = 10_000L
         const val STALE_MS = 30_000L
         /** Owner 2026-11-01: "2–3 minutes without GPS while on the way – then say it; otherwise it nags". */

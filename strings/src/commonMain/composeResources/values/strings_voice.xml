@@ -99,4 +99,7 @@
     <!-- working wording (captain 2026-12-07), shown to Chriss with the pictures before main -->
     <string name="voice_stop_passed_named">%1$s not reached. Passed the nearest point on the way.</string>
     <string name="voice_stop_passed_number">Stop %1$d not reached. Passed the nearest point on the way.</string>
+    <!-- working wording (captain 2026-12-07, Chriss: long straight stretches) -->
+    <string name="voice_still_straight">Another %1$s straight on.</string>
+    <string name="voice_first_straight">First %1$s straight on.</string>
 </resources>
