@@ -42,6 +42,11 @@ sealed interface Phrase {
     data class StopReached(val name: String?, val number: Int, val nextName: String?, val nextM: Double?,
                            /** The route goes back the way it came at the stop ([Reversals]): "Bitte umdrehen." */
                            val turnRound: Boolean = false) : Phrase
+    /**
+     * Stop [number] (the map's) the line never reaches, gone by at the nearest place on the way ([NavSession.passedBy]):
+     * "Taser Alm nicht erreicht. Nächster Punkt am Weg passiert." (Chriss 2026-12-07: never unreached without a word).
+     */
+    data class StopPassedBy(val name: String?, val number: Int) : Phrase
     data object Arrived : Phrase
     /**
      * Arrived, and the goal is not straight ahead (owner 2026-11-07): "Ziel erreicht. Das Ziel ist rechts von dir." –
@@ -132,6 +137,8 @@ class VoiceGuide {
         val firstNumber: Int = 1,
         /** Stops left out on purpose ([NavSession.skipped]): in [visited], never "reached". */
         val skipped: Set<Int> = emptySet(),
+        /** Stops the line never reaches, gone by ([NavSession.passedBy]): not in [visited], said as not reached. */
+        val passedBy: Set<Int> = emptySet(),
         /** To go for the start sentence (time model); null = not known yet. */
         val toGoS: Double? = null,
         /** Standing still (`recording.MoveWatch`, owner 2026-11-01): no "No GPS", no "off the route". */
@@ -201,6 +208,7 @@ class VoiceGuide {
     private var lastOffRoute = false
     private var lastRerouted = false
     private var lastVisited: Set<Int>? = null
+    private var lastPassedBy: Set<Int> = emptySet()
     private var lastStops: List<NavStop>? = null
     private var gpsLostSince: Long? = null
     private var gpsSaid = false
@@ -291,8 +299,15 @@ class VoiceGuide {
         // another list of stops (a plan edited during the tour, the plan followed again after deleting a point): its
         // visited stops are no news (owner 2026-11-01, Rosellen replay: "Stopp 2 erreicht" again 3 km after it)
         val prev = lastVisited?.takeIf { i.stops == lastStops }
+        val prevBy = lastPassedBy.takeIf { prev != null }
         lastStops = i.stops
         lastVisited = i.visited
+        lastPassedBy = i.passedBy
+        // a stop the line never reaches, gone by: said as not reached (the goal's arrival is its own event)
+        if (prevBy != null) for (k in i.passedBy.sorted()) {
+            if (k in prevBy || k == 0 || k >= i.stops.size - 1 || k in i.skipped || k in i.visited) continue
+            queue(Phrase.StopPassedBy(i.stops[k].name?.takeIf { it.isNotBlank() }, k + i.firstNumber), i.nowMs)
+        }
         if (prev != null) {
             for (k in i.visited.sorted()) {
                 if (k in prev || k == 0 || k >= i.stops.size - 1 || k in i.skipped) continue

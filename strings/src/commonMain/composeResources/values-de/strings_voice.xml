@@ -96,4 +96,7 @@
     <string name="voice_side_back_left">schräg links hinter dir</string>
     <string name="voice_side_left">links</string>
     <string name="voice_side_half_left">schräg links</string>
+    <!-- working wording (captain 2026-12-07), shown to Chriss with the pictures before main -->
+    <string name="voice_stop_passed_named">%1$s nicht erreicht. Nächster Punkt am Weg passiert.</string>
+    <string name="voice_stop_passed_number">Stopp %1$d nicht erreicht. Nächster Punkt am Weg passiert.</string>
 </resources>
