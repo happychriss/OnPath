@@ -168,7 +168,7 @@ private fun State(ui: BrowserRowUi, onOpen: () -> Unit, onSync: () -> Unit, modi
             Text(ui.title, style = MaterialTheme.typography.labelLarge, color = OnPathColors.Ink)
             ui.line?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colour) }
         }
-        val turning = busy && com.onpath.app.ui.progress.WaitMotion.othersMove()
+        val turning = heldForOneTurn(busy) && com.onpath.app.ui.progress.WaitMotion.othersMove()
         // the ⟳ (Chriss 2026-12-06): its own 48 dp target beside ›, the rest of the row opens the window; while a pass runs its ring
         val arrow = @Composable { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) }
         if (ui.sync == BrowserRowUi.Sync.NONE) {

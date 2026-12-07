@@ -454,12 +454,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/routes/RouteRowActions.kt",
-      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration) and each action in one place (plans.ts) (found 2026-11-27, was untracked) · 2026-12-05 checked (feat/day-numbers-phone): cardFacts – a trip changed on the phone that waits to be routed (MultiDay.routePending) has no facts on its card – app only, the row facts themselves unchanged · 2026-12-05 later: also no facts for a browser trip with a day without numbers (its total unknown) – app only · 2026-12-05 later 2: no facts for a plan from the browser not routed yet (stored with 0) – app only (the planner routes its plans itself) · 2026-12-05 later 3: cardFacts asks Tour.numbersUnknown (derived: routePending / a day without numbers / stored 0 of a plan) – same three cases, app only",
+      "what": "My routes' row: facts („12,5 km · ↑ 842 m · 4 h 00 min“, no-break spaces inside a value – planstats.ts statsText; the time itself is the engine's Format.duration) and each action in one place (plans.ts) (found 2026-11-27, was untracked) · 2026-12-05 checked (feat/day-numbers-phone): cardFacts – a trip changed on the phone that waits to be routed (MultiDay.routePending) has no facts on its card – app only, the row facts themselves unchanged · 2026-12-05 later: also no facts for a browser trip with a day without numbers (its total unknown) – app only · 2026-12-05 later 2: no facts for a plan from the browser not routed yet (stored with 0) – app only (the planner routes its plans itself) · 2026-12-05 later 3: cardFacts asks Tour.numbersUnknown (derived: routePending / a day without numbers / stored 0 of a plan) – same three cases, app only · a planned time rounded like TimeEstimate.round and a trip = the sum of its shown days (PlannedNumbers): on the web too – planstats.ts statsText (PlannedNumbers.time; a trip's st = WebDays tripTimeS), the plan's time (WebApi texts.time, WebPace.planTime) and the trip's head and „Gesamt“ (WebDays.wholeTrip / totals)",
       "web": [
         "web/app/src/planstats.ts",
         "web/app/src/plans.ts"
       ],
-      "blob": "e2f27e8790a473c7f2daa081d371f341a57f2153"
+      "blob": "a7b2cfed6a0cbadd45d6049361dd5168e4d5b030"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/PointMarkSize.kt",
@@ -495,11 +495,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/RoutePreview.kt",
-      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of (found 2026-11-27, was untracked) · 2026-11-27 c3fb65034: the day sheet's tiles – with the planner's My routes day sheet (next task) · 2026-12-05 (feat/day-numbers-phone): the preview's facts line is left out for a plan whose numbers are not known yet (Tour.numbersUnknown) – app only, the tile's look unchanged · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts)",
+      "what": "the preview tile's look (line width, start dot on a paper ring, goal dark red; a draft paler) – routeshape.ts shapeSvg; the fit itself is the engine's RouteShape.of (found 2026-11-27, was untracked) · 2026-11-27 c3fb65034: the day sheet's tiles – with the planner's My routes day sheet (next task) · 2026-12-05 (feat/day-numbers-phone): the preview's facts line is left out for a plan whose numbers are not known yet (Tour.numbersUnknown) – app only, the tile's look unchanged · 2026-12-06 (fix/synced-tour-preview-routed, owner via captain): a line not routed yet (Tour.lineUnrouted – a plan synced before the phone routed it, stored 0 m with its points as its line; a trip with routePending) is drawn DOTTED (round dots, gap RouteLook.DOT_GAP = 2 line widths, white casing solid) in the row tile, the overview and both map pictures (ThumbRules.DOTTED in the picture key), and shows no numbers; routed → solid + numbers – PLANNER OPEN (laptop): the same where the planner lists a plan without its route (routeshape.ts shapeSvg, routethumbs.ts) · a planned time rounded like TimeEstimate.round and a trip = the sum of its shown days (PlannedNumbers): on the web too – planstats.ts statsText (PlannedNumbers.time; a trip's st = WebDays tripTimeS), the plan's time (WebApi texts.time, WebPace.planTime) and the trip's head and „Gesamt“ (WebDays.wholeTrip / totals)",
       "web": [
         "web/app/src/routeshape.ts"
       ],
-      "blob": "40cb4a4d45836a6a27ee19852a83d9b9bd6d902c"
+      "blob": "d592193296e0054e8cfe161c62b6cf187f52d2ad"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
@@ -573,6 +573,14 @@
         "web/app/src/plans.ts"
       ],
       "blob": "547a6c857c1477236d263b0a07b712d5e9bd6ca1"
+    },
+    {
+      "app": "core/src/main/kotlin/com/onpath/app/cells/CellMath.kt",
+      "what": "packagesFor: the region packages (z7) under areas and across an edge next to them – areas.ts packagesFor, asked quietly with reason refresh under the areas the planner asks for (2026-12-06, captain: counted like an area)",
+      "web": [
+        "web/app/src/areas.ts"
+      ],
+      "blob": "ca0b30aec5d8ad038c702d7b80a300495eae20b8"
     }
   ],
   "watch": [
@@ -583,8 +591,8 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PlanPanel.kt",
-      "why": "plan sheet layout and actions · 2026-12-05 (fix/goal-wifi-position, owner 2026-12-05): „Start ungefähr (±%d m)“ (plan_start_approx, FromMe.hint) – a grey line under the facts while the plan's start is an approximate position (PlanDocument.approxStart, planning only, not stored) – app only: the planner shows no hint today (its browser position counts as exact; the captain asks separately)",
-      "blob": "7821723bfcfba1a1c08040ed6ad8897f813027a0"
+      "why": "plan sheet layout and actions · 2026-12-05 (fix/goal-wifi-position, owner 2026-12-05): „Start ungefähr (±%d m)“ (plan_start_approx, FromMe.hint) – a grey line under the facts while the plan's start is an approximate position (PlanDocument.approxStart, planning only, not stored) – app only: the planner shows no hint today (its browser position counts as exact; the captain asks separately) · the plan's time rounded as every planned time and its ↑ in whole metres (PlannedNumbers.time / dayAscentM): the planner too (WebApi texts.time, WebPace.planTime)",
+      "blob": "299bc6a210f0829c82149c6f3ea06205408eabb4"
     },
     {
       "app": "state/src/main/kotlin/com/onpath/app/ui/SheetRise.kt",
@@ -1031,7 +1039,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/Tour.kt": {
-      "blob": "858b4c238d459a9e24f447c27c7cefe02f05de20",
+      "blob": "a28b127e3c19e00fb29f04075fa77d8a783dd02f",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/TourJson.kt": {
@@ -1043,7 +1051,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/data/TourSchema.kt": {
-      "blob": "c9bddfbdc09a88d7bd39166544a0db6f63709b1e",
+      "blob": "91632f7b9cf26cd3f4e951f363b621eda0617d5e",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/debug/EventLog.kt": {
@@ -4144,6 +4152,10 @@
     "app/src/main/assets/style/f2/onpath.json": {
       "blob": "b228f7c4fd55ab5053d6f21646d826bca822afdc",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/PlannedNumbers.kt": {
+      "blob": "8e294d0fa2ac3fccc8c6859f6db5bebc89c8437f",
+      "perf": []
     }
   },
   "refs": {
@@ -4323,7 +4335,8 @@
       "core/src/main/kotlin/com/onpath/app/domain/routes/RouteSort.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/LongRouteCancelCamera.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
-      "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
+      "state/src/main/kotlin/com/onpath/app/ui/WholeRoute.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
+      "core/src/main/kotlin/com/onpath/app/routing/PlannedNumbers.kt": "engine: formatPlannedDuration / formatShownDuration run PlannedNumbers.time / shown – no copy"
     },
     "web/app/src/sortable.ts": {
       "core/src/main/kotlin/com/onpath/app/routing/PlanPoints.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"

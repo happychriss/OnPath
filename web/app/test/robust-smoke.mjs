@@ -499,6 +499,16 @@ const onlyMapLearned = (ls, ends) => ls.every((x) => x.startsWith('onpath.progre
   await p.waitForTimeout(3000);
   const r = await p.evaluate(() => ({ win: !!document.getElementById('waitwin'), line: document.getElementById('status').textContent }));
   check(err && !r.win, `engine not there: the error line shows and the link's wait window is gone (${JSON.stringify(r)})`);
+  // never a raw key on the page (donald 2026-12-05: „HIKE“ / „BIKE_TOURING“ in Meine Touren after the engine fetch broke):
+  // the plan sheet, Meine Touren with its activity filter open, the map's lines
+  const RAW = /\b(HIKE|BIKE_TOURING|MTB|ROAD_BIKE|GRAVEL|BIKE|[a-z]+_[a-z0-9]+(_[a-z0-9]+)*)\b/;
+  const shown = async () => p.evaluate(() => document.body.innerText);
+  const raw = [];
+  const look = async (where) => { const m = RAW.exec(await shown()); if (m) raw.push(`${where}: ${m[0]}`); };
+  await look('the page');
+  await p.click('#menuPlans').catch(() => {}); await p.waitForTimeout(800); await look('Meine Touren');
+  await p.click('#planList .actchip, #routeChips .actchip, .actchip').catch(() => {}); await p.waitForTimeout(500); await look('the activity filter');
+  check(!raw.length, `engine not there: no raw key anywhere (${raw.join(' · ') || 'none'})`);
   await c.close();
 }
 for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (the map's tiles, say) is still open when Cancel is pressed

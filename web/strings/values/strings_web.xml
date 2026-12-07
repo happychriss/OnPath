@@ -90,6 +90,11 @@
     <string name="web_maps_cell_failed">The detailed map for this area could not be loaded – the overview map is shown. Reload the page to try again.</string>
     <string name="web_maps_quota">Enough new map areas for today in this browser. The OnPath app loads every area – or try again tomorrow.</string>
     <string name="web_maps_quota_all">The planner has prepared many new map areas today. Try again tomorrow – the OnPath app loads every area.</string>
+    <!-- A long route's areas load quietly: %1$d of %2$d are there, %3$d still follow (quantity = the ones that follow). -->
+    <plurals name="web_maps_long_tour">
+        <item quantity="one">Detailed maps: %1$d of %2$d areas loaded. The last one will follow.</item>
+        <item quantity="other">Detailed maps: %1$d of %2$d areas loaded. The other %3$d will follow.</item>
+    </plurals>
 
     <!-- search -->
     <string name="web_search_type">Type a name or address.</string>

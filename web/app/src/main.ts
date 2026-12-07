@@ -1949,7 +1949,9 @@ function keepPlanStats(code: string) {
   const p = state.plan;
   if (!p || state.planning || p.error || p.failed || p.notice || p.gaps.gaps.length || planFor !== enc(state.points)) return;
   if (p.legs.some((l) => l.straight)) return;
-  keepStats(planKey(code), { m: p.distanceM, up: p.ascentM, down: p.descentM, s: p.timeS, lv: p.level });
+  // a trip: the sums of its shown days, as its head and „Gesamt“ (PlannedNumbers.trip) – when its days are worked out
+  const trip = multiDay?.tripNumbers() ?? null;
+  keepStats(planKey(code), { m: p.distanceM, up: trip?.upM ?? p.ascentM, down: p.descentM, s: p.timeS, ...(trip ? { st: trip.timeS } : {}), lv: p.level });
   keepShape(planKey(code), p.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])));
 }
 /** The plan before the point edit that is being planned now (the long-route question's "Far from your route"). */
