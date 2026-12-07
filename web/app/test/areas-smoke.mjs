@@ -665,6 +665,29 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   fs.rmSync(nbStore, { recursive: true, force: true });
 }
 
+// ===== Online, but the map server's call breaks (connection reset): „Map server not reachable“, never „No internet
+// connection“ – the browser has its network (the app's Failure.UNREACHABLE vs OFFLINE) =====
+{
+  const urStore = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-ur-'));
+  const { server, url } = await serve({ dist, segments, dataDir: urStore, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: { fetch: async () => Response.json({ cells: [] }) } }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
+  await ctx.route('**/maps/v1/cells/**', (r) => r.abort('connectionreset'));
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(url + 'index.html?lang=en&at=11.16,46.67,12');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas, null, { timeout: 120_000 });
+  const online = await page.evaluate(() => navigator.onLine);
+  await page.evaluate(() => window.__areas.wantPoint(46.67, 11.16, 'planned'));
+  const said = await page.waitForFunction(() => { const t = (document.getElementById('waitwin')?.innerText ?? '') + ' ' + document.getElementById('mapnotes').innerText;
+    return /not reachable|internet|No connection|when online/i.test(t) ? t : null; }, null, { timeout: 20_000 }).then((h) => h.jsonValue(),
+    () => page.evaluate(() => 'nothing said: ' + (document.getElementById('waitwin')?.innerText ?? '') + ' | ' + document.getElementById('mapnotes').innerText + ' | ' + JSON.stringify([...window.__areas.states])));
+  check(online && /Map server not reachable/.test(said) && !/No internet connection|No connection|when online/.test(said),
+    `online, the map server's call breaks: „Map server not reachable“, not „No internet connection“ ("${said.replace(/\s+/g, ' ').trim().slice(0, 160)}")`);
+  await ctx.close(); server.close();
+  fs.rmSync(urStore, { recursive: true, force: true });
+}
+
 await browser.close();
 fs.rmSync(store, { recursive: true, force: true });
 const real = errors.filter((e) => !/status of 404/.test(e) && !/status of 503/.test(e) && !/status of 429/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
