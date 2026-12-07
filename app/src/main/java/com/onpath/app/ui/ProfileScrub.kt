@@ -7,11 +7,14 @@ import com.onpath.app.routing.ProfileData
  * ↑ 200 m · 8 %" – the distance there, what is left, the climb up to there and the grade at that spot. Pure, unit-tested.
  */
 object ProfileScrub {
-    /** Metres climbed from the profile's start up to point [i] (only the ups add). */
+    /**
+     * Metres climbed from the profile's start up to point [i] – the plan's climb: BRouter's 10 m filter
+     * ([com.onpath.app.routing.Planner.ELE_FILTER_M]) along the whole line, as the head, the day rows and the planner's
+     * marked stretch count it (Pixel 7 check 2026-12-05: every up summed, unfiltered, said more than the route's climb).
+     */
     fun ascentTo(d: ProfileData, i: Int): Double {
-        var up = 0.0
-        for (k in 1..i.coerceIn(0, d.ele.lastIndex)) { val dh = d.ele[k] - d.ele[k - 1]; if (dh > 0) up += dh }
-        return up
+        if (d.ele.isEmpty()) return 0.0
+        return d.climbAlong()[i.coerceIn(0, d.ele.lastIndex)]
     }
 
     /** The grade in % at point [i], over [windowM] around it (a short window jitters); 0 when the line has no length there. */

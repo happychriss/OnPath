@@ -48,4 +48,13 @@ class WebRangeClimbTest {
         val json = WebPace.rangeJson(line, a, m0, m1)
         assertEquals(json, (dl.upM[30] + dl.upM[31]) / 2 - (dl.upM[10] + dl.upM[11]) / 2, num(json, "upM"), 0.01)
     }
+
+    /** The finger on the profile says the same climb (Pixel 7 check 2026-12-05): the profile JSON's "up" ends at the line's climb. */
+    @Test fun theProfilesUpEndsAtTheLinesClimb() {
+        val noisy = line.mapIndexed { k, p -> p.copy(ele = p.ele!! + if (k % 2 == 0) 4.0 else -4.0) }
+        val json = buildString { with(Engine) { profileJson(com.onpath.app.routing.ProfileData.of(noisy)) } }
+        val up = Regex("\"up\":\\[([^\\]]*)\\]").find(json)!!.groupValues[1].split(",").map { it.toDouble() }
+        assertEquals(json, com.onpath.app.routing.Planner.climb(noisy).first, up.last(), 0.05)
+        assertEquals(0.0, up.first(), 0.0)
+    }
 }

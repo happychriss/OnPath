@@ -68,7 +68,8 @@ export interface PlanResult {
   /** The red sentence for a direct leg (the app's DirectLegs.text), or null. */
   directText?: string | null;
   /** The app's ProfileData (null = not enough elevation: "No elevation data"). */
-  profile: { dist: number[]; ele: number[]; steep: number[] } | null;
+  /** up: metres climbed to each point with the plan's 10 m filter (the engine's ProfileData.climbAlong). */
+  profile: { dist: number[]; ele: number[]; up?: number[]; steep: number[] } | null;
   /** The plan points after snapping (the app's PlanResult.points, same order as asked); [moved] = some point moved. */
   points: [number, number][]; moved: boolean;
   /** Points the route does not reach or skips (the app's PlanGaps via PlanResult.gaps): the red line + grey pieces. */

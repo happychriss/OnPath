@@ -471,11 +471,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ProfileScrub.kt",
-      "what": "the profile's scrub line: ascentTo (only the ups) and „1,2 km · noch 3,4 km · ↑ 200 m · 8 %“ – profile.ts (found 2026-11-27, was untracked)",
+      "what": "the profile's scrub line: ascentTo (the plan's climb, ProfileData.climbAlong from the engine – 2026-12-08, was only the ups) and „1,2 km · noch 3,4 km · ↑ 200 m · 8 %“ – profile.ts (found 2026-11-27, was untracked)",
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "3299945746962fbd2402141cf1395e74222e9158"
+      "blob": "110673b0cb4099a5bd25ce13112a8b6172285bf8"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/CandidateMarker.kt",
