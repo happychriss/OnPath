@@ -334,9 +334,7 @@ class MapCells(
                 }
                 if (c in inst && reason != CellReason.REFRESH && reason != CellReason.UPDATE) continue
                 if (isFinished(c) && reason != CellReason.REFRESH && reason != CellReason.UPDATE) continue
-                // not "sent" before the worker can see the entry: cleared after it, a round in between sent it and the
-                // clearing made it go out a second time (RouterClassCheckTest.matchingCellIsNotAskedForAgain, CI 3×)
-                sent -= c
+                sent -= c // before the worker can see it: cleared later, a round in between sent it twice
                 queue[c] = Pending(c, reason, ownPoint, now(), approvedMobile = false)
                 added += c
             }
