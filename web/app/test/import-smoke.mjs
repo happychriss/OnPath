@@ -309,6 +309,9 @@ check(n >= 2 && n <= 8 && /2[.,][345] km/.test(sum), `the plan from the track: $
 const under = await page.evaluate(() => window.__under);
 const follow = await page.textContent('#underFollow');
 check(/^The plan follows the track for \d+ %\.$/.test(follow.trim()) && under.pct >= 80, `the line: "${follow.trim()}"`);
+// the line is set apart only while the plan leaves the track (Chriss 2026-12-07: „farblich hervorheben, der ist ja wichtig“)
+const plainAt100 = await page.evaluate(() => { const f = document.getElementById('underFollow'); return { pct: window.__under.pct, unknown: window.__under.unknown, dev: f.classList.contains('dev') }; });
+check(plainAt100.dev === (plainAt100.pct < 100 || plainAt100.unknown > 0), `the line plain when the plan follows all of it, set apart otherwise (${JSON.stringify(plainAt100)})`);
 check(await page.evaluate(() => window.__gpx.under && window.__map.getSource('gpx-track').serialize().data.features.length > 0), 'the track stays under the plan');
 // "dunkelgrau hinterlegt": the grey track is a band wider than the plan's line with its white edge, so a seam shows beside it
 {
@@ -334,8 +337,10 @@ check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'vis
   const u2 = await page.evaluate(() => { const l = window.__state.plan.legs.flatMap((x) => x.points);
     window.__gpx.planShown({ legs: [{ straight: true, points: [l[0], l[l.length - 1]] }] });
     return { ...window.__under, line: document.getElementById('underFollow').textContent,
-      devs: window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.properties.c === 'dev').length }; });
+      devs: window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.properties.c === 'dev').length,
+      colour: getComputedStyle(document.getElementById('underFollow')).color, mapColour: window.__map.getPaintProperty('gpx-track', 'line-color').at(-1) }; });
   // the source's data is set synchronously; serialize() returns it
+  check(u2.colour === 'rgb(142, 36, 170)' && u2.mapColour.toUpperCase() === '#8E24AA', `the line set apart in the map's colour of the parts away (${u2.colour}, map ${u2.mapColour})`);
   check(u2.pct < before && u2.devs > 0 && u2.unknown === 1 && /In 1 place the map does not know the way\.$/.test(u2.line),
     `a plan away from the track: ${before} % → ${u2.pct} %, ${u2.devs} parts in the GPX colour, "${u2.line}"`);
   await page.evaluate(() => window.__gpx.planShown(window.__state.plan));
