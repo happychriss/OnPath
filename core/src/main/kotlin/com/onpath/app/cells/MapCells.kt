@@ -334,6 +334,7 @@ class MapCells(
                 }
                 if (c in inst && reason != CellReason.REFRESH && reason != CellReason.UPDATE) continue
                 if (isFinished(c) && reason != CellReason.REFRESH && reason != CellReason.UPDATE) continue
+                sent -= c // before the worker can see it: cleared later, a round in between sent it twice
                 queue[c] = Pending(c, reason, ownPoint, now(), approvedMobile = false)
                 added += c
             }
@@ -349,7 +350,6 @@ class MapCells(
         if (reason != CellReason.PACKAGE) ensurePackages(cells)
         if (added.isNotEmpty()) {
             Problems.trace("cells", "Requested ${added.size} region(s) (${reason.name.lowercase()}): ${added.joinToString { it.id }}")
-            sent.removeAll(added.toSet())
             wake()
         } else if (upgraded) wake()
         return added
@@ -370,6 +370,7 @@ class MapCells(
         val added = ArrayList<CellId>()
         synchronized(queue) {
             for (p in want) if (p !in queue && !isFinished(p) && state(p) !is CellState.Failed) {
+                sent -= p // before the worker can see it, as in [request]
                 queue[p] = Pending(p, CellReason.PACKAGE, ownPoint = false, at = t, approvedMobile = false)
                 added += p
             }
@@ -381,7 +382,6 @@ class MapCells(
         }
         if (added.isNotEmpty()) {
             Problems.trace("cells", "Requested ${added.size} region package(s): ${added.joinToString { it.id }}")
-            sent.removeAll(added.toSet())
             wake()
         }
         added
