@@ -1750,12 +1750,22 @@ async function openLink() {
   // a phone (owner 2026-11-13): the person who got the link sees the route on the map first – the sheet peeks (facts
   // only, not remembered), the wait is the load overlay over the map, the route is fitted above the peek once it is there
   if (shared.points.length >= 2 && phoneWidth() && !(first && reloaded())) { linkOpening = true; sheetSteps.set('small', false); }
-  await loadShared(shared);
-  overlay.finish('link'); // its plan ran (or was asked first / stopped): the link's share of the bar is done
-  // the link's title is the name Save proposes while its points are unchanged (the app's linkTitle)
-  linkTitle = shared.title ? { title: shared.title, at: enc(state.points) } : null;
-  if (!draftsOn) await restoreDraft(); // the page opened with its route in the address: which saved route it is
+  // opened with its route in the address (a reload): which saved route it is comes from the draft after the plan loads –
+  // until then Save says nothing about it (it showed dark „Speichern“ on an unchanged saved route for seconds)
+  const fromDraft = !draftsOn;
+  if (fromDraft) savedLinkPending = true;
+  try {
+    await loadShared(shared);
+    overlay.finish('link'); // its plan ran (or was asked first / stopped): the link's share of the bar is done
+    // the link's title is the name Save proposes while its points are unchanged (the app's linkTitle)
+    linkTitle = shared.title ? { title: shared.title, at: enc(state.points) } : null;
+    if (fromDraft) await restoreDraft(); // the page opened with its route in the address: which saved route it is
+  } finally {
+    if (fromDraft) { savedLinkPending = false; void renderSaved(); }
+  }
 }
+/** A reload's saved link is still coming from the draft ([restoreDraft]): Save keeps its state until it is known. */
+let savedLinkPending = false;
 /** The page was reloaded (its own plan in the address): the remembered step stays. */
 function reloaded() {
   try { return (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload'; } catch { return false; } // expected: old browser – treat as a link
@@ -2601,6 +2611,7 @@ async function savedPlanChanged(): Promise<boolean> {
 let planUnsaved = false;
 async function renderSaved() {
   const line = $('savedLine');
+  if (savedLinkPending && !state.savedId) return; // a reload: not known yet whether this is a saved route
   if (!state.savedId || state.points.length < 2) {
     line.hidden = true; planUnsaved = state.points.length >= 2;
     saveEntry(state.points.length >= 2 ? 'save' : 'empty'); return;
