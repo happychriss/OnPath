@@ -686,8 +686,11 @@ e = await entry(A);
 check(!e.dot && e.sub === '', 'the plan bar follows: "To phone" without the phone\'s line');
 await A.reload();
 await A.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 });
-check(!(await status(A)).paired && (await titles(A)).includes('Zweitroute') && (await saveBtn(A)).state !== 'dark',
-  'after a reload the same list is open, not paired (one list); Save not dark');
+{
+  const r = { paired: (await status(A)).paired, titles: await titles(A), save: (await saveBtn(A)).state,
+    open: await A.evaluate(() => ({ title: window.__state.title, savedId: window.__state.savedId, settle: document.body.dataset.settle ?? '' })) };
+  check(!r.paired && r.titles.includes('Zweitroute') && r.save !== 'dark', `after a reload the same list is open, not paired (one list); Save not dark (${JSON.stringify(r)})`);
+}
 
 // ---- 14b. two tabs of one browser (incident 2026-10-31): a pairing / unpairing in one tab is seen in the other at once
 // (BroadcastChannel + the folders read again in every locked step) – the other tab never writes into the old folder ----
