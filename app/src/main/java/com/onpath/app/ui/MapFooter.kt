@@ -1,5 +1,9 @@
 package com.onpath.app.ui
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.material.icons.filled.TouchApp
 import com.onpath.strings.*
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -187,6 +191,8 @@ fun MapControls(
     tipShown: Int = -1,
     /** Navigate: the share button on top of the tour bubble (live sharing, [LocalTourShare]); null = not offered, ⚙ alone. */
     tourShare: (@Composable (Dp) -> Unit)? = LocalTourShare.current,
+    /** DRAFT (UI proposal A, 2026-12-07): the ⚙ under the bar's hold rule; null = today's plain ⚙. */
+    gearHold: GearHoldDraft? = null,
 ) {
     // Navigate: the column gives way to a short screen ([ControlsRoom]); Plan stays as it is
     val tier = if (onSettings != null) LocalControlsTier.current else ControlsTier.FULL
@@ -202,7 +208,10 @@ fun MapControls(
         // Navigate (owner 2026-11-24): the "tour" bubble on top – share (only while sharing is offered) and ⚙ – over the map bubble
         if (onSettings != null) {
             if (tourShare != null) add(str(Res.string.live_share) to { tourShare(size) })
-            add(str(Res.string.nav_settings_cd) to { IconControl(Icons.Outlined.Settings, Res.string.nav_settings_cd, onSettings, size, tint) })
+            add(str(Res.string.nav_settings_cd) to {
+                if (gearHold != null) GearHoldControl(gearHold, size)
+                else IconControl(Icons.Outlined.Settings, Res.string.nav_settings_cd, onSettings, size, tint)
+            })
         }
         if (compass != null) add(compassText(compass) to { CompassControl(compass, size, onTint, north = if (plan) OnPathColors.CompassNorth else OnPathColors.NavAccent) })
         // one order in both modes (owner 2026-11-26, Daumen-Karte): compass · locate · whole route · eye – the eye always at
@@ -219,7 +228,8 @@ fun MapControls(
     val bubble = RoundedCornerShape(size / 2)
     val parts = listOf(items.take(tourCount), items.drop(tourCount)).filter { it.isNotEmpty() }
     val bubbles = parts.map { part ->
-        @Composable {
+        @Composable { Box(contentAlignment = Alignment.TopCenter) {
+            if (gearHold?.hint == true && part.size == tourCount && tourCount > 0) GearHint(size)
             Surface(shape = bubble, color = bg, modifier = Modifier.floatShadow(bubble)) {
                 if (tier == ControlsTier.SIDE && part.size == tourCount && tourCount > 0) Row(verticalAlignment = Alignment.CenterVertically) {
                     part.forEachIndexed { i, item ->
@@ -233,7 +243,7 @@ fun MapControls(
                     }
                 }
             }
-        }
+        } }
     }
     if (tier == ControlsTier.SIDE && bubbles.size == 2) Row(horizontalArrangement = Arrangement.spacedBy(tier.gap), verticalAlignment = Alignment.Top) {
         bubbles.forEach { it() }
@@ -478,4 +488,51 @@ object CreditPlace {
      */
     fun blockDp(fontScale: Float): Int =
         TOP_DP + 10 + 6 + 4 + 6 + 2 + kotlin.math.ceil(15f * fontScale + 15f * minOf(fontScale, CREDIT_MAX_FONT) + 15f * fontScale).toInt()
+}
+
+
+/**
+ * DRAFT (UI proposal A, 2026-12-07, working words): the Navigate ⚙ follows the locked bar's rule – pale = hold
+ * ([band] 0, the sign light), the band in the strong green fills from the left while held ([band] 0..1, the sign white
+ * under it), strong inside the 10-s unlock window ([open]: a green disc, white sign, a plain tap). [hint]: "Gedrückt
+ * halten" left of it, as after a too-early release. Screenshot pictures only.
+ */
+data class GearHoldDraft(val band: Float = 0f, val open: Boolean = false, val hint: Boolean = false)
+
+@Composable
+private fun GearHoldControl(d: GearHoldDraft, size: Dp) {
+    val strong = OnPathColors.NavAccent
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size).clip(CircleShape), contentAlignment = Alignment.Center) {
+            if (d.open) Box(Modifier.size(size - 8.dp).clip(CircleShape).background(strong))
+            Icon(Icons.Outlined.Settings, null, Modifier.size(iconSize(size)),
+                tint = if (d.open) OnPathColors.CardWhite else strong.copy(alpha = 0.42f))
+            if (!d.open && d.band > 0f) Box(Modifier.size(size).drawWithContent {
+                clipRect(right = this.size.width * d.band) { this@drawWithContent.drawContent() }
+            }, contentAlignment = Alignment.Center) {
+                Box(Modifier.size(size).background(strong))
+                Icon(Icons.Outlined.Settings, null, Modifier.size(iconSize(size)), tint = OnPathColors.CardWhite)
+            }
+        }
+    }
+}
+
+/** DRAFT: "Gedrückt halten" left of the ⚙, as after a too-early release (outside the bubble's clip). */
+@Composable
+private fun GearHint(size: Dp) {
+    Box(Modifier.size(size), contentAlignment = Alignment.Center) {
+        Box(Modifier.layout { m, _ ->
+            val p = m.measure(androidx.compose.ui.unit.Constraints())
+            layout(0, 0) { p.place(-p.width - (size / 2 + 14.dp).roundToPx(), -p.height / 2) }
+        }) {
+            Surface(shape = OnPathShapes.Pill, color = OnPathColors.Green, modifier = Modifier.warmShadow(OnPathShadow.HIGH, OnPathShapes.Pill)) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.TouchApp, null, Modifier.size(20.dp), tint = OnPathColors.CardWhite)
+                    Spacer(Modifier.width(8.dp))
+                    Text(str(Res.string.nav_hold_hint), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, color = OnPathColors.CardWhite)
+                }
+            }
+        }
+    }
 }

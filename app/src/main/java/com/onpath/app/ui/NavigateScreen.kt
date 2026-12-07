@@ -285,6 +285,8 @@ fun NavigateOverlay(
     newPlan: NewPlanNote? = null,
     onNewPlanUndo: () -> Unit = {},
     onNewPlanGone: () -> Unit = {},
+    /** DRAFT (UI proposal B, 2026-12-07): a line like [NewPlanLine] with its own words and action ("Neue Route · Original anzeigen"). */
+    draftLine: Pair<String, String>? = null,
 ) {
     // "Pause heißt Ruhe" (owner 2026-11-07): while paused no navigation question, no turn card, no GPS warning – the
     // stopped head says what rests; the questions come back after Weiter ([PauseQuiet])
@@ -395,6 +397,10 @@ fun NavigateOverlay(
                 Modifier.align(Alignment.BottomStart)
                     .padding(start = 16.dp, end = NEW_PLAN_LINE_END, bottom = (sliderDp + 8).dp))
         }
+        draftLine?.let { (text, action) ->
+            NewPlanLine({}, Modifier.align(Alignment.BottomStart)
+                .padding(start = 16.dp, end = NEW_PLAN_LINE_END, bottom = (sliderDp + 8).dp), text = text, action = action)
+        }
         // ONE box under the turn / status column (docs/design/ui-style.md, owner 2026-10-31 – the re-route and
         // activity-switch question moved here from the bottom, 56 dp buttons kept); the question wins, the rest wait.
         // Drawn over the map controls: a tall question (three answers, large font) is never hidden under a button.
@@ -438,15 +444,15 @@ internal val NEW_PLAN_LINE_END = 16.dp + MAP_FAB + 8.dp
  * plans) brings that plan back ([AppViewModel.undoNewPlan]; it is also under My routes → Zuletzt).
  */
 @Composable
-internal fun NewPlanLine(onUndo: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun NewPlanLine(onUndo: (() -> Unit)?, modifier: Modifier = Modifier, text: String? = null, action: String? = null) {
     Surface(shape = MaterialTheme.shapes.large, color = OnPathColors.Paper, modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.LOW, MaterialTheme.shapes.large)) {
         Row(Modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(str(Res.string.plan_new_during_tour), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
+            Text(text ?: str(Res.string.plan_new_during_tour), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp))
             onUndo?.let {
                 androidx.compose.material3.TextButton(onClick = it, modifier = Modifier.heightIn(min = 48.dp),
                     colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.NavAccent)) {
-                    Text(str(Res.string.plan_undo), style = MaterialTheme.typography.labelLarge)
+                    Text(action ?: str(Res.string.plan_undo), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }

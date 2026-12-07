@@ -544,6 +544,11 @@ internal fun NavigationSection(settings: AppSettings, onChange: (AppSettings) ->
                 settings.offRouteVibrate && warning, enabled = warning, indent = true) {
                 onChange(settings.copy(offRouteVibrate = it))
             }
+            // DRAFT (UI proposal B, 2026-12-07, working words): automatic re-route, off by default
+            LocalDraftAutoReroute.current?.let { on ->
+                SwitchRow("Automatisch umrouten",
+                    "Verlässt du die Route, nimmt OnPath die neue Route ohne Frage. Einen Halt auslassen fragt weiter.", on) {}
+            }
         }
         // how the turns are told – either / or (owner 2026-11-01): off / vibration / voice; one test of the chosen kind
         SettingsGroupHeader(str(Res.string.settings_group_junctions))
@@ -759,3 +764,7 @@ internal fun JunctionGuideRow(settings: AppSettings, onChange: (AppSettings) -> 
             Choice(com.onpath.app.data.JunctionGuide.VIBRATION, str(Res.string.settings_nav_guide_vibration)),
             Choice(com.onpath.app.data.JunctionGuide.VOICE, str(Res.string.settings_nav_guide_voice))),
         settings.junctionGuide, onPick = { onChange(settings.copy(junctionGuide = it)) })
+
+
+/** DRAFT (UI proposal B, 2026-12-07): screenshot pictures only – the "Automatisch umrouten" row and its state; null = not shown. */
+val LocalDraftAutoReroute = androidx.compose.runtime.staticCompositionLocalOf<Boolean?> { null }
