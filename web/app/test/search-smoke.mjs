@@ -32,7 +32,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); if (process.env.DEBUG && /\[(search|map)\]/.test(m.text())) console.log('  page:', m.text()); });
 
-await page.goto(url + 'index.html');
+await page.goto(url + 'index.html', { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 const titles = async () => page.$$eval('#results .hit b', (b) => b.map((x) => x.textContent));
 // the list shown may still be an older one – the focus's "Type a name" hint or the last word's rows – while this word's

@@ -27,7 +27,7 @@ async function open(ctx, query = '?at=11.16,46.67,12') {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(url + 'index.html' + query);
+  await page.goto(url + 'index.html' + query, { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load
   await ready(page);
   return page;
 }
