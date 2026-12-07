@@ -14,6 +14,13 @@ class ProfileData(val dist: DoubleArray, val ele: DoubleArray, val idx: IntArray
     /** Gradient class per piece between two kept points ([RouteSummary.steepness], 100 m window) – the coloured line. */
     fun steepness(): List<RouteSummary.Steepness> = RouteSummary.steepness(dist, ele)
 
+    /**
+     * Metres climbed from the start up to each kept point – the plan's climb: BRouter's 10 m filter ([Planner.ELE_FILTER_M])
+     * along the whole profile ([Geo.routeClimbAlong]), as the head and the day rows count it. The finger on the profile
+     * says it („↑ 200 m“, app `ProfileScrub` + planner `profile.ts`; Pixel 7 check 2026-12-05: every up was summed).
+     */
+    fun climbAlong(): DoubleArray = Geo.routeClimbAlong(ele.toList(), Planner.ELE_FILTER_M).first
+
     companion object {
         /** Keeps only points with elevation; null if there is not enough data (fewer than 2 such points, no length). */
         fun of(points: List<GeoPoint>): ProfileData? {
