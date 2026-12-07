@@ -60,7 +60,12 @@ const clickRow = (page, label) => page.locator(ROWS).filter({ hasText: new RegEx
 /** The empty search: focus the cleared field; its lists as {home, favs, more, recent} (row names, grey parts). */
 const emptySearch = async (page) => {
   await page.keyboard.press('Escape'); // a menu open: closed first
-  await page.fill('#q', 'x'); await page.fill('#q', '');
+  // something typed, then cleared with ✕ as a user does: a second fill('') under load sometimes changed nothing (the field
+  // kept „x“, no input event) and the page rightly showed the list for „x“
+  await page.fill('#q', 'x');
+  await page.click('#qclear');
+  const value = await page.$eval('#q', (q) => q.value);
+  check(value === '', `the search field is empty after ✕ (it holds ${JSON.stringify(value)})`);
   await page.focus('#q');
   await page.waitForSelector('#results:not([hidden]) .searchchips', { timeout: 15_000 });
   await page.waitForTimeout(400);
