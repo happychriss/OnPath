@@ -35,3 +35,4 @@ dialog.trackbusy .busyline { display: flex; align-items: center; gap: 12px; marg
 #trackUnder .undername { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #trackUnder .infoline { color: var(--muted); font-size: 12px; }
 #trackUnder .underfollow { font-size: 13px; }
+#trackUnder .underfollow.dev { color: var(--gpx); font-weight: 600; } /* the GPX colour of the parts away from the plan; about 7:1 on the white sheet */

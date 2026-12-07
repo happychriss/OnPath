@@ -431,6 +431,8 @@ export function setupGpxImport(h: GpxHost) {
     if (f) {
       f.textContent = t('web_gpx_follows', pct) + (unknown ? ' ' + tp('web_gpx_unknown_ways', unknown, unknown) : '');
       f.hidden = false;
+      // the plan leaves the track somewhere: the line in the colour of those parts on the map (nothing to say at 100 %)
+      f.classList.toggle('dev', pct < 100 || unknown > 0);
     }
     (window as unknown as { __under: unknown }).__under = { pct, unknown, dev: devs.filter(Boolean).length }; // for the browser tests
   }
