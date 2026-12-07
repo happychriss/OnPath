@@ -54,6 +54,6 @@ Done without asking the owner, on the hash the captain names:
 - Test build: a pre-release `test-<hash>` from a green main hash the captain read.
 - `tools/ci/train.sh land`: fast-forward `main` to a train after the captain's go, CI green.
 - Merging a pull request that changes only `.github/workflows/` or `tools/ci/`, after the captain's read, all checks green;
-  no human review needed.
+  no human review needed – unless it touches `release.yml`, a `secrets.` reference, an `environment:` or a deploy target.
 Always the owner's own word in the conversation: `release.yml`, a push with `app/build.gradle.kts` or
 `docs/release-notes/**`, Google Play, the production planner or map server, secrets and signing keys.
