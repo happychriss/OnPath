@@ -753,7 +753,7 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
                     color = OnPathColors.Warn, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
-        for ((note, warn) in listOfNotNull(ui.stopNote?.to(true), ui.routeNote?.to(false))) Text(note, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        for ((note, warn) in listOfNotNull(ui.stopNote?.to(true), ui.routeNote?.to(false))) StopText(note, maxLines = 2, overflow = TextOverflow.Ellipsis,
             style = if (warn) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
             color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         // unlocked: Pause / Tour beenden directly under the route info (owner 2026-11-05, Navigate C)
