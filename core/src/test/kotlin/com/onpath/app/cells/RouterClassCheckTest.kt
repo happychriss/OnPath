@@ -159,7 +159,7 @@ class RouterClassCheckTest {
         mc.request(listOf(a), CellReason.POINT)
         waitFor("cell") { mc.state(a) == CellState.Ready("2026-10-20-s7") }
         Thread.sleep(300)
-        assertEquals(1, server.requestCalls.count { a.id in it })
+        assertEquals("request calls: ${server.requestCalls}", 1, server.requestCalls.count { a.id in it })
         assertEquals(0, warnings().size)
     }
 }
