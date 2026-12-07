@@ -71,8 +71,9 @@ class TheRealFiles(unittest.TestCase):
         g = p.smoke_groups()
         for name in ("phonelink-smoke", "routes-smoke", "ui-smoke", "robust-smoke", "cells-smoke"):
             self.assertIn(name, g)
-        for name in ("search-smoke", "kept-smoke", "poipin-smoke"):
+        for name in ("search-smoke", "poipin-smoke"):
             self.assertEqual({"maps"}, g[name], name)
+        self.assertEqual({"kept"}, g["kept-smoke"])
 
     def test_shared_files_are_paths_in_the_repository(self):
         shared = p.shared_app_files()
