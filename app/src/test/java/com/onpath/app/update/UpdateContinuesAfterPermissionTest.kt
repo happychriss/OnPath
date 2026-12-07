@@ -37,11 +37,13 @@ class UpdateContinuesAfterPermissionTest {
     private val scope = CoroutineScope(Job())
     private var allowed = false
     private val said = mutableListOf<String>()
+    private val unsaid = mutableListOf<String>()
     private val activity: Activity by lazy { Robolectric.buildActivity(Activity::class.java).setup().get() }
     private val rel = AppUpdater.Release("9.9.9", "", "https://invalid.invalid/onpath.apk", 1, "")
 
     private fun updates() = AppUpdates(app, scope, Prefs(app), recording = { false },
-        say = { text, _: NoticeKind -> said += text }, canInstall = { allowed }).also { it.update = UpdateState.Available(rel) }
+        say = { text, _: NoticeKind -> said += text },
+        unsay = { unsaid += it }, canInstall = { allowed }).also { it.update = UpdateState.Available(rel) }
 
     @After fun stop() = scope.cancel()
 
@@ -60,6 +62,7 @@ class UpdateContinuesAfterPermissionTest {
         u.backFromPermission(activity)
         assertTrue("the download started by itself", u.update is UpdateState.Downloading)
         assertEquals("no second hint", 1, said.size)
+        assertEquals("the hint goes, the progress shows instead", said, unsaid)
     }
 
     @Test
@@ -69,6 +72,7 @@ class UpdateContinuesAfterPermissionTest {
         u.backFromPermission(activity)
         assertEquals(UpdateState.Available(rel), u.update)
         assertEquals("no second hint", 1, said.size)
+        assertTrue("the hint stays: it is still true", unsaid.isEmpty())
         allowed = true // granted later from Android's settings: the next return does not start it by itself
         u.backFromPermission(activity)
         assertEquals(UpdateState.Available(rel), u.update)

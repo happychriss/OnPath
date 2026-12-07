@@ -1221,7 +1221,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** App updates (F-OFF-06): [AppUpdates] – created on first use (nothing in the start-up reaches it). */
     val updates: AppUpdates by lazy {
         AppUpdates(getApplication(), helperScope, prefs, recording = { recState.value != null },
-            say = { text, kind -> notices.say(text, kind, updatePlace()) })
+            say = { text, kind -> notices.say(text, kind, updatePlace()) }, unsay = notices::unsay)
     }
 
     /** Progress text while importing / downloading map data, null when idle. */

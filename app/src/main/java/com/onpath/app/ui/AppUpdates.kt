@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
  * the automatic / manual check, the download and the hand-over to the Android installer. The ViewModel owns it and
  * forwards its members (the UI and the emulator tests use them there); [UpdateState] stays in the ViewModel.
  * [recording] = a tour records (installing closes OnPath), [say] = a line where the user acted (updatePlace()),
- * [canInstall] = Android lets OnPath install apps ([com.onpath.app.update.AppUpdater.canInstall]).
+ * [unsay] = takes a line back that is no longer true, [canInstall] = Android lets OnPath install apps ([com.onpath.app.update.AppUpdater.canInstall]).
  */
 class AppUpdates(
     private val app: Application,
@@ -26,6 +26,7 @@ class AppUpdates(
     private val prefs: Prefs,
     private val recording: () -> Boolean,
     private val say: (String, NoticeKind) -> Unit,
+    private val unsay: (String) -> Unit = {},
     private val canInstall: () -> Boolean = { com.onpath.app.update.AppUpdater.canInstall(app) },
 ) {
     var update by mutableStateOf<UpdateState>(UpdateState.Idle)
@@ -147,6 +148,8 @@ class AppUpdates(
         installAsked = null
         val allowed = canInstall()
         Problems.trace("update", "back from the permission screen: ${if (allowed) "allowed, update goes on" else "not allowed, nothing done"}")
-        if (allowed) install(from, duringTourOk)
+        if (!allowed) return
+        unsay(Txt.s(Res.string.msg_update_allow_install)) // it goes on now: the progress shows instead
+        install(from, duringTourOk)
     }
 }
