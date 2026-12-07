@@ -310,6 +310,16 @@ const under = await page.evaluate(() => window.__under);
 const follow = await page.textContent('#underFollow');
 check(/^The plan follows the track for \d+ %\.$/.test(follow.trim()) && under.pct >= 80, `the line: "${follow.trim()}"`);
 check(await page.evaluate(() => window.__gpx.under && window.__map.getSource('gpx-track').serialize().data.features.length > 0), 'the track stays under the plan');
+// "dunkelgrau hinterlegt": the grey track is a band wider than the plan's line with its white edge, so a seam shows beside it
+{
+  const w = await page.evaluate(() => {
+    const at = (layer, c) => { const e = window.__map.getPaintProperty(layer, 'line-width');
+      if (typeof e === 'number') return e; const i = e.indexOf(c); return i > 0 ? e[i + 1] : e[e.length - 1]; };
+    const below = (a, b) => window.__map.getStyle().layers.findIndex((l) => l.id === a) < window.__map.getStyle().layers.findIndex((l) => l.id === b);
+    return { under: at('gpx-track', 'under'), route: window.__map.getPaintProperty('planned-route-casing', 'line-width'), below: below('gpx-track', 'planned-route-casing') };
+  });
+  check(w.below && w.under >= w.route + 4, `the grey track lies under the plan, wider than its line with the white edge (${JSON.stringify(w)})`);
+}
 check(await page.evaluate(() => (window.__areasAsked ?? []).some((w) => w === 'track')), 'the map areas along the track are asked for');
 check(await page.evaluate(async () => (await window.__sync.list()).length) === toursBefore, 'nothing kept as a tour by the import (no track in My routes)');
 // hide / show the grey track
@@ -331,6 +341,24 @@ check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'vis
   await page.evaluate(() => window.__gpx.planShown(window.__state.plan));
   check((await page.evaluate(() => window.__under.pct)) === before, 'the shown plan again: the share as before');
 }
+// a track with a stretch across country (its middle third pushed ~250 m sideways, no way there): after the real fit the
+// plan takes the ways and that stretch is drawn in the GPX colour, the share below 100 % (then the hike again)
+{
+  const text = fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8');
+  const n = (text.match(/<trkpt /g) ?? []).length, a = Math.floor(n / 3), b = Math.floor((2 * n) / 3);
+  let i = 0;
+  const bulged = text.replace(/<trkpt lat="([\d.-]+)" lon="([\d.-]+)"/g, (m, la, lo) => { const k = i++; if (k <= a || k >= b) return m;
+    const f = Math.sin((Math.PI * (k - a)) / (b - a)); return `<trkpt lat="${(+la + 0.0022 * f).toFixed(6)}" lon="${(+lo - 0.0015 * f).toFixed(6)}"`; });
+  await page.evaluate(async (t) => { window.__under = null; await window.__gpx.importFile(new File([t], 'querfeldein.gpx', { type: 'application/gpx+xml' })); }, bulged);
+  await page.waitForFunction(() => !!window.__under && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
+  await planned();
+  const q = await page.evaluate(() => ({ ...window.__under, devs: window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.properties.c === 'dev').length,
+    shown: window.__map.getLayoutProperty('gpx-track', 'visibility') !== 'none' }));
+  check(q.devs > 0 && q.pct < 95 && q.shown, `a stretch across country: drawn in the GPX colour after the real fit (${JSON.stringify(q)})`);
+  await page.evaluate(async (t) => { window.__under = null; await window.__gpx.importFile(new File([t], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); }, text);
+  await page.waitForFunction(() => !!window.__under && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
+  await planned();
+}
 // Save keeps the plan (one tour, a plan) – the track goes with it in this browser only
 await page.click('#menuSavePlan');
 const proposed = await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 }).then(async () => { await page.waitForTimeout(1500); const v = await page.inputValue('#saveTitle'); await page.click('dialog.savename #saveOk'); return v; }).catch(() => null);
@@ -340,6 +368,18 @@ const tours = await page.evaluate(async () => (await window.__sync.list()).map((
 const savedPlan = tours.find(([, title]) => title === 'Meran 2000 & Ifinger Hütte');
 check(tours.length === toursBefore + 1 && savedPlan?.[0] === 'plan', `Save: one tour more, the plan, no track (${JSON.stringify(tours)})`);
 check(!!(await page.$('#trackUnder')), 'after Save the track still lies under the plan');
+// a reload right after Save (class 1, saved = shown): the page knows again it is the saved plan – Save not dark, nothing
+// reads as unsaved, nothing new in the list
+{
+  await page.reload();
+  await page.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 }).catch(() => {});
+  await planned().catch(() => {});
+  await page.waitForTimeout(1500); // the settling and the draft after the route
+  const r = await page.evaluate(async () => ({ save: document.getElementById('menuSavePlan').dataset.state, title: window.__state.title,
+    saved: !!window.__state.savedId, tours: (await window.__sync.list()).length }));
+  check(r.save !== 'dark' && r.saved && r.title === 'Meran 2000 & Ifinger Hütte' && r.tours === toursBefore + 1,
+    `a reload right after Save: still the saved plan, Save not dark (${JSON.stringify(r)})`);
+}
 // opened again from My routes: the track comes back grey under it
 await page.click('#newPlan');
 await page.waitForFunction(() => !document.getElementById('trackUnder') && document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
@@ -355,15 +395,27 @@ check(!(await page.$('#trackUnder')) && await page.evaluate(() => window.__map.g
   '✕ removes the track; the plan stays');
 // Cancel in the busy box: the track panel with "Plan a route from it" (the way as before)
 await page.evaluate(() => window.__sync.setDraft(null));
-await page.evaluate(async (text) => {
-  const p = window.__gpx.importFile(new File([text], 'komoot-hike.gpx', { type: 'application/gpx+xml' }));
-  let d = null;
-  for (let i = 0; i < 2000 && !d; i++) { d = document.querySelector('dialog.trackbusy[open]'); if (!d) await new Promise((r) => setTimeout(r, 5)); }
-  document.getElementById('cancelTrackPlan')?.click();
-  await p;
-}, fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
+// the box is waited for as long as a loaded runner needs to read the file (a 10 s poll missed it once and the plan finished)
+await page.evaluate((text) => { window.__cancelImport = window.__gpx.importFile(new File([text], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); },
+  fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
+// Cancel must be pressed while the box is open, so no wait for drawing in between: the moment it shows, the page checks
+// that its Cancel is visible and nothing covers it (the element at its centre), then presses it – its own FAIL otherwise
+const cancelAt = await page.waitForFunction(() => {
+  const b = document.querySelector('dialog.trackbusy[open] #cancelTrackPlan');
+  if (!b) return null;
+  const q = b.getBoundingClientRect(), st = getComputedStyle(b);
+  const visible = q.width > 0 && q.height > 0 && st.visibility !== 'hidden' && st.display !== 'none' && !b.disabled;
+  const top = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2);
+  const free = top === b || b.contains(top);
+  if (visible && free) b.click();
+  return { visible, free };
+}, null, { timeout: 60_000, polling: 20 }).then((h) => h.jsonValue()).catch(() => null);
+const boxSeen = !!cancelAt;
+check(!!cancelAt?.visible && !!cancelAt?.free, `the busy box shows, its Cancel visible and not covered (${JSON.stringify(cancelAt)})`);
+await page.evaluate(() => window.__cancelImport);
 await page.waitForSelector('#trackPanel', { timeout: 30_000 }).catch(() => {});
-check(!!(await page.$('#trackPanel #planFromTrack')) && !(await page.$('dialog.trackbusy[open]')), 'Cancel: the track panel with "Plan a route from it", the box is gone');
+const cx = await page.evaluate(() => ({ panel: !!document.querySelector('#trackPanel #planFromTrack'), box: !!document.querySelector('dialog.trackbusy[open]'), bar: !!document.getElementById('trackUnder') }));
+check(boxSeen && cx.panel && !cx.box, `Cancel: the track panel with "Plan a route from it", the box is gone (${JSON.stringify({ boxSeen, ...cx })})`);
 await page.click('#planFromTrack');
 const disc = await page.waitForSelector('dialog.discard[open]', { timeout: 1_500 }).catch(() => null);
 if (disc) await page.click('dialog.discard #discardOk');

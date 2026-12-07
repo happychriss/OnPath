@@ -91,6 +91,22 @@ class WebStateTest {
         assertEquals("\"NEWEST:down\"", WebState.open(true))
     }
 
+    /** A day tour that became a multi-day tour, or back (Chriss 2026-12-06 20:20): a new route named "<name> (2)", never over it. */
+    @Test fun saveAfterTheKindChangedIsANewRouteNamedAsACopy() {
+        val pts = "46.600000,11.200000;46.650000,11.200000;46.700000,11.200000"
+        val day = WebDays.planCode(pts, "BIKE_TOURING", 2, "", "", "Waalweg", "")
+        val trip = WebDays.planCode(pts, "BIKE_TOURING", 2, "", "", "Waalweg", "d\t2")
+        for ((saved, now) in listOf(day to trip, trip to day)) {
+            val a = WebState.saveRequest(5.0, "Waalweg", "5", "d", "Waalweg", saved, now)
+            assertEquals("\"NEW\"", field(a, "kind")); assertEquals("\"Waalweg (2)\"", field(a, "name"))
+            assertEquals("true", field(a, "copy"))
+            WebState.saveCancel()
+        }
+        // the same kind: overwrite as before
+        assertEquals("\"OVERWRITE\"", field(WebState.saveRequest(5.0, "Waalweg", "5", "d", "Waalweg", trip, trip), "kind"))
+        WebState.saveCancel()
+    }
+
     @Test fun saveDialogAsksNamesAndDecides() {
         val a = WebState.saveRequest(-1.0, "", "5", "Route 1 Nov, 10:12", "Waalweg")
         assertEquals("\"NEW\"", field(a, "kind")); assertEquals("\"Route 1 Nov, 10:12\"", field(a, "name"))

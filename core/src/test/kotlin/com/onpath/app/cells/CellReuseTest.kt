@@ -3,8 +3,11 @@ package com.onpath.app.cells
 import com.onpath.app.debug.Problems
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -46,6 +49,10 @@ class CellReuseTest {
         return MapCells(CellStore(data), CellApi(server.url, server.key, "0.8.0", 2000, 2000), Net(), scope, "0.8.0",
             pollDelayMs = { 30L }, backgroundPollMs = 30L, regionPackages = false).also { it.start() } to scope
     }
+
+    /** The app closed: its workers really stopped – a retry still under way would otherwise run on into the next start
+     *  (red in CI: the cut download was fetched on by the old worker, the new start then had no Range to ask for). */
+    private fun stop(scope: CoroutineScope) = runBlocking { scope.coroutineContext[Job]!!.cancelAndJoin() }
 
     private fun waitFor(what: String, timeoutMs: Long = 15_000, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
@@ -148,7 +155,7 @@ class CellReuseTest {
     @Test fun anAreaInstalledWithoutHashesIsDownloadedInFull() {
         val data = tmp.newFolder("data")
         val (first, scope) = installV1(data)
-        scope.cancel()
+        stop(scope)
         val json = File(first.mapDir()!!, CellStore.STORE_JSON)
         val o = JSONObject(json.readText())
         o.getJSONArray("cells").getJSONObject(0).apply { remove("sha"); remove("content") }
@@ -172,13 +179,14 @@ class CellReuseTest {
         first.request(listOf(a), CellReason.REFRESH)
         waitFor("download broke") { first.state(a) is CellState.Offline }
         assertMapIs0(first, "v1")
-        scope.cancel()
+        stop(scope)
         val before = server.log.size
         server.cutAfter = null
         val (mc, _) = run(data)
         waitFor("v2 after the restart") { mc.state(a) == CellState.Ready("v2") }
         assertEquals(setOf("suggest.bin", "base.pmtiles"), fetched("v2"))
-        assertTrue("resumed with Range", server.log.drop(before).any { "/v2/base.pmtiles" in it && "Range:bytes=10-" in it })
+        val after = server.log.drop(before)
+        assertTrue("resumed with Range: $after", after.any { "/v2/base.pmtiles" in it && "Range:bytes=10-" in it })
         assertMapIs(mc, "v2", base = "B2", suggest = "s2")
     }
 
@@ -219,7 +227,7 @@ class CellReuseTest {
     @Test fun aDownloadWhoseKeptFilesNoLongerFitIsDroppedAndLoadedInFull() {
         val data = tmp.newFolder("data")
         val (first, scope) = installV1(data)
-        scope.cancel()
+        stop(scope)
         server.publish(a, "v2", tag = "T2", suggest = "s2")
         val dir = File(File(first.store.downloadDir, a.id), "v2")
         File(server.root, "cells/f2/${a.path}/v2").copyRecursively(dir)
@@ -243,7 +251,7 @@ class CellReuseTest {
     @Test fun aCompleteFolderWithAMissingLayerIsNotJoinedAndTheAreaLoadsInFull() {
         val data = tmp.newFolder("data")
         val (first, scope) = installV1(data)
-        scope.cancel()
+        stop(scope)
         server.publish(a, "v2", tag = "T2", suggest = "s2")
         val dir = File(File(first.store.downloadDir, a.id), "v2")
         File(server.root, "cells/f2/${a.path}/v2").copyRecursively(dir)
