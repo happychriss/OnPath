@@ -78,9 +78,9 @@ if [ "$DRY" = 0 ] && command -v node >/dev/null; then
   rm -f "${TMPDIR:-/tmp}/gate-parity.$$"
 fi
 if [ "$python" = 1 ] || [ "$FULL" = 1 ]; then
-  echo "gate: tools/ci → python3 -m unittest test_risk_tests test_e2e_results test_pick_checks test_ran, bash -n tools/ci/*.sh"
+  echo "gate: tools/ci → python3 -m unittest test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run, bash -n tools/ci/*.sh"
   if [ "$DRY" = 0 ]; then
-    (cd tools/ci && python3 -m unittest -q test_risk_tests test_e2e_results test_pick_checks test_ran) || rc=1
+    (cd tools/ci && python3 -m unittest -q test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run) || rc=1
     for s in tools/ci/*.sh; do bash -n "$s" || rc=1; done
   fi
 fi
