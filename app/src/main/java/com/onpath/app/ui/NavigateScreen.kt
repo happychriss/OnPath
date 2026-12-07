@@ -134,11 +134,7 @@ data class NavUi(
      * more than 5 min; stays until the next change (owner: nothing disappears by itself). null = none.
      */
     val routeNote: String? = null,
-    /**
-     * "② Taser Alm nicht erreicht – nächster Punkt am Weg passiert": a stop the line never reaches, gone by, while it is
-     * near behind ([NextStop.passedByNote], Chriss 2026-12-07: never unreached without a word). null = none.
-     */
-    val stopNote: String? = null,
+    val stopNote: String? = null, // "② … nicht erreicht – …" in red above [routeNote]: a stop gone by unreached (NextStop.passedByNote)
     /** What is navigated / recorded as (icon first in the status card, tap = check-and-switch sheet); null = not shown. */
     val activity: Activity? = null,
     val sac: Int = 3,
@@ -757,16 +753,9 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
                     color = OnPathColors.Warn, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
-        ui.stopNote?.let {
-            Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        }
-        ui.routeNote?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
-        }
+        for ((note, warn) in listOfNotNull(ui.stopNote?.to(true), ui.routeNote?.to(false))) Text(note, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            style = if (warn) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         // unlocked: Pause / Tour beenden directly under the route info (owner 2026-11-05, Navigate C)
         actions?.invoke()
         // Chevron: elevation profile of what is left + own position (stays open until tapped again).
