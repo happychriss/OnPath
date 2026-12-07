@@ -171,6 +171,11 @@ jobs:
                   cases.add((tc.get("classname", ""), tc.get("name", "")))
           print("%d test cases in %d report(s)" % (len(cases), len(files)))
           wanted = [t.strip() for t in os.environ.get("TESTS", "").split(",") if t.strip()]
+          # the first-map classes run in their own job (tools/ci/e2e_run.sh leaves them out here)
+          first_map = [w for w in wanted if w.partition("#")[0].rsplit(".", 1)[-1] in ("FirstMapDownloadE2ETest", "NewcomerE2ETest")]
+          for w in first_map: print("%-60s runs in the first-map job" % w)
+          wanted = [w for w in wanted if w not in first_map]
+          if first_map and not wanted: print("only first-map classes asked: nothing to run here"); sys.exit(0)
           missing = []
           for w in wanted:
               cls, _, method = w.partition("#")
@@ -297,6 +302,8 @@ jobs:
           python3 - <<'PY'
           import glob, sys, xml.etree.ElementTree as ET
           ran = {"FirstMapDownloadE2ETest": 0, "NewcomerE2ETest": 0}
+          # every test case of both classes runs here, whatever the list asked (backlog item 2026-12-05, limit 2)
+          expected = {"FirstMapDownloadE2ETest": 1, "NewcomerE2ETest": 2}
           skipped = dict.fromkeys(ran, 0)
           seen = set()
           files = glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True) + \
@@ -315,6 +322,7 @@ jobs:
           for cls in ran:
               print("%s: %d test case(s), %d skipped" % (cls, ran[cls], skipped[cls]))
               if ran[cls] == 0: print("::error::%s never ran" % cls); bad = True
+              elif ran[cls] < expected[cls]: print("::error::%s ran %d of its %d test cases" % (cls, ran[cls], expected[cls])); bad = True
               if skipped[cls]: print("::error::%s was skipped – the build had no TEST map key" % cls); bad = True
           if bad: sys.exit(1)
           PY

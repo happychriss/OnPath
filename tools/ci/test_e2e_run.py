@@ -29,6 +29,18 @@ class E2eRun(unittest.TestCase):
         self.assertEqual(["a.CorePlanE2ETest", "a.StartSmokeE2ETest"], classes)
         self.assertEqual(2, len(calls))
 
+    def test_a_mixed_list_leaves_the_first_map_classes_to_their_own_job(self):
+        rc, classes, calls = self.run_in("a.CorePlanE2ETest,com.x.NewcomerE2ETest,com.x.FirstMapDownloadE2ETest#m")
+        self.assertEqual((0, ["a.CorePlanE2ETest"], 1), (rc, classes, len(calls)))
+
+    def test_only_first_map_classes_run_nothing_here(self):
+        d = tempfile.mkdtemp()
+        (Path(d) / "gradlew").write_text(FAKE); os.chmod(Path(d) / "gradlew", 0o755)
+        r = subprocess.run(["bash", str(SCRIPT), "com.x.NewcomerE2ETest", "0"], cwd=d, capture_output=True, text=True)
+        self.assertEqual(0, r.returncode)
+        self.assertFalse((Path(d) / "calls.txt").exists())
+        self.assertIn("first-map job", r.stdout)
+
     def test_no_list_runs_the_shard_once(self):
         rc, classes, calls = self.run_in("", "3")
         self.assertEqual((0, ["all"], 1), (rc, classes, len(calls)))
