@@ -54,10 +54,8 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
-- [ ] **[donald, small] DetourHintJvmTest red (old, already before 76be5720f): Vellau → Mutkopf → Leiteralm T1 says "② 17637 m", the test expects 17 400 ± 100.** First check whether rd5 or planner drift makes the number right, then adjust the expectation or find the fault.
 - [ ] **[after release] Detour stitching for long legs, app + planner (owner 2026-11-20)** → [detail](items/2026-11-20-add-point-speed.md)
 - [ ] **[after release] Day rows: not „km A bis km B“ (owner 2026-11-20)** → [detail](items/2026-11-20-owner-s-wish-for-the-day-rows-after-the.md)
-- [ ] **[donald, small] App eye hides a round-trip suggestion's loop like the planner** (`ROUTE_OVERLAY_LAYERS` + `MapControlsEnabled.eye`)
 - [ ] **[laptop, pre-prod] Overview ranges cost requests** → [detail](items/2026-12-06-overview-ranges-cost-worker-requests.md)
 - [ ] **[laptop] Planner console: 14× 404 + CSP after routing** → [detail](items/2026-12-06-planner-console-404s-after-routing.md)
 - [ ] **[captain] Pocket ended, screen stays off – wanted?** → [detail](items/2026-12-06-pocket-ended-screen-stays-off.md)
