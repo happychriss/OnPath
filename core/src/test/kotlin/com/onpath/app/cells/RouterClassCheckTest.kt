@@ -4,7 +4,7 @@ import com.onpath.app.debug.Problems
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -116,12 +116,16 @@ class RouterClassCheckTest {
     private lateinit var server: FakeDoorman
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    @After fun tearDown() { scope.cancel(); if (::server.isInitialized) server.close() }
+    /** "Closed" = cancelled and joined: no worker of this test runs into the next one. */
+    @After fun tearDown() {
+        kotlinx.coroutines.runBlocking { scope.coroutineContext[kotlinx.coroutines.Job]!!.cancelAndJoin() }
+        if (::server.isInitialized) server.close()
+    }
 
-    private fun waitFor(what: String, timeoutMs: Long = 15_000, cond: () -> Boolean) {
+    private fun waitFor(what: String, state: () -> Any? = { null }, timeoutMs: Long = 15_000, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
         while (!cond()) {
-            if (System.currentTimeMillis() > end) fail("timeout waiting for $what")
+            if (System.currentTimeMillis() > end) fail("timeout waiting for $what (state: ${state()})")
             Thread.sleep(20)
         }
     }
@@ -156,10 +160,17 @@ class RouterClassCheckTest {
         server.publish(a, "2026-10-20-s7", wayclass = app)
         val mc = MapCells(CellStore(tmp.newFolder("data")), CellApi(server.url, server.key, "0.8.0", 2000, 2000), Net(), scope, "0.8.0",
             pollDelayMs = { 30L }, backgroundPollMs = 30L, regionPackages = false, routerClassHash = { app }).also { it.start() }
+        server.publish(b, "2026-10-20-s7", wayclass = app)
         mc.request(listOf(a), CellReason.POINT)
-        waitFor("cell") { mc.state(a) == CellState.Ready("2026-10-20-s7") }
-        Thread.sleep(300)
-        assertEquals("request calls: ${server.requestCalls}", 1, server.requestCalls.count { a.id in it })
+        waitFor("cell", { mc.state(a) }) { mc.state(a) == CellState.Ready("2026-10-20-s7") }
+        // a state, not a pause (CI 47929455596: read after a fixed 300 ms): the one worker installs b only after a's install
+        // and its router class check – once b is ready, that check has run
+        mc.request(listOf(b), CellReason.POINT)
+        waitFor("second cell", { mc.state(b) }) { mc.state(b) == CellState.Ready("2026-10-20-s7") }
+        // no refresh asked for a (the POINT request itself may be sent twice when a slow answer timed out – no refresh)
+        assertEquals("request calls: ${server.requestReasons}", emptyList<String>(),
+            server.requestReasons.filter { (reason, ids) -> reason == CellReason.REFRESH.api && a.id in ids }.map { it.first })
+        assertTrue(server.requestReasons.any { (reason, ids) -> reason == CellReason.POINT.api && a.id in ids })
         assertEquals(0, warnings().size)
     }
 }

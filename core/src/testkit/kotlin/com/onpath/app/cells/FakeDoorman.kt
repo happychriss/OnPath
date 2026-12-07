@@ -34,6 +34,8 @@ class FakeDoorman(val root: File, val key: String = "test-key", var buildPolls: 
     @Volatile var rejectPackages = false
     /** Ids named in request calls, one list per call (to see that packages go in calls of their own). */
     val requestCalls = CopyOnWriteArrayList<List<String>>()
+    /** The same calls with the reason the app gave ("point", "refresh", …): a retry after a slow answer is no refresh. */
+    val requestReasons = CopyOnWriteArrayList<Pair<String, List<String>>>()
 
     /** Minimal HTTP/1.1 exchange (one request per connection, Connection: close) – the Android test classpath has no JDK http server. */
     private class Exchange(val s: Socket) {
@@ -95,6 +97,7 @@ class FakeDoorman(val root: File, val key: String = "test-key", var buildPolls: 
             path == "/v1/cells/request" -> {
                 val ids = named
                 requestCalls += ids
+                requestReasons += JSONObject(ex.body).optString("reason") to ids
                 send(ex, 200, JSONObject().put("cells", JSONArray(ids.map { stateOf(it) })).put("poll_s", 15).toString())
             }
             path == "/v1/cells/status" -> {
