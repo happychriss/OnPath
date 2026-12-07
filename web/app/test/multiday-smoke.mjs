@@ -663,6 +663,31 @@ async function run(lang, viewport, shotPrefix) {
   check(draftStats.length === 1 && daysRe(4).test(draftStats[0]), `the Zuletzt draft of a multi-day tour: „4 ${lang === 'de' ? 'Tage' : 'days'} · …“ (${draftStats.join(' | ')})`);
   await page.click('#closePlans');
 
+  // the saved trip made a day tour again (Chriss 2026-12-06 20:20): Save never writes it over the trip – a new route
+  // proposed as „<name> (2)“, the trip stays as it was; then back to the trip (its link is the saved trip again)
+  if (viewport.width > 700) {
+    // the saved trip opened from Meine Touren
+    await openPlans();
+    await page.click('#planList li.saved:not([data-zuletzt]) button.open, #planList li.saved:not([data-zuletzt]) > button').catch(() => {});
+    await page.waitForFunction(() => window.__state.tour && window.__state.savedId && document.body.dataset.planning !== '1' && (window.__days.lastView?.days ?? 0) >= 2, null, { timeout: 120_000 }).catch(() => {});
+    const before = await page.evaluate(async () => { const s = window.__state;
+      return { title: s.savedTitle, id: s.savedId, n: (await window.__sync.list(window.__sync.open)).filter((p) => p.kind === 'plan').length }; });
+    await page.evaluate(async () => { const s = window.__state;
+      await window.__days.h.apply({ points: s.points, pinned: s.meta.flatMap((m, i) => (m.pinned ? [i] : [])), names: {}, tour: null }); });
+    await page.waitForFunction(() => !window.__state.tour && document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 60_000 }).catch(() => {});
+    await page.click('#menuSavePlan');
+    const proposed = await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 }).then(async () => { await page.waitForTimeout(800);
+      return page.$eval('#saveTitle', (i) => i.value); }, () => null);
+    await page.click('dialog.savename #saveOk').catch(() => {});
+    await page.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'done', null, { timeout: 30_000 }).catch(() => {});
+    const after = await page.evaluate(async (id) => { const all = (await window.__sync.list(window.__sync.open)).filter((p) => p.kind === 'plan');
+      const old = all.find((p) => p.id === id);
+      const back = old ? await window.__engine.parse('https://x/#p=' + old.plan) : null;
+      return { n: all.length, id: window.__state.savedId, oldDays: back?.tour?.days ?? null }; }, before.id);
+    const oldDays = after.oldDays;
+    check(proposed === `${before.title} (2)` && after.n === before.n + 1 && after.id !== before.id && oldDays >= 2,
+      `a saved trip made a day tour: Save proposes „${before.title} (2)“ and makes a new route, the trip stays (proposed ${JSON.stringify(proposed)}, routes ${before.n} → ${after.n}, the trip's days ${oldDays})`);
+  }
   check(errors.length === 0, `no page errors (${errors.slice(0, 6).join(' | ')})`);
   void T;
   await ctx.close();
