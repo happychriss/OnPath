@@ -333,10 +333,10 @@ jobs:
   # ~11 min: its four "routing data fails" cases each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md).
   # link: phonelink · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look ·
   # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live · cells-edit: cells, edit, version,
-  # follow · gpx: import, center, multiday, share · lang: zuletzt, sort, overview, lang, routes (the light group: a new smoke goes here).
+  # follow · gpx: import, center, multiday, share · lang: zuletzt, sort, overview, lang, routes (the light group: a new smoke goes here) ·
+  # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
-  # runs here, except search-, kept- and poipin-smoke: they need a real map cell store, which CI does not have (routes-smoke
-  # runs without one, in `lang`).
+  # runs here.
   smokes:
     needs: already-green
     if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
@@ -345,7 +345,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: ${{ fromJSON(inputs.groups != '' && inputs.groups || '["link","sheet","sync","robust","areas","ui-live","cells-edit","gpx","lang"]') }}
+        group: ${{ fromJSON(inputs.groups != '' && inputs.groups || '["link","sheet","sync","robust","areas","ui-live","cells-edit","gpx","lang","maps","kept"]') }}
     name: smokes (${{ matrix.group }})
     steps:
       - uses: actions/checkout@v4
@@ -359,15 +359,15 @@ jobs:
       - name: Week number (cache key)
         id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      # group sheet also gets the Ruhr (E5_N50, the same cache as the jvm job): stop-smoke plans Meran → Hilden – without
+      # groups sheet, maps and kept also get the Ruhr (E5_N50, the same cache as the jvm job): stop-smoke plans Meran → Hilden – without
       # it the smoke skips itself, and a planner bug there slipped through (2026-11-24)
       - uses: actions/cache@v4
         with:
           path: segments
-          key: rd5-${{ matrix.group == 'sheet' && 'E10_N45-E5_N50' || 'E10_N45' }}-${{ steps.week.outputs.week }}
+          key: rd5-${{ (matrix.group == 'sheet' || matrix.group == 'maps' || matrix.group == 'kept') && 'E10_N45-E5_N50' || 'E10_N45' }}-${{ steps.week.outputs.week }}
       - name: Routing data
         env:
-          RUHR: ${{ matrix.group == 'sheet' }}
+          RUHR: ${{ matrix.group == 'sheet' || matrix.group == 'maps' || matrix.group == 'kept' }}
         run: |
           mkdir -p segments
           [ -s segments/E10_N45.rd5 ] || curl -fsS --retry 3 -o segments/E10_N45.rd5 https://brouter.de/brouter/segments4/E10_N45.rd5
@@ -549,6 +549,49 @@ jobs:
         if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/routes-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/no-cell-store
+
+      # The map cell store of the maps and kept groups: OSM data built by the laptop, a pre-release asset (never an app build: the
+      # app offers only test-<hash> releases). A new store = a new tag + its sha256 here. A wrong sum is red, never a skip.
+      - name: Map cell store (cache)
+        if: matrix.group == 'maps' || matrix.group == 'kept'
+        id: cells
+        uses: actions/cache@v4
+        with:
+          path: ci-cells
+          key: ci-cells-2026-12-06-bc34ab7672b7d991
+      - name: Map cell store (download, sha256)
+        if: (matrix.group == 'maps' || matrix.group == 'kept') && steps.cells.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ci-cells-2026-12-06
+          SUM: bc34ab7672b7d991a3eafd3f47e7ce934ffca19aa3cefd32b1bb4b6ec96f35e4
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p ci-cells.tar.zst -O "$RUNNER_TEMP/ci-cells.tar.zst"
+          echo "$SUM  $RUNNER_TEMP/ci-cells.tar.zst" | sha256sum -c -
+          mkdir -p ci-cells && tar -C ci-cells --zstd -xf "$RUNNER_TEMP/ci-cells.tar.zst"
+          du -sh ci-cells/store
+      # A map smoke that skips a part (no cell, no POI in view) fails here: the store must hold every place they visit.
+      - name: Search with the map cell in view (offline hits, pick → pin + hold menu, add as a named stop, Köln density)
+        if: matrix.group == 'maps'
+        working-directory: web/app
+        run: |
+          set -o pipefail
+          node test/search-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/ci-cells/store | tee "$RUNNER_TEMP/search.log"
+          ! grep -Ei '^skip|skipped' "$RUNNER_TEMP/search.log" || { echo "::error::search-smoke skipped a part"; exit 1; }
+      - name: Kept places and map POIs (pin, menu, kept across reloads)
+        if: matrix.group == 'kept'
+        working-directory: web/app
+        run: |
+          set -o pipefail
+          node test/kept-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/ci-cells/store | tee "$RUNNER_TEMP/kept.log"
+          ! grep -Ei '^skip|skipped' "$RUNNER_TEMP/kept.log" || { echo "::error::kept-smoke skipped a part"; exit 1; }
+      - name: A POI pin and its hold menu on the map
+        if: matrix.group == 'maps'
+        working-directory: web/app
+        run: |
+          set -o pipefail
+          node test/poipin-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/ci-cells/store | tee "$RUNNER_TEMP/poipin.log"
+          ! grep -Ei '^skip|skipped' "$RUNNER_TEMP/poipin.log" || { echo "::error::poipin-smoke skipped a part"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: always()

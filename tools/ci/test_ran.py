@@ -26,6 +26,8 @@ def jobs(*pairs):
 
 
 SKIP = jobs(("already green", "success"), ("unit", "skipped"), ("web-build", "skipped"))
+# as web.yml really ends a skipped push run: its "results" job runs always() and succeeds (run 47786879709)
+SKIP_WEB = jobs(("already green", "success"), ("web-build", "skipped"), ("jvm", "skipped"), ("results", "success"))
 RAN = jobs(("already green", "skipped"), ("unit", "success"), ("web-build", "success"))
 
 
@@ -56,6 +58,27 @@ class RanTest(unittest.TestCase):
                 "runs/3/jobs": SKIP, "runs/2/jobs": RAN, "runs/1/jobs": RAN}
         out = self.sh(data, f". ./ran.sh; full_green_runs web.yml {SHA}")
         self.assertEqual(out.stdout.split(), ["2"])
+
+    def test_a_skipped_web_run_with_its_always_results_job_is_passed_over(self):
+        # Planner ship run 47788293650 took the newer skipped run (no web-build) instead of the older green one
+        data = {"workflows/web.yml/runs": {"workflow_runs": [
+                    run(5, "Web planner", "2026-12-07T09:08:02Z"),            # main push, skipped, results ran
+                    run(4, "Web planner", "2026-12-07T08:56:40Z")]},          # the train's full run
+                "runs/5/jobs": SKIP_WEB, "runs/4/jobs": RAN}
+        out = self.sh(data, f". ./ran.sh; full_green_runs web.yml {SHA}")
+        self.assertEqual(out.stdout.split(), ["4"])
+
+    def test_the_shipping_run_is_the_newest_green_run_that_holds_the_artifact(self):
+        art = lambda *names: {"artifacts": [{"name": n, "expired": False} for n in names]}
+        data = {"workflows/web.yml/runs": {"workflow_runs": [
+                    run(7, "Web planner", "2026-12-07T09:08:02Z"),            # ran, but holds no web-build
+                    run(6, "Web planner", "2026-12-07T08:56:40Z")]},
+                "runs/7/jobs": RAN, "runs/6/jobs": RAN,
+                "runs/7/artifacts": art("web-planner-results"), "runs/6/artifacts": art("web-planner-results", "web-build")}
+        out = self.sh(data, f". ./ran.sh; shipping_run web.yml {SHA} web-build")
+        self.assertEqual(out.stdout.split(), ["6"])
+        out = self.sh(data, f". ./ran.sh; shipping_run web.yml {SHA}")
+        self.assertEqual(out.stdout.split(), ["7"])
 
     def test_a_push_skips_only_when_unit_and_web_ran_in_full(self):
         both = {"workflows/unit.yml/runs": {"workflow_runs": [run(5, "Unit tests", "2026-12-06T22:18:00Z")]},

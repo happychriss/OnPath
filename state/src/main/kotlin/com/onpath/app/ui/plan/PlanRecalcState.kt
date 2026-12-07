@@ -568,7 +568,7 @@ open class PlanRecalcState(
     protected open fun supportsAdded() {}
 
     /** Indices of the named stops of [pts] (they keep their coordinates when the route is snapped). */
-    private fun namedStops(pts: List<GeoPoint>): Set<Int> = pts.indices.filter { stopName(pts[it]) != null }.toSet()
+    private fun namedStops(pts: List<GeoPoint>): Set<Int> = com.onpath.app.routing.PlanResult.namedOf(pts, ::stopName)
 
     /**
      * Takes the snapped plan points of [res0] ([com.onpath.app.routing.PlanResult.snap]: free points onto the way the

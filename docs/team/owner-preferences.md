@@ -23,11 +23,11 @@ Shared by every session (donald, laptop, captain, cloud-web). Product rules (UX,
   push messages name a question, commit or item by a short description ("die Frage zum Startknopf"), never by
   its number alone. Numbers stay in the backlog and commit messages for the sessions; the owner may answer
   with a word ("Startknopf: A").
-- **Planner: deploy when done, no asking** (owner 2026-11-27: „man kann den Planer deployen, wenn es fertig ist – wir haben noch nicht so viele Benutzer“; permission in hp's `.claude/settings.local.json`): a finished planner change with green tests goes online at once, without a question. Planner only – an app release still needs his word.
-- **Planner deploys in the test phase** (owner 2026-11-06): the planner goes online right after the affected local tests – GitHub's full run continues behind it; a red run is fixed and deployed again (`docs/team/roles/cloud-plan.md`).
+- **Planner deploys to the test server** (owner 2026-12-07, HP thread: „du darfst auch in Zukunft Planner-Versionen auf den Testserver ausliefern, wenn du gefragt wirst“): HP ships the main hash the captain names (green CI, the local map smokes of `docs/team/testing.md`) with Planner ship, without asking the owner. The production planner and an app release still need his word.
 - **No Fragenregister any more** (owner 2026-11-17: „brauchen wir nicht mehr“): the page is not written any more; answer in the chat only.
 - **The owner does not relay between sessions** (owner 2026-11-17, guide §1): a word for the captain goes into the backlog under "For the captain" (`← [role] …`).
 - No diffs or file dumps in the terminal; quiet tool calls, one-line results.
+- **German words toward the owner** (owner 2026-12-07): English terms are welcome where they are the usual word – „Smoke-Test“, never „Rauchprobe“.
 - Never name internals toward the owner as product words ("cells", "routing data") – it's "map areas", "the map".
 - Komoot is the UX reference (the owner is a long-time Komoot user).
 

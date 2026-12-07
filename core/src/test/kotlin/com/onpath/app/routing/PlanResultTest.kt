@@ -70,7 +70,7 @@ class PlanResultTest {
         val g = r.gaps.single()
         assertEquals(4, g.index); assertFalse(g.skipped)
         assertEquals(300.0, g.distanceM, 2.0)
-        assertEquals(PlanGaps.of(r.points, r.route.snapped, r.route.skipped), r.gaps)
+        assertEquals(PlanGaps.of(r.points, r.route.snapped, r.route.skipped, PlanResult.kept(r.pins, r.named), r.route.points), r.gaps)
     }
 
     @Test fun withoutTheNameTheStopSnapsAndWithNamedTakesItBack() {
@@ -136,4 +136,42 @@ class PlanResultTest {
         assertNull(ProfileData.of(listOf(GeoPoint(46.0, 11.0, 1.0), GeoPoint(46.001, 11.0))))
         assertNull(ProfileData.of(listOf(GeoPoint(46.0, 11.0, 1.0))))
     }
+
+    /**
+     * Chriss 2026-12-07 („nie unerreicht ohne Hinweis“): a kept point – pinned or named, the start and the goal too – the
+     * line passes 100 m away is a gap (the router snaps under FAR_M, the point keeps its place); a free one moves onto the way.
+     * The set PlanGaps checks is the one WaypointSnap keeps ([PlanResult.kept]).
+     */
+    @Test fun aKeptPointTheLinePassesByIsAGap() {
+        val pts = listOf(north(base[0], 100.0), north(base[2], 100.0), north(base[4], 100.0), north(base[6], 100.0))
+        val r = PlanResult.plan(WayEngine(::onBase), pts, Activity.HIKE, 2, setOf(0, 1), setOf(3), f)
+        assertEquals("start (pinned), the pinned stop and the named goal: said; the free stop moved onto the way",
+            listOf(0, 1, 3), r.gaps.map { it.index })
+        assertTrue(r.gaps.all { kotlin.math.abs(it.distanceM - 100.0) < 3 })
+        assertEquals(base[4].lat, r.points[2].lat, 1e-9)
+        // the named set changes later (the app's withNamed): the gaps follow the same set
+        assertEquals(listOf(0, 1, 2, 3), r.withNamed(setOf(2, 3)).gaps.map { it.index })
+        assertEquals(PlanResult.kept(setOf(0, 1), setOf(3)), setOf(0, 1, 3))
+    }
+
+    /**
+     * The app's planGaps without a plan result (a saved tour opened, nothing routed in this run – donald's read): the named
+     * stops come from the CURRENT points ([PlanResult.namedOf], the one source PlanRecalcState uses too), so a named stop
+     * 40 m beside the line is said; a point put in before it moves its number, and the gap follows.
+     */
+    @Test fun withoutAPlanResultTheNamedStopsComeFromTheCurrentPoints() {
+        val hut = north(base[3], 40.0)
+        val names = mapOf(hut to "Hütte")
+        val pts = listOf(base[0], hut, base[6])
+        val route = PlannedRoute(listOf(PlannedLeg(base, false)), 1800.0, 50.0, 10.0, 999.0, null, snapped = pts.map(::onBase))
+        val gaps = PlanResult.gapsOf(pts, route, pins = emptySet()) { names[it] }
+        assertEquals(listOf(1), gaps.map { it.index })
+        assertEquals(40.0, gaps.single().distanceM, 2.0)
+        // a point put in before the hut: it is ③ now, the gap goes with it
+        val more = listOf(base[0], base[1], hut, base[6])
+        val route2 = route.copy(snapped = more.map(::onBase))
+        assertEquals(listOf(2), PlanResult.gapsOf(more, route2, pins = emptySet()) { names[it] }.map { it.index })
+        assertEquals(setOf(2), PlanResult.namedOf(more) { names[it] })
+    }
 }
+
