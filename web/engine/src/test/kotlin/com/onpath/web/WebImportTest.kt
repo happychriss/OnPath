@@ -2,7 +2,9 @@ package com.onpath.web
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import com.onpath.strings.Txt
 import java.io.ByteArrayInputStream
 import java.io.File
 
@@ -13,6 +15,8 @@ import java.io.File
  */
 class WebImportTest {
     private val fixtures = File("../app/test/fixtures")
+    /** The words are checked in English: [Txt]'s language is global, and a test class run before may leave German. */
+    @Before fun en() { Txt.setLanguage("en") }
     private fun read(name: String, activity: String = "BIKE_TOURING", sac: Int = 4) =
         WebImport.read(File(fixtures, name).readBytes(), name, activity, sac)
 
