@@ -27,6 +27,7 @@ Shared by every session (donald, laptop, captain, cloud-web). Product rules (UX,
 - **No Fragenregister any more** (owner 2026-11-17: „brauchen wir nicht mehr“): the page is not written any more; answer in the chat only.
 - **The owner does not relay between sessions** (owner 2026-11-17, guide §1): a word for the captain goes into the backlog under "For the captain" (`← [role] …`).
 - No diffs or file dumps in the terminal; quiet tool calls, one-line results.
+- **German words toward the owner** (owner 2026-12-07): English terms are welcome where they are the usual word – „Smoke-Test“, never „Rauchprobe“.
 - Never name internals toward the owner as product words ("cells", "routing data") – it's "map areas", "the map".
 - Komoot is the UX reference (the owner is a long-time Komoot user).
 
