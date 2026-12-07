@@ -39,6 +39,7 @@ object VoiceText {
             val next = if (p.nextName != null && p.nextM != null) Txt.s(Res.string.voice_next, p.nextName, distance(p.nextM)) else null
             listOfNotNull(reached, if (p.turnRound) Txt.s(Res.string.voice_turn_round) else null, next).joinToString(" ")
         }
+        is Phrase.StopPassedBy -> p.name?.let { Txt.s(Res.string.voice_stop_passed_named, it) } ?: Txt.s(Res.string.voice_stop_passed_number, p.number)
         Phrase.Arrived -> Txt.s(Res.string.voice_arrived)
         is Phrase.ArrivedSide -> Txt.s(Res.string.voice_arrived_side, sideAt(p.side))
         is Phrase.GoalAhead -> {

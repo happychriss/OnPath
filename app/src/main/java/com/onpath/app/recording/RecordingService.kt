@@ -1187,7 +1187,7 @@ class RecordingService : Service() {
             bike = s?.activity != Activity.HIKE, offRoute = st.prompt?.offRoute == true,
             rerouted = s?.rerouted == true, paused = paused, gpsLost = gpsLost(),
             stops = s?.stops.orEmpty(), visited = s?.visited.orEmpty(), firstNumber = s?.firstNumber ?: 1,
-            skipped = s?.skipped.orEmpty(),
+            skipped = s?.skipped.orEmpty(), passedBy = s?.passedBy.orEmpty(),
             toGoS = tripTime().toGoS, quiet = standingStill(),
             turnRound = st.uTurnAt != null,
             fixAgeMs = voiceFix.ageMs,

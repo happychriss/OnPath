@@ -281,4 +281,6 @@
     <string name="nav_stopped_since">since %1$s</string>
     <string name="nav_so_far">So far %1$s</string>
     <string name="nav_on_the_way_for">%1$s h on the way</string>
+    <!-- working wording (captain 2026-12-07), shown to Chriss with the pictures before main -->
+    <string name="nav_stop_passed_by">%1$s not reached – passed the nearest point on the way</string>
 </resources>
