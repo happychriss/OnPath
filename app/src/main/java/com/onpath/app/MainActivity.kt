@@ -348,7 +348,7 @@ class MainActivity : ComponentActivity() {
                             note = vm.notices.settingsNote,
                             update = vm.updates.update.takeIf { vm.updates.updatesEnabled },
                             onCheckUpdate = { vm.updates.check(manual = true) },
-                            onInstallUpdate = { vm.updates.install() },
+                            onInstallUpdate = { vm.updates.install(from = this@MainActivity) },
                             backup = run {
                                 val b by com.onpath.app.backup.Backups.status.collectAsState()
                                 com.onpath.app.ui.BackupUi(b.folder, b.lastMs, b.count, b.lastError, b.custom, vm.restoreProgress,
@@ -414,7 +414,7 @@ class MainActivity : ComponentActivity() {
                         title = { Text(str(Res.string.msg_update_tour_title)) },
                         text = { com.onpath.app.ui.DialogText(str(Res.string.msg_update_tour_text)) },
                         confirmButton = { TextButton(onClick = { vm.updates.askUpdateDuringTour = false }) { Text(str(Res.string.msg_update_after_tour)) } },
-                        dismissButton = { TextButton(onClick = { vm.updates.install(duringTourOk = true) }) { Text(str(Res.string.msg_update_install_now)) } },
+                        dismissButton = { TextButton(onClick = { vm.updates.install(from = this@MainActivity, duringTourOk = true) }) { Text(str(Res.string.msg_update_install_now)) } },
                     )
                 }
                 // Continue may open the phone setup guide (a required step missing): the modal dialog steps aside while

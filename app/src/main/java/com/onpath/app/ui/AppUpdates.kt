@@ -54,8 +54,11 @@ class AppUpdates(
                     fetchList = { com.onpath.app.update.AppUpdater.fetchList(repo) },
                 )
                 prefs.updateCheckMs = now
+                Problems.trace("update", "check (${if (manual) "manual" else "auto"}, internal=$internal, running " +
+                    "${com.onpath.app.BuildConfig.VERSION_NAME}): ${r?.let { "offers v${it.version}" } ?: "up to date"}")
                 if (r != null) UpdateState.Available(r) else UpdateState.UpToDate
             } catch (e: Exception) {
+                Problems.trace("update", "check (${if (manual) "manual" else "auto"}) failed: ${e.javaClass.simpleName}")
                 // Offline or GitHub unreachable: no user message for the automatic check, only the problem log.
                 Problems.info("update", "Update check failed (offline or GitHub unreachable)", e)
                 if (manual) UpdateState.Failed(Txt.s(Res.string.msg_update_check_failed)) else UpdateState.Idle
@@ -78,18 +81,28 @@ class AppUpdates(
     /** A tour is recording and the user tapped Install: ask first (installing closes OnPath, recording stops). */
     var askUpdateDuringTour by mutableStateOf(false)
 
-    /** Downloads the update and opens the Android installer (the user confirms there). */
-    fun install(duringTourOk: Boolean = false) {
+    /**
+     * Downloads the update and opens the Android installer (the user confirms there). [from] = the Activity the tap came
+     * from: the install-permission screen opens in OnPath's task, so Back returns to OnPath ([AppUpdater.permissionIntent]).
+     */
+    fun install(from: android.content.Context? = null, duringTourOk: Boolean = false) {
         if (!duringTourOk && recording()) { askUpdateDuringTour = true; return }
         askUpdateDuringTour = false
-                val rel = (update as? UpdateState.Available)?.release ?: return
+        val rel = (update as? UpdateState.Available)?.release ?: return
         if (!com.onpath.app.update.AppUpdater.canInstall(app)) {
             say(Txt.s(Res.string.msg_update_allow_install), NoticeKind.INFO)
-            try { app.startActivity(com.onpath.app.update.AppUpdater.permissionIntent(app)) } catch (e: Exception) {
+            val ctx = from ?: app
+            try {
+                ctx.startActivity(com.onpath.app.update.AppUpdater.permissionIntent(ctx))
+                Problems.trace("update", "install v${rel.version}: permission missing, Android's screen opened " +
+                    "(${if (ctx is android.app.Activity) "in OnPath's task" else "own task"})")
+            } catch (e: Exception) {
                 Problems.warn("update", "Install-permission settings screen could not be opened", e)
             }
             return
         }
+        Problems.trace("update", "install v${rel.version}: download started (${rel.apkSize} bytes, " +
+            "sha256 ${rel.apkSha256?.take(12) ?: "unknown"})")
         update = UpdateState.Downloading(rel, 0)
         scope.launch(Dispatchers.IO) {
             try {
@@ -98,9 +111,13 @@ class AppUpdates(
                 }
                 withContext(Dispatchers.Main) {
                     update = UpdateState.Available(rel)
+                    Problems.trace("update", "install v${rel.version}: download done (${apk.length()} bytes, " +
+                        "${if (rel.apkSha256 != null) "sha256 matches" else "no sha256 to check"})")
                     app.startActivity(com.onpath.app.update.AppUpdater.installIntent(app, apk))
+                    Problems.trace("update", "install v${rel.version}: Android installer opened")
                 }
             } catch (e: Exception) {
+                Problems.trace("update", "install v${rel.version}: stopped (${e.javaClass.simpleName}), current version kept")
                 Problems.warn("update", "Update download or installer start failed; current version kept", e)
                 withContext(Dispatchers.Main) {
                     update = UpdateState.Available(rel)
