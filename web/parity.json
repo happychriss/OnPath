@@ -241,7 +241,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
-      "what": "multiPolygon – the packages' boxes put into the labels' within filter at runtime (merge itself runs at build time, OverviewStyle.kt)",
+      "what": "multiPolygon – the packages' boxes put into the labels' within filter at runtime (merge itself runs at build time, OverviewStyle.kt) · the region view at detail zoom (owner 2026-12-06 16:41, captain): above zoom 9, where no area is built, the planner draws the region package's map magnified and paler (cells.ts regionView: sources regionbase / regionoverlays to z9, copies of the package's layers from z10 under detail-cover) – planner only: the app plans where its areas are installed",
       "web": [
         "web/app/src/overview.ts"
       ],
