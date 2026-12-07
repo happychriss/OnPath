@@ -776,41 +776,16 @@ class VoiceGuideTest {
         assertTrue("a now 25–45 m before the turn: $said", left.any { 500 - it in 25..45 })
     }
 
-    // ---- long straight stretches (Chriss 2026-12-07, captain's go): a reminder on the way, "Zuerst … geradeaus" ----
+    // ---- long straight stretches (Chriss 2026-12-07): "Zuerst … geradeaus" – no reminder on the way ----
 
-    private fun straights(said: List<Pair<Int, Phrase>>) = said.filter { it.second is Phrase.Straight }
-        .map { it.first to (it.second as Phrase.Straight).distanceM }
-
-    /** Bike: "Noch 6 Kilometer geradeaus." every 3 km, none once the next turn is closer than 1.5 km. */
-    @Test fun bikeRemindsEveryThreeKilometresOnALongStretch() {
-        val l = line(10_000, mapOf(9_000 to JunctionCue.RIGHT))
-        val said = ride(VoiceGuide(), l, bike = true, speed = 6.0)
-        val start = said.first().second as Phrase.Start
-        // a turn follows: "Zuerst 9 Kilometer geradeaus."
-        assertEquals(9_000.0, start.straightM!!, 1.0)
-        val s = straights(said)
-        assertEquals(listOf(3_000, 6_000), s.map { it.first })
-        assertEquals(6_000.0, s[0].second, 1.0)
-        assertEquals(3_000.0, s[1].second, 1.0)
-    }
-
-    /** On foot every kilometre, down to 0.7 km before the next turn. */
-    @Test fun hikeRemindsEveryKilometre() {
-        val l = line(4_000, mapOf(3_800 to JunctionCue.LEFT))
-        val said = ride(VoiceGuide(), l, bike = false, speed = 1.4)
-        assertEquals(3_800.0, (said.first().second as Phrase.Start).straightM!!, 1.0)
-        assertEquals(listOf(1_000, 2_000, 3_000), straights(said).map { it.first })
-    }
-
-    /** Counted from the last sentence said: the turn's "Gleich links, dann 7 Kilometer geradeaus." starts the count. */
-    @Test fun theReminderCountsFromTheLastSentence() {
-        val l = line(10_000, mapOf(2_500 to JunctionCue.LEFT, 9_500 to JunctionCue.RIGHT))
-        val said = ride(VoiceGuide(), l, bike = true, speed = 6.0)
-        val now = said.last { it.first < 2_500 && it.second is Phrase.Junction }
-        assertEquals(7_000.0, (now.second as Phrase.Junction).straightM!!, 1.0)
-        val s = straights(said)
-        assertEquals("$said", 1, s.size)
-        assertTrue("$s", s[0].first - now.first in 3_000..3_005)
+    /** The start names a long first stretch; nothing is said again on the way (Chriss: no regular reminder). */
+    @Test fun theStartNamesTheFirstStraight_andNothingOnTheWay() {
+        val bike = ride(VoiceGuide(), line(10_000, mapOf(9_000 to JunctionCue.RIGHT)), bike = true, speed = 6.0)
+        assertEquals(9_000.0, (bike.first().second as Phrase.Start).straightM!!, 1.0)
+        assertTrue("$bike", bike.none { it.first in 1..8_500 })
+        val hike = ride(VoiceGuide(), line(4_000, mapOf(3_800 to JunctionCue.LEFT)), bike = false, speed = 1.4)
+        assertEquals(3_800.0, (hike.first().second as Phrase.Start).straightM!!, 1.0)
+        assertTrue("$hike", hike.none { it.first in 1..3_700 })
     }
 
     /** No turn ahead before the goal: the start sentence's distance says it all – no "Zuerst". A short stretch: none. */

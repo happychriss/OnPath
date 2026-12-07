@@ -13,7 +13,6 @@ import kotlin.math.roundToInt
 object VoiceText {
     fun of(p: Phrase): String = when (p) {
         is Phrase.Start -> listOfNotNull(start(p), p.straightM?.let { first(it) }).joinToString(" ")
-        is Phrase.Straight -> Txt.s(Res.string.voice_still_straight, straightLength(p.distanceM))
         is Phrase.Junction -> junction(p)
         is Phrase.OffRoute -> if (p.side == null || p.meters == null) Txt.s(Res.string.voice_off_route)
             else Txt.s(Res.string.voice_off_route_side, routeSide(p.side), offDistance(p.meters))

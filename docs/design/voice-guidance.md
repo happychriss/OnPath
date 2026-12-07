@@ -45,10 +45,9 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
    2026-11-07 bike plan (`JogHildenTest.kt`), real data; `JogRuleTest`, `VoiceGuideTest`.
 5. **Comfort after a turn when the next one is far:** "…, dann 3 Kilometer geradeaus." (bike ≥ 2 km, on foot ≥ 1 km).
    One clause, so the user knows it is quiet now and need not look.
-   Long stretches (Chriss 2026-12-07, captain's go): "Noch 4 Kilometer geradeaus." every 3 km ridden on the bike
-   (1 km on foot) since the last sentence, while the next turn (or the goal) is at least 1.5 km (0.7 km) away; the
-   start, "Neue Route." and "Wieder auf der Route." add "Zuerst 4 Kilometer geradeaus." when a turn follows ≥ 2 km
-   (1 km) later. Lengths: from 2 km whole kilometres, below to 500 m. Parity: app only (the planner has no voice).
+   The first stretch (Chriss 2026-12-07): the start, "Weiter geht's", "Neue Route." and "Wieder auf der Route." add
+   "Zuerst 4 Kilometer geradeaus." when a turn follows ≥ 2 km (on foot 1 km) later. Lengths: from 2 km whole
+   kilometres, below to 500 m. No reminder on the way (Chriss 2026-12-07: no regular reminder). Parity: app only.
 6. **Short:** at most ~8 words, one idea, the direction first, rounded numbers (50 / 100 / 150 / 200 / 300 / 500 m,
    then km to one decimal; under 30 m "gleich").
 7. **Never two sentences in a row** – at least 10 s apart; a more important one (off route, arrival) replaces a waiting
@@ -82,7 +81,6 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
 | … onto another kind of way | „In 50 Metern links auf den Feldweg." · „… auf den Radweg." · „… auf den Weg." | "… onto the track." · "… onto the cycle path." · "… onto the footpath." |
 | … two turns close | „In 100 Metern links, danach gleich rechts." | "In 100 meters turn left, then right." |
 | … then a long quiet stretch | „In 100 Metern rechts, dann 3 Kilometer geradeaus." | "In 100 meters turn right, then 3 kilometers straight on." |
-| Long stretch, on the way | „Noch 4 Kilometer geradeaus." | "Another 4 kilometers straight on." |
 | … first stretch (start / new route / back on) | „Los geht's. … Zuerst 4 Kilometer geradeaus." | "Off we go. … First 4 kilometers straight on." |
 | Roundabout | „Im Kreisverkehr die zweite Ausfahrt." | "At the roundabout, take the second exit." |
 | Turn round (U-turn on the route) | „Bitte wenden." | "Please turn round." |
