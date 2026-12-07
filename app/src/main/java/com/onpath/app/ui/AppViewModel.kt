@@ -758,7 +758,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val w = plan.points.toList()
             // the gaps of the last plan result (routing/PlanResult, the web's too) while it still describes these points
             planResult?.takeIf { it.route.snapped === r.snapped && it.route.skipped === r.skipped && it.points == w }?.gaps
-                ?: PlanGaps.of(w, r.snapped, r.skipped, com.onpath.app.routing.PlanResult.kept(plan.pinnedIndices(), planResult?.named ?: emptySet()), r.points)
+                // no result for these points (a saved tour opened): the named stops of the CURRENT points, the same source as
+                // PlanRecalcState's namedStops (PlanResult.namedOf)
+                ?: com.onpath.app.routing.PlanResult.gapsOf(w, r, plan.pinnedIndices(), searchFlow::stopName)
         } ?: emptyList()
     /**
      * What reaches the first plan point the route does not reach ([com.onpath.app.routing.PlanReach], owner

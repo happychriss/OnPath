@@ -117,6 +117,16 @@ data class PlanResult(
          */
         fun kept(pins: Set<Int>, named: Set<Int>): Set<Int> = pins + named
 
+        /** Indices of the named stops of [points] ([nameOf]: a stop's name, null = none) – the one source of the named set. */
+        fun namedOf(points: List<GeoPoint>, nameOf: (GeoPoint) -> String?): Set<Int> = points.indices.filter { nameOf(points[it]) != null }.toSet()
+
+        /**
+         * The gaps of [route] for exactly [points] without a plan result (a saved tour opened, nothing routed in this run): the
+         * kept set from the current points – [pins] and the named stops ([namedOf] with [nameOf]).
+         */
+        fun gapsOf(points: List<GeoPoint>, route: PlannedRoute, pins: Set<Int>, nameOf: (GeoPoint) -> String?): List<com.onpath.app.domain.PlanGap> =
+            PlanGaps.of(points, route.snapped, route.skipped, kept(pins, namedOf(points, nameOf)), route.points)
+
         /**
          * Moves free points of [routed] onto the way the router used for [route] (owner: no off-road guidance), so
          * marker, stored plan and route line agree. [pins], [named] and every point the route does not reach or skips
