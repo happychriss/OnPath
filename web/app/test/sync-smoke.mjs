@@ -685,6 +685,14 @@ for (const [P, n] of [[A, 'desktop'], [L, 'laptop']]) {
 e = await entry(A);
 check(!e.dot && e.sub === '', 'the plan bar follows: "To phone" without the phone\'s line');
 await A.reload();
+// the reloaded saved route is unchanged: Save never shows dark „Speichern“ meanwhile (it did for 0.2–4 s, until the saved
+// link came back from the draft – CI 47733407644 caught it), from the first look until it settles
+{
+  const seen = [];
+  for (let k = 0; k < 30; k++) { const st = await A.evaluate(() => document.getElementById('menuSavePlan')?.dataset.state ?? '');
+    if (seen.at(-1) !== st) seen.push(st); await A.waitForTimeout(100); }
+  check(!seen.includes('dark') && seen.at(-1) === 'done', `after a reload an unchanged saved route never shows Save dark (${seen.join(' → ')})`);
+}
 await A.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 });
 {
   const r = { paired: (await status(A)).paired, titles: await titles(A), save: (await saveBtn(A)).state,
