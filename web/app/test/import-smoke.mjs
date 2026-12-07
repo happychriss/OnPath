@@ -368,6 +368,18 @@ const tours = await page.evaluate(async () => (await window.__sync.list()).map((
 const savedPlan = tours.find(([, title]) => title === 'Meran 2000 & Ifinger Hütte');
 check(tours.length === toursBefore + 1 && savedPlan?.[0] === 'plan', `Save: one tour more, the plan, no track (${JSON.stringify(tours)})`);
 check(!!(await page.$('#trackUnder')), 'after Save the track still lies under the plan');
+// a reload right after Save (class 1, saved = shown): the page knows again it is the saved plan – Save not dark, nothing
+// reads as unsaved, nothing new in the list
+{
+  await page.reload();
+  await page.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 }).catch(() => {});
+  await planned().catch(() => {});
+  await page.waitForTimeout(1500); // the settling and the draft after the route
+  const r = await page.evaluate(async () => ({ save: document.getElementById('menuSavePlan').dataset.state, title: window.__state.title,
+    saved: !!window.__state.savedId, tours: (await window.__sync.list()).length }));
+  check(r.save !== 'dark' && r.saved && r.title === 'Meran 2000 & Ifinger Hütte' && r.tours === toursBefore + 1,
+    `a reload right after Save: still the saved plan, Save not dark (${JSON.stringify(r)})`);
+}
 // opened again from My routes: the track comes back grey under it
 await page.click('#newPlan');
 await page.waitForFunction(() => !document.getElementById('trackUnder') && document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
