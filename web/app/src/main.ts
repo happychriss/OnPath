@@ -1782,6 +1782,10 @@ let linkTitle: { title: string; at: string } | null = null;
 /** Shows [shared] as the plan (from a link or from My plans). */
 async function loadShared(shared: SharedPlan) {
   engine.dropPlans(); // another plan replaces the shown one – a long plan still routing must not hold it
+  // its numbers go with it: until the opened plan is routed the sheet shows none (never another route's numbers – the
+  // route-not-ready rule; the wait is the pill / the window)
+  state.plan = null;
+  render();
   // a GPX track shown gives way, as in the app (Chriss 2026-12-06): it stays in My tours, the opened route is alone on the map
   if (gpxImport.shown) gpxImport.close();
   state.title = shared.title;

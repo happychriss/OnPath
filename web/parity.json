@@ -591,7 +591,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PlanPanel.kt",
-      "why": "plan sheet layout and actions · 2026-12-05 (fix/goal-wifi-position, owner 2026-12-05): „Start ungefähr (±%d m)“ (plan_start_approx, FromMe.hint) – a grey line under the facts while the plan's start is an approximate position (PlanDocument.approxStart, planning only, not stored) – app only: the planner shows no hint today (its browser position counts as exact; the captain asks separately) · the plan's time rounded as every planned time and its ↑ in whole metres (PlannedNumbers.time / dayAscentM): the planner too (WebApi texts.time, WebPace.planTime)",
+      "why": "plan sheet layout and actions · 2026-12-05 (fix/goal-wifi-position, owner 2026-12-05): „Start ungefähr (±%d m)“ (plan_start_approx, FromMe.hint) – a grey line under the facts while the plan's start is an approximate position (PlanDocument.approxStart, planning only, not stored) – app only: the planner shows no hint today (its browser position counts as exact; the captain asks separately) · the plan's time rounded as every planned time and its ↑ in whole metres (PlannedNumbers.time / dayAscentM): the planner too (WebApi texts.time, WebPace.planTime) · another plan opened: never the old route's numbers (donald 2026-12-06) – the planner shows none until the opened plan is routed (loadShared clears the plan); the app shows the opened tour's own stored line and numbers at once (StoredLine), so nothing stale either",
       "blob": "299bc6a210f0829c82149c6f3ea06205408eabb4"
     },
     {
