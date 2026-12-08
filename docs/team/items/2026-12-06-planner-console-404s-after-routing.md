@@ -7,3 +7,11 @@
 - **Parity:** planner only.
 - **Run 3 (2026-12-06 ~02:00 UTC, Spain, seed 2026, network log on, test/chain-e2e 805bb335e):** no response ≥ 400 in either planner step – the 404s did not come back (maybe tied to the Polish area or that moment). The CSP „inline script blocked“ message showed again, so that one is reproducible.
 - **Run 4 (2026-12-06 ~02:15 UTC, Romania, seed 4242):** one line in the network log: `404 GET https://plan.onpath.earth/data/cells/f2/10/581/364/current.json` – a neighbour cell of the two areas just built, which does not exist. Likely the planner asks for neighbour cells along the map edge; run 2's 14× 404 were probably the same. Wanted: the planner treats a missing neighbour as „not built“ without a 404 (or the 404 is accepted as harmless).
+- **Finding (laptop, 2026-12-08, closed by the captain):** both are harmless, nothing to build.
+  - **404:** `/data/cells/f2/10/x/y/current.json` of neighbour areas that are not built. `cells.ts` reads 404 on purpose as
+    „not built“ (map areas on demand asks for those); Chromium logs every failed load as „Failed to load resource“ and the
+    page cannot stop that. A 204 from the host was weighed and declined (a host change rolls out the test server, nobody
+    asked for it).
+  - **CSP „inline script blocked“:** not OnPath's script – Cloudflare injects its own bot / challenge script
+    (`window.__CF$cv$params`) into the HTML; the planner's CSP (`script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'`)
+    blocks it, the planner works. Only the zone's Cloudflare setting (bot / JS detection) would remove the line.
