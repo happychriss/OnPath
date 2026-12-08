@@ -168,7 +168,7 @@ class PlanLinksTest {
         assertTrue(PlanLinks.qrFits(300)); assertTrue(!PlanLinks.qrFits(301))
         // the most a QR code holds (version 40, level M, bytes – share.ts) must take a long plan of 300 points with a title
         val pts = (0 until PlanLinks.QR_MAX_POINTS).map { GeoPoint(48.137 - it * 0.0089, 11.575 + it * 0.0031) } // ~1 km a point
-        val link = PlanLinks.link(SharedPlan(pts, Activity.BIKE, title = "München – Venedig"))
+        val link = PlanLinks.link(SharedPlan(pts, Activity.BIKE_TOURING, title = "München – Venedig"))
         assertTrue("${link.length} characters", link.length <= 2331)
     }
 }
