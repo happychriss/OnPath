@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Gradle slots per computer (owner 2026-11-05: "the agents block each other although they need not").
-# Three Gradle builds may run side by side (each ~6 GB with its Kotlin daemon; donald has 30 GB and 32 cores – owner
-# 2026-11-06: "mehr rausholen"), but only ONE while the emulator runs (tools/dev/device.sh holds ~/onpath-cells-work/emulator.lock then). Slot 1 is the old
+# Five Gradle builds may run side by side, four while the emulator runs (tools/dev/device.sh holds
+# ~/onpath-cells-work/emulator.lock then). donald has 64 GB and 32 cores since 2026-12-08 (owner: "no/less restrictions");
+# measured there: one full unit + screenshot run (--max-workers=2) takes ~10 GB (Gradle + Kotlin daemon + test JVMs +
+# layoutlib), the emulator ~6 GB; 5 × 10 GB or 4 × 10 + 6 GB leave ≥ 10 GB for the desktop and the rest. Slot 1 is the old
 # ~/onpath-cells-work/gradle.lock, so scripts that still `flock gradle.lock` keep working and count as one slot.
 #   tools/dev/gradle_slot.sh -- ./gradlew :app:recordPaparazziDebug --tests 'com.onpath.app.ui.XScreenshotTest'
 #   source tools/dev/gradle_slot.sh; gradle_slot_take   # → fd 9 holds a slot, $GRADLE_SLOT_WAIT = seconds waited
-# Env: ONPATH_GRADLE_SLOTS (default 3), WORK (default ~/onpath-cells-work). No lock dir or no flock → no slots at all
+# Env: ONPATH_GRADLE_SLOTS (default 5; one less while the emulator runs), WORK (default ~/onpath-cells-work). No lock dir or no flock → no slots at all
 # (cloud sessions, CI). Exit: the command's.
 WORK=${WORK:-$HOME/onpath-cells-work}
 
 _gradle_slot_count() {
-  local n=${ONPATH_GRADLE_SLOTS:-3}
-  # the emulator is running (its lock is held) → one slot only: emulator + two builds do not fit in RAM
-  if [ -f "$WORK/emulator.lock" ] && ! flock -n "$WORK/emulator.lock" true 2>/dev/null; then n=1; fi
+  local n=${ONPATH_GRADLE_SLOTS:-5}
+  # the emulator is running (its lock is held) → one slot less: it takes about one build's RAM
+  if [ -f "$WORK/emulator.lock" ] && ! flock -n "$WORK/emulator.lock" true 2>/dev/null; then n=$(( n > 1 ? n - 1 : 1 )); fi
   echo "$n"
 }
 
