@@ -163,4 +163,13 @@ class PlanLinkFlowTest {
         assertEquals(PlanLinks.Found.Plan(plan), PlanLinks.fromText(link))
         assertEquals(listOf("Plan shared as a link: 2 points, ${link.length} characters"), problems.traced("plan"))
     }
+
+    /** More points than a plan holds: no link (the code refuses it) – the line says why, the app never stops (robust first). */
+    @Test fun aPlanOverThePointLimitIsNotSharedAndSaysWhy() {
+        val many = plan.copy(points = (0..com.onpath.app.routing.PlanCode.MAX_POINTS).map { GeoPoint(51.0 + it * 1e-3, 6.8) })
+        links.share(many, many.points.size, many.title)
+        assertTrue("nothing shared", host.shared.isEmpty())
+        assertTrue(host.log.toString(), host.log.any { it.endsWith("${many.points.size} points – at most ${com.onpath.app.routing.PlanCode.MAX_POINTS} can be saved. Remove some points.") })
+    }
 }
+
