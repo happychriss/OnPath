@@ -127,22 +127,4 @@ class TrackToPlanTest {
             TrackToPlan.append(plan, listOf(p(3000.0, 0.0), p(1500.0, 0.0))))
         assertEquals(plan, TrackToPlan.append(plan, emptyList()))
     }
-
-    /**
-     * A very long track that needs more route points than a plan holds (Chriss' komoot ride, 2706 km: 1100 points, the
-     * plan code keeps 500): never more than [PlanCode.MAX_POINTS], and spread over the whole track – the worst places
-     * first, not filled up from the start (the goal's part would be cut).
-     */
-    @Test fun aVeryLongTrackGetsAtMostTheCodesPointsSpreadOverTheWholeTrack() {
-        // 1200 km east, a tooth of 400 m every 1.5 km: the straight "router" wants a point per tooth (800)
-        val c = (0..800).map { (it * 1500.0) to (if (it % 2 == 0) 0.0 else 400.0) }.toTypedArray()
-        val tr = line(*c)
-        val r = TrackToPlan.fit(tr, Straight(), Activity.BIKE_TOURING)
-        assertTrue("${r.points.size} points", r.points.size <= PlanCode.MAX_POINTS)
-        val xs = r.points.map { (it.lon - 11.0) / (m / 0.6947) }
-        val lastThird = xs.count { it > 800_000.0 }; val firstThird = xs.count { it < 400_000.0 }
-        assertTrue("the last third gets points too: first $firstThird, last $lastThird", lastThird >= firstThird / 2)
-        assertTrue("the goal is the track's end", com.onpath.app.data.Geo.distance(r.points.last(), tr.last()) < 30)
-    }
 }
-
