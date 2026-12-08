@@ -461,6 +461,13 @@ map.on('load', () => {
     'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 12, 60, 16, 90],
     'icon-image': 'route-arrow', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.55, 16, 0.8],
     'icon-rotation-alignment': 'map', 'icon-keep-upright': false, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+  // the ferry crossings over the route and its arrows (the app's MapController SRC_FERRY, captain 2026-12-08): a white band
+  // hides the route there, the ferry blue of the way bars (BreakdownRules "ferry") dashed on it
+  map.addSource('planned-ferry', { type: 'geojson', data: empty() });
+  map.addLayer({ id: 'planned-ferry-casing', type: 'line', source: 'planned-ferry',
+    layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': 10 } });
+  map.addLayer({ id: 'planned-ferry', type: 'line', source: 'planned-ferry',
+    layout: { 'line-join': 'round' }, paint: { 'line-color': '#2F86C9', 'line-width': 6, 'line-dasharray': [1.2, 0.8] } });
   routeProfile.addLayers();
   terrain3d.render();
   applyMapContent();
@@ -2461,6 +2468,8 @@ function render() {
   // a new route draws itself in 0.5 s (routereveal.ts, the app's RouteReveal); the same route again is drawn as it is
   // a leg taken as the direct line (DirectLegs) is drawn like a straight one: red dashed, not checked (Chriss 2026-12-05)
   routeReveal.draw(p, p ? p.legs.map((l) => ({ straight: l.straight || !!l.direct, pts: l.points.map(([la, lo]) => [lo, la] as [number, number]) })) : []);
+  (map.getSource('planned-ferry') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: (p?.ferries ?? []).map((l) => ({
+    type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l.map(([la, lo]) => [lo, la]) } })) });
   const head = document.querySelector<HTMLDivElement>('#summary .headline')!;
   const sub = document.querySelector<HTMLDivElement>('#summary .subline')!;
   const notice = $('notice');
@@ -2885,7 +2894,7 @@ function peek(on: boolean) {
   if (hidden === on) return;
   hidden = on;
   // a marked day / range too: the path under it shows, the profile keeps the day marked (owner 2026-11-27)
-  for (const id of ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows', 'profile-range-glow', 'profile-range', ...SUGGEST_LAYERS]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
+  for (const id of ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows', 'planned-ferry-casing', 'planned-ferry', 'profile-range-glow', 'profile-range', ...SUGGEST_LAYERS]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
   markers.forEach((m) => { m.getElement().style.visibility = on ? 'hidden' : ''; });
   $('eye').innerHTML = icon(on ? 'eyeOff' : 'eye');
   $('eye').classList.toggle('on', on);

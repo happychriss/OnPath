@@ -27,6 +27,8 @@
 #      ItterPathTest.kt = bike routes stay on a compacted foot / cycle path (Hilden Itter, needs E5_N50.rd5), pass/fail;
 #      FerryTest.kt = no route over a ferry that does not take bikes / people on foot (RAW_TAP=1, FERRY_CASES=<file>);
 #      FerryHintTest.kt = routes over a Rhine ferry show the amber ferry hint (needs E5_N50.rd5), pass/fail;
+#      LongFerryTest.kt = the 22.6 km IJsselmeer ferry Enkhuizen ⇄ Stavoren is taken, no 109 km ride around (RAW_TAP=1,
+#      needs E5_N50.rd5), pass/fail;
 #      HintInventory.kt = candidate route hints (ford, barriers, access, ...) counted on random routes (RAW_TAP=1);
 #      SafetyTest.kt = trail safety (SAC / via_ferrata / bike limits) metres per class, SAFETY_TAG=label;
 #      CancelLatencyJvmTest.kt = rule 1: from the gate's cancel of a long background leg (München → Verona bike, needs

@@ -649,6 +649,10 @@ object Engine {
                 ",\"zoom\":" + (c?.second?.let { num(it, 1) } ?: "null") + ",\"line\":" +
                 piece.joinToString(",", "[", "]") { "[" + num(it.lat, 6) + "," + num(it.lon, 6) + "]" } + "}"
         })
+        // the ferry crossings, drawn as a ferry over the route (RouteWarnings.ferryLines – the app's MapController SRC_FERRY)
+        append(",\"ferries\":").append(RouteWarnings.ferryLines(p.points).joinToString(",", "[", "]") { l ->
+            l.joinToString(",", "[", "]") { "[" + num(it.lat, 6) + "," + num(it.lon, 6) + "]" }
+        })
         append(",\"ms\":").append(ms)
         append(",\"wayTypes\":").append(shares(p.wayTypes))
         append(",\"surfaces\":").append(shares(p.surfaces))

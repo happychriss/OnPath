@@ -62,6 +62,8 @@ export interface PlanResult {
   /** The app's amber route warning line (RouteWarnings.text) and its "On this route" rows, or null / []. */
   warning: string | null;
   spots: { title: string; detail: string; zoom: number | null; line: [number, number][] }[];
+  /** The route's ferry crossings [lat, lon] (RouteWarnings.ferryLines): drawn as a ferry over the route line. */
+  ferries?: [number, number][][];
   wayTypes: [string, number][]; surfaces: [string, number][];
   /** [direct] = a leg under 20 m without a way, counted as the direct line (DirectLegs): drawn red dashed, said in [directText]. */
   legs: { straight: boolean; direct?: boolean; points: [number, number, number | null][] }[];
