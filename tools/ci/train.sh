@@ -19,8 +19,8 @@
 #       also waits for main's full runs and says MAIN RED at once when one is red.
 #   tools/ci/train.sh main-check [SHA]
 #       the full runs on main's commit (after a train with a partial check): green, or MAIN RED – tell the captain.
-# Never: a push to main that is not a fast-forward, a release (app/build.gradle.kts or docs/release-notes/** in the diff
-# stops it – that needs the owner's word), a second re-run of a job.
+# Never: a push to main that is not a fast-forward, a release or a change to how we ship (held_back() below refuses the
+# train in build and land – that needs the owner's word), a second re-run of a job.
 set -euo pipefail
 REPO="${GITHUB_REPOSITORY:-happychriss/OnPath}"
 cmd="${1:-}"; shift || true
@@ -38,6 +38,19 @@ set -- ${ARGS[@]+"${ARGS[@]}"}
 dispatch() { # workflow ref [-f inputs[...]=... …]
   local wf="$1" ref="$2"; shift 2
   gh api -X POST "repos/$REPO/actions/workflows/$wf/dispatches" -f ref="$ref" "$@" >/dev/null && echo "  $wf dispatched on $ref $*"
+}
+
+# Files a train never carries: the version line and the release notes (a push of them IS the release), and the workflows
+# that ship (release, planner ship, pre-release) with the actions they use. Those need the owner's own word.
+HELD='^(app/build\.gradle\.kts|docs/release-notes/.*|\.github/workflows/(release|planner-ship|prerelease)\.yml|\.github/actions/.*)$'
+held_back() { # BASE HEAD → exit 1 with the files when the train touches one
+  local hit
+  hit=$(git diff --name-only "$1" "$2" | grep -E "$HELD" || true)
+  [ -z "$hit" ] && return 0
+  { echo "STOP: the train touches what only the owner's own word may change (release or how we ship) – nothing pushed:"
+    printf '  %s\n' $hit
+    echo "  take that branch out of the train; it goes to main only with the owner's word."; } >&2
+  exit 1
 }
 
 choice() { # BASE HEAD → sets unit, web, docs, release, why
@@ -103,6 +116,7 @@ case "$cmd" in
       else git merge --abort; DROPPED+=("$BR (conflict)"); fi
     done
     [ ${#RODE[@]} -gt 0 ] || { echo "nothing rode: ${DROPPED[*]}" >&2; exit 1; }
+    held_back origin/main HEAD
     choice origin/main HEAD
     [ "$release" = 0 ] || { echo "STOP: the train touches the version or the release notes – that is a release, it needs the owner's word" >&2; exit 1; }
     if [ "$docs" = 1 ]; then
@@ -130,6 +144,7 @@ case "$cmd" in
     HEAD=$(git rev-parse "origin/$TRAIN")
     BASE=$(git rev-parse origin/main)
     git merge-base --is-ancestor "$BASE" "$HEAD" || { echo "main moved past the train's base – build a new train" >&2; exit 1; }
+    held_back "$BASE" "$HEAD"
     choice "$BASE" "$HEAD"
     [ "$release" = 0 ] || { echo "STOP: a release in the train" >&2; exit 1; }
     NEED=(); [ "$unit" = none ] || NEED+=("Unit tests"); [ "$web" = none ] || NEED+=("Web planner")
