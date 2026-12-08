@@ -80,8 +80,8 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   to a background agent – preferably a fork, which keeps the whole conversation – and the session answers at once
   "läuft: …"; talk, decisions, questions and small changes are done directly. A request that needs the same files, Gradle or the same device as a
   running agent waits: "wartet auf X". Not "everything in the background" – that costs context.
-- **Keep the owner's computer usable:** Gradle only through `tools/ci/gate.sh` or `tools/dev/gradle_slot.sh` (three
-  builds per computer, one while the emulator runs; `gate.sh` uses `--max-workers=2`, nice + ionice); other heavy jobs
+- **Keep the owner's computer usable:** Gradle only through `tools/ci/gate.sh` or `tools/dev/gradle_slot.sh` (builds
+  side by side by RAM, one per 12 GB: donald 5, HP 2, one less while the emulator runs – 2026-12-08; `gate.sh` uses `--max-workers=2`, nice + ionice); other heavy jobs
   `nice -n 19 ionice -c3`, Docker `--cpus=2`, `OMP_NUM_THREADS=1`. E2E (owner 2026-11-06): the local emulator on donald
   only for the test(s) a change is about, one at a time via `tools/dev/device.sh`; whole E2E classes and the
   Release-Rundgang run on GitHub (`tools/ci/e2e_github.sh`) – `docs/team/working-agreement.md` "E2E".
