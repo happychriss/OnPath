@@ -71,7 +71,7 @@ await page.click('#closeShare');
     const seen = await page.evaluate(() => ({ qr: !!document.querySelector('dialog.share .qr svg'), line: document.querySelector('dialog.share .qrnone')?.textContent ?? '',
       link: document.querySelector('#shareLink').value }));
     if (n <= max) check(seen.qr && !seen.line, `${n} points: QR code, no fact line (link ${big.length} characters)`);
-    else check(!seen.qr && seen.line === `Too many points for a QR code (${n}, at most ${max}). The link carries the whole plan.` && seen.link === big,
+    else check(!seen.qr && seen.line === 'This route is too long for a QR code. Share it with the link, which carries the whole route.' && seen.link === big,
       `${n} points: the link alone with one fact line ("${seen.line}")`);
     if (n > max) await page.screenshot({ path: shot.replace(/\.png$/, '-link-only.png') });
     await page.click('#closeShare');

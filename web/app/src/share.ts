@@ -21,7 +21,7 @@ export function shareDialog(link: string, title: string | null, points: number, 
     <h2>${esc(t('web_share'))}</h2>
     ${svg ? `<p class="scanline">${esc(t('web_share_scan'))}</p>` : ''}
     ${svg ? `<div class="qr" role="img" aria-label="${esc(t('web_share_qr'))}">${svg}</div>` : ''}
-    ${tooMany ? `<p class="qrnone">${esc(t('web_share_qr_too_many', points, qrMax))}</p>` : ''}
+    ${tooMany ? `<p class="qrnone">${esc(t('web_share_qr_too_many'))}</p>` : ''}
     <p class="muted">${esc(t('web_share_text'))}</p>
     <input id="shareLink" readonly aria-label="${esc(t('web_share_link'))}">
     <div class="row">
