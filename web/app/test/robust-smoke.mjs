@@ -637,5 +637,23 @@ for (const [locale, want] of [['de-DE', 'zu alt'], ['en-US', 'too old']]) {
   check(stale === 0, `another plan opened: never the old route's numbers meanwhile (${stale} of ${seen.length} looks showed "${shownA.replace(/\s+/g, ' ').slice(0, 40)}")`);
   await c.close();
 }
+// more points than a plan holds (PlanCode.MAX_POINTS, Chriss 2026-12-08): Save stores nothing and the line says why –
+// never the first points alone (a 2706 km ride came back with its first 500)
+{
+  const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await c.newPage();
+  await p.goto(url + 'index.html?lang=en');
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  const before = await p.evaluate(async () => (await window.__sync.list(window.__sync.open)).length);
+  await p.evaluate(() => { window.__state.points = Array.from({ length: 1001 }, (_, i) => [46.6 + i * 0.0005, 11.1 + (i % 2) * 0.0005]);
+    window.__state.meta = window.__state.points.map(() => ({ pinned: false })); window.__render(); });
+  await p.click('#menuSavePlan').catch(() => {});
+  const said = await p.waitForFunction(() => /at most 1000 route points\. Delete at least 1 point to save/.test(document.getElementById('status')?.textContent ?? ''), null, { timeout: 15_000 })
+    .then(() => true, () => false);
+  await p.waitForTimeout(1000);
+  const after = await p.evaluate(async () => ({ n: (await window.__sync.list(window.__sync.open)).length, dialog: !!document.querySelector('dialog.savename[open]') }));
+  check(said && after.n === before && !after.dialog, `a plan of 1001 points: Save stores nothing and says why (said ${said}, routes ${before} → ${after.n}, dialog ${after.dialog})`);
+  await c.close();
+}
 await browser.close(); server.close();
 process.exit(fails.length ? 1 : 0);

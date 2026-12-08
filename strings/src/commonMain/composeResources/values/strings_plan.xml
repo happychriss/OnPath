@@ -93,6 +93,11 @@
     <string name="plan_reach_none">%1$s not reachable</string>
     <!-- A plan's routing option (Chriss 2026-12-08): on = the route never takes a ferry (MarkedTrails.NO_FERRIES); off by default. -->
     <string name="route_avoid_ferries">Avoid ferries</string>
+    <!-- Save refused: more points than a plan holds (PlanCode.MAX_POINTS) – nothing is saved; %1$d = the limit, %2$d = the points to delete (Chriss 2026-12-08). -->
+    <plurals name="plan_too_many_points">
+        <item quantity="one">You can have at most %1$d route points. Delete at least %2$d point to save.</item>
+        <item quantity="other">You can have at most %1$d route points. Delete at least %2$d points to save.</item>
+    </plurals>
     <string name="plan_reach_level_detour">%1$s detour needed, %2$s only reachable from %3$s</string>
     <string name="plan_detour">%1$s adds a %2$s detour – shorter with %3$s</string>
     <string name="plan_quoted">“%1$s”</string>

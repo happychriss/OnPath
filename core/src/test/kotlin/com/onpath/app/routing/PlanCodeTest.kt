@@ -132,12 +132,27 @@ class PlanCodeTest {
     }
 
     @Test fun limitsAreKept() {
-        val many = (0 until 600).map { GeoPoint(46.0 + it * 1e-3, 11.0) }
+        val many = (0 until PlanCode.MAX_POINTS).map { GeoPoint(46.0 + it * 1e-3, 11.0) }
         val longName = "N".repeat(300)
-        val back = PlanCode.decode(PlanCode.encode(SharedPlan(many, Activity.HIKE, names = mapOf(0 to longName, 550 to "gone"))))!!
+        val back = PlanCode.decode(PlanCode.encode(SharedPlan(many, Activity.HIKE, names = mapOf(0 to longName, 950 to "kept"))))!!
         assertEquals(PlanCode.MAX_POINTS, back.points.size)
         assertEquals(PlanCode.MAX_NAME, back.names[0]!!.length)
-        assertNull(back.names[550])
+        assertEquals("kept", back.names[950])
+    }
+
+    /**
+     * A plan of [PlanCode.MAX_POINTS] points of a long ride (2.7 km apart, every 10th named) fits where it goes: the code
+     * reads back (under the reader's text limit) and, as base64 inside a sync item, far below the mailbox's 32 KiB.
+     */
+    @Test fun aFullPlanFitsTheReaderAndASyncItem() {
+        var lat = 52.0; var lon = 5.0
+        val pts = (0 until PlanCode.MAX_POINTS).map { k -> lat += 0.017 * kotlin.math.sin(k * 0.7); lon += 0.021 * kotlin.math.cos(k * 0.3); GeoPoint(lat, lon) }
+        val names = pts.indices.filter { it % 10 == 0 }.associateWith { "Ort Nummer $it am Weg" }
+        val code = PlanCode.encode(SharedPlan(pts, Activity.BIKE_TOURING, 2, emptySet(), names, "Long ride"))
+        assertEquals(PlanCode.MAX_POINTS, PlanCode.decode(code)!!.points.size)
+        // the item carries the code as text, sealed (+16 bytes) and base64 (× 4/3): measured ~ code length × 1.4
+        assertTrue("code ${code.length} chars", code.length * 4 / 3 + 1024 < 32 * 1024)
+        println("1000 points: code ${code.length} chars")
     }
 
     /** „Fähren meiden“ (Chriss 2026-12-08) rides in tag 8 as the marked-trails level + 4; an unknown value reads as none. */
@@ -152,4 +167,15 @@ class PlanCodeTest {
         assertEquals("abc", back.title)
         assertTrue(back.names.isEmpty())
     }
+
+    /** A plan over [PlanCode.MAX_POINTS] is never cut silently (Chriss' 2706 km ride came back with its first 500 points). */
+    @Test fun aPlanOverTheLimitIsNeverCutSilently() {
+        val pts = (0 until PlanCode.MAX_POINTS + 100).map { GeoPoint(46.0 + it * 0.001, 11.0) }
+        val plan = SharedPlan(pts, Activity.BIKE_TOURING, 2, emptySet(), emptyMap(), null)
+        assertTrue(PlanCode.tooManyPoints(plan))
+        val cut = runCatching { PlanCode.encode(plan) }
+        assertTrue("encode refuses it instead of keeping the first ${PlanCode.MAX_POINTS}", cut.exceptionOrNull() is PlanCode.TooManyPoints)
+        assertTrue(!PlanCode.tooManyPoints(plan.copy(points = pts.take(PlanCode.MAX_POINTS))))
+    }
 }
+
