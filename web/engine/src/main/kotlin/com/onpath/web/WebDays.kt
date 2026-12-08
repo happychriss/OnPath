@@ -378,7 +378,7 @@ object WebDays {
     /** The plan code of the page's plan with its tour (Save, the link, Zuletzt – the app's [PlanCode]). */
     fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String = "",
                  trails: Int = -1, ends: String = "", facts: Boolean = false): String =
-        PlanCode.encode(Engine.withAnchors(withOpenEnds(plan(points, activity, sac, pinned, names, title, tour).copy(trails = Engine.trailsOf(trails)),
+        Engine.codeOrEmpty(Engine.withAnchors(withOpenEnds(plan(points, activity, sac, pinned, names, title, tour).copy(trails = Engine.trailsOf(trails)),
             readEnds(ends), facts), anchors))
 
     /** The open ends as a small text for the page to carry ("after,lat,lon;…", 1e-6°), null for none. */
