@@ -143,16 +143,9 @@ data class Hotel(val name: String? = null, val address: String? = null, val link
  */
 object PlanCode {
     const val VERSION = 1
-    /**
-     * The most plan points a code holds (Chriss 2026-12-08: 1000, was 500 – a long GPX ride). Never cut: a bigger plan
-     * is refused ([TooManyPoints]); its caller says so ([tooManyPoints]). Readers before this (0.18.19) read at most 500.
-     */
+    /** Most plan points a code holds (0.18.19 reads 500). More: [TooManyPoints] – never cut; callers check [tooManyPoints]. */
     const val MAX_POINTS = 1000
-
-    /** A plan over [MAX_POINTS] points: it has no code (Save, sync, a link refuse it – never its first points alone). */
     class TooManyPoints(val points: Int) : IllegalArgumentException("plan of $points points – a code holds at most $MAX_POINTS")
-
-    /** True when [plan] has more points than a code holds ([MAX_POINTS]). */
     fun tooManyPoints(plan: SharedPlan): Boolean = plan.points.size > MAX_POINTS
     const val MAX_NAME = 100
     /** Most days of a multi-day tour. */
