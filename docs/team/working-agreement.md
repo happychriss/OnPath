@@ -62,8 +62,8 @@ If a rebase gets messy: `git rebase --abort`, push your work to `feat/<topic>` i
 
 ## 4. Builds and device testing
 
-- **Gradle** only through `tools/ci/gate.sh` or `tools/dev/gradle_slot.sh -- ./gradlew …`: five builds per computer side
-  by side, four while the emulator runs (donald 64 GB, 2026-12-08); `gate.sh` uses `--max-workers=2`. Never `./gradlew --stop` (kills other
+- **Gradle** only through `tools/ci/gate.sh` or `tools/dev/gradle_slot.sh -- ./gradlew …`: builds side by side by RAM
+  (one per 12 GB: donald 5, HP 2), one less while the emulator runs (2026-12-08); `gate.sh` uses `--max-workers=2`. Never `./gradlew --stop` (kills other
   sessions' daemons).
 - **Dev builds** use the same fixed test key (`keystore/`) as releases, so dev and release builds update each other in
   place – no uninstall, tours are kept. A dev build carries the last released version number.
