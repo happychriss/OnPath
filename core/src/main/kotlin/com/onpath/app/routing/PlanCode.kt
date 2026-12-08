@@ -143,7 +143,10 @@ data class Hotel(val name: String? = null, val address: String? = null, val link
  */
 object PlanCode {
     const val VERSION = 1
-    const val MAX_POINTS = 500
+    /** Most plan points a code holds (0.18.19 reads 500). More: [TooManyPoints] – never cut; callers check [tooManyPoints]. */
+    const val MAX_POINTS = 1000
+    class TooManyPoints(val points: Int) : IllegalArgumentException("plan of $points points – a code holds at most $MAX_POINTS")
+    fun tooManyPoints(plan: SharedPlan): Boolean = plan.points.size > MAX_POINTS
     const val MAX_NAME = 100
     /** Most days of a multi-day tour. */
     const val MAX_DAYS = 99
@@ -204,9 +207,10 @@ object PlanCode {
     /** The activity of a stored [code], or null for a code from a newer app. */
     fun activityOf(code: Int): Activity? = ACTIVITIES.getOrNull(code)
 
-    /** The code for [plan] (without "p="). Points beyond [MAX_POINTS] and over-long names are cut. */
+    /** The code for [plan] (without "p="). Over-long names are cut; more than [MAX_POINTS] points: [TooManyPoints]. */
     fun encode(plan: SharedPlan): String {
-        val pts = plan.points.take(MAX_POINTS)
+        if (tooManyPoints(plan)) throw TooManyPoints(plan.points.size)
+        val pts = plan.points
         val field = anchorsField(pts, plan.anchors) ?: return write(plan, pts, null)
         val full = write(plan, pts, field)
         // a plan must stay openable ([parse] refuses over MAX_TEXT): too long with anchors = without them

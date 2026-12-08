@@ -649,6 +649,10 @@ object Engine {
                 ",\"zoom\":" + (c?.second?.let { num(it, 1) } ?: "null") + ",\"line\":" +
                 piece.joinToString(",", "[", "]") { "[" + num(it.lat, 6) + "," + num(it.lon, 6) + "]" } + "}"
         })
+        // the ferry crossings, drawn as a ferry over the route (RouteWarnings.ferryLines – the app's MapController SRC_FERRY)
+        append(",\"ferries\":").append(RouteWarnings.ferryLines(p.points).joinToString(",", "[", "]") { l ->
+            l.joinToString(",", "[", "]") { "[" + num(it.lat, 6) + "," + num(it.lon, 6) + "]" }
+        })
         append(",\"ms\":").append(ms)
         append(",\"wayTypes\":").append(shares(p.wayTypes))
         append(",\"surfaces\":").append(shares(p.surfaces))
@@ -846,13 +850,17 @@ object Engine {
      * hold control characters, PlanCode drops them).
      */
     fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String = "",
-                 trails: Int = -1): String =
-        PlanCode.encode(withAnchors(SharedPlan(
+                 trails: Int = -1): String = codeOrEmpty(withAnchors(SharedPlan(
             parsePoints(points), Activity.valueOf(activity), sac, parseIndices(pinned),
             parseNames(names),
             title.ifBlank { null },
             trails = trailsOf(trails),
         ), anchors))
+
+    /** [PlanCode.encode], or "" for a plan over [PlanCode.MAX_POINTS] (no code – never its first points alone; the page says so). */
+    internal fun codeOrEmpty(plan: SharedPlan): String =
+        if (PlanCode.tooManyPoints(plan)) "".also { Problems.warn("plan", "plan of ${plan.points.size} points – over ${PlanCode.MAX_POINTS}, no code") }
+        else PlanCode.encode(plan)
 
     /**
      * The „Markierten Wegen folgen“ level a code carries (PlanCode tag 8, Chriss 2026-11-29 21:43: part of the plan): the
@@ -1415,6 +1423,7 @@ external fun planProgress(text: String)
 @JSExport fun detourGaps(names: String): String = Engine.detourGaps(names)
 
 // [trails] = the plan's marked-trails level (-1 = none, an old plan's), [ends] = the open day ends as planParse gave them ("" = none)
+@JSExport fun planMaxPoints(): String = PlanCode.MAX_POINTS.toString()
 @JSExport fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String, trails: Int): String =
     Engine.planCode(points, activity, sac, pinned, names, title, anchors, trails)
 

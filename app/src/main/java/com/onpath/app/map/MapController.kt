@@ -104,7 +104,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             "planned-route-casing", "planned-route", "planned-straight-casing", "planned-straight",
             "$SRC_GPX-casing", SRC_GPX, "$SRC_SUGGEST-casing", SRC_SUGGEST, SRC_RIDES, SRC_LIFTS, "highlight-dot", "waypoints-pin", LAYER_WPT, LAYER_TURN, SRC_UTURN,
             "planned-route-arrows", "$SRC_GPX-arrows", SRC_GAPS, SRC_SPOT, SRC_MARK_JOIN,
-        )
+        ) + FerryLine.LAYERS
         private const val ARROW_IMAGE = "route-arrow"
         private const val IMG_TURN = "nav-turn-arrow"
         private const val IMG_UTURN = "nav-uturn-sign"
@@ -199,7 +199,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         addLine(SRC_SUGGEST, SUGGEST_COLOR, 5f, casing = true)
         addLine(SRC_REC, REC_COLOR, 4.5f, casing = true)
         addPlannedLayers()
-        addDirectionArrows()
+        addDirectionArrows(); FerryLine.addTo(style, ::addBelowPosition) // the ferry pieces over the route and its arrows
         style.addSource(GeoJsonSource(SRC_HL))
         addBelowPosition(CircleLayer("highlight-dot", SRC_HL).withProperties(
             PF.circleRadius(7f), PF.circleColor("#FFFFFF"), PF.circleStrokeColor(ROUTE_COLOR), PF.circleStrokeWidth(4f),
@@ -774,7 +774,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     }
 
     private fun drawPlanned(legs: List<List<GeoPoint>>?, straight: List<Boolean>?) {
-        val src = source(SRC_PLANNED) ?: return
+        val src = source(SRC_PLANNED).also { FerryLine.draw(source(FerryLine.SRC), legs) } ?: return
         if (legs == null) { src.setGeoJson(FeatureCollection.fromFeatures(emptyList())); return }
         val features = legs.indices.filter { legs[it].size >= 2 }.map { i ->
             Feature.fromGeometry(LineString.fromLngLats(legs[i].map { Point.fromLngLat(it.lon, it.lat) })).apply {

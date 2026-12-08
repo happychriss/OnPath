@@ -278,6 +278,20 @@ class RouteWarningsTest {
         assertTrue(RouteWarnings.detect(spans(road to 500.0, WayAttrs("ferry", "") to 1.5), Activity.HIKE, 3).isEmpty())
     }
 
+    /** The map draws a route's ferry crossings as their own line (captain 2026-12-08): the ferry pieces, nothing else. */
+    @Test fun ferryLinesAreTheFerryPiecesOfTheRoute() {
+        val ferry = WayAttrs("ferry", "")
+        val r = route(p(road, 500), p(ferry, 300), p(road, 200), p(ferry, 100), p(road, 100))
+        val lines = RouteWarnings.ferryLines(r)
+        assertEquals(2, lines.size)
+        // span i = point i..i+1, described by points[i].way: a piece runs from its first ferry point to the next way's first
+        assertEquals(listOf(r[50], r[80]), listOf(lines[0].first(), lines[0].last()))
+        assertEquals(listOf(r[100], r[110]), listOf(lines[1].first(), lines[1].last()))
+        assertTrue(lines.all { l -> l.dropLast(1).all { it.way == ferry } })
+        assertTrue(RouteWarnings.ferryLines(route(p(road, 500))).isEmpty())
+        assertTrue(RouteWarnings.ferryLines(r.take(1)).isEmpty())
+    }
+
     @Test fun textKeepsThreeItemsThenPlusN() {
         val spots = listOf(RouteSpot(SpotKind.PUSH, 0, 1, 0.0, 1234.0), RouteSpot(SpotKind.STEPS, 1, 2, 10.0, 20.0),
             RouteSpot(SpotKind.STEPS, 2, 3, 30.0, 40.0), RouteSpot(SpotKind.ABOVE_T, 3, 4, 50.0, 90.0, 4),

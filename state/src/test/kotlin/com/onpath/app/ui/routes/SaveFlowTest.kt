@@ -221,6 +221,17 @@ class SaveFlowTest {
         assertNull(app.save.problem)
     }
 
+    /** More points than a plan holds (PlanCode.MAX_POINTS): Save stores nothing and says why – never its first points alone. */
+    @Test fun aPlanOverThePointLimitIsNotSavedAndSaysWhy() {
+        val app = App()
+        val many = (0..com.onpath.app.routing.PlanCode.MAX_POINTS).map { GeoPoint(46.0 + it * 1e-3, 11.0) }
+        app.plan.edit { clear(); addAll(many) }
+        app.save.request()
+        assertNull("no name dialog", app.save.ask)
+        assertTrue("nothing stored", planned().isEmpty())
+        assertTrue("the plan stays unsaved", app.plan.unsaved)
+    }
+
     @Test fun withoutALineYetThePointsAreStoredAsTheLine() {
         val app = App()
         app.draw(a, b) // still calculating / failed: no route
