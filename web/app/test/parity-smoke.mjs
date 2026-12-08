@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -577,7 +578,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
     return Math.min(...line.map((c) => { const p = m.project(c); return Math.hypot(p.x - s.x, p.y - s.y); }));
   }, [la, lo]);
   const back = async () => { await hp.keyboard.press('Control+z'); await count(2); await done();
-    await hp.waitForFunction(async () => (await window.__engine.parse(location.href))?.points.length === 2, null, { timeout: 10_000 }).catch(() => {}); };
+    await waitTrue(hp, async () => (await window.__engine.parse(location.href))?.points.length === 2, null, 10_000).catch(() => {}); };
   // a click right after a camera move waits for the symbol placement of this camera (settledPoint, up to 5 s on a slow
   // machine) before it is decided – a menu that is expected may take that long; after a point came in, a short look
   const asked = (ms = 8_000) => hp.waitForSelector('.holdaddpopup', { timeout: ms }).then(() => true).catch(() => false);

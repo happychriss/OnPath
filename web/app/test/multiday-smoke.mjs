@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -464,7 +465,7 @@ async function run(lang, viewport, shotPrefix) {
       await page.click('#activityChip');
       await page.click(`#trailsRow [data-trails="${l}"]`);
       await page.click('#activityChip');
-      await page.waitForFunction((l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, { timeout: 15_000 }).catch(() => {});
+      await waitTrue(page, (l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, 15_000).catch(() => {});
       await page.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 120_000 }).catch(() => {});
       await page.waitForTimeout(800);
     };

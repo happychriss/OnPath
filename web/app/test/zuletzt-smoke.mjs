@@ -15,6 +15,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau
 const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
@@ -145,7 +146,7 @@ await page.click('#menuSavePlan');
 await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
 await page.fill('#saveTitle', 'My Waalweg');
 await page.click('#saveOk');
-await page.waitForFunction(async () => (await window.__sync.list()).some((p) => p.title === 'My Waalweg'), null, { timeout: 10_000 });
+await waitTrue(page, async () => (await window.__sync.list()).some((p) => p.title === 'My Waalweg'), null, 10_000);
 await page.waitForFunction(() => JSON.parse(localStorage.getItem('onpath.zuletzt') ?? 'null')?.kind === 'saved', null, { timeout: 10_000 }).catch(() => {});
 s = await store();
 check(s.drafts.length === 0 && s.place?.kind === 'saved', `saved from Recent: the draft goes (the saved route holds it), the place is the saved route (${JSON.stringify(s)})`);

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau
 const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
@@ -85,7 +86,7 @@ await page.click('#menuSavePlan');
 await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
 await page.fill('#saveTitle', 'Saved One');
 await page.click('#saveOk');
-await page.waitForFunction(async () => (await window.__sync.list()).some((p) => p.title === 'Saved One'), null, { timeout: 10_000 });
+await waitTrue(page, async () => (await window.__sync.list()).some((p) => p.title === 'Saved One'), null, 10_000);
 await page.waitForFunction(() => !document.getElementById('savedLine').hidden, null, { timeout: 10_000 });
 const saved = await savedOne();
 check(saved.length === 1, `"Saved One" is saved (${JSON.stringify(saved)})`);

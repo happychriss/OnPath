@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -97,12 +98,12 @@ check(/hiking routes|cycling routes|Wanderrouten|Radrouten/.test(trailsHead), `t
 const codeLevel = () => page.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
 check(await codeLevel() === 1, `nothing stored: the new plan's code says Standard (${await codeLevel()})`);
 await page.click('#trailsRow [data-trails="2"]');
-await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x !== fp), fpBefore, { timeout: 10_000 }).catch(() => {});
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x !== fp), fpBefore, 10_000).catch(() => {});
 const fpMore = await page.evaluate(() => window.__engine.call('routingInfo'));
 check(fpMore !== fpBefore && !(await page.isHidden('#activityMenu')) && await page.evaluate(() => localStorage.getItem('onpath.markedTrails')) === '2',
   `Mehr reaches the engine (fingerprint ${fpBefore.slice(0, 16)} → ${fpMore.slice(0, 16)}), is kept, the list stays open`);
 await page.click('#trailsRow [data-trails="1"]'); // back to the app's default for the rest of this smoke
-await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x === fp), fpBefore, { timeout: 10_000 }).catch(() => {});
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x === fp), fpBefore, 10_000).catch(() => {});
 await page.click('#activityChip'); // closes the drop-down
 await planned(null).catch(() => {}); // a re-plan with Standard again (the same route as before)
 
@@ -356,7 +357,7 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   const pick4 = async (l) => {
     await p4.click('#activityChip');
     await p4.click(`#trailsRow [data-trails="${l}"]`);
-    await p4.waitForFunction((l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, { timeout: 15_000 }).catch(() => {});
+    await waitTrue(p4, (l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, 15_000).catch(() => {});
     await p4.click('#activityChip');
     await idle4();
     await p4.waitForTimeout(800);

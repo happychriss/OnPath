@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 
@@ -33,7 +34,7 @@ try {
     await P.click('#menuSavePlan');
     await P.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
     await P.fill('#saveTitle', name); await P.click('#saveOk');
-    await P.waitForFunction(async ([k, nm]) => { const l = (await window.__sync.list()).filter((p) => !p.deleted); return l.length > k || l.some((p) => p.title === nm); }, [n, name], { timeout: 30_000 }).catch(() => {});
+    await waitTrue(P, async ([k, nm]) => { const l = (await window.__sync.list()).filter((p) => !p.deleted); return l.length > k || l.some((p) => p.title === nm); }, [n, name], 30_000).catch(() => {});
     await P.waitForTimeout(300);
   };
   const savedId = () => P.evaluate(() => window.__state.savedId);
