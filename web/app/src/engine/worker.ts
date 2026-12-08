@@ -121,6 +121,8 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   'syncSetFavourite', 'syncPlanFacts',
   // sync fields 7 / 8 (web-sync.md §5.2): Save with this engine's routing; the diagnostics line
   'syncSaveRouted', 'syncItemDerived', 'routingInfo', 'planRetryAsked',
+  // Share: QR code only up to the app's PlanLinks.QR_MAX_POINTS (share.ts)
+  'shareQrMax',
   // the detour hint (WebApi detourStart / detourAt / detourGaps – the app's PlanDetourCheck), point by point after a route
   'detourStart', 'detourAt', 'detourGaps',
   // the app's search chips and a fresh search (WebSearch.kt: SearchKinds.Category, SearchSession's kept list)

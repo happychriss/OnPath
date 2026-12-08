@@ -16,6 +16,13 @@ object PlanLinks {
      * [BASE] stays the host's root (the sync mailbox's server).
      */
     const val LINK_BASE = "https://$HOST/p/"
+    /**
+     * Above this many plan points a plan is shared as a link only, never as a QR code (owner 2026-12-08: a phone scans
+     * a code that dense badly, from about 300 points on); the link has no limit of its own. The planner's share dialog
+     * asks this ([qrFits]); the app shares the link only, so it never shows a code.
+     */
+    const val QR_MAX_POINTS = 300
+    fun qrFits(points: Int): Boolean = points <= QR_MAX_POINTS
     /** What marks a plan link anywhere (any host: a planner copy, a test page, a link shortener's target). */
     private const val MARK = "#p="
     /** What marks a pairing link (plan sync, docs/design/web-sync.md §4) – never a plan, and a plan link is never one. */

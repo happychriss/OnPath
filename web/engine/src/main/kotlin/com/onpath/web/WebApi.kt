@@ -1403,6 +1403,9 @@ external fun planProgress(text: String)
 @JSExport fun legLimits(): String =
     "{\"files\":${com.onpath.app.data.LegFiles.MAX_FILES},\"bytes\":${com.onpath.app.data.LegFiles.MAX_BYTES}}"
 
+/** The most plan points a shared plan shows as a QR code ([com.onpath.app.routing.PlanLinks.QR_MAX_POINTS], share.ts). */
+@JSExport fun shareQrMax(): String = com.onpath.app.routing.PlanLinks.QR_MAX_POINTS.toString()
+
 /** The routing fingerprint + loaded rd5 dates, the app's Diagnostics line (the page's window.__diag). */
 @JSExport fun routingInfo(): String = Engine.routingInfo()
 

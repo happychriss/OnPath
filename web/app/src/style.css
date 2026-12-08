@@ -566,6 +566,7 @@ dialog.phone ul.how li { margin: 2px 0; }
 dialog.phone .privacy { margin: 8px 0 0; }
 dialog.phone .privacy a { color: var(--green-fg); }
 dialog.share .scanline { margin: 0 0 8px; font-weight: 600; }
+dialog.share .qrnone { margin: 0 0 8px; }
 /* ---- the plan bar (owner 2026-11-06, A): + Neu · Öffnen · Speichern ▾ · Aufs Handy ▾ – one group left, Help + language right.
    Phone width: one "Plan ▾" drop-down with the same entries as rows. .wonly = wide bar only, .ponly = drop-down only. ---- */
 .planbar { display: flex; gap: 6px; align-items: center; margin-left: 4px; min-width: 0; }

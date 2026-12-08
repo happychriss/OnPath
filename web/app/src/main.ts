@@ -503,6 +503,7 @@ const engine = new EngineClient();
 const planGaps = new PlanGapsLayer(map); // points the route does not reach (plangaps.ts)
 (window as unknown as { __engine: EngineClient }).__engine = engine; // for the browser tests (timings)
 (window as unknown as { __state: typeof state }).__state = state; // for the browser tests (pace: the plan the sheet shows)
+(window as unknown as { __shareDialog: typeof shareDialog }).__shareDialog = shareDialog; // share-smoke: a plan too big for a QR code
 (window as unknown as { __render: () => void }).__render = () => render(); // for the browser tests (a state they set, drawn)
 status(t('web_engine_loading'), 'busy');
 /**
@@ -3257,7 +3258,8 @@ const plansHost = {
     const shared = await engine.parse('p=' + p.plan);
     if (!shared) { status(t('web_plan_unreadable'), 'error'); return; }
     const title = shownTitle(p.title, '') || null;
-    shareDialog(linkPage() + '#p=' + await engine.encode({ ...shared, title, derived: true }), title, appHint);
+    shareDialog(linkPage() + '#p=' + await engine.encode({ ...shared, title, derived: true }), title,
+      shared.points.length, Number(await engine.call('shareQrMax')), appHint);
   },
   exportGpx: async (p: SavedPlan, folder: string) => {
     if (p.kind === 'track') { download(await sync.trackGpx(p), gpxName(shownTitle(p.title, t('web_route_default_name')), p.updatedAt)); return; }
@@ -3384,7 +3386,9 @@ const share = async () => {
   closeMenus();
   if (state.points.length < 2) { status(t('plan_err_set_start_dest')); return; }
   // Export GPX of the shown plan lives here since the sheet has no ⋯ (owner 2026-10-31); it needs the planned line
-  shareDialog(linkPage() + '#p=' + await engine.encode({ ...sharedPlan(), derived: true }), state.title, appHint, state.plan ? exportGpx : undefined);
+  const plan = sharedPlan();
+  shareDialog(linkPage() + '#p=' + await engine.encode({ ...plan, derived: true }), state.title, plan.points.length,
+    Number(await engine.call('shareQrMax')), appHint, state.plan ? exportGpx : undefined);
 };
 $('share').onclick = share;
 // Map content (toolbar): the app's POI and map settings in one large panel, applied live (mapcontent.ts)

@@ -161,4 +161,15 @@ class PlanLinksTest {
         assertTrue("shared text is never sent on", !browser("https://plan.onpath.earth/", PlanLinks.Via.SHARED))
         assertTrue("another host is no business of this rule", !browser("https://example.org/"))
     }
+
+    @Test fun aQrCodeOnlyUpToThreeHundredPointsAndThoseStillFitOne() {
+        // owner 2026-12-08: above ~300 points a phone scans the code badly → the planner shows the link alone
+        assertEquals(300, PlanLinks.QR_MAX_POINTS)
+        assertTrue(PlanLinks.qrFits(300)); assertTrue(!PlanLinks.qrFits(301))
+        // the most a QR code holds (version 40, level M, bytes – share.ts) must take a long plan of 300 points with a title
+        val pts = (0 until PlanLinks.QR_MAX_POINTS).map { GeoPoint(48.137 - it * 0.0089, 11.575 + it * 0.0031) } // ~1 km a point
+        val link = PlanLinks.link(SharedPlan(pts, Activity.BIKE, title = "München – Venedig"))
+        assertTrue("${link.length} characters", link.length <= 2331)
+    }
 }
+

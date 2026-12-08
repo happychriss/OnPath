@@ -8,15 +8,20 @@ import { problem } from './diag';
 
 let open: HTMLDialogElement | null = null;
 
-export function shareDialog(link: string, title: string | null, hint?: (box: HTMLElement) => void, gpx?: () => void) {
+/** [points] = the plan's points, [qrMax] = the engine's shareQrMax (the app's PlanLinks.QR_MAX_POINTS): above it the
+ *  link alone with one fact line, no QR code (owner 2026-12-08). */
+export function shareDialog(link: string, title: string | null, points: number, qrMax: number,
+                            hint?: (box: HTMLElement) => void, gpx?: () => void) {
   open?.close();
-  const svg = qrSvg(link);
+  const tooMany = points > qrMax;
+  const svg = tooMany ? null : qrSvg(link);
   const d = document.createElement('dialog');
   d.className = 'share';
   d.innerHTML = `
     <h2>${esc(t('web_share'))}</h2>
     ${svg ? `<p class="scanline">${esc(t('web_share_scan'))}</p>` : ''}
     ${svg ? `<div class="qr" role="img" aria-label="${esc(t('web_share_qr'))}">${svg}</div>` : ''}
+    ${tooMany ? `<p class="qrnone">${esc(t('web_share_qr_too_many', points, qrMax))}</p>` : ''}
     <p class="muted">${esc(t('web_share_text'))}</p>
     <input id="shareLink" readonly aria-label="${esc(t('web_share_link'))}">
     <div class="row">
