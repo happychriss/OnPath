@@ -145,4 +145,15 @@ class PlanCodeTest {
         assertEquals("abc", back.title)
         assertTrue(back.names.isEmpty())
     }
+
+    /** A plan over [PlanCode.MAX_POINTS] is never cut silently (Chriss' 2706 km ride came back with its first 500 points). */
+    @Test fun aPlanOverTheLimitIsNeverCutSilently() {
+        val pts = (0 until PlanCode.MAX_POINTS + 100).map { GeoPoint(46.0 + it * 0.001, 11.0) }
+        val plan = SharedPlan(pts, Activity.BIKE_TOURING, 2, emptySet(), emptyMap(), null)
+        assertTrue(PlanCode.tooManyPoints(plan))
+        val cut = runCatching { PlanCode.encode(plan) }
+        assertTrue("encode refuses it instead of keeping the first ${PlanCode.MAX_POINTS}", cut.exceptionOrNull() is PlanCode.TooManyPoints)
+        assertTrue(!PlanCode.tooManyPoints(plan.copy(points = pts.take(PlanCode.MAX_POINTS))))
+    }
 }
+
