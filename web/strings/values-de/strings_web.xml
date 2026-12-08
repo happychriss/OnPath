@@ -114,6 +114,7 @@
 
     <string name="web_share_scan">Mit der OnPath-App scannen</string>
     <string name="web_share_qr">QR-Code des Plan-Links</string>
+    <string name="web_share_qr_too_many">Diese Strecke ist zu lang für einen QR-Code. Teile sie über den Link, er enthält die ganze Strecke.</string>
     <string name="web_share_text">Für deine Begleiter: Der Link öffnet den Plan im Browser oder in der OnPath-App.</string>
     <string name="web_share_link">Plan-Link</string>
     <string name="web_copy_link">Link kopieren</string>

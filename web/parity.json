@@ -647,7 +647,7 @@
     {
       "app": "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt",
       "why": "plan links into the app (web: PlanCode)",
-      "blob": "32af621298e0cfc136c878dfde8beb95462f5c63"
+      "blob": "9d05702284e6a1efaf10bb325ce369ea272f5329"
     },
     {
       "app": "core/src/main/kotlin/com/onpath/app/search/SharedPlace.kt",
@@ -2519,8 +2519,10 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": {
-      "blob": "32af621298e0cfc136c878dfde8beb95462f5c63",
-      "perf": []
+      "blob": "9d05702284e6a1efaf10bb325ce369ea272f5329",
+      "perf": [
+        "* a code that dense badly, from about 300 points on); the link has no limit of its own. The planner's share dialog"
+      ]
     },
     "core/src/main/kotlin/com/onpath/app/routing/PlanNames.kt": {
       "blob": "da0473777e0012de06d5d51d36e920985e23c11c",
@@ -4213,7 +4215,8 @@
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRecalcState.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/plan/PlanSettle.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
       "state/src/main/kotlin/com/onpath/app/ui/progress/WaitRules.kt": "look: RouteWait (the class lives in WaitRules.kt since the move to :state; RouteWait.kt's composable is gone, 2026-12-05) – baseline 2026-11-27: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
-      "state/src/main/kotlin/com/onpath/app/ui/routes/TrackToPlanState.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
+      "state/src/main/kotlin/com/onpath/app/ui/routes/TrackToPlanState.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
+      "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": "engine: shareQrMax = PlanLinks.QR_MAX_POINTS (a QR code only up to it)"
     },
     "web/app/src/gpximport.ts": {
       "app/src/main/java/com/onpath/app/ui/RouteDialogs.kt": "baseline 2026-11-27: app-only code named in the page – not reviewed one by one (a copy of its logic belongs in mirrors)",
@@ -4365,6 +4368,9 @@
     "web/app/src/waitfaces.ts": {
       "state/src/main/kotlin/com/onpath/app/ui/progress/WaitForm.kt": "engine: the page asks WaitForm.of / WaitPillPlace.topPx through the engine (WebWaitFaces: waitForm, waitLimits, waitPillTop – web-ready), no copy",
       "state/src/main/kotlin/com/onpath/app/ui/MapWaitRules.kt": "engine: MapLoadUi.asked named in a comment – the page asks WaitForm.of(…, map) through the engine (waitForm), no copy (2026-12-01)"
+    },
+    "web/app/src/share.ts": {
+      "core/src/main/kotlin/com/onpath/app/routing/PlanLinks.kt": "engine: shareQrMax = PlanLinks.QR_MAX_POINTS (a QR code only up to it)"
     }
   }
 }
