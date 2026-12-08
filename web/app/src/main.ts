@@ -1864,12 +1864,25 @@ function sharedPlan(): SharedPlan {
 }
 
 /** Keeps the plan in the address bar (#p=…): a reload or a bookmark brings it back; nothing goes to a server. */
+/** The most points a plan holds (PlanCode.MAX_POINTS, asked once). */
+let planMax = 0;
+/**
+ * More points than a plan holds: the fact line (the app's plan_too_many_points) and true – the caller saves, shares or
+ * keeps nothing (never the first points alone, Chriss 2026-12-08).
+ */
+async function overPointLimit(): Promise<boolean> {
+  if (!planMax) planMax = Number(await engine.call('planMaxPoints').catch(() => '')) || 1000;
+  if (state.points.length <= planMax) return false;
+  status(tp('plan_too_many_points', state.points.length - planMax, planMax, state.points.length - planMax), 'error');
+  return true;
+}
 async function rememberInAddress() {
   if (!linkChecked) return;
   const page = location.href.split('#')[0];
   if (!state.points.length) { if (location.hash) history.replaceState(null, '', page); storeDraft(''); return; }
   const asked = location.href;
   if (!(await ready)) return;
+  if (await overPointLimit()) return; // no code for it: the address keeps the last plan that had one
   const code = await engine.encode(sharedPlan());
   // the address changed while the engine encoded (a plan link opened, the hash typed): that newer address wins – writing
   // the old plan over it would make its hashchange see "our own address update" and drop the link (CI 2026-11-06)
@@ -2702,6 +2715,7 @@ async function headerSave() {
   const send = () => { if (sync.status.paired) sync.sendAll(); };
   if (saveState === 'save' || (saveState === 'saved' && !waiting)) {
     // a failed write (quota, storage reset, private mode) is said, never silent (review 2026-11-01, web M11)
+    if (await overPointLimit()) return;
     try { await saveRoute(sync, plansHost, send); } catch (e) { problem('sync', 'route not saved', e, 'error'); status(t('web_save_failed'), 'error'); }
     return;
   }
@@ -3113,6 +3127,7 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   // never a twin draft beside it (RouteRules.isUnsaved: points only – the page compares them, the slice decides)
   plan.anchors = await anchorsKept; plan.live = false;
   const twin = await savedTwin(plan.points, plan.anchors, plan.tour);
+  if (plan.points.length > (planMax || 1000)) return; // no code for it: not kept under Zuletzt (Save says why)
   const code = await engine.encode(plan);
   const dated = datedName();
   const id = keepPlan({ code, title: own || dated, points: pts, replaces: fromRecent, savedId, saved, twin: twin?.id ?? null });
@@ -3173,6 +3188,7 @@ const plansHost = {
   },
   current: async () => {
     if (state.points.length < 2 || !(await ready)) return null;
+    if (await overPointLimit()) return null; // no code for it: nothing saved, the line says why
     await settledForSave(); // saved = shown (owner 2026-11-28): never in the middle of the settling
     if (state.points.length < 2) return null;
     // the tests: what the saved code was made from (the settle state and the line at that moment)
@@ -3393,6 +3409,7 @@ const share = async () => {
   closeMenus();
   if (state.points.length < 2) { status(t('plan_err_set_start_dest')); return; }
   // Export GPX of the shown plan lives here since the sheet has no ⋯ (owner 2026-10-31); it needs the planned line
+  if (await overPointLimit()) return;
   shareDialog(linkPage() + '#p=' + await engine.encode({ ...sharedPlan(), derived: true }), state.title, appHint, state.plan ? exportGpx : undefined);
 };
 $('share').onclick = share;

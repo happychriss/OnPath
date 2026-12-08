@@ -122,7 +122,7 @@ class LegCacheTest {
 
     /** Stage 0 (2026-11-17): a 189-point multi-day tour keeps every leg – one per plan point of the largest plan. */
     @Test fun aWholeMultiDayTourStaysInTheCache() {
-        assertEquals(1_000, LegCache.CAPACITY) // §8.8: 500 points + 500 anchors
+        assertEquals(1_600, LegCache.CAPACITY) // §8.8: 1000 points + 500 anchors + the cut legs
         val pts = (0 until 190).map { GeoPoint(46.0 + it * 0.01, 11.0) }
         val e = Engine(); val cache = LegCache()
         Planner(e, legs = cache).plan(pts, act, 2)
