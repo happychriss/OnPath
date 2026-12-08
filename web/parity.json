@@ -224,7 +224,7 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/PaceSettings.kt",
-      "what": "PaceSection – Your pace: one level for hiking, one for cycling, five levels with their meaning (web: section of the activity drop-down)",
+      "what": "PaceSection – Your pace: one level for hiking, one for cycling, five levels with their meaning (web: section of the activity drop-down) · 2026-12-08 (feat/route-avoid-ferries, Chriss „Fähren meiden“, captain): the open plan's switch „Fähren meiden“ right under „Radrouten / Wanderrouten folgen“ (MarkedTrailsRow) – in the app on Settings → Planen (SettingsScreen), in the planner in the activity drop-down (activity.ts data-ferries); off by default, per plan (PlanCode tag 8 + 4)",
       "web": [
         "web/app/src/activity.ts",
         "web/engine/src/main/kotlin/com/onpath/web/WebPace.kt"
@@ -4165,7 +4165,8 @@
   },
   "refs": {
     "web/app/src/activity.ts": {
-      "core/src/main/kotlin/com/onpath/app/routing/RoutingContract.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one"
+      "core/src/main/kotlin/com/onpath/app/routing/RoutingContract.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",
+      "state/src/main/kotlin/com/onpath/app/ui/plan/PlanRouteSlice.kt": "look: „Fähren meiden“ (Chriss 2026-12-08) – the switch shows the open plan's PlanCode tag 8 bit 4 (MarkedTrails.avoidsFerries); main.ts setFerriesAvoided sets it like the app's setAvoidFerries"
     },
     "web/app/src/areas.ts": {
       "core/src/main/kotlin/com/onpath/app/cells/CellApi.kt": "baseline 2026-11-27: compiled into the engine – presumably asked there, not reviewed one by one",

@@ -38,6 +38,20 @@ fun main() {
             println(String.format("%-7s %-15s %-13s %s", name, if (from == a) "Enkhuizen →" else "Stavoren →", act, line))
         }
     }
-    println(if (bad == 0) "LongFerryTest: every route takes the IJsselmeer ferry" else "LongFerryTest: $bad routes FAILED")
+    // „Fähren meiden“ (MarkedTrails.NO_FERRIES): the same routes never take the ferry – round the lake (or none)
+    val off = eng.withTrails(MarkedTrails.withFerriesAvoided(MarkedTrails.STANDARD, true))
+    for ((name, a, b) in cases) for ((from, to) in listOf(a to b, b to a)) {
+        for (act in listOf(Activity.BIKE_TOURING, Activity.BIKE_TREKKING, Activity.MTB, Activity.HIKE)) {
+            messages = emptyList()
+            val line = try {
+                val r = off.route(listOf(pt(from), pt(to)), act, 3)
+                val ferry = messages.filterNotNull().any { "route=ferry" in it.split(Regex("\\s+")) }
+                if (ferry) bad++
+                String.format("%s %6.1f km%s", if (!ferry) "ok  " else "BAD ", r.distanceM / 1000, if (ferry) "  over the ferry" else "  no ferry")
+            } catch (e: RoutingException) { "ok   none (no way without the ferry)" }
+            println(String.format("%-7s %-15s %-13s %s", "$name/avoid", if (from == a) "Enkhuizen →" else "Stavoren →", act, line))
+        }
+    }
+    println(if (bad == 0) "LongFerryTest: every route takes the IJsselmeer ferry, none with „Fähren meiden“" else "LongFerryTest: $bad routes FAILED")
     if (bad > 0) kotlin.system.exitProcess(1)
 }

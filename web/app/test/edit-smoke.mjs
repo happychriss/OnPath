@@ -103,6 +103,32 @@ check(fpMore !== fpBefore && !(await page.isHidden('#activityMenu')) && await pa
   `Mehr reaches the engine (fingerprint ${fpBefore.slice(0, 16)} → ${fpMore.slice(0, 16)}), is kept, the list stays open`);
 await page.click('#trailsRow [data-trails="1"]'); // back to the app's default for the rest of this smoke
 await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x === fp), fpBefore, { timeout: 10_000 }).catch(() => {});
+// „Fähren meiden“ (Chriss 2026-12-08): a switch right under the routes row, off by default; on = PlanCode tag 8 + 4,
+// another routing fingerprint, the routes level kept; off again = back to the level alone
+const ferries = () => page.getAttribute('#trailsRow [data-ferries]', 'aria-checked').catch(() => null);
+/** Waits until the plan's code says [code] and the switch shows [on]; the state then, for the check line. */
+const settled = async (code, on) => {
+  await page.waitForFunction(([c, o]) => window.__engine.parse(location.hash.slice(1)).then((p) =>
+    p?.trails === c && document.querySelector('#trailsRow [data-ferries]')?.getAttribute('aria-checked') === String(o)), [code, on], { timeout: 15_000 }).catch(() => {});
+  return { code: await codeLevel(), on: await ferries() };
+};
+check(await ferries() === 'false' && /Fähren meiden|Avoid ferries/.test(await page.textContent('#trailsRow [data-ferries]').catch(() => '')),
+  `the routes row has „Fähren meiden“, off (${await ferries()})`);
+await page.click('#trailsRow [data-ferries]');
+let f = await settled(5, true);
+await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x !== fp), fpBefore, { timeout: 10_000 }).catch(() => {});
+const fpFerries = await page.evaluate(() => window.__engine.call('routingInfo'));
+check(f.code === 5 && f.on === 'true' && fpFerries !== fpBefore && !(await page.isHidden('#activityMenu')),
+  `„Fähren meiden“ on: code ${f.code} (Standard + 4), switch ${f.on}, another fingerprint (${fpFerries.slice(0, 16)}), the list stays open`);
+await page.click('#trailsRow [data-trails="2"]');
+f = await settled(6, true);
+check(f.code === 6 && f.on === 'true', `Mehr keeps „Fähren meiden“ (code ${f.code}, switch ${f.on})`);
+await page.click('#trailsRow [data-trails="1"]');
+await settled(5, true);
+await page.click('#trailsRow [data-ferries]');
+f = await settled(1, false);
+await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x === fp), fpBefore, { timeout: 10_000 }).catch(() => {});
+check(f.code === 1 && f.on === 'false' && await page.evaluate(() => window.__engine.call('routingInfo')) === fpBefore, `off again: Standard alone (code ${f.code}), the first fingerprint`);
 await page.click('#activityChip'); // closes the drop-down
 await planned(null).catch(() => {}); // a re-plan with Standard again (the same route as before)
 

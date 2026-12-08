@@ -261,7 +261,7 @@ object PlanCode {
         }
         cleanText(plan.description)?.let { out.field(TAG_DESCRIPTION, it.encodeToByteArray()) }
         field?.let { out.field(TAG_ANCHORS, it) }
-        plan.trails?.takeIf { it in MarkedTrails.LESS..MarkedTrails.MORE }?.let { out.field(TAG_TRAILS, Bytes().apply { varint(it.toLong()) }.toArray()) }
+        plan.trails?.takeIf(MarkedTrails::isValid)?.let { out.field(TAG_TRAILS, Bytes().apply { varint(it.toLong()) }.toArray()) }
         openEndsField(plan, pts.size)?.let { out.field(TAG_OPEN_ENDS, it) }
         dayFactsField(plan, out.toArray())?.let { out.field(TAG_DAY_FACTS, it) }
         return Base64Url.encode(out.toArray())
@@ -396,7 +396,7 @@ object PlanCode {
                 TAG_DAYS -> days = f.varint().takeIf { it in 1..MAX_DAYS }?.toInt()
                 TAG_NIGHT -> f.varint().takeIf { it > 0 && it < n - 1 }?.let { nights += it.toInt() }
                 TAG_ANCHORS -> anchorBytes = data
-                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in MarkedTrails.LESS.toLong()..MarkedTrails.MORE.toLong() } ?: -1L else -1L
+                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in 0L..15L && MarkedTrails.isValid(it.toInt()) } ?: -1L else -1L
                 TAG_OPEN_ENDS -> endBytes = data
             }
         }
@@ -750,7 +750,7 @@ object PlanCode {
                 }
                 TAG_DESCRIPTION -> description = cleanText(f.rest().decodeToString())
                 TAG_ANCHORS -> anchorBytes = f.rest()
-                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in MarkedTrails.LESS.toLong()..MarkedTrails.MORE.toLong() }?.toInt() else null
+                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in 0L..15L && MarkedTrails.isValid(it.toInt()) }?.toInt() else null
                 TAG_OPEN_ENDS -> endBytes = f.rest()
                 TAG_DAY_FACTS -> Unit // read in [decode] with the code's day keys
                 TAG_TRIP_FACTS -> Unit // retired (2026-12-05): skipped like a newer app's tag
