@@ -611,5 +611,31 @@ for (const [locale, want] of [['de-DE', 'zu alt'], ['en-US', 'too old']]) {
   check(!(await p.$('#map')), `${locale}: no planner is started`);
   await c.close();
 }
+// another plan opened while the shown one has its numbers (donald 2026-12-06, a synced plan opened while the map loaded):
+// until the new route is there, the sheet never shows the old route's length, climb or time – no one else's numbers
+{
+  const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await c.newPage();
+  await p.goto(url + 'index.html?slowRoute=2500');
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  const enc = (pts) => p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }), pts);
+  const A = await enc([[46.6700, 11.1600], [46.6773, 11.1302]]), B = await enc([[46.6400, 11.1500], [46.6879, 11.1111]]);
+  await p.evaluate((a) => { location.hash = 'p=' + a; }, A);
+  await p.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .dist'), null, { timeout: 120_000 });
+  const shownA = await p.evaluate(() => document.querySelector('#summary').innerText);
+  await p.evaluate((b) => { location.hash = 'p=' + b; }, B);
+  // from the moment the opened plan's points are on the map (what is shown is the new plan)
+  await p.waitForFunction(() => Math.abs((window.__state.points[0]?.lat ?? window.__state.points[0]?.[0] ?? 0) - 46.64) < 0.001, null, { timeout: 30_000 }).catch(() => {});
+  const seen = [];
+  for (let k = 0; k < 40; k++) {
+    const now = await p.evaluate(() => ({ t: document.querySelector('#summary').innerText, done: document.body.dataset.planning !== '1' && window.__state.plan != null }));
+    seen.push(now.t);
+    if (now.done && now.t !== shownA && k > 5) break;
+    await p.waitForTimeout(100);
+  }
+  const stale = seen.filter((t) => t === shownA).length;
+  check(stale === 0, `another plan opened: never the old route's numbers meanwhile (${stale} of ${seen.length} looks showed "${shownA.replace(/\s+/g, ' ').slice(0, 40)}")`);
+  await c.close();
+}
 await browser.close(); server.close();
 process.exit(fails.length ? 1 : 0);
