@@ -2,7 +2,7 @@
 
 Claim / handoff rules: `docs/team/working-agreement.md` §1. Claim an item under "In progress" before working on it (one line,
 push immediately), remove it when done. Tags: `[donald]`, `[laptop]` / `[cloud-plan]`, `[captain]`, `[cloud-web]`;
-`[pixel]` / `[emu]` → donald, `[karten]` / `[ram]` → laptop. Newest requests on top. Owner decisions are marked **(owner)**; decisions
+`[pixel]` / `[emu]` / `[karten]` / `[ram]` → donald. Newest requests on top. Owner decisions are marked **(owner)**; decisions
 that still apply are listed in `docs/project-status.md`. Finished work is not kept here – see GitHub Releases
 and the commit history. Role and claim lines (For the roles, For the captain, In progress) stay complete up to 400 bytes, every other
 item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` (`tools/dev/backlog_slim.py` moves it). The gate

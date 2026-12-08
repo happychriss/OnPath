@@ -62,7 +62,7 @@ Backlog als Nachrichtenkanal.
    (Push nur nach grünem Tor, Handy nur über die Geräte-Sperre, kein Force-Push).
 4. **Wenige bewegliche Teile.** Ein Koordinator (Captain), die Rechner arbeiten selbst. Jeder zusätzliche Koordinator
    kostet Weckrufe, Token und Fehlerquellen.
-5. **Namen nach Rechner, Arbeit nach Kürzeln.** `[pixel]`/`[emu]` → donald, `[karten]`/`[ram]` → laptop, ohne Kürzel →
+5. **Namen nach Rechner, Arbeit nach Kürzeln.** `[pixel]`/`[emu]`/`[karten]`/`[ram]` → donald, ohne Kürzel →
    wer frei ist; Eiliges sagt der Owner der Sitzung direkt. **Der Owner verteilt nie selbst**: Er sagt es dem Captain (oder der
    Sitzung, mit der er spricht), es landet im Backlog, der passende Rechner nimmt es.
 6. **Fragen an den Owner im Chat der Sitzung**, als Fragebox (wer, Hintergrund, Optionen, Empfehlung), eine nach der

@@ -29,7 +29,7 @@ Devices, die abarbeiten können. Mit dem einzigen Unterschied, dass natürlich d
   `tools/dev/device.sh` go there.
 - Before queueing a second task behind a busy computer, check what the other one waits for. Nobody waits for a chain the
   other could shorten; whoever has nothing left reports to the captain.
-- Limits stay: at most two heavy runs on donald at a time; one branch has one writer at a time. A missing test data set
+- Limits stay: one branch has one writer at a time; donald (64 GB) runs heavy work side by side within its Gradle slots and one emulator. A missing test data set
   on one computer (map store, routing parts) is a fact to name in the order, not a reason for a fixed split.
 
 ## When the owner writes
