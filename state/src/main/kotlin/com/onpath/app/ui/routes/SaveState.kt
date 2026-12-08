@@ -153,7 +153,7 @@ open class SaveState(
         if (pts.size < 2 || saving) return
         // more points than a plan holds (PlanCode): never saved with its first points alone – said, nothing written
         if (pts.size > com.onpath.app.routing.PlanCode.MAX_POINTS) {
-            host.say(Txt.s(Res.string.plan_too_many_points, pts.size, com.onpath.app.routing.PlanCode.MAX_POINTS), NoticeKind.ERROR, NoticePlace.MAP)
+            host.say(Txt.p(Res.plurals.plan_too_many_points, pts.size - com.onpath.app.routing.PlanCode.MAX_POINTS, com.onpath.app.routing.PlanCode.MAX_POINTS, pts.size - com.onpath.app.routing.PlanCode.MAX_POINTS), NoticeKind.ERROR, NoticePlace.MAP)
             return
         }
         val dated = host.datedName()

@@ -118,7 +118,7 @@ class PlanLinkFlow(private val host: PlanLinkHost, private val scope: CoroutineS
     fun share(plan: SharedPlan, count: Int, title: String?) {
         // more points than a plan holds: no link (never its first points alone) – said where the user acted
         if (com.onpath.app.routing.PlanCode.tooManyPoints(plan)) {
-            host.sayError(Txt.s(Res.string.plan_too_many_points, plan.points.size, com.onpath.app.routing.PlanCode.MAX_POINTS), NoticePlace.MAP)
+            host.sayError(Txt.p(Res.plurals.plan_too_many_points, plan.points.size - com.onpath.app.routing.PlanCode.MAX_POINTS, com.onpath.app.routing.PlanCode.MAX_POINTS, plan.points.size - com.onpath.app.routing.PlanCode.MAX_POINTS), NoticePlace.MAP)
             return
         }
         val link = PlanLinks.link(plan)

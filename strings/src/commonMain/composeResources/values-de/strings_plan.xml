@@ -90,8 +90,11 @@
     <string name="plan_reach_activity">%1$s nur mit %2$s erreichbar</string>
     <string name="plan_reach_on_foot">%1$s mit dem Rad nicht erreichbar – zu Fuß T%2$d</string>
     <string name="plan_reach_none">%1$s nicht erreichbar</string>
-    <!-- Save refused: the plan has more points than a plan holds (PlanCode.MAX_POINTS); %1$d = its points, %2$d = the limit. Working text (Chriss sees it first). -->
-    <string name="plan_too_many_points">Diese Tour hat %1$d Punkte – gespeichert werden höchstens %2$d. Entferne einige Punkte.</string>
+    <!-- Save refused: more points than a plan holds (PlanCode.MAX_POINTS) – nothing is saved; %1$d = the limit, %2$d = the points to delete (Chriss 2026-12-08). -->
+    <plurals name="plan_too_many_points">
+        <item quantity="one">Du darfst maximal %1$d Routenpunkte haben. Lösche mindestens %2$d Punkt, um zu speichern.</item>
+        <item quantity="other">Du darfst maximal %1$d Routenpunkte haben. Lösche mindestens %2$d Punkte, um zu speichern.</item>
+    </plurals>
     <string name="plan_reach_level_detour">Umweg %1$s notwendig, %2$s erst ab %3$s erreichbar</string>
     <string name="plan_detour">%1$s macht %2$s Umweg – mit %3$s kürzer</string>
     <string name="plan_quoted">„%1$s“</string>

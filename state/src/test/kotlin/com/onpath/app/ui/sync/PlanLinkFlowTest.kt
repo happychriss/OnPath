@@ -169,7 +169,7 @@ class PlanLinkFlowTest {
         val many = plan.copy(points = (0..com.onpath.app.routing.PlanCode.MAX_POINTS).map { GeoPoint(51.0 + it * 1e-3, 6.8) })
         links.share(many, many.points.size, many.title)
         assertTrue("nothing shared", host.shared.isEmpty())
-        assertTrue(host.log.toString(), host.log.any { it.endsWith("${many.points.size} points – at most ${com.onpath.app.routing.PlanCode.MAX_POINTS} can be saved. Remove some points.") })
+        assertTrue(host.log.toString(), host.log.any { it.endsWith("You can have at most ${com.onpath.app.routing.PlanCode.MAX_POINTS} route points. Delete at least 1 point to save.") })
     }
 }
 

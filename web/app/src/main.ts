@@ -1866,7 +1866,7 @@ let planMax = 0;
 async function overPointLimit(): Promise<boolean> {
   if (!planMax) planMax = Number(await engine.call('planMaxPoints').catch(() => '')) || 1000;
   if (state.points.length <= planMax) return false;
-  status(t('plan_too_many_points', state.points.length, planMax), 'error');
+  status(tp('plan_too_many_points', state.points.length - planMax, planMax, state.points.length - planMax), 'error');
   return true;
 }
 async function rememberInAddress() {

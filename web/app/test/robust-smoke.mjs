@@ -648,7 +648,7 @@ for (const [locale, want] of [['de-DE', 'zu alt'], ['en-US', 'too old']]) {
   await p.evaluate(() => { window.__state.points = Array.from({ length: 1001 }, (_, i) => [46.6 + i * 0.0005, 11.1 + (i % 2) * 0.0005]);
     window.__state.meta = window.__state.points.map(() => ({ pinned: false })); window.__render(); });
   await p.click('#menuSavePlan').catch(() => {});
-  const said = await p.waitForFunction(() => /1001 points – at most 1000 can be saved/.test(document.getElementById('status')?.textContent ?? ''), null, { timeout: 15_000 })
+  const said = await p.waitForFunction(() => /at most 1000 route points\. Delete at least 1 point to save/.test(document.getElementById('status')?.textContent ?? ''), null, { timeout: 15_000 })
     .then(() => true, () => false);
   await p.waitForTimeout(1000);
   const after = await p.evaluate(async () => ({ n: (await window.__sync.list(window.__sync.open)).length, dialog: !!document.querySelector('dialog.savename[open]') }));
