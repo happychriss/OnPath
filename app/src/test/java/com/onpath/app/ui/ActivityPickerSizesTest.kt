@@ -31,7 +31,7 @@ abstract class ActivityPickerSizes(widthDp411: Boolean, font: Float) {
         showSystemUi = false,
     )
 
-    protected fun shot(locale: Locale, current: Activity, sac: Int = 2, avoidFerries: Boolean? = null) {
+    protected fun shot(locale: Locale, current: Activity, sac: Int = 2) {
         val before = Locale.getDefault()
         Locale.setDefault(locale)
         try {
@@ -39,7 +39,7 @@ abstract class ActivityPickerSizes(widthDp411: Boolean, font: Float) {
             paparazzi.snapshot { OnPathTheme {
                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF8A9187)),
                     contentAlignment = androidx.compose.ui.Alignment.BottomCenter) {
-                    ActivityPickerContent(current, onSelect = {}, onDismiss = {}, sac = sac, onSac = {}, avoidFerries = avoidFerries)
+                    ActivityPickerContent(current, onSelect = {}, onDismiss = {}, sac = sac, onSac = {})
                 }
             } }
         } finally { Locale.setDefault(before) }
@@ -53,8 +53,6 @@ abstract class ActivityPickerSizes(widthDp411: Boolean, font: Float) {
      * shown with T5 chosen; [bikeGerman] is as tall (both groups laid out). The bar itself: [ActivityPickerWiringTest].
      */
     @Test fun hikeT5German() = shot(Locale.GERMANY, Activity.HIKE, sac = 5)
-    /** The plan's routing option „Fähren meiden“ under the cards (Chriss 2026-12-08), switched on. */
-    @Test fun bikeAvoidFerriesGerman() = shot(Locale.GERMANY, Activity.BIKE_TOURING, avoidFerries = true)
 }
 
 /** Galaxy S10: 1080 × 2280 px at 420 dpi ≈ 411 dp wide. */

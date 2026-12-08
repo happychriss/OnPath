@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,8 +60,7 @@ import com.onpath.strings.*
  * card: green edge on light green (colour rule 1). Opens on the group of [current].
  */
 @Composable
-internal fun ActivityPickerSheet(current: Activity, onSelect: (Activity) -> Unit, onDismiss: () -> Unit, sac: Int, onSac: (Int) -> Unit,
-                                  avoidFerries: Boolean? = null, onAvoidFerries: (Boolean) -> Unit = {}) {
+internal fun ActivityPickerSheet(current: Activity, onSelect: (Activity) -> Unit, onDismiss: () -> Unit, sac: Int, onSac: (Int) -> Unit) {
     // where the screen ends for the sheet: the display's height minus the navigation bar, read in the app's own window –
     // the dialog window is laid out taller than it is shown and gets no insets (owner's Pixel 7 2026-11-27, 3-button bar:
     // laid out 2401 px from y 136 – T5 lay under the bar however much padding the sheet asked for)
@@ -82,7 +80,7 @@ internal fun ActivityPickerSheet(current: Activity, onSelect: (Activity) -> Unit
             // the sheet itself swallows taps (a tap beside a card must not close it)
             Box(Modifier.fillMaxWidth().clickable(interactionSource = null, indication = null) {}) {
                 ActivityPickerContent(current, onSelect = { onSelect(it); onDismiss() }, onDismiss = onDismiss, sac = sac,
-                    onSac = { level -> onSelect(Activity.HIKE); onSac(level); onDismiss() }, avoidFerries = avoidFerries, onAvoidFerries = onAvoidFerries)
+                    onSac = { level -> onSelect(Activity.HIKE); onSac(level); onDismiss() })
             }
         }
     }
@@ -103,8 +101,7 @@ internal val BIKES: List<Activity> get() = Activity.entries.filter { it != Activ
 
 /** The sheet's content (drawn in place for the screenshot tests): head, switch, the group's cards. */
 @Composable
-internal fun ActivityPickerContent(current: Activity, onSelect: (Activity) -> Unit, onDismiss: () -> Unit, sac: Int, onSac: (Int) -> Unit,
-                                    avoidFerries: Boolean? = null, onAvoidFerries: (Boolean) -> Unit = {}) {
+internal fun ActivityPickerContent(current: Activity, onSelect: (Activity) -> Unit, onDismiss: () -> Unit, sac: Int, onSac: (Int) -> Unit) {
     val inDialog = androidx.compose.foundation.layout.WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var hike by rememberSaveable { mutableStateOf(current == Activity.HIKE) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(OnPathColors.Paper)
@@ -142,15 +139,6 @@ internal fun ActivityPickerContent(current: Activity, onSelect: (Activity) -> Un
             }
             // the shown group drawn last – on top, it gets the taps
             if (hike) { bikes(); levels() } else { levels(); bikes() }
-        }
-        // the plan's routing option (Chriss 2026-12-08): „Fähren meiden“, a switch that stays open (no choice that closes)
-        if (avoidFerries != null) {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                .toggleable(avoidFerries, role = Role.Switch, onValueChange = onAvoidFerries).padding(horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text(str(Res.string.route_avoid_ferries), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                androidx.compose.material3.Switch(checked = avoidFerries, onCheckedChange = null)
-            }
         }
     }
 }

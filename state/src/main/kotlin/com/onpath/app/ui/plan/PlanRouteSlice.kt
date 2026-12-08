@@ -285,7 +285,8 @@ class PlanRouteSlice(
      * (stored legs carry the fingerprint, which holds the level), and the plan routes again with the new one.
      */
     fun markedTrailsChanged() {
-        planTrails = null // as ever, the setting counts for the open plan too
+        // as ever, the setting counts for the open plan too; the plan's „Fähren meiden“ stays
+        planTrails = if (avoidsFerries) com.onpath.app.routing.MarkedTrails.withFerriesAvoided(deviceTrails, true) else null
         beforeClear?.invoke(); legs.clear()
         host.recalc()
     }

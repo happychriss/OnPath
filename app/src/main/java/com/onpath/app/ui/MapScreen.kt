@@ -308,7 +308,7 @@ fun MapScreen(
         vm.planRoute.activity,
         onSelect = { vm.planRoute.selectActivity(it) },
         onDismiss = { showActivity = false },
-        sac = vm.planRoute.sac, onSac = vm.planRoute::selectSac, avoidFerries = vm.planRoute.avoidsFerries, onAvoidFerries = vm.planRoute::setAvoidFerries,
+        sac = vm.planRoute.sac, onSac = vm.planRoute::selectSac,
     )
     if (vm.planEdit.routeBackAsk && rec != null) RouteBackDialog(onYes = { vm.tourEdits.answerRouteBack(true) }, onNo = { vm.tourEdits.answerRouteBack(false) })
     vm.planRun.longRouteAsk?.let { s -> LongRouteDialog(s, vm.planRoute.activity, onPlan = { vm.answerLongRoute(true) }, onCancel = { vm.answerLongRoute(false) }) }
