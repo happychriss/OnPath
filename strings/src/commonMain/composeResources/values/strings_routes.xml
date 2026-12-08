@@ -158,4 +158,7 @@
     <string name="routes_done_date">MMM d</string>
     <string name="routes_done_date_year">MMM d, yyyy</string>
     <string name="routes_map_pictures_credit">Map pictures © OpenStreetMap</string>
+    <string name="routes_maps_load">Load maps</string>
+    <string name="routes_maps_missing_title">Maps for “%1$s” are missing</string>
+    <string name="routes_maps_low_storage">Not enough storage. The maps continue loading once space is free.</string>
 </resources>

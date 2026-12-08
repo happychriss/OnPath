@@ -3,7 +3,7 @@
 **Read first: `docs/team/captains-guide.md`** (roles, loop, the three checks, working with the owner), then
 `VISION.md`, then this sheet. Computers and who sits where: [`../project.md`](../project.md).
 
-The session on a computer is named after it: **donald** (Pixel, emulator), **laptop** (32 GB). Since the
+The session on a computer is named after it: **donald** (64 GB, Pixel, emulator), **laptop** (32 GB). Since the
 one-branch merge (2026-11-06) both work on `main`; the laptop keeps the planner (`cloud-plan.md` – what
 it owns; map builds run on donald, `../project.md` „Map build“) and cloud-web works as before (`cloud-web.md`). The captain: `captain.md`; the project lead:
 `projektleiter.md`. Why it is built this way and what was tested: `multi-agent-lernen.md`.
@@ -23,7 +23,7 @@ und `docs/team/roles/start.md`.“
   `docs/team/handoffs/handoff-<role>-<date>.md`, archive, start a new session with the same sentence – the repo is the memory.
 
 ## Who takes what (tags in `docs/team/backlog.md` "Next")
-`[pixel]`, `[emu]`, `[karten]` → donald · `[ram]` → laptop · no tag → any unit that is free. The owner does not route:
+`[pixel]`, `[emu]`, `[karten]`, `[ram]` → donald · no tag → any unit that is free. The owner does not route:
 an item said to the wrong session goes into the backlog for the right one.
 
 ## The round (every wake-up and whenever the owner writes – the start hook already shows 2–4)

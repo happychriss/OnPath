@@ -94,6 +94,8 @@ interface WasmEngine {
 const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'historyRecord', 'historySnap', 'historyStep', 'historyState', 'historyImport', 'gesture', 'pointMenu', 'placeMenu', 'placeEdit', 'holdOnMap', 'placeBeside', 'locateLabel', 'fromMeBlocked', 'googleMaps', 'poiMenu', 'gpx', 'activities',
   // web UI rules (WebUi.kt): route name proposal (Save), POI kind filters (Map content)
   'routeName', 'poiKinds', 'poiFilter',
+  // the most points a plan code holds (PlanCode.MAX_POINTS): over it the page saves, shares and keeps nothing
+  'planMaxPoints',
   // the online search's requests (the app's PhotonProvider.requests – the page sends exactly these)
   'photonUrls',
   // the app's map look per activity (map/ActivityLayers.kt): layer visibility + hiking band filter
@@ -121,6 +123,8 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   'syncSetFavourite', 'syncPlanFacts',
   // sync fields 7 / 8 (web-sync.md §5.2): Save with this engine's routing; the diagnostics line
   'syncSaveRouted', 'syncItemDerived', 'routingInfo', 'planRetryAsked',
+  // Share: QR code only up to the app's PlanLinks.QR_MAX_POINTS (share.ts)
+  'shareQrMax',
   // the detour hint (WebApi detourStart / detourAt / detourGaps – the app's PlanDetourCheck), point by point after a route
   'detourStart', 'detourAt', 'detourGaps',
   // the app's search chips and a fresh search (WebSearch.kt: SearchKinds.Category, SearchSession's kept list)

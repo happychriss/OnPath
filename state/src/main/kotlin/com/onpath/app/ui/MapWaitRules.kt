@@ -111,14 +111,29 @@ data class MapLoadUi(
         else -> LoadStep.DOWNLOAD
     }
 
-    /** The line under the bar: time left, or why it waits / what failed. */
+    /** The line under the bar: why it waits / what failed / „dauert etwas länger…“ – never the time left ([barLabel]). */
     val line: String? get() = serverHold ?: when (kind) {
         Kind.OFFLINE -> OFFLINE_TEXT
         Kind.SERVER -> reason
         Kind.WIFI -> WIFI_TEXT
         Kind.FAILED -> reason
-        else -> if (late) TimeLeft.LATE else secondsLeft?.let(TimeLeft::text)
+        else -> if (late) TimeLeft.LATE else null
     }
+
+    /**
+     * The seconds the bar's label says (Chriss 2026-12-06, Fassung C): while the wait runs – the countdown of the whole
+     * wait ([secondsLeft]); past it, or before it, while the server builds, the server's own time for the build
+     * ([buildEtaS]). Null = none (paused, failed, not estimable).
+     */
+    val barSeconds: Int? get() = when {
+        kind != Kind.PREPARING && kind != Kind.LOADING && kind != Kind.FINISHING || paused -> null
+        !late && secondsLeft != null -> secondsLeft
+        newBuild -> buildEtaS?.takeIf { it > 0 }
+        else -> null
+    }
+
+    /** „7 Min.“ at the right end of the bar – the only running number of the window ([barSeconds]). */
+    val barLabel: String? get() = barSeconds?.let(TimeLeft::barLabel)
 
     /**
      * The step rows: „vorbereitet · lädt Karte + Routendaten · einfügen“ (routing data only: „lädt Routendaten ·
@@ -167,13 +182,14 @@ data class MapLoadUi(
             why?.takeIf { route && regions > 1 && !multiDay && kind != Kind.FAILED && !paused })
             .joinToString(" ").ifEmpty { null }, count = count.takeIf { !newBuild },
         hint = if (kind != Kind.FAILED && regions > 1 && failed > 0) Txt.p(Res.plurals.maps_areas_failed, failed, failed) else null,
-        mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null)
+        mobileLine = if (mobile && (kind == Kind.PREPARING || kind == Kind.LOADING || kind == Kind.FINISHING)) Txt.s(Res.string.maps_on_mobile_now) else null,
+        barLabel = barLabel)
 
     /**
      * The build notice from the first picture, in every running step (owner 2026-12-04 „das weiß man doch vorher“): one
-     * area – the sentence of the single map; several – „Für 1 von 4 Kartenbereichen … etwa 9 Minuten“, the minutes rounded up.
+     * area – the sentence of the single map; several – „Für 1 von 4 Kartenbereichen … ein paar Minuten“ (the time at the bar).
      */
-    val buildNote: String? get() = if (!building || paused || kind == Kind.FAILED) null else buildNoteOf(regions, buildingAreas, buildEtaS)
+    val buildNote: String? get() = if (!building || paused || kind == Kind.FAILED) null else buildNoteOf(regions, buildingAreas)
 
     /**
      * The server builds at least one area now (queued / building – an area only refreshed is „ready“ and served at once,
@@ -182,8 +198,8 @@ data class MapLoadUi(
      */
     val newBuild: Boolean get() = buildNote != null
 
-    /** [newBuild]'s text with the running estimate of the last area, or without a number while there is none. */
-    val buildText: String? get() = if (newBuild) buildTextOf(buildEtaS) else null
+    /** [newBuild]'s one sentence – the same while the time left falls or rises; the time stands at the bar ([barLabel]). */
+    val buildText: String? get() = if (newBuild) BUILD_NEW_TEXT else null
 
     companion object {
         /** The doorman's `wait` reasons, the longest hold first ([serverWait]). */
@@ -218,21 +234,16 @@ data class MapLoadUi(
             return "${m / 60}:${(m % 60).toString().padStart(2, '0')}"
         }
 
-        /** „Das dauert einmalig etwa 12 Minuten, danach sind sie sofort da. …“ – the minutes rounded up, never „etwa 0“. */
-        fun buildTextOf(buildEtaS: Int?): String = buildEtaS?.takeIf { it > 0 }
-            ?.let { s -> val min = ((s + 59) / 60).coerceAtLeast(1); Txt.p(Res.plurals.maps_build_new_eta, min, min) }
-            ?: Txt.s(Res.string.maps_build_new_few)
+        /**
+         * „Das dauert einmalig ein paar Minuten, danach sind sie sofort da. …“ – never a number (Chriss 2026-12-06, Fassung C:
+         * the time left stands at the bar's right end, [barLabel]); the planner's WebWait says the same.
+         */
+        val BUILD_NEW_TEXT: String get() = Txt.s(Res.string.maps_build_new_few)
         /** „Detailkarten für diese Gegend“ */
         val BUILD_TITLE: String get() = Txt.s(Res.string.maps_build_new_title)
-        /** [buildNote]'s words – the planner's wait window says the same (WebWait, 2026-12-04). */
-        fun buildNoteOf(regions: Int, buildingAreas: Int, buildEtaS: Int?): String = when {
-            regions <= 1 -> BUILD_TEXT
-            else -> {
-                val n = buildingAreas.coerceIn(1, regions)
-                buildEtaS?.let { s -> val min = ((s + 59) / 60).coerceAtLeast(1); Txt.p(Res.plurals.maps_build_areas_eta, min, n, regions, min) }
-                    ?: Txt.s(Res.string.maps_build_areas_few, n, regions)
-            }
-        }
+        /** [buildNote]'s words – no time in them (Chriss 2026-12-06, Fassung C: the time stands at the bar). */
+        fun buildNoteOf(regions: Int, buildingAreas: Int): String =
+            if (regions <= 1) BUILD_TEXT else Txt.s(Res.string.maps_build_areas_few, buildingAreas.coerceIn(1, regions), regions)
         private const val MB = 1_048_576L
         val OFFLINE_TEXT: String get() = Txt.s(Res.string.maps_offline_text)
         val WIFI_TEXT: String get() = Txt.s(Res.string.maps_wifi_text)

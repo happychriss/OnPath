@@ -27,3 +27,12 @@ dialog.trackbusy .busyline { display: flex; align-items: center; gap: 12px; marg
 #trackPanel .trimbar { position: absolute; top: -4px; bottom: -4px; width: 14px; margin-left: -7px; padding: 0; border: none; background: none; cursor: ew-resize; touch-action: none; }
 #trackPanel .trimbar::after { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: var(--gpx); }
 #appendTrack { background: var(--plan); color: #fff; }
+
+/* the track under the plan made from it (gpximport.ts bar): name, file notes, how much the plan follows, hide / remove */
+#trackUnder { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--site-line); }
+#trackUnder .underhead { display: flex; align-items: center; gap: 8px; }
+#trackUnder .underswatch { width: 18px; height: 4px; border-radius: 2px; background: #4D4D4D; flex: none; }
+#trackUnder .undername { flex: 1; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#trackUnder .infoline { color: var(--muted); font-size: 12px; }
+#trackUnder .underfollow { font-size: 13px; }
+#trackUnder .underfollow.dev { color: var(--gpx); font-weight: 600; } /* the GPX colour of the parts away from the plan; about 7:1 on the white sheet */

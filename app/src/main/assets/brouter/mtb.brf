@@ -475,7 +475,10 @@ assign any_cycleroute
     switch    highway=steps  switch allow_steps     40 10000
     # OnPath: a ferry that does not take bikes (ferry_nobike) is forbidden – pushing does not help on a boat
     # (as a mere cost, 67 of 194 test routes over a short bicycle=no ferry used it)
-    switch    route=ferry    switch and allow_ferries not ferry_nobike 5.67 10000
+    # OnPath: 3.0 instead of upstream 5.67 – a long ferry (Enkhuizen–Stavoren, 22 km) cost more than a 109 km ride around
+    # (owner 2026-12-08: the route takes the ferry like komoot); not 2.0: MTB costs roads above 2, a ferry then became a
+    # detour around them (IJsselmeer random pairs: 33 → 48 km over a ferry)
+    switch    route=ferry    switch and allow_ferries not ferry_nobike 3.0 10000
     switch    highway=construction                     10000
 
     add highwayclass_basefactor   add not_isbike_penalty   add unsafe_penalty   max penaltymax   nonpath_penalty

@@ -183,6 +183,7 @@ class MapCells(
     @Volatile var tourCells: Set<CellId> = emptySet()
         set(v) { field = v; wake() }
 
+    private val browser = BrowserTourCells { wake() }; override fun browserTours(keep: Set<CellId>, wifiOnly: Set<CellId>) = browser.set(keep, wifiOnly) // [BrowserToursLoad]
     /** Wi-Fi / Ethernet / unmetered now (a multi-day tour's map question says whether it waits for Wi-Fi). */
     fun unmetered(): Boolean = try { network.unmetered() } catch (e: Exception) {
         Problems.warn("cells", "Network kind unknown – taken as mobile data", e); false
@@ -333,6 +334,7 @@ class MapCells(
                 }
                 if (c in inst && reason != CellReason.REFRESH && reason != CellReason.UPDATE) continue
                 if (isFinished(c) && reason != CellReason.REFRESH && reason != CellReason.UPDATE) continue
+                sent -= c // before the worker can see it: cleared later, a round in between sent it twice
                 queue[c] = Pending(c, reason, ownPoint, now(), approvedMobile = false)
                 added += c
             }
@@ -348,7 +350,6 @@ class MapCells(
         if (reason != CellReason.PACKAGE) ensurePackages(cells)
         if (added.isNotEmpty()) {
             Problems.trace("cells", "Requested ${added.size} region(s) (${reason.name.lowercase()}): ${added.joinToString { it.id }}")
-            sent.removeAll(added.toSet())
             wake()
         } else if (upgraded) wake()
         return added
@@ -369,6 +370,7 @@ class MapCells(
         val added = ArrayList<CellId>()
         synchronized(queue) {
             for (p in want) if (p !in queue && !isFinished(p) && state(p) !is CellState.Failed) {
+                sent -= p // before the worker can see it, as in [request]
                 queue[p] = Pending(p, CellReason.PACKAGE, ownPoint = false, at = t, approvedMobile = false)
                 added += p
             }
@@ -380,7 +382,6 @@ class MapCells(
         }
         if (added.isNotEmpty()) {
             Problems.trace("cells", "Requested ${added.size} region package(s): ${added.joinToString { it.id }}")
-            sent.removeAll(added.toSet())
             wake()
         }
         added
@@ -406,8 +407,7 @@ class MapCells(
      * cells stay); those inside belong to the plan again (after a restart they wait for this). Returns the dropped cells.
      */
     override fun keepCorridor(keep: Collection<CellId>): List<CellId> {
-        val k = keep.toSet() + tourCells // a multi-day tour's maps stay asked for (§7)
-        planCorridor = k
+        val k = (keep.toSet() + tourCells).also { planCorridor = it } + browser.keep // a multi-day tour's maps (§7) and the browser tours' stay asked for
         val drop = ArrayList<CellId>()
         synchronized(queue) {
             for (p in queue.values.toList()) if (p.reason == CellReason.CORRIDOR) {
@@ -493,8 +493,8 @@ class MapCells(
     /** Installed areas waiting to be removed ([delete]) – Settings shows "removed after the tour". */
     fun removing(): Set<CellId> = synchronized(toRemove) { toRemove.toSet() }
 
-    /** Connectivity changed (Wi-Fi came back …): check at once instead of waiting for the next round. */
-    fun networkChanged() = wake()
+    /** Connectivity changed (Wi-Fi came back …): check at once instead of waiting for the next round; [networkChanges] passes it on (browser tours' queue). */
+    val networkChanges = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST); fun networkChanged() { wake(); networkChanges.tryEmit(Unit) }
 
     /** The app came to the foreground (true) or left it (false). Polling runs in the foreground, on a tour, or while MapLoadService runs. */
     fun setForeground(on: Boolean) {
@@ -839,7 +839,7 @@ class MapCells(
      * ([Relevance]).
      */
     private fun whyInvalid(p: Pending, rel: Relevance?, inst: Set<CellId>, t: Long): String? = when (p.reason) {
-        CellReason.CORRIDOR -> if (p.id !in tourCells && planCorridor?.let { p.id !in it } == true) "no longer on the plan's route" else null
+        CellReason.CORRIDOR -> if (p.id !in tourCells && p.id !in browser.keep && planCorridor?.let { p.id !in it } == true) "no longer on the plan's route" else null
         CellReason.POINT, CellReason.NEAR ->
             if (rel != null && t - p.at >= freshMs && !rel.stillNear(p.id)) "no longer near a planned point, the search or the position" else null
         CellReason.REFRESH, CellReason.UPDATE -> if (p.id !in inst) "area no longer on the phone" else null
@@ -1061,7 +1061,7 @@ class MapCells(
 
     /** Mobile data rule: mobile data by default; "Maps only on Wi-Fi" waits unless the user said yes. */
     // a multi-day tour's maps load like any others since MD-11 (2026-11-28: no Wi-Fi wait of their own)
-    private fun allowed(p: Pending): Boolean = network.unmetered() || p.approvedMobile || !wifiOnly; private fun stillAllowed(c: CellId, p: Pending) = WifiRule.allows(wifiOnly, synchronized(queue) { queue[c] ?: p }.approvedMobile, ::unmetered) // while it loads ([WifiRule])
+    private fun allowed(p: Pending): Boolean = network.unmetered() || p.approvedMobile || (!wifiOnly && !browserWifi(p)); private fun stillAllowed(c: CellId, p: Pending) = synchronized(queue) { queue[c] ?: p }.let { q -> WifiRule.allows(wifiOnly || browserWifi(q), q.approvedMobile, ::unmetered) }; private fun browserWifi(p: Pending) = browser.heldToWifi(p.id, p.reason, planCorridor, tourCells) // while it loads ([WifiRule]); a large browser tour's area waits for Wi-Fi
 
     private fun failed(e: CellApi.ApiException, pending: List<Pending>): Long {
         val delays = longArrayOf(60_000, 120_000, 300_000, 600_000)

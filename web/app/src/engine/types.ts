@@ -62,13 +62,16 @@ export interface PlanResult {
   /** The app's amber route warning line (RouteWarnings.text) and its "On this route" rows, or null / []. */
   warning: string | null;
   spots: { title: string; detail: string; zoom: number | null; line: [number, number][] }[];
+  /** The route's ferry crossings [lat, lon] (RouteWarnings.ferryLines): drawn as a ferry over the route line. */
+  ferries?: [number, number][][];
   wayTypes: [string, number][]; surfaces: [string, number][];
   /** [direct] = a leg under 20 m without a way, counted as the direct line (DirectLegs): drawn red dashed, said in [directText]. */
   legs: { straight: boolean; direct?: boolean; points: [number, number, number | null][] }[];
   /** The red sentence for a direct leg (the app's DirectLegs.text), or null. */
   directText?: string | null;
   /** The app's ProfileData (null = not enough elevation: "No elevation data"). */
-  profile: { dist: number[]; ele: number[]; steep: number[] } | null;
+  /** up: metres climbed to each point with the plan's 10 m filter (the engine's ProfileData.climbAlong). */
+  profile: { dist: number[]; ele: number[]; up?: number[]; steep: number[] } | null;
   /** The plan points after snapping (the app's PlanResult.points, same order as asked); [moved] = some point moved. */
   points: [number, number][]; moved: boolean;
   /** Points the route does not reach or skips (the app's PlanGaps via PlanResult.gaps): the red line + grey pieces. */

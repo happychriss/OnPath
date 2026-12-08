@@ -22,6 +22,14 @@ class WebRowRulesTest {
         assertEquals("\"25 min\"", WebRules.duration(25 * 60.0))
     }
 
+    /** A planned row's time is rounded like every planned time (PlannedNumbers.time); a shown sum is not rounded again. */
+    @Test fun aPlannedTimeIsRoundedAsInTheApp() {
+        for (s in listOf(0.0, 13 * 60.0 + 40, 19 * 60.0 + 31, 27 * 60.0 + 10, 4 * 3600.0 + 7 * 60 + 40))
+            assertEquals("\"" + com.onpath.app.routing.PlannedNumbers.time(s) + "\"", WebRules.plannedDuration(s))
+        assertEquals("\"25 min\"", WebRules.plannedDuration(27 * 60.0 + 10))
+        assertEquals("\"29 min\"", WebRules.shownDuration(29 * 60.0))
+    }
+
     @Test fun theShapeIsTheAppsRouteShape() {
         val a = listOf(GeoPoint(51.0, 7.0), GeoPoint(51.01, 7.02), GeoPoint(51.02, 7.01))
         val b = listOf(GeoPoint(51.02, 7.01), GeoPoint(51.03, 7.03))

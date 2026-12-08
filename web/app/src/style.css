@@ -490,6 +490,9 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwtitle { font-size: 16px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .waitwin .wwprog { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-right: 8px; }
 .waitwin .wwbar { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+/* the time left at the bar's right end, on its line, muted, never wrapped (Chriss 2026-12-06, Fassung C) */
+.waitwin .wwleft { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.waitwin .wwleft:empty { display: none; }
 .waitwin .wwbar > i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--green); transition: width .45s linear; }
 .waitwin.paused .wwbar > i { background: var(--muted); }
 /* the route as the app's step bar: one piece per leg, the running one with a calm indeterminate stripe (no number) */
@@ -563,6 +566,7 @@ dialog.phone ul.how li { margin: 2px 0; }
 dialog.phone .privacy { margin: 8px 0 0; }
 dialog.phone .privacy a { color: var(--green-fg); }
 dialog.share .scanline { margin: 0 0 8px; font-weight: 600; }
+dialog.share .qrnone { margin: 0 0 8px; }
 /* ---- the plan bar (owner 2026-11-06, A): + Neu · Öffnen · Speichern ▾ · Aufs Handy ▾ – one group left, Help + language right.
    Phone width: one "Plan ▾" drop-down with the same entries as rows. .wonly = wide bar only, .ponly = drop-down only. ---- */
 .planbar { display: flex; gap: 6px; align-items: center; margin-left: 4px; min-width: 0; }
@@ -587,12 +591,17 @@ dialog.share .scanline { margin: 0 0 8px; font-weight: 600; }
 .savebtn[data-state="done"] { border-color: var(--site-line); color: var(--site-fg); font-weight: 500; }
 .savebtn[data-state="done"] .ic { color: var(--green-fg); }
 .savebtn:disabled + .splitmore, .savebtn[data-state="done"] + .splitmore { border-color: var(--site-line); }
+.newbtn:disabled + .splitmore { border-color: var(--site-line); } /* Neu ▾ stays usable on an empty plan (GPX importieren) */
 .savebtn[data-state="full"], .savebtn[data-state="full"] + .splitmore { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
 /* Aufs Handy: outlined; paired its dot and "Pixel 8 · synced 2 min. ago" below */
 .phonebtn .lines { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
 .phonebtn .l1 { display: inline-flex; align-items: center; gap: 6px; }
-.phonebtn .sub { font-size: 11px; font-weight: 500; color: var(--muted); max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.phonebtn .sub { font-size: 11px; font-weight: 500; color: var(--muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
 .phonebtn .sub[hidden] { display: none; }
+.split > .syncnow { padding: 0 8px; border-left: 1px solid var(--line, rgba(0,0,0,.12)); }
+.syncnow[hidden] { display: none; }
+.syncnow.turning svg { animation: syncturn 1s linear infinite; }
+@keyframes syncturn { to { transform: rotate(-360deg); } }
 /* paired (owner 2026-11-06): Save carries a small phone – it sends too; Aufs Handy becomes the phone status
    „📱 Pixel 8 🟢 / abgeglichen vor 2 Min.“ (owner 2026-11-07: big enough to see, no save of its own) */
 .saveic { position: relative; display: inline-flex; }

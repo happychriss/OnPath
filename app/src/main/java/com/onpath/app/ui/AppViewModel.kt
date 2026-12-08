@@ -198,7 +198,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val recent: com.onpath.app.ui.routes.RecentPlans = com.onpath.app.ui.routes.RecentPlans(routes, routesStore, object : com.onpath.app.ui.routes.RecentPlansHost {
         override fun insertDraft(row: com.onpath.app.ui.routes.RecentPlans.DraftRow) =
             db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS,
-                row.segments, row.waypoints, pinned = row.pinned, draft = true, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails)
+                row.segments, row.waypoints, pinned = row.pinned, draft = true, difficulty = row.difficulty, days = row.days, anchors = row.anchors, trails = row.trails, draftOf = row.draftOf)
         override fun updateDraft(id: Long, row: com.onpath.app.ui.routes.RecentPlans.DraftRow) =
             db.replacePlanned(id, row.activity, row.sac, row.distanceM, row.ascentM, row.descentM, row.durationS, row.segments, row.waypoints,
                 row.pinned, row.difficulty, row.days, clearDays = row.days == null, anchors = row.anchors, trails = row.trails)
@@ -758,7 +758,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val w = plan.points.toList()
             // the gaps of the last plan result (routing/PlanResult, the web's too) while it still describes these points
             planResult?.takeIf { it.route.snapped === r.snapped && it.route.skipped === r.skipped && it.points == w }?.gaps
-                ?: PlanGaps.of(w, r.snapped, r.skipped)
+                ?: com.onpath.app.routing.PlanResult.gapsOf(w, r, plan.pinnedIndices(), searchFlow::stopName) // named: the current points
         } ?: emptyList()
     /**
      * What reaches the first plan point the route does not reach ([com.onpath.app.routing.PlanReach], owner
@@ -1221,7 +1221,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** App updates (F-OFF-06): [AppUpdates] – created on first use (nothing in the start-up reaches it). */
     val updates: AppUpdates by lazy {
         AppUpdates(getApplication(), helperScope, prefs, recording = { recState.value != null },
-            say = { text, kind -> notices.say(text, kind, updatePlace()) })
+            say = { text, kind -> notices.say(text, kind, updatePlace()) }, unsay = notices::unsay)
     }
 
     /** Progress text while importing / downloading map data, null when idle. */
@@ -1646,10 +1646,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val sync = com.onpath.app.plansync.PlanSync(app, com.onpath.app.plansync.DbTourStore(app, db) { a -> planRoute.planFactors(a) },
         recording = { recState.value != null }, onReport = { r -> syncDriver.onReport(r) })
 
-    /**
-     * When the sync runs and what follows a pass ([com.onpath.app.ui.sync.SyncDriver], cleanup piece 4): the triggers
-     * while the app is open, pull to refresh, the "New / Changed" marks, a pass's report.
-     */
+    /** When the sync runs and what follows a pass ([com.onpath.app.ui.sync.SyncDriver]): triggers, pull to refresh, the marks, the report. */
     val syncDriver: com.onpath.app.ui.sync.SyncDriver = com.onpath.app.ui.sync.SyncDriver(
         engine = object : com.onpath.app.ui.sync.SyncEngine {
             override val state get() = sync.state
@@ -1672,12 +1669,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
             override fun ended() { notices.sayInfo(Txt.s(Res.string.sync_ended), NoticePlace.SETTINGS) }
             override fun placesChanged() { keptPlaces.savedPlaces = null }
-            override fun toursChanged(toRoute: List<Long>) { routesFlow.refreshTours(); syncedRouting.followSyncedSavedPlan(); syncedRouting.routeSyncedPlans(toRoute) }
+            override fun toursChanged(toRoute: List<Long>) { routesFlow.refreshTours(); syncedRouting.followSyncedSavedPlan(); syncedRouting.routeSyncedPlans(toRoute) { toursMapCount.recheck() } }
             override fun newerData(tiles: List<String>) { refreshRoutingTiles(tiles, "a plan from the browser was routed with newer data") }
+            override fun passEnded(toursChanged: Boolean) { toursMapCount.afterPass(toursChanged) }
         },
         recording = recState.map { it != null }, isRecording = { recState.value != null },
         scope = viewModelScope, io = Dispatchers.IO, clock = { android.os.SystemClock.elapsedRealtime() })
 
+    /** Browser tours load their maps by themselves (owner 2026-12-06): count, background queue, My routes' signs ([browserToursQueue]). */
+    internal val toursMapCount by lazy { browserToursQueue(getApplication(), toursStore, { cells }, viewModelScope) }
     /** Opened (load as plan / open the track): the route's "New from / Changed in the browser" mark goes. */
     private fun syncMarkSeen(t: Tour) = syncDriver.markSeen(t.uuid)
 

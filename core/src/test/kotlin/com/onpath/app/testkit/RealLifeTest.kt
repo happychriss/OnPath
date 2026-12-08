@@ -52,7 +52,13 @@ class RealLifeTest {
         life.router.route(listOf(a, north(2.0)), Activity.BIKE_TOURING, 2, RouteLimits(120_000))
         bg.join()
         val user = life.router.visits.first { !it.background }
-        assertTrue("waited ${user.waitedMs} ms", user.waitedMs >= 30 * 860 - 1_000 - 200)
+        val search = life.router.visits.first { it.background }
+        // on the virtual clock, not on when this thread woke up: under CI load it may arrive later than 1 000 ms (red once,
+        // run 47696202818) – what counts is that it came while the search ran and got the router only when the search ended
+        assertTrue("the user came at ${user.arrivedMs} ms, while the search ran (until ${search.endedMs})", user.arrivedMs < search.endedMs)
+        assertTrue("the user got the router at ${user.startedMs} ms, only after the whole search (${search.endedMs})", user.startedMs!! >= search.endedMs)
+        assertEquals("waited ${user.waitedMs} ms – the rest of the search", search.endedMs - user.arrivedMs, user.waitedMs)
+        assertEquals("the search ran its whole 30 km", 30 * 860.0, (search.endedMs - search.startedMs!!).toDouble(), 100.0)
     }
 
     @Test fun everyFailureKindIsTheRealOne() {

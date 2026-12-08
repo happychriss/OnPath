@@ -298,7 +298,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
       const last = window.__card.at(-1);
       const now = el ? { pct: Number(el.dataset.pct), num: el.querySelector('.wwpct')?.textContent ?? '', title: el.querySelector('.wwtitle')?.textContent ?? '',
         rows: [...el.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.querySelector('.lab').textContent),
-        line: el.querySelector('.wwline')?.textContent ?? '', other: !!box || strip } : null;
+        line: el.querySelector('.wwline')?.textContent ?? '', left: el.querySelector('.wwleft')?.textContent ?? '', other: !!box || strip } : null;
       const key = JSON.stringify(now);
       if (!last || last.key !== key) window.__card.push({ key, t: performance.now(), ...(now ?? { gone: true }) });
     }, 50);
@@ -341,12 +341,15 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   // whether it shows one at all, or „taking a bit longer…“ when the bar overruns its step, depends on how the held segment
   // downloads fall, so neither is a condition. „The time left once it can be estimated“ stays checked in areas-smoke (the map's
   // own wait: „no area built: the old window with „minutes left““).
-  const routeLines = open.filter((x) => /Calculating the route/.test(x.title)).map((x) => x.line ?? '');
-  const ran = routeLines.map((l) => l.match(/running for (\d+):(\d\d)/)).filter(Boolean).map((m) => Number(m[1]) * 60 + Number(m[2]));
-  check(routeLines.length > 0 && ran.length === routeLines.length && ran.every((v, i) => i === 0 || v >= ran[i - 1]) && new Set(ran).size >= 2,
-    `long plan: the route's step says how long it has been running, counting up (${[...new Set(routeLines)].join(' · ')})`);
-  const secsOf = (l) => { const m = (l ?? '').match(/about (\d+) seconds? left/); if (m) return Number(m[1]); const n = (l ?? '').match(/about (\d+) minutes left/); return n ? Number(n[1]) * 60 : /about 1 minute left/.test(l ?? '') ? 60 : null; };
-  const mapLeft = open.filter((x) => /Map for/.test(x.title)).map((x) => secsOf(x.line)).filter((v) => v != null);
+  // since 2026-12-06 (Fassung C): no running number in the route's line any more – its time left, when the run has an estimate,
+  // stands at the bar's right end and only counts down; past it the number goes and the line says „taking a bit longer…“
+  const routeRows = open.filter((x) => /Calculating the route/.test(x.title));
+  check(routeRows.length > 0 && routeRows.every((x) => !/\d/.test(x.line ?? '')), `long plan: the route's line carries no number (${[...new Set(routeRows.map((x) => x.line))].join(' · ')})`);
+  const routeLeft = routeRows.map((x) => (x.left ?? '').match(/^(\d+) min$/)).filter(Boolean).map((m) => Number(m[1]));
+  check(routeLeft.every((v, i) => i === 0 || v <= routeLeft[i - 1]), `long plan: a time left at the route's bar only counts down (${routeLeft.join(' → ')})`);
+  // the time left stands at the bar's right end since 2026-12-06 („7 min“, Fassung C)
+  const secsOf = (l) => { const m = (l ?? '').match(/^(\d+) min$/); return m ? Number(m[1]) * 60 : null; };
+  const mapLeft = open.filter((x) => /Map for/.test(x.title)).map((x) => secsOf(x.left)).filter((v) => v != null);
   check(mapLeft.every((v, i) => i === 0 || v <= mapLeft[i - 1]), `long plan: a time left in the map's step only counts down (${mapLeft.join(' → ')})`);
   check(open.every((x) => !x.other), 'long plan: one wait – no wait box, no busy strip beside the window');
   // Cancel still stops the calculation (the worker is stopped – client.ts dropPlans)
@@ -496,6 +499,16 @@ const onlyMapLearned = (ls, ends) => ls.every((x) => x.startsWith('onpath.progre
   await p.waitForTimeout(3000);
   const r = await p.evaluate(() => ({ win: !!document.getElementById('waitwin'), line: document.getElementById('status').textContent }));
   check(err && !r.win, `engine not there: the error line shows and the link's wait window is gone (${JSON.stringify(r)})`);
+  // never a raw key on the page (donald 2026-12-05: „HIKE“ / „BIKE_TOURING“ in Meine Touren after the engine fetch broke):
+  // the plan sheet, Meine Touren with its activity filter open, the map's lines
+  const RAW = /\b(HIKE|BIKE_TOURING|MTB|ROAD_BIKE|GRAVEL|BIKE|[a-z]+_[a-z0-9]+(_[a-z0-9]+)*)\b/;
+  const shown = async () => p.evaluate(() => document.body.innerText);
+  const raw = [];
+  const look = async (where) => { const m = RAW.exec(await shown()); if (m) raw.push(`${where}: ${m[0]}`); };
+  await look('the page');
+  await p.click('#menuPlans').catch(() => {}); await p.waitForTimeout(800); await look('Meine Touren');
+  await p.click('#planList .actchip, #routeChips .actchip, .actchip').catch(() => {}); await p.waitForTimeout(500); await look('the activity filter');
+  check(!raw.length, `engine not there: no raw key anywhere (${raw.join(' · ') || 'none'})`);
   await c.close();
 }
 for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (the map's tiles, say) is still open when Cancel is pressed
@@ -596,6 +609,50 @@ for (const [locale, want] of [['de-DE', 'zu alt'], ['en-US', 'too old']]) {
   const text = shown ? await p.textContent('.nowebgl') : '';
   check(shown && text.includes(want) && text.includes('18.2'), `${locale}: no WasmGC → "browser too old" page ("${text.trim().slice(0, 50)}…")`);
   check(!(await p.$('#map')), `${locale}: no planner is started`);
+  await c.close();
+}
+// another plan opened while the shown one has its numbers (donald 2026-12-06, a synced plan opened while the map loaded):
+// until the new route is there, the sheet never shows the old route's length, climb or time – no one else's numbers
+{
+  const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await c.newPage();
+  await p.goto(url + 'index.html?slowRoute=2500');
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  const enc = (pts) => p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }), pts);
+  const A = await enc([[46.6700, 11.1600], [46.6773, 11.1302]]), B = await enc([[46.6400, 11.1500], [46.6879, 11.1111]]);
+  await p.evaluate((a) => { location.hash = 'p=' + a; }, A);
+  await p.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .dist'), null, { timeout: 120_000 });
+  const shownA = await p.evaluate(() => document.querySelector('#summary').innerText);
+  await p.evaluate((b) => { location.hash = 'p=' + b; }, B);
+  // from the moment the opened plan's points are on the map (what is shown is the new plan)
+  await p.waitForFunction(() => Math.abs((window.__state.points[0]?.lat ?? window.__state.points[0]?.[0] ?? 0) - 46.64) < 0.001, null, { timeout: 30_000 }).catch(() => {});
+  const seen = [];
+  for (let k = 0; k < 40; k++) {
+    const now = await p.evaluate(() => ({ t: document.querySelector('#summary').innerText, done: document.body.dataset.planning !== '1' && window.__state.plan != null }));
+    seen.push(now.t);
+    if (now.done && now.t !== shownA && k > 5) break;
+    await p.waitForTimeout(100);
+  }
+  const stale = seen.filter((t) => t === shownA).length;
+  check(stale === 0, `another plan opened: never the old route's numbers meanwhile (${stale} of ${seen.length} looks showed "${shownA.replace(/\s+/g, ' ').slice(0, 40)}")`);
+  await c.close();
+}
+// more points than a plan holds (PlanCode.MAX_POINTS, Chriss 2026-12-08): Save stores nothing and the line says why –
+// never the first points alone (a 2706 km ride came back with its first 500)
+{
+  const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await c.newPage();
+  await p.goto(url + 'index.html?lang=en');
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  const before = await p.evaluate(async () => (await window.__sync.list(window.__sync.open)).length);
+  await p.evaluate(() => { window.__state.points = Array.from({ length: 1001 }, (_, i) => [46.6 + i * 0.0005, 11.1 + (i % 2) * 0.0005]);
+    window.__state.meta = window.__state.points.map(() => ({ pinned: false })); window.__render(); });
+  await p.click('#menuSavePlan').catch(() => {});
+  const said = await p.waitForFunction(() => /at most 1000 route points\. Delete at least 1 point to save/.test(document.getElementById('status')?.textContent ?? ''), null, { timeout: 15_000 })
+    .then(() => true, () => false);
+  await p.waitForTimeout(1000);
+  const after = await p.evaluate(async () => ({ n: (await window.__sync.list(window.__sync.open)).length, dialog: !!document.querySelector('dialog.savename[open]') }));
+  check(said && after.n === before && !after.dialog, `a plan of 1001 points: Save stores nothing and says why (said ${said}, routes ${before} → ${after.n}, dialog ${after.dialog})`);
   await c.close();
 }
 await browser.close(); server.close();

@@ -35,9 +35,11 @@ object PlanGaps {
 
     /**
      * Gaps of [waypoints] on a route whose router positions are [snapped] (same order; other sizes → none): every point
-     * at least [FAR_M] from the line, and the [skipped] stops (`PlannedRoute.skipped`) from [SKIPPED_MIN_M].
+     * at least [FAR_M] from the line, and the [skipped] stops (`PlannedRoute.skipped`) from [SKIPPED_MIN_M]. [kept] = the
+     * points that keep their place (PlanResult.kept – the set WaypointSnap gets; no default: every caller names it), checked
+     * against the drawn [line].
      */
-    fun of(waypoints: List<GeoPoint>, snapped: List<GeoPoint?>, skipped: Set<Int> = emptySet()): List<PlanGap> {
+    fun of(waypoints: List<GeoPoint>, snapped: List<GeoPoint?>, skipped: Set<Int>, kept: Set<Int>, line: List<GeoPoint>): List<PlanGap> {
         if (waypoints.size < 2 || snapped.size != waypoints.size) return emptyList()
         return waypoints.indices.mapNotNull { i ->
             val s = snapped[i] ?: return@mapNotNull null
@@ -46,6 +48,12 @@ object PlanGaps {
             when {
                 d >= FAR_M -> PlanGap(i, waypoints[i], s, d)
                 i in skipped && d >= SKIPPED_MIN_M -> PlanGap(i, waypoints[i], s, d, skipped = true)
+                // a kept point (pinned, named – start, goal and a night too) stays where it is, so the line may pass it by: from
+                // [WaypointSnap.ON_WAY_M] off the drawn line it is not reached, and said (Chriss 2026-12-07: never unreached
+                // without a word) – a free point is moved onto the line instead
+                i in kept && line.size >= 2 -> com.onpath.app.routing.WaypointSnap.project(waypoints[i], line).let { on ->
+                    Geo.distance(waypoints[i], on).takeIf { it >= com.onpath.app.routing.WaypointSnap.ON_WAY_M }?.let { PlanGap(i, waypoints[i], on, it) }
+                }
                 else -> null
             }
         }
@@ -53,7 +61,7 @@ object PlanGaps {
 
     /** Indices with a gap (they keep their place – no snapping onto a far way, no silent move of a skipped stop). */
     fun farIndices(waypoints: List<GeoPoint>, snapped: List<GeoPoint?>, skipped: Set<Int> = emptySet()): Set<Int> =
-        of(waypoints, snapped, skipped).map { it.index }.toSet()
+        of(waypoints, snapped, skipped, kept = emptySet(), line = emptyList()).map { it.index }.toSet() // before snapping: no line to check kept points against yet
 
     /** Plain activity name inside a sentence ("by gravel bike"). */
     fun activityWords(a: Activity): String = a.label

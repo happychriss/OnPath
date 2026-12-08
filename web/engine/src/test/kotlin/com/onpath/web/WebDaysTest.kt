@@ -60,9 +60,11 @@ class WebDaysTest {
                 val days = listOf(com.onpath.app.routing.TourDay(1, 0.0, l.distM[n / 3], l.distM[n / 3], l.upM[n / 3], l.downM[n / 3], l.timeS[n / 3], null, emptySet()),
                     com.onpath.app.routing.TourDay(2, l.distM[n / 3], l.distM[n], l.distM[n] - l.distM[n / 3], l.upM[n] - l.upM[n / 3], l.downM[n] - l.downM[n / 3], l.timeS[n] - l.timeS[n / 3], null, emptySet()))
                 val total = com.onpath.app.routing.DayTable.total(days)
-                val whole = WebDays.wholeTrip(l)
+                val whole = WebDays.wholeTrip(l, days)
                 assertTrue("$whole / ${total.km}", whole.startsWith(total.km + " · "))
                 assertTrue("$whole / ${total.up}", whole.contains(total.up.replace("↑ ", "↑ ")))
+                // the time too: the sum of the shown days, as the total row (PlannedNumbers.trip) – it adds up
+                assertTrue("$whole / ${total.time}", whole.contains(" · " + total.time))
                 assertEquals(if (km > 100) "${Math.round(l.distM[n] / 1000)} km" else com.onpath.app.data.Format.distance(l.distM[n]), total.km)
             }
         } finally {
@@ -211,5 +213,16 @@ class WebDaysTest {
         val both = PlanDays.addNight(PlanDays.addNight(started3, pts, at, 30).plan, pts, at, 120).plan
         assertEquals(3, both.days)
         assertTrue(greys(both).isEmpty())
+    }
+
+    /** A trip's time is the sum of its shown days (13 + 16 = 29 min, never the whole line's 30) – head and „Gesamt“ alike. */
+    @Test fun aTripsTimeIsTheSumOfItsShownDays() {
+        val n = 40
+        val line = (0..n).map { k -> GeoPoint(46.6 + k * 0.0002, 11.2, 300.0) }
+        val l = DayLine.of(line, Activity.HIKE)
+        val d1 = com.onpath.app.routing.TourDay(1, 0.0, 1.0, 1.0, 0.0, 0.0, 13 * 60.0 + 20, null, emptySet())
+        val d2 = com.onpath.app.routing.TourDay(2, 1.0, 2.0, 1.0, 0.0, 0.0, 16 * 60.0 + 20, null, emptySet())
+        val whole = WebDays.wholeTrip(l, listOf(d1, d2))
+        assertTrue(whole, whole.contains(" · " + com.onpath.app.routing.PlannedNumbers.shown(29 * 60.0) + " · "))
     }
 }

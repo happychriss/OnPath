@@ -90,6 +90,11 @@
     <string name="web_maps_cell_failed">The detailed map for this area could not be loaded – the overview map is shown. Reload the page to try again.</string>
     <string name="web_maps_quota">Enough new map areas for today in this browser. The OnPath app loads every area – or try again tomorrow.</string>
     <string name="web_maps_quota_all">The planner has prepared many new map areas today. Try again tomorrow – the OnPath app loads every area.</string>
+    <!-- A long route's areas load quietly: %1$d of %2$d are there, %3$d still follow (quantity = the ones that follow). -->
+    <plurals name="web_maps_long_tour">
+        <item quantity="one">Detailed maps: %1$d of %2$d areas loaded. The last one will follow.</item>
+        <item quantity="other">Detailed maps: %1$d of %2$d areas loaded. The other %3$d will follow.</item>
+    </plurals>
 
     <!-- search -->
     <string name="web_search_type">Type a name or address.</string>
@@ -99,6 +104,15 @@
     <string name="web_gpx_importing">Importing %1$s…</string>
     <string name="web_gpx_unreadable">Could not import this file – it could not be opened or read.</string>
     <string name="web_gpx_imported">Imported “%1$s”</string>
+    <string name="web_new_more">More ways to start a plan</string>
+    <string name="web_gpx_follows">The plan follows the track for %1$d %.</string>
+    <plurals name="web_gpx_unknown_ways">
+        <item quantity="one">In %1$d place the map does not know the way.</item>
+        <item quantity="other">In %1$d places the map does not know the way.</item>
+    </plurals>
+    <string name="web_gpx_track_hide">Hide track</string>
+    <string name="web_gpx_track_show">Show track</string>
+    <string name="web_gpx_track_close">Remove track</string>
 
     <!-- Map content -->
     <string name="web_mc_map">Map</string>
@@ -112,6 +126,7 @@
     <!-- Share (QR code + link) -->
     <string name="web_share_scan">Scan with the OnPath app</string>
     <string name="web_share_qr">QR code of the plan link</string>
+    <string name="web_share_qr_too_many">This route is too long for a QR code. Share it with the link, which carries the whole route.</string>
     <string name="web_share_text">For your companions: the link opens the plan in the browser or in the OnPath app.</string>
     <string name="web_share_link">Plan link</string>
     <string name="web_copy_link">Copy link</string>
@@ -248,9 +263,13 @@
     <!-- Save, Phone, My routes as the owner wants them shown (docs/design/web-sync.md §14.6) -->
     <string name="web_saved_title_here">Everything is saved in this browser</string>
     <string name="web_saved_title_phone">Everything is on %1$s</string>
+    <!-- the phone pill's state (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): connected, or how many tours the phone has not fetched -->
+    <string name="web_phone_connected">Phone connected</string>
+    <plurals name="web_sync_not_on_phone">
+        <item quantity="one">%1$d tour is not on the phone yet.</item>
+        <item quantity="other">%1$d tours are not on the phone yet.</item>
+    </plurals>
     <string name="web_phone_synced_ago">synced %1$s</string>
-    <string name="web_sync_now_done">Synced – everything is up to date.</string>
-    <string name="web_sync_now_nothing">Synced – nothing new from the phone.</string>
     <string name="web_pair_again">Connect again</string>
     <plurals name="web_phone_away">
         <item quantity="one">not connected for %1$d day</item>

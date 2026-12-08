@@ -177,6 +177,8 @@ const savedLinkNow = (): SavedLink => ({ savedId: state.savedId, savedTitle: sta
 function setSavedLink(l: SavedLink) {
   state.savedId = l.savedId; state.savedTitle = l.savedTitle; state.savedCode = l.savedCode; state.savedFolder = l.savedFolder; state.storedCode = l.storedCode; state.title = l.title;
 }
+/** The route shown → the GPX track under it (gpximport.ts planShown; set once the import is set up – a plan can come first). */
+let trackUnderPlan: (plan: PlanResult | null) => void = () => {};
 /** The tour the next commit sets (a rule's result, a loaded plan, Neu); undefined = the marks follow the edit (R6). */
 let nextTour: Tour | null | undefined;
 /** Names and pins by point value, also for points only undo / redo can bring back (the app: PlanHistory.allPoints). */
@@ -219,7 +221,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="menuBtn" class="pb planmenubtn" aria-haspopup="menu" aria-expanded="false" aria-controls="mainMenu">${icon('route', 20)}<span class="lbl">${escapeHtml(t('web_plan_menu'))}</span>${icon('dropDown', 20)}</button>
     <button id="phoneMini" class="iconbtn phonemini" aria-haspopup="dialog" hidden>${icon('phone', 22)}<i class="syncdot" aria-hidden="true"></i></button>
     <nav id="mainMenu" class="planbar" aria-label="${escapeHtml(t('web_plan_menu'))}">
-      ${hb('newPlan', 'add', t('web_plan_new'), '', 'disabled')}
+      <span class="split">${hb('newPlan', 'add', t('web_plan_new'), 'newbtn', 'disabled')}${more('newMore', 'newMenu', t('web_new_more'))}</span>
       ${hb('menuPlans', 'folder', t('routes_title'))}
       ${hb('menuMultiDay', 'moon', t('days_plan_tour'), 'multidaybtn')}
       ${hb('menuPlanAsTour', 'moon', t('days_plan_as_tour'), 'ponly', 'disabled')}
@@ -228,12 +230,15 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       ${hb('menuSaveAs', 'edit', t('web_save_as'), 'ponly', 'disabled')}
       ${hb('menuExportGpx', 'download', t('common_export_gpx'), 'ponly', 'disabled')}
       <span class="split">${hb('syncBadge', 'phone', t('web_to_phone'), 'phonebtn', 'aria-haspopup="dialog"').replace('<span class="lbl">' + escapeHtml(t('web_to_phone')) + '</span>',
-        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}${more('phoneMore', 'phoneMenu', t('web_phone_title'))}</span>
+        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}${more('phoneMore', 'phoneMenu', t('web_phone_title'))}<button id="syncNowMini" class="pb syncnow" type="button" hidden title="${escapeHtml(t('web_plans_sync_now'))}" aria-label="${escapeHtml(t('web_plans_sync_now'))}">${icon('sync', 18)}</button></span>
       ${hb('menuPhone', 'sync', t('web_phone_menu'), 'ponly')}
       <span class="sep ponly" aria-hidden="true"></span>
       ${hb('menuAboutP', 'help', t('web_nav_help'), 'ponly')}
       <a class="pb navlink ponly" role="menuitem" href="${t('web_url_try')}" target="_blank" rel="noopener">${icon('download', 20)}<span class="lbl">${escapeHtml(t('web_link_app'))}</span></a>
     </nav>
+    <div id="newMenu" class="menu headmenu" role="menu" hidden>
+      <button id="newImportGpx" role="menuitem">${icon('fileOpen', 20)}<span>${escapeHtml(t('routes_import_gpx'))}</span></button>
+    </div>
     <div id="saveMenu" class="menu headmenu" role="menu" hidden>
       <button id="saveAsItem" role="menuitem">${icon('edit', 20)}<span>${escapeHtml(t('web_save_as'))}</span></button>
       <button id="exportGpxItem" role="menuitem">${icon('download', 20)}<span>${escapeHtml(t('common_export_gpx'))}</span></button>
@@ -456,6 +461,13 @@ map.on('load', () => {
     'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 12, 60, 16, 90],
     'icon-image': 'route-arrow', 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, 0.55, 16, 0.8],
     'icon-rotation-alignment': 'map', 'icon-keep-upright': false, 'icon-allow-overlap': true, 'icon-ignore-placement': true } });
+  // the ferry crossings over the route and its arrows (the app's MapController SRC_FERRY, captain 2026-12-08): a white band
+  // hides the route there, the ferry blue of the way bars (BreakdownRules "ferry") dashed on it
+  map.addSource('planned-ferry', { type: 'geojson', data: empty() });
+  map.addLayer({ id: 'planned-ferry-casing', type: 'line', source: 'planned-ferry',
+    layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': 10 } });
+  map.addLayer({ id: 'planned-ferry', type: 'line', source: 'planned-ferry',
+    layout: { 'line-join': 'round' }, paint: { 'line-color': '#2F86C9', 'line-width': 6, 'line-dasharray': [1.2, 0.8] } });
   routeProfile.addLayers();
   terrain3d.render();
   applyMapContent();
@@ -498,6 +510,7 @@ const engine = new EngineClient();
 const planGaps = new PlanGapsLayer(map); // points the route does not reach (plangaps.ts)
 (window as unknown as { __engine: EngineClient }).__engine = engine; // for the browser tests (timings)
 (window as unknown as { __state: typeof state }).__state = state; // for the browser tests (pace: the plan the sheet shows)
+(window as unknown as { __shareDialog: typeof shareDialog }).__shareDialog = shareDialog; // share-smoke: a plan too big for a QR code
 (window as unknown as { __render: () => void }).__render = () => render(); // for the browser tests (a state they set, drawn)
 status(t('web_engine_loading'), 'busy');
 /**
@@ -620,6 +633,12 @@ const syncReady = ready.then(async (ok) => {
   sync.onFolder((_from, to) => { folderSwitch = openDraft(to).catch((e) => problem('sync', 'the open route did not follow the folder switch', e, 'error')); });
   saveEntry(saveState);
   $('syncBadge').dataset.ready = '1'; // the sync runs (tests wait for this)
+  $('syncNowMini').onclick = async () => {
+    const b = $<HTMLButtonElement>('syncNowMini');
+    if (b.classList.contains('turning')) return;
+    b.classList.add('turning');
+    try { await sync.syncNow(); } finally { b.classList.remove('turning'); }
+  };
   return true;
 });
 addEventListener('hashchange', () => openFromLink());
@@ -1739,12 +1758,22 @@ async function openLink() {
   // a phone (owner 2026-11-13): the person who got the link sees the route on the map first – the sheet peeks (facts
   // only, not remembered), the wait is the load overlay over the map, the route is fitted above the peek once it is there
   if (shared.points.length >= 2 && phoneWidth() && !(first && reloaded())) { linkOpening = true; sheetSteps.set('small', false); }
-  await loadShared(shared);
-  overlay.finish('link'); // its plan ran (or was asked first / stopped): the link's share of the bar is done
-  // the link's title is the name Save proposes while its points are unchanged (the app's linkTitle)
-  linkTitle = shared.title ? { title: shared.title, at: enc(state.points) } : null;
-  if (!draftsOn) await restoreDraft(); // the page opened with its route in the address: which saved route it is
+  // opened with its route in the address (a reload): which saved route it is comes from the draft after the plan loads –
+  // until then Save says nothing about it (it showed dark „Speichern“ on an unchanged saved route for seconds)
+  const fromDraft = !draftsOn;
+  if (fromDraft) savedLinkPending = true;
+  try {
+    await loadShared(shared);
+    overlay.finish('link'); // its plan ran (or was asked first / stopped): the link's share of the bar is done
+    // the link's title is the name Save proposes while its points are unchanged (the app's linkTitle)
+    linkTitle = shared.title ? { title: shared.title, at: enc(state.points) } : null;
+    if (fromDraft) await restoreDraft(); // the page opened with its route in the address: which saved route it is
+  } finally {
+    if (fromDraft) { savedLinkPending = false; void renderSaved(); }
+  }
 }
+/** A reload's saved link is still coming from the draft ([restoreDraft]): Save keeps its state until it is known. */
+let savedLinkPending = false;
 /** The page was reloaded (its own plan in the address): the remembered step stays. */
 function reloaded() {
   try { return (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'reload'; } catch { return false; } // expected: old browser – treat as a link
@@ -1761,6 +1790,12 @@ let linkTitle: { title: string; at: string } | null = null;
 /** Shows [shared] as the plan (from a link or from My plans). */
 async function loadShared(shared: SharedPlan) {
   engine.dropPlans(); // another plan replaces the shown one – a long plan still routing must not hold it
+  // its numbers go with it: until the opened plan is routed the sheet shows none (never another route's numbers – the
+  // route-not-ready rule; the wait is the pill / the window)
+  state.plan = null;
+  render();
+  // a GPX track shown gives way, as in the app (Chriss 2026-12-06): it stays in My tours, the opened route is alone on the map
+  if (gpxImport.shown) gpxImport.close();
   state.title = shared.title;
   setActivity(shared.activity, shared.sac, false);
   planTrails(shared.trails, false); // before its route: the plan's own level, the same line on every device
@@ -1830,12 +1865,25 @@ function sharedPlan(): SharedPlan {
 }
 
 /** Keeps the plan in the address bar (#p=…): a reload or a bookmark brings it back; nothing goes to a server. */
+/** The most points a plan holds (PlanCode.MAX_POINTS, asked once). */
+let planMax = 0;
+/**
+ * More points than a plan holds: the fact line (the app's plan_too_many_points) and true – the caller saves, shares or
+ * keeps nothing (never the first points alone, Chriss 2026-12-08).
+ */
+async function overPointLimit(): Promise<boolean> {
+  if (!planMax) planMax = Number(await engine.call('planMaxPoints').catch(() => '')) || 1000;
+  if (state.points.length <= planMax) return false;
+  status(tp('plan_too_many_points', state.points.length - planMax, planMax, state.points.length - planMax), 'error');
+  return true;
+}
 async function rememberInAddress() {
   if (!linkChecked) return;
   const page = location.href.split('#')[0];
   if (!state.points.length) { if (location.hash) history.replaceState(null, '', page); storeDraft(''); return; }
   const asked = location.href;
   if (!(await ready)) return;
+  if (await overPointLimit()) return; // no code for it: the address keeps the last plan that had one
   const code = await engine.encode(sharedPlan());
   // the address changed while the engine encoded (a plan link opened, the hash typed): that newer address wins – writing
   // the old plan over it would make its hashchange see "our own address update" and drop the link (CI 2026-11-06)
@@ -1936,7 +1984,9 @@ function keepPlanStats(code: string) {
   const p = state.plan;
   if (!p || state.planning || p.error || p.failed || p.notice || p.gaps.gaps.length || planFor !== enc(state.points)) return;
   if (p.legs.some((l) => l.straight)) return;
-  keepStats(planKey(code), { m: p.distanceM, up: p.ascentM, down: p.descentM, s: p.timeS, lv: p.level });
+  // a trip: the sums of its shown days, as its head and „Gesamt“ (PlannedNumbers.trip) – when its days are worked out
+  const trip = multiDay?.tripNumbers() ?? null;
+  keepStats(planKey(code), { m: p.distanceM, up: trip?.upM ?? p.ascentM, down: p.descentM, s: p.timeS, ...(trip ? { st: trip.timeS } : {}), lv: p.level });
   keepShape(planKey(code), p.legs.map((l) => l.points.map(([la, lo]) => [la, lo] as [number, number])));
 }
 /** The plan before the point edit that is being planned now (the long-route question's "Far from your route"). */
@@ -1963,7 +2013,7 @@ async function changed() {
   const few = state.points.length < 2;
   // fewer than two points (Clear route, a point deleted): no route – shown at once; a plan still running in the engine
   // was dropped above (state.latest ignores its answer, as the app cancels it).
-  if (few) { state.latest++; state.plan = null; setPlanning(false); planGaps.clear(); status(''); }
+  if (few) { state.latest++; state.plan = null; setPlanning(false); planGaps.clear(); status(''); trackUnderPlan(null); }
   // Share (icon next to ⋯): always there (owner 2026-10-30), greyed until a start and a destination are set
   const sh = $<HTMLButtonElement>('share'), two = state.points.length >= 2, shw = two ? t('web_share') : t('web_share_needs_two');
   sh.disabled = !two; sh.title = shw; sh.setAttribute('aria-label', shw);
@@ -2147,6 +2197,7 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   else status('');
   render();
   areas?.wantLine(r.plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon))); // T4: the map areas along the route
+  trackUnderPlan(r.plan); // a track under the plan: its parts away from this route
   // after the route is on the map: it never waits for this – but Save does (settledForSave)
   settling = checkDetours(id).then(() => settleLine(id)).catch((e) => problem('routing', 'Settling the plan\'s line failed – saved as shown', e, 'warn'));
 }
@@ -2431,6 +2482,8 @@ function render() {
   // a new route draws itself in 0.5 s (routereveal.ts, the app's RouteReveal); the same route again is drawn as it is
   // a leg taken as the direct line (DirectLegs) is drawn like a straight one: red dashed, not checked (Chriss 2026-12-05)
   routeReveal.draw(p, p ? p.legs.map((l) => ({ straight: l.straight || !!l.direct, pts: l.points.map(([la, lo]) => [lo, la] as [number, number]) })) : []);
+  (map.getSource('planned-ferry') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: (p?.ferries ?? []).map((l) => ({
+    type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l.map(([la, lo]) => [lo, la]) } })) });
   const head = document.querySelector<HTMLDivElement>('#summary .headline')!;
   const sub = document.querySelector<HTMLDivElement>('#summary .subline')!;
   const notice = $('notice');
@@ -2585,6 +2638,7 @@ async function savedPlanChanged(): Promise<boolean> {
 let planUnsaved = false;
 async function renderSaved() {
   const line = $('savedLine');
+  if (savedLinkPending && !state.savedId) return; // a reload: not known yet whether this is a saved route
   if (!state.savedId || state.points.length < 2) {
     line.hidden = true; planUnsaved = state.points.length >= 2;
     saveEntry(state.points.length >= 2 ? 'save' : 'empty'); return;
@@ -2662,6 +2716,7 @@ async function headerSave() {
   const send = () => { if (sync.status.paired) sync.sendAll(); };
   if (saveState === 'save' || (saveState === 'saved' && !waiting)) {
     // a failed write (quota, storage reset, private mode) is said, never silent (review 2026-11-01, web M11)
+    if (await overPointLimit()) return;
     try { await saveRoute(sync, plansHost, send); } catch (e) { problem('sync', 'route not saved', e, 'error'); status(t('web_save_failed'), 'error'); }
     return;
   }
@@ -2854,7 +2909,7 @@ function peek(on: boolean) {
   if (hidden === on) return;
   hidden = on;
   // a marked day / range too: the path under it shows, the profile keeps the day marked (owner 2026-11-27)
-  for (const id of ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows', 'profile-range-glow', 'profile-range', ...SUGGEST_LAYERS]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
+  for (const id of ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows', 'planned-ferry-casing', 'planned-ferry', 'profile-range-glow', 'profile-range', ...SUGGEST_LAYERS]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
   markers.forEach((m) => { m.getElement().style.visibility = on ? 'hidden' : ''; });
   $('eye').innerHTML = icon(on ? 'eyeOff' : 'eye');
   $('eye').classList.toggle('on', on);
@@ -2932,6 +2987,7 @@ async function addPlace(h: Hit, role: PlaceRole, fit = false) {
 function closeMenus() {
   $('mainMenu').classList.remove('open'); $('menuBtn').setAttribute('aria-expanded', 'false');
   $('saveMenu').hidden = true; $('saveMore').setAttribute('aria-expanded', 'false');
+  $('newMenu').hidden = true; $('newMore').setAttribute('aria-expanded', 'false');
 }
 // Plan ▾ (phone width): the plan bar as a drop-down
 $('menuBtn').onclick = (e) => {
@@ -2940,24 +2996,28 @@ $('menuBtn').onclick = (e) => {
   closeMenus(); picker.close();
   $('mainMenu').classList.toggle('open', open); $('menuBtn').setAttribute('aria-expanded', String(open));
 };
-// Speichern ▾ (wide): Save as · Export GPX under the Save button
-$('saveMore').onclick = (e) => {
-  e.stopPropagation();
-  const open = $('saveMenu').hidden;
-  closeMenus(); picker.close();
-  if (!open) return;
-  const r = $('saveMore').parentElement!.getBoundingClientRect(), m = $('saveMenu');
-  m.hidden = false;
-  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
-  m.style.top = r.bottom + 6 + 'px';
-  $('saveMore').setAttribute('aria-expanded', 'true');
-  m.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
-};
+/** A split button's ▾ (wide): its menu under the button pair. */
+function splitMenu(more: string, menu: string) {
+  $(more).onclick = (e) => {
+    e.stopPropagation();
+    const open = $(menu).hidden;
+    closeMenus(); picker.close();
+    if (!open) return;
+    const r = $(more).parentElement!.getBoundingClientRect(), m = $(menu);
+    m.hidden = false;
+    m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+    m.style.top = r.bottom + 6 + 'px';
+    $(more).setAttribute('aria-expanded', 'true');
+    m.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  };
+}
+splitMenu('newMore', 'newMenu'); // Neu ▾: GPX importieren – a file is one way into a plan (gpximport.ts)
+splitMenu('saveMore', 'saveMenu'); // Speichern ▾: Save as · Export GPX · Plan as tour
 /** What each entry of the plan bar / its menus does (one table: the wide bar, the phone drop-down, Speichern ▾). */
 const ACTS: Record<string, () => void> = {
   newPlan: () => { newPlan(); },
   menuPlans: () => myPlansDialog(sync, plansHost),
-  menuImportGpx: () => gpxImport.pick(),
+  menuImportGpx: () => gpxImport.pick(), newImportGpx: () => gpxImport.pick(),
   menuSavePlan: () => { headerSave(); },
   menuSaveAs: () => { saveAs(); }, saveAsItem: () => { saveAs(); },
   menuExportGpx: () => { exportGpx(); }, exportGpxItem: () => { exportGpx(); },
@@ -2969,10 +3029,10 @@ const ACTS: Record<string, () => void> = {
   menuAbout: () => credits(), menuAboutP: () => credits(),
 };
 $('phoneMini').onclick = () => { closeMenus(); phoneWindow(); };
-for (const box of ['mainMenu', 'saveMenu', 'headRight']) {
+for (const box of ['mainMenu', 'newMenu', 'saveMenu', 'headRight']) {
   $(box).addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
-    if (!b || b.id === 'saveMore' || !(b.id in ACTS)) return;
+    if (!b || b.id === 'saveMore' || b.id === 'newMore' || !(b.id in ACTS)) return;
     e.stopPropagation(); closeMenus();
     ACTS[b.id]();
   });
@@ -2980,7 +3040,7 @@ for (const box of ['mainMenu', 'saveMenu', 'headRight']) {
 document.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.menu, .planbar')) closeMenus(); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!$('saveMenu').hidden) { closeMenus(); $('saveMore').focus(); } else if ($('mainMenu').classList.contains('open')) { closeMenus(); $('menuBtn').focus(); }
+  if (!$('saveMenu').hidden) { closeMenus(); $('saveMore').focus(); } else if (!$('newMenu').hidden) { closeMenus(); $('newMore').focus(); } else if ($('mainMenu').classList.contains('open')) { closeMenus(); $('menuBtn').focus(); }
 });
 
 $('reverse').onclick = () => applyEdit('reverse');
@@ -2988,7 +3048,7 @@ $('reverse').onclick = () => applyEdit('reverse');
 $('addDest').onclick = () => { const q = document.getElementById('q') as HTMLInputElement | null; q?.focus(); q?.select(); };
 $('roundTrip').onclick = () => applyEdit('roundTrip');
 /** ✕ Neu planen in the plan row and the header's New plan (owner 2026-11-06): unsaved changes ask first, then empty. */
-async function newPlan() { engine.dropPlans(); await keepAsRecent('new plan'); clearRoute(); placeCard.removePin(); } // a long plan must not hold Neu
+async function newPlan() { engine.dropPlans(); await keepAsRecent('new plan'); clearRoute(); placeCard.removePin(); gpxImport.close(); } // a long plan must not hold Neu
 /**
  * The plan leaves the map (Neu, another plan / link / GPX opened): not saved as it is, it goes under Meine Touren →
  * Zuletzt – no question (the app's keepAsDraft, owner 2026-11-06). The name: the plan's own, else the Save dialog's
@@ -3068,6 +3128,7 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   // never a twin draft beside it (RouteRules.isUnsaved: points only – the page compares them, the slice decides)
   plan.anchors = await anchorsKept; plan.live = false;
   const twin = await savedTwin(plan.points, plan.anchors, plan.tour);
+  if (plan.points.length > (planMax || 1000)) return; // no code for it: not kept under Zuletzt (Save says why)
   const code = await engine.encode(plan);
   const dated = datedName();
   const id = keepPlan({ code, title: own || dated, points: pts, replaces: fromRecent, savedId, saved, twin: twin?.id ?? null });
@@ -3128,6 +3189,7 @@ const plansHost = {
   },
   current: async () => {
     if (state.points.length < 2 || !(await ready)) return null;
+    if (await overPointLimit()) return null; // no code for it: nothing saved, the line says why
     await settledForSave(); // saved = shown (owner 2026-11-28): never in the middle of the settling
     if (state.points.length < 2) return null;
     // the tests: what the saved code was made from (the settle state and the line at that moment)
@@ -3164,6 +3226,7 @@ const plansHost = {
       state.title = p.title; render(); rememberInAddress(); keepPlanStats(p.plan); return;
     }
     await loadShared({ ...shared, title: p.title });
+    await gpxImport.reopen(p.id); // the track it was made from, kept here
     rememberInAddress();
     keepPlanStats(p.plan); // routed by now (loadShared waits for the plan) – My routes shows its numbers from now on
   },
@@ -3173,6 +3236,7 @@ const plansHost = {
     afterSaved(p.id, state.recentId, state.points.length >= 2 ? enc(state.points) : null);
     state.recentId = null;
     state.savedId = p.id; state.savedTitle = p.title; state.savedCode = p.plan; state.title = p.title; state.savedFolder = folder; state.storedCode = p.plan;
+    void gpxImport.saved(p.id); // a track under the plan stays with it, in this browser only
     keepPlanStats(p.plan);
     rememberInAddress();
     render(); // the sheet says "Saved as …" – no message (the app's saveRoute)
@@ -3219,7 +3283,8 @@ const plansHost = {
     const shared = await engine.parse('p=' + p.plan);
     if (!shared) { status(t('web_plan_unreadable'), 'error'); return; }
     const title = shownTitle(p.title, '') || null;
-    shareDialog(linkPage() + '#p=' + await engine.encode({ ...shared, title, derived: true }), title, appHint);
+    shareDialog(linkPage() + '#p=' + await engine.encode({ ...shared, title, derived: true }), title,
+      shared.points.length, Number(await engine.call('shareQrMax')), appHint);
   },
   exportGpx: async (p: SavedPlan, folder: string) => {
     if (p.kind === 'track') { download(await sync.trackGpx(p), gpxName(shownTitle(p.title, t('web_route_default_name')), p.updatedAt)); return; }
@@ -3302,6 +3367,9 @@ function syncBadge() {
   mini.title = b.title; mini.setAttribute('aria-label', t('web_phone_title') + ' – ' + b.title);
   mini.querySelector<HTMLElement>('.syncdot')!.dataset.kind = pill.kind;
   $('phoneMore').hidden = s.paired; // paired the button itself opens the Phone window
+  // ⟳ beside it (Chriss 2026-12-06 19:08): the same round as the former „Jetzt abgleichen“ – it reads at once; the pill's
+  // state is the answer (no „alles ist auf dem neuesten Stand“: the browser cannot know what waits on the phone)
+  $('syncNowMini').hidden = !s.paired;
   $('menuPhone').hidden = s.paired;
 }
 window.setInterval(() => syncBadge(), 30_000);
@@ -3343,7 +3411,10 @@ const share = async () => {
   closeMenus();
   if (state.points.length < 2) { status(t('plan_err_set_start_dest')); return; }
   // Export GPX of the shown plan lives here since the sheet has no ⋯ (owner 2026-10-31); it needs the planned line
-  shareDialog(linkPage() + '#p=' + await engine.encode({ ...sharedPlan(), derived: true }), state.title, appHint, state.plan ? exportGpx : undefined);
+  if (await overPointLimit()) return;
+  const plan = sharedPlan();
+  shareDialog(linkPage() + '#p=' + await engine.encode({ ...plan, derived: true }), state.title, plan.points.length,
+    Number(await engine.call('shareQrMax')), appHint, state.plan ? exportGpx : undefined);
 };
 $('share').onclick = share;
 // Map content (toolbar): the app's POI and map settings in one large panel, applied live (mapcontent.ts)
@@ -3357,6 +3428,7 @@ const gpxImport = setupGpxImport({
   setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, true); },
   plan: async (points, title, names, pinned) => {
     state.title = title; forgetSaved();
+    linkTitle = { title, at: enc(points) }; // Save proposes the file's name while the points are unchanged
     nextTour = null; // a new route from a track: a normal plan until the days are set
     nextPlain = true;
     await commit(points, names ? points.map((_, i) => ({ pinned: !!pinned?.[i], name: names[i] ?? undefined })) : undefined);
@@ -3368,17 +3440,12 @@ const gpxImport = setupGpxImport({
   // multi-day tours (stage 3): trim handles while the guide is open; „An die Route anhängen“ once it has a route
   tourMode: () => multiDay?.gpxMode() ?? 'off',
   append: async (points) => { await appendRoute(points); },
-  // A-017 rule 14: an imported track is kept in the open folder and goes to the phone with Save
-  imported: (tr) => {
-    syncReady.then(async (ok) => {
-      if (!ok) return;
-      // 250 tours per phone (SyncLimits): the track still shows; it is just not kept – the amber Save says why
-      if (!(await sync.hasRoom())) { sync.refuseTour(); return; }
-      const id = await sync.saveTrack(tr.segments, tr.waypoints, tr.activity, tr.sac, tr.name);
-      if (id) { keepStats(trackKey(id), { m: tr.distanceM, up: tr.ascentM, down: tr.descentM, s: tr.durationS }); keepShape(trackKey(id), trackSegs(tr.segments)); } // My routes' numbers + line
-    }).catch((e) => problem('sync', 'imported track not kept', e));
+  loadAlong: (line) => {
+    areas?.wantLine(line);
+    const w = window as unknown as { __areasAsked?: string[] }; (w.__areasAsked ??= []).push('track'); // for the browser tests
   },
 });
+trackUnderPlan = gpxImport.planShown;
 (window as unknown as { __gpx: typeof gpxImport }).__gpx = gpxImport; // for the browser tests
 
 /** „An die Route anhängen“ (multi-day tours §3.3): [points] behind the last point – turned round when their end is nearer (TrackToPlan.append). One undo step. */

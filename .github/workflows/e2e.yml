@@ -28,6 +28,11 @@ on:
         type: string
         required: false
         default: ""
+      ref:
+        description: "The commit to test (prerelease.yml: the published test build's); empty = the caller's"
+        type: string
+        required: false
+        default: ""
 
 concurrency:
   # own queue per caller: the release's short start test never cancels (or waits for) the full run beside it
@@ -73,6 +78,8 @@ jobs:
         shard: ${{ fromJSON(inputs.tests != '' && '[0]' || '[0, 1, 2, 3]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
@@ -145,7 +152,7 @@ jobs:
           script: |
             adb logcat -c || true
             adb push rd5/E10_N45.rd5 /data/local/tmp/E10_N45.rd5 && adb shell chmod 644 /data/local/tmp/E10_N45.rd5 || true
-            ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true ${{ inputs.tests != '' && format('-Pandroid.testInstrumentationRunnerArguments.class={0}', inputs.tests) || format('-Pandroid.testInstrumentationRunnerArguments.notClass=com.onpath.app.e2e.ReleaseRundgang,com.onpath.app.e2e.NewcomerE2ETest -Pandroid.testInstrumentationRunnerArguments.numShards=4 -Pandroid.testInstrumentationRunnerArguments.shardIndex={0}', matrix.shard) }} && R=0 || R=1; mkdir -p e2e-out; adb pull /sdcard/e2e e2e-out/ || true; [ $R = 0 ] || { adb logcat -d > e2e-out/logcat.txt || true; exit 1; }
+            tools/ci/e2e_run.sh "${{ inputs.tests }}" "${{ matrix.shard }}" && R=0 || R=1; mkdir -p e2e-out; adb pull /sdcard/e2e e2e-out/ || true; [ $R = 0 ] || { adb logcat -d > e2e-out/logcat.txt || true; exit 1; }
 
       # Guard: 0.13.3's release asked for "StartSmokeE2ETest,ReleaseRundgang", only the start test ran and the job was
       # green (docs/release-rundgang.md). Every requested class (or Class#method) must show up in the JUnit XML with at
@@ -156,13 +163,19 @@ jobs:
         run: |
           python3 - <<'PY'
           import glob, os, sys, xml.etree.ElementTree as ET
-          files = glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True)
+          # one run per requested class (tools/ci/e2e_run.sh): each run's XML is kept in e2e-out/results/<n>/
+          files = glob.glob("e2e-out/results/**/*.xml", recursive=True)
           cases = set()
           for f in files:
               for tc in ET.parse(f).getroot().iter("testcase"):
                   cases.add((tc.get("classname", ""), tc.get("name", "")))
           print("%d test cases in %d report(s)" % (len(cases), len(files)))
           wanted = [t.strip() for t in os.environ.get("TESTS", "").split(",") if t.strip()]
+          # the first-map classes run in their own job (tools/ci/e2e_run.sh leaves them out here)
+          first_map = [w for w in wanted if w.partition("#")[0].rsplit(".", 1)[-1] in ("FirstMapDownloadE2ETest", "NewcomerE2ETest")]
+          for w in first_map: print("%-60s runs in the first-map job" % w)
+          wanted = [w for w in wanted if w not in first_map]
+          if first_map and not wanted: print("only first-map classes asked: nothing to run here"); sys.exit(0)
           missing = []
           for w in wanted:
               cls, _, method = w.partition("#")
@@ -289,6 +302,8 @@ jobs:
           python3 - <<'PY'
           import glob, sys, xml.etree.ElementTree as ET
           ran = {"FirstMapDownloadE2ETest": 0, "NewcomerE2ETest": 0}
+          # every test case of both classes runs here, whatever the list asked (backlog item 2026-12-05, limit 2)
+          expected = {"FirstMapDownloadE2ETest": 1, "NewcomerE2ETest": 2}
           skipped = dict.fromkeys(ran, 0)
           seen = set()
           files = glob.glob("app/build/outputs/androidTest-results/connected/**/*.xml", recursive=True) + \
@@ -307,6 +322,7 @@ jobs:
           for cls in ran:
               print("%s: %d test case(s), %d skipped" % (cls, ran[cls], skipped[cls]))
               if ran[cls] == 0: print("::error::%s never ran" % cls); bad = True
+              elif ran[cls] < expected[cls]: print("::error::%s ran %d of its %d test cases" % (cls, ran[cls], expected[cls])); bad = True
               if skipped[cls]: print("::error::%s was skipped – the build had no TEST map key" % cls); bad = True
           if bad: sys.exit(1)
           PY

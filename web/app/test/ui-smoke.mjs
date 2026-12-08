@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitForDrawing } from './drawing.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -214,16 +215,21 @@ const pstateNow = () => page.evaluate(() => {
     sheetRight: Math.round(s.getBoundingClientRect().right) };
 });
 const pp0 = await pstate();
+// after 3D off, software GL under load gives one frame in about 7 s for a while: the tab is clicked once the page draws again
+const drawing = () => waitForDrawing(page);
+if (!(await drawing())) panelFails.push('the page drew no two frames within half a second for 120 s');
 if (!(pp0.sheet && pp0.searchIn === 'sheet' && pp0.tab && pp0.expanded === 'true' && Math.abs(pp0.tabLeft - pp0.sheetRight) <= 14)) panelFails.push(`open: ${JSON.stringify(pp0)}`);
 await page.click('#sheetTab'); await page.waitForTimeout(1500);
 const pp1 = await pstate();
 // the map took the whole-route view of the room it has now: the same camera „Show whole route“ gives (fitRoute)
+if (!(await drawing())) panelFails.push('before Show whole route: the page drew no two frames within half a second for 120 s');
 await page.click('#fitRoute'); await page.waitForTimeout(1500);
 const ppf = await pstate();
 if (!(!pp1.sheet && pp1.searchIn === 'topbar' && pp1.tab && pp1.tabLeft <= 2 && pp1.expanded === 'false' && pp1.n > 0 && Math.abs(pp1.z - ppf.z) < 0.1 && pp1.z < pp0.z)) panelFails.push(`collapsed: ${JSON.stringify(pp1)} (whole route: z ${ppf.z})`);
 await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 }).catch(() => {}); await page.waitForFunction(() => !!window.__map && !!document.getElementById("sheetTab"), null, { timeout: 60_000 }).catch(() => {}); await page.waitForTimeout(2000);
 const pp2 = await pstate();
 if (!(!pp2.sheet && pp2.tab && pp2.tabLeft <= 2)) panelFails.push(`after reload still collapsed: ${JSON.stringify(pp2)}`);
+if (!(await drawing())) panelFails.push('after reload: the page drew no two frames within half a second for 120 s');
 await page.click('#sheetTab'); await page.waitForTimeout(800);
 const pp3 = await pstate();
 if (!(pp3.sheet && pp3.searchIn === 'sheet')) panelFails.push(`reopened: ${JSON.stringify(pp3)}`);

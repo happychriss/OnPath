@@ -147,7 +147,6 @@ export function ago(ms: number, now = Date.now()): string {
  */
 export const PHONE_FRESH_MS = 3 * 86_400_000;
 /** "Nothing new from the phone" after a click on Sync now: the phone not seen for this long. */
-const NOTHING_NEW_MS = 24 * 3_600_000;
 const days = (seen: number, now: number) => Math.max(1, Math.floor((now - seen) / 86_400_000));
 
 export interface PhoneState { kind: 'none' | 'fresh' | 'stale'; head: string; why: string }
@@ -169,25 +168,18 @@ export function phoneState(s: SyncStatus, now = Date.now()): PhoneState {
 }
 
 /**
- * The short line after a click on "Sync now" (field 2026-11-12: it showed nothing): "Synced – everything is up to
- * date", or "nothing new from the phone" when the phone has not been there for a day. Empty when the round itself said
- * something (offline, failed, gone: [SyncStatus.message]). A phone silent for long says it in the window's head (yellow).
- */
-export function syncNowNote(s: SyncStatus, now = Date.now()): string {
-  if (!s.paired || s.message) return '';
-  return s.phoneSeen != null && now - s.phoneSeen > NOTHING_NEW_MS ? t('web_sync_now_nothing') : t('web_sync_now_done');
-}
-
-/**
- * The header's Phone button (§14.6): not paired "Pair phone"; paired the phone's name with the dot of [phoneState]
- * and a small second line "synced 2 min. ago" (green) / "last 3 days ago" (amber, the phone away for a day).
+ * The header's Phone button (§14.6): not paired "Pair phone"; paired the phone's name with the dot of [phoneState] and a
+ * small second line – the state, not a time (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): „Handy verbunden“, or „2 Touren
+ * sind noch nicht auf dem Handy.“ while the phone has not fetched them ([SyncStatus.notOnPhone]); „last 3 days ago“ (amber)
+ * when the phone was away long. The exact time stands in the Phone window.
  */
 export function phonePill(s: SyncStatus, now = Date.now()): { kind: PhoneState['kind']; name: string; sub: string } {
   const kind = phoneState(s, now).kind;
   if (!s.paired) return { kind, name: t('web_pair_phone'), sub: '' };
   const name = s.phone ?? (s.devices.map((d) => d.name).join(', ') || t('web_folder_phone'));
   const seen = s.phoneSeen ?? s.lastSync;
-  const sub = seen == null ? '' : kind === 'stale' ? tp('web_phone_away', days(seen, now), days(seen, now)) : t('web_phone_synced_ago', ago(seen, now));
+  const sub = kind === 'stale' && seen != null ? tp('web_phone_away', days(seen, now), days(seen, now))
+    : s.notOnPhone > 0 ? tp('web_sync_not_on_phone', s.notOnPhone, s.notOnPhone) : t('web_phone_connected');
   return { kind, name, sub };
 }
 
@@ -427,7 +419,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
     li.innerHTML = `<div class="rowmain">
       <button class="tile" tabindex="-1" aria-hidden="true">${tileHtml(it.segs, it.kind, it.section === 'draft', pic)}${nDays > 0 ? `<span class="daysbadge">${esc(tp('multiday_days_count', nDays, nDays))}</span>` : ''}</button>
       <button class="open" title="${esc(openLabel)}" aria-label="${esc(openLabel)}"><span class="txt"><span class="nameline"><span class="name">${esc(it.title)}</span>${tag}</span>
-        ${f ? activityLineHtml(f.activity, f.sac, f.roundTrip, actRows()) : ''}${it.stats || tourDays ? `<span class="stats">${esc(tourDays + (it.stats ? statsText(it.stats) : ''))}</span>` : ''}${marked ? `<span class="justsavedline">${esc(t('routes_just_saved'))}</span>` : ''}</span></button>
+        ${f ? activityLineHtml(f.activity, f.sac, f.roundTrip, actRows()) : ''}${it.stats || tourDays ? `<span class="stats">${esc(tourDays + (it.stats ? statsText(it.stats, it.kind === 'plan') : ''))}</span>` : ''}${marked ? `<span class="justsavedline">${esc(t('routes_just_saved'))}</span>` : ''}</span></button>
       ${where}
       <span class="rowside">${spec.menu.length ? `<button class="more iconbtn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t('web_route_options'))}" title="${esc(t('web_route_options'))}">${icon('moreVert', 22)}</button>
         <div class="menu rowmenu" role="menu" hidden>${spec.menu.map((a) => `<button class="m-${a} ${MENU_CLASS[a]}${a === 'plan' ? ' planact' : ''}${a === 'delete' ? ' danger' : ''}" role="menuitem">${icon(ic[a], 20)}${esc(label[a])}</button>`).join('')}</div>` : ''}${star}</span>
@@ -752,7 +744,7 @@ export function phoneDialog(sync: PlanSync, page: string) {
     <div id="phoneFill" class="phonefill" hidden><span class="filltext small"></span><span class="fillbar" aria-hidden="true"><i></i></span></div>
     <p id="phoneOver" class="fillover muted small" hidden>${esc(t('web_phone_fill_over'))}</p>
     <div id="phoneStatus" class="status" role="status"></div>
-    <div class="row wrap" id="phoneRow"><button id="pairPhone" class="primary" hidden>${esc(t('web_pair_phone'))}</button><button id="pairAgain" class="primary" hidden>${esc(t('web_pair_again'))}</button><button id="syncNow" hidden>${esc(t('web_plans_sync_now'))}</button></div>
+    <div class="row wrap" id="phoneRow"><button id="pairPhone" class="primary" hidden>${esc(t('web_pair_phone'))}</button><button id="pairAgain" class="primary" hidden>${esc(t('web_pair_again'))}</button></div>
     <button id="howToggle" class="textbtn quiet howtoggle" aria-expanded="false" aria-controls="howBox">${esc(t('web_phone_how_link'))}</button>
     <div id="howBox" class="howbox" hidden>
       <ul class="how"><li>${esc(t('web_phone_why'))}</li></ul>
@@ -764,8 +756,6 @@ export function phoneDialog(sync: PlanSync, page: string) {
     <div class="unpairline" id="unpairLine" hidden><button id="unpair" class="textbtn danger" aria-haspopup="dialog">${esc(t('web_unpair'))}</button></div>
     <div class="row end closerow"><button id="closePhone">${esc(t('common_close'))}</button></div>`);
   const $ = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;
-  // the answer to a click on "Sync now" (field 2026-11-12: it showed nothing): kept until the next click or a sync message
-  let note = '';
   let unpairWin: HTMLDialogElement | null = null;
   const render = () => {
     const s = sync.status, st = phoneState(s);
@@ -774,7 +764,7 @@ export function phoneDialog(sync: PlanSync, page: string) {
     $('phoneWhy').textContent = st.why;
     $('phoneWhy').hidden = !st.why;
     const away = s.paired && st.kind === 'stale';
-    $('phoneStatus').textContent = s.message || (s.paired ? note : '');
+    $('phoneStatus').textContent = s.message || '';
     $('phoneStatus').classList.toggle('error', s.kind === 'error' && !!s.message);
     $('phoneStatus').classList.toggle('warning', s.kind === 'warning' && !!s.message);
     $('phoneStatus').classList.toggle('muted', !s.message || s.kind === 'info');
@@ -792,7 +782,6 @@ export function phoneDialog(sync: PlanSync, page: string) {
       fill.dataset.kind = over ? 'full' : s.tours >= s.warnTours ? 'warn' : 'ok';
       fill.title = s.use ? t('web_phone_fill_use', s.use.items, s.use.maxItems) : '';
     }
-    $('syncNow').hidden = !s.paired || away;
     $('pairAgain').hidden = !away;
     $('unpairLine').hidden = !s.paired;
     $('pairPhone').hidden = s.paired;
@@ -813,14 +802,6 @@ export function phoneDialog(sync: PlanSync, page: string) {
   // the phone silent for long (yellow): unpair and a new code in one step – the plans stay in this browser, and the same
   // phone paired again brings its folder back (owner 2026-11-12)
   $('pairAgain').onclick = async () => { await sync.pairAgain(); pairDialog(sync, page); };
-  $('syncNow').onclick = async () => {
-    const b = $<HTMLButtonElement>('syncNow');
-    if (b.disabled) return;
-    b.disabled = true; note = ''; render();
-    try { await sync.syncNow(); } finally { b.disabled = false; }
-    note = syncNowNote(sync.status);
-    if (d.open) render();
-  };
   $('unpair').onclick = () => {
     if (unpairWin) return;
     unpairWin = unpairDialog(sync, d, () => {
@@ -940,8 +921,10 @@ const NAME_WAIT_MS = 5_000;
 // name, else the date name; never an overwrite – and the problem is reported.
 const savedNum = (id: string | null | undefined) => (id ? numOf('s:' + id) : -1);
 /** The dialog for a plan: [savedId] / [savedName] = the saved route it is (its name; "" none), [ids] = the folder's routes. */
-function requestSave(savedId: string | null, savedName: string, ids: string[], dated: string, taken: string[]): SaveAsk {
-  return slice<SaveAsk>('saveRequest', savedNum(savedId), savedName, ids.map((i) => numOf('s:' + i)).join('\n'), dated, taken.join('\n'))
+function requestSave(savedId: string | null, savedName: string, ids: string[], dated: string, taken: string[], savedCode = '', nowCode = ''): SaveAsk {
+  // [savedCode] / [nowCode]: the saved route's code and the plan's now – a day tour that became a multi-day tour, or back, is
+  // a new route proposed as „<name> (2)“ (RouteRules.kindChanged), never written over the saved one
+  return slice<SaveAsk>('saveRequest', savedNum(savedId), savedName, ids.map((i) => numOf('s:' + i)).join('\n'), dated, taken.join('\n'), savedCode, nowCode)
     ?? { no: -1, kind: 'NEW', name: dated, routeId: -1 };
 }
 /** The dialog for a copy of the route [id] named [name]. */
@@ -1008,13 +991,14 @@ export async function saveRoute(sync: PlanSync, host: PlanHost, then?: () => voi
       return;
     }
     const link = host.linkTitle();
-    const ask = requestSave(existing ? existing.id : null, existing ? titleOf(existing) : '', plans.map((p) => p.id), datedName(), taken);
+    const ask = requestSave(existing ? existing.id : null, existing ? titleOf(existing) : '', plans.map((p) => p.id), datedName(), taken,
+      existing?.plan ?? '', cur.code);
     if (ask.kind !== 'OVERWRITE') {
       // NEW_ROUTE: room first; the link's title while unchanged at once, else the place proposal when it arrives
       if (!(await roomFor(sync, host, sync.open))) { if (ask.no >= 0) slice('saveCancel'); return; }
-      if (link) ask.name = propose(ask, link) ?? ask.name;
+      if (link && !ask.copy) ask.name = propose(ask, link) ?? ask.name;
     }
-    const w = await askName(false, ask, existing ? existing.id : null, ask.kind === 'OVERWRITE' || link ? undefined : placeProposal(host));
+    const w = await askName(false, ask, existing ? existing.id : null, ask.kind === 'OVERWRITE' || link || ask.copy ? undefined : placeProposal(host));
     if (!w) return;
     if (w.write === 'OVERWRITE' && existing) { // a new version of the open saved route, renamed when the name changed
       const old = titleOf(existing), title = w.name === old ? existing.title : storedTitle(w.name);

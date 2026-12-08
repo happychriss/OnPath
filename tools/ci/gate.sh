@@ -9,7 +9,7 @@
 # Gradle at all. A release (only the version line + notes) runs nothing when unit.yml is green on the base on GitHub
 # (release.yml tests again before it publishes). The full suite + screenshots still run in CI after every push (unit.yml).
 #
-# Gradle runs in a machine-wide slot (tools/dev/gradle_slot.sh: up to three builds side by side, one while the emulator runs)
+# Gradle runs in a machine-wide slot (tools/dev/gradle_slot.sh: one build per 12 GB of RAM side by side – donald 5 –, one less while the emulator runs)
 # with --max-workers=2, nice + ionice. The daemon stays warm and ends itself after 10 idle minutes (gradle.properties) –
 # no `./gradlew --stop` afterwards.
 #
@@ -18,15 +18,17 @@
 #   --base REF    compare with REF instead of origin/main (the merge base is used)
 #   --no-ci-skip  a release runs its selected tests even when CI is green
 #   --dry-run     print what would run, run nothing
+#   --print-tasks print the Gradle tasks it picked as one line "TASKS: …" (empty = none) and exit – unit.yml's „gate“ scope
 #   -- …          passed on to Gradle, e.g. `-- assembleDebug`
 # Exit code: Gradle's (0 = green).
 set -uo pipefail
 
-FULL=0; DRY=0; CISKIP=1; BASE=origin/main; EXTRA=()
+FULL=0; DRY=0; PRINT=0; CISKIP=1; BASE=origin/main; EXTRA=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --full) FULL=1 ;;
     --dry-run) DRY=1 ;;
+    --print-tasks) PRINT=1; DRY=1; CISKIP=0 ;;
     --no-ci-skip) CISKIP=0 ;;
     --base) BASE="${2:?--base needs a ref}"; shift ;;
     --) shift; EXTRA=("$@"); break ;;
@@ -76,9 +78,9 @@ if [ "$DRY" = 0 ] && command -v node >/dev/null; then
   rm -f "${TMPDIR:-/tmp}/gate-parity.$$"
 fi
 if [ "$python" = 1 ] || [ "$FULL" = 1 ]; then
-  echo "gate: tools/ci → python3 -m unittest test_risk_tests test_e2e_results, bash -n tools/ci/*.sh"
+  echo "gate: tools/ci → python3 -m unittest test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run test_train_guard, bash -n tools/ci/*.sh"
   if [ "$DRY" = 0 ]; then
-    (cd tools/ci && python3 -m unittest -q test_risk_tests test_e2e_results) || rc=1
+    (cd tools/ci && python3 -m unittest -q test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run test_train_guard) || rc=1
     for s in tools/ci/*.sh; do bash -n "$s" || rc=1; done
   fi
 fi
@@ -118,6 +120,7 @@ if [ "$release" = 1 ] && [ "$mode" != full ] && [ "$CISKIP" = 1 ]; then
 fi
 
 if [ "$mode" = skip ] && [ "$EXTRA_TASKS" = 0 ]; then
+  [ "$PRINT" = 1 ] && echo "TASKS: "
   echo "gate: no Gradle run · $(( $(date +%s) - T0 )) s · rc=$rc"
   exit $rc
 fi
@@ -139,6 +142,7 @@ case "$mode" in
   *) TASKS=() ;;
 esac
 TASKS+=("${EXTRA[@]}")
+if [ "$PRINT" = 1 ]; then echo "TASKS: ${TASKS[*]}"; exit $rc; fi
 
 # donald: Android Studio's JDK and the SDK when the shell has none (worktrees have no local.properties)
 JBR=$HOME/.local/share/JetBrains/Toolbox/apps/android-studio/jbr
@@ -150,7 +154,7 @@ WRAP=()
 command -v nice >/dev/null && WRAP+=(nice -n 19)
 command -v ionice >/dev/null && WRAP+=(ionice -c3)
 CMD=("${WRAP[@]}" ./gradlew --max-workers=2 "${TASKS[@]}")
-# Gradle slots (tools/dev/gradle_slot.sh): up to three builds side by side per computer, one while the emulator runs
+# Gradle slots (tools/dev/gradle_slot.sh): one build per 12 GB of RAM side by side per computer – donald 5 –, one less while the emulator runs
 WORK=${WORK:-$HOME/onpath-cells-work}
 [ -n "${ONPATH_GRADLE_LOCK:-}" ] && WORK=$(dirname "$ONPATH_GRADLE_LOCK")
 # shellcheck source=../dev/gradle_slot.sh

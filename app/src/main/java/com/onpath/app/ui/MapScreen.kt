@@ -470,7 +470,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
         // opening the app asks for the map of here, it never loads by itself, e.g. in a car (owner)
         here?.let { hereAskMessage(it.bytes, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
         upd?.release?.version?.takeIf { rec == null && it != vm.updates.updateDismissed }?.let { v ->
-            updateMessage(v, onInstall = { vm.updates.install() }, onLater = { vm.updates.updateDismissed = v })
+            updateMessage(v, onInstall = LocalContext.current.let { c -> { vm.updates.install(from = c) } }, onLater = { vm.updates.updateDismissed = v })
         },
         vm.notices.errorCard?.let { errorMessage(it) { vm.notices.errorCard = null } },
         // a shared place with only namesakes elsewhere: no ring, the search with its name + town (field bug 0.13.2)

@@ -32,7 +32,7 @@ class OneMotionRuleTest {
             "MessageCard.kt" to listOf("if (b.busy && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
             "MapBackgroundUi.kt" to listOf("ui.turning && WaitMotion.othersMove()"),
             "progress/BesideSign.kt" to listOf("if (!WaitMotion.othersMove()) return"),
-            "BrowserRow.kt" to listOf("if (busy && com.onpath.app.ui.progress.WaitMotion.othersMove())"),
+            "BrowserRow.kt" to listOf("val turning = heldForOneTurn(busy) && com.onpath.app.ui.progress.WaitMotion.othersMove()"),
         )
         for ((file, lines) in asks) for (l in lines) assertTrue("$file: $l", src(file).contains(l))
     }

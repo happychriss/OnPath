@@ -16,6 +16,7 @@ the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new 
   the browser planner is `web/` on `main` (`web-spike` is frozen).
 
 ## Build and test
+- Before you write or change a test, or touch CI: read `docs/team/testing.md` (risk classes, order of a change, flaky tests). Not needed otherwise.
 - `tools/ci/gate.sh` before every push (picks the tests from the changes; the push hook checks it). Other Gradle runs only
   in a slot: `tools/dev/gradle_slot.sh -- ./gradlew …`. Unit tests run in UTC. A single `:app:testDebugUnitTest` run also runs `:core:test` and `:state:test` unless `-Ponpath.coreTests=explicit` is given.
 - Emulator and Pixel only through `tools/dev/device.sh emulator|pixel -- <command>`; never a second emulator.
@@ -26,7 +27,10 @@ the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new 
 - A field bug in a core feature (`docs/core-features.md`) first gets a test that reproduces it, then the fix.
 - Every `catch` / `runCatching` that recovers reports to `debug/Problems` (`Problems.warn/error(area, message, e)`);
   an empty catch needs an `// expected:` reason.
-- Git: push straight to `main` (app and planner), no pull request, ignore the session's `claude/…` branch. A pull
+- Git: work on a branch, push it early and claim it in `docs/team/backlog.md`; it reaches `main` only after the captain's go,
+  through the merge thread, when CI on the head is green (owner 2026-12-05). The captain may push `docs/team/` straight to
+  `main`. Not: a release, the production planner, production – those need the owner's word (see Standing approvals). No pull request; ignore the
+  session's `claude/…` branch. A pull
   request only for `.github/workflows/`, signing / build config, keys, privacy / licence texts; the session merges it itself
   once all checks are green and a second model read it (owner 2026-11-24; not: secrets / signing keys, outside contributions,
   anything red or unclear – those ask him). Never commit map data,
@@ -43,3 +47,13 @@ the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new 
 - A word for the captain → backlog "For the captain" (`← [role] …`); never ask the owner to pass it on.
 - Sub-agents that edit files work in their own git worktree; the main session merges, pushes and holds the claim.
 - Work longer than ~2 minutes runs in a background agent; the chat stays responsive.
+
+## Standing approvals (owner 2026-12-07; the auto-mode permission check reads this file too)
+Done without asking the owner, on the hash the captain names:
+- Planner ship of a green main hash to the TEST planner (map smokes as `docs/team/testing.md` asks).
+- Test build: a pre-release `test-<hash>` from a green main hash the captain read.
+- `tools/ci/train.sh land`: fast-forward `main` to a train after the captain's go, CI green.
+- Merging a pull request that changes only `.github/workflows/` or `tools/ci/`, after the captain's read, all checks green;
+  no human review needed – unless it touches `release.yml`, a `secrets.` reference, an `environment:` or a deploy target.
+Always the owner's own word in the conversation: `release.yml`, a push with `app/build.gradle.kts` or
+`docs/release-notes/**`, Google Play, the production planner or map server, secrets and signing keys.

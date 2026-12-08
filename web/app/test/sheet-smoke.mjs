@@ -311,10 +311,10 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   for (let i = 0; i < 10 && fitted.bad; i++) { await page.waitForTimeout(500); await settle(page); fitted = await freeRoom(page); }
   check(fitted.bad === 0, `${P} after "${first}" the whole new route shows (${JSON.stringify(fitted)})`);
 
-  // the GPX track panel shows fully in any step; closing it brings the remembered step back
-  await page.evaluate(() => window.__gpx.importFile(new File([`<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Test track</name><trkseg>
+  // the GPX track panel (a synced track opened from My routes) shows fully in any step; closing it brings the remembered step back
+  await page.evaluate(() => window.__gpx.showGpx(`<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Test track</name><trkseg>
     <trkpt lat="46.6705" lon="11.1605"><ele>320</ele></trkpt><trkpt lat="46.6750" lon="11.1550"><ele>360</ele></trkpt><trkpt lat="46.6800" lon="11.1500"><ele>420</ele></trkpt>
-    </trkseg></trk></gpx>`], 'test.gpx', { type: 'application/gpx+xml' })));
+    </trkseg></trk></gpx>`, 'Test track'));
   await page.waitForSelector('#trackPanel', { timeout: 20_000 }).catch(() => {});
   check(await page.isVisible('#trackPanel .trackname') && await page.isVisible('#trackPanel #planFromTrack'), `${P} GPX track panel complete in the small step`);
   await checkFit(page, `${P} with the GPX track:`); // the track is in the room too (the panel stands in for the sheet)
@@ -355,9 +355,9 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return { id: b.id, label: l && l.getClientRects().length > 0 ? l.textContent : '', icon: !!b.querySelector('.ic'), title: b.title, h: Math.round(r.height), x: Math.round(r.x), w: Math.round(r.width) }; }));
   const over = () => page.evaluate(() => document.getElementById('header').scrollWidth - document.getElementById('header').clientWidth);
   let l = await bar();
-  check(l.map((x) => x.id).join() === 'newPlan,menuPlans,menuMultiDay,menuSavePlan,saveMore,syncBadge,phoneMore'
+  check(l.map((x) => x.id).join() === 'newPlan,newMore,menuPlans,menuMultiDay,menuSavePlan,saveMore,syncBadge,phoneMore'
     && l.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,My tours,Plan a multi-day tour,Save,To phone' && l.every((x) => x.icon && x.h === 36) && l.at(-1).x + l.at(-1).w < 1440 * 2 / 3, // left two thirds since the multi-day entry (was the left half)
-    `header at 1440 px: the plan bar on the left – New · My tours · Plan a multi-day tour · Save ▾ · To phone ▾ (the app's words), 36 px, every icon with its text (${JSON.stringify(l.map((x) => [x.id, x.label, x.x]))})`);
+    `header at 1440 px: the plan bar on the left – New ▾ · My tours · Plan a multi-day tour · Save ▾ · To phone ▾ (the app's words), 36 px, every icon with its text (${JSON.stringify(l.map((x) => [x.id, x.label, x.x]))})`);
   const help = await page.locator('#menuAbout').boundingBox();
   check(help && help.x > 1000 && await page.isVisible('#langSwitch') && await page.isVisible('#headRight a.navlink'), 'header at 1440 px: Help, the app and the language on the right');
   check(await page.isDisabled('#menuSavePlan') && await page.getAttribute('#menuSavePlan', 'data-state') === 'empty' && await page.isDisabled('#newPlan'), 'header: Save and New greyed on an empty route');
@@ -370,9 +370,9 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   await page.waitForFunction(() => { const s = window.__sync; if (!s.status.paired) { s.status = { ...s.status, paired: true, phone: 'Pixel 8', lastSync: Date.now() }; s.changed(); }
     return document.querySelector('#syncBadge.paired .lbl')?.textContent === 'Pixel 8'; }, null, { timeout: 10_000, polling: 200 }).catch(() => {});
   check(await page.isVisible('#syncBadge .lbl') && (await page.textContent('#syncBadge .lbl')) === 'Pixel 8' && await page.isVisible('#syncBadge .syncdot')
-    && (await page.textContent('#syncBadge .sub')) === 'synced just now' && await page.isVisible('#syncBadge .sub')
-    && (await page.getAttribute('#syncBadge', 'title')).startsWith('Pixel 8 · synced just now') && await page.isHidden('#phoneMore'),
-    'header: paired, To phone is the phone\'s status "📱 Pixel 8 🟢 / synced just now" (owner 2026-11-07: big enough to see), no ▾');
+    && (await page.textContent('#syncBadge .sub')) === 'Phone connected' && await page.isVisible('#syncBadge .sub')
+    && (await page.getAttribute('#syncBadge', 'title')).startsWith('Pixel 8 · Phone connected') && await page.isHidden('#phoneMore') && await page.isVisible('#syncNowMini'),
+    'header: paired, To phone is the phone\'s status "📱 Pixel 8 🟢 / Phone connected" (a state, no time – Chriss 2026-12-06), ⟳ beside it, no ▾');
   check(await page.locator('#menuSavePlan .savephone').count() === 1, 'header: paired, Save carries a small phone (it sends too)');
   check((await page.textContent('#menuSavePlan')).trim() === 'Save', 'header: paired, Save still says "Save" (it sends too)');
   await page.setViewportSize({ width: 1000, height: 800 });
@@ -384,8 +384,8 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   await page.setViewportSize({ width: 390, height: 844 });
   check(await page.isVisible('#menuBtn') && await page.isHidden('#menuPlans') && await page.isHidden('#syncBadge') && await over() <= 0,
     'phone width: the plan bar is one "Plan ▾" button, nothing overflows');
-  check(await page.isVisible('#phoneMini') && await page.isVisible('#phoneMini .syncdot') && (await page.getAttribute('#phoneMini', 'title')).startsWith('Pixel 8 · synced'),
-    'phone width, paired: the phone status stays in the header – 📱 with its dot, the title "Pixel 8 · synced …" (owner 2026-11-07)');
+  check(await page.isVisible('#phoneMini') && await page.isVisible('#phoneMini .syncdot') && (await page.getAttribute('#phoneMini', 'title')).startsWith('Pixel 8 · Phone connected'),
+    'phone width, paired: the phone status stays in the header – 📱 with its dot, the title "Pixel 8 · Phone connected" (owner 2026-11-07; the state since 2026-12-06)');
   await page.click('#menuBtn');
   check(await page.isVisible('#syncBadge .syncdot') && (await page.textContent('#syncBadge .lbl')).trim() === 'Pixel 8' && await page.isVisible('#menuSavePlan') && await page.isHidden('#menuPhone'),
     'phone width, paired: Plan ▾ holds Save and the phone (its name and dot – it opens the Phone window), no second Phone entry');

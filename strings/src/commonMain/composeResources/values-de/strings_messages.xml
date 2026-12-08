@@ -19,7 +19,7 @@
     <string name="msg_track_delete_failed_here">Die Tour konnte hier nicht gelöscht werden. Du kannst sie in „Meine Touren“ löschen.</string>
     <string name="msg_package_mixed">Kartendateien aus einem anderen Paket: %1$s – dort hat die Karte Lücken. Importiere alle Teile des Kartenpakets (für Südtirol: beide ZIP-Dateien).</string>
     <string name="msg_update_check_failed">Updates konnten nicht geprüft werden. Prüfe die Internetverbindung und versuche es noch einmal.</string>
-    <string name="msg_update_allow_install">Erlaube OnPath, Updates zu installieren, und tippe dann noch einmal auf „Installieren“.</string>
+    <string name="msg_update_allow_install">Erlaube OnPath, Updates zu installieren. Danach geht es von selbst weiter.</string>
     <string name="msg_update_download_failed">Download des Updates fehlgeschlagen – prüfe die Internetverbindung und tippe noch einmal auf „Installieren“. Deine aktuelle Version funktioniert weiter.</string>
     <string name="msg_import_busy">Kartendaten werden importiert…</string>
     <string name="msg_import_busy_file">%1$s wird importiert…</string>

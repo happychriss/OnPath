@@ -27,7 +27,7 @@ async function open(ctx, query = '?at=11.16,46.67,12') {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(url + 'index.html' + query);
+  await page.goto(url + 'index.html' + query, { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load
   await ready(page);
   return page;
 }
@@ -60,7 +60,12 @@ const clickRow = (page, label) => page.locator(ROWS).filter({ hasText: new RegEx
 /** The empty search: focus the cleared field; its lists as {home, favs, more, recent} (row names, grey parts). */
 const emptySearch = async (page) => {
   await page.keyboard.press('Escape'); // a menu open: closed first
-  await page.fill('#q', 'x'); await page.fill('#q', '');
+  // something typed, then cleared with ✕ as a user does: a second fill('') under load sometimes changed nothing (the field
+  // kept „x“, no input event) and the page rightly showed the list for „x“
+  await page.fill('#q', 'x');
+  await page.click('#qclear');
+  const value = await page.$eval('#q', (q) => q.value);
+  check(value === '', `the search field is empty after ✕ (it holds ${JSON.stringify(value)})`);
   await page.focus('#q');
   await page.waitForSelector('#results:not([hidden]) .searchchips', { timeout: 15_000 });
   await page.waitForTimeout(400);
@@ -187,19 +192,20 @@ const emptySearch = async (page) => {
   await page.evaluate(() => { document.getElementById('results').hidden = true; document.activeElement?.blur(); });
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
-  const poi = await page.evaluate(() => {
+  // a named POI in view – the map's symbols are placed a moment after their tiles (a slow runner: seconds), so waited for
+  const poi = await page.waitForFunction(() => {
     const m = window.__map, c = m.getContainer(), layers = m.getStyle().layers.filter((l) => l.id.startsWith('poi-')).map((l) => l.id);
     const f = m.queryRenderedFeatures({ layers }).map((x) => ({ x, p: m.project(x.geometry.coordinates) }))
       .find(({ x, p }) => x.geometry.type === 'Point' && x.properties?.name && p.x > 440 && p.x < c.clientWidth - 80 && p.y > 160 && p.y < c.clientHeight - 80);
     return f ? { x: f.p.x, y: f.p.y, name: f.x.properties.name } : null;
-  });
+  }, null, { timeout: 30_000, polling: 500 }).then((h) => h.jsonValue(), () => null);
   if (poi) {
     const mb = await page.locator('#map canvas').first().boundingBox();
     await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(mb.x + poi.x, mb.y + poi.y);
     await page.waitForSelector('.holdpopup:not(.pinmenu) .pointmenu', { timeout: 15_000 }).catch(() => {});
     const pr = await page.$$eval('.holdpopup:not(.pinmenu) .pointmenu button', (b) => b.map((x) => x.querySelector('.txt > span')?.textContent?.trim()));
     check(pr.slice(-2).join('|') === 'Add to favourites|Google Maps' && !pr.includes('Set as home'), `a map POI (${poi.name}): the same rows, no „Set as home“ (${pr.join(' · ')})`);
-  } else console.log('note: no named POI in view – the map POI check skipped');
+  } else console.log('skip: no named POI in view after 30 s – the map POI check did not run (a store without POIs here?)');
   await ctx.close();
 }
 

@@ -169,3 +169,24 @@ test("quota: old counters are deleted by the daily job", async () => {
   await purgeQuota({ SYNC: db }, Date.parse("2026-10-30T12:00:00Z"));
   assert.deepEqual(db.sqlite.prepare("SELECT period FROM map_quota ORDER BY period").all().map((x) => x.period), ["2026-10", "2026-10-30"]);
 });
+
+// ---- region packages (map-cells.md §20): z7 ids, asked for quietly with reason refresh, as the app's MapCells.ensurePackages ----
+test("a region package (z7 id) passes only with reason refresh; it is counted like an area (browser, IP, everyone)", async () => {
+  const d = fakeDoorman((r) => Response.json({ cells: [{ id: "7-67-44", state: "queued", position: 1 }], poll_s: 15 }));
+  const db = fakeD1();
+  const env = { MAP_KEY: KEY, DOORMAN: d.binding, SYNC: db };
+  const pk = (cells, reason) => new Request(H + "/maps/v1/cells/request", { method: "POST", body: JSON.stringify({ cells, reason }),
+    headers: { "content-type": "application/json", "cf-connecting-ip": "1.2.3.4", "x-onpath-browser": B1 } });
+  for (const [cells, reason] of [[["7-67-44"], "point"], [["7-67-44"], "near"], [["7-67-44"], undefined], [["7-128-1"], "refresh"], [["8-1-1"], "refresh"]])
+    assert.equal((await handle(pk(cells, reason), env)).status, 400, `${cells} ${reason}`);
+  assert.equal(d.seen.length, 0, "no refused package reached the doorman");
+  const r = await handle(pk(["7-67-44"], "refresh"), env);
+  assert.equal(r.status, 200);
+  assert.deepEqual(JSON.parse(d.seen[0].body), { cells: ["7-67-44"], reason: "refresh", formats: [2] });
+  const rows = db.sqlite.prepare("SELECT k, period, n FROM map_quota").all();
+  assert.ok(rows.some((x) => x.k === "all" && x.n === 1), "everyone's day: " + JSON.stringify(rows));
+  assert.ok(rows.some((x) => x.k.startsWith("ip:") && x.n === 1), "the IP's day");
+  assert.ok(rows.some((x) => x.k === "b:" + B1 && x.period.length === 10 && x.n === 1), "the browser's day");
+  // its status passes too (the page polls a package until it is built)
+  assert.equal((await handle(new Request(H + "/maps/v1/cells/status?ids=10-531-341,7-67-44"), env)).status, 200);
+});

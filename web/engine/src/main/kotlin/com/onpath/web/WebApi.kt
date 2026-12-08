@@ -635,7 +635,7 @@ object Engine {
         append(",\"level\":").append(str(res.rating.level.name.lowercase()))
         append(",\"because\":").append(res.rating.because?.let { str(it) } ?: "null")
         val top = p.points.mapNotNull { it.ele }.maxOrNull()
-        append(",\"texts\":{\"time\":").append(str(Format.duration(p.durationS)))
+        append(",\"texts\":{\"time\":").append(str(com.onpath.app.routing.PlannedNumbers.time(p.durationS))) // a planned time, rounded as everywhere
         append(",\"distance\":").append(str(Format.distance(p.distanceM)))
         append(",\"climb\":").append(str("↑ ${Format.meters(p.ascentM)}  ↓ ${Format.meters(p.descentM)}" +
             (top?.let { "  ·  " + Txt.s(Res.string.plan_max_height, Format.meters(it)) } ?: ""))).append('}')
@@ -648,6 +648,10 @@ object Engine {
             "{\"title\":" + str(RouteWarnings.rowTitle(sp, sac)) + ",\"detail\":" + str(RouteWarnings.rowDetail(sp)) +
                 ",\"zoom\":" + (c?.second?.let { num(it, 1) } ?: "null") + ",\"line\":" +
                 piece.joinToString(",", "[", "]") { "[" + num(it.lat, 6) + "," + num(it.lon, 6) + "]" } + "}"
+        })
+        // the ferry crossings, drawn as a ferry over the route (RouteWarnings.ferryLines – the app's MapController SRC_FERRY)
+        append(",\"ferries\":").append(RouteWarnings.ferryLines(p.points).joinToString(",", "[", "]") { l ->
+            l.joinToString(",", "[", "]") { "[" + num(it.lat, 6) + "," + num(it.lon, 6) + "]" }
         })
         append(",\"ms\":").append(ms)
         append(",\"wayTypes\":").append(shares(p.wayTypes))
@@ -736,13 +740,14 @@ object Engine {
 
     /**
      * The elevation profile JSON of the app's [ProfileData] (points with elevation, distance along the whole line) with
-     * its gradient classes ([ProfileData.steepness]): `{"dist":[…],"ele":[…],"steep":[…]}`, or `null` = not enough
+     * its gradient classes ([ProfileData.steepness]): `{"dist":[…],"ele":[…],"up":[…],"steep":[…]}` (up = [ProfileData.climbAlong]), or `null` = not enough
      * elevation (the app's "No elevation data").
      */
     internal fun StringBuilder.profileJson(d: com.onpath.app.routing.ProfileData?) {
         if (d == null) { append("null"); return }
         append("{\"dist\":").append(d.dist.joinToString(",", "[", "]") { num(it, 1) })
         append(",\"ele\":").append(d.ele.joinToString(",", "[", "]") { num(it, 1) })
+        append(",\"up\":").append(d.climbAlong().joinToString(",", "[", "]") { num(it, 1) })
         append(",\"steep\":").append(d.steepness().joinToString(",", "[", "]") { it.ordinal.toString() }).append('}')
     }
 
@@ -845,13 +850,17 @@ object Engine {
      * hold control characters, PlanCode drops them).
      */
     fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String = "",
-                 trails: Int = -1): String =
-        PlanCode.encode(withAnchors(SharedPlan(
+                 trails: Int = -1): String = codeOrEmpty(withAnchors(SharedPlan(
             parsePoints(points), Activity.valueOf(activity), sac, parseIndices(pinned),
             parseNames(names),
             title.ifBlank { null },
             trails = trailsOf(trails),
         ), anchors))
+
+    /** [PlanCode.encode], or "" for a plan over [PlanCode.MAX_POINTS] (no code – never its first points alone; the page says so). */
+    internal fun codeOrEmpty(plan: SharedPlan): String =
+        if (PlanCode.tooManyPoints(plan)) "".also { Problems.warn("plan", "plan of ${plan.points.size} points – over ${PlanCode.MAX_POINTS}, no code") }
+        else PlanCode.encode(plan)
 
     /**
      * The „Markierten Wegen folgen“ level a code carries (PlanCode tag 8, Chriss 2026-11-29 21:43: part of the plan): the
@@ -1402,6 +1411,9 @@ external fun planProgress(text: String)
 @JSExport fun legLimits(): String =
     "{\"files\":${com.onpath.app.data.LegFiles.MAX_FILES},\"bytes\":${com.onpath.app.data.LegFiles.MAX_BYTES}}"
 
+/** The most plan points a shared plan shows as a QR code ([com.onpath.app.routing.PlanLinks.QR_MAX_POINTS], share.ts). */
+@JSExport fun shareQrMax(): String = com.onpath.app.routing.PlanLinks.QR_MAX_POINTS.toString()
+
 /** The routing fingerprint + loaded rd5 dates, the app's Diagnostics line (the page's window.__diag). */
 @JSExport fun routingInfo(): String = Engine.routingInfo()
 
@@ -1411,6 +1423,7 @@ external fun planProgress(text: String)
 @JSExport fun detourGaps(names: String): String = Engine.detourGaps(names)
 
 // [trails] = the plan's marked-trails level (-1 = none, an old plan's), [ends] = the open day ends as planParse gave them ("" = none)
+@JSExport fun planMaxPoints(): String = PlanCode.MAX_POINTS.toString()
 @JSExport fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String, trails: Int): String =
     Engine.planCode(points, activity, sac, pinned, names, title, anchors, trails)
 

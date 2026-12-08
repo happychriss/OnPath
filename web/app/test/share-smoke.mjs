@@ -50,8 +50,33 @@ check(link.endsWith(hash), 'link in the dialog carries the code of the address')
 check(link === new URL(url).origin + '/p/' + hash, `plan links have their own path /p/ (owner 2026-11-28): ${link.slice(0, 60)}`);
 check(await page.getAttribute('#share', 'title') === 'Share' && (await page.textContent('dialog.share .scanline')).includes('Scan with the OnPath app'), 'Share (icon next to ⋯) → "Scan with the OnPath app" above the QR code');
 check(await page.evaluate(() => document.querySelectorAll('dialog.share .qr svg rect, dialog.share .qr svg path').length) > 0, 'QR code drawn');
+check(await page.evaluate(() => !document.querySelector('dialog.share .qrnone')), 'a small plan: no line about too many points');
 await page.screenshot({ path: shot });
 await page.click('#closeShare');
+
+// 2a. a QR code only up to the app's PlanLinks.QR_MAX_POINTS (owner 2026-12-08): 300 points → code, 301 → the link alone
+//     with one fact line (the dialog as the Share button opens it, fed a real link of that many points)
+{
+  const max = Number(await page.evaluate(() => window.__engine.call('shareQrMax')));
+  check(max === 300, `the planner asks the app's limit: ${max}`);
+  for (const n of [max, max + 1]) {
+    const big = await page.evaluate(async (n) => {
+      const e = window.__engine, s = await e.parse(location.hash.slice(1));
+      const points = Array.from({ length: n }, (_, i) => [+(48.137 - i * 0.0089).toFixed(5), +(11.575 + i * 0.0031).toFixed(5)]);
+      const link = location.origin + '/p/#p=' + await e.encode({ ...s, points, pinned: [], names: {}, anchors: null, title: 'München – Venedig' });
+      window.__shareDialog(link, 'München – Venedig', n, Number(await e.call('shareQrMax')));
+      return link;
+    }, n);
+    await page.waitForSelector('dialog.share[open]');
+    const seen = await page.evaluate(() => ({ qr: !!document.querySelector('dialog.share .qr svg'), line: document.querySelector('dialog.share .qrnone')?.textContent ?? '',
+      link: document.querySelector('#shareLink').value }));
+    if (n <= max) check(seen.qr && !seen.line, `${n} points: QR code, no fact line (link ${big.length} characters)`);
+    else check(!seen.qr && seen.line === 'This route is too long for a QR code. Share it with the link, which carries the whole route.' && seen.link === big,
+      `${n} points: the link alone with one fact line ("${seen.line}")`);
+    if (n > max) await page.screenshot({ path: shot.replace(/\.png$/, '-link-only.png') });
+    await page.click('#closeShare');
+  }
+}
 
 // 2b. the /p/ link opens the same plan (the page under / with the #fragment kept)
 {

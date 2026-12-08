@@ -197,10 +197,14 @@ object AppUpdater {
     fun canInstall(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
 
-    /** Opens the system screen where the user allows OnPath to install updates. */
+    /**
+     * Opens the system screen where the user allows OnPath to install updates. Started from an Activity it joins OnPath's
+     * task, so Back returns to OnPath; with NEW_TASK it would join the Settings app's task and Back would show whatever
+     * Settings page was open there. Only a non-Activity context needs NEW_TASK.
+     */
     fun permissionIntent(context: Context): Intent =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .apply { if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
 
     /** Hands the APK to the system installer (the user confirms there). */
     fun installIntent(context: Context, apk: File): Intent {

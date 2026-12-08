@@ -129,7 +129,7 @@ class SaveFlowTest {
                     row.pinned, difficulty = row.difficulty, days = row.days, clearDays = row.days == null)
             override fun insertDraft(row: RecentPlans.DraftRow): Long =
                 db.insertTour(TourKind.PLANNED, row.name, row.activity, row.sac, row.segments, row.waypoints, distance = row.distanceM,
-                    createdMs = created++, draft = true)
+                    createdMs = created++, draft = true, draftOf = row.draftOf)
             override fun storeTimes(id: Long, route: PlannedRoute?, activity: Activity) { log += "draft times $id" }
             override suspend fun proposeName(points: List<GeoPoint>, route: PlannedRoute?): String? = proposal
             override fun tourChanged(id: Long) { log += "backup $id" }
@@ -219,6 +219,17 @@ class SaveFlowTest {
             "saved $proposalName"), app.log)
         assertEquals("the list shows it", listOf(stored.id), app.routes.tours.map { it.id })
         assertNull(app.save.problem)
+    }
+
+    /** More points than a plan holds (PlanCode.MAX_POINTS): Save stores nothing and says why – never its first points alone. */
+    @Test fun aPlanOverThePointLimitIsNotSavedAndSaysWhy() {
+        val app = App()
+        val many = (0..com.onpath.app.routing.PlanCode.MAX_POINTS).map { GeoPoint(46.0 + it * 1e-3, 11.0) }
+        app.plan.edit { clear(); addAll(many) }
+        app.save.request()
+        assertNull("no name dialog", app.save.ask)
+        assertTrue("nothing stored", planned().isEmpty())
+        assertTrue("the plan stays unsaved", app.plan.unsaved)
     }
 
     @Test fun withoutALineYetThePointsAreStoredAsTheLine() {
@@ -376,6 +387,26 @@ class SaveFlowTest {
         app.plan.edit { add(d) }; app.daysNow = MultiDay(3)
         app.saveAs(proposalName)
         assertEquals(3, planned().single().days?.days)
+    }
+
+    /** A saved day tour that became a multi-day tour (Chriss 2026-12-06 20:20): Save makes a new route "<name> (2)", the day tour stays. */
+    @Test fun aSavedDayTourThatBecameAMultiDayTourIsSavedAsANewRoute() {
+        val app = App()
+        app.draw(a, b); app.saveAs(proposalName)
+        val original = planned().single()
+        app.open(original)
+        app.plan.edit { add(c) }; app.daysNow = MultiDay(2)
+        app.save.request()
+        assertEquals(SaveAsk.Kind.NEW, app.save.ask?.kind)
+        assertEquals("$proposalName (2)", app.save.ask?.name)
+        app.save.confirm("$proposalName (2)")
+        val all = planned()
+        assertEquals(2, all.size)
+        val kept = all.first { it.id == original.id }
+        assertEquals("the day tour stays as it was", listOf(a, b), kept.points()); assertNull(kept.days)
+        val made = all.first { it.id != original.id }
+        assertEquals("$proposalName (2)", made.name); assertEquals(2, made.days?.days)
+        assertEquals("the plan is the new route now", made.id, app.plan.savedId)
     }
 
     @Test fun overwriteWithAChangedNameRenamesTheSameRouteInTheSameWrite() {
@@ -716,6 +747,52 @@ class SaveFlowTest {
         assertEquals("no Entwurf", emptyList<Tour>(), drafts())
         assertEquals("no backup or sync write", emptyList<String>(), app.log.filter { it.startsWith("backup") || it.startsWith("sync") })
         assertTrue("the plan on the map is still the changed one", app.plan.unsaved)
+    }
+
+    /**
+     * Chriss 2026-12-06 (captain: the column, never the name): a saved route changed and left the map becomes an Entwurf that
+     * remembers it (`tours.draft_of`, schema 14); „Los geht's“ on that Entwurf – as it is or changed again – makes no second
+     * route (option A: Geplant changes only by saving). The saved route gone (recycle bin): the Entwurf is a new plan again and
+     * is saved at the start. An Entwurf without an origin (a plan never saved) stays as before (the test below).
+     */
+    @Test fun losGehtsOnAnEntwurfOfASavedRouteMakesNoSecondRoute() {
+        val maker = App()
+        maker.draw(a, b); maker.saveAs(proposalName)
+        val original = planned().single()
+        val app = App()
+        app.open(original)
+        app.plan.edit { add(c) }
+        app.save.keepAsDraft("left")
+        val draft = drafts().single()
+        assertEquals("the Entwurf remembers its saved route", original.id, draft.draftOf)
+        // as it is
+        val fromDraft = App()
+        fromDraft.open(draft)
+        fromDraft.save.atTourStart()
+        assertEquals("no second route", listOf(original.id), planned().map { it.id })
+        assertEquals("the saved route stays as it was saved", listOf(a, b), planned().single().points())
+        // changed again
+        val again = App()
+        again.open(drafts().single())
+        again.plan.edit { add(d) }
+        again.save.atTourStart()
+        assertEquals("changed again: still no second route", listOf(original.id), planned().map { it.id })
+    }
+
+    @Test fun losGehtsOnAnEntwurfWhoseSavedRouteWasDeletedSavesItAsNew() {
+        val maker = App()
+        maker.draw(a, b); maker.saveAs(proposalName)
+        val original = planned().single()
+        val app = App()
+        app.open(original)
+        app.plan.edit { add(c) }
+        app.save.keepAsDraft("left")
+        db.setDeleted(original.id, 1L) // the saved route went to the recycle bin
+        val fromDraft = App()
+        fromDraft.open(drafts().single())
+        fromDraft.save.atTourStart()
+        val saved = planned().single()
+        assertEquals("the Entwurf is a new plan now: saved at the start", listOf(a, b, c), saved.points())
     }
 
     @Test fun losGehtsOnASavedPlanAsItIsDoesNothingAndOnNoPlanNothingEither() {

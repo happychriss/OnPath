@@ -8,7 +8,7 @@
 # environment production (job deploy-production, web-planner.md §9 "Planner production").
 #
 # Layout (web-planner.md §9 "CI"): build (engine + page, uploaded as artifact "web-build") ∥ jvm (the app's tests of
-# the shared files, JVM routes, Wasm = JVM checks, browser compare, host tests) ∥ smokes (5 machines, browser smokes
+# the shared files, JVM routes, Wasm = JVM checks, browser compare, host tests) ∥ smokes (9 machines, browser smokes
 # balanced by time; jvm and smokes set up while build runs, then wait for it) → deploy (only when every job above is
 # green) + results (one artifact as before).
 # The TeaVM build is skipped when nothing it compiles changed (cache key = hash of every file the engine build reads).
@@ -69,6 +69,10 @@ on:
         type: choice
         options: [test, production]
         default: test
+      groups:
+        description: 'Only these smoke groups, as JSON (e.g. ["link","lang"]) – a partial run of a train (tools/ci/pick_checks.py): no jvm job, never a deploy; empty = everything'
+        required: false
+        default: ""
   # called by cloudflare-setup.yml after the one-time setup (a dispatch needs the file on main; a call does not)
   workflow_call:
     inputs:
@@ -79,6 +83,9 @@ on:
         type: boolean
         default: false
       # deliberately no "environment" input here: a call (release.yml, cloudflare-setup.yml) always deploys test
+
+# a partial run says so in its name: green_run.sh never ships from it (before a deploy / pre-release everything runs once)
+run-name: ${{ inputs.groups != '' && 'Web planner [partial run]' || github.workflow }}
 
 # actions: read = jvm / smokes ask the API whether this run's build job is done (cloudflare-setup.yml grants the same)
 permissions:
@@ -91,7 +98,34 @@ concurrency:
   cancel-in-progress: ${{ !inputs.deploy }}
 
 jobs:
+  # A push brings a commit a train already checked in full (fast-forward): skip, and name the runs that count
+  # (tools/ci/already_green.sh; green_run.sh and pruefschein.sh pass over this run for them).
+  already-green:
+    name: already green # tools/ci/ran.sh knows a skipped run by this name (test_ran.py checks both agree)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the train's runs on this commit
+    outputs:
+      runs: ${{ steps.look.outputs.runs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/ci
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if RUNS=$(tools/ci/already_green.sh "$GITHUB_SHA"); then
+            echo "runs=$RUNS" >> "$GITHUB_OUTPUT"
+            echo "Already green in the train: $RUNS – nothing is checked twice" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   web-build:
+    needs: already-green
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -191,9 +225,11 @@ jobs:
           ls -la web/engine/build/generated/teavm/wasm-gc/ || true
           gzip -9c web/engine/build/generated/teavm/wasm-gc/onpath-web-engine.wasm | wc -c || true
 
-  # jvm and smokes start with build (no `needs`, so their setup – Gradle tests, Chromium – runs while the engine is
+  # jvm and smokes start with build (only `needs: already-green`, a few seconds on a push, so their setup – Gradle tests, Chromium – runs while the engine is
   # built) and wait for the build job before they read its artifact. deploy still `needs` all three.
   jvm:
+    needs: already-green
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' && inputs.groups == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -233,7 +269,8 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          # a second try after 20 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
+          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
 
       # test = the app's own tests of the shared files (appTests) + WebImportTest (writes build/jvm-gpx.json)
       - name: The app's tests of the shared files + routes on the JVM (same engine code)
@@ -292,17 +329,24 @@ jobs:
             web/engine/build/*.json
             web/engine/build/*.png
 
-  # The browser smokes on 5 machines, balanced by their times (a group's job, with its setup and the wait for the build,
-  # 9–11 min; sheet-sync and short are the longest). Each smoke stays its own step, so a failure's log is that smoke's
-  # alone; a new smoke goes into the shortest group. Every browser smoke of web/parity/check-web.sh runs here, except
-  # search-, kept-, poipin- and routes-smoke: they need a real map cell store, which CI does not have.
+  # The browser smokes on 9 machines, balanced by their measured times (medians of 8 green runs, 2026-12-06): each group
+  # ~330–360 s of smokes + ~90 s setup and the wait for the build, so ~7–8 min a job – except `link` (phonelink-smoke alone,
+  # ~11 min: its four "routing data fails" cases each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md).
+  # link: phonelink · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look ·
+  # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live · cells-edit: cells, edit, version,
+  # follow · gpx: import, center, multiday, share · lang: zuletzt, sort, overview, lang, routes (the light group: a new smoke goes here) ·
+  # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
+  # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
+  # runs here.
   smokes:
+    needs: already-green
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        group: [cells, sheet-sync, areas-parity, lang-gpx, short]
+        group: ${{ fromJSON(inputs.groups != '' && inputs.groups || '["link","sheet","sync","robust","areas","ui-live","cells-edit","gpx","lang","maps","kept"]') }}
     name: smokes (${{ matrix.group }})
     steps:
       - uses: actions/checkout@v4
@@ -316,15 +360,15 @@ jobs:
       - name: Week number (cache key)
         id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      # group cells also gets the Ruhr (E5_N50, the same cache as the jvm job): stop-smoke plans Meran → Hilden – without
+      # groups sheet, maps and kept also get the Ruhr (E5_N50, the same cache as the jvm job): stop-smoke plans Meran → Hilden – without
       # it the smoke skips itself, and a planner bug there slipped through (2026-11-24)
       - uses: actions/cache@v4
         with:
           path: segments
-          key: rd5-${{ matrix.group == 'cells' && 'E10_N45-E5_N50' || 'E10_N45' }}-${{ steps.week.outputs.week }}
+          key: rd5-${{ (matrix.group == 'sheet' || matrix.group == 'maps' || matrix.group == 'kept') && 'E10_N45-E5_N50' || 'E10_N45' }}-${{ steps.week.outputs.week }}
       - name: Routing data
         env:
-          RUHR: ${{ matrix.group == 'cells' }}
+          RUHR: ${{ matrix.group == 'sheet' || matrix.group == 'maps' || matrix.group == 'kept' }}
         run: |
           mkdir -p segments
           [ -s segments/E10_N45.rd5 ] || curl -fsS --retry 3 -o segments/E10_N45.rd5 https://brouter.de/brouter/segments4/E10_N45.rd5
@@ -335,7 +379,8 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          npx playwright install --with-deps chromium
+          # a second try after 20 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
+          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
 
       - name: Wait for the build job (engine + page)
         env:
@@ -357,145 +402,198 @@ jobs:
           name: web-build
           path: web
 
-      # group cells (~150 s + phonelink ~6 min + stop ~30 s)
       - name: A cell whose map fails (404, busy, 429, new generation, slow) – bounded tries, overview stays, strip says it, diagnostics
-        if: matrix.group == 'cells'
+        if: matrix.group == 'cells-edit'
         working-directory: web/app
         run: node test/cells-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: A long plan never holds the planner (Meran → Hilden dropped by Cancel + New – fresh worker, short plan at once, undo)
-        if: matrix.group == 'cells'
+        if: matrix.group == 'sheet'
         working-directory: web/app
         run: node test/stop-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: A shared plan link opened on a phone – the route on the map, the sheet peeks, one wait window with Cancel
-        if: matrix.group == 'cells'
+        if: matrix.group == 'link'
         working-directory: web/app
         run: node test/phonelink-smoke.mjs $GITHUB_WORKSPACE/segments
 
-      # group sheet-sync (~140 s)
       - name: Plan sheet steps (small / profile / Points on desktop and phone, handle, chevron, remembered; Share icon, place card)
-        if: matrix.group == 'sheet-sync'
+        if: matrix.group == 'sheet'
         working-directory: web/app
         run: node test/sheet-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Plan sync (phase 2) – two browsers pair, sync both ways, offline + conflict copy, delete, unpair
-        if: matrix.group == 'sheet-sync'
+        if: matrix.group == 'sync'
         working-directory: web/app
         run: node test/sync-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Live tracking – a fake phone through the real live box, the viewer page's states and its request count
-        if: matrix.group == 'sheet-sync'
+        if: matrix.group == 'ui-live'
         working-directory: web/app
         run: node test/live-smoke.mjs $GITHUB_WORKSPACE/segments
 
-      # group areas-parity (~135 s + center ~1.5 min + deep ~2 min)
       - name: Never a blank map, every wait said, map areas on demand (fake doorman behind the host's proxy)
-        if: matrix.group == 'areas-parity'
+        if: matrix.group == 'areas'
         working-directory: web/app
         run: node test/areas-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Phone parity (first-point menu, undo / redo, eye, compass, Google link-out, GPX, bottom sheet)
-        if: matrix.group == 'areas-parity'
+        if: matrix.group == 'areas'
         working-directory: web/app
         run: node test/parity-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Every dialog sits in the middle (1280×800, 1920×1080, 412×839; a QR code in the middle of its dialog)
-        if: matrix.group == 'areas-parity'
+        if: matrix.group == 'gpx'
         working-directory: web/app
         run: node test/center-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: A plan near München arrives (BRouter's peninsula cleanup on a long chain – no stack overflow in the worker)
-        if: matrix.group == 'areas-parity'
+        if: matrix.group == 'sync'
         working-directory: web/app
         run: node test/deep-smoke.mjs $GITHUB_WORKSPACE/segments
 
-      # group lang-gpx (~100 s + ~5 min: sort, sync-rate, legcache, zuletzt, multiday)
       - name: German first (browser language, switch, engine texts, website links, the one line about the app, noindex)
-        if: matrix.group == 'lang-gpx'
+        if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/lang-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Long-route question and GPX import (☰ → Import GPX, drop, Plan a route from it, export ⇄ import)
-        if: matrix.group == 'lang-gpx'
+        if: matrix.group == 'gpx'
         working-directory: web/app
         run: node test/import-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Following the position ends on the page's own camera moves (search pick), compass keeps it
-        if: matrix.group == 'lang-gpx'
+        if: matrix.group == 'cells-edit'
         working-directory: web/app
         run: node test/follow-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Where the time goes (numbers only, nothing checked)
-        if: matrix.group == 'lang-gpx'
+        if: matrix.group == 'robust'
         working-directory: web/app
         run: node test/perf.mjs normal $GITHUB_WORKSPACE/segments
 
       - name: Meine Touren's sort chips and search like the app's (RouteSort, words EN + DE, ties)
-        if: matrix.group == 'lang-gpx'
+        if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/sort-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Plan sync keeps to the host's per-IP rate (field bug 2026-11-12, re-pairing pushed ~110 plans at once)
-        if: matrix.group == 'lang-gpx'
+        if: matrix.group == 'sheet'
         working-directory: web/app
         run: node test/sync-rate-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Finished legs kept in the browser (IndexedDB) – a plan opened again routes nothing
-        if: matrix.group == 'lang-gpx'
+        if: matrix.group == 'robust'
         working-directory: web/app
         run: node test/legcache-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Meine Touren → Zuletzt = the app's one-plan rule
-        if: matrix.group == 'lang-gpx'
+        if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/zuletzt-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Multi-day tours (GPX track, trim, append, days, nights, day rows)
-        if: matrix.group == 'lang-gpx'
+        if: matrix.group == 'gpx'
         working-directory: web/app
         run: node test/multiday-smoke.mjs $GITHUB_WORKSPACE/segments
 
-      # group short (~80 s)
       - name: No WebGL2 → a plain message, never a blank page (owner 2026-10-30)
-        if: matrix.group == 'short'
+        if: matrix.group == 'robust'
         working-directory: web/app
         run: node test/nowebgl-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: Release-day robustness (no WasmGC page, failed downloads offline → online, unsaved route back, wait window, long plan)
+        if: matrix.group == 'robust'
+        working-directory: web/app
+        run: node test/robust-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Planner page click test (two points → route + profile; screenshot)
-        if: matrix.group == 'short'
+        if: matrix.group == 'ui-live'
         working-directory: web/app
         run: node test/ui-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Plan per link and QR code (the app's code opens; same code written back; QR dialog)
-        if: matrix.group == 'short'
+        if: matrix.group == 'gpx'
         working-directory: web/app
         run: node test/share-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Plan edits with the app's PlanEdits / PlanPoints, activity switch re-plans
-        if: matrix.group == 'short'
+        if: matrix.group == 'cells-edit'
         working-directory: web/app
         run: node test/edit-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: A newer planner deployed while a tab is open – one box "New version of the planner" [Reload], never by itself
-        if: matrix.group == 'short'
+        if: matrix.group == 'cells-edit'
         working-directory: web/app
         run: node test/version-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Plan points snapped like the app (routing/PlanResult – stable, undo / redo, a pinned POI kept)
-        if: matrix.group == 'short'
+        if: matrix.group == 'sheet'
         working-directory: web/app
         run: node test/snap-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Map look per activity (the app's map/ActivityLayers – Bike / Hike T4 / MTB as on the phone)
-        if: matrix.group == 'short'
+        if: matrix.group == 'sync'
         working-directory: web/app
         run: node test/activity-look-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: World overview below the cells (the app's Overview.merge; zoom 5 / 8 never blank)
-        if: matrix.group == 'short'
+        if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/overview-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A point the route does not reach is always said (pinned / named stops, start, goal, a night, the profile changed)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/unreached-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: My routes list (filter, ×, sort, open) – without a cell store here, so the picture asks for the line only
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/routes-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/no-cell-store
+
+      # The map cell store of the maps and kept groups: OSM data built by the laptop, a pre-release asset (never an app build: the
+      # app offers only test-<hash> releases). A new store = a new tag + its sha256 here. A wrong sum is red, never a skip.
+      - name: Map cell store (cache)
+        if: matrix.group == 'maps' || matrix.group == 'kept'
+        id: cells
+        uses: actions/cache@v4
+        with:
+          path: ci-cells
+          key: ci-cells-2026-12-06-bc34ab7672b7d991
+      - name: Map cell store (download, sha256)
+        if: (matrix.group == 'maps' || matrix.group == 'kept') && steps.cells.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ci-cells-2026-12-06
+          SUM: bc34ab7672b7d991a3eafd3f47e7ce934ffca19aa3cefd32b1bb4b6ec96f35e4
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p ci-cells.tar.zst -O "$RUNNER_TEMP/ci-cells.tar.zst"
+          echo "$SUM  $RUNNER_TEMP/ci-cells.tar.zst" | sha256sum -c -
+          mkdir -p ci-cells && tar -C ci-cells --zstd -xf "$RUNNER_TEMP/ci-cells.tar.zst"
+          du -sh ci-cells/store
+      # A map smoke that skips a part (no cell, no POI in view) fails here: the store must hold every place they visit.
+      - name: Search with the map cell in view (offline hits, pick → pin + hold menu, add as a named stop, Köln density)
+        if: matrix.group == 'maps'
+        working-directory: web/app
+        run: |
+          set -o pipefail
+          node test/search-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/ci-cells/store | tee "$RUNNER_TEMP/search.log"
+          ! grep -Ei '^skip|skipped' "$RUNNER_TEMP/search.log" || { echo "::error::search-smoke skipped a part"; exit 1; }
+      - name: Kept places and map POIs (pin, menu, kept across reloads)
+        if: matrix.group == 'kept'
+        working-directory: web/app
+        run: |
+          set -o pipefail
+          node test/kept-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/ci-cells/store | tee "$RUNNER_TEMP/kept.log"
+          ! grep -Ei '^skip|skipped' "$RUNNER_TEMP/kept.log" || { echo "::error::kept-smoke skipped a part"; exit 1; }
+      - name: A POI pin and its hold menu on the map
+        if: matrix.group == 'maps'
+        working-directory: web/app
+        run: |
+          set -o pipefail
+          node test/poipin-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/ci-cells/store | tee "$RUNNER_TEMP/poipin.log"
+          ! grep -Ei '^skip|skipped' "$RUNNER_TEMP/poipin.log" || { echo "::error::poipin-smoke skipped a part"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -517,7 +615,7 @@ jobs:
     needs: [web-build, jvm, smokes]
     # one branch (owner 2026-11-06): no deploy on a plain push to main – only on purpose (release.yml / dispatch).
     # Always test: a call has no environment input (empty), a dispatch only reaches production through deploy-production.
-    if: inputs.deploy && !inputs.quick && inputs.environment != 'production'
+    if: inputs.deploy && !inputs.quick && inputs.environment != 'production' && inputs.groups == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -537,7 +635,7 @@ jobs:
   # right after the build; jvm and the smokes keep running in the same run – a red one is fixed and deployed again.
   deploy-quick:
     needs: [web-build]
-    if: inputs.deploy && inputs.quick && inputs.environment != 'production'
+    if: inputs.deploy && inputs.quick && inputs.environment != 'production' && inputs.groups == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -562,7 +660,7 @@ jobs:
   # ONPATH_MAP_KEY_PRODUCTION is missing, or when the production host is still the test planner's.
   deploy-production:
     needs: [web-build, jvm, smokes]
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && inputs.environment == 'production'
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && inputs.environment == 'production' && inputs.groups == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production # no url: an unset host must reach the action's clear message, not an invalid-url error

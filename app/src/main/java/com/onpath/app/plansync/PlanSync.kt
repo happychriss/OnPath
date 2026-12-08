@@ -68,10 +68,12 @@ enum class PairStep {
  * Triggers: after a change of a saved route / imported track ([changed], a short delay gathers several), at start
  * and when the app comes back ([request]), when the network comes back, about every 15 s while the app stays
  * open on My routes / Browser sync ([poll], rule in [SyncPoll]), right away when My routes or Browser sync
- * opens ([SyncPoll.opened], debounced) and on pull to refresh in My routes → Planned ([SyncPoll.pullStarts]). **Never during a recording** – the pass is
- * skipped and runs when the tour has ended ([request] from the view model); only the pairing handshake right after a
- * scan runs during a tour (the phone's hello + one pull, once – field bug 2026-10-31). No sync while the app is closed
- * or in the background.
+ * opens ([SyncPoll.opened], debounced) and on pull to refresh / the ⟳ in My routes → Planned ([SyncPoll.pullStarts]).
+ * **During a recording only half** (Chriss 2026-12-06): a change on the phone and the manual ⟳ send the phone's changes
+ * and fetch the browser's, but nothing comes into the tours until the tour has ended ([PassGate.Step.HALF]); the poll and
+ * the other triggers do nothing then (battery), the tour's end runs the full pass ([request] from the view model). The
+ * pairing handshake right after a scan runs during a tour too (the phone's hello + one pull, once – field bug 2026-10-31).
+ * No sync while the app is closed or in the background.
  */
 class PlanSync(
     context: Context,
@@ -94,6 +96,8 @@ class PlanSync(
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var pendingRun: ScheduledFuture<*>? = null
     @Volatile private var manualWaiting = false
+    /** A change on the phone or the manual ⟳ asked for the next run: during a tour it makes the half pass ([PassGate.Step.HALF]). */
+    @Volatile private var sendWaiting = false
     /** When the last pass ended in this run of the app ([SyncState.checkedMs]); only the worker thread writes it. */
     @Volatile private var checkedMs = 0L
     /** A scan arms it once: the next run is the handshake even during a tour ([PlanSyncPass.handshake]), never a loop. */
@@ -139,7 +143,7 @@ class PlanSync(
     }
 
     /** A saved route / imported track was saved, renamed, deleted or restored: sync soon. */
-    fun changed(why: String) = request(why, delayMs = CHANGE_DELAY_MS)
+    fun changed(why: String) = request(why, delayMs = CHANGE_DELAY_MS, send = true)
 
     /** A pass runs or waits to run. */
     fun busy(): Boolean = pendingRun?.isDone == false
@@ -156,8 +160,10 @@ class PlanSync(
 
     /** Sync now ([manual]: right after pairing or pull to refresh – a pass that is skipped reports too, so the caller hears the end). */
     /** [quiet]: a regular poll – it goes into the event log only when it moved something or failed (every 15 s). */
-    fun request(why: String, manual: Boolean = false, delayMs: Long = 0, quiet: Boolean = false) {
+    /** [send]: a change on the phone (or [manual]) – during a tour the half pass runs, else nothing ([PassGate]). */
+    fun request(why: String, manual: Boolean = false, delayMs: Long = 0, quiet: Boolean = false, send: Boolean = false) {
         if (manual) manualWaiting = true
+        if (manual || send) sendWaiting = true
         asked++
         pendingRun?.cancel(false)
         // the server said busy: no trigger (a change, the poll, the app back) asks it again before its time is up
@@ -171,8 +177,10 @@ class PlanSync(
         val mine = asked
         val manual = manualWaiting
         manualWaiting = false
+        val send = sendWaiting
+        sendWaiting = false
         if (files.pairing() == null) { if (manual) report(SyncReport(true, null)); return }
-        val step = gate.next(recording())
+        val step = gate.next(recording(), send)
         val handshake = step == PassGate.Step.HANDSHAKE
         if (step == PassGate.Step.SKIP) {
             if (!quiet) Problems.trace("sync", "Sync ($why) skipped: a tour is recording – after the tour")
@@ -183,6 +191,8 @@ class PlanSync(
         _state.value = _state.value.copy(running = true)
         // during a tour only the pairing handshake right after a scan: the phone's hello + one pull, no routes
         if (handshake) Problems.info("sync", "Sync ($why) during a tour: the pairing handshake only – routes after the tour")
+        // during a tour, asked for by a change or by hand: send + fetch, the tours stay as they are (PlanSyncPass.run stops after the round)
+        if (step == PassGate.Step.HALF) Problems.trace("sync", "Sync ($why) during a tour: send and fetch – into the tours after the tour")
         val r = try { if (handshake) pass().handshake() else pass().run(recording) } catch (e: Exception) {
             Problems.error("sync", "Sync files could not be written", e)
             checkedMs = System.currentTimeMillis()
@@ -201,7 +211,7 @@ class PlanSync(
         if (r?.placesChanged == true) com.onpath.app.backup.Backups.placesChanged(app)
         refreshState(r)
         report(SyncReport(manual, r, ended = ended))
-        if (!handshake) paceNext(r?.outcome, mine)
+        if (!handshake) paceNext(r?.outcome, mine, send = step == PassGate.Step.HALF)
     }
 
     /**
@@ -209,7 +219,7 @@ class PlanSync(
      * the next pass [SyncRound.NEXT_BATCH_MS] later; the server busy (429 / 5xx) → quiet, the next pass after its
      * retry-after or the doubling back-off, and no trigger asks earlier ([quietUntilMs]). Worker thread.
      */
-    private fun paceNext(o: SyncRound.Outcome?, mine: Int) {
+    private fun paceNext(o: SyncRound.Outcome?, mine: Int, send: Boolean) {
         val busy = o is SyncRound.Outcome.Refused && SyncRound.busy(o.status)
         busyPasses = if (busy) busyPasses + 1 else 0
         val wait = o?.let { SyncRound.nextRoundMs(it, busyPasses) } ?: run { quietUntilMs = 0; return }
@@ -217,7 +227,8 @@ class PlanSync(
             quietUntilMs = System.currentTimeMillis() + wait
             Problems.info("sync", "Sync server busy (${(o as SyncRound.Outcome.Refused).status}) – next try in ${wait / 1000} s, nothing lost")
         } else quietUntilMs = 0
-        if (asked == mine) request(if (busy) "server busy, retry" else "next batch", delayMs = wait, quiet = true)
+        // a half pass's next batch is half too: what the user changed during the tour goes up, not only after it
+        if (asked == mine) request(if (busy) "server busy, retry" else "next batch", delayMs = wait, quiet = true, send = send)
     }
 
     /**
@@ -321,8 +332,10 @@ class PlanSync(
         var peer = r?.peer
         // not read: as before (never a false "unpaired")
         var browser = BrowserLink.CONNECTED
+        var unsent = 0
         if (p != null) try {
             val ledger = files.ledger()
+            unsent = unsentOf(ledger)
             val me = files.device(::randomBytes)
             if (peer == null) peer = ledger.devices(me).firstOrNull()?.name
             var scan = files.scan()
@@ -358,7 +371,7 @@ class PlanSync(
         _state.value = SyncState(paired = p != null, peer = if (p == null) null else peer, lastOkMs = if (p == null) 0 else files.lastOk(),
             running = false, problem = if (p == null) null else problem, check = p?.secret?.let { SyncKeys(it).check },
             sinceMs = p?.since ?: 0, checkedMs = checkedMs, ended = p == null && files.ended() > 0, browser = browser,
-            afterTour = afterTour)
+            afterTour = afterTour, unsent = unsent)
     }
 
     private fun report(r: SyncReport) = main.post { try { onReport(r) } catch (e: Exception) { Problems.warn("sync", "Sync result not shown", e) } }
@@ -434,6 +447,10 @@ class PlanSync(
          * no-good-pass rule (SyncSettings STALE) says so. Other refusals are said.
          */
         fun shown(o: SyncRound.Outcome.Refused): SyncProblem? = if (SyncRound.busy(o.status)) null else SyncProblem.Refused(o.status, o.error)
+
+        /** The user's changes still to go up (tours, tracks, kept places; not the device hello) – [SyncState.unsent]. */
+        fun unsentOf(ledger: com.onpath.app.sync.SyncLedger): Int =
+            ledger.outbox().count { it.item.isUserItem || it.item.kind == SyncItem.PLACE }
 
         /** A pass that reached the server and moved nothing. */
         fun idle(r: SyncPassResult?): Boolean {

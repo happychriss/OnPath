@@ -127,13 +127,14 @@ object WebDays {
         l.points.indices.minByOrNull { Geo.distance(lat, lon, l.points[it].lat, l.points[it].lon) } ?: 0
 
     /**
-     * The trip's head „Gesamte Reise“: „33,5 km · 1 h 30 min · ↑ 18 m · ↓ 58 m“ from the same line as the days and their
-     * total row (captain 2026-12-05: the head had BRouter's own length – „33,5 km“ over „Gesamt 33,4 km“).
+     * The trip's head „Gesamte Reise“: „33,5 km · 1 h 30 min · ↑ 18 m · ↓ 58 m“ – length and descent along the same line as
+     * the days; time and ascent the sum of the shown days ([PlannedNumbers.trip]), so head and „Gesamt“ add up the same.
      */
-    internal fun wholeTrip(l: DayLine): String {
+    internal fun wholeTrip(l: DayLine, days: List<com.onpath.app.routing.TourDay>): String {
         val n = l.distM.lastIndex
-        return Format.distance(l.distM[n]) + " · " + Format.duration(TimeEstimate.round(l.timeS[n])) + " · ↑ " +
-            Format.meters(l.upM[n]) + " · ↓ " + Format.meters(l.downM[n])
+        val t = com.onpath.app.routing.PlannedNumbers.trip(days, l.timeS[n], l.upM[n])
+        return Format.distance(l.distM[n]) + " · " + com.onpath.app.routing.PlannedNumbers.shown(t.timeS) + " · ↑ " +
+            Format.meters(t.ascentM) + " · ↓ " + Format.meters(l.downM[n])
     }
 
     private fun stats(dist: Double, up: Double, time: Double) =
@@ -206,11 +207,15 @@ object WebDays {
             append(",\"suggested\":").append(td.suggestedDays ?: "null")
             append(",\"suggestedText\":").append(td.suggestedDays?.let { Engine.str(Txt.s(Res.string.days_suggested, it)) } ?: "null")
             append(",\"countText\":").append(Engine.str(Txt.p(Res.plurals.days_count, td.days.size, td.days.size)))
-            append(",\"totals\":").append(Engine.str(stats(total, up, time)))
+            val trip = com.onpath.app.routing.PlannedNumbers.trip(td.days, time, up)
+            append(",\"totals\":").append(Engine.str(Format.distance(total) + " · ↑ " + Format.meters(trip.ascentM) + " · " +
+                com.onpath.app.routing.PlannedNumbers.shown(trip.timeS)))
+            // My routes' row of this trip (planstats.ts): the same sums, already shown – never rounded again
+            append(",\"tripTimeS\":").append(Engine.num(trip.timeS)).append(",\"tripUpM\":").append(Engine.num(trip.ascentM))
             append(",\"perDay\":").append(Engine.str(Txt.s(Res.string.days_per_day, stats(total / days, up / days, time / days))))
             append(",\"limits\":").append(if (p.limits.isNone) "null" else Engine.str(Txt.s(Res.string.days_limits_line, limitsText(p.limits))))
             append(",\"totalM\":").append(Engine.num(total, 1))
-            append(",\"whole\":").append(Engine.str(wholeTrip(l)))
+            append(",\"whole\":").append(Engine.str(wholeTrip(l, td.days)))
             append(",\"rows\":[")
             td.days.forEachIndexed { k, d ->
                 if (k > 0) append(',')
@@ -373,7 +378,7 @@ object WebDays {
     /** The plan code of the page's plan with its tour (Save, the link, Zuletzt – the app's [PlanCode]). */
     fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, tour: String, anchors: String = "",
                  trails: Int = -1, ends: String = "", facts: Boolean = false): String =
-        PlanCode.encode(Engine.withAnchors(withOpenEnds(plan(points, activity, sac, pinned, names, title, tour).copy(trails = Engine.trailsOf(trails)),
+        Engine.codeOrEmpty(Engine.withAnchors(withOpenEnds(plan(points, activity, sac, pinned, names, title, tour).copy(trails = Engine.trailsOf(trails)),
             readEnds(ends), facts), anchors))
 
     /** The open ends as a small text for the page to carry ("after,lat,lon;…", 1e-6°), null for none. */

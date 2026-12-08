@@ -242,6 +242,8 @@ internal fun RouteOverview(
             // a value never breaks inside ("6 h 06 min" whole) – the line wraps only between the values
             // numbers not known yet (Tour.numbersUnknown, stored 0): no line at all, never „0 m · ↑0 m · 0 min“
             if (!t.numbersUnknown) Text(instrument(listOf(Format.distance(t.distanceM), "↑${Format.meters(t.ascentM)}", Format.duration(t.durationS))
+                .let { l -> if (t.kind != com.onpath.app.data.TourKind.PLANNED) l else com.onpath.app.routing.PlannedNumbers.ofTour(t).let { n ->
+                    listOf(l[0], "↑${Format.meters(n.ascentM)}", com.onpath.app.routing.PlannedNumbers.shown(n.timeS)) } }
                 .joinToString(" · ") { it.replace(' ', ' ') },
                 MaterialTheme.typography.bodyLarge, MaterialTheme.colorScheme.onSurfaceVariant),
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)

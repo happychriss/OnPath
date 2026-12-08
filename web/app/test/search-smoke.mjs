@@ -32,7 +32,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); if (process.env.DEBUG && /\[(search|map)\]/.test(m.text())) console.log('  page:', m.text()); });
 
-await page.goto(url + 'index.html');
+await page.goto(url + 'index.html', { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 const titles = async () => page.$$eval('#results .hit b', (b) => b.map((x) => x.textContent));
 // the list shown may still be an older one – the focus's "Type a name" hint or the last word's rows – while this word's
@@ -354,6 +354,22 @@ if (await page.evaluate(() => fetch('/data/cells/f2/10/531/342/current.json').th
   check(z15.n > 0 && z15.late === 0, `z15.5: ${z15.n} of them drawn, none held back for z17 among them`);
   check(z17.dz17 > 0, `z17: the held-back ones are drawn (${z17.dz17})`);
 } else console.log('skip: no Köln cell in this store (the density check needs a dense city)');
+
+// the region view at detail zoom (owner 2026-12-06 16:41): where no area is built but a region package is (7-67-45 holds
+// Meran's surroundings), the package's map goes on above zoom 9, magnified and paler – never the empty overview there
+{
+  const t2lon = (x) => (x / 1024) * 360 - 180, t2lat = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 1024))) * 180) / Math.PI;
+  const at = [t2lon(539.5), t2lat(362.5)]; // area 10-539-362: in package 7-67-45, no area built there
+  await page.evaluate((c) => window.__map.jumpTo({ center: c, zoom: 11 }), at);
+  await page.waitForFunction(() => window.__map.loaded() && !window.__map.isMoving(), null, { timeout: 60_000 }).catch(() => {});
+  const got = await page.waitForFunction(() => { const ids = window.__map.getStyle().layers.filter((l) => l.id.endsWith('~region')).map((l) => l.id);
+    const f = ids.length ? window.__map.queryRenderedFeatures({ layers: ids }) : [];
+    return f.length ? { n: f.length, layers: [...new Set(f.map((x) => x.layer.id))].length } : null; }, null, { timeout: 30_000 })
+    .then((h) => h.jsonValue(), () => ({ n: 0, layers: 0 }));
+  check(got.n > 0 && got.layers >= 2, `zoom 11 where no area is built: the region view goes on (${got.n} features in ${got.layers} layers)`);
+  const note = await page.evaluate(() => document.getElementById('mapnotes')?.innerText ?? '');
+  check(!/Detailed maps:/.test(note), `the region view is no detailed map: no line says it is loaded ("${note.slice(0, 80)}")`);
+}
 
 if (process.env.ONLINE === '1') {
   hits = await searchFor('Innsbruck');

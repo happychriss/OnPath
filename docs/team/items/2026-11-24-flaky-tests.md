@@ -1,71 +1,43 @@
-# Flaky tests 2026-11-03 … 11-24 – GitHub evidence (aufräumen, 2026-11-24)
+# Flaky tests – current list
 
-Owner 2026-11-24 („ok, so machen“): flaky tests first. Read-only hunt over unit.yml, e2e.yml, web.yml (failing step per
-job, e2e per test from the artifacts, same-SHA red/green pairs). About three quarters of the web.yml reds are the parity
-cascade (web-build „Web ⇄ app parity“ red → every other job „Wait for the build job“) – real breaks, not flaky.
+Every test that went red in CI and green without a code change (same SHA, a rerun, or red on branches that did not touch
+it), from the runs since 2026-12-01 and the older hunt. How to repair one: `docs/team/testing.md` (wait for states, no
+fixed pauses, a timeout prints the state; class 1 only with a finding, never loosened). A train re-runs a job only with
+`tools/ci/train.sh land --retry` (default: no re-run).
 
-## Still open (red without a bug, not fixed yet)
-| Test | Suite | Evidence | Likely cause | Test-side fix |
-|---|---|---|---|---|
-| areas-smoke „polling: the doorman's 40 % moves the bar“ (web/app/test/areas-smoke.mjs ~176) | web, areas-parity | 44924598176 (main, from 94 %), 45062448790 (from 84 %) – both after 5f4ba88c | the time-based bar is already above 40 % and never goes back; `pct > p0` in 15 s depends on runner speed | assert „stays up, monotone“, or let the doorman answer above the shown bar |
-| import-smoke „Reverse: the new route draws itself“ (import-smoke.mjs ~255) | web, lang-gpx | 43477413309 red / 43477411808 green on the same SHA; ≥2 more earlier | 0.5 s RouteReveal sampled by frames; a loaded runner loses / adds frames | sample in the page with rAF; assert „some partial length, then whole“ |
-| ReleaseRundgang flow10 step c) name chip „Restaurant Sissi ›“ (ReleaseRundgang.kt ~440) | e2e (dispatch) | 44497175210 red / 44496395033 green, same SHA 6b71c967 | chip looked up once with 10 s right after `closeMapOverlays` | `waitUntil` the chip in the semantic tree, 30 s like steps a) b) |
-| nowebgl-smoke „the wait box: spinner, 'Preparing map …32%…'“ | web, short | 43965797223 red / 43965795072 green, same SHA | text compared while the percent ticks | regexp, ignore the number |
-| Playwright Chromium install „exited with code 100“ | web, sheet-sync | 43764893116 red / 43764893332 green, same SHA | apt infra | retry the step once in web.yml – needs a pull request (workflows) |
+## Open
+| Test | Evidence | Cause | Next |
+|---|---|---|---|
+| core `RouterClassCheckTest.matchingCellIsNotAskedForAgain:162` | 47321202323, 47578004075 (same SHA green), 47929455596 | a real race: `MapCells.request` cleared the cell from `sent` after the queue lock, so a worker round in between sent it twice | code fix on `fix/cells-request-sent-race` (captain's go); the test prints the calls |
+| app `ScreenshotTest.missingData:1717` (Paparazzi) | 47694226476 (same SHA green) | unknown; no diff image kept | watch; a second red keeps the report |
 
-## Fixed already (no red on main since)
-OverviewSwipeE2ETest pill (4f4ec3795) · areas-smoke „own area: the wait window“ (5f4ba88c) · areas-smoke beside-sign
-race (f931aa5d6, a planner race) · robust-smoke 10(a) failed plan learned shares (8a04b05cf, 9c2b9931d, 083dcc17b,
-e47cc7e58) · NoStaleDownloadsTest multi-day (a real lost wake-up, 2342a23e9).
+## Class 1 – never re-run, never loosened, each needs a finding
+| Test | Evidence | State |
+|---|---|---|
+| web sync-smoke „after a reload the same list is open, not paired (one list); Save not dark“ (~687) | 47719392031, 47733407644 (main f47852fb2, same SHA green) | open; the line prints the state |
+| web sync-smoke „migration: the old phone's tour is in the list (waiting)“ (~869) | 47416429902 (same SHA green), 47419121375, 47412526101 | open since 2026-12-04, no red since |
+| web sync-smoke „Save with a new name renames the open route“ | 47653729683 (same SHA green) | open, once |
+| app `TourInterruptedReceiverTest` (initializationError, tracking) | 46564337733 attempt 1, green on rerun | open, once – class setup, not a test step |
+
+## Repaired on the test side (no red since)
+RealLifeTest:55 · PoiTilesRebuildTest:85 and :39 · CellReuseTest:181 · MapAreaNetworkLostFlowTest:133 ·
+NoStaleDownloadsTest (sentinel cell, 248e8fcd3) · AddressDbClosingTest (states, e62f8df81) · cells-smoke „E generation“ ·
+routes-smoke `pickAct` and ui-smoke :213/:218/:225 (wait for two frames, `test/drawing.mjs`) · kept-smoke `fill('')` ·
+poipin / search `goto` (domcontentloaded, 6f6800615) · phonelink Cancel in the overlay (waits for the route's Cancel) ·
+robust-smoke long plan „time left“ (checks the step line, d10f74cc1) · phonelink 4 × 120 s timeouts (908339cc2) ·
+OverviewSwipeE2ETest pill · areas-smoke own-area wait window and beside-sign race · robust-smoke 10(a).
+import-smoke Reverse (waits for `__revealDone`, `test/open-wobblers`) · areas-smoke „the doorman's 40 %“ (accepts a bar
+already ≥ 80 %) · ReleaseRundgang flow10 chip (30 s wait) · nowebgl-smoke wait box (check removed) · Playwright install
+(second try after 20 s, PR 47).
+On `test/wobblers-since-1-12`: live-smoke „the tab comes back“ (waits for the question, 47780851754) · areas-smoke B2
+„joined while that wait was still running“ (DOM observer, 47592798023) · WebImportTest (English before each test;
+WebWaitTest left German, 47550397407).
 
 ## Real, not flaky
-CorePoiTapE2ETest hold while following (field bug 22.11, fixed) · CoreFieldE2ETest initializationError (build break) ·
-TourDbMigrationTest schema 9 (announced) · parity cascades.
+areas-smoke „while built … left“ (neighbour request) · areas/parity „2 h 15 min“ line break · GermanScreenshotTest
+2026-12-04 (text change) · web-build „app changed since the web mirror was checked“ (parity, real) · CorePoiTapE2ETest ·
+TourDbMigrationTest schema 9.
 
 ## Watch
-- Only local, no CI red: routes-smoke step 4b (1 in 4 under load), poipin (d) „POI name beside its icon at z17+“ (2/3 local),
-  ReleaseRundgang flow 17 (once on the 0.18.2 candidate, 3 green alone).
-- The backlog's „robust-smoke 'without downloads: the percent moves' red in the 0.18.8 run“: no CI red found in the window.
-- No retries / @FlakyTest hide anything. Fixed waits are the likeliest future flakes: web smokes' `waitForTimeout`
-  (flows-shots 35, search-smoke 20, parity-smoke 17, zuletzt-smoke 14, robust-smoke 15, areas-smoke 8).
-
-## Playwright install retry – the pull request could not be opened (2026-11-24 night)
-The push of `pr/web-playwright-install-retry` was refused: donald's `gh` token has no `workflow` scope (repo, gist, read:org only). Needs the owner or a session whose token may change `.github/workflows/`. The change (local branch on donald, 53182aab5):
-
-```diff
-diff --git a/.github/workflows/web.yml b/.github/workflows/web.yml
-index b533a21a1..de5d5f9b3 100644
---- a/.github/workflows/web.yml
-+++ b/.github/workflows/web.yml
-@@ -220,7 +220,8 @@ jobs:
-         working-directory: web/app
-         run: |
-           npm ci
--          npx playwright install --with-deps chromium
-+          # a second try after a short wait: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
-+          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
- 
-       # test = the app's own tests of the shared files (appTests) + WebImportTest (writes build/jvm-gpx.json)
-       - name: The app's tests of the shared files + routes on the JVM (same engine code)
-@@ -315,7 +316,8 @@ jobs:
-         working-directory: web/app
-         run: |
-           npm ci
--          npx playwright install --with-deps chromium
-+          # a second try after a short wait: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
-+          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
- 
-       - name: Wait for the build job (engine + page)
-         env:
-```
-
-## 2026-11-25 night: MapAreaNetworkLostFlowTest (new) red on GitHub
-unit.yml on a08683fd2: the cut stream ended as a clean short end (`HttpDownload.Incomplete` → „Map download stopped at 50 % …“) instead of an IOException („Connection to the map server broke …“) – timing, both are the product's plain UNREACHABLE texts and keep the part. The test now accepts both (test only).
-
-## 2026-11-25 morning (seen on PR 24, unrelated to it)
-- `smokes (sheet-sync)` and `smokes (lang-gpx)`: `actions/download-artifact` failed before any test (GitHub infra), green on rerun.
-- `smokes (lang-gpx)` „an edit during a long detour check: the new route in 5483 ms (not after the check)“ – a timing
-  bound in the detour-line smoke (donald's fb38e0ec4 area); green on rerun, same commit. → [donald] / [laptop] watch it.
-
-## Seen once since (laptop 2026-11-25)
-- robust-smoke (c) „Cancel: nothing learned from the stopped run“ (`onpath.progress.mapSteps` written), run 45570599195 on ab07f1cd6, green on rerun, 3/3 green locally. Guess: a job of the cancelled run still open after Cancel starts a new (dismissed) wait whose finished end writes the shares – `loadoverlay.ts` `cancel()` → `end(false)` → `update()` → `begin()`. Next time red: log `__wait.overlay()` jobs at the check.
+Fixed waits are the likeliest next flakes: `waitForTimeout` in flows-shots, search-smoke, parity-smoke, zuletzt-smoke,
+robust-smoke, areas-smoke; 139 `pause()` calls in the E2E.
