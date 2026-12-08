@@ -140,6 +140,13 @@ class PlanCodeTest {
         assertNull(back.names[550])
     }
 
+    /** „Fähren meiden“ (Chriss 2026-12-08) rides in tag 8 as the marked-trails level + 4; an unknown value reads as none. */
+    @Test fun avoidFerriesTravelsWithThePlan() {
+        for (t in listOf(0, 1, 2, 4, 5, 6))
+            assertEquals(t, PlanCode.decode(PlanCode.encode(SharedPlan(listOf(meran, algund), Activity.BIKE_TOURING, trails = t)))!!.trails)
+        assertNull(PlanCode.decode(PlanCode.encode(SharedPlan(listOf(meran, algund), Activity.BIKE_TOURING, trails = 3)))!!.trails)
+    }
+
     @Test fun controlCharactersAreDropped() {
         val back = PlanCode.decode(PlanCode.encode(SharedPlan(listOf(meran), Activity.HIKE, title = "a\nb\u0000c", names = mapOf(0 to "  "))))!!
         assertEquals("abc", back.title)

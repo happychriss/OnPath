@@ -212,9 +212,9 @@ fun DataActions(routingMissing: Boolean, busy: String?, onImport: () -> Unit, on
 fun ActivityDialog(
     current: Activity,
     onSelect: (Activity) -> Unit, onDismiss: () -> Unit,
-    sac: Int = com.onpath.app.data.LastActivity.DEFAULT_SAC,
-    onSac: (Int) -> Unit = {},
-) = ActivityPickerSheet(current, onSelect, onDismiss, sac, onSac)
+    sac: Int = com.onpath.app.data.LastActivity.DEFAULT_SAC, onSac: (Int) -> Unit = {},
+    avoidFerries: Boolean? = null, onAvoidFerries: (Boolean) -> Unit = {},
+) = ActivityPickerSheet(current, onSelect, onDismiss, sac, onSac, avoidFerries, onAvoidFerries)
 
 /**
  * SAC hiking scale (Swiss Alpine Club), short official descriptions. Chosen in the activity picker with Hike: the

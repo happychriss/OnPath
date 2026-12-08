@@ -19,20 +19,40 @@ object MarkedTrails {
     const val STANDARD = 1
     const val MORE = 2
 
-    /** A stored value outside 0..2 (a newer or broken store) counts as [STANDARD]. */
-    fun of(level: Int): Int = if (level in LESS..MORE) level else STANDARD
+    /**
+     * „Fähren meiden“ (Chriss 2026-12-08, per plan, off by default): added to the level, the one routing value a plan
+     * carries (4…6 = level 0…2 + no ferries). Readers before it (0.18.19) take 4…6 as unknown – they ignore it.
+     */
+    const val NO_FERRIES = 4
 
-    /** A plan's own [level]; anything outside 0..2 = not known (null, the device's counts). */
-    fun known(level: Int?): Int? = level?.takeIf { it in LESS..MORE }
+    /** A routing value a plan or the device may hold: a level, with or without [NO_FERRIES]. */
+    fun isValid(v: Int): Boolean = v in LESS..MORE || v in NO_FERRIES + LESS..NO_FERRIES + MORE
 
-    /** The BRouter profile parameters of [level] for [activity]. */
+    /** A stored value that is none of those (a newer or broken store) counts as [STANDARD]. */
+    fun of(level: Int): Int = if (isValid(level)) level else STANDARD
+
+    /** A plan's own value; anything else = not known (null, the device's counts). */
+    fun known(level: Int?): Int? = level?.takeIf(::isValid)
+
+    /** The „Markierten Wegen folgen“ level of a routing value (0…2). */
+    fun level(v: Int): Int = of(v) and 3
+
+    /** True when the routing value keeps the route off ferries. */
+    fun avoidsFerries(v: Int): Boolean = of(v) and NO_FERRIES != 0
+
+    /** [v] with „Fähren meiden“ on or off, its level kept. */
+    fun withFerriesAvoided(v: Int, avoid: Boolean): Int = level(v) + if (avoid) NO_FERRIES else 0
+
+    /** The BRouter profile parameters of the routing value [level] for [activity]. */
     fun keyValues(activity: Activity, level: Int): Map<String, String> {
-        val l = of(level)
-        return when (RouterRules.profileFile(activity)) {
+        val l = level(level)
+        val kv = when (RouterRules.profileFile(activity)) {
             "hiking-mountain.brf" -> mapOf("hiking_routes_preference" to listOf("0.2", "0.5", "1.0")[l])
             "mtb.brf" -> mapOf("cycleroutes_pref" to listOf("0.2", "0.4", "1.0")[l])
             // a boolean in the profile; BRouter reads every key-value as a number (Float.parseFloat): 1 = true, 0 = false
             else -> mapOf("stick_to_cycleroutes" to if (l == MORE) "1" else "0")
         }
+        // every profile has allow_ferries (true by default): 0 keeps the route off them
+        return if (avoidsFerries(level)) kv + ("allow_ferries" to "0") else kv
     }
 }
