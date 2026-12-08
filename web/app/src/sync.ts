@@ -606,7 +606,8 @@ export class PlanSync {
         this.status.lastSync = Date.now();
         if (!this.tourCapped) this.status.full = false; // a 507 cleared by a good round; the tour cap clears in refresh()
         await this.refresh(); // the pairing / folders as this round left them (also another tab's change)
-        this.say('', 'info');
+        // a good round clears the line – not the tour cap's while it holds (Save stays amber with its reason; train 2026-12-08)
+        if (this.tourCapped) this.say(t('web_sync_tour_cap', this.status.maxTours), 'warning'); else this.say('', 'info');
       } catch (e) {
         if (e instanceof Gone) {
           await this.dropPair();
