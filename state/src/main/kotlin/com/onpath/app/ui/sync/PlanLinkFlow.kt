@@ -116,6 +116,11 @@ class PlanLinkFlow(private val host: PlanLinkHost, private val scope: CoroutineS
 
     /** [plan] ([count] points) as a plan.onpath.earth link into the share sheet. */
     fun share(plan: SharedPlan, count: Int, title: String?) {
+        // more points than a plan holds: no link (never its first points alone) – said where the user acted
+        if (com.onpath.app.routing.PlanCode.tooManyPoints(plan)) {
+            host.sayError(Txt.s(Res.string.plan_too_many_points, plan.points.size, com.onpath.app.routing.PlanCode.MAX_POINTS), NoticePlace.MAP)
+            return
+        }
         val link = PlanLinks.link(plan)
         Problems.trace("plan", "Plan shared as a link: $count points, ${link.length} characters")
         host.share(link, title)
