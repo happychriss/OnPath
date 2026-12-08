@@ -108,9 +108,15 @@ await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) 
 const ferries = () => page.getAttribute('#trailsRow [data-ferries]', 'aria-checked').catch(() => null);
 /** Waits until the plan's code says [code] and the switch shows [on]; the state then, for the check line. */
 const settled = async (code, on) => {
-  await page.waitForFunction(([c, o]) => window.__engine.parse(location.hash.slice(1)).then((p) =>
-    p?.trails === c && document.querySelector('#trailsRow [data-ferries]')?.getAttribute('aria-checked') === String(o)), [code, on], { timeout: 15_000 }).catch(() => {});
-  return { code: await codeLevel(), on: await ferries() };
+  // polled here: a waitForFunction whose function returns a promise counts the promise as true at once (CI 2026-12-08)
+  const until = Date.now() + 30_000;
+  let now;
+  do {
+    now = { code: await codeLevel(), on: await ferries() };
+    if (now.code === code && now.on === String(on)) return now;
+    await page.waitForTimeout(200);
+  } while (Date.now() < until);
+  return now;
 };
 check(await ferries() === 'false' && /Fähren meiden|Avoid ferries/.test(await page.textContent('#trailsRow [data-ferries]').catch(() => '')),
   `the routes row has „Fähren meiden“, off (${await ferries()})`);
