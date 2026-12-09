@@ -6,7 +6,7 @@ import java.util.PriorityQueue
 
 // Measurement only (Chriss 2026-12-08, „fewer plan points from a GPX, same route quality“): TrackToPlan.fit today (V0)
 // against variants of its split rule on a real long track, with the real BRouter. Nothing here is product code.
-//   GPX=<track.gpx> OUT=<dir> [VARIANTS=V0,V1,V2,V3,V4,V5] KTTEST=$PWD/tools/routing/jvm-test/GpxReduceJvmTest.kt \
+//   GPX=<track.gpx> OUT=<dir> [VARIANTS=V0,V1,V2,V3,V4,V5,C,C150,F40,F150] KTTEST=$PWD/tools/routing/jvm-test/GpxReduceJvmTest.kt \
 //   JAVA_XMX=2g tools/routing/jvm-test/run.sh <segmentsDir>
 // Prints one TSV line per variant: points, follows %, extra km, calls, seconds; writes OUT/<variant>.tsv (the plan's
 // legs as "leg<TAB>lat,lon;…" and the points) for the picture.
@@ -51,12 +51,20 @@ fun main() {
     for (v in variants) {
         val t0 = System.nanoTime()
         val before = totalCalls
-        val fit: Fit = if (v == "C") {
-            // the corridor import (core TrackCorridor, Package B)
+        val fit: Fit = if (v[0] in "CFG") {
+            // the corridor import (core TrackCorridor, Package B): C = farthest reach (C150 = a 150 m corridor),
+            // F40 / F150 = TrackToPlan.fit's points, then only the clean-up in that corridor (TrackCorridor.thinned)
             var calls = 0
-            val r = TrackCorridor.fit(raw, eng, act, progress = { c, b -> calls = c; if (c % 200 == 0) println("C: $c calls (budget $b) after ${(System.nanoTime() - t0) / 1_000_000_000} s") })
+            val corridor = v.drop(1).toDoubleOrNull()
+            val log = { c: Int, b: Int -> calls = c; if (c % 500 == 0) println("$v: $c calls (budget $b) after ${(System.nanoTime() - t0) / 1_000_000_000} s") }
+            // G<corridor>_<step km> = fixed steps, halving only where needed, then the clean-up
+            val g = Regex("G(\\d+)_(\\d+)(?:_(\\d+))?").matchEntire(v)
+            val r = if (g != null) TrackCorridor.fit(raw, eng, act, progress = log, corridorM = g.groupValues[1].toDouble(), stepM = g.groupValues[2].toDouble() * 1000,
+                    exactM = g.groupValues[3].toDoubleOrNull() ?: TrackCorridor.EXACT_M)
+                else if (v.startsWith("F")) TrackCorridor.thinned(raw, eng, act, corridorM = corridor ?: TrackToPlan.DEVIATION_M, progress = log)
+                else TrackCorridor.fit(raw, eng, act, progress = log, corridorM = corridor)
             val idx = r.points.map { p -> (0 until t.size).minBy { Geo.distance(t[it], p) } }.distinct().sorted()
-            println("C: follows ${"%.1f".format(r.follows * 100)} % (its own measure), failed ${r.failedLegs}, calls ${r.calls}")
+            println("$v: follows ${"%.1f".format(r.follows * 100)} % (its own measure), failed ${r.failedLegs}, calls ${r.calls}")
             Fit(idx, emptyMap(), emptySet(), calls)
         } else if (v == "V0") {
             var calls = 0
@@ -88,8 +96,8 @@ fun main() {
         w.close()
         val follows = 100.0 * near / (t.size + legs.size - 1)
         val secs = (System.nanoTime() - t0) / 1e9
-        println("$v\t${fit.idx.size}\t${"%.1f".format(follows)}\t${"%.1f".format((lineM - along.last()) / 1000)}\t${if (v == "V0" || v == "C") fit.calls else totalCalls - before}\t${"%.0f".format(secs)}")
-        if (v == "V0" || v == "C") cache.clear() // V0 routed through TrackToPlan itself; the others share their legs
+        println("$v\t${fit.idx.size}\t${"%.1f".format(follows)}\t${"%.1f".format((lineM - along.last()) / 1000)}\t${if (v == "V0" || v[0] in "CFG") fit.calls else totalCalls - before}\t${"%.0f".format(secs)}")
+        if (v == "V0" || v[0] in "CFG") cache.clear() // V0 routed through TrackToPlan itself; the others share their legs
     }
 }
 

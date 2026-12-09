@@ -34,7 +34,15 @@ object TrackCorridor {
 
     fun fit(track: List<GeoPoint>, engine: RoutingEngine, activity: Activity, sacLimit: Int = 3,
             cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
-            progress: (Int, Int) -> Unit = { _, _ -> }): TrackToPlan.Result {
+            progress: (Int, Int) -> Unit = { _, _ -> },
+            /** The corridor instead of [corridorFor] (measurements). */
+            corridorM: Double? = null,
+            /** Plan points to start from instead of the farthest-reach pass (track samples, e.g. [TrackToPlan.fit]'s): only the clean-up runs. */
+            startFrom: List<GeoPoint>? = null,
+            /** Fixed steps along the track instead of the galloping reach (halving only where a step does not fit; the clean-up joins them). */
+            stepM: Double? = null,
+            /** Halving stops when the reach is known this exactly. */
+            exactM: Double = EXACT_M): TrackToPlan.Result {
         val t = TrackToPlan.resample(track, TrackToPlan.STEP_M)
         if (t.size < 2) return TrackToPlan.Result(t, 1.0, 0, 0)
         val along = Geo.cumulative(t)
@@ -56,11 +64,14 @@ object TrackCorridor {
         val round = Geo.distance(t.first(), t.last()) < TrackToPlan.ROUND_TRIP_M && t.size > 4
         if (round) fixed += t.indices.maxBy { Geo.distance(t.first(), t[it]) }
 
-        var corridor = corridorFor(total)
+        var corridor = corridorM ?: corridorFor(total)
         var idx: List<Int>
-        while (true) {
+        if (startFrom != null) {
+            val at = HashMap<GeoPoint, Int>(); t.forEachIndexed { i, p -> at.putIfAbsent(p, i) }
+            idx = (startFrom.map { p -> at[p] ?: t.indices.minBy { Geo.distance(t[it], p) } } + fixed).distinct().sorted()
+        } else while (true) {
             val start = calls
-            idx = greedy(t, along, fixed.sorted(), corridor, ::route, { calls - start >= budget * 2 || stopped() })
+            idx = greedy(t, along, fixed.sorted(), corridor, ::route, { calls - start >= budget * 2 || stopped() }, stepM, exactM)
             if (idx.size <= CAP || corridor >= MAX_CORRIDOR_M || stopped()) break
             corridor = minOf(MAX_CORRIDOR_M, corridor * 2)
         }
@@ -85,13 +96,25 @@ object TrackCorridor {
         return TrackToPlan.Result(kept.map { t[it] }, if (n > 0) near.toDouble() / n else 1.0, calls, failed)
     }
 
+    /**
+     * The quick way (captain 2026-12-08: not slower than today): [TrackToPlan.fit]'s short legs first, then only the
+     * clean-up pass in [corridorM] – each point the route between its neighbours does without goes.
+     */
+    fun thinned(track: List<GeoPoint>, engine: RoutingEngine, activity: Activity, sacLimit: Int = 3, corridorM: Double = TrackToPlan.DEVIATION_M,
+                cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
+                progress: (Int, Int) -> Unit = { _, _ -> }): TrackToPlan.Result {
+        val first = TrackToPlan.fit(track, engine, activity, sacLimit, cancelled, cancel, progress)
+        val r = fit(track, engine, activity, sacLimit, cancelled, cancel, { c, b -> progress(first.calls + c, b) }, corridorM, first.points)
+        return r.copy(calls = first.calls + r.calls)
+    }
+
     /** From each point the farthest track sample the route reaches inside [corridor]; [fixed] points are always taken. */
     private fun greedy(t: List<GeoPoint>, along: DoubleArray, fixed: List<Int>, corridor: Double,
-                       route: (Int, Int) -> List<GeoPoint>?, out: () -> Boolean): List<Int> {
+                       route: (Int, Int) -> List<GeoPoint>?, out: () -> Boolean, step: Double? = null, exact: Double = EXACT_M): List<Int> {
         val idx = arrayListOf(0)
         for ((from, to) in fixed.zipWithNext()) {
             var i = from
-            var reach = FIRST_REACH_M
+            var reach = step ?: FIRST_REACH_M
             while (i < to) {
                 if (out()) { idx += to; break } // the budget is used: the rest as one leg
                 fun at(m: Double) = (i + 1..to).firstOrNull { along[it] - along[i] >= m } ?: to
@@ -99,16 +122,16 @@ object TrackCorridor {
                 var bad = -1
                 var j = at(reach)
                 while (true) {
-                    if (fits(t, along, i, j, route(i, j), corridor)) { ok = j; if (j == to) break; j = at((along[j] - along[i]) * 2) }
+                    if (fits(t, along, i, j, route(i, j), corridor)) { ok = j; if (j == to || step != null) break; j = at((along[j] - along[i]) * 2) }
                     else { bad = j; break }
                 }
-                while (bad > 0 && along[bad] - along[ok] > EXACT_M && bad - ok > 1 && !out()) {
+                while (bad > 0 && along[bad] - along[ok] > exact && bad - ok > 1 && !out()) {
                     val m = (ok + bad) / 2
                     if (fits(t, along, i, m, route(i, m), corridor)) ok = m else bad = m
                 }
                 if (ok == i + 1 && bad == i + 1) ok = i + 1 // not even the next sample: one short straight step
                 idx += ok
-                reach = maxOf(FIRST_REACH_M, along[ok] - along[i])
+                reach = step ?: maxOf(FIRST_REACH_M, along[ok] - along[i])
                 i = ok
             }
         }

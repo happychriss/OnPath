@@ -4161,7 +4161,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "d07e96535df230e9431624d53615d2c1f6de15f3",
+      "blob": "99cae903864ecb50927327e7a0ca1604ae75028c",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
@@ -4170,7 +4170,7 @@
         "val budget = maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0).toInt())",
         "else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
         "finally { progress(calls, budget) }",
-        "idx = greedy(t, along, fixed.sorted(), corridor, ::route, { calls - start >= budget * 2 || stopped() })",
+        "idx = greedy(t, along, fixed.sorted(), corridor, ::route, { calls - start >= budget * 2 || stopped() }, stepM, exactM)",
         "if (idx.size <= CAP || corridor >= MAX_CORRIDOR_M || stopped()) break",
         "corridor = minOf(MAX_CORRIDOR_M, corridor * 2)",
         "while (k < kept.size - 1 && !stopped() && calls - cleanStart < budget) {",
