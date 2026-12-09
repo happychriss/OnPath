@@ -408,7 +408,7 @@ class MapCells(
      */
     override fun keepCorridor(keep: Collection<CellId>): List<CellId> {
         val plan = keep.toSet() + tourCells; val k = plan + browser.keep; val drop = ArrayList<CellId>() // a multi-day tour's maps (§7) and the browser tours' stay asked for
-        synchronized(queue) { planCorridor = plan // under the lock: a worker round ([prune]) never drops this change's cells before it
+        synchronized(queue) { planCorridor = plan; planOwn = keep.toSet() // under the lock: a worker round ([prune]) never drops this change's cells before it
             for (p in queue.values.toList()) if (p.reason == CellReason.CORRIDOR) {
                 if (p.id in k) { if (!p.confirmed) queue[p.id] = p.copy(confirmed = true) } else { queue.remove(p.id); drop += p.id }
             }
@@ -577,6 +577,34 @@ class MapCells(
 
     /** Corridor of the current plan's route as last told ([keepCorridor]); null = not told in this run. */
     @Volatile private var planCorridor: Set<CellId>? = null
+    /** The open plan's own corridor ([keepCorridor]'s keep, without the trip's other days): rank 1 of [rank]. */
+    @Volatile private var planOwn: Set<CellId> = emptySet()
+
+    /**
+     * The load order (owner Chriss 2026-12-09 „Alle Tage, mit Vorrang“) – who is sent to the server first, downloaded first and
+     * joined without waiting for a batch: 0 the own position and the points the user waits at (POINT / NEAR, the own-point
+     * rule); 1 the open plan – its route's corridor, the open day of a trip, the areas the loading window waits for;
+     * 2 region packages (small, the region view of those); 3 the trip's other days in [prefer]'s order (from the open day
+     * on); 4 other tours' corridors (saved and browser tours); 5 refreshes / updates of areas already on the phone.
+     * Nothing is dropped by it (MD-11): it only orders. Ties: own point first, then the reason, then the asking time.
+     */
+    private fun rank(p: Pending, waiting: Set<CellId>): Int = when {
+        p.ownPoint || p.reason == CellReason.POINT || p.reason == CellReason.NEAR -> 0
+        p.reason == CellReason.CORRIDOR && (p.id in waiting || p.id in planOwn) -> 1
+        p.reason == CellReason.PACKAGE -> 2
+        p.reason == CellReason.CORRIDOR && p.id in tourCells -> 3
+        p.reason == CellReason.CORRIDOR -> 4
+        else -> 5
+    }
+    /** The areas the loading window waits for now ([Relevance.waiting]); empty when unknown (reported). */
+    private fun waitedFor(): Set<CellId> = try { relevance?.waiting() ?: emptySet() } catch (e: Exception) {
+        Problems.warn("cells", "Map areas waited for unknown; the load order goes without them", e); emptySet()
+    }
+    /** [rank]'s order, for one round (the window's areas read once). */
+    private fun loadOrder(): Comparator<Pending> { val w = waitedFor()
+        return compareBy<Pending> { rank(it, w) }.thenByDescending { it.ownPoint }.thenBy { it.reason.ordinal }.thenBy { it.at } }
+    /** Downloaded areas of rank 0 / 1 waiting in [finished]: joined as soon as no other of them is about to download ([joinIfDue]). */
+    private val urgentDone = HashSet<CellId>()
     /** Sizes the server told (status answers, manifests) – "about X MB" in Settings, download traces. */
     private val sizes = java.util.concurrent.ConcurrentHashMap<CellId, Long>()
     /** Downloaded and verified, waiting to be joined with others in one generation ([joinIfDue]). */
@@ -910,7 +938,20 @@ class MapCells(
         val asking = quiet < ASK_WAIT_MS && (foreground || tourInBackground || loadInBackground) && network.connected() &&
             all.any { it.id.isPackage && state(it.id) == CellState.Requested }
         val building = pend.any { p -> state(p.id).let { s -> s is CellState.Queued || s is CellState.Building || s == CellState.Requested } }
-        val due = t - firstFinishedAt >= maxBatchMs || (!more && !asking && (!building || quiet >= batchMs))
+        // the load order ([rank], Chriss 2026-12-09): the own area and the open plan / day are on the map as soon as they are
+        // downloaded with the region packages next to download – they never wait in a batch for a trip's other days or other
+        // tours (field, Pixel 7 2026-12-09: the own area waited 113 s behind a 146-area join of a 33-day trip) …
+        val w = waitedFor()
+        val urgent = synchronized(finished) { urgentDone.retainAll(finished.keys); urgentDone.isNotEmpty() }
+        val urgentComing = all.any { p -> (p.id.isPackage || rank(p, w) <= 1) && state(p.id) is CellState.Downloading && allowed(p) }
+        // … and a join of only those others does not start while one of them is on its way (sent, building, ready): they go
+        // into the same generation instead of waiting behind it – at most 3 batch windows (a join is never interrupted)
+        val urgentOnWay = !urgent && all.any { p -> !p.id.isPackage && rank(p, w) <= 1 && allowed(p) && state(p.id).let { s ->
+            s == CellState.Requested || s is CellState.Building || s is CellState.Downloading || (s is CellState.Queued && s.wait == null) } }
+        val holdLeft = URGENT_HOLD_BATCHES * maxBatchMs - (t - firstFinishedAt)
+        if (!urgent && urgentOnWay && holdLeft > 0) return if (more) 0L else minOf(batchMs, holdLeft).coerceAtLeast(1L)
+        val due = (urgent && !urgentComing && !asking) ||
+            t - firstFinishedAt >= maxBatchMs || (!more && !asking && (!building || quiet >= batchMs))
         if (!due) return if (more) 0L else if (asking) ASK_RECHECK_MS else (batchMs - quiet).coerceAtLeast(1L)
         if (userBusy) return BUSY_RECHECK_MS
         join(done)
@@ -950,7 +991,7 @@ class MapCells(
         try {
             // 1. ready cells we may download: own point first
             val ready = pending.filter { state(it.id).let { s -> s is CellState.WaitingForWifi || s is CellState.Downloading || s == READY_ON_SERVER } }
-            val next = ready.filter { allowed(it) }.sortedWith(compareByDescending<Pending> { it.ownPoint }.thenBy { it.reason.ordinal }.thenBy { it.at }).firstOrNull()
+            val next = ready.filter { allowed(it) }.sortedWith(loadOrder()).firstOrNull()
             if (next != null) { askAhead(api, pending.filter { it.id !in sent && !it.id.isPackage }); downloadAndInstall(next); backoff = 0; return 0 }
             if (!foreground && !tourInBackground && !loadInBackground) return IDLE_MS
             // 2. send requests not sent in this run (grouped by reason), else poll status – region packages in calls of
@@ -982,7 +1023,8 @@ class MapCells(
     }
     /** Sends the requests of [pending] not sent in this run (grouped by reason), else polls their status. */
     private fun exchange(api: CellApi, pending: List<Pending>): CellApi.StatusAnswer {
-        val unsent = pending.filter { it.id !in sent }
+        // in the load order ([rank]): the server builds what it is asked first, first
+        val unsent = pending.filter { it.id !in sent }.sortedWith(loadOrder())
         return if (unsent.isNotEmpty()) {
             var last: CellApi.StatusAnswer? = null
             for ((reason, list) in unsent.groupBy { it.reason }) for (chunk in list.chunked(MAX_PER_CALL)) {
@@ -1166,7 +1208,8 @@ class MapCells(
             dequeue(c); damaged -= c
             set(c, CellState.Installing)
             val t = now()
-            synchronized(finished) { if (finished.isEmpty()) firstFinishedAt = t; finished[c] = CellStore.Download(m, complete, kept) }
+            val urgent = !c.isPackage && rank(synchronized(queue) { queue[c] } ?: p, waitedFor()) <= 1
+            synchronized(finished) { if (finished.isEmpty()) firstFinishedAt = t; finished[c] = CellStore.Download(m, complete, kept); if (urgent) urgentDone += c }
             lastFinishedAt = t
             Problems.trace("cells", "Download finished: $c (${p.reason.name.lowercase()}), ${mbOf(total)}" +
                 if (reusedFiles > 0) " (reused $reusedFiles files, ${mbOf(reusedBytes)})" else "")
@@ -1273,6 +1316,8 @@ class MapCells(
         /** Finished cells wait this long for more before they are joined in one generation. */
         const val BATCH_MS = 10_000L
         const val MAX_BATCH_MS = 60_000L
+        /** A join of only background areas waits at most this many [MAX_BATCH_MS] for an own / open-day area on its way. */
+        private const val URGENT_HOLD_BATCHES = 3
         const val FRESH_MS = 5_000L
         /** A developer build of a cell ([CellApi.isDevVersion]) is not replaced by a refresh for this long. */
         const val DEV_KEEP_MS = 24L * 3600 * 1000
