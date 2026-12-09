@@ -14,6 +14,8 @@ import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
 
+/** A shared link where no detailed map is built asks „Load maps?“ first (captain 2026-12-09): answered „Close“ as a person would. */
+const closeLinkMaps = (pg) => pg.locator('#msgcards .msgcard[data-id="linkmaps"] button:first-of-type').click({ timeout: 8_000 }).catch(() => {}); // expected: a built place asks nothing
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest), "Waalweg"
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -95,6 +97,7 @@ for (const [W, H] of SIZES) {
   await P.waitForFunction(() => document.body.dataset.engine === 'ready' && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 120_000 });
   await P.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 }).catch(() => {});
   await P.click('#appHintLine .x', { timeout: 2_000 }).catch(() => {});
+  await closeLinkMaps(P);
 
   // Share: the QR code
   if (!(await P.isVisible('#share'))) await P.evaluate(() => document.getElementById('share').scrollIntoView());
@@ -148,6 +151,7 @@ for (const [W, H] of SIZES) {
   // the long-route refusal (a leg beyond the fixed 1500 km straight; a plan ~600 km long just starts since 2026-11-29)
   const far = await P.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [60.6000, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
   await P.goto(url + 'index.html?lang=en&x=1#p=' + far);
+  await closeLinkMaps(P);
   await opened('dialog.longroute[open]', null, 'longroute');
   await P.click('#lrCancel');
   // joining another browser's phone (a pairing link opened here)
