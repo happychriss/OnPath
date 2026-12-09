@@ -32,8 +32,9 @@ fun interface StreetNameSource {
  * - only ways one turns onto by name ([CLASSES]); no motorway exits, ferries, railways, ways under construction;
  * - never a route's name (captain): a way named like a route relation on it (`route_N_name`, "Neanderlandsteig") is
  *   not said; a road's number (`ref`) never;
- * - bilingual names ("Laurinstraße - Via Laurino"): only the part in the app's language (`name:<lang>`), else the map's
- *   German part (`name:de`, what the map shows); a bilingual name without its parts – nothing;
+ * - bilingual names ("Laurinstraße - Via Laurino"): only the part in the app's language (`name:<lang>`), else the first
+ *   part as it stands on the sign ("Bozen - Bolzano" → "Bozen", "Bolzano / Bozen" → "Bolzano"; captain 2026-12-09) –
+ *   also when the parts are not tagged;
  * - the line must run along the way right where the route is: within [MAX_OFF_M], at most [MAX_ANGLE_DEG] off its
  *   direction; two different names about as close ([AMBIGUOUS_M]) – nothing (a wrong name is worse than none).
  */
@@ -58,7 +59,7 @@ object StreetNames {
         val cls = s("class") ?: return null
         if (cls !in CLASSES || s("subclass") == "junction") return null
         val name = s("name") ?: return null
-        val said = s("name:$lang") ?: s("name:de") ?: name.takeUnless { BILINGUAL.containsMatchIn(it) } ?: return null
+        val said = s("name:$lang") ?: name.split(BILINGUAL).map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: return null
         val routes = tags.entries.filter { it.key.startsWith("route_") && it.key.endsWith("_name") }
             .mapNotNull { (it.value as? String)?.trim()?.lowercase() }
         if (said.lowercase() in routes || name.lowercase() in routes) return null

@@ -38,7 +38,7 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
    sentence. From the base map's z14 name lines (`navigation/StreetNames`: within 8 m of the route 20 m after the turn,
    along it within 35°; two names as close = none). Never a route's name (a way named like a route relation on it),
    never a road number, no name at a roundabout or a U-turn, not the street one is already on; a bilingual name only
-   in the app's language (`name:<lang>`, else the map's German part, never "Laurinstraße - Via Laurino"). German picks
+   in the app's language (`name:<lang>`, else the first part on the sign: "Bozen - Bolzano" → „Bozen“). German picks
    „in die“ / „in den“ by the name's ending (`voice_name_ends_*` in `strings_voice.xml`); „Am Bahndamm“, „Kirchplatz“:
    no name. The cells keep path / track / cycleway names at z14 for it (`tools/trim_base.sh`, no style draws them).
    The crossing announcement (backlog) is not part of it.
