@@ -123,7 +123,9 @@ async function clickPoint(page, lon, lat, count) {
   check(!!(await page.evaluate(() => window.__state.savedId)), 'B1 saved');
   await page.goto(v.url + 'index.html');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map, null, { timeout: 120_000 });
-  await page.waitForTimeout(3000);
+  // wait for the state (testing.md: never read at a fixed moment): the plan restored, then a moment for a question to come
+  await page.waitForFunction(() => window.__state.points.length === 2, null, { timeout: 30_000 }).catch(() => {});
+  await page.waitForTimeout(2000);
   const back = await page.evaluate(() => window.__state.points.length), q2 = await question(page);
   check(back === 2, `B1 the page again: the plan is back (${back} points)`);
   check(!q2, `B1 the page again: no second question („${q2?.text?.slice(0, 80)}“)`);
