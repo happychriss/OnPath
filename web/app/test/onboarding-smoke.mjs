@@ -1,12 +1,10 @@
-// The newcomer's first minutes in the planner, as one walk each (onboarding scenarios B1 / B3, captain 2026-12-09):
+// The newcomer's first minutes in the planner, as one walk each (onboarding scenarios B1 / B3; the first point alone: first-point-area-smoke; captain 2026-12-09):
 // a fresh browser, only real clicks and taps; the page's insides only to WAIT and to CHECK. A fake doorman behind the
 // host's real proxy (web/host/src/maps.js) and fake cells (fake-package.mjs) – never the test map server, no quota.
 // B1. First visit in a land without maps (Munich, nothing built): the question „… near Munich. Load maps?“ → tap → the
 //     area at the rough place asked (reason near) → the build window, the bar moves → ready: the detailed map is read
 //     without a reload → zoom 5 (world overview) → 8 (region package) → 13 (detail) each draws → two clicks on the map →
 //     a real route (not straight) → saved → reload: the plan is back, no second question.
-// B1b. The question closed, then a first point clicked in the unbuilt area: its own area asked (reason point) – the
-//     first point must load the map (field bug 2026-12-09, main.ts).
 // B3. First visit through a shared plan link (#p=) in an unbuilt area (captain 2026-12-09, owner 2026-12-06: nothing is
 //     built before a tap – link previews and crawlers): the plan over the overview, the view on the plan (not on the
 //     rough place), the same question „Load maps?“; no tap → nothing asked (a link preview); tap → the plan's areas
@@ -109,6 +107,7 @@ async function clickPoint(page, lon, lat, count) {
     `B1 zoom 13: the built area's detailed map draws (${files.length} files read)`);
   // the first plan: two clicks, a real route
   const before = areaAsks(requests).length;
+  await page.waitForFunction(() => !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 30_000 }).catch(() => {});
   const n1 = await clickPoint(page, MUNICH.lon - 0.01, MUNICH.lat, 1);
   const n2 = await clickPoint(page, MUNICH.lon + 0.015, MUNICH.lat + 0.008, 2);
   check(n1 === 1 && n2 === 2, `B1 two clicks on the map: two points (${n1}, ${n2})`);
@@ -125,23 +124,10 @@ async function clickPoint(page, lon, lat, count) {
   await page.goto(v.url + 'index.html');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map, null, { timeout: 120_000 });
   await page.waitForTimeout(3000);
-  check((await page.evaluate(() => window.__state.points.length)) === 2 && !(await question(page)), 'B1 the page again: the plan is back, no second question');
+  const back = await page.evaluate(() => window.__state.points.length), q2 = await question(page);
+  check(back === 2, `B1 the page again: the plan is back (${back} points)`);
+  check(!q2, `B1 the page again: no second question („${q2?.text?.slice(0, 80)}“)`);
   check(errors.length === 0, `B1 no page error (${errors.slice(0, 3)})`);
-  await v.close();
-}
-
-// ===== B1b: the question closed, the first point clicked where nothing is built → its own area is asked =====
-{
-  const v = await visit({ near: MUNICH });
-  const { page, requests } = v;
-  await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
-  await tap(page, 'Close');
-  await zoomTo(page, 11.40, 48.10, 12);
-  const pt = { lat: 48.10, lon: 11.40 };
-  const n = await clickPoint(page, pt.lon, pt.lat, 1);
-  for (let i = 0; i < 50 && !areaAsks(requests).length; i++) await page.waitForTimeout(100);
-  check(n === 1 && areaAsks(requests).some((r) => r.reason === 'point' && r.cells.includes(cellOf(pt.lat, pt.lon))),
-    `B1b the first point clicked: its own area asked, reason point (${JSON.stringify(areaAsks(requests))})`);
   await v.close();
 }
 
