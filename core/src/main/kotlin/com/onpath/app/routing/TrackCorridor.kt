@@ -47,7 +47,10 @@ object TrackCorridor {
         if (t.size < 2) return TrackToPlan.Result(t, 1.0, 0, 0)
         val along = Geo.cumulative(t)
         val total = along.last()
-        val budget = maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0).toInt())
+        // calls per pass: one a km; a day tour (short legs, quick calls) up to [DAY_CALLS_PER_KM] – it follows its track
+        // to the end (≥ 99 %, captain 2026-12-09), never stopped by the budget half-way
+        val perKm = if (total <= THIN_EXACT_UP_TO_M) DAY_CALLS_PER_KM else 1
+        val budget = maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())
         var calls = 0
         val lines = HashMap<Pair<Int, Int>, List<GeoPoint>?>()
         fun stopped() = cancelled() || cancel?.isCancelled == true
@@ -68,7 +71,17 @@ object TrackCorridor {
         var idx: List<Int>
         if (startFrom != null) {
             val at = HashMap<GeoPoint, Int>(); t.forEachIndexed { i, p -> at.putIfAbsent(p, i) }
-            idx = (startFrom.map { p -> at[p] ?: t.indices.minBy { Geo.distance(t[it], p) } } + fixed).distinct().sorted()
+            val from = (startFrom.map { p -> at[p] ?: t.indices.minBy { Geo.distance(t[it], p) } } + fixed).distinct().sorted()
+            // a leg of the start points that leaves the corridor (the first pass ran out of calls before it – field
+            // 2026-12-09: a day tour's last 15 km beside the track) gets its points here, by the farthest reach
+            val start = calls
+            val out = { calls - start >= budget * 2 || stopped() }
+            val fixedUp = ArrayList<Int>().apply { add(from.first()) }
+            for ((a, b) in from.zipWithNext()) {
+                if (out() || fits(t, along, a, b, route(a, b), corridor)) fixedUp += b
+                else fixedUp += greedy(t, along, listOf(a, b), corridor, ::route, out).drop(1)
+            }
+            idx = fixedUp.distinct()
         } else while (true) {
             val start = calls
             idx = greedy(t, along, fixed.sorted(), corridor, ::route, { calls - start >= budget * 2 || stopped() }, stepM, exactM)
@@ -108,8 +121,11 @@ object TrackCorridor {
 
     /** The clean-up corridor of the import ([thinned]): a day tour stays exact, a longer one takes a parallel way up to here. */
     const val THIN_LONG_M = 150.0
-    /** Up to this length the import thins in [TrackToPlan.DEVIATION_M] (captain 2026-12-09: day tours unchanged). */
-    const val THIN_EXACT_UP_TO_M = 100_000.0
+    /** Up to this length the import thins in [TrackToPlan.DEVIATION_M]: a day tour, also a long bike day (captain 2026-12-09: 100 km; a 101.6 km sample tour followed only 98.3 % with 150 m) */
+    const val THIN_EXACT_UP_TO_M = 150_000.0
+
+    /** Routing calls a km a day tour's pass may use (a cap, not a target: most tours need far fewer). */
+    const val DAY_CALLS_PER_KM = 5
 
     /** The import's clean-up corridor for a track of [lengthM]. */
     fun thinCorridor(lengthM: Double): Double = if (lengthM <= THIN_EXACT_UP_TO_M) TrackToPlan.DEVIATION_M else THIN_LONG_M
@@ -137,7 +153,7 @@ object TrackCorridor {
     /** From each point the farthest track sample the route reaches inside [corridor]; [fixed] points are always taken. */
     private fun greedy(t: List<GeoPoint>, along: DoubleArray, fixed: List<Int>, corridor: Double,
                        route: (Int, Int) -> List<GeoPoint>?, out: () -> Boolean, step: Double? = null, exact: Double = EXACT_M): List<Int> {
-        val idx = arrayListOf(0)
+        val idx = arrayListOf(fixed.first())
         for ((from, to) in fixed.zipWithNext()) {
             var i = from
             var reach = step ?: FIRST_REACH_M
