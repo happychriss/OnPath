@@ -547,6 +547,11 @@ internal fun NavigationSection(settings: AppSettings, onChange: (AppSettings) ->
                 settings.offRouteVibrate && warning, enabled = warning, indent = true) {
                 onChange(settings.copy(offRouteVibrate = it))
             }
+            // owner + captain 2026-12-10 (picture B1): the found way back is taken without the question (AutoReplan)
+            SwitchRow(str(Res.string.settings_nav_auto_replan), str(Res.string.settings_nav_auto_replan_sub),
+                settings.autoReplan && warning, enabled = warning) {
+                onChange(settings.copy(autoReplan = it))
+            }
         }
         // how the turns are told – either / or (owner 2026-11-01): off / vibration / voice; one test of the chosen kind
         SettingsGroupHeader(str(Res.string.settings_group_junctions))
