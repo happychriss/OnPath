@@ -40,6 +40,9 @@ check(near(await view(p), there), `second visit: opens where the map was left ${
 // a link with a place goes first
 await p.goto(url + 'index.html?at=11.30,47.26,13'); await ready(p);
 check(near(await view(p), { lng: 11.30, lat: 47.26, zoom: 13 }), `a link with a place (?at=) goes first ${JSON.stringify(await view(p))}`);
+// the pages above are closed first: while they keep loading their map the test server (in this Node process) answers
+// /near later than the page's 800 ms wait – red in full CI runs, green alone (2026-12-09)
+await ctx.close();
 // a first visit asks the host for the request's rough place (/near, owner 2026-12-06 09:48): with an answer it opens there
 {
   const c2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
