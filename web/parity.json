@@ -1542,7 +1542,7 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/gpx/SportType.kt": {
-      "blob": "f4c8b2d7dd72d824c0fcf58e7d52fc49be88691e",
+      "blob": "38cb9235346c29d1686417efe2ebcd0690a75e9a",
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/live/LiveBytes.kt": {
@@ -2764,7 +2764,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackToPlan.kt": {
-      "blob": "26bb3ece6b5b3250ad32336bda946dcf920b894e",
+      "blob": "1df1e7f7bee5332231a73f9b0626be9e4b47b991",
       "perf": [
         "* two halves again. Repeat until every leg follows the track or [MAX_CALLS] routing calls are used. The track's points",
         "const val LEG_TIMEOUT_MS = 120_000L",
@@ -4164,14 +4164,17 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "34993586e094ba8fbf246184d3d0ef2ad531da9c",
+      "blob": "43f06dd6ca5dc209b8f5722223839c4b2afab46f",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
         "const val CAP = PlanCode.MAX_POINTS - 100",
         "const val MAX_CORRIDOR_M = 2_000.0",
+        "/** The first pass's call limit for a day tour: a cap against a run-away, far above what a day tour needs. */",
         "// to the end (≥ 99 %, captain 2026-12-09), never stopped by the budget half-way",
-        "val budget = maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())",
+        "// a day tour has no call budget that could run out before the tour does (Chriss 2026-12-09: „lieber länger",
+        "val budget = if (total <= THIN_EXACT_UP_TO_M) Int.MAX_VALUE / 8",
+        "else maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())",
         "else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
         "finally { progress(calls, budget) }",
         "val out = { calls - start >= budget * 2 || stopped() }",
@@ -4179,7 +4182,12 @@
         "if (idx.size <= CAP || corridor >= MAX_CORRIDOR_M || stopped()) break",
         "corridor = minOf(MAX_CORRIDOR_M, corridor * 2)",
         "while (k < kept.size - 1 && !stopped() && calls - cleanStart < budget) {",
-        "if (out()) { idx += to; break } // the budget is used: the rest as one leg"
+        "} while (kept.size < before && !stopped() && calls - cleanStart < budget) // again until nothing more goes (Chriss 2026-12-09)",
+        "val out = { calls - checkStart >= budget || stopped() } // a long tour: its budget; a day tour: none",
+        "// a day tour: the first pass splits until the plan follows its track, no call limit that could run out before the",
+        "// tour does (field 2026-12-09); a long tour: its usual limit, then the corridor pass repairs what it left",
+        "if (out()) { idx += to; break } // the budget is used: the rest as one leg",
+        "var best = -1; var bestExtra = Double.MAX_VALUE"
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": {
