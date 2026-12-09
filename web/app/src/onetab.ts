@@ -5,6 +5,8 @@
 // [host.stopped]) and lets go of the Web Lock; the new tab gets the lock and only then reads the draft. A tab that does not
 // answer in [HAND_OVER_MS] (frozen in the background) loses the lock by force – its draft is current anyway (every change
 // stores it). „Hier weiterarbeiten“ in the old tab reloads it without its address, so it takes over the same way.
+// The undo history deliberately stays with its tab and is not handed over: the plan itself goes over whole (every point,
+// unsaved changes included), so no point is lost – only the steps back to earlier versions start fresh in the new tab.
 // Without BroadcastChannel or Web Locks (old browsers) every tab stays active, as before.
 import { problem } from './diag';
 
