@@ -1033,4 +1033,28 @@ class SyncedRoutingFlowTest {
         assertEquals("from the routed line", lineKey(after), made!!.second.substringAfter('|'))
         assertTrue("drawn solid now: no dotted mark", !made.second.contains(ThumbRules.DOTTED))
     }
+
+    /**
+     * Field 2026-12-09 (owner's Pixel 7): "route nordeutschland" – one route without days, ~200 stops, 2 936 km – was routed
+     * whole in the background twice (2 min 14 s, 1 min 13 s) without asking. Captain variant A: a synced route without days
+     * over the phone's 300 km (sum of the straight lines between its points) is not routed in the background – it keeps its
+     * points, its card says „Wird beim Öffnen berechnet“; one under 300 km beside it is routed as before.
+     */
+    @Test fun aLongRouteWithoutDaysIsNotRoutedInTheBackgroundAndKeepsItsPoints() {
+        // Hamburg → Hannover → Kassel → Frankfurt: ~380 km straight, every leg under 300 km
+        val long = fromBrowser("route nordeutschland", GeoPoint(53.55, 9.99), GeoPoint(52.37, 9.73), GeoPoint(51.31, 9.49), GeoPoint(50.11, 8.68),
+            activity = "BIKE_TOURING")
+        val plain = fromBrowser()
+        val app = rig()
+        app.slice.routeSyncedPlans(listOf(long.id, plain.id)); app.settle()
+        assertEquals("only the short one is written", listOf(plain.id), app.said("store.replacePlanned").map { it.substringAfter("replacePlanned ").substringBefore(" ").toLong() })
+        assertTrue("no router call for the long one", app.engine.calls.none { it.waypoints.any { p -> p.lat > 50.0 } })
+        assertEquals("its points stay its line", 4, db.loadSegments(long.id).single().size)
+        val now = db.getTour(long.id)!!
+        assertEquals(0.0, now.distanceM, 0.0)
+        assertTrue("its card: calculated when opened", com.onpath.app.plansync.SyncedRouting.waitsForOpen(now))
+        assertFalse(com.onpath.app.plansync.SyncedRouting.waitsForOpen(db.getTour(plain.id)!!))
+        assertTrue("no routing data asked for it either", app.said("routing data").isEmpty())
+        assertTrue(problems.traced("sync").any { it.contains("route nordeutschland") && it.contains("routed when opened") })
+    }
 }
