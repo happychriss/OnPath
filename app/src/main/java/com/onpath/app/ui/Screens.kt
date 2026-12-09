@@ -669,9 +669,7 @@ private fun TourCard(
                     ActivityLine(t, loop, facts.time, date = if (t.kind == TourKind.RECORDED) RouteRowDate.text(t.createdMs, nowMs) else null, syncTag = RouteTag.sync(tag))
                     // a multi-day tour (stage 4, sketch round 2 step 9): "6 Tage · 564 km · …"
                     val days = t.days?.let { plural(Res.plurals.multiday_days_count, it.days, it.days) }
-                    // a long route from the browser not routed yet: „Wird beim Öffnen berechnet“ in place of its numbers (field 2026-12-09)
-                    val onOpen = if (com.onpath.app.plansync.SyncedRouting.waitsForOpen(t)) str(Res.string.routes_calculated_on_open) else null
-                    Text(instrument(listOfNotNull(days, facts.line.ifEmpty { null }, onOpen).joinToString(" · "), MaterialTheme.typography.bodySmall, muted), style = MaterialTheme.typography.bodySmall)
+                    Text(instrument(listOfNotNull(days, facts.line.ifEmpty { null }).joinToString(" · "), MaterialTheme.typography.bodySmall, muted), style = MaterialTheme.typography.bodySmall)
                     com.onpath.app.ui.routes.TourMapsMissing(t) // maps missing: the red line, a tap opens „Karten laden“
                     com.onpath.app.ui.routes.DayOfLine(t, onDays) // Gemacht: „Tag 3 von …“ (owner 2026-11-27)
                     if (recording) Text(str(Res.string.routes_recording_now), style = MaterialTheme.typography.bodySmall, color = OnPathColors.Rec)
