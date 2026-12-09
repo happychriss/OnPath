@@ -4217,6 +4217,16 @@
         "if (seen.size > CACHE) break",
         "const val CACHE = 24"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/CellLoadOrder.kt": {
+      "blob": "294a8f407865463e62fc6bd51b8b825e0a2cd59c",
+      "perf": [
+        "/** An area on its way to the phone: sent, building, ready on the server or downloading (not held by a server limit). */"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/RegionBounds.kt": {
+      "blob": "77adea994bcd6315851f18b42e3d0b84f208eaf2",
+      "perf": []
     }
   },
   "refs": {
