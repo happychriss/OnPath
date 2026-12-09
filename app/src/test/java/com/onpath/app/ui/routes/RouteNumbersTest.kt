@@ -90,4 +90,14 @@ class RouteNumbersTest {
         // newest / oldest are not about numbers: unchanged
         assertEquals(listOf(6L, 5L, 4L, 3L, 2L, 1L), RouteSort.sort(all, RouteSort.Choice(RouteSort.Key.NEWEST)).map { it.id })
     }
+
+    /** Field 2026-12-09 (captain variant A): a route from the browser over 300 km, not routed yet, says when it is calculated – no numbers. */
+    @Test fun aLongRouteNotRoutedYetSaysItIsCalculatedWhenOpened() {
+        val via = listOf(53.55 to 9.99, 52.37 to 9.73, 51.31 to 9.49, 50.11 to 8.68).map { com.onpath.app.gpx.GpxWaypoint(it.first, it.second, null) } // ~380 km
+        val far = plan(8, 0.0).copy(waypoints = via)
+        assertEquals("Calculated when opened", RouteRowActions.cardFacts(far).line)
+        assertEquals(null, RouteRowActions.cardFacts(far).time)
+        assertTrue("routed: its numbers", RouteRowActions.cardFacts(far.copy(distanceM = 412_000.0)).line.contains("412"))
+        assertEquals("a short one: none until routed", "", RouteRowActions.cardFacts(plan(9, 0.0).copy(waypoints = via.take(2))).line)
+    }
 }

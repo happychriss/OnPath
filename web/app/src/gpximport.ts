@@ -15,6 +15,7 @@ import './gpximport.css';
 import { elapsed } from './msgcard';
 import { t, tp, distance } from './i18n';
 import { keepUnder, readUnder } from './trackunder';
+import { showGpxField, removeGpxField, TRACK_UNDER, TRACK_DEV } from './gpxfield';
 import * as maplibre from 'maplibre-gl';
 
 const text = t; // inside panel() the track is called t
@@ -66,8 +67,12 @@ export interface Track {
 
 /** The app's GPX colour (OnPathColors.Gpx). */
 const GPX = '#8E24AA';
-/** A track under the plan made from it. */
-const UNDER = '#4D4D4D';
+/** A track under the plan made from it (gpxfield.ts draws the same in its legend). */
+const UNDER = TRACK_UNDER;
+/** The track's stretches away from the plan: red, solid (Chriss 2026-12-09 – purple is the map's hiking routes). */
+const DEV = TRACK_DEV;
+/** The track's band under the plan (px): its grey shows beside the plan's 10 px white edge. */
+const UNDER_W = 14;
 /** The route counts as following the track within this (TrackToPlan.DEVIATION_M). */
 const DEVIATION_M = 40;
 /** The part of a track outside the trim handles (multi-day tours §3.2: "der Rest wird grau"). */
@@ -162,12 +167,14 @@ export function setupGpxImport(h: GpxHost) {
     h.map.addSource('gpx-track', { type: 'geojson', data: empty() });
     // under the plan's line when that is there already (a track under a plan)
     const below = h.map.getLayer('planned-route-casing') ? 'planned-route-casing' : undefined;
-    // under a plan the track is a grey band wider than the plan's line with its white edge (10 px): a seam on each side
+    // under a plan the track is a grey band a little wider than the plan's line with its white edge (10 px): a seam on
+    // each side, finer than before (16 px – Chriss 2026-12-09 „etwas feiner, aber durchgezogen, nie gestrichelt“); the
+    // stretches away from the plan red and solid (variant A)
     h.map.addLayer({ id: 'gpx-track-casing', type: 'line', source: 'gpx-track', filter: ['==', '$type', 'LineString'],
-      layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['match', ['get', 'c'], 'under', 18, 'dev', 10, 8] } }, below);
+      layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['match', ['get', 'c'], 'under', UNDER_W + 3, 'dev', 9, 8] } }, below);
     h.map.addLayer({ id: 'gpx-track', type: 'line', source: 'gpx-track', filter: ['==', '$type', 'LineString'],
       layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': ['match', ['get', 'c'], 'out', TRIM_OUT, 'under', UNDER, GPX], 'line-width': ['match', ['get', 'c'], 'under', 16, 'dev', 7, 4] } }, below);
+      paint: { 'line-color': ['match', ['get', 'c'], 'out', TRIM_OUT, 'under', UNDER, 'dev', DEV, GPX], 'line-width': ['match', ['get', 'c'], 'under', UNDER_W, 'dev', 5, 4] } }, below);
     h.map.addLayer({ id: 'gpx-waypoints', type: 'circle', source: 'gpx-track', filter: ['==', '$type', 'Point'],
       paint: { 'circle-radius': 5, 'circle-color': '#fff', 'circle-stroke-color': GPX, 'circle-stroke-width': 3 } }, below);
   };
@@ -367,6 +374,7 @@ export function setupGpxImport(h: GpxHost) {
     document.getElementById('trackUnder')?.remove();
     document.getElementById('sheet')?.classList.remove('track');
     setVisible(true);
+    removeGpxField();
   }
 
   // ---- the track under its plan ----
@@ -376,8 +384,13 @@ export function setupGpxImport(h: GpxHost) {
   function setVisible(on: boolean) {
     hidden = !on;
     for (const id of ['gpx-track-casing', 'gpx-track', 'gpx-waypoints']) if (h.map.getLayer(id)) h.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-    const b = document.getElementById('toggleTrack');
-    if (b) { b.textContent = text(on ? 'web_gpx_track_hide' : 'web_gpx_track_show'); b.setAttribute('aria-pressed', String(!on)); }
+    if (document.getElementById('gpxField')) field();
+  }
+
+  /** The map's field (gpxfield.ts, variant A): the switch shows / hides the track only – the plan stays as it is. */
+  function field() {
+    showGpxField({ title: text('web_gpx_field_title'), legendTrack: text('web_gpx_legend_track'), legendPlan: text('web_gpx_legend_plan'),
+      legendDev: text('web_gpx_legend_dev') }, !hidden, setVisible);
   }
 
   /** The bar above the plan: the track's name and file notes, how much the plan follows it, hide / remove. */
@@ -390,7 +403,6 @@ export function setupGpxImport(h: GpxHost) {
     const b = document.createElement('div');
     b.id = 'trackUnder';
     b.innerHTML = `<div class="underhead"><i class="underswatch" aria-hidden="true"></i><span class="undername">${esc(t.name)}</span>
-        <button class="textbtn" id="toggleTrack" aria-pressed="false">${esc(text('web_gpx_track_hide'))}</button>
         <button class="iconbtn" id="closeTrack" aria-label="${esc(text('web_gpx_track_close'))}" title="${esc(text('web_gpx_track_close'))}">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>
       ${t.note ? `<div class="infoline">${esc(t.note)}</div>` : ''}
@@ -398,7 +410,7 @@ export function setupGpxImport(h: GpxHost) {
       <div class="underfollow" id="underFollow" hidden></div>`;
     sheet.prepend(b);
     b.querySelector<HTMLButtonElement>('#closeTrack')!.onclick = close;
-    b.querySelector<HTMLButtonElement>('#toggleTrack')!.onclick = () => setVisible(hidden);
+    field();
   }
 
   /**

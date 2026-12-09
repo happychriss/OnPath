@@ -67,15 +67,18 @@ object VoiceText {
 
     private fun junction(p: Phrase.Junction): String {
         var action = action(p.turn, p.exit)
-        p.onto?.let { action = Txt.s(Res.string.voice_onto, action, way(it)) }
+        val named = p.name?.let { streetName(it) }
+        val thenNamed = p.thenName?.let { streetName(it) }
+        (named ?: p.onto?.let { way(it) })?.let { action = Txt.s(Res.string.voice_onto, action, it) }
         // two equal turns close together are one sentence (Chriss 2026-11-29): "Gleich zweimal leicht links."
-        val twice = p.then == p.turn && p.onto == null && p.thenOnto == null && p.turn != Turn.ROUNDABOUT && p.turn != Turn.U_TURN
+        val twice = p.then == p.turn && p.onto == null && p.thenOnto == null && named == null && thenNamed == null &&
+            p.turn != Turn.ROUNDABOUT && p.turn != Turn.U_TURN
         if (twice) action = Txt.s(Res.string.voice_twice, action)
         var s = if (p.inM < VoiceGuide.SOON_M) Txt.s(Res.string.voice_soon, action)
             else Txt.s(Res.string.voice_in, inDistance(p.inM), action)
         p.then?.takeUnless { twice }?.let { t ->
             var then = action(t, p.thenExit)
-            p.thenOnto?.let { then = Txt.s(Res.string.voice_onto, then, way(it)) }
+            (thenNamed ?: p.thenOnto?.let { way(it) })?.let { then = Txt.s(Res.string.voice_onto, then, it) }
             s = Txt.s(Res.string.voice_then, s, then)
         }
         p.straightM?.let { s = Txt.s(Res.string.voice_then_straight, s, distance(it)) }
@@ -136,6 +139,27 @@ object VoiceText {
         WayKind.CYCLEWAY -> Txt.s(Res.string.voice_way_cycleway)
         WayKind.WAY -> Txt.s(Res.string.voice_way_way)
     }
+
+    /**
+     * A street name after a turn ("in die Laurinstraße" / "onto Laurinstraße", captain 2026-12-09) – null when the
+     * language's grammar has no form for it: German needs the article, read from the name's ending (`voice_name_ends_f` /
+     * `_m`, "|"-separated, "*" = any, "-" = none); a name starting with a word of `voice_name_skip_starts` ("Am Bahndamm")
+     * or with an ending of neither list ("Kirchplatz") is not said – the way word is said as before.
+     */
+    fun streetName(name: String): String? {
+        val n = name.trim().takeIf { it.isNotEmpty() } ?: return null
+        val low = n.lowercase()
+        val first = low.substringBefore(' ')
+        if (low.contains(' ') && first in words(Txt.s(Res.string.voice_name_skip_starts))) return null
+        fun fits(list: String) = words(list).any { it == "*" || low.endsWith(it) }
+        return when {
+            fits(Txt.s(Res.string.voice_name_ends_f)) -> Txt.s(Res.string.voice_name_f, n)
+            fits(Txt.s(Res.string.voice_name_ends_m)) -> Txt.s(Res.string.voice_name_m, n)
+            else -> null
+        }
+    }
+
+    private fun words(list: String): Set<String> = list.split('|').map { it.trim().lowercase() }.filter { it.isNotEmpty() && it != "-" }.toSet()
 
     /** "Links auf den Radweg": a turn [label] with the way it goes onto, as the voice joins them (`voice_onto`). */
     fun onto(label: String, w: WayKind): String = Txt.s(Res.string.voice_onto, label, way(w))

@@ -2054,6 +2054,8 @@ async function changed() {
   // fewer than two points (Clear route, a point deleted): no route – shown at once; a plan still running in the engine
   // was dropped above (state.latest ignores its answer, as the app cancels it).
   if (few) { state.latest++; state.plan = null; setPlanning(false); planGaps.clear(); status(''); trackUnderPlan(null); }
+  // T1 with a single point too (the app's CellTriggers.pointSet, owner 2026-12-09): the start's area is asked at once
+  if (few) newPointsAsked();
   // Share (icon next to ⋯): always there (owner 2026-10-30), greyed until a start and a destination are set
   const sh = $<HTMLButtonElement>('share'), two = state.points.length >= 2, shw = two ? t('web_share') : t('web_share_needs_two');
   sh.disabled = !two; sh.title = shw; sh.setAttribute('aria-label', shw);

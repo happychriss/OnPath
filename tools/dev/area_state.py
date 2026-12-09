@@ -1,10 +1,12 @@
 """Print "<id> <state> <version>" per cell id from the R2 bucket of the env (credentials from the process env – run
 inside the job container with docker --env-file, never on the host): current (published, schema ok, osm_date within
-<fresh days>), stale, old-schema, missing, cloud-building, unknown.
-Usage: test_state.py <tools/cloud dir> <fresh days> <cell schema> <pkg schema> ids…"""
+<fresh days>, made with the router classes of <wayclass>), stale, old-schema, other-wayclass (a z10 cell whose manifest
+names another format-2 profile hash – docs/team/go-live.md "Routing profiles frozen"), missing, cloud-building, unknown.
+Usage: area_state.py <tools/cloud dir> <fresh days> <cell schema> <pkg schema> <wayclass> ids…"""
 import calendar
 import json
 import os
+import re
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -15,7 +17,15 @@ import r2  # noqa: E402
 if os.environ.get("R2_BUCKET") != "onpath-maps-test":
     sys.exit("test bucket only")
 store = r2.from_env(os.environ)
-fresh_days, cs, ps = float(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+fresh_days, cs, ps, wayclass = float(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
+FORMAT_2 = re.compile(r"^2-[0-9a-f]{16}$")
+
+
+def other_wayclass(manifest, want):
+    """True when the manifest names a comparable profile hash other than [want] (RouterClassHash.isComparable rules:
+    format 1 / missing = unknown, never "other")."""
+    have = (manifest or {}).get("wayclass")
+    return bool(have and FORMAT_2.match(str(have)) and FORMAT_2.match(want) and have != want)
 
 
 def one(c):
@@ -35,11 +45,17 @@ def one(c):
         if int(sch) < (ps if z == "7" else cs):
             return f"{c} old-schema {v}"
         age = (time.time() - calendar.timegm(time.strptime(d[:10], "%Y-%m-%d"))) / 86400
-        return f"{c} {'current' if age <= fresh_days else 'stale'} {v}"
+        if age > fresh_days:
+            return f"{c} stale {v}"
+        if z != "7":
+            raw = store.get_bytes(f"cells/f2/{z}/{x}/{y}/{v}/manifest.json")
+            if raw and other_wayclass(json.loads(raw), wayclass):
+                return f"{c} other-wayclass {v}"
+        return f"{c} current {v}"
     except Exception as e:  # noqa: BLE001 – unknown = build it
         return f"{c} unknown {type(e).__name__}"
 
 
 with ThreadPoolExecutor(8) as ex:
-    for line in ex.map(one, sys.argv[5:]):
+    for line in ex.map(one, sys.argv[6:]):
         print(line, flush=True)

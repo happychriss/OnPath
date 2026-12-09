@@ -32,7 +32,16 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
 4. **Say what you turn onto when it changes** – from the route's way types (owner 2026-11-01, Hilden: every park path
    was a "Feldweg"), read 20 m before / after the junction so a crossing is not "the way": "auf den Feldweg" only on a
    track, "auf den Radweg" (cycleway), "auf den Weg" (footway; a path on the bike), "auf den Pfad" (a path on foot),
-   "auf die Straße". Without way types: "Weg", never "Feldweg". No street names, no guessed landmarks.
+   "auf die Straße". Without way types: "Weg", never "Feldweg". No guessed landmarks.
+   **Street names – debug switch only** (captain 2026-12-09, Developer tools → „Straßennamen ansagen“ / "Announce street
+   names", default off): "Gleich rechts in die Laurinstraße." – the name replaces the way word; without a name today's
+   sentence. From the base map's z14 name lines (`navigation/StreetNames`: within 8 m of the route 20 m after the turn,
+   along it within 35°; two names as close = none). Never a route's name (a way named like a route relation on it),
+   never a road number, no name at a roundabout or a U-turn, not the street one is already on; a bilingual name only
+   in the app's language (`name:<lang>`, else the first part on the sign: "Bozen - Bolzano" → „Bozen“). German picks
+   „in die“ / „in den“ by the name's ending (`voice_name_ends_*` in `strings_voice.xml`); „Am Bahndamm“, „Kirchplatz“:
+   no name. The cells keep path / track / cycleway names at z14 for it (`tools/trim_base.sh`, no style draws them).
+   The crossing announcement (backlog) is not part of it.
 4b. **A sideways step is straight on** (`navigation/JogRule`, shared): two opposite turns closer than 20 m (on foot
    12 m) – onto a pedestrian crossing and off it, round an offset crossroads – are one manoeuvre; within 30° of
    straight on nothing is said or felt, else only the turn of the step's way. **Narrowed on the bike** (owner field bug
