@@ -27,6 +27,11 @@ sealed interface Phrase {
         val then: Turn? = null, val thenExit: Int = 0, val straightM: Double? = null, val thenOnto: WayKind? = null,
         /** Where the junction is (metres along the line) – not spoken; for the trace and the timing tests. */
         val atM: Double? = null,
+        /**
+         * The name of the way it turns onto ("rechts in die Laurinstraße", [VoiceGuide.Input.names]); [thenName] the one
+         * the second turn goes onto. Null = no name to say (switch off, none known, a roundabout, the same street).
+         */
+        val name: String? = null, val thenName: String? = null,
     ) : Phrase
     /**
      * Off the route (owner 2026-11-21): "Abseits der Route. Die Route liegt rechts, 40 Meter." – [side] of the nearest
@@ -166,6 +171,11 @@ class VoiceGuide {
         val routeHeadingDeg: Double? = null,
         val routeM: Double? = null,
         val routeBearingDeg: Double? = null,
+        /**
+         * Street names for the turns (Developer tools → „Straßennamen ansagen“, default off = null): the name of the way a
+         * turn goes onto is said with it ([Phrase.Junction.name]).
+         */
+        val names: StreetNameSource? = null,
     )
 
     private var version = Int.MIN_VALUE
