@@ -110,8 +110,11 @@
         <item quantity="one">In %1$d place the map does not know the way.</item>
         <item quantity="other">In %1$d places the map does not know the way.</item>
     </plurals>
-    <string name="web_gpx_track_hide">Hide track</string>
-    <string name="web_gpx_track_show">Show track</string>
+    <!-- the GPX track's field on the map (gpxfield.ts, variant A – Chriss 2026-12-09) -->
+    <string name="web_gpx_field_title">GPX track</string>
+    <string name="web_gpx_legend_track">GPX track (file)</string>
+    <string name="web_gpx_legend_plan">Your plan, always on top</string>
+    <string name="web_gpx_legend_dev">differs from the plan</string>
     <string name="web_gpx_track_close">Remove track</string>
 
     <!-- Map content -->
