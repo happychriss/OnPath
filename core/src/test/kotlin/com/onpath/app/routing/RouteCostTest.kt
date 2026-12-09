@@ -214,7 +214,7 @@ class RouteCostTest {
 
     @Test fun theWholeRouteCountsOnlyTheLegsStillToRouteAndAShortOneIsNotAsked() {
         val pts = shortLegs(40)
-        val r = PhoneLongRule({ RouteCost.DEFAULT_FACTOR }, { a, _, _ -> a.lat < 49.0 }, lowEnd = true)
+        val r = PhoneLongRule({ RouteCost.DEFAULT_FACTOR }, { a, _, _ -> a.lat < 47.0 }, lowEnd = true)
         val all = PhoneLongRule({ RouteCost.DEFAULT_FACTOR }, lowEnd = true).askWhole(pts, Activity.BIKE_TOURING)!!
         val part = r.askWhole(pts, Activity.BIKE_TOURING)!!
         assertTrue("${part.estimateS} < ${all.estimateS}", part.estimateS < all.estimateS)

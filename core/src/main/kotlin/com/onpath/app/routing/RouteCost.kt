@@ -162,8 +162,12 @@ object RouteCost {
      */
     fun askText(ask: LongAsk, from: String?, to: String?, stopHint: Boolean = true, phone: Boolean = false): String {
         val km = ask.km.roundToInt().toString()
-        val leg = if (!from.isNullOrBlank() && !to.isNullOrBlank()) "$from → $to"
-            else Txt.s(Res.string.nav_long_leg_points, ask.leg + 1, ask.leg + 2)
+        val leg = when {
+            // the whole route ([LongRule.askWhole], field 2026-12-09): „Ganze Route, 2936 km am Stück.“
+            ask.leg < 0 -> Txt.s(Res.string.nav_long_whole_route)
+            !from.isNullOrBlank() && !to.isNullOrBlank() -> "$from → $to"
+            else -> Txt.s(Res.string.nav_long_leg_points, ask.leg + 1, ask.leg + 2)
+        }
         // owner 2026-11-28 11:09 (his words, now the planner's): „Wähle ein näheres Ziel. Danach planst du von dort weiter.“
         if (ask.beyond) return Txt.s(if (phone) Res.string.nav_phone_too_long_text else Res.string.nav_too_long_text)
         // the app has no „Zwischenziel setzen“ (owner 2026-11-27: nobody knows where a stop belongs) – no sentence about it
@@ -188,7 +192,10 @@ fun interface LongRule {
     /** The run's search estimate in seconds (the wait window); null = none known. */
     fun runS(points: List<GeoPoint>, activity: Activity): Double? = null
 
-    /** The question for [points] weighed over the whole plan (stub, red): today [ask]. */
+    /**
+     * The question for [points] weighed over the whole plan ([com.onpath.app.domain.plan.RouteRun.Event.AskWhole]: a long
+     * route opened unrouted, field 2026-12-09); null = route at once. Default: [ask].
+     */
     fun askWhole(points: List<GeoPoint>, activity: Activity): LongAsk? = ask(points, activity)
 
     companion object {
@@ -233,6 +240,27 @@ class PhoneLongRule(
                 return LongAsk(if (km[i] > RouteCost.capKm(mb)) Double.POSITIVE_INFINITY else ms[i] / 1000.0, i, km[i])
             km[i] = 0.0; ms[i] = 0L
         }
+    }
+
+    /**
+     * The whole route (captain 2026-12-09, variant A): a leg beyond the phone stays [ask]'s answer; else the sum of the
+     * estimates of every leg still to route (memory only – a route opened unrouted has none on file; the fully stored one
+     * is "routed before" and never gets here) – asked when above [RouteCost.ASK_ABOVE_MS] ([lowEnd] as in [ask]), with
+     * leg -1 and the whole straight km.
+     */
+    override fun askWhole(points: List<GeoPoint>, activity: Activity): LongAsk? {
+        if (points.size < 2) return null
+        ask(points, activity)?.takeIf { it.beyond }?.let { return it }
+        val f = factor()
+        var ms = 0L
+        var km = 0.0
+        for (i in 0 until points.size - 1) {
+            val k = RouteCost.legKm(points, i)
+            km += k
+            if (!routed(points[i], points[i + 1], true)) ms += RouteCost.estimateMs(k, activity, f)
+        }
+        val over = if (lowEnd) ms * RouteCost.RANGE_LOW > RouteCost.ASK_ABOVE_MS else ms > RouteCost.ASK_ABOVE_MS
+        return if (over) LongAsk(ms / 1000.0, -1, km) else null
     }
 
     override fun runS(points: List<GeoPoint>, activity: Activity): Double? {

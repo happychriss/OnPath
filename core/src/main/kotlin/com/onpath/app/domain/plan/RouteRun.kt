@@ -77,7 +77,10 @@ data class RouteRun(
      * the limit already allows twice the leg's estimate – at it the legs left become straight lines with the usual line.
      */
     val askSlow: Boolean = true,
-    /** Stub (red): the plan asked about over its whole length. */
+    /**
+     * The plan whose question weighs the whole route ([LongRule.askWhole], [Event.AskWhole]): a long route opened unrouted
+     * (field 2026-12-09, `SyncedRouting.routedWhenOpened`); any other points (an edit) get the per-leg rule again. App only.
+     */
     val whole: List<GeoPoint>? = null,
 ) {
     sealed interface Phase {
@@ -107,7 +110,7 @@ data class RouteRun(
      * beyond the phone's capacity, which no answer changes.
      */
     fun asks(points: List<GeoPoint>, activity: Activity, longPoints: List<GeoPoint>? = null, longLegs: List<Int>? = null): LongAsk? =
-        longRule.ask(longPoints ?: points, activity)
+        (if (points == whole) longRule.askWhole(longPoints ?: points, activity) else longRule.ask(longPoints ?: points, activity))
             ?.let { a -> if (longLegs != null && a.leg >= 0) a.copy(leg = longLegs.getOrElse(a.leg) { a.leg }) else a }
             ?.takeIf { it.beyond || points != longOk }
     val slowAsk: Int? get() = (phase as? Phase.AskSlow)?.rounds
@@ -157,7 +160,7 @@ data class RouteRun(
          * for a host that loses its [RouteRun] (the planner's fresh worker): [longOk] given again, nothing else changes.
          */
         data class RoutedBefore(val points: List<GeoPoint>) : Event
-        /** Stub (red). */
+        /** A long route opened unrouted: its question for [points] weighs the whole route ([whole]). */
         data class AskWhole(val points: List<GeoPoint>) : Event
         /** A new plan (a saved route replaces it): its first route may raise the sheet again. */
         data object NewPlan : Event
@@ -272,7 +275,7 @@ data class RouteRun(
             else -> to(this, Effect.Rerun(sameCause = false))
         }
         is Event.RoutedBefore -> to(copy(longOk = e.points))
-        is Event.AskWhole -> stay()
+        is Event.AskWhole -> to(copy(whole = e.points))
         Event.NewPlan -> to(copy(sheetRisen = false))
         Event.FitNext -> to(copy(fitNext = true))
         Event.FollowNext -> to(copy(followNext = true))
