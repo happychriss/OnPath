@@ -76,13 +76,15 @@ class PhotonProvider(
         fun requests(query: String, lat: Double, lon: Double, limit: Int = LIMIT, base: String = BASE_URL): List<String> =
             listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT))
 
-        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12): String {
+        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12,
+                  lang: String = com.onpath.strings.Txt.language()): String {
             val q = URLEncoder.encode(query.trim(), "UTF-8")
             // The server gets only a rough position (a 0.03° grid ≈ 3 km, Chriss 2026-12-04), never the exact GPS fix
             // (Settings → Privacy says ~3 km); results are ranked by the exact position on the phone (OnlineRanking / SearchRanking).
             // zoom 12 / scale 0.3: nearby first without losing far cities ("Innsbruck"). A lower zoom let DE/AT results
             // with higher importance win; a stronger bias dropped towns named in the query.
-            return "$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=de"
+            // Names in the app's / planner's language (captain 2026-12-09; Photon knows de / en / fr), not always German.
+            return "$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=$lang"
         }
 
         /**
