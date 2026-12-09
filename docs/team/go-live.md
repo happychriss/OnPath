@@ -56,6 +56,21 @@ update to the Play build (other signature): back up („Alle jetzt sichern“), 
 „Wiederherstellen“, pair again. Walk this way once before any tester is told; never name "uninstall" before it is in
 the tester note. Details: `items/2026-12-05-production-map-server-first-rollout.md`, last section.
 
+## Routing profiles frozen (captain 2026-12-09)
+
+From main 4f1e5fba0 until go-live the routing profiles are frozen: `lookups.dat`, the four `.brf` in
+`app/src/main/assets/brouter/` and WayClass `VERSION` / `GOOD`. Their fingerprint is **`2-470dd5e2c5d29ad9`**
+(`RouterClassHash.FROZEN`). Why: every map cell carries the fingerprint of the profiles its allowed / forbidden ways were
+made with; an app with another one asks for the cell again (`RouterClassCheck`), so a profile change after the
+pre-build makes every phone load its maps a second time.
+
+- Maps are pre-built with exactly this fingerprint; the go-live app comes from a state with exactly this fingerprint.
+- `RouterClassHashTest.shippedProfilesHaveTheFrozenFingerprint` turns red on any profile change that moves the hash
+  (comments and blank lines do not count). `tools/dev/publish_area.sh` refuses a pipeline with another fingerprint and
+  rebuilds a published cell whose manifest names another one (`other-wayclass`).
+- A later profile change needs the captain's go with its cost (cells × MB loaded again); then `FROZEN` moves with it on
+  purpose. Before go-live: none.
+
 ## Where the details are
 
 - The Play build, the bundle script, the upload: `docs/play-build.md`
