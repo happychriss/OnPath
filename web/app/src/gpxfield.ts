@@ -1,6 +1,7 @@
 // The GPX track's field on the map (variant A, Chriss 2026-12-09 21:02 – planner only, the app shows no GPX track):
 // while a track lies under the plan, a card at the map's top right holds the labelled switch „GPX-Track“ and the legend
-// (the track, the plan always on top, the stretches where the track differs from the plan). On a phone it folds to a
+// (the track, the plan, the stretches where the track differs from the plan – captain: no „(Datei)“, no „immer obenauf“,
+// one sees that). On a phone it folds to a
 // pill with the switch, under the search / tool card on the left – the undo pill keeps the right; nothing covers the card.
 // gpximport.ts owns the track and its layers; this file only draws the field and reports the switch.
 
