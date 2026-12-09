@@ -23,7 +23,7 @@ run tools/dev/gradle_slot.sh -- ./gradlew -q -p web/engine runJvm parityJvm -Pse
 run node web/app/test/plan-parity.mjs "$SEG"
 ( cd web/app && run npm run build )
 # robust-smoke runs as its own step (CI group "robust", 2026-12-06; it used to ride inside nowebgl-smoke)
-for t in browser-compare ui-smoke share-smoke legcache-smoke edit-smoke snap-smoke version-smoke activity-look-smoke parity-smoke nowebgl-smoke robust-smoke sync-smoke sync-rate-smoke live-smoke import-smoke overview-smoke stop-smoke sort-smoke zuletzt-smoke tabs-smoke restore-smoke phonelink-smoke pairphone-smoke center-smoke multiday-smoke deep-smoke longleg-smoke keptlegs-smoke lowmem-smoke waitfaces-smoke; do
+for t in browser-compare ui-smoke share-smoke legcache-smoke edit-smoke snap-smoke version-smoke activity-look-smoke parity-smoke nowebgl-smoke robust-smoke sync-smoke sync-rate-smoke live-smoke import-smoke overview-smoke onboarding-smoke stop-smoke sort-smoke zuletzt-smoke tabs-smoke restore-smoke phonelink-smoke pairphone-smoke center-smoke multiday-smoke deep-smoke longleg-smoke keptlegs-smoke lowmem-smoke waitfaces-smoke; do
   ( cd web/app && run node "test/$t.mjs" "$SEG" )
 done
 ( cd web/app && run node test/search-smoke.mjs "$SEG" "$CELLS" )
