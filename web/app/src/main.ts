@@ -63,6 +63,7 @@ import { tourText, type Tour } from './tourtext';
 const trackSegs = (segs: [number, number, number | null][][]) => segs.map((g) => g.map(([la, lo]) => [la, lo] as [number, number]));
 import { plannerRouteZooms } from './routezooms';
 import { setupSheetPanel } from './sheetpanel';
+import { oneTab, inactiveCover } from './onetab';
 import './fonts/manrope.css';
 import './style.css';
 import manropeLicence from './fonts/manrope/OFL.txt?url';
@@ -617,14 +618,29 @@ ready.then(async (ok) => {
 // plan sync (docs/design/web-sync.md): My plans in this browser, paired with the phone through the mailbox
 const sync = new PlanSync(engine, params.get('syncApi') ?? base + 'sync/v1/');
 syncRef = sync;
+// one active planner tab per browser (onetab.ts, Chriss 2026-12-09 „wie WhatsApp“): this tab takes over from an open one,
+// which keeps its plan in the folder's draft first; nothing below writes before the take-over
+const tab = oneTab({
+  flush: flushDraft,
+  stopped: () => {
+    sync.pause();
+    inactiveCover(t('web_tab_elsewhere'), t('web_tab_continue'), () => {
+      // without its address the reloaded page takes over and opens the plan the other tab kept (never this tab's older one)
+      history.replaceState(null, '', location.href.split('#')[0]);
+      location.reload();
+    });
+  },
+});
 // Zuletzt at the start: the bin's old entries go, once the drafts beyond the one go to the bin (recent.ts – the app's
 // RoutesState.trimDrafts, once the slices' instance is there; failures are reported there)
-void zuletztStartUp();
+void tab.claimed.then(() => zuletztStartUp());
 (window as unknown as { __sync: PlanSync }).__sync = sync; // for the browser tests
 syncBadge(); // the header entry with its full tooltip at once – sync.init waits for the engine (CI race in sync-smoke)
 const syncReady = ready.then(async (ok) => {
   if (!ok) return false;
+  const claim = await tab.claimed;
   await sync.init();
+  if (claim.tookOver) await keepHandedOver();
   // the saved routes in the recycle bin (deleted without a phone, owner 2026-11-15): older than 30 days → gone
   try { await sync.binStartUp(); } catch (e) { problem('routes', 'recycle bin: the start-up clean-up failed – tried again at the next start', e); }
   if (pairLink) { if (isAndroidPhone()) openInAppDialog(pairLink); else joinDialog(sync, pairLink); }
@@ -1899,9 +1915,32 @@ let draftsDone: () => void = () => {};
 /** The reloaded page knows again which saved route it shows (the header's Save waits for it – never a duplicate). */
 const draftsRestored = new Promise<void>((r) => { draftsDone = r; });
 function storeDraft(code: string) {
-  if (!draftsOn || !syncRef) return;
+  if (!draftsOn || !syncRef || !tab.active()) return; // a tab that handed over writes nothing (onetab.ts)
   syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode })
     .catch((e) => console.warn('[Problems] WARN sync: the open route was not kept for its folder', e));
+}
+/** Another tab takes over (onetab.ts): the open plan as it is now – unsaved changes too – into the folder's draft, awaited. */
+async function flushDraft() {
+  if (!draftsOn || !syncRef) return; // the draft was never restored here: this tab changed nothing to keep
+  const code = state.points.length && !(await overPointLimit()) ? await engine.encode(sharedPlan()) : '';
+  if (state.points.length && !code) return; // no code for it: the draft keeps the last plan that had one
+  await syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode });
+}
+/**
+ * This tab took over and opened with a plan in its address (a shared link, a QR code): the plan the other tab handed over
+ * is not shown here – unsaved, it goes under Zuletzt (never lost), as when a link replaces the plan in one tab.
+ */
+async function keepHandedOver() {
+  const link = /[#&?]p=([^&#]+)/.exec(location.href)?.[1];
+  if (!link) return; // no link: restoreDraft opens the handed-over plan itself
+  try {
+    const d = await sync.draft();
+    if (!d?.code || d.code === link || d.code === d.savedCode) return; // nothing, the same plan, or saved as it is
+    const handed = await engine.parse('p=' + d.code);
+    if (!handed || handed.points.length < 2) return;
+    await slicesReady();
+    keepPlan({ code: d.code, title: handed.title ?? '', points: enc(handed.points) });
+  } catch (e) { problem('tabs', 'the plan of the other tab could not be put under Zuletzt – it stays in the other tab\'s draft', e, 'error'); }
 }
 /** The open route's swap to another folder ([openDraft]) under way – a Save waits for it (it changes which plan is open). */
 let folderSwitch: Promise<void> = Promise.resolve();
@@ -2709,7 +2748,7 @@ function saveEntry(st: 'empty' | 'save' | 'saved') {
  * waiting changes and the route unchanged: the click sends them at once. A rename = a click on "Saved as …".
  */
 async function headerSave() {
-  if (!(await syncReady)) return;
+  if (!tab.active() || !(await syncReady)) return; // a tab that handed over saves nothing (onetab.ts)
   await draftsRestored;
   await folderSwitch; // never rejects (reported where it starts)
   await renderSaved();

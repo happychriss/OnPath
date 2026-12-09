@@ -335,4 +335,7 @@
     <string name="web_day_of">Day %1$d of %2$d</string>
     <string name="web_sheet_hide">Hide panel</string>
     <string name="web_sheet_show">Show panel</string>
+    <!-- one active planner tab (onetab.ts, Chriss 2026-12-09) -->
+    <string name="web_tab_elsewhere">The planner is open in another tab.</string>
+    <string name="web_tab_continue">Continue here</string>
 </resources>

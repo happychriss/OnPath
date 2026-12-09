@@ -700,31 +700,40 @@ await A.waitForFunction(() => document.getElementById('syncBadge')?.dataset.read
   check(!r.paired && r.titles.includes('Zweitroute') && r.save !== 'dark', `after a reload the same list is open, not paired (one list); Save not dark (${JSON.stringify(r)})`);
 }
 
-// ---- 14b. two tabs of one browser (incident 2026-10-31): a pairing / unpairing in one tab is seen in the other at once
-// (BroadcastChannel + the folders read again in every locked step) – the other tab never writes into the old folder ----
+// ---- 14b. two tabs of one browser (incident 2026-10-31; one active tab since Chriss 2026-12-09, onetab.ts): the newer tab
+// takes over, the other one writes nothing; a pairing / unpairing in the active tab is there when the other takes over again
+// („Continue here“) – no tab ever writes into the old folder ----
 env.SYNC_NEW_PER_IP_DAY = '50'; // two more pairings below (the test host's 50 a day; the default 5 is reached by now)
 const ctxT = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const T1 = await open(ctxT);
 const T2 = await open(ctxT);
+const inactive = (P) => P.evaluate(() => document.body.dataset.tab === 'inactive');
+const takeOver = async (P) => {
+  await Promise.all([P.waitForEvent('load'), P.click('#tabContinue')]);
+  await P.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 });
+};
+check(await inactive(T1) && !(await inactive(T2)), 'two tabs: the newer one is active, the first one stands aside');
 const tabPhone = await new Phone('Tab phone').init();
-const pT = await showCode(T1);
+const pT = await showCode(T2);
 await tabPhone.pairDirect(pT.code);
-await T1.waitForFunction((d) => window.__sync.status.folder.key === d, tabPhone.device, { timeout: 30_000 }).catch(() => {});
-await T1.click('#closePair').catch(() => {});
-await T2.waitForFunction((d) => window.__sync.status.folder.key === d && window.__sync.status.paired, tabPhone.device, { timeout: 10_000 }).catch(() => {});
+await T2.waitForFunction((d) => window.__sync.status.folder.key === d, tabPhone.device, { timeout: 30_000 }).catch(() => {});
+await T2.click('#closePair').catch(() => {});
+await takeOver(T1);
+await T1.waitForFunction((d) => window.__sync.status.folder.key === d && window.__sync.status.paired, tabPhone.device, { timeout: 10_000 }).catch(() => {});
 // the header's pill draws a moment after the status (CI is slower than the status check)
-await T2.waitForFunction(() => document.querySelector('#syncBadge.paired .lbl')?.textContent?.startsWith('Tab phone'), null, { timeout: 10_000 }).catch(() => {});
-const t2 = await status(T2);
-check(t2.paired && t2.folder.key === tabPhone.device && (await entry(T2)).phone === 'Tab phone',
-  `paired in tab 1 → tab 2 shows it without a reload (${JSON.stringify(t2.folder)}, "${(await entry(T2)).sub}")`);
+await T1.waitForFunction(() => document.querySelector('#syncBadge.paired .lbl')?.textContent?.startsWith('Tab phone'), null, { timeout: 10_000 }).catch(() => {});
+const t1 = await status(T1);
+check(t1.paired && t1.folder.key === tabPhone.device && (await entry(T1)).phone === 'Tab phone' && await inactive(T2),
+  `paired in tab 2 → tab 1 shows it once it takes over, tab 2 stands aside (${JSON.stringify(t1.folder)}, "${(await entry(T1)).sub}")`);
 await phoneWin(T1);
 await T1.click('dialog.phone #unpair');
 await T1.click('#unpairGo');
 await T1.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
 await T1.click('#closePhone').catch(() => {});
+await takeOver(T2);
 await T2.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 10_000 }).catch(() => {});
 await T2.waitForFunction(() => document.querySelector('#syncBadge .sub')?.hidden, null, { timeout: 10_000 }).catch(() => {});
-check(!(await status(T2)).paired && !(await entry(T2)).dot && (await entry(T2)).sub === '', 'unpaired in tab 1 → tab 2 shows "To phone" without the phone, without a reload');
+check(!(await status(T2)).paired && !(await entry(T2)).dot && (await entry(T2)).sub === '', 'unpaired in tab 1 → tab 2 shows "To phone" without the phone once it takes over');
 await openRoute(T2, '#p=' + CODE);
 await T2.evaluate(() => window.__sync.save(location.hash.slice(3), 'Zweiter Tab'));
 await syncNow(T2);
