@@ -5,7 +5,8 @@
 # check ("every requested test class ran") reads it.
 #
 # Usage: tools/ci/e2e_run.sh "<a,b,…>" SHARD   – an empty list = every class but the release walk and the newcomer,
-#   in shard SHARD of 4. Exit 1 when a run failed (all runs are still made).
+#   in shard SHARD of 4: both carry @OwnJob and are left out by `notAnnotation` (a `notClass` comma list honoured only
+#   its first class – NewcomerE2ETest ran keyless in shard 0, red in every scheduled run 2026-12-06 … 12-09). Exit 1 when a run failed (all runs are still made).
 # The first-map classes (FirstMapDownloadE2ETest, NewcomerE2ETest) need the TEST map key: in a mixed list they are left
 # out here – e2e.yml's own first-map job runs them (backlog item 2026-12-05, a mixed list ran Newcomer keyless).
 set -uo pipefail
@@ -29,7 +30,7 @@ if [ -n "$TESTS" ]; then
   done
 else
   ./gradlew --no-daemon connectedDebugAndroidTest -Ponpath.e2e=true \
-    -Pandroid.testInstrumentationRunnerArguments.notClass=com.onpath.app.e2e.ReleaseRundgang,com.onpath.app.e2e.NewcomerE2ETest \
+    -Pandroid.testInstrumentationRunnerArguments.notAnnotation=com.onpath.app.e2e.OwnJob \
     -Pandroid.testInstrumentationRunnerArguments.numShards=4 "-Pandroid.testInstrumentationRunnerArguments.shardIndex=$SHARD" || R=1
   cp -r "$RESULTS/." e2e-out/results/ 2>/dev/null || true
 fi

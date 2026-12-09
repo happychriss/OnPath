@@ -87,6 +87,7 @@ import kotlin.concurrent.thread
  *   run there too).
  * On GitHub: e2e.yml, job "first-map" (the only build with the TEST map key), before FirstMapDownloadE2ETest.
  */
+@OwnJob
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING) // newcomerPath before newcomerStartOffline: only the first meets an ungranted location
 class NewcomerE2ETest : E2EBase() {
