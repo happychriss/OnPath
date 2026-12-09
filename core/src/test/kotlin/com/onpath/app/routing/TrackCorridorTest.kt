@@ -1,0 +1,112 @@
+package com.onpath.app.routing
+
+import com.onpath.app.data.Geo
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The corridor import (Package B, Chriss 2026-12-08: the fewest plan points; synthetic tracks only). */
+class TrackCorridorTest {
+    private val m = 0.0000089932
+    private fun p(x: Double, y: Double) = GeoPoint(46.0 + y * m, 11.0 + x * m / 0.6947)
+    private fun line(vararg c: Pair<Double, Double>, stepM: Double = 10.0): List<GeoPoint> {
+        val out = ArrayList<GeoPoint>()
+        for (k in 0 until c.size - 1) {
+            val (x0, y0) = c[k]; val (x1, y1) = c[k + 1]
+            val n = (kotlin.math.hypot(x1 - x0, y1 - y0) / stepM).toInt().coerceAtLeast(1)
+            for (s in 0 until n) out += p(x0 + (x1 - x0) * s / n, y0 + (y1 - y0) * s / n)
+        }
+        out += p(c.last().first, c.last().second); return out
+    }
+
+    /** „The router“: a straight line between the two points, shifted sideways by [offsetM] in its middle. */
+    private class Straight(val offsetM: Double = 0.0, val noRouteOver: ((GeoPoint, GeoPoint) -> Boolean)? = null) : RoutingEngine {
+        var calls = 0
+        override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult {
+            calls++
+            val a = waypoints.first(); val b = waypoints.last()
+            if (noRouteOver?.invoke(a, b) == true) throw RoutingException("no way")
+            val n = maxOf(20, (Geo.distance(a, b) / 50).toInt())
+            val pts = (0..n).map {
+                val f = it.toDouble() / n
+                val side = if (f in 0.2..0.8) offsetM * 0.0000089932 else 0.0
+                GeoPoint(a.lat + (b.lat - a.lat) * f + side, a.lon + (b.lon - a.lon) * f)
+            }
+            return RouteResult(pts, Geo.length(pts), 0.0, 0.0, 0.0)
+        }
+    }
+
+    @Test fun aLongStraightTrackIsStartAndGoalWithoutSeedPoints() {
+        // 60 km: TrackToPlan.fit seeds a point every 25 km; the corridor needs none
+        val r = TrackCorridor.fit(line(0.0 to 0.0, 60_000.0 to 0.0, stepM = 20.0), Straight(), Activity.BIKE_TOURING)
+        assertEquals(2, r.points.size)
+        assertEquals(1.0, r.follows, 0.01)
+    }
+
+    @Test fun anLShapedTrackGetsOnePointNearTheCorner() {
+        val r = TrackCorridor.fit(line(0.0 to 0.0, 3000.0 to 0.0, 3000.0 to 3000.0), Straight(), Activity.BIKE_TOURING)
+        assertEquals(3, r.points.size)
+        assertTrue("the middle point is near the corner", Geo.distance(r.points[1], p(3000.0, 0.0)) < 300)
+        assertTrue(r.follows > 0.9)
+    }
+
+    @Test fun aParallelWayCountsOnALongTourButNotOnADayTour() {
+        // the route runs 100 m beside the track for most of the way: a long tour's corridor (150 m) takes it, a day tour's (40 m) not
+        val long = TrackCorridor.fit(line(0.0 to 0.0, 150_000.0 to 0.0, stepM = 25.0), Straight(offsetM = 100.0), Activity.BIKE_TOURING)
+        assertEquals(2, long.points.size)
+        val day = TrackCorridor.fit(line(0.0 to 0.0, 5_000.0 to 0.0), Straight(offsetM = 100.0), Activity.BIKE_TOURING)
+        assertTrue("${day.points.size} points", day.points.size > 2)
+    }
+
+    @Test fun aStraightStepOfTheFileKeepsItsTwoEndsAndNothingBetween() {
+        // a ferry drawn as one 5 km line between two 3 km rides; the router finds no way over the water
+        val track = line(0.0 to 0.0, 3000.0 to 0.0) + listOf(p(8000.0, 0.0)) + line(8000.0 to 0.0, 11_000.0 to 0.0).drop(1)
+        val water = { a: GeoPoint, b: GeoPoint -> minOf(a.lon, b.lon) < p(4000.0, 0.0).lon && maxOf(a.lon, b.lon) > p(7000.0, 0.0).lon }
+        val r = TrackCorridor.fit(track, Straight(noRouteOver = water), Activity.BIKE_TOURING)
+        assertTrue("the quay before the water", r.points.any { Geo.distance(it, p(3000.0, 0.0)) < 30 })
+        assertTrue("the quay after the water", r.points.any { Geo.distance(it, p(8000.0, 0.0)) < 30 })
+        assertTrue("no point in the water", r.points.none { it.lon > p(3100.0, 0.0).lon && it.lon < p(7900.0, 0.0).lon })
+        assertEquals(4, r.points.size)
+    }
+
+    @Test fun aRoundTripKeepsItsFarPoint() {
+        val r = TrackCorridor.fit(line(0.0 to 0.0, 3000.0 to 0.0, 3000.0 to 3000.0, 0.0 to 3000.0, 0.0 to 0.0), Straight(), Activity.HIKE)
+        assertTrue("start = goal", Geo.distance(r.points.first(), r.points.last()) < 80)
+        assertTrue("the far corner", r.points.any { Geo.distance(it, p(3000.0, 3000.0)) < 300 })
+        assertTrue(r.follows > 0.9)
+    }
+
+    @Test fun aTrackThatWouldNeedTooManyPointsStaysUnderTheCap() {
+        // 1 100 teeth of 300 m, 400 m high (330 km): a point per tooth at 150 m would be ~1 100; a wider corridor fits
+        val c = (0..1100).map { (it * 300.0) to (if (it % 2 == 0) 0.0 else 400.0) }.toTypedArray()
+        val r = TrackCorridor.fit(line(*c, stepM = 25.0), Straight(), Activity.BIKE_TOURING)
+        assertTrue("${r.points.size} points", r.points.size <= TrackCorridor.CAP)
+    }
+
+    @Test fun theImportDropsTheSeedPointsOfALongTrack() {
+        // 120 km straight: TrackToPlan.fit seeds a point every 25 km; the import (thinned) keeps start and goal only
+        val track = line(0.0 to 0.0, 120_000.0 to 0.0, stepM = 25.0)
+        assertTrue(TrackToPlan.fit(track, Straight(), Activity.BIKE_TOURING).points.size > 2)
+        val r = TrackCorridor.thinned(track, Straight(), Activity.BIKE_TOURING)
+        assertEquals(2, r.points.size)
+        assertEquals(1.0, r.follows, 0.01)
+    }
+
+    @Test fun theImportKeepsADayToursCornerAndAParallelWayOnlyOnALongTour() {
+        val day = TrackCorridor.thinned(line(0.0 to 0.0, 3000.0 to 0.0, 3000.0 to 3000.0), Straight(), Activity.HIKE)
+        assertEquals(3, day.points.size)
+        // 100 m beside the track: a day tour (≤ 100 km, 40 m) keeps its points, a long one (150 m) does without
+        assertEquals(TrackToPlan.DEVIATION_M, TrackCorridor.thinCorridor(90_000.0), 0.0)
+        assertEquals(TrackCorridor.THIN_LONG_M, TrackCorridor.thinCorridor(150_000.0), 0.0)
+        val long = TrackCorridor.thinned(line(0.0 to 0.0, 150_000.0 to 0.0, stepM = 25.0), Straight(offsetM = 100.0), Activity.BIKE_TOURING)
+        assertEquals(2, long.points.size)
+    }
+
+    @Test fun theImportsProgressRunsOnceAndNeverPastItsEnd() {
+        val seen = ArrayList<Pair<Int, Int>>()
+        TrackCorridor.thinned(line(0.0 to 0.0, 60_000.0 to 0.0, 60_000.0 to 20_000.0, stepM = 25.0), Straight(), Activity.BIKE_TOURING) { c, b -> seen += c to b }
+        assertTrue(seen.isNotEmpty())
+        assertTrue("$seen", seen.all { (c, b) -> c <= b })
+        assertTrue("$seen", seen.zipWithNext().all { (a, b) -> b.first.toDouble() / b.second >= a.first.toDouble() / a.second - 1e-9 })
+    }
+}

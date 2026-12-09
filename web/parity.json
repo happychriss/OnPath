@@ -4161,6 +4161,23 @@
     "core/src/main/kotlin/com/onpath/app/routing/PlannedNumbers.kt": {
       "blob": "8e294d0fa2ac3fccc8c6859f6db5bebc89c8437f",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
+      "blob": "3abc239ebc240cda1c7d6460d4dafb16199e4203",
+      "perf": [
+        "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
+        "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",
+        "const val CAP = PlanCode.MAX_POINTS - 100",
+        "const val MAX_CORRIDOR_M = 2_000.0",
+        "val budget = maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0).toInt())",
+        "else engine.route(listOf(t[i], t[j]), activity, sacLimit, RouteLimits(TrackToPlan.LEG_TIMEOUT_MS, cancel))",
+        "finally { progress(calls, budget) }",
+        "idx = greedy(t, along, fixed.sorted(), corridor, ::route, { calls - start >= budget * 2 || stopped() }, stepM, exactM)",
+        "if (idx.size <= CAP || corridor >= MAX_CORRIDOR_M || stopped()) break",
+        "corridor = minOf(MAX_CORRIDOR_M, corridor * 2)",
+        "while (k < kept.size - 1 && !stopped() && calls - cleanStart < budget) {",
+        "if (out()) { idx += to; break } // the budget is used: the rest as one leg"
+      ]
     }
   },
   "refs": {
