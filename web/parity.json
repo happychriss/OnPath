@@ -2764,7 +2764,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackToPlan.kt": {
-      "blob": "c188645d3d2fb9b9f361ddff3fb2da69f316029d",
+      "blob": "26bb3ece6b5b3250ad32336bda946dcf920b894e",
       "perf": [
         "* two halves again. Repeat until every leg follows the track or [MAX_CALLS] routing calls are used. The track's points",
         "const val LEG_TIMEOUT_MS = 120_000L",
@@ -4163,7 +4163,7 @@
       "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/routing/TrackCorridor.kt": {
-      "blob": "3abc239ebc240cda1c7d6460d4dafb16199e4203",
+      "blob": "b51987f1aab1a46ed2f47ebbaffc9bed9f7b6e97",
       "perf": [
         "* points is fitted again with a wider corridor (each pass with its own call budget). A clean-up pass drops every point",
         "/** Plan points at most – room below [PlanCode.MAX_POINTS] to edit the plan afterwards. */",

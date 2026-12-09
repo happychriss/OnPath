@@ -201,22 +201,52 @@ function keep<T>(cache: Map<string, Promise<T>>, key: string, p: Promise<T>): Pr
 
 /** A download that failed for a reason that may pass (offline, timeout, 429, 5xx) – tried once more after a moment. */
 class Transient extends Error {}
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** The page stopped this download on purpose (Abbrechen, a newer edit – owner 2026-11-27 „Laden stoppt auch“). */
 const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === 'AbortError';
 
-/** fetch with one retry after 1.5 s when the network fails or the server is busy (429 / 5xx). */
+/** How long a busy server (429) is waited for in all before the part counts as failed (Chriss 2026-12-09: a long GPX). */
+const BUSY_MAX_MS = 180_000;
+/** The wait the server asks for (Retry-After: seconds or a date), else [fallback]; never more than a minute. */
+function retryAfter(r: Response, fallback: number): number {
+  const h = r.headers.get('Retry-After');
+  const s = h != null && /^\d+$/.test(h.trim()) ? Number(h) * 1000 : h ? Date.parse(h) - Date.now() : NaN;
+  return Math.min(60_000, Math.max(500, Number.isFinite(s) ? s : fallback));
+}
+/** [ms] of waiting that ends early when [signal] aborts (Abbrechen) – then it throws the abort. */
+function wait(ms: number, signal?: AbortSignal | null): Promise<void> {
+  return new Promise((done, fail) => {
+    if (signal?.aborted) { fail(signal.reason ?? new DOMException('aborted', 'AbortError')); return; }
+    const t = setTimeout(() => { signal?.removeEventListener('abort', stop); done(); }, ms);
+    const stop = () => { clearTimeout(t); fail(signal?.reason ?? new DOMException('aborted', 'AbortError')); };
+    signal?.addEventListener('abort', stop, { once: true });
+  });
+}
+
+/**
+ * fetch that waits out a busy server: HTTP 429 → the Retry-After it names (else 1.5 s, doubling up to 20 s), again until
+ * the data comes or [BUSY_MAX_MS] have passed (a long GPX import asks for many parts at once – the map server's doorman
+ * answers 429; Chriss 2026-12-09); 5xx and a network failure → once more after 1.5 s. An abort is never tried again.
+ */
 async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
+  const start = Date.now();
+  let backoff = 1500;
   for (let attempt = 0; ; attempt++) {
     try {
       const r = await fetch(url, init);
-      if ((r.status === 429 || r.status >= 500) && attempt === 0) { await pause(1500); continue; }
-      if (r.status === 429 || r.status >= 500) throw new Transient(`${url}: HTTP ${r.status}`);
+      if (r.status === 429) {
+        const ms = retryAfter(r, backoff);
+        if (Date.now() - start + ms > BUSY_MAX_MS) throw new Transient(`${url}: HTTP 429 for ${Math.round((Date.now() - start) / 1000)} s`);
+        await wait(ms, init?.signal);
+        backoff = Math.min(20_000, backoff * 2);
+        continue;
+      }
+      if (r.status >= 500 && attempt === 0) { await wait(1500, init?.signal); continue; }
+      if (r.status >= 500) throw new Transient(`${url}: HTTP ${r.status}`);
       return r;
     } catch (e) {
       if (e instanceof Transient || attempt > 0 || isAbort(e)) throw e; // an abort (Abbrechen) is never tried again
-      await pause(1500); // expected: offline for a moment – once more
+      await wait(1500, init?.signal); // expected: offline for a moment – once more
     }
   }
 }

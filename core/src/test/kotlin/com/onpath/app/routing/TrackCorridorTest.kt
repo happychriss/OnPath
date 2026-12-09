@@ -109,4 +109,16 @@ class TrackCorridorTest {
         assertTrue("$seen", seen.all { (c, b) -> c <= b })
         assertTrue("$seen", seen.zipWithNext().all { (a, b) -> b.first.toDouble() / b.second >= a.first.toDouble() / a.second - 1e-9 })
     }
+
+    @Test fun aPlanIsNeverOverTheCapEvenWhenNothingRoutes() {
+        // 1 200 start points and a router that answers nothing (the clean-up can drop none): still at most CAP, start and goal kept
+        val none = object : RoutingEngine {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult = throw RoutingException("no data")
+        }
+        val track = line(0.0 to 0.0, 120_000.0 to 0.0, stepM = 25.0)
+        val start = TrackToPlan.resample(track, TrackToPlan.STEP_M).let { t -> (0 until 1200).map { t[it * (t.size - 1) / 1199] } }
+        val r = TrackCorridor.fit(track, none, Activity.BIKE_TOURING, startFrom = start)
+        assertTrue("${r.points.size} points", r.points.size <= TrackCorridor.CAP)
+        assertTrue(Geo.distance(r.points.first(), track.first()) < 1 && Geo.distance(r.points.last(), track.last()) < 1)
+    }
 }
