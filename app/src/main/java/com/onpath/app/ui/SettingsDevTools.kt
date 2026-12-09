@@ -159,6 +159,9 @@ internal fun DeveloperTools(
                 // the updater also offers test builds (update/UpdateChoice, captain 2026-12-05); off = only released versions
                 SwitchRow(str(Res.string.settings_dev_internal_updates), str(Res.string.settings_dev_internal_updates_sub),
                     InternalUpdatesSwitch.on(), onChange = { InternalUpdatesSwitch.set(ctx, it) })
+                // the voice says the street a turn goes onto ("rechts in die Laurinstraße", captain 2026-12-09); the next line takes it
+                SwitchRow(str(Res.string.settings_dev_street_names), str(Res.string.settings_dev_street_names_sub),
+                    StreetNamesSwitch.on(), onChange = { StreetNamesSwitch.set(ctx, it) })
                 LanguageRow(language)
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 Text("Map data", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
@@ -206,6 +209,30 @@ object InternalUpdatesSwitch {
         saved = on
         try { com.onpath.app.data.Prefs(ctx).internalUpdates = on }
         catch (e: Exception) { com.onpath.app.debug.Problems.warn("update", "Internal updates switch not kept", e) }
+    }
+}
+
+/**
+ * Developer tools → „Straßennamen ansagen“ (default off): kept in Prefs.announceStreetNames, read by the recording
+ * service with every new line (recording/RecordingService.streetNamesFor).
+ */
+object StreetNamesSwitch {
+    private var saved by mutableStateOf<Boolean?>(null)
+
+    /** The switch as kept; off in previews / screenshots or when it cannot be read. */
+    @Composable
+    fun on(): Boolean {
+        if (androidx.compose.ui.platform.LocalInspectionMode.current) return false
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        return saved ?: try { com.onpath.app.data.Prefs(ctx).announceStreetNames } catch (e: Exception) {
+            com.onpath.app.debug.Problems.warn("voice", "Street names switch not read – off", e); false
+        }.also { saved = it }
+    }
+
+    fun set(ctx: android.content.Context, on: Boolean) {
+        saved = on
+        try { com.onpath.app.data.Prefs(ctx).announceStreetNames = on }
+        catch (e: Exception) { com.onpath.app.debug.Problems.warn("voice", "Street names switch not kept", e) }
     }
 }
 

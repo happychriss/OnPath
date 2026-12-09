@@ -185,6 +185,13 @@ class VoiceGuide {
     private var turns = emptyList<Turn>()
     private var exits = IntArray(0)
     private var onto = arrayOfNulls<WayKind>(0)
+    /** The loaded line (after [JogRule.approach]), its metres and the junctions' points – for the street names. */
+    private var lineNow: List<GeoPoint> = emptyList()
+    private var cumNow = DoubleArray(0)
+    private var idxNow = IntArray(0)
+    /** Street names of the junctions, asked once each when first said ([nameFor]). */
+    private var names = arrayOfNulls<String>(0)
+    private var namesAsked = BooleanArray(0)
     private var needed = BooleanArray(0)
     private val said = HashSet<Int>()
     /** Bike: junctions whose early sentence ("In 200 Metern links.") was said – or that were said as "danach". */
@@ -540,7 +547,7 @@ class VoiceGuide {
             val reach = if (closeOnly) 2 * earlyLead else earlyLead
             if (d <= reach && d - lead >= speed * BIKE_EARLY_GAP_S) {
                 early += k
-                return Phrase.Junction(d, turns[k], exits[k], onto[k], atM = alongs[k])
+                return Phrase.Junction(d, turns[k], exits[k], onto[k], atM = alongs[k], name = nameFor(k, i.names))
             }
             if (!closeOnly) return null
         }
@@ -561,7 +568,7 @@ class VoiceGuide {
         // the bike's second stage has no number ("Gleich links."); on foot it is close anyway
         val inM = if (bike) 0.0 else d.coerceAtLeast(0.0)
         return Phrase.Junction(inM, turns[k], exits[k], onto[k], j?.let { turns[it] }, j?.let { exits[it] } ?: 0, straight,
-            thenOnto = j?.let { onto[it] }, atM = alongs[k])
+            thenOnto = j?.let { onto[it] }, atM = alongs[k], name = nameFor(k, i.names), thenName = j?.let { nameFor(it, i.names) })
     }
 
     /**
@@ -589,6 +596,31 @@ class VoiceGuide {
         lastAlong = along
     }
 
+    /**
+     * The street name of junction [k] (captain 2026-12-09, switch „Straßennamen ansagen“; [src] null = off): the name
+     * of the way at the point the way word is read ([ontoAt]: [WAY_SAMPLE_M] after the junction, before the next turn
+     * said), along the route there. Not for a roundabout or a U-turn, not when the way before the junction has the same
+     * name (the street bends at a crossing). Asked once per junction and line; a failing source = no name.
+     */
+    private fun nameFor(k: Int, src: StreetNameSource?): String? {
+        if (src == null || k !in names.indices) return null
+        if (namesAsked[k]) return names[k]
+        namesAsked[k] = true
+        if (turns[k] == Turn.ROUNDABOUT || turns[k] == Turn.U_TURN) return null
+        val name = try {
+            val i = idxNow[k]
+            val next = (k + 1 until idxNow.size).firstOrNull { needed[it] }?.let { cumNow[idxNow[it]] }
+            val ahead = next?.let { (it - cumNow[i]) * WAY_SAMPLE_NEXT }?.takeIf { it > 0 }?.coerceAtMost(WAY_SAMPLE_M) ?: WAY_SAMPLE_M
+            val outName = pointAt(lineNow, cumNow, cumNow[i] + ahead)?.let { (p, b) -> src.nameAt(p.lat, p.lon, b) }
+            val inName = outName?.let { pointAt(lineNow, cumNow, cumNow[i] - WAY_SAMPLE_M) }?.let { (p, b) -> src.nameAt(p.lat, p.lon, b) }
+            outName?.takeIf { it != inName }
+        } catch (e: Exception) {
+            com.onpath.app.debug.Problems.warn("voice", "Street name of a turn not read – said without it", e); null
+        }
+        names[k] = name
+        return name
+    }
+
     private fun queue(p: Phrase, nowMs: Long) { if (waiting.size < 3) waiting.addLast(p to nowMs) }
 
     private fun speak(p: Phrase, nowMs: Long): Phrase { lastSpokenMs = nowMs; return p }
@@ -612,6 +644,8 @@ class VoiceGuide {
             val next = (k + 1 until idx.size).firstOrNull { needed[it] }?.let { cum[idx[it]] }
             ontoAt(line, cum, idx[k], isBike, untilM = next)
         }
+        lineNow = line; cumNow = cum; idxNow = idx.toIntArray()
+        names = arrayOfNulls(idx.size); namesAsked = BooleanArray(idx.size)
         reversals = if (line.size >= 3) Reversals.of(line, cum).map { cum[it] }.toDoubleArray() else DoubleArray(0)
         said.clear(); early.clear(); nowSaid.clear(); repeated.clear(); lastAlong = Double.NEGATIVE_INFINITY
         return !first
@@ -721,6 +755,21 @@ class VoiceGuide {
             if (inType == null && outType == null) return wayKind(line[i], bike)
             val out = outType?.let { kindOfType(it, bike) } ?: return null
             return out.takeIf { it != inType?.let { t -> kindOfType(t, bike) } }
+        }
+
+        /** The point [d] metres along the line (clamped) and the line's bearing there; null for a line of one point. */
+        private fun pointAt(line: List<GeoPoint>, cum: DoubleArray, d: Double): Pair<GeoPoint, Double>? {
+            if (line.size < 2) return null
+            val at = d.coerceIn(0.0, cum.last())
+            var j = Arrays.binarySearch(cum, at).let { if (it >= 0) it else -it - 2 }
+            j = j.coerceIn(0, line.size - 2)
+            // a zero-length span (a doubled point) has no bearing: the next one with length
+            var e = j + 1
+            while (e < line.size - 1 && cum[e] - cum[j] < 0.01) e++
+            val a = line[j]; val b = line[e]
+            val span = cum[e] - cum[j]
+            val t = if (span > 0) ((at - cum[j]) / span).coerceIn(0.0, 1.0) else 0.0
+            return Geo.along(a, b, t) to Geo.bearing(a, b)
         }
 
         /** The way type of the span at [d] metres along the line (clamped); null = not known. */

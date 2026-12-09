@@ -437,10 +437,10 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
 
     /**
      * Developer tools → „Straßennamen ansagen“ (captain 2026-12-09): a turn says the street it goes onto – "rechts in die
-     * Laurinstraße" (navigation/StreetNames); off (default) = the sentences as before. STUB (red test first).
+     * Laurinstraße" (navigation/StreetNames); off (default) = the sentences as before.
      */
     var announceStreetNames: Boolean
-        get() = sp.getBoolean("announceStreetNames", true)
+        get() = sp.getBoolean("announceStreetNames", false)
         set(v) = sp.edit().putBoolean("announceStreetNames", v).apply()
 
     /** Last visit to Settings → Diagnostics (ms): newer serious problems colour its list line red (owner). */

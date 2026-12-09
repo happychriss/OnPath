@@ -1194,8 +1194,42 @@ class RecordingService : Service() {
             speechStartMs = speaker?.startMs ?: VoiceGuide.SPEECH_START_MS,
             here = voiceFix.here, headingDeg = voiceFix.heading,
             routeHeadingDeg = off?.headingDeg, routeM = off?.routeM, routeBearingDeg = off?.bearingDeg,
+            names = streetNamesFor(st),
         )
     }
+
+    /**
+     * The street names for the turns (Developer tools → „Straßennamen ansagen“, default off – captain 2026-12-09): the
+     * switch is read again with every new line; when on, the tiles under the line's turns are read in the background
+     * then, so the voice finds them decoded.
+     */
+    private fun streetNamesFor(st: NavState): com.onpath.app.navigation.StreetNameSource? {
+        if (st.version != streetNamesVersion) {
+            streetNamesVersion = st.version
+            streetNamesOn = try { Prefs(this).announceStreetNames } catch (e: Exception) {
+                Problems.warn("voice", "Street names switch not read – turns without names", e); false
+            }
+            if (streetNamesOn) {
+                val turns = st.line.filter { it.turn != null }.map { it.lat to it.lon }
+                scope.launch(Dispatchers.IO) {
+                    try { streetNames.warm(turns) } catch (e: Exception) {
+                        Problems.warn("voice", "Street names of the route not read ahead", e)
+                    }
+                }
+            }
+        }
+        return if (streetNamesOn) streetNames else null
+    }
+    private var streetNamesVersion = Int.MIN_VALUE
+    private var streetNamesOn = false
+    private val streetNames by lazy {
+        com.onpath.app.navigation.TileStreetNames({ baseMapFile() }, { com.onpath.strings.Txt.language() })
+    }
+
+    /** The base map with the z14 names: the map store's generation, else the region package in the data folder. */
+    private fun baseMapFile(): File? =
+        AppCells.get(this).mapDir()?.let { File(it, "base.pmtiles") }?.takeIf { it.isFile }
+            ?: File(DataFiles(this).dir, "base.pmtiles").takeIf { it.isFile }
 
     /** What the voice said this tour goes with the tour ([TRIP_FILE]): written when it changed ("Los geht's" once). */
     private fun saveVoice() { if (voice.memory() != voiceSaved) saveTrip() }
