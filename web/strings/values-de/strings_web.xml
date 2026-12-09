@@ -317,4 +317,7 @@
     <string name="web_day_of">Tag %1$d von %2$d</string>
     <string name="web_sheet_hide">Blatt ausblenden</string>
     <string name="web_sheet_show">Blatt einblenden</string>
+    <!-- one active planner tab (onetab.ts, Chriss 2026-12-09) -->
+    <string name="web_tab_elsewhere">Der Planer ist in einem anderen Tab offen.</string>
+    <string name="web_tab_continue">Hier weiterarbeiten</string>
 </resources>

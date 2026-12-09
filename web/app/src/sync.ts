@@ -564,10 +564,15 @@ export class PlanSync {
   /** Pull now: what the phone changed comes in (and a waiting pairing is looked at). Never throws – see [status]. */
   syncNow(): Promise<void> { return this.sync(false); }
 
+  /** Another planner tab took over (onetab.ts): no round, no timer from now on – that tab syncs. */
+  pause() { this.paused = true; this.stop(); }
+  private paused = false;
+
   /** Save → the phone (A-017 rule 6): everything unsaved in the open folder goes to the mailbox. Never throws. */
   sendAll(): Promise<void> { return this.sync(true); }
 
   private sync(all: boolean): Promise<void> {
+    if (this.paused) return Promise.resolve();
     // the server said busy: nothing goes out before its time (the tick, Sync now, the tab coming back all wait) – the
     // round at [busyUntil] runs by itself and remembers a Save meanwhile (field bug 2026-11-12: the open tab kept the
     // household's IP over the limit)
