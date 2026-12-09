@@ -22,6 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitForDrawing } from './drawing.mjs';
 import { writeFakePackage, writeFakeCell } from './fake-package.mjs';
 import { handleMaps } from '../../host/src/maps.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
@@ -644,10 +645,19 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,9');
-  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas, null, { timeout: 120_000 });
+  // the user's way (onboarding scenarios, captain 2026-12-09): a real click on the map sets the first point – never
+  // window.__areas.wantPoint, which hid that the first point loaded no map (HP's fix of main.ts, 2026-12-09)
+  await page.goto(url + 'index.html?lang=en&at=11.24,46.67,12');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas && window.__map, null, { timeout: 120_000 });
   // 11.24 E lies 0.8 km west of the edge of 10-543-* (11.25 E): the area east of it is a neighbour within 5 km
-  await page.evaluate(() => window.__areas.wantPoint(46.67, 11.24, 'planned'));
+  await page.waitForFunction(() => window.__map?.isStyleLoaded() && !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 30_000 }).catch(() => {});
+  await waitForDrawing(page);
+  const xy = await page.evaluate(() => { const r = window.__map.getCanvas().getBoundingClientRect(); const q = window.__map.project([11.24, 46.67]); return [r.left + q.x, r.top + q.y]; });
+  await page.mouse.click(xy[0], xy[1]);
+  await page.waitForSelector('.pointmenu', { timeout: 10_000 }).then(() => page.click('.pointmenu button:first-of-type')).catch(() => {});
+  await page.waitForFunction(() => window.__state.points.length === 1, null, { timeout: 10_000 }).catch(() => {});
+  const seen = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return { points: window.__state.points.length, at: e ? `${e.tagName}#${e.id}.${e.className}` : null, menu: document.querySelector('.pointmenu')?.innerText?.replace(/\s+/g, ' ').slice(0, 80) ?? null, cards: document.querySelector('#msgcards')?.innerText?.replace(/\s+/g, ' ').slice(0, 80) ?? null, zoom: window.__map.getZoom() }; }, xy);
+  check(seen.points === 1, `the click on the map set the first point (${JSON.stringify(seen)})`);
   for (let i = 0; i < 50 && asked.length < 2; i++) await page.waitForTimeout(100);
   const point = asked.find((b) => b.reason === 'point'), near = asked.find((b) => b.reason === 'near');
   check(point?.cells.join() === '10-543-361' && !!near && near.cells.includes('10-544-361') && !near.cells.includes('10-543-361'),
