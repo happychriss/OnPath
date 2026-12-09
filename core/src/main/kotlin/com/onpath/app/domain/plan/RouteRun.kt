@@ -77,6 +77,8 @@ data class RouteRun(
      * the limit already allows twice the leg's estimate – at it the legs left become straight lines with the usual line.
      */
     val askSlow: Boolean = true,
+    /** Stub (red): the plan asked about over its whole length. */
+    val whole: List<GeoPoint>? = null,
 ) {
     sealed interface Phase {
         /** No run and no question (with or without a route). */
@@ -155,6 +157,8 @@ data class RouteRun(
          * for a host that loses its [RouteRun] (the planner's fresh worker): [longOk] given again, nothing else changes.
          */
         data class RoutedBefore(val points: List<GeoPoint>) : Event
+        /** Stub (red). */
+        data class AskWhole(val points: List<GeoPoint>) : Event
         /** A new plan (a saved route replaces it): its first route may raise the sheet again. */
         data object NewPlan : Event
         /** Orders for the next result / run. */
@@ -268,6 +272,7 @@ data class RouteRun(
             else -> to(this, Effect.Rerun(sameCause = false))
         }
         is Event.RoutedBefore -> to(copy(longOk = e.points))
+        is Event.AskWhole -> stay()
         Event.NewPlan -> to(copy(sheetRisen = false))
         Event.FitNext -> to(copy(fitNext = true))
         Event.FollowNext -> to(copy(followNext = true))

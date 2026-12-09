@@ -1,5 +1,7 @@
 package com.onpath.app.plansync
 
+import com.onpath.app.data.Tour
+import com.onpath.app.routing.GeoPoint
 import com.onpath.app.routing.PlannedRoute
 
 /**
@@ -9,4 +11,16 @@ import com.onpath.app.routing.PlannedRoute
  */
 object SyncedRouting {
     fun storable(r: PlannedRoute): Boolean = r.error == null && r.legs.isNotEmpty() && r.legs.none { it.straight }
+
+    /** The straight km of [points]: the sum of the straight lines between each point and the next. */
+    @Suppress("UNUSED_PARAMETER")
+    fun straightKm(points: List<GeoPoint>): Double = 0.0
+
+    /** Stub (red): a long route without days is routed only when it is opened. */
+    @Suppress("UNUSED_PARAMETER")
+    fun routedWhenOpened(t: Tour): Boolean = false
+
+    /** Stub (red): My routes' card says „Wird beim Öffnen berechnet“. */
+    @Suppress("UNUSED_PARAMETER")
+    fun waitsForOpen(t: Tour): Boolean = false
 }

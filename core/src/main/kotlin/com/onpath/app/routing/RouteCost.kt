@@ -188,6 +188,9 @@ fun interface LongRule {
     /** The run's search estimate in seconds (the wait window); null = none known. */
     fun runS(points: List<GeoPoint>, activity: Activity): Double? = null
 
+    /** The question for [points] weighed over the whole plan (stub, red): today [ask]. */
+    fun askWhole(points: List<GeoPoint>, activity: Activity): LongAsk? = ask(points, activity)
+
     companion object {
         /** Today's rule (the web planner): a plan longer than a day ([LongRoute]). */
         val DAY: LongRule = LongRule { points, activity ->
