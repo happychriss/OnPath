@@ -1,0 +1,180 @@
+// The newcomer's first minutes in the planner, as one walk each (onboarding scenarios B1 / B3, captain 2026-12-09):
+// a fresh browser, only real clicks and taps; the page's insides only to WAIT and to CHECK. A fake doorman behind the
+// host's real proxy (web/host/src/maps.js) and fake cells (fake-package.mjs) – never the test map server, no quota.
+// B1. First visit in a land without maps (Munich, nothing built): the question „… near Munich. Load maps?“ → tap → the
+//     area at the rough place asked (reason near) → the build window, the bar moves → ready: the detailed map is read
+//     without a reload → zoom 5 (world overview) → 8 (region package) → 13 (detail) each draws → two clicks on the map →
+//     a real route (not straight) → saved → reload: the plan is back, no second question.
+// B1b. The question closed, then a first point clicked in the unbuilt area: its own area asked (reason point) – the
+//     first point must load the map (field bug 2026-12-09, main.ts).
+// B3. First visit through a shared plan link (#p=) in an unbuilt area (captain 2026-12-09, owner 2026-12-06: nothing is
+//     built before a tap – link previews and crawlers): the plan over the overview, the view on the plan (not on the
+//     rough place), the same question „Load maps?“; no tap → nothing asked (a link preview); tap → the plan's areas
+//     asked. A cut link: the app's words, an empty planner, no page error.
+// Usage: node test/onboarding-smoke.mjs [segmentsDir]   (needs E10_N45.rd5)
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+import { serve } from './serve.mjs';
+import { writeFakeCell, writeFakePackage } from './fake-package.mjs';
+import { waitForDrawing } from './drawing.mjs';
+import { handleMaps } from '../../host/src/maps.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const dist = path.resolve(process.env.DIST ?? path.resolve(here, '../dist'));
+const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
+const PREVIEW_MS = Number(process.env.PREVIEW_MS ?? 20_000);
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const fails = [];
+const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) fails.push(what); };
+const cellXY = (lat, lon) => [Math.floor(((lon + 180) / 360) * 1024), Math.floor(((1 - Math.log(Math.tan((lat * Math.PI) / 180) + 1 / Math.cos((lat * Math.PI) / 180)) / Math.PI) / 2) * 1024)];
+const cellOf = (lat, lon) => `10-${cellXY(lat, lon).join('-')}`;
+const MUNICH = { lat: 48.14, lon: 11.58, city: 'Munich' }; // as /near rounds it; region package z7 68/44 lies under it
+const SALIDA = { lat: 38.5, lon: -106, city: 'Salida' };
+const LINK = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // share-smoke's code: Hike T3, Meran → Vellau
+
+/** A fresh browser on an empty store (nothing built but [pkg]); /near says [near]; the doorman builds on the 2nd poll. */
+async function visit({ near, hash = '', pkg = false }) {
+  const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-onb-'));
+  if (pkg) writeFakePackage(store, 68, 44);
+  const requests = [], polls = { n: 0 };
+  const doorman = { fetch: async (req) => {
+    const u = new URL(req.url);
+    if (u.pathname === '/v1/cells/request') {
+      const b = await req.json(); requests.push(b);
+      return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 120 })), poll_s: 2 });
+    }
+    const ids = u.searchParams.get('ids').split(',');
+    if (++polls.n >= 3) { // built: the bucket gets the cells (the page reads the files in place)
+      for (const id of ids.filter((i) => i.startsWith('10-'))) { const [, x, y] = id.split('-').map(Number); writeFakeCell(store, x, y, 'onb-1'); }
+      return Response.json({ cells: ids.map((id) => ({ id, state: 'ready', version: 'onb-1' })), poll_s: 60 });
+    }
+    return Response.json({ cells: ids.map((id) => ({ id, state: 'building', step: 'base', progress: 0.4, eta_s: 60 })), poll_s: 2 });
+  } };
+  const { server, url } = await serve({ dist, segments, dataDir: store, maps: (req) => handleMaps(req, { MAP_KEY: 'k', DOORMAN: doorman }) });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+  await ctx.route('**/near', (r) => near ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(near) }) : r.fulfill({ status: 204 }));
+  const page = await ctx.newPage();
+  const errors = [], files = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('request', (r) => { if (/\/cells\/f2\/10\/.*\.pmtiles/.test(r.url())) files.push(r.url()); });
+  await page.goto(url + 'index.html' + hash);
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map, null, { timeout: 120_000 });
+  const close = async () => { await ctx.close(); server.close(); fs.rmSync(store, { recursive: true, force: true }); };
+  return { page, requests, files, errors, close, url };
+}
+const question = (page) => page.evaluate(() => { const c = document.querySelector('#msgcards .msgcard'); return c ? { text: c.innerText.replace(/\s+/g, ' ').trim(), buttons: [...c.querySelectorAll('button')].map((b) => b.textContent.trim()) } : null; });
+const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText: label }).click();
+const areaAsks = (requests) => requests.filter((r) => r.reason !== 'refresh');
+const idle = (page) => page.evaluate(() => new Promise((r) => { const m = window.__map; if (m.loaded() && !m.isMoving()) setTimeout(r, 300); m.once('idle', () => setTimeout(r, 300)); setTimeout(r, 20_000); }));
+/** The user's way to a zoom level: the view is set (a person would scroll), then the page must draw. */
+const zoomTo = async (page, lon, lat, z) => { await page.evaluate(([lo, la, zz]) => window.__map.jumpTo({ center: [lo, la], zoom: zz }), [lon, lat, z]); await idle(page); };
+const features = (page, pick) => page.evaluate((src) => window.__map.queryRenderedFeatures().filter((f) => src === 'overview' ? f.source === 'overview' : f.source !== 'overview' && f.sourceLayer === 'water').length, pick);
+/** A real click at [lon], [lat]; the point menu's first choice when it comes (as a person sets a point). */
+async function clickPoint(page, lon, lat, count) {
+  await waitForDrawing(page);
+  const xy = await page.evaluate(([lo, la]) => { const r = window.__map.getCanvas().getBoundingClientRect(); const q = window.__map.project([lo, la]); return [r.left + q.x, r.top + q.y]; }, [lon, lat]);
+  await page.mouse.click(xy[0], xy[1]);
+  const set = () => page.waitForFunction((n) => window.__state.points.length === n, count, { timeout: 5_000 }).then(() => true, () => false);
+  if (!(await set())) { await page.waitForSelector('.pointmenu', { timeout: 5_000 }).then(() => page.click('.pointmenu button:first-of-type')).catch(() => {}); await set(); }
+  return page.evaluate(() => window.__state.points.length);
+}
+
+// ===== B1: first visit, no map here =====
+{
+  const v = await visit({ near: MUNICH, pkg: true });
+  const { page, requests, files, errors } = v;
+  await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
+  const q = await question(page);
+  check(!!q && /near Munich/.test(q.text) && /Load maps\?/.test(q.text), `B1 the question with the town („${q?.text?.slice(0, 90)}“)`);
+  await tap(page, 'Load maps');
+  await page.waitForFunction(() => document.querySelector('#waitwin'), null, { timeout: 10_000 }).catch(() => {});
+  const own = cellOf(MUNICH.lat, MUNICH.lon);
+  check(areaAsks(requests).some((r) => r.reason === 'near' && r.cells.includes(own)), `B1 „Load maps“: the area at the rough place asked, reason near (${JSON.stringify(areaAsks(requests))})`);
+  const title = await page.evaluate(() => document.querySelector('#waitwin .wwtitle')?.textContent ?? '');
+  check(/Detailed maps for this area/.test(title), `B1 the build window („${title}“)`);
+  // ready on the doorman's 3rd poll: the window goes, the detailed map's files are read without a reload
+  await page.waitForFunction(() => !document.querySelector('#waitwin'), null, { timeout: 60_000 }).catch(() => {});
+  check(!(await page.evaluate(() => document.querySelector('#waitwin'))), 'B1 built: the window is gone');
+  // world → region → detail: each level draws something, never blank
+  await zoomTo(page, 10.5, 48.5, 5);
+  check((await features(page, 'overview')) > 20, 'B1 zoom 5: the world overview draws');
+  await zoomTo(page, MUNICH.lon, MUNICH.lat, 8);
+  check((await features(page, 'overview')) > 0, 'B1 zoom 8: the overview draws below the region package');
+  await zoomTo(page, MUNICH.lon, MUNICH.lat, 13);
+  await page.waitForFunction(() => window.__map.queryRenderedFeatures().some((f) => f.source !== 'overview' && f.sourceLayer === 'water'), null, { timeout: 30_000 }).catch(() => {});
+  check((await features(page, 'cell')) > 0 && files.some((f) => f.includes(`/10/${own.split('-')[1]}/${own.split('-')[2]}/`)),
+    `B1 zoom 13: the built area's detailed map draws (${files.length} files read)`);
+  // the first plan: two clicks, a real route
+  const before = areaAsks(requests).length;
+  const n1 = await clickPoint(page, MUNICH.lon - 0.01, MUNICH.lat, 1);
+  const n2 = await clickPoint(page, MUNICH.lon + 0.015, MUNICH.lat + 0.008, 2);
+  check(n1 === 1 && n2 === 2, `B1 two clicks on the map: two points (${n1}, ${n2})`);
+  await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 }).catch(() => {});
+  const legPts = await page.evaluate(() => window.__state.plan?.legs.flatMap((l) => l.points).length ?? 0);
+  check(legPts > 2, `B1 the first route is routed, not a straight line (${legPts} points)`);
+  check(areaAsks(requests).slice(before).every((r) => !r.cells.includes(own)), 'B1 a point in the built area asks nothing for it again');
+  // saved, then the page again: the plan and the view are back, no second question
+  await page.click('#menuSavePlan').catch(async () => { await page.click('#menu').catch(() => {}); await page.click('#menuSavePlan'); });
+  await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 }).catch(() => {});
+  await page.fill('#saveTitle', 'Erste Runde').catch(() => {}); await page.click('#saveOk').catch(() => {});
+  await page.waitForFunction(() => window.__state.savedId, null, { timeout: 30_000 }).catch(() => {});
+  check(!!(await page.evaluate(() => window.__state.savedId)), 'B1 saved');
+  await page.goto(v.url + 'index.html');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map, null, { timeout: 120_000 });
+  await page.waitForTimeout(3000);
+  check((await page.evaluate(() => window.__state.points.length)) === 2 && !(await question(page)), 'B1 the page again: the plan is back, no second question');
+  check(errors.length === 0, `B1 no page error (${errors.slice(0, 3)})`);
+  await v.close();
+}
+
+// ===== B1b: the question closed, the first point clicked where nothing is built → its own area is asked =====
+{
+  const v = await visit({ near: MUNICH });
+  const { page, requests } = v;
+  await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
+  await tap(page, 'Close');
+  await zoomTo(page, 11.40, 48.10, 12);
+  const pt = { lat: 48.10, lon: 11.40 };
+  const n = await clickPoint(page, pt.lon, pt.lat, 1);
+  for (let i = 0; i < 50 && !areaAsks(requests).length; i++) await page.waitForTimeout(100);
+  check(n === 1 && areaAsks(requests).some((r) => r.reason === 'point' && r.cells.includes(cellOf(pt.lat, pt.lon))),
+    `B1b the first point clicked: its own area asked, reason point (${JSON.stringify(areaAsks(requests))})`);
+  await v.close();
+}
+
+// ===== B3: first visit through a shared plan link, nothing built there =====
+{
+  const v = await visit({ near: SALIDA, hash: '#p=' + LINK });
+  const { page, requests, errors } = v;
+  await page.waitForFunction(() => window.__state.points.length === 2, null, { timeout: 60_000 }).catch(() => {});
+  check((await page.evaluate(() => window.__state.points.length)) === 2, 'B3 the link opens the plan (two points)');
+  const c = await page.evaluate(() => window.__map.getCenter());
+  check(Math.abs(c.lng - 11.17) < 0.5 && Math.abs(c.lat - 46.68) < 0.5, `B3 the view is on the plan, not on the rough place (${c.lng.toFixed(2)}, ${c.lat.toFixed(2)})`);
+  await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
+  const q = await question(page);
+  check(!!q && /Load maps\?/.test(q.text) && q.buttons.includes('Load maps'), `B3 the same question „Load maps?“ over the plan („${q?.text?.slice(0, 90)}“)`);
+  // a link preview / crawler: the page loaded, the plan routed, nobody taps → nothing built
+  await page.waitForTimeout(PREVIEW_MS);
+  check(areaAsks(requests).length === 0, `B3 no tap for ${PREVIEW_MS / 1000} s: no area asked (${JSON.stringify(areaAsks(requests))})`);
+  await tap(page, 'Load maps').catch(() => {});
+  for (let i = 0; i < 50 && !areaAsks(requests).length; i++) await page.waitForTimeout(100);
+  const meran = cellOf(46.67, 11.16);
+  check(areaAsks(requests).some((r) => r.cells.includes(meran)), `B3 the tap: the plan's areas asked (${JSON.stringify(areaAsks(requests))})`);
+  check(errors.length === 0, `B3 no page error (${errors.slice(0, 3)})`);
+  await v.close();
+}
+// B3b: a cut link → the app's words, an empty planner, no page error
+{
+  const v = await visit({ near: null, hash: '#p=' + LINK.slice(0, 12) });
+  const { page, errors } = v;
+  await page.waitForTimeout(2000);
+  const said = await page.evaluate(() => (window.__statusLog ?? []).join(' | ') + ' ' + document.body.innerText);
+  check(/This plan link can.t be read/.test(said), 'B3b a cut link: „This plan link can\'t be read …“');
+  check((await page.evaluate(() => window.__state.points.length)) === 0 && errors.length === 0, `B3b an empty planner, no page error (${errors.slice(0, 3)})`);
+  await v.close();
+}
+console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok');
+await browser.close(); process.exit(fails.length ? 1 : 0);
