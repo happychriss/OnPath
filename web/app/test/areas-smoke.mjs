@@ -656,7 +656,8 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.mouse.click(xy[0], xy[1]);
   await page.waitForSelector('.pointmenu', { timeout: 10_000 }).then(() => page.click('.pointmenu button:first-of-type')).catch(() => {});
   await page.waitForFunction(() => window.__state.points.length === 1, null, { timeout: 10_000 }).catch(() => {});
-  check(await page.evaluate(() => window.__state.points.length === 1), 'the click on the map set the first point');
+  const seen = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return { points: window.__state.points.length, at: e ? `${e.tagName}#${e.id}.${e.className}` : null, menu: document.querySelector('.pointmenu')?.innerText?.replace(/\s+/g, ' ').slice(0, 80) ?? null, cards: document.querySelector('#msgcards')?.innerText?.replace(/\s+/g, ' ').slice(0, 80) ?? null, zoom: window.__map.getZoom() }; }, xy);
+  check(seen.points === 1, `the click on the map set the first point (${JSON.stringify(seen)})`);
   for (let i = 0; i < 50 && asked.length < 2; i++) await page.waitForTimeout(100);
   const point = asked.find((b) => b.reason === 'point'), near = asked.find((b) => b.reason === 'near');
   check(point?.cells.join() === '10-543-361' && !!near && near.cells.includes('10-544-361') && !near.cells.includes('10-543-361'),
