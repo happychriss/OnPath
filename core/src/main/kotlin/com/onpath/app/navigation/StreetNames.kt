@@ -1,7 +1,9 @@
 package com.onpath.app.navigation
 
 import com.onpath.app.cells.PmTiles
+import com.onpath.app.data.Geo
 import com.onpath.app.debug.Problems
+import com.onpath.app.routing.GeoPoint
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.abs
@@ -225,6 +227,61 @@ object StreetNames {
                 else -> throw IllegalStateException("wire type $wire")
             }
         }
+    }
+}
+
+/**
+ * The street names of one loaded line's junctions for [VoiceGuide] ([line] after [JogRule.approach], [cum] its metres,
+ * [idx] the junctions' points, [needed] the ones said, [turns] their turns). Junction k's name ([of]): the name of the way
+ * where the way word is read ([VoiceGuide.ontoAt]: [VoiceGuide.WAY_SAMPLE_M] after the junction, before the next turn
+ * said), along the route there. Not for a roundabout or a U-turn, not when the way before the junction has the same
+ * name (the street bends at a crossing). Asked once per junction; a failing source = no name ([Problems.warn]).
+ */
+internal class JunctionNames(
+    private val line: List<GeoPoint>, private val cum: DoubleArray, private val idx: IntArray,
+    private val needed: BooleanArray, private val turns: List<Turn>,
+) {
+    private val names = arrayOfNulls<String>(idx.size)
+    private val asked = BooleanArray(idx.size)
+
+    /** The name to say with junction [k]; [src] null = the switch is off. */
+    fun of(k: Int, src: StreetNameSource?): String? {
+        if (src == null || k !in names.indices) return null
+        if (asked[k]) return names[k]
+        asked[k] = true
+        if (turns[k] == Turn.ROUNDABOUT || turns[k] == Turn.U_TURN) return null
+        val name = try {
+            val i = idx[k]
+            val next = (k + 1 until idx.size).firstOrNull { needed[it] }?.let { cum[idx[it]] }
+            val w = VoiceGuide.WAY_SAMPLE_M
+            val ahead = next?.let { (it - cum[i]) * VoiceGuide.WAY_SAMPLE_NEXT }?.takeIf { it > 0 }?.coerceAtMost(w) ?: w
+            val outName = pointAt(cum[i] + ahead)?.let { (p, b) -> src.nameAt(p.lat, p.lon, b) }
+            val inName = outName?.let { pointAt(cum[i] - w) }?.let { (p, b) -> src.nameAt(p.lat, p.lon, b) }
+            outName?.takeIf { it != inName }
+        } catch (e: Exception) {
+            Problems.warn("voice", "Street name of a turn not read – said without it", e); null
+        }
+        names[k] = name
+        return name
+    }
+
+    /** The point [d] metres along the line (clamped) and the line's bearing there; null for a line of one point. */
+    private fun pointAt(d: Double): Pair<GeoPoint, Double>? {
+        if (line.size < 2 || cum.size != line.size) return null
+        val at = d.coerceIn(0.0, cum.last())
+        var j = java.util.Arrays.binarySearch(cum, at).let { if (it >= 0) it else -it - 2 }
+        j = j.coerceIn(0, line.size - 2)
+        // a zero-length span (a doubled point) has no bearing: the next one with length
+        var e = j + 1
+        while (e < line.size - 1 && cum[e] - cum[j] < 0.01) e++
+        val a = line[j]; val b = line[e]
+        val span = cum[e] - cum[j]
+        val t = if (span > 0) ((at - cum[j]) / span).coerceIn(0.0, 1.0) else 0.0
+        return Geo.along(a, b, t) to Geo.bearing(a, b)
+    }
+
+    companion object {
+        val NONE = JunctionNames(emptyList(), DoubleArray(0), IntArray(0), BooleanArray(0), emptyList())
     }
 }
 
