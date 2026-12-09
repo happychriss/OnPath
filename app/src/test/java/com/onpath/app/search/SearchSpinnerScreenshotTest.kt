@@ -50,9 +50,9 @@ class SearchSpinnerScreenshotTest {
     /** 2: both answered, both empty – one line. */
     @Test fun state2NothingAnywhere() = shot(SearchUi(query = "Spar Algunt", onlineState = OnlineState.DONE).answered())
 
-    /** 3: online down, the map's hits stay – no text. */
+    /** 3: online down, the map's hits stay – under them the line that the online search is not answering (captain 2026-12-09). */
     @Test fun state3MapHitsOnlineDown() = shot(SearchUi(query = "Spar Algund", hits = hits, onlineState = OnlineState.FAILED).answered())
 
-    /** 4: online down, the map found nothing – the map's line only. */
+    /** 4: online down, the map found nothing – the map's line and the online line. */
     @Test fun state4MapNothingOnlineDown() = shot(SearchUi(query = "Spar Algunt", onlineState = OnlineState.FAILED).answered())
 }

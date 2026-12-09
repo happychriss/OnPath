@@ -1467,6 +1467,13 @@ external fun planProgress(text: String)
 
 @JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String): String = WebSearch.online(text, photonJson, category, placesJson)
 
+/** The stand-in's request when Photon does not answer a submitted search (the app's NominatimProvider.urlOf, Chriss 2026-12-09). */
+@JSExport fun nominatimUrl(text: String, lat: Double, lon: Double): String =
+    com.onpath.app.search.NominatimProvider.urlOf(com.onpath.app.search.NominatimProvider.BASE_URL, text, lat, lon)
+
+/** Nominatim's answer for the last query, merged and ranked like Photon's ([WebSearch.onlineNominatim]). */
+@JSExport fun searchNominatim(text: String, json: String, category: String): String = WebSearch.onlineNominatim(text, json, category)
+
 /** The six search chips (the app's SearchKinds.Category): [[name, label], …]. */
 @JSExport fun searchCategories(): String = WebSearch.categories()
 

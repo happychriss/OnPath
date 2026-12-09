@@ -249,7 +249,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     render(offline, '');
     if (!online) return;
     timer = setTimeout(async () => {
-      let mixed: Hit[] | null = null;
+      let mixed: Hit[] | null = null, down = false;
       try {
         // the shared code's requests (PhotonProvider.requests: normal + places only – owner 2026-11-27 „Berlin“ from Hilden)
         const answer = await Promise.race([host.engine.searchOnlineFetch(text, c.lat, c.lng, category),
@@ -258,14 +258,51 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
         // (owner's bug 2026-11-19 – the app cancels it, SearchSession.run)
         if (my !== gen) return;
         mixed = answer;
-      } catch { /* expected: offline or Photon unreachable – the offline rows stay (the app is silent too) */ }
+      } catch { down = true; } // expected: offline or Photon unreachable – the offline rows stay, with the line below
       if (my !== gen) return;
+      // Photon did not answer a submitted search (Enter): the stand-in is asked now (the app's SearchSession.run);
+      // not submitted yet: Enter asks it later ([submit])
+      down ||= mixed == null; // an error answer (HTTP 5xx) is no answer either
+      if (down && submitted === my) { mixed = await standIn(my, text, c); if (my !== gen) return; }
+      else if (down) failed = { my, text, c, offline };
       spin(false);
-      const list = mixed ?? offline;
-      // the end (owner 2026-12-06 10:20, captain): online answered and nothing anywhere – one sentence for both; online failed
-      // or ran into the 6 s – no words about it: the map's hits stay, or the map's own „nothing found“ (online unknown)
-      render(list, list.some((h) => h.online) ? t('web_search_online_credit') : '', mixed ? t('search_nothing_anywhere') : undefined);
+      end(offline, mixed);
     }, DEBOUNCE_MS);
+  };
+
+  /**
+   * The end (owner 2026-12-06 10:20, captain): online answered and nothing anywhere – one sentence for both; online failed
+   * or ran into the 6 s: the map's hits stay, or the map's own „nothing found“, and under them the grey line that the
+   * online search is not answering (captain 2026-12-09, the app's SearchUi.onlineDown).
+   */
+  const end = (offline: Hit[], mixed: Hit[] | null) => {
+    const list = mixed ?? offline;
+    render(list, mixed == null ? t('search_online_down') : list.some((h) => h.online) ? t('web_search_online_credit') : '', mixed ? t('search_nothing_anywhere') : undefined);
+  };
+
+  // the submitted search (Enter) and the one Photon did not answer: whichever comes second asks the stand-in once
+  let submitted = -1;
+  let failed: { my: number; text: string; c: { lat: number; lng: number }; offline: Hit[] } | null = null;
+  /** Nominatim for [text] (Chriss 2026-12-09), with the same 6 s limit; null = no answer. */
+  const standIn = async (my: number, text: string, c: { lat: number; lng: number }): Promise<Hit[] | null> => {
+    try {
+      const answer = await Promise.race([host.engine.searchNominatimFetch(text, c.lat, c.lng, category),
+        new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS))]);
+      return my === gen ? answer : null;
+    } catch { return null; } // expected: the stand-in is down too – the line stays
+  };
+  /** Enter in the field: a submitted search – never while typing (Nominatim's policy). */
+  const submit = async () => {
+    if (q.value.trim().length < 3) return;
+    submitted = gen;
+    const f = failed;
+    if (!f || f.my !== gen) return; // Photon still asking (or answered): the timer asks the stand-in if it fails
+    failed = null;
+    spin(true);
+    const mixed = await standIn(f.my, f.text, f.c);
+    if (f.my !== gen) return;
+    spin(false);
+    end(f.offline, mixed);
   };
 
   let picked = 0;
@@ -425,7 +462,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   q.addEventListener('focus', () => { if (!q.value.trim() && !category) { if (results.hidden) { allFavourites = false; opening = true; } run(); } });
   // a place kept or let go (also in another tab) while the empty search shows: its lists follow
   host.kept.onChange(() => { if (!results.hidden && !q.value.trim() && !category) void renderStart(++gen); });
-  q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { q.value = ''; run(); } });
+  q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { q.value = ''; run(); } else if (e.key === 'Enter') void submit(); });
   clear.onclick = () => { q.value = ''; run(); q.focus(); };
   return { close, isOpen: () => popup != null || !card.hidden, removePin, planChanged: () => { void updateJoin(); },
     showPin: (h: Hit) => { pick(h, false, true); }, hasPin: () => marker != null };

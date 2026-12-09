@@ -177,6 +177,19 @@ object WebSearch {
         return json(State.ui.results)
     }
 
+    /**
+     * The stand-in's answer (Nominatim, asked for a submitted search when Photon did not answer – the app's
+     * SearchSession.submit): read by the app's NominatimParser, then merged like [online]'s.
+     */
+    fun onlineNominatim(text: String, json: String, category: String = ""): String {
+        val run = State.last?.takeIf { it.query == text && it.q.category == categoryOf(category) && State.current(it) }
+            ?: return json(State.ui.results)
+        if (!State.onlineLoading(run)) return json(State.ui.results)
+        val (lat, lon) = State.searchCentre(run, emptyList())
+        State.onlineDone(run, State.onlineAnswer(run, com.onpath.app.search.NominatimParser.parse(json), lat, lon, null, emptyList()))
+        return json(State.ui.results)
+    }
+
     private fun json(hits: List<SearchHit>): String = hits.joinToString(",", "[", "]") { h -> hitJson(h.place, subtitle(h)) }
 
     /** One row of the list: the place's fields, the row's [subtitle] and its [WebKept] line (`code`, to keep it). */

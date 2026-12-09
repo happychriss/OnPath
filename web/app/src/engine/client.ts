@@ -292,6 +292,28 @@ export class EngineClient {
     return this.searchOnline(text, body, category, await placesAsk);
   }
 
+  /**
+   * The stand-in for a SUBMITTED search when Photon did not answer (Chriss 2026-12-09; the app's NominatimProvider): the
+   * shared code's request, kept on Nominatim's policy – one request a second ([nominatimNext]), answers kept 10 minutes,
+   * the position on the same ~3 km grid; the browser sends the page's origin as Referer. null = no answer.
+   */
+  async searchNominatimFetch(text: string, lat: number, lon: number, category = ''): Promise<Hit[] | null> {
+    const url = await this.call('nominatimUrl', text, lat, lon);
+    let body = nominatimKept.get(url);
+    if (!body || Date.now() - body.at > NOMINATIM_KEEP_MS) {
+      const now = Date.now(), at = Math.max(now, nominatimNext);
+      nominatimNext = at + NOMINATIM_GAP_MS;
+      if (at > now) await new Promise((ok) => setTimeout(ok, at - now));
+      const r = await fetch(url, { headers: { Accept: 'application/json' }, referrerPolicy: 'strict-origin-when-cross-origin' });
+      if (!r.ok) return null;
+      body = { at: Date.now(), text: await r.text() };
+      nominatimKept.set(url, body);
+      if (nominatimKept.size > NOMINATIM_KEEP_MAX) nominatimKept.delete(nominatimKept.keys().next().value!);
+    }
+    const out = await this.call('searchNominatim', text, body.text, category);
+    return out ? JSON.parse(out) : null;
+  }
+
   async searchOnline(text: string, photon: string, category = '', places = ''): Promise<Hit[] | null> {
     const r = await this.ask({ type: 'searchOnline', text, photon, category, places });
     return r.ok && r.text ? JSON.parse(r.text) : null;
@@ -362,3 +384,8 @@ export class EngineClient {
 const enc = (points: [number, number][]) => points.map(([lat, lon]) => `${lat.toFixed(6)},${lon.toFixed(6)}`).join(';');
 const dec = (text: string): [number, number][] =>
   text ? text.split(';').map((p) => p.split(',').map(Number) as [number, number]) : [];
+
+/** Nominatim's policy in the page (the app's NominatimGate): one request a second, answers kept a while. */
+const NOMINATIM_GAP_MS = 1000, NOMINATIM_KEEP_MS = 10 * 60_000, NOMINATIM_KEEP_MAX = 30;
+let nominatimNext = 0;
+const nominatimKept = new Map<string, { at: number; text: string }>();

@@ -36,6 +36,8 @@ interface WasmEngine {
   searchHasArea(key: string): boolean;
   search(text: string, lat: number, lon: number, route: string, category: string): string;
   searchOnline(text: string, photonJson: string, category: string, placesJson: string): string;
+  nominatimUrl(text: string, lat: number, lon: number): string;
+  searchNominatim(text: string, json: string, category: string): string;
   searchCategories(): string;
   searchReset(): void;
   keptState(home: string, favourites: string, code: string): string;
@@ -98,6 +100,8 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   'planMaxPoints',
   // the online search's requests (the app's PhotonProvider.requests – the page sends exactly these)
   'photonUrls',
+  // the stand-in when Photon does not answer a submitted search (the app's NominatimProvider, Chriss 2026-12-09)
+  'nominatimUrl', 'searchNominatim',
   // the app's map look per activity (map/ActivityLayers.kt): layer visibility + hiking band filter
   'activityLayers',
   // the app's pace setting (WebPace.kt): set the two levels, the drop-down's pace section, the last plan's time again
