@@ -160,6 +160,8 @@ fun SettingsScreen(
     syncCb: SyncCallbacks = SyncCallbacks(),
     /** Current activity: "Your pace" explains the cycling levels for this bike. */
     activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE,
+    /** Plan → „Fähren meiden“ of the open plan (Chriss 2026-12-08, under „Radrouten folgen“); null = no switch. */
+    avoidFerries: Boolean? = null, onAvoidFerries: (Boolean) -> Unit = {},
     /** Diagnostics → "Developer tools" open at first (screenshots). */
     devToolsOpen: Boolean = false,
     /** Diagnostics: the problem list unfolded (screenshot tests); on the phone it always opens folded (owner 2026-11-02). */
@@ -295,6 +297,7 @@ fun SettingsScreen(
                             } }
                             item { SettingsCard {
                                 MarkedTrailsRow(settings, onChange, activity) // PaceSettings.kt
+                                if (avoidFerries != null) SwitchRow(str(Res.string.route_avoid_ferries), null, avoidFerries) { onAvoidFerries(it) }
                                 SwitchRow(str(Res.string.settings_map_vibrate), null, settings.planVibrate) { onChange(settings.copy(planVibrate = it)) }
                             } }
                         }

@@ -340,6 +340,13 @@ dialog.share #exportGpx { margin-top: 8px; }
 .pacerow .pacehead b { font-weight: 600; font-size: 14px; }
 .pacerow .seg { margin: 2px 0; }
 .pacerow .seg button { padding: 6px 2px; font-size: 12px; }
+/* „Fähren meiden“: a switch row under the marked-trails choice (the app's Switch in the activity sheet) */
+.pacerow .switchrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: 6px;
+  padding: 6px 2px; background: none; border: 0; font: inherit; font-size: 14px; color: inherit; cursor: pointer; text-align: left; }
+.pacerow .switch { position: relative; flex: none; width: 36px; height: 20px; border-radius: 10px; background: var(--line); transition: background .15s; }
+.pacerow .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.pacerow .switch.on { background: var(--green); }
+.pacerow .switch.on::after { left: 18px; }
 
 /* ---- dialogs: share, credits ---- */
 dialog.share, dialog.picker { width: min(400px, calc(100vw - 32px)); border: none; border-radius: 22px; padding: 20px 22px;
@@ -566,6 +573,7 @@ dialog.phone ul.how li { margin: 2px 0; }
 dialog.phone .privacy { margin: 8px 0 0; }
 dialog.phone .privacy a { color: var(--green-fg); }
 dialog.share .scanline { margin: 0 0 8px; font-weight: 600; }
+dialog.share .qrnone { margin: 0 0 8px; }
 /* ---- the plan bar (owner 2026-11-06, A): + Neu · Öffnen · Speichern ▾ · Aufs Handy ▾ – one group left, Help + language right.
    Phone width: one "Plan ▾" drop-down with the same entries as rows. .wonly = wide bar only, .ponly = drop-down only. ---- */
 .planbar { display: flex; gap: 6px; align-items: center; margin-left: 4px; min-width: 0; }

@@ -34,6 +34,9 @@ export interface PaceChoices {
 export interface TrailsHost {
   level(): number;
   pick(level: number): Promise<void>;
+  /** „Fähren meiden“ of the open plan (the app's PlanRouteSlice.avoidsFerries), and its switch. */
+  ferriesAvoided(): boolean;
+  avoidFerries(on: boolean): Promise<void>;
 }
 
 /** Where the pace section gets its rows and where a pick goes (main.ts: engine + localStorage). */
@@ -90,6 +93,14 @@ export class ActivityPicker {
         this.drawTrails(l);
         this.box.querySelector<HTMLElement>(`[data-trails="${l}"]`)?.focus();
         this.trailsHost.pick(l).catch((err) => console.warn('marked trails not set', err));
+        return;
+      }
+      if (t.closest('[data-ferries]') && this.trailsHost) {
+        // a setting, not a pick: the list stays open, the plan routes again (main.ts)
+        const on = !this.trailsHost.ferriesAvoided();
+        this.drawTrails(undefined, on);
+        this.box.querySelector<HTMLElement>('[data-ferries]')?.focus();
+        this.trailsHost.avoidFerries(on).catch((err) => console.warn('avoid ferries not set', err));
         return;
       }
       const g = t.closest<HTMLElement>('[data-group]')?.dataset.group;
@@ -174,7 +185,7 @@ export class ActivityPicker {
 
   /** One row of three under the pace (the app's Settings → Planen, same words): „Wanderrouten folgen“ on foot,
    *  „Radrouten folgen“ on a bike (the app's Planen row title, owner 2026-11-27). */
-  private drawTrails(level = this.trailsHost?.level() ?? 1) {
+  private drawTrails(level = this.trailsHost?.level() ?? 1, ferries = this.trailsHost?.ferriesAvoided() ?? false) {
     if (!this.trailsHost) return;
     let sec = this.box.querySelector<HTMLDivElement>('#trailsRow');
     if (!sec) { sec = document.createElement('div'); sec.id = 'trailsRow'; sec.className = 'pacerow'; this.box.insertBefore(sec, this.box.querySelector('.actdone')); }
@@ -182,7 +193,8 @@ export class ActivityPicker {
     const title = t(this.act === 'HIKE' ? 'settings_trails_hike' : 'settings_trails_bike');
     sec.innerHTML = `<div class="pacehead"><b>${esc(title)}</b></div>
       <div class="seg" role="group" aria-label="${esc(title)}">${words.map((w, i) =>
-        `<button data-trails="${i}" role="menuitemradio" aria-checked="${i === level}" class="${i === level ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>`;
+        `<button data-trails="${i}" role="menuitemradio" aria-checked="${i === level}" class="${i === level ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
+      <button data-ferries class="switchrow" role="menuitemcheckbox" aria-checked="${ferries}"><span>${esc(t('route_avoid_ferries'))}</span><span class="switch${ferries ? ' on' : ''}" aria-hidden="true"></span></button>`;
   }
 
   private drawPace() {
