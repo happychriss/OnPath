@@ -189,6 +189,7 @@
     <string name="nav_long_leg_text">%1$s, %2$s km am Stück. Mit einem Zwischenziel geht es schneller.</string>
     <string name="nav_long_leg_text_plain">%1$s, %2$s km am Stück.</string>
     <string name="nav_long_leg_points">Punkt %1$d → %2$d</string>
+    <string name="nav_long_whole_route">Ganze Route</string>
     <string name="nav_too_long_title">Zu lange Route für die Berechnung</string>
     <string name="nav_too_long_text">Wähle ein näheres Ziel. Danach planst du von dort weiter.</string>
     <string name="nav_phone_too_long_title">Route ist zu lang</string>

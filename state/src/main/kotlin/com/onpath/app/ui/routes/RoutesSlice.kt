@@ -329,7 +329,10 @@ class RoutesSlice(
             else -> "no stored line for these points – routed"
         })
         if (preview != null) host.standIn(pts, act, level, tripDay?.let { preview.forDay(it) } ?: preview)
-        if (fresh || preview != null) host.routeEvent(RouteRun.Event.RoutedBefore(pts))
+        // a long route not routed yet (its line only its points, field 2026-12-09): never "routed before" – the question
+        // weighs the whole route ([com.onpath.app.plansync.SyncedRouting.waitsForOpen], captain variant A)
+        if (!fresh && com.onpath.app.plansync.SyncedRouting.waitsForOpen(t)) host.routeEvent(RouteRun.Event.AskWhole(pts))
+        else if (fresh || preview != null) host.routeEvent(RouteRun.Event.RoutedBefore(pts))
     }
 
     fun showTrack(s: ShownTrack) {

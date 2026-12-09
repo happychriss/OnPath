@@ -445,4 +445,24 @@ class RouteRunTest {
         assertNull("no yes taken", again.state.longOk)
         assertTrue("the question comes again", again.state.on(recalc(far)).state.phase is Phase.AskLong)
     }
+
+    /**
+     * Field 2026-12-09 (Pixel 7, 2 936 km in ~200 short legs; captain variant A): a long route opened unrouted is asked about
+     * with the whole route's estimate ([com.onpath.app.routing.LongRule.askWhole]) – only for those points; a yes is not asked again.
+     */
+    @Test fun aRouteOpenedToBeAskedWholeGetsTheWholeRoutesEstimate() {
+        val many = listOf(a, b, c, rome)
+        val rule = object : com.onpath.app.routing.LongRule {
+            override fun ask(points: List<GeoPoint>, activity: Activity): com.onpath.app.routing.LongAsk? = null
+            override fun askWhole(points: List<GeoPoint>, activity: Activity) = com.onpath.app.routing.LongAsk(420.0, -1, 2_936.0)
+        }
+        val run = RouteRun(longRule = rule, askSlow = false)
+        assertTrue("without the mark: the per-leg rule, routed", run.on(recalc(many)).state.routing)
+        val asked = run.after(Event.AskWhole(many), recalc(many))
+        assertEquals(Phase.AskLong(420.0, -1, 2_936.0), asked.state.phase)
+        assertTrue(asked.effects.contains(Effect.LongAsked(420.0)))
+        assertTrue("an edited plan: the per-leg rule again", asked.state.on(recalc(listOf(a, b, c))).state.routing)
+        val yes = asked.state.on(Event.LongAnswer(planAnyway = true, points = many)).state
+        assertTrue("said yes: routed, not asked again", yes.on(recalc(many)).state.routing)
+    }
 }
