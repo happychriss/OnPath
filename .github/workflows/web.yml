@@ -334,7 +334,7 @@ jobs:
   # ~11 min: its four "routing data fails" cases each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md).
   # link: phonelink · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look ·
   # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live · cells-edit: cells, edit, version,
-  # follow · gpx: import, center, multiday, share · lang: zuletzt, sort, overview, lang, routes (the light group: a new smoke goes here) ·
+  # follow · gpx: import, center, multiday, share, track-stays, gpx-second · lang: zuletzt, tabs, sort, overview, lang, routes (the light group: a new smoke goes here) ·
   # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
   # runs here.
@@ -472,6 +472,11 @@ jobs:
         working-directory: web/app
         run: node test/perf.mjs normal $GITHUB_WORKSPACE/segments
 
+      - name: One active planner tab (the newest takes over, the plan handed over whole, the other tab writes nothing)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/tabs-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Meine Touren's sort chips and search like the app's (RouteSort, words EN + DE, ties)
         if: matrix.group == 'lang'
         working-directory: web/app
@@ -516,6 +521,16 @@ jobs:
         if: matrix.group == 'gpx'
         working-directory: web/app
         run: node test/share-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: The GPX track stays grey under its plan – also a phone track – after Save, until Hide track (Chriss 2026-12-09)
+        if: matrix.group == 'gpx'
+        working-directory: web/app
+        run: node test/track-stays-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: One plan and at most one GPX track – a second import replaces plan and track (Chriss 2026-12-09)
+        if: matrix.group == 'gpx'
+        working-directory: web/app
+        run: node test/gpx-second-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: Plan edits with the app's PlanEdits / PlanPoints, activity switch re-plans
         if: matrix.group == 'cells-edit'
