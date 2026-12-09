@@ -47,6 +47,11 @@ class NominatimRulesTest {
         assertFalse(u, u.contains("bounded"))
     }
 
+    @Test fun namesInTheAppsLanguage() {
+        assertTrue(NominatimProvider.urlOf("b", "Rom", 51.0, 7.0, 10, "en").contains("&accept-language=en&"))
+        assertTrue(NominatimProvider.urlOf("b", "Rom", 51.0, 7.0, 10, "de").contains("&accept-language=de&"))
+    }
+
     @Test fun oneRequestASecond() {
         var t = 10_000L
         val g = NominatimGate { t }

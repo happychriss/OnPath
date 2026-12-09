@@ -55,14 +55,16 @@ class NominatimProvider(
 
         /**
          * THE request (app and planner alike; the planner fetches it itself, WebApi.nominatimUrl). The position goes out
-         * only on Photon's ~3 km grid, as the centre of a preferred viewbox (not `bounded`: far places still come).
+         * only on Photon's ~3 km grid, as the centre of a preferred viewbox (not `bounded`: far places still come). Names
+         * in the app's / planner's language ([lang], captain 2026-12-09).
          */
-        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): String {
+        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT,
+                  lang: String = com.onpath.strings.Txt.language()): String {
             val q = URLEncoder.encode(query.trim(), "UTF-8")
             val la = PhotonProvider.coarse(lat).toDouble(); val lo = PhotonProvider.coarse(lon).toDouble()
             fun d(v: Double) = String.format(java.util.Locale.ROOT, "%.2f", v)
             val box = "${d(lo - BOX_DEG)},${d(la + BOX_DEG)},${d(lo + BOX_DEG)},${d(la - BOX_DEG)}"
-            return "$base?q=$q&format=jsonv2&addressdetails=1&accept-language=de&limit=$limit&viewbox=$box"
+            return "$base?q=$q&format=jsonv2&addressdetails=1&accept-language=$lang&limit=$limit&viewbox=$box"
         }
     }
 }

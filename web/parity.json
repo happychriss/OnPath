@@ -4181,13 +4181,13 @@
       ]
     },
     "core/src/main/kotlin/com/onpath/app/search/Nominatim.kt": {
-      "blob": "594ab16f6f475d3252f0e1b1417a949490332522",
+      "blob": "0f9f27cb9364a3bff8c0d1b8d712fdcd82d5790a",
       "perf": [
         "override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {",
         "val u = urlOf(baseUrl, query, lat, lon, limit)",
         "/** Half the side of the preferred box around the rough position, in degrees (a preference, not a limit). */",
-        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT): String {",
-        "return \"$base?q=$q&format=jsonv2&addressdetails=1&accept-language=de&limit=$limit&viewbox=$box\"",
+        "fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int = PhotonProvider.LIMIT,",
+        "return \"$base?q=$q&format=jsonv2&addressdetails=1&accept-language=$lang&limit=$limit&viewbox=$box\"",
         "* Nominatim's own pace (its policy: at most one request a second) and its short memory of answers. Pure apart from",
         "/** Takes the next free slot; returns how long to wait for it (0 = go now). Slots are [GAP_MS] apart. */",
         "next = at + GAP_MS",
