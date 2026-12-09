@@ -41,8 +41,9 @@
          der mit einem Wort aus voice_name_skip_starts beginnt oder zu keiner Endung passt, wird nicht gesagt -->
     <string name="voice_name_f">in die %1$s</string>
     <string name="voice_name_m">in den %1$s</string>
-    <string name="voice_name_ends_f">straße|strasse|str.|gasse|allee|chaussee|promenade|zeile|stiege|steige|brücke|trasse|bahn|au|aue</string>
-    <string name="voice_name_ends_m">weg|pfad|steig|stieg|ring|damm|wall|graben|gürtel|kai|deich|anger|kamp|markt</string>
+    <string name="voice_way_named">%1$s, %2$s</string>
+    <string name="voice_name_ends_f">straße|strasse|str.|gasse|allee|chaussee|promenade|zeile|stiege|steige|brücke|trasse|bahn|au|aue|heide</string>
+    <string name="voice_name_ends_m">weg|pfad|steig|stieg|ring|damm|wall|graben|gürtel|kai|deich|anger|kamp|markt|berg</string>
     <string name="voice_name_skip_starts">am|an|auf|aufm|im|in|zum|zur|hinter|hinterm|unter|unterm|vor|vorm|über|bei|beim|vom|von|zu|nach</string>
     <string name="voice_then">%1$s, danach gleich %2$s</string>
     <string name="voice_twice">zweimal %1$s</string>
