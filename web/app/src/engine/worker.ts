@@ -233,6 +233,7 @@ async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
   let backoff = 1500;
   for (let attempt = 0; ; attempt++) {
     try {
+      if (segments && url.startsWith(segments)) await segmentsSlot(init?.signal);
       const r = await fetch(url, init);
       if (r.status === 429) {
         const ms = retryAfter(r, backoff);
@@ -249,6 +250,27 @@ async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
       await wait(1500, init?.signal); // expected: offline for a moment – once more
     }
   }
+}
+
+/**
+ * The page's own brake on the routing data (captain 2026-12-09): the host lets 30 /segments/ requests a minute per IP
+ * through (web/host wrangler.toml SEGMENTS_RATE) – at most [SEGMENTS_PER_MINUTE] go out in any minute, the rest wait
+ * their turn (never into the host's 60-s 429). Each request (also a retry) takes a slot.
+ */
+const SEGMENTS_PER_MINUTE = 25;
+const segmentsSent: number[] = [];
+let segmentsQueue: Promise<void> = Promise.resolve();
+function segmentsSlot(signal?: AbortSignal | null): Promise<void> {
+  const turn = segmentsQueue.then(async () => {
+    for (;;) {
+      const now = Date.now();
+      while (segmentsSent.length && segmentsSent[0] <= now - 60_000) segmentsSent.shift();
+      if (segmentsSent.length < SEGMENTS_PER_MINUTE) { segmentsSent.push(now); return; }
+      await wait(segmentsSent[0] + 60_000 - now + 5, signal);
+    }
+  });
+  segmentsQueue = turn.catch(() => {}); // an aborted wait gives its place to the next
+  return turn;
 }
 
 /** Whole files: the packed preview host (base64, no ranges) and servers that ignore ranges. Kept as promises, so
@@ -292,6 +314,56 @@ async function body(r: Response, onBytes?: (n: number) => void): Promise<Uint8Ar
   let o = 0;
   for (const c of chunks) { out.set(c, o); o += c.length; }
   return out;
+}
+
+/**
+ * Parts asked for within the same moment, one range request per file for those side by side (captain 2026-12-09:
+ * Chriss' 2 716 km import asked 46 single ranges in 0.1 s – the host's limit is 30 a minute). A gap of parts nobody
+ * asked for is fetched along only when it is small ([GAP_MAX] bytes; those bytes are dropped). Only asks with the same
+ * [AbortSignal] share a request (Abbrechen stops one plan's downloads, never another's).
+ */
+const GAP_MAX = 256 * 1024;
+type PartAsk = { tile: string; from: number; to: number; signal?: AbortSignal; onBytes?: (n: number) => void;
+  done: (b: Uint8Array | null) => void; fail: (e: unknown) => void };
+let partAsks: PartAsk[] = [];
+function partRange(tile: string, from: number, to: number, onBytes?: (n: number) => void, signal?: AbortSignal): Promise<Uint8Array | null> {
+  return new Promise((done, fail) => {
+    partAsks.push({ tile, from, to, signal, onBytes, done, fail });
+    if (partAsks.length === 1) setTimeout(sendPartAsks, 0); // the asks of this moment (one plan's parts come together)
+  });
+}
+function sendPartAsks() {
+  const asks = partAsks; partAsks = [];
+  const groups = new Map<string, PartAsk[]>();
+  for (const a of asks) {
+    const g = groups.get(a.tile) ?? []; g.push(a); groups.set(a.tile, g);
+  }
+  for (const list of groups.values()) {
+    list.sort((a, b) => a.from - b.from);
+    let run: PartAsk[] = [];
+    for (const a of list) {
+      const last = run[run.length - 1];
+      if (last && (a.signal !== last.signal || a.from - last.to - 1 > GAP_MAX)) { void fetchRun(run); run = []; }
+      run.push(a);
+    }
+    if (run.length) void fetchRun(run);
+  }
+}
+/** One range for [run] (sorted, same file and signal); each ask gets its own bytes, its progress as they come. */
+async function fetchRun(run: PartAsk[]) {
+  const from = run[0].from, to = Math.max(...run.map((a) => a.to));
+  let seen = 0; // bytes of the run received so far: handed to the asks whose span they fall in
+  const onBytes = (n: number) => {
+    const a0 = seen, a1 = seen + n; seen = a1;
+    for (const a of run) {
+      const s = Math.max(a0, a.from - from), e = Math.min(a1, a.to - from + 1);
+      if (e > s) a.onBytes?.(e - s);
+    }
+  };
+  try {
+    const got = await range(new URL(run[0].tile, segments).href, from, to, onBytes, run[0].signal);
+    for (const a of run) a.done(got ? got.bytes.slice(a.from - from, a.to - from + 1) : null);
+  } catch (e) { for (const a of run) a.fail(e); }
 }
 
 /** End offsets of the 25 parts (low 48 bits of each big-endian long in the 200-byte index). */
@@ -389,8 +461,9 @@ async function ensureParts(e: WasmEngine, points: string, activity: string, onNe
           if (!ends) return 0;
           const start = i === 0 ? 200 : ends[i - 1];
           if (ends[i] <= start) return 0; // empty part (sea / no ways)
-          const part = await range(new URL(tile, segments).href, start, ends[i] - 1, (n) => { partGot.set(k, (partGot.get(k) ?? 0) + n); heard(); }, signal);
-          if (!part) return 0;
+          const bytes = await partRange(tile, start, ends[i] - 1, (n) => { partGot.set(k, (partGot.get(k) ?? 0) + n); heard(); }, signal);
+          if (!bytes) return 0;
+          const part = { bytes };
           if (!e.putPart(tile, i, new Int8Array(part.bytes.buffer))) {
             partLoads.delete(k); // a later plan may try again
             throw new Error(`${tile} part ${i} does not fit its index (${part.bytes.length} bytes, expected ${ends[i] - start})`);
