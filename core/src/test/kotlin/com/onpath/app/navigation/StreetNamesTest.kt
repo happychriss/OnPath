@@ -94,6 +94,12 @@ class StreetNamesTest {
         assertNull(StreetNames.best(lines, lat0, lon0, 45.0))
     }
 
+    /** Hilden (captain 2026-12-10): the cycleway beside Berliner Straße (its line 4 m away) and a path line named Heubesstraße. */
+    @Test fun hildenCycleway() {
+        assertEquals("Berliner Straße", StreetNames.best(listOf(line("Berliner Straße", 0.0, 4.0, 90.0)), lat0, lon0, 90.0))
+        assertEquals("Heubesstraße", StreetNames.pick(mapOf("class" to "path", "subclass" to "footway", "name" to "Heubesstraße"), "de"))
+    }
+
     @Test fun aLineBesideTheWayIsNotItsName() {
         // a parallel street 25 m away (the route is on an unnamed path): no name
         assertNull(StreetNames.best(listOf(line("Laurinstraße", 0.0, 25.0, 90.0)), lat0, lon0, 90.0))
