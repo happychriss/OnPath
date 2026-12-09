@@ -27,6 +27,11 @@ sealed interface Phrase {
         val then: Turn? = null, val thenExit: Int = 0, val straightM: Double? = null, val thenOnto: WayKind? = null,
         /** Where the junction is (metres along the line) – not spoken; for the trace and the timing tests. */
         val atM: Double? = null,
+        /**
+         * The name of the way it turns onto ("rechts in die Laurinstraße", [VoiceGuide.Input.names]); [thenName] the one
+         * the second turn goes onto. Null = no name to say (switch off, none known, a roundabout, the same street).
+         */
+        val name: String? = null, val thenName: String? = null,
     ) : Phrase
     /**
      * Off the route (owner 2026-11-21): "Abseits der Route. Die Route liegt rechts, 40 Meter." – [side] of the nearest
@@ -166,6 +171,11 @@ class VoiceGuide {
         val routeHeadingDeg: Double? = null,
         val routeM: Double? = null,
         val routeBearingDeg: Double? = null,
+        /**
+         * Street names for the turns (Developer tools → „Straßennamen ansagen“, default off = null): the name of the way a
+         * turn goes onto is said with it ([Phrase.Junction.name]).
+         */
+        val names: StreetNameSource? = null,
     )
 
     private var version = Int.MIN_VALUE
@@ -175,6 +185,8 @@ class VoiceGuide {
     private var turns = emptyList<Turn>()
     private var exits = IntArray(0)
     private var onto = arrayOfNulls<WayKind>(0)
+    /** The street names of the junctions ([JunctionNames], each asked when first said). */
+    private var junctionNames = JunctionNames.NONE
     private var needed = BooleanArray(0)
     private val said = HashSet<Int>()
     /** Bike: junctions whose early sentence ("In 200 Metern links.") was said – or that were said as "danach". */
@@ -530,7 +542,7 @@ class VoiceGuide {
             val reach = if (closeOnly) 2 * earlyLead else earlyLead
             if (d <= reach && d - lead >= speed * BIKE_EARLY_GAP_S) {
                 early += k
-                return Phrase.Junction(d, turns[k], exits[k], onto[k], atM = alongs[k])
+                return Phrase.Junction(d, turns[k], exits[k], onto[k], atM = alongs[k], name = junctionNames.of(k, i.names))
             }
             if (!closeOnly) return null
         }
@@ -551,7 +563,7 @@ class VoiceGuide {
         // the bike's second stage has no number ("Gleich links."); on foot it is close anyway
         val inM = if (bike) 0.0 else d.coerceAtLeast(0.0)
         return Phrase.Junction(inM, turns[k], exits[k], onto[k], j?.let { turns[it] }, j?.let { exits[it] } ?: 0, straight,
-            thenOnto = j?.let { onto[it] }, atM = alongs[k])
+            thenOnto = j?.let { onto[it] }, atM = alongs[k], name = junctionNames.of(k, i.names), thenName = j?.let { junctionNames.of(it, i.names) })
     }
 
     /**
@@ -602,6 +614,7 @@ class VoiceGuide {
             val next = (k + 1 until idx.size).firstOrNull { needed[it] }?.let { cum[idx[it]] }
             ontoAt(line, cum, idx[k], isBike, untilM = next)
         }
+        junctionNames = JunctionNames(line, cum, idx.toIntArray(), needed, turns)
         reversals = if (line.size >= 3) Reversals.of(line, cum).map { cum[it] }.toDoubleArray() else DoubleArray(0)
         said.clear(); early.clear(); nowSaid.clear(); repeated.clear(); lastAlong = Double.NEGATIVE_INFINITY
         return !first

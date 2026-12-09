@@ -237,7 +237,7 @@
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "54434d144f3e2bc4e86848132cb36cef716713d3"
+      "blob": "c56ca202f038c0dbd4c238faf3548d0569aae44d"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -4197,6 +4197,25 @@
         "if (now() - at > KEEP_MS) { kept.remove(url); return null }",
         "const val GAP_MS = 1000L",
         "const val KEEP_MS = 10 * 60_000L"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/StreetNames.kt": {
+      "blob": "2a99714a4dd9ecec9095647ca37976f35a44b0cd",
+      "perf": [
+        "* - the line must run along the way right where the route is: within [MAX_OFF_M], at most [MAX_ANGLE_DEG] off its",
+        "const val MAX_OFF_M = 8.0",
+        "const val MAX_ANGLE_DEG = 35.0",
+        "var bestM = Double.MAX_VALUE; var bestName: String? = null",
+        "var lineM = Double.MAX_VALUE",
+        "if (d > MAX_OFF_M || d >= lineM) continue",
+        "if (undirected(seg, bearingDeg) > MAX_ANGLE_DEG) continue",
+        "if (lineM == Double.MAX_VALUE) continue",
+        "near[l.name] = minOf(near[l.name] ?: Double.MAX_VALUE, lineM)",
+        "* buffer covers the few metres across its edge), keeps the last [CACHE] decoded tiles. Thread-safe; never throws: a",
+        "override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<StreetNames.Line>>?) = size > CACHE",
+        "* decoded. Takes the lock per point – a turn asked meanwhile waits for one tile at most. Only the first [CACHE] tiles.",
+        "if (seen.size > CACHE) break",
+        "const val CACHE = 24"
       ]
     }
   },

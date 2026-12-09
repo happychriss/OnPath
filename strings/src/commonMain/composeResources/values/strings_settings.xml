@@ -194,4 +194,6 @@
     <string name="settings_privacy_det_diag">The file holds the problem log and the app’s state, including your last position and the current plan. It leaves the phone only when you share it.</string>
     <string name="settings_dev_internal_updates">Internal updates</string>
     <string name="settings_dev_internal_updates_sub">Also offer test builds</string>
+    <string name="settings_dev_street_names">Announce street names</string>
+    <string name="settings_dev_street_names_sub">Voice: "turn right onto Laurinstraße" (from the map's names)</string>
 </resources>
