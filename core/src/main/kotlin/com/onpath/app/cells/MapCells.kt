@@ -631,7 +631,7 @@ class MapCells(
         }
     }
     private val buildTimes = BuildTimes() // the server's first estimate against the real build time (captain 2026-12-04)
-    private fun set(c: CellId, s: CellState) = update { it[c] = s }
+    private fun set(c: CellId, s: CellState) = update { it[c] = s }; private fun setAsked(c: CellId, s: CellState) = synchronized(queue) { if (c in queue) set(c, s) } // a round's answer: only while still asked (else a dropped cell came back)
 
     /**
      * Installed list → generation → states, in this order: whoever sees a cell "ready" also sees the map generation that
@@ -1000,7 +1000,7 @@ class MapCells(
     private fun packagesFailed(e: CellApi.ApiException, pkgs: List<Pending>) {
         when (e.failure) {
             CellApi.Failure.OFFLINE, CellApi.Failure.UNREACHABLE, CellApi.Failure.SERVER, CellApi.Failure.BUSY ->
-                pkgs.forEach { set(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)), serverSide = e.answered)) }
+                pkgs.forEach { setAsked(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)), serverSide = e.answered)) }
             else -> {
                 Problems.info("cells", "Region packages not available from the map server (${e.failure}); asked again at the next start", e)
                 packagesRefused = true // else every join of this run asks again and is refused again
@@ -1036,24 +1036,24 @@ class MapCells(
                     } else if (have != null && (s.version == null || s.version == have) && s.updating) {
                         // a newer version is being built: keep asking at the server's pace (state stays "ready")
                         updatingOnServer += c
-                        set(c, CellState.Ready(have))
+                        setAsked(c, CellState.Ready(have))
                     } else if (have != null && (s.version == null || s.version == have)) {
                         // nothing newer (refresh) – done
                         dequeue(c); set(c, CellState.Ready(have))
-                    } else if (allowed(p)) set(c, READY_ON_SERVER)
-                    else set(c, CellState.WaitingForWifi(s.size))
+                    } else if (allowed(p)) setAsked(c, READY_ON_SERVER)
+                    else setAsked(c, CellState.WaitingForWifi(s.size))
                 }
-                "queued" -> set(c, CellState.Queued(s.position, s.etaS, s.wait, s.retryAtMs))
-                "building" -> set(c, CellState.Building(s.step ?: "starting", s.progress ?: 0.0, s.etaS))
+                "queued" -> setAsked(c, CellState.Queued(s.position, s.etaS, s.wait, s.retryAtMs))
+                "building" -> setAsked(c, CellState.Building(s.step ?: "starting", s.progress ?: 0.0, s.etaS))
                 "failed" -> {
                     val msg = Txt.s(Res.string.maps_err_area_failed)
                     if (c.isPackage) Problems.info("cells", "Region package $c failed on the server: ${s.reason}")
                     else Problems.warn("cells", "Map cell $c failed on the server: ${s.reason}")
-                    set(c, CellState.Failed(msg))
+                    setAsked(c, CellState.Failed(msg))
                     // dropped from the queue: the next trigger asks again (server retries up to 3×) – a package at the next start
                     synchronized(queue) { queue.remove(c) }
                 }
-                else -> { sent -= c; set(c, CellState.Requested) } // "none": server forgot it → request again
+                else -> { sent -= c; setAsked(c, CellState.Requested) } // "none": server forgot it → request again
             }
         }
         synchronized(queue) { saveQueue() }
@@ -1070,16 +1070,16 @@ class MapCells(
         when (e.failure) {
             CellApi.Failure.REFUSED -> {
                 Problems.error("cells", "Map server refused the app key", e)
-                pending.forEach { set(it.id, CellState.Failed(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_refused)), retryable = false)) }
+                pending.forEach { setAsked(it.id, CellState.Failed(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_refused)), retryable = false)) }
                 return IDLE_MS
             }
             CellApi.Failure.OFFLINE, CellApi.Failure.UNREACHABLE, CellApi.Failure.SERVER, CellApi.Failure.BUSY -> {
                 Problems.info("cells", "Map server not reachable (${e.failure}); retrying", e)
-                pending.forEach { if (state(it.id) !is CellState.Downloading) set(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)), serverSide = e.answered)) }
+                pending.forEach { if (state(it.id) !is CellState.Downloading) setAsked(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)), serverSide = e.answered)) }
             }
             else -> {
                 Problems.warn("cells", "Map server answer not usable; retrying", e)
-                pending.forEach { set(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)))) }
+                pending.forEach { setAsked(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)))) }
             }
         }
         return wait
