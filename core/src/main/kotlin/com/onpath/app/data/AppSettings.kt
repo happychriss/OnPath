@@ -58,6 +58,11 @@ data class AppSettings(
     /** Vibrate with the off-route warning (owner: on by default – the phone is in the pocket). */
     val offRouteVibrate: Boolean = true,
     val offRouteM: Int = 40,
+    /**
+     * Off the route, a found way back is taken without the question (owner + captain 2026-12-10, default off):
+     * „Neue Route · 300 m länger“ + the same sentence; a stop in question and no way found still ask ([com.onpath.app.navigation.AutoReplan]).
+     */
+    val autoReplan: Boolean = true,
     /** Navigate: vibrate before a junction of the followed route – 1× left, 2× right (owner). */
     val junctionVibration: JunctionVibration = JunctionVibration.ALWAYS,
     /**

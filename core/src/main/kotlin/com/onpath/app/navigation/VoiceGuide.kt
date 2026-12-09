@@ -47,7 +47,9 @@ sealed interface Phrase {
      */
     data class NewRoute(val next: Junction?, val turnRound: Boolean = false,
                         /** No close turn: the long stretch to the first one ("Zuerst 4 Kilometer geradeaus."). */
-                        val straightM: Double? = null) : Phrase
+                        val straightM: Double? = null,
+                        /** Taken by itself ([AutoReplan]): „Neue Route, 300 Meter länger.“ – the new length minus the plan's rest. */
+                        val extraM: Double? = null) : Phrase
     /** Stop [number] (1-based, as in the plan) reached; then on to [nextName] [nextM] away (either may be null). */
     data class StopReached(val name: String?, val number: Int, val nextName: String?, val nextM: Double?,
                            /** The route goes back the way it came at the stop ([Reversals]): "Bitte umdrehen." */
@@ -157,6 +159,8 @@ class VoiceGuide {
         val quiet: Boolean = false,
         /** The route taken starts behind the user ([TurnRound], the U sign): the new-route sentence says to turn round. */
         val turnRound: Boolean = false,
+        /** The new line was taken by itself ([AutoReplan]): the new-route sentence says this difference. */
+        val newRouteExtraM: Double? = null,
         /** How old this fix was when it came (ms; 0 = not known): the rider is that much further on. */
         val fixAgeMs: Long = 0,
         /** The speech engine's start-up (ms from the call to the first sound; measured by the speaker). */

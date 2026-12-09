@@ -112,6 +112,8 @@ data class NavState(
     /** Where to turn round: the U-turn sign on the map (asked turn-round question, or taken until turned). */
     val uTurnAt: GeoPoint? = null,
     val quiet: Boolean = false, // "Ohne Route weiter" answered, the route never reached: no far-start question
+    /** The followed line was taken by itself ([AutoReplan], the setting on): „Neue Route · 300 m länger“; null = none. */
+    val autoReplan: AutoReplan.Taken? = null,
 )
 
 /**
@@ -151,6 +153,8 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         private set
     /** Settings: off-route warning on. Off = never ask. */
     var enabled = true
+    /** Settings „Abseits der Route automatisch neu planen“ ([AutoReplan]); read live by the service. */
+    var autoReplan = false
     /** False in Plan mode: no new questions (a pending one stays). */
     var navigating = true
         private set
