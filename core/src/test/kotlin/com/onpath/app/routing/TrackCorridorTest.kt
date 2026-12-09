@@ -121,4 +121,22 @@ class TrackCorridorTest {
         assertTrue("${r.points.size} points", r.points.size <= TrackCorridor.CAP)
         assertTrue(Geo.distance(r.points.first(), track.first()) < 1 && Geo.distance(r.points.last(), track.last()) < 1)
     }
+
+    /**
+     * Field 2026-12-09 (a 95 km bike day tour, follows 81 %): the first pass ([TrackToPlan.fit]) ran out of calls before
+     * the end of the track and left its last legs unsplit – the plan ran kilometres beside the track. A day tour's plan
+     * follows the track ≥ 99 %.
+     */
+    @Test fun aDayTourFollowsItsTrackToTheEndEvenWhenTheFirstPassRunsOutOfCalls() {
+        // 88 km (a day tour): 70 km along a straight line with 15 bumps (600 m out, 600 m along); the straight „router“ cuts every bump
+        val c = ArrayList<Pair<Double, Double>>()
+        for (k in 0 until 15) { val x = k * 4500.0; c += x to 0.0; c += (x + 2000) to 0.0; c += (x + 2000) to 600.0; c += (x + 2600) to 600.0; c += (x + 2600) to 0.0 }
+        c += 70_000.0 to 0.0
+        val track = line(*c.toTypedArray(), stepM = 25.0)
+        assertTrue(com.onpath.app.data.Geo.length(track) < TrackCorridor.THIN_EXACT_UP_TO_M)
+        val first = TrackToPlan.fit(track, Straight(), Activity.BIKE_TOURING)
+        val r = TrackCorridor.thinned(track, Straight(), Activity.BIKE_TOURING)
+        assertTrue("follows ${r.follows} (the first pass alone: ${first.follows}, ${first.calls} calls)", r.follows >= 0.99)
+        assertTrue("${r.points.size} points", r.points.size <= 4 * 15 + 2)
+    }
 }
