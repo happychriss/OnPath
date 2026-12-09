@@ -24,8 +24,8 @@ for (const f of files) {
   page.on('console', (m) => lines.push(m.text()));
   await page.goto(url + 'index.html');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
-  await page.click('#newMore'); await page.waitForSelector('#newImportGpx');
-  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#newImportGpx')]);
+  await page.waitForSelector('#importGpx'); // its own button since Chriss 2026-12-09
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#importGpx')]);
   const t0 = Date.now();
   await fc.setFiles(path.join(dir, f));
   let ready = null;

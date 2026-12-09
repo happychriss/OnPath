@@ -285,10 +285,10 @@ await page.evaluate(() => { localStorage.setItem('onpath.activity', 'BIKE_TOURIN
 await emptyPlan();
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 const toursBefore = await page.evaluate(async () => (await window.__sync.list()).length);
-// wide: Neu ▾ (usable on an empty plan) → GPX importieren; phone width: Plan ▾ → Import GPX
-let importBtn = '#newImportGpx';
-if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; } else await page.click('#newMore');
-check(await page.isVisible(importBtn) && (await page.textContent(importBtn)).includes('Import GPX'), 'Neu ▾ (wide) / Plan ▾ (phone) has Import GPX, also on an empty plan');
+// wide: its own button „Import GPX“ after New (Chriss 2026-12-09), usable on an empty plan; phone width: Plan ▾ → Import GPX
+let importBtn = '#importGpx';
+if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; }
+check(await page.isVisible(importBtn) && await page.isEnabled(importBtn) && (await page.textContent(importBtn)).includes('Import GPX'), 'Import GPX: its own button (wide) / in Plan ▾ (phone), also on an empty plan');
 const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
 await chooser.setFiles(fixture('komoot-hike.gpx'));
 // the busy box comes by itself (no "Plan a route from it" to press)

@@ -104,7 +104,6 @@
     <string name="web_gpx_importing">Importing %1$s…</string>
     <string name="web_gpx_unreadable">Could not import this file – it could not be opened or read.</string>
     <string name="web_gpx_imported">Imported “%1$s”</string>
-    <string name="web_new_more">More ways to start a plan</string>
     <string name="web_gpx_follows">The plan follows the track for %1$d %.</string>
     <plurals name="web_gpx_unknown_ways">
         <item quantity="one">In %1$d place the map does not know the way.</item>
@@ -341,4 +340,8 @@
     <!-- one active planner tab (onetab.ts, Chriss 2026-12-09) -->
     <string name="web_tab_elsewhere">The planner is open in another tab.</string>
     <string name="web_tab_continue">Continue here</string>
+    <!-- the plan bar without ▾ for one entry (Chriss 2026-12-09) -->
+    <string name="web_import_gpx_title">Choose a GPX file, or drag it onto the map</string>
+    <string name="web_empty_plan_hint">Click the map to start, or drag a GPX file onto the map.</string>
+    <string name="web_app_word">App</string>
 </resources>

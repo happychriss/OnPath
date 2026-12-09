@@ -598,7 +598,6 @@ dialog.share .qrnone { margin: 0 0 8px; }
 .savebtn[data-state="done"] { border-color: var(--site-line); color: var(--site-fg); font-weight: 500; }
 .savebtn[data-state="done"] .ic { color: var(--green-fg); }
 .savebtn:disabled + .splitmore, .savebtn[data-state="done"] + .splitmore { border-color: var(--site-line); }
-.newbtn:disabled + .splitmore { border-color: var(--site-line); } /* Neu ▾ stays usable on an empty plan (GPX importieren) */
 .savebtn[data-state="full"], .savebtn[data-state="full"] + .splitmore { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
 /* Aufs Handy: outlined; paired its dot and "Pixel 8 · synced 2 min. ago" below */
 .phonebtn .lines { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
@@ -615,7 +614,7 @@ dialog.share .qrnone { margin: 0 0 8px; }
 .savephone { position: absolute; right: -6px; bottom: -5px; display: inline-flex; padding: 1px; border-radius: 50%; background: var(--bg); line-height: 0; }
 .savebtn.unsaved .savephone { background: var(--plan); color: #fff; }
 .phonebtn.paired .lbl { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.split > .pb.phonebtn.paired:first-child { border-radius: var(--r-card); padding-right: 14px; }
+.split > .pb.phonebtn:first-child { border-radius: var(--r-card); padding-right: 14px; } /* no ▾ any more (Chriss 2026-12-09) */
 .pb[hidden], .splitmore[hidden] { display: none !important; }
 .syncdot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); flex: none; }
 .syncdot[hidden] { display: none; }
@@ -630,13 +629,21 @@ dialog.share .qrnone { margin: 0 0 8px; }
 .quietbtn .ic { color: var(--green-fg); }
 .quietbtn:hover { background: var(--site-soft) !important; }
 a.quietbtn { padding: 0 8px; }
+.headright a.navlink .lbl { margin-left: -2px; }
 .langswitch { margin-left: 4px; }
 /* the room gets tight: first the hint, then Help's word, then the bar's words (icons stay, the title has the text) */
 @media (max-width: 1500px) { #header .hint { display: none; } }
-@media (max-width: 1180px) and (min-width: 701px) { #menuAbout .lbl { display: none; } #menuAbout { padding: 0 8px; } .phonebtn .sub { display: none; } }
+@media (max-width: 1180px) and (min-width: 701px) { .phonebtn .sub { display: none; } }
+/* Import GPX got its own button (Chriss 2026-12-09): Help and the app step back to their icons earlier, New's word before My tours' */
+@media (max-width: 1460px) and (min-width: 701px) { #menuAbout .lbl { display: none; } #menuAbout { padding: 0 8px; } }
+@media (max-width: 1340px) and (min-width: 701px) { .headright a.navlink .lbl { display: none; } }
+@media (max-width: 1130px) and (min-width: 701px) { #newPlan .lbl, #importGpx .lbl { display: none; } #newPlan, #importGpx { padding: 0 9px; } }
+@media (max-width: 1000px) and (min-width: 701px) { .phonebtn .lbl { display: none; } .phonebtn { padding: 0 9px; } }
+@media (max-width: 860px) and (min-width: 701px) { #menuSavePlan .lbl { display: none; } #menuSavePlan { padding: 0 9px; } }
+@media (max-width: 760px) and (min-width: 701px) { #header { gap: 4px; } #mainMenu { gap: 2px; } }
 @media (max-width: 1000px) and (min-width: 701px) { #newPlan .lbl, #menuPlans .lbl { display: none; } #newPlan, #menuPlans { padding: 0 9px; } }
 /* multi-day tours (multiday.ts): „Mehrtagestour planen“ in the bar; its word goes first when the bar gets narrow */
-@media (max-width: 1280px) and (min-width: 701px) { #menuMultiDay .lbl { display: none; } #menuMultiDay { padding: 0 9px; } }
+@media (max-width: 1300px) and (min-width: 701px) { #menuMultiDay .lbl { display: none; } #menuMultiDay { padding: 0 9px; } }
 @media (max-width: 860px) and (min-width: 701px) { .phonebtn .lbl, .phonebtn .sub { display: none; } .phonebtn { padding: 0 9px; } #header { gap: 10px; } }
 @media (max-width: 700px) {
   #menuBtn { display: inline-flex; margin-left: 4px; padding: 0 6px 0 10px; }
@@ -1072,3 +1079,8 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
 .tabcover .tabbox { background: var(--paper, #f4f4ef); border-radius: 24px; padding: 24px 28px; max-width: 420px; box-shadow: 0 6px 24px rgba(0,0,0,.25); text-align: center; }
 .tabcover p { margin: 0 0 20px; font-size: 17px; line-height: 1.4; }
 .tabcover button.primary { height: 44px; padding: 0 22px; font-size: 15px; }
+
+/* the empty plan's line (Chriss 2026-12-09): how to begin, and the GPX drop */
+.emptyhint { margin: 10px 2px 2px; line-height: 1.4; }
+.emptyhint[hidden] { display: none; }
+@media (max-width: 700px) { .planactions .wonly { display: none; } }

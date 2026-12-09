@@ -52,11 +52,16 @@ const syncNow = (P) => P.evaluate(() => window.__sync.syncNow());
 const status = (P) => P.evaluate(() => ({ ...window.__sync.status }));
 /** A plan bar entry: inline on a wide screen, behind Plan ▾ at phone width. */
 const menu = async (P, id) => { if (await P.isVisible('#menuBtn')) await P.click('#menuBtn'); await P.click(id); };
-/** The Phone window: Aufs Handy ▾ on a wide screen, Plan ▾ → Phone at phone width. */
-// the Phone window: To phone ▾ (not paired) or the 📱 status itself (paired, owner 2026-11-06); phone width through Plan ▾
+// the Phone window: paired the 📱 status itself (owner 2026-11-06); phone width through Plan ▾ → Phone. Not paired on a wide
+// screen „To phone“ has no ▾ any more (Chriss 2026-12-09): it opens the pairing at once (pairStart)
 const phoneWin = async (P) => {
   if (await P.isVisible('#menuBtn')) { await P.click('#menuBtn'); await P.click(await P.isVisible('#menuPhone') ? '#menuPhone' : '#syncBadge'); }
-  else await P.click(await P.isVisible('#phoneMore') ? '#phoneMore' : '#syncBadge');
+  else await P.click('#syncBadge');
+};
+/** Pairing, not paired: the pairing dialog – straight from „To phone“ (wide), through the Phone window's „Pair phone“ (phone width). */
+const pairStart = async (P) => {
+  await phoneWin(P);
+  if (await P.waitForSelector('dialog.phone[open] #pairPhone', { timeout: 3_000 }).then(() => true, () => false)) await P.click('dialog.phone #pairPhone');
 };
 /** "To phone" (the plan bar): its label (paired: the phone's name), the second line ("synced …"), title, dot. */
 const entry = (P) => P.evaluate(() => { const b = document.getElementById('syncBadge'), d = b.querySelector('.syncdot'), sub = b.querySelector('.sub');
@@ -70,8 +75,7 @@ const saveBtn = (P) => P.evaluate(() => { const b = document.getElementById('men
     disabled: b.disabled, title: b.title, hint: !!document.getElementById('saveHint') || /Not saved on the phone/.test(document.getElementById('header').textContent) }; });
 /** Pair from the Phone window: a new code each time; returns the code (the part after #pair=) and the check digits. */
 async function showCode(P, other = false) {
-  await phoneWin(P);
-  await P.click(other ? 'dialog.phone #pairOther' : 'dialog.phone #pairPhone');
+  if (other) { await phoneWin(P); await P.click('dialog.phone #pairOther'); } else await pairStart(P);
   await P.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 });
   const link = await P.inputValue('#pairLink');
   check(new URL(link).pathname === '/p/', `pairing links have their own path /p/ (owner 2026-11-28): ${link.slice(0, 50)}`);
@@ -976,8 +980,7 @@ await ctxM.close();
 
 // ---- 15. the host's cap on new mailboxes per IP and day ----
 env.SYNC_NEW_PER_IP_DAY = '1';
-await phoneWin(A);
-await A.click('dialog.phone #pairPhone');
+await pairStart(A);
 await A.waitForSelector('#pairBody .status.error', { timeout: 30_000 }).catch(() => {});
 check(((await A.textContent('#pairBody').catch(() => '')) ?? '').includes('Too many new connections from this network today'), 'over the new-mailbox cap: the page says so');
 

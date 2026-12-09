@@ -222,7 +222,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="menuBtn" class="pb planmenubtn" aria-haspopup="menu" aria-expanded="false" aria-controls="mainMenu">${icon('route', 20)}<span class="lbl">${escapeHtml(t('web_plan_menu'))}</span>${icon('dropDown', 20)}</button>
     <button id="phoneMini" class="iconbtn phonemini" aria-haspopup="dialog" hidden>${icon('phone', 22)}<i class="syncdot" aria-hidden="true"></i></button>
     <nav id="mainMenu" class="planbar" aria-label="${escapeHtml(t('web_plan_menu'))}">
-      <span class="split">${hb('newPlan', 'add', t('web_plan_new'), 'newbtn', 'disabled')}${more('newMore', 'newMenu', t('web_new_more'))}</span>
+      ${hb('newPlan', 'add', t('web_plan_new'), 'newbtn', 'disabled')}
+      <button id="importGpx" class="pb wonly importbtn" role="menuitem" title="${escapeHtml(t('web_import_gpx_title'))}">${icon('fileOpen', 20)}<span class="lbl">${escapeHtml(t('routes_import_gpx'))}</span></button>
       ${hb('menuPlans', 'folder', t('routes_title'))}
       ${hb('menuMultiDay', 'moon', t('days_plan_tour'), 'multidaybtn')}
       ${hb('menuPlanAsTour', 'moon', t('days_plan_as_tour'), 'ponly', 'disabled')}
@@ -231,24 +232,20 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       ${hb('menuSaveAs', 'edit', t('web_save_as'), 'ponly', 'disabled')}
       ${hb('menuExportGpx', 'download', t('common_export_gpx'), 'ponly', 'disabled')}
       <span class="split">${hb('syncBadge', 'phone', t('web_to_phone'), 'phonebtn', 'aria-haspopup="dialog"').replace('<span class="lbl">' + escapeHtml(t('web_to_phone')) + '</span>',
-        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}${more('phoneMore', 'phoneMenu', t('web_phone_title'))}<button id="syncNowMini" class="pb syncnow" type="button" hidden title="${escapeHtml(t('web_plans_sync_now'))}" aria-label="${escapeHtml(t('web_plans_sync_now'))}">${icon('sync', 18)}</button></span>
+        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}<button id="syncNowMini" class="pb syncnow" type="button" hidden title="${escapeHtml(t('web_plans_sync_now'))}" aria-label="${escapeHtml(t('web_plans_sync_now'))}">${icon('sync', 18)}</button></span>
       ${hb('menuPhone', 'sync', t('web_phone_menu'), 'ponly')}
       <span class="sep ponly" aria-hidden="true"></span>
       ${hb('menuAboutP', 'help', t('web_nav_help'), 'ponly')}
       <a class="pb navlink ponly" role="menuitem" href="${t('web_url_try')}" target="_blank" rel="noopener">${icon('download', 20)}<span class="lbl">${escapeHtml(t('web_link_app'))}</span></a>
     </nav>
-    <div id="newMenu" class="menu headmenu" role="menu" hidden>
-      <button id="newImportGpx" role="menuitem">${icon('fileOpen', 20)}<span>${escapeHtml(t('routes_import_gpx'))}</span></button>
-    </div>
     <div id="saveMenu" class="menu headmenu" role="menu" hidden>
       <button id="saveAsItem" role="menuitem">${icon('edit', 20)}<span>${escapeHtml(t('web_save_as'))}</span></button>
       <button id="exportGpxItem" role="menuitem">${icon('download', 20)}<span>${escapeHtml(t('common_export_gpx'))}</span></button>
-      <button id="planAsTourItem" role="menuitem">${icon('moon', 20)}<span>${escapeHtml(t('days_plan_as_tour'))}</span></button>
     </div>
     <span class="hint muted">${escapeHtml(t('web_header_hint'))}</span>
     <span id="headRight" class="headright">
       <button id="menuAbout" class="pb quietbtn" title="${escapeHtml(t('web_nav_help'))}">${icon('help', 20)}<span class="lbl">${escapeHtml(t('web_nav_help'))}</span></button>
-      <a class="pb quietbtn navlink" href="${t('web_url_try')}" target="_blank" rel="noopener" title="${escapeHtml(t('web_link_app'))}" aria-label="${escapeHtml(t('web_link_app'))}">${icon('download', 20)}</a>
+      <a class="pb quietbtn navlink" href="${t('web_url_try')}" target="_blank" rel="noopener" title="${escapeHtml(t('web_link_app'))}" aria-label="${escapeHtml(t('web_link_app'))}">${icon('download', 20)}<span class="lbl">${escapeHtml(t('web_app_word'))}</span></a>
       <span id="langSwitch" class="langswitch" role="group" aria-label="${escapeHtml(t('web_lang_switch'))}">${languages.map((l) =>
         `<button data-lang="${l}" lang="${l}" aria-pressed="${l === lang}" title="${escapeHtml(t('web_lang_name_' + l))}">${l.toUpperCase()}</button>`).join('')}</span>
     </span>
@@ -302,7 +299,11 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <!-- no ✕ Neu planen here (owner 2026-11-06): the plan bar's + Neu is the one way – a deliberate difference to the app -->
       <button id="reverse" class="textbtn">${icon('swap', 18)}${escapeHtml(t('plan_reverse'))}</button>
       <button id="roundTrip" class="textbtn">${icon('loop', 18)}${escapeHtml(t('plan_round_trip'))}</button>
+      <!-- out of Speichern ▾ (Chriss 2026-12-09): it plans, it does not save; wide screens only – the phone keeps Plan ▾ -->
+      <button id="planAsTour" class="textbtn wonly">${icon('moon', 18)}${escapeHtml(t('days_plan_as_tour'))}</button>
     </div>
+    <!-- the empty plan (Chriss 2026-12-09): how to begin, and that a GPX file can be dropped on the map (gpximport.ts) -->
+    <p id="emptyHint" class="emptyhint muted small">${escapeHtml(t('web_empty_plan_hint'))}</p>
     <div id="savedLine" class="savedline muted small" hidden></div>
     <div id="notice" class="notice" hidden></div>
     <div id="offmap" class="offmap" hidden></div>
@@ -1068,6 +1069,7 @@ async function drawPoints() {
   $<HTMLButtonElement>('reverse').hidden = n < 2 || !(r.canReverse ?? true);
   $('planActions').classList.toggle('none', loop.hidden === true && $('reverse').hidden === true); // no empty row
   $('pointsSection').hidden = n === 0;
+  $('emptyHint').hidden = n > 0;
   // the app's ThumbGoalRow (owner 2026-11-27 „ja passt“): with only the start set the search field asks for the goal
   { const q = $<HTMLInputElement>('q'); if (!multiDay?.isTour) { const w = t(n === 1 ? 'plan_search_goal' : 'search_placeholder'); q.placeholder = w; q.setAttribute('aria-label', w); } }
   sheetSteps.refresh(); // the phone's chevron says „3 Punkte“
@@ -1076,7 +1078,7 @@ async function drawPoints() {
   // Speichern ▾ → Save as / Export GPX: need a route (two points; GPX the planned line)
   for (const id of ['menuSaveAs', 'saveAsItem']) $<HTMLButtonElement>(id).disabled = n < 2;
   for (const id of ['menuExportGpx', 'exportGpxItem']) $<HTMLButtonElement>(id).disabled = n < 2 || !state.plan;
-  for (const id of ['menuPlanAsTour', 'planAsTourItem']) $<HTMLButtonElement>(id).disabled = n < 2;
+  for (const id of ['menuPlanAsTour', 'planAsTour']) $<HTMLButtonElement>(id).disabled = n < 2;
 }
 
 // Points list: click = show on the map, ✕ = delete, drag ≡ = new order (PlanEdits.move; sortable.ts)
@@ -3066,7 +3068,6 @@ async function addPlace(h: Hit, role: PlaceRole, fit = false) {
 function closeMenus() {
   $('mainMenu').classList.remove('open'); $('menuBtn').setAttribute('aria-expanded', 'false');
   $('saveMenu').hidden = true; $('saveMore').setAttribute('aria-expanded', 'false');
-  $('newMenu').hidden = true; $('newMore').setAttribute('aria-expanded', 'false');
 }
 // Plan ▾ (phone width): the plan bar as a drop-down
 $('menuBtn').onclick = (e) => {
@@ -3090,28 +3091,27 @@ function splitMenu(more: string, menu: string) {
     m.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
   };
 }
-splitMenu('newMore', 'newMenu'); // Neu ▾: GPX importieren – a file is one way into a plan (gpximport.ts)
-splitMenu('saveMore', 'saveMenu'); // Speichern ▾: Save as · Export GPX · Plan as tour
+splitMenu('saveMore', 'saveMenu'); // Speichern ▾: Save as · Export GPX
 /** What each entry of the plan bar / its menus does (one table: the wide bar, the phone drop-down, Speichern ▾). */
 const ACTS: Record<string, () => void> = {
   newPlan: () => { newPlan(); },
   menuPlans: () => myPlansDialog(sync, plansHost),
-  menuImportGpx: () => gpxImport.pick(), newImportGpx: () => gpxImport.pick(),
+  menuImportGpx: () => gpxImport.pick(), importGpx: () => gpxImport.pick(),
   menuSavePlan: () => { headerSave(); },
   menuSaveAs: () => { saveAs(); }, saveAsItem: () => { saveAs(); },
   menuExportGpx: () => { exportGpx(); }, exportGpxItem: () => { exportGpx(); },
   // multi-day tours (multiday.ts): the guide panel, or the open plan straight to the days box
   menuMultiDay: () => { multiDay?.openGuide(); },
-  menuPlanAsTour: () => { void multiDay?.daysBox(); }, planAsTourItem: () => { void multiDay?.daysBox(); },
+  menuPlanAsTour: () => { void multiDay?.daysBox(); },
   syncBadge: () => { if (sync.status.paired) phoneWindow(); else toPhone(); },
-  phoneMore: () => { phoneWindow(); }, menuPhone: () => { phoneWindow(); },
+  menuPhone: () => { phoneWindow(); },
   menuAbout: () => credits(), menuAboutP: () => credits(),
 };
 $('phoneMini').onclick = () => { closeMenus(); phoneWindow(); };
-for (const box of ['mainMenu', 'newMenu', 'saveMenu', 'headRight']) {
+for (const box of ['mainMenu', 'saveMenu', 'headRight']) {
   $(box).addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
-    if (!b || b.id === 'saveMore' || b.id === 'newMore' || !(b.id in ACTS)) return;
+    if (!b || b.id === 'saveMore' || !(b.id in ACTS)) return;
     e.stopPropagation(); closeMenus();
     ACTS[b.id]();
   });
@@ -3119,13 +3119,14 @@ for (const box of ['mainMenu', 'newMenu', 'saveMenu', 'headRight']) {
 document.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.menu, .planbar')) closeMenus(); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!$('saveMenu').hidden) { closeMenus(); $('saveMore').focus(); } else if (!$('newMenu').hidden) { closeMenus(); $('newMore').focus(); } else if ($('mainMenu').classList.contains('open')) { closeMenus(); $('menuBtn').focus(); }
+  if (!$('saveMenu').hidden) { closeMenus(); $('saveMore').focus(); } else if ($('mainMenu').classList.contains('open')) { closeMenus(); $('menuBtn').focus(); }
 });
 
 $('reverse').onclick = () => applyEdit('reverse');
 // „+ Ziel hinzufügen“ (proposal A): the search, whose place card adds the place (Hinzufügen) – as Google Maps' „Add stop“
 $('addDest').onclick = () => { const q = document.getElementById('q') as HTMLInputElement | null; q?.focus(); q?.select(); };
 $('roundTrip').onclick = () => applyEdit('roundTrip');
+$('planAsTour').onclick = () => { void multiDay?.daysBox(); };
 /** ✕ Neu planen in the plan row and the header's New plan (owner 2026-11-06): unsaved changes ask first, then empty. */
 async function newPlan() { engine.dropPlans(); await keepAsRecent('new plan'); clearRoute(); placeCard.removePin(); gpxImport.close(); } // a long plan must not hold Neu
 /**
@@ -3445,7 +3446,6 @@ function syncBadge() {
   mini.hidden = !s.paired;
   mini.title = b.title; mini.setAttribute('aria-label', t('web_phone_title') + ' – ' + b.title);
   mini.querySelector<HTMLElement>('.syncdot')!.dataset.kind = pill.kind;
-  $('phoneMore').hidden = s.paired; // paired the button itself opens the Phone window
   // ⟳ beside it (Chriss 2026-12-06 19:08): the same round as the former „Jetzt abgleichen“ – it reads at once; the pill's
   // state is the answer (no „alles ist auf dem neuesten Stand“: the browser cannot know what waits on the phone)
   $('syncNowMini').hidden = !s.paired;

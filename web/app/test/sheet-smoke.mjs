@@ -355,9 +355,10 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return { id: b.id, label: l && l.getClientRects().length > 0 ? l.textContent : '', icon: !!b.querySelector('.ic'), title: b.title, h: Math.round(r.height), x: Math.round(r.x), w: Math.round(r.width) }; }));
   const over = () => page.evaluate(() => document.getElementById('header').scrollWidth - document.getElementById('header').clientWidth);
   let l = await bar();
-  check(l.map((x) => x.id).join() === 'newPlan,newMore,menuPlans,menuMultiDay,menuSavePlan,saveMore,syncBadge,phoneMore'
-    && l.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,My tours,Plan a multi-day tour,Save,To phone' && l.every((x) => x.icon && x.h === 36) && l.at(-1).x + l.at(-1).w < 1440 * 2 / 3, // left two thirds since the multi-day entry (was the left half)
-    `header at 1440 px: the plan bar on the left – New ▾ · My tours · Plan a multi-day tour · Save ▾ · To phone ▾ (the app's words), 36 px, every icon with its text (${JSON.stringify(l.map((x) => [x.id, x.label, x.x]))})`);
+  // Import GPX its own button, no ▾ with one entry (Chriss 2026-12-09): the bar ends before the right fifth (Help, the app, the language)
+  check(l.map((x) => x.id).join() === 'newPlan,importGpx,menuPlans,menuMultiDay,menuSavePlan,saveMore,syncBadge'
+    && l.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,Import GPX,My tours,Plan a multi-day tour,Save,To phone' && l.every((x) => x.icon && x.h === 36) && l.at(-1).x + l.at(-1).w < 1440 * 4 / 5,
+    `header at 1440 px: the plan bar on the left – New · Import GPX · My tours · Plan a multi-day tour · Save ▾ · To phone (the app's words), 36 px, every icon with its text (${JSON.stringify(l.map((x) => [x.id, x.label, x.x, x.w]))})`);
   const help = await page.locator('#menuAbout').boundingBox();
   check(help && help.x > 1000 && await page.isVisible('#langSwitch') && await page.isVisible('#headRight a.navlink'), 'header at 1440 px: Help, the app and the language on the right');
   check(await page.isDisabled('#menuSavePlan') && await page.getAttribute('#menuSavePlan', 'data-state') === 'empty' && await page.isDisabled('#newPlan'), 'header: Save and New greyed on an empty route');
@@ -371,7 +372,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return document.querySelector('#syncBadge.paired .lbl')?.textContent === 'Pixel 8'; }, null, { timeout: 10_000, polling: 200 }).catch(() => {});
   check(await page.isVisible('#syncBadge .lbl') && (await page.textContent('#syncBadge .lbl')) === 'Pixel 8' && await page.isVisible('#syncBadge .syncdot')
     && (await page.textContent('#syncBadge .sub')) === 'Phone connected' && await page.isVisible('#syncBadge .sub')
-    && (await page.getAttribute('#syncBadge', 'title')).startsWith('Pixel 8 · Phone connected') && await page.isHidden('#phoneMore') && await page.isVisible('#syncNowMini'),
+    && (await page.getAttribute('#syncBadge', 'title')).startsWith('Pixel 8 · Phone connected') && await page.isVisible('#syncNowMini'),
     'header: paired, To phone is the phone\'s status "📱 Pixel 8 🟢 / Phone connected" (a state, no time – Chriss 2026-12-06), ⟳ beside it, no ▾');
   check(await page.locator('#menuSavePlan .savephone').count() === 1, 'header: paired, Save carries a small phone (it sends too)');
   check((await page.textContent('#menuSavePlan')).trim() === 'Save', 'header: paired, Save still says "Save" (it sends too)');
