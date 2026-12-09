@@ -35,6 +35,8 @@ object VoiceText {
         }
         Phrase.NoGps -> Txt.s(Res.string.voice_no_gps)
         Phrase.NoDestination -> Txt.s(Res.string.voice_no_destination)
+        is Phrase.Crossing -> Txt.s(Res.string.voice_crossing, if (p.thenM >= 500) straightLength(p.thenM) else distance(p.thenM))
+        is Phrase.StraightOn -> Txt.s(Res.string.voice_straight_on)
     }
 
     /** "Zuerst 4 Kilometer geradeaus." – the long first stretch after the start, a new route, back on the route. */

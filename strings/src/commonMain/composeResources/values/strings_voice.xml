@@ -109,4 +109,7 @@
     <string name="voice_stop_passed_number">Stop %1$d not reached. Passed the nearest point on the way.</string>
     <!-- working wording (captain 2026-12-07, Chriss: long straight stretches) -->
     <string name="voice_first_straight">First %1$s straight on.</string>
+    <!-- crossing announcement, debug switch (captain 2026-12-09): bike at a crossing of a road at least as important, on foot at a lone side branch -->
+    <string name="voice_crossing">Cross the junction, then %1$s on.</string>
+    <string name="voice_straight_on">Straight on.</string>
 </resources>

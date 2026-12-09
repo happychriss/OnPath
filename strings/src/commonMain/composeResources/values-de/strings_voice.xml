@@ -109,4 +109,7 @@
     <string name="voice_stop_passed_number">Stopp %1$d nicht erreicht. Nächster Punkt am Weg passiert.</string>
     <!-- working wording (captain 2026-12-07, Chriss: long straight stretches) -->
     <string name="voice_first_straight">Zuerst %1$s geradeaus.</string>
+    <!-- crossing announcement, debug switch (captain 2026-12-09): bike at a crossing of a road at least as important, on foot at a lone side branch -->
+    <string name="voice_crossing">Kreuzung überqueren, dann noch %1$s weiter.</string>
+    <string name="voice_straight_on">Geradeaus.</string>
 </resources>
