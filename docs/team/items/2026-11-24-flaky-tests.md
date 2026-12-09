@@ -10,6 +10,7 @@ fixed pauses, a timeout prints the state; class 1 only with a finding, never loo
 |---|---|---|---|
 | core `RouterClassCheckTest.matchingCellIsNotAskedForAgain:162` | 47321202323, 47578004075 (same SHA green), 47929455596 | a real race: `MapCells.request` cleared the cell from `sent` after the queue lock, so a worker round in between sent it twice | code fix on `fix/cells-request-sent-race` (captain's go); the test prints the calls |
 | app `ScreenshotTest.missingData:1717` (Paparazzi) | 47694226476 (same SHA green) | unknown; no diff image kept | watch; a second red keeps the report |
+| web multiday-smoke „the wait window keeps Cancel“ (:557) | HP local 2026-12-09 on perf/rd5-fewer-requests acf2a8ccd, once red; the same build and main 019d557d6 green on the next run | unknown; the check reads `#waitwin .wwcancel` right after the wait window shows (a far point) – likely read before the button is drawn | own small branch later: wait for the button's state, print the window's text on a timeout (captain 2026-12-09); not re-run |
 
 ## Class 1 – never re-run, never loosened, each needs a finding
 | Test | Evidence | State |
