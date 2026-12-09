@@ -113,6 +113,9 @@ class NewcomerE2ETest : E2EBase() {
         // 2 · the first map: its honest wait window (title + bar), then the map for here
         firstMapLoads()
 
+        // 2b · world → region → detail (onboarding scenario H1, captain 2026-12-09): each level draws, never blank
+        zoomLevelsDraw()
+
         // 3 · the first goal: hold the map ~700 m away → „Als Ziel“
         val goal = GeoPoint(46.6680, 11.1610)
         holdOnMapAt(goal)
@@ -389,6 +392,34 @@ class NewcomerE2ETest : E2EBase() {
         if (!goneFresh(By.text(shownTitle!!), 15_000)) { pic("first-map-window-stays"); fail("the map for here is there but its window „$shownTitle“ stays on the screen – ${state()}") }
         pause(2_000, "the joined map is drawn: no observable idle signal")
         pic("first-map")
+    }
+
+    /**
+     * The newcomer zooms out to the world and back in (onboarding scenario H1): at the world (z4), the region (z8) and the
+     * detail (z15) at Meran the map draws features – never a blank map at any level. The camera is set as a person's
+     * pinch would leave it; afterwards it goes back where it was, so the next step meets the map as before.
+     */
+    private fun zoomLevelsDraw() {
+        var before: org.maplibre.android.camera.CameraPosition? = null
+        onMap { m -> before = m.cameraPosition }
+        for ((zoom, level) in listOf(4.0 to "world", 8.0 to "region", 15.0 to "detail")) {
+            onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(org.maplibre.android.geometry.LatLng(meran.lat, meran.lon), zoom)) }
+            var drawn = 0
+            val (w, h) = mapSize()
+            waitUntil("the $level level (z${zoom.toInt()}) draws", 30_000, onTimeout = { pic("blank-$level"); "nothing drawn at z$zoom – ${state()}" }) {
+                onMap { m ->
+                    drawn = try {
+                        m.queryRenderedFeatures(android.graphics.RectF(0f, 0f, w, h)).size
+                    } catch (e: Exception) {
+                        android.util.Log.i("NewcomerE2E", "features not readable yet: $e"); 0 // expected: the style is still loading – asked again
+                    }
+                }
+                drawn > 0
+            }
+            pic("zoom-$level")
+        }
+        before?.let { b -> onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newCameraPosition(b)) } }
+        pause(1_000, "the camera back where it was: no observable idle signal")
     }
 
     /**
