@@ -195,4 +195,6 @@
     <string name="settings_dev_internal_updates_sub">Auch Testversionen anbieten</string>
     <string name="settings_dev_street_names">Straßennamen ansagen</string>
     <string name="settings_dev_street_names_sub">Stimme: „rechts in die Laurinstraße“ (aus den Namen der Karte)</string>
+    <string name="settings_dev_crossings">Kreuzungen ansagen</string>
+    <string name="settings_dev_crossings_sub">Stimme: „Kreuzung überqueren, dann noch 2 km weiter“ (Rad), „Geradeaus“ an einsamen Abzweigen (zu Fuß)</string>
 </resources>

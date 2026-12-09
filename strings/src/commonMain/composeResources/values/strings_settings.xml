@@ -196,4 +196,6 @@
     <string name="settings_dev_internal_updates_sub">Also offer test builds</string>
     <string name="settings_dev_street_names">Announce street names</string>
     <string name="settings_dev_street_names_sub">Voice: "turn right onto Laurinstraße" (from the map's names)</string>
+    <string name="settings_dev_crossings">Announce crossings</string>
+    <string name="settings_dev_crossings_sub">Voice: "Cross the junction, then 2 km on" (bike), "Straight on" at a lone branch (on foot)</string>
 </resources>

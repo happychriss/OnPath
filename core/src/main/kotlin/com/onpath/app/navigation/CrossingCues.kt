@@ -40,10 +40,16 @@ object CrossingCues {
      * ≥ the class the route comes on, never a footway / path / track). One side is enough when that road is a oneway –
      * BRouter leaves the arm against us out – so: an important arm on one side and any arm on the other.
      */
-    fun crossing(s: JunctionShape): Boolean = false   // RED on purpose: not built yet
+    fun crossing(s: JunctionShape): Boolean {
+        if (abs(s.angle) > STRAIGHT_DEG) return false
+        val own = maxOf(s.inPrio, s.outPrio)
+        val big = s.others.filter { side(it.angle) != 0 && it.prio >= own && it.prio >= STREET_PRIO }
+        if (big.isEmpty()) return false
+        return big.any { b -> s.others.any { side(it.angle) == -side(b.angle) && it.prio >= STREET_PRIO } }
+    }
 
     /** On foot: straight on, and a way branches off to a side. */
-    fun branch(s: JunctionShape): Boolean = false   // RED on purpose: not built yet
+    fun branch(s: JunctionShape): Boolean = abs(s.angle) <= STRAIGHT_DEG && s.others.any { side(it.angle) != 0 }
 
     /** −1 left, 1 right, 0 neither (ahead / behind). */
     private fun side(a: Float): Int = when {
@@ -56,7 +62,23 @@ object CrossingCues {
      * Where the voice may say a crossing (bike) or "Geradeaus" (on foot): metres along [line] ([cum] its metres), the
      * turns said at [saidAt] (metres, sorted). The hints the voice says as a turn are in [saidAt] and never a spot.
      */
-    fun spots(line: List<GeoPoint>, cum: DoubleArray, saidAt: DoubleArray, bike: Boolean): DoubleArray = DoubleArray(0)   // RED on purpose
+    fun spots(line: List<GeoPoint>, cum: DoubleArray, saidAt: DoubleArray, bike: Boolean): DoubleArray {
+        val shaped = line.indices.filter { line[it].shape != null }
+        val out = ArrayList<Double>()
+        for (i in shaped) {
+            val at = cum[i]
+            val s = line[i].shape!!
+            if (saidAt.any { abs(it - at) < QUIET_M }) continue
+            if (bike) {
+                if (!crossing(s)) continue
+            } else {
+                if (!branch(s)) continue
+                if (shaped.any { it != i && abs(cum[it] - at) < LONE_M }) continue
+            }
+            out += at
+        }
+        return out.toDoubleArray()
+    }
 }
 
 /**
