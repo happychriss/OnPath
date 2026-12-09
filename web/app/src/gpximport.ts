@@ -516,8 +516,9 @@ export function setupGpxImport(h: GpxHost) {
    * OnPath) comes back exactly with its names and pins, any other track is re-traced; the replaced plan goes under
    * Zuletzt when the state says so (keepAsDraft). A fit shows the app's PlanFromTrackDialog: a modal box with Cancel
    * over everything – Cancel stops the engine's run (client.ts dropPlans starts a fresh worker). [ui] = the panel's
-   * button and error line; without it an error goes to the status line. A fresh file's track (not a multi-day trim, not
-   * a plan GPX) stays under the plan; a synced track opened from My routes gives way to it. False = cancelled / failed.
+   * button and error line; without it an error goes to the status line. The track (a fresh file or a synced one from My
+   * routes; not a multi-day trim, not a plan GPX) stays under the plan until „Hide track“ or another plan (Chriss
+   * 2026-12-09). False = cancelled / failed.
    */
   async function asPlan(t: Track, ui?: { btn: HTMLButtonElement; err: HTMLDivElement }): Promise<boolean> {
     const track = line(t);
@@ -542,8 +543,8 @@ export function setupGpxImport(h: GpxHost) {
       return false;
     }
     if (r.keepDraft) await h.keepAsDraft?.();
-    // the track stays under the plan: a fresh file outside a multi-day tour; else it gives way
-    const stays = !isPlan && !trim && fresh.has(t);
+    // the track stays under the plan (a fresh file or a synced track, outside a multi-day tour); else it gives way
+    const stays = !isPlan && !trim;
     if (stays) { if (!under) show(t, true); } else close();
     // names / pins only when the state brought some (a plan GPX); a fitted track is plain points
     if (noteOnPlan && isPlan) noteOnPlan.at = r.points;
