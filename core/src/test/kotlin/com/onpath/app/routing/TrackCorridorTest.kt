@@ -82,4 +82,31 @@ class TrackCorridorTest {
         val r = TrackCorridor.fit(line(*c, stepM = 25.0), Straight(), Activity.BIKE_TOURING)
         assertTrue("${r.points.size} points", r.points.size <= TrackCorridor.CAP)
     }
+
+    @Test fun theImportDropsTheSeedPointsOfALongTrack() {
+        // 120 km straight: TrackToPlan.fit seeds a point every 25 km; the import (thinned) keeps start and goal only
+        val track = line(0.0 to 0.0, 120_000.0 to 0.0, stepM = 25.0)
+        assertTrue(TrackToPlan.fit(track, Straight(), Activity.BIKE_TOURING).points.size > 2)
+        val r = TrackCorridor.thinned(track, Straight(), Activity.BIKE_TOURING)
+        assertEquals(2, r.points.size)
+        assertEquals(1.0, r.follows, 0.01)
+    }
+
+    @Test fun theImportKeepsADayToursCornerAndAParallelWayOnlyOnALongTour() {
+        val day = TrackCorridor.thinned(line(0.0 to 0.0, 3000.0 to 0.0, 3000.0 to 3000.0), Straight(), Activity.HIKE)
+        assertEquals(3, day.points.size)
+        // 100 m beside the track: a day tour (≤ 100 km, 40 m) keeps its points, a long one (150 m) does without
+        assertEquals(TrackToPlan.DEVIATION_M, TrackCorridor.thinCorridor(90_000.0), 0.0)
+        assertEquals(TrackCorridor.THIN_LONG_M, TrackCorridor.thinCorridor(150_000.0), 0.0)
+        val long = TrackCorridor.thinned(line(0.0 to 0.0, 150_000.0 to 0.0, stepM = 25.0), Straight(offsetM = 100.0), Activity.BIKE_TOURING)
+        assertEquals(2, long.points.size)
+    }
+
+    @Test fun theImportsProgressRunsOnceAndNeverPastItsEnd() {
+        val seen = ArrayList<Pair<Int, Int>>()
+        TrackCorridor.thinned(line(0.0 to 0.0, 60_000.0 to 0.0, 60_000.0 to 20_000.0, stepM = 25.0), Straight(), Activity.BIKE_TOURING) { c, b -> seen += c to b }
+        assertTrue(seen.isNotEmpty())
+        assertTrue("$seen", seen.all { (c, b) -> c <= b })
+        assertTrue("$seen", seen.zipWithNext().all { (a, b) -> b.first.toDouble() / b.second >= a.first.toDouble() / a.second - 1e-9 })
+    }
 }

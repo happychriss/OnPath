@@ -419,7 +419,7 @@ class CoroutineTrackFitter(private val scope: CoroutineScope, private val planRo
                 try {
                     val eng = planRoute.routingEngine(null) // a new plan: the device's marked-trails level
                     if (eng is com.onpath.app.routing.StraightLineEngine) null
-                    else com.onpath.app.routing.TrackToPlan.fit(track, eng, act, level, cancel = cancel)
+                    else com.onpath.app.routing.TrackCorridor.thinned(track, eng, act, level, cancel = cancel) // the import with the fewest points (captain 2026-12-09)
                 } catch (e: Exception) {
                     if (!cancel.isCancelled) Problems.error("routing", "Track could not be turned into a plan", e); null
                 }

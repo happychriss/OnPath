@@ -61,7 +61,7 @@ fun main() {
             val g = Regex("G(\\d+)_(\\d+)(?:_(\\d+))?").matchEntire(v)
             val r = if (g != null) TrackCorridor.fit(raw, eng, act, progress = log, corridorM = g.groupValues[1].toDouble(), stepM = g.groupValues[2].toDouble() * 1000,
                     exactM = g.groupValues[3].toDoubleOrNull() ?: TrackCorridor.EXACT_M)
-                else if (v.startsWith("F")) TrackCorridor.thinned(raw, eng, act, corridorM = corridor ?: TrackToPlan.DEVIATION_M, progress = log)
+                else if (v.startsWith("F")) TrackCorridor.thinned(raw, eng, act, corridorM = corridor, progress = log)
                 else TrackCorridor.fit(raw, eng, act, progress = log, corridorM = corridor)
             val idx = r.points.map { p -> (0 until t.size).minBy { Geo.distance(t[it], p) } }.distinct().sorted()
             println("$v: follows ${"%.1f".format(r.follows * 100)} % (its own measure), failed ${r.failedLegs}, calls ${r.calls}")

@@ -96,15 +96,31 @@ object TrackCorridor {
         return TrackToPlan.Result(kept.map { t[it] }, if (n > 0) near.toDouble() / n else 1.0, calls, failed)
     }
 
+    /** The clean-up corridor of the import ([thinned]): a day tour stays exact, a longer one takes a parallel way up to here. */
+    const val THIN_LONG_M = 150.0
+    /** Up to this length the import thins in [TrackToPlan.DEVIATION_M] (captain 2026-12-09: day tours unchanged). */
+    const val THIN_EXACT_UP_TO_M = 100_000.0
+
+    /** The import's clean-up corridor for a track of [lengthM]. */
+    fun thinCorridor(lengthM: Double): Double = if (lengthM <= THIN_EXACT_UP_TO_M) TrackToPlan.DEVIATION_M else THIN_LONG_M
+
     /**
-     * The quick way (captain 2026-12-08: not slower than today): [TrackToPlan.fit]'s short legs first, then only the
-     * clean-up pass in [corridorM] – each point the route between its neighbours does without goes.
+     * A GPX track as a plan – the import of app and planner (captain 2026-12-09, measured „F150“: Chriss' 2 691 km tour
+     * 470 → 210 points, follows 98.9 %, ~1.9× the time): [TrackToPlan.fit]'s short legs first, then only the clean-up
+     * pass in [corridorM] (default [thinCorridor]) – each point the route between its neighbours does without goes.
+     * [progress] runs once over both passes (the clean-up as the last fifth).
      */
-    fun thinned(track: List<GeoPoint>, engine: RoutingEngine, activity: Activity, sacLimit: Int = 3, corridorM: Double = TrackToPlan.DEVIATION_M,
+    fun thinned(track: List<GeoPoint>, engine: RoutingEngine, activity: Activity, sacLimit: Int = 3, corridorM: Double? = null,
                 cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
                 progress: (Int, Int) -> Unit = { _, _ -> }): TrackToPlan.Result {
-        val first = TrackToPlan.fit(track, engine, activity, sacLimit, cancelled, cancel, progress)
-        val r = fit(track, engine, activity, sacLimit, cancelled, cancel, { c, b -> progress(first.calls + c, b) }, corridorM, first.points)
+        var firstBudget = 1
+        val first = TrackToPlan.fit(track, engine, activity, sacLimit, cancelled, cancel) { c, b -> firstBudget = b; progress(c, b + b / 4) }
+        if (cancelled() || cancel?.isCancelled == true || first.points.size <= 2) return first
+        val total = firstBudget + firstBudget / 4
+        val n = maxOf(1, first.points.size)
+        val corridor = corridorM ?: thinCorridor(Geo.length(track))
+        val r = fit(track, engine, activity, sacLimit, cancelled, cancel,
+            { c, _ -> progress(firstBudget + minOf(c, n) * (firstBudget / 4) / n, total) }, corridor, first.points)
         return r.copy(calls = first.calls + r.calls)
     }
 
