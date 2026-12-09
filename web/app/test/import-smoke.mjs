@@ -325,11 +325,21 @@ check(await page.evaluate(() => window.__gpx.under && window.__map.getSource('gp
 }
 check(await page.evaluate(() => (window.__areasAsked ?? []).some((w) => w === 'track')), 'the map areas along the track are asked for');
 check(await page.evaluate(async () => (await window.__sync.list()).length) === toursBefore, 'nothing kept as a tour by the import (no track in My routes)');
-// hide / show the grey track
-await page.click('#toggleTrack');
-check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'none' && (await page.textContent('#toggleTrack')).trim() === 'Show track', 'Hide track: the line goes, the button says Show track');
-await page.click('#toggleTrack');
-check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'visible', 'Show track: the line is back');
+// the map's field (gpxfield.ts, variant A – Chriss 2026-12-09): the switch „GPX track“ hides / shows the track only, the
+// plan stays as it is (its line, its points)
+{
+  const plan = () => page.evaluate(() => JSON.stringify([window.__map.getSource('planned-route').serialize().data, window.__map.getLayoutProperty('planned-route', 'visibility') ?? 'visible']));
+  const before = await plan();
+  check(await page.isVisible('#gpxField') && (await page.textContent('#gpxField')).includes('Differs from the plan'), 'the track has its field on the map, with the legend');
+  check(await page.getAttribute('#toggleTrack', 'aria-checked') === 'true', 'the switch is on while the track shows');
+  await page.click('#toggleTrack');
+  check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'none' && await page.getAttribute('#toggleTrack', 'aria-checked') === 'false', 'switch off: the track goes');
+  check(await plan() === before, 'switch off: the plan stays as it was');
+  await page.click('#toggleTrack');
+  check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'visible' && await page.getAttribute('#toggleTrack', 'aria-checked') === 'true', 'switch on: the track is back');
+  check(await plan() === before, 'switch on: the plan is unchanged');
+  check(await page.evaluate(() => window.__map.getPaintProperty('gpx-track', 'line-dasharray')) === undefined, 'the track is drawn solid, never dashed');
+}
 // a plan away from the track (here: one straight leg start → goal, not routed): the track there in the GPX colour, the
 // share goes down and the line names the place the map does not know; the shown plan again puts it back
 {
@@ -338,11 +348,12 @@ check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'vis
     window.__gpx.planShown({ legs: [{ straight: true, points: [l[0], l[l.length - 1]] }] });
     return { ...window.__under, line: document.getElementById('underFollow').textContent,
       devs: window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.properties.c === 'dev').length,
-      colour: getComputedStyle(document.getElementById('underFollow')).color, mapColour: window.__map.getPaintProperty('gpx-track', 'line-color').at(-1) }; });
+      colour: getComputedStyle(document.getElementById('underFollow')).color, mapColour: ((e) => e[e.indexOf('dev') + 1])(window.__map.getPaintProperty('gpx-track', 'line-color')) }; });
   // the source's data is set synchronously; serialize() returns it
-  check(u2.colour === 'rgb(142, 36, 170)' && u2.mapColour.toUpperCase() === '#8E24AA', `the line set apart in the map's colour of the parts away (${u2.colour}, map ${u2.mapColour})`);
+  // red, solid (Chriss 2026-12-09: purple is the map's hiking routes) – the line in the same red
+  check(u2.colour === 'rgb(198, 40, 40)' && u2.mapColour.toUpperCase() === '#C62828', `the line set apart in the map's red of the parts away (${u2.colour}, map ${u2.mapColour})`);
   check(u2.pct < before && u2.devs > 0 && u2.unknown === 1 && /In 1 place the map does not know the way\.$/.test(u2.line),
-    `a plan away from the track: ${before} % → ${u2.pct} %, ${u2.devs} parts in the GPX colour, "${u2.line}"`);
+    `a plan away from the track: ${before} % → ${u2.pct} %, ${u2.devs} parts in red, "${u2.line}"`);
   await page.evaluate(() => window.__gpx.planShown(window.__state.plan));
   check((await page.evaluate(() => window.__under.pct)) === before, 'the shown plan again: the share as before');
 }
@@ -398,6 +409,7 @@ check(!!(await page.$('#trackUnder')) && await page.evaluate(() => window.__gpx.
 await page.click('#closeTrack');
 check(!(await page.$('#trackUnder')) && await page.evaluate(() => window.__map.getSource('gpx-track').serialize().data.features.length) === 0 && await pins() === n,
   '✕ removes the track; the plan stays');
+check(!(await page.$('#gpxField')), '✕ also takes the track\'s field off the map');
 // Cancel in the busy box: the track panel with "Plan a route from it" (the way as before)
 await page.evaluate(() => window.__sync.setDraft(null));
 // the box is waited for as long as a loaded runner needs to read the file (a 10 s poll missed it once and the plan finished)
