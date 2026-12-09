@@ -3,7 +3,7 @@
 // over and shows exactly that plan (unsaved change included); the first tab is dimmed with „The planner is open in another
 // tab.“ and writes nothing any more. (2) „Continue here“ in the first tab brings the plan back there, the second tab shows
 // the line. (3) A tab opened with a plan link takes over: the link's plan is shown, the other tab's unsaved plan goes under
-// Zuletzt (never lost). No routing data needed: the plans' points are read from the sheet.
+// Zuletzt (never lost). A reload of the only tab stays active. No routing data needed: the plans' points are read from the sheet.
 // Usage: node test/tabs-smoke.mjs [segmentsDir]
 import path from 'node:path';
 import fs from 'node:fs';
@@ -29,7 +29,8 @@ const started = async (p) => {
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await p.waitForSelector('#syncBadge[data-ready]', { state: 'attached', timeout: 60_000 });
 };
-const names = (p) => p.evaluate(() => [...document.querySelectorAll('#points li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim()).join(' | '));
+// the plan's points by name (a leg's distance comes only once the route is there – not part of the plan)
+const names = (p) => p.evaluate(() => [...document.querySelectorAll('#points li .txt > span:first-child')].map((n) => n.textContent.trim()).join(' | '));
 const covered = (p) => p.evaluate(() => document.body.dataset.tab === 'inactive' && !!document.getElementById('tabCover')
   && /another tab|anderen Tab/.test(document.getElementById('tabCover').textContent));
 const settle = (p, ms = 1500) => p.waitForTimeout(ms);
@@ -44,6 +45,12 @@ try {
   await one.waitForFunction(() => /Algund/.test(document.getElementById('points')?.textContent ?? ''), null, { timeout: 60_000 });
   await settle(one);
   const inOne = await names(one);
+  // a reload of the only tab is never „open in another tab“ (its own lock goes with the old page)
+  await one.reload();
+  await started(one);
+  await one.waitForFunction(() => /Algund/.test(document.getElementById('points')?.textContent ?? ''), null, { timeout: 60_000 }).catch(() => {});
+  await settle(one);
+  check(!(await covered(one)) && await names(one) === inOne, `reload of the only tab: active, the same plan (${await names(one)})`);
   const two = await ctx.newPage();
   await two.goto(url + 'index.html');
   await started(two);
