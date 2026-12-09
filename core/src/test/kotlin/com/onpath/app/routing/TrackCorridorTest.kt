@@ -139,4 +139,29 @@ class TrackCorridorTest {
         assertTrue("follows ${r.follows} (the first pass alone: ${first.follows}, ${first.calls} calls)", r.follows >= 0.99)
         assertTrue("${r.points.size} points", r.points.size <= 4 * 15 + 2)
     }
+
+    /**
+     * Field 2026-12-09 (a 101.6 km bike day, the plan 122 km): points on samples a few metres apart where the router may
+     * not follow the track (a one-way street, the other carriageway) – each tiny leg looped round the block. A spot where
+     * the „router“ can only loop gets no point; the plan stays at most 3 % longer than the track.
+     */
+    @Test fun aSpotTheRouterMayNotTakeGetsNoPointAndNoLoop() {
+        // 20 km with a bend at 10 km; around the bend (9.9–10.1 km) a point can only be reached by a 2 km loop
+        val track = line(0.0 to 0.0, 10_000.0 to 0.0, 20_000.0 to 600.0, stepM = 25.0)
+        val zone = { p: GeoPoint -> p.lon > p(9_900.0, 0.0).lon && p.lon < p(10_100.0, 0.0).lon }
+        val loop = object : RoutingEngine {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult {
+                val a = waypoints.first(); val b = waypoints.last()
+                val n = maxOf(20, (Geo.distance(a, b) / 50).toInt())
+                val straight = (0..n).map { GeoPoint(a.lat + (b.lat - a.lat) * it / n, a.lon + (b.lon - a.lon) * it / n) }
+                // a point in the zone: the way there is a loop of 1 km out and back
+                val pts = if (zone(a) || zone(b)) straight.take(1) + listOf(GeoPoint(a.lat + 1_000 * m, a.lon), GeoPoint(b.lat + 1_000 * m, b.lon)) + straight.drop(1) else straight
+                return RouteResult(pts, Geo.length(pts), 0.0, 0.0, 0.0)
+            }
+        }
+        val r = TrackCorridor.thinned(track, loop, Activity.BIKE_TOURING)
+        assertTrue("no point in the spot: ${r.points.count(zone)}", r.points.none(zone))
+        val planM = r.points.zipWithNext().sumOf { (a, b) -> Geo.length(loop.route(listOf(a, b), Activity.BIKE_TOURING, 3).points) }
+        assertTrue("plan ${planM.toInt()} m for ${Geo.length(track).toInt()} m of track", planM <= Geo.length(track) * 1.03)
+    }
 }
