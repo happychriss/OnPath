@@ -83,6 +83,16 @@ object TrackCorridor {
             val a = kept[k - 1]; val b = kept[k + 1]
             if (kept[k] !in fixed && fits(t, along, a, b, route(a, b), corridor)) kept.removeAt(k) else k++
         }
+        // never over the cap (legs without a route are never dropped by the clean-up): evenly fewer, start, goal and the
+        // fixed points kept (field 2026-12-09: 1 171 points from a refused download could not be saved)
+        if (kept.size > CAP) {
+            val must = kept.filter { it in fixed }.toSet()
+            val free = kept.filter { it !in must }
+            val room = maxOf(0, CAP - must.size)
+            val pick = if (room == 0) emptyList() else (0 until room).map { free[(it.toLong() * free.size / room).toInt()] }
+            val capped = (must + pick).sorted()
+            kept.clear(); kept += capped
+        }
         // how well the plan follows the track: share of track samples within DEVIATION_M of its legs
         var near = 0
         var failed = 0

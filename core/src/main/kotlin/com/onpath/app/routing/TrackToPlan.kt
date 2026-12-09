@@ -83,13 +83,16 @@ object TrackToPlan {
         // legs to check, in track order; a split adds its two halves
         val todo = ArrayDeque<Pair<Int, Int>>()
         idx.zipWithNext().forEach { todo += it }
+        // the halves of a leg without a route: tried once, never halved again (field 2026-12-09: with the routing data
+        // refused, every leg failed and was halved down to MIN_GAP_M – 1 171 points)
+        val halves = HashSet<Pair<Int, Int>>()
         while (todo.isNotEmpty() && calls < maxCalls && !cancelled() && cancel?.isCancelled != true) {
             val (i, j) = todo.removeFirst()
             if (j - i < 2) continue
             val l = line(i, j)
             val split = if (l == null) {
-                // no route between them: try a point half-way (a gap in the ways, a ferry …)
-                (i + j) / 2
+                // no route between them: try a point half-way once (a gap in the ways, a ferry …)
+                if ((i to j) in halves) null else (i + j) / 2
             } else worst(t, along, i, j, l)
             if (split == null || split - i < 1 || j - split < 1 ||
                 (l == null && (along[split] - along[i] < MIN_GAP_M || along[j] - along[split] < MIN_GAP_M))) {
@@ -97,6 +100,7 @@ object TrackToPlan {
                 continue
             }
             idx += split
+            if (l == null) { halves += i to split; halves += split to j }
             todo.addFirst(split to j); todo.addFirst(i to split)
         }
         val pts = idx.map { t[it] }
