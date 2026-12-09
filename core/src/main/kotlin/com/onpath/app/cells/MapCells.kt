@@ -407,9 +407,8 @@ class MapCells(
      * cells stay); those inside belong to the plan again (after a restart they wait for this). Returns the dropped cells.
      */
     override fun keepCorridor(keep: Collection<CellId>): List<CellId> {
-        val k = (keep.toSet() + tourCells).also { planCorridor = it } + browser.keep // a multi-day tour's maps (§7) and the browser tours' stay asked for
-        val drop = ArrayList<CellId>()
-        synchronized(queue) {
+        val plan = keep.toSet() + tourCells; val k = plan + browser.keep; val drop = ArrayList<CellId>() // a multi-day tour's maps (§7) and the browser tours' stay asked for
+        synchronized(queue) { planCorridor = plan // under the lock: a worker round ([prune]) never drops this change's cells before it
             for (p in queue.values.toList()) if (p.reason == CellReason.CORRIDOR) {
                 if (p.id in k) { if (!p.confirmed) queue[p.id] = p.copy(confirmed = true) } else { queue.remove(p.id); drop += p.id }
             }
@@ -869,9 +868,10 @@ class MapCells(
             if (p.id in waiting) null else try { whyInvalid(p, near, inst, t)?.let { p to it } } catch (e: Exception) {
                 Problems.warn("cells", "Map request check for ${p.id} failed; kept", e); null
             }
-        }
+        }.toMutableList()
         if (drop.isEmpty()) return
         synchronized(queue) {
+            drop.retainAll { (p, _) -> queue[p.id] == p } // only what was looked at: not asked again / dropped meanwhile
             drop.forEach { queue.remove(it.first.id) }; saveQueue()
             // under the queue lock like [request]: queue entry and state change together
             update { m -> drop.forEach { (p, _) -> if (m[p.id] !is CellState.Ready) m.remove(p.id) } }
