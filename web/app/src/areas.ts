@@ -161,8 +161,23 @@ export class MapAreas {
     return t('web_maps_quota');
   }
 
+  /**
+   * A shared plan link opened where no detailed map is built (captain 2026-12-09, owner 2026-12-06: nothing is built before
+   * a tap – link previews and crawlers load such links): every wish is kept, none is sent, until the person answers the
+   * question. [release] with true sends what was kept (the plan's areas), with false drops it.
+   */
+  private held: (() => Promise<void>)[] | null = null;
+  hold() { this.held ??= []; }
+  get holding() { return this.held != null; }
+  async release(send: boolean) {
+    const kept = this.held ?? [];
+    this.held = null;
+    if (send) for (const w of kept) await w();
+  }
+
   /** T1 / T2 / T3: the area of a point set, a search result shown, the own position. */
   async wantPoint(lat: number, lon: number, why: Why) {
+    if (this.held) { this.held.push(() => this.wantWithNeighbours(lat, lon, 'point', why)); return; }
     await this.wantWithNeighbours(lat, lon, 'point', why);
   }
 
@@ -198,6 +213,7 @@ export class MapAreas {
 
   /** T4: every area the computed route crosses, nearest the start first (asked in steps of [PER_CALL]). */
   async wantLine(line: [number, number][]) {
+    if (this.held) { this.held.push(() => this.wantLine(line)); return; }
     const ids: string[] = [];
     for (const [la, lo] of line) {
       const id = cellOf(la, lo);
