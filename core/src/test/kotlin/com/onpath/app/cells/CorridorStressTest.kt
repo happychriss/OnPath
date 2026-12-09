@@ -17,8 +17,8 @@ class CorridorStressTest {
     private class Net : NetworkStatus { override fun connected() = true; override fun unmetered() = true }
 
     @Test fun planChangeUnderLoad() {
-        @Volatile var spin = true
-        val load = (1..6).map { Thread { var x = 0L; while (spin) x += System.nanoTime() % 7 }.apply { isDaemon = true; start() } }
+        val spin = java.util.concurrent.atomic.AtomicBoolean(true)
+        val load = (1..6).map { Thread { var x = 0L; while (spin.get()) x += System.nanoTime() % 7 }.apply { isDaemon = true; start() } }
         val bad = ArrayList<String>()
         try {
             repeat(300) { i ->
@@ -35,7 +35,7 @@ class CorridorStressTest {
                     if (d != listOf(b, c) || sb != CellState.None) bad += "#$i dropped=$d b=$sb"
                 } finally { scope.cancel(); server.close() }
             }
-        } finally { spin = false; load.forEach { it.join() } }
+        } finally { spin.set(false); load.forEach { it.join() } }
         assertEquals("races in 300: $bad", 0, bad.size)
     }
 }
