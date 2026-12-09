@@ -330,7 +330,7 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
 {
   const plan = () => page.evaluate(() => JSON.stringify([window.__map.getSource('planned-route').serialize().data, window.__map.getLayoutProperty('planned-route', 'visibility') ?? 'visible']));
   const before = await plan();
-  check(await page.isVisible('#gpxField') && (await page.textContent('#gpxField')).includes('differs from the plan'), 'the track has its field on the map, with the legend');
+  check(await page.isVisible('#gpxField') && (await page.textContent('#gpxField')).includes('Differs from the plan'), 'the track has its field on the map, with the legend');
   check(await page.getAttribute('#toggleTrack', 'aria-checked') === 'true', 'the switch is on while the track shows');
   await page.click('#toggleTrack');
   check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'none' && await page.getAttribute('#toggleTrack', 'aria-checked') === 'false', 'switch off: the track goes');

@@ -112,9 +112,9 @@
     </plurals>
     <!-- the GPX track's field on the map (gpxfield.ts, variant A – Chriss 2026-12-09) -->
     <string name="web_gpx_field_title">GPX track</string>
-    <string name="web_gpx_legend_track">GPX track (file)</string>
-    <string name="web_gpx_legend_plan">Your plan, always on top</string>
-    <string name="web_gpx_legend_dev">differs from the plan</string>
+    <string name="web_gpx_legend_track">GPX track</string>
+    <string name="web_gpx_legend_plan">Your plan</string>
+    <string name="web_gpx_legend_dev">Differs from the plan</string>
     <string name="web_gpx_track_close">Remove track</string>
 
     <!-- Map content -->
