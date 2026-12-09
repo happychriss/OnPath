@@ -17,7 +17,8 @@ import kotlin.concurrent.thread
 
 /**
  * CORE FEATURE C5 / C4, a tour started indoors (owner): only Wi-Fi / fused fixes (±60 m), no GPS → Navigate shows the
- * amber "Approximate position" line on the Wi-Fi position, nothing is recorded; the first GPS fix (outside, 150 m
+ * amber "Wi-Fi position only – navigation waits for GPS" line on the Wi-Fi position (text since 1df252fb4, Chriss
+ * 2026-12-04 „ok 1“; it read "Approximate position" before), nothing is recorded; the first GPS fix (outside, 150 m
  * away) ends it silently and the track holds GPS points only – none at the Wi-Fi position.
  */
 @RunWith(AndroidJUnit4::class)
@@ -59,7 +60,8 @@ class CoreIndoorStartE2ETest : E2EBase() {
 
     private companion object {
         val PROVIDERS = listOf("gps", "network", "fused")
-        val APPROX: Pattern = Pattern.compile("(?i).*(approximate position|ungefähre position).*")
+        /** nav_approx_wifi: "Wi-Fi position only (±60 m) – navigation waits for GPS" / „Nur WLAN-Position (±60 m) – …“. */
+        val APPROX: Pattern = Pattern.compile("(?i).*(wi-fi position only|nur wlan-position).*")
     }
 
     private fun hadGps(): Boolean { var g = true; scenario.onActivity { g = vm(it).recState.value?.hadGpsFix ?: true }; return g }
@@ -67,7 +69,7 @@ class CoreIndoorStartE2ETest : E2EBase() {
     @Test fun indoorStartShowsTheWifiPositionRecordsOnlyGps() {
         scenario.onActivity { vm(it).tourSession.startNavigation(force = true) }
         waitUntil("Navigate (recording started)", 20_000) { var m: AppMode? = null; scenario.onActivity { m = vm(it).tourSession.mode }; m == AppMode.NAVIGATE }
-        if (findFresh(By.text(APPROX), 15_000) == null) { shot("no-approx-line"); throw AssertionError("no \"Approximate position\" line – ${state()}") }
+        if (findFresh(By.text(APPROX), 15_000) == null) { shot("no-approx-line"); throw AssertionError("no \"Wi-Fi position only\" line – ${state()}") }
         assertFalse("no GPS fix yet", hadGps())
         pause(4_000, "time for approximate fixes to be recorded")
         var tourId = -1L

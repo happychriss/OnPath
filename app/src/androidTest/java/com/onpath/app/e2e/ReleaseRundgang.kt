@@ -85,6 +85,7 @@ import java.util.concurrent.TimeUnit
  * Bike (touring) in Meran: Theatre → station, ~1.4 km, five junction cues and the amber "pushing · steps" hint (checked
  * on the JVM with the real profiles).
  */
+@OwnJob
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class ReleaseRundgang : E2EBase() {

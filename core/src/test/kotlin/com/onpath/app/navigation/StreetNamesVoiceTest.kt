@@ -88,6 +88,39 @@ class StreetNamesVoiceTest {
         assertNull(said.last().name)
     }
 
+    /**
+     * Captain 2026-12-10 (Hilden): a turn onto a way said with a way word today (Radweg, Feldweg, Weg, Pfad) keeps the
+     * word and adds the name without an article after a comma – a cycleway beside Berliner Straße that takes the road's
+     * name, a path line named Heubesstraße. Onto a real street: „in die …“ as before; the "danach" part alike.
+     */
+    @Test fun aWayWordKeepsItsWordAndTheNameFollows() {
+        fun say(onto: WayKind?, name: String?) = VoiceText.of(Phrase.Junction(20.0, Turn.LEFT, onto = onto, name = name))
+        Locale.setDefault(Locale.GERMANY)
+        assertEquals("Gleich links auf den Radweg, Berliner Straße.", say(WayKind.CYCLEWAY, "Berliner Straße"))
+        assertEquals("Gleich links auf den Weg, Heubesstraße.", say(WayKind.WAY, "Heubesstraße"))
+        assertEquals("Gleich links auf den Feldweg, Galgenberger Weg.", say(WayKind.TRACK, "Galgenberger Weg"))
+        assertEquals("Gleich links auf den Pfad, Hülsberg.", say(WayKind.PATH, "Hülsberg"))
+        assertEquals("Gleich links in die Laurinstraße.", say(WayKind.ROAD, "Laurinstraße"))
+        assertEquals("Gleich links in die Laurinstraße.", say(null, "Laurinstraße"))
+        // a farm / house name with no known ending: not said, the way word as today
+        assertEquals("Gleich links auf den Feldweg.", say(WayKind.TRACK, "Oerkhaus"))
+        assertEquals("In 100 Metern rechts in die Laurinstraße, danach gleich links auf den Radweg, Berliner Straße.",
+            VoiceText.of(Phrase.Junction(100.0, Turn.RIGHT, name = "Laurinstraße", then = Turn.LEFT,
+                thenOnto = WayKind.CYCLEWAY, thenName = "Berliner Straße")))
+        Locale.setDefault(Locale.UK)
+        assertEquals("Now turn left onto the cycle path, Berliner Straße.", say(WayKind.CYCLEWAY, "Berliner Straße"))
+        assertEquals("Now turn left onto Laurinstraße.", say(WayKind.ROAD, "Laurinstraße"))
+    }
+
+    /** Hilden names (captain 2026-12-10): -heide „die“, -berg „den“; „Oerkhaus“ (a farm) no name. */
+    @Test fun heideAndBerg() {
+        Locale.setDefault(Locale.GERMANY)
+        fun say(name: String) = VoiceText.of(Phrase.Junction(20.0, Turn.RIGHT, name = name))
+        assertEquals("Gleich rechts in die Henkenheide.", say("Henkenheide"))
+        assertEquals("Gleich rechts in den Hülsberg.", say("Hülsberg"))
+        assertEquals("Gleich rechts.", say("Oerkhaus"))
+    }
+
     @Test fun germanArticleByTheNamesEnding() {
         Locale.setDefault(Locale.GERMANY)
         fun say(name: String?) = VoiceText.of(Phrase.Junction(20.0, Turn.LEFT, onto = WayKind.ROAD, name = name))
