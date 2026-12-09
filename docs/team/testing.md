@@ -32,6 +32,10 @@ New tests are written as flows. A field bug in a core feature first gets a test 
   full run on the head of `main`.
 - **Nobody repeats what CI runs.** No local repetition of a CI smoke before a deploy.
 - **Three map smokes** (search, kept, poipin) do not run in CI yet: before every planner deploy they run on the laptop.
+- **GPX import test set** (Chriss 2026-12-09): before every change to the GPX import (TrackToPlan, TrackCorridor, the
+  import's callers) the laptop runs `tools/routing/jvm-test/GpxImportCheck.kt` over the owner's sample tours in
+  `external-docs/` (git-ignored, private – never into the repo, tests or pictures): a day tour follows its track ≥ 99 %,
+  no stretch > 200 m beside it; the table before / after goes to the captain.
   Never dropped for speed. `routes` runs in CI since 2026-12-06 (group lang). (To do: bring the three into the one run.)
 - **A red run is looked at, never just started again.** One exception: the red test is in the list of known flaky tests
   and no branch of the train touched it → exactly that job runs once more. Red again = a real bug; the train stops.
