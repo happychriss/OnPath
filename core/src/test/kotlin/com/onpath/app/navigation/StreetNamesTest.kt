@@ -41,15 +41,24 @@ class StreetNamesTest {
         assertNull(StreetNames.pick(mapOf("class" to "tertiary", "ref" to "K 20"), "de"))
     }
 
-    /** Bilingual names (South Tyrol): only the part in the app's language – else the map's German part, never both. */
+    /**
+     * Bilingual names (South Tyrol): only the part in the app's language (`name:<lang>`), never both. Without that part
+     * the FIRST part as it stands on the sign (captain 2026-12-09) – not the map's name:de.
+     */
     @Test fun bilingualOnlyThePartInTheAppLanguage() {
         val bozen = mapOf("class" to "minor", "name" to "Laurinstraße - Via Laurino", "name:de" to "Laurinstraße", "name:it" to "Via Laurino")
         assertEquals("Laurinstraße", StreetNames.pick(bozen, "de"))
-        assertEquals("Laurinstraße", StreetNames.pick(bozen, "en"))     // no English part: the map's (German) label
+        assertEquals("Laurinstraße", StreetNames.pick(bozen, "en"))     // no English part: the sign's first part
         assertEquals("Laurin Street", StreetNames.pick(bozen + ("name:en" to "Laurin Street"), "en"))
-        // bilingual without the parts: which half is German is not known – nothing
-        assertNull(StreetNames.pick(mapOf("class" to "minor", "name" to "Laurinstraße - Via Laurino"), "de"))
-        assertNull(StreetNames.pick(mapOf("class" to "minor", "name" to "Bahnhofstraße / Via Stazione"), "de"))
+        // Italian first on the sign: an English app says the Italian part, a German one its own
+        val italianFirst = mapOf("class" to "minor", "name" to "Via Laurino - Laurinstraße", "name:de" to "Laurinstraße", "name:it" to "Via Laurino")
+        assertEquals("Via Laurino", StreetNames.pick(italianFirst, "en"))
+        assertEquals("Laurinstraße", StreetNames.pick(italianFirst, "de"))
+        assertEquals("Bolzano", StreetNames.pick(mapOf("class" to "minor", "name" to "Bolzano / Bozen", "name:de" to "Bozen"), "en"))
+        // bilingual without the parts: the first part of the name itself
+        assertEquals("Laurinstraße", StreetNames.pick(mapOf("class" to "minor", "name" to "Laurinstraße - Via Laurino"), "de"))
+        assertEquals("Bozen", StreetNames.pick(mapOf("class" to "minor", "name" to "Bozen - Bolzano"), "en"))
+        assertEquals("Bahnhofstraße", StreetNames.pick(mapOf("class" to "minor", "name" to "Bahnhofstraße / Via Stazione"), "de"))
         // a hyphen inside a name is no second language
         assertEquals("Neuss-Hafen-Straße", StreetNames.pick(mapOf("class" to "minor", "name" to "Neuss-Hafen-Straße"), "de"))
     }
