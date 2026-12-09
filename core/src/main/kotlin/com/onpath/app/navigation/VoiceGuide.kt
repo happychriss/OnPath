@@ -292,9 +292,9 @@ class VoiceGuide {
         if (newLine && i.rerouted && started) {
             val next = if (i.turnRound) null else nextJunction(i, closeOnly = true)
             queue(when {
-                i.turnRound -> Phrase.NewRoute(null, turnRound = true)
-                next != null -> Phrase.NewRoute(next)
-                else -> Phrase.NewRoute(null, straightM = i.alongM?.let { firstStraight(it) })
+                i.turnRound -> Phrase.NewRoute(null, turnRound = true, extraM = i.newRouteExtraM)
+                next != null -> Phrase.NewRoute(next, extraM = i.newRouteExtraM)
+                else -> Phrase.NewRoute(null, straightM = i.alongM?.let { firstStraight(it) }, extraM = i.newRouteExtraM)
             }, i.nowMs)
         }
         lastRerouted = i.rerouted

@@ -17,7 +17,7 @@ object VoiceText {
         is Phrase.OffRoute -> if (p.side == null || p.meters == null) Txt.s(Res.string.voice_off_route)
             else Txt.s(Res.string.voice_off_route_side, routeSide(p.side), offDistance(p.meters))
         is Phrase.BackOnRoute -> listOfNotNull(Txt.s(Res.string.voice_back_on_route), p.straightM?.let { first(it) }).joinToString(" ")
-        is Phrase.NewRoute -> listOfNotNull(Txt.s(Res.string.voice_new_route),
+        is Phrase.NewRoute -> listOfNotNull(p.extraM?.let { newRouteBy(it) } ?: Txt.s(Res.string.voice_new_route),
             if (p.turnRound) Txt.s(Res.string.voice_turn_round) else p.next?.let { junction(it) } ?: p.straightM?.let { first(it) })
             .joinToString(" ")
         is Phrase.StopReached -> {
@@ -35,6 +35,19 @@ object VoiceText {
         }
         Phrase.NoGps -> Txt.s(Res.string.voice_no_gps)
         Phrase.NoDestination -> Txt.s(Res.string.voice_no_destination)
+    }
+
+    /**
+     * „Neue Route, 300 Meter länger.“ – a new route taken by itself ([AutoReplan]); the number as on the screen
+     * ([AutoReplan.roundedM]: 50 m steps, from 1 km tenths).
+     */
+    private fun newRouteBy(extraM: Double): String {
+        val r = AutoReplan.roundedM(extraM)
+        if (r == 0.0) return Txt.s(Res.string.voice_new_route_same)
+        val a = kotlin.math.abs(r)
+        val d = if (a < 1000) Txt.p(Res.plurals.voice_m, 2, a.roundToInt().toString())
+            else km(a / 1000.0).let { (count, text) -> Txt.p(Res.plurals.voice_km, count, text) }
+        return Txt.s(if (r > 0) Res.string.voice_new_route_longer else Res.string.voice_new_route_shorter, d)
     }
 
     /** "Zuerst 4 Kilometer geradeaus." – the long first stretch after the start, a new route, back on the route. */

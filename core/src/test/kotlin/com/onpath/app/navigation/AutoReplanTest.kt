@@ -42,7 +42,7 @@ class AutoReplanTest {
     }
 
     private fun offRoute(auto: Boolean): Run {
-        val r = Run(Navigator(session()).apply { autoReplan = auto })
+        val r = Run(Navigator(session()).apply { this.auto.on = auto })
         r.feed(walk(0.0 to 0.0, 1000.0 to 0.0, 1150.0 to 0.0))
         assertEquals(NavPrompt.Searching, r.nav.prompt)
         return r
@@ -153,7 +153,7 @@ class AutoReplanTest {
         assertEquals("a tap stays as today", "Neue Route. Bitte umdrehen.", VoiceText.of(Phrase.NewRoute(null, turnRound = true)))
         Locale.setDefault(Locale.UK)
         assertEquals("New route, 300 meters longer.", VoiceText.of(Phrase.NewRoute(null, extraM = 300.0)))
-        assertEquals("New route, 1 kilometer shorter.", VoiceText.of(Phrase.NewRoute(null, extraM = -1000.0)))
+        assertEquals("New route, one kilometer shorter.", VoiceText.of(Phrase.NewRoute(null, extraM = -1000.0)))
     }
 
     /** The voice's new-route sentence carries the difference when the line was taken by itself. */
