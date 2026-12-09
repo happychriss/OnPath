@@ -56,6 +56,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 ## Next
 - [ ] **[after release] Detour stitching for long legs, app + planner (owner 2026-11-20)** → [detail](items/2026-11-20-add-point-speed.md)
 - [ ] **[after release] Day rows: not „km A bis km B“ (owner 2026-11-20)** → [detail](items/2026-11-20-owner-s-wish-for-the-day-rows-after-the.md)
+- [ ] **[after go-live, donald] Recorded tour: the ferry is not ridden distance (owner 2026-12-09)**: GPS points on a ferry leg leave distance and average out; summary „82 km gefahren · 23 km Fähre“ (working wording, picture first). Touches recording (class 1): test with a replayed ride first. ~1–2 days.
 - [ ] **[laptop, pre-prod] Overview ranges cost requests** → [detail](items/2026-12-06-overview-ranges-cost-worker-requests.md)
 - [ ] **[captain] Pocket ended, screen stays off – wanted?** → [detail](items/2026-12-06-pocket-ended-screen-stays-off.md)
 - [ ] **[laptop] Planner: old route numbers while loading** → [detail](items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md)
