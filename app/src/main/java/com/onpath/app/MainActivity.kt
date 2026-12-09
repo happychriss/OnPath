@@ -268,11 +268,11 @@ class MainActivity : ComponentActivity() {
                         SettingsScreen(
                             page = vm.settingsSlice.settingsPage,
                             onPage = { vm.settingsSlice.settingsPage = it }, onUp = vm.settingsSlice::settingsBack,
-                            onTheWay = vm.settingsSlice.settingsOnTheWay,
-                            onAllSettings = vm.settingsSlice::showAllSettings,
+                            onTheWay = vm.settingsSlice.settingsOnTheWay, onAllSettings = vm.settingsSlice::showAllSettings,
                             settings = vm.settingsSlice.settings,
                             onChange = vm.settingsSlice::updateSettings,
                             activity = com.onpath.app.ui.tourActivity(vm.recState.collectAsState().value?.nav?.session?.activity, vm.planRoute.activity),
+                            avoidFerries = vm.planRoute.avoidsFerries, onAvoidFerries = vm.planRoute::setAvoidFerries,
                             phoneChecks = com.onpath.app.setup.PhoneCheck.all(vm.setup.phone, vm.setup.vibrationUsed, vm.setup.phoneTaken, vm.setup.voiceUsed),
                             phone = vm.setup.phone,
                             onPhoneFix = vm.setup::openSetupStep,

@@ -1154,6 +1154,11 @@ await O.waitForFunction(() => { const b = document.getElementById('menuSavePlan'
 sb = await saveBtn(O);
 check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete some first.` && await O.locator('dialog.savename[open]').count() === 0
   && (await ownerPhone.list()).length === CAP, `the ${CAP + 1}st tour is refused before its name is asked: Save amber, "${CAP} tours on the phone – …" (${JSON.stringify(sb)})`);
+// a good sync round right after the refusal keeps the line (train 2026-12-08: a round's say('') cleared it, the tooltip was empty)
+await O.evaluate(() => window.__sync.syncNow());
+await O.waitForTimeout(300);
+sb = await saveBtn(O);
+check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete some first.`, `a sync round after the refusal keeps Save amber with its line (${JSON.stringify(sb)})`);
 await ownerPhone.remove(await ownerPhone.idOf('Seed 1'));
 await ownerPhone.round();
 await toursAre(CAP - 1);

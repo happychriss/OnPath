@@ -7,8 +7,16 @@ export async function waitTrue(page, fn, arg = null, timeout = 10_000, every = 2
   const end = Date.now() + timeout;
   let v, failed = '';
   for (;;) {
-    try { v = await page.evaluate(fn, arg); failed = ''; } // expected below: a navigation in between – polled again
+    // a promise that never settles (no frame in a hidden page) must not hold the smoke: the rest of [timeout] at most
+    const left = Math.max(end - Date.now(), every);
+    let timer;
+    try {
+      v = await Promise.race([page.evaluate(fn, arg),
+        new Promise((_, no) => { timer = setTimeout(() => no(new Error(`no answer within ${left} ms`)), left); })]);
+      failed = '';
+    } // expected below: a navigation in between or no answer – polled again until [timeout]
     catch (e) { v = undefined; failed = ` (evaluate failed: ${String(e).split('\n')[0]})`; }
+    finally { clearTimeout(timer); }
     if (v) return v;
     if (Date.now() >= end) throw new Error(`waitTrue: still ${JSON.stringify(v)}${failed} after ${timeout} ms – ${String(fn).replace(/\s+/g, ' ').slice(0, 140)}`);
     await page.waitForTimeout(every);
