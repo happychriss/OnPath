@@ -121,8 +121,8 @@ object TrackCorridor {
 
     /** The clean-up corridor of the import ([thinned]): a day tour stays exact, a longer one takes a parallel way up to here. */
     const val THIN_LONG_M = 150.0
-    /** Up to this length the import thins in [TrackToPlan.DEVIATION_M] (captain 2026-12-09: day tours unchanged). */
-    const val THIN_EXACT_UP_TO_M = 100_000.0
+    /** Up to this length the import thins in [TrackToPlan.DEVIATION_M]: a day tour, also a long bike day (captain 2026-12-09: 100 km; a 101.6 km sample tour followed only 98.3 % with 150 m) */
+    const val THIN_EXACT_UP_TO_M = 150_000.0
 
     /** Routing calls a km a day tour's pass may use (a cap, not a target: most tours need far fewer). */
     const val DAY_CALLS_PER_KM = 5

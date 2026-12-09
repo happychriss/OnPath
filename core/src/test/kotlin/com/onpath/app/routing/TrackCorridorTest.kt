@@ -97,8 +97,8 @@ class TrackCorridorTest {
         assertEquals(3, day.points.size)
         // 100 m beside the track: a day tour (≤ 100 km, 40 m) keeps its points, a long one (150 m) does without
         assertEquals(TrackToPlan.DEVIATION_M, TrackCorridor.thinCorridor(90_000.0), 0.0)
-        assertEquals(TrackCorridor.THIN_LONG_M, TrackCorridor.thinCorridor(150_000.0), 0.0)
-        val long = TrackCorridor.thinned(line(0.0 to 0.0, 150_000.0 to 0.0, stepM = 25.0), Straight(offsetM = 100.0), Activity.BIKE_TOURING)
+        assertEquals(TrackCorridor.THIN_LONG_M, TrackCorridor.thinCorridor(200_000.0), 0.0)
+        val long = TrackCorridor.thinned(line(0.0 to 0.0, 200_000.0 to 0.0, stepM = 25.0), Straight(offsetM = 100.0), Activity.BIKE_TOURING)
         assertEquals(2, long.points.size)
     }
 
