@@ -22,6 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitForDrawing } from './drawing.mjs';
 import { writeFakePackage, writeFakeCell } from './fake-package.mjs';
 import { handleMaps } from '../../host/src/maps.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
@@ -649,6 +650,8 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.goto(url + 'index.html?lang=en&at=11.24,46.67,12');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas && window.__map, null, { timeout: 120_000 });
   // 11.24 E lies 0.8 km west of the edge of 10-543-* (11.25 E): the area east of it is a neighbour within 5 km
+  await page.waitForFunction(() => window.__map?.isStyleLoaded() && !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 30_000 }).catch(() => {});
+  await waitForDrawing(page);
   const xy = await page.evaluate(() => { const r = window.__map.getCanvas().getBoundingClientRect(); const q = window.__map.project([11.24, 46.67]); return [r.left + q.x, r.top + q.y]; });
   await page.mouse.click(xy[0], xy[1]);
   await page.waitForSelector('.pointmenu', { timeout: 10_000 }).then(() => page.click('.pointmenu button:first-of-type')).catch(() => {});
