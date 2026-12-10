@@ -54,12 +54,14 @@ object TrackToPlan {
      */
     fun fit(track: List<GeoPoint>, engine: RoutingEngine, activity: Activity, sacLimit: Int = 3,
             cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
-            progress: (Int, Int) -> Unit = { _, _ -> }): Result {
+            progress: (Int, Int) -> Unit = { _, _ -> },
+            /** Routing calls at most; null = [maxCalls] by the track's length. */
+            callLimit: Int? = null): Result {
         val t = resample(track, STEP_M)
         if (t.size < 2) return Result(t, 1.0, 0, 0)
         val along = Geo.cumulative(t)
         val idx = sortedSetOf(0, t.lastIndex)
-        val maxCalls = maxCalls(along.last())
+        val maxCalls = callLimit ?: maxCalls(along.last())
         // a long track: a point on it every SEED_M first (they lie on ways, as every track point)
         var next = SEED_M
         for (k in 1 until t.lastIndex) if (along[k] >= next && along.last() - along[k] >= SEED_M / 2) { idx += k; next = along[k] + SEED_M }

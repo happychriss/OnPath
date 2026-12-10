@@ -40,7 +40,9 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
    never a road number, no name at a roundabout or a U-turn, not the street one is already on; a bilingual name only
    in the app's language (`name:<lang>`, else the first part on the sign: "Bozen - Bolzano" → „Bozen“). German picks
    „in die“ / „in den“ by the name's ending (`voice_name_ends_*` in `strings_voice.xml`); „Am Bahndamm“, „Kirchplatz“:
-   no name. The cells keep path / track / cycleway names at z14 for it (`tools/trim_base.sh`, no style draws them).
+   no name (also „Oerkhaus“, a farm). Onto a way said with a way word (Radweg, Feldweg, Weg, Pfad) the word stays and
+   the name follows without an article (captain 2026-12-10, Hilden): „Links auf den Radweg, Berliner Straße.“ – also in
+   the „danach …“ part. The cells keep path / track / cycleway names at z14 for it (`tools/trim_base.sh`, no style draws them).
    The crossing announcement is a switch of its own (below, 4c).
 4c. **Crossings – debug switch only** (captain 2026-12-09, Developer tools → „Kreuzungen ansagen“ / "Announce crossings",
    default off; `navigation/CrossingCues`, voice only – no vibration, no turn card, no lock screen line). Bike: „Kreuzung

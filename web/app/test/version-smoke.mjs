@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 
+/** A shared link where no detailed map is built asks „Load maps?“ first (captain 2026-12-09): answered „Close“ as a person would. */
+const closeLinkMaps = (pg) => pg.locator('#msgcards .msgcard[data-id="linkmaps"] button:first-of-type').click({ timeout: 8_000 }).catch(() => {}); // expected: a built place asks nothing
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau, Hike T3 (the app's frozen PlanCode)
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -27,6 +29,7 @@ const box = () => page.evaluate(() => { const c = document.querySelector('#msgca
 
 await page.goto(url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
+await closeLinkMaps(page);
 const deployed = JSON.parse(await (await fetch(url + 'version.json')).text()).build;
 check(/^[0-9a-z]+-[0-9a-z]+$/.test(deployed), `version.json names the build (${deployed})`);
 check(log.some((u) => u.includes('engine/onpath-web-engine.wasm?v=' + deployed)), 'the engine is loaded with ?v=<build> (never an old one from a cache)');
