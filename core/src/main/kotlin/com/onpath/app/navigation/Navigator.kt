@@ -90,9 +90,6 @@ val NavPrompt.offRoute: Boolean get() =
     this !is NavPrompt.FarStart && this !is NavPrompt.LeadFailed && this !is NavPrompt.MidStart &&
         (this as? NavPrompt.Question)?.switch == null
 
-/** Straight-line direction to the nearest route point ahead (arrow mode). [alongM]: metres past where the route was left; null = the way to the start. */
-data class RouteHint(val distanceM: Double, val bearingDeg: Double, val target: GeoPoint, val alongM: Double? = null)
-
 /** Navigation state the service publishes for the UI (RecState.nav). */
 data class NavState(
     val line: List<GeoPoint>,
@@ -112,6 +109,7 @@ data class NavState(
     /** Where to turn round: the U-turn sign on the map (asked turn-round question, or taken until turned). */
     val uTurnAt: GeoPoint? = null,
     val quiet: Boolean = false, // "Ohne Route weiter" answered, the route never reached: no far-start question
+    val autoReplan: AutoReplan.Taken? = null, // the line taken by itself ([AutoReplan]): „Neue Route · 300 m länger“
 )
 
 /**
@@ -151,6 +149,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         private set
     /** Settings: off-route warning on. Off = never ask. */
     var enabled = true
+    val auto = AutoReplan.Memo() // Settings „Abseits der Route automatisch neu planen“ (`on`, read live) + what it took
     /** False in Plan mode: no new questions (a pending one stays). */
     var navigating = true
         private set
@@ -213,7 +212,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     val state: NavState
         get() = NavState(session.active, session.version, if (session.rerouted) session.original else null, prompt, toRoute,
             detector.lastDistanceM, session, detector.progressM, detector.shownAlongM,
-            (prompt as? NavPrompt.Question)?.takeIf { it.turnRound && it.switch == null }?.line?.firstOrNull() ?: turnRoundAt, quiet)
+            (prompt as? NavPrompt.Question)?.takeIf { it.turnRound && it.switch == null }?.line?.firstOrNull() ?: turnRoundAt, quiet, auto.shown(session.version))
 
     /** An activity switch is being asked (check sheet → chosen activity). */
     private val switchAsked: Boolean get() = (prompt as? NavPrompt.Question)?.switch != null
@@ -323,9 +322,9 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
             takeAgain = null
             if (outcome is Rerouter.Found && outcome.skipStop == null) {
                 return takeLine(outcome.line, outcome.legM, outcome.resumeAlongM, skipStop = null,
-                    turnRound = TurnRound.needed(recent.toList(), outcome.line))
+                    turnRound = TurnRound.needed(recent.toList(), outcome.line)).also { auto.takenAgain(session.version, outcome.extraM) }
             }
-            return takeLine(asked.line, asked.legM, asked.resumeAlongM, asked.skipStop, asked.turnRound)
+            return takeLine(asked.line, asked.legM, asked.resumeAlongM, asked.skipStop, asked.turnRound).also { auto.takenAgain(session.version, null) }
         }
         if (prompt is NavPrompt.FarStart || prompt is NavPrompt.MidStart) return when (outcome) {
             // "Guide me": the short way taken at once, the whole tour follows ([WholeLead]); remembered for a plan edit
@@ -340,12 +339,13 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         }
         return when (outcome) {
             is Rerouter.Found -> {
-                val q = question(++questionId, outcome)
+                val q = question(++questionId, outcome); val before = prompt
                 prompt = q
                 questionFrom = jobFrom
                 startLive(q)
-                failures = 0
-                Step(vibrate = vib)
+                failures = 0 // the setting on ([AutoReplan]): the very path of a tap on „Neue Route“; the voice says it
+                if (AutoReplan.takes(auto.on, navigating, before, q)) take(q.id).also { auto.after(it, session.version, q.extraM + q.movedM) }
+                else Step(vibrate = vib)
             }
             is Rerouter.Failed -> {
                 if (outcome.reason == Rerouter.Reason.CANCELLED) return Step()
@@ -405,7 +405,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     }
 
     private fun takeLine(line: List<GeoPoint>, legM: Double, resumeAlongM: Double, skipStop: Int?, turnRound: Boolean): Step {
-        turnRoundAt = if (turnRound) line.firstOrNull() else null
+        turnRoundAt = if (turnRound) line.firstOrNull() else null; auto.tapped()
         // a stop left out on purpose stays out: later re-routes never send back to it (like a passed one)
         val visited = skipStop?.let { session.visited + it } ?: session.visited
         session = session.copy(current = line, spliceAtM = legM, resumeAlongM = resumeAlongM, leftAtM = leftAtM,
@@ -570,7 +570,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         if (prompt == NavPrompt.Searching) {
             // "Keep original" before the way back was found (the question comes at once now): the search stops
             prompt = NavPrompt.Kept
-            keeps++; refreshes = 0; takeAgain = null
+            keeps++; refreshes = 0; takeAgain = null; auto.drop()
             lastFix?.let { markAsked(it); toRoute = hint(it.point) }
             return Step(cancelJob = true)
         }
@@ -680,7 +680,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     private fun clearPrompt(): Step {
         val had = prompt != null || runningJob >= 0
         prompt = null; toRoute = null; failures = 0; keeps = 0; runningJob = -1; refreshing = false; refreshes = 0
-        takeAgain = null
+        takeAgain = null; auto.drop()
         return Step(cancelJob = had)
     }
 

@@ -65,6 +65,8 @@
     <string name="settings_nav_warn_after">Warn after</string>
     <string name="settings_nav_meters">%1$d m</string>
     <string name="settings_nav_vibrate_off">Vibrate when off route</string>
+    <string name="settings_nav_auto_replan">Re-plan automatically when off route</string>
+    <string name="settings_nav_auto_replan_sub">If you leave the route, OnPath takes the new route without asking.</string>
     <string name="settings_nav_on_route">Position on the route</string>
     <string name="settings_nav_on_route_sub">While you are close to the route, the dot sits on it</string>
     <string name="settings_nav_lock">Hold buttons during a tour</string>
