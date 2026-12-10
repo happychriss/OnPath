@@ -88,6 +88,7 @@
         <item quantity="other">%1$s Stunden</item>
     </plurals>
     <string name="voice_turn_round">Bitte umdrehen.</string>
+    <string name="voice_turn_round_then">Bitte umdrehen, dann gleich %1$s.</string>
     <!-- Wo das Ziel liegt, zur Fahrtrichtung (Owner 2026-11-07): bei der Ankunft und wenn es näher kommt. -->
     <string name="voice_arrived_side">Ziel erreicht. Das Ziel ist %1$s.</string>
     <string name="voice_at_ahead">vor dir</string>
