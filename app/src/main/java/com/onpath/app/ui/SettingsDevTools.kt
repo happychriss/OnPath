@@ -216,7 +216,7 @@ object InternalUpdatesSwitch {
 }
 
 /**
- * Developer tools → „Straßennamen ansagen“ (default off): kept in Prefs.announceStreetNames, read by the recording
+ * Developer tools → „Straßennamen ansagen“ (on by default, Chriss 2026-12-10): kept in Prefs.announceStreetNames, read by the recording
  * service with every new line (recording/RecordingService.streetNamesFor).
  */
 object StreetNamesSwitch {
@@ -225,7 +225,7 @@ object StreetNamesSwitch {
     /** The switch as kept; off in previews / screenshots or when it cannot be read. */
     @Composable
     fun on(): Boolean {
-        if (androidx.compose.ui.platform.LocalInspectionMode.current) return false
+        if (androidx.compose.ui.platform.LocalInspectionMode.current) return true
         val ctx = androidx.compose.ui.platform.LocalContext.current
         return saved ?: try { com.onpath.app.data.Prefs(ctx).announceStreetNames } catch (e: Exception) {
             com.onpath.app.debug.Problems.warn("voice", "Street names switch not read – off", e); false
@@ -240,7 +240,7 @@ object StreetNamesSwitch {
 }
 
 /**
- * Developer tools → „Kreuzungen ansagen“ (default off): kept in Prefs.announceCrossings, read by the recording service with
+ * Developer tools → „Kreuzungen ansagen“ (on by default, Chriss 2026-12-10): kept in Prefs.announceCrossings, read by the recording service with
  * every new line (recording/StreetNamesFeed.crossings).
  */
 object CrossingsSwitch {
@@ -249,7 +249,7 @@ object CrossingsSwitch {
     /** The switch as kept; off in previews / screenshots or when it cannot be read. */
     @Composable
     fun on(): Boolean {
-        if (androidx.compose.ui.platform.LocalInspectionMode.current) return false
+        if (androidx.compose.ui.platform.LocalInspectionMode.current) return true
         val ctx = androidx.compose.ui.platform.LocalContext.current
         return saved ?: try { com.onpath.app.data.Prefs(ctx).announceCrossings } catch (e: Exception) {
             com.onpath.app.debug.Problems.warn("voice", "Crossings switch not read – off", e); false

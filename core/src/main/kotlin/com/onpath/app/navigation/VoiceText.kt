@@ -86,7 +86,7 @@ object VoiceText {
         val thenNamed = p.thenName?.let { streetName(it) }
         action = onto(action, p.onto, p.name, named)
         // two equal turns close together are one sentence (Chriss 2026-11-29): "Gleich zweimal leicht links."
-        val twice = p.then == p.turn && p.onto == null && p.thenOnto == null && named == null && thenNamed == null &&
+        val twice = p.then == p.turn && worded(p.onto) == null && worded(p.thenOnto) == null && named == null && thenNamed == null &&
             p.turn != Turn.ROUNDABOUT && p.turn != Turn.U_TURN
         if (twice) action = Txt.s(Res.string.voice_twice, action)
         var s = if (p.inM < VoiceGuide.SOON_M) Txt.s(Res.string.voice_soon, action)
@@ -106,12 +106,28 @@ object VoiceText {
      * 2026-12-10: a cycleway beside its road, a path line named like a street); onto a street the [named] form ("in die
      * Laurinstraße"); without a name that can be said the way word as before. [named] = [streetName] of [name].
      */
-    private fun onto(action: String, way: WayKind?, name: String?, named: String?): String = when {
-        named != null && way != null && way != WayKind.ROAD ->
-            Txt.s(Res.string.voice_way_named, Txt.s(Res.string.voice_onto, action, way(way)), name!!.trim())
-        named != null -> Txt.s(Res.string.voice_onto, action, named)
-        way != null -> Txt.s(Res.string.voice_onto, action, way(way))
-        else -> action
+    private fun onto(action: String, way: WayKind?, name: String?, named: String?): String {
+        val w = worded(way)
+        return when {
+            named != null && w != null && w != WayKind.ROAD -> Txt.s(Res.string.voice_onto, action, wayNamed(w, name!!.trim()))
+            named != null -> Txt.s(Res.string.voice_onto, action, named)
+            w != null -> Txt.s(Res.string.voice_onto, action, way(w))
+            else -> action
+        }
+    }
+
+    /**
+     * The way kind as it is said: the plain „Weg“ (a footway, a path on the bike) says nothing more (Chriss 2026-12-10:
+     * „rechts abbiegen in den Weg hat keinen zusätzlichen Nährwert“) – null, the turn alone, a name as a street.
+     */
+    private fun worded(way: WayKind?): WayKind? = way?.takeIf { it != WayKind.WAY }
+
+    /** „auf den Radweg Berliner Straße“ / „onto the Berliner Straße cycle path“ (Chriss 2026-12-10, variant 2). */
+    private fun wayNamed(w: WayKind, name: String): String = when (w) {
+        WayKind.PATH -> Txt.s(Res.string.voice_way_path_named, name)
+        WayKind.TRACK -> Txt.s(Res.string.voice_way_track_named, name)
+        WayKind.CYCLEWAY -> Txt.s(Res.string.voice_way_cycleway_named, name)
+        WayKind.ROAD, WayKind.WAY -> way(w)
     }
 
     private fun action(t: Turn, exit: Int): String = when (t) {
@@ -191,7 +207,7 @@ object VoiceText {
     private fun words(list: String): Set<String> = list.split('|').map { it.trim().lowercase() }.filter { it.isNotEmpty() && it != "-" }.toSet()
 
     /** "Links auf den Radweg": a turn [label] with the way it goes onto, as the voice joins them (`voice_onto`). */
-    fun onto(label: String, w: WayKind): String = Txt.s(Res.string.voice_onto, label, way(w))
+    fun onto(label: String, w: WayKind): String = worded(w)?.let { Txt.s(Res.string.voice_onto, label, way(it)) } ?: label
 
     /** "In 150 metres" – a junction's distance, in the steps one can picture (50, 100, 150, 200, 300, 500 m, then km). */
     fun inDistance(m: Double): String {

@@ -13,7 +13,7 @@ import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * The street names for the voice's turns (Developer tools → „Straßennamen ansagen“, default off – captain 2026-12-09;
+ * The street names for the voice's turns (Developer tools → „Straßennamen ansagen“, on by default – Chriss 2026-12-10;
  * [com.onpath.app.navigation.StreetNames]). The switch is read again with every new line; when on, the tiles under the
  * line's turns are read ahead on a thread of its own, so the voice finds them decoded.
  */
@@ -45,7 +45,7 @@ internal class StreetNamesFeed(private val ctx: Context) {
     }
 
     /**
-     * Developer tools → „Kreuzungen ansagen“ (default off, captain 2026-12-09; [com.onpath.app.navigation.CrossingCues]):
+     * Developer tools → „Kreuzungen ansagen“ (on by default, Chriss 2026-12-10; [com.onpath.app.navigation.CrossingCues]):
      * read again with every new line, like the street names.
      */
     fun crossings(st: NavState): Boolean {

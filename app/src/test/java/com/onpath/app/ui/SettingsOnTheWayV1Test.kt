@@ -33,10 +33,13 @@ class SettingsOnTheWayV1Test {
 
     @Test fun everyRowThatLeftIsStillReachableAndWorks() {
         val nav = src("ui/SettingsScreen.kt").substringAfter("fun NavigationSection(").substringBefore("\n}\n")
-        for (change in listOf("settings.copy(offRouteM = it)", "settings.copy(offRouteVibrate = it)", "settings.copy(autoReplan = it)", "settings.copy(positionOnRoute = it)",
+        for (change in listOf("settings.copy(autoReplan = it)", "settings.copy(positionOnRoute = it)",
                 "settings.copy(keepScreenOn = it)", "BikeScreenRow(settings, onChange)", "HoldTimeRow(settings, onChange)",
                 "settings_nav_voice_test", "JunctionGuideRow(settings, onChange)", "settings.copy(offRouteWarning = it)", "BatterySaveSwitch()"))
             assertTrue("the Navigation page still has $change", nav.contains(change))
+        // „Warnen nach“ and „Vibrieren abseits der Route“ are no settings any more (Chriss 2026-12-10)
+        for (gone in listOf("settings.copy(offRouteM = it)", "settings.copy(offRouteVibrate = it)"))
+            assertTrue("no row for $gone", !nav.contains(gone))
         // „Alle Einstellungen“ on the way opens the whole topic list: Navigation is in it, Dein Tempo opens from Plan,
         // Offline-Karten from Karte
         val all = SettingsSummary.groups(SettingsPage.entries.toList(), null).flatMap { it.second }

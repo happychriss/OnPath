@@ -6,7 +6,7 @@ import kotlin.math.abs
 
 /**
  * The crossing announcement (captain 2026-12-09, backlog "Junction announcement on the bike"; Developer tools →
- * „Kreuzungen ansagen“, default off): voice only – nothing vibrates, no turn card, no lock screen line.
+ * „Kreuzungen ansagen“, on by default since Chriss 2026-12-10): voice only – nothing vibrates, no turn card, no lock screen line.
  *
  * - Bike: "Kreuzung überqueren, dann noch 2 Kilometer weiter." where the route goes straight across a road at least as
  *   important as its own ([crossing]) – the distance to the next turn said (or to the goal).

@@ -637,7 +637,7 @@ class VoiceGuideTest {
         val saved = java.util.Locale.getDefault()
         try {
             java.util.Locale.setDefault(java.util.Locale.GERMANY)
-            assertEquals("Gleich rechts, danach gleich links auf den Weg.", VoiceText.of(now))
+            assertEquals("Gleich rechts, danach gleich links.", VoiceText.of(now))
         } finally { java.util.Locale.setDefault(saved) }
         // the early sentence names the right only
         assertTrue("$said", said.any { it.inM > 0 && it.turn == Turn.RIGHT && it.onto == null })
