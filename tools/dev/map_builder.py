@@ -14,7 +14,7 @@ Pacing (every --tick seconds, default 45):
   - measures MemAvailable, swap in use, 1-min load and free disk
   - starts one more container (BATCH cells one after the other) while MemAvailable minus what the running containers may
     still grow to their peak (--peak-gb, docker stats) is above --start-free-gb (12), swap did not grow since the last
-    tick, the load is below the core count, the disk has --min-disk-gb free, and at most --max-parallel run (cores)
+    tick, the 1-min load is below --load-factor (1.0) × the cores, the disk has --min-disk-gb free, and at most --max-parallel run (cores)
   - below --hold-free-gb (6) it only waits; it never stops a running container for memory
   - a failed cell is queued once more at the end, then written to failed.txt
   - a 429 / limit in a build log pauses new starts until its retry_at (else 15 minutes); those cells are queued again
@@ -327,8 +327,8 @@ class Builder:
             why = f"{rd['avail_gb']:.1f} GB free, {grow:.1f} GB kept for running peaks (< {a.start_free_gb} left)"
         elif swap_up:
             why = f"swap grew {rd['swap_gb'] - self.last_swap:+.2f} GB"
-        elif rd["load1"] >= cores:
-            why = f"load {rd['load1']:.1f} ≥ {cores} cores"
+        elif rd["load1"] >= cores * a.load_factor:
+            why = f"load {rd['load1']:.1f} ≥ {cores * a.load_factor:.0f} ({a.load_factor} × {cores} cores)"
         elif rd["disk_gb"] < a.min_disk_gb:
             why = f"disk {rd['disk_gb']:.0f} GB (< {a.min_disk_gb})"
         elif now() - self.last_start < a.stagger:
@@ -421,6 +421,7 @@ def main():
     p.add_argument("--max-parallel", type=int, default=os.cpu_count() or 4)
     p.add_argument("--min-disk-gb", type=float, default=40)
     p.add_argument("--tick", type=float, default=45)
+    p.add_argument("--load-factor", type=float, default=1.0, help="start only below this × cores of 1-min load (full power: 1.5)")
     p.add_argument("--limit", type=int, default=0, help="build only the first N of the queue (a trial)")
     p.add_argument("--stagger", type=float, default=40, help="seconds between two starts")
     Builder(p.parse_args()).run()
