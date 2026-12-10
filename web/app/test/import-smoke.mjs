@@ -207,7 +207,7 @@ if (await page.$('dialog.longroute #lrPlan')) {
 // worker – it cannot be stopped mid-way, and with routing data up north (a laptop with NRW) it runs for minutes – and
 // a mere hash change keeps that worker, so + New's engine call waited behind it past the 10 s below (local, 2026-11-07:
 // red in 8 of 10 runs, the same without 3f6f23c0; GitHub has no data up north, the plan fails at once there)
-await page.goto(url + 'index.html?fresh=d#p=' + CODE); // another address (a query): a real load, not a hash change
+await gotoLink(page, url + 'index.html?fresh=d#p=' + CODE); // another address (a query): a real load, not a hash change
 await planned();
 check(await page.locator('#planActions #clear').count() === 0 && await page.isEnabled('#newPlan'), 'plan row without ✕ New plan; the plan bar\'s + New is active');
 /** This browser's drafts under Recent and plans in the recycle bin (recent.ts). */
@@ -582,7 +582,7 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
 
   // an edit while the check runs long (?slowDetour: each step held 8 s) stops it at once – the app's detourCheck.stop():
   // the new route comes within a few seconds, not after the check
-  await page.goto(url + 'index.html?slowDetour=8000#p=' + await plan(1));
+  await gotoLink(page, url + 'index.html?slowDetour=8000#p=' + await plan(1));
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await planned();
   await page.waitForFunction(() => document.body.dataset.detour === `${window.__state.latest}:running`, null, { timeout: 30_000 }).catch(() => {});

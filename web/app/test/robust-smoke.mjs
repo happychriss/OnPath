@@ -311,7 +311,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const code = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6773, 11.1302], [46.6400, 11.1500], [46.6879, 11.1111]],
     activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-  await p.goto(url + 'index.html?slowRoute=3500#p=' + code);
+  await gotoLink(p, url + 'index.html?slowRoute=3500#p=' + code);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   // the router held 3.5 s before it routes and at each of its three sections: wait for the third (Cancel before the
   // plan's time limit asks „Weiter warten?“)
@@ -411,7 +411,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const code = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6879, 11.1111]],
     activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-  await p.goto(url + `index.html?slowRoute=${HOLD}#p=` + code);
+  await gotoLink(p, url + `index.html?slowRoute=${HOLD}#p=` + code);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   // the leg ran, the check began (the worker's second hold) – the leg's part is over
   const legOver = await p.waitForFunction(() => window.__card.some((x) => x.rows?.some((r) => /^now:checking/.test(r))), null, { timeout: 90_000 }).then(() => true, () => false);

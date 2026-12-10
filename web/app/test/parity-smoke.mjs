@@ -494,7 +494,7 @@ check(await page.isVisible('#points'), 'phone: the handle shows the Points again
   await up.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const six = await up.evaluate(() => window.__engine.encode({ points: [[46.6705, 11.1605], [46.6740, 11.1560], [46.6780, 11.1520],
     [46.6820, 11.1480], [46.6860, 11.1440], [46.6890, 11.1400]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
-  await up.goto(url + 'index.html?lang=en#p=' + six);
+  await gotoLink(up, url + 'index.html?lang=en#p=' + six);
   await up.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   // a link opens the phone's sheet small: pulled up to the full points sheet
   if (await up.isHidden('#points')) await up.click('#handle');
@@ -551,7 +551,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
   await hp.goto(url + 'index.html?lang=en');
   await hp.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const code = await hp.evaluate(([pts]) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [0, 1], names: {}, title: null }), [[A, B]]);
-  await hp.goto(url + 'index.html?lang=en#p=' + code);
+  await gotoLink(hp, url + 'index.html?lang=en#p=' + code);
   const done = () => hp.waitForFunction(() => document.querySelector('#summary .big') && !document.getElementById('status').textContent.includes('Planning'), null, { timeout: 120_000 });
   await done();
   const pts = async () => (await hp.evaluate(() => window.__engine.parse(location.href))).points;

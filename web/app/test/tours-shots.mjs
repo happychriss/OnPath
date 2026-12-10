@@ -6,7 +6,7 @@ import { chromium } from 'playwright';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from './serve.mjs';
-import { replacing } from './replaceask.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [segments, dataDir, out] = process.argv.slice(2, 5).map((p) => path.resolve(p));
@@ -25,7 +25,7 @@ const clickAt = async (page, lon, lat) => {
 const tag = live ? 'vorher' : 'nachher';
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2, locale: lang });
 const page = await ctx.newPage();
-await page.goto(url + `index.html?lang=${lang}#p=` + CODE);
+await gotoLink(page, url + `index.html?lang=${lang}#p=` + CODE);
 await routed(page);
 await page.click('#appHintLine .x').catch(() => {});
 // 1. save the Waalweg

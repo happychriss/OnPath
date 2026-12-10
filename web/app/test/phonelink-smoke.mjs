@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
-import { replacing } from './replaceask.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -127,7 +127,7 @@ const overlayGone = (page) => page.waitForFunction(() => !document.getElementByI
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.addInitScript(watchWaits);
   const release = await slowSegments(page);
-  await page.goto(url + 'index.html?waitMs=0&lang=en#p=' + CODE);
+  await gotoLink(page, url + 'index.html?waitMs=0&lang=en#p=' + CODE);
   const came = await page.waitForSelector('#waitwin', { timeout: 60_000 }).then(() => true, () => false);
   check(came, 'phone, link loading: the load overlay appears over the map');
   await page.waitForFunction(() => document.body.dataset.planning === '1', null, { timeout: 60_000 }).catch(() => {});
@@ -183,7 +183,7 @@ for (const height of [760, 640]) {
   const ctx = await browser.newContext({ viewport: { width: 412, height }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true, locale: 'de-DE' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(url + 'index.html?waitMs=0&lang=de#p=' + CODE);
+  await gotoLink(page, url + 'index.html?waitMs=0&lang=de#p=' + CODE);
   await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
   await page.waitForTimeout(800);
   await page.click('#handle');
@@ -214,7 +214,7 @@ for (const height of [760, 640]) {
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.addInitScript(watchWaits);
   const release = await slowSegments(page);
-  await page.goto(url + 'index.html?waitMs=0&lang=en#p=' + CODE);
+  await gotoLink(page, url + 'index.html?waitMs=0&lang=en#p=' + CODE);
   await page.waitForFunction(() => document.body.dataset.planning === '1', null, { timeout: 60_000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const w = await page.evaluate(() => window.__waits());
@@ -242,7 +242,7 @@ for (const height of [760, 640]) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
   const page = await ctx.newPage();
   const release = await slowSegments(page);
-  await page.goto(url + 'index.html?waitMs=0&lang=en#p=' + CODE);
+  await gotoLink(page, url + 'index.html?waitMs=0&lang=en#p=' + CODE);
   // the route's Cancel: until the link's plan is in the page the window is the map's alone and its button says „Load in the
   // background“ (it sends the maps on, the route comes after) – the same race robust-smoke 7 waits out (92f9e33b0); CI
   // 47645071578 / 47644955602 clicked that one (reproduced with a slow engine, also on the live build c0133e9bc)
@@ -293,7 +293,7 @@ for (const height of [760, 640]) {
       await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map?.areTilesLoaded() && !document.getElementById('waitwin'), null, { timeout: 60_000 }).catch(() => {});
       await page.waitForTimeout(500);
       await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, CODE));
-    } else await page.goto(s2.url + 'index.html?waitMs=0&lang=en#p=' + CODE);
+    } else await gotoLink(page, s2.url + 'index.html?waitMs=0&lang=en#p=' + CODE);
     await page.waitForFunction(() => document.body.dataset.planning === '1', null, { timeout: 60_000 }).catch(() => {});
     await page.waitForTimeout(mode.holdFor ?? 1200);
     await then(page, release);
@@ -351,7 +351,7 @@ for (const vp of ['phone', 'wide']) {
   let engineGo; const engineHeld = new Promise((ok) => { engineGo = ok; });
   await page.route(/onpath-web-engine\.wasm/, async (r) => { await engineHeld; await r.continue().catch(() => {}); });
   const release = await slowSegments(page);
-  await page.goto(url + 'index.html?waitMs=0&lang=en#p=' + CODE);
+  await gotoLink(page, url + 'index.html?waitMs=0&lang=en#p=' + CODE);
   const up = await page.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 }).then(() => true, () => false);
   await page.waitForTimeout(300);
   const early = await page.evaluate(() => ({ engine: document.body.dataset.engine ?? null, points: window.__state?.points?.length ?? 0,
@@ -388,7 +388,7 @@ for (const vp of ['phone', 'wide']) {
   page2.on('pageerror', (e) => errors.push(String(e)));
   let engineGo; const engineHeld = new Promise((ok) => { engineGo = ok; });
   await page2.route(/onpath-web-engine\.wasm/, async (r) => { await engineHeld; await r.continue().catch(() => {}); });
-  await page2.goto(url + 'index.html?waitMs=0&lang=en&x=8#p=' + far);
+  await gotoLink(page2, url + 'index.html?waitMs=0&lang=en&x=8#p=' + far);
   await page2.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 }).catch(() => {});
   await page2.click('#waitwin .wwcancel', { timeout: 5_000 }).catch((e) => console.log('  early Cancel: ' + e.message.split('\n')[0]));
   engineGo();

@@ -18,7 +18,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
-import { replacing } from './replaceask.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const PLAN = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // A-019: Vellau Korblift → Leiteralm, Hike T2
 const WAAL = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // a second saved tour: Meran → Vellau „Waalweg“ (Hike T3)
@@ -90,7 +90,7 @@ class Phone {
 /** The plan link opened and planned, hints gone, the page's own sync timer off (the pictures choose when it syncs). */
 async function planPage(ctx, lang, code = PLAN) {
   const page = await ctx.newPage();
-  await page.goto(url + `index.html?lang=${lang}#p=` + code);
+  await gotoLink(page, url + `index.html?lang=${lang}#p=` + code);
   await planned(page);
   await page.evaluate(() => clearInterval(window.__sync.timer));
   await quiet(page);

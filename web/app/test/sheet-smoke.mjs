@@ -400,7 +400,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return e ? { h: e.getBoundingClientRect().height, text: e.textContent } : { h: 0, text: document.querySelector('.sheethead').outerHTML.slice(0, 300) }; });
   check(title.h > 0 && title.h < 40, `empty plan: "Plan a route" on one line (${Math.round(title.h)} px, ${JSON.stringify(title.text)})`);
   for (const [q, want] of [['', false], ['?debug', true]]) {
-    await page.goto(url + 'index.html' + q + '#p=' + CODE);
+    await gotoLink(page, url + 'index.html' + q + '#p=' + CODE);
     await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
     await page.waitForTimeout(300);
     const st = await page.textContent('#status');

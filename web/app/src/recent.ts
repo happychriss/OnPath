@@ -165,6 +165,12 @@ export function keepPlan(p: { code: string; title: string; points: string; repla
   return null;
 }
 
+/** Two point lists ("lat,lon;…") the same within ~1 m. */
+function samePoints(x: string, y: string): boolean {
+  const a = x.split(';'), b = y.split(';');
+  return a.length === b.length && a.every((q, i) => { const [la, lo] = q.split(',').map(Number), [lb, ob] = b[i].split(',').map(Number);
+    return Math.abs(la - lb) < 1e-5 && Math.abs(lo - ob) < 1e-5; });
+}
 /**
  * „Plan speichern?“ → Verwerfen (Chriss 2026-12-10): the replaced plan goes straight into the recycle bin – its 30 days
  * like any draft there, Restore brings it back under Zuletzt. Zuletzt keeps what it holds (nothing moves there).
@@ -172,8 +178,9 @@ export function keepPlan(p: { code: string; title: string; points: string; repla
 export function binPlan(p: { code: string; title: string; points: string }, now = Date.now()): string | null {
   if (p.points.split(';').length < 2) return null;
   const list = read();
-  // the same plan discarded before and still in the bin: that entry, its 30 days from now – never twice
-  const same = list.find((r) => r.deletedAt != null && r.points === p.points && r.code === p.code);
+  // the same plan discarded before and still in the bin (its points within a metre – a routed plan is snapped a little):
+  // that entry, the plan as it is now, its 30 days from now – never twice
+  const same = list.find((r) => r.deletedAt != null && samePoints(r.points, p.points));
   const id = same?.id ?? newId();
   write([{ id, code: p.code, title: same?.title ?? p.title, points: p.points, at: now, deletedAt: now }, ...list.filter((r) => r.id !== id)]);
   console.info(`[Problems] TRACE plan: discarded into the recycle bin: "${p.title}"`);

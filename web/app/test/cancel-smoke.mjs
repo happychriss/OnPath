@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -40,7 +41,7 @@ try {
   await page.goto(url + 'index.html?lang=de');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const code = await page.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6950, 11.2100]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
-  await page.goto(url + 'index.html?lang=de#p=' + code);
+  await gotoLink(page, url + 'index.html?lang=de#p=' + code);
   const win = await page.waitForSelector('#waitwin .wwcancel', { state: 'attached', timeout: 30_000 }).then(() => true, () => false);
   check(win, `the routing data held back: the wait window with Abbrechen shows (${waiting.length} requests held)`);
   // one wait at a time (owner 2026-11-27: „zwei Sachen bewegen sich“): while the wait window shows, nothing else moves –

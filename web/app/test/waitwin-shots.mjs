@@ -10,7 +10,7 @@ import { chromium } from '@playwright/test';
 import os from 'node:os';
 import { serve } from './serve.mjs';
 import { handleMaps } from '../../host/src/maps.js';
-import { replacing } from './replaceask.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -29,7 +29,7 @@ for (const lang of ['de', 'en']) {
     await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
     const code = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6773, 11.1302], [46.6400, 11.1500], [46.6879, 11.1111]],
       activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-    await p.goto(url + `index.html?lang=${lang}&slowRoute=2500#p=` + code);
+    await gotoLink(p, url + `index.html?lang=${lang}&slowRoute=2500#p=` + code);
     await p.evaluate(() => { window.__ww = []; setInterval(() => { const w = document.getElementById('waitwin'); const s = w ? `${w.dataset.pct} | ${w.querySelector('.wwtitle').textContent} | ${[...w.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.textContent).join(', ')} | ${w.querySelector('.wwline').textContent}` : '-';
       if (window.__ww.at(-1)?.s !== s) window.__ww.push({ t: Math.round(performance.now()), s }); }, 100); });
     let shot = 0;

@@ -16,6 +16,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { gotoLink } from './replaceask.mjs';
 
 const PLAN = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
 const OTHER = 'AQACAujkuQSU6YcBi2X0MAMCBwBBbGd1bmQCBQFMYW5h'; // Algund → Lana (the waiting row)
@@ -73,7 +74,7 @@ class Phone {
 /** The plan opened, planned, the sheet at [step]; the page's own sync timer off (the pictures choose when it syncs). */
 async function planPage(ctx, step) {
   const page = await ctx.newPage();
-  await page.goto(url + 'index.html' + page0 + '#p=' + PLAN);
+  await gotoLink(page, url + 'index.html' + page0 + '#p=' + PLAN);
   await page.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1'
     && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 180_000 });
   for (let i = 0; i < 2 && await page.isVisible('#sheetStep') && (await page.getAttribute('#sheet', 'data-step')) !== step; i++) { await page.click('#sheetStep'); await page.waitForTimeout(300); }
@@ -113,7 +114,7 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
   const page = await ctx.newPage();
   const shot = async (n) => { await page.waitForTimeout(400); await page.screenshot({ path: path.join(out, `web-w${n}-${lang}.png`) }); };
-  await page.goto(url + 'index.html' + page0 + '#p=' + PLAN);
+  await gotoLink(page, url + 'index.html' + page0 + '#p=' + PLAN);
   await page.waitForFunction(() => document.querySelector('#summary .big') && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 180_000 });
   await page.waitForTimeout(2500); // the map tiles and the first-route fit
   // the page's own timer off – the pictures choose when it syncs (Save / Sync now still work)
