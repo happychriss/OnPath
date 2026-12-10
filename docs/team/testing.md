@@ -31,12 +31,14 @@ New tests are written as flows. A field bug in a core feature first gets a test 
 - **Everything runs once before something leaves:** before a pre-release, before a planner deploy, before a release – a
   full run on the head of `main`.
 - **Nobody repeats what CI runs.** No local repetition of a CI smoke before a deploy.
-- **Three map smokes** (search, kept, poipin) do not run in CI yet: before every planner deploy they run on the laptop.
+- **Map smokes** (search, kept, poipin) run in CI (web.yml groups maps and kept, on the pre-release map cells).
 - **GPX import test set** (Chriss 2026-12-09): before every change to the GPX import (TrackToPlan, TrackCorridor, the
   import's callers) the laptop runs `tools/routing/jvm-test/GpxImportCheck.kt` over the owner's sample tours in
-  `external-docs/` (git-ignored, private – never into the repo, tests or pictures): a day tour follows its track ≥ 99 %,
-  no stretch > 200 m beside it; the table before / after goes to the captain.
-  Never dropped for speed. `routes` runs in CI since 2026-12-06 (group lang). (To do: bring the three into the one run.)
+  `external-docs/` (git-ignored, private – never into the repo, tests or pictures), in both ways: the JVM check and the
+  real planner import (`web/app/test/gpx-import-check.mjs`), with equal numbers. A day tour follows its track ≥ 99 %, or
+  every deviation is a spot where the map has no legal way for the activity (shown red); no straight leg where a way
+  exists; plan length at most +3 % outside such spots; no leg under 75 m. The table before / after goes to the captain.
+  Never dropped for speed. `routes` runs in CI (group lang).
 - **A red run is looked at, never just started again.** One exception: the red test is in the list of known flaky tests
   and no branch of the train touched it → exactly that job runs once more. Red again = a real bug; the train stops.
   Every such case is counted in the flaky item. Never for class 1 (recording, storage, sync, migrations): a red test there
