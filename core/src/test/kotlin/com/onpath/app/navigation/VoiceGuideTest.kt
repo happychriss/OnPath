@@ -839,4 +839,29 @@ class VoiceGuideTest {
         val right = said.firstOrNull { (it.second as? Phrase.Junction)?.turn == Turn.RIGHT }
         assertTrue("the right is said after the turning back: $said", right != null && right.first >= 400)
     }
+
+    /**
+     * Chriss 2026-12-10: the turn right after the turning back is named with the stop ("Bitte umdrehen, dann gleich
+     * rechts.") – within the "danach" reach as every other "then"; farther away it stays "Bitte umdrehen." alone.
+     */
+    @Test fun theStopNamesTheTurnRightAfterTheTurningBack() {
+        fun reached(backM: Int): Phrase.StopReached {
+            val m = 0.0000089932
+            val north = (0..400 step 10).map { GeoPoint(46.0 + it * m, 11.0) }
+            val back = (390 downTo 400 - backM step 10).map { GeoPoint(46.0 + it * m, 11.0, turn = if (it == 400 - backM) JunctionCue.RIGHT else null) }
+            val west = (10..300 step 10).map { GeoPoint(46.0 + (400 - backM) * m, 11.0 - it * m * 1.4386) }
+            val l = north + back + west
+            val stops = listOf(NavStop(l.first(), 0.0), NavStop(north.last(), 400.0, null), NavStop(l.last(), 400.0 + backM + 300))
+            val said = ride(VoiceGuide(), l, bike = true, speed = 5.0, to = 400 + backM + 200) { at, i ->
+                i.copy(stops = stops, visited = if (at >= 400) setOf(0, 1) else setOf(0))
+            }
+            return said.first { it.second is Phrase.StopReached }.second as Phrase.StopReached
+        }
+        val near = reached(20)
+        assertTrue(near.turnRound)
+        assertEquals(Turn.RIGHT, near.then?.turn)
+        val far = reached(250)
+        assertTrue(far.turnRound)
+        assertNull("250 m on: no \"dann gleich\"", far.then)
+    }
 }
