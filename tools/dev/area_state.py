@@ -1,4 +1,4 @@
-"""Print "<id> <state> <version>" per cell id from the R2 bucket of the env (credentials from the process env – run
+"""Print "<id> <state> <version> [<pipeline>]" per cell id from the R2 bucket of the env (credentials from the process env – run
 inside the job container with docker --env-file, never on the host): current (published, schema ok, osm_date within
 <fresh days>, made with the router classes of <wayclass>), stale, old-schema, other-wayclass (a z10 cell whose manifest
 names another format-2 profile hash – docs/team/go-live.md "Routing profiles frozen"), missing, cloud-building, unknown.
@@ -47,11 +47,14 @@ def one(c):
         age = (time.time() - calendar.timegm(time.strptime(d[:10], "%Y-%m-%d"))) / 86400
         if age > fresh_days:
             return f"{c} stale {v}"
+        pipeline = "-"
         if z != "7":
             raw = store.get_bytes(f"cells/f2/{z}/{x}/{y}/{v}/manifest.json")
-            if raw and other_wayclass(json.loads(raw), wayclass):
+            m = json.loads(raw) if raw else {}
+            if other_wayclass(m, wayclass):
                 return f"{c} other-wayclass {v}"
-        return f"{c} current {v}"
+            pipeline = str(m.get("pipeline", "-"))  # "git:<rev>" – map_builder.py --since asks whether it has a rule
+        return f"{c} current {v} {pipeline}"
     except Exception as e:  # noqa: BLE001 – unknown = build it
         return f"{c} unknown {type(e).__name__}"
 
