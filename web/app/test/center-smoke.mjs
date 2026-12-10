@@ -129,8 +129,13 @@ for (const [W, H] of SIZES) {
   }
   await opened('dialog.pair[open]:has(#pairLink)', '.qr svg', 'pair');
   await P.click('#closePair');
-  // Meine Touren (no large overview in the planner, owner 2026-11-13): the route on the map goes to Recent with + New
+  // + New over the link's plan (never saved): „Plan speichern?“ is a dialog too – measured, then Verwerfen (the plan
+  // into the recycle bin, Chriss 2026-12-10)
   await menu('#newPlan');
+  await opened('dialog.replaceask[open]', null, 'replaceask');
+  await P.click('dialog.replaceask[open] #raDiscard');
+  await P.waitForSelector('dialog.replaceask', { state: 'detached', timeout: 10_000 });
+  // Meine Touren (no large overview in the planner, owner 2026-11-13)
   await menu('#menuPlans');
   await opened('dialog.plans[open]', null, 'plans');
   await P.keyboard.press('Escape');

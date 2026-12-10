@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { replacing } from './replaceask.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -291,7 +292,7 @@ for (const height of [760, 640]) {
       await page.goto(s2.url + 'index.html?waitMs=0&lang=en');
       await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map?.areTilesLoaded() && !document.getElementById('waitwin'), null, { timeout: 60_000 }).catch(() => {});
       await page.waitForTimeout(500);
-      await page.evaluate((c) => { location.hash = 'p=' + c; }, CODE);
+      await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, CODE));
     } else await page.goto(s2.url + 'index.html?waitMs=0&lang=en#p=' + CODE);
     await page.waitForFunction(() => document.body.dataset.planning === '1', null, { timeout: 60_000 }).catch(() => {});
     await page.waitForTimeout(mode.holdFor ?? 1200);
@@ -397,7 +398,7 @@ for (const vp of ['phone', 'wide']) {
   const left = await page2.evaluate(() => { const o = window.__wait.overlay(); return { linkWait: o.linkWait, cancelAhead: o.cancelAhead }; });
   check(refused && !left.linkWait && !left.cancelAhead, `link beyond the limit, early Cancel, refusal OK: the link's wait is over – nothing left to stop a later run (${JSON.stringify({ refused, ...left })})`);
   // the user's own next plan (a plan into the open page): it routes, it is not stopped
-  await page2.evaluate((c) => { location.hash = 'p=' + c; }, CODE);
+  await replacing(page2, () => page2.evaluate((c) => { location.hash = 'p=' + c; }, CODE));
   const routed = await page2.waitForFunction(() => document.querySelector('#summary .big') || /calculation stopped/.test(document.getElementById('summary').textContent), null, { timeout: 120_000 })
     .then(() => page2.evaluate(() => (/calculation stopped/.test(document.getElementById('summary').textContent) ? 'stopped' : 'routed')), () => 'nothing');
   check(routed === 'routed', `after it, the next plan routes as ever – not stopped by the old early Cancel (${routed})`);

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -23,7 +24,7 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const text = (sel) => page.evaluate((s) => document.querySelector(s)?.textContent ?? '', sel);
 
 // 1. a German browser, a shared link
-await page.goto(url + 'index.html#p=' + CODE);
+await gotoLink(page, url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 check(await page.evaluate(() => document.documentElement.lang) === 'de', 'html lang = de');
 check((await text('#header')).includes('Meine Touren')

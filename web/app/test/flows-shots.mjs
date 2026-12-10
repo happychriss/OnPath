@@ -18,6 +18,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { replacing } from './replaceask.mjs';
 
 const PLAN = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // A-019: Vellau Korblift → Leiteralm, Hike T2
 const WAAL = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // a second saved tour: Meran → Vellau „Waalweg“ (Hike T3)
@@ -245,11 +246,11 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   }
   if (want('B07')) { // Meine Touren with route pictures, „In Bearbeitung“ (no large overview in the planner, owner 2026-11-13)
     // a second saved tour (opened once here, so its row has its route picture), then the hike on the map again
-    await page.evaluate((c) => { location.hash = 'p=' + c; }, WAAL); await planned(page); await page.waitForTimeout(1200);
+    await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, WAAL)); await planned(page); await page.waitForTimeout(1200);
     await page.click('#menuSavePlan');
     await page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 10_000 }).then(async () => { await page.waitForTimeout(1500); await page.click('dialog.savename #saveOk'); }).catch(() => {});
     await page.waitForTimeout(1500);
-    await page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN); await planned(page); await page.waitForTimeout(1500); await settle(page);
+    await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN)); await planned(page); await page.waitForTimeout(1500); await settle(page);
     await page.click('#menuPlans');
     await page.waitForSelector('dialog.plans[open] #planList li', { timeout: 15_000 });
     await page.waitForTimeout(1200);
@@ -373,7 +374,7 @@ if (filmDir) { // film scene 1: plan link opens, route draws itself, 3D + Abflie
   await quiet(page);
   await page.evaluate((v) => window.__map.jumpTo(v), MERAN);
   await page.waitForTimeout(2500); await settle(page);
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN); // the plan link opens in the planner
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN)); // the plan link opens in the planner
   await planned(page); await quiet(page);
   await page.waitForTimeout(3500); await settle(page);
   await page.click('#terrain3d');

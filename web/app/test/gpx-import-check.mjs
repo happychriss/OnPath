@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -27,7 +28,7 @@ for (const f of files) {
   await page.click('#newMore'); await page.waitForSelector('#newImportGpx');
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#newImportGpx')]);
   const t0 = Date.now();
-  await fc.setFiles(path.join(dir, f));
+  await replacing(page, () => fc.setFiles(path.join(dir, f)));
   let ready = null;
   for (const until = Date.now() + 30 * 60_000; Date.now() < until && !ready;) {
     await page.waitForTimeout(1000);

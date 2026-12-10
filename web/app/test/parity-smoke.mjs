@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -410,7 +411,7 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
 // + New: no question any more (the app, owner 2026-11-06) – an unsaved plan goes under Meine Touren → Zuletzt.
 // The plan bar's + New (owner 2026-11-06) is the one way – the plan row has no ✕ any more
 check(await page.isEnabled('#newPlan') && (await page.textContent('#newPlan')).trim() === 'New', 'plan bar: + New, active with a plan on the map');
-await page.click('#newPlan');
+await replacing(page, () => page.click('#newPlan'));
 check(await page.locator('dialog[open]').count() === 0, 'New plan: no question (the app: the plan goes under Recent)');
 await waitPins(0);
 check(await page.isDisabled('#newPlan'), 'plan bar: + New greyed on an empty map');
@@ -425,7 +426,7 @@ check(await pins() === 2 && first.length > 10, 'Set as destination: route from m
 const noRestoreQuestion = async (what) => check(!(await page.locator('.msgcard[data-id="restore"]').count()), `${what}: no question „Restore your old plan?“`);
 
 // 8. Google Maps link-out from a named point (new tab, the app's PoiLinks link, nothing drawn here)
-await page.goto(url + 'index.html#p=' + CODE);
+await gotoLink(page, url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 await page.locator('.pin').nth(1).click(); // Vellau, the named destination
 await page.waitForSelector('.pointmenu');
@@ -438,7 +439,7 @@ await tab.close();
 
 // 9. route warnings (the app's RouteWarnings): MTB up the Ifinger (a ford) → amber line, click → "On this route" rows
 const steep = await page.evaluate(() => window.__engine.encode({ points: [[46.6870, 11.2350], [46.7006, 11.2585]], activity: 'MTB', sac: 2, pinned: [], names: {}, title: null }));
-await page.goto(url + 'index.html#p=' + steep); // only the hash changes: the page opens the plan (hashchange)
+await gotoLink(page, url + 'index.html#p=' + steep); // only the hash changes: the page opens the plan (hashchange)
 await page.waitForFunction(() => !document.getElementById('warning').hidden, null, { timeout: 120_000 }).catch(() => {});
 await noRestoreQuestion('a plan link over a plan');
 const wl = await page.textContent('#warning');

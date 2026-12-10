@@ -171,8 +171,11 @@ export function keepPlan(p: { code: string; title: string; points: string; repla
  */
 export function binPlan(p: { code: string; title: string; points: string }, now = Date.now()): string | null {
   if (p.points.split(';').length < 2) return null;
-  const id = newId();
-  write([{ id, code: p.code, title: p.title, points: p.points, at: now, deletedAt: now }, ...read()]);
+  const list = read();
+  // the same plan discarded before and still in the bin: that entry, its 30 days from now – never twice
+  const same = list.find((r) => r.deletedAt != null && r.points === p.points && r.code === p.code);
+  const id = same?.id ?? newId();
+  write([{ id, code: p.code, title: same?.title ?? p.title, points: p.points, at: now, deletedAt: now }, ...list.filter((r) => r.id !== id)]);
   console.info(`[Problems] TRACE plan: discarded into the recycle bin: "${p.title}"`);
   return id;
 }

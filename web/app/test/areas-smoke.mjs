@@ -26,6 +26,7 @@ import { waitForDrawing } from './drawing.mjs';
 import { writeFakePackage, writeFakeCell } from './fake-package.mjs';
 import { handleMaps } from '../../host/src/maps.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(here, '../dist');
@@ -431,7 +432,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   const { page, ctx, server } = await open({}, '11.6,47.4,9', { maps: () => QUOTA_IP() });
   const code = await page.evaluate(() => window.__engine.encode({ points: [[47.2654, 11.3928], [47.5830, 12.1700]],
     activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, code));
   await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   const line = await page.waitForFunction((re) => {
     const w = document.getElementById('waitwin');
@@ -506,7 +507,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   // a loaded plan of four points (more than three new at once: only the route's areas are asked for, like the app)
   const code = await page.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6773, 11.1302], [46.6400, 11.1500], [46.6879, 11.1111]],
     activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, code));
   // the route's fit zooms in where no detailed map is yet: the user then waits for it (form A, the app's
   // MapLoadWait – a job while the view has no detailed map); zoomed out the view has its map – A turns into B by itself
   await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
@@ -565,7 +566,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.evaluate(() => { const W = window.__seen = { pills: [], win: null, t0: performance.now() };
     const id = setInterval(() => { const p = window.__wait?.pill?.() ?? ''; if (p && !W.pills.includes(p)) W.pills.push(p);
       if (document.getElementById('waitwin') && W.win == null) { W.win = Math.round(performance.now() - W.t0); clearInterval(id); } }, 30); });
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, code));
   await page.waitForSelector('#waitwin', { timeout: 30_000 }).catch(() => {});
   const seen = await page.evaluate(() => window.__seen);
   check(seen.win != null && seen.pills.length === 0, `areas to build: the window at once, no pill before it (${JSON.stringify(seen)})`);

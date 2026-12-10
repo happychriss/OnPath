@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -284,7 +285,7 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await p2.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const code = await p2.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }),
     [[46.6714, 11.1597], [46.4983, 11.3548]]); // Meran → Bozen
-  await p2.goto(url + 'index.html#p=' + code);
+  await gotoLink(p2, url + 'index.html#p=' + code);
   await p2.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 240_000 });
   await p2.waitForTimeout(2500); // the map's fit after the first route
   await p2.keyboard.press('Escape');
@@ -406,7 +407,7 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await p4.goto(url + 'index.html');
   await ready4();
   const oldCode = await p4.evaluate(() => window.__engine.encode({ points: [[46.6714, 11.1597], [46.6879, 11.1111]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: 'Old', trails: null }));
-  await p4.goto(url + 'index.html#p=' + oldCode);
+  await gotoLink(p4, url + 'index.html#p=' + oldCode);
   await p4.reload();
   await ready4(); await idle4();
   check(await save4() && await stored4() === null, 'an old plan saved as it is: no level');
@@ -434,7 +435,7 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await pick4(1);
   check(await level4() === 1 && await saveIs('dark'), 'level 1 on the plan saved with 2: to save');
   await p4.click('#menuPlans'); await p4.waitForSelector('dialog.plans[open] #planList', { timeout: 10_000 });
-  await p4.click('#planList li[data-id]:not([data-zuletzt]) .open');
+  await replacing(p4, () => p4.click('#planList li[data-id]:not([data-zuletzt]) .open'));
   await idle4(); await p4.waitForTimeout(1000);
   check(await level4() === 2 && await saveIs('done'), `opening the saved route (same points) takes its own level: ${await level4()}`);
   await ctx4.close();

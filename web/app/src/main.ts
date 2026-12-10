@@ -813,6 +813,8 @@ const namesText = () => state.meta.map((m, i) => (m.name ? `${i}\t${m.name.repla
  * is never lost. [plan] = the points right after the add – only a Cancel of exactly that plan brings the pin back.
  */
 let pinTaken: { hit: Hit; at: LatLon; plan: string | null } | null = null;
+/** The points a plan holds (PlanCode.MAX_POINTS, asked from the engine once – overPointLimit); 0 = not asked yet. */
+let planMax = 0;
 /** The next commit opens another plan (a link, a saved or recent plan): it starts with nothing to undo (owner 2026-11-13). */
 let freshHistory = false;
 /** The anchors of the plan the next fresh commit opens (the engine's text, detour-stitch.md §8.16). */
@@ -820,6 +822,15 @@ let nextAnchors: string | null = null;
 /** The next commit is a plan from elsewhere (a GPX, a track, a suggestion): one undo step, without the old plan's anchors. */
 let nextPlain = false;
 async function commit(points: LatLon[], meta?: Meta[]) {
+  // a change that takes the plan past the points a tour holds (PlanCode.MAX_POINTS) is not taken – such a plan could be
+  // neither saved nor kept nor shared (captain 2026-12-10, W12; Chriss 2026-12-08 „Speichern muss immer sauber gehen“):
+  // the plan stays as it was, the line says why. „An die Route anhängen“ is the usual way there, a click another.
+  if (!freshHistory && points.length > (planMax || 1000) && points.length > state.points.length) {
+    nextCause = null; nextPlain = false; nextAnchors = null; nextTour = undefined;
+    status(t('web_plan_points_not_taken', planMax || 1000), 'error');
+    console.info(`[Problems] TRACE plan: a change to ${points.length} points not taken (at most ${planMax || 1000})`);
+    return;
+  }
   // the add of a found place (TakenPin): the first commit after it is that add's plan; any later commit drops it
   if (pinTaken) { if (pinTaken.plan == null) pinTaken.plan = enc(points); else pinTaken = null; }
   runCause = nextCause ?? 'edit'; nextCause = null;
@@ -1913,8 +1924,6 @@ function sharedPlan(): SharedPlan {
 }
 
 /** Keeps the plan in the address bar (#p=…): a reload or a bookmark brings it back; nothing goes to a server. */
-/** The most points a plan holds (PlanCode.MAX_POINTS, asked once). */
-let planMax = 0;
 /**
  * More points than a plan holds: the fact line (the app's plan_too_many_points) and true – the caller saves, shares or
  * keeps nothing (never the first points alone, Chriss 2026-12-08).
@@ -3149,8 +3158,12 @@ async function newPlan() {
  * ever (unsaved → Zuletzt; Speichern saved it first); 'bin' = Verwerfen: go on, the plan into the recycle bin; null =
  * Abbrechen, Escape or the Save dialog cancelled: nothing changes.
  */
+/** The plan on the map is changed: replacing it asks first (askReplace). */
+const replaceAsks = () => state.points.length >= 2 && (!state.savedId || planUnsaved);
+// for the browser tests: a smoke that replaces the plan knows whether the question comes, and answers it (replaceask.mjs)
+(window as unknown as { __replaceAsks: () => boolean }).__replaceAsks = replaceAsks;
 async function askReplace(): Promise<'keep' | 'bin' | null> {
-  if (state.points.length < 2 || (state.savedId && !planUnsaved)) return 'keep';
+  if (!replaceAsks()) return 'keep';
   if (document.querySelector('dialog.replaceask')) return null; // one question at a time
   closeMenus();
   const choice = await new Promise<'save' | 'bin' | null>((done) => {

@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -50,12 +51,12 @@ for (const way of ['file', 'synced']) {
   if (way === 'file') {
     await page.click('#newMore'); await page.waitForSelector('#newImportGpx');
     const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#newImportGpx')]);
-    await fc.setFiles(gpx);
+    await replacing(page, () => fc.setFiles(gpx));
   } else {
     // a track from the phone, opened from My routes (main.ts: gpxImport.showGpx), then „Plan from track“
     await page.evaluate((t) => window.__gpx.showGpx(t, 'From the phone'), fs.readFileSync(gpx, 'utf8'));
     await page.waitForSelector('#planFromTrack', { timeout: 30_000 });
-    await page.click('#planFromTrack');
+    await replacing(page, () => page.click('#planFromTrack'));
   }
   await planned(page);
   let s = await track(page);

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { answerReplace, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -32,7 +33,7 @@ try {
   const long = await code([[46.6700, 11.1600], [51.1693, 6.9353]]); // Meran → Hilden, ~700 km
   const short = await code([[46.6700, 11.1600], [46.6850, 11.1900]]); // a few km in Meran
 
-  await page.goto(url + 'index.html#p=' + long);
+  await gotoLink(page, url + 'index.html#p=' + long);
   // no long-route question in the planner since 2026-11-29 (owner: it just starts) – a question, if any, is answered yes
   await page.waitForSelector('dialog.longroute', { timeout: 5_000 }).then(() => page.click('#lrPlan'), () => {});
   // the plan downloads its routing data, then routes – wait until BRouter really works (the worker is blocked then)
@@ -50,7 +51,7 @@ try {
     const win = await page.locator('#waitwin .wwcancel').isVisible().catch(() => false);
     if (win) await page.click('#waitwin .wwcancel', { timeout: 2_000 });
     await page.click('#newPlan', { timeout: 3_000 });
-    if (await page.locator('dialog.discard[open]').count()) await page.click('#discardOk');
+    await answerReplace(page); // the link's plan, never saved: „Plan speichern?“ – Verwerfen
     await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
     const clearMs = Date.now() - t0;
     check(clearMs < 3000, `${win ? 'Cancel, then ' : ''}„+ Neu" during the long plan: the map is empty at once (${clearMs} ms)`);

@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -45,7 +46,7 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
   if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; } else await page.click('#newMore');
   await shot('1-neu-menue');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
-  await chooser.setFiles(gpx);
+  await replacing(page, () => chooser.setFiles(gpx));
   await planned(page);
   await shot('2-plan-ueber-track');
   // the same hike with its middle third pushed ~250 m sideways (across country): a real deviation

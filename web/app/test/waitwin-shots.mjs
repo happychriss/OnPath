@@ -10,6 +10,7 @@ import { chromium } from '@playwright/test';
 import os from 'node:os';
 import { serve } from './serve.mjs';
 import { handleMaps } from '../../host/src/maps.js';
+import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -73,7 +74,7 @@ for (const lang of ['de', 'en']) {
     await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
     const code = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6773, 11.1302], [46.6400, 11.1500], [46.6879, 11.1111]],
       activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-    await p.evaluate((cd) => { location.hash = 'p=' + cd; }, code);
+    await replacing(p, () => p.evaluate((cd) => { location.hash = 'p=' + cd; }, code));
     await p.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   // the route's fit first (it may come late on a slow machine – CI's two cores), then out to zoom 9, and stay there
   await p.waitForFunction(() => window.__map.getZoom() >= 10 && !window.__map.isMoving(), null, { timeout: 30_000 }).catch(() => {});

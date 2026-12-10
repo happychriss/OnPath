@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
+import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -78,7 +79,7 @@ async function run(lang, viewport, shotPrefix) {
 
   // 2 · GPX-Track laden → trim → Route daraus planen
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#tgGpx')]);
-  await fc.setFiles(gpx);
+  await replacing(page, () => fc.setFiles(gpx));
   await page.waitForSelector('#trackPanel .trimbar.from');
   check(await page.locator('.trimhandle').count() === 2, 'two trim handles on the track line');
   const bar = await page.locator('#trackPanel .trimbar.from').boundingBox();
@@ -89,7 +90,7 @@ async function run(lang, viewport, shotPrefix) {
   await page.mouse.up();
   const trim = await page.evaluate(() => window.__trim);
   check(trim && trim.from > 0.1 * trim.total && trim.to === trim.total, `the profile's start bar trims the track (${trim && Math.round(trim.from)} of ${trim && Math.round(trim.total)} m)`);
-  await page.click('#planFromTrack');
+  await replacing(page, () => page.click('#planFromTrack'));
   await settled();
   await page.waitForFunction(() => !document.getElementById('tgNext')?.disabled, null, { timeout: 60_000 });
   check(await page.$eval('#tourGuide', (g) => !g.hidden && !!g.querySelector('.tgnum.done')), 'step 1 shows the route with ✓, step 2 active');
@@ -97,7 +98,7 @@ async function run(lang, viewport, shotPrefix) {
 
   // 3 · Noch etwas anhängen → GPX-Track laden → An die Route anhängen; undo takes it back
   const [fc2] = await Promise.all([page.waitForEvent('filechooser'), page.click('#tgGpxMore')]);
-  await fc2.setFiles(gpx);
+  await replacing(page, () => fc2.setFiles(gpx));
   await page.waitForSelector('#appendTrack');
   await page.click('#appendTrack');
   await page.waitForFunction((n) => document.querySelectorAll('.pin').length > n, firstPts, { timeout: 120_000 });
@@ -657,7 +658,7 @@ async function run(lang, viewport, shotPrefix) {
   await page.click('#dbDone');
   await waitView(() => window.__days.lastView?.days === 4, '4 days before + New');
   if (viewport.width <= 700) await page.click('#menuBtn'); // a phone: Neu is in Plan ▾
-  await page.click('#newPlan');
+  await replacing(page, () => page.click('#newPlan'));
   await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
   await page.waitForTimeout(300);
   await openPlans();
@@ -670,7 +671,7 @@ async function run(lang, viewport, shotPrefix) {
   if (viewport.width > 700) {
     // the saved trip opened from Meine Touren
     await openPlans();
-    await page.click('#planList li.saved:not([data-zuletzt]) button.open, #planList li.saved:not([data-zuletzt]) > button').catch(() => {});
+    await replacing(page, () => page.click('#planList li.saved:not([data-zuletzt]) button.open, #planList li.saved:not([data-zuletzt]) > button').catch(() => {}));
     await page.waitForFunction(() => window.__state.tour && window.__state.savedId && document.body.dataset.planning !== '1' && (window.__days.lastView?.days ?? 0) >= 2, null, { timeout: 120_000 }).catch(() => {});
     const before = await page.evaluate(async () => { const s = window.__state;
       return { title: s.savedTitle, id: s.savedId, n: (await window.__sync.list(window.__sync.open)).filter((p) => p.kind === 'plan').length }; });

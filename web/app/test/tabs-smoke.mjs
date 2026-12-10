@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau („Waalweg“)
 const C = 'AQACAujkuQSU6YcBi2X0MAMCBwBBbGd1bmQCBQFMYW5h'; // Algund → Lana
@@ -38,10 +39,10 @@ const settle = (p, ms = 1500) => p.waitForTimeout(ms);
 try {
   // (1) the first tab: plan A, then another plan (C) by its link – unsaved; the second tab opens without an address
   const one = await ctx.newPage();
-  await one.goto(url + 'index.html#p=' + A);
+  await gotoLink(one, url + 'index.html#p=' + A);
   await started(one);
   await one.waitForFunction(() => document.querySelectorAll('#points li').length >= 2, null, { timeout: 60_000 });
-  await one.evaluate((c) => { location.hash = 'p=' + c; }, C);
+  await replacing(one, () => one.evaluate((c) => { location.hash = 'p=' + c; }, C));
   await one.waitForFunction(() => /Algund/.test(document.getElementById('points')?.textContent ?? ''), null, { timeout: 60_000 });
   await settle(one);
   const inOne = await names(one);
@@ -82,7 +83,7 @@ try {
 
   // (3) a tab opened with a plan link takes over: the link's plan; the other tab's unsaved plan goes under Zuletzt
   const three = await ctx.newPage();
-  await three.goto(url + 'index.html#p=' + B);
+  await gotoLink(three, url + 'index.html#p=' + B);
   await started(three);
   await three.waitForFunction(() => /Leiteralm/.test(document.getElementById('points')?.textContent ?? ''), null, { timeout: 60_000 }).catch(() => {});
   await settle(three, 2500);

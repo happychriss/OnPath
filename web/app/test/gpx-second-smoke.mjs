@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { answerReplace, replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -37,7 +38,7 @@ const trackBars = () => page.locator('#trackUnder').count();
 async function importGpx(file) {
   await page.click('#newMore'); await page.waitForSelector('#newImportGpx');
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#newImportGpx')]);
-  await fc.setFiles(file);
+  await replacing(page, () => fc.setFiles(file));
 }
 /** Polled: the plan in the address starts near [start] and no import wait box is open. */
 async function planFrom(start) {
@@ -90,6 +91,7 @@ check(pts.length >= 2 && left === 0 && await trackBars() === 1 && tracks === 'Se
 // 3 · a saved tour opened from Meine Touren while a plan from a GPX is open: the old track goes
 await page.click('#menuPlans'); await page.waitForSelector('dialog.plans[open] #planList', { timeout: 10_000 });
 await page.evaluate(() => [...document.querySelectorAll('#planList li[data-id]:not([data-zuletzt])')].find((l) => l.querySelector('.name')?.textContent === 'First walk')?.querySelector('.open')?.click());
+await answerReplace(page); // the file's plan, never saved: Verwerfen
 pts = await planFrom([46.687, 11.235]);
 const now = await page.evaluate(() => window.__gpx.shown?.name ?? null);
 check(await trackBars() <= 1 && now !== 'Second half', `opening a saved tour: the open plan's track leaves the map (track now „${now}“)`);

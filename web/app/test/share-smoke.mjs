@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (pinned, named), "Waalweg"
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -21,7 +22,7 @@ page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
 // 1. open the app's code from a link
-await page.goto(url + 'index.html#p=' + CODE);
+await gotoLink(page, url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 check((await page.textContent('#points')).includes('Vellau'), 'point name from the code is shown');
 check((await page.textContent('#activityChip')).replace(/\s+/g, ' ').includes('Hike · T3'), 'activity Hike, T3');
@@ -97,7 +98,7 @@ await page.waitForFunction(() => document.querySelector('#summary .big'), null, 
 check((await page.textContent('#points li:first-child .txt > span:first-child')).trim().startsWith('Vellau'), 'reload keeps the reversed plan (Vellau first)');
 
 // 4. a broken link is a plain message, no crash
-await page.goto(url + 'index.html#p=AQ');
+await gotoLink(page, url + 'index.html#p=AQ');
 await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes("can't be read"), null, { timeout: 60_000 }).catch(() => {});
 check((await page.textContent('#status')).includes("This plan link can't be read"), 'broken link → plain message');
 
@@ -105,7 +106,7 @@ check((await page.textContent('#status')).includes("This plan link can't be read
 check(spawnSync(process.execPath, [path.join(here, 'longlink-engine.mjs')], { stdio: 'inherit' }).status === 0, 'a long plan link opens on a fresh page');
 // 6. a plan with detour points (detour-stitch.md §6 step 3): read, routed through them, shared on with the same code
 await page.goto('about:blank');
-await page.goto(url + 'index.html#p=' + CODE);
+await gotoLink(page, url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 const made = await page.evaluate(async (c) => {
   const e = window.__engine, s = await e.parse('p=' + c), r = (await e.plan(s.points, s.activity, s.sac, s.pinned)).plan;
@@ -116,7 +117,7 @@ const made = await page.evaluate(async (c) => {
     long: await e.encode({ ...s, tour: { days: 2, limits: { timeMin: null, ascentM: null }, nights: {}, description: 'x'.repeat(4000) } }) };
 }, CODE);
 await page.goto('about:blank');
-await page.goto(url + 'index.html#p=' + made.code);
+await gotoLink(page, url + 'index.html#p=' + made.code);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 await page.waitForTimeout(1500); // the snapped start written back to the address
 const read = await page.evaluate(async (a) => {
@@ -136,7 +137,7 @@ check((await page.inputValue('#shareLink')).endsWith(read.hash), 'the shared lin
 await page.click('#closeShare');
 // a link too long for a QR code: the dialog offers the link alone
 await page.goto('about:blank');
-await page.goto(url + 'index.html#p=' + made.long);
+await gotoLink(page, url + 'index.html#p=' + made.long);
 await page.waitForFunction(() => document.body.dataset.planning !== '1' && document.querySelector('#share')?.disabled === false, null, { timeout: 120_000 });
 await page.click('#share');
 await page.waitForSelector('dialog.share[open]');

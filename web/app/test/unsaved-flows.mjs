@@ -146,6 +146,27 @@ export async function unsavedFlows({ browser, url, check, errors, A, B, C }) {
     await c.close();
   }
 
+  // W12: a change past the points a tour holds (1000) is not taken – the plan stays as it was, the line says why.
+  // A plan of exactly 1000 points (opened: allowed); „Rundtour“ would add its start as point 1001
+  {
+    const { c, open } = await fresh();
+    let P = await open('');
+    const code = await P.evaluate(async () => {
+      const pts = []; for (let i = 0; i < 1000; i++) pts.push([46.6 + i * 0.0005, 11.1 + (i % 2) * 0.0005]);
+      return await window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null, tour: null, anchors: '', trails: 0, live: true });
+    });
+    await P.close();
+    P = await open('#p=' + code);
+    await P.waitForFunction(() => window.__state.points.length === 1000, null, { timeout: 120_000 });
+    await P.click('#roundTrip');
+    await waitTrue(P, () => (document.getElementById('status')?.textContent ?? '').length > 0 || window.__state.points.length !== 1000, null, 30_000).catch(() => {});
+    await P.waitForTimeout(500);
+    const after = await P.evaluate(() => ({ n: window.__state.points.length, line: document.getElementById('status')?.textContent ?? '' }));
+    check(after.n === 1000 && after.line.includes('Nicht übernommen: Eine Tour hat höchstens 1000 Routenpunkte.'),
+      `W12: Rundtour on a plan of 1000 points is not taken, the plan stays, the line says why (${JSON.stringify(after)})`);
+    await c.close();
+  }
+
   // English words; a GPX dropped / picked over a changed plan asks first – Abbrechen imports nothing
   {
     const { c, open } = await fresh({ locale: 'en-GB' });
