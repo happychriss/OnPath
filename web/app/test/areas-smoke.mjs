@@ -216,7 +216,8 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   const note = await page.evaluate(() => { const n = document.querySelector('#mapnotes .mapnote.error'); return n ? { title: n.querySelector('.title')?.textContent, btn: n.querySelector('button.act')?.textContent } : null; });
   check(note?.title === 'Test failure' && note?.btn === 'Try again', `a failed area: the note with „Try again“ (${JSON.stringify(note)})`);
   if (note?.btn) await page.click('#mapnotes .mapnote.error button.act');
-  await page.waitForTimeout(2000);
+  // the request follows the click's handling: waited for (polled up to 30 s), not counted after a fixed 2 s
+  for (const end = Date.now() + 30_000; !(asked.length > before && asked.at(-1)?.cells?.includes(failCell)) && Date.now() < end;) await page.waitForTimeout(100);
   check(asked.length > before && asked.at(-1)?.cells?.includes(failCell), `„Try again“ asks for the area again (${asked.length - before} requests)`);
   // a failure asking again cannot mend (a refused request – the app's REFUSED / app too old): „Hide“ only, no promise
   const hardCell = `10-${cellX + 5}-${cellY + 5}`;

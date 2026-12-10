@@ -240,7 +240,10 @@ try {
         .filter((f) => f.geometry.type === 'LineString').map((f) => JSON.stringify(f.geometry.coordinates[Math.floor(f.geometry.coordinates.length / 2)])));
       const l1 = await lines();
       await page.$eval('#suggestStrip .sgcards', (row) => row.scrollTo({ left: row.querySelectorAll('.sgcard')[1].offsetLeft - row.querySelector('.sgcard').offsetLeft }));
-      await page.waitForTimeout(600);
+      // the scroll's handling comes with the page's next frames (software GL under load: seconds each): waited for the second
+      // card chosen (up to 30 s), not read after a fixed 600 ms
+      await page.waitForFunction(() => document.querySelectorAll('#suggestStrip .sgcard')[1]?.classList.contains('on')
+        && [...document.querySelectorAll('#suggestStrip .sgdots i')].findIndex((d) => d.classList.contains('on')) === 1, null, { timeout: 30_000 }).catch(() => {});
       const st = await page.evaluate(() => ({ on: [...document.querySelectorAll('#suggestStrip .sgcard')].map((c) => c.classList.contains('on')),
         dot: [...document.querySelectorAll('#suggestStrip .sgdots i')].findIndex((d) => d.classList.contains('on')) }));
       const l2 = await lines();

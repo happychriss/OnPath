@@ -140,7 +140,8 @@ await emptyPlan();
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 await toHilden();
 await hildenAs('Set as start'); // empty plan: the menu's "Start here" (the app's hold menu)
-await page.waitForTimeout(1500);
+// the facts follow the pick's handling (software GL under load: seconds a frame): waited for (up to 30 s), not a fixed 1.5 s
+await page.waitForFunction(() => document.querySelector('#summary .subline')?.textContent.includes('1 point · Hilden'), null, { timeout: 30_000 }).catch(() => {});
 check(!(await page.$('dialog.longroute')) && await pins() === 1 && (await summaryText()).includes('1 point · Hilden'),
   `empty plan + Hilden as start: no question, "1 point · Hilden" (${await summaryText()})`);
 // (b) the owner's case: a single point "Algund" left from earlier, Hilden added (one point: "Set as destination")
@@ -529,7 +530,9 @@ check((reachLine || /Last \d+ m to “Ifinger”: no way for Hike/.test(red)) &&
 check(await page.evaluate(() => window.__map.getSource('plan-gaps').serialize().data.features.length) === 1, 'the missing piece is drawn grey dashed');
 // Show: like a steep section – the way that reaches the point drawn amber (PlanReach.way), the map fitted on it
 await page.click('#showGap');
-await page.waitForTimeout(800);
+// the reaching way comes from the engine (PlanReach.way): with a reach line waited for (up to 30 s), else the 800 ms as before
+if (reachLine) await page.waitForFunction(() => window.__map.getSource('plan-reach')?.serialize().data.features.length === 1, null, { timeout: 30_000 }).catch(() => {});
+else await page.waitForTimeout(800);
 const reachDrawn = await page.evaluate(() => window.__map.getSource('plan-reach')?.serialize().data.features.length ?? -1);
 check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching way amber only with a reach line (${reachDrawn})`);
 
@@ -552,7 +555,8 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
   const km = await page.evaluate(() => window.__state.plan.distanceM);
   check(/② adds a 2[.,][6-9] km detour/.test(line) && await page.isVisible('#showGap'), `T1: "② adds a … km detour" + Show (${line.trim()})`);
   await page.click('#showGap');
-  await page.waitForTimeout(800);
+  // the way around the point is drawn after the click's handling: waited for (up to 30 s), not read after a fixed 800 ms
+  await page.waitForFunction(() => (window.__map.getSource('plan-reach')?.serialize().data.features[0]?.geometry.coordinates.length ?? 0) > 10, null, { timeout: 30_000 }).catch(() => {});
   check(km > 7000 && await page.evaluate(() => window.__state.plan.distanceM) === km, `the route stays as it is (${Math.round(km)} m at T1)`);
   check(await page.evaluate(() => window.__map.getSource('plan-reach')?.serialize().data.features[0]?.geometry.coordinates.length ?? 0) > 10,
     'Show draws the route around the point amber');
@@ -590,7 +594,8 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
   const shownBefore = await page.evaluate(() => !!window.__gpx.shown && !!document.getElementById('trackUnder'));
   await page.evaluate((c) => { location.hash = 'p=' + c; }, CODE);
   await page.waitForFunction(() => window.__state.points.length >= 2, null, { timeout: 60_000 }).catch(() => {});
-  await page.waitForTimeout(1500);
+  // the track gives way after the route's handling: waited for (up to 30 s), not read after a fixed 1.5 s
+  await page.waitForFunction(() => !document.getElementById('trackUnder') && !window.__gpx.shown, null, { timeout: 30_000 }).catch(() => {});
   const after = await page.evaluate(() => ({ panel: !!document.getElementById('trackUnder'), shown: !!window.__gpx.shown, pts: window.__state.points.length }));
   check(shownBefore && !after.panel && !after.shown && after.pts >= 2, `another route opened over a shown track: the track gives way, the route alone (${JSON.stringify({ shownBefore, ...after })})`);
 }

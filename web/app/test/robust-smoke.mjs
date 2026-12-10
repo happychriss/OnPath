@@ -587,10 +587,11 @@ for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (
   const n1 = await p.evaluate(() => window.__state.points.length);
   check(n1 === n0 + 1, `a click queued before Cancel: its point stays (${n0} → ${n1})`);
   await p.click('#undo');
-  await p.waitForTimeout(800);
+  // undo / redo go through the engine's history: each waited for (up to 30 s), not read after a fixed 800 ms
+  await p.waitForFunction((n) => window.__state.points.length === n, n0, { timeout: 30_000 }).catch(() => {});
   const n2 = await p.evaluate(() => window.__state.points.length);
   await p.click('#redo').catch(() => {});
-  await p.waitForTimeout(800);
+  await p.waitForFunction((n) => window.__state.points.length === n + 1, n0, { timeout: 30_000 }).catch(() => {});
   const n3 = await p.evaluate(() => window.__state.points.length);
   check(n2 === n0 && n3 === n0 + 1, `… and Undo / Redo take exactly that click (${n2}, ${n3})`);
   await c.close();

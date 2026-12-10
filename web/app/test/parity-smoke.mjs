@@ -61,7 +61,11 @@ const tb = await page.locator('#toolbar').boundingBox(), sb = await page.locator
 const bar = await page.locator('#topbar').boundingBox(), psh = await page.locator('#sheet').boundingBox();
 check(tb.y < 100 && tb.x + tb.width <= bar.x + bar.width + 1 && sb.y > bar.y + bar.height && sb.x >= psh.x && sb.x + sb.width <= psh.x + psh.width + 1 && sb.y < psh.y + 80,
   'wide: the tools in the top bar, the search on top of the side panel');
-await page.click('#sheetTab'); await page.waitForTimeout(400);
+await page.click('#sheetTab');
+// the panel slides out over the next frames (software GL under load: seconds each) – waited for the search back in the bar
+// (polled up to 60 s), not read after a fixed 400 ms
+await page.waitForFunction(() => { const tb = document.getElementById('toolbar').getBoundingClientRect(), sb = document.getElementById('searchbox').getBoundingClientRect();
+  return tb.left >= sb.right && Math.abs(tb.top - sb.top) < 2 && Math.abs(tb.height - sb.height) < 2; }, null, { timeout: 60_000 }).catch(() => {});
 { const tb2 = await page.locator('#toolbar').boundingBox(), sb2 = await page.locator('#searchbox').boundingBox(), bar2 = await page.locator('#topbar').boundingBox();
   check(tb2.x >= sb2.x + sb2.width && Math.abs(tb2.y - sb2.y) < 2 && Math.abs(tb2.height - sb2.height) < 2 && sb2.x >= bar2.x && tb2.x + tb2.width <= bar2.x + bar2.width + 1,
     'the panel slid out: one top bar again – search field left, the tools right in it, same height'); }
@@ -329,7 +333,9 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
     await page.click('#activityChip');
     await page.click('#activityMenu [data-group=bike]');
     await page.click(`#activityMenu [data-act=${was.act === 'MTB' ? 'BIKE_TOURING' : 'MTB'}]`);
-    await page.waitForTimeout(800); // renderSaved runs after the change (an engine round trip)
+    // renderSaved runs after the change (an engine round trip): waited for Save dark and its line (up to 60 s), not a fixed 800 ms
+    await page.waitForFunction(() => document.getElementById('menuSavePlan').dataset.state === 'dark'
+      && /changed, not saved/.test(document.getElementById('savedLine')?.textContent ?? ''), null, { timeout: 60_000 }).catch(() => {});
     const head = await saveHead(), line = await page.textContent('#savedLine');
     await page.click('#menuPlans');
     await page.waitForSelector('dialog.plans[open] #planList li[data-live]'); // the list filters on the planning activity (now the other one): the live row
@@ -498,7 +504,10 @@ check(await page.isVisible('#points'), 'phone: the handle shows the Points again
   check(await up.isHidden('#sheetUndoPill'), 'full sheet: nothing to undo – no undo at the Points title');
   await up.click('#points li:nth-child(2) .del');
   await up.waitForFunction((k) => document.querySelectorAll('#points li').length < k, before, { timeout: 15_000 }).catch(() => {});
-  await up.waitForTimeout(400);
+  // the undo pill follows the history state from the engine worker: waited for (up to 60 s), not read after a fixed 400 ms
+  await up.waitForFunction(() => { const pill = document.getElementById('sheetUndoPill').getBoundingClientRect();
+    return document.body.classList.contains('undo-crowded') && document.getElementById('undoPill').getBoundingClientRect().width === 0
+      && document.querySelector('#pointsSection .pointshead').getBoundingClientRect().height >= 48 && pill.width === 96 && pill.height === 48; }, null, { timeout: 60_000 }).catch(() => {});
   const st = await up.evaluate(() => ({ crowded: document.body.classList.contains('undo-crowded'),
     head: document.querySelector('#pointsSection .pointshead').getBoundingClientRect().height,
     pill: document.getElementById('sheetUndoPill').getBoundingClientRect(), map: document.getElementById('undoPill').getBoundingClientRect().width }));
