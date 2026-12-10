@@ -460,7 +460,8 @@ async function run(lang, viewport, shotPrefix) {
   // whole trip again with it, the days and the night stay, the trip is to save; the level back = saved again
   if (viewport.width > 700) {
     const levelOf = () => page.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
-    const fpBefore = await page.evaluate(() => window.__engine.call('routingInfo'));
+    // the fingerprint alone: routingInfo also lists the routing data a worker holds (a fresh worker none yet)
+    const fpBefore = await page.evaluate(() => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0]));
     const pick = async (l) => {
       await page.click('#activityChip');
       await page.click(`#trailsRow [data-trails="${l}"]`);
@@ -472,7 +473,7 @@ async function run(lang, viewport, shotPrefix) {
     const before = await page.evaluate(() => window.__engine.parse(location.hash.slice(1)));
     await pick(2);
     const after = await page.evaluate(() => window.__engine.parse(location.hash.slice(1)));
-    const fpMore = await page.evaluate(() => window.__engine.call('routingInfo'));
+    const fpMore = await page.evaluate(() => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0]));
     check(await levelOf() === 2 && fpMore !== fpBefore, `another level: the whole trip routes with it (level ${await levelOf()}, profile changed: ${fpMore !== fpBefore})`);
     check(after?.tour?.days === before?.tour?.days && JSON.stringify(Object.keys(after?.tour?.nights ?? {})) === JSON.stringify(Object.keys(before?.tour?.nights ?? {})),
       `another level: the days and the night stay (${before?.tour?.days} → ${after?.tour?.days})`);
