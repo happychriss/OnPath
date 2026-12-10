@@ -43,7 +43,20 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
    no name (also „Oerkhaus“, a farm). Onto a way said with a way word (Radweg, Feldweg, Weg, Pfad) the word stays and
    the name follows without an article (captain 2026-12-10, Hilden): „Links auf den Radweg, Berliner Straße.“ – also in
    the „danach …“ part. The cells keep path / track / cycleway names at z14 for it (`tools/trim_base.sh`, no style draws them).
-   The crossing announcement (backlog) is not part of it.
+   The crossing announcement is a switch of its own (below, 4c).
+4c. **Crossings – debug switch only** (captain 2026-12-09, Developer tools → „Kreuzungen ansagen“ / "Announce crossings",
+   default off; `navigation/CrossingCues`, voice only – no vibration, no turn card, no lock screen line). Bike: „Kreuzung
+   überqueren, dann noch 2 Kilometer weiter.“ where the route goes straight (≤ 30°) across a road at least as important as
+   its own (a road arm 45–135° to a side with the router's class ≥ the own and ≥ a street, and a way on the other side;
+   never a footway / path / track), ~8 s ahead (30–100 m); X = to the next turn said, else the goal (from 500 m as rule 5,
+   below 100 m steps). On foot: „Geradeaus.“ ~15 m before a lone side branch (no other junction within 50 m) when the last
+   sentence is ≥ 300 m back. Never within 100 m of a turn said (before or after it); a turn's "now" due within 6 s comes
+   first. Data: BRouter's own hints – its "continue" hints (cmd C: straight on where a bigger road / straighter way is)
+   now keep their ways on the line without a turn (`JunctionCue.apply`). A crossing BRouter gives no hint for at all
+   (an equal street, nothing bigger there) is not seen – that needs the router patch (`OsmTrack.detourMap`). Saved legs
+   routed before keep no continue hints (no crossings until routed again); a line restored from the navigation session
+   file keeps shapes on turns only. Regression: `tools/routing/jvm-test/CrossingHildenTest.kt`, `CrossingCuesTest`.
+   Parity: app only.
 4b. **A sideways step is straight on** (`navigation/JogRule`, shared): two opposite turns closer than 20 m (on foot
    12 m) – onto a pedestrian crossing and off it, round an offset crossroads – are one manoeuvre; within 30° of
    straight on nothing is said or felt, else only the turn of the step's way. **Narrowed on the bike** (owner field bug
@@ -87,6 +100,8 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
 | When | Deutsch | English |
 | --- | --- | --- |
 | Tour starts with a route | „Los geht's. 12 Kilometer bis Lana, etwa 50 Minuten." | "Off we go. 12 kilometers to Lana, about 50 minutes." |
+| Crossing (bike, debug switch 4c) | „Kreuzung überqueren, dann noch 2 Kilometer weiter." | "Cross the junction, then 2 kilometers on." |
+| Lone branch (on foot, debug switch 4c) | „Geradeaus." | "Straight on." |
 | Junction | „In 100 Metern links." | "In 100 meters, turn left." |
 | … slight / sharp / keep | „In 100 Metern leicht rechts." · „… scharf links." · „… links halten." | "… bear right." · "… sharp left." · "… keep left." |
 | … onto another kind of way | „In 50 Metern links auf den Feldweg." · „… auf den Radweg." · „… auf den Weg." | "… onto the track." · "… onto the cycle path." · "… onto the footpath." |

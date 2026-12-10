@@ -445,6 +445,14 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         get() = sp.getBoolean("announceStreetNames", false)
         set(v) = sp.edit().putBoolean("announceStreetNames", v).apply()
 
+    /**
+     * Developer tools → „Kreuzungen ansagen“ (captain 2026-12-09): bike "Kreuzung überqueren, dann noch 2 Kilometer
+     * weiter", on foot "Geradeaus" at a lone branch (navigation/CrossingCues); off (default) = the sentences as before.
+     */
+    var announceCrossings: Boolean
+        get() = sp.getBoolean("announceCrossings", false)
+        set(v) = sp.edit().putBoolean("announceCrossings", v).apply()
+
     /** Last visit to Settings → Diagnostics (ms): newer serious problems colour its list line red (owner). */
     var diagnosticsSeenMs: Long
         get() = sp.getLong("diagnosticsSeenMs", 0L)

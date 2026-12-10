@@ -32,6 +32,9 @@ enum class JunctionCue(val code: String, private val res: org.jetbrains.compose.
     companion object {
         fun ofCode(code: String?): JunctionCue? = entries.firstOrNull { it.code == code }
 
+        /** BRouter's VoiceHint.C: straight on (no turn). */
+        const val CONTINUE = 1
+
         /**
          * BRouter's VoiceHint command → cue; null for "straight on", "off route", "end", beeline (no junction to name).
          * Constants of btools.router.VoiceHint (1.7.11): C 1, TL 2, TSLL 3, TSHL 4, TR 5, TSLR 6, TSHR 7, KL 8, KR 9,
@@ -53,7 +56,15 @@ enum class JunctionCue(val code: String, private val res: org.jetbrains.compose.
             for (h in hints) {
                 if (h.size < 2) continue
                 val i = h[0].toInt()
-                val cue = ofBRouter(h[1].toInt()) ?: continue
+                val cue = ofBRouter(h[1].toInt())
+                if (cue == null) {
+                    // BRouter's "continue" (C): straight on where a bigger road or a straighter way is – no turn, but its
+                    // ways for the crossing announcement (navigation/CrossingCues, debug switch); cues and cards read turns only
+                    if (h[1].toInt() == CONTINUE && i in points.indices && points[i].turn == null) {
+                        JunctionShape.ofRow(h)?.let { points[i] = points[i].copy(shape = it) }
+                    }
+                    continue
+                }
                 val exit = if (cue == ROUNDABOUT && h.size >= 4) kotlin.math.abs(h[3].toInt()) else 0
                 val angle = if (h.size >= 3) h[2].toFloat() else 0f
                 if (i in points.indices) points[i] = points[i].copy(turn = cue, exit = exit, turnAngle = angle,

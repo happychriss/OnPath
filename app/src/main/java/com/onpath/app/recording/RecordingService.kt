@@ -1193,7 +1193,7 @@ class RecordingService : Service() {
             turnRound = st.uTurnAt != null, fixAgeMs = voiceFix.ageMs,
             speechStartMs = speaker?.startMs ?: VoiceGuide.SPEECH_START_MS, here = voiceFix.here, headingDeg = voiceFix.heading,
             routeHeadingDeg = off?.headingDeg, routeM = off?.routeM, routeBearingDeg = off?.bearingDeg,
-            names = streetNames.forLine(st), newRouteExtraM = st.autoReplan?.extraM, // taken by itself: „Neue Route, 300 Meter länger.“
+            names = streetNames.forLine(st), crossings = streetNames.crossings(st), newRouteExtraM = st.autoReplan?.extraM, // „Neue Route, 300 Meter länger.“
         )
     }
 
