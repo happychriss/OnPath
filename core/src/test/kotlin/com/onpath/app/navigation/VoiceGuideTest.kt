@@ -816,4 +816,27 @@ class VoiceGuideTest {
         val back = g.update(base.copy(nowMs = 70_000, alongM = 400.0)) as Phrase.BackOnRoute
         assertEquals(2_200.0, back.straightM!!, 1.0)
     }
+
+    /**
+     * Chriss 2026-12-10 (demo ride): the line rides 20 m past a junction to a stop at the end of a spur, turns back and
+     * only then turns right. "In 100 Metern rechts" came before the turning back – the way it named lay on his left. A
+     * turning back ahead holds the turn behind it like a turn ahead does: first "Stopp … Bitte umdrehen.", then the right.
+     */
+    @Test fun aTurnBehindATurningBackWaitsForIt() {
+        val m = 0.0000089932
+        val north = (0..400 step 10).map { GeoPoint(46.0 + it * m, 11.0) }
+        val back = listOf(GeoPoint(46.0 + 390 * m, 11.0), GeoPoint(46.0 + 380 * m, 11.0, turn = JunctionCue.RIGHT))
+        val west = (10..300 step 10).map { GeoPoint(46.0 + 380 * m, 11.0 - it * m * 1.4386) }
+        val l = north + back + west
+        val stops = listOf(NavStop(l.first(), 0.0), NavStop(north.last(), 400.0, null), NavStop(l.last(), 720.0))
+        val said = startless(ride(VoiceGuide(), l, bike = true, speed = 5.0, to = 700) { at, i ->
+            i.copy(stops = stops, visited = if (at >= 400) setOf(0, 1) else setOf(0))
+        })
+        val before = said.filter { it.first < 400 }.map { it.second }
+        assertTrue("nothing about the right before the turning back: $before", before.none { it is Phrase.Junction })
+        val reached = said.first { it.second is Phrase.StopReached }
+        assertTrue("the stop says turn round: $reached", (reached.second as Phrase.StopReached).turnRound)
+        val right = said.firstOrNull { (it.second as? Phrase.Junction)?.turn == Turn.RIGHT }
+        assertTrue("the right is said after the turning back: $said", right != null && right.first >= 400)
+    }
 }
