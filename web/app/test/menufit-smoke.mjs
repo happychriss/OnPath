@@ -25,6 +25,12 @@ await page.waitForFunction(() => window.__engine?.lastPlanStats && document.quer
 // the big profile opens after the route's render: waited for (up to 30 s), not looked at after a fixed 1.5 s
 await page.waitForSelector('#bigProfile', { state: 'visible', timeout: 30_000 }).catch(() => {});
 check(await page.locator('#bigProfile').isVisible(), 'the big profile is open (wide screen)');
+// the first visit without a detailed map asks „Karten laden?“ over the map (a FRAGE until answered, wanted since 3368b3ab9):
+// answered with „Schließen“ – this smoke checks the point's menu, not the first visit (captain 2026-12-10)
+const welcome = page.locator('#msgcards .msgbtn', { hasText: 'Schließen' });
+await welcome.first().waitFor({ state: 'visible', timeout: 15_000 }).catch(() => {}); // expected: no question on a host with maps
+if (await welcome.count()) await welcome.first().click();
+await page.waitForFunction(() => !document.querySelector('#msgcards .msgbtn'), null, { timeout: 10_000 }).catch(() => {});
 
 /** Moves the map so plan point [i] sits at screen [x, y] (page pixels), clicks it and measures its menu. */
 async function menuAt(i, x, y) {
