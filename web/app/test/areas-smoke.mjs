@@ -652,6 +652,9 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas && window.__map, null, { timeout: 120_000 });
   // 11.24 E lies 0.8 km west of the edge of 10-543-* (11.25 E): the area east of it is a neighbour within 5 km
   await page.waitForFunction(() => window.__map?.isStyleLoaded() && !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 30_000 }).catch(() => {});
+  // no window waits for ever on the map (2026-12-10: raster-dem tiles left „reloading“ held „Map for your area“ open and
+  // the map took no click): before the first click the view is loaded or its stuck tiles are given up (watchTiles)
+  check(!(await page.evaluate(() => !!document.getElementById('waitwin'))), `the map's wait window closes by itself (${await page.evaluate(() => document.getElementById('waitwin')?.innerText.replace(/\s+/g, ' ').slice(0, 80) ?? 'closed')})`);
   await waitForDrawing(page);
   const xy = await page.evaluate(() => { const r = window.__map.getCanvas().getBoundingClientRect(); const q = window.__map.project([11.24, 46.67]); return [r.left + q.x, r.top + q.y]; });
   await page.mouse.click(xy[0], xy[1]);
