@@ -205,7 +205,7 @@ body.undo-crowded .undopill { display: none; }
 /* the three steps (the app's PlanSize): small = summary row + route lines, profile = + profile, points = + Points */
 /* the steps (sheetstep.ts, owner 2026-11-07 proposal A): wide = everything, phone = small or points */
 #sheet[data-step="small"] > #profile, #sheet[data-step="small"] > #savedLine, #sheet[data-step="small"] > #breakdown,
-#sheet[data-step="small"] > #planActions, #sheet:not([data-step="points"]) > #pointsSection { display: none; }
+#sheet[data-step="small"] #planActions, #sheet:not([data-step="points"]) > #pointsSection { display: none; }
 @media (min-width: 701px) {
   /* the side panel collapses with the chevron (owner 2026-11-07: „einfach zuklappen“); the handle is the phone's */
   #handle { display: none; }
@@ -220,14 +220,24 @@ body.undo-crowded .undopill { display: none; }
 .savedline { display: flex; gap: 6px; align-items: center; margin-top: -4px; } .savedline .ic { color: var(--green-fg); }
 /* head: chip · Share · chevron in one line, then time + distance (never wrapped), then ↑/↓ + badge */
 /* the app's PlanSpacing (owner 2026-11-27 „Abstände ein bisschen größer“, planplatz2): +8 under the head, +10 before the plan row */
-.sheethead { margin-top: 8px; position: relative; display: grid; grid-template-columns: auto 1fr auto auto; gap: 2px 2px; align-items: center; }
-#activityChip { grid-row: 1; grid-column: 1; white-space: nowrap; } /* „Wandern · T2“ never breaks (owner 2026-11-28) */
-#share, #sheetStep { grid-row: 1; height: 40px; } #sheetStep { width: 40px; }
+.sheethead { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--site-line); position: relative; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* the name row (Chriss 2026-12-10): the tour's name, Share and the step chevron at its right */
+.planhead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 4px; align-items: start; }
+.planhead > #summary { grid-column: 1; grid-row: 1 / span 2; } .planhead > #share { grid-column: 2; grid-row: 1; margin-top: 2px; } .planhead > #sheetStep { grid-column: 3; grid-row: 1; }
+#summary .planname { font-size: 20px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the sheet's actions as quiet tonal pills (Material 3 / Google Maps, Chriss + captain 2026-12-10): one light fill, no border, no new colour */
+#sheet .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: none; border-radius: 18px; background: var(--chip); color: var(--chip-fg); font: inherit; font-weight: 600; white-space: nowrap; }
+#sheet .pill:hover:not(:disabled) { filter: brightness(.96); } #sheet .pill .ic { color: var(--green-fg); }
+#sheet .pill.on { background: var(--plan); color: #fff; } #sheet .pill.on .ic { color: #fff; }
+.props { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 6px; cursor: default; }
+.ferryline { align-self: stretch; display: flex; align-items: center; gap: 8px; padding: 2px 2px 2px 10px; border-radius: 10px; background: var(--warn-bg); color: var(--fg); }
+.ferryline .ic { color: var(--warn); } .ferryline #ferryOff { margin-left: auto; }
+#activityChip { white-space: nowrap; } /* „Wandern · T2“ never breaks (owner 2026-11-28) */
+#share { height: 36px; } #sheetStep { height: 40px; width: 40px; flex: none; }
 /* Share = icon + text next to the chevron (owner 2026-10-30), always there */
 .sharebtn { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; border-radius: 20px; padding: 0 10px; color: var(--green-fg); font: inherit; font-weight: 600; }
 .sharebtn:hover:not(:disabled) { background: var(--surface2); }
-#share { grid-column: 3; } #share:disabled { opacity: .45; cursor: default; color: var(--muted); } /* always there, greyed until two points (owner 2026-10-30) */
-#sheetStep { grid-column: 4; }
+#share:disabled { opacity: .45; cursor: default; color: var(--muted); } /* always there, greyed until two points (owner 2026-10-30) */
 .headline { grid-row: 2; grid-column: 1 / -1; margin-top: 6px; }
 #summary { display: contents; }
 .headline { display: flex; align-items: baseline; gap: 4px 10px; min-width: 0; flex-wrap: wrap; } .headline > span { white-space: nowrap; }
@@ -247,7 +257,7 @@ body.undo-crowded .undopill { display: none; }
 #profile .profplot > svg { width: 100%; height: 90px; display: block; } .axis { display: flex; justify-content: space-between; font-size: 11px; }
 .pointshead { display: flex; align-items: center; gap: 4px; } .pointshead b { flex: 1; font-size: 15px; }
 /* the app's PlanActions: ✕ Close · ⇅ Reverse · ↻ Round trip under the summary, icon + word, spread evenly, wrapping */
-.planactions { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 4px; margin: 8px 0 2px; }
+.planactions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .planactions.none { display: none; }
 .planactions .textbtn { white-space: nowrap; min-height: 40px; color: var(--fg); font-weight: 500; } /* the app: onSurface, not green */
 /* a switch that is on (the app's PlanAction on=: "↻ Rundtour" on a round trip, #40): filled plan blue, the sign is ✓ */
@@ -1031,7 +1041,7 @@ dialog.plans .setclear svg { fill: currentColor; } dialog.plans .setclear:hover,
 body.search-in-sheet .topbar { width: auto; }
 body.search-in-sheet .topbar .barsep { display: none; }
 /* a multi-day tour (owner's mockup 2026-11-28): head + days first, then the route type row, then profile and way types */
-body.tourpanel #sheet > .sheethead, body.tourpanel #sheet > #planActions { order: 1; }
+body.tourpanel #sheet > .planhead, body.tourpanel #sheet > .sheethead { order: 1; }
 body.tourpanel #sheet > #profTitle, body.tourpanel #sheet > #profile, body.tourpanel #sheet > #infoline, body.tourpanel #sheet > #changedLine,
 body.tourpanel #sheet > #breakdown, body.tourpanel #sheet > #status, body.tourpanel #sheet > #apphint { order: 2; }
 /* slid out: a tab „‹“ on the panel's right edge, collapsed a tab „›“ at the left edge; the map's room grows */

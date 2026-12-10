@@ -95,6 +95,33 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   const header = await page.textContent('#header');
   check(!/Send to phone/.test(header) && /Import GPX/.test(await page.textContent('#mainMenu')) && /Connect phone/.test(header),
     `${P} header without Send to phone, with "Connect phone" (Chriss 2026-12-10)`);
+  // the sheet in groups (Chriss 2026-12-10): Share beside the tour's name / numbers (top right), the difficulty under the
+  // numbers, the activity · Umkehren · Rundtour as one row of quiet tonal pills, no „Als Mehrtagestour planen“ in the sheet
+  const grp = await page.evaluate(() => { const r = (id) => document.getElementById(id)?.getBoundingClientRect();
+    const sum = r('summary'), sh = r('share'), chip = r('activityChip'), rev = r('reverse'), loop = r('roundTrip'), badge = document.querySelector('#props .badge')?.getBoundingClientRect();
+    const bg = (id) => getComputedStyle(document.getElementById(id)).backgroundColor;
+    return { shareTop: sh && sum && sh.left >= sum.right - 1 && sh.top < sum.top + 40, badge: !!badge && badge.top >= document.querySelector('#summary .headline').getBoundingClientRect().bottom,
+      row: !!(chip && rev && loop) && Math.abs(chip.top - rev.top) < 30 && Math.abs(rev.top - loop.top) < 30 && chip.top > sum.bottom - 1,
+      pills: ['activityChip', 'reverse', 'roundTrip', 'share'].every((id) => bg(id) === bg('activityChip')) && bg('activityChip') !== 'rgba(0, 0, 0, 0)',
+      noTourBtn: !document.getElementById('planAsTour') };
+  });
+  if (!phone) check(grp.shareTop && grp.badge && grp.row && grp.pills && grp.noTourBtn,
+    `${P} sheet groups: Share top right beside the numbers, the difficulty under them, Wandern · Umkehren · Rundtour one row of pills in one fill, no „Plan as multi-day tour“ in the sheet (${JSON.stringify(grp)})`);
+  // „Fähren meiden“ shows while it is on (Chriss 2026-12-10, a setting that changes the route quietly must show): off – no
+  // line; on (the activity menu) – „Ferries avoided ✕“ under the numbers; its ✕ turns it off again
+  check(await page.isHidden('#ferryLine'), `${P} ferries allowed: no ferry line`);
+  await page.click('#activityChip'); await page.click('#activityMenu [data-ferries]'); await page.keyboard.press('Escape');
+  await page.waitForSelector('#ferryLine:not([hidden])', { timeout: 5_000 }).catch(() => {});
+  check(await page.isVisible('#ferryLine') && (await page.textContent('#ferryLine')).includes('Ferries avoided') && await page.getAttribute('#ferryOff', 'aria-label') === 'Allow ferries again',
+    `${P} ferries avoided: the line „Ferries avoided ✕“`);
+  await page.click('#ferryOff');
+  await page.waitForSelector('#ferryLine[hidden]', { state: 'attached', timeout: 5_000 }).catch(() => {});
+  await page.click('#activityChip');
+  const ferriesSwitch = await page.getAttribute('#activityMenu [data-ferries]', 'aria-checked');
+  await page.keyboard.press('Escape');
+  check(await page.isHidden('#ferryLine') && ferriesSwitch === 'false', `${P} its ✕: ferries allowed again (the menu's switch off), the line gone (${ferriesSwitch})`);
+  await page.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .big'), null, { timeout: 120_000 }).catch(() => {});
+  if (!phone) check(await page.getAttribute('#menuMultiDay', 'title') === 'Plan as multi-day tour', `${P} with a plan open the header's Multi-day tour makes it the trip (its tooltip, Chriss 2026-12-10)`);
   let s;
   if (!phone) {
     s = await shown(page);

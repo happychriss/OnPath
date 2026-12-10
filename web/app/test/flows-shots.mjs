@@ -301,7 +301,7 @@ async function multiDayShots(ctx, lang) {
   const settled = () => p.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .big'), null, { timeout: 180_000 });
 
   if (want('B12')) { // the sheet's „Als Mehrtagestour planen“ beside Umkehren and Rundtour (Chriss 2026-12-09)
-    await p.waitForSelector('#planAsTour:not([disabled])');
+    await p.waitForSelector('#menuMultiDay[title="Plan as multi-day tour"], #menuMultiDay[title="Als Mehrtagestour planen"]'); // the header's button with a plan open (Chriss 2026-12-10)
     await p.waitForTimeout(400);
     await shot(p, 'B12-web-als-mehrtagestour-planen', lang, W.B12);
   }

@@ -323,6 +323,8 @@
     <string name="web_tab_elsewhere">Der Planer ist in einem anderen Tab offen.</string>
     <string name="web_tab_continue">Hier weiterarbeiten</string>
     <!-- the plan bar without ▾ for one entry (Chriss 2026-12-09) -->
+    <string name="web_ferries_avoided">Fähren gemieden</string>
+    <string name="web_ferries_allow">Fähren wieder erlauben</string>
     <string name="web_multiday_word">Mehrtagestour</string>
     <string name="web_import_gpx_title">GPX-Datei wählen oder auf die Karte ziehen</string>
     <string name="web_empty_plan_hint">Klicke auf die Karte, um zu starten, oder ziehe eine GPX-Datei auf die Karte.</string>

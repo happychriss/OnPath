@@ -287,19 +287,25 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="handle" aria-label="${escapeHtml(t('plan_resize_panel'))}" title="${escapeHtml(t('plan_resize_panel'))}" aria-controls="sheet"><span></span></button>
     <!-- the facts first of all (owner 2026-11-07: „Routenlänge und Höhen ↑/↓ als oberstes – das ist immer das Wichtigste“):
          length · ↑ · ↓ big, then the time, max and the difficulty -->
-    <div id="summary"><div class="headline"></div><div class="subline"></div></div>
-    <div class="sheethead">
-      <button id="activityChip" class="chip" aria-haspopup="menu" aria-expanded="false"></button>
-      <button id="share" class="sharebtn" aria-label="${escapeHtml(t('web_share_needs_two'))}" title="${escapeHtml(t('web_share_needs_two'))}" disabled>${icon('share', 18)}<span>${escapeHtml(t('web_share'))}</span></button>
+    <!-- the sheet in groups (Chriss 2026-12-10): the tour – its name with Share –, its numbers, how it is routed (difficulty,
+         ferries avoided), then what changes it (activity, reverse, round trip) as quiet tonal pills; a fine line between -->
+    <div class="planhead">
+      <div id="summary"><span id="planName" class="planname" hidden></span><div class="headline"></div><div class="subline"></div>
+        <div id="props" class="props" hidden><span id="diffBadge"></span>
+          <div id="ferryLine" class="ferryline" hidden>${icon('boat', 18)}<b>${escapeHtml(t('web_ferries_avoided'))}</b>
+            <button id="ferryOff" class="iconbtn" title="${escapeHtml(t('web_ferries_allow'))}" aria-label="${escapeHtml(t('web_ferries_allow'))}">${icon('close', 18)}</button></div></div></div>
+      <button id="share" class="sharebtn pill" aria-label="${escapeHtml(t('web_share_needs_two'))}" title="${escapeHtml(t('web_share_needs_two'))}" disabled>${icon('share', 18)}<span>${escapeHtml(t('web_share'))}</span></button>
       <button id="sheetStep" class="iconbtn" aria-controls="sheet"></button>
     </div>
-    <!-- the app's PlanActions (owner 2026-10-31, no ⋯): icon + word side by side; Save is the header's, GPX is in Share -->
-    <div id="planActions" class="planactions" role="group" hidden>
-      <!-- no ✕ Neu planen here (owner 2026-11-06): the plan bar's + Neu is the one way – a deliberate difference to the app -->
-      <button id="reverse" class="textbtn">${icon('swap', 18)}${escapeHtml(t('plan_reverse'))}</button>
-      <button id="roundTrip" class="textbtn">${icon('loop', 18)}${escapeHtml(t('plan_round_trip'))}</button>
-      <!-- out of Speichern ▾ (Chriss 2026-12-09): it plans, it does not save; wide screens only – the phone keeps Plan ▾ -->
-      <button id="planAsTour" class="textbtn wonly">${icon('moon', 18)}${escapeHtml(t('days_plan_as_tour'))}</button>
+    <div class="sheethead">
+      <button id="activityChip" class="chip pill" aria-haspopup="menu" aria-expanded="false"></button>
+      <!-- the app's PlanActions (owner 2026-10-31, no ⋯): icon + word; Save is the header's, GPX is in Share; „Als Mehrtagestour
+           planen“ is the header's Mehrtagestour with a plan open (Chriss 2026-12-10) -->
+      <span id="planActions" class="planactions" role="group" hidden>
+        <!-- no ✕ Neu planen here (owner 2026-11-06): the plan bar's + Neu is the one way – a deliberate difference to the app -->
+        <button id="reverse" class="textbtn pill">${icon('swap', 18)}${escapeHtml(t('plan_reverse'))}</button>
+        <button id="roundTrip" class="textbtn pill">${icon('loop', 18)}${escapeHtml(t('plan_round_trip'))}</button>
+      </span>
     </div>
     <!-- the empty plan (Chriss 2026-12-09): how to begin, and that a GPX file can be dropped on the map (gpximport.ts) -->
     <p id="emptyHint" class="emptyhint muted small">${escapeHtml(t('web_empty_plan_hint'))}</p>
@@ -1077,7 +1083,9 @@ async function drawPoints() {
   // Speichern ▾ → Save as / Export GPX: need a route (two points; GPX the planned line)
   for (const id of ['menuSaveAs', 'saveAsItem']) $<HTMLButtonElement>(id).disabled = n < 2;
   for (const id of ['menuExportGpx', 'exportGpxItem']) $<HTMLButtonElement>(id).disabled = n < 2 || !state.plan;
-  for (const id of ['menuPlanAsTour', 'planAsTour']) $<HTMLButtonElement>(id).disabled = n < 2;
+  $<HTMLButtonElement>('menuPlanAsTour').disabled = n < 2;
+  // the header's Mehrtagestour with a plan open makes it the trip (Chriss 2026-12-10); its tooltip says which
+  $('menuMultiDay').title = t(n >= 2 && !phoneWidth() ? 'days_plan_as_tour' : 'days_plan_tour');
 }
 
 // Points list: click = show on the map, ✕ = delete, drag ≡ = new order (PlanEdits.move; sortable.ts)
@@ -2557,6 +2565,7 @@ function render() {
   const sub = document.querySelector<HTMLDivElement>('#summary .subline')!;
   const notice = $('notice');
   sub.classList.toggle('muted', !p);
+  queueMicrotask(renderProps); // after the badge below is written
   if (!p) {
     const n = state.points.length;
     const waiting = linkOpening && n >= 2 && !state.notRouted;
@@ -2585,8 +2594,9 @@ function render() {
     const straight = p.legs.some((l) => l.straight);
     head.innerHTML = straight ? '' : `<span class="big dist">${escapeHtml(p.texts.distance)}</span><span class="big updown">${escapeHtml(updown.trim())}</span>`;
     sub.innerHTML = straight ? '' : `<span class="time">${escapeHtml(p.texts.time)}</span>` +
-      (rest.length ? `<span class="muted">${escapeHtml(rest.join('·').trim())}</span>` : '') +
-      `<span class="badge ${p.level ?? ''}" ${p.because ? `title="${escapeHtml(p.because)}"` : ''}>${escapeHtml(p.difficulty)}</span>`;
+      (rest.length ? `<span class="muted">${escapeHtml(rest.join('·').trim())}</span>` : '');
+    // how it is routed, under the numbers (Chriss 2026-12-10): the difficulty; „Fähren gemieden“ by renderProps
+    $('diffBadge').innerHTML = straight ? '' : `<span class="badge ${p.level ?? ''}" ${p.because ? `title="${escapeHtml(p.because)}"` : ''}>${escapeHtml(p.difficulty)}</span>`;
     // the app's ElevationProfile: "No elevation data" when ProfileData has none
     routeProfile.update(p, t('plan_no_elevation'));
     multiDay?.remark(); // the new profile starts unmarked: a selected day marks its part again (owner 2026-11-27)
@@ -2719,6 +2729,7 @@ async function renderSaved() {
   line.hidden = !state.savedTitle;
   if (!line.hidden) line.innerHTML = `${icon('check', 16)}<span class="savedname">${t(changed ? 'web_saved_as_changed' : 'web_saved_as', `<b>${escapeHtml(shownTitle(state.savedTitle, ''))}</b>`)}</span>`;
   saveEntry(changed ? 'save' : 'saved');
+  renderProps();
 }
 /**
  * Way types and surfaces – the app's RouteBreakdown (rules shared: routing/BreakdownRules): one line under its title
@@ -2798,6 +2809,17 @@ const picker = new ActivityPicker((a, sac) => setActivity(a, sac, true), {
   pick: setPace,
 }, { level: () => trails & 3, pick: setTrails, ferriesAvoided: () => (trails & 4) !== 0, avoidFerries: setFerriesAvoided });
 /** „Fähren meiden“ (Chriss 2026-12-08): the open plan's own (off by default, not this browser's setting), the plan routes again. */
+/** The sheet's name row and „how it is routed“ (Chriss 2026-12-10): the tour's name, if it has one, beside Share; the
+ *  difficulty (render) and „Fähren gemieden ✕“ – only while it is on, a setting that changes the route quietly must show. */
+function renderProps() {
+  const name = state.points.length >= 2 && state.plan ? (state.savedTitle || state.title || '') : '';
+  const pn = $('planName');
+  pn.hidden = !name; pn.textContent = name ? shownTitle(name, '') : '';
+  if (!state.plan) $('diffBadge').innerHTML = '';
+  const ferries = (trails & 4) !== 0;
+  $('ferryLine').hidden = !ferries;
+  $('props').hidden = !ferries && !$('diffBadge').innerHTML;
+}
 async function setFerriesAvoided(on: boolean) {
   const value = (trails & 3) + (on ? 4 : 0);
   if (value === trails) return;
@@ -2805,6 +2827,7 @@ async function setFerriesAvoided(on: boolean) {
   trails = value;
   await paceReady;
   trails = Number(await engine.call('markedTrailsSet', value));
+  renderProps();
   if (state.points.length >= 2) changed(); else await rememberInAddress();
 }
 /** „Markierten Wegen folgen“: remembered here, handed to the engine, the shown plan routed again with it. */
@@ -2870,6 +2893,9 @@ async function applyActivityLook() {
     (window as unknown as { __look: string }).__look = `${a}/${sac}`; // for the browser tests
   } catch (e) { problem('map', `map look for ${a} T${sac} not applied`, e); }
 }
+// „Fähren gemieden ✕“: the ✕ allows ferries again, the plan routes anew; a click on the line never steps the sheet
+$('ferryLine').onclick = (e) => e.stopPropagation();
+$('ferryOff').onclick = () => { void setFerriesAvoided(false); };
 $('activityChip').onclick = (e) => { e.stopPropagation(); closeMenus(); picker.toggle($('activityChip'), state.activity, state.sac); };
 
 // ---- map toolbar (the app's MapControls: eye, compass, locate – always there, greyed when not possible; undo / redo their own pill) ----
@@ -3100,7 +3126,8 @@ const ACTS: Record<string, () => void> = {
   menuSaveAs: () => { saveAs(); }, saveAsItem: () => { saveAs(); },
   menuExportGpx: () => { exportGpx(); }, exportGpxItem: () => { exportGpx(); },
   // multi-day tours (multiday.ts): the guide panel, or the open plan straight to the days box
-  menuMultiDay: () => { multiDay?.openGuide(); },
+  // wide: one button – a plan open (two points) becomes the trip, else a new one (Chriss 2026-12-10); Plan ▾ keeps both entries
+  menuMultiDay: () => { if (!phoneWidth() && state.points.length >= 2 && !state.tour) void multiDay?.daysBox(); else multiDay?.openGuide(); },
   menuPlanAsTour: () => { void multiDay?.daysBox(); },
   syncBadge: () => { if (sync.status.paired) phoneWindow(); else toPhone(); },
   menuPhone: () => { phoneWindow(); },
@@ -3125,7 +3152,6 @@ $('reverse').onclick = () => applyEdit('reverse');
 // „+ Ziel hinzufügen“ (proposal A): the search, whose place card adds the place (Hinzufügen) – as Google Maps' „Add stop“
 $('addDest').onclick = () => { const q = document.getElementById('q') as HTMLInputElement | null; q?.focus(); q?.select(); };
 $('roundTrip').onclick = () => applyEdit('roundTrip');
-$('planAsTour').onclick = () => { void multiDay?.daysBox(); };
 /** ✕ Neu planen in the plan row and the header's New plan (owner 2026-11-06): unsaved changes ask first, then empty. */
 async function newPlan() { engine.dropPlans(); await keepAsRecent('new plan'); clearRoute(); placeCard.removePin(); gpxImport.close(); } // a long plan must not hold Neu
 /**
