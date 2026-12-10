@@ -69,6 +69,8 @@ import './style.css';
 import manropeLicence from './fonts/manrope/OFL.txt?url';
 
 const ROUTE = '#1E3FAE';
+/** A leg the router has no way for: the error red (style.css --error), dashed (captain 2026-12-11). */
+const NO_WAY = '#C62828';
 // the plan's points like the app since 2026-11-01 (owner, like Komoot – OnPathColors.PointStart / PointStop / PointGoal,
 // MapController.POINT_*): dark green start, near-black stops, dark red goal, no white ring – apart from the blue route by hue
 const COLORS = { start: '#245F46', via: '#262A2E', end: '#A32020' };
@@ -455,7 +457,9 @@ map.on('load', () => {
   map.addLayer({ id: 'planned-route', type: 'line', source: 'planned-route', filter: routed,
     layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ROUTE, 'line-width': 6 } });
   map.addLayer({ id: 'planned-straight', type: 'line', source: 'planned-route', filter: straight,
-    paint: { 'line-color': ROUTE, 'line-width': 4, 'line-dasharray': [1.5, 1.5] } });
+    // a leg the router said „no way“ for in the error red, a leg still waiting / not worked out blue (captain 2026-12-11:
+    // „wartet“ and „geht nicht“ apart – Chriss' Papua New Guinea plan showed a failed goal like a leg being worked out)
+    paint: { 'line-color': ['case', ['==', ['get', 'noWay'], true], NO_WAY, ROUTE], 'line-width': 4, 'line-dasharray': [1.5, 1.5] } });
   // direction of travel: small white chevrons along the routed legs (the app's MapController.addDirectionArrows)
   map.addImage('route-arrow', arrowImage(), { pixelRatio: 2 });
   map.addLayer({ id: 'planned-route-arrows', type: 'symbol', source: 'planned-route', filter: routed, layout: {
@@ -2542,14 +2546,14 @@ async function cancelLongRoute(why: 'STOPPED' | 'LONG' = 'STOPPED') {
 
 const routeReveal = new RouteReveal((legs) => (map.getSource('planned-route') as GeoJSONSource | undefined)?.setData(legs.length ? {
   type: 'FeatureCollection',
-  features: legs.map((l) => ({ type: 'Feature', properties: { straight: l.straight }, geometry: { type: 'LineString', coordinates: l.pts } })), // straight here = drawn red dashed (a direct leg too)
+  features: legs.map((l) => ({ type: 'Feature', properties: { straight: l.straight, noWay: !!l.noWay }, geometry: { type: 'LineString', coordinates: l.pts } })), // straight here = drawn red dashed (a direct leg too)
 } : empty()));
 /** The sheet's texts follow the app's PlanStatus.noRouteLine ("Hold" → "Click"; the web does not record). */
 function render() {
   const p = state.points.length >= 2 ? state.plan : null;
   // a new route draws itself in 0.5 s (routereveal.ts, the app's RouteReveal); the same route again is drawn as it is
   // a leg taken as the direct line (DirectLegs) is drawn like a straight one: red dashed, not checked (Chriss 2026-12-05)
-  routeReveal.draw(p, p ? p.legs.map((l) => ({ straight: l.straight || !!l.direct, pts: l.points.map(([la, lo]) => [lo, la] as [number, number]) })) : []);
+  routeReveal.draw(p, p ? p.legs.map((l) => ({ straight: l.straight || !!l.direct, noWay: !!l.noWay, pts: l.points.map(([la, lo]) => [lo, la] as [number, number]) })) : []);
   (map.getSource('planned-ferry') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: (p?.ferries ?? []).map((l) => ({
     type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l.map(([la, lo]) => [lo, la]) } })) });
   const head = document.querySelector<HTMLDivElement>('#summary .headline')!;
