@@ -220,13 +220,14 @@ body.undo-crowded .undopill { display: none; }
 .savedline { display: flex; gap: 6px; align-items: center; margin-top: -4px; } .savedline .ic { color: var(--green-fg); }
 /* head: chip · Share · chevron in one line, then time + distance (never wrapped), then ↑/↓ + badge */
 /* the app's PlanSpacing (owner 2026-11-27 „Abstände ein bisschen größer“, planplatz2): +8 under the head, +10 before the plan row */
-.sheethead { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--site-line); position: relative; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sheethead { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--site-line); position: relative; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 /* the name row (Chriss 2026-12-10): the tour's name, Share and the step chevron at its right */
 .planhead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 4px; align-items: start; }
 .planhead > #summary { grid-column: 1; grid-row: 1 / span 2; } .planhead > #share { grid-column: 2; grid-row: 1; margin-top: 2px; } .planhead > #sheetStep { grid-column: 3; grid-row: 1; }
 #summary .planname { font-size: 20px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the sheet's actions as quiet tonal pills (Material 3 / Google Maps, Chriss + captain 2026-12-10): one light fill, no border, no new colour */
-#sheet .pill { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: none; border-radius: 18px; background: var(--chip); color: var(--chip-fg); font: inherit; font-weight: 600; white-space: nowrap; }
+#sheet .pill { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; border: none; border-radius: 18px; background: var(--chip); color: var(--chip-fg); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+#sheet #activityChip.pill { padding: 0 2px 0 7px; gap: 2px; } #sheet #activityChip.pill .ic { width: 18px; height: 18px; } /* chip, Umkehren and Rundtour fit one row of the 384 px panel and a 412 px phone, DE too */
 #sheet .pill:hover:not(:disabled) { filter: brightness(.96); } #sheet .pill .ic { color: var(--green-fg); }
 #sheet .pill.on { background: var(--plan); color: #fff; } #sheet .pill.on .ic { color: #fff; }
 .props { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 6px; cursor: default; }
@@ -257,7 +258,7 @@ body.undo-crowded .undopill { display: none; }
 #profile .profplot > svg { width: 100%; height: 90px; display: block; } .axis { display: flex; justify-content: space-between; font-size: 11px; }
 .pointshead { display: flex; align-items: center; gap: 4px; } .pointshead b { flex: 1; font-size: 15px; }
 /* the app's PlanActions: ✕ Close · ⇅ Reverse · ↻ Round trip under the summary, icon + word, spread evenly, wrapping */
-.planactions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.planactions { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .planactions.none { display: none; }
 .planactions .textbtn { white-space: nowrap; min-height: 40px; color: var(--fg); font-weight: 500; } /* the app: onSurface, not green */
 /* a switch that is on (the app's PlanAction on=: "↻ Rundtour" on a round trip, #40): filled plan blue, the sign is ✓ */
@@ -1111,3 +1112,13 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
 #sheet[data-step="small"] #diffBadge { display: none; }
 #sheet[data-step="small"] #props:has(#ferryLine[hidden]) { display: none; }
 #sheet[data-step="small"] .sheethead { margin-top: 4px; padding-top: 0; border-top: none; }
+/* phone: the difficulty back beside the time, no line above the pills – the sheet's points keep their room (a link pulled up
+   lists start and goal on a 412 × 640 phone, phonelink-smoke) */
+@media (max-width: 700px) {
+  #summary { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+  #summary .planname, #summary .headline { flex-basis: 100%; }
+  #summary .props { display: contents; }
+  #summary .props[hidden] { display: none; }
+  #summary .ferryline { flex-basis: 100%; margin-top: 2px; }
+  .sheethead { margin-top: 6px; padding-top: 0; border-top: none; }
+}
