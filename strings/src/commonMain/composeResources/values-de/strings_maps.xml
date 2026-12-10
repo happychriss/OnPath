@@ -126,8 +126,8 @@
     <string name="maps_build_areas_few">Für %1$d von %2$d Kartenbereichen gibt es noch keine OnPath-Karte. Das Erstellen dauert ein paar Minuten.</string>
     <!-- Der Server baut mindestens ein Gebiet (Chriss 2026-12-05, Bild nachher2, Titel 13:07): Titel, ein Text, Balken – keine Schrittzeilen, keine zweite Zahl. Die Restzeit steht rechts am Balken (wait_bar_min, Chriss 2026-12-06) -->
     <string name="maps_build_new_title">Detailkarten für diese Gegend</string>
-    <!-- Der eine Satz des Bau-Fensters, ohne laufende Zahl (Chriss 2026-12-06, Fassung C) -->
-    <string name="maps_build_new_few">Das dauert einmalig ein paar Minuten, danach sind sie sofort da. OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf.</string>
+    <!-- Der Text des Bau-Fensters, ohne laufende Zahl (Chriss 2026-12-10): warum es kurz dauert, dann dass es danach für alle schnell geht -->
+    <string name="maps_build_new_few">OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf. Das dauert einmalig ein paar Minuten. Danach sind sie für alle sofort da, auch für dich beim nächsten Mal.</string>
     <!-- Der Kartenserver hält neue Gebiete an (Doorman `wait`, Chriss 2026-12-05 17:27–17:32): day = sein Tageslimit, %1$s = die Uhrzeit von retry_at in Ortszeit (9:14); off = Bauen abgeschaltet. Das graue, angehaltene Fenster -->
     <string name="maps_server_day_limit">Kartenserver hat sein Tageslimit erreicht – weiter ab %1$s Uhr. Fertige Karten laden weiter.</string>
     <string name="maps_server_builds_off">Neue Gebiete werden gerade nicht gebaut – fertige Karten laden weiter.</string>
