@@ -3008,6 +3008,12 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault(); peek(true);
 });
 window.addEventListener('keyup', (e) => { if (e.key === ' ') peek(false); });
+// a button clicked with the mouse does not keep the focus (Chriss 2026-12-10: after a click on the „GPX-Track“ switch,
+// Space pressed the switch again and hid the track instead of the route) – Space stays the eye; a button reached with
+// Tab keeps it (e.detail is 0 for a keyboard click)
+document.addEventListener('click', (e) => {
+  if (e.detail > 0) (e.target as HTMLElement | null)?.closest?.('button')?.blur();
+}, true);
 window.addEventListener('blur', () => peek(false));
 // the hint: the eye's tooltip names the key where there is a keyboard (a mouse – a phone has no Space to hold)
 if (matchMedia('(pointer: fine)').matches) eye.title = t('web_eye_hotkey');

@@ -1,6 +1,6 @@
 // The GPX track stays grey under its plan until the user hides it or opens another plan (Chriss 2026-12-09: „nach
 // Speichern sehe ich die GPX-Tour nicht mehr“; captain): a fresh file and a synced track (My routes, from the phone)
-// both keep it after „Plan from track“ and after Save. Usage: node test/track-stays-smoke.mjs [segmentsDir]
+// both keep it after „Plan from track“ and after Save. Space held hides the route, the switch the track (2026-12-10). Usage: node test/track-stays-smoke.mjs [segmentsDir]
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +21,11 @@ const track = (page) => page.evaluate(() => {
   return { lines: m.getSource('gpx-track') ? m.querySourceFeatures('gpx-track').filter((f) => f.geometry.type === 'LineString').length : 0,
     shown: m.getLayer('gpx-track') ? (m.getLayoutProperty('gpx-track', 'visibility') ?? 'visible') === 'visible' : false,
     bar: !!document.getElementById('trackUnder') };
+});
+/** The blue planned route drawn (the eye hides it). */
+const routeShown = (page) => page.evaluate(() => {
+  const m = window.__map;
+  return !!m.getLayer('planned-route') && (m.getLayoutProperty('planned-route', 'visibility') ?? 'visible') === 'visible';
 });
 const visible = (s) => s.lines > 0 && s.shown && s.bar;
 /** Waits (polled) until the plan from the track is there: two points or more in the address, no wait box. */
@@ -66,6 +71,19 @@ for (const way of ['file', 'synced']) {
   await page.click('#toggleTrack').catch(() => {});
   s = await track(page);
   check(s.bar && !s.shown, `${way}: „Hide track“ hides it (${JSON.stringify(s)})`);
+  // Space held = the eye, also right after a click on the switch (Chriss 2026-12-10: Space pressed the switch again and
+  // the track came back): the blue route goes, the track stays as the switch left it; let go, the route is back
+  for (const label of ['after a click on the switch (track hidden)', 'switch on again']) {
+    if (label === 'switch on again') { await page.click('#toggleTrack'); await page.waitForTimeout(500); }
+    const before = await track(page);
+    await page.keyboard.down('Space'); await page.waitForTimeout(300);
+    const held = { ...(await track(page)), route: await routeShown(page) };
+    await page.keyboard.up('Space'); await page.waitForTimeout(300);
+    const after = { ...(await track(page)), route: await routeShown(page) };
+    check(!held.route && held.shown === before.shown && after.shown === before.shown,
+      `${way}, ${label}: Space held hides the route, never the track (${JSON.stringify({ before: before.shown, held, after })})`);
+    check(after.route, `${way}, ${label}: let go, the route is back`);
+  }
   await page.close();
 }
 
