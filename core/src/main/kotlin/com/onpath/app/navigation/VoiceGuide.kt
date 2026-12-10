@@ -553,6 +553,9 @@ class VoiceGuide {
         // a turn is announced only once the one before it is ridden (owner 2026-11-06): a turn said as "danach" is still
         // ahead – "In 100 Metern rechts" then sounded as if that left was skipped
         if (alongs.indices.any { it < k && needed[it] && alongs[it] > along }) return null
+        // a turning back ahead ([Reversals]: a stop at the end of a spur) holds it the same way (Chriss 2026-12-10: "In 100
+        // Metern rechts" 20 m before the turning back – that way lay on his left); the stop says "Bitte umdrehen." first
+        if (reversals.any { it > along && it < alongs[k] }) return null
         val d = alongs[k] - along
         if (bike && !finalOnly && d > lead && k !in early && k !in said) {
             // the early sentence with its distance – only when there is time for both
