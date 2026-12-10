@@ -24,7 +24,7 @@
   --good: #2E7D32; --weak: #F9A825; --grey: #676B66; /* the app's Grey, ≥ 4.5:1 on the sage too */ --shadow: rgba(59,42,30,.22); /* the app's OnPathShadow.Tone: warm walnut, two heights */
   --shadow-low: 0 1px 3px rgba(59,42,30,.24); --shadow-high: 0 4px 14px rgba(59,42,30,.22);
   --r-card: 20px; --r-small: 12px; /* OnPathShapes: pills round, cards 20, small 12, sheets 28 */
-  --sheet-w: 408px; /* as wide as the tool pill above it (Chriss 2026-12-10) */ --sheet-h: 0px; --current: #EEF4E8; --gpx: #8E24AA;
+  --sheet-w: 384px; --sheet-h: 0px; --current: #EEF4E8; --gpx: #8E24AA;
   /* the app's MapGround (owner 2026-11-12: the website's light sage for what floats over the map – the top bar, the map
      controls and the undo pill, the plan sheet, the activity chip, the big profile; app MapFooter / PlanTopBar / StepSheet)
      + its FloatShadow (one light 3 dp warm level; the sheet's edge 10 dp at .16, Theme edgeShadow) and PaperDeep (a
@@ -1099,7 +1099,15 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
 @media (min-width: 701px) {
   #newPlan, #importGpx, #menuMultiDay { order: -1; }
   #menuPlans { margin-left: 14px; }
-  body.search-in-sheet:not(.three-d) .topbar { min-width: var(--sheet-w); } /* the tool pill as wide as the plan panel (wider only when its tools need it) */
+  /* the tool pill as wide as the plan panel (Chriss 2026-12-10): its tools a little tighter so they fit the panel's width; wider only when they need it (EN, 3D) */
+  body.search-in-sheet:not(.three-d) .topbar { min-width: var(--sheet-w); }
+  body.search-in-sheet:not(.three-d) .topbar .tool:not(.wide) { width: 40px; }
+  body.search-in-sheet:not(.three-d) .topbar #mapContent { padding-left: 8px; padding-right: 6px; }
 }
 @media (max-width: 940px) and (min-width: 701px) { #menuSavePlan .lbl { display: none; } #menuSavePlan { padding: 0 9px; } }
 @media (max-width: 760px) and (min-width: 701px) { #menuMultiDay, #importGpx { padding: 0 8px; } #menuPlans { margin-left: 4px; } .headright { gap: 2px; } .brand { margin-right: -4px; } }
+/* the small step stays a compact peek (the facts and the activity): no difficulty row, the line above the pills goes; a
+   ferry line still shows while ferries are avoided */
+#sheet[data-step="small"] #diffBadge { display: none; }
+#sheet[data-step="small"] #props:has(#ferryLine[hidden]) { display: none; }
+#sheet[data-step="small"] .sheethead { margin-top: 4px; padding-top: 0; border-top: none; }
