@@ -56,6 +56,9 @@
     <string name="voice_route_behind">behind you</string>
     <string name="voice_back_on_route">Back on the route.</string>
     <string name="voice_new_route">New route.</string>
+    <string name="voice_new_route_longer">New route, %1$s longer.</string>
+    <string name="voice_new_route_shorter">New route, %1$s shorter.</string>
+    <string name="voice_new_route_same">New route, about as long.</string>
     <string name="voice_stop_named">%1$s reached.</string>
     <string name="voice_stop_number">Stop %1$d reached.</string>
     <string name="voice_next">On to %1$s, %2$s.</string>

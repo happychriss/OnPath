@@ -197,6 +197,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
             hillshade = sp.getBoolean("hillshade", true),
             offRouteWarning = sp.getBoolean("offRouteOn", true),
             offRouteVibrate = sp.getBoolean("offRouteVibrate", true),
+            autoReplan = sp.getBoolean("autoReplan", false),
             junctionVibration = JunctionVibration.of(sp.getString("junctionVibration", null), sp.getBoolean("junctionVibrate", true)),
             offRouteM = sp.getInt("offRouteM", 40).takeIf { it in AppSettings.OFF_ROUTE_CHOICES } ?: 40,
             planVibrate = sp.getBoolean("planVibrate", true),
@@ -221,6 +222,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
             .putBoolean("hillshade", v.hillshade)
             .putBoolean("offRouteOn", v.offRouteWarning)
             .putBoolean("offRouteVibrate", v.offRouteVibrate)
+            .putBoolean("autoReplan", v.autoReplan)
             .putString("junctionVibration", v.junctionVibration.name).remove("junctionVibrate")
             .putInt("offRouteM", v.offRouteM)
             .putBoolean("planVibrate", v.planVibrate)
