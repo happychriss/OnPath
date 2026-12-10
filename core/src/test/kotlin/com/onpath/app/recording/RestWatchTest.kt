@@ -259,4 +259,33 @@ class RestWatchTest {
         assertFalse(w.off)
         assertFalse(w.resting)
     }
+
+    /**
+     * Field case (Chriss 2026-12-10, demo ride with the Pixel lying on the table; the same as a phone lying still in a
+     * train): the sensor says still all the time, the good fixes travel at 30–100 km/h. Movement by GPS beats the
+     * sensor's "still" – GPS stays every second and no point is lost (it slowed every other second: REST at the tick,
+     * MOVING at the next fix, the rate switching 1 s ⇄ 10 s).
+     */
+    @Test fun aPhoneLyingStillInATrainKeepsEverySecond() {
+        for (kmh in listOf(30.0, 60.0, 100.0)) {
+            val w = RestWatch()
+            val mps = kmh / 3.6
+            var nextFixMs = 0L
+            var fixes = 0
+            val changes = ArrayList<RestWatch.Change>()
+            for (s in 0..600) {
+                val ms = s * 1000L
+                w.onTick(ms, true)?.let { changes += it }
+                // the phone delivers a fix as often as the rate asks
+                if (ms >= nextFixMs) {
+                    fixes++
+                    w.onFix(ms, north(s * mps), lon0, 6f, mps.toFloat(), still = true)?.let { changes += it }
+                    nextFixMs = ms + w.intervalMs
+                }
+                assertEquals("$kmh km/h at $s s: every second ($changes)", RestWatch.NORMAL_MS, w.intervalMs)
+            }
+            assertTrue("$kmh km/h: no change at all ($changes)", changes.isEmpty())
+            assertEquals("$kmh km/h: a point every second", 601, fixes)
+        }
+    }
 }
