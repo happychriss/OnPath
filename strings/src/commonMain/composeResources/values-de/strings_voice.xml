@@ -41,7 +41,9 @@
          der mit einem Wort aus voice_name_skip_starts beginnt oder zu keiner Endung passt, wird nicht gesagt -->
     <string name="voice_name_f">in die %1$s</string>
     <string name="voice_name_m">in den %1$s</string>
-    <string name="voice_way_named">%1$s, %2$s</string>
+    <string name="voice_way_path_named">auf den Pfad %1$s</string>
+    <string name="voice_way_track_named">auf den Feldweg %1$s</string>
+    <string name="voice_way_cycleway_named">auf den Radweg %1$s</string>
     <string name="voice_name_ends_f">straße|strasse|str.|gasse|allee|chaussee|promenade|zeile|stiege|steige|brücke|trasse|bahn|au|aue|heide</string>
     <string name="voice_name_ends_m">weg|pfad|steig|stieg|ring|damm|wall|graben|gürtel|kai|deich|anger|kamp|markt|berg</string>
     <string name="voice_name_skip_starts">am|an|auf|aufm|im|in|zum|zur|hinter|hinterm|unter|unterm|vor|vorm|über|bei|beim|vom|von|zu|nach</string>
@@ -88,6 +90,7 @@
         <item quantity="other">%1$s Stunden</item>
     </plurals>
     <string name="voice_turn_round">Bitte umdrehen.</string>
+    <string name="voice_turn_round_then">Bitte umdrehen, dann gleich %1$s.</string>
     <!-- Wo das Ziel liegt, zur Fahrtrichtung (Owner 2026-11-07): bei der Ankunft und wenn es näher kommt. -->
     <string name="voice_arrived_side">Ziel erreicht. Das Ziel ist %1$s.</string>
     <string name="voice_at_ahead">vor dir</string>

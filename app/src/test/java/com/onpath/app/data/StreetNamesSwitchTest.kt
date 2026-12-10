@@ -5,16 +5,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Developer tools → „Straßennamen ansagen“ (captain 2026-12-09): off unless turned on, and kept once turned on. */
+/** Developer tools → „Straßennamen ansagen“: on by default (Chriss 2026-12-10), kept once turned off. */
 class StreetNamesSwitchTest {
     private val dir = File(System.getProperty("java.io.tmpdir"))
 
-    @Test fun offByDefaultAndKept() {
+    @Test fun onByDefaultAndKept() {
         val store = MapPrefs()
-        assertFalse("off for everyone who never touched it", Prefs(store, dir).announceStreetNames)
-        Prefs(store, dir).announceStreetNames = true
-        assertTrue(Prefs(store, dir).announceStreetNames)
+        assertTrue("on for everyone who never touched it", Prefs(store, dir).announceStreetNames)
         Prefs(store, dir).announceStreetNames = false
         assertFalse(Prefs(store, dir).announceStreetNames)
+        Prefs(store, dir).announceStreetNames = true
+        assertTrue(Prefs(store, dir).announceStreetNames)
     }
 }

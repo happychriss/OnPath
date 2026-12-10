@@ -6,7 +6,7 @@ import kotlin.math.abs
 
 /**
  * The crossing announcement (captain 2026-12-09, backlog "Junction announcement on the bike"; Developer tools →
- * „Kreuzungen ansagen“, default off): voice only – nothing vibrates, no turn card, no lock screen line.
+ * „Kreuzungen ansagen“, on by default since Chriss 2026-12-10): voice only – nothing vibrates, no turn card, no lock screen line.
  *
  * - Bike: "Kreuzung überqueren, dann noch 2 Kilometer weiter." where the route goes straight across a road at least as
  *   important as its own ([crossing]) – the distance to the next turn said (or to the goal).
@@ -38,14 +38,19 @@ object CrossingCues {
     /**
      * The bike's crossing: straight on, and a road off to both sides at least as important as the one ridden (its class
      * ≥ the class the route comes on, never a footway / path / track). One side is enough when that road is a oneway –
-     * BRouter leaves the arm against us out – so: an important arm on one side and any arm on the other.
+     * BRouter gives the arm against us apart ([JunctionShape.against]) – so: an important arm on one side and any arm, or that
+     * same road's arm against us (a divided road's carriageway, Chriss 2026-12-10), on the other. A T-junction never counts.
      */
     fun crossing(s: JunctionShape): Boolean {
         if (abs(s.angle) > STRAIGHT_DEG) return false
         val own = maxOf(s.inPrio, s.outPrio)
         val big = s.others.filter { side(it.angle) != 0 && it.prio >= own && it.prio >= STREET_PRIO }
         if (big.isEmpty()) return false
-        return big.any { b -> s.others.any { side(it.angle) == -side(b.angle) && it.prio >= STREET_PRIO } }
+        return big.any { b ->
+            s.others.any { side(it.angle) == -side(b.angle) && it.prio >= STREET_PRIO } ||
+                // a divided road (Chriss 2026-12-10): the same road's arm against us opposite – its carriageway is crossed
+                s.against.any { side(it.angle) == -side(b.angle) && it.prio == b.prio }
+        }
     }
 
     /** On foot: straight on, and a way branches off to a side. */

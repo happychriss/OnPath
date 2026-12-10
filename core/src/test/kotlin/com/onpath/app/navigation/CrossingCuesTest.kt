@@ -102,6 +102,34 @@ class CrossingCuesTest {
         assertTrue(CrossingCues.crossing(pts[2].shape!!))
     }
 
+    /**
+     * Chriss 2026-12-10 (Hilden, a divided road): BRouter's hint where the route goes straight across a carriageway that
+     * is a oneway – its arm with the traffic on one side, the same road's arm against us on the other (row from the real
+     * route: 17°, own 24, arms −96° class 26 against us, 82° class 26). That is a crossing. A T-junction whose side street
+     * is a oneway shows that one arm and nothing on the other side: no crossing (captain: texts state facts).
+     */
+    @Test fun aDividedRoadIsACrossingATeeWithAOnewaySideStreetIsNot() {
+        val divided = MutableList(30) { GeoPoint(46.0 + it * 0.0001, 11.0) }
+        JunctionCue.apply(divided, arrayOf(doubleArrayOf(22.0, 1.0, 16.98, 0.0, 16.98, 24.0, 24.0, 2.0,
+            -96.08, 26.0, 1.0, 103.95, 82.27, 26.0, 0.0, 3.95)))
+        assertTrue("the divided road: a crossing", CrossingCues.crossing(divided[22].shape!!))
+        // the arm against us is no way one could take: the bike's cue rule never sees it
+        assertEquals(listOf(Branch(82.27f, 26)), divided[22].shape!!.others)
+        val tee = MutableList(30) { GeoPoint(46.0 + it * 0.0001, 11.0) }
+        // a oneway side street to the right with us; nothing to the left
+        JunctionCue.apply(tee, arrayOf(doubleArrayOf(22.0, 1.0, 2.0, 0.0, 2.0, 24.0, 24.0, 1.0, 85.0, 26.0, 0.0, 3.95)))
+        assertFalse("a T with a oneway side street: no crossing", CrossingCues.crossing(tee[22].shape!!))
+        // the side street against us (only its wrong-way arm there): no crossing either
+        val teeAgainst = MutableList(30) { GeoPoint(46.0 + it * 0.0001, 11.0) }
+        JunctionCue.apply(teeAgainst, arrayOf(doubleArrayOf(22.0, 1.0, 2.0, 0.0, 2.0, 24.0, 24.0, 1.0, -88.0, 26.0, 1.0, 103.95)))
+        assertFalse(teeAgainst[22].shape?.let { CrossingCues.crossing(it) } ?: false)
+        // kept through the stored form (navigation session, the phone's leg store)
+        val shape = divided[22].shape!!
+        val back = JunctionShape.decode(shape.encode())!!
+        assertEquals(shape.encode(), back.encode())
+        assertTrue(CrossingCues.crossing(back))
+    }
+
     @Test fun sentences() {
         val saved = java.util.Locale.getDefault()
         java.util.Locale.setDefault(java.util.Locale.GERMANY)
