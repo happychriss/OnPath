@@ -204,6 +204,16 @@ if (terrainFails.length) errors.push('terrain view: ' + terrainFails.join('; '))
 const panelFails = [];
 // the page may be between a reload and its first render: wait for the sheet before reading it (CI 2026-11-28 read null)
 const pstate = async () => { await page.waitForFunction(() => !!document.getElementById('sheet'), null, { timeout: 30_000 }).catch(() => {}); return pstateNow(); };
+/**
+ * The panel's state once [ok] holds (polled every 250 ms up to 60 s), else the last one for the check line: a layout
+ * change follows the page's next frames, and software GL under load draws one in seconds (CI train 2026-12-10: the phone
+ * width was read 800 ms after the resize, still the desktop layout).
+ */
+const pstateUntil = async (ok) => {
+  let s = await pstate();
+  for (const until = Date.now() + 60_000; !ok(s) && Date.now() < until;) { await page.waitForTimeout(250); s = await pstateNow(); }
+  return s;
+};
 const pstateNow = () => page.evaluate(() => {
   const s = document.getElementById('sheet'), tab = document.getElementById('sheetTab');
   if (!s) return { sheet: false, searchIn: '', tab: false, tabLeft: -1, expanded: null, inView: false, n: 0, out: 0, z: 0, sheetRight: -1, missing: true };
@@ -219,8 +229,8 @@ const pp0 = await pstate();
 const drawing = () => waitForDrawing(page);
 if (!(await drawing())) panelFails.push('the page drew no two frames within half a second for 120 s');
 if (!(pp0.sheet && pp0.searchIn === 'sheet' && pp0.tab && pp0.expanded === 'true' && Math.abs(pp0.tabLeft - pp0.sheetRight) <= 14)) panelFails.push(`open: ${JSON.stringify(pp0)}`);
-await page.click('#sheetTab'); await page.waitForTimeout(1500);
-const pp1 = await pstate();
+await page.click('#sheetTab'); await page.waitForTimeout(1500); // the camera's own move after the panel closes
+const pp1 = await pstateUntil((s) => !s.sheet && s.searchIn === 'topbar' && s.tabLeft <= 2);
 // the map took the whole-route view of the room it has now: the same camera „Show whole route“ gives (fitRoute)
 if (!(await drawing())) panelFails.push('before Show whole route: the page drew no two frames within half a second for 120 s');
 await page.click('#fitRoute'); await page.waitForTimeout(1500);
@@ -230,11 +240,11 @@ await page.reload({ waitUntil: "domcontentloaded", timeout: 60_000 }).catch(() =
 const pp2 = await pstate();
 if (!(!pp2.sheet && pp2.tab && pp2.tabLeft <= 2)) panelFails.push(`after reload still collapsed: ${JSON.stringify(pp2)}`);
 if (!(await drawing())) panelFails.push('after reload: the page drew no two frames within half a second for 120 s');
-await page.click('#sheetTab'); await page.waitForTimeout(800);
-const pp3 = await pstate();
+await page.click('#sheetTab');
+const pp3 = await pstateUntil((s) => s.sheet && s.searchIn === 'sheet');
 if (!(pp3.sheet && pp3.searchIn === 'sheet')) panelFails.push(`reopened: ${JSON.stringify(pp3)}`);
-await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(800);
-const pp4 = await pstate();
+await page.setViewportSize({ width: 390, height: 844 });
+const pp4 = await pstateUntil((s) => !s.tab && s.searchIn === 'topbar');
 if (!(!pp4.tab && pp4.searchIn === 'topbar')) panelFails.push(`phone: no side tab, search in the bar: ${JSON.stringify(pp4)}`);
 await page.setViewportSize({ width: 1280, height: 800 }); await page.waitForTimeout(500);
 console.log('side panel:', panelFails.length ? 'FAIL' : 'ok', JSON.stringify({ pp0, pp1 }));
