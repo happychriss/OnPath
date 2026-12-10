@@ -234,7 +234,11 @@ sb = await saveBtn(A);
 check(JSON.stringify(await titles(A)) === '["Waalweg"]' && sb.state === 'done' && !sb.filled && sb.label === 'Saved' && await A.locator('dialog[open]').count() === 0,
   `Save → "Waalweg"; light "✓ Saved" (${JSON.stringify(sb)})`);
 await renameOpen(A, 'Altroute');
-check(JSON.stringify(await titles(A)) === '["Altroute"]' && (await A.textContent('#savedLine')).includes('Saved as Altroute'), 'Save with a new name renames the open route: "Altroute", one route');
+// the stored list has the new name before the page's line does (renderSaved reads the store after the save): wait for the
+// line itself, not a fixed time (PR 54's sync run, 2026-12-10)
+await A.waitForFunction(() => document.getElementById('savedLine')?.textContent.includes('Saved as Altroute'), null, { timeout: 10_000 }).catch(() => {});
+const altro = { titles: await titles(A), line: (await A.textContent("#savedLine")).trim() };
+check(JSON.stringify(altro.titles) === '["Altroute"]' && altro.line.includes('Saved as Altroute'), `Save with a new name renames the open route: "Altroute", one route (${JSON.stringify(altro)})`);
 // a copy, then opened: the open route from then on
 await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-id]');
