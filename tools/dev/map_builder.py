@@ -19,6 +19,7 @@ Pacing (every --tick seconds, default 45):
   - a failed cell is queued once more at the end, then written to failed.txt
   - a 429 / limit in a build log pauses new starts until its retry_at (else 15 minutes); those cells are queued again
   - status: <state dir>/status.json + status.txt (built, running, failed, left, cells per hour, RAM, swap, load, parallel)
+  - SIGUSR1 (systemctl --user kill -s USR1 <unit>): drain – no new starts, the running ones finish, then it exits
   - SIGTERM (systemctl --user stop <unit>): this run's containers are killed, status STOPPED; a new start resumes from
     the bucket (a rebuilt cell then has the new pipeline and is skipped)
 
@@ -121,6 +122,7 @@ class Builder:
         self.running = {}        # slot -> dict(proc, cells, log, t0, area)
         self.done = []           # (id, seconds, bytes, epoch)
         self.failed = []
+        self.sea = []            # open-sea cells: no map data, nothing to build
         self.pause_until = 0.0
         self.last_start = 0.0
         self.last_swap = None
@@ -128,6 +130,7 @@ class Builder:
         self.slot_seq = 0
         self.label = f"mb-{os.getpid()}"
         self.stopping = False
+        self.draining = False    # SIGUSR1: no new starts, the running ones finish, then exit (restart without loss)
         self.note = ""
         self.max_seen = 0
 
@@ -261,13 +264,19 @@ class Builder:
             text = open(r["log"], errors="replace").read()
             dt = now() - r["t0"]
             per = dt / len(r["cells"])
-            limited = re.search(r"\b429\b|retry_at|rate.?limit", text, re.I)
+            # a server limit: "HTTP 429" / "status 429" / the doorman's code + retry_at – never "peak 429 MB"
+            limited = re.search(r"(HTTP|status|code)\W{0,3}429\b|\bretry_at\b|Too Many Requests", text, re.I)
             for c in r["cells"]:
                 m = re.search(rf"cell {re.escape(c)}: ready \(.*?(\d+) bytes\)", text)
                 if m:
                     self.done.append((c, round(per), int(m.group(1)), now()))
                     with open(os.path.join(self.state_dir, "done.txt"), "a") as f:
                         f.write(f"{c} {round(per)} {m.group(1)} {datetime.now():%H:%M}\n")
+                    continue
+                if f"cell {c}: No map data exists for this area" in text:  # open sea: nothing to build, no retry
+                    self.sea.append(c)
+                    with open(os.path.join(self.state_dir, "sea.txt"), "a") as f:
+                        f.write(c + "\n")
                     continue
                 if limited:
                     self.queue.insert(0, (r["area"], c))
@@ -337,7 +346,7 @@ class Builder:
         st = {
             "time": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "state": state or ("paused" if now() < self.pause_until else "running" if self.running or self.queue else "finished"),
-            "pipeline": getattr(self, "rev", "?"), "built": len(self.done), "failed": len(self.failed), "left": left,
+            "pipeline": getattr(self, "rev", "?"), "built": len(self.done), "failed": len(self.failed), "sea": len(self.sea), "left": left,
             "running": len(self.running), "running_cells": [c for r in self.running.values() for c in r["cells"]],
             "max_parallel_seen": self.max_seen, "cells_per_hour": round(rate, 1), "cells_last_hour": last_h,
             "eta": eta, "ram_free_gb": round(rd["avail_gb"], 1), "swap_gb": round(rd["swap_gb"], 2),
@@ -347,7 +356,7 @@ class Builder:
         with open(tmp, "w") as f:
             json.dump(st, f, indent=1)
         os.replace(tmp, os.path.join(self.state_dir, "status.json"))
-        line = (f"{datetime.now():%F %H:%M} {st['state']}: built {st['built']} / failed {st['failed']} / left {left} "
+        line = (f"{datetime.now():%F %H:%M} {st['state']}: built {st['built']} / failed {st['failed']} / sea {st['sea']} / left {left} "
                 f"(running {st['running']}, most {self.max_seen}) / {st['cells_per_hour']} cells/h, last hour "
                 f"{last_h} / ETA {eta} – RAM {st['ram_free_gb']} GB free, swap {st['swap_gb']} GB, load "
                 f"{st['load1']} – {self.note}\n")
@@ -367,17 +376,23 @@ class Builder:
         self.write_status("STOPPED")
         sys.exit(143)
 
+    def drain(self, *_):
+        self.log("drain requested – no new starts, the running containers finish")
+        self.draining = True
+        self.note = "draining"
+
     def run(self):
         signal.signal(signal.SIGTERM, self.stop)
         signal.signal(signal.SIGINT, self.stop)
+        signal.signal(signal.SIGUSR1, self.drain)
         self.log(f"=== start (pid {os.getpid()}, label {self.label}, batch {self.a.batch}, start above "
                  f"{self.a.start_free_gb} GB, hold below {self.a.hold_free_gb} GB, at most {self.a.max_parallel})")
         self.prepare()
         prev_note = None
-        while self.queue or self.running:
+        while (self.queue and not self.draining) or self.running:
             self.reap()
             rd = reading()
-            while self.queue and self.may_start(rd):
+            while self.queue and not self.draining and self.may_start(rd):
                 self.start()
                 self.max_seen = max(self.max_seen, len(self.running))
                 rd = reading()
@@ -390,7 +405,7 @@ class Builder:
             self.last_swap = rd["swap_gb"]
             self.write_status()
             time.sleep(self.a.tick)
-        self.write_status("finished")
+        self.write_status("drained" if self.draining else "finished")
         self.log(f"=== finished: built {len(self.done)}, failed {len(self.failed)}")
 
 
