@@ -269,8 +269,22 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          # a second try after 20 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
-          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
+          # runner image ubuntu26/20261207.23 has no Ubuntu archive in its apt sources (only packages.microsoft.com), so
+          # Playwright's font packages were „Unable to locate“ (runs 48655857239, 48658315334, 48662634958; the older image
+          # 20261129.15 had it). Then add the archive of the same release: same packages and fonts as before – layout and
+          # picture checks hang on them.
+          if ! grep -rqsw 'universe' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+            . /etc/os-release
+            echo "apt sources without the Ubuntu archive – adding it for $VERSION_CODENAME"
+            printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-security\nComponents: main universe restricted multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+              "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/onpath-ubuntu-archive.sources
+          fi
+          for i in 1 2 3; do
+            sudo apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && apt-cache show fonts-unifont > /dev/null 2>&1 && break
+            echo "apt index without fonts-unifont (try $i), again in 30 s"; sleep 30
+          done
+          # a second try after 30 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
+          npx playwright install --with-deps chromium || { sleep 30; npx playwright install --with-deps chromium; }
 
       # test = the app's own tests of the shared files (appTests) + WebImportTest (writes build/jvm-gpx.json)
       - name: The app's tests of the shared files + routes on the JVM (same engine code)
@@ -379,8 +393,22 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          # a second try after 20 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
-          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
+          # runner image ubuntu26/20261207.23 has no Ubuntu archive in its apt sources (only packages.microsoft.com), so
+          # Playwright's font packages were „Unable to locate“ (runs 48655857239, 48658315334, 48662634958; the older image
+          # 20261129.15 had it). Then add the archive of the same release: same packages and fonts as before – layout and
+          # picture checks hang on them.
+          if ! grep -rqsw 'universe' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+            . /etc/os-release
+            echo "apt sources without the Ubuntu archive – adding it for $VERSION_CODENAME"
+            printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-security\nComponents: main universe restricted multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+              "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/onpath-ubuntu-archive.sources
+          fi
+          for i in 1 2 3; do
+            sudo apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && apt-cache show fonts-unifont > /dev/null 2>&1 && break
+            echo "apt index without fonts-unifont (try $i), again in 30 s"; sleep 30
+          done
+          # a second try after 30 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
+          npx playwright install --with-deps chromium || { sleep 30; npx playwright install --with-deps chromium; }
 
       - name: Wait for the build job (engine + page)
         env:
