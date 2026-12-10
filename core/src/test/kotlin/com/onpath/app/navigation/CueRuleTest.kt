@@ -207,8 +207,8 @@ class CueRuleTest {
         JunctionCue.apply(pts, arrayOf(row))
         assertEquals(JunctionCue.LEFT, pts[2].turn)
         assertEquals(-95f, pts[2].turnAngle, 0.01f)
-        // the cue rule's ways: the oneway against us is no way one could take (kept apart for the crossing announcement only)
-        assertEquals(listOf(Branch(1.4f, 20)), pts[2].shape!!.others)
+        assertEquals(JunctionShape(-89.4f, 20, 6, listOf(Branch(1.4f, 20))), pts[2].shape!!.copy(against = emptyList()))
+        // the oneway against us, apart from the ways above: only the crossing announcement reads it
         assertEquals(listOf(Branch(90f, 6)), pts[2].shape!!.against)
     }
 
