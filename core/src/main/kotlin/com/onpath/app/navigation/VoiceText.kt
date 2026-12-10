@@ -84,7 +84,7 @@ object VoiceText {
         var action = action(p.turn, p.exit)
         val named = p.name?.let { streetName(it) }
         val thenNamed = p.thenName?.let { streetName(it) }
-        (named ?: p.onto?.let { way(it) })?.let { action = Txt.s(Res.string.voice_onto, action, it) }
+        action = onto(action, p.onto, p.name, named)
         // two equal turns close together are one sentence (Chriss 2026-11-29): "Gleich zweimal leicht links."
         val twice = p.then == p.turn && p.onto == null && p.thenOnto == null && named == null && thenNamed == null &&
             p.turn != Turn.ROUNDABOUT && p.turn != Turn.U_TURN
@@ -93,11 +93,25 @@ object VoiceText {
             else Txt.s(Res.string.voice_in, inDistance(p.inM), action)
         p.then?.takeUnless { twice }?.let { t ->
             var then = action(t, p.thenExit)
-            (thenNamed ?: p.thenOnto?.let { way(it) })?.let { then = Txt.s(Res.string.voice_onto, then, it) }
+            then = onto(then, p.thenOnto, p.thenName, thenNamed)
             s = Txt.s(Res.string.voice_then, s, then)
         }
         p.straightM?.let { s = Txt.s(Res.string.voice_then_straight, s, distance(it)) }
         return Txt.s(Res.string.voice_sentence, s)
+    }
+
+    /**
+     * A turn [action] with what it goes onto: a way said with a way word today (Radweg, Feldweg, Weg, Pfad – all but
+     * the road) keeps it and the [name] follows without an article ("Links auf den Radweg, Berliner Straße.", captain
+     * 2026-12-10: a cycleway beside its road, a path line named like a street); onto a street the [named] form ("in die
+     * Laurinstraße"); without a name that can be said the way word as before. [named] = [streetName] of [name].
+     */
+    private fun onto(action: String, way: WayKind?, name: String?, named: String?): String = when {
+        named != null && way != null && way != WayKind.ROAD ->
+            Txt.s(Res.string.voice_way_named, Txt.s(Res.string.voice_onto, action, way(way)), name!!.trim())
+        named != null -> Txt.s(Res.string.voice_onto, action, named)
+        way != null -> Txt.s(Res.string.voice_onto, action, way(way))
+        else -> action
     }
 
     private fun action(t: Turn, exit: Int): String = when (t) {

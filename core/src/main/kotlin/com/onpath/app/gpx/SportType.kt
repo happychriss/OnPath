@@ -56,6 +56,7 @@ object SportType {
         "hiking" to Pick(Activity.HIKE, 2), "walking" to Pick(Activity.HIKE, 2), "walk" to Pick(Activity.HIKE, 2),
         "running" to Pick(Activity.HIKE, 2), "run" to Pick(Activity.HIKE, 2), "trailrunning" to Pick(Activity.HIKE, 2),
         "trailrun" to Pick(Activity.HIKE, 2),
+        "hikingtourtrail" to Pick(Activity.HIKE, 2), // an owner's sample tour (2026-12-09): a walk
     )
 
     /** T levels a hiking type covers (normalised key → band); the default inside it is the [komoot] pick's level. */
@@ -79,7 +80,8 @@ object SportType {
      */
     fun forImport(type: String?, current: Activity, currentSac: Int): Pick {
         val k = key(type)
-        val pick = k?.let { komoot[it] } ?: return Pick(current, currentSac)
+        // the other apps' names too (field 2026-12-09: <type>Cycling</type> kept the planner's Hike – only Komoot's were read)
+        val pick = k?.let { komoot[it] ?: others[it] } ?: return Pick(current, currentSac)
         val band = bands[k] ?: return pick
         return if (currentSac in band) pick.copy(sac = currentSac) else pick
     }

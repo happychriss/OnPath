@@ -24,6 +24,14 @@ object TrackCorridor {
     const val FIRST_REACH_M = 2_000.0
     /** Halving stops when the reach is known this exactly. */
     const val EXACT_M = 250.0
+    /** The first pass's call limit for a day tour: a cap against a run-away, far above what a day tour needs. */
+    const val DAY_FIRST_CALLS = 5_000
+    /** How many points on a leg without a usable route may go (an island the track visited by boat has a few). */
+    const val BAD_WINDOW = 6
+    /** A leg's extra length beyond which it is no way but an absurd detour (also beyond half the track there). */
+    const val ABSURD_M = 1_000.0
+    /** The steps tried from a point where nothing keeps to the corridor ([noDetourStep]), nearest first (the least of the track skipped). */
+    private val DETOUR_STEPS_M = doubleArrayOf(TrackToPlan.MIN_GAP_M, 150.0, 250.0, 500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0)
 
     /** The corridor for a track of [lengthM]: exact for a day tour, wider for a long one. */
     fun corridorFor(lengthM: Double): Double = when {
@@ -50,7 +58,10 @@ object TrackCorridor {
         // calls per pass: one a km; a day tour (short legs, quick calls) up to [DAY_CALLS_PER_KM] – it follows its track
         // to the end (≥ 99 %, captain 2026-12-09), never stopped by the budget half-way
         val perKm = if (total <= THIN_EXACT_UP_TO_M) DAY_CALLS_PER_KM else 1
-        val budget = maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())
+        // a day tour has no call budget that could run out before the tour does (Chriss 2026-12-09: „lieber länger
+        // rechnen … man muss sich auf die GPX-Anpassung verlassen können“); a long tour one a km per pass
+        val budget = if (total <= THIN_EXACT_UP_TO_M) Int.MAX_VALUE / 8
+            else maxOf(TrackToPlan.MAX_CALLS, kotlin.math.ceil(total / 1_000.0 * perKm).toInt())
         var calls = 0
         val lines = HashMap<Pair<Int, Int>, List<GeoPoint>?>()
         fun stopped() = cancelled() || cancel?.isCancelled == true
@@ -88,13 +99,48 @@ object TrackCorridor {
             if (idx.size <= CAP || corridor >= MAX_CORRIDOR_M || stopped()) break
             corridor = minOf(MAX_CORRIDOR_M, corridor * 2)
         }
-        // clean-up: a point the route does without goes (not the fixed ones)
+        // clean-up: a point the route does without goes (not the fixed ones) – passes until none goes any more
         val kept = idx.toMutableList()
-        var k = 1
         val cleanStart = calls
-        while (k < kept.size - 1 && !stopped() && calls - cleanStart < budget) {
-            val a = kept[k - 1]; val b = kept[k + 1]
-            if (kept[k] !in fixed && fits(t, along, a, b, route(a, b), corridor)) kept.removeAt(k) else k++
+        do {
+            val before = kept.size
+            var k = 1
+            while (k < kept.size - 1 && !stopped() && calls - cleanStart < budget) {
+                val a = kept[k - 1]; val b = kept[k + 1]
+                if (kept[k] !in fixed && fits(t, along, a, b, route(a, b), corridor)) kept.removeAt(k) else k++
+            }
+        } while (kept.size < before && !stopped() && calls - cleanStart < budget) // again until nothing more goes (Chriss 2026-12-09)
+        // every leg once more against the track (captain 2026-12-09): one that leaves the corridor gets its points back
+        if (!stopped()) {
+            val checkStart = calls
+            val out = { calls - checkStart >= budget || stopped() } // a long tour: its budget; a day tour: none
+            val checked = ArrayList<Int>().apply { add(kept.first()) }
+            for ((a, b) in kept.zipWithNext()) {
+                if (b - a < 2 || fits(t, along, a, b, route(a, b), corridor) || route(a, b) == null) checked += b
+                else checked += greedy(t, along, listOf(a, b), corridor, ::route, out).drop(1)
+            }
+            kept.clear(); kept += checked.distinct()
+        }
+        // a leg without a route (its two points snap to one spot, or the router finds nothing between them) loses one of
+        // its points when the leg round it then has a route – never a straight leg where a way exists (captain 2026-12-09)
+        // … and a leg that only exists as an absurd detour (a point on an island the track reached by boat, the far side
+        // of a river: 79 m of track routed as 17 km on a sample hike) counts as none: its point goes
+        fun usable(i: Int, j: Int): Boolean = route(i, j)?.let { Geo.length(it) - (along[j] - along[i]) <= maxOf(ABSURD_M, 0.5 * (along[j] - along[i])) } == true
+        run {
+            var k = 1
+            while (k < kept.size && !stopped()) {
+                val a = kept[k - 1]
+                if (usable(a, kept[k])) { k++; continue }
+                // the nearest later point (a few on) the route reaches from [a]: the points between go (none fixed)
+                val m = (k + 1 until minOf(kept.size, k + BAD_WINDOW)).firstOrNull { m ->
+                    (k until m).none { kept[it] in fixed } && usable(a, kept[m]) }
+                if (m != null) { repeat(m - k) { kept.removeAt(k) }; continue }
+                // or an earlier one that reaches [kept[k]]: [a] (and those between) go
+                val e = (k - 2 downTo maxOf(0, k - BAD_WINDOW)).firstOrNull { e ->
+                    (e + 1 until k).none { kept[it] in fixed } && usable(kept[e], kept[k]) }
+                if (e != null) { repeat(k - 1 - e) { kept.removeAt(e + 1) }; k = e + 1; continue }
+                k++ // the map has no way here at all: the planner shows the leg straight, honestly
+            }
         }
         // never over the cap (legs without a route are never dropped by the clean-up): evenly fewer, start, goal and the
         // fixed points kept (field 2026-12-09: 1 171 points from a refused download could not be saved)
@@ -140,7 +186,11 @@ object TrackCorridor {
                 cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
                 progress: (Int, Int) -> Unit = { _, _ -> }): TrackToPlan.Result {
         var firstBudget = 1
-        val first = TrackToPlan.fit(track, engine, activity, sacLimit, cancelled, cancel) { c, b -> firstBudget = b; progress(c, b + b / 4) }
+        // a day tour: the first pass splits until the plan follows its track, no call limit that could run out before the
+        // tour does (field 2026-12-09); a long tour: its usual limit, then the corridor pass repairs what it left
+        val day = Geo.length(track) <= THIN_EXACT_UP_TO_M
+        val first = TrackToPlan.fit(track, engine, activity, sacLimit, cancelled, cancel, { c, b -> firstBudget = b; progress(c, b + b / 4) },
+            callLimit = if (day) DAY_FIRST_CALLS else null)
         if (cancelled() || cancel?.isCancelled == true || first.points.size <= 2) return first
         val total = firstBudget + firstBudget / 4
         val n = maxOf(1, first.points.size)
@@ -171,7 +221,11 @@ object TrackCorridor {
                     val m = (ok + bad) / 2
                     if (fits(t, along, i, m, route(i, m), corridor)) ok = m else bad = m
                 }
-                if (ok == i + 1 && bad == i + 1) ok = i + 1 // not even the next sample: one short straight step
+                // nothing fits beyond a few metres (the track runs where the router may not: a one-way street, the
+                // other carriageway, a missing path): never a leg between two neighbouring samples – its route loops
+                // round the block (field 2026-12-09: legs of 30 m routed as 0.3–7.7 km, the plan 20 % longer). A leg
+                // without a detour is taken instead, beside the track there (the planner shows that part in colour).
+                if (ok != to && along[ok] - along[i] < TrackToPlan.MIN_GAP_M) ok = noDetourStep(t, along, i, to, route)
                 idx += ok
                 reach = step ?: maxOf(FIRST_REACH_M, along[ok] - along[i])
                 i = ok
@@ -181,6 +235,30 @@ object TrackCorridor {
     }
 
     /** The route [l] between samples [i] and [j] stays inside [corridor] of the track, and the track inside it of the route. */
+    /**
+     * From [i], where no leg keeps to the corridor: the nearest of a few steps along the track whose route is no detour
+     * (not much longer than the track there) – a stretch the router may not take (a one-way street, a path closed to
+     * bikes) is crossed by one leg, never cut into legs that loop round it; none such → the one with the smallest detour.
+     * Never shorter than [TrackToPlan.MIN_GAP_M] (unless [to] is nearer).
+     */
+    private fun noDetourStep(t: List<GeoPoint>, along: DoubleArray, i: Int, to: Int, route: (Int, Int) -> List<GeoPoint>?): Int {
+        fun at(m: Double) = (i + 1..to).firstOrNull { along[it] - along[i] >= m } ?: to
+        var best = -1; var bestExtra = Double.MAX_VALUE
+        for (m in DETOUR_STEPS_M) {
+            val j = at(m)
+            val l = route(i, j) ?: continue // no route at all: never a point there
+            val extra = Geo.length(l) - (along[j] - along[i])
+            if (extra > maxOf(ABSURD_M, 0.5 * (along[j] - along[i]))) continue // an absurd detour: no point there either
+            if (noDetour(t, along, i, j, l)) return j
+            if (extra < bestExtra) { bestExtra = extra; best = j }
+        }
+        return if (best >= 0) best else at(TrackToPlan.MIN_GAP_M)
+    }
+
+    /** A route [l] between samples [i] and [j] that is not much longer than the track there. */
+    private fun noDetour(t: List<GeoPoint>, along: DoubleArray, i: Int, j: Int, l: List<GeoPoint>?): Boolean =
+        l != null && Geo.length(l) - (along[j] - along[i]) <= (along[j] - along[i]) * 0.25 + 50
+
     private fun fits(t: List<GeoPoint>, along: DoubleArray, i: Int, j: Int, l: List<GeoPoint>?, corridor: Double): Boolean {
         if (l == null) return false
         // a route much longer than the track here leaves it for good (a detour round a lake), wherever it runs

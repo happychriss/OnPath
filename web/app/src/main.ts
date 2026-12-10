@@ -1779,6 +1779,7 @@ async function openLink() {
   // until then Save says nothing about it (it showed dark „Speichern“ on an unchanged saved route for seconds)
   const fromDraft = !draftsOn;
   if (fromDraft) savedLinkPending = true;
+  if (first && !reloaded() && shared.points.length) askLinkMaps(shared.points);
   try {
     await loadShared(shared);
     overlay.finish('link'); // its plan ran (or was asked first / stopped): the link's share of the bar is done
@@ -1788,6 +1789,31 @@ async function openLink() {
   } finally {
     if (fromDraft) { savedLinkPending = false; void renderSaved(); }
   }
+}
+/**
+ * A shared plan link opened where no detailed map is built (captain 2026-12-09, owner 2026-12-06: nothing is built before a
+ * tap – link previews and crawlers open such links): the plan over the overview and the first visit's question „Karten
+ * laden?“. Until the tap no map area is asked for – neither the points' (T1) nor the line's (T4); „Karten laden“ asks for
+ * the plan's areas, „Schließen“ leaves the overview (a point set later asks as always). Built at every point: no question.
+ * Only the planner: the app opens links with its own rules.
+ */
+function askLinkMaps(points: LatLon[]) {
+  if (!areas) return;
+  const a = areas;
+  a.hold(); // at once, before the plan's run can ask
+  void (async () => {
+    const absent = (await Promise.all(points.map(([la, lo]) => a.absentAt(la, lo)))).some(Boolean);
+    if (!absent) { await a.release(true); return; }
+    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); void a.release(send); };
+    a.quietRest(true);
+    const newcomer = !(lastView ?? keptView);
+    post({ id: 'linkmaps', kind: 'frage', at: mapMiddle,
+      title: newcomer ? t('web_near_welcome') : t('web_near_question_plain'), detail: newcomer ? t('web_near_question_plain') : undefined,
+      buttons: [
+        { label: t('common_close'), act: () => answer(false) },
+        { label: t('web_near_load'), act: () => answer(true) },
+      ] });
+  })().catch((e) => { problem('map', 'the plan link\'s map question failed – its areas asked as before', e); void a.release(true); });
 }
 /** A reload's saved link is still coming from the draft ([restoreDraft]): Save keeps its state until it is known. */
 let savedLinkPending = false;
