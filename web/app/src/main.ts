@@ -297,6 +297,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       <button id="share" class="sharebtn pill" aria-label="${escapeHtml(t('web_share_needs_two'))}" title="${escapeHtml(t('web_share_needs_two'))}" disabled>${icon('share', 18)}<span>${escapeHtml(t('web_share'))}</span></button>
       <button id="sheetStep" class="iconbtn" aria-controls="sheet"></button>
     </div>
+    <!-- a GPX track under the plan (field B, Chriss 2026-12-10): how much the plan follows it and the stretches away, under
+         the difficulty across the sheet's width (gpximport.ts devList) -->
+    <div id="gpxDevs" hidden></div>
     <div class="sheethead">
       <button id="activityChip" class="chip pill" aria-haspopup="menu" aria-expanded="false"></button>
       <!-- the app's PlanActions (owner 2026-10-31, no ⋯): icon + word; Save is the header's, GPX is in Share; „Als Mehrtagestour
@@ -985,6 +988,8 @@ async function deletePoint(i: number) {
 const markers: maplibregl.Marker[] = [];
 let draggedAt = 0;
 let hidden = false; // the eye is held
+/** The GPX field's switch „Geplanter Weg“ (field B): off hides the plan like the held eye, until it is on again. */
+let routeOff = false;
 
 /** stopLabel of the app (ui/MapOverlays.stopLabel – an Android file, so mirrored: 4 lines). */
 function stopLabel(i: number, count: number, name?: string | null) {
@@ -1023,7 +1028,7 @@ async function drawPoints() {
     const nightLabel = night ? multiDay?.nightLabel(i) ?? null : null;
     el.title = t('web_marker_title', nightLabel ?? stopLabel(i, n, state.meta[i]?.name));
     if (nightLabel) el.setAttribute('aria-label', nightLabel);
-    el.style.visibility = hidden ? 'hidden' : '';
+    el.style.visibility = hidden || routeOff ? 'hidden' : '';
     const m = new maplibregl.Marker({ element: el, draggable: !terrain3d.on }).setLngLat([lon, lat]).addTo(map); // 3D: view only
     // a dragged point is a new place: no longer pinned or named (as in the app); a loop's start moves its end too
     m.on('dragend', () => {
@@ -2895,6 +2900,7 @@ async function applyActivityLook() {
 }
 // „Fähren gemieden ✕“: the ✕ allows ferries again, the plan routes anew; a click on the line never steps the sheet
 $('ferryLine').onclick = (e) => e.stopPropagation();
+$('gpxDevs').onclick = (e) => e.stopPropagation();
 $('ferryOff').onclick = () => { void setFerriesAvoided(false); };
 $('activityChip').onclick = (e) => { e.stopPropagation(); closeMenus(); picker.toggle($('activityChip'), state.activity, state.sac); };
 
@@ -3014,11 +3020,16 @@ $('fitRoute').onclick = fitRoute;
 function peek(on: boolean) {
   if (hidden === on) return;
   hidden = on;
+  routeVisibility();
+  $('eye').innerHTML = icon(on ? 'eyeOff' : 'eye');
+  $('eye').classList.toggle('on', on);
+}
+/** The plan's line and points: hidden while the eye is held or the GPX field's switch is off. */
+function routeVisibility() {
+  const on = hidden || routeOff;
   // a marked day / range too: the path under it shows, the profile keeps the day marked (owner 2026-11-27)
   for (const id of ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows', 'planned-ferry-casing', 'planned-ferry', 'profile-range-glow', 'profile-range', ...SUGGEST_LAYERS]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
   markers.forEach((m) => { m.getElement().style.visibility = on ? 'hidden' : ''; });
-  $('eye').innerHTML = icon(on ? 'eyeOff' : 'eye');
-  $('eye').classList.toggle('on', on);
 }
 const eye = $('eye');
 eye.addEventListener('pointerdown', (e) => { if ((eye as HTMLButtonElement).disabled) return; eye.setPointerCapture(e.pointerId); peek(true); });
@@ -3534,6 +3545,8 @@ $('mapContent').onclick = () => { closeMenus(); picker.close(); mapContent.open(
 // ☰ → Import GPX and a .gpx dropped on the map (gpximport.ts: the app's GpxParser, SportType, TrackToPlan)
 const gpxImport = setupGpxImport({
   map, engine, status, fitPadding,
+  routeShown: (on) => { routeOff = !on; routeVisibility(); },
+  propsChanged: () => renderProps(),
   activity: () => ({ activity: state.activity, sac: state.sac }),
   setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, true); },
   plan: async (points, title, names, pinned) => {
