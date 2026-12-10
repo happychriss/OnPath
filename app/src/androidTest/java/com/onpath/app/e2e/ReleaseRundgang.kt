@@ -600,7 +600,11 @@ class ReleaseRundgang : E2EBase() {
         clickText(Txt.s(Res.string.nav_mid_lead))
         waitUntil("the way to ① followed", 90_000) { nav()?.let { it.session?.let { s -> s.lead && s.rerouted } == true && it.prompt == null } == true }
         // the short way first, then the whole tour from here replaces it once (WholeLead) – only then is the line final
-        waitUntil("the whole tour taken (state ${nav()?.version})", 120_000) { traced("Guide me: the whole tour taken") }
+        // the trace comes from the service at once, the published state a moment later (GitHub run 48450315792: 0.7 s):
+        // wait for the state that shows the whole tour followed, not only for the trace
+        waitUntil("the whole tour taken (state ${nav()?.version})", 120_000) {
+            traced("Guide me: the whole tour taken") && nav()?.wholeLead == true
+        }
         val led = nav()!!.version
         val taken = nav()!!.line
         assertTrue("the whole tour ends at the plan's end: ${Geo.distance(taken.last(), line.last()).toInt()} m off",
