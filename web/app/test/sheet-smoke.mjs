@@ -93,8 +93,8 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     above: document.getElementById('summary').getBoundingClientRect().bottom <= document.getElementById('activityChip').getBoundingClientRect().top + 1 }));
   check(/^\s*[\d.,]+ km\s*↑ [\d.,]+ m\s+↓ [\d.,]+ m/.test(facts.head) && facts.above, `${P} first line = length · ↑ · ↓, above the activity (${facts.head.trim()})`);
   const header = await page.textContent('#header');
-  check(!/Send to phone/.test(header) && /Import GPX/.test(await page.textContent('#mainMenu')) && /To phone/.test(header),
-    `${P} header without Send to phone, with "To phone" (owner 2026-11-06)`);
+  check(!/Send to phone/.test(header) && /Import GPX/.test(await page.textContent('#mainMenu')) && /Connect phone/.test(header),
+    `${P} header without Send to phone, with "Connect phone" (Chriss 2026-12-10)`);
   let s;
   if (!phone) {
     s = await shown(page);
@@ -360,7 +360,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   // the bar ends before the right fifth (Help and the language)
   const byX = [...l].sort((p, q) => p.x - q.x), at = (id) => byX.find((x) => x.id === id);
   check(byX.map((x) => x.id).join() === 'newPlan,importGpx,menuMultiDay,menuPlans,menuSavePlan,saveMore,syncBadge'
-    && byX.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,GPX,Multi-day tour,My tours,Save,To phone'
+    && byX.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,GPX,Multi-day tour,My tours,Save,Connect phone'
     && byX.every((x) => x.icon === (x.id !== 'menuMultiDay') && x.h === 36) && byX.at(-1).x + byX.at(-1).w < 1440 * 4 / 5
     && at('menuPlans').x - (at('menuMultiDay').x + at('menuMultiDay').w) >= 2 * (at('menuMultiDay').x - (at('importGpx').x + at('importGpx').w)),
     `header at 1440 px: New · GPX · Multi-day tour | My tours · Save ▾ · To phone, 36 px, a wider gap between the groups (${JSON.stringify(byX.map((x) => [x.id, x.label, x.x, x.w]))})`);

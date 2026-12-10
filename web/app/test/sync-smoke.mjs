@@ -212,7 +212,7 @@ const ctxA = await browser.newContext({ viewport: { width: 1280, height: 800 } }
 const A = await open(ctxA, '#p=' + CODE);
 await A.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 60_000 });
 let e = await entry(A);
-check(e.label === 'To phone' && !e.dot && e.sub === '' && e.title.startsWith('Connect your phone'), `not paired: "To phone" without dot and second line, its title says it pairs (${JSON.stringify(e)})`);
+check(e.label === 'Connect phone' && !e.dot && e.sub === '' && e.title.startsWith('Connect your phone'), `not paired: "To phone" without dot and second line, its title says it pairs (${JSON.stringify(e)})`);
 await A.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 30_000 }).catch(() => {});
 let sb = await saveBtn(A);
 check(sb.state === 'dark' && sb.filled && sb.label === 'Save' && !sb.hint, `not paired, a new route: "Save", dark (filled), no hint beside it (${JSON.stringify(sb)})`);
