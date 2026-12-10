@@ -14,10 +14,15 @@ import com.onpath.app.routing.GeoPoint
 internal class WholeLead {
     private var job = -1
     private var version = -1
+    /** The line version this swapped in ([took]); -1 = none. */
+    private var taken = -1
 
     fun isFor(id: Int) = job >= 0 && id == job
 
     fun drop() { job = -1 }
+
+    /** Line [v] is the whole tour that replaced the short way of the same tap: its „Neue Route“ was said ([VoiceGuide]). */
+    fun took(v: Int) = taken >= 0 && v == taken
 
     /** The background job [id] after the short way was taken in [session]; none for a plan of fewer than two points. */
     fun start(id: Int, session: NavSession, original: NavLine, from: GeoPoint?): Navigator.Step {
@@ -37,7 +42,7 @@ internal class WholeLead {
             is Rerouter.Found -> {
                 if (session.version == version && !session.reached && idle) {
                     return take(outcome.line, outcome.legM, outcome.resumeAlongM, null, false)
-                        .also { Problems.trace("navigation", "Guide me: the whole tour taken") }
+                        .also { taken = version + 1; Problems.trace("navigation", "Guide me: the whole tour taken") } // take bumps the version once
                 }
                 Problems.trace("navigation", "Guide me: the whole tour came after the way there changed – not taken")
             }

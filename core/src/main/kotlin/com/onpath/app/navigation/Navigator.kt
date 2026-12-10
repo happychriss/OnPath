@@ -94,12 +94,10 @@ val NavPrompt.offRoute: Boolean get() =
 data class NavState(
     val line: List<GeoPoint>,
     val version: Int,
-    /** The original line while a new route is followed (drawn thin grey); null otherwise. */
-    val original: List<GeoPoint>?,
+    val original: List<GeoPoint>?, // the original line while a new route is followed (drawn thin grey); null otherwise
     val prompt: NavPrompt?,
     val toRoute: RouteHint?,
-    /** Distance to the navigated line (last good fix). */
-    val offM: Double?,
+    val offM: Double?, // distance to the navigated line (last good fix)
     /** What is navigated (activity, stops) – the activity check reads it. */
     val session: NavSession? = null,
     /** Progress along [line] (metres from its start). */
@@ -110,8 +108,7 @@ data class NavState(
     val uTurnAt: GeoPoint? = null,
     val quiet: Boolean = false, // "Ohne Route weiter" answered, the route never reached: no far-start question
     val autoReplan: AutoReplan.Taken? = null, // the line taken by itself ([AutoReplan]): „Neue Route · 300 m länger“
-    /** [line] is the whole tour [WholeLead] swapped in for the short way of the same "Guide me" tap: no second „Neue Route“. */
-    val wholeLead: Boolean = false,
+    val wholeLead: Boolean = false, // [line] = "Guide me"'s whole tour that replaced its short way ([WholeLead]): no 2nd „Neue Route“
 )
 
 /**
@@ -163,8 +160,6 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
     private var jobId = 0
     private var runningJob = -1
     private val wholeLead = WholeLead() // "Guide me": the whole tour in the background after the short way
-    /** The line version [wholeLead] swapped in for the short way of the same tap ([NavState.wholeLead]); -1 = none. */
-    private var wholeLeadVersion = -1
     private var vibrateOnResult = false
     private var refreshing = false
     /** Refreshes of the open question in this off-route episode (owner 2026-10-30: only the first one vibrates). */
@@ -217,7 +212,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
         get() = NavState(session.active, session.version, if (session.rerouted) session.original else null, prompt, toRoute,
             detector.lastDistanceM, session, detector.progressM, detector.shownAlongM,
             (prompt as? NavPrompt.Question)?.takeIf { it.turnRound && it.switch == null }?.line?.firstOrNull() ?: turnRoundAt, quiet, auto.shown(session.version),
-            wholeLead = session.version == wholeLeadVersion)
+            wholeLead.took(session.version))
 
     /** An activity switch is being asked (check sheet → chosen activity). */
     private val switchAsked: Boolean get() = (prompt as? NavPrompt.Question)?.switch != null
@@ -315,9 +310,7 @@ class Navigator(session: NavSession, offRouteM: Double = 40.0) {
 
     /** Result of [Job] [id]; stale results are ignored. */
     fun onResult(id: Int, outcome: Rerouter.Outcome): Step {
-        if (wholeLead.isFor(id)) return wholeLead.result(outcome, session, idle = prompt == null && runningJob < 0) { l, leg, along, skip, turn ->
-            takeLine(l, leg, along, skip, turn).also { wholeLeadVersion = session.version }
-        }
+        if (wholeLead.isFor(id)) return wholeLead.result(outcome, session, idle = prompt == null && runningJob < 0, take = ::takeLine)
         if (id != runningJob) return Step()
         runningJob = -1
         val wasRefresh = refreshing; refreshing = false
