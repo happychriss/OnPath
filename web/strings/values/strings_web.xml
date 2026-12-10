@@ -220,6 +220,9 @@
     <string name="web_keys_map">Zoom and move the map (click the map first)</string>
     <string name="web_keys_this">This list</string>
     <string name="web_save_failed">Not saved – this browser could not store the plan. Try again, or keep it with “Export GPX”.</string>
+    <!-- a changed plan is replaced (Neu, GPX, a tour or link opened): asked first, planner only (Chriss 2026-12-10) -->
+    <string name="web_replace_ask_title">Save plan?</string>
+    <string name="web_replace_discard">Discard</string>
     <string name="web_rename_failed">Not renamed – this browser could not store the change. Please try again.</string>
     <string name="web_delete_failed">Not deleted – this browser could not store the change. Please try again.</string>
     <string name="web_favourite_failed">Star not changed – this browser could not store the change. Please try again.</string>

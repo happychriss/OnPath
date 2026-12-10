@@ -166,6 +166,18 @@ export function keepPlan(p: { code: string; title: string; points: string; repla
 }
 
 /**
+ * „Plan speichern?“ → Verwerfen (Chriss 2026-12-10): the replaced plan goes straight into the recycle bin – its 30 days
+ * like any draft there, Restore brings it back under Zuletzt. Zuletzt keeps what it holds (nothing moves there).
+ */
+export function binPlan(p: { code: string; title: string; points: string }, now = Date.now()): string | null {
+  if (p.points.split(';').length < 2) return null;
+  const id = newId();
+  write([{ id, code: p.code, title: p.title, points: p.points, at: now, deletedAt: now }, ...read()]);
+  console.info(`[Problems] TRACE plan: discarded into the recycle bin: "${p.title}"`);
+  return id;
+}
+
+/**
  * A plan was saved as the route [savedId] with the points [points] (the app's RoutesState.afterSaved): the draft it
  * came from ([fromId]) and any draft with the same points go for good – never a second entry – and the saved route
  * takes the Zuletzt place.

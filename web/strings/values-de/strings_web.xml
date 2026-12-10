@@ -206,6 +206,9 @@
     <string name="web_keys_map">Karte zoomen und verschieben (erst in die Karte klicken)</string>
     <string name="web_keys_this">Diese Liste</string>
     <string name="web_save_failed">Nicht gespeichert – dieser Browser konnte den Plan nicht ablegen. Versuch es noch einmal oder sichere ihn mit „GPX exportieren“.</string>
+    <!-- a changed plan is replaced (Neu, GPX, a tour or link opened): asked first, planner only (Chriss 2026-12-10) -->
+    <string name="web_replace_ask_title">Plan speichern?</string>
+    <string name="web_replace_discard">Verwerfen</string>
     <string name="web_rename_failed">Nicht umbenannt – dieser Browser konnte die Änderung nicht ablegen. Bitte noch einmal versuchen.</string>
     <string name="web_delete_failed">Nicht gelöscht – dieser Browser konnte die Änderung nicht ablegen. Bitte noch einmal versuchen.</string>
     <string name="web_favourite_failed">Stern nicht geändert – dieser Browser konnte die Änderung nicht ablegen. Bitte noch einmal versuchen.</string>

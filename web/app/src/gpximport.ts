@@ -32,8 +32,8 @@ export interface GpxHost {
   /** [pinned] per point: passed exactly (an exported plan's <type>pinned</type>, PlanGpx.pinnedOf). */
   plan(points: LatLon[], title: string, names?: (string | null)[], pinned?: boolean[]): Promise<void>;
   /**
-   * Before the track replaces the plan: an unsaved plan asks "Plan speichern?" first (the app's planFromShown →
-   * unlessUnsaved, save paths P3, 2026-11-06); false = cancelled, nothing changes.
+   * Before the track replaces the plan: a changed plan asks „Plan speichern?“ first (Chriss 2026-12-10, the planner only –
+   * the app asks nothing); false = Abbrechen, nothing changes (a dropped or picked file is not imported).
    */
   mayReplacePlan?(): Promise<boolean>;
   /** The plan's points now (the app's TrackToPlanState decides on them whether the replaced plan goes under Zuletzt). */
@@ -192,25 +192,28 @@ export function setupGpxImport(h: GpxHost) {
       return;
     }
     if (track.error) { h.status(track.error, 'error'); return; }
+    const pts = line(track);
+    // one way in: a fresh file becomes the plan at once – not a synced track opened again, not while a multi-day tour
+    // trims it first, not a file without a line
+    const becomesPlan = keep && (h.tourMode?.() ?? 'off') === 'off' && (pts.length >= 2 || !!track.stops);
+    // a changed plan asks first – Abbrechen: nothing imported, nothing switched
+    if (becomesPlan && !(await (h.mayReplacePlan?.() ?? Promise.resolve(true)))) { h.status(''); return; }
     // like the app: the activity is chosen before the track is shown
     if (track.switch) h.setActivity(track.activity, track.sac);
     h.status(keep ? t('web_gpx_imported', track.name) : '');
     if (keep) fresh.add(track);
-    const pts = line(track);
-    // one way in: a fresh file becomes the plan at once – not a synced track opened again, not while a multi-day tour
-    // trims it first, not a file without a line
-    if (!keep || (h.tourMode?.() ?? 'off') !== 'off' || (pts.length < 2 && !track.stops)) { show(track); return; }
+    if (!becomesPlan) { show(track); return; }
     if (track.stops) { // an OnPath plan GPX: its own points, nothing to lie under it
       close(); shown = track;
       // no track bar: the file's notes go to the status line once its route is shown (planShown)
       const text = [track.note, track.skippedNote].filter(Boolean).join(' ');
       noteOnPlan = text ? { text, at: null } : null;
-      if (!(await asPlan(track))) { noteOnPlan = null; if (shown === track) show(track); }
+      if (!(await asPlan(track, undefined, true))) { noteOnPlan = null; if (shown === track) show(track); }
       return;
     }
     show(track, true);
     h.loadAlong?.(pts);
-    if (!(await asPlan(track)) && shown === track) { under = false; drawTrack(track); panel(track); } // cancelled / failed: the panel
+    if (!(await asPlan(track, undefined, true)) && shown === track) { under = false; drawTrack(track); panel(track); } // cancelled / failed: the panel
   }
 
   /** The track's points in order (segments joined). */
@@ -532,7 +535,9 @@ export function setupGpxImport(h: GpxHost) {
    * routes; not a multi-day trim, not a plan GPX) stays under the plan until „Hide track“ or another plan (Chriss
    * 2026-12-09). False = cancelled / failed.
    */
-  async function asPlan(t: Track, ui?: { btn: HTMLButtonElement; err: HTMLDivElement }): Promise<boolean> {
+  async function asPlan(t: Track, ui?: { btn: HTMLButtonElement; err: HTMLDivElement }, asked = false): Promise<boolean> {
+    // the track panel's „Als Plan nutzen“: a changed plan asks first ([asked]: the import asked already)
+    if (!asked && !(await (h.mayReplacePlan?.() ?? Promise.resolve(true)))) return false;
     const track = line(t);
     const isPlan = !!t.stops;
     if (ui) { ui.btn.disabled = true; ui.btn.classList.add('busy'); ui.err.hidden = true; }

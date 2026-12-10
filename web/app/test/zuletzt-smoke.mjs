@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
+import { unsavedFlows } from './unsaved-flows.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau
 const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
@@ -281,6 +282,9 @@ await ctx.close();
     && t.restore === 'Wiederherstellen' && t.btn === 'Zurück', `German: Papierkorb, the keep line, „Gelöscht am … · noch 30 Tage“, Wiederherstellen, Zurück (${JSON.stringify(t)})`);
   await de.close();
 }
+
+// ---------------- (4) a changed plan is never lost when another replaces it – unsaved-flows.mjs (captain 2026-12-10) ----------------
+await unsavedFlows({ browser, url, check, errors, A, B, C });
 
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
