@@ -27,6 +27,7 @@
   "search_kind_address": {"area": "Search", "context": "Kind: an address (street + number)", "priority": 1, "confidence": "sicher"},
   "search_kind_street": {"area": "Search", "context": "Kind: a street without number", "priority": 2, "confidence": "sicher"},
   "search_kind_store": {"area": "Search", "context": "Kind: a shop from the online search", "priority": 2, "confidence": "sicher"},
+  "search_kind_park": {"area": "Search", "context": "Kind: a national park or protected area from the online search", "priority": 2, "confidence": "sicher"},
   "search_place_city": {"area": "Search", "context": "Kind of a place result: city", "priority": 2, "confidence": "sicher"},
   "search_place_town": {"area": "Search", "context": "Kind of a place result: town", "priority": 2, "confidence": "sicher"},
   "search_place_village": {"area": "Search", "context": "Kind of a place result: village", "priority": 1, "confidence": "sicher"},

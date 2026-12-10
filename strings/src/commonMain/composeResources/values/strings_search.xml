@@ -32,6 +32,7 @@
     <string name="search_kind_address">Address</string>
     <string name="search_kind_street">Street</string>
     <string name="search_kind_store">Shop</string>
+    <string name="search_kind_park">Park</string>
     <string name="search_place_city">City</string>
     <string name="search_place_town">Town</string>
     <string name="search_place_village">Village</string>
