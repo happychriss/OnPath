@@ -39,7 +39,7 @@ dialog.trackbusy .busyline { display: flex; align-items: center; gap: 12px; marg
 
 /* the GPX track's field on the map (gpxfield.ts, variant A – Chriss 2026-12-09): top right on a wide screen with the switch
    and the legend; on a phone a pill with the switch under the search / tool card, on the left (the undo pill keeps the right) */
-.gpxfield { position: absolute; z-index: 3; top: 16px; right: 16px; width: 250px; box-sizing: border-box; padding: 12px 14px;
+.gpxfield { position: absolute; z-index: 3; top: 16px; right: 16px; width: 280px; box-sizing: border-box; padding: 12px 14px;
   background: var(--card); border-radius: var(--r-card); box-shadow: var(--float-shadow); }
 .gpxfield .gfhead { display: flex; align-items: center; gap: 10px; }
 .gpxfield .gfhead svg { display: none; }
@@ -49,6 +49,9 @@ dialog.trackbusy .busyline { display: flex; align-items: center; gap: 12px; marg
 .gpxfield .gfswitch[aria-checked="true"] { background: var(--green); }
 .gpxfield .gfswitch[aria-checked="true"]::after { left: 19px; }
 .gpxfield .gfswitch:focus-visible { outline: 2px solid var(--plan); outline-offset: 2px; }
+.gpxfield .gfplan { margin-top: 10px; }
+.gpxfield .gfhint { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 12px; color: var(--muted); }
+.gpxfield kbd { font: 600 11px/1 inherit; font-family: inherit; color: var(--muted); border: 1px solid var(--edge-line); border-bottom-width: 2px; border-radius: 5px; padding: 3px 6px; }
 .gpxfield .gflegend { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--edge-line); display: flex; flex-direction: column; gap: 6px; }
 .gpxfield .gfrow { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
 .gpxfield.off .gftrack { opacity: .4; }
@@ -56,5 +59,17 @@ body.three-d .gpxfield { display: none; }
 @media (max-width: 700px) {
   .gpxfield { left: 12px; right: auto; width: auto; height: 48px; padding: 0 8px 0 14px; border-radius: 24px; display: flex; align-items: center; }
   .gpxfield .gfhead svg { display: block; }
-  .gpxfield .gflegend { display: none; }
+  .gpxfield .gflegend, .gpxfield .gfplan, .gpxfield .gfhint { display: none; }
 }
+
+/* the plan's deviations from the track, in the sheet under the difficulty (field B, Chriss 2026-12-10): the line, then
+   one row per stretch with the red mark of the map's parts away; a click shows that stretch */
+#gpxDevs { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; font-size: 13px; }
+#gpxDevs .followrow.dev { color: var(--error); font-weight: 600; }
+#gpxDevs ul { list-style: none; margin: 2px 0 0; padding: 0; }
+#gpxDevs .devrow { display: block; width: 100%; position: relative; padding: 5px 8px 5px 26px; border: 0; border-radius: 8px; background: none;
+  color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+#gpxDevs .devrow::before { content: ''; position: absolute; left: 8px; top: 50%; width: 10px; height: 3px; margin-top: -1.5px; border-radius: 2px; background: #C62828; }
+#gpxDevs .devrow:hover { background: var(--chip); }
+#gpxDevs .devall { padding: 5px 8px; border: 0; background: none; color: var(--green-fg); font: inherit; font-weight: 600; cursor: pointer; }
+#sheet[data-step="small"] #gpxDevs { display: none; }
