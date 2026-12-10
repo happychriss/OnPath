@@ -269,8 +269,15 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          # a second try after 20 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
-          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
+          # the apt index first, with retries: twice on 2026-12-10 the mirror's index lacked the font packages
+          # („Unable to locate package fonts-unifont“, runs 48655857239, 48658315334). Same packages and fonts as before –
+          # layout and picture checks hang on them; this only waits until the index has them.
+          for i in 1 2 3 4; do
+            sudo apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && apt-cache show fonts-unifont > /dev/null 2>&1 && break
+            echo "apt index without fonts-unifont (try $i), again in 30 s"; sleep 30
+          done
+          # a second try after 30 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
+          npx playwright install --with-deps chromium || { sleep 30; npx playwright install --with-deps chromium; }
 
       # test = the app's own tests of the shared files (appTests) + WebImportTest (writes build/jvm-gpx.json)
       - name: The app's tests of the shared files + routes on the JVM (same engine code)
@@ -379,8 +386,15 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          # a second try after 20 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
-          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
+          # the apt index first, with retries: twice on 2026-12-10 the mirror's index lacked the font packages
+          # („Unable to locate package fonts-unifont“, runs 48655857239, 48658315334). Same packages and fonts as before –
+          # layout and picture checks hang on them; this only waits until the index has them.
+          for i in 1 2 3 4; do
+            sudo apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && apt-cache show fonts-unifont > /dev/null 2>&1 && break
+            echo "apt index without fonts-unifont (try $i), again in 30 s"; sleep 30
+          done
+          # a second try after 30 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
+          npx playwright install --with-deps chromium || { sleep 30; npx playwright install --with-deps chromium; }
 
       - name: Wait for the build job (engine + page)
         env:
