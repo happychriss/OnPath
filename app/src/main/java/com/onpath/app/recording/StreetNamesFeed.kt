@@ -19,15 +19,23 @@ import java.util.concurrent.Executors
  * on, the tiles under the line's turns are read ahead on a thread of its own – for each new line, and when the switch
  * goes on – so the voice finds them decoded.
  */
-internal class StreetNamesFeed(private val ctx: Context) {
+internal class StreetNamesFeed internal constructor(
+    private val streetNamesOn: () -> Boolean,
+    private val crossingsOn: () -> Boolean,
+    /** Reads the tiles under these turns ahead (on its own thread). */
+    private val warm: (List<Pair<Double, Double>>) -> Unit,
+    private val names: StreetNameSource,
+) {
+    constructor(ctx: Context) : this(Prefs(ctx), TileStreetNames({ baseMap(ctx) }, { Txt.language() }))
+
+    private constructor(prefs: Prefs, tiles: TileStreetNames) : this(
+        { prefs.announceStreetNames }, { prefs.announceCrossings }, warmer(tiles), tiles)
+
     private var warmedVersion = Int.MIN_VALUE
-    private val prefs by lazy { Prefs(ctx) }
-    private val exec by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "street-names").apply { isDaemon = true } } }
-    private val names by lazy { TileStreetNames({ baseMap() }, { Txt.language() }) }
 
     /** The source for this line's turns, null while the switch is off. */
     fun forLine(st: NavState): StreetNameSource? {
-        val on = try { prefs.announceStreetNames } catch (e: Exception) {
+        val on = try { streetNamesOn() } catch (e: Exception) {
             Problems.warn("voice", "Street names switch not read – turns without names", e); false
         }
         if (!on) {
@@ -37,13 +45,7 @@ internal class StreetNamesFeed(private val ctx: Context) {
         if (st.version != warmedVersion) {
             warmedVersion = st.version
             val turns = st.line.filter { it.turn != null }.map { it.lat to it.lon }
-            try {
-                exec.execute {
-                    try { names.warm(turns) } catch (e: Exception) { Problems.warn("voice", "Street names of the route not read ahead", e) }
-                }
-            } catch (e: Exception) {
-                Problems.warn("voice", "Street names of the route not read ahead", e)
-            }
+            try { warm(turns) } catch (e: Exception) { Problems.warn("voice", "Street names of the route not read ahead", e) }
         }
         return names
     }
@@ -53,12 +55,24 @@ internal class StreetNamesFeed(private val ctx: Context) {
      * read every time, like the street names – it works at once.
      */
     fun crossings(@Suppress("UNUSED_PARAMETER") st: NavState): Boolean =
-        try { prefs.announceCrossings } catch (e: Exception) {
+        try { crossingsOn() } catch (e: Exception) {
             Problems.warn("voice", "Crossings switch not read – none said", e); false
         }
 
-    /** The base map with the z14 names: the map store's generation, else the region package in the data folder. */
-    private fun baseMap(): File? =
-        AppCells.get(ctx).mapDir()?.let { File(it, "base.pmtiles") }?.takeIf { it.isFile }
-            ?: File(DataFiles(ctx).dir, "base.pmtiles").takeIf { it.isFile }
+    private companion object {
+        /** The tiles under the turns read ahead on a thread of its own, so the voice finds them decoded. */
+        fun warmer(tiles: TileStreetNames): (List<Pair<Double, Double>>) -> Unit {
+            val exec by lazy { Executors.newSingleThreadExecutor { r -> Thread(r, "street-names").apply { isDaemon = true } } }
+            return { turns ->
+                exec.execute {
+                    try { tiles.warm(turns) } catch (e: Exception) { Problems.warn("voice", "Street names of the route not read ahead", e) }
+                }
+            }
+        }
+
+        /** The base map with the z14 names: the map store's generation, else the region package in the data folder. */
+        fun baseMap(ctx: Context): File? =
+            AppCells.get(ctx).mapDir()?.let { File(it, "base.pmtiles") }?.takeIf { it.isFile }
+                ?: File(DataFiles(ctx).dir, "base.pmtiles").takeIf { it.isFile }
+    }
 }
