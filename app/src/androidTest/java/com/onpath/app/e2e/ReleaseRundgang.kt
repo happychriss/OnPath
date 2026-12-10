@@ -605,9 +605,10 @@ class ReleaseRundgang : E2EBase() {
         val taken = nav()!!.line
         assertTrue("the whole tour ends at the plan's end: ${Geo.distance(taken.last(), line.last()).toInt()} m off",
             Geo.distance(taken.last(), line.last()) < 50.0)
-        val atStation = line.minBy { Geo.distance(it, STATION) } // where the plan's line passes the station
-        assertTrue("…and covers the round trip via the station (taken ${Geo.length(taken).toInt()} m, plan ${cum.last().toInt()} m)",
-            Geo.length(taken) >= cum.last() * 0.95 && taken.any { Geo.distance(it, atStation) < 50.0 })
+        // the whole round trip is in it: the plan's own line (via the station) lies on the taken line
+        val covered = line.count { Geo.distanceToLine(it, taken) < 30.0 }.toDouble() / line.size
+        assertTrue("…and covers the round trip (taken ${Geo.length(taken).toInt()} m, plan ${cum.last().toInt()} m, " +
+            "${(covered * 100).toInt()} % of the plan on it)", Geo.length(taken) >= cum.last() * 0.95 && covered >= 0.9)
         shot("2-led-to-one")
         pause(20_000, "standing beside the plan's own line: the field flipped back after ~2 s, four times")
         assertFalse("never the question again: ${nav()?.prompt}", nav()?.prompt is NavPrompt.MidStart)
