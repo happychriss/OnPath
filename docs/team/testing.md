@@ -31,7 +31,8 @@ New tests are written as flows. A field bug in a core feature first gets a test 
 - **Everything runs once before something leaves:** before a pre-release, before a planner deploy, before a release – a
   full run on the head of `main`.
 - **Nobody repeats what CI runs.** No local repetition of a CI smoke before a deploy.
-- **Map smokes** (search, kept, poipin) run in CI (web.yml groups maps and kept, on the pre-release map cells).
+- **Map smokes** (search, kept, poipin) run in CI (web.yml groups maps and kept, on the pre-release map cells); before every
+  planner deploy they run once more on the laptop against the real map cells.
 - **GPX import test set** (Chriss 2026-12-09): before every change to the GPX import (TrackToPlan, TrackCorridor, the
   import's callers) the laptop runs `tools/routing/jvm-test/GpxImportCheck.kt` over the owner's sample tours in
   `external-docs/` (git-ignored, private – never into the repo, tests or pictures), in both ways: the JVM check and the
