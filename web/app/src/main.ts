@@ -223,9 +223,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="phoneMini" class="iconbtn phonemini" aria-haspopup="dialog" hidden>${icon('phone', 22)}<i class="syncdot" aria-hidden="true"></i></button>
     <nav id="mainMenu" class="planbar" aria-label="${escapeHtml(t('web_plan_menu'))}">
       ${hb('newPlan', 'add', t('web_plan_new'), 'newbtn', 'disabled')}
-      <button id="importGpx" class="pb wonly importbtn" role="menuitem" title="${escapeHtml(t('web_import_gpx_title'))}">${icon('fileOpen', 20)}<span class="lbl">${escapeHtml(t('routes_import_gpx'))}</span></button>
+      <button id="importGpx" class="pb wonly importbtn" role="menuitem" title="${escapeHtml(t('web_import_gpx_title'))}" aria-label="${escapeHtml(t('routes_import_gpx'))}">${icon('upload', 20)}<span class="lbl">GPX</span></button>
       ${hb('menuPlans', 'folder', t('routes_title'))}
-      ${hb('menuMultiDay', 'moon', t('days_plan_tour'), 'multidaybtn')}
+      <button id="menuMultiDay" class="pb multidaybtn" role="menuitem" title="${escapeHtml(t('days_plan_tour'))}"><span class="ponly mdic">${icon('moon', 20)}</span><span class="lbl wonly">${escapeHtml(t('web_multiday_word'))}</span><span class="lbl ponly">${escapeHtml(t('days_plan_tour'))}</span></button>
       ${hb('menuPlanAsTour', 'moon', t('days_plan_as_tour'), 'ponly', 'disabled')}
       ${hb('menuImportGpx', 'fileOpen', t('routes_import_gpx'), 'ponly')}
       <span class="split">${hb('menuSavePlan', 'save', t('common_save'), 'savebtn', 'data-state="empty" disabled')}${more('saveMore', 'saveMenu', t('web_save_more'))}</span>
@@ -245,7 +245,6 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <span class="hint muted">${escapeHtml(t('web_header_hint'))}</span>
     <span id="headRight" class="headright">
       <button id="menuAbout" class="pb quietbtn" title="${escapeHtml(t('web_nav_help'))}">${icon('help', 20)}<span class="lbl">${escapeHtml(t('web_nav_help'))}</span></button>
-      <a class="pb quietbtn navlink" href="${t('web_url_try')}" target="_blank" rel="noopener" title="${escapeHtml(t('web_link_app'))}" aria-label="${escapeHtml(t('web_link_app'))}">${icon('download', 20)}<span class="lbl">${escapeHtml(t('web_app_word'))}</span></a>
       <span id="langSwitch" class="langswitch" role="group" aria-label="${escapeHtml(t('web_lang_switch'))}">${languages.map((l) =>
         `<button data-lang="${l}" lang="${l}" aria-pressed="${l === lang}" title="${escapeHtml(t('web_lang_name_' + l))}">${l.toUpperCase()}</button>`).join('')}</span>
     </span>
@@ -2561,7 +2560,7 @@ function render() {
   if (!p) {
     const n = state.points.length;
     const waiting = linkOpening && n >= 2 && !state.notRouted;
-    head.innerHTML = `<span class="title">${escapeHtml(waiting && state.title ? state.title : t('plan_plan_a_route'))}</span>`;
+    head.innerHTML = `<span class="title">${escapeHtml(waiting && state.title ? state.title : n === 0 ? t('plan_hint_first_point_question') : t('plan_plan_a_route'))}</span>`; // the app's empty-plan title (PlanPanel EmptyPlanTitle)
     // no hint on an empty plan or with one point (owner 2026-11-27, hint list 1); while a plan runs the wait is the pill,
     // then the box on the map – no wait line in the sheet (Chriss 2026-11-29: one sign; the link's title stays above)
     sub.textContent = n < 2 ? '' : state.notRouted ? notRoutedTexts.line : '';

@@ -24,7 +24,7 @@
   --good: #2E7D32; --weak: #F9A825; --grey: #676B66; /* the app's Grey, ≥ 4.5:1 on the sage too */ --shadow: rgba(59,42,30,.22); /* the app's OnPathShadow.Tone: warm walnut, two heights */
   --shadow-low: 0 1px 3px rgba(59,42,30,.24); --shadow-high: 0 4px 14px rgba(59,42,30,.22);
   --r-card: 20px; --r-small: 12px; /* OnPathShapes: pills round, cards 20, small 12, sheets 28 */
-  --sheet-w: 384px; --sheet-h: 0px; --current: #EEF4E8; --gpx: #8E24AA;
+  --sheet-w: 408px; /* as wide as the tool pill above it (Chriss 2026-12-10) */ --sheet-h: 0px; --current: #EEF4E8; --gpx: #8E24AA;
   /* the app's MapGround (owner 2026-11-12: the website's light sage for what floats over the map – the top bar, the map
      controls and the undo pill, the plan sheet, the activity chip, the big profile; app MapFooter / PlanTopBar / StepSheet)
      + its FloatShadow (one light 3 dp warm level; the sheet's edge 10 dp at .16, Theme edgeShadow) and PaperDeep (a
@@ -187,13 +187,13 @@ body.undo-crowded .undopill { display: none; }
 .tool.greyed > svg { opacity: .42; }
 .gpsdot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--bg); }
 .gpsdot.good { background: var(--good); } .gpsdot.weak { background: var(--weak); } .gpsdot.grey { background: var(--grey); } .gpsdot.bad { background: var(--error); }
-#footer { position: absolute; z-index: 1; left: calc(var(--sheet-w) + 24px); bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+#footer { position: absolute; z-index: 1; left: 12px; bottom: 10px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; } /* bottom left, under the panel (Chriss 2026-12-10) */
 #footer .maplibregl-ctrl-scale { background: rgba(255,255,255,.6); border-color: #222; color: #222; font-size: 11px; }
 .credit { border: none; background: rgba(255,255,255,.7); color: #333; font-size: 12px; padding: 3px 6px; border-radius: 4px; }
 .mypos { width: 16px; height: 16px; border-radius: 50%; background: #1A73E8; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(26,115,232,.2), 0 1px 4px rgba(0,0,0,.4); }
 
 /* ---- the plan sheet ---- */
-#sheet { position: absolute; z-index: 2; top: 76px; left: 12px; width: var(--sheet-w); max-height: calc(100% - 88px);
+#sheet { position: absolute; z-index: 2; top: 76px; left: 12px; width: var(--sheet-w); max-height: calc(100% - 120px); /* the footer's line below */
   box-sizing: border-box; overflow: hidden; background: var(--map-ground); border-radius: var(--r-card); box-shadow: var(--float-shadow);
   padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px;
   --surface2: var(--paper-deep); } /* the sage over the map (app PlanTint = MapGround, 2026-11-12); a hover one step deeper */
@@ -432,7 +432,7 @@ dialog.mapcontent::backdrop { background: rgba(0,0,0,.25); }
   #sheet[data-step="points"] { max-height: calc(100% - 136px); }
   #sheet[data-step="small"] > #apphint { display: none; } /* the peek: the facts only, the route on the map is the main thing (owner 2026-11-13) */
   #handle { padding: 8px 32px; margin: 0; }
-  #footer { left: 12px; bottom: calc(var(--sheet-h) + 12px); }
+  #footer { left: 12px; bottom: calc(var(--sheet-h) + 12px); flex-direction: column; align-items: flex-start; gap: 4px; }
   #results { max-height: 50vh; }
 }
 
@@ -593,8 +593,8 @@ dialog.share .qrnone { margin: 0 0 8px; }
 .split > .splitmore { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; padding: 0 6px 0 4px; }
 .split > .splitmore::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: currentColor; opacity: .35; }
 /* Speichern: dark while anything is to save, light with ✓ when all is saved, greyed with nothing at all, amber when full */
-.savebtn.unsaved, .savebtn.unsaved + .splitmore { background: var(--plan); border-color: var(--plan); color: #fff; } /* Save = a plan action: blue */
-.savebtn.unsaved:hover:not(:disabled), .savebtn.unsaved + .splitmore:hover { background: var(--plan-dark); }
+.savebtn.unsaved, .savebtn.unsaved + .splitmore { background: var(--green); border-color: var(--green); color: #fff; } /* Save in the bar's green (Chriss 2026-12-10) */
+.savebtn.unsaved:hover:not(:disabled), .savebtn.unsaved + .splitmore:hover { background: var(--green); filter: brightness(.9); }
 .savebtn[data-state="done"] { border-color: var(--site-line); color: var(--site-fg); font-weight: 500; }
 .savebtn[data-state="done"] .ic { color: var(--green-fg); }
 .savebtn:disabled + .splitmore, .savebtn[data-state="done"] + .splitmore { border-color: var(--site-line); }
@@ -612,7 +612,7 @@ dialog.share .qrnone { margin: 0 0 8px; }
    „📱 Pixel 8 🟢 / abgeglichen vor 2 Min.“ (owner 2026-11-07: big enough to see, no save of its own) */
 .saveic { position: relative; display: inline-flex; }
 .savephone { position: absolute; right: -6px; bottom: -5px; display: inline-flex; padding: 1px; border-radius: 50%; background: var(--bg); line-height: 0; }
-.savebtn.unsaved .savephone { background: var(--plan); color: #fff; }
+.savebtn.unsaved .savephone { background: var(--green); color: #fff; }
 .phonebtn.paired .lbl { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .split > .pb.phonebtn:first-child { border-radius: var(--r-card); padding-right: 14px; } /* no ▾ any more (Chriss 2026-12-09) */
 .pb[hidden], .splitmore[hidden] { display: none !important; }
@@ -629,21 +629,21 @@ dialog.share .qrnone { margin: 0 0 8px; }
 .quietbtn .ic { color: var(--green-fg); }
 .quietbtn:hover { background: var(--site-soft) !important; }
 a.quietbtn { padding: 0 8px; }
-.headright a.navlink .lbl { margin-left: -2px; }
 .langswitch { margin-left: 4px; }
 /* the room gets tight: first the hint, then Help's word, then the bar's words (icons stay, the title has the text) */
 @media (max-width: 1500px) { #header .hint { display: none; } }
 @media (max-width: 1180px) and (min-width: 701px) { .phonebtn .sub { display: none; } }
 /* Import GPX got its own button (Chriss 2026-12-09): Help and the app step back to their icons earlier, New's word before My tours' */
 @media (max-width: 1460px) and (min-width: 701px) { #menuAbout .lbl { display: none; } #menuAbout { padding: 0 8px; } }
-@media (max-width: 1340px) and (min-width: 701px) { .headright a.navlink .lbl { display: none; } }
-@media (max-width: 1130px) and (min-width: 701px) { #newPlan .lbl, #importGpx .lbl { display: none; } #newPlan, #importGpx { padding: 0 9px; } }
-@media (max-width: 1000px) and (min-width: 701px) { .phonebtn .lbl { display: none; } .phonebtn { padding: 0 9px; } }
+@media (max-width: 1130px) and (min-width: 701px) { #newPlan .lbl { display: none; } #newPlan { padding: 0 9px; } }
+@media (max-width: 1065px) and (min-width: 701px) { .phonebtn:not(.paired) .lbl { display: none; } #syncBadge.phonebtn:not(.paired) { padding: 0 9px; } } /* a paired phone keeps its name down to 860 */
+@media (max-width: 880px) and (min-width: 701px) { #importGpx .ic { display: none; } #importGpx { padding: 0 10px; } #menuPlans { margin-left: 8px; } }
+@media (max-width: 800px) and (min-width: 701px) { .brand .product { display: none; } }
 @media (max-width: 860px) and (min-width: 701px) { #menuSavePlan .lbl { display: none; } #menuSavePlan { padding: 0 9px; } }
 @media (max-width: 760px) and (min-width: 701px) { #header { gap: 4px; } #mainMenu { gap: 2px; } }
-@media (max-width: 1000px) and (min-width: 701px) { #newPlan .lbl, #menuPlans .lbl { display: none; } #newPlan, #menuPlans { padding: 0 9px; } }
+@media (max-width: 1100px) and (min-width: 701px) { #newPlan .lbl, #menuPlans .lbl { display: none; } #newPlan, #menuPlans { padding: 0 9px; } }
+@media (max-width: 1010px) and (min-width: 701px) { .brand .product { display: none; } }
 /* multi-day tours (multiday.ts): „Mehrtagestour planen“ in the bar; its word goes first when the bar gets narrow */
-@media (max-width: 1300px) and (min-width: 701px) { #menuMultiDay .lbl { display: none; } #menuMultiDay { padding: 0 9px; } }
 @media (max-width: 860px) and (min-width: 701px) { .phonebtn .lbl, .phonebtn .sub { display: none; } .phonebtn { padding: 0 9px; } #header { gap: 10px; } }
 @media (max-width: 700px) {
   #menuBtn { display: inline-flex; margin-left: 4px; padding: 0 6px 0 10px; }
@@ -1084,3 +1084,12 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
 .emptyhint { margin: 10px 2px 2px; line-height: 1.4; }
 .emptyhint[hidden] { display: none; }
 @media (max-width: 700px) { .planactions .wonly { display: none; } }
+
+/* the header in two groups (Chriss 2026-12-10): start a tour – Neu · GPX · Mehrtagestour; keep and pass on – Meine Touren · Speichern · Aufs Handy */
+@media (min-width: 701px) {
+  #newPlan, #importGpx, #menuMultiDay { order: -1; }
+  #menuPlans { margin-left: 14px; }
+  body.search-in-sheet:not(.three-d) .topbar { width: var(--sheet-w); } /* the tool pill as wide as the plan panel */
+}
+@media (max-width: 940px) and (min-width: 701px) { #menuSavePlan .lbl { display: none; } #menuSavePlan { padding: 0 9px; } }
+@media (max-width: 760px) and (min-width: 701px) { #menuMultiDay, #importGpx { padding: 0 8px; } #menuPlans { margin-left: 4px; } .headright { gap: 2px; } .brand { margin-right: -4px; } }

@@ -17,7 +17,7 @@
     <string name="web_brand_title">onpath.earth (neuer Tab)</string>
     <string name="web_product">Planer</string>
     <string name="web_pair_phone">Handy verbinden</string>
-    <string name="web_nav_help">Hilfe &amp; Quellen</string>
+    <string name="web_nav_help">Hilfe</string>
     <string name="web_header_hint">Ohne Konto · geplante Touren bleiben in diesem Browser</string>
 
     <string name="web_app_hint">Mit der App: offline unterwegs, Navigation, neue Route ohne Netz.</string>
@@ -323,7 +323,7 @@
     <string name="web_tab_elsewhere">Der Planer ist in einem anderen Tab offen.</string>
     <string name="web_tab_continue">Hier weiterarbeiten</string>
     <!-- the plan bar without ▾ for one entry (Chriss 2026-12-09) -->
+    <string name="web_multiday_word">Mehrtagestour</string>
     <string name="web_import_gpx_title">GPX-Datei wählen oder auf die Karte ziehen</string>
     <string name="web_empty_plan_hint">Klicke auf die Karte, um zu starten, oder ziehe eine GPX-Datei auf die Karte.</string>
-    <string name="web_app_word">App</string>
 </resources>

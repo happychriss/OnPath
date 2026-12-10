@@ -352,15 +352,21 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return { text: w.textContent.replace(/\s+/g, ' ').trim(), same: getComputedStyle(w).fontSize === getComputedStyle(p).fontSize, upper: getComputedStyle(p).textTransform }; });
   check(brand.text === 'OnPath Planner' && brand.same && brand.upper === 'none', `header: "OnPath Planner" in one size (${JSON.stringify(brand)})`);
   const bar = () => page.$$eval('#mainMenu .pb', (bs) => bs.filter((b) => b.getClientRects().length > 0).map((b) => { const l = b.querySelector('.lbl'), r = b.getBoundingClientRect();
-    return { id: b.id, label: l && l.getClientRects().length > 0 ? l.textContent : '', icon: !!b.querySelector('.ic'), title: b.title, h: Math.round(r.height), x: Math.round(r.x), w: Math.round(r.width) }; }));
+    return { id: b.id, label: l && l.getClientRects().length > 0 ? l.textContent : '', icon: [...b.querySelectorAll('.ic')].some((i) => i.getClientRects().length > 0), title: b.title, h: Math.round(r.height), x: Math.round(r.x), w: Math.round(r.width) }; }));
   const over = () => page.evaluate(() => document.getElementById('header').scrollWidth - document.getElementById('header').clientWidth);
   let l = await bar();
-  // Import GPX its own button, no ▾ with one entry (Chriss 2026-12-09): the bar ends before the right fifth (Help, the app, the language)
-  check(l.map((x) => x.id).join() === 'newPlan,importGpx,menuPlans,menuMultiDay,menuSavePlan,saveMore,syncBadge'
-    && l.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,Import GPX,My tours,Plan a multi-day tour,Save,To phone' && l.every((x) => x.icon && x.h === 36) && l.at(-1).x + l.at(-1).w < 1440 * 4 / 5,
-    `header at 1440 px: the plan bar on the left – New · Import GPX · My tours · Plan a multi-day tour · Save ▾ · To phone (the app's words), 36 px, every icon with its text (${JSON.stringify(l.map((x) => [x.id, x.label, x.x, x.w]))})`);
+  // Import GPX its own button, no ▾ with one entry (Chriss 2026-12-09); two groups (Chriss 2026-12-10): start a tour –
+  // New · GPX · Multi-day tour (the word, no moon) –, a gap, then keep and pass on – My tours · Save ▾ · To phone;
+  // the bar ends before the right fifth (Help and the language)
+  const byX = [...l].sort((p, q) => p.x - q.x), at = (id) => byX.find((x) => x.id === id);
+  check(byX.map((x) => x.id).join() === 'newPlan,importGpx,menuMultiDay,menuPlans,menuSavePlan,saveMore,syncBadge'
+    && byX.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,GPX,Multi-day tour,My tours,Save,To phone'
+    && byX.every((x) => x.icon === (x.id !== 'menuMultiDay') && x.h === 36) && byX.at(-1).x + byX.at(-1).w < 1440 * 4 / 5
+    && at('menuPlans').x - (at('menuMultiDay').x + at('menuMultiDay').w) >= 2 * (at('menuMultiDay').x - (at('importGpx').x + at('importGpx').w)),
+    `header at 1440 px: New · GPX · Multi-day tour | My tours · Save ▾ · To phone, 36 px, a wider gap between the groups (${JSON.stringify(byX.map((x) => [x.id, x.label, x.x, x.w]))})`);
   const help = await page.locator('#menuAbout').boundingBox();
-  check(help && help.x > 1000 && await page.isVisible('#langSwitch') && await page.isVisible('#headRight a.navlink'), 'header at 1440 px: Help, the app and the language on the right');
+  check(help && help.x > 1000 && await page.isVisible('#langSwitch') && await page.isHidden('#headRight a.navlink') && await page.getAttribute('#menuAbout', 'title') === 'Help',
+    'header at 1440 px: Help and the language on the right, no app link (the logo leads to the website, Chriss 2026-12-10)');
   check(await page.isDisabled('#menuSavePlan') && await page.getAttribute('#menuSavePlan', 'data-state') === 'empty' && await page.isDisabled('#newPlan'), 'header: Save and New greyed on an empty route');
   check(await page.isHidden('#syncBadge .syncdot') && await page.isHidden('#syncBadge .sub'), 'header: not paired, "To phone" has no dot and no second line');
   await page.waitForSelector('#syncBadge[data-ready]', { state: 'attached', timeout: 60_000 }); // sync ready, the button follows it
