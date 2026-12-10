@@ -149,6 +149,15 @@ jobs:
         with:
           packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      # the unit job's dependencies, read only (lint analyses the unit tests too and needs their jars; 429, 2026-12-10)
+      - name: Restore the dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: unit-deps-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: unit-deps-
       # abortOnError = true (app/build.gradle.kts): a new error-level finding fails this step
       - name: Android lint (new findings only – the rest is in app/lint-baseline.xml)
         run: ./gradlew --no-daemon :app:lintDebug
@@ -163,3 +172,41 @@ jobs:
           path: app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
           retention-days: 14
+
+  # main keeps the unit job's dependency cache filled. A train branch reads only main's cache entries and its own (GitHub's
+  # cache scope); since a push of an already-green commit skips the unit job, main never saved one, the entry aged out and
+  # Maven Central answered 429 again (2026-12-10). A hit costs about a minute; a miss (Gradle files changed, entry gone) runs
+  # the suite once to load every jar – its result counts for nothing, the train's run is the check.
+  warm-cache:
+    needs: already-green
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.already-green.outputs.runs != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Cache the dependencies
+        id: deps
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: unit-deps-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: unit-deps-
+      - if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - if: steps.deps.outputs.cache-hit != 'true'
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
+      - if: steps.deps.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Load every jar the unit job needs (only on a miss)
+        if: steps.deps.outputs.cache-hit != 'true'
+        # a red test does not matter here; a jar that did not download does: then the job fails and saves no half cache
+        run: |
+          ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug 2>&1 | tee "$RUNNER_TEMP/warm.log" || true
+          if grep -qE 'Could not (download|resolve|GET)' "$RUNNER_TEMP/warm.log"; then echo "::error::a dependency did not load"; exit 1; fi
