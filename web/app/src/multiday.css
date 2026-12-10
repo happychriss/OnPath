@@ -153,7 +153,7 @@ dialog.hoteldlg .hotelres button:hover { background: var(--paper-deep); }
 /* the panel with a tour (owner's sketch 2026-11-27, „Alle Tage“ / „Einzeltag“): the head on top (title + Speichern, the save
    state, „Gesamte Reise“), activity · Teilen · Umkehren in one row, „Planung“ before the chips; the plain plan's summary,
    Umkehren / Rundtour row and saved line step back */
-body.tourpanel #sheet > #summary, body.tourpanel #sheet > #savedLine, body.tourpanel #sheet > #planActions { display: none; }
+body.tourpanel #sheet .planhead > #summary, body.tourpanel #sheet > #savedLine, body.tourpanel #sheet > #planActions { display: none; }
 .tourhead { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 6px; }
 .tourhead .thtop { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .tourhead .toname { font: inherit; font-size: 20px; font-weight: 700; background: none; border: none; padding: 0; text-align: left; color: inherit; cursor: pointer;

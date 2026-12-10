@@ -20,7 +20,7 @@
     <string name="web_brand_title">onpath.earth (new tab)</string>
     <string name="web_product">Planner</string>
     <string name="web_pair_phone">Connect phone</string>
-    <string name="web_nav_help">Help &amp; credits</string>
+    <string name="web_nav_help">Help</string>
     <string name="web_header_hint">No account · planned tours stay in this browser</string>
 
     <!-- the one moment for the app (in the Share dialog, on a shared link) -->
@@ -104,7 +104,6 @@
     <string name="web_gpx_importing">Importing %1$s…</string>
     <string name="web_gpx_unreadable">Could not import this file – it could not be opened or read.</string>
     <string name="web_gpx_imported">Imported “%1$s”</string>
-    <string name="web_new_more">More ways to start a plan</string>
     <string name="web_gpx_follows">The plan follows the track for %1$d %.</string>
     <plurals name="web_gpx_unknown_ways">
         <item quantity="one">In %1$d place the map does not know the way.</item>
@@ -328,7 +327,7 @@
     <string name="web_plan_new">New</string>
     <string name="web_save_more">More ways to save</string>
     <string name="web_save_as">Save as …</string>
-    <string name="web_to_phone">To phone</string>
+    <string name="web_to_phone">Connect phone</string>
     <string name="web_to_phone_pair">Connect your phone, then the plan goes onto it</string>
     <string name="web_phone_menu">Phone connection …</string>
     <!-- a multi-day tour's day end on the map (grey / blue moon, green bed): which day of how many ends there (owner 2026-11-20) -->
@@ -341,4 +340,10 @@
     <!-- one active planner tab (onetab.ts, Chriss 2026-12-09) -->
     <string name="web_tab_elsewhere">The planner is open in another tab.</string>
     <string name="web_tab_continue">Continue here</string>
+    <!-- the plan bar without ▾ for one entry (Chriss 2026-12-09) -->
+    <string name="web_ferries_avoided">Ferries avoided</string>
+    <string name="web_ferries_allow">Allow ferries again</string>
+    <string name="web_multiday_word">Multi-day tour</string>
+    <string name="web_import_gpx_title">Choose a GPX file, or drag it onto the map</string>
+    <string name="web_empty_plan_hint">Click the map to start, or drag a GPX file onto the map.</string>
 </resources>

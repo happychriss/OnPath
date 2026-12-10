@@ -121,7 +121,7 @@ for (const [W, H] of SIZES) {
   await P.click('#saveCancel');
   // Phone, then pairing (its QR code)
   if (await P.isVisible('#menuBtn')) { await P.click('#menuBtn'); await P.click(await P.isVisible('#menuPhone') ? '#menuPhone' : '#syncBadge'); }
-  else await P.click(await P.isVisible('#phoneMore') ? '#phoneMore' : '#syncBadge');
+  else await P.click('#syncBadge'); // not paired: the pairing at once (no ▾ since Chriss 2026-12-09)
   const phone = await P.waitForSelector('dialog.phone[open]', { timeout: 10_000 }).catch(() => null);
   if (phone) {
     await opened('dialog.phone[open]', null, 'phone');
