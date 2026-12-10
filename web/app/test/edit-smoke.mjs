@@ -79,7 +79,11 @@ const hike = await summary();
 console.log('hike:', hike);
 // the route shows whole (the first route's own fit was left out above: the user pressed the map after it was asked;
 // the fit itself: parity-smoke)
-await page.waitForTimeout(1500);
+// the fit eases after the route: waited for until the whole line is in view (polled up to 30 s; software GL under load
+// draws a frame in seconds), not read at a fixed 1.5 s
+await waitTrue(page, () => { const m = window.__map, b = m.getBounds();
+  const pts = m.getSource('planned-route').serialize().data.features.flatMap((f) => f.geometry.coordinates);
+  return pts.length > 2 && pts.every(([lo, la]) => b.contains([lo, la])); }, null, 30_000).catch(() => {});
 const inView = await page.evaluate(() => { const m = window.__map, b = m.getBounds();
   const pts = m.getSource('planned-route').serialize().data.features.flatMap((f) => f.geometry.coordinates);
   return { n: pts.length, out: pts.filter(([lo, la]) => !b.contains([lo, la])).length }; });

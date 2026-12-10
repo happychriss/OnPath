@@ -61,8 +61,11 @@ said('(g) the goal 100 m beside the way, pinned', await judge({ points: [A, Z, H
   const P = [[46.5091, 10.5446], [46.62, 10.70], [46.67, 11.16]];
   const foot = await judge({ points: P, activity: 'HIKE', sac: 5 });
   said('(c) on foot T5 first', foot);
+  await page.evaluate(() => { window.__footPlan = window.__state.plan; });
   await page.click('#activityChip'); await page.click('#activityMenu [data-group=bike]'); await page.click('#activityMenu [data-act=BIKE_TOURING]').catch(() => {});
-  await page.waitForTimeout(1000);
+  // the bike's run starts after the click's handling (software GL under load: seconds a frame): waited for another plan than
+  // the foot one (up to 240 s, as look()'s own wait), not a fixed 1 s – else look() could read the foot plan
+  await page.waitForFunction(() => window.__state.plan && window.__state.plan !== window.__footPlan, null, { timeout: 240_000 }).catch(() => {});
   const bike = await look();
   said('(c) then by bike', bike);
   check(bike.red !== '' || bike.gaps.length > 0, `(c) by bike the summit is not reachable and a red line says so ("${bike.red}")`);

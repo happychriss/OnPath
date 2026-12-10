@@ -158,7 +158,8 @@ async function clickPoint(page, lon, lat, count) {
 {
   const v = await visit({ near: null, hash: '#p=' + LINK.slice(0, 12) });
   const { page, errors } = v;
-  await page.waitForTimeout(2000);
+  // the link is read by the engine worker: its words waited for (up to 30 s), not read after a fixed 2 s
+  await page.waitForFunction(() => /This plan link can.t be read/.test((window.__statusLog ?? []).join(' | ') + ' ' + document.body.innerText), null, { timeout: 30_000 }).catch(() => {});
   const said = await page.evaluate(() => (window.__statusLog ?? []).join(' | ') + ' ' + document.body.innerText);
   check(/This plan link can.t be read/.test(said), 'B3b a cut link: „This plan link can\'t be read …“');
   check((await page.evaluate(() => window.__state.points.length)) === 0 && errors.length === 0, `B3b an empty planner, no page error (${errors.slice(0, 3)})`);

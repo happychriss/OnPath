@@ -58,7 +58,9 @@ try {
   check(moving.win && !moving.bar && !moving.waitline && moving.others.length === 0, `the wait window shows alone: no run bar, no sheet wait line, nothing else moving (${JSON.stringify(moving)})`);
   await page.waitForSelector('#waitwin .wwcancel', { state: 'attached', timeout: 30_000 });
   await page.click('#waitwin .wwcancel');
-  await page.waitForTimeout(1500);
+  // the page drops its downloads after the click's handling (software GL under load: seconds a frame): waited for every held
+  // request closed (polled up to 30 s), not read after a fixed 1.5 s
+  for (const end = Date.now() + 30_000; held.some((h) => !h.closed) && Date.now() < end;) await page.waitForTimeout(100);
   const open = held.filter((h) => !h.closed).map((h) => h.url);
   check(held.length > 0 && open.length === 0, `Abbrechen stops the routing-data downloads too (${held.length} held, still open: ${open.join(', ') || 'none'})`);
   const segBefore = segReqs;
