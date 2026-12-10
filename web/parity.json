@@ -233,11 +233,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/data/Prefs.kt",
-      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>) · 2026-11-28 03a3b6a55 unused multi-day prefs (multiDayMapsAsked, multiDayWifiCells) dropped – the planner never had them; 2026-11-28 Zuhause out of the app (5e6d33829): gesehen, Planer bleibt – the planner keeps its Zuhause (sync unchanged); 2026-11-28 battery saving (a8f6b68c9: Sparen switch, estimate): app only – the planner records no tours; bf068e550 batterySaveTour app only too · 2026-11-28 f1a3729a3 Akku sparen per tour (batterySaveMark) – app only, the planner records no tours · 2026-11-29 96de2b85b / 11277b42a checked: multiDayTripMaps, notificationsAnswered – app only (no offline trip maps, no notifications in the browser) · 2026-11-29 c7c5dac6c checked: planTrails = the open plan's own level across a restart – the planner keeps it in the draft code (tag 8) and reads it back on restore (loadShared) · 2026-11-30 checked c87cfe685 waitWhyLong (Developer tools „Wait box: longer sentence“): app only – the planner has no Developer tools and never shows the why sentence · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: pairHintSeen gone (the ☰ pairing hint) – app only, the planner never had it · 2026-12-02 18b699590 checked: planSavedProfile (the saved plan's profile across a restart) – the planner keeps the saved plan's code (savedCode) and compares with it · 2026-12-06 checked: lastInstalledTestTag dropped (internal updates rule b) – app only, the planner has no updater · 2026-12-10 checked (feat/auto-replan, owner + captain): autoReplan („Abseits der Route automatisch neu planen“, AutoReplan) – app only, the planner does not navigate",
+      "what": "pace keys hikePaceLevel / bikePaceLevel, unknown → Pace.of (web: localStorage onpath.<key>) · 2026-11-28 03a3b6a55 unused multi-day prefs (multiDayMapsAsked, multiDayWifiCells) dropped – the planner never had them; 2026-11-28 Zuhause out of the app (5e6d33829): gesehen, Planer bleibt – the planner keeps its Zuhause (sync unchanged); 2026-11-28 battery saving (a8f6b68c9: Sparen switch, estimate): app only – the planner records no tours; bf068e550 batterySaveTour app only too · 2026-11-28 f1a3729a3 Akku sparen per tour (batterySaveMark) – app only, the planner records no tours · 2026-11-29 96de2b85b / 11277b42a checked: multiDayTripMaps, notificationsAnswered – app only (no offline trip maps, no notifications in the browser) · 2026-11-29 c7c5dac6c checked: planTrails = the open plan's own level across a restart – the planner keeps it in the draft code (tag 8) and reads it back on restore (loadShared) · 2026-11-30 checked c87cfe685 waitWhyLong (Developer tools „Wait box: longer sentence“): app only – the planner has no Developer tools and never shows the why sentence · 2026-11-30 Meine Touren V1 (Chriss 2026-11-30 14:09, dbeaf787a) checked: pairHintSeen gone (the ☰ pairing hint) – app only, the planner never had it · 2026-12-02 18b699590 checked: planSavedProfile (the saved plan's profile across a restart) – the planner keeps the saved plan's code (savedCode) and compares with it · 2026-12-06 checked: lastInstalledTestTag dropped (internal updates rule b) – app only, the planner has no updater · 2026-12-09 checked (feat/crossing-cues, captain): announceCrossings (Developer tools „Kreuzungen ansagen“, voice) – app only, the planner has no voice · 2026-12-10 checked (feat/auto-replan, owner + captain): autoReplan („Abseits der Route automatisch neu planen“, AutoReplan) – app only, the planner does not navigate",
       "web": [
         "web/app/src/main.ts"
       ],
-      "blob": "0f99fcefe74afccd9d9201ebc04e2abe3cc24ee2"
+      "blob": "1d675c5416e906f243a7216399212521c0ba7446"
     },
     {
       "app": "app/src/main/java/com/onpath/app/map/Overview.kt",
@@ -4225,6 +4225,20 @@
         "if (seen.size > CACHE) break",
         "const val CACHE = 24"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/CellLoadOrder.kt": {
+      "blob": "294a8f407865463e62fc6bd51b8b825e0a2cd59c",
+      "perf": [
+        "/** An area on its way to the phone: sent, building, ready on the server or downloading (not held by a server limit). */"
+      ]
+    },
+    "core/src/main/kotlin/com/onpath/app/cells/RegionBounds.kt": {
+      "blob": "77adea994bcd6315851f18b42e3d0b84f208eaf2",
+      "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/navigation/CrossingCues.kt": {
+      "blob": "add09ce22e64da4b0880ba97d9954bec9b76f228",
+      "perf": []
     },
     "core/src/main/kotlin/com/onpath/app/navigation/AutoReplan.kt": {
       "blob": "1d4dcdfd263ab130ccdb6d083905317489fddb9c",

@@ -44,6 +44,22 @@ internal class StreetNamesFeed(private val ctx: Context) {
         return if (on) names else null
     }
 
+    /**
+     * Developer tools → „Kreuzungen ansagen“ (default off, captain 2026-12-09; [com.onpath.app.navigation.CrossingCues]):
+     * read again with every new line, like the street names.
+     */
+    fun crossings(st: NavState): Boolean {
+        if (st.version != crossingsVersion) {
+            crossingsVersion = st.version
+            crossingsOn = try { Prefs(ctx).announceCrossings } catch (e: Exception) {
+                Problems.warn("voice", "Crossings switch not read – none said", e); false
+            }
+        }
+        return crossingsOn
+    }
+    private var crossingsVersion = Int.MIN_VALUE
+    private var crossingsOn = false
+
     /** The base map with the z14 names: the map store's generation, else the region package in the data folder. */
     private fun baseMap(): File? =
         AppCells.get(ctx).mapDir()?.let { File(it, "base.pmtiles") }?.takeIf { it.isFile }
