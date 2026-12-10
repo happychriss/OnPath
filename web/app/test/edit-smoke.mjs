@@ -87,7 +87,9 @@ check(inView.n > 2 && inView.out === 0, `the route shows whole (${inView.n} line
 
 // „Markierten Wegen folgen“ (the app's Settings → Planen, owner 2026-11-27): a row of three in the activity drop-down,
 // Standard by default; Mehr reaches the engine (another routing fingerprint) and is kept; the list stays open
-const fpBefore = await page.evaluate(() => window.__engine.call('routingInfo'));
+// the routing fingerprint alone (routingInfo also lists the routing data a worker has loaded – a fresh worker none yet)
+const fingerprint = () => page.evaluate(() => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0]));
+const fpBefore = await fingerprint();
 await page.click('#activityChip');
 await page.waitForSelector('#trailsRow [data-trails]', { timeout: 5_000 }).catch(() => {});
 const trailsRow = await page.$$eval('#trailsRow [data-trails]', (b) => b.map((x) => `${x.textContent}${x.getAttribute('aria-checked') === 'true' ? '*' : ''}`));
@@ -98,12 +100,12 @@ check(/hiking routes|cycling routes|Wanderrouten|Radrouten/.test(trailsHead), `t
 const codeLevel = () => page.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
 check(await codeLevel() === 1, `nothing stored: the new plan's code says Standard (${await codeLevel()})`);
 await page.click('#trailsRow [data-trails="2"]');
-await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x !== fp), fpBefore, 10_000).catch(() => {});
-const fpMore = await page.evaluate(() => window.__engine.call('routingInfo'));
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0] !== fp), fpBefore, 10_000).catch(() => {});
+const fpMore = await fingerprint();
 check(fpMore !== fpBefore && !(await page.isHidden('#activityMenu')) && await page.evaluate(() => localStorage.getItem('onpath.markedTrails')) === '2',
   `Mehr reaches the engine (fingerprint ${fpBefore.slice(0, 16)} → ${fpMore.slice(0, 16)}), is kept, the list stays open`);
 await page.click('#trailsRow [data-trails="1"]'); // back to the app's default for the rest of this smoke
-await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x === fp), fpBefore, 10_000).catch(() => {});
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0] === fp), fpBefore, 10_000).catch(() => {});
 // „Fähren meiden“ (Chriss 2026-12-08): a switch right under the routes row, off by default; on = PlanCode tag 8 + 4,
 // another routing fingerprint, the routes level kept; off again = back to the level alone
 const ferries = () => page.getAttribute('#trailsRow [data-ferries]', 'aria-checked').catch(() => null);
@@ -123,8 +125,8 @@ check(await ferries() === 'false' && /Fähren meiden|Avoid ferries/.test(await p
   `the routes row has „Fähren meiden“, off (${await ferries()})`);
 await page.click('#trailsRow [data-ferries]');
 let f = await settled(5, true);
-await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x !== fp), fpBefore, 10_000).catch(() => {});
-const fpFerries = await page.evaluate(() => window.__engine.call('routingInfo'));
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0] !== fp), fpBefore, 10_000).catch(() => {});
+const fpFerries = await fingerprint();
 check(f.code === 5 && f.on === 'true' && fpFerries !== fpBefore && !(await page.isHidden('#activityMenu')),
   `„Fähren meiden“ on: code ${f.code} (Standard + 4), switch ${f.on}, another fingerprint (${fpFerries.slice(0, 16)}), the list stays open`);
 await page.click('#trailsRow [data-trails="2"]');
@@ -137,8 +139,8 @@ f = await settled(1, false);
 // a slow machine (CI) stops the dropped plan's worker and starts a fresh one – it is told the level again; its routing
 // data list fills only with the next plan, the fingerprint is the same (train 2026-12-09: red here, worker restarted)
 await page.evaluate(() => window.__engine.restart([]));
-await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x === fp), fpBefore, 10_000).catch(() => {});
-check(f.code === 1 && f.on === 'false' && await page.evaluate(() => window.__engine.call('routingInfo')) === fpBefore, `off again: Standard alone (code ${f.code}), the first fingerprint`);
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0] === fp), fpBefore, 10_000).catch(() => {});
+check(f.code === 1 && f.on === 'false' && await fingerprint() === fpBefore, `off again: Standard alone (code ${f.code}), the first fingerprint`);
 await page.click('#activityChip'); // closes the drop-down
 await planned(null).catch(() => {}); // a re-plan with Standard again (the same route as before)
 
