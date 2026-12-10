@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
-import { replacing, gotoLink } from './replaceask.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -435,7 +435,8 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await pick4(1);
   check(await level4() === 1 && await saveIs('dark'), 'level 1 on the plan saved with 2: to save');
   await p4.click('#menuPlans'); await p4.waitForSelector('dialog.plans[open] #planList', { timeout: 10_000 });
-  await replacing(p4, () => p4.click('#planList li[data-id]:not([data-zuletzt]) .open'));
+  // the saved route has the plan's points: it is opened over them, nothing of the plan is replaced – no question
+  await p4.click('#planList li[data-id]:not([data-zuletzt]) .open');
   await idle4(); await p4.waitForTimeout(1000);
   check(await level4() === 2 && await saveIs('done'), `opening the saved route (same points) takes its own level: ${await level4()}`);
   await ctx4.close();

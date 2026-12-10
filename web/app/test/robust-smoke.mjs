@@ -262,7 +262,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
     e.call = (fn, ...a) => fn === 'historyState' ? new Promise((ok, no) => setTimeout(() => call(fn, ...a).then(ok, no), 1500)) : call(fn, ...a);
   });
   await p.click('#activityChip'); await p.click('#activityMenu [data-group=bike]'); await p.click('[data-act=BIKE_TOURING]');
-  await p.evaluate(() => document.getElementById('newPlan').click());
+  await replacing(p, () => p.evaluate(() => document.getElementById('newPlan').click())); // the link's plan: „Save plan?“ – Discard
   await p.waitForFunction(() => window.__state.points.length === 0, null, { timeout: 10_000 }).catch(() => {});
   await p.waitForTimeout(4000); // both runs past their late history answer
   const r = await p.evaluate(() => ({ sizes: window.__planSizes, pts: window.__state.points.length, planning: document.body.dataset.planning === '1',

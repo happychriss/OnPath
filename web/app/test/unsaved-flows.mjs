@@ -8,6 +8,9 @@
 import { waitTrue } from './waittrue.mjs';
 
 const enc = () => window.__state.points.map(([a, b]) => `${a.toFixed(6)},${b.toFixed(6)}`).join(';');
+/** Two point lists ("lat,lon;…") the same within ~1 m (a routed plan's points are snapped a little after it was kept). */
+const near = (x, y) => { const a = x.split(';'), b = y.split(';');
+  return a.length === b.length && a.every((p, i) => p.split(',').every((v, k) => Math.abs(+v - +b[i].split(',')[k]) < 1e-5)); };
 
 export async function unsavedFlows({ browser, url, check, errors, A, B, C }) {
   const recent = (P) => P.evaluate(() => { const l = JSON.parse(localStorage.getItem('onpath.recent') ?? '[]');
@@ -48,7 +51,7 @@ export async function unsavedFlows({ browser, url, check, errors, A, B, C }) {
     check(!(await question(P2, 1_500)), 'W4b: a link in a new tab asks nothing (no tab with the plan is there)');
     await keptWait(P2, 1);
     const k = await recent(P2), now = await P2.evaluate(enc);
-    check(now !== before && k.drafts.length === 1 && k.drafts[0] === before, `W4b: tab closed, later a link – the unsaved plan from before is under Zuletzt (${JSON.stringify(k)} / ${before})`);
+    check(!near(now, before) && k.drafts.length === 1 && near(k.drafts[0], before), `W4b: tab closed, later a link – the unsaved plan from before is under Zuletzt (${JSON.stringify(k)} / ${before})`);
     // a reload of the link's own address keeps nothing twice
     await P2.reload();
     await P2.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__state.points.length === 2, null, { timeout: 120_000 });
@@ -74,7 +77,7 @@ export async function unsavedFlows({ browser, url, check, errors, A, B, C }) {
     await P.waitForFunction(() => window.__state.points.length === 0, null, { timeout: 10_000 }).catch(() => {});
     await keptWait(P, 1, 'bin');
     const k = await recent(P);
-    check(k.bin.length === 1 && k.bin[0] === before, `W1b: the guide's ✕, Verwerfen – the plan is in the recycle bin like Neu's (${JSON.stringify(k)})`);
+    check(k.bin.length === 1 && near(k.bin[0], before), `W1b: the guide's ✕, Verwerfen – the plan is in the recycle bin like Neu's (${JSON.stringify(k)})`);
     await P.click('#undo');
     await P.waitForFunction(() => window.__state.points.length === 2, null, { timeout: 10_000 }).catch(() => {});
     check((await P.evaluate(() => window.__state.points.length)) === 2, 'W1b: one Undo brings the plan back');
@@ -142,23 +145,26 @@ export async function unsavedFlows({ browser, url, check, errors, A, B, C }) {
     await P.waitForFunction(() => window.__state.points.length === 0, null, { timeout: 10_000 }).catch(() => {});
     await keptWait(P, 1, 'bin');
     const k2 = await recent(P);
-    check(k2.bin.includes(b) && JSON.stringify(k2.drafts) === JSON.stringify(zBefore.drafts), `Verwerfen: replaced, the plan in the recycle bin, Zuletzt unchanged (${JSON.stringify({ before: zBefore, after: k2 })})`);
+    check(k2.bin.some((x) => near(x, b)) && JSON.stringify(k2.drafts) === JSON.stringify(zBefore.drafts), `Verwerfen: replaced, the plan in the recycle bin, Zuletzt unchanged (${JSON.stringify({ before: zBefore, after: k2 })})`);
     await c.close();
   }
 
   // W12: a change past the points a tour holds (1000) is not taken – the plan stays as it was, the line says why.
-  // A plan of exactly 1000 points (opened: allowed); „Rundtour“ would add its start as point 1001
+  // A plan of exactly 1000 points (opened: allowed) out in the Atlantic, where no map data is (its legs fail at once, the
+  // one engine worker is free again); „Rundtour“ would add its start as point 1001 – clicked in the page, as its run's
+  // wait window may cover the sheet
   {
     const { c, open } = await fresh();
     let P = await open('');
     const code = await P.evaluate(async () => {
-      const pts = []; for (let i = 0; i < 1000; i++) pts.push([46.6 + i * 0.0005, 11.1 + (i % 2) * 0.0005]);
+      const pts = []; for (let i = 0; i < 1000; i++) pts.push([30.0 + i * 0.0005, -40.0 + (i % 2) * 0.0005]);
       return await window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null, tour: null, anchors: '', trails: 0, live: true });
     });
     await P.close();
     P = await open('#p=' + code);
     await P.waitForFunction(() => window.__state.points.length === 1000, null, { timeout: 120_000 });
-    await P.click('#roundTrip');
+    await P.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 120_000 }).catch(() => {});
+    await P.evaluate(() => document.getElementById('roundTrip').click());
     await waitTrue(P, () => (document.getElementById('status')?.textContent ?? '').length > 0 || window.__state.points.length !== 1000, null, 30_000).catch(() => {});
     await P.waitForTimeout(500);
     const after = await P.evaluate(() => ({ n: window.__state.points.length, line: document.getElementById('status')?.textContent ?? '' }));
