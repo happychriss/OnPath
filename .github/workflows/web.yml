@@ -269,10 +269,17 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          # the apt index first, with retries: twice on 2026-12-10 the mirror's index lacked the font packages
-          # („Unable to locate package fonts-unifont“, runs 48655857239, 48658315334). Same packages and fonts as before –
-          # layout and picture checks hang on them; this only waits until the index has them.
-          for i in 1 2 3 4; do
+          # runner image ubuntu26/20261207.23 has no Ubuntu archive in its apt sources (only packages.microsoft.com), so
+          # Playwright's font packages were „Unable to locate“ (runs 48655857239, 48658315334, 48662634958; the older image
+          # 20261129.15 had it). Then add the archive of the same release: same packages and fonts as before – layout and
+          # picture checks hang on them.
+          if ! grep -rqsw 'universe' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+            . /etc/os-release
+            echo "apt sources without the Ubuntu archive – adding it for $VERSION_CODENAME"
+            printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-security\nComponents: main universe restricted multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+              "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/onpath-ubuntu-archive.sources
+          fi
+          for i in 1 2 3; do
             sudo apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && apt-cache show fonts-unifont > /dev/null 2>&1 && break
             echo "apt index without fonts-unifont (try $i), again in 30 s"; sleep 30
           done
@@ -386,10 +393,17 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          # the apt index first, with retries: twice on 2026-12-10 the mirror's index lacked the font packages
-          # („Unable to locate package fonts-unifont“, runs 48655857239, 48658315334). Same packages and fonts as before –
-          # layout and picture checks hang on them; this only waits until the index has them.
-          for i in 1 2 3 4; do
+          # runner image ubuntu26/20261207.23 has no Ubuntu archive in its apt sources (only packages.microsoft.com), so
+          # Playwright's font packages were „Unable to locate“ (runs 48655857239, 48658315334, 48662634958; the older image
+          # 20261129.15 had it). Then add the archive of the same release: same packages and fonts as before – layout and
+          # picture checks hang on them.
+          if ! grep -rqsw 'universe' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+            . /etc/os-release
+            echo "apt sources without the Ubuntu archive – adding it for $VERSION_CODENAME"
+            printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-security\nComponents: main universe restricted multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+              "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/onpath-ubuntu-archive.sources
+          fi
+          for i in 1 2 3; do
             sudo apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && apt-cache show fonts-unifont > /dev/null 2>&1 && break
             echo "apt index without fonts-unifont (try $i), again in 30 s"; sleep 30
           done
