@@ -306,8 +306,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
            planen“ is the header's Mehrtagestour with a plan open (Chriss 2026-12-10) -->
       <span id="planActions" class="planactions" role="group" hidden>
         <!-- no ✕ Neu planen here (owner 2026-11-06): the plan bar's + Neu is the one way – a deliberate difference to the app -->
-        <button id="reverse" class="textbtn pill">${icon('swap', 18)}${escapeHtml(t('plan_reverse'))}</button>
-        <button id="roundTrip" class="textbtn pill">${icon('loop', 18)}${escapeHtml(t('plan_round_trip'))}</button>
+        <button id="reverse" class="textbtn pill">${icon('swap', 16)}${escapeHtml(t('plan_reverse'))}</button>
+        <button id="roundTrip" class="textbtn pill">${icon('loop', 16)}${escapeHtml(t('plan_round_trip'))}</button>
       </span>
     </div>
     <!-- the empty plan (Chriss 2026-12-09): how to begin, and that a GPX file can be dropped on the map (gpximport.ts) -->
