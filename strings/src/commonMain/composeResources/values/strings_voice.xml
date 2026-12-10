@@ -88,6 +88,7 @@
         <item quantity="other">%1$s hours</item>
     </plurals>
     <string name="voice_turn_round">Please turn round.</string>
+    <string name="voice_turn_round_then">Please turn round, then %1$s.</string>
     <!-- The goal's side relative to the way ridden (owner 2026-11-07): on arrival and when it comes into view. -->
     <string name="voice_arrived_side">You have arrived. The destination is %1$s.</string>
     <string name="voice_at_ahead">ahead of you</string>
