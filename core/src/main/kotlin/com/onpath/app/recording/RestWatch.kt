@@ -62,6 +62,13 @@ class RestWatch {
     /** The moving rate last set ([Change.RATE]). */
     private var applied = normalMs()
 
+    /**
+     * The last good fix that moved (faster than [STILL_SPEED_MS], or a wake): the sensor's "still" alone rests only
+     * [SENSOR_REST_AFTER_MS] after it – movement by GPS beats the sensor (Chriss 2026-12-10: a phone lying still in a
+     * train, or on the table in a demo ride, rested at every tick and woke at every fix, GPS 1 s ⇄ 10 s).
+     */
+    private var gpsMovedMs = Long.MIN_VALUE
+
     /** Since when the motion sensor says "still" without a break (elapsed-realtime ms), null = not now. */
     private var sensorStillSince: Long? = null
 
@@ -71,7 +78,10 @@ class RestWatch {
     private var lastMs = Long.MIN_VALUE
 
     /** Back to the normal rate, the minute starts anew (tour start, pause, resume). */
-    fun reset() { resting = false; off = false; anchorLat = Double.NaN; lastMs = Long.MIN_VALUE; sensorStillSince = null; applied = normalMs() }
+    fun reset() {
+        resting = false; off = false; anchorLat = Double.NaN; lastMs = Long.MIN_VALUE; sensorStillSince = null; applied = normalMs()
+        gpsMovedMs = Long.MIN_VALUE
+    }
 
     /**
      * The service's tick (about every second) with the motion sensor's word [still] (true still, false moving, null none /
@@ -87,7 +97,8 @@ class RestWatch {
             return Change.MOVING
         }
         val since = sensorStillSince ?: return null
-        if (!resting && nowMs - since >= SENSOR_REST_AFTER_MS) { resting = true; anchorLat = Double.NaN; return Change.REST }
+        val gpsQuiet = gpsMovedMs == Long.MIN_VALUE || nowMs - gpsMovedMs >= SENSOR_REST_AFTER_MS
+        if (!resting && gpsQuiet && nowMs - since >= SENSOR_REST_AFTER_MS) { resting = true; anchorLat = Double.NaN; return Change.REST }
         if (resting && !off && nowMs - since >= OFF_AFTER_MS) { off = true; return Change.OFF }
         return null
     }
@@ -108,11 +119,12 @@ class RestWatch {
             val far = !anchorLat.isNaN() && Geo.distance(anchorLat, anchorLon, lat, lon) > WAKE_M
             if (!far && (speedMs == null || speedMs <= WAKE_SPEED_MS)) return null
             resting = false; off = false
+            gpsMovedMs = timeMs
             anchor(timeMs, lat, lon)
             return Change.MOVING
         }
         if (!accuracyM.isFinite() || accuracyM > REST_MAX_ACCURACY_M) { anchorLat = Double.NaN; return null }
-        if (speedMs != null && speedMs > STILL_SPEED_MS) { anchorLat = Double.NaN; return null }
+        if (speedMs != null && speedMs > STILL_SPEED_MS) { anchorLat = Double.NaN; gpsMovedMs = timeMs; return null }
         if (anchorLat.isNaN() || gap || Geo.distance(anchorLat, anchorLon, lat, lon) > STILL_M) {
             anchor(timeMs, lat, lon); return null
         }
