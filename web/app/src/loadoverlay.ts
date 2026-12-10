@@ -20,6 +20,7 @@ import { t } from './i18n';
 import { readProgress, writeProgress } from './progressmemory';
 import { waitStart, waitTick, waitEnd, waitEngineReady, waitEngineSettled, type WaitUi } from './waitengine';
 import type { WaitFaces } from './waitfaces';
+import { problem } from './diag';
 
 export const TILE_UNITS = 40_000; // a typical vector tile, bytes
 export const ENGINE_UNITS = 3_000_000; // the Wasm engine and its profiles
@@ -29,6 +30,8 @@ export const TICK_MS = 500;
 /** A first visit: the window waits this long at most for its engine before it shows a plain bar (meanwhile the
  * sheet's status line says the engine loads). */
 const ENGINE_WAIT_MS = 15_000;
+/** A map tile still loading after this long no longer holds the window (watchTiles) – as long as the window waits for its engine. */
+const TILE_STUCK_MS = ENGINE_WAIT_MS;
 
 /** One map area the server prepares for this wait (areas.ts states). */
 export interface AreaIn { id: string; state: string; progress: number; eta?: number; /** an 'offline' area: why, in plain words (no network / the server busy / not reachable) */ message?: string;
@@ -490,6 +493,8 @@ export class LoadOverlay {
 export function watchTiles(map: maplibregl.Map, overlay: LoadOverlay, opens: () => boolean, failed: () => boolean = () => false) {
   const seen = new Set<string>();
   const done = new Set<string>();
+  /** When each tile was first seen loading: one that never comes counts as done after [TILE_STUCK_MS], said as a problem. */
+  const since = new Map<string, number>();
   let timer = 0;
   const tick = () => {
     timer = 0;
@@ -505,9 +510,15 @@ export function watchTiles(map: maplibregl.Map, overlay: LoadOverlay, opens: () 
       for (const tile of tiles) {
         const key = sid + '/' + (tile.tileID?.key ?? '');
         inView.add(key);
-        const ready = tile.state === 'loaded' || tile.state === 'errored';
-        if (!ready) seen.add(key);
+        // „reloading“: the tile is drawn already and only refreshed (a source reloaded) – nothing to wait for on screen
+        const ready = tile.state === 'loaded' || tile.state === 'errored' || tile.state === 'reloading';
+        if (!ready) { seen.add(key); if (!since.has(key)) since.set(key, performance.now()); }
         if (ready && seen.has(key)) done.add(key);
+        // a tile that never comes must not hold the window – which blocks the map – for ever: it counts as there, said once
+        if (!ready && !done.has(key) && performance.now() - (since.get(key) ?? performance.now()) > TILE_STUCK_MS) {
+          done.add(key);
+          problem('map', `tile ${key} still ${tile.state} after ${TILE_STUCK_MS / 1000} s – the wait window no longer waits for it`);
+        }
       }
     }
     const loaded = map.areTilesLoaded();
@@ -517,7 +528,7 @@ export function watchTiles(map: maplibregl.Map, overlay: LoadOverlay, opens: () 
       for (const key of seen) if (!inView.has(key)) done.add(key);
       if (seen.size && (loaded || done.size >= seen.size)) {
         overlay.job('tiles', seen.size * TILE_UNITS, seen.size * TILE_UNITS, 'map', opens());
-        seen.clear(); done.clear();
+        seen.clear(); done.clear(); since.clear();
       } else if (seen.size) overlay.job('tiles', done.size * TILE_UNITS, seen.size * TILE_UNITS, 'map', opens());
     }
     if (!loaded) timer = window.setTimeout(tick, 200);
