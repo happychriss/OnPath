@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import com.onpath.app.cells.CellId
+import com.onpath.app.cells.TourCorridor
 import com.onpath.app.data.Geo
 import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
@@ -309,18 +310,24 @@ class MultiDaySlice(
         val line = s.view.line
         scope.launchSafe("app", "multiDayMaps") {
             val m = withContext(default) { host.tourMaps(line) } ?: return@launchSafe
-            val perDay = withContext(default) { (1..s.view.days.days.size).map { n -> host.tourMaps(DayFollow.part(s.whole, s.view.days, s.view.pointAt, line, n, n)
-                ?.let { p -> line.subList(p.startLine.coerceIn(0, line.lastIndex), p.endLine.coerceIn(p.startLine.coerceIn(0, line.lastIndex), line.lastIndex) + 1) }.orEmpty())?.all.orEmpty() } }
+            val dayMaps = withContext(default) { (1..s.view.days.days.size).map { n -> host.tourMaps(DayFollow.part(s.whole, s.view.days, s.view.pointAt, line, n, n)
+                ?.let { p -> line.subList(p.startLine.coerceIn(0, line.lastIndex), p.endLine.coerceIn(p.startLine.coerceIn(0, line.lastIndex), line.lastIndex) + 1) }.orEmpty()) } }
+            val perDay = dayMaps.map { it?.all.orEmpty() }
             if (perDay.all { it.isNotEmpty() }) { prefs.multiDayTripMaps = TripMaps.encode(s.tour.uuid, perDay); tripKept = s.tour.uuid to perDay }
-            if (m.missing.isEmpty()) return@launchSafe
+            // the load order (Chriss 2026-12-09 „Alle Tage, mit Vorrang“): the open day, the days after it, then those before
+            // it (TourCorridor.inDayOrder) – built from the days' own areas: the whole line's walk stops at 200 areas, a day's never
+            val byDay = if (dayMaps.all { it != null }) TourCorridor.inDayOrder(dayMaps.map { it!!.missing }, s.part.first) else null
+            val missing = ((byDay ?: emptyList()) + m.missing).distinct()
+            if (missing.isEmpty()) return@launchSafe
             val (day, after) = withContext(default) {
                 val end = s.part.endLine.coerceIn(0, line.lastIndex)
-                host.tourMaps(s.dayLine)?.missing.orEmpty() to host.tourMaps(line.subList(end, line.size))?.missing.orEmpty()
+                host.tourMaps(s.dayLine)?.missing.orEmpty() to (if (byDay != null) emptyList() else host.tourMaps(line.subList(end, line.size))?.missing.orEmpty())
             }
-            val rest = (after + m.missing).distinct() - day.toSet()
-            Problems.info("cells", "Multi-day tour: day ${s.part.first} opened – ${day.size} area(s) waited for, ${rest.size} in the background (≈ ${m.bytes / 1_000_000} MB)")
+            val rest = (after + missing).distinct() - day.toSet()
+            Problems.info("cells", "Multi-day tour: day ${s.part.first} opened – ${day.size} area(s) waited for, ${rest.size} in the background (≈ ${m.bytes / 1_000_000} MB)" +
+                if (byDay == null) "; a day's areas unknown – the rest in line order" else "")
             host.loadTourMaps(day, rest, s.dayLine, line)
-            prefs.multiDayMapCells = prefs.multiDayMapCells + m.missing.map { it.id }
+            prefs.multiDayMapCells = prefs.multiDayMapCells + missing.map { it.id }
         }
     }
 

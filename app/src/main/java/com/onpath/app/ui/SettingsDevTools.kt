@@ -162,6 +162,9 @@ internal fun DeveloperTools(
                 // the voice says the street a turn goes onto ("rechts in die Laurinstraße", captain 2026-12-09); the next line takes it
                 SwitchRow(str(Res.string.settings_dev_street_names), str(Res.string.settings_dev_street_names_sub),
                     StreetNamesSwitch.on(), onChange = { StreetNamesSwitch.set(ctx, it) })
+                // bike: a crossing of a road ≥ the own, on foot "Geradeaus" at a lone branch (captain 2026-12-09); voice only
+                SwitchRow(str(Res.string.settings_dev_crossings), str(Res.string.settings_dev_crossings_sub),
+                    CrossingsSwitch.on(), onChange = { CrossingsSwitch.set(ctx, it) })
                 LanguageRow(language)
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 Text("Map data", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
@@ -233,6 +236,30 @@ object StreetNamesSwitch {
         saved = on
         try { com.onpath.app.data.Prefs(ctx).announceStreetNames = on }
         catch (e: Exception) { com.onpath.app.debug.Problems.warn("voice", "Street names switch not kept", e) }
+    }
+}
+
+/**
+ * Developer tools → „Kreuzungen ansagen“ (default off): kept in Prefs.announceCrossings, read by the recording service with
+ * every new line (recording/StreetNamesFeed.crossings).
+ */
+object CrossingsSwitch {
+    private var saved by mutableStateOf<Boolean?>(null)
+
+    /** The switch as kept; off in previews / screenshots or when it cannot be read. */
+    @Composable
+    fun on(): Boolean {
+        if (androidx.compose.ui.platform.LocalInspectionMode.current) return false
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        return saved ?: try { com.onpath.app.data.Prefs(ctx).announceCrossings } catch (e: Exception) {
+            com.onpath.app.debug.Problems.warn("voice", "Crossings switch not read – off", e); false
+        }.also { saved = it }
+    }
+
+    fun set(ctx: android.content.Context, on: Boolean) {
+        saved = on
+        try { com.onpath.app.data.Prefs(ctx).announceCrossings = on }
+        catch (e: Exception) { com.onpath.app.debug.Problems.warn("voice", "Crossings switch not kept", e) }
     }
 }
 
