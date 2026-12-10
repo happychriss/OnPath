@@ -33,7 +33,7 @@ class SettingsOnTheWayV1Test {
 
     @Test fun everyRowThatLeftIsStillReachableAndWorks() {
         val nav = src("ui/SettingsScreen.kt").substringAfter("fun NavigationSection(").substringBefore("\n}\n")
-        for (change in listOf("settings.copy(offRouteM = it)", "settings.copy(offRouteVibrate = it)", "settings.copy(positionOnRoute = it)",
+        for (change in listOf("settings.copy(offRouteM = it)", "settings.copy(offRouteVibrate = it)", "settings.copy(autoReplan = it)", "settings.copy(positionOnRoute = it)",
                 "settings.copy(keepScreenOn = it)", "BikeScreenRow(settings, onChange)", "HoldTimeRow(settings, onChange)",
                 "settings_nav_voice_test", "JunctionGuideRow(settings, onChange)", "settings.copy(offRouteWarning = it)", "BatterySaveSwitch()"))
             assertTrue("the Navigation page still has $change", nav.contains(change))

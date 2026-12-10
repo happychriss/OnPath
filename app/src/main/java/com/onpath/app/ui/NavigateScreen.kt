@@ -135,6 +135,7 @@ data class NavUi(
      */
     val routeNote: String? = null,
     val stopNote: String? = null, // "② … nicht erreicht – …" in red above [routeNote]: a stop gone by unreached (NextStop.passedByNote)
+    val autoLine: Pair<Int, String>? = null, // „Neue Route · 300 m länger“ – taken by itself ([AutoReplanLine]); first = the line's version
     /** What is navigated / recorded as (icon first in the status card, tap = check-and-switch sheet); null = not shown. */
     val activity: Activity? = null,
     val sac: Int = 3,
@@ -394,7 +395,7 @@ fun NavigateOverlay(
             NewPlanLine(if (n.undo) onNewPlanUndo else null,
                 Modifier.align(Alignment.BottomStart)
                     .padding(start = 16.dp, end = NEW_PLAN_LINE_END, bottom = (sliderDp + 8).dp))
-        }
+        } ?: ui.autoLine?.let { AutoReplanLine(it, Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = NEW_PLAN_LINE_END, bottom = (sliderDp + 8).dp)) }
         // ONE box under the turn / status column (docs/design/ui-style.md, owner 2026-10-31 – the re-route and
         // activity-switch question moved here from the bottom, 56 dp buttons kept); the question wins, the rest wait.
         // Drawn over the map controls: a tall question (three answers, large font) is never hidden under a button.
@@ -423,34 +424,6 @@ fun NavigateOverlay(
         // over the controls: nothing else is touched by accident while choosing; no tap-outside dismiss
         ui.activityCheck?.let { ActivitySwitchSheet(it, onChooseActivity, onKeepActivity, Modifier.align(Alignment.BottomCenter), onHikeLevel = onHikeLevel) }
     } }
-}
-
-/** How long [NewPlanLine] stays (ms): long enough to read it and reach "Rückgängig" with gloves. */
-internal const val NEW_PLAN_LINE_MS = 8_000L
-
-/** [NewPlanLine]'s right edge: clear of the map controls' column (16 dp margin + one [MAP_FAB] + 8 dp air). */
-internal val NEW_PLAN_LINE_END = 16.dp + MAP_FAB + 8.dp
-
-/**
- * A plan or a done tour tapped in My routes during a tour is followed at once, without a question (owner 2026-11-06
- * 22:05): this light card above the bottom bar says "Neuer Plan – deine Aufnahme läuft weiter" for [NEW_PLAN_LINE_MS]
- * (no dark message bar – owner; paper like every floating card, owner 2026-11-06) and, when a plan was replaced, "Rückgängig" (blue: it
- * plans) brings that plan back ([AppViewModel.undoNewPlan]; it is also under My routes → Zuletzt).
- */
-@Composable
-internal fun NewPlanLine(onUndo: (() -> Unit)?, modifier: Modifier = Modifier) {
-    Surface(shape = MaterialTheme.shapes.large, color = OnPathColors.Paper, modifier = modifier.fillMaxWidth().warmShadow(OnPathShadow.LOW, MaterialTheme.shapes.large)) {
-        Row(Modifier.heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(str(Res.string.plan_new_during_tour), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f).padding(vertical = 8.dp))
-            onUndo?.let {
-                androidx.compose.material3.TextButton(onClick = it, modifier = Modifier.heightIn(min = 48.dp),
-                    colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = OnPathColors.NavAccent)) {
-                    Text(str(Res.string.plan_undo), style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-    }
 }
 
 /** Next turn, the most prominent thing on screen (like Google Maps' green maneuver card): arrow, distance, direction. */
@@ -1090,7 +1063,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
         arriveAt = arrive,
         movingS = rec?.time?.movingS, breakS = rec?.time?.breakS,
         paceNote = rec?.time?.learned?.let { paceNote(it) },
-        routeNote = rec?.time?.lineNote?.text(),
+        routeNote = rec?.time?.lineNote?.text(), autoLine = nav?.autoReplan?.let { it.version to com.onpath.app.navigation.AutoReplan.line(it.extraM) },
         stopNote = remaining?.let { r -> nav?.session?.let { NextStop.passedByNote(it, (total - r.distanceM).coerceAtLeast(0.0))?.text } },
         // what the service navigates is the truth; free recording: the app's activity
         activity = rec?.nav?.session?.activity ?: vm.planRoute.activity,

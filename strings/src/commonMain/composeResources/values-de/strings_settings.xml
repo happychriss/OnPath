@@ -64,6 +64,8 @@
     <string name="settings_nav_warn_after">Warnen nach</string>
     <string name="settings_nav_meters">%1$d m</string>
     <string name="settings_nav_vibrate_off">Vibrieren abseits der Route</string>
+    <string name="settings_nav_auto_replan">Abseits der Route automatisch neu planen</string>
+    <string name="settings_nav_auto_replan_sub">Verlässt du die Route, nimmt OnPath die neue Route ohne Frage.</string>
     <string name="settings_nav_on_route">Position auf der Route</string>
     <string name="settings_nav_on_route_sub">Solange du nah an der Route bist, sitzt der Punkt auf ihr</string>
     <string name="settings_nav_lock">Knöpfe während der Tour halten</string>
@@ -195,4 +197,6 @@
     <string name="settings_dev_internal_updates_sub">Auch Testversionen anbieten</string>
     <string name="settings_dev_street_names">Straßennamen ansagen</string>
     <string name="settings_dev_street_names_sub">Stimme: „rechts in die Laurinstraße“ (aus den Namen der Karte)</string>
+    <string name="settings_dev_crossings">Kreuzungen ansagen</string>
+    <string name="settings_dev_crossings_sub">Stimme: „Kreuzung überqueren, dann noch 2 km weiter“ (Rad), „Geradeaus“ an einsamen Abzweigen (zu Fuß)</string>
 </resources>

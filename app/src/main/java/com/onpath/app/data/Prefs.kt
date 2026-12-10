@@ -197,6 +197,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
             hillshade = sp.getBoolean("hillshade", true),
             offRouteWarning = sp.getBoolean("offRouteOn", true),
             offRouteVibrate = sp.getBoolean("offRouteVibrate", true),
+            autoReplan = sp.getBoolean("autoReplan", false),
             junctionVibration = JunctionVibration.of(sp.getString("junctionVibration", null), sp.getBoolean("junctionVibrate", true)),
             offRouteM = sp.getInt("offRouteM", 40).takeIf { it in AppSettings.OFF_ROUTE_CHOICES } ?: 40,
             planVibrate = sp.getBoolean("planVibrate", true),
@@ -221,6 +222,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
             .putBoolean("hillshade", v.hillshade)
             .putBoolean("offRouteOn", v.offRouteWarning)
             .putBoolean("offRouteVibrate", v.offRouteVibrate)
+            .putBoolean("autoReplan", v.autoReplan)
             .putString("junctionVibration", v.junctionVibration.name).remove("junctionVibrate")
             .putInt("offRouteM", v.offRouteM)
             .putBoolean("planVibrate", v.planVibrate)
@@ -442,6 +444,14 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
     var announceStreetNames: Boolean
         get() = sp.getBoolean("announceStreetNames", false)
         set(v) = sp.edit().putBoolean("announceStreetNames", v).apply()
+
+    /**
+     * Developer tools → „Kreuzungen ansagen“ (captain 2026-12-09): bike "Kreuzung überqueren, dann noch 2 Kilometer
+     * weiter", on foot "Geradeaus" at a lone branch (navigation/CrossingCues); off (default) = the sentences as before.
+     */
+    var announceCrossings: Boolean
+        get() = sp.getBoolean("announceCrossings", false)
+        set(v) = sp.edit().putBoolean("announceCrossings", v).apply()
 
     /** Last visit to Settings → Diagnostics (ms): newer serious problems colour its list line red (owner). */
     var diagnosticsSeenMs: Long
