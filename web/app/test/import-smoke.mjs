@@ -288,7 +288,8 @@ const toursBefore = await page.evaluate(async () => (await window.__sync.list())
 // wide: its own button „Import GPX“ after New (Chriss 2026-12-09), usable on an empty plan; phone width: Plan ▾ → Import GPX
 let importBtn = '#importGpx';
 if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; }
-check(await page.isVisible(importBtn) && await page.isEnabled(importBtn) && (await page.textContent(importBtn)).includes('Import GPX'), 'Import GPX: its own button (wide) / in Plan ▾ (phone), also on an empty plan');
+check(await page.isVisible(importBtn) && await page.isEnabled(importBtn) && (await page.textContent(importBtn)).includes(importBtn === '#importGpx' ? 'GPX' : 'Import GPX') && (importBtn !== '#importGpx' || await page.getAttribute(importBtn, 'aria-label') === 'Import GPX'),
+  'Import GPX: its own button „GPX“ with ↑ (wide, Chriss 2026-12-10; aria-label Import GPX) / in Plan ▾ (phone), also on an empty plan');
 const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
 await chooser.setFiles(fixture('komoot-hike.gpx'));
 // the busy box comes by itself (no "Plan a route from it" to press)

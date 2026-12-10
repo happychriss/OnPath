@@ -1089,7 +1089,7 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
 @media (min-width: 701px) {
   #newPlan, #importGpx, #menuMultiDay { order: -1; }
   #menuPlans { margin-left: 14px; }
-  body.search-in-sheet:not(.three-d) .topbar { width: var(--sheet-w); } /* the tool pill as wide as the plan panel */
+  body.search-in-sheet:not(.three-d) .topbar { min-width: var(--sheet-w); } /* the tool pill as wide as the plan panel (wider only when its tools need it) */
 }
 @media (max-width: 940px) and (min-width: 701px) { #menuSavePlan .lbl { display: none; } #menuSavePlan { padding: 0 9px; } }
 @media (max-width: 760px) and (min-width: 701px) { #menuMultiDay, #importGpx { padding: 0 8px; } #menuPlans { margin-left: 4px; } .headright { gap: 2px; } .brand { margin-right: -4px; } }
