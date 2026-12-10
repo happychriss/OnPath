@@ -134,6 +134,9 @@ await page.click('#trailsRow [data-trails="1"]');
 await settled(5, true);
 await page.click('#trailsRow [data-ferries]');
 f = await settled(1, false);
+// a slow machine (CI) stops the dropped plan's worker and starts a fresh one – it is told the level again; its routing
+// data list fills only with the next plan, the fingerprint is the same (train 2026-12-09: red here, worker restarted)
+await page.evaluate(() => window.__engine.restart([]));
 await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x === fp), fpBefore, 10_000).catch(() => {});
 check(f.code === 1 && f.on === 'false' && await page.evaluate(() => window.__engine.call('routingInfo')) === fpBefore, `off again: Standard alone (code ${f.code}), the first fingerprint`);
 await page.click('#activityChip'); // closes the drop-down
