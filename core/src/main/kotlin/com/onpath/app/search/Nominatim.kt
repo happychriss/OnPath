@@ -122,7 +122,7 @@ object NominatimParser {
             val a = o.get("address") as? JsonObject
             fun ad(k: String) = s(a, k)
             val key = s(o, "category") ?: ""; val value = s(o, "type") ?: ""
-            if (key == "boundary") continue
+            if (PhotonParser.skipped(key, value)) continue // the same rule as Photon's: parks stay
             val (kind, sub) = PhotonParser.kindOf(key, value, if (s(o, "addresstype") in setOf("house", "building")) "house" else null)
             val street = listOfNotNull(ad("road") ?: ad("pedestrian") ?: ad("footway"), ad("house_number")).joinToString(" ").ifEmpty { null }
             val name = s(o, "name") ?: street ?: continue
