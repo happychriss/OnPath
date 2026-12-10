@@ -163,6 +163,8 @@ class VoiceGuide {
         val quiet: Boolean = false,
         /** The route taken starts behind the user ([TurnRound], the U sign): the new-route sentence says to turn round. */
         val turnRound: Boolean = false,
+        /** The new line is the whole tour that replaced the short way of the same "Guide me" tap ([NavState.wholeLead]). */
+        val wholeLead: Boolean = false,
         /** The new line was taken by itself ([AutoReplan]): the new-route sentence says this difference. */
         val newRouteExtraM: Double? = null,
         /** How old this fix was when it came (ms; 0 = not known): the rider is that much further on. */

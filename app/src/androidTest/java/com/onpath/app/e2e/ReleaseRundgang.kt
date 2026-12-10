@@ -583,7 +583,9 @@ class ReleaseRundgang : E2EBase() {
      * 15 · Field bug 2026-11-06 23:26 (owner, round trip, tour started in its middle: "dauernd die Meldung 'Du stehst
      * mitten auf der Route – zu ① führen' … das darf nur einmal kommen"): the mid-route question → "Zu ① führen" → the
      * way to ① is followed and stays, although the user stands beside the plan's own line; no second question.
-     * Unit test: MidRouteOnceTest.
+     * "Zu ① führen" takes two steps since 2026-12-06 ([com.onpath.app.navigation.WholeLead]): the short way to ① first
+     * (one line version), then the whole tour from here through all points (the next version) – the expected step. The
+     * flow waits for that whole tour, then nothing may change for 20 s. Unit tests: MidRouteOnceTest, LeadShortWayFirstTest.
      */
     @Test fun flow15_midRouteQuestionOnceAndTheWayToOneHolds() {
         planned(THEATRE, STATION, THEATRE)
@@ -597,7 +599,15 @@ class ReleaseRundgang : E2EBase() {
         shot("1-mid-route-question")
         clickText(Txt.s(Res.string.nav_mid_lead))
         waitUntil("the way to ① followed", 90_000) { nav()?.let { it.session?.let { s -> s.lead && s.rerouted } == true && it.prompt == null } == true }
+        // the short way first, then the whole tour from here replaces it once (WholeLead) – only then is the line final
+        waitUntil("the whole tour taken (state ${nav()?.version})", 120_000) { traced("Guide me: the whole tour taken") }
         val led = nav()!!.version
+        val taken = nav()!!.line
+        assertTrue("the whole tour ends at the plan's end: ${Geo.distance(taken.last(), line.last()).toInt()} m off",
+            Geo.distance(taken.last(), line.last()) < 50.0)
+        val atStation = line.minBy { Geo.distance(it, STATION) } // where the plan's line passes the station
+        assertTrue("…and covers the round trip via the station (taken ${Geo.length(taken).toInt()} m, plan ${cum.last().toInt()} m)",
+            Geo.length(taken) >= cum.last() * 0.95 && taken.any { Geo.distance(it, atStation) < 50.0 })
         shot("2-led-to-one")
         pause(20_000, "standing beside the plan's own line: the field flipped back after ~2 s, four times")
         assertFalse("never the question again: ${nav()?.prompt}", nav()?.prompt is NavPrompt.MidStart)

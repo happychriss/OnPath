@@ -110,6 +110,8 @@ data class NavState(
     val uTurnAt: GeoPoint? = null,
     val quiet: Boolean = false, // "Ohne Route weiter" answered, the route never reached: no far-start question
     val autoReplan: AutoReplan.Taken? = null, // the line taken by itself ([AutoReplan]): „Neue Route · 300 m länger“
+    /** [line] is the whole tour [WholeLead] swapped in for the short way of the same "Guide me" tap: no second „Neue Route“. */
+    val wholeLead: Boolean = false,
 )
 
 /**
