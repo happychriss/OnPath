@@ -1190,7 +1190,7 @@ class RecordingService : Service() {
             stops = s?.stops.orEmpty(), visited = s?.visited.orEmpty(), firstNumber = s?.firstNumber ?: 1,
             skipped = s?.skipped.orEmpty(), passedBy = s?.passedBy.orEmpty(),
             toGoS = tripTime().toGoS, quiet = standingStill(),
-            turnRound = st.uTurnAt != null, fixAgeMs = voiceFix.ageMs,
+            turnRound = st.uTurnAt != null, wholeLead = st.wholeLead, fixAgeMs = voiceFix.ageMs,
             speechStartMs = speaker?.startMs ?: VoiceGuide.SPEECH_START_MS, here = voiceFix.here, headingDeg = voiceFix.heading,
             routeHeadingDeg = off?.headingDeg, routeM = off?.routeM, routeBearingDeg = off?.bearingDeg,
             names = streetNames.forLine(st), crossings = streetNames.crossings(st), newRouteExtraM = st.autoReplan?.extraM, // „Neue Route, 300 Meter länger.“

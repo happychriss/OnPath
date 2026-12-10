@@ -301,7 +301,8 @@ class VoiceGuide {
         // "Neue Route." came before "Los geht's.")
         // every new route is said, not just the first one away from the plan (owner 2026-11-01, Rosellen replay: the
         // second and third re-route came without a word – "keine Nachricht, bitte wenden")
-        if (newLine && i.rerouted && started) {
+        // one "Guide me" tap is one new route: the whole tour that replaces its short way ([WholeLead]) is not said again
+        if (newLine && i.rerouted && started && !i.wholeLead) {
             val next = if (i.turnRound) null else nextJunction(i, closeOnly = true)
             queue(when {
                 i.turnRound -> Phrase.NewRoute(null, turnRound = true, extraM = i.newRouteExtraM)

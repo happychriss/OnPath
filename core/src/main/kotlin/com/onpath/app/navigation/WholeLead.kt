@@ -37,6 +37,7 @@ internal class WholeLead {
             is Rerouter.Found -> {
                 if (session.version == version && !session.reached && idle) {
                     return take(outcome.line, outcome.legM, outcome.resumeAlongM, null, false)
+                        .also { Problems.trace("navigation", "Guide me: the whole tour taken") }
                 }
                 Problems.trace("navigation", "Guide me: the whole tour came after the way there changed – not taken")
             }

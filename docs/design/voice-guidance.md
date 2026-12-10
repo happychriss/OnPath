@@ -113,7 +113,7 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
 | Off route (the question appears; again when it is asked again – the numbers of that moment) | „Abseits der Route. Die Route liegt rechts, 40 Meter." · „… liegt links, …" · „… liegt vor dir, …" · „… liegt hinter dir, …" (side = bearing to the nearest route point against the walking direction, four sectors ±45° / ±135° – `RouteSide`; metres as on the screen, 10 m steps, from 950 m kilometres) | "Off the route. The route is on your right, 40 meters." · "… on your left, …" · "… ahead of you, …" · "… behind you, …" |
 | … no walking direction (standing, too little track) or no distance known | „Abseits der Route. Bitte aufs Handy schauen." | "Off the route. Please look at your phone." |
 | Back on the route by yourself | „Wieder auf der Route." | "Back on the route." |
-| New route taken | „Neue Route. In 200 Metern rechts." (the next junction) | "New route. In 200 meters, turn right." |
+| New route taken (once per tap: "Guide me"'s whole tour replacing its short way is not said again – `WholeLead`, 2026-12-10) | „Neue Route. In 200 Metern rechts." (the next junction) | "New route. In 200 meters, turn right." |
 | Stop reached | „Gasthof Hochmuth erreicht. Weiter nach Algund, 4 Kilometer." (no name → „Stopp 3 erreicht.") | "Gasthof Hochmuth reached. On to Algund, 4 kilometers." |
 | Destination | „Ziel erreicht." (bike: within 15 m, §9) | "You have arrived." |
 | … the goal not straight ahead (heading ridden) | „Ziel erreicht. Das Ziel ist rechts von dir." · „… links von dir." · „… schräg rechts vor dir." · „… hinter dir." | "You have arrived. The destination is on your right." · "… ahead on your left." |
