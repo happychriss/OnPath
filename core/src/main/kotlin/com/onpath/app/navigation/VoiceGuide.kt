@@ -53,7 +53,9 @@ sealed interface Phrase {
     /** Stop [number] (1-based, as in the plan) reached; then on to [nextName] [nextM] away (either may be null). */
     data class StopReached(val name: String?, val number: Int, val nextName: String?, val nextM: Double?,
                            /** The route goes back the way it came at the stop ([Reversals]): "Bitte umdrehen." */
-                           val turnRound: Boolean = false) : Phrase
+                           val turnRound: Boolean = false,
+                           /** The turn right after the turning back (within [VoiceGuide.BIKE_THEN_M]): "Bitte umdrehen, dann gleich rechts." */
+                           val then: Junction? = null) : Phrase
     /**
      * Stop [number] (the map's) the line never reaches, gone by at the nearest place on the way ([NavSession.passedBy]):
      * "Taser Alm nicht erreicht. Nächster Punkt am Weg passiert." (Chriss 2026-12-07: never unreached without a word).
@@ -355,8 +357,8 @@ class VoiceGuide {
                 if (k in prev || k == 0 || k >= i.stops.size - 1 || k in i.skipped) continue
                 val next = (k + 1 until i.stops.size).firstOrNull { it !in i.visited }?.let { i.stops[it] }
                 val nextM = if (next != null && !i.rerouted && i.alongM != null) (next.alongM - i.alongM).takeIf { it > 0 } else null
-                val back = !i.rerouted && reversals.any { kotlin.math.abs(it - i.stops[k].alongM) < Reversals.SAME_M }
-                queue(Phrase.StopReached(i.stops[k].name, k + i.firstNumber, next?.name, nextM, back), i.nowMs)
+                val rev = if (i.rerouted) null else reversals.firstOrNull { kotlin.math.abs(it - i.stops[k].alongM) < Reversals.SAME_M }
+                queue(Phrase.StopReached(i.stops[k].name, k + i.firstNumber, next?.name, nextM, rev != null, rev?.let { turnAfter(it, i) }), i.nowMs)
             }
         }
         // arrival waits until the rider is really there (bike); the turns before it are still said below
@@ -544,6 +546,19 @@ class VoiceGuide {
      * and nothing is marked said when it cannot – a fix jumping back gives it its chance; a "now" said long before (the
      * rider stopped, a speed spike) is said once more when it is due again and the rider moves.
      */
+    /**
+     * The turn right after the turning back at [revM] (Chriss 2026-12-10: "Bitte umdrehen, dann gleich rechts in die
+     * Wehrstraße."): within [BIKE_THEN_M] (on foot the walking merge) – named with the stop, so it gets no early sentence
+     * of its own; its "now" comes as for every "danach".
+     */
+    private fun turnAfter(revM: Double, i: Input): Phrase.Junction? {
+        val merge = if (bike) maxOf(JunctionCues.bikeMergeM(speedOf(i)), BIKE_THEN_M) else JunctionCues.hikeMergeM(speedOf(i))
+        val k = alongs.indices.firstOrNull { needed[it] && alongs[it] > revM } ?: return null
+        if (alongs[k] - revM >= merge || k in said) return null
+        early += k
+        return Phrase.Junction(0.0, turns[k], exits[k], onto[k], atM = alongs[k], name = junctionNames.of(k, i.names))
+    }
+
     private fun nextJunction(i: Input, closeOnly: Boolean, finalOnly: Boolean = false): Phrase.Junction? {
         val along = i.alongM ?: return null
         val speed = speedOf(i)
@@ -553,6 +568,9 @@ class VoiceGuide {
         // a turn is announced only once the one before it is ridden (owner 2026-11-06): a turn said as "danach" is still
         // ahead – "In 100 Metern rechts" then sounded as if that left was skipped
         if (alongs.indices.any { it < k && needed[it] && alongs[it] > along }) return null
+        // a turning back ahead ([Reversals]: a stop at the end of a spur) holds it the same way (Chriss 2026-12-10: "In 100
+        // Metern rechts" 20 m before the turning back – that way lay on his left); the stop says "Bitte umdrehen." first
+        if (reversals.any { it > along && it < alongs[k] }) return null
         val d = alongs[k] - along
         if (bike && !finalOnly && d > lead && k !in early && k !in said) {
             // the early sentence with its distance – only when there is time for both

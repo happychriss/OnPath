@@ -26,6 +26,8 @@ class VoiceTextTest {
             VoiceText.of(Phrase.StopReached("Gasthof Hochmuth", 2, "Algund", 4_020.0)))
         assertEquals("Stop 3 reached.", VoiceText.of(Phrase.StopReached(null, 3, null, null)))
         assertEquals("Stop 6 reached. Please turn round.", VoiceText.of(Phrase.StopReached(null, 6, null, null, turnRound = true)))
+        assertEquals("Stop 6 reached. Please turn round, then turn right.",
+            VoiceText.of(Phrase.StopReached(null, 6, null, null, turnRound = true, then = Phrase.Junction(0.0, Turn.RIGHT))))
     }
 
     @Test fun german() = de {
@@ -43,6 +45,8 @@ class VoiceTextTest {
         assertEquals("Los geht's. 1,5 Kilometer, etwa eine Stunde 20 Minuten.", VoiceText.of(Phrase.Start(1_500.0, 4_700.0, null)))
         assertEquals("Neue Route. In 200 Metern rechts.", VoiceText.of(Phrase.NewRoute(Phrase.Junction(210.0, Turn.RIGHT))))
         assertEquals("Neue Route. Bitte umdrehen.", VoiceText.of(Phrase.NewRoute(null, turnRound = true)))
+        assertEquals("Stopp 4 erreicht. Bitte umdrehen, dann gleich rechts.",
+            VoiceText.of(Phrase.StopReached(null, 4, null, null, turnRound = true, then = Phrase.Junction(0.0, Turn.RIGHT))))
         assertEquals("Gasthof Hochmuth erreicht. Weiter nach Algund, 4 Kilometer.",
             VoiceText.of(Phrase.StopReached("Gasthof Hochmuth", 2, "Algund", 4_020.0)))
         assertEquals("Kein Ziel mehr vor dir. Bitte aufs Handy schauen.", VoiceText.of(Phrase.NoDestination))

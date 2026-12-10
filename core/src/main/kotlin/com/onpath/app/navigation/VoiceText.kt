@@ -24,7 +24,14 @@ object VoiceText {
             val reached = p.name?.takeIf { it.isNotBlank() }?.let { Txt.s(Res.string.voice_stop_named, it) }
                 ?: Txt.s(Res.string.voice_stop_number, p.number)
             val next = if (p.nextName != null && p.nextM != null) Txt.s(Res.string.voice_next, p.nextName, distance(p.nextM)) else null
-            listOfNotNull(reached, if (p.turnRound) Txt.s(Res.string.voice_turn_round) else null, next).joinToString(" ")
+            val then = p.then
+            val round = when {
+                !p.turnRound -> null
+                then != null -> Txt.s(Res.string.voice_turn_round_then,
+                    onto(action(then.turn, then.exit), then.onto, then.name, then.name?.let { streetName(it) }))
+                else -> Txt.s(Res.string.voice_turn_round)
+            }
+            listOfNotNull(reached, round, next).joinToString(" ")
         }
         is Phrase.StopPassedBy -> p.name?.let { Txt.s(Res.string.voice_stop_passed_named, it) } ?: Txt.s(Res.string.voice_stop_passed_number, p.number)
         Phrase.Arrived -> Txt.s(Res.string.voice_arrived)
