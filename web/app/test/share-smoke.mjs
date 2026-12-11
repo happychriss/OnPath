@@ -98,7 +98,7 @@ await page.waitForFunction(() => document.querySelector('#summary .big'), null, 
 check((await page.textContent('#points li:first-child .txt > span:first-child')).trim().startsWith('Vellau'), 'reload keeps the reversed plan (Vellau first)');
 
 // 4. a broken link is a plain message, no crash
-await gotoLink(page, url + 'index.html#p=AQ');
+await page.goto(url + 'index.html#p=AQ'); // unreadable: it replaces nothing, so no „Plan speichern?“
 await page.waitForFunction(() => document.getElementById('status')?.textContent?.includes("can't be read"), null, { timeout: 60_000 }).catch(() => {});
 check((await page.textContent('#status')).includes("This plan link can't be read"), 'broken link → plain message');
 
