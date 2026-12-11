@@ -80,10 +80,10 @@ class FlowDayTourE2ETest : SuiteFlow() {
         p.goAsAPerson()
         val tourId = rec()!!.tourId
         p.memo { it["tourId"] = tourId.toString() }
-        if (!p.tappedBackground) throw AssertionError("the maps at the place loaded without a wait to put in the background („Im Hintergrund laden“ never shown)")
         // the warning comes when the route's maps are not all there at „Los geht's“ (Chriss 2026-11-29); all there = none
         if (p.missingAtGo && !p.sawWarning) throw AssertionError("maps of the route missing at „Los geht's“, but no warning „not all maps“ – the tour started silently")
-        if (!p.missingAtGo) Log.i(PreparedTourSteps.TAG, "flow2: all maps of the route were there at „Los geht's“ – no warning (it is right then)")
+        // the TEST server on a fast line: the maps may be there before a person taps (captain 2026-12-11: accepted) – said
+        if (!p.missingAtGo) note("open-and-go-background", "Karten schon vor dem Tippen da: ${if (p.tappedBackground) "„Im Hintergrund“ getippt" else "kein Warte-Fenster"}, keine Warnung (Abweichung 2, angenommen)")
         hands.shot("flow2-5-navigate")
         // walking on while the maps load to the end
         p.walkOn(cfg("flow2.walk_m").toDouble())
@@ -113,6 +113,9 @@ class FlowDayTourE2ETest : SuiteFlow() {
         p.doneRowShowsNumbers(saved)
         p.handoff("day-done", "{\"recording\":\"${saved.name.replace("\"", "\\\"")}\"}")
     }
+
+    /** A line for the report beside the step's own (`<flow> <step> note | …` → „Hinweis“). */
+    private fun note(step: String, text: String) = Log.i(TAG, "$flow $step note | $text")
 
     /** A step alone: the phone where the flow left it (the tour's start), the fake GPS on, before the app starts again. */
     override fun beforeAttach() { n.fix = p.lastPlace(start); n.feedGps() }

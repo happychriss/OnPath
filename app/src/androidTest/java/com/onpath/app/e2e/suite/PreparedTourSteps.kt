@@ -39,6 +39,7 @@ import com.onpath.strings.plan_save_route
 import com.onpath.strings.routes_overview_plan
 import com.onpath.strings.routes_tab_done
 import com.onpath.strings.routes_tab_planned
+import com.onpath.strings.routes_saved_open
 import com.onpath.strings.routes_track_saved
 import com.onpath.strings.routes_unfinished_continue
 import com.onpath.strings.routes_unfinished_title
@@ -165,6 +166,8 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
 
     /** ☰ → My tours, on [tab] (null = as it opens). */
     fun openMyTours(tab: org.jetbrains.compose.resources.StringResource?) {
+        // the box „Tour saved“ still open: its „In My tours ›“, as a person goes on from there
+        if (!read { it.routes.open }) h.device.findObject(By.text(Txt.s(Res.string.routes_saved_open)))?.let { it.click(); h.waitUntil("My tours open", 10_000) { read { v -> v.routes.open } } }
         if (!read { it.routes.open }) {
             h.quickTap(h.findFresh(By.desc(Txt.s(Res.string.plan_menu)), 10_000) ?: red("☰ not shown – ${seenTexts()}"))
             h.clickText(Txt.s(Res.string.plan_menu_my_routes))

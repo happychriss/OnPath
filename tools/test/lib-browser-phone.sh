@@ -83,6 +83,7 @@ phone() { # name steps [-e k v …]
   for s in "${run[@]}"; do
     local l; l=$(grep -E "^$FLOW $s (ok|fail|skip)" <<< "$got" | head -1)
     [ -z "$l" ] && l="$FLOW $s fail | expected the step to report | seen no line from the test (crash or instrumentation ended – $DIR/instrument-$name.txt) | "
+    grep -E "^$FLOW $s note " <<< "$got" >> "$STEPS"
     echo "$l" >> "$STEPS"; log "$l"
     [[ "$l" == "$FLOW $s fail"* ]] && RED=$s
   done
