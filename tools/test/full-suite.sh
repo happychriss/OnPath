@@ -52,7 +52,7 @@ PKG=com.onpath.app
 case "$DEVICE" in
   emulator) source "$ROOT/tools/dev/emu_app.sh"; emu_lock; emu_up ;;
   pixel)
-    SERIAL=$(head -1 "$HOME/.config/onpath/device-pixel.txt" 2>/dev/null)
+    SERIAL=$(grep -v "^[[:space:]]*#" "$HOME/.config/onpath/device-pixel.txt" 2>/dev/null | grep -m1 . | tr -d "[:space:]") # the file has a comment line (device.sh: conf)
     [ -n "$SERIAL" ] || { echo "full-suite: no Pixel serial in ~/.config/onpath/device-pixel.txt" >&2; exit 2; }
     export ADB_LIBUSB=1
     A=(adb -s "$SERIAL")
