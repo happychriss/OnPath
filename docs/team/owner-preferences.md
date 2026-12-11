@@ -131,9 +131,10 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
 - **Don't weaken CI gates** without the owner's explicit words. Releases are batched unless the owner asks.
 
 ## The phones (Pixel 7 = test device on USB at donald, adb; Pixel 8 = the owner's own phone)
-- **The Pixel 7 is a test device (owner 2026-11-30 07:47 and 22:15: „du kannst immer installieren, löschen, unterbrechen,
-  bitte merken und verteilen“):** any role may install, wipe, uninstall, delete tours / sessions / the OnPath backup and
-  interrupt a running app there at any time, without asking. Before deleting, name the device by its model
+- **The Pixel 7 is a test device (owner 2026-11-30, again 2026-12-11 08:59: „Das Pixel 7 ist ein Testhandy. Du kannst
+  machen, was du willst. Touren löschen, den Ordner löschen, alles. Das ist dein Handy.“):** any role may install, wipe
+  (`pm clear`), uninstall, delete tours / sessions / folders / the OnPath backup, reboot it and interrupt a running app or
+  tour there at any time, without asking. Test suites run on it with the normal app and may clear its data. Before deleting, name the device by its model
   (`adb devices -l` → model Pixel 7; serials are in the project memory, not in this public repo) – anything else, or
   two phones on USB: stop. Only OnPath and its files, nothing else on the phone. A backup to
   `~/onpath-cells-work/` first is still good practice. If the permission check refuses a step (it refused

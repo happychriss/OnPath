@@ -44,11 +44,15 @@ class PlanDetourCheck(
 
     private var paused = false
 
+    /** The route and points the running (or paused) check is for; null = none running. */
+    private var checking: Found? = null
+
     /** An older check ends and its result goes. */
     fun stop() {
         cancel?.cancel(); cancel = null
         job?.cancel(); job = null
         paused = false
+        checking = null
         found = null
     }
 
@@ -68,6 +72,7 @@ class PlanDetourCheck(
         stop()
         if (!PlanDetour.applies(res.activity, res.sac)) return
         val signal = RouteCancel().also { cancel = it }
+        checking = Found(res.route.legs, res.points, emptyList())
         job = scope.launchSafe("routing", "Detour check", main) {
             // a cancelled scope (the screen goes) must also end the blocking router request
             val watch = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { signal.cancel() } }
@@ -85,8 +90,20 @@ class PlanDetourCheck(
                 found = Found(res.route.legs, res.points, detours)
                 Problems.trace("routing", "Detour at point(s) ${detours.joinToString { "${it.index + 1}" }}, T${res.sac}")
             }
+            if (cancel === signal) checking = null
             watch.cancel()
         }
+    }
+
+    /**
+     * [detoursFor], but null while the check for exactly this [route] and [points] still runs or waits behind a hold
+     * ([pause]): its answer is not known yet, so a line that depends on it waits for its final words („Nothing flashes“,
+     * VISION; captain 2026-12-11) instead of showing a shorter one first.
+     */
+    fun settledFor(route: PlannedRoute?, points: List<GeoPoint>): List<PlanDetour>? {
+        val c = checking
+        if (c != null && route != null && route.legs === c.legs && c.points == points) return null
+        return detoursFor(route, points)
     }
 
     /** The detours to say for the [route] now on the map with these plan [points]; empty once either has changed. */
