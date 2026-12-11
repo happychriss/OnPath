@@ -324,11 +324,15 @@ class FlowBadDayE2ETest : SuiteFlow() {
         }
         // the box „Tour saved“ still open: „In My tours ›“, else ☰ → My tours
         val inTours = findFresh(By.text(Txt.s(Res.string.routes_saved_open)), 3_000)
-        if (inTours != null) { inTours.click(); waitUntil("My tours open", 10_000) { read { it.routes.open } }; clickText(Txt.s(Res.string.routes_tab_done)) }
+        if (inTours != null) { inTours.click(); waitUntil("My tours open", 10_000) { read { it.routes.open } }; tab(Res.string.routes_tab_done) }
         else openMyTours(Res.string.routes_tab_done)
         // the row: distance, climb, time
+        findFresh(By.text(tour.name), 10_000) ?: throw AssertionError("„${tour.name}“ not in My tours → Done – ${seenTexts()}")
+        // the row's line (one node or several): every word of it, the spaces aside
+        fun bare(t: String) = t.filterNot { it.isWhitespace() || it == '\u00A0' || it == '\u202F' }
+        val shown = bare(seenTexts().joinToString("") + device.findObjects(By.desc(Pattern.compile(".+"))).joinToString("") { runCatching { it.contentDescription }.getOrNull() ?: "" })
         val want = listOf(Format.distance(tour.distanceM), "↑${Format.meters(tour.ascentM)}", Format.duration(tour.durationS))
-        val missing = want.filter { findFresh(By.textContains(it), 3_000) == null }
+        val missing = want.filter { bare(it) !in shown }
         if (missing.isNotEmpty()) { shot("12-row"); throw AssertionError("My tours row of „${tour.name}“ without $missing – ${seenTexts()}") }
         shot("12-my-tours")
         // GPX out
@@ -340,7 +344,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val recorded = db.loadSegments(tourId).flatten()
         if (exported.size != recorded.size) throw AssertionError("GPX export: ${exported.size} track points, the tour has ${recorded.size}")
         // GPX in: Planned → Import GPX, the file picked
-        clickText(Txt.s(Res.string.routes_tab_planned))
+        tab(Res.string.routes_tab_planned)
         val before = db.listTours().map { it.id }.toSet()
         answering(Intent.ACTION_OPEN_DOCUMENT, Intent.ACTION_GET_CONTENT, result = Intent().setData(stream)) {
             (findFresh(By.desc(Txt.s(Res.string.routes_import_gpx)), 5_000) ?: throw AssertionError("„${Txt.s(Res.string.routes_import_gpx)}“ not shown")).click()
@@ -373,7 +377,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val tourId = memo().getProperty("savedTour")?.toLong() ?: error("no saved tour of the earlier steps")
         val tour = db.getTour(tourId) ?: error("tour $tourId not in the database")
         val points = pointsOf(tourId)
-        if (!read { it.routes.open }) openMyTours(Res.string.routes_tab_done) else clickText(Txt.s(Res.string.routes_tab_done))
+        if (!read { it.routes.open }) openMyTours(Res.string.routes_tab_done) else tab(Res.string.routes_tab_done)
         rowMenu(tour.name, Res.string.common_delete)
         // the question before deleting, if any
         findFresh(By.text(Txt.s(Res.string.common_delete)), 3_000)?.click()
@@ -490,12 +494,20 @@ class FlowBadDayE2ETest : SuiteFlow() {
         Log.i(TAG, "flow3 cues: said ${said.take(12)} · junction cues ${cues.take(12)}")
     }
 
+    /** A tab of My tours: its label with the count („Done 1“). */
+    private fun tab(label: org.jetbrains.compose.resources.StringResource) {
+        val t = Pattern.compile("^" + Pattern.quote(Txt.s(label)) + "(\\s+\\d+)?$")
+        (findFresh(By.text(t), 5_000) ?: findFresh(By.desc(Pattern.compile("^" + Pattern.quote(Txt.s(label)) + ".*")), 3_000)
+            ?: throw AssertionError("the tab „${Txt.s(label)}“ not shown – ${seenTexts()}")).click()
+        pause(500, "the tab changes")
+    }
+
     /** ☰ → My tours, on [tab] (null = as it opens). */
     private fun openMyTours(tab: org.jetbrains.compose.resources.StringResource?) {
         (findFresh(By.desc(Txt.s(Res.string.plan_menu)), 10_000) ?: throw AssertionError("☰ not shown – ${seenTexts()}")).click()
         clickText(Txt.s(Res.string.plan_menu_my_routes))
         waitUntil("My tours open", 10_000) { read { it.routes.open } }
-        tab?.let { clickText(Txt.s(it)) }
+        tab?.let { tab(it) }
     }
 
     /** The ⋮ of the row [name] in My tours, then [item]. */
