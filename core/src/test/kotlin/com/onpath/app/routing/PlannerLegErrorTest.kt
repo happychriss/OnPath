@@ -145,7 +145,7 @@ class PlannerLegErrorTest {
         } finally { java.util.Locale.setDefault(before) }
         java.util.Locale.setDefault(java.util.Locale.US)
         try {
-        assertEquals("Point 2 → 3: no way found, 11 m direct line, 12 m height difference. Please check.", com.onpath.app.domain.DirectLegs.text(r))
+        assertEquals("Point 2 → 3: no path found, 11 m direct line, 12 m elevation difference. Please check.", com.onpath.app.domain.DirectLegs.text(r))
         assertNull("a plan without a direct leg says nothing", com.onpath.app.domain.DirectLegs.text(Planner(engine(1500.0, 1512.0)).plan(listOf(b, c), Activity.BIKE_TOURING, 2)))
         } finally { java.util.Locale.setDefault(before) }
     }

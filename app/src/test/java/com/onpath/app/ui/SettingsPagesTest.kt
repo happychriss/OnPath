@@ -170,10 +170,10 @@ class SettingsPagesTest {
 
     @Test fun navigation() {
         // „Warnen nach“ and „Vibrieren abseits der Route“ are no settings any more (Chriss 2026-12-10)
-        assertEquals("Off-route warning on · junction hints on", SettingsSummary.navigation(AppSettings()).text)
-        assertEquals("Off-route warning on · junction hints off",
+        assertEquals("Off-route warning on · turn hints on", SettingsSummary.navigation(AppSettings()).text)
+        assertEquals("Off-route warning on · turn hints off",
             SettingsSummary.navigation(AppSettings(junctionGuide = JunctionGuide.OFF)).text)
-        assertEquals("Off-route warning off · junction hints on", SettingsSummary.navigation(AppSettings(offRouteWarning = false)).text)
+        assertEquals("Off-route warning off · turn hints on", SettingsSummary.navigation(AppSettings(offRouteWarning = false)).text)
     }
 
     @Test fun offlineMaps() {
@@ -408,7 +408,7 @@ class SettingsPagesTest {
     }
 
     /**
-     * Field bug 2026-10-31: the browser unpaired itself, the phone still has its pairing. ☰ reads "Connect to browser"
+     * Field bug 2026-10-31: the browser unpaired itself, the phone still has its pairing. ☰ reads "Connect browser"
      * again with the grey "Disconnected in the browser" – no amber, no dot (the user's own action), and no "1 min ago" of
      * the phone's own pass as if the browser was seen. Just paired, no browser hello yet: [waitingForTheBrowser].
      */

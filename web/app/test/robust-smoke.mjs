@@ -1,7 +1,7 @@
 // Release-day robustness (review 2026-11-01, list A 10–13): (1) a failed routing-data download is not kept – the plan
 // shows the app's grey "Map loads when online" line (no "Planning failed: TypeError…") and the next plan downloads
 // again; (2) an unsaved route comes back when the planner is opened again without #p= (bookmark / typed address);
-// (3) no developer line ("Routing engine ready (N ms)") without ?debug; (4) a browser without WasmGC gets the
+// (3) no developer line ("Route planner ready (N ms)") without ?debug; (4) a browser without WasmGC gets the
 // "too old" page instead of a planner that cannot plan; (9) a long plan's wait window never looks frozen.
 // Usage: node test/robust-smoke.mjs [segmentsDir]
 import path from 'node:path';
@@ -496,7 +496,7 @@ const onlyMapLearned = (ls, ends) => ls.every((x) => x.startsWith('onpath.progre
   await c.route('**/engine/*.wasm*', (r) => r.abort('connectionrefused')); // no engine at all: the link cannot be opened
   const p = await c.newPage();
   await gotoLink(p, url + 'index.html#p=' + LINK);
-  const err = await p.waitForFunction(() => /routing engine could not be loaded/.test(document.getElementById('status').textContent), null, { timeout: 60_000 }).then(() => true, () => false);
+  const err = await p.waitForFunction(() => /route planner could not be loaded/.test(document.getElementById('status').textContent), null, { timeout: 60_000 }).then(() => true, () => false);
   await p.waitForTimeout(3000);
   const r = await p.evaluate(() => ({ win: !!document.getElementById('waitwin'), line: document.getElementById('status').textContent }));
   check(err && !r.win, `engine not there: the error line shows and the link's wait window is gone (${JSON.stringify(r)})`);

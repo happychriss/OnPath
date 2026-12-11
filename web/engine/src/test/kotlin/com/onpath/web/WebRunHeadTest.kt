@@ -64,7 +64,7 @@ class WebRunHeadTest {
         assertFalse(beyond, beyond.contains("stop"))
         // the app's words through the shared RouteCost (owner 2026-11-28 11:09) – one source for app and planner
         assertTrue(beyond, beyond.contains("\"title\":\"Route too long to calculate\"") &&
-            beyond.contains("\"text\":\"Pick a closer destination. Then plan on from there.\""))
+            beyond.contains("\"text\":\"Pick a closer destination. Then keep planning from there.\""))
         Engine.historyImport("")
         val asked = Engine.runHead(long, "HIKE", 2, true)
         assertTrue(asked, asked.contains("\"beyond\":false") && asked.contains("\"plan\":\"Calculate\""))

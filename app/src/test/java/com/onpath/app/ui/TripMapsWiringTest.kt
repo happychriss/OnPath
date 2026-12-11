@@ -43,7 +43,7 @@ class TripMapsWiringTest {
 
     @Test fun theWindowSaysTheRestComesInTheBackground() {
         val ui = MapLoadUi(MapLoadUi.Kind.LOADING, 30, null, regions = 6, multiDay = true, route = true)
-        assertEquals("I load the other map data in the background.", ui.window.note)
+        assertEquals("The other maps are loading in the background.", ui.window.note)
     }
 
     /** Chriss 20:04: the state stands top right where „Offline verfügbar“ stands – only there. */

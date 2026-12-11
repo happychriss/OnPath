@@ -25,8 +25,8 @@ class VoiceTextTest {
         assertEquals("Gasthof Hochmuth reached. On to Algund, 4 kilometers.",
             VoiceText.of(Phrase.StopReached("Gasthof Hochmuth", 2, "Algund", 4_020.0)))
         assertEquals("Stop 3 reached.", VoiceText.of(Phrase.StopReached(null, 3, null, null)))
-        assertEquals("Stop 6 reached. Please turn round.", VoiceText.of(Phrase.StopReached(null, 6, null, null, turnRound = true)))
-        assertEquals("Stop 6 reached. Please turn round, then turn right.",
+        assertEquals("Stop 6 reached. Please turn around.", VoiceText.of(Phrase.StopReached(null, 6, null, null, turnRound = true)))
+        assertEquals("Stop 6 reached. Please turn around, then turn right.",
             VoiceText.of(Phrase.StopReached(null, 6, null, null, turnRound = true, then = Phrase.Junction(0.0, Turn.RIGHT))))
     }
 
@@ -97,7 +97,7 @@ class VoiceTextTest {
     @Test fun theGoalsSide() {
         assertEquals("You have arrived. The destination is on your right.", VoiceText.of(Phrase.ArrivedSide(GoalSide.RIGHT)))
         assertEquals("You have arrived. The destination is ahead on your left.", VoiceText.of(Phrase.ArrivedSide(GoalSide.HALF_LEFT)))
-        assertEquals("Destination in 50 meters, half right.", VoiceText.of(Phrase.GoalAhead(60.0, GoalSide.HALF_RIGHT)))
+        assertEquals("Destination in 50 meters, ahead to the right.", VoiceText.of(Phrase.GoalAhead(60.0, GoalSide.HALF_RIGHT)))
         assertEquals("Destination in 100 meters.", VoiceText.of(Phrase.GoalAhead(110.0, null)))
         de {
             assertEquals("Ziel erreicht. Das Ziel ist rechts von dir.", VoiceText.of(Phrase.ArrivedSide(GoalSide.RIGHT)))
@@ -116,10 +116,10 @@ class VoiceTextTest {
 
     /** Long straight stretches (Chriss 2026-12-07): from 2 km whole kilometres, below to 500 m. */
     @Test fun longStraightStretches() {
-        assertEquals("Off we go. 12 kilometers to Lana, about 50 minutes. First 9 kilometers straight on.",
+        assertEquals("Off we go. 12 kilometers to Lana, about 50 minutes. Go straight on for 9 kilometers.",
             VoiceText.of(Phrase.Start(12_200.0, 2_950.0, "Lana", straightM = 9_300.0)))
-        assertEquals("New route. First 3 kilometers straight on.", VoiceText.of(Phrase.NewRoute(null, straightM = 2_900.0)))
-        assertEquals("Back on the route. First 2 kilometers straight on.", VoiceText.of(Phrase.BackOnRoute(2_200.0)))
+        assertEquals("New route. Go straight on for 3 kilometers.", VoiceText.of(Phrase.NewRoute(null, straightM = 2_900.0)))
+        assertEquals("Back on the route. Go straight on for 2 kilometers.", VoiceText.of(Phrase.BackOnRoute(2_200.0)))
         de {
             assertEquals("Los geht's. 12 Kilometer bis Lana, etwa 50 Minuten. Zuerst 9 Kilometer geradeaus.",
                 VoiceText.of(Phrase.Start(12_200.0, 2_950.0, "Lana", straightM = 9_300.0)))

@@ -32,7 +32,7 @@ class BusyTextTest {
             assertEquals("Heute schon 150 neue Gebiete angefragt – mehr ab 1:00 Uhr.", CellApi.busyText(body, 10_800, berlin))
         }
         inLocale(Locale.ENGLISH) {
-            assertEquals("150 new areas asked for today – more from 1:00.", CellApi.busyText(body, 10_800, berlin))
+            assertEquals("150 new areas requested today – more at 1:00.", CellApi.busyText(body, 10_800, berlin))
         }
     }
 

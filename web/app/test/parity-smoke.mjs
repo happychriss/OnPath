@@ -125,7 +125,7 @@ check(released.line !== 'none' && released.pin === 'visible', 'eye released: sho
 // 4. orientation: a turned map shows it on the compass; a click turns it north up
 await page.evaluate(() => window.__map.setBearing(45));
 await page.waitForTimeout(100);
-check((await page.getAttribute('#compass', 'title')).includes('turned') &&
+check((await page.getAttribute('#compass', 'title')).includes('rotated') &&
   (await page.getAttribute('#compass .needle', 'style')).includes('rotate(-45deg)'), 'compass shows the turned map');
 await page.click('#compass');
 await page.waitForFunction(() => Math.abs(window.__map.getBearing()) < 0.5, null, { timeout: 5_000 }).catch(() => {});
@@ -421,7 +421,7 @@ await page.waitForSelector('.pointmenu');
 await page.locator('.pointmenu button', { hasText: 'Set as destination' }).click();
 await planned();
 const first = await page.evaluate(() => window.__engine && location.hash);
-check(await pins() === 2 && first.length > 10, 'Set as destination: route from my position to the clicked spot');
+check(await pins() === 2 && first.length > 10, 'Set as destination: route from my location to the clicked spot');
 
 // a plan link over a plan asks nothing (owner 2026-11-29: „Restore your old plan?“ is gone; restore-smoke has the keeping)
 const noRestoreQuestion = async (what) => check(!(await page.locator('.msgcard[data-id="restore"]').count()), `${what}: no question „Restore your old plan?“`);

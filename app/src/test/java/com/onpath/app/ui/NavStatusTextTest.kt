@@ -39,9 +39,9 @@ class NavStatusTextTest {
     @Test fun approximatePositionLineSaysHowRough() {
         // Chriss 2026-12-04 („ok 1“): say that navigation waits – a Wi-Fi position is not a GPS fix; a no-break space
         // keeps „±60 m“ on one line at the largest font
-        assertEquals("Wi-Fi position only (±80\u00A0m) – navigation waits for GPS",
+        assertEquals("Wi-Fi position only (±80\u00A0m) – directions wait for GPS",
             approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WIFI, 80)))
-        assertEquals("GPS still weak (±70\u00A0m) – navigation waits for a better fix",
+        assertEquals("GPS still weak (±70\u00A0m) – directions wait for a better fix",
             approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WEAK_GPS, 70)))
     }
 

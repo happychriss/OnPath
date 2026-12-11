@@ -145,7 +145,7 @@ const W = {
   B08: { de: ['4,5 km', 'Abfliegen'], en: ['4.5 km', 'Fly along'] },
   B09: { de: ['Partschins', 'Tablander Alm', 'Abfliegen', 'Höhenprofil'], en: ['Partschins', 'Tablander Alm', 'Fly along', 'Elevation profile'] },
   B10: { de: ['Partschins', 'Tablander Alm'], en: ['Partschins', 'Tablander Alm'] },
-  B11: { de: ['Mehrtagestour planen', 'GPX-Track laden', 'Gespeicherte Route öffnen'], en: ['Plan a multi-day tour', 'Load GPX track', 'Open saved route'] },
+  B11: { de: ['Mehrtagestour planen', 'GPX-Track laden', 'Gespeicherte Route öffnen'], en: ['Plan a multi-day tour', 'Load GPX track', 'Open saved plan'] },
   B17: { de: ['Der geplante Weg folgt dem Track auf', 'Abweichung', 'abseits'], en: ['The planned route follows the track for', 'deviation', 'off the track'] },
   B13: { de: ['Tage festlegen', 'Meraner Höhenweg', 'pro Tag', 'Fertig'], en: ['Set the days', 'Meraner Höhenweg', 'per day', 'Done'] },
   B14: { de: ['Meraner Höhenweg', '5 Tage', 'Eishof', 'Pfelders'], en: ['Meraner Höhenweg', '5 days', 'Eishof', 'Pfelders'] },

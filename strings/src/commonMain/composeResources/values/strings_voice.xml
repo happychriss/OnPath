@@ -89,8 +89,8 @@
         <item quantity="one">one hour</item>
         <item quantity="other">%1$s hours</item>
     </plurals>
-    <string name="voice_turn_round">Please turn round.</string>
-    <string name="voice_turn_round_then">Please turn round, then %1$s.</string>
+    <string name="voice_turn_round">Please turn around.</string>
+    <string name="voice_turn_round_then">Please turn around, then %1$s.</string>
     <!-- The goal's side relative to the way ridden (owner 2026-11-07): on arrival and when it comes into view. -->
     <string name="voice_arrived_side">You have arrived. The destination is %1$s.</string>
     <string name="voice_at_ahead">ahead of you</string>
@@ -104,18 +104,18 @@
     <string name="voice_goal_in_m">Destination in %1$s meters</string>
     <string name="voice_goal_side">%1$s, %2$s</string>
     <string name="voice_side_ahead">straight ahead</string>
-    <string name="voice_side_half_right">half right</string>
+    <string name="voice_side_half_right">ahead to the right</string>
     <string name="voice_side_right">on the right</string>
     <string name="voice_side_back_right">behind you on the right</string>
     <string name="voice_side_behind">behind you</string>
     <string name="voice_side_back_left">behind you on the left</string>
     <string name="voice_side_left">on the left</string>
-    <string name="voice_side_half_left">half left</string>
+    <string name="voice_side_half_left">ahead to the left</string>
     <!-- working wording (captain 2026-12-07), shown to Chriss with the pictures before main -->
     <string name="voice_stop_passed_named">%1$s not reached. Passed the nearest point on the way.</string>
     <string name="voice_stop_passed_number">Stop %1$d not reached. Passed the nearest point on the way.</string>
     <!-- working wording (captain 2026-12-07, Chriss: long straight stretches) -->
-    <string name="voice_first_straight">First %1$s straight on.</string>
+    <string name="voice_first_straight">Go straight on for %1$s.</string>
     <!-- crossing announcement, debug switch (captain 2026-12-09): bike at a crossing of a road at least as important, on foot at a lone side branch -->
     <string name="voice_crossing">Cross the junction, then %1$s on.</string>
     <string name="voice_straight_on">Straight on.</string>

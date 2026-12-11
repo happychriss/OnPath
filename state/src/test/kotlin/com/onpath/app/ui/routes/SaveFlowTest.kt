@@ -520,7 +520,7 @@ class SaveFlowTest {
         assertEquals("the other side's edit is kept as it is", listOf(a, d), all[0].points())
         assertEquals("my work is the copy", listOf(a, b, c), all[1].points())
         assertEquals("the line of the other route was not touched", listOf(a, b), lineOf(all[0].id))
-        assertEquals("the map line says so", "Changed in the browser meanwhile – saved as “$proposalName (2)”, the other version stays.", app.board.mapNote?.text)
+        assertEquals("the map line says so", "Changed in the browser in the meantime – saved as “$proposalName (2)”; the other version is kept.", app.board.mapNote?.text)
         assertEquals("the plan now belongs to the copy", all[1].id, app.plan.savedId)
         assertEquals("$proposalName (2)", app.plan.savedName)
     }

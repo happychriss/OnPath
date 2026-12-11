@@ -23,7 +23,7 @@ class WebDirectLegTest {
         }
         val res = com.onpath.app.routing.PlanResult.plan(engine, listOf(c, a, b), Activity.BIKE_TOURING, 2, emptySet(), emptySet(), WebPace.factors(Activity.BIKE_TOURING))
         val json = Engine.planJson(res, emptyMap(), 0)
-        assertTrue(json, Regex("\"directText\":\"Point 2 → 3: no way found, 11 m direct line. Please check.\"").containsMatchIn(json))
+        assertTrue(json, Regex("\"directText\":\"Point 2 → 3: no path found, 11 m direct line. Please check.\"").containsMatchIn(json))
         assertTrue(json, json.contains("{\"straight\":false,\"direct\":true,"))
         val plain = Engine.planJson(com.onpath.app.routing.PlanResult.plan(engine, listOf(c, a), Activity.BIKE_TOURING, 2, emptySet(), emptySet(),
             WebPace.factors(Activity.BIKE_TOURING)), emptyMap(), 0)

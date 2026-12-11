@@ -84,7 +84,7 @@ class NavigatorTest {
         assertEquals(900.0, r.nav.state.shownAlongM!!, 25.0)
     }
 
-    /** Rode past the corner: the way back starts westwards, against the ride – "turn round" + the sign. */
+    /** Rode past the corner: the way back starts westwards, against the ride – "turn around" + the sign. */
     @Test fun wayBackAgainstTheRideIsATurnRoundWithASign() {
         val r = Run(Navigator(session()))
         r.feed(walk(0.0 to 0.0, 1000.0 to 0.0, 1150.0 to 0.0))
@@ -207,7 +207,7 @@ class NavigatorTest {
         assertFalse(r.steps.any { it.vibrate })
         val extra = { q: NavPrompt.Question -> Regex("\\((\\d+) m longer\\)").find(NavText.question(q))!!.groupValues[1].toInt() }
         assertEquals(110.0, (extra(q2) - extra(q1)).toDouble(), 20.0)
-        assertTrue(NavText.question(q2), NavText.question(q2).startsWith("New route to the end: "))
+        assertTrue(NavText.question(q2), NavText.question(q2).startsWith("New route to the destination: "))
         // GPS noise standing still: at most one catch-up, then the numbers do not flicker
         val noise = { t0: Long -> (0 until 20).map { fix(1260.0 + (if (it % 2 == 0) 8.0 else -8.0), if (it % 3 == 0) 6.0 else -6.0, t0 + it * 1000) } }
         r.feed(noise(1_000_000L))
