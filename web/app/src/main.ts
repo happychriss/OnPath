@@ -253,6 +253,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </header>
   <div id="stage">
   <div id="map"></div>
+  <!-- the pill row (Chriss 2026-12-11): on a wide screen the tool pill and the search pill side by side in the middle of the
+       free map room; else it is no box of its own (display: contents) and the top bar stands where it always did -->
+  <div id="pillrow" class="pillrow">
   <div id="topbar" class="topbar">
   <div id="searchbox"></div>
   <span class="barsep" aria-hidden="true"></span>
@@ -272,6 +275,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="undo" class="tool" aria-label="${escapeHtml(t('plan_undo'))}" title="${escapeHtml(t('web_undo_title'))}" disabled>${icon('undo')}</button>
     <button id="redo" class="tool" aria-label="${escapeHtml(t('plan_redo'))}" title="${escapeHtml(t('web_redo_title'))}" disabled>${icon('redo')}</button>
   </div>
+  </div>
+  <!-- a wide screen: the search as its own pill beside the tool pill (sheetpanel.ts) -->
+  <div id="searchPill" class="searchpill" hidden></div>
   </div>
   <div id="placecard" class="placecard" hidden></div>
   <div id="mapnotes" class="mapnotes" hidden></div>
@@ -356,10 +362,10 @@ saveEntry('empty'); // the header's Save: greyed until a route exists (renderSav
 /** A shared link's first route is loading on a phone: the peek shows the link's name, the wait is the load overlay. */
 let linkOpening = false;
 const sheetSteps = setupSheetSteps($('sheet'), $('handle'), $<HTMLButtonElement>('sheetStep'), $('summary'), () => {}, () => state.points.length);
-// wide screens: the search on top of the panel, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28);
+// wide screens: the search its own pill in the map's middle, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28, Chriss 2026-12-11);
 // slid in or out, the map shows the whole tour in the room it has now
 const sheetPanel = setupSheetPanel($('sheet'), $('searchbox'), $('topbar'), document.querySelector<HTMLElement>('#topbar .barsep')!, $('stage'),
-  () => setTimeout(() => { console.info(`[map] side panel ${sheetPanel.hidden ? 'out' : 'in'}: the whole route in the room left`); if (state.points.length) fitRouteNow(); }, 300));
+  $('searchPill'), () => setTimeout(() => { console.info(`[map] side panel ${sheetPanel.hidden ? 'out' : 'in'}: the whole route in the room left`); if (state.points.length) fitRouteNow(); }, 300));
 void sheetPanel;
 
 // ---- map ----
@@ -731,7 +737,7 @@ if (areas) {
 /** Top right on the map, under what stands there (the search card on a phone, the map's notes): never over them. */
 function placeBgSign(el: HTMLElement) {
   const m = $('map').getBoundingClientRect();
-  const over = [...document.querySelectorAll<HTMLElement>('#topbar, #mapnotes > *, #placecard')]
+  const over = [...document.querySelectorAll<HTMLElement>('#topbar, #searchPill, #mapnotes > *, #placecard')]
     .filter((e) => !e.hidden && e.offsetParent !== null).map((e) => e.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.right > m.right - 240 && r.top < m.top + 260);
   el.style.top = Math.max(m.top + 10, ...over.map((r) => r.bottom + 8)) + 'px';
@@ -1908,7 +1914,7 @@ function fitPadding(): maplibregl.PaddingOptions {
   // the panel slid out (sheetpanel.ts): the whole map's room under the top bar
   if (sheet.width === 0) return { top: topClear(90), bottom: Math.max(50, bpH + 30), left: 60, right: 90 };
   const beside = { top: topClear(90), bottom: Math.max(50, bpH + 30), left: sheet.right - stage.left + 50, right: 90 };
-  const below = { top: sheet.bottom - stage.top + 40, bottom: Math.max(50, bpH + 30), left: 40, right: 90 };
+  const below = { top: Math.max(sheet.bottom - stage.top + 40, topClear(90)), bottom: Math.max(50, bpH + 30), left: 40, right: 90 };
   const room = (p: typeof beside) => Math.max(0, w - p.left - p.right) * Math.max(0, h - p.top - p.bottom);
   return room(below) > room(beside) ? below : beside;
 }

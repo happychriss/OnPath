@@ -1099,10 +1099,34 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
   #newPlan, #importGpx, #menuMultiDay { order: -1; }
   #menuPlans { margin-left: 14px; }
   /* the tool pill as wide as the plan panel (Chriss 2026-12-10): its tools a little tighter so they fit the panel's width; wider only when they need it (EN, 3D) */
-  body.search-in-sheet:not(.three-d) .topbar { min-width: var(--sheet-w); }
-  body.search-in-sheet:not(.three-d) .topbar .tool:not(.wide) { width: 40px; }
-  body.search-in-sheet:not(.three-d) .topbar #mapContent { padding-left: 8px; padding-right: 6px; }
+  body.search-in-sheet:not(.three-d) .topbar, body.pills-mid .topbar { min-width: 384px; }
+  body.search-in-sheet:not(.three-d) .topbar .tool:not(.wide), body.pills-mid .topbar .tool:not(.wide) { width: 40px; }
+  body.search-in-sheet:not(.three-d) .topbar #mapContent, body.pills-mid .topbar #mapContent { padding-left: 8px; padding-right: 6px; }
 }
+/* the pills in the middle (Chriss 2026-12-11, from 1200 px – sheetpanel.ts PILLS_MIN): the map's tool pill and the search
+   pill side by side, 20 px apart, in the middle of the free map room beside the panel (12 px air, the panel, its 24 px tab,
+   12 px air; slid out --sheet-w is 0), 24 px under the header; the panel has the top left to itself. Two pills, never one
+   bar: each its own background and shadow. The notes, the place card and the GPX field step below the pills.
+   Elsewhere the row is no box (display: contents) and the top bar stands where it always did. */
+.pillrow { display: contents; }
+.searchpill { height: 52px; box-sizing: border-box; background: var(--map-ground); border-radius: 26px; box-shadow: var(--float-shadow), inset 0 0 0 1px var(--edge-line); }
+.searchpill[hidden] { display: none; }
+.searchpill > #searchbox { height: 52px; min-width: 0; }
+@media (min-width: 1200px) {
+  body.pills-mid .pillrow { position: absolute; z-index: 5; top: 24px; left: calc(var(--sheet-w) + 48px); right: 12px; display: flex; justify-content: safe center;
+    gap: 20px; pointer-events: none; }
+  body.pills-mid .pillrow > * { pointer-events: auto; }
+  body.pills-mid .topbar { position: relative; top: auto; left: auto; width: auto; flex: none; }
+  body.pills-mid .topbar .barsep { display: none; }
+  body.pills-mid .searchpill { flex: 0 1 360px; min-width: 240px; }
+  /* the undo pill under the tool pill's right end (beside it is the search now) */
+  body.pills-mid .undopill { top: calc(100% + 12px); left: auto; right: 0; }
+  body.pills-mid #sheet { top: 12px; max-height: calc(100% - 56px); }
+  body.pills-mid .sheettab { top: 28px; }
+  body.pills-mid .mapnotes, body.pills-mid .placecard:not(.anchored):not(.pinmenucard), body.pills-mid .gpxfield { top: 92px; }
+}
+/* a smaller screen (1366 and the like): a narrower search */
+@media (min-width: 1200px) and (max-width: 1500px) { body.pills-mid .searchpill { flex-basis: 300px; } }
 @media (max-width: 940px) and (min-width: 701px) { #menuSavePlan .lbl { display: none; } #menuSavePlan { padding: 0 9px; } }
 @media (max-width: 760px) and (min-width: 701px) { #menuMultiDay, #importGpx { padding: 0 8px; } #menuPlans { margin-left: 4px; } .headright { gap: 2px; } .brand { margin-right: -4px; } }
 /* the small step stays a compact peek (the facts and the activity): no difficulty row, the line above the pills goes; a
