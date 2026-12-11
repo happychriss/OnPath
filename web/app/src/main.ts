@@ -2301,6 +2301,9 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   areas?.wantLine(r.plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon))); // T4: the map areas along the route
   trackUnderPlan(r.plan); // a track under the plan: its parts away from this route
   // after the route is on the map: it never waits for this – but Save does (settledForSave)
+  // a gap's line waits for the detour check of this route (the app's PlanRecalcSlice.reachDetours since a92dc187b): it may
+  // become „Umweg … notwendig, ② erst ab …“ – the line comes once, never „② erst ab T2“ first and then the other
+  if (r.plan.gaps.gaps.length && detourMayFollow(r.plan)) { gapLineHeld = id; render(); }
   settling = checkDetours(id).then(() => settleLine(id)).catch((e) => problem('routing', 'Settling the plan\'s line failed – saved as shown', e, 'warn'));
 }
 
@@ -2420,8 +2423,13 @@ async function checkDetours(id: number) {
     if (same()) problem('routing', 'Detour check failed; the plan shows no detour hint', e);
   } finally {
     document.body.dataset.detour = `${id}:done`;
+    if (gapLineHeld === id) { gapLineHeld = null; render(); }
   }
 }
+/** The plan whose gap line waits for its detour check (null = none): render shows no gap line meanwhile. */
+let gapLineHeld: number | null = null;
+/** [checkDetours] will look at this plan (its own first conditions). */
+const detourMayFollow = (plan: NonNullable<typeof state.plan>) => !plan.error && !plan.failed && !plan.notice && !state.tour && state.activity === 'HIKE';
 
 /** Holds measuring now (the app's holdMeasuring) and how many began: the detour check gives way to them. */
 let holdsMeasuring = 0, holdGen = 0;
@@ -2640,7 +2648,8 @@ function render() {
     ch.hidden = !p.changed || changedSeen === p;
     ch.textContent = p.changed ?? '';
     // the legs routed before a stop / crash (keptPlan): the not-routed line and its „Berechnen“ in place of the router's text
-    const red = state.notRouted ? notRoutedTexts.line : planGaps.last.text ?? (p.notice ? null : p.error) ?? p.directText ?? null;
+    const gapLine = gapLineHeld === state.latest ? null : planGaps.last.text;
+    const red = state.notRouted ? notRoutedTexts.line : gapLine ?? (p.notice ? null : p.error) ?? p.directText ?? null;
     // a trip with a leg without a route: the days sheet's hint says it with its action (option 1) – one sign, not two
     const hinted = !!state.tour && p.legs.some((l) => l.straight);
     // during the one silent try the leg's sentence waits (it may still work out)
@@ -2667,7 +2676,7 @@ function render() {
       };
       notice.append(' ', b);
     }
-    if (planGaps.last.text) {
+    if (gapLine) {
       const b = document.createElement('button');
       b.className = 'textbtn'; b.id = 'showGap'; b.textContent = t('common_show');
       b.onclick = () => planGaps.show(fitPadding());

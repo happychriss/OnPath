@@ -110,6 +110,32 @@ const km2 = await page.evaluate(() => window.__state.plan.distanceM);
 check(t2.sac === 2 && t2.off[1] <= ON_M && !t2.gaps.length && !/②/.test(t2.red) && km2 < km1 - 500,
   `T2: the path is taken (${Math.round(km2)} m, was ${Math.round(km1)} m), the red line is gone (gaps ${JSON.stringify(t2.gaps)}, red „${t2.red}“)`);
 check(t2.unsaved, 'T2: the plan counts as changed (Speichern asks again)');
+
+// A point only T2 reaches (Vellau → Mutkopf → Leiteralm at T1, DetourHintJvmTest): the red line comes once, in its detour
+// wording („Umweg … notwendig, ② erst ab Wandern T2 erreichbar“) – never „② erst ab T2 erreichbar“ first and then the
+// other (the app since a92dc187b: the reach line waits for the detour check). Every text of the line is watched.
+{
+  const P = await (await browser.newContext({ viewport: { width: 1400, height: 900 }, locale: 'de-DE' })).newPage();
+  await P.route('**/near', (r) => r.fulfill({ status: 204 }));
+  await P.addInitScript(() => {
+    window.__redSeen = [];
+    const look = () => { const n = document.getElementById('notice'); const t = n && !n.hidden ? n.textContent.trim() : '';
+      if (t && t !== window.__redSeen.at(-1)) window.__redSeen.push(t); };
+    new MutationObserver(look).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+  });
+  await P.goto(url + 'index.html');
+  await P.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  const summit = await P.evaluate(() => window.__engine.encode({ points: [[46.69560, 11.10935], [46.71077, 11.13787], [46.70605, 11.11125]],
+    activity: 'HIKE', sac: 1, pinned: [], names: {}, title: null }));
+  await P.goto(url + 'index.html#p=' + summit);
+  await P.waitForFunction(() => document.body.dataset.engine === 'ready' && document.body.dataset.planning !== '1' && window.__state?.plan, null, { timeout: 240_000 });
+  await waitTrue(P, () => /^\d+:done$/.test(document.body.dataset.detour ?? ''), null, 120_000).catch(() => {});
+  await P.waitForTimeout(1500);
+  const seen = (await P.evaluate(() => window.__redSeen)).filter((t) => /②/.test(t));
+  check(seen.length === 1 && /Umweg .+ notwendig, ② erst ab Wandern T2 erreichbar/.test(seen[0]),
+    `a point only T2 reaches: the red line once, in its detour wording (${JSON.stringify(seen)})`);
+  await P.context().close();
+}
 check(!errors.length, `no page errors (${errors.join(' | ')})`);
 
 await browser.close();
