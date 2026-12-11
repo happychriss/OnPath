@@ -191,8 +191,8 @@
     </plurals>
     <string name="web_pair_other_yes">Connect</string>
     <plurals name="web_joined_line">
-        <item quantity="one">%1$d tour of %2$s is back in the list.</item>
-        <item quantity="other">%1$d tours of %2$s are back in the list.</item>
+        <item quantity="one">%1$d tour from %2$s is back in the list.</item>
+        <item quantity="other">%1$d tours from %2$s are back in the list.</item>
     </plurals>
     <plurals name="web_joined_paired">
         <item quantity="one">It goes to your phone too with the next Save.</item>
