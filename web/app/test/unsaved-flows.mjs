@@ -61,6 +61,25 @@ export async function unsavedFlows({ browser, url, check, errors, A, B, C }) {
     await c.close();
   }
 
+  // W4c: the same link opened again in a fresh load at another address (a query) – the plan restored from before IS the
+  // link's plan, only snapped a little on its route (46.671522 / the code's 46.67152): no draft of it under Zuletzt, nothing
+  // asked (CI import-smoke 48755161883 „Discard … {drafts:1}“: that draft, kept late, outlived the test's clean-up)
+  {
+    const { c, open } = await fresh();
+    const P = await open('#p=' + A);
+    await two(P);
+    await waitTrue(P, () => window.__state.points[0][0] !== 46.67152, null, 15_000).catch(() => {}); // the route's snap on the plan
+    await waitTrue(P, async () => !!(await window.__sync.draft())?.code, null, 30_000).catch(() => {});
+    const snapped = await P.evaluate(() => JSON.stringify(window.__state.points[0]));
+    await P.goto(url + 'index.html?again=1#p=' + A);
+    await P.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__state.points.length === 2 && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
+    await waitTrue(P, () => document.body.dataset.handed === 'done' && document.body.dataset.keeping === '0', null, 30_000).catch(() => {});
+    const k = await recent(P);
+    check(!k.drafts.length && !k.bin.length && !(await question(P, 500)),
+      `W4c: the same link again in a fresh load (the plan before snapped: ${snapped}) keeps no draft of its own plan (${JSON.stringify(k)})`);
+    await c.close();
+  }
+
   // W1b: the multi-day guide's ✕ on its route does what Neu does (before: emptied without keeping it) – asked, Verwerfen
   // puts the plan in the recycle bin, one undo step back
   {
