@@ -64,10 +64,12 @@ export async function unsavedFlows({ browser, url, check, errors, A, B, C }) {
   // W1b: the multi-day guide's ✕ on its route does what Neu does (before: emptied without keeping it) – asked, Verwerfen
   // puts the plan in the recycle bin, one undo step back
   {
-    const { c, open } = await fresh();
+    // a phone's width: there „Mehrtagestour“ opens the guide over a plan (wide, a plan opens the days box – main.ts menuMultiDay)
+    const { c, open } = await fresh({ viewport: { width: 390, height: 844 } });
     const P = await open('#p=' + C);
     await two(P);
     const before = await P.evaluate(enc);
+    await P.click('#menuBtn');
     await P.click('#menuMultiDay');
     await P.waitForSelector('#tgDrop', { timeout: 30_000 });
     await P.click('#tgDrop');
