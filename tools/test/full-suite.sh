@@ -69,7 +69,13 @@ case "$DEVICE" in
     # cmd audio, not media_session --set: that left a muted stream at 0.
     VOL0=$("${A[@]}" shell cmd audio get-stream-volume 3 2>/dev/null | sed -n 's/.*-> *\([0-9]*\).*/\1/p' | tr -d '\r')
     "${A[@]}" shell cmd audio set-volume 3 5 >/dev/null 2>&1
-    trap '[ -n "${VOL0:-}" ] && "${A[@]}" shell cmd audio set-volume 3 "$VOL0" >/dev/null 2>&1' EXIT
+    # portrait for the run (run 20261211-222011: the Pixel lay sideways, map 2400x1080, flow1 red): auto-rotate off, rotation 0;
+    # the phone's own auto-rotate back at the end, like the volume (captain 2026-12-11)
+    ROT0=$("${A[@]}" shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
+    "${A[@]}" shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    "${A[@]}" shell settings put system user_rotation 0 >/dev/null 2>&1
+    trap '[ -n "${VOL0:-}" ] && "${A[@]}" shell cmd audio set-volume 3 "$VOL0" >/dev/null 2>&1
+          case "${ROT0:-}" in 0|1) "${A[@]}" shell settings put system accelerometer_rotation "$ROT0" >/dev/null 2>&1 ;; esac' EXIT
     # a PIN / fingerprint lock: Android's permission dialog (flow1) wants it unlocked, a test cannot (run 20261211-150625)
     "${A[@]}" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
     LOCKED=""
