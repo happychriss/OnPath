@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { config, repo, waitState } from './steps.mjs';
+import { config, repo, waitState, expect, handoff } from './steps.mjs';
 
 const require = createRequire(path.join(repo, 'web/app/package.json'));
 export const { chromium } = require('@playwright/test');
@@ -76,4 +76,28 @@ export function apart(a, b) {
   let worst = 0;
   for (const p of a.filter((_, i) => i % Math.max(1, Math.floor(a.length / 200)) === 0)) worst = Math.max(worst, Math.min(...b.map((q) => metres(p, q))));
   return Math.round(worst);
+}
+
+/**
+ * „Handy verbinden“ (the header): the QR code holds exactly the pairing link (its modules against the same link encoded
+ * with the page's own library and settings), hands { link, check } to the phone as <prefix>-pair, waits for the phone's
+ * <prefix>-paired { check } – the same digits – and for the browser to see the phone. [ms] = how long the phone may take.
+ */
+export async function pairPhone(page, a, prefix, ms) {
+  const qrcode = require('qrcode-generator');
+  await calm(page);
+  await page.click('#syncBadge');
+  if (await page.waitForSelector('#pairPhone:not([hidden])', { timeout: 5_000 }).then(() => true, () => false)) await page.click('#pairPhone');
+  await page.waitForSelector('#pairLink', { timeout: 60_000 });
+  const shown = await page.evaluate(() => ({ link: document.getElementById('pairLink').value, check: document.getElementById('checkDigits')?.textContent,
+    svg: document.querySelector('#pairBody .qr svg')?.outerHTML ?? '' }));
+  const qr = qrcode(0, 'M'); qr.addData(shown.link, 'Byte'); qr.make();
+  const dOf = (svg) => (svg.match(/ d="([^"]+)"/) ?? [])[1] ?? '';
+  const want = dOf(qr.createSvgTag({ scalable: true, margin: 2 }));
+  expect(/#pair=/.test(shown.link) && !!want && want === dOf(shown.svg), 'der QR-Code enthält genau den Verbindungslink',
+    `${shown.link} (QR-Pfad ${dOf(shown.svg).length} Zeichen, erwartet ${want.length})`);
+  handoff.put(a, `${prefix}-pair`, { link: shown.link, check: shown.check });
+  const phone = await handoff.wait(a, `${prefix}-paired`, ms); // the phone opened the link, „Verbinden“, its digits
+  expect(phone.check === shown.check, `die Ziffern am Handy wie im Browser (${shown.check})`, phone.check);
+  await waitState(page, () => !!window.__sync.status.paired, null, ms, () => Promise.resolve('der Browser sieht kein verbundenes Handy'));
 }
