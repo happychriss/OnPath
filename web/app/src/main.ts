@@ -2963,6 +2963,7 @@ function renderFabs() {
   $<HTMLButtonElement>('sheetUndo').disabled = !state.canUndo;
   $<HTMLButtonElement>('sheetRedo').disabled = !state.canRedo;
   document.body.classList.toggle('undo-shown', undoPill);
+  placeUndoPill();
   const l = $('locate');
   // Plan is quiet about GPS (the app's PlanGps, owner 2026-11-06 23:35): no colour dot; greyed without a position, still
   // clickable – it follows the position when one comes
@@ -3815,12 +3816,22 @@ function placeUndoPill() {
   const bar = $('topbar').getBoundingClientRect(), sheet = $('sheet').getBoundingClientRect();
   const crowded = matchMedia('(max-width: 700px)').matches && sheet.height > 0 && sheet.top < bar.bottom + 16 + 52 + 8;
   document.body.classList.toggle('undo-crowded', crowded);
+  // the pills in the middle (Chriss 2026-12-11, variant A): the undo pill left of the tool pill when there is room between
+  // the panel (or its tab) and the tool pill – else under the tool pill's right end as before. It is placed from the tool
+  // pill's box, so the row never moves when it comes or goes
+  const tab = document.querySelector('.sheettab')?.getBoundingClientRect();
+  const panelEnd = Math.max(sheet.width > 0 ? sheet.right : 0, tab && tab.width > 0 ? tab.right : 0);
+  const left = document.body.classList.contains('pills-mid') && bar.left - panelEnd >= ($('undoPill').offsetWidth || 80) + 16 + 8; // the pill, its 16 px gap, 8 px air
+  document.body.classList.toggle('undo-left', left);
 }
 new ResizeObserver(() => {
   document.documentElement.style.setProperty('--sheet-h', $('sheet').offsetHeight + 'px');
   placeUndoPill();
 }).observe($('sheet'));
 addEventListener('resize', placeUndoPill);
+// the panel slid in or out, the search pill moved in (sheetpanel.ts sets the body's classes): the room beside the tool pill changed
+new MutationObserver(() => requestAnimationFrame(placeUndoPill)).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+$('sheet').addEventListener('transitionend', placeUndoPill);
 changed();
 
 // ---- round-trip suggestions (suggest.ts, docs/design/tour-suggestions.md §7 stage 3) – on unless the ?debug switch turned them off ----
