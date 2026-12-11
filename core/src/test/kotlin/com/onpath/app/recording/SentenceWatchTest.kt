@@ -1,0 +1,45 @@
+package com.onpath.app.recording
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Full suite on the Pixel 7, 2026-12-11 (captain): a sentence `speak` accepts but the engine never starts (Android froze
+ * com.google.android.tts, or it hangs) must not leave a turn untold – no word and no vibration. The same for an engine
+ * whose start never answers: every cue then waits as `pending`, the tour counts the voice as speaking (STARTING).
+ */
+class SentenceWatchTest {
+    private val limit = 3_000L
+
+    @Test fun aDirectionThatNeverStartsIsNoticed() {
+        val w = SentenceWatch(limit)
+        w.asked("cue-1", nowMs = 10_000)
+        assertEquals("not yet", emptyList<String>(), w.overdue(10_000 + limit - 1))
+        assertEquals("no onStart within the limit: not spoken", listOf("cue-1"), w.overdue(10_000 + limit))
+        assertEquals("reported once", emptyList<String>(), w.overdue(10_000 + 2 * limit))
+    }
+
+    @Test fun aDirectionThatStartsIsNotReported() {
+        val w = SentenceWatch(limit)
+        w.asked("cue-1", 0)
+        w.answered("cue-1")
+        assertTrue(w.overdue(10 * limit).isEmpty())
+    }
+
+    @Test fun anEngineWhoseStartNeverAnswersIsNoticed() {
+        val w = SentenceWatch(limit)
+        w.engineAsked(5_000)
+        assertFalse(w.engineSilent(5_000 + limit - 1))
+        assertTrue("the engine's start got no answer within the limit", w.engineSilent(5_000 + limit))
+        assertFalse("reported once", w.engineSilent(5_000 + 2 * limit))
+    }
+
+    @Test fun anEngineThatAnswersIsNotSilent() {
+        val w = SentenceWatch(limit)
+        w.engineAsked(0)
+        w.engineAnswered()
+        assertFalse(w.engineSilent(10 * limit))
+    }
+}
