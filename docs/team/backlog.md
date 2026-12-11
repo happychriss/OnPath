@@ -56,6 +56,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **[laptop] search-spinner-smoke is red locally and not in CI**: „6 s without an answer, nothing on the map: … no words about online“ fails on 83ae645f2 the same (2026-12-11, HP). Find out whether the test or the page is wrong; put it in a web.yml group once green. Not loosened.
 - [ ] **[after release] Detour stitching for long legs, app + planner (owner 2026-11-20)** → [detail](items/2026-11-20-add-point-speed.md)
 - [ ] **[after release] Day rows: not „km A bis km B“ (owner 2026-11-20)** → [detail](items/2026-11-20-owner-s-wish-for-the-day-rows-after-the.md)
 - [ ] **[after go-live, donald] Recorded tour: the ferry is not ridden distance (owner 2026-12-09)**: GPS points on a ferry leg leave distance and average out; summary „82 km gefahren · 23 km Fähre“ (working wording, picture first). Touches recording (class 1): test with a replayed ride first. ~1–2 days.
