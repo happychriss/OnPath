@@ -18,6 +18,7 @@ In a critical moment, such as a battery that will not last, the app does not dec
 Missing maps, data or network never crash the app; the old map stays until the new one is complete.
 When robustness and a new feature get in each other's way, robustness wins.
 A change to recording, navigation or the map ships only after it has run on a real tour; other changes may ship with green tests.
+Every release is checked the way a hiker lives it: the critical journeys run end to end on a real phone before it ships.
 
 ## Change it on the way, offline too
 
