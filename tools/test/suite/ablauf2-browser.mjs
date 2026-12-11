@@ -129,7 +129,8 @@ const list = [
     await page.waitForSelector('dialog.trackbusy[open]', { timeout: 30_000 }).catch(() => {});
     await waitState(page, () => !document.querySelector('dialog.trackbusy[open]') && document.body.dataset.planning !== '1' && !!window.__state?.plan, null, min(C.minutes.plan * 3),
       () => page.evaluate(() => `${window.__state?.points.length} points, planning ${document.body.dataset.planning}, busy ${!!document.querySelector('dialog.trackbusy[open]')}`));
-    await page.waitForTimeout(3000);
+    // the track's bar comes with the plan's first drawing (gpximport.ts): waited for, not a fixed pause
+    await waitState(page, () => !!document.querySelector('.followrow'), null, C.waits?.followRow ?? 15_000, () => Promise.resolve('keine Track-Zeile'));
     const r1 = await red();
     // the track's parts away from the plan: the red row „Der geplante Weg folgt dem Track auf N %“ with its deviations (gpximport.ts)
     const dev = await page.evaluate(() => [...document.querySelectorAll('.followrow.dev')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()).join(' '));
@@ -157,7 +158,7 @@ const list = [
       t2Path = f.t2Path;
     }
     await page.evaluate(([la, lo]) => window.__map.jumpTo({ center: [lo, la], zoom: 15 }), t2Path);
-    await page.waitForTimeout(2000);
+    await waitState(page, () => !window.__map.isMoving() && window.__map.areTilesLoaded(), null, C.waits?.mapDrawn ?? 15_000, () => Promise.resolve('die Karte lädt noch'));
     const xy = await page.evaluate(([la, lo]) => { const r = window.__map.getCanvas().getBoundingClientRect(); const q = window.__map.project([lo, la]); return [r.left + q.x, r.top + q.y]; }, t2Path);
     await page.mouse.click(xy[0], xy[1]);
     if (await page.waitForSelector('.holdaddpopup button', { timeout: 4_000 }).then(() => true, () => false)) {
@@ -191,8 +192,10 @@ const list = [
   { n: 7, name: 'Zurück im Browser: die geplante Tour ist da, die Aufnahme nicht; Trennen, danach kommt nichts mehr an', run: async () => {
     const day = await handoff.wait(a, 'ablauf2-day-done', min(C.minutes.phoneDay)); // { recording: its title } after the phone's step 6
     await open();
+    // one sync round, waited for by its end (its time stamp), not a fixed pause
+    const t0 = await page.evaluate(() => Date.now());
     await page.evaluate(() => window.__sync.syncNow());
-    await page.waitForTimeout(5000);
+    await waitState(page, (t) => (window.__sync.status.lastSync ?? 0) >= t, t0, C.waits?.syncRound ?? 15_000, () => page.evaluate(() => `letzter Abgleich ${window.__sync.status.lastSync}`));
     const items = await page.evaluate(async () => (await window.__sync.list()).map((p) => ({ id: p.id, kind: p.kind, title: p.title, mine: p.mine, at: p.updatedAt })));
     expect(items.some((p) => p.title === C.tourName && p.kind === 'plan'), `„${C.tourName}“ im Browser`, items.map((p) => p.title));
     expect(!items.some((p) => p.title === day.recording || (p.kind === 'track' && !p.mine)), `die Aufnahme „${day.recording}“ nicht im Browser`, items.map((p) => `${p.kind}:${p.title}`));

@@ -14,7 +14,8 @@ place the page gets from the internet address (`/near`), because the laptop is n
 | `lib/planner.mjs` | the planner helpers (browser profile, open, calm, planned, red line, GPX export / import, how far two lines lie apart) |
 | `report.mjs` | `bericht.md` from every `Ablauf*.json`: one line a step, at red the sentence and the picture |
 
-Output in `--out` (default `build/full-suite`): `Ablauf2.json`, `Ablauf2.log`, `Ablauf2-SchrittN.png` (red only),
+Output in `--out` (default `build/full-suite`): `waits.jsonl` (every wait: where, how long, its limit – the limits in
+`suite-config.json` are the longest measured × 2, at least 15 s), `Ablauf2.json`, `Ablauf2.log`, `Ablauf2-SchrittN.png` (red only),
 `ablauf2-profile/` (the browser's own profile – step 7 needs the pairing of step 4; Ablauf 4 has its own), `handoff/`.
 
 ## Calls (donald's runner)

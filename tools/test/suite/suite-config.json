@@ -56,9 +56,9 @@
     "friendLink": "the area's start → goal, Wandern T2, made by the page's own code (no link kept here: it would age with the format)",
     "tourName": "Suite Ablauf 2",
     "minutes": {
-      "build": 20,
+      "build": 11,
       "plan": 4,
-      "pair": 10,
+      "pair": 3,
       "phoneDay": 240,
       "afterUnpair": 3
     },
@@ -77,6 +77,12 @@
         46.689963,
         11.177083
       ]
+    },
+    "_minutes": "measured 2026-12-11 (pixel7-20261211, waits.jsonl): build ≈ 5.4 min → 11; pair 64 s → 3; plan, phoneDay, afterUnpair unchanged until a run measures them (phoneDay: A2 step 7 was stopped)",
+    "waits": {
+      "followRow": 15000,
+      "mapDrawn": 15000,
+      "syncRound": 15000
     }
   },
   "ablauf3": {
@@ -157,9 +163,19 @@
       ]
     },
     "minutes": {
-      "plan": 90,
-      "pair": 10,
-      "phoneDays": 600
+      "plan": 3,
+      "pair": 2,
+      "phoneDays": 95
+    },
+    "shortNight": [
+      48.1299,
+      11.5834
+    ],
+    "_shortNight": "a short first day for the phone run (donald 2026-12-11): the first night at the Deutsches Museum, ~1.5 km from the start",
+    "shortNightMaxM": 3000,
+    "_minutes": "measured 2026-12-11: the 520 km plan ≈ 85 s → 3; pair 43 s → 2; the phone days 47 min → 95 (longest measured × 2, at least 15 s – captain)",
+    "waits": {
+      "syncRound": 15000
     }
   }
 }

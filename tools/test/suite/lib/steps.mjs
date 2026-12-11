@@ -18,6 +18,8 @@ export function args(argv = process.argv.slice(2)) {
     else if (argv[i] === '--out') a.out = path.resolve(argv[++i]);
     else if (argv[i] === '--steps') { const [f, t] = argv[++i].split('-').map(Number); a.steps = [f, t ?? f]; }
   }
+  fs.mkdirSync(a.out, { recursive: true });
+  waits.file = path.join(a.out, 'waits.jsonl');
   return a;
 }
 
@@ -51,15 +53,35 @@ const unxml = (s) => s.replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/\\n/g,
  * what [state] says then, so a red line names what was seen.
  */
 export async function waitState(page, fn, arg, ms, state) {
-  const until = Date.now() + ms;
+  const t0 = Date.now(), until = t0 + ms, at = waits.site();
   for (;;) {
     let ok = false;
     try { ok = await page.evaluate(fn, arg); } catch { /* expected: a navigation in between – asked again */ }
-    if (ok) return;
-    if (Date.now() > until) throw new Error(`waited ${Math.round(ms / 1000)} s – ${state ? await state().catch((e) => String(e)) : 'not reached'}`);
+    if (ok) { waits.note(at, Date.now() - t0, ms, true); return; }
+    if (Date.now() > until) {
+      const seen = state ? await state().catch((e) => String(e)) : 'not reached';
+      waits.note(at, Date.now() - t0, ms, false, seen);
+      throw new Error(`waited ${Math.round(ms / 1000)} s – ${seen}`);
+    }
     await page.waitForTimeout(500);
   }
 }
+
+/**
+ * Every wait's real duration (owner 2026-12-11: „messe aktuelle Werte und passe an“): one line a wait in
+ * <out>/waits.jsonl – where it waits (file:line), how long it took, its limit, reached or not (and the state seen then).
+ * The limits in suite-config.json are set from these: the longest measured × 2, at least 15 s (captain 2026-12-11).
+ */
+export const waits = {
+  file: null,
+  site() { const l = (new Error().stack ?? '').split('\n').slice(3).find((x) => !x.includes('/lib/steps.mjs')) ?? '';
+    const m = /([\w.-]+\.mjs):(\d+)/.exec(l); return m ? `${m[1]}:${m[2]}` : '?'; },
+  note(at, ms, limit, reached, seen) {
+    if (!this.file) return;
+    try { fs.appendFileSync(this.file, JSON.stringify({ at, ms, limit, reached, ...(seen ? { seen: String(seen).slice(0, 200) } : {}) }) + '\n'); }
+    catch { /* expected: the out folder gone – the measurement only, never the run */ }
+  },
+};
 
 /** A failed expectation: [expected] and what was [seen] – the report's sentence. */
 export class Red extends Error {
@@ -110,8 +132,12 @@ export const handoff = {
   dir: (a) => path.join(a.out, 'handoff'),
   put(a, name, data) { fs.mkdirSync(this.dir(a), { recursive: true }); fs.writeFileSync(path.join(this.dir(a), `${name}.json`), JSON.stringify(data, null, 1)); },
   async wait(a, name, ms) {
-    const f = path.join(this.dir(a), `${name}.json`), until = Date.now() + ms;
-    while (!fs.existsSync(f)) { if (Date.now() > until) throw new Red(`die Handy-Seite meldet „${name}“`, `nach ${Math.round(ms / 60000)} min nichts`); await new Promise((r) => setTimeout(r, 2000)); }
+    const f = path.join(this.dir(a), `${name}.json`), t0 = Date.now(), until = t0 + ms, at = `handoff:${name}`;
+    while (!fs.existsSync(f)) {
+      if (Date.now() > until) { waits.note(at, Date.now() - t0, ms, false, 'no file'); throw new Red(`die Handy-Seite meldet „${name}“`, `nach ${Math.round(ms / 60000)} min nichts`); }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    waits.note(at, Date.now() - t0, ms, true);
     return JSON.parse(fs.readFileSync(f, 'utf8'));
   },
 };
