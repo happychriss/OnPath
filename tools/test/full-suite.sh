@@ -54,6 +54,7 @@ REPORT=$OUT/bericht.md
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$OUT/suite.log"; }
 
 PKG=com.onpath.app
+source "$ROOT/tools/test/lib-watch.sh"
 case "$DEVICE" in
   emulator) source "$ROOT/tools/dev/emu_app.sh"; emu_lock; emu_up ;;
   pixel)
@@ -139,7 +140,7 @@ steps_for() {
 instrument() { # dir class steps
   local args=(-e class "com.onpath.app.e2e.$2" "${CFG_ARGS[@]}")
   [ -n "$3" ] && args+=(-e step "$3")
-  "${A[@]}" shell am instrument -w -r "${args[@]}" "$RUNNER" > "$1/instrument.txt" 2>&1
+  instrument_watched "$1/instrument.txt" -w -r "${args[@]}" "$RUNNER"
 }
 
 # report rows from the ONPATH_STEP lines in [dir]/steps.txt

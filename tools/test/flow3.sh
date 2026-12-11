@@ -14,6 +14,7 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 read -ra A <<< "${SUITE_ADB:?SUITE_ADB missing (run through tools/test/full-suite.sh)}"
+source "$(dirname "$0")/lib-watch.sh"
 DIR=${SUITE_DIR:?}; PKG=${SUITE_PKG:-com.onpath.app}; DEVICE=${SUITE_DEVICE:-emulator}; WANT=${SUITE_STEPS:-}
 CONFIG=${SUITE_CONFIG:-$ROOT/tools/test/suite-config.properties}
 CLASS=com.onpath.app.e2e.suite.FlowBadDayE2ETest
@@ -72,7 +73,7 @@ group() { # name steps…
   # the step lines read live: a long group overran the Pixel's log ring, a step that ran had „no line“ (run 20261211-150625)
   "${A[@]}" logcat -T 1 -v raw -s ONPATH_STEP:I > "$DIR/steps-$name.raw" 2>/dev/null &
   local live=$!
-  "${A[@]}" shell am instrument -w -r -e class "$CLASS" -e step "$list" "${CFG[@]}" "${extra[@]}" "$RUNNER" > "$DIR/instrument-$name.txt" 2>&1
+  instrument_watched "$DIR/instrument-$name.txt" -w -r -e class "$CLASS" -e step "$list" "${CFG[@]}" "${extra[@]}" "$RUNNER"
   [ -n "$shake" ] && { kill "$shake" 2>/dev/null; wait "$shake" 2>/dev/null; }
   kill "$live" 2>/dev/null; wait "$live" 2>/dev/null
   "${A[@]}" logcat -d > "$DIR/logcat-$name.txt" 2>/dev/null
