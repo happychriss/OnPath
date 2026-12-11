@@ -2,7 +2,7 @@
 <!-- My routes, activity picker, tour dialogs, missing-data screen, GPX import (ui/Screens.kt, data/TourDb.kt, gpx/). Context: tools/i18n/meta/strings_routes.json -->
 <resources>
     <string name="routes_missing_title">Offline map data is missing</string>
-    <string name="routes_missing_body">OnPath works fully offline. Copy the map package to the phone once, then everything runs without network.</string>
+    <string name="routes_missing_body">OnPath works fully offline. Copy the map package to the phone once, then everything works offline.</string>
     <string name="routes_missing_found">found</string>
     <string name="routes_missing_missing">missing</string>
     <string name="routes_missing_adb">Or, from a computer with USB debugging on:</string>
@@ -11,20 +11,20 @@
     <string name="routes_missing_check_again">Check again</string>
     <string name="routes_missing_continue">Continue without map data</string>
     <string name="routes_data_import">Import map data (.zip) from this phone</string>
-    <string name="routes_data_download_paths">Download paths for route planning (≈ 10 MB)</string>
+    <string name="routes_data_download_paths">Download route data for planning (≈ 10 MB)</string>
 
     <string name="routes_activity_title">Activity</string>
     <string name="routes_sac_button_desc">T%1$d · %2$s</string>
     <string name="routes_sac_1_name">Hiking</string>
-    <string name="routes_sac_1_text">Well-built path, flat or slightly steep. No fall risk. Trainers are enough.</string>
+    <string name="routes_sac_1_text">Well-built path, flat or slightly steep. No fall risk. Sneakers are enough.</string>
     <string name="routes_sac_2_name">Mountain hiking</string>
-    <string name="routes_sac_2_text">Continuous path, steep in places, fall risk not excluded. Some sure-footedness; hiking boots recommended.</string>
+    <string name="routes_sac_2_text">Continuous path, steep in places, risk of falling cannot be ruled out. Some sure-footedness; hiking boots recommended.</string>
     <string name="routes_sac_3_name">Demanding mountain hiking</string>
     <string name="routes_sac_3_text">Path not always visible; exposed places may have ropes or chains; hands sometimes needed for balance. Sure-footed, good hiking boots.</string>
     <string name="routes_sac_4_name">Alpine hiking</string>
     <string name="routes_sac_4_text">Path not always present; hands needed in places; exposed terrain, steep grass, scree, easy snow fields. Experience in exposed terrain.</string>
     <string name="routes_sac_5_name">Demanding alpine hiking</string>
-    <string name="routes_sac_5_text">Often without path; easy climbing (up to grade II); very exposed terrain. Mountaineering experience needed.</string>
+    <string name="routes_sac_5_text">Often no path; easy climbing (up to grade II); very exposed terrain. Mountaineering experience needed.</string>
 
     <string name="routes_title">My tours</string>
     <string name="routes_importing">Importing…</string>
@@ -62,7 +62,7 @@
     <string name="routes_live_name">Current plan</string>
     <string name="routes_track_saved">Tour saved</string>
     <string name="routes_saved_open">In My tours ›</string>
-    <string name="routes_short_recording_title">Short recording (%1$s)</string>
+    <string name="routes_short_recording_title">Short tour (%1$s)</string>
     <string name="routes_short_recording_text">Moved to the recycle bin. It can be restored for %1$d days.</string>
     <string name="routes_section_recent">Draft</string>
     <string name="routes_section_saved">Saved</string>
@@ -93,8 +93,8 @@
     <string name="routes_review_moving">Moving</string>
     <string name="routes_review_pauses">Breaks</string>
     <string name="routes_review_pauses_n">Breaks (%1$d)</string>
-    <string name="routes_review_faster">%1$d % faster than planned</string>
-    <string name="routes_review_slower">%1$d % slower than planned</string>
+    <string name="routes_review_faster">%1$d% faster than planned</string>
+    <string name="routes_review_slower">%1$d% slower than planned</string>
     <string name="routes_review_as_planned">Just as planned</string>
     <string name="routes_review_longest_pause">Longest break</string>
     <string name="routes_review_highest">Highest point</string>
@@ -102,21 +102,21 @@
     <string name="routes_review_at_km">km %1$s</string>
     <string name="routes_review_more">More</string>
     <string name="routes_review_on_the_way">On the way</string>
-    <string name="routes_review_avg">Ø speed</string>
+    <string name="routes_review_avg">Avg. speed</string>
     <string name="routes_review_uphill">Uphill</string>
     <string name="routes_review_downhill">Downhill</string>
-    <string name="routes_review_rank">no. %1$d by length of %2$d</string>
+    <string name="routes_review_rank">#%1$d of %2$d by length</string>
     <string name="routes_review_share">Share</string>
     <string name="routes_review_export_track_line">the recorded track · “%1$s”</string>
     <string name="routes_review_export_plan">Export plan</string>
     <string name="routes_review_export_plan_line">the planned route · “%1$s”</string>
     <string name="routes_more_planned">Planned</string>
-    <string name="routes_more_needed">Needed</string>
+    <string name="routes_more_needed">Actual</string>
     <string name="routes_more_longer">%1$s longer</string>
     <string name="routes_more_faster">%1$s faster</string>
     <string name="routes_more_without_breaks">without breaks</string>
     <string name="routes_more_clock_desc">On the way from %1$s to %2$s</string>
-    <string name="routes_followed_plan_missing">The plan of this tour could not be read.</string>
+    <string name="routes_followed_plan_missing">This tour’s plan could not be read.</string>
     <!-- the T level picker's rows (owner 2026-11-26 night): name (T n) over one short line, readable before the tap -->
     <string name="routes_sac_1_short">Well-made path, hardly steep</string>
     <string name="routes_sac_2_short">Continuous path, steep in places, sure-footedness helps</string>
@@ -142,7 +142,7 @@
     <string name="routes_fav_chip_on">Only favorites shown. Tap to show all.</string>
     <string name="routes_fav_on">%1$s is a favorite. Tap to remove.</string>
     <string name="routes_fav_off">Add %1$s to favorites</string>
-    <string name="routes_fav_none">No favorites yet. Tap ☆ on a route.</string>
+    <string name="routes_fav_none">No favorites yet. Tap ☆ on a tour.</string>
     <!-- My routes: the activity filter (owner 2026-11-13) – preset with the planning activity, "Alle" under a line -->
     <string name="routes_act_all">All</string>
     <string name="routes_act_chip_desc">Activity: %1$s. Tap to change</string>

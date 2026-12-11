@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Plan sync with the web planner (plansync/, ui/SyncSettings). Context: tools/i18n/meta/strings_sync.json -->
 <resources>
-    <string name="sync_menu_pair">Connect to browser</string>
+    <string name="sync_menu_pair">Connect browser</string>
     <string name="sync_menu_paired">Browser connection</string>
     <string name="sync_menu_full">Browser sync is full</string>
-    <string name="sync_menu_refused">The sync server refuses the planned tours</string>
+    <string name="sync_menu_refused">The sync server did not accept the planned tours</string>
     <string name="sync_menu_storage">Sync files not written – storage full?</string>
     <string name="sync_menu_ended">Connection ended in the browser</string>
     <string name="sync_menu_stale">Not synced for over 6 hours</string>
@@ -18,7 +18,7 @@
     <string name="sync_planner_to_phone">Connect phone</string>
     <string name="sync_step_scan">Scan the QR code</string>
     <string name="sync_info_title">Your data belongs to you</string>
-    <string name="sync_info_check">For safety: compare the numbers</string>
+    <string name="sync_info_check">For safety: compare the digits</string>
     <string name="sync_info_encrypted">Your data is encrypted and stored on your phone</string>
     <string name="sync_card_off">Not connected</string>
     <string name="sync_card_on">Connected</string>
@@ -47,12 +47,12 @@
         <item quantity="other">%1$d synced planned tours come from a newer app – update OnPath to see them.</item>
     </plurals>
     <plurals name="sync_not_saved">
-        <item quantity="one">%1$d planned tour from the browser could not be saved on the phone – it is tried again.</item>
-        <item quantity="other">%1$d planned tours from the browser could not be saved on the phone – they are tried again.</item>
+        <item quantity="one">%1$d planned tour from the browser could not be saved on the phone – OnPath will try again.</item>
+        <item quantity="other">%1$d planned tours from the browser could not be saved on the phone – OnPath will try again.</item>
     </plurals>
     <plurals name="sync_stuck">
-        <item quantity="one">%1$d planned tour could not be sent to the browser for a while – it keeps being tried. Details: Settings → Diagnostics.</item>
-        <item quantity="other">%1$d planned tours could not be sent to the browser for a while – they keep being tried. Details: Settings → Diagnostics.</item>
+        <item quantity="one">%1$d planned tour could not be sent to the browser for a while – OnPath keeps trying. Details: Settings → Diagnostics.</item>
+        <item quantity="other">%1$d planned tours could not be sent to the browser for a while – OnPath keeps trying. Details: Settings → Diagnostics.</item>
     </plurals>
     <string name="sync_storage">The sync files could not be written – the phone's storage may be full.</string>
     <string name="sync_already_paired">This phone is already connected to this browser.</string>
@@ -64,8 +64,8 @@
     <string name="sync_during_tour">Planned tours sync after the tour</string>
     <string name="sync_untitled_route">Plan</string>
     <string name="sync_untitled_track">Track</string>
-    <string name="sync_since_today">Connected since today %1$s</string>
-    <string name="sync_since_yesterday">Connected since yesterday %1$s</string>
+    <string name="sync_since_today">Connected today at %1$s</string>
+    <string name="sync_since_yesterday">Connected since yesterday at %1$s</string>
     <plurals name="sync_since_days">
         <item quantity="one">Connected for %1$d day</item>
         <item quantity="other">Connected for %1$d days</item>

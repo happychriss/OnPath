@@ -39,7 +39,7 @@ class RouteCostTest {
         assertTrue(ask.km in 460.0..490.0)
         // owner 2026-11-28 11:09: too long – a closer destination, then plan on from there; OK takes the far point back
         assertEquals("Route too long to calculate", RouteCost.askTitle(ask))
-        assertEquals("Pick a closer destination. Then plan on from there.", RouteCost.askText(ask, "Hilden", "München"))
+        assertEquals("Pick a closer destination. Then keep planning from there.", RouteCost.askText(ask, "Hilden", "München"))
         // the run asks with it, and no "yes" changes it
         val run = RouteRun(longRule = rule(), askSlow = false)
         val step = run.on(RouteRun.Event.Recalc(listOf(hilden, muenchen), Activity.HIKE, planMode = true, newPlan = true))
@@ -72,14 +72,14 @@ class RouteCostTest {
     @Test fun aLegThatDoesNotFitSaysPickACloserDestination() {
         val beyond = LongAsk(Double.POSITIVE_INFINITY, 0, 475.0)
         assertEquals("Route too long to calculate", RouteCost.askTitle(beyond))
-        assertEquals("Pick a closer destination. Then plan on from there.", RouteCost.askText(beyond, "Hilden", "München"))
+        assertEquals("Pick a closer destination. Then keep planning from there.", RouteCost.askText(beyond, "Hilden", "München"))
     }
 
     /** Owner 2026-11-29 19:00: on the phone the way out is the browser, or stops on the way; the planner keeps its own words. */
     @Test fun onThePhoneALegThatDoesNotFitPointsToTheBrowserAndStops() {
         val beyond = LongAsk(Double.POSITIVE_INFINITY, 0, 475.0)
         assertEquals("Route is too long", RouteCost.askTitle(beyond, phone = true))
-        assertEquals("Plan on in the browser, or add stops along the route.", RouteCost.askText(beyond, "Hilden", "München", stopHint = false, phone = true))
+        assertEquals("Keep planning in the browser, or add stops along the route.", RouteCost.askText(beyond, "Hilden", "München", stopHint = false, phone = true))
     }
 
     @Test fun desktopTimeGrowsWithDistance() {

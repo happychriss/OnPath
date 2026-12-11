@@ -296,13 +296,13 @@ class RouteWarningsTest {
         val spots = listOf(RouteSpot(SpotKind.PUSH, 0, 1, 0.0, 1234.0), RouteSpot(SpotKind.STEPS, 1, 2, 10.0, 20.0),
             RouteSpot(SpotKind.STEPS, 2, 3, 30.0, 40.0), RouteSpot(SpotKind.ABOVE_T, 3, 4, 50.0, 90.0, 4),
             RouteSpot(SpotKind.STEEP, 4, 5, 100.0, 300.0, 20))
-        assertEquals("1.2 km pushing · 2× steps · 1 section above T3 +1", RouteWarnings.text(spots, 3))
+        assertEquals("1.2 km pushing · 2 sets of steps · 1 section above T3 +1", RouteWarnings.text(spots, 3))
     }
 
     @Test fun rowsInPlainWords() {
         assertEquals("350 m · at the start", RouteWarnings.rowDetail(RouteSpot(SpotKind.PUSH, 0, 1, 0.0, 350.0)))
         assertEquals("150 m · after 3.4 km", RouteWarnings.rowDetail(RouteSpot(SpotKind.STEEP, 0, 1, 3420.0, 3570.0, 28)))
-        assertEquals("Steep, up to 28 %", RouteWarnings.rowTitle(RouteSpot(SpotKind.STEEP, 0, 1, 0.0, 100.0, 28), 3))
+        assertEquals("Steep, up to 28%", RouteWarnings.rowTitle(RouteSpot(SpotKind.STEEP, 0, 1, 0.0, 100.0, 28), 3))
     }
 
     @Test fun showTargets() {
@@ -444,7 +444,7 @@ class RouteWarningsTest {
         val s = RouteWarnings.detect(two, Activity.BIKE_TOURING, 3)
         assertEquals("2 barriers", RouteWarnings.text(s, 3))
         assertEquals("Kissing gate – tight with a bike", RouteWarnings.rowTitle(s[0], 3))
-        assertEquals("Turnstile – may not pass with a bike", RouteWarnings.rowTitle(s[1], 3))
+        assertEquals("Turnstile – a bike may not fit through", RouteWarnings.rowTitle(s[1], 3))
         // the way attributes never carry passable barriers (bollards, gates): nothing to say
         val gate = route(p(road, 500), p(path().copy(barrier = "gate"), 10), p(path(), 500))
         assertTrue(RouteWarnings.detect(gate, Activity.BIKE_TOURING, 3).isEmpty())

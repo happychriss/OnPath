@@ -3,21 +3,21 @@
      a loop passes, hints, the run's notes. Not shown yet (stage 3c). Context: tools/i18n/meta/strings_suggest.json -->
 <resources>
     <string name="suggest_note_map_updating">The map is being updated here – part of the surroundings has no data for suggestions yet.</string>
-    <string name="suggest_note_start_moved">The start was on a way without a connection – the loops start %1$s m away on the nearest way.</string>
-    <string name="suggest_note_steep">There is no loop from here in this time under %1$s m of climbing – these are the flattest (from about %2$s m).</string>
-    <string name="suggest_note_none">No fitting loop could be found from here.</string>
-    <string name="suggest_note_less_ascent">That much climbing cannot be found from here in this time – the suggestions have less.</string>
+    <string name="suggest_note_start_moved">The start was on a path that connects to no other – the loops start %1$s m away on the nearest path.</string>
+    <string name="suggest_note_steep">No loop from here fits this time with less than %1$s m of ascent – these are the flattest (from about %2$s m).</string>
+    <string name="suggest_note_none">No suitable loop could be found from here.</string>
+    <string name="suggest_note_less_ascent">No loop from here has that much ascent in this time – these suggestions have less.</string>
     <string name="suggest_out_road">long stretch along a road with cars</string>
     <string name="suggest_hint_ascent_over">↑ %1$s m – more than planned (%2$s m)</string>
     <string name="suggest_hint_shorter">a little shorter than planned</string>
     <string name="suggest_hint_longer">a little longer than planned</string>
     <string name="suggest_hint_time_edge">at the upper end of the planned time</string>
-    <string name="suggest_hint_less_ascent">less climbing than planned</string>
-    <string name="suggest_hint_ascent_edge">at the upper end of the climbing</string>
+    <string name="suggest_hint_less_ascent">less ascent than planned</string>
+    <string name="suggest_hint_ascent_edge">at the upper end of the ascent range</string>
     <string name="suggest_hint_road">%1$s m along a road in one stretch</string>
-    <string name="suggest_hint_doubled">%1$s % on the same way twice</string>
+    <string name="suggest_hint_doubled">%1$s% covered twice</string>
     <string name="suggest_hint_crosses">crosses itself once</string>
-    <string name="suggest_hint_town">%1$s % through built-up areas</string>
+    <string name="suggest_hint_town">%1$s% through built-up areas</string>
     <string name="suggest_pill_natur_good">green</string>
     <string name="suggest_pill_ruhe_good">quiet</string>
     <string name="suggest_pill_weg_good">nice paths</string>
@@ -36,8 +36,8 @@
     <string name="suggest_pill_longer">%1$s min longer than planned</string>
     <string name="suggest_pill_shorter">%1$s min shorter than planned</string>
     <string name="suggest_pill_road">%1$s m on a road</string>
-    <string name="suggest_pill_town">%1$s % in town</string>
-    <string name="suggest_pill_doubled">partly twice</string>
+    <string name="suggest_pill_town">%1$s% in town</string>
+    <string name="suggest_pill_doubled">partly covered twice</string>
     <string name="suggest_pill_crosses">crosses itself</string>
     <string name="suggest_toward">heading %1$s</string>
     <string name="suggest_dir_n">north</string>
@@ -59,9 +59,9 @@
     <string name="suggest_at_f">at %1$s</string>
     <string name="suggest_km_at">%1$s km at %2$s</string>
     <string name="suggest_km_at_f">%1$s km at %2$s</string>
-    <string name="suggest_round_m">round %1$s</string>
-    <string name="suggest_round_f">round %1$s</string>
-    <string name="suggest_round_n">round %1$s</string>
+    <string name="suggest_round_m">around %1$s</string>
+    <string name="suggest_round_f">around %1$s</string>
+    <string name="suggest_round_n">around %1$s</string>
     <string name="suggest_reserve">protected area %1$s</string>
     <string name="suggest_reserve_the">the protected area %1$s</string>
     <string name="suggest_and">%1$s and %2$s</string>
@@ -87,7 +87,7 @@
     <string name="suggest_line_rim">%1$s km along edges with a wide view</string>
     <string name="suggest_line_view">view %1$s</string>
     <string name="suggest_line_view_any">views on the way</string>
-    <string name="suggest_line_plain">%1$s % by the forest, %2$s % on natural ground</string>
+    <string name="suggest_line_plain">%1$s% through forest, %2$s% on natural ground</string>
     <string name="suggest_why_strong">strong on %1$s</string>
     <string name="suggest_why_weak">weaker on %1$s</string>
     <string name="suggest_why_part">%1$s (%2$s)</string>
@@ -97,7 +97,7 @@
     <string name="suggest_axis_besonderes">highlights</string>
     <string name="suggest_axis_form">shape</string>
     <string name="suggest_form_time">time</string>
-    <string name="suggest_form_ascent">climbing</string>
+    <string name="suggest_form_ascent">ascent</string>
     <string name="suggest_form_doubled">same way twice</string>
     <string name="suggest_form_crosses">crosses itself</string>
     <!-- the planner's round-trip panel (web/app/src/suggest.ts, docs/design/tour-suggestions.md §7 stage 3) -->
@@ -105,7 +105,7 @@
     <string name="suggest_ui_activity">Activity</string>
     <string name="suggest_ui_time">Time</string>
     <string name="suggest_ui_ascent">Ascent</string>
-    <string name="suggest_ui_ziel">Aim</string>
+    <string name="suggest_ui_ziel">Goal</string>
     <string name="suggest_ziel_gipfel">Summit</string>
     <string name="suggest_ziel_wasser">Water</string>
     <string name="suggest_ziel_aussicht">View</string>
@@ -131,9 +131,9 @@
     <string name="suggest_ui_loading_routing">Loading route data …</string>
     <string name="suggest_ui_test">Tour suggestions</string>
     <string name="wait_title_suggest">Looking for round trips</string>
-    <string name="wait_step_suggest_read">read paths</string>
-    <string name="wait_step_suggest_search">find loops</string>
-    <string name="wait_step_suggest_judge">rate</string>
+    <string name="wait_step_suggest_read">Reading paths</string>
+    <string name="wait_step_suggest_search">Finding loops</string>
+    <string name="wait_step_suggest_judge">Rating</string>
     <plurals name="suggest_ui_count">
         <item quantity="one">one round trip</item>
         <item quantity="other">%1$s round trips</item>

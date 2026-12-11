@@ -65,7 +65,7 @@ await gotoLink(page, url + 'index.html#p=' + tooFar);
 await page.waitForSelector('dialog.longroute', { timeout: 30_000 });
 rd5Requests = 0; // only requests started while the refusal is open count (not the start view's prefetch)
 const q = await page.textContent('dialog.longroute');
-check(/Route too long to calculate/.test(q) && /Pick a closer destination\. Then plan on from there\./.test(q) && /OK/.test(q) && !(await page.$('#lrPlan'))
+check(/Route too long to calculate/.test(q) && /Pick a closer destination\. Then keep planning from there\./.test(q) && /OK/.test(q) && !(await page.$('#lrPlan'))
   && !/Add a stop|stop on the way|Wait|Keep waiting|Plan anyway/.test(q), `1549 km straight: refused, only OK: "${q.replace(/\s+/g, ' ').trim()}"`);
 await page.waitForTimeout(1500);
 check(rd5Requests === 0, `no routing data fetched while the refusal is open (${rd5Requests} requests)`);
@@ -170,7 +170,7 @@ const farText = (await page.textContent('dialog.longroute')).replace(/\s+/g, ' '
 const order = await page.$$eval('dialog.longroute button', (b) => b.map((x) => x.id));
 // one question (owner 2026-11-27 variant C): „Hilden is about 700 km away“ · „Calculating takes about …“ (or too far for
 // the browser's memory: only „Set as start“) – [Set as start] [Calculate route], never a second question after it
-check(/is about \d+ km away/.test(farText) && (/Calculating takes about /.test(farText) || /Pick a closer destination\. Then plan on from there\./.test(farText)) &&
+check(/is about \d+ km away/.test(farText) && (/Calculating takes about /.test(farText) || /Pick a closer destination\. Then keep planning from there\./.test(farText)) &&
   (order.join() === 'lrFresh,lrPlan' || order.join() === 'lrFresh') && !/very long|Wait|Add a stop/.test(farText), `a single far point: "${farText}" (${order.join(' · ')})`);
 await page.locator('dialog.longroute').screenshot({ path: path.join(here, '../../engine/build/far-from-route.png') }).catch(() => {});
 await page.click('#lrFresh');
@@ -212,7 +212,11 @@ await planned();
 check(await page.locator('#planActions #clear').count() === 0 && await page.isEnabled('#newPlan'), 'plan row without ✕ New plan; the plan bar\'s + New is active');
 /** This browser's drafts under Recent and plans in the recycle bin (recent.ts). */
 const kept = () => page.evaluate(() => { const l = JSON.parse(localStorage.getItem('onpath.recent') ?? '[]');
-  return { drafts: l.filter((r) => r.deletedAt == null).length, bin: l.filter((r) => r.deletedAt != null).length }; });
+  return { drafts: l.filter((r) => r.deletedAt == null).length, bin: l.filter((r) => r.deletedAt != null).length,
+    entries: l.map((r) => `${r.title}${r.deletedAt != null ? ' (bin)' : ''}`) }; });
+// the link's opening puts the plan from before ((c)'s Meran → Hilden, unsaved) under Recent (keepHandedOver – never
+// lost); emptied only after that keep is written, or it lands after the emptying and stays as a draft (CI 2026-12-11)
+await page.waitForFunction(() => document.body.dataset.handed === 'done' && document.body.dataset.keeping === '0', null, { timeout: 30_000 }).catch(() => {});
 await page.evaluate(() => localStorage.removeItem('onpath.recent')); // the same link plan was kept in 1. already (same points = one entry)
 await page.click('#newPlan');
 const asked = await page.waitForSelector('dialog.replaceask[open]', { timeout: 15_000 }).then(() => page.textContent('dialog.replaceask h2'), () => null);
@@ -321,10 +325,10 @@ check(tu.includes('Meran 2000 & Ifinger Hütte') && tu.includes('Activity set to
 check((await page.textContent('#activityChip')).includes('T2') && (await page.getAttribute('#activityChip', 'aria-label')).includes('Hike'), 'the activity chip shows Hike · T2');
 const n = await pins();
 const sum = await page.textContent('#summary');
-check(n >= 2 && n <= 8 && /2[.,][345] km/.test(sum), `the plan from the track: ${n} route points, ${sum.match(/[\d.,]+ km/)?.[0]} along the track`);
+check(n >= 2 && n <= 8 && /2[.,][345] km/.test(sum), `the plan from the track: ${n} points, ${sum.match(/[\d.,]+ km/)?.[0]} along the track`);
 const under = await page.evaluate(() => window.__under);
 const follow = await page.textContent('#underFollow');
-check(/^The planned route follows the track for \d+ %\.$/.test(follow.trim()) && under.pct >= 80, `the line: "${follow.trim()}"`);
+check(/^The planned route follows the track for \d+%\.$/.test(follow.trim()) && under.pct >= 80, `the line: "${follow.trim()}"`);
 // the line is set apart only while the plan leaves the track (Chriss 2026-12-07: „farblich hervorheben, der ist ja wichtig“)
 const plainAt100 = await page.evaluate(() => { const f = document.getElementById('underFollow'); return { pct: window.__under.pct, unknown: window.__under.unknown, dev: f.classList.contains('dev') }; });
 check(plainAt100.dev === (plainAt100.pct < 100 || plainAt100.unknown > 0), `the line plain when the plan follows all of it, set apart otherwise (${JSON.stringify(plainAt100)})`);
@@ -406,7 +410,7 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
   // then one row per stretch, longest first, „km X · L off the track · up to M away“; a click shows that stretch
   const rows = await page.$$eval('#gpxDevs .devrow', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
   const head = await page.textContent('#gpxDevs').catch(() => '');
-  check(await page.isVisible('#gpxDevs') && /follows the track for \d+ %\./.test(head) && /\d+\sdeviations?:/.test(head),
+  check(await page.isVisible('#gpxDevs') && /follows the track for \d+%\./.test(head) && /\d+\sdeviations?:/.test(head),
     `the sheet lists the deviations under the line (${head.replace(/\s+/g, ' ').trim().slice(0, 90)})`);
   check(rows.length >= 1 && rows.every((r) => /^km [\d.,]+ · [\d.,]+ (k?m) off the track · up to [\d.,]+ (k?m) away$/.test(r)),
     `each row: km · length · how far (${JSON.stringify(rows.slice(0, 3))})`);
@@ -496,7 +500,7 @@ const gpx = fs.readFileSync(exported, 'utf8');
 check(gpx.includes('<type>hike</type>'), 'Export GPX writes <type>hike</type>');
 // the app's plan export (gpx/PlanGpx): the route points as <wpt>, the file "<name> - plan.gpx"
 const wpts = (gpx.match(/<wpt /g) ?? []).length;
-check(wpts === n && / - plan\.gpx$/.test(dl.suggestedFilename()), `Export GPX = the app's plan GPX: ${wpts} <wpt> for ${n} route points, "${dl.suggestedFilename()}"`);
+check(wpts === n && / - plan\.gpx$/.test(dl.suggestedFilename()), `Export GPX = the app's plan GPX: ${wpts} <wpt> for ${n} points, "${dl.suggestedFilename()}"`);
 const planHash = await page.evaluate(() => location.hash);
 const planDist = sum.match(/[\d.,]+ km/)?.[0];
 await replacing(page, () => page.evaluate(async (text) => {
@@ -506,7 +510,7 @@ await replacing(page, () => page.evaluate(async (text) => {
 await planned();
 check(!(await page.$('#trackPanel')) && !(await page.$('#trackUnder')) && !(await page.evaluate(() => window.__gpx.shown)), 're-import of the export (an OnPath plan GPX): straight to the plan, no track under it');
 // an OnPath plan GPX: its <wpt> come back as the plan, exactly (PlanGpx.stopsOf) – no fitting
-check(await pins() === n && await page.evaluate(() => location.hash) === planHash && (await page.textContent('#summary')).includes(planDist), `re-import → plan: the same ${n} route points, ${planDist} (the plan GPX's <wpt>, no fitting)`);
+check(await pins() === n && await page.evaluate(() => location.hash) === planHash && (await page.textContent('#summary')).includes(planDist), `re-import → plan: the same ${n} points, ${planDist} (the plan GPX's <wpt>, no fitting)`);
 // pinned points (a POI / place, passed exactly) go out as <wpt><type>pinned</type> and come back pinned (PlanGpx, 23f64bc3)
 const pinCode = await page.evaluate(() => window.__engine.encode({ points: [[46.677, 11.161], [46.6879, 11.1111]], activity: 'HIKE', sac: 2,
   pinned: [1], names: { 1: 'Leiteralm' }, title: 'Pin test' }));
@@ -569,8 +573,8 @@ const red = await page.textContent('#notice');
 console.log('red line:', red);
 // since 2026-11-07 (the app's PlanReach, owner "Meran → Mutkopf"): the line says what reaches it – "② only reachable from
 // T3" / "② not reachable" – else the missing metres as before
-// – since 2026-11-24 with the detour the level costs when the check finds one ("… detour needed, ② only reachable from Hike T3")
-const reachLine = /② (only reachable from (Hike )?T[3-5]|not reachable)/.test(red);
+// – since 2026-11-24 with the detour the level costs when the check finds one ("… detour needed, ② only reachable with Hike T3")
+const reachLine = /② (only reachable (at|with) (Hike )?T[3-5] or above|not reachable)/.test(red);
 check((reachLine || /Last \d+ m to “Ifinger”: no way for Hike/.test(red)) && await page.isVisible('#showGap'), `unreachable summit at T2: the app's red line + Show (${reachLine ? 'what reaches it' : 'missing metres'})`);
 check(await page.evaluate(() => window.__map.getSource('plan-gaps').serialize().data.features.length) === 1, 'the missing piece is drawn grey dashed');
 // Show: like a steep section – the way that reaches the point drawn amber (PlanReach.way), the map fitted on it

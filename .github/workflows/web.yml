@@ -298,6 +298,10 @@ jobs:
             printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-security\nComponents: main universe restricted multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
               "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/onpath-ubuntu-archive.sources
           fi
+          # packages.microsoft.com answered 403 for ubuntu 26.04 and apt-get update stops at the unsigned repo (run
+          # 48817123215); nothing installed here comes from it, so leave it out of apt's sources for this job
+          for f in $(grep -lrs 'packages.microsoft.com' /etc/apt/sources.list.d/); do sudo mv "$f" /tmp/; done
+          sudo sed -i '/packages\.microsoft\.com/s/^/# /' /etc/apt/sources.list 2>/dev/null || true
           for i in 1 2 3; do
             sudo apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && apt-cache show fonts-unifont > /dev/null 2>&1 && break
             echo "apt index without fonts-unifont (try $i), again in 30 s"; sleep 30
@@ -422,6 +426,10 @@ jobs:
             printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-security\nComponents: main universe restricted multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
               "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/onpath-ubuntu-archive.sources
           fi
+          # packages.microsoft.com answered 403 for ubuntu 26.04 and apt-get update stops at the unsigned repo (run
+          # 48817123215); nothing installed here comes from it, so leave it out of apt's sources for this job
+          for f in $(grep -lrs 'packages.microsoft.com' /etc/apt/sources.list.d/); do sudo mv "$f" /tmp/; done
+          sudo sed -i '/packages\.microsoft\.com/s/^/# /' /etc/apt/sources.list 2>/dev/null || true
           for i in 1 2 3; do
             sudo apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && apt-cache show fonts-unifont > /dev/null 2>&1 && break
             echo "apt index without fonts-unifont (try $i), again in 30 s"; sleep 30

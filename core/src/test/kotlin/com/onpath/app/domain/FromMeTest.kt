@@ -67,7 +67,7 @@ class FromMeTest {
     /** The menus' line follows the same start: enabled exactly when [FromMe.start] gives one. */
     @Test fun theMenuLineFollowsTheStart() {
         assertNull(MapGestures.fromMeBlockedAt(searching, FromMe.start(searching, gps(125_000), wifi(5_000))))
-        assertEquals("Searching GPS…", MapGestures.fromMeBlockedAt(searching, FromMe.start(searching, gps(125_000), wifi(FromMe.MAX_AGE_MS + 1))))
+        assertEquals("Looking for GPS…", MapGestures.fromMeBlockedAt(searching, FromMe.start(searching, gps(125_000), wifi(FromMe.MAX_AGE_MS + 1))))
         assertEquals("No location permission", MapGestures.fromMeBlockedAt(GpsStatus.NO_PERMISSION, null))
         assertEquals("Location off", MapGestures.fromMeBlockedAt(GpsStatus.OFF, null))
     }

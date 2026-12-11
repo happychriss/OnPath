@@ -85,12 +85,12 @@ class OfflineReadyTest {
     }
 
     @Test fun theTapExplainsInPlainWords() {
-        assertEquals("Available offline: map, navigation, re-planning and a new route when you stray – around this route.",
+        assertEquals("Available offline: map, directions, plan changes and a new route if you stray – around this route.",
             OfflineReady.explain(OfflineReady.Result(OfflineReady.State.READY, 0.0, false, 0)))
         assertTrue(OfflineReady.explain(OfflineReady.Result(OfflineReady.State.LOADING, 0.0, true, 12L * 1_048_576)).contains("12 MB"))
         val missing = OfflineReady.explain(OfflineReady.Result(OfflineReady.State.MISSING, 3_000.0, false, 0))
         assertTrue(missing, missing.contains("3") && missing.contains("map"))
-        assertTrue(OfflineReady.explain(OfflineReady.Result(OfflineReady.State.MISSING, 0.0, true, 0)).contains("Ways"))
+        assertTrue(OfflineReady.explain(OfflineReady.Result(OfflineReady.State.MISSING, 0.0, true, 0)).contains("Trail data"))
     }
 
     /** The pill's words by state (owner 2026-11-27, was "Ohne Netz"), EN + DE. */

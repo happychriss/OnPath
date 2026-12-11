@@ -163,11 +163,11 @@ async function run(lang, viewport, shotPrefix) {
   console.log('panel:', JSON.stringify(panel));
   const de = lang === 'de';
   check(panel.head && panel.save === (de ? 'Speichern' : 'Save') && /^(Nicht gespeichert|Gespeichert|Geändert · nicht gespeichert|Not saved|Saved|Changed · not saved)$/.test(panel.state)
-    && new RegExp(`^${de ? 'Gesamte Reise' : 'Whole trip'}[\\d.,]+ k?m · .+ · ↑ [\\d.,]+ m · ↓ [\\d.,]+ m$`).test(panel.whole) && !panel.summary,
+    && new RegExp(`^${de ? 'Gesamte Reise' : 'Whole tour'}[\\d.,]+ k?m · .+ · ↑ [\\d.,]+ m · ↓ [\\d.,]+ m$`).test(panel.whole) && !panel.summary,
     `the panel's head: title + Speichern, the save state, „Gesamte Reise“ (${panel.state} / ${panel.whole})`);
   check(panel.revInHead && !panel.loop && panel.label === (de ? 'Planung' : 'Planning'), 'Umkehren in the activity row, no Rundtour, „Planung“ before the chips');
   // the sheet's profile title goes with the sheet's profile (desktop: the big one along the map replaces it)
-  check(panel.prof === (de ? 'Höhenprofil · gesamte Reise' : 'Elevation profile · whole trip') && panel.borders >= 1 && panel.profShown === panel.profVisible,
+  check(panel.prof === (de ? 'Höhenprofil · gesamte Reise' : 'Elevation profile · whole tour') && panel.borders >= 1 && panel.profShown === panel.profVisible,
     `„Höhenprofil · gesamte Reise“ with the day borders (${panel.prof}, ${panel.borders})`);
   const overRows = await page.$$eval('#tourOverview .today.over', (rs) => rs.map((r) => r.querySelectorAll('.cu.over, .ct.over').length));
   check(overRows.every((n) => n >= 1), `a day over its limits: only the exceeded values marked (${JSON.stringify(overRows)})`);
@@ -367,11 +367,11 @@ async function run(lang, viewport, shotPrefix) {
     `a tap on Tag 2 shows it: the list stays, the row is marked, the plan unchanged (${JSON.stringify({ ...sh, pts: sh.pts === ptsBefore })})`);
   await page.click('#tourOverview .today[data-day="2"]');
   sh = await shownRow();
-  check(sh.rows === 3 && sh.pressed === 'false,false,false' && sh.range === null, `a second tap: the whole trip again (${JSON.stringify({ ...sh, pts: undefined })})`);
+  check(sh.rows === 3 && sh.pressed === 'false,false,false' && sh.range === null, `a second tap: the whole tour again (${JSON.stringify({ ...sh, pts: undefined })})`);
   await page.click('#tourOverview .today[data-day="3"]');
   await page.keyboard.press('Escape');
   sh = await shownRow();
-  check(sh.pressed === 'false,false,false' && sh.range === null && !sh.open, `Escape: the whole trip again (${JSON.stringify({ ...sh, pts: undefined })})`);
+  check(sh.pressed === 'false,false,false' && sh.range === null && !sh.open, `Escape: the whole tour again (${JSON.stringify({ ...sh, pts: undefined })})`);
   // keyboard: the pencil and the row are two stops
   await page.focus('#tourOverview .todays > li:nth-child(2) button.dayedit');
   await page.keyboard.press('Tab');
@@ -475,7 +475,7 @@ async function run(lang, viewport, shotPrefix) {
     await pick(2);
     const after = await page.evaluate(() => window.__engine.parse(location.hash.slice(1)));
     const fpMore = await page.evaluate(() => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0]));
-    check(await levelOf() === 2 && fpMore !== fpBefore, `another level: the whole trip routes with it (level ${await levelOf()}, profile changed: ${fpMore !== fpBefore})`);
+    check(await levelOf() === 2 && fpMore !== fpBefore, `another level: the whole tour routes with it (level ${await levelOf()}, profile changed: ${fpMore !== fpBefore})`);
     check(after?.tour?.days === before?.tour?.days && JSON.stringify(Object.keys(after?.tour?.nights ?? {})) === JSON.stringify(Object.keys(before?.tour?.nights ?? {})),
       `another level: the days and the night stay (${before?.tour?.days} → ${after?.tour?.days})`);
     check(await page.$eval('#menuSavePlan', (b) => b.dataset.state) === 'dark', 'another level on the saved trip: Speichern again');

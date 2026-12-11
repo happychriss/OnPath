@@ -427,7 +427,16 @@ class FlowBadDayE2ETest : SuiteFlow() {
         shot("9-arrived")
         pause(com.onpath.app.domain.tour.EndSheetGuard.GUARD_MS, "the box ignores a press in its first half second")
         clickText(Txt.s(Res.string.nav_end_tour))
-        // the bus ride offered as a summary (C12)
+        // the bus ride offered as a summary (C12) – only after the GPS/bus step, which runs on request (SUITE_GPS=1, Chriss 2026-12-11)
+        if (androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("cfg_flow3.bus_ridden") == "no") {
+            waitUntil("the tour saved", 30_000) { RecordingService.state.value == null && db.getTour(tourId)?.state == "done" }
+            findFresh(By.text(Txt.s(Res.string.routes_track_saved)), 10_000) ?: throw AssertionError("„${Txt.s(Res.string.routes_track_saved)}“ not shown – ${seenTexts()}")
+            shot("11-saved")
+            walker.stopAll()
+            pause(3_000, "the end of the tour settles in the database")
+            memo { it["savedTour"] = tourId.toString(); it["savedUuid"] = db.getTour(tourId)!!.uuid }
+            return
+        }
         val rideOption = listOf(Res.string.nav_ride_q_without, Res.string.nav_ride_not_counted).map { Txt.s(it) }
             .firstNotNullOfOrNull { findFresh(By.text(it), if (it == Txt.s(Res.string.nav_ride_q_without)) 15_000 else 2_000) }
         if (rideOption == null) {
@@ -664,11 +673,22 @@ class FlowBadDayE2ETest : SuiteFlow() {
     }
 
     /** The ⋮ of the row [name] in My tours, then [item]. */
+    /**
+     * The row „[name]“'s ⋮ → [item]. Several rows may carry the name (the GPX imported again is „In Meran“ like the plan,
+     * and only a plan's ⋮ has „Share plan“): each ⋮ of that name is tried until its menu has [item].
+     */
     private fun rowMenu(name: String, item: org.jetbrains.compose.resources.StringResource) {
-        val more = findFresh(By.desc(Txt.s(Res.string.routes_options_desc, name)), 10_000)
-            ?: throw AssertionError("the row „$name“ (its ⋮) not shown – ${seenTexts()}")
-        more.click()
-        clickText(Txt.s(item))
+        val desc = By.desc(Txt.s(Res.string.routes_options_desc, name))
+        findFresh(desc, 10_000) ?: throw AssertionError("the row „$name“ (its ⋮) not shown – ${seenTexts()}")
+        val rows = device.findObjects(desc).size
+        for (i in 0 until rows) {
+            val more = device.findObjects(desc).getOrNull(i) ?: break
+            more.click()
+            val entry = findFresh(By.text(Txt.s(item)), if (i == rows - 1) 5_000 else 2_000)
+            if (entry != null) { entry.click(); return }
+            device.pressBack(); pause(500, "the row's menu closes")
+        }
+        throw AssertionError("„${Txt.s(item)}“ not in the ⋮ menu of any of the $rows row(s) „$name“ – ${seenTexts()}")
     }
 
     /** The intent the app starts with [action] while [block] runs, not started (a person would pick the app to share to). */
