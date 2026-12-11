@@ -26,7 +26,7 @@ while IFS='=' read -r k v; do
   [[ -z "$k" || "$k" == \#* ]] && continue
   k=$(echo "$k" | xargs)
   [[ "$k" == flow3.old_apk || "$k" == flow3.old_link_* ]] && continue # for this script only (a link's # and the path stay out of am)
-  CFG+=(-e "cfg_$k" "$(echo "$v" | xargs)")
+  v=$(echo "$v" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g'); CFG+=(-e "cfg_$k" "'${v//\'/\'\\\'\'}'") # quoted: adb shell joins the words again
 done < "$CONFIG"
 conf() { sed -n "s/^$1=//p" "$CONFIG" | head -1; }
 OLD_APK=${SUITE_OLD_APK:-$(conf flow3.old_apk)}; OLD_APK=${OLD_APK/#\~/$HOME}
