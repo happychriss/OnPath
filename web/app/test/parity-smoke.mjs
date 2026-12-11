@@ -56,20 +56,18 @@ await page.waitForSelector('.pointmenu');
 check(await page.locator('.pointmenu .menuhead').count() === 0 && (await menuItems()).join('|') === 'Set as start|Set as destination|Suggest round trips', 'first click: no title – Set as start · Set as destination · Suggest round trips (owner 2026-11-26) (round trips on for everyone, 72a66e39)');
 check(await page.isHidden('#undoPill') && await page.isHidden('#undo'), 'no undo before the first change (the undo pill is hidden – the app\'s UndoPill)');
 check(await page.$('#toolbar #undo, #toolbar #redo') === null, 'undo / redo are not in the tool row (owner 2026-11-08: ↶ ↷ there read as „turn the map“)');
-// wide (owner 2026-11-28, panel v2): the search sits on top of the side panel, the bar keeps the tools; the panel slid
-// out, the search is back in the bar – left, the tools right of it, same height
-const tb = await page.locator('#toolbar').boundingBox(), sb = await page.locator('#searchbox').boundingBox();
-const bar = await page.locator('#topbar').boundingBox(), psh = await page.locator('#sheet').boundingBox();
-check(tb.y < 100 && tb.x + tb.width <= bar.x + bar.width + 1 && sb.y > bar.y + bar.height && sb.x >= psh.x && sb.x + sb.width <= psh.x + psh.width + 1 && sb.y < psh.y + 80,
-  'wide: the tools in the top bar, the search on top of the side panel');
+// wide (Chriss 2026-12-11): the tools in their pill, the search its own pill right of it, 20 px apart, the same height – the
+// panel open and slid out (sheetpanel.ts)
+const twoPills = () => page.evaluate(() => { const tb = document.getElementById('toolbar').getBoundingClientRect(), sb = document.getElementById('searchbox').getBoundingClientRect();
+  const bar = document.getElementById('topbar').getBoundingClientRect(), pill = document.getElementById('searchPill').getBoundingClientRect();
+  return { inPill: document.getElementById('searchbox').parentElement.id === 'searchPill', gap: Math.round(pill.left - bar.right), top: Math.abs(pill.top - bar.top) < 2,
+    height: Math.abs(pill.height - bar.height) < 2, toolsIn: tb.left >= bar.left && tb.right <= bar.right + 1, searchIn: sb.left >= pill.left && sb.right <= pill.right + 1 }; });
+const ok2 = (p) => p.inPill && p.gap === 20 && p.top && p.height && p.toolsIn && p.searchIn;
+{ const p = await twoPills(); check(ok2(p), `wide: the tools in their pill, the search its own pill right of it, 20 px apart, same height (${JSON.stringify(p)})`); }
 await page.click('#sheetTab');
-// the panel slides out over the next frames (software GL under load: seconds each) – waited for the search back in the bar
-// (polled up to 60 s), not read after a fixed 400 ms
-await page.waitForFunction(() => { const tb = document.getElementById('toolbar').getBoundingClientRect(), sb = document.getElementById('searchbox').getBoundingClientRect();
-  return tb.left >= sb.right && Math.abs(tb.top - sb.top) < 2 && Math.abs(tb.height - sb.height) < 2; }, null, { timeout: 60_000 }).catch(() => {});
-{ const tb2 = await page.locator('#toolbar').boundingBox(), sb2 = await page.locator('#searchbox').boundingBox(), bar2 = await page.locator('#topbar').boundingBox();
-  check(tb2.x >= sb2.x + sb2.width && Math.abs(tb2.y - sb2.y) < 2 && Math.abs(tb2.height - sb2.height) < 2 && sb2.x >= bar2.x && tb2.x + tb2.width <= bar2.x + bar2.width + 1,
-    'the panel slid out: one top bar again – search field left, the tools right in it, same height'); }
+// the panel slides out over the next frames (software GL under load: seconds each) – polled up to 60 s, not a fixed pause
+await page.waitForFunction(() => document.body.classList.contains('sheet-hidden') && getComputedStyle(document.getElementById('sheet')).display === 'none', null, { timeout: 60_000 }).catch(() => {});
+{ const p = await twoPills(); check(ok2(p), `the panel slid out: still two pills, side by side (${JSON.stringify(p)})`); }
 await page.click('#sheetTab'); await page.waitForTimeout(400);
 check(await page.evaluate(() => { const s = getComputedStyle(document.getElementById('topbar')); const t = getComputedStyle(document.getElementById('toolbar'));
   return s.boxShadow !== 'none' && t.boxShadow === 'none'; }), 'the bar has one shared background and shadow');
@@ -85,11 +83,14 @@ check(await page.isEnabled('#undo') && await page.isDisabled('#redo'), 'undo pos
   const pill = await page.locator('#undoPill').boundingBox(), top = await page.locator('#topbar').boundingBox();
   const u = await page.locator('#undo').boundingBox(), r = await page.locator('#redo').boundingBox();
   const vw = page.viewportSize().width;
-  const placed = vw >= 1012
+  // beside the bar on a wide window; under the bar's right end where the search pill stands beside it (Chriss 2026-12-11)
+  const mid = await page.evaluate(() => document.body.classList.contains('pills-mid'));
+  const beside = vw >= 1012 && !mid;
+  const placed = beside
     ? pill && Math.abs(pill.y + pill.height / 2 - (top.y + top.height / 2)) < 2 && pill.x >= top.x + top.width + 12 && pill.x + pill.width <= vw
     : pill && pill.y >= top.y + top.height + 12 && Math.abs(pill.x + pill.width - (top.x + top.width)) < 2;
   check(placed && r.x >= u.x + u.width - 1 && Math.abs(r.y - u.y) < 1,
-    `the undo pill: ${vw >= 1012 ? 'to the right of the bar, on its height' : 'under the bar, right-aligned'}, set a little apart, ↶ left of ↷ in one row (owner 2026-11-13)`);
+    `the undo pill: ${beside ? 'to the right of the bar, on its height' : 'under the bar, right-aligned'}, set a little apart, ↶ left of ↷ in one row (owner 2026-11-13)`);
 }
 await clickAt(11.1350, 46.6840);
 await planned();
