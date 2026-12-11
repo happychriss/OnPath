@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -24,7 +25,7 @@ try {
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const code = await p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way',
     tour: { days: 2, limits: { timeMin: null, ascentM: null }, nights: {} } }), PTS);
-  await p.goto(url + 'index.html?lang=en#p=' + code);
+  await gotoLink(p, url + 'index.html?lang=en#p=' + code);
   await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan && window.__days?.lastView, null, { timeout: 240_000 });
   await p.waitForTimeout(1500);
   const s = await p.evaluate(() => ({ legs: window.__state.plan.legs.map((l) => l.straight), notice: document.getElementById('notice')?.textContent ?? '' }));
@@ -65,7 +66,7 @@ try {
   check(!range.start, `the chosen day does not draw the leg without a way as a solid line (${JSON.stringify(range)})`);
   // the same points as a plain plan (no tour): the summary counts no straight line either – no length, climb or time
   const plain = await p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way plain' }), PTS);
-  await p.goto(url + 'index.html?lang=en#p=' + plain);
+  await gotoLink(p, url + 'index.html?lang=en#p=' + plain);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan, null, { timeout: 240_000 });
   await p.waitForTimeout(1500);
@@ -91,7 +92,7 @@ try {
   // the goal without a way (captain 2026-12-11, B – Chriss: „auch hier ist das Ziel nicht erreichbar, oder?“): the red line
   // names the goal, the leg red dashed
   const toSummit = await p.evaluate((pts) => window.__engine.encode({ points: [...pts].reverse(), activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way goal' }), PTS);
-  await p.goto(url + 'index.html?lang=en#p=' + toSummit);
+  await gotoLink(p, url + 'index.html?lang=en#p=' + toSummit);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan, null, { timeout: 240_000 });
   await p.waitForTimeout(1500);
@@ -106,7 +107,7 @@ try {
   // a round trip from the summit: the closing leg back onto it has no way either – the start row carries the way back
   // („↺ x km“ of the closing leg) and shows none (captain 2026-12-05; the app's PlanEditState.planPointRows the same)
   const loop = await p.evaluate((pts) => window.__engine.encode({ points: [...pts, pts[0]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way loop' }), PTS);
-  await p.goto(url + 'index.html?lang=en#p=' + loop);
+  await gotoLink(p, url + 'index.html?lang=en#p=' + loop);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan, null, { timeout: 240_000 });
   await p.waitForTimeout(1500);
@@ -119,7 +120,7 @@ try {
   // the line in the error colour, as the app's red line (captain 2026-12-06: „rot in App+Planer“); E5_N50 only
   if (fs.existsSync(path.join(segments, 'E5_N50.rd5'))) {
     const c3 = await p.evaluate(() => window.__engine.encode({ points: [[53.315, 5.64], [53.32, 5.673]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-    await p.goto(url + 'index.html?lang=en&x=reach#p=' + c3);
+    await gotoLink(p, url + 'index.html?lang=en&x=reach#p=' + c3);
     await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state?.plan, null, { timeout: 240_000 });
     await p.waitForTimeout(1500);
     const n = await p.evaluate(() => { const e = document.getElementById('notice'); return { shown: !e.hidden, text: e.textContent.trim(), error: e.classList.contains('error'), gaps: window.__state.plan.gaps.gaps.length }; });

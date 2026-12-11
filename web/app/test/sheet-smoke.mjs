@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -70,7 +71,7 @@ async function open(vp, phone) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); if (process.env.DEBUG && /\[(search|map)\]/.test(m.text())) console.log('  page:', m.text()); });
-  await page.goto(url + 'index.html#p=' + CODE);
+  await gotoLink(page, url + 'index.html#p=' + CODE);
   await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
   await page.click('#appHintLine .x').catch(() => {}); // the one line about the app (a shared link) – the step sizes without it
   return { ctx, page };
@@ -433,7 +434,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return e ? { h: e.getBoundingClientRect().height, text: e.textContent } : { h: 0, text: document.querySelector('.sheethead').outerHTML.slice(0, 300) }; });
   check(title.h > 0 && title.h < 40, `empty plan: "Plan a route" on one line (${Math.round(title.h)} px, ${JSON.stringify(title.text)})`);
   for (const [q, want] of [['', false], ['?debug', true]]) {
-    await page.goto(url + 'index.html' + q + '#p=' + CODE);
+    await gotoLink(page, url + 'index.html' + q + '#p=' + CODE);
     await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
     await page.waitForTimeout(300);
     const st = await page.textContent('#status');

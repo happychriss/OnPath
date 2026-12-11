@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from './serve.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [segments, dataDir, out] = process.argv.slice(2, 5).map((p) => path.resolve(p));
@@ -24,7 +25,7 @@ const clickAt = async (page, lon, lat) => {
 const tag = live ? 'vorher' : 'nachher';
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2, locale: lang });
 const page = await ctx.newPage();
-await page.goto(url + `index.html?lang=${lang}#p=` + CODE);
+await gotoLink(page, url + `index.html?lang=${lang}#p=` + CODE);
 await routed(page);
 await page.click('#appHintLine .x').catch(() => {});
 // 1. save the Waalweg
@@ -38,9 +39,9 @@ const twoPoints = async (a, b) => {
   await clickAt(page, ...b); await routed(page); await page.waitForTimeout(800);
 };
 // 2. a second plan, kept under Zuletzt by „+ Neu“; 3. the plan on the map (not saved)
-await page.click('#newPlan'); await page.waitForTimeout(500);
+await replacing(page, () => page.click('#newPlan')); await page.waitForTimeout(500);
 await twoPoints([11.160, 46.672], [11.178, 46.680]);
-await page.click('#newPlan'); await page.waitForTimeout(800);
+await replacing(page, () => page.click('#newPlan')); await page.waitForTimeout(800);
 await twoPoints([11.165, 46.668], [11.172, 46.684]);
 for (const [name, vp] of [['breit', { width: 1280, height: 860 }], ['handy', { width: 390, height: 844 }]]) {
   await page.setViewportSize(vp); await page.waitForTimeout(800);

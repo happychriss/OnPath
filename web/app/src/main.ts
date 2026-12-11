@@ -32,7 +32,7 @@ import { keptStore, searchRecent, type KeptPlaces, type KeptRules } from './kept
 import { Position } from './position';
 import { PlanSync, shownTitle, type SavedPlan } from './sync';
 import { myPlansDialog, joinDialog, openInAppDialog, isAndroidPhone, saveRoute, saveRouteAs, phoneDialog, pairDialog, phonePill, appDate, datedName } from './plans';
-import { keepPlan, afterSaved, renameRecentIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
+import { keepPlan, binPlan, afterSaved, renameRecentIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
 import { fitsFirstRoute, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
@@ -653,7 +653,7 @@ const syncReady = ready.then(async (ok) => {
   if (!ok) return false;
   const claim = await tab.claimed;
   await sync.init();
-  if (claim.tookOver) await keepHandedOver();
+  await keepHandedOver(); // a link in the address never overwrites the open plan kept from before (another tab or the last visit)
   // the saved routes in the recycle bin (deleted without a phone, owner 2026-11-15): older than 30 days → gone
   try { await sync.binStartUp(); } catch (e) { problem('routes', 'recycle bin: the start-up clean-up failed – tried again at the next start', e); }
   if (pairLink) { if (isAndroidPhone()) openInAppDialog(pairLink); else joinDialog(sync, pairLink); }
@@ -826,6 +826,8 @@ const namesText = () => state.meta.map((m, i) => (m.name ? `${i}\t${m.name.repla
  * is never lost. [plan] = the points right after the add – only a Cancel of exactly that plan brings the pin back.
  */
 let pinTaken: { hit: Hit; at: LatLon; plan: string | null } | null = null;
+/** The points a plan holds (PlanCode.MAX_POINTS, asked from the engine once – overPointLimit); 0 = not asked yet. */
+let planMax = 0;
 /** The next commit opens another plan (a link, a saved or recent plan): it starts with nothing to undo (owner 2026-11-13). */
 let freshHistory = false;
 /** The anchors of the plan the next fresh commit opens (the engine's text, detour-stitch.md §8.16). */
@@ -833,6 +835,15 @@ let nextAnchors: string | null = null;
 /** The next commit is a plan from elsewhere (a GPX, a track, a suggestion): one undo step, without the old plan's anchors. */
 let nextPlain = false;
 async function commit(points: LatLon[], meta?: Meta[]) {
+  // a change that takes the plan past the points a tour holds (PlanCode.MAX_POINTS) is not taken – such a plan could be
+  // neither saved nor kept nor shared (captain 2026-12-10, W12; Chriss 2026-12-08 „Speichern muss immer sauber gehen“):
+  // the plan stays as it was, the line says why. „An die Route anhängen“ is the usual way there, a click another.
+  if (!freshHistory && points.length > (planMax || 1000) && points.length > state.points.length) {
+    nextCause = null; nextPlain = false; nextAnchors = null; nextTour = undefined;
+    status(t('web_plan_points_not_taken', planMax || 1000), 'error');
+    console.info(`[Problems] TRACE plan: a change to ${points.length} points not taken (at most ${planMax || 1000})`);
+    return;
+  }
   // the add of a found place (TakenPin): the first commit after it is that add's plan; any later commit drops it
   if (pinTaken) { if (pinTaken.plan == null) pinTaken.plan = enc(points); else pinTaken = null; }
   runCause = nextCause ?? 'edit'; nextCause = null;
@@ -1785,7 +1796,12 @@ async function openLink() {
   if (first && isAndroidPhone()) openInAppDialog(location.href, true);
   if (shared.points.length < 2) overlay.remove('link'); // nothing to route: no routing data to wait for
   if (shared.points.map(key).join(';') === state.points.map(key).join(';') && shared.activity === state.activity && shared.sac === state.sac && await sameAnchors(shared)) { overlay.remove('link'); return; } // our own address update
-  if (state.points.length) await keepAsRecent('plan link opened');
+  if (state.points.length) {
+    const how = await askReplace();
+    // Abbrechen: the plan stays, the address shows it again (the link is not opened)
+    if (!how) { overlay.remove('link'); void rememberInAddress(); return; }
+    await keepAsRecent('plan link opened', undefined, how === 'bin');
+  }
   forgetSaved();
   // a shared plan opened in the browser: the one calm line about the app, in the sheet (never over the route – it is
   // there before the camera fits the plan beside the sheet)
@@ -1926,8 +1942,6 @@ function sharedPlan(): SharedPlan {
 }
 
 /** Keeps the plan in the address bar (#p=…): a reload or a bookmark brings it back; nothing goes to a server. */
-/** The most points a plan holds (PlanCode.MAX_POINTS, asked once). */
-let planMax = 0;
 /**
  * More points than a plan holds: the fact line (the app's plan_too_many_points) and true – the caller saves, shares or
  * keeps nothing (never the first points alone, Chriss 2026-12-08).
@@ -1971,8 +1985,10 @@ async function flushDraft() {
   await syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode });
 }
 /**
- * This tab took over and opened with a plan in its address (a shared link, a QR code): the plan the other tab handed over
- * is not shown here – unsaved, it goes under Zuletzt (never lost), as when a link replaces the plan in one tab.
+ * The page opened with a plan in its address (a shared link, a QR code): the folder's open plan from before – handed over
+ * by another tab, or left in the draft when the last tab was closed – is not shown here. Unsaved, it goes under Zuletzt
+ * (never lost), as when a link replaces the plan in one tab; the link's plan then takes the draft. A reload of the own
+ * address finds the same plan there and keeps nothing.
  */
 async function keepHandedOver() {
   const link = /[#&?]p=([^&#]+)/.exec(location.href)?.[1];
@@ -3173,8 +3189,49 @@ $('reverse').onclick = () => applyEdit('reverse');
 // „+ Ziel hinzufügen“ (proposal A): the search, whose place card adds the place (Hinzufügen) – as Google Maps' „Add stop“
 $('addDest').onclick = () => { const q = document.getElementById('q') as HTMLInputElement | null; q?.focus(); q?.select(); };
 $('roundTrip').onclick = () => applyEdit('roundTrip');
-/** ✕ Neu planen in the plan row and the header's New plan (owner 2026-11-06): unsaved changes ask first, then empty. */
-async function newPlan() { engine.dropPlans(); await keepAsRecent('new plan'); clearRoute(); placeCard.removePin(); gpxImport.close(); } // a long plan must not hold Neu
+/** The header's Neu and the multi-day guide's ✕: a changed plan asks first („Plan speichern?“), then the map is empty. */
+async function newPlan() {
+  const how = await askReplace();
+  if (!how) return;
+  engine.dropPlans(); // a long plan must not hold Neu
+  await keepAsRecent('new plan', undefined, how === 'bin');
+  clearRoute(); placeCard.removePin(); gpxImport.close();
+}
+/**
+ * Before a changed plan is replaced – Neu, a GPX, a saved tour / a Zuletzt plan / a link opened, a round trip taken
+ * (Chriss 2026-12-10 „wie bei Word“, the planner only – the phone asks nothing, parity.json): „Plan speichern?“ ·
+ * Abbrechen · Verwerfen · Speichern. Changed = never saved or changed since its save, two points at least (Save's own
+ * rule, read at once: renderSaved keeps planUnsaved current – no wait behind a long plan). 'keep' = go on, the plan as
+ * ever (unsaved → Zuletzt; Speichern saved it first); 'bin' = Verwerfen: go on, the plan into the recycle bin; null =
+ * Abbrechen, Escape or the Save dialog cancelled: nothing changes.
+ */
+/** The plan on the map is changed: replacing it asks first (askReplace). */
+const replaceAsks = () => state.points.length >= 2 && (!state.savedId || planUnsaved);
+// for the browser tests: a smoke that replaces the plan knows whether the question comes, and answers it (replaceask.mjs)
+(window as unknown as { __replaceAsks: () => boolean }).__replaceAsks = replaceAsks;
+async function askReplace(): Promise<'keep' | 'bin' | null> {
+  if (!replaceAsks()) return 'keep';
+  if (document.querySelector('dialog.replaceask')) return null; // one question at a time
+  closeMenus();
+  const choice = await new Promise<'save' | 'bin' | null>((done) => {
+    const d = document.createElement('dialog');
+    d.className = 'share replaceask';
+    d.innerHTML = `<h2>${escapeHtml(t('web_replace_ask_title'))}</h2>
+      <div class="row end"><button id="raCancel">${escapeHtml(t('common_cancel'))}</button><button id="raDiscard">${escapeHtml(t('web_replace_discard'))}</button><button class="primary" id="raSave">${escapeHtml(t('common_save'))}</button></div>`;
+    document.body.append(d);
+    let out: 'save' | 'bin' | null = null;
+    d.querySelector<HTMLButtonElement>('#raCancel')!.onclick = () => d.close();
+    d.querySelector<HTMLButtonElement>('#raDiscard')!.onclick = () => { out = 'bin'; d.close(); };
+    d.querySelector<HTMLButtonElement>('#raSave')!.onclick = () => { out = 'save'; d.close(); };
+    d.addEventListener('close', () => { d.remove(); done(out); });
+    d.showModal();
+    d.querySelector<HTMLButtonElement>('#raSave')!.focus();
+  });
+  if (choice !== 'save') return choice;
+  await headerSave();
+  await renderSaved();
+  return state.savedId && !planUnsaved ? 'keep' : null; // the Save dialog cancelled or failed: nothing replaced
+}
 /**
  * The plan leaves the map (Neu, another plan / link / GPX opened): not saved as it is, it goes under Meine Touren →
  * Zuletzt – no question (the app's keepAsDraft, owner 2026-11-06). The name: the plan's own, else the Save dialog's
@@ -3188,8 +3245,8 @@ let keepChain: Promise<unknown> = Promise.resolve();
  * track's import, the app's TrackToPlanState leavingProfile). A replacement asks nothing (owner 2026-11-29: „Deinen alten
  * Plan wiederherstellen?“ is gone): the keep alone decides where the old plan is.
  */
-function keepAsRecent(why: string, prof?: { activity: typeof state.activity; sac: number }): Promise<void> {
-  const run = () => keepAsRecentNow(why, prof);
+function keepAsRecent(why: string, prof?: { activity: typeof state.activity; sac: number }, bin = false): Promise<void> {
+  const run = () => keepAsRecentNow(why, prof, bin);
   const p = keepsPending === 0 ? run() : keepChain.then(run);
   keepsPending++;
   const done = p.then(() => undefined, (e) => { problem('routes', 'Zuletzt: keeping the plan failed', e); });
@@ -3211,7 +3268,7 @@ function leavingProfile(): { activity: typeof state.activity; sac: number } | un
   const w = profileSwitch;
   return w && w.to.activity === state.activity && w.to.sac === state.sac && w.points === enc(state.points) ? w.from : undefined;
 }
-async function keepAsRecentNow(why: string, prof?: { activity: typeof state.activity; sac: number }) {
+async function keepAsRecentNow(why: string, prof?: { activity: typeof state.activity; sac: number }, bin = false) {
   const fromRecent = state.recentId;
   state.recentId = null;
   if (state.points.length < 2) return; // one point is no plan
@@ -3257,13 +3314,16 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   if (plan.points.length > (planMax || 1000)) return; // no code for it: not kept under Zuletzt (Save says why)
   const code = await engine.encode(plan);
   const dated = datedName();
-  const id = keepPlan({ code, title: own || dated, points: pts, replaces: fromRecent, savedId, saved, twin: twin?.id ?? null });
+  if (bin && twin) return; // Verwerfen on exactly a saved route's points: that route is the plan – nothing to bin
+  // Verwerfen: the plan into the recycle bin (30 days), Zuletzt as it is; else the plan under Zuletzt
+  const id = bin ? binPlan({ code, title: own || dated, points: pts })
+    : keepPlan({ code, title: own || dated, points: pts, replaces: fromRecent, savedId, saved, twin: twin?.id ?? null });
   if (!id) {
     if (twin) console.info(`[Problems] TRACE routes: Zuletzt: the plan has the points of the saved route "${twin.title ?? ''}" – it takes the place, no draft`);
     return;
   }
   keepPlanStats(code); // Zuletzt's numbers and line (Meine Touren's preview) – the plan is still the routed one here
-  console.info(`[Problems] TRACE plan: kept under Zuletzt (${why}), ${n} points`);
+  console.info(`[Problems] TRACE plan: ${bin ? 'discarded into the recycle bin' : 'kept under Zuletzt'} (${why}), ${n} points`);
   if (!nameOf) return;
   void Promise.race([suggestName(nameOf), new Promise<string>((r) => setTimeout(() => r(''), 5_000))]).then((name) => {
     // the place name follows as a rename (app 21b4a7b1) – never over a rename, a save or a delete meanwhile
@@ -3341,7 +3401,11 @@ const plansHost = {
     if (!shared) { status(t('web_plan_unreadable'), 'error'); return; }
     // the multi-day guide's „Noch etwas anhängen“ → „Gespeicherte Route öffnen“: appended behind the route, not opened
     if (multiDay?.takeAppend()) { await appendRoute(shared.points); return; }
-    if (shared.points.map(key).join(';') !== state.points.map(key).join(';') || !(await sameAnchors(shared))) await keepAsRecent('another plan opened');
+    if (shared.points.map(key).join(';') !== state.points.map(key).join(';') || !(await sameAnchors(shared))) {
+      const how = await askReplace();
+      if (!how) return;
+      await keepAsRecent('another plan opened', undefined, how === 'bin');
+    }
     state.recentId = null;
     state.savedId = p.id; state.savedTitle = p.title; state.savedCode = p.plan; state.savedFolder = folder; state.storedCode = p.plan;
     // the same points with other anchors are another route: opened, not only renamed
@@ -3372,7 +3436,11 @@ const plansHost = {
   openRecent: async (r: RecentPlan) => {
     const shared = await engine.parse('p=' + r.code);
     if (!shared) { status(t('web_plan_unreadable'), 'error'); return; }
-    if (shared.points.map(key).join(';') !== state.points.map(key).join(';') || !(await sameAnchors(shared))) await keepAsRecent('a plan from Zuletzt opened');
+    if (shared.points.map(key).join(';') !== state.points.map(key).join(';') || !(await sameAnchors(shared))) {
+      const how = await askReplace();
+      if (!how) return;
+      await keepAsRecent('a plan from Zuletzt opened', undefined, how === 'bin');
+    }
     forgetSaved();
     await loadShared({ ...shared, title: r.title });
     state.recentId = r.id;
@@ -3547,6 +3615,8 @@ const mapContent = new MapContentPanel(map, engine, (t) => status(t, 'error'));
 function applyMapContent() { mapContent.apply(); }
 $('mapContent').onclick = () => { closeMenus(); picker.close(); mapContent.open(); };
 // ☰ → Import GPX and a .gpx dropped on the map (gpximport.ts: the app's GpxParser, SportType, TrackToPlan)
+/** „Verwerfen“ answered before a track replaces the plan: its keep goes to the recycle bin. */
+let gpxDiscard = false;
 const gpxImport = setupGpxImport({
   map, engine, status, fitPadding,
   routeShown: (on) => { routeOff = !on; routeVisibility(); },
@@ -3560,10 +3630,12 @@ const gpxImport = setupGpxImport({
     nextPlain = true;
     await commit(points, names ? points.map((_, i) => ({ pinned: !!pinned?.[i], name: names[i] ?? undefined })) : undefined);
   },
-  mayReplacePlan: async () => { await keepAsRecent('GPX opened'); return true; }, // the app: the replaced plan goes under Zuletzt, no question
+  // „Plan speichern?“ before a track replaces a changed plan (the planner only – the app asks nothing); Verwerfen is noted
+  // for the keep that follows the fit
+  mayReplacePlan: async () => { const how = await askReplace(); gpxDiscard = how === 'bin'; return !!how; },
   // the app's TrackToPlanState decides on the plan's points whether it goes under Zuletzt (keepAsDraft), after the fit
   points: () => state.points.slice(),
-  keepAsDraft: async () => { await keepAsRecent('replaced by a track\'s plan', leavingProfile()); },
+  keepAsDraft: async () => { const bin = gpxDiscard; gpxDiscard = false; await keepAsRecent('replaced by a track\'s plan', leavingProfile(), bin); },
   // multi-day tours (stage 3): trim handles while the guide is open; „An die Route anhängen“ once it has a route
   tourMode: () => multiDay?.gpxMode() ?? 'off',
   append: async (points) => { await appendRoute(points); },
@@ -3610,7 +3682,7 @@ multiDay = new MultiDay({
   status,
   pickGpx: () => gpxImport.pick(),
   openSaved: () => { void myPlansDialog(sync, plansHost); },
-  clearRoute,
+  clearRoute: () => { void newPlan(); }, // the guide's ✕: as Neu – the plan goes under Zuletzt, one undo step
   suggestName,
   searchAreas: async () => { await engine.searchAreas(await (useCells ? cells.searchAreas(map) : Promise.resolve([{ key: 'map', dir: mapFolder }]))); },
   markRange: (r) => routeProfile.markRange(r),
@@ -3735,8 +3807,9 @@ if (suggestOn()) {
     suggestUi = setupSuggest({
       map, engine, cells: params.get('data') ?? base + 'data/',
       activity: () => ({ activity: state.activity, sac: state.sac }),
-      setActivity: (a, sac) => setActivity(a, sac, false),
-      plan: async (points, title) => { state.title = title; forgetSaved(); nextPlain = true; await commit(points); },
+      setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, false); },
+      // the plan it replaces goes under Zuletzt first, with its own activity (the app's suggest take → TrackToPlanState)
+      plan: async (points, title) => { const how = await askReplace(); if (!how) return; await keepAsRecent('replaced by a round trip', leavingProfile(), how === 'bin'); state.title = title; forgetSaved(); nextPlain = true; await commit(points); },
       fitPadding,
       closeMenus: () => { closeMenu(); closeMenus(); },
       loopChanged: () => renderFabs(),

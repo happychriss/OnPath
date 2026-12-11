@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 // Meraner Höhenweg, Hike T3, 12 points (legcache-smoke)
 const CODE = 'AQUDDPiLugSE8YcBogbZH94K8yedLO898Q7VHK0ZuUWwL99M6GK6N7AHsFyWPLJgDOyUAauSAdlUAAABEU1lcmFuZXIgSMO2aGVud2VnAhEAR2FzdGhvZiBIb2NobXV0aAIKAUxlaXRlcmFsbQINAkhvY2hnYW5naGF1cwILA0dpZ2dlbGJlcmcCCgRIb2NoZm9yY2gCCwVVbnRlcnN0ZWxsAg4GS2F0aGFyaW5hYmVyZwIHB0Vpc2hvZgIRCFN0ZXR0aW5lciBIw7x0dGUCCQlQZmVsZGVycwIGClVsZmFzAhELR2FzdGhvZiBIb2NobXV0aA';
@@ -20,7 +21,7 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'de-DE' });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-await page.goto(url + 'index.html?lang=de&waitMs=0#p=' + CODE);
+await gotoLink(page, url + 'index.html?lang=de&waitMs=0#p=' + CODE);
 await page.waitForFunction(() => window.__engine?.lastPlanStats && document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 180_000 });
 // the big profile opens after the route's render: waited for (up to 30 s), not looked at after a fixed 1.5 s
 await page.waitForSelector('#bigProfile', { state: 'visible', timeout: 30_000 }).catch(() => {});

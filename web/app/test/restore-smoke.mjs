@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { waitTrue } from './waittrue.mjs';
+import { replacing } from './replaceask.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau
 const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
@@ -31,7 +32,7 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const ready = () => page.waitForFunction(() => document.body.dataset.engine === 'ready' && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 120_000 });
 const planned = () => page.waitForFunction(() => !!document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
 const openLink = async (code, pts) => {
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, code));
   if (pts) await page.waitForFunction((p) => location.hash.includes(p), pts, { timeout: 60_000 });
   await planned();
 };
@@ -124,7 +125,7 @@ check(JSON.stringify(await savedOne()) === JSON.stringify(saved), '(3) "Saved On
 await page.click('#menuPlans');
 await page.waitForSelector('dialog.plans[open] #planList');
 await page.waitForTimeout(150);
-await page.locator('#planList li.tourrow:has(.name:text-is("Saved One")) .open').last().click();
+await replacing(page, () => page.locator('#planList li.tourrow:has(.name:text-is("Saved One")) .open').last().click());
 await page.waitForFunction((id) => window.__state.savedId === id, saved[0].id, { timeout: 60_000 });
 await planned();
 await noQuestion('(2) a saved route opened over a new plan');

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -66,7 +67,7 @@ async function menus(vp, tag) {
   // a plan of three points (a named stop, so it has „Merken“ · Google) from a plan link
   const code = await page.evaluate(() => window.__engine.encode({ points: [[46.665, 11.155], [46.671, 11.1605], [46.675, 11.168]],
     activity: 'HIKE', sac: 2, pinned: [1], names: { 1: 'Gasthof Vellau' }, title: null }));
-  await page.goto(url + 'index.html?waitMs=0#p=' + code);
+  await gotoLink(page, url + 'index.html?waitMs=0#p=' + code);
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   await page.evaluate(() => {
     const engine = window.__engine, search = engine.search.bind(engine);
@@ -96,9 +97,9 @@ async function multiday(vp, tag) {
   if (vp.width <= 700) await page.click('#menuMultiDay');
   await page.waitForSelector('#tourGuide:not([hidden])');
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#tgGpx')]);
-  await fc.setFiles(gpx);
+  await replacing(page, () => fc.setFiles(gpx));
   await page.waitForSelector('#planFromTrack');
-  await page.click('#planFromTrack');
+  await replacing(page, () => page.click('#planFromTrack'));
   await settled(page);
   await page.waitForFunction(() => !document.getElementById('tgNext')?.disabled, null, { timeout: 60_000 });
   await page.click('#tgNext');

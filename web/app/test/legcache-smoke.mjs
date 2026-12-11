@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 // Meraner Höhenweg, Hike T3, 12 points (WebPlanTotalsTest)
 const CODE = 'AQUDDPiLugSE8YcBogbZH94K8yedLO898Q7VHK0ZuUWwL99M6GK6N7AHsFyWPLJgDOyUAauSAdlUAAABEU1lcmFuZXIgSMO2aGVud2VnAhEAR2FzdGhvZiBIb2NobXV0aAIKAUxlaXRlcmFsbQINAkhvY2hnYW5naGF1cwILA0dpZ2dlbGJlcmcCCgRIb2NoZm9yY2gCCwVVbnRlcnN0ZWxsAg4GS2F0aGFyaW5hYmVyZwIHB0Vpc2hvZgIRCFN0ZXR0aW5lciBIw7x0dGUCCQlQZmVsZGVycwIGClVsZmFzAhELR2FzdGhvZiBIb2NobXV0aA';
@@ -66,7 +67,7 @@ const page = await ctx.newPage(); watch(page);
 
 // 1. the plan from a link: every leg routed
 let t0 = Date.now();
-await page.goto(url + 'index.html#p=' + CODE);
+await gotoLink(page, url + 'index.html#p=' + CODE);
 const first = await planned(page);
 const firstMs = Date.now() - t0;
 const n = first.stats.legs.routed + first.stats.legs.cached;

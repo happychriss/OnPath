@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -39,7 +40,7 @@ try {
     const code = await page.evaluate(([p, a]) => window.__engine.encode({ points: p, activity: a, sac: 2, pinned: [], names: {}, title: null }), [points, activity]);
     const before = errors.length;
     const t0 = Date.now();
-    await page.goto(url + `index.html?n=${plans.indexOf(plan)}#p=` + code); // a fresh page per plan (a new query = a real load)
+    await gotoLink(page, url + `index.html?n=${plans.indexOf(plan)}#p=` + code); // a fresh page per plan (a new query = a real load)
     // a long plan may ask first (dialog.longroute) – plan anyway
     const lr = page.waitForSelector('dialog.longroute[open]', { timeout: 15_000 }).then(() => page.click('#lrPlan'), () => {});
     // done = a distance and no plan running; or the plan failed (the page says so – no need to wait any longer)
