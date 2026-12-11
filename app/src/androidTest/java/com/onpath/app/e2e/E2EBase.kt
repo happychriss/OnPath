@@ -34,6 +34,9 @@ import java.util.concurrent.TimeUnit
 @Suppress("UNUSED_PARAMETER")
 fun e2ePause(ms: Long, why: String) { Thread.sleep(ms) }
 
+/** Logcat tag of [E2EBase.waitUntil]: how long each wait took, or that it timed out. */
+const val WAIT_TAG = "ONPATH_WAIT"
+
 /** Shared steps of the emulator tests (finger holds, app state, generated map data). */
 abstract class E2EBase {
     /** Location (+ notifications) granted before every test; a test of the first start overrides it with no grant. */
@@ -551,12 +554,22 @@ abstract class E2EBase {
      * it may take a screenshot and returns extra text for the message (where the app stood).
      */
     protected fun waitUntil(what: String, timeoutMs: Long = 10_000, onTimeout: () -> String = { "" }, cond: () -> Boolean) {
-        val end = System.currentTimeMillis() + timeoutMs
+        val t0 = System.currentTimeMillis()
+        val end = t0 + timeoutMs
         while (!cond()) {
-            if (System.currentTimeMillis() > end) fail("timeout: $what (points: ${waypointCount()})${onTimeout().let { if (it.isEmpty()) "" else " – $it" }}")
+            if (System.currentTimeMillis() > end) {
+                android.util.Log.i(WAIT_TAG, "timeout after ${timeoutMs / 1000} s: $what")
+                val extra = onTimeout().ifEmpty { if (stateOnTimeout) state() else "" }
+                fail("timeout: $what (points: ${waypointCount()})${if (extra.isEmpty()) "" else " – $extra"}")
+            }
             Thread.sleep(100)
         }
+        // how long each wait really took (the full suite sets its limits from these: measured max × 2, at least 15 s)
+        android.util.Log.i(WAIT_TAG, "took ${System.currentTimeMillis() - t0} ms of ${timeoutMs / 1000} s: $what")
     }
+
+    /** A wait that times out without its own [waitUntil] onTimeout text prints [state] (the full suite; others: as before). */
+    protected open val stateOnTimeout: Boolean = false
 
     /**
      * Time that is part of the test itself, not a wait for app state: a finger resting, a gap between two taps, proof that
