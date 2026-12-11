@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The full test suite before a release (Chriss 2026-12-11; docs/team/full-suite.md): three flows a person goes through, plus
+# The full test suite before a release (Chriss 2026-12-11; docs/team/full-suite.md): four flows a person goes through, plus
 # the release walk – as real as possible: the phone parts on the Pixel 7 (a pure test phone) or the emulator, maps from
 # the TEST map server, the browser parts in the real Chrome against the TEST planner. Fake GPS only for walking.
 # Starts ONLY on command (Chriss' word „voller Test“) – never from CI, a hook or a timer. Fully automatic: no input.
@@ -11,6 +11,8 @@
 #   --only     flows or single steps, e.g. `flow1` or `flow2:pair` – a single step is for looking at a red one again
 #   --no-build the APKs already in app/build/outputs
 # Config: tools/test/suite-config.properties (places, areas, times) → `-e cfg_<key> <value>`.
+# Flows 2 and 4 run their browser part too (tools/test/suite/ablauf*-browser.mjs, same folder as --out; SUITE_NO_BROWSER=1
+# leaves it out): not there or not runnable → a skip row with the reason, the phone steps seed their own tour.
 # Output: ~/onpath-cells-work/full-suite/<yyyymmdd-hhmmss>/: bericht.md (one row per step; on red one sentence expected /
 # seen + the picture's path), <flow>/ (instrument.txt, steps.txt, logcat.txt, pictures). Logs never go into bericht.md.
 # Exit 0 all green, 1 something red, 2 usage / device, 3 build / install.
@@ -38,6 +40,7 @@ FLOWS=(
   "flow1|steps|suite.FlowNewPhoneE2ETest|Neues Handy, ich will einfach los"
   "flow3|script|flow3.sh|Der Tag, an dem alles schiefgeht, und der Abend danach"
   "flow2|script|flow2.sh|Am Laptop vorbereitet, mit dem Handy unterwegs"
+  "flow4|script|flow4.sh|Zu Fuß von München nach Venedig"
   "rundgang|tests|ReleaseRundgang|Release-Rundgang"
 )
 if [ "$LIST" = 1 ]; then printf '%s\n' "${FLOWS[@]}" | awk -F'|' '{printf "%-9s %s\n", $1, $4}'; exit 0; fi
@@ -62,11 +65,12 @@ case "$DEVICE" in
 esac
 export SUITE_ADB="${A[*]}" SUITE_OUT=$OUT SUITE_PKG=$PKG SUITE_DEVICE=$DEVICE
 RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
-# suite-config → instrumentation arguments
+# suite-config → instrumentation arguments (a value in single quotes: adb shell joins the words again – „Suite Ablauf 2“)
 CFG_ARGS=()
 while IFS='=' read -r k v; do
   [[ -z "$k" || "$k" == \#* ]] && continue
-  CFG_ARGS+=(-e "cfg_$(echo "$k" | xargs)" "$(echo "$v" | xargs)")
+  v=$(echo "$v" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')
+  CFG_ARGS+=(-e "cfg_$(echo "$k" | xargs)" "'${v//\'/\'\\\'\'}'")
 done < "$CONFIG"
 export SUITE_CFG_ARGS="${CFG_ARGS[*]}"
 
@@ -134,7 +138,8 @@ rows_from_steps() { # flow dir
         rest=${rest% | *}
         exp=${rest%% | seen *}; exp=${exp#expected }
         seen=${rest#* | seen }; seen=$(cut -c1-200 <<< "$seen")
-        echo "| $f | $name | ROT | Erwartet: $exp. Gesehen: ${seen//|//}. Bild: $d/e2e/$(basename "$pic") |" >> "$REPORT" ;;
+        [[ "$pic" == /sdcard/* ]] && pic=$d/e2e/$(basename "$pic")
+        echo "| $f | $name | ROT | Erwartet: $exp. Gesehen: ${seen//|//}. Bild: $pic |" >> "$REPORT" ;;
     esac
   done < "$d/steps.txt"
   return $rc

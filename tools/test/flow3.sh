@@ -23,7 +23,7 @@ log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 CFG=()
 while IFS='=' read -r k v; do
   [[ -z "$k" || "$k" == \#* ]] && continue
-  CFG+=(-e "cfg_$(echo "$k" | xargs)" "$(echo "$v" | xargs)")
+  v=$(echo "$v" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g'); CFG+=(-e "cfg_$(echo "$k" | xargs)" "'${v//\'/\'\\\'\'}'") # quoted: adb shell joins the words again
 done < "$CONFIG"
 
 end_of_flow() {
