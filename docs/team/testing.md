@@ -26,6 +26,9 @@ New tests are written as flows. A field bug in a core feature first gets a test 
 
 ## Rules that always hold
 
+- **Texts by their key, never by their wording** (owner 2026-12-11): a test checks behaviour and reads every UI text
+  through its key (app `Txt.s` / `Res.string`, planner `t()` / the web strings), never a wording typed into the test. A
+  changed text must not break a test.
 - **The full suite = functional end-to-end stories** (owner 2026-12-11): a few process chains a user really goes
   through, each told as a story (who, where, what they do, what they see), weaving many functions into one run – never a
   list of single requirements. Story first, technique and step ids after. It runs on the owner's word before a release,
