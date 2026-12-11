@@ -110,7 +110,7 @@ export type WaitFace = 'NOTHING' | 'LOOP' | 'BOX';
  * instance loaded nothing (the clock runs on: once it is there a long wait gets its box at once); when it cannot load the
  * box (its plain bar), as before the three faces.
  */
-/** [map]: a map the user waits for (the app's MapLoadUi.asked): the box at LOOP_MS, no pill before it. */
+/** [map]: a map the user waits for (the app's MapLoadUi.asked): nothing up to WaitForm.MAP_MS (1 s), then the box – no pill before it. */
 export function waitForm(waitedMs: number, background = false, menu = false, question = false, paused = false, map = false): WaitFace {
   if (!ex) return failed && !background && !question ? 'BOX' : 'NOTHING';
   const f = guard('form', (e) => e.waitForm(waitedMs, background, menu, question, paused, map), 'BOX');

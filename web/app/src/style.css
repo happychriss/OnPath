@@ -56,6 +56,8 @@ button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--route); outline-offset: 2px; }
 .ic { fill: currentColor; flex: none; }
 .iconbtn { border: none; background: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; padding: 0; color: var(--muted); }
+/* the search's ✕: the same sign in a 48 px tap area like the app's 48 dp (parity c3f7f4c0f); the margins keep the row's height */
+#qclear { width: 48px; height: 48px; margin: -4px -4px -4px 0; flex: none; }
 .iconbtn:hover { background: var(--surface2); }
 .textbtn { border: none; background: none; color: var(--green-fg); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; padding: 8px 6px; border-radius: var(--r-small); }
 /* „Berechnen“ on a not-routed plan (owner 2026-11-27: „muss dicker – gar nicht erkennbar als Button“): Plan's go button –
@@ -85,6 +87,8 @@ body[data-loadover="1"] #waitwin *, body[data-loadover="1"] #waitwin *::before, 
 .barsep { flex: none; width: 1px; height: 28px; background: var(--line); }
 .searchrow { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 6px 0 16px; box-sizing: border-box; color: var(--muted); }
 .searchrow input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--fg); font: inherit; font-size: 16px; }
+/* the search field's focus is seen (captain 2026-12-11, UX standards 5; the app shows it): on the whole pill, as the input has none */
+.searchrow:has(input:focus-visible) { outline: 2px solid var(--route); outline-offset: 2px; }
 .searchrow input::-webkit-search-cancel-button { display: none; }
 /* the search's one waiting sign (owner 2026-12-06): a calm spinner where the magnifier is while a search runs */
 .searchrow .searchspin { display: none; width: 18px; height: 18px; margin: 0 3px; flex: none; box-sizing: border-box; border: 2.5px solid currentColor;
@@ -483,7 +487,9 @@ dialog.pair .check b { letter-spacing: .08em; }
 .mapnote .line { font-size: 12px; color: var(--muted); margin: 2px 0 0 22px; }
 .mapnote .act { margin: 4px 0 0 16px; padding: 6px; } /* the card's one action (the app's „Erneut versuchen“) */
 .mapnote .x, .mapnote button, .mapnote a { pointer-events: auto; }  /* clicks on the strip's text reach the map below */
-.mapnote .x { flex: none; border: none; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; margin: -2px -4px 0 0; }
+.mapnote .x { flex: none; border: none; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 0; margin: -5px -7px -5px 0;
+  /* the same × in a 24 × 24 px tap area (captain 2026-12-11, UX standards 6, WCAG 2.5.8); the margins keep its place */
+  min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
 /* the loop of a short wait (waitfaces.ts – the app's WaitPill, Chriss 2026-11-29 „ja zum Kreisel“): ONE white pill with a
    spinner in the middle of the visible map, in the box's words; covers no press (the map stays usable), goes when the box comes */
 .waitpill { position: fixed; z-index: 15; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px;
@@ -613,7 +619,7 @@ dialog.share .qrnone { margin: 0 0 8px; }
 /* Aufs Handy: outlined; paired its dot and "Pixel 8 · synced 2 min. ago" below */
 .phonebtn .lines { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
 .phonebtn .l1 { display: inline-flex; align-items: center; gap: 6px; }
-.phonebtn .sub { font-size: 11px; font-weight: 500; color: var(--muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
+.phonebtn .sub { font-size: 12px; font-weight: 500; color: var(--muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
 .phonebtn .sub[hidden] { display: none; }
 .split > .syncnow { padding: 0 8px; border-left: 1px solid var(--line, rgba(0,0,0,.12)); }
 .syncnow[hidden] { display: none; }
@@ -785,7 +791,7 @@ dialog.phone > .unpairline:not([hidden]) + .closerow { margin-top: 8px; } /* "Un
 .searchchips.signs .chip { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 40px; min-height: 0; padding: 3px 1px; border: 0; background: none; border-radius: 12px; }
 .searchchips.signs .chip .disc { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 2px transparent; }
 .searchchips.signs .chip .disc .ic { fill: #fff; }
-.searchchips.signs .chip .word { font-size: 11px; color: var(--fg); white-space: nowrap; }
+.searchchips.signs .chip .word { font-size: 12px; color: var(--fg); white-space: nowrap; }
 .searchchips.signs .chip.on { background: none; }
 .searchchips.signs .chip.on .disc { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--green); }
 .searchchips.signs .chip.on .word { color: var(--green); font-weight: 700; }
@@ -928,7 +934,7 @@ body.undo-crowded #pointsSection .pointshead { display: flex; min-height: 48px; 
 /* Locate while I am off the map (the app's LocateDistance, owner 2026-11-07): the icon steps up, the distance under it */
 #locate.far { position: relative; }
 #locate.far svg { width: 19px; height: 19px; transform: translateY(-6px); }
-#locate .locdist { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 10px; line-height: 1; text-align: center;
+#locate .locdist { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 12px; line-height: 1; text-align: center;
   color: var(--walnut, #4A3F37); white-space: nowrap; pointer-events: none; }
 
 /* ---- Meine Touren like the app (owner 2026-11-07; app RoutePreview / RouteRowActions): cards with the route's
