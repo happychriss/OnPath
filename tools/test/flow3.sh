@@ -108,7 +108,8 @@ tap_text() {
 str() { grep -h "name=\"$1\"" "$ROOT"/strings/src/commonMain/composeResources/values{,-de}/*.xml | sed -E 's/.*>([^<]*)<.*/\1/'; }
 # read whole, then grep: `… | grep -q` under pipefail can be false on a match (grep ends early, the writer gets SIGPIPE)
 recording() { local d; d=$("${A[@]}" shell dumpsys activity services "$PKG" 2>/dev/null); grep -q "RecordingService" <<< "$d"; }
-booted() { for _ in $(seq 1 150); do [ "$("${A[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0; sleep 2; done; return 1; }
+# a phone restart: measured 55 s on the Pixel (run 20261211-212507) – 2 min (× 2)
+booted() { for _ in $(seq 1 60); do [ "$("${A[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0; sleep 2; done; return 1; }
 
 # --- before the flow: the older build (update-cleanup) on a cleared app, with data of its own, then the current over it
 OLD_TOURS=0
@@ -116,7 +117,9 @@ if wanted update-cleanup && [ -n "$OLD_APK" ]; then
   log "older build $OLD_APK first"
   "${A[@]}" shell pm clear "$PKG" >/dev/null 2>&1
   if "${A[@]}" install -r -d -t "$OLD_APK" >/dev/null; then
-    "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 15
+    "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null
+    # the older build up and on top (was a fixed 15 s): its links go to the running app
+    for _ in $(seq 1 15); do d=$("${A[@]}" shell dumpsys activity activities 2>/dev/null); grep -qE "(mResumedActivity|topResumedActivity).*$PKG" <<< "$d" && break; sleep 1; done
     for n in 1 2; do # as a person opens a link (a multi-day tour from the browser): saved in My tours at once
       link=$(conf "flow3.old_link_$n")
       "${A[@]}" shell "am start -a android.intent.action.VIEW -d '$link' -p $PKG" >/dev/null; sleep 8
@@ -139,14 +142,22 @@ group day new-data-while-planning offline-off-route
 
 if wanted killed-and-reboot && gate killed-and-reboot; then
   log "killed-and-reboot"
-  "${A[@]}" shell am force-stop "$PKG"; sleep 2
-  "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 12
+  "${A[@]}" shell am force-stop "$PKG"
+  # gone (was a fixed 2 s), then opened again: the „Interrupted tour“ question looked for each second up to 15 s (was a
+  # fixed 12 s), after Continue the recording up to 15 s (was a fixed 8 s)
+  for _ in $(seq 1 15); do [ -z "$("${A[@]}" shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ] && break; sleep 1; done
+  "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null
   asked=no
   mapfile -t cont < <(str routes_unfinished_continue)
   mapfile -t title < <(str routes_unfinished_title)
-  ui=$("${A[@]}" exec-out uiautomator dump /dev/tty 2>/dev/null)
-  if grep -qE "text=\"($(IFS='|'; echo "${title[*]}"))\"" <<< "$ui"; then
-    asked=yes; pic killed-question >/dev/null; tap_text "${cont[@]}"; sleep 8
+  for _ in $(seq 1 15); do
+    ui=$("${A[@]}" exec-out uiautomator dump /dev/tty 2>/dev/null)
+    grep -qE "text=\"($(IFS='|'; echo "${title[*]}"))\"" <<< "$ui" && { asked=yes; break; }
+    sleep 1
+  done
+  if [ "$asked" = yes ]; then
+    pic killed-question >/dev/null; tap_text "${cont[@]}"
+    for _ in $(seq 1 15); do recording && break; sleep 1; done
   fi
   if recording; then
     p=$(pic killed-reopened)

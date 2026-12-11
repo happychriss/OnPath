@@ -105,10 +105,10 @@ class FlowMultiDayE2ETest : SuiteFlow() {
         hands.shot("flow4-3-navigate")
         // the day's maps load in the background while walking
         p.walkOn(cfg("flow4.walk_m").toDouble())
-        hands.waitUntil("the day's maps all loaded in the background", cfgSeconds("flow4.maps_s") * 1000, { "still loading: ${p.routeMapsStillLoading()}" }) { p.routeMapsStillLoading() == null }
+        hands.waitProgressing("the day's maps all loaded in the background", { hands.mapLoadProgress() }, hardMs = 900_000L, expectedMs = cfgSeconds("flow4.maps_s") * 1000, onTimeout = { "still loading: ${p.routeMapsStillLoading()}" }) { p.routeMapsStillLoading() == null }
         // on to the overnight
         p.walkOn(0.0, toEnd = true)
-        hands.waitUntil("arrived at the day's end", 5 * 60_000L, { hands.state() }) { read { it.tour.arrivalAsk } }
+        hands.waitUntil("arrived at the day's end", 15_000L, { hands.state() }) { read { it.tour.arrivalAsk } }
         if (rec()?.tourId != tourId) throw AssertionError("the day's recording did not go on in one tour")
         val saved = p.endAndSave()
         p.memo { it["rec1"] = saved.id.toString() }
@@ -157,16 +157,16 @@ class FlowMultiDayE2ETest : SuiteFlow() {
     private fun daySheet(name: String): DayPickUi {
         p.openMyTours(Res.string.routes_tab_planned)
         (hands.findFresh(By.text(name), 15_000) ?: throw AssertionError("„$name“ not in My tours → Planned – ${p.seenTexts()}")).click()
-        hands.waitUntil("the trip's day sheet", 60_000, { p.seenTexts().toString() }) { read { it.dayPick.ui } != null }
-        hands.pause(1_000, "the sheet is drawn")
+        hands.waitUntil("the trip's day sheet", 15_000, { p.seenTexts().toString() }) { read { it.dayPick.ui } != null }
+        // drawn: the callers look for its rows by findFresh (was a fixed 1 s pause)
         return read { it.dayPick.ui }!!
     }
 
     /** „Tag [d]“ tapped in the open day sheet: that day is the plan, routed. */
     private fun pickDay(d: Int) {
         (hands.findFresh(By.text(DayRowText.day(d)), 8_000) ?: throw AssertionError("„${DayRowText.day(d)}“ not in the day sheet – ${p.seenTexts()}")).click()
-        hands.waitUntil("day $d is the plan", 30_000) { read { it.multiDay.flow.following && it.multiDay.flow.day?.part?.first == d } }
-        hands.waitUntil("day $d routed – ${hands.state()}", 5 * 60_000L) { read { v -> !v.planRun.routing && v.route != null && v.route!!.legs.size >= v.plan.points.size - 1 } }
+        hands.waitUntil("day $d is the plan", 15_000, { "day ${read { it.multiDay.flow.day?.part }}, following ${read { it.multiDay.flow.following }} – ${hands.state()}" }) { read { it.multiDay.flow.following && it.multiDay.flow.day?.part?.first == d } }
+        hands.waitUntil("day $d routed – ${hands.state()}", 15_000L) { read { v -> !v.planRun.routing && v.route != null && v.route!!.legs.size >= v.plan.points.size - 1 } }
     }
 
     /** A step alone: the phone where the flow left it, the fake GPS on, before the app starts again. */

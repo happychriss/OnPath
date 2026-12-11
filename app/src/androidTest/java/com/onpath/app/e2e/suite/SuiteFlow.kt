@@ -78,6 +78,9 @@ abstract class SuiteFlow : E2EBase() {
      */
     protected open fun beforeAttach() {}
 
+    /** The full suite: a wait that times out says where the app stood (its own text, else [state]). */
+    override val stateOnTimeout = true
+
     /** A value of suite-config ([key] without `cfg_`); missing = a red step that names the key. */
     protected fun cfg(key: String): String = arg("cfg_$key") ?: error("„$key“ is missing in tools/test/suite-config.properties")
     protected fun cfgPoint(key: String): com.onpath.app.routing.GeoPoint =

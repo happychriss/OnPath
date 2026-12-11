@@ -87,7 +87,7 @@ class FlowDayTourE2ETest : SuiteFlow() {
         hands.shot("flow2-5-navigate")
         // walking on while the maps load to the end
         p.walkOn(cfg("flow2.walk_m").toDouble())
-        hands.waitUntil("all maps of the route loaded while walking", cfgSeconds("flow2.maps_s") * 1000, { "recording ${rec()?.distanceM} m, still loading: ${p.routeMapsStillLoading()}" }) {
+        hands.waitProgressing("all maps of the route loaded while walking", { hands.mapLoadProgress() }, hardMs = 900_000L, expectedMs = cfgSeconds("flow2.maps_s") * 1000, onTimeout = { "recording ${rec()?.distanceM} m, still loading: ${p.routeMapsStillLoading()}" }) {
             p.routeMapsStillLoading() == null
         }
         if (rec()?.tourId != tourId) throw AssertionError("the recording did not go on in the same tour")
@@ -101,7 +101,7 @@ class FlowDayTourE2ETest : SuiteFlow() {
         val d = rec()!!.distanceM
         val line = rec()!!.nav?.line ?: throw AssertionError("no route followed before airplane mode")
         p.walkOn(cfg("flow2.offline_walk_m").toDouble())
-        hands.waitUntil("the recording counts on offline", 60_000) { (rec()?.distanceM ?: 0.0) > d + 50 }
+        hands.waitUntil("the recording counts on offline", 60_000, { "recording ${rec()?.distanceM} m, $d m before – ${hands.state()}" }) { (rec()?.distanceM ?: 0.0) > d + 50 }
         val nav = rec()?.nav ?: throw AssertionError("navigation stopped in airplane mode")
         if (nav.line.isEmpty() || Geo.distance(nav.line.last(), line.last()) > 50) throw AssertionError("the route changed offline: goal ${nav.line.lastOrNull()} vs ${line.last()}")
         if (nav.shownAlongM == null) throw AssertionError("navigation shows no position on the route offline – ${hands.state()}")

@@ -252,8 +252,12 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         }
     }
 
-    /** The first map's wait window: sampled until the map for here is there; title and bar seen on the screen. */
-    fun firstMapLoads() {
+    /**
+     * The first map's wait window: sampled until the map for here is there; title and bar seen on the screen. [timeoutMs]:
+     * the hard limit. [stallMs] (the full suite): red already when the loading shows no progress that long – an area the
+     * TEST server has not built yet takes minutes, no error; [expectedMs]: only a log line when passed (an area built).
+     */
+    fun firstMapLoads(timeoutMs: Long = 6 * 60_000L, stallMs: Long? = null, expectedMs: Long? = null) {
         val own = CellId.at(meran) ?: error("no map area at Meran")
         val t0 = SystemClock.uptimeMillis()
         var windowSeen = false
@@ -262,8 +266,21 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
         var half = false
         var shownTitle: String? = null
         var last = -1
+        var progress: Any? = null
+        var changed = t0
+        var over = false
         while (true) {
             val ui = loadUi()
+            val p = ui to read { v -> v.cells.states.value.toMap() }
+            if (p != progress) { progress = p; changed = SystemClock.uptimeMillis() }
+            if (expectedMs != null && !over && SystemClock.uptimeMillis() - t0 > expectedMs) {
+                over = true
+                android.util.Log.i(WAIT_TAG, "over the expectation for an area already built (${expectedMs / 1000} s), still loading: the first map – ${ownState(own).label()}")
+            }
+            if (stallMs != null && SystemClock.uptimeMillis() - changed > stallMs) {
+                pic("first-map-stalled")
+                fail("the map for here shows no progress for ${stallMs / 1000} s – own ${ownState(own).label()}, window $ui; ${state()}")
+            }
             if (ui != null) {
                 if (ui.kind == MapLoadUi.Kind.FAILED) { pic("map-failed"); fail("the first map failed: ${ui.reason} – ${state()}") }
                 windowSeen = true
@@ -274,10 +291,11 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
                 if (titleSeen && barSeen && !half) { half = true; pic("first-map-window-${ui.percent}") }
             }
             if (ownState(own) is CellState.Ready && ui == null) break
-            if (SystemClock.uptimeMillis() - t0 > 6 * 60_000L) { pic("first-map-timeout"); fail("the map for here not there within 6 min – own ${ownState(own).label()}; ${state()}") }
+            if (SystemClock.uptimeMillis() - t0 > timeoutMs) { pic("first-map-timeout"); fail("the map for here not there within ${timeoutMs / 1000} s – own ${ownState(own).label()}; ${state()}") }
             pause(250, "sampling interval of the wait window")
         }
         android.util.Log.i("NewcomerE2E", "first map after ${(SystemClock.uptimeMillis() - t0) / 1000.0} s; window $windowSeen, title $titleSeen, bar $barSeen")
+        android.util.Log.i(WAIT_TAG, "took ${SystemClock.uptimeMillis() - t0} ms: the first map")
         assertTrue("the first map's wait window never showed", windowSeen)
         assertTrue("the wait window's title was not on the screen", titleSeen)
         assertTrue("the wait window's bar was not on the screen", barSeen)

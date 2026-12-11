@@ -136,7 +136,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
         if (com.onpath.app.BuildConfig.MAP_SERVER_KEY.isEmpty()) throw AssertionError("needs a build with the TEST map key (onpath.mapKey.test): the map for home comes from the TEST map server")
         val own = com.onpath.app.cells.CellId.at(home) ?: throw AssertionError("no map area at home ${cfg("flow3.home")}")
         val steps = com.onpath.app.e2e.NewcomerSteps(Hands(), home)
-        waitUntil("the map for home from the TEST map server", 6 * 60_000L, { "own ${steps.ownState(own)} – ${state()}" }) {
+        waitProgressing("the map for home from the TEST map server", { mapLoadProgress() }, hardMs = 6 * 60_000L, expectedMs = 25_000L, onTimeout = { "own ${steps.ownState(own)} – ${state()}" }) {
             steps.ownState(own) is com.onpath.app.cells.CellState.Ready
         }
         waitNoLoadModal()
@@ -181,10 +181,10 @@ class FlowBadDayE2ETest : SuiteFlow() {
         scenario.close()
         attach()
         val newer = "Newer routing data installed"
-        waitUntil("newer routing data loaded („$newer“)", cfgSeconds("flow3.newer_data_s") * 1000, { routingDataFacts() + " – " + traceTail() }) { traced(newer) }
+        waitUntil("newer routing data loaded („$newer“)", cfgSeconds("flow3.newer_data_s") * 1000, { (routingDataFacts() + " – " + traceTail()).also { Log.i(TAG, "flow3 newer data not loaded: $it") } }) { traced(newer) }
         val installed = (Problems.snapshot().filter { it.message.startsWith(newer) }.map { it.last } +
             Problems.events().filter { it.message.startsWith(newer) }.map { it.time }).max()
-        waitUntil("the plan calculated again after the newer data", 120_000, { traceTail() }) {
+        waitUntil("the plan calculated again after the newer data", 15_000, { traceTail() }) {
             Problems.events().any { it.time >= installed && it.area == "routing" && it.message.startsWith("Route #") && it.message.contains(" ready") }
         }
         waitRouted()
@@ -219,13 +219,13 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val along = line.filterIndexed { i, _ -> cum[i] <= cfg("flow3.walk_before_off_m").toDouble() }
         walker.walk(along, WALK_STEP_M)
         waitUntil("on the route", 60_000) { nav()?.shownAlongM != null }
-        waitUntil("walked the first stretch", 300_000) { walker.done() }
+        waitUntil("walked the first stretch", walker.limitMs(), { "walker at ${walker.pos} – ${state()}" }) { walker.done() }
         // off the route: straight north, away from the line
         val turn = walker.pos
         val original = nav()!!.line
         walker.walk(listOf(turn, GeoPoint(turn.lat + cfg("flow3.off_m").toDouble() / 111_000.0, turn.lon)), WALK_STEP_M)
         val offRoute = Txt.s(Res.string.nav_off_route)
-        waitUntil("off the route confirmed", 240_000, { state() }) { com.onpath.app.navigation.OffRouteSteps.card(nav()?.prompt) }
+        waitUntil("off the route confirmed", 90_000, { state() }) { com.onpath.app.navigation.OffRouteSteps.card(nav()?.prompt) }
         val card = findFresh(By.desc(Pattern.compile("^" + Pattern.quote(offRoute) + "(\\. .*)?$", Pattern.DOTALL)), 10_000)
             ?: throw AssertionError("the „$offRoute“ card not shown")
         Log.i(TAG, "flow3 off-route card: ${card.contentDescription}")
@@ -235,17 +235,17 @@ class FlowBadDayE2ETest : SuiteFlow() {
             Problems.events().any { it.time >= started && ((it.area == "voice" && it.message.startsWith("To say: $toldFirst")) ||
                 (it.area == "navigation" && it.message.startsWith(buzz))) }
         }
-        waitUntil("„Neue Route?“ asked", 120_000, { state() }) { nav()?.prompt is NavPrompt.Question }
+        waitUntil("„Neue Route?“ asked", 15_000, { state() }) { nav()?.prompt is NavPrompt.Question }
         findFresh(By.text(NavText.TAKE), 10_000) ?: throw AssertionError("„${NavText.TAKE}“ not in the question box")
         shot("2-off-route-question")
         if (nav()!!.line != original) throw AssertionError("the followed route changed before the question was answered")
         clickText(NavText.KEEP)
-        waitUntil("the original route kept", 30_000) { nav()?.prompt == NavPrompt.Kept || nav()?.prompt == null }
+        waitUntil("the original route kept", 15_000, { "prompt ${nav()?.prompt} – ${state()}" }) { nav()?.prompt == NavPrompt.Kept || nav()?.prompt == null }
         if (nav()!!.line != original) throw AssertionError("„${NavText.KEEP}“: the followed route changed")
         // back onto the route and on along it
         val back = line.filterIndexed { i, _ -> cum[i] > cfg("flow3.walk_before_off_m").toDouble() && cum[i] <= cfg("flow3.walk_before_off_m").toDouble() + 200 }
         walker.walk(listOf(walker.pos, turn) + back, WALK_STEP_M)
-        waitUntil("back on the route", 300_000) { walker.done() }
+        waitUntil("back on the route", walker.limitMs(), { "walker at ${walker.pos} – ${state()}" }) { walker.done() }
         // a viewpoint beside the route ahead becomes a stop: Plan → hold it → „Set as stop“
         val before = waypointCount()
         val said = cuesSoFar()
@@ -283,7 +283,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
         holdAt(view, takeAddMenu = false)
         findFresh(By.text(Txt.s(Res.string.plan_add_as_stop)), 5_000)?.click()
         waitUntil("the viewpoint is a stop", 15_000, { state() }) { waypointCount() == before + 1 }
-        waitUntil("the tour follows the new route", 60_000) { nav()?.line != null && nav()!!.line != original }
+        waitUntil("the tour follows the new route", 30_000, { "followed line ${nav()?.line?.size} points – ${state()}" }) { nav()?.line != null && nav()!!.line != original }
         shot("3-stop-added")
         val carry = findFresh(By.desc(Txt.s(Res.string.plan_back_nav_desc)), 5_000) ?: findFresh(By.text(Txt.s(Res.string.plan_back_nav)), 5_000)
             ?: throw AssertionError("„${Txt.s(Res.string.plan_back_nav)}“ not shown in Plan during the tour – ${seenTexts()}")
@@ -292,7 +292,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
         if (RecordingService.state.value?.tourId != tourId) throw AssertionError("the recording did not go on in the same tour")
         // a little further, then the state for the next group (the app is killed after it)
         walker.walk(nav()!!.line.let { l -> val c = Geo.cumulative(l); val a = alongOf(l); l.filterIndexed { i, _ -> c[i] in a..a + 100 } }, WALK_STEP_M)
-        waitUntil("walked on", 120_000) { walker.done() }
+        waitUntil("walked on", walker.limitMs(), { "walker at ${walker.pos} – ${state()}" }) { walker.done() }
         cuesSoFar()
         remember()
     }
@@ -307,13 +307,13 @@ class FlowBadDayE2ETest : SuiteFlow() {
             shot("4-interrupted-question")
             clickText(Txt.s(Res.string.routes_unfinished_continue))
         }
-        waitUntil("recording again", 30_000, { shot("resume-not-recording"); state() }) { RecordingService.state.value != null }
+        waitUntil("recording again", 25_000, { shot("resume-not-recording"); state() }) { RecordingService.state.value != null }
         if (RecordingService.state.value!!.tourId != tourId) throw AssertionError("a new tour ${RecordingService.state.value!!.tourId} instead of tour $tourId")
-        waitUntil("Navigate with the route followed", 30_000, { state() }) { mode() == AppMode.NAVIGATE && nav() != null }
+        waitUntil("Navigate with the route followed", 25_000, { state() }) { mode() == AppMode.NAVIGATE && nav() != null }
         val now = pointsOf(tourId)
         if (now < points) throw AssertionError("points lost: $points before the kill, $now after")
         walker.walk(nav()!!.line.let { l -> val c = Geo.cumulative(l); val a = alongOf(l); l.filterIndexed { i, _ -> c[i] in a..a + 60 } }, WALK_STEP_M)
-        waitUntil("new points after the restart", 60_000) { pointsOf(tourId) > now }
+        waitUntil("new points after the restart", 25_000, { "points ${pointsOf(tourId)}, $now before – ${state()}" }) { pointsOf(tourId) > now }
         shot("5-resumed")
         remember()
     }
@@ -341,7 +341,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
         // by bus: along the route at bus speed
         val busM = cfg("flow3.bus_m").toDouble()
         walker.walk(nav()!!.line.let { l -> val c = Geo.cumulative(l); val a = alongOf(l); l.filterIndexed { i, _ -> c[i] in a..a + busM } }, BUS_STEP_M)
-        waitUntil("the bus ride", 300_000) { walker.done() }
+        waitUntil("the bus ride", walker.limitMs(), { "walker at ${walker.pos} – ${state()}" }) { walker.done() }
         shot("7-after-the-bus")
         remember()
     }
@@ -445,15 +445,16 @@ class FlowBadDayE2ETest : SuiteFlow() {
         }
         shot("10-ride-summary")
         rideOption.click()
-        waitUntil("the tour saved", 30_000) { RecordingService.state.value == null && db.getTour(tourId)?.state == "done" }
+        waitUntil("the tour saved", 15_000, { "recording ${RecordingService.state.value?.tourId}, tour state ${db.getTour(tourId)?.state} – ${seenTexts()}" }) { RecordingService.state.value == null && db.getTour(tourId)?.state == "done" }
         findFresh(By.text(Txt.s(Res.string.routes_track_saved)), 10_000) ?: throw AssertionError("„${Txt.s(Res.string.routes_track_saved)}“ not shown – ${seenTexts()}")
         shot("11-saved")
         val extra = seenTexts().filter { Regex("(?i)rat|bewert|stern|star|foto|photo").containsMatchIn(it) }
         if (extra.isNotEmpty()) throw AssertionError("a rating / photo box after saving: $extra")
         walker.stopAll()
-        pause(3_000, "the end of the tour settles in the database")
-        db.listTours().filter { it.kind == TourKind.RECORDED && it.state == "active" }.takeIf { it.isNotEmpty() }?.let {
-            throw AssertionError("tour $tourId saved, but tour(s) ${it.map { t -> t.id }} still recording („active“) – recorded tours: ${tourFacts()}")
+        // the end of the tour settles in the database: no recorded tour stays „active“ (was a fixed 3 s pause)
+        val stillActive = { db.listTours().filter { it.kind == TourKind.RECORDED && it.state == "active" } }
+        waitUntil("no recorded tour still „active“ after the save", 15_000, { "tour $tourId saved, but tour(s) ${stillActive().map { t -> t.id }} still recording („active“) – recorded tours: ${tourFacts()}" }) {
+            stillActive().isEmpty()
         }
         memo { it["savedTour"] = tourId.toString(); it["savedUuid"] = db.getTour(tourId)!!.uuid }
     }
@@ -493,7 +494,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
             (findFresh(By.desc(Txt.s(Res.string.routes_import_gpx)), 5_000) ?: throw AssertionError("„${Txt.s(Res.string.routes_import_gpx)}“ not shown")).click()
         }
         var imported: com.onpath.app.data.Tour? = null
-        waitUntil("the GPX imported", 60_000, { seenTexts().toString() }) {
+        waitUntil("the GPX imported", 50_000, { seenTexts().toString() }) {
             imported = db.listTours().firstOrNull { it.id !in before && it.kind == TourKind.IMPORTED }; imported != null
         }
         val back = db.loadSegments(imported!!.id).flatten()
@@ -590,7 +591,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
             ?: run { shot("picker"); throw AssertionError("the folder picker did not show „Use this folder“") }
         use.click()
         device.wait(androidx.test.uiautomator.Until.findObject(By.text(Pattern.compile("(?i)allow|zulassen"))), 10_000)?.click()
-        waitUntil("restore finished", 120_000) { read { it.restoreProgress == null } && db.allUuids().containsAll(want) }
+        waitUntil("restore finished", 65_000, { "restore ${read { it.restoreProgress }}, uuids ${db.allUuids().size} of ${want.size} – ${seenTexts()}" }) { read { it.restoreProgress == null } && db.allUuids().containsAll(want) }
         shot("18-restored")
     }
 
@@ -617,9 +618,11 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val checked = Prefs(ctx).routingDataCheckedAt
         return "rd5 ${(System.currentTimeMillis() - rd5.lastModified()) / 86_400_000L} days old, ${rd5.length() / 1_048_576} MB; " +
             "checked ${if (checked == 0L) "never" else "${(System.currentTimeMillis() - checked) / 1000} s ago"}; " +
+            "segments/: ${File(dataDir, "segments").listFiles().orEmpty().sortedBy { it.name }.joinToString(", ") { f -> "${f.name} ${f.length()} B ${java.util.Date(f.lastModified())}" }.ifEmpty { "none" }}; " +
+            "routing data trace: ${Problems.events().filter { it.message.contains("routing data", ignoreCase = true) }.take(6).joinToString(" | ") { it.message.take(100) }.ifEmpty { "none" }}; " +
             Problems.snapshot().filter { it.area == "routing" }.take(6).joinToString(" | ") { it.message.take(100) }
     }
-    private fun waitRouted() = waitUntil("route calculated", 120_000, { state() }) { read { !it.planRun.routing && it.route != null } }
+    private fun waitRouted() = waitUntil("route calculated", 15_000, { state() }) { read { !it.planRun.routing && it.route != null } }
     /**
      * The tour of the earlier steps, recording: a step run alone starts a new process – the box „Interrupted tour“ is
      * answered with Continue, as a person does after the app was gone.
@@ -761,6 +764,8 @@ class FlowBadDayE2ETest : SuiteFlow() {
         fun at(p: GeoPoint) { pos = p; path = emptyList(); i = 0 }
         fun walk(points: List<GeoPoint>, stepM: Double) { i = 0; path = densify(listOf(pos) + points, stepM) }
         fun done() = i >= path.size
+        /** A walk's wait: the walk's own time left (one step every 0.5 s) × 2, at least 15 s. */
+        fun limitMs() = maxOf(15_000L, 2 * 500L * (path.size - i).coerceAtLeast(0))
         fun start() {
             if (running) return
             sh("appops set com.android.shell android:mock_location allow")
