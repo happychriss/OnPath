@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Flow 3 of the full suite (Chriss 2026-12-11, docs/team/full-suite.md): „Der Tag, an dem alles schiefgeht, und der Abend
+# danach“. Runs the steps of FlowBadDayE2ETest in groups and does between them what an instrumentation cannot survive:
+#   killed-and-reboot  the app force-stopped mid-tour, opened again as a person does (Continue), then the phone restarted
+#                      (SUITE_DEVICE=pixel: adb reboot; emulator: a cold start – force-stop, no reboot)
+#   update-cleanup     SUITE_OLD_APK (an older debug build): installed before the flow, opened once, then the current
+#                      build over it (`install -r`); unset → the step says `skip` with the reason
+#   restore-new-phone  `pm clear` (a new phone) before its group; the tour to come back is read before that
+# Called by tools/test/full-suite.sh with SUITE_ADB, SUITE_DIR, SUITE_STEPS (comma list, empty = all), SUITE_PKG,
+# SUITE_DEVICE; writes $SUITE_DIR/steps.txt (the ONPATH_STEP lines: `flow3 <step> ok|fail | expected … | seen … | <pic>|skip`).
+# A red step ends the flow (the later steps say skip). Always at the end: battery reset, airplane mode off, fake GPS removed.
+set -uo pipefail
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+read -ra A <<< "${SUITE_ADB:?SUITE_ADB missing (run through tools/test/full-suite.sh)}"
+DIR=${SUITE_DIR:?}; PKG=${SUITE_PKG:-com.onpath.app}; DEVICE=${SUITE_DEVICE:-emulator}; WANT=${SUITE_STEPS:-}
+CONFIG=${SUITE_CONFIG:-$ROOT/tools/test/suite-config.properties}
+CLASS=com.onpath.app.e2e.suite.FlowBadDayE2ETest
+RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
+STEPS=$DIR/steps.txt
+mkdir -p "$DIR"; : > "$STEPS"
+log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
+
+CFG=()
+while IFS='=' read -r k v; do
+  [[ -z "$k" || "$k" == \#* ]] && continue
+  CFG+=(-e "cfg_$(echo "$k" | xargs)" "$(echo "$v" | xargs)")
+done < "$CONFIG"
+
+end_of_flow() {
+  "${A[@]}" shell dumpsys battery reset >/dev/null 2>&1
+  "${A[@]}" shell cmd connectivity airplane-mode disable >/dev/null 2>&1
+  for p in gps network; do "${A[@]}" shell cmd location providers remove-test-provider $p >/dev/null 2>&1; done
+  "${A[@]}" shell svc power stayon false >/dev/null 2>&1
+}
+trap end_of_flow EXIT
+
+ALL=(new-data-while-planning offline-off-route killed-and-reboot resume gps-gone-bus-battery end-save evening bin-restore update-cleanup restore-new-phone)
+wanted() { [ -z "$WANT" ] && return 0; [[ ",$WANT," == *",$1,"* ]]; }
+RED=""
+mark() { echo "flow3 $*" >> "$STEPS"; log "flow3 $*"; }
+pic() { local p="/sdcard/e2e/FlowBadDayE2ETest-run-suite-flow3-$1.png"; "${A[@]}" shell screencap -p "$p" >/dev/null 2>&1; echo "$p"; }
+# the step's line when it cannot run: skip after a red one
+gate() { if [ -n "$RED" ]; then mark "$1 skip"; return 1; fi; return 0; }
+
+# one instrumentation run with the wanted ones of [steps…]; their lines into steps.txt
+group() { # name steps…
+  local name=$1; shift
+  local s run=() extra=()
+  for s in "$@"; do wanted "$s" && run+=("$s"); done
+  [ ${#run[@]} -eq 0 ] && return 0
+  if [ -n "$RED" ]; then for s in "${run[@]}"; do mark "$s skip"; done; return 0; fi
+  [ -n "${GROUP_ARGS:-}" ] && read -ra extra <<< "$GROUP_ARGS"
+  local list; list=$(IFS=,; echo "${run[*]}")
+  log "group $name: $list"
+  "${A[@]}" logcat -c 2>/dev/null
+  "${A[@]}" shell am instrument -w -r -e class "$CLASS" -e step "$list" "${CFG[@]}" "${extra[@]}" "$RUNNER" > "$DIR/instrument-$name.txt" 2>&1
+  "${A[@]}" logcat -d > "$DIR/logcat-$name.txt" 2>/dev/null
+  local got; got=$(grep -E "ONPATH_STEP.*: flow3 |^flow3 " "$DIR/logcat-$name.txt" | sed -E 's/^.*ONPATH_STEP[^:]*: //' | grep -E "^flow3 ")
+  for s in "${run[@]}"; do
+    local l; l=$(grep -E "^flow3 $s (ok|fail|skip)" <<< "$got" | head -1)
+    if [ -z "$l" ]; then
+      l="flow3 $s fail | expected the step to report | seen no line from the test (crash or instrumentation ended – $DIR/instrument-$name.txt) | $(pic "$s")"
+    fi
+    echo "$l" >> "$STEPS"; log "$l"
+    [[ "$l" == "flow3 $s fail"* ]] && RED=$s
+  done
+}
+
+# a node of the screen (uiautomator dump) whose text is one of [texts…]: tap its middle; rc 1 = not shown
+tap_text() {
+  local xml t b
+  xml=$("${A[@]}" exec-out uiautomator dump /dev/tty 2>/dev/null)
+  for t in "$@"; do
+    b=$(grep -oE "text=\"$t\"[^>]*bounds=\"\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]\"" <<< "$xml" | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1)
+    if [ -n "$b" ]; then
+      read -r x1 y1 x2 y2 <<< "$(tr '[],' '   ' <<< "$b")"
+      "${A[@]}" shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 )); return 0
+    fi
+  done
+  return 1
+}
+str() { grep -h "name=\"$1\"" "$ROOT"/strings/src/commonMain/composeResources/values{,-de}/*.xml | sed -E 's/.*>([^<]*)<.*/\1/'; }
+recording() { "${A[@]}" shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "RecordingService"; }
+booted() { for _ in $(seq 1 150); do [ "$("${A[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0; sleep 2; done; return 1; }
+
+# --- before the flow: the older build (update-cleanup)
+OLD_TOURS=0
+if wanted update-cleanup && [ -n "${SUITE_OLD_APK:-}" ]; then
+  log "older build $SUITE_OLD_APK first"
+  if "${A[@]}" install -r -d -t "$SUITE_OLD_APK" >/dev/null; then
+    "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 20
+    "${A[@]}" shell am force-stop "$PKG"
+    "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null || { mark "update-cleanup fail | expected the new build installs over the older one | seen install -r failed | "; RED=update-cleanup; }
+  else
+    mark "update-cleanup fail | expected the older build $SUITE_OLD_APK installs | seen install -d failed | "; RED=update-cleanup
+  fi
+fi
+
+# --- the day
+group day new-data-while-planning offline-off-route
+
+if wanted killed-and-reboot && gate killed-and-reboot; then
+  log "killed-and-reboot"
+  "${A[@]}" shell am force-stop "$PKG"; sleep 2
+  "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 12
+  asked=no
+  mapfile -t cont < <(str routes_unfinished_continue)
+  mapfile -t title < <(str routes_unfinished_title)
+  if "${A[@]}" exec-out uiautomator dump /dev/tty 2>/dev/null | grep -qE "text=\"($(IFS='|'; echo "${title[*]}"))\""; then
+    asked=yes; pic killed-question >/dev/null; tap_text "${cont[@]}"; sleep 8
+  fi
+  if recording; then
+    p=$(pic killed-reopened)
+    log "reopened after the kill (asked: $asked): recording"
+    if [ "$DEVICE" = pixel ]; then
+      log "phone restart"; "${A[@]}" reboot; "${A[@]}" wait-for-device; booted || { mark "killed-and-reboot fail | expected the phone restarts | seen no boot within 5 min | "; RED=killed-and-reboot; }
+      "${A[@]}" shell input keyevent KEYCODE_WAKEUP
+    else
+      log "cold start (emulator: no reboot)"; "${A[@]}" shell am force-stop "$PKG"; "${A[@]}" shell am kill "$PKG"
+    fi
+    [ -z "$RED" ] && mark "killed-and-reboot ok"
+  else
+    p=$(pic killed-and-reboot)
+    mark "killed-and-reboot fail | expected after the kill the app opened again goes on recording (Continue on „Interrupted tour“) | seen no recording service after opening again (question asked: $asked) | $p"
+    RED=killed-and-reboot
+  fi
+fi
+
+group evening resume gps-gone-bus-battery end-save evening bin-restore
+
+if wanted update-cleanup && gate update-cleanup; then
+  if [ -z "${SUITE_OLD_APK:-}" ]; then mark "update-cleanup skip | SUITE_OLD_APK not set (an older debug build to update from)"
+  else GROUP_ARGS="-e cfg_flow3.old_tours $OLD_TOURS" group update update-cleanup; fi
+fi
+
+if wanted restore-new-phone && gate restore-new-phone; then
+  uuid=$("${A[@]}" shell run-as "$PKG" cat files/suite-flow3.properties 2>/dev/null | tr -d '\r' | sed -n 's/^savedUuid=//p')
+  log "new phone: pm clear (the tour $uuid must come back)"
+  "${A[@]}" shell pm clear "$PKG" >/dev/null
+  GROUP_ARGS="-e cfg_flow3.restore_uuids ${uuid:-none}" group newphone restore-new-phone
+fi
+
+[ -z "$RED" ]

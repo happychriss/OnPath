@@ -19,10 +19,13 @@ import org.junit.Test
  */
 abstract class SuiteFlow : E2EBase() {
 
-    /** A step: [name] for the report and `-e step`, [expected] one sentence of what a person sees when it works. */
-    protected class Step(val name: String, val expected: String, val run: () -> Unit)
+    /**
+     * A step: [name] for the report and `-e step`, [expected] one sentence of what a person sees when it works.
+     * [startsItself]: the step opens the app on its own (e.g. after the runner cleared its data) – never [attach]ed first.
+     */
+    protected class Step(val name: String, val expected: String, val startsItself: Boolean = false, val run: () -> Unit)
 
-    protected fun step(name: String, expected: String, run: () -> Unit) = Step(name, expected, run)
+    protected fun step(name: String, expected: String, startsItself: Boolean = false, run: () -> Unit) = Step(name, expected, startsItself, run)
 
     /** The flow's name in the report (`flow1` …). */
     protected abstract val flow: String
@@ -39,7 +42,7 @@ abstract class SuiteFlow : E2EBase() {
             if (only != null && s.name !in only) continue
             if (red != null) { mark("${s.name} skip"); continue }
             try {
-                if (!launched) { if (i == 0) Unit else attach() } // the first step launches itself (fresh app)
+                if (!launched) { if (i == 0 || s.startsItself) Unit else attach() } // the first step launches itself (fresh app)
                 s.run()
                 mark("${s.name} ok")
             } catch (t: Throwable) {

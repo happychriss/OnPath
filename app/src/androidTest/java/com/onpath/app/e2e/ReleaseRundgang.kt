@@ -70,8 +70,6 @@ import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
-import org.maplibre.android.camera.CameraUpdateFactory
-import org.maplibre.android.geometry.LatLng
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -757,61 +755,6 @@ class ReleaseRundgang : E2EBase() {
         val o = findFresh(By.desc(Txt.s(Res.string.plan_undo)), 5_000)
         if (o != null) o.click() else scenario.onActivity { vm(it).planEdit.undoStep() }
         pause(500, "the undo lands")
-    }
-
-    /** The camera shows [a] and [b] in the open middle of the map (following stopped first – map camera rule). */
-    private fun showOnMap(a: GeoPoint, b: GeoPoint) {
-        scenario.onActivity { vm(it).map.followMe = false }
-        pause(300, "following stops")
-        val mid = LatLng((a.lat + b.lat) / 2, (a.lon + b.lon) / 2)
-        // both points within ±100 dp of the centre: MapLibre's world is 512 dp wide at zoom 0
-        val d = Geo.distance(a, b).coerceAtLeast(100.0)
-        val cosLat = kotlin.math.cos(Math.toRadians(mid.latitude))
-        val zoom = kotlin.math.floor(kotlin.math.log2(40_075_016.0 * cosLat / (512.0 * (d / 200.0)))).coerceIn(10.0, 17.0)
-        // the app's own start camera (fly to the position) may still move the map: set it until it stays
-        // [mid] at 45 % across, 30 % down: in the open map above the plan sheet
-        val (w, h) = mapSize()
-        repeat(5) {
-            var target: LatLng? = null
-            onMap { m ->
-                m.moveCamera(CameraUpdateFactory.newLatLngZoom(mid, zoom))
-                // shift by where [mid] really shows – the camera target is not the view's centre when the app sets a
-                // camera padding (Plan keeps the sheet out of the map's centre since the plan/tour split)
-                val now = m.projection.toScreenLocation(mid)
-                val centre = m.projection.toScreenLocation(m.cameraPosition.target!!)
-                target = m.projection.fromScreenLocation(android.graphics.PointF(
-                    centre.x + now.x - w * 0.45f, centre.y + now.y - h * 0.30f))
-                m.moveCamera(CameraUpdateFactory.newLatLng(target!!))
-            }
-            pause(1_500, "the camera move lands")
-            var at: LatLng? = null
-            onMap { m -> at = m.cameraPosition.target }
-            if (at != null && target != null && Geo.distance(GeoPoint(at!!.latitude, at!!.longitude), GeoPoint(target!!.latitude, target!!.longitude)) < 30) return
-        }
-        fail("the map camera did not stay at the test place – ${state()}")
-    }
-
-    /**
-     * A finger held on the map at [p] (projected as MapLibre shows it now). The app may still move the camera (e.g. the
-     * Plan view during a tour): [p] must lie in the open map above the sheet, else the map is set on it again.
-     */
-    private fun holdAt(p: GeoPoint) {
-        val (w, h) = mapSize()
-        var xy = 0f to 0f
-        for (attempt in 1..4) {
-            val done = CountDownLatch(1)
-            scenario.onActivity { a ->
-                val mv = mapView(a)!!
-                val loc = IntArray(2).also { mv.getLocationOnScreen(it) }
-                mv.getMapAsync { m -> m.projection.toScreenLocation(LatLng(p.lat, p.lon)).let { xy = (loc[0] + it.x) to (loc[1] + it.y) }; done.countDown() }
-            }
-            done.await(5, TimeUnit.SECONDS)
-            if (xy.first in w * 0.1f..w * 0.75f && xy.second in h * 0.15f..h * 0.45f) break
-            android.util.Log.i("Rundgang", "$p at screen $xy is not on the open map (attempt $attempt) – setting the map again")
-            showOnMap(p, p)
-        }
-        android.util.Log.i("Rundgang", "hold at $p → screen $xy")
-        hold(xy.first, xy.second)
     }
 
     private fun results(): List<String> = read { vm -> vm.search.ui.results.map { "${it.place.name}@${"%.4f".format(java.util.Locale.ROOT, it.place.lat)}" } }
