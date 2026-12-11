@@ -85,10 +85,18 @@ abstract class PlanTapSteps : E2EBase() {
         assertTrue("the red line names the goal (\"$goalWord\" or ${PlanGaps.pointSign(1)}): \"$gap\"",
             gap.contains(goalWord) || gap.contains(PlanGaps.pointSign(1)))
         assertNotNull("the red line \"$gap\" on screen – ${seenTexts()}", findFresh(By.textContains(gap), 10_000))
-        showWholePlan()
+        val leg = read { it.route!!.legs.last().points }.let { it.first() to it.last() }
+        showLeg(leg.first, leg.second)
         waitUntil("the leg without a way drawn red dashed (layer $STRAIGHT_LAYER, c = ${PlanGapLine.NO_WAY_COLOR})", 20_000,
             onTimeout = { shot("fail-noway-drawn"); "drawn: ${straightColours()} – ${state()}" }) {
             PlanGapLine.NO_WAY_COLOR in straightColours()
+        }
+        // what a person sees: red pixels along the leg on the screen (the map reported the feature drawn, the screen
+        // showed only its white casing – emulator 2026-12-11)
+        var seen = 0 to 0
+        waitUntil("red pixels along the leg without a way on the screen", 10_000,
+            onTimeout = { shot("fail-noway-not-red"); "red ${seen.first} of ${seen.second} samples – ${pixelsAlong(leg.first, leg.second).third}" }) {
+            seen = pixelsAlong(leg.first, leg.second).let { it.first to it.second }; seen.first >= 3
         }
         shot("3-no-way")
         goal = settled(2).last()
@@ -235,7 +243,7 @@ abstract class PlanTapSteps : E2EBase() {
     }
 
     /** Screen position (device pixels) of [p], as MapLibre projects it now. */
-    private fun screenOf(p: GeoPoint): Pair<Float, Float> {
+    protected fun screenOf(p: GeoPoint): Pair<Float, Float> {
         var r = 0f to 0f
         val done = CountDownLatch(1)
         scenario.onActivity { a ->
@@ -247,12 +255,49 @@ abstract class PlanTapSteps : E2EBase() {
         return r
     }
 
-    /** The whole plan in view (start in Meran to the Ortler), as „Show whole route“ would. */
-    private fun showWholePlan() {
-        val pts = points()
-        val b = LatLngBounds.Builder().apply { pts.forEach { include(LatLng(it.lat, it.lon)) } }.build()
-        onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngBounds(b, 120)) }
-        pause(1_000, "the camera move lands and the lines are drawn")
+    /** The leg [a] → [b] across the open map (its middle at the upper middle, the whole width). */
+    protected fun showLeg(a: GeoPoint, b: GeoPoint) {
+        scenario.onActivity { vm(it).map.followMe = false }
+        val bounds = LatLngBounds.Builder().include(LatLng(a.lat, a.lon)).include(LatLng(b.lat, b.lon)).build()
+        onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngBounds(bounds, 0)) }
+        pause(800, "the camera move lands")
+        val mid = GeoPoint((a.lat + b.lat) / 2, (a.lon + b.lon) / 2)
+        val (w, h) = mapSize()
+        val s = screenOf(mid)
+        onMap { m -> m.scrollBy(w * 0.40f - s.first, h * 0.32f - s.second) }
+        pause(1_500, "the camera move lands and the lines are drawn")
+    }
+
+    /**
+     * Samples the SCREEN (UiAutomation screenshot – what a person sees) along the segment [a] → [b] as the map projects
+     * it now, inside the open map (clear of the top pills, the button column and the sheet with its red text): every 4 px
+     * a 7 × 7 box. Returns (samples with a red-ish pixel R > 150, G < 90, B < 90; samples; colours seen, for messages).
+     */
+    protected fun pixelsAlong(a: GeoPoint, b: GeoPoint, isColour: (Int) -> Boolean = { redish(it) }): Triple<Int, Int, String> {
+        val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return Triple(0, 0, "no screenshot")
+        try {
+            val (w, h) = mapSize()
+            val p = screenOf(a); val q = screenOf(b)
+            val len = Math.hypot((q.first - p.first).toDouble(), (q.second - p.second).toDouble())
+            val steps = (len / 4).toInt().coerceIn(1, 2_000)
+            var hits = 0; var samples = 0
+            val colours = HashMap<Int, Int>()
+            for (i in 0..steps) {
+                val x = (p.first + (q.first - p.first) * i / steps).toInt(); val y = (p.second + (q.second - p.second) * i / steps).toInt()
+                if (x !in (w * 0.05f).toInt()..(w * 0.80f).toInt() || y !in (h * 0.15f).toInt()..(h * 0.60f).toInt()) continue
+                if (x + 3 >= shot.width || y + 3 >= shot.height) continue
+                samples++
+                var hit = false
+                for (dx in -3..3) for (dy in -3..3) {
+                    val c = shot.getPixel(x + dx, y + dy)
+                    if (dx == 0 && dy == 0) colours.merge(c or 0xFF000000.toInt(), 1, Int::plus)
+                    if (isColour(c)) hit = true
+                }
+                if (hit) hits++
+            }
+            val top = colours.entries.sortedByDescending { it.value }.take(6).joinToString { "#%06X×%d".format(it.key and 0xFFFFFF, it.value) }
+            return Triple(hits, samples, "centre colours $top")
+        } finally { shot.recycle() }
     }
 
     /** The colours ("c") of the straight legs MapLibre DRAWS now (layer planned-straight). */
@@ -314,6 +359,8 @@ abstract class PlanTapSteps : E2EBase() {
     }
 
     companion object {
+        fun redish(c: Int): Boolean = android.graphics.Color.red(c) > 150 && android.graphics.Color.green(c) < 90 && android.graphics.Color.blue(c) < 90
+
         /** Where the finger sets the start in Meran (east of the POI, clear of its symbol). */
         val START = GeoPoint(46.6714, 11.1760)
         /** Ortler summit: no way for bikes within reach (web/app/test/noway-smoke.mjs). */
