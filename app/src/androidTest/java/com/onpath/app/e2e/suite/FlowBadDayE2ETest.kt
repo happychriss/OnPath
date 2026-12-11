@@ -91,7 +91,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
 
     override fun steps() = listOf(
         step("new-data-while-planning", "a hike planned at home in Meran; newer routing data arrives, the open plan is calculated again and the app says so") { newDataWhilePlanning() },
-        step("offline-off-route", "„Los geht's“ in airplane mode, walking the route; off the route it warns (voice or vibration), asks „Neue Route?“ and changes nothing by itself; a viewpoint added as a stop, the recording goes on") { offlineOffRoute() },
+        step("offline-off-route", "„Los geht's“ in airplane mode, walking the route; off the route it warns (voice or vibration), asks „Neue Route?“ and changes nothing by itself; a viewpoint added as a stop, the recording goes on", startsItself = true) { offlineOffRoute() },
         step("resume", "after the app was killed and the phone restarted: navigation and recording go on in the same tour, no point lost") { resume() },
         step("gps-gone-bus-battery", "GPS gone („No GPS“) and back, recording goes on; a stretch by bus; battery at 10 % unplugged: the app asks („The battery may not last to the goal“) instead of deciding alone") { gpsGoneBusBattery() },
         step("end-save", "newer map data during the tour changes nothing; at the goal End tour offers the bus ride as a summary, the tour is saved, no rating or photo box") { endSave() },
@@ -103,15 +103,16 @@ class FlowBadDayE2ETest : SuiteFlow() {
 
     // ------------------------------------------------------------------------------------------------ the steps
 
-    private fun newDataWhilePlanning() {
+    /** At home: the app started fresh, a hike planned by holds home → goal (routing data [aged]: a month old). */
+    private fun planAtHome(aged: Boolean) {
         val home = cfgPoint("flow3.home")
         val goal = cfgPoint("flow3.goal")
         walker.at(home)
         launch(extraData = { dir ->
-            // the routing data on the phone is old (the weekly brouter.de data of a month ago): planning finds newer data
             val rd5 = File(dir, "segments/E10_N45.rd5")
             check(rd5.length() > 1_000_000) { "no real routing data on the device (/data/local/tmp/E10_N45.rd5 – tools/dev/emu_app.sh pushes it)" }
-            rd5.setLastModified(System.currentTimeMillis() - 40L * 86_400_000L)
+            // the routing data on the phone is old (the weekly brouter.de data of a month ago): planning finds newer data
+            if (aged) ageRoutingData(rd5)
         }, beforeLaunch = {
             Prefs(ctx).activity = Activity.HIKE
             Prefs(ctx).routingDataCheckedAt = 0L
@@ -126,17 +127,30 @@ class FlowBadDayE2ETest : SuiteFlow() {
         holdAt(goal)
         waitUntil("hold → the goal", 10_000) { waypointCount() == 2 }
         waitRouted()
-        // newer data: the app checks the server for the route's tile and loads the newer one (a real download)
+    }
+
+    private fun newDataWhilePlanning() {
+        planAtHome(aged = true)
+        pause(5_000, "the app may check its routing data after the route")
+        Log.i(TAG, "flow3 newer data: checked right after the hand-made plan: ${Prefs(ctx).routingDataCheckedAt != 0L}")
+        // the next morning: the app opened again, the plan is restored and routed – the app checks the server for the
+        // route's tile and loads the newer one (a real download from brouter.de)
+        val before = read { it.route?.points }
+        scenario.close()
+        attach()
         val newer = "Newer routing data installed"
         waitUntil("newer routing data loaded and the plan calculated again („$newer“)", cfgSeconds("flow3.newer_data_s") * 1000, { traceTail() }) { traced(newer) }
         waitRouted()
+        val after = read { it.route?.points }
+        val changed = before == null || after == null || com.onpath.app.data.RoutingDataCheck.differs(before, after)
         val said = Txt.s(Res.string.msg_route_updated_newer_data)
         if (findFresh(By.text(said), 15_000) == null && findFresh(By.desc(Pattern.compile(".*" + Pattern.quote(said) + ".*", Pattern.DOTALL)), 2_000) == null)
-            throw AssertionError("the plan was calculated again with newer data, but „$said“ was not shown – ${traceTail()}")
+            throw AssertionError("the plan was calculated again with newer data (${after?.let { Format.distance(Geo.cumulative(it).last()) }}, the way ${if (changed) "changed" else "the same as before"}), but „$said“ was not shown – nothing said")
         shot("1-newer-data")
     }
 
     private fun offlineOffRoute() {
+        if (!launched) planAtHome(aged = false) // looked at on its own (`--only flow3:offline-off-route`): the plan of step 1 first
         sh("cmd connectivity airplane-mode enable")
         waitUntil("airplane mode on", 10_000) { sh("settings get global airplane_mode_on").trim() == "1" }
         val go = findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 10_000) ?: throw AssertionError("„${Txt.s(Res.string.plan_bar_go)}“ not shown – ${state()}")
@@ -261,14 +275,14 @@ class FlowBadDayE2ETest : SuiteFlow() {
         if (!walker.running) { val m = memo(); walker.at(GeoPoint(m.getProperty("lat").toDouble(), m.getProperty("lon").toDouble())); walker.start() }
         sh("cmd connectivity airplane-mode disable")
         // newer map data during the tour: the routing data is „old“ again and the check is due – nothing may change
-        File(dataDir, "segments/E10_N45.rd5").setLastModified(System.currentTimeMillis() - 40L * 86_400_000L)
+        ageRoutingData(File(dataDir, "segments/E10_N45.rd5"))
         Prefs(ctx).routingDataCheckedAt = 0L
         val line = nav()!!.line
         val mark = System.currentTimeMillis()
         val l = line; val c = Geo.cumulative(l); val a = alongOf(l)
         walker.walk(l.filterIndexed { i, _ -> c[i] >= a }, WALK_STEP_M)
         waitUntil("„${Txt.s(Res.string.nav_arrived_title)}“", 900_000, { state() }) { read { it.tour.arrivalAsk } }
-        if (Problems.events().any { it.time >= mark && it.message.startsWith("Newer routing data installed") })
+        if (traced("Newer routing data installed", since = mark))
             throw AssertionError("newer routing data was installed during the tour")
         if (findFresh(By.text(Txt.s(Res.string.msg_route_updated_newer_data)), 500) != null) throw AssertionError("„plan recalculated with newer data“ during the tour")
         shot("9-arrived")
@@ -411,11 +425,20 @@ class FlowBadDayE2ETest : SuiteFlow() {
     // ------------------------------------------------------------------------------------------------ helpers
 
     private fun sh(cmd: String): String = device.executeShellCommand(cmd)
+    /** [rd5] 40 days old (the copy belongs to the shell, which put it there: the shell sets its time). */
+    private fun ageRoutingData(rd5: File) {
+        val at = System.currentTimeMillis() - 40L * 86_400_000L
+        if (!rd5.setLastModified(at)) sh("touch -t ${java.text.SimpleDateFormat("yyyyMMddHHmm", java.util.Locale.ROOT).format(java.util.Date(at))} ${rd5.absolutePath}")
+        check(System.currentTimeMillis() - rd5.lastModified() > 35L * 86_400_000L) { "routing data ${rd5.name} not made old (${java.util.Date(rd5.lastModified())})" }
+    }
     private fun <T> read(f: (AppViewModel) -> T): T { var r: Any? = null; scenario.onActivity { r = f(vm(it)) }; @Suppress("UNCHECKED_CAST") return r as T }
     private fun mode(): AppMode = read { it.tourSession.mode }
     private fun nav(): NavState? = RecordingService.state.value?.nav
-    private fun traced(prefix: String) = Problems.events().any { it.time >= started && it.message.startsWith(prefix) }
-    private fun traceTail() = Problems.events().filter { it.time >= started }.take(6).joinToString(" | ") { "${it.area}: ${it.message.take(90)}" }
+    /** [prefix] in the trace or the problem log (INFO lines go there) since [since]. */
+    private fun traced(prefix: String, since: Long = started) = Problems.events().any { it.time >= since && it.message.startsWith(prefix) } ||
+        Problems.snapshot().any { it.last >= since && it.message.startsWith(prefix) }
+    private fun traceTail() = (Problems.snapshot().filter { it.last >= started && it.area == "routing" }.take(3).map { "${it.area}: ${it.message.take(90)}" } +
+        Problems.events().filter { it.time >= started }.take(5).map { "${it.area}: ${it.message.take(90)}" }).joinToString(" | ")
     private fun waitRouted() = waitUntil("route calculated", 120_000, { state() }) { read { !it.planRun.routing && it.route != null } }
     private fun runningTour(): Long = RecordingService.state.value?.tourId ?: throw AssertionError("no tour recording (the earlier steps left none)")
     private fun pointsOf(tourId: Long) = db.loadSegments(tourId).sumOf { it.size }
