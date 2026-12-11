@@ -11,7 +11,7 @@
 #   --only     flows or single steps, e.g. `flow1` or `flow2:pair` – a single step is for looking at a red one again
 #   --no-build the APKs already in app/build/outputs
 # Config: tools/test/suite-config.properties (places, areas, times) → `-e cfg_<key> <value>`.
-# Output: ~/onpath-cells-work/full-suite/<yyyymmdd-hhmm>/: bericht.md (one row per step; on red one sentence expected /
+# Output: ~/onpath-cells-work/full-suite/<yyyymmdd-hhmmss>/: bericht.md (one row per step; on red one sentence expected /
 # seen + the picture's path), <flow>/ (instrument.txt, steps.txt, logcat.txt, pictures). Logs never go into bericht.md.
 # Exit 0 all green, 1 something red, 2 usage / device, 3 build / install.
 set -uo pipefail
@@ -42,7 +42,7 @@ FLOWS=(
 )
 if [ "$LIST" = 1 ]; then printf '%s\n' "${FLOWS[@]}" | awk -F'|' '{printf "%-9s %s\n", $1, $4}'; exit 0; fi
 
-STAMP=$(date +%Y%m%d-%H%M)
+STAMP=$(date +%Y%m%d-%H%M%S) # seconds: two runs in one minute (single steps) keep their own folders
 OUT=$WORK/full-suite/$STAMP
 mkdir -p "$OUT"
 REPORT=$OUT/bericht.md
