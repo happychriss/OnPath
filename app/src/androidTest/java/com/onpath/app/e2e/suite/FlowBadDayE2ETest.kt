@@ -267,6 +267,9 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val withName = said.firstOrNull { namesAStreet(it) }
         if (withName == null) {
             shot("street-names-missing")
+            // the media volume at 0: the app vibrates every turn by its rule (VoiceReady MUTED) – a phone setup, not the voice
+            if (com.onpath.app.recording.Speaker.muted(InstrumentationRegistry.getInstrumentation().targetContext))
+                throw AssertionError("the phone's media volume is 0: the app vibrates the turns instead of speaking (its rule) – the suite sets the volume (full-suite.sh)")
             throw AssertionError("street names on (default) and the map from the TEST server, but no turn said a street name: ${said.take(10)}")
         }
         Log.i(TAG, "flow3 a street name said: $withName")

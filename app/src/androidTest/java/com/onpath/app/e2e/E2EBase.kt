@@ -1,5 +1,9 @@
 package com.onpath.app.e2e
 
+import com.onpath.strings.Res
+import com.onpath.strings.Txt
+import com.onpath.strings.common_delete
+import com.onpath.strings.plan_start_here
 import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -139,7 +143,7 @@ abstract class E2EBase {
     protected fun startPlanWithTwoPoints() {
         val (w, h) = mapSize()
         hold(w * 0.35f, h * 0.40f)
-        clickText("Set as start")
+        clickText(Txt.s(Res.string.plan_start_here)) // the app language, not English: the Pixel 7 runs German
         waitUntil("first point") { waypointCount() == 1 }
         hold(w * 0.65f, h * 0.45f)
         waitUntil("second point by a hold") { waypointCount() == 2 }
@@ -151,7 +155,7 @@ abstract class E2EBase {
         val p = waypointOnScreen(index)
         shot("before-hold-${index + 1}")
         hold(p.first, p.second)
-        if (device.wait(Until.findObject(By.text("Delete")), 5_000) == null) {
+        if (device.wait(Until.findObject(By.text(Txt.s(Res.string.common_delete))), 5_000) == null) {
             shot("after-hold-${index + 1}")
             fail("hold on point ${index + 1} at (${p.first.toInt()}, ${p.second.toInt()}) did not open its menu – ${state()}")
         }

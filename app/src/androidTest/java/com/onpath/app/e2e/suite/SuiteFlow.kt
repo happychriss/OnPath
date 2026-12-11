@@ -11,6 +11,7 @@ import org.junit.Test
  * takes, run in order by `tools/test/full-suite.sh`. Each step writes one line to logcat (tag [TAG]) – the runner turns
  * those into bericht.md, one row per step:
  *   `<flow> <step> ok` · `<flow> <step> fail | expected … | seen … | <picture>` · `<flow> <step> skip`
+ * and after a step that ran `<flow> <step> took <n> s` (its duration).
  * A red step ends its flow (the later steps say `skip`); the other flows still run. `-e step <name>[,<name>…]` runs only
  * those steps (to look at one red step again – never to make the suite green); a step that is not the first takes the
  * app as the earlier steps left it ([attach]), the first one starts it fresh ([launch]).
@@ -41,6 +42,7 @@ abstract class SuiteFlow : E2EBase() {
         for ((i, s) in all.withIndex()) {
             if (only != null && s.name !in only) continue
             if (red != null) { mark("${s.name} skip"); continue }
+            val t0 = android.os.SystemClock.elapsedRealtime()
             try {
                 if (!launched) { if (i == 0 || s.startsItself) Unit else attach() } // the first step launches itself (fresh app)
                 s.run()
@@ -53,6 +55,8 @@ abstract class SuiteFlow : E2EBase() {
                 Log.e(TAG, "$flow ${s.name}", t)
                 red = s.name
             }
+            // the step's time for bericht.md (a line of its own: the result line's format stays)
+            mark("${s.name} took ${(android.os.SystemClock.elapsedRealtime() - t0 + 500) / 1000} s")
         }
         if (red != null) fail("$flow: step $red red (see logcat $TAG)")
     }

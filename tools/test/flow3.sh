@@ -68,10 +68,14 @@ group() { # name steps…
                   "${A[@]}" emu sensor set acceleration -1.6:10.2:-0.4 >/dev/null 2>&1; sleep 0.25; done ) &
     shake=$!
   fi
+  # the step lines read live: a long group overran the Pixel's log ring, a step that ran had „no line“ (run 20261211-150625)
+  "${A[@]}" logcat -T 1 -v raw -s ONPATH_STEP:I > "$DIR/steps-$name.raw" 2>/dev/null &
+  local live=$!
   "${A[@]}" shell am instrument -w -r -e class "$CLASS" -e step "$list" "${CFG[@]}" "${extra[@]}" "$RUNNER" > "$DIR/instrument-$name.txt" 2>&1
   [ -n "$shake" ] && { kill "$shake" 2>/dev/null; wait "$shake" 2>/dev/null; }
+  kill "$live" 2>/dev/null; wait "$live" 2>/dev/null
   "${A[@]}" logcat -d > "$DIR/logcat-$name.txt" 2>/dev/null
-  local got; got=$(grep -E "ONPATH_STEP.*: flow3 |^flow3 " "$DIR/logcat-$name.txt" | sed -E 's/^.*ONPATH_STEP[^:]*: //' | grep -E "^flow3 ")
+  local got; got=$(cat "$DIR/steps-$name.raw" "$DIR/logcat-$name.txt" | grep -E "ONPATH_STEP.*: flow3 |^flow3 " | sed -E 's/^.*ONPATH_STEP[^:]*: //' | grep -E "^flow3 ")
   for s in "${run[@]}"; do
     local l; l=$(grep -E "^flow3 $s (ok|fail|skip)" <<< "$got" | head -1)
     if [ -z "$l" ]; then
@@ -80,6 +84,7 @@ group() { # name steps…
     echo "$l" >> "$STEPS"; log "$l"
     [[ "$l" == "flow3 $s fail"* ]] && RED=$s
   done
+  grep -E "^flow3 [^ ]+ took " <<< "$got" >> "$STEPS" # the steps' durations (bericht.md)
 }
 
 # a node of the screen (uiautomator dump) whose text is one of [texts…]: tap its middle; rc 1 = not shown

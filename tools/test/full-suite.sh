@@ -57,6 +57,20 @@ case "$DEVICE" in
     export ADB_LIBUSB=1
     A=(adb -s "$SERIAL")
     [ "$("${A[@]}" get-state 2>/dev/null)" = device ] || { echo "full-suite: Pixel $SERIAL not online (USB debugging allowed?)" >&2; exit 2; }
+    # the Pixel's log ring is 256 KiB: a 5-minute group overran it, its first step's ONPATH_STEP line and the app's traces
+    # were gone (run 20261211-150625: „no line from the test“ for a step that ran) – 16 MiB keeps a whole group
+    "${A[@]}" logcat -G 16M >/dev/null 2>&1
+    # media volume 0 (as the test Pixel 7 was, 2026-12-11): the app vibrates every turn by its rule (VoiceReady MUTED) and
+    # flow3's spoken street names stay empty – a walker with the voice on has it audible: 5 of 25
+    "${A[@]}" shell cmd media_session volume --stream 3 --set 5 >/dev/null 2>&1
+    # a PIN / fingerprint lock: Android's permission dialog (flow1) wants it unlocked, a test cannot (run 20261211-150625)
+    "${A[@]}" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
+    LOCKED=""
+    if "${A[@]}" shell dumpsys window 2>/dev/null | grep -q "isKeyguardShowing=true" &&
+       "${A[@]}" shell locksettings verify 2>/dev/null | grep -q "has a lock credential"; then
+      LOCKED="gesperrt (PIN/Fingerabdruck) – flow1 braucht ein entsperrtes Handy: vor dem Lauf entsperren"
+      echo "full-suite: the Pixel is locked with a PIN – flow1's permission dialog will be red; unlock it before the run" >&2
+    fi
     ;;
   *) echo "full-suite: --device emulator|pixel" >&2; exit 2 ;;
 esac
@@ -75,10 +89,10 @@ export SUITE_CFG_ARGS="${CFG_ARGS[*]}"
 {
   echo "# Volle Testsuite $STAMP"
   echo
-  echo "Gerät: $DEVICE${SERIAL:+ ($SERIAL)} · Stand: $(git -C "$ROOT" rev-parse --short HEAD) · Karten: TESTserver"
+  echo "Gerät: $DEVICE${SERIAL:+ ($SERIAL)}${LOCKED:+ · Sperre: $LOCKED} · Stand: $(git -C "$ROOT" rev-parse --short HEAD) · Karten: TESTserver"
   echo
-  echo "| Ablauf | Schritt | Ergebnis | Bei Rot |"
-  echo "|---|---|---|---|"
+  echo "| Ablauf | Schritt | Ergebnis | Dauer | Bei Rot |"
+  echo "|---|---|---|---|---|"
 } > "$REPORT"
 
 if [ "$BUILD" = 1 ]; then
@@ -119,15 +133,17 @@ instrument() { # dir class steps
 
 # report rows from the ONPATH_STEP lines in [dir]/steps.txt
 rows_from_steps() { # flow dir
-  local f=$1 d=$2 line name res rest exp seen pic
-  [ -s "$d/steps.txt" ] || { echo "| $f | – | ROT | kein Schritt hat sich gemeldet (Start? siehe $d/instrument.txt) |" >> "$REPORT"; return 1; }
+  local f=$1 d=$2 line name res rest exp seen pic took
+  [ -s "$d/steps.txt" ] || { echo "| $f | – | ROT | | kein Schritt hat sich gemeldet (Start? siehe $d/instrument.txt) |" >> "$REPORT"; return 1; }
   local rc=0
   while IFS= read -r line; do
     name=$(awk '{print $2}' <<< "$line"); res=$(awk '{print $3}' <<< "$line")
+    # `<flow> <step> took <n> s` (SuiteFlow): the step's duration
+    took=$(grep -m1 -E "^$f $name took " "$d/steps.txt" | awk '{print $4" "$5}')
     case "$res" in
-      ok) echo "| $f | $name | grün | |" >> "$REPORT" ;;
-      skip) if [[ "$line" == *"| "* ]]; then echo "| $f | $name | – (nicht gelaufen) | ${line#*| } |" >> "$REPORT"
-            else echo "| $f | $name | – (nach Rot nicht gelaufen) | |" >> "$REPORT"; fi ;;
+      ok) echo "| $f | $name | grün | $took | |" >> "$REPORT" ;;
+      skip) if [[ "$line" == *"| "* ]]; then echo "| $f | $name | – (nicht gelaufen) | | ${line#*| } |" >> "$REPORT"
+            else echo "| $f | $name | – (nach Rot nicht gelaufen) | | |" >> "$REPORT"; fi ;;
       fail)
         rc=1
         # `<flow> <step> fail | expected … | seen … | <picture>` – „seen“ may hold „ | “ itself: the picture is the last field
@@ -136,7 +152,7 @@ rows_from_steps() { # flow dir
         rest=${rest% | *}
         exp=${rest%% | seen *}; exp=${exp#expected }
         seen=${rest#* | seen }; seen=$(cut -c1-200 <<< "$seen")
-        echo "| $f | $name | ROT | Erwartet: $exp. Gesehen: ${seen//|//}. Bild: $d/e2e/$(basename "$pic") |" >> "$REPORT" ;;
+        echo "| $f | $name | ROT | $took | Erwartet: $exp. Gesehen: ${seen//|//}. Bild: $d/e2e/$(basename "$pic") |" >> "$REPORT" ;;
     esac
   done < "$d/steps.txt"
   return $rc
@@ -150,27 +166,49 @@ for row in "${FLOWS[@]}"; do
   log "$flow – $story${want:+ (steps $want)}"
   # every flow starts from a fresh app: a red flow must not leave a running tour for the next one (first Pixel run 2026-12-11)
   [ "$KEEP" = 1 ] || "${A[@]}" shell pm clear "$PKG" >/dev/null
+  # the screen stays on while plugged in for the whole flow (a test's end turns it back to the phone's timeout; a real phone
+  # then locks between two flows)
+  [ "$DEVICE" = pixel ] && { "${A[@]}" shell svc power stayon usb >/dev/null 2>&1; "${A[@]}" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1; }
   "${A[@]}" shell rm -rf /sdcard/e2e; "${A[@]}" shell mkdir -p /sdcard/e2e
   t0=$(date +%s)
   "${A[@]}" logcat -c 2>/dev/null
   case "$kind" in
     steps)
+      # the step lines read live (a long flow overruns the phone's log ring – run 20261211-150625)
+      "${A[@]}" logcat -T 1 -v raw -s ONPATH_STEP:I > "$dir/steps.raw" 2>/dev/null &
+      st_pid=$!
       instrument "$dir" "$target" "$want"
-      "${A[@]}" logcat -d -s ONPATH_STEP:I -v raw 2>/dev/null | grep -E "^$flow " > "$dir/steps.txt"
+      kill "$st_pid" 2>/dev/null; wait "$st_pid" 2>/dev/null
+      grep -E "^$flow " "$dir/steps.raw" > "$dir/steps.txt"
       rows_from_steps "$flow" "$dir" || RED=1 ;;
     script)
       if [ -x "$ROOT/tools/test/$target" ]; then
         SUITE_DIR=$dir SUITE_STEPS=$want "$ROOT/tools/test/$target" > "$dir/script.log" 2>&1
         rows_from_steps "$flow" "$dir" || RED=1
       else
-        echo "| $flow | – | noch nicht gebaut | |" >> "$REPORT"
+        echo "| $flow | – | noch nicht gebaut | | |" >> "$REPORT"
       fi ;;
     tests)
+      # the test methods' start / end lines, read live (a long class overruns even a large log ring): their durations
+      "${A[@]}" logcat -T 1 -v time -s TestRunner:I > "$dir/testrunner.txt" 2>/dev/null &
+      tr_pid=$!
       instrument "$dir" "$target" ""
-      python3 - "$dir/instrument.txt" "$flow" "$dir" >> "$REPORT" <<'PY' || RED=1
-import re, sys
+      kill "$tr_pid" 2>/dev/null; wait "$tr_pid" 2>/dev/null
+      python3 - "$dir/instrument.txt" "$flow" "$dir" "$dir/testrunner.txt" >> "$REPORT" <<'PY' || RED=1
+import re, sys, datetime
 lines = open(sys.argv[1], errors="replace").read().splitlines()
 flow, d = sys.argv[2], sys.argv[3]
+# AndroidJUnitRunner logs `TestRunner: started: <method>(<class>)` / `finished: …` – their logcat times give each duration
+began, took = {}, {}
+try:
+    for l in open(sys.argv[4], errors="replace"):
+        m = re.match(r"\d\d-\d\d (\d\d:\d\d:\d\d\.\d+).*TestRunner[^:]*: (started|finished): (\w+)\(", l)
+        if not m: continue
+        t = datetime.datetime.strptime(m.group(1), "%H:%M:%S.%f")
+        if m.group(2) == "started": began[m.group(3)] = t
+        elif m.group(3) in began: took[m.group(3)] = f"{round((t - began[m.group(3)]).total_seconds() % 86400)} s"
+except OSError:
+    pass  # expected: no logcat – the rows go without a duration
 cur, rows, red = {}, [], 0
 for l in lines:
     m = re.match(r"INSTRUMENTATION_STATUS: (\w+)=(.*)", l)
@@ -178,13 +216,14 @@ for l in lines:
     m = re.match(r"INSTRUMENTATION_STATUS_CODE: (-?\d+)", l)
     if m and int(m.group(1)) != 1 and "test" in cur:
         code = int(m.group(1))
-        if code == 0: rows.append(f"| {flow} | {cur['test']} | grün | |")
-        elif code in (-3, -4): rows.append(f"| {flow} | {cur['test']} | übersprungen (zählt nicht als grün) | |"); red = 1
+        dur = took.get(cur['test'], "")
+        if code == 0: rows.append(f"| {flow} | {cur['test']} | grün | {dur} | |")
+        elif code in (-3, -4): rows.append(f"| {flow} | {cur['test']} | übersprungen (zählt nicht als grün) | {dur} | |"); red = 1
         else:
             why = (cur.get("stack", "").split("\n")[0])[:200].replace("|", "/")
-            rows.append(f"| {flow} | {cur['test']} | ROT | {why} – Bilder: {d}/e2e |"); red = 1
+            rows.append(f"| {flow} | {cur['test']} | ROT | {dur} | {why} – Bilder: {d}/e2e |"); red = 1
         cur = {}
-if not rows: rows.append(f"| {flow} | – | ROT | nichts gelaufen (siehe {d}/instrument.txt) |"); red = 1
+if not rows: rows.append(f"| {flow} | – | ROT | | nichts gelaufen (siehe {d}/instrument.txt) |"); red = 1
 print("\n".join(rows)); sys.exit(red)
 PY
       ;;
