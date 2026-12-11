@@ -63,6 +63,7 @@ group() { # name steps…
   # still – StillSense; a still phone shows nothing about a lost GPS). The Pixel on the desk lies still.
   local shake=""
   if [ "$DEVICE" = emulator ]; then
+    "${A[@]}" emu sensor set proximity 5 >/dev/null 2>&1 # in the hand, not in a pocket (the app's pocket guard reads it)
     ( while :; do "${A[@]}" emu sensor set acceleration 1.8:9.6:0.6 >/dev/null 2>&1; sleep 0.25
                   "${A[@]}" emu sensor set acceleration -1.6:10.2:-0.4 >/dev/null 2>&1; sleep 0.25; done ) &
     shake=$!

@@ -330,6 +330,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
             RecordingService.state.value?.gpsLost == true && (findFresh(By.text(noGps), 300) != null || findFresh(By.desc(Pattern.compile(".*" + Pattern.quote(noGps) + ".*")), 300) != null)
         }
         shot("6-no-gps")
+        screenStaysOn("„No GPS“")
         walker.silent = false
         waitUntil("GPS back", 60_000) { RecordingService.state.value?.gpsLost == false }
         if (RecordingService.state.value?.tourId != tourId) throw AssertionError("GPS back: the recording is not the same tour")
@@ -365,6 +366,14 @@ class FlowBadDayE2ETest : SuiteFlow() {
                 "(the app's estimate: level ${now.level}, ${now.usePerHour?.let { "%.1f %%/h".format(it) } ?: "no rate"}; battery saving switched on by itself: ${com.onpath.app.recording.BatteryWatch.saveMark.value != null})")
         }
         shot("8-battery-question")
+        screenStaysOn("the battery question")
+    }
+
+    /** Navigating, unplugged, the phone in the hand: the screen stays on (keep screen on while navigating, not in a pocket). */
+    private fun screenStaysOn(at: String) {
+        if (device.isScreenOn) return
+        val sensor = Problems.events().filter { it.time >= started && it.area == "sensor" }.take(4).map { it.message }
+        throw AssertionError("$at: the screen went off while navigating (unplugged) – pocket traces $sensor, keep-on setting ${Prefs(ctx).settings.keepScreenOn}")
     }
 
     /** The battery unplugged at [start] %, then one 1 % step every [stepMs], [steps] times (a thread; [stop] ends it). */
