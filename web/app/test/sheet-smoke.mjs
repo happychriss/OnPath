@@ -406,8 +406,8 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return document.querySelector('#syncBadge.paired .lbl')?.textContent === 'Pixel 8'; }, null, { timeout: 10_000, polling: 200 }).catch(() => {});
   check(await page.isVisible('#syncBadge .lbl') && (await page.textContent('#syncBadge .lbl')) === 'Pixel 8' && await page.isVisible('#syncBadge .syncdot')
     && (await page.textContent('#syncBadge .sub')) === 'Phone connected' && await page.isVisible('#syncBadge .sub')
-    && (await page.getAttribute('#syncBadge', 'title')).startsWith('Pixel 8 · Phone connected') && await page.isVisible('#syncNowMini'),
-    'header: paired, To phone is the phone\'s status "📱 Pixel 8 🟢 / Phone connected" (a state, no time – Chriss 2026-12-06), ⟳ beside it, no ▾');
+    && (await page.getAttribute('#syncBadge', 'title')).startsWith('Pixel 8 · Phone connected') && await page.locator('#syncNowMini').count() === 0,
+    'header: paired, To phone is the phone\'s status "📱 Pixel 8 🟢 / Phone connected" (a state, no time – Chriss 2026-12-06), no ⟳ beside it (Chriss 2026-12-11), no ▾');
   check(await page.locator('#menuSavePlan .savephone').count() === 1, 'header: paired, Save carries a small phone (it sends too)');
   check((await page.textContent('#menuSavePlan')).trim() === 'Save', 'header: paired, Save still says "Save" (it sends too)');
   await page.setViewportSize({ width: 1000, height: 800 });
