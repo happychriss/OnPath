@@ -138,4 +138,24 @@ class WebSearchTest {
         val again = kinds(WebSearch.search("München", 48.14, 11.57, "", ""))
         assertTrue("the chip unpicked: no online row is lost for good ($again)", again.isNotEmpty())
     }
+
+    /**
+     * The parks-only answer (captain 2026-12-11, „Yosemite“): a park in it is a row with its area for the map; missing or
+     * unreadable, the rows are those without it.
+     */
+    @Test fun theParksAnswerAddsAParkWithItsAreaAndAFailedOneChangesNothing() {
+        val park = """{"type":"FeatureCollection","features":[{"type":"Feature","properties":{"osm_type":"R","osm_id":8000001,
+          "osm_key":"leisure","osm_value":"nature_reserve","type":"other","name":"Algunder Waalweg Reservat","country":"Italien",
+          "countrycode":"IT","extent":[11.10,46.70,11.14,46.66]},"geometry":{"type":"Point","coordinates":[11.12,46.68]}}]}"""
+        area()
+        WebSearch.search("algund", 46.68, 11.12, "", "")
+        val without = ids(WebSearch.online("algund", photon, "", "", ""))
+        area()
+        WebSearch.search("algund", 46.68, 11.12, "", "")
+        assertEquals("an unreadable parks answer changes nothing", without, ids(WebSearch.online("algund", photon, "", "", "<html>busy</html>")))
+        area()
+        WebSearch.search("algund", 46.68, 11.12, "", "")
+        val json = WebSearch.online("algund", photon, "", "", park)
+        assertTrue(json, json.contains("\"title\":\"Algunder Waalweg Reservat\"") && json.contains("\"extent\":[11.1,46.66,11.14,46.7]"))
+    }
 }

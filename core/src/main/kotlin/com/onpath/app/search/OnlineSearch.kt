@@ -41,12 +41,14 @@ class PhotonProvider(
      * request failing never costs the normal results.
      */
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
-        val (mainUrl, placesUrl) = requests(query, lat, lon, limit, baseUrl)
-        val main = get(mainUrl)
-        val places = try { get(placesUrl) } catch (e: Exception) {
-            Problems.info("search", "Online search for places failed; shown without it", e); emptyList()
+        val (mainUrl, placesUrl, parksUrl) = requests(query, lat, lon, limit, baseUrl)
+        // the places and parks requests run beside the normal one; either failing never costs the normal results
+        fun side(u: String, what: String) = java.util.concurrent.CompletableFuture.supplyAsync {
+            try { get(u) } catch (e: Exception) { Problems.info("search", "Online search for $what failed; shown without it", e); emptyList() }
         }
-        return mergePlaces(query, places, main)
+        val places = side(placesUrl, "places"); val parks = side(parksUrl, "parks")
+        val main = get(mainUrl)
+        return mergeParks(query, mergePlaces(query, places.join(), main), parks.join())
     }
 
     private fun get(u: String): List<Place> {
@@ -74,7 +76,45 @@ class PhotonProvider(
          * planner fetches them itself (WebApi.photonUrls).
          */
         fun requests(query: String, lat: Double, lon: Double, limit: Int = LIMIT, base: String = BASE_URL): List<String> =
-            listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT))
+            listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT), parksUrlOf(base, query, lat, lon))
+
+        /**
+         * The parks request (captain 2026-12-11, „Yosemite“ from Germany): with the position bias Photon leaves a far national
+         * park out of the normal answer, and the places request asks only for place layers (a park is in Photon's „other“).
+         * Parks only, by their OSM tags, at the continent's bias zoom, at most [PARKS_LIMIT]; the same rounded position.
+         */
+        fun parksUrlOf(base: String, query: String, lat: Double, lon: Double): String =
+            urlOf(base, query, lat, lon, PARKS_LIMIT, PLACES_ZOOM) + PARK_TAGS.joinToString("") { "&osm_tag=$it" }
+
+        /** The OSM tags of a park (national park, protected area, nature reserve) – the kind „Park“ ([PhotonParser.kindOf]). */
+        val PARK_TAGS = listOf("boundary:national_park", "boundary:protected_area", "leisure:nature_reserve")
+        const val PARKS_LIMIT = 3
+
+        /**
+         * The parks answer added to the merged list: after the places named like the query (a nearer town of the same name
+         * stays first), before the normal answer's rows; a park already in the list (same OSM object or place) once only,
+         * at most [PARKS_LIMIT] parks in all. Pure.
+         */
+        fun mergeParks(query: String, merged: List<Place>, parks: List<Place>): List<Place> {
+            if (parks.isEmpty()) return merged
+            // Photon's park answer is fuzzy („Algund“ → „Alaungdaw Kathapa National Park“): a park counts only when every word
+            // of the query begins a word of its name
+            val words = SearchText.tokens(query)
+            val k = leadingPlaces(merged)
+            val out = ArrayList<Place>(merged.subList(0, k))
+            for (p in parks) if (p.kind == "park" && named(p, words) && merged.none { it.id == p.id || SearchMerge.samePlace(it, p) } && out.none { it.id == p.id }) out += p
+            out += merged.subList(k, merged.size)
+            var n = 0
+            return out.filter { it.kind != "park" || ++n <= PARKS_LIMIT }
+        }
+
+        private fun named(p: Place, words: List<String>): Boolean {
+            val nameWords = (listOfNotNull(p.name) + p.alt).flatMap { SearchText.tokens(it) }
+            return words.isNotEmpty() && words.all { w -> nameWords.any { it.startsWith(w) } }
+        }
+
+        /** How many rows at the head of [merged] are places (the places request's rows named like the query). */
+        private fun leadingPlaces(merged: List<Place>): Int = merged.indexOfFirst { it.kind != "place" }.let { if (it < 0) merged.size else it }
 
         fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12,
                   lang: String = com.onpath.strings.Txt.language()): String {
@@ -155,10 +195,18 @@ object PhotonParser {
             val address = addressLine(name, kind, street, s("postcode"), s("city") ?: s("town") ?: s("village"),
                 s("district"), s("county"), s("state"), s("country"))
             val id = "o:" + (s("osm_type") ?: "?") + (s("osm_id") ?: "${lat},${lon}")
-            out += Place(id, name, kind, lat, lon, ele = null, sub = sub, address = address, source = Place.Source.ONLINE,
+            out += Place(id, name, kind, lat, lon, ele = null, sub = sub, address = address, source = Place.Source.ONLINE, extent = if (kind == "park") extentOf(p) else null,
                 cc = s("countrycode")?.uppercase(), town = s("city") ?: s("town") ?: s("village"))
         }
         return dedupe(out)
+    }
+
+    /** Photon's „extent“ [minLon, maxLat, maxLon, minLat] as [west, south, east, north]; null when missing or not 4 numbers. */
+    private fun extentOf(p: JsonObject): List<Double>? {
+        val a = p.get("extent") as? com.google.gson.JsonArray ?: return null
+        if (a.size() != 4) return null
+        val v = (0 until 4).map { a[it].asDoubleOrNull()?.takeIf { d -> d.isFinite() } ?: return null }
+        return listOf(minOf(v[0], v[2]), minOf(v[1], v[3]), maxOf(v[0], v[2]), maxOf(v[1], v[3]))
     }
 
     // expected: a feature with a non-numeric coordinate is skipped
@@ -203,6 +251,7 @@ object PhotonParser {
         }
         "mountain_pass" -> "saddle" to null
         "boundary" -> "park" to null // only parks get here (skipped)
+        "leisure" -> if (value == "nature_reserve") "park" to null else "other" to value // Photon has „Yosemite“ so (2026-12-11)
         "waterway" -> if (value == "waterfall") "waterfall" to null else "other" to value
         "historic" -> when (value) { "castle" -> "castle" to null; "ruins" -> "ruins" to null; else -> "other" to value }
         "highway" -> when (value) {

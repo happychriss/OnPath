@@ -346,7 +346,14 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       if (byHand) { console.info('[search] found place: menu not opened – map moved by hand'); return; }
       void openPinMenu(h);
     };
-    map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING });
+    // a park with its area (Photon's extent): the whole park in the free room (captain 2026-12-11 – who looks for a park
+    // wants to see it, not a corner at zoom 14); the pin at its point stays
+    const ext = h.extent;
+    if (ext && ext.every(Number.isFinite) && ext[2] > ext[0] && ext[3] > ext[1]) {
+      const cam = map.cameraForBounds([[ext[0], ext[1]], [ext[2], ext[3]]], { padding: host.fitPadding(), maxZoom: 14 });
+      if (cam?.zoom != null) map.flyTo({ center: cam.center, zoom: cam.zoom, padding: NO_PADDING });
+      else map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING });
+    } else map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING });
     if (map.isMoving()) map.once('moveend', arrived); else arrived();
   };
 
