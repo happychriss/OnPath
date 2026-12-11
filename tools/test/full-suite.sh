@@ -62,7 +62,7 @@ case "$DEVICE" in
     "${A[@]}" logcat -G 16M >/dev/null 2>&1
     # media volume 0 (as the test Pixel 7 was, 2026-12-11): the app vibrates every turn by its rule (VoiceReady MUTED) and
     # flow3's spoken street names stay empty – a walker with the voice on has it audible: 5 of 25
-    "${A[@]}" shell cmd media_session volume --stream 3 --set 5 >/dev/null 2>&1
+    "${A[@]}" shell cmd audio set-volume 3 5 >/dev/null 2>&1 # media_session --set left a muted stream at 0
     # a PIN / fingerprint lock: Android's permission dialog (flow1) wants it unlocked, a test cannot (run 20261211-150625)
     "${A[@]}" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
     LOCKED=""

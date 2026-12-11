@@ -740,14 +740,37 @@ class FlowBadDayE2ETest : SuiteFlow() {
             worker = thread(isDaemon = true, name = "flow3-walker") {
                 while (running) {
                     val pts = path
-                    if (i < pts.size) { pos = pts[i]; i++ }
+                    // the speed a receiver reports: a step this half second = moving (stepM / 0.5 s), else 0
+                    if (i < pts.size) { val prev = pos; pos = pts[i]; i++; speed = (Geo.distance(prev, pos) / 0.5).toFloat() } else speed = 0f
                     if (!silent) fix()
                     pause(500, "walker: one fix every 0.5 s")
                 }
             }
         }
         fun stopAll() { running = false; worker?.join(2_000); worker = null }
-        private fun fix() { for (p in PROVIDERS) sh("cmd location providers set-test-provider-location $p --location ${pos.lat},${pos.lon} --accuracy 4") }
+        @Volatile private var speed = 0f
+        private var fixSaid = false
+        /**
+         * One fix per provider WITH its speed, as a real receiver sends it: the shell's set-test-provider-location has no
+         * speed, and a fix without one never counts as moving for the app's rest rule (RestWatch: GPS movement by speed) –
+         * on the Pixel 7 lying on the desk the motion sensor then said „still“, GPS went to every 10 s every 40 s and a
+         * turn's sentence fell into such a gap (run 20261211-154523). The emulator's shaken sensor hid it. Shell = fallback.
+         */
+        private fun fix() {
+            for (p in PROVIDERS) {
+                val ok = runCatching {
+                    lm.setTestProviderLocation(p, android.location.Location(p).apply {
+                        latitude = pos.lat; longitude = pos.lon; accuracy = 4f; speed = this@Walker.speed
+                        time = System.currentTimeMillis(); elapsedRealtimeNanos = android.os.SystemClock.elapsedRealtimeNanos()
+                    })
+                }.onFailure { if (!fixSaid) { fixSaid = true; Log.i(TAG, "flow3 walker: fixes without speed (shell): $it") } }.isSuccess
+                if (!ok) sh("cmd location providers set-test-provider-location $p --location ${pos.lat},${pos.lon} --accuracy 4") // expected: no mock-location right for the app – the shell's fix
+            }
+        }
+        private val lm by lazy {
+            sh("appops set ${ctx.packageName} android:mock_location allow")
+            ctx.getSystemService(android.location.LocationManager::class.java)
+        }
     }
     private val walker = Walker()
 
