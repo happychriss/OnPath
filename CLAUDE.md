@@ -4,6 +4,7 @@ Offline hiking and biking app for Android (Kotlin, Compose, MapLibre, BRouter). 
 Priorities: **robust first** (never lose a track, never crash on missing data/GPS/network) → offline → everything on
 the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new IDs at the end of a section).
 **North Star: `VISION.md`** (owner 2026-11-28) – check a change, and a question to the owner, against its last two lines.
+**Writing into `VISION.md` itself:** read `docs/team/captains-guide.md` §4 first – the vision gives direction only; no devices, servers, lists or other „how“ (those go to the decision list / `docs/team/`). Every new line needs the owner's word.
 
 ## Working together
 - Several sessions work on this repo. Start: read `docs/team/captains-guide.md` (role threads: only §0; how we work), then `VISION.md` (role threads: the first paragraph + the last two lines), then
