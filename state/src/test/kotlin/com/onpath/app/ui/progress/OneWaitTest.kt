@@ -320,12 +320,14 @@ class OneWaitTest {
         assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(), 6_100).sign)
     }
 
-    /** A question goes first: no sign beside it; the map wait the user asked for opens its box at 0.4 s without a pill; the route alone pills first. */
+    /** A question goes first: no sign beside it; the map wait the user asked for opens its box at 1.5 s without a pill (Chriss 2026-12-11); the route alone pills first. */
     @Test fun theFacesFollowWaitForm() {
         val w = OneWait()
-        assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(map = mapLoading), 0).sign)
-        assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(map = mapLoading), 300).sign)
-        assertEquals(OneWait.Sign.BOX, w.next(OneWait.In(map = mapLoading), 400).sign)
+        for (t in listOf(0L, 300L, 400L, 1_000L, 1_499L)) assertEquals("$t: nothing, no pill", OneWait.Sign.NONE, w.next(OneWait.In(map = mapLoading), t).sign)
+        assertEquals(OneWait.Sign.BOX, w.next(OneWait.In(map = mapLoading), 1_500).sign)
+        val quick = OneWait()
+        for (t in 0L..1_400L step 100) quick.next(OneWait.In(map = mapLoading), t)
+        for (t in 1_500L..6_000L step 100) assertEquals("a map there within 1.5 s never shows a box", OneWait.Sign.NONE, quick.next(OneWait.In(), t).sign)
         val q = OneWait()
         assertEquals(OneWait.Sign.NONE, q.next(OneWait.In(route = route(), question = true), 6_000).sign)
         val r = OneWait()
