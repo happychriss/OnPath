@@ -20,13 +20,16 @@ import com.onpath.strings.nav_change_plan
 import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
-import com.onpath.strings.plan_bar_carry_on
+import com.onpath.strings.plan_back_nav
+import com.onpath.strings.plan_back_nav_desc
 import com.onpath.strings.plan_bar_go
 import com.onpath.strings.plan_close_plan
 import com.onpath.strings.plan_elevation_profile
 import com.onpath.strings.plan_menu
 import com.onpath.strings.plan_sheet_bigger
 import com.onpath.strings.routes_track_saved
+import com.onpath.strings.routes_unfinished_continue
+import com.onpath.strings.routes_unfinished_title
 import com.onpath.strings.suggest_ui_from_here
 import com.onpath.strings.suggest_ui_take
 import org.junit.Assert.assertEquals
@@ -128,7 +131,7 @@ class TourSteps(private val h: E2EBase.Hands, private val n: NewcomerSteps) {
      * „Carry on“ → Navigate again.
      */
     fun removePointOnTheWay() {
-        assertNotNull("a tour runs", rec())
+        tourRuns()
         if (tourId < 0) tourId = rec()!!.tourId
         n.walkAlongRoute(200.0)
         h.waitUntil("metres recorded", 60_000) { (rec()?.distanceM ?: 0.0) > 100 }
@@ -152,7 +155,10 @@ class TourSteps(private val h: E2EBase.Hands, private val n: NewcomerSteps) {
         val d = rec()!!.distanceM
         assertNotNull("the recording goes on", rec())
         h.shot("flow1-removed-on-the-way")
-        h.clickText(Txt.s(Res.string.plan_bar_carry_on))
+        // the sheet's „Weiter geht's“ (BackToNavigation) – a person's tap back to Navigate
+        val back = h.findFresh(By.desc(Txt.s(Res.string.plan_back_nav_desc)), 5_000) ?: h.findFresh(By.text(Txt.s(Res.string.plan_back_nav)), 5_000)
+        if (back == null) { h.shot("flow1-no-back-nav"); fail("no „${Txt.s(Res.string.plan_back_nav)}“ in Plan during the tour – ${h.state()}") }
+        back!!.click()
         h.waitUntil("Navigate again", 10_000) { read { it.tourSession.mode } == AppMode.NAVIGATE }
         n.walkAlongRoute(60.0)
         h.waitUntil("the recording counts on", 60_000) { (rec()?.distanceM ?: 0.0) > d }
@@ -160,10 +166,12 @@ class TourSteps(private val h: E2EBase.Hands, private val n: NewcomerSteps) {
 
     /** Stop held → End tour → Save tour: saved as done, its points kept, the plan untouched, no WARN / ERROR. */
     fun endAndSave() {
-        assertNotNull("a tour runs", rec())
+        tourRuns()
         if (tourId < 0) tourId = rec()!!.tourId
         val plan = read { it.plan.points.toList() }
         val metres = rec()!!.distanceM
+        val db = TourDb.get(ctx)
+        val recorded = db.pointAccuracies(tourId).size
         h.holdButton(Txt.s(Res.string.nav_action_pause))
         val end = h.findFresh(By.text(Txt.s(Res.string.nav_end_tour)), 10_000)
         if (end == null) { h.shot("flow1-no-end"); fail("no „End tour“ after holding Stop – ${h.state()}") }
@@ -171,14 +179,34 @@ class TourSteps(private val h: E2EBase.Hands, private val n: NewcomerSteps) {
         assertNotNull("„End tour?“", h.findFresh(By.text(Txt.s(Res.string.nav_end_tour_title)), 10_000))
         h.pause(com.onpath.app.domain.tour.EndSheetGuard.GUARD_MS, "the sheet ignores a press in its first half second (a person looks first)")
         h.clickText(Txt.s(Res.string.nav_save_recording))
-        val db = TourDb.get(ctx)
         h.waitUntil("tour saved", 30_000) { rec() == null && db.getTour(tourId)?.state == "done" }
         assertNotNull("„${Txt.s(Res.string.routes_track_saved)}“", h.findFresh(By.text(Txt.s(Res.string.routes_track_saved)), 10_000))
         val tour = db.getTour(tourId)!!
         assertTrue("the tour keeps its metres (${tour.distanceM} m, recorded $metres m)", tour.distanceM >= metres * 0.9)
-        assertEquals("no plan point lost", plan, read { it.plan.points.toList() })
+        // nothing lost: every recorded point and the followed plan stay with the saved tour (the plan sheet is empty
+        // after the end – the app's way)
+        val kept = db.pointAccuracies(tourId).size
+        assertTrue("every recorded point kept ($kept, $recorded before the end)", recorded > 0 && kept >= recorded)
+        val saved = db.planPoints(tourId).orEmpty()
+        assertTrue("the followed plan kept with the tour: $plan → $saved",
+            saved.size == plan.size && saved.indices.all { Geo.distance(GeoPoint(saved[it].lat, saved[it].lon), plan[it]) < 2.0 })
         h.shot("flow1-saved")
         n.assertNoProblems()
+    }
+
+    /**
+     * A tour runs: as the earlier step left it, or – a step run alone in a new process (the instrumentation restarts the
+     * app) – the box „Unterbrochene Tour“ answered with „Weiter“, as a person does after the app was gone.
+     */
+    private fun tourRuns() {
+        n.feedGps()
+        if (rec() == null) {
+            val title = h.findFresh(By.text(Txt.s(Res.string.routes_unfinished_title)), 15_000)
+            if (title == null) { h.shot("flow1-no-tour"); fail("no tour runs and no „${Txt.s(Res.string.routes_unfinished_title)}“ box – ${h.state()}") }
+            h.clickText(Txt.s(Res.string.routes_unfinished_continue))
+            h.waitUntil("the tour runs again", 20_000) { rec() != null }
+        }
+        h.waitUntil("Navigate", 20_000) { read { it.tourSession.mode } == AppMode.NAVIGATE }
     }
 
     private fun screenOf(p: GeoPoint): Pair<Float, Float> {
