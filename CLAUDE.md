@@ -20,6 +20,7 @@ the phone → simple. Requirements with stable IDs: `docs/requirements.md` (new 
 - `tools/ci/gate.sh` before every push (picks the tests from the changes; the push hook checks it). Other Gradle runs only
   in a slot: `tools/dev/gradle_slot.sh -- ./gradlew …`. Unit tests run in UTC. A single `:app:testDebugUnitTest` run also runs `:core:test` and `:state:test` unless `-Ponpath.coreTests=explicit` is given.
 - Emulator and Pixel only through `tools/dev/device.sh emulator|pixel -- <command>`; never a second emulator.
+- The Pixel 7 is a pure test device (owner 2026-12-11): install, `pm clear`, uninstall, delete tours and folders, reboot – all allowed without asking. The Pixel 8 is the owner's own phone: never touch it. Details: `docs/team/owner-preferences.md` „The phones“.
 - Cloud session: `tools/cloud/session_setup.sh` once; E2E on GitHub with `tools/ci/e2e_github.sh --tests <class> --wait`.
 
 ## Rules the code does not show
