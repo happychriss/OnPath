@@ -197,12 +197,12 @@ class MapLoadFlowTest {
         assertEquals("Detailed map ready to download", c.title)
         val answered = card(st, sizes = mapOf(own to 9 * mb), declined = true) as CellCardUi.Working
         assertNull(answered.question)
-        assertEquals("2 map areas wait for Wi-Fi · 25 MB", answered.wifiNote)
+        assertEquals("2 map areas are waiting for Wi-Fi · 25 MB", answered.wifiNote)
         // just answered "Wi-Fi only": a quiet status, no choice
         assertNull(mapNoticeKind(answered))
         val wifiOnly = card(st, sizes = mapOf(own to 9 * mb), wifiOnly = true) as CellCardUi.Working
         assertNull(wifiOnly.question)
-        assertEquals("2 map areas wait for Wi-Fi · 25 MB", wifiOnly.wifiNote)
+        assertEquals("2 map areas are waiting for Wi-Fi · 25 MB", wifiOnly.wifiNote)
         // Settings says Wi-Fi only: "Load now over mobile data" stays offered – a question
         assertEquals(MessageKind.FRAGE, mapNoticeKind(wifiOnly))
         assertEquals(MessageKind.FRAGE, mapNoticeKind(c))

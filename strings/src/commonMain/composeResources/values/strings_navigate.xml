@@ -27,7 +27,7 @@
     <!-- never on the route yet: the START, the same number as the far-start box (owner 2026-10-31) -->
     <string name="nav_not_on_route_yet">Not on the route yet</string>
     <string name="nav_start_away">Start %1$s away</string>
-    <string name="nav_arrive">Arrive</string>
+    <string name="nav_arrive">Arrival</string>
     <string name="nav_profile_show">Show elevation profile</string>
     <string name="nav_profile_hide">Hide elevation profile</string>
     <string name="nav_card_open">expanded</string>
@@ -36,15 +36,15 @@
     <string name="nav_position_clip">Position</string>
     <string name="nav_copied">%1$s · copied ✓</string>
     <string name="nav_status_recording">On the way</string>
-    <string name="nav_status_paused">Stopped</string>
-    <string name="nav_status_searching_gps">Searching GPS…</string>
+    <string name="nav_status_paused">Paused</string>
+    <string name="nav_status_searching_gps">Looking for GPS…</string>
     <string name="nav_moving_lower">moving %1$s</string>
     <string name="nav_moving">Moving %1$s</string>
     <string name="nav_breaks">breaks %1$s</string>
     <string name="nav_no_gps">No GPS</string>
     <string name="nav_position_age">position %1$d min old</string>
-    <string name="nav_approx_wifi">Wi-Fi position only (±%1$d m) – navigation waits for GPS</string>
-    <string name="nav_approx_weak_gps">GPS still weak (±%1$d m) – navigation waits for a better fix</string>
+    <string name="nav_approx_wifi">Wi-Fi position only (±%1$d m) – directions wait for GPS</string>
+    <string name="nav_approx_weak_gps">GPS still weak (±%1$d m) – directions wait for a better fix</string>
     <string name="nav_time_paused">Time paused</string>
     <string name="nav_off_route">Off route</string>
     <string name="nav_pace_faster">faster than planned</string>
@@ -62,7 +62,7 @@
     <string name="nav_title_searching">Off route – finding a way back…</string>
     <string name="nav_title_found">Off route – new route found</string>
     <string name="nav_title_no_data">Off route – no map here to find a way back</string>
-    <string name="nav_title_unavailable">Off route – can't search a way back right now</string>
+    <string name="nav_title_unavailable">Off route – can't look for a way back right now</string>
     <string name="nav_title_no_way">Off route – no way back found</string>
     <string name="nav_title_kept">Off route – original route kept</string>
     <string name="nav_state_searching">Looking for a way back…</string>
@@ -70,7 +70,7 @@
     <string name="nav_title_turn_round">Off route – turn around, new route found</string>
     <string name="nav_state_turn_round">Turn around – new route found</string>
     <string name="nav_state_no_data">No map here to find a way back</string>
-    <string name="nav_state_unavailable">Can't search a way back right now</string>
+    <string name="nav_state_unavailable">Can't look for a way back right now</string>
     <string name="nav_state_no_way">No way back found</string>
     <string name="nav_state_kept">Following the original route</string>
     <string name="nav_switch_title">New route for %1$s</string>
@@ -82,13 +82,13 @@
     <string name="nav_shorter">%1$s shorter</string>
     <string name="nav_to_route_direct">%1$s %2$s (direct)</string>
     <string name="nav_compass_n">north</string>
-    <string name="nav_compass_ne">north-east</string>
+    <string name="nav_compass_ne">northeast</string>
     <string name="nav_compass_e">east</string>
-    <string name="nav_compass_se">south-east</string>
+    <string name="nav_compass_se">southeast</string>
     <string name="nav_compass_s">south</string>
-    <string name="nav_compass_sw">south-west</string>
+    <string name="nav_compass_sw">southwest</string>
     <string name="nav_compass_w">west</string>
-    <string name="nav_compass_nw">north-west</string>
+    <string name="nav_compass_nw">northwest</string>
     <string name="nav_back_to">Back to %1$s</string>
     <string name="nav_back_to_route">Back to the route</string>
     <!-- re-route and the next stop (owner 2026-11-01: one question shape): "You're 120 m off the route" – Keep original / New route without stop 3 / New route (navigation/StopSkip) -->
@@ -96,7 +96,7 @@
     <string name="nav_via_stop_button">Via %1$s</string>
     <string name="nav_skip_stop_button">Skip %1$s</string>
     <string name="nav_stop_start">Start</string>
-    <string name="nav_notif_skip">Without stop</string>
+    <string name="nav_notif_skip">Skip the stop</string>
     <string name="nav_stop_n">stop %1$d</string>
     <string name="nav_card_goal">Destination</string>
     <string name="nav_card_goal_named">Destination · %1$s</string>
@@ -104,7 +104,7 @@
     <!-- off route, owner 2026-10-31: "You're 120 m off the route" · the new route / the way back and how much longer -->
     <string name="nav_title_off_by">You're %1$s off the route</string>
     <string name="nav_title_off_by_turn_round">You're %1$s off the route – turn around</string>
-    <string name="nav_line_fresh">New route to the end: %1$s (%2$s)</string>
+    <string name="nav_line_fresh">New route to the destination: %1$s (%2$s)</string>
     <string name="nav_line_rejoin">Back on the route after %1$s · %2$s</string>
     <string name="nav_longer">%1$s longer</string>
     <!-- never on the route yet (owner 2026-10-31): "Route starts 31 km away" · Guide me / Just record -->
@@ -116,7 +116,7 @@
     <string name="nav_far_record">Go on without a route</string>
     <string name="nav_mid_title">You are in the middle of the route.</string>
     <string name="nav_mid_text">The tour starts at ①.</string>
-    <string name="nav_mid_lead">Lead to ①</string>
+    <string name="nav_mid_lead">Guide me to ①</string>
     <string name="nav_mid_join">Join here</string>
     <string name="nav_lead_failed">No way to the route found – the tour goes on</string>
 
@@ -124,12 +124,12 @@
     <string name="nav_notif_to_go">%1$s to go</string>
     <string name="nav_notif_arrival">arrival %1$s</string>
     <string name="nav_notif_left">%1$s left</string>
-    <string name="nav_notif_paused_in_plan">Recording · you are in Plan</string>
-    <string name="nav_plan_walk_text">You’re on the move – back to navigation?</string>
+    <string name="nav_notif_paused_in_plan">On the way · you are planning</string>
+    <string name="nav_plan_walk_text">You’re on the move – back to your tour?</string>
     <string name="nav_plan_walk_go">Let’s go on</string>
     <string name="nav_notif_following">%1$s · following %2$s</string>
     <string name="nav_notif_recorded">On the way %1$s · %2$s</string>
-    <string name="nav_pause">Stop</string>
+    <string name="nav_pause">Pause</string>
     <string name="nav_route_fallback">Route</string>
 
     <!-- recording notifications and problems -->
@@ -146,14 +146,14 @@
     <string name="nav_rec_fail_blocked">The tour could not start – Android blocked it. Open OnPath and try again.</string>
     <string name="nav_rec_fail_storage">The tour could not start: it cannot be saved (phone storage full or damaged).</string>
     <string name="nav_rec_save_failed_title">Tour cannot be saved</string>
-    <string name="nav_rec_save_failed">The tour cannot be saved any more (phone storage full or damaged). Free up space; OnPath keeps trying.</string>
-    <string name="nav_rec_paused_title">Stopped</string>
+    <string name="nav_rec_save_failed">The tour cannot be saved anymore (phone storage full or damaged). Free up space; OnPath keeps trying.</string>
+    <string name="nav_rec_paused_title">Paused</string>
     <string name="nav_rec_paused_moving">You are on the way – continue?</string>
     <string name="nav_rec_rescued_title">Tour rescued</string>
     <string name="nav_rec_rescued">The phone's storage had a problem. OnPath put your tour back together – it goes on. Details: Settings → Diagnostics.</string>
     <string name="nav_saver_title">Battery saver stops GPS</string>
     <string name="nav_saver_text">On this phone battery saver switches GPS off while the screen is off – your tour gets gaps. Turn battery saver off for the tour.</string>
-    <string name="nav_watchdog_title">Tour gets no GPS</string>
+    <string name="nav_watchdog_title">No GPS for the tour</string>
     <string name="nav_watchdog_text">OnPath restarted the tour but has had no GPS position for 5 minutes. Open OnPath and check the tour.</string>
     <string name="nav_interrupted_title">Tour interrupted</string>
     <string name="nav_interrupted_boot">The phone restarted – open OnPath and tap Continue to go on.</string>
@@ -164,7 +164,7 @@
     <!-- GPS status -->
     <string name="nav_gps_no_permission">No location permission</string>
     <string name="nav_gps_off">Location is off</string>
-    <string name="nav_gps_searching">Searching GPS</string>
+    <string name="nav_gps_searching">Looking for GPS</string>
     <string name="nav_gps_weak">GPS weak</string>
     <string name="nav_gps_good">GPS good</string>
 
@@ -172,19 +172,19 @@
     <string name="nav_end_tour_title">End tour?</string>
     <string name="nav_recycle_bin_note">It stays in the recycle bin for %1$d days.</string>
     <string name="nav_arrived_title">You have arrived.</string>
-    <string name="nav_keep_recording">Keep recording</string>
+    <string name="nav_keep_recording">Keep going</string>
     <string name="nav_end_tour">End tour</string>
-    <string name="nav_notif_arrived">Still recording · end the tour in the app</string>
+    <string name="nav_notif_arrived">Tour still running · end it in the app</string>
     <string name="nav_continue">Continue</string>
     <string name="nav_change_plan">Plan</string>
     <string name="nav_straight_on">Straight on</string>
     <string name="nav_save_recording">Save tour</string>
-    <string name="nav_action_pause">Stop</string>
-    <string name="nav_route_back_title">No destination ahead any more.</string>
+    <string name="nav_action_pause">Pause</string>
+    <string name="nav_route_back_title">No destination ahead anymore.</string>
     <string name="nav_route_back">Back to the start</string>
     <string name="nav_just_record">Go on without a route</string>
-    <string name="nav_long_route_foot">%1$s on foot. Calculating and loading its maps takes long.</string>
-    <string name="nav_long_route_bike">%1$s by bike. Calculating and loading its maps takes long.</string>
+    <string name="nav_long_route_foot">%1$s on foot. Calculating and loading its maps takes a long time.</string>
+    <string name="nav_long_route_bike">%1$s by bike. Calculating and loading its maps takes a long time.</string>
     <string name="nav_long_route_title">This route is very long</string>
     <string name="nav_long_leg_title">Long route: %1$s</string>
     <string name="nav_long_leg_text">%1$s, %2$s km in one go. With a stop on the way it is faster.</string>
@@ -192,15 +192,15 @@
     <string name="nav_long_leg_points">Point %1$d → %2$d</string>
     <string name="nav_long_whole_route">Whole route</string>
     <string name="nav_too_long_title">Route too long to calculate</string>
-    <string name="nav_too_long_text">Pick a closer destination. Then plan on from there.</string>
+    <string name="nav_too_long_text">Pick a closer destination. Then keep planning from there.</string>
     <string name="nav_phone_too_long_title">Route is too long</string>
-    <string name="nav_phone_too_long_text">Plan on in the browser, or add stops along the route.</string>
+    <string name="nav_phone_too_long_text">Keep planning in the browser, or add stops along the route.</string>
 
     <!-- activity check sheet -->
     <string name="nav_check_checking">Checking the rest of the route…</string>
     <string name="nav_check_fits">✓ fits</string>
-    <string name="nav_check_recording_as">You are on the way as</string>
-    <string name="nav_check_navigating_as">You are navigating as</string>
+    <string name="nav_check_recording_as">Current activity:</string>
+    <string name="nav_check_navigating_as">Current activity:</string>
     <string name="nav_check_switch_to">Switch to</string>
     <string name="nav_check_rest_of_route">for the rest of the route</string>
     <string name="nav_check_keep">Keep %1$s</string>
@@ -233,10 +233,10 @@
     <string name="nav_row_lift">Lift</string>
     <string name="nav_ride_until_time">Save only until %1$s</string>
     <string name="nav_ride_until_ride">Save only until the ride</string>
-    <string name="nav_ride_until_last_detail">The last ride and everything after it dropped; earlier rides not counted</string>
-    <string name="nav_ride_until_detail">The ride and everything after it dropped</string>
+    <string name="nav_ride_until_last_detail">The last ride and everything after it is dropped; earlier rides not counted</string>
+    <string name="nav_ride_until_detail">The ride and everything after it is dropped</string>
     <string name="nav_ride_not_counted">Save all, rides not counted</string>
-    <string name="nav_ride_not_counted_detail">Rides gray on the map, not in km, time or pace</string>
+    <string name="nav_ride_not_counted_detail">Rides shown in gray on the map, not counted in km, time or pace</string>
     <string name="nav_ride_split_two">Split into two tours</string>
     <string name="nav_ride_split_n">Split into %1$d tours</string>
     <string name="nav_ride_split_two_detail">Before and after the ride</string>
@@ -254,7 +254,7 @@
     <string name="nav_pause_no_progress">no progress</string>
     <string name="nav_tour_summary_times">On the way %1$s (%2$s–%3$s) · moving %4$s · breaks %5$s</string>
     <string name="nav_moving_breaks">Moving %1$s · breaks %2$s</string>
-    <string name="nav_plan_vs_needed">On the route: planned %1$s – you needed %2$s</string>
+    <string name="nav_plan_vs_needed">On the route: planned %1$s – you took %2$s</string>
     <string name="nav_pace_relaxed">Relaxed</string>
     <string name="nav_pace_easy">Easy</string>
     <string name="nav_pace_average">Average</string>
@@ -265,10 +265,10 @@
     <string name="nav_time_moving">Moving time</string>
     <string name="nav_time_with_breaks">With breaks</string>
     <string name="nav_time_pace_level">Pace level</string>
-    <string name="nav_battery_title">The battery may not last to the goal</string>
-    <string name="nav_battery_line">About %1$s to go – at the use so far the battery (%2$d %) lasts about %3$s. Saving: GPS less often, live sharing slower, it stays on.</string>
+    <string name="nav_battery_title">The battery may not last to the destination</string>
+    <string name="nav_battery_line">About %1$s to go – at the current rate the battery (%2$d%) lasts about %3$s. To save power: GPS less often, live sharing slower; the tour keeps running.</string>
     <string name="nav_battery_no">No thanks</string>
-    <string name="nav_battery_save">Save</string>
+    <string name="nav_battery_save">Save battery</string>
     <string name="nav_battery_saving">Saving battery</string>
 
     <!-- rest view while cycling (smart screen) -->
@@ -276,7 +276,7 @@
     <string name="nav_rest_tap">Tap for the map</string>
     <string name="nav_rest_cd">%1$s in %2$s. Tap for the map</string>
     <string name="nav_no_route_ahead">No route to point %1$d found. The tour goes on.</string>
-    <string name="nav_turn_round">Turn round</string>
+    <string name="nav_turn_round">Turn around</string>
     <string name="nav_delete_tour_short">Delete</string>
     <string name="nav_delete_tour">Delete tour</string>
     <string name="nav_stop_arrive">at %1$s</string>

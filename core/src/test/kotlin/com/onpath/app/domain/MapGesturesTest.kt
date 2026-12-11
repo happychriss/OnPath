@@ -79,8 +79,8 @@ class MapGesturesTest {
         assertEquals("No location permission", MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.NO_PERMISSION, null))
         assertEquals("No location permission", MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.NO_PERMISSION, wifi()))
         assertEquals("Location off", MapGestures.fromMeBlocked(com.onpath.app.recording.GpsStatus.OFF, gps()))
-        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(searching, gps(ageMs = 25_000)))
-        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(good, null))
+        assertEquals("Looking for GPS…", MapGestures.fromMeBlocked(searching, gps(ageMs = 25_000)))
+        assertEquals("Looking for GPS…", MapGestures.fromMeBlocked(good, null))
         assertEquals(null, MapGestures.fromMeBlocked(weak, gps(acc = 40f)))
         assertEquals(null, MapGestures.fromMeBlocked(good, gps()))
         assertEquals(FromMe.Use(null), FromMe.use(good, gps()))
@@ -103,10 +103,10 @@ class MapGesturesTest {
 
     /** Old or very coarse stays blocked as before (a cell guess, the seed from an hour ago). */
     @Test fun oldOrCoarseWifiStaysBlocked() {
-        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(searching, wifi(ageMs = FromMe.MAX_AGE_MS + 1)))
-        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(weak, wifi(acc = FromMe.APPROX_MAX_M + 1)))
-        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(searching, wifi(acc = 1500f)))
-        assertEquals("Searching GPS…", MapGestures.fromMeBlocked(searching, FromMe.Fix("network", false, 0f, 1_000)))
+        assertEquals("Looking for GPS…", MapGestures.fromMeBlocked(searching, wifi(ageMs = FromMe.MAX_AGE_MS + 1)))
+        assertEquals("Looking for GPS…", MapGestures.fromMeBlocked(weak, wifi(acc = FromMe.APPROX_MAX_M + 1)))
+        assertEquals("Looking for GPS…", MapGestures.fromMeBlocked(searching, wifi(acc = 1500f)))
+        assertEquals("Looking for GPS…", MapGestures.fromMeBlocked(searching, FromMe.Fix("network", false, 0f, 1_000)))
         assertEquals(null, MapGestures.fromMeBlocked(searching, wifi(ageMs = FromMe.MAX_AGE_MS, acc = FromMe.APPROX_MAX_M)))
     }
 

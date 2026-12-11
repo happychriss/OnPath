@@ -27,7 +27,7 @@ class ArrivalBoxTest {
     @Test fun theOwnersWords() {
         assertEquals("Weiter aufzeichnen", de(Res.string.nav_keep_recording))
         assertEquals("Tour beenden", de(Res.string.nav_end_tour))
-        assertEquals("Keep recording", en(Res.string.nav_keep_recording))
+        assertEquals("Keep going", en(Res.string.nav_keep_recording))
         assertEquals("End tour", en(Res.string.nav_end_tour))
         assertEquals("the buttons say it: the title only tells", "Du bist angekommen.", de(Res.string.nav_arrived_title))
     }

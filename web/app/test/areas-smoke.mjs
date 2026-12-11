@@ -3,14 +3,14 @@
 //    overview (outside any region package: Natural Earth water at the Bodensee) and a region package's relief (fake
 //    package, solid magenta, Munich) stay visible at zoom 11–15; the strip says that the detailed map is not available
 //    on the web yet. Nothing hangs. (C: a page opened on a spot without cells says "Overview only – set a point here …" and orders nothing.)
-// B. Key + a fake doorman behind the host's real proxy (web/host/src/maps.js): Locate → "Finding your position…" →
+// B. Key + a fake doorman behind the host's real proxy (web/host/src/maps.js): Locate → "Finding your location…" →
 //    the own area is requested once (reason point) → the wait window (form A, owner 2026-11-19) says it with the app's
 //    words: "Map for your area", one bar with its percent, the row "being prepared"; once the server builds it the build
 //    window "Detailed maps for this area" with "This takes about 5 minutes once; …" (no rows, no time line); the doorman's
 //    40 % moves the bar → ready: current.json appears in the store, the page reloads the cell sources (requests go to
 //    the new version folder) and the window closes by itself.
 // C. Location denied → a red line that says how to allow it.
-// D. Planning: the sheet says "Loading the routing engine…"; the wait window "Map for your area · 45 %" (routing data)
+// D. Planning: the sheet says "Loading the route planner…"; the wait window "Map for your area · 45 %" (routing data)
 //    and "Calculating the route · 80 %" – one bar, a percent all the way.
 // B3. A limit of the map server holds the area (doorman `wait` hour / day / off): the build window, or the paused window
 //    with the app's words (MapLoadUi.serverHold) – German, Berlin time.
@@ -387,7 +387,7 @@ for (const [name, place, cell, want] of [
   const said = await page.waitForFunction(() => {
     const w = document.getElementById('waitwin');
     const t = (w?.querySelector('.wwline')?.textContent ?? '') + ' ' + document.getElementById('mapnotes').innerText;
-    return /Enough new map areas for today/.test(t) ? t : null;
+    return /enough new map areas for today/.test(t) ? t : null;
   }, null, { timeout: 15_000 }).then((h) => h.jsonValue(), () => null);
   check(!!said, `quota: "${(said ?? (await strip(page))).trim().split('\n')[0]}"`);
   const firstRound = calls; // the own area and its neighbours within 5 km go out together (the app's pointSet)
@@ -403,7 +403,7 @@ for (const [name, place, cell, want] of [
 //      time, the button stays – never „being prepared“ after one answer ----
 const QUOTA_IP = () => Response.json({ error: 'quota reached', quota: 'ip', limit: 40, period: 'day',
   retry_at: new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate() + 1)).toISOString() }, { status: 429 });
-const QUOTA_LINE = /40 new areas asked for today – more from \d{1,2}:\d{2}\./;
+const QUOTA_LINE = /40 new areas requested today – more at \d{1,2}:\d{2}\./;
 const QUOTA_LINE_RE = QUOTA_LINE;
 {
   let calls = 0;
@@ -481,7 +481,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   // since route-not-ready rule 2, 2026-12-04: the plan itself is waited for, not the summary's length)
   await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   const seen = await page.evaluate(() => window.__statusLog);
-  check(seen.includes('[busy] Loading the routing engine…'), 'engine start: "Loading the routing engine…" with a spinner');
+  check(seen.includes('[busy] Loading the route planner…'), 'engine start: "Loading the route planner…" with a spinner');
   const beside = await page.evaluate(() => window.__beside);
   check(beside.length === 0, `no map note while the wait window shows – it comes back after if still true (${JSON.stringify(beside)})`);
   // the routing data from this test server comes in a moment: the window may first show at its route step already
@@ -656,7 +656,10 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.goto(url + 'index.html?lang=en&at=11.24,46.67,12');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas && window.__map, null, { timeout: 120_000 });
   // 11.24 E lies 0.8 km west of the edge of 10-543-* (11.25 E): the area east of it is a neighbour within 5 km
-  await page.waitForFunction(() => window.__map?.isStyleLoaded() && !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 30_000 }).catch(() => {});
+  // the first map loaded and its window gone – not only „no window“: that holds too in the moment before the window comes
+  // (2026-12-11: the wait passed at 0.6 s, the window opened at 0.7 s and its veil took the click – no point set)
+  await page.waitForFunction(() => window.__map?.isStyleLoaded() && window.__map.loaded() && window.__map.areTilesLoaded()
+    && !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 30_000 }).catch(() => {});
   // no window waits for ever on the map (2026-12-10: raster-dem tiles left „reloading“ held „Map for your area“ open and
   // the map took no click): before the first click the view is loaded or its stuck tiles are given up (watchTiles)
   check(!(await page.evaluate(() => !!document.getElementById('waitwin'))), `the map's wait window closes by itself (${await page.evaluate(() => document.getElementById('waitwin')?.innerText.replace(/\s+/g, ' ').slice(0, 80) ?? 'closed')})`);

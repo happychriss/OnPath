@@ -252,7 +252,7 @@ await A.waitForSelector('dialog.plans[open] #planList li[data-id]');
 await replacing(A, () => A.click('#planList li:has(.name:text-is("Zweitroute")) .open'));
 check(!(await A.locator('dialog.overview[open]').isVisible()), 'a row tap opens the plan at once – no overview in between (owner 2026-11-13)');
 await A.waitForFunction(() => document.getElementById('savedLine')?.textContent?.includes('Saved as Zweitroute'), null, { timeout: 30_000 }).catch(() => {});
-check((await status(A)).folder.key === 'none' && JSON.stringify(await titles(A)) === '["Altroute","Zweitroute"]', 'the copy "Zweitroute" is a second route, "Altroute" stays (Without phone)');
+check((await status(A)).folder.key === 'none' && JSON.stringify(await titles(A)) === '["Altroute","Zweitroute"]', 'the copy "Zweitroute" is a second route, "Altroute" stays (No phone)');
 check((await A.textContent('#savedLine')).includes('Saved as Zweitroute'), 'the copy opened: the open route');
 await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-id]');
@@ -281,11 +281,11 @@ let st = await status(A);
 check(st.paired && st.folder.key === phone.device && st.phone === 'Pixel 8', `the phone's folder is open (key = its device id) ${JSON.stringify(st.folder)}`);
 // the folders are read once the pairing's first round is over and no change holds the sync lock: "Connected" comes before
 // that round (the phone's Handweg arrives with it – seen locally without it: ["Altroute","Zweitroute"]; train 0249,
-// 48701120894: read while the move was not over, "Without phone" not yet empty)
+// 48701120894: read while the move was not over, "No phone" not yet empty)
 await sent(A);
 await A.evaluate(() => navigator.locks.request('onpath-plans', async () => {}));
 check(JSON.stringify(await titles(A)) === '["Altroute","Handweg","Zweitroute"]' && (await titles(A, 'none')).length === 0,
-  'the routes planned without a phone joined the phone\'s folder (Without phone is empty) ' + JSON.stringify({ phone: await titles(A), none: await titles(A, 'none') }));
+  'the routes planned without a phone joined the phone\'s folder (No phone is empty) ' + JSON.stringify({ phone: await titles(A), none: await titles(A, 'none') }));
 check((await A.textContent('#points')).includes('Vellau'), 'the open route stays open (it joined the phone\'s folder too)');
 await phone.round();
 check(JSON.stringify(await phone.titles()) === '["Altroute","Handweg","Zweitroute"]', 'right after the pairing the waiting routes went to the phone by themselves – no Save ' + JSON.stringify(await phone.titles()));
@@ -363,7 +363,7 @@ const away = await A.evaluate(() => ({ head: document.getElementById('phoneHead'
   buttons: [...document.querySelectorAll('#phoneRow button')].filter((b) => !b.hidden).map((b) => b.textContent),
   other: !document.getElementById('pairOther').hidden, removes: document.querySelectorAll('dialog.phone .removefolder').length,
   kind: document.getElementById('phoneState').dataset.kind }));
-check(away.kind === 'stale' && away.head === 'Your phone has not connected for 4 days. Not syncing any more? Then just connect again.' && !away.why
+check(away.kind === 'stale' && away.head === 'Your phone has not connected for 4 days. Not syncing anymore? Then just connect again.' && !away.why
   && JSON.stringify(away.buttons) === '["Connect again"]' && !away.other && away.removes === 0,
   `the Phone window, phone silent: one sentence, one button "Connect again" (${JSON.stringify(away)})`);
 if (process.env.SHOT) await A.screenshot({ path: process.env.SHOT });
@@ -650,9 +650,9 @@ await L.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 30_
 st = await status(L);
 check(!st.paired && st.folder.key === phone.device && JSON.stringify(await titles(L)) === JSON.stringify(before11),
   'Unpair: the sync stops, every tour stays visible here (case 3)');
-await L.waitForFunction(() => document.getElementById('phoneStatus')?.textContent?.startsWith('Disconnected. The planned tours of Pixel 8'), null, { timeout: 10_000 }).catch(() => {}); // CI draws it a moment later
+await L.waitForFunction(() => document.getElementById('phoneStatus')?.textContent?.startsWith('Disconnected. Planned tours from Pixel 8'), null, { timeout: 10_000 }).catch(() => {}); // CI draws it a moment later
 const quiet = await L.textContent('#phoneStatus');
-check(quiet.startsWith('Disconnected. The planned tours of Pixel 8'), 'the quiet line says the routes stay ' + quiet);
+check(quiet.startsWith('Disconnected. Planned tours from Pixel 8'), 'the quiet line says the routes stay ' + quiet);
 check(st.closed.length === 0, 'no hidden folders (one list)');
 await L.waitForFunction(() => !document.getElementById('unpairDialog'), null, { timeout: 10_000 }).catch(() => {}); // the dialog's close event comes a task later
 const after11 = await L.evaluate(() => ({ second: !!document.getElementById('unpairDialog'), phone: !!document.querySelector('dialog.phone')?.checkVisibility({ visibilityProperty: true }),
@@ -820,7 +820,7 @@ await R.check('#unpairWipe');
 await R.click('#unpairGo');
 await R.waitForFunction(() => document.getElementById('unpairUnsent')?.hidden === false || !window.__sync.status.paired, null, { timeout: 10_000 }).catch(() => {});
 const warnR = await R.evaluate(() => ({ shown: document.getElementById('unpairUnsent')?.hidden === false, text: document.getElementById('unpairUnsent')?.textContent ?? null, paired: window.__sync.status.paired }));
-check(warnR.shown && /^\d+ tours? (is|are) not on the phone yet and would be lost\. Tap again to delete\.$/.test(warnR.text) && warnR.paired,
+check(warnR.shown && /^\d+ tours? (is|are) not on the phone yet and would be lost\. Click again to delete\.$/.test(warnR.text) && warnR.paired,
   `„Also delete“ with an unsent tour: the number first, still paired, nothing deleted (${JSON.stringify(warnR)})`);
 await R.click('#unpairGo');
 // unpair() stops the sync first (paired is false at once), then empties this browser and says the line – wait for the line
@@ -1169,7 +1169,7 @@ check(fl?.text === `${WARN} of ${CAP} tours` && fl.kind === 'warn' && fl.width =
 await seed(CAP - WARN);
 await toursAre(CAP);
 fl = await fillOf(O);
-check(fl?.text === `OnPath manages up to ${CAP} tours, you have ${CAP}.` && fl.kind === 'full' && !fl.bar && fl.over === 'New tours only after deleting some. Editing and sync keep working.',
+check(fl?.text === `OnPath manages up to ${CAP} tours; you have ${CAP}.` && fl.kind === 'full' && !fl.bar && fl.over === 'Delete some tours to add new ones. Editing and sync keep working.',
   `at ${CAP} the amber line in the owner's words (10:39) and the fact line instead of a full bar (owner 2026-12-06) (${JSON.stringify(fl)})`);
 await newPlan(O);
 await openRoute(O, '#p=' + CODE);

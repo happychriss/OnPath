@@ -15,7 +15,7 @@
     <string name="web_live_moving_free">On the way</string>
     <string name="web_live_pause">Taking a break</string>
     <string name="web_live_off_route">A little off the route right now</string>
-    <string name="web_live_low_battery">Battery %1$d %</string>
+    <string name="web_live_low_battery">Battery %1$d%</string>
     <string name="web_live_no_contact">No report for %1$s</string>
     <string name="web_live_ended">Tour ended · %1$s</string>
     <string name="web_live_ended_arrived">Arrived · %1$s</string>
@@ -30,15 +30,15 @@
     <string name="web_live_row_arrival">Arrival</string>
     <string name="web_live_arrival">about %1$s · %2$s to go</string>
     <string name="web_live_row_battery">Battery</string>
-    <string name="web_live_battery">%1$d %</string>
+    <string name="web_live_battery">%1$d%</string>
     <string name="web_live_row_last">Last report</string>
     <string name="web_live_ago_now">just now</string>
-    <string name="web_live_place_from">%2$s · position from %1$s</string>
+    <string name="web_live_place_from">%2$s · position as of %1$s</string>
     <string name="web_live_ago">%1$s ago</string>
     <string name="web_live_copy">Coordinates</string>
     <string name="web_live_copied">Copied</string>
     <string name="web_live_open_maps">Open in Maps</string>
-    <string name="web_live_to_position">To the position</string>
+    <string name="web_live_to_position">Show position</string>
     <string name="web_live_map_wait">Waiting for the first location …</string>
     <string name="web_live_no_rescue">Not an emergency service – in an emergency call 112.</string>
 </resources>

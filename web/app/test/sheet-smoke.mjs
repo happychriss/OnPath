@@ -64,7 +64,7 @@ async function checkFit(page, P, how = 'click') {
   await page.waitForFunction(() => window.__map.isMoving(), null, { timeout: 1_000 }).catch(() => {});
   await settle(page);
   const r = await freeRoom(page);
-  check(r.n >= 2 && r.bad === 0, `${P} "Show whole route" (${how}): all ${r.n} route points in the free map room, clear of sheet and top bar (zoom ${r.zoom}${r.bad ? `, ${r.bad} outside, e.g. ${JSON.stringify(r.first)}` : ''})`);
+  check(r.n >= 2 && r.bad === 0, `${P} "Show whole route" (${how}): all ${r.n} points in the free map room, clear of sheet and top bar (zoom ${r.zoom}${r.bad ? `, ${r.bad} outside, e.g. ${JSON.stringify(r.first)}` : ''})`);
 }
 
 async function open(vp, phone) {

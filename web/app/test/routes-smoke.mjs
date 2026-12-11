@@ -163,7 +163,7 @@ await clickDrawn(P, '#planSort .favchip');
 c = await chipRow(P);
 check(c[0].on && c[0].label === 'Only favorites shown. Tap to show all.' && same(await names(P), ['Waalweg']), 'Favorites on: only the starred one');
 await clickDrawn(P, '#planList li[data-id]:has(.name:text-is("Waalweg")) .favstar');
-check((await P.textContent('#planList')).trim() === 'No favorites yet. Tap ☆ on a route.', 'the star off with the pill on: the app\'s empty text');
+check((await P.textContent('#planList')).trim() === 'No favorites yet. Tap ☆ on a tour.', 'the star off with the pill on: the app\'s empty text');
 // the set „★ Favorites ×“: dark, its × turns the pill off (the app's SetFilterChip)
 check(await P.evaluate(() => getComputedStyle(document.querySelector('#planSort .setchip')).backgroundColor) === 'rgb(36, 95, 70)', 'Favorites on: a dark set chip');
 await clickDrawn(P, '#planSort .favclear');
