@@ -54,7 +54,6 @@
       }
     ],
     "friendLink": "the area's start → goal, Wandern T2, made by the page's own code (no link kept here: it would age with the format)",
-    "nights": 1,
     "tourName": "Suite Ablauf 2",
     "minutes": {
       "build": 20,
@@ -78,6 +77,89 @@
         46.689963,
         11.177083
       ]
+    }
+  },
+  "ablauf3": {
+    "_": "„Der Abend danach“, the browser's part: the recorded tour's link from the phone, GPX out of the browser and in again.",
+    "minutes": {
+      "phoneEvening": 600,
+      "plan": 6
+    },
+    "tolerance": {
+      "kmShare": 0.03,
+      "kmMinM": 200,
+      "roundTripShare": 0.01,
+      "apartM": 30,
+      "trackApartM": 60
+    }
+  },
+  "ablauf4": {
+    "_": "„Zu Fuß von München nach Venedig“ (Chriss 2026-12-11): the browser's steps 1, 2, 4. The way runs through towns along the classic Traumpfad, so no leg is too long for the browser; the Alps are built on TEST beforehand (no new build quota).",
+    "points": [
+      [
+        48.1374,
+        11.5755
+      ],
+      [
+        47.9135,
+        11.4239
+      ],
+      [
+        47.7609,
+        11.5576
+      ],
+      [
+        47.5578,
+        11.438
+      ],
+      [
+        47.2833,
+        11.508
+      ],
+      [
+        46.893,
+        11.431
+      ],
+      [
+        46.715,
+        11.656
+      ],
+      [
+        46.549,
+        11.873
+      ],
+      [
+        46.5404,
+        12.1357
+      ],
+      [
+        46.142,
+        12.217
+      ],
+      [
+        45.6669,
+        12.243
+      ],
+      [
+        45.438,
+        12.3358
+      ]
+    ],
+    "activity": "HIKE",
+    "sac": 2,
+    "tourName": "Suite München–Venedig",
+    "maxHoursPerDay": 7,
+    "hotel": {
+      "name": "Hotel Test Brixen",
+      "nightNear": [
+        46.715,
+        11.656
+      ]
+    },
+    "minutes": {
+      "plan": 90,
+      "pair": 10,
+      "phoneDays": 600
     }
   }
 }

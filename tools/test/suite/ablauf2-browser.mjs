@@ -1,18 +1,19 @@
 // Full suite, Ablauf 2 „Am Laptop vorbereitet, mit dem Handy unterwegs“ – the browser's steps (tests-onboarding-szenarien.md):
-// 1 first visit + map build, 2 a friend's link, 3 my GPX tour + T levels, 4 Save + Mehrtagestour, 5 Handy verbinden (QR),
-// 8 back in the browser after the phone's day: the tour is there, the recording not; Trennen, then nothing comes.
-// Steps 6–7 are the phone's (donald's runner); the two sides meet in <out>/handoff/*.json (lib/steps.mjs handoff).
+// a day tour (Chriss 2026-12-11: the usual case; the multi-day tour is Ablauf 4): 1 first visit + map build, 2 a friend's
+// link (and the same link again keeps no draft), 3 my GPX tour + T levels, saved, 4 Handy verbinden (QR), 7 back in the
+// browser after the phone's tour: the planned tour is there, the recording not; Trennen, then nothing comes.
+// Steps 5–6 are the phone's (donald's runner); the two sides meet in <out>/handoff/*.json (lib/steps.mjs handoff).
 // Real: the TEST planner, the TEST map server, real clicks. Set: only the rough place the page would get from the internet
 // address (/near) – the laptop is not in the new country.
-// Usage: node tools/test/suite/ablauf2-browser.mjs [--steps 1-5 | --steps 8] [--only Ablauf2:Schritt3] [--out dir]
+// Usage: node tools/test/suite/ablauf2-browser.mjs [--steps 1-4 | --steps 7] [--only Ablauf2:Schritt3] [--out dir]
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { args, config, repo, strings, steps, waitState, expect, Red, handoff } from './lib/steps.mjs';
+import { pairPhone } from './lib/planner.mjs';
 
 const require = createRequire(path.join(repo, 'web/app/package.json'));
 const { chromium } = require('@playwright/test');
-const qrcode = require('qrcode-generator');
 
 const a = args();
 const C = config.ablauf2, url = config.planner, t = strings(config.lang), min = (m) => m * 60_000;
@@ -45,6 +46,7 @@ const code = (p) => page.evaluate((x) => window.__engine.encode({ pinned: [], na
 const plannedFor = (n) => waitState(page, (k) => document.body.dataset.planning !== '1' && window.__state?.plan && window.__state.points.length >= k,
   n, min(C.minutes.plan), () => page.evaluate(() => `planning ${document.body.dataset.planning}, ${window.__state?.points.length} points, plan ${!!window.__state?.plan}`));
 const red = () => page.evaluate(() => { const n = document.getElementById('notice'); return n && !n.hidden && n.classList.contains('error') ? n.textContent.trim() : ''; });
+const answerReplace = async (which) => { if (await page.waitForSelector('dialog.replaceask[open]', { timeout: 3_000 }).then(() => true, () => false)) await page.click(`dialog.replaceask[open] #${which}`); };
 const replaceAnswer = async (which) => { await page.waitForSelector('dialog.replaceask[open]', { timeout: 15_000 }); await page.click(`dialog.replaceask[open] #${which}`); };
 const line = (pts) => pts.map(([la, lo]) => `<trkpt lat="${la.toFixed(6)}" lon="${lo.toFixed(6)}"></trkpt>`).join('');
 
@@ -76,7 +78,7 @@ const list = [
     expect(await page.evaluate(() => window.__suiteSameLoad === true), 'die Detailkarte ohne Neuladen', 'die Seite wurde neu geladen');
   } },
 
-  { n: 2, name: 'Ein Link vom Freund: kaputt sagt es klar, der richtige fragt „Plan speichern?“ und zeigt seinen Plan', run: async () => {
+  { n: 2, name: 'Ein Link vom Freund: kaputt sagt es klar, der richtige fragt „Plan speichern?“, derselbe Link noch einmal legt keinen Entwurf an', run: async () => {
     await open();
     await page.goto(url + '#p=AQ');
     await waitState(page, (s) => (document.getElementById('status')?.textContent ?? '').includes(s), t('msg_plan_link_unreadable'), 60_000,
@@ -97,9 +99,18 @@ const list = [
     await plannedFor(2);
     const shown = await page.evaluate(() => window.__state.points.map((p) => [p.lat ?? p[0], p.lng ?? p.lon ?? p[1]]));
     expect(near6(shown[0], near.start) && near6(shown.at(-1), near.goal), 'der Plan des Freundes (Start → Ziel)', shown);
+    // the same link a second time (a fresh load at another address, as from the chat again): no draft of it under Zuletzt
+    const drafts = () => page.evaluate(() => JSON.parse(localStorage.getItem('onpath.recent') ?? '[]').filter((r) => r.deletedAt == null).length);
+    await waitState(page, () => document.body.dataset.keeping !== '1', null, 30_000, () => Promise.resolve('Behalten läuft noch')).catch(() => {});
+    const before = await drafts();
+    await page.goto(config.planner + '?again=1#p=' + friend);
+    await waitState(page, () => document.body.dataset.engine === 'ready' && window.__state.points.length === 2, null, min(2), () => Promise.resolve('Plan nicht offen'));
+    await waitState(page, () => document.body.dataset.handed === 'done' && document.body.dataset.keeping === '0', null, 30_000, () => page.evaluate(() => document.body.dataset.handed == null ? 'die Seite gibt kein Zeichen data-handed (ein Planer vor fix/link-same-plan-no-draft)'
+        : `handed ${document.body.dataset.handed}, keeping ${document.body.dataset.keeping}`));
+    expect(await drafts() === before, 'derselbe Link ein zweites Mal: kein neuer Entwurf unter „Zuletzt“', `${await drafts()} Entwürfe statt ${before}`);
   } },
 
-  { n: 3, name: 'Meine GPX-Tour: ein Plan daraus, ein Stück ohne Weg rot; T1 und ein T2-Weg: dieselbe Zeile wie am Handy', run: async ({ say }) => {
+  { n: 3, name: 'Meine GPX-Tour: ein Plan daraus, ein Stück ohne Weg rot; T1 und ein T2-Weg: dieselbe Zeile wie am Handy; die Tour gespeichert', run: async ({ say }) => {
     await open('#p=' + (kept.friend ?? await code({ points: [near.start, near.goal], activity: 'HIKE', sac: 2 })));
     await plannedFor(2);
     // the GPX: the friend's route as walked, with a stretch out to a spot without a way and back
@@ -158,60 +169,27 @@ const list = [
     const r2 = await red();
     expect(/②/.test(r2) && /T2/.test(r2), 'die rote Zeile nennt ② und T2', r2 || 'keine rote Zeile');
     handoff.put(a, 'ablauf2-t2line', { line: r2.replace(/^⚠\s*/, '').replace(new RegExp(`\\s*${t('common_show')}$`), ''), point: t2Path });
-  } },
-
-  { n: 4, name: 'Speichern, dann „Mehrtagestour“: Übernachtungen festlegen und die Tour speichern', run: async () => {
-    await open('#p=' + (kept.friend ?? await code({ points: [near.start, near.goal], activity: 'HIKE', sac: 2 })));
-    if (await page.waitForSelector('dialog.replaceask[open]', { timeout: 3_000 }).then(() => true, () => false)) await page.click('dialog.replaceask[open] #raDiscard');
+    // the day tour saved – the friend's route of the new country, the one that goes to the phone
+    await page.goto(url + '#p=' + (kept.friend ?? await code({ points: [near.start, near.goal], activity: 'HIKE', sac: 2 })));
+    await answerReplace('raDiscard');
     await plannedFor(2);
     await calm();
     await page.click('#menuSavePlan');
     await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
     await page.fill('#saveTitle', C.tourName); await page.click('#saveOk');
     await waitState(page, () => !!window.__state.savedId, null, 30_000, () => Promise.resolve('nicht gespeichert'));
-    // with a route on the map „Mehrtagestour“ opens the days box at once (wide screen); else the guide's „Weiter“ first
-    await page.click('#menuMultiDay');
-    if (!(await page.waitForSelector('dialog.daysbox[open]', { timeout: 5_000 }).then(() => true, () => false))) {
-      await page.waitForSelector('#tourGuide:not([hidden])');
-      await waitState(page, () => !document.getElementById('tgNext')?.disabled, null, min(1), () => Promise.resolve('„Weiter“ bleibt grau'));
-      await page.click('#tgNext');
-      await page.waitForSelector('dialog.daysbox[open]');
-    }
-    const days = C.nights + 1;
-    for (let k = 0; k < 6 && Number((await page.textContent('#dbN')).match(/\d+/)?.[0]) !== days; k++)
-      await page.click(Number((await page.textContent('#dbN')).match(/\d+/)?.[0]) < days ? '#dbPlus' : '#dbMinus');
-    await page.click('#dbDone');
-    await waitState(page, (d) => window.__days?.lastView?.days === d, days, min(2), () => page.evaluate(() => `days ${window.__days?.lastView?.days}`));
-    await page.click('#menuSavePlan');
-    if (await page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 3_000 }).then(() => true, () => false)) await page.click('dialog.savename #saveOk');
-    await waitState(page, () => document.getElementById('menuSavePlan')?.dataset.state === 'done', null, 30_000,
-      () => page.evaluate(() => `Speichern ${document.getElementById('menuSavePlan')?.dataset.state}`));
     const saved = await page.evaluate(async (n) => (await window.__sync.list()).find((p) => p.title === n && p.kind === 'plan'), C.tourName);
     expect(!!saved, `„${C.tourName}“ in Meine Touren`, 'nicht in der Liste');
     keep({ tourId: saved.id });
   } },
 
-  { n: 5, name: '„Handy verbinden“: der QR-Code ist genau der Verbindungslink, das Handy verbindet, die Ziffern sind gleich', run: async () => {
+  { n: 4, name: '„Handy verbinden“: der QR-Code ist genau der Verbindungslink, das Handy verbindet, die Ziffern sind gleich', run: async () => {
     await open();
-    await calm();
-    await page.click('#syncBadge');
-    if (await page.waitForSelector('#pairPhone:not([hidden])', { timeout: 5_000 }).then(() => true, () => false)) await page.click('#pairPhone');
-    await page.waitForSelector('#pairLink', { timeout: 60_000 });
-    const shown = await page.evaluate(() => ({ link: document.getElementById('pairLink').value, check: document.getElementById('checkDigits')?.textContent,
-      svg: document.querySelector('#pairBody .qr svg')?.outerHTML ?? '' }));
-    const qr = qrcode(0, 'M'); qr.addData(shown.link, 'Byte'); qr.make();
-    // the code's modules (the SVG path's „d“) against the same link encoded here with the page's own QR library and settings
-    const dOf = (svg) => (svg.match(/ d="([^"]+)"/) ?? [])[1] ?? '';
-    const want = dOf(qr.createSvgTag({ scalable: true, margin: 2 }));
-    expect(/#pair=/.test(shown.link) && !!want && want === dOf(shown.svg), 'der QR-Code enthält genau den Verbindungslink', `${shown.link} (QR-Pfad ${dOf(shown.svg).length} Zeichen, erwartet ${want.length})`);
-    handoff.put(a, 'ablauf2-pair', { link: shown.link, check: shown.check });
-    const phone = await handoff.wait(a, 'ablauf2-paired', min(C.minutes.pair)); // the phone: opened the link, „Verbinden“, its digits
-    expect(phone.check === shown.check, `die Ziffern am Handy wie im Browser (${shown.check})`, phone.check);
-    await waitState(page, () => !!window.__sync.status.paired, null, min(C.minutes.pair), () => Promise.resolve('der Browser sieht kein verbundenes Handy'));
+    await pairPhone(page, a, 'ablauf2', min(C.minutes.pair));
   } },
 
-  { n: 8, name: 'Zurück im Browser: die Tour ist da, die Aufnahme nicht; Trennen, danach kommt nichts mehr an', run: async () => {
-    const day = await handoff.wait(a, 'ablauf2-day-done', min(C.minutes.phoneDay)); // { recording: its title } after the phone's step 7
+  { n: 7, name: 'Zurück im Browser: die geplante Tour ist da, die Aufnahme nicht; Trennen, danach kommt nichts mehr an', run: async () => {
+    const day = await handoff.wait(a, 'ablauf2-day-done', min(C.minutes.phoneDay)); // { recording: its title } after the phone's step 6
     await open();
     await page.evaluate(() => window.__sync.syncNow());
     await page.waitForTimeout(5000);
