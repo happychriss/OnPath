@@ -146,8 +146,9 @@ object PhotonParser {
             fun s(k: String) = p.get(k)?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.takeIf { it.isNotEmpty() }
             val key = s("osm_key") ?: ""; val value = s("osm_value") ?: ""
             // Not places you can go to: an administrative area's "centre" is just a point somewhere inside it (the
-            // province's centroid lies in a forest, not in the town), likewise traffic signs.
-            if (key in SKIP_KEYS || (key == "highway" && value in SKIP_HIGHWAY)) continue
+            // province's centroid lies in a forest, not in the town), likewise traffic signs. National parks and
+            // protected areas are boundaries too, but a goal in themselves (Chriss 2026-12-10, „Torres del Paine“).
+            if (skipped(key, value)) continue
             val (kind, sub) = kindOf(key, value, s("type"))
             val street = listOfNotNull(s("street"), s("housenumber")).joinToString(" ").ifEmpty { null }
             val name = s("name") ?: street ?: continue
@@ -163,8 +164,14 @@ object PhotonParser {
     // expected: a feature with a non-numeric coordinate is skipped
     private fun JsonElement.asDoubleOrNull(): Double? = try { asDouble } catch (_: Exception) { null }
 
-    private val SKIP_KEYS = setOf("boundary")
     private val SKIP_HIGHWAY = setOf("traffic_signals", "traffic_sign", "stop", "give_way", "crossing")
+
+    /** OSM boundaries the search keeps (Chriss 2026-12-10): a park is a goal; every other boundary is an area's centroid. */
+    private val KEPT_BOUNDARIES = setOf("national_park", "protected_area")
+
+    /** True for an OSM object the online search (Photon and Nominatim) never shows. Pure. */
+    fun skipped(key: String, value: String): Boolean =
+        (key == "boundary" && value !in KEPT_BOUNDARIES) || (key == "highway" && value in SKIP_HIGHWAY)
 
     /** OSM key/value → our kind (+ place class). */
     fun kindOf(key: String, value: String, type: String? = null): Pair<String, String?> = when (key) {
@@ -195,6 +202,7 @@ object PhotonParser {
             else -> "other" to value
         }
         "mountain_pass" -> "saddle" to null
+        "boundary" -> "park" to null // only parks get here (skipped)
         "waterway" -> if (value == "waterfall") "waterfall" to null else "other" to value
         "historic" -> when (value) { "castle" -> "castle" to null; "ruins" -> "ruins" to null; else -> "other" to value }
         "highway" -> when (value) {
