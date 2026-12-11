@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { firefox } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -27,7 +28,7 @@ async function run(how) {
     await page.goto(url + 'index.html?lang=en&slowRoute=8000');
     await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 90_000 });
     const code = await page.evaluate((p) => window.__engine.encode({ points: p, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }), PTS);
-    await page.goto(url + 'index.html?lang=en&slowRoute=8000&x=' + how + '#p=' + code);
+    await gotoLink(page, url + 'index.html?lang=en&slowRoute=8000&x=' + how + '#p=' + code);
     // the first leg is done (its report carried it): the second is held by the slow router now
     await page.waitForFunction(() => (window.__engine.keptLegs?.length ?? 0) > 0, null, { timeout: 90_000 }).catch(() => {});
     const keptBefore = await page.evaluate(() => window.__engine.keptLegs?.length ?? 0);

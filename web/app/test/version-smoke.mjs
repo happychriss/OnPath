@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 /** A shared link where no detailed map is built asks „Load maps?“ first (captain 2026-12-09): answered „Close“ as a person would. */
 const closeLinkMaps = (pg) => pg.locator('#msgcards .msgcard[data-id="linkmaps"] button:first-of-type').click({ timeout: 8_000 }).catch(() => {}); // expected: a built place asks nothing
@@ -27,7 +28,7 @@ const box = () => page.evaluate(() => { const c = document.querySelector('#msgca
     buttons: [...c.querySelectorAll('button')].map((b) => b.textContent), top: c.getBoundingClientRect().top,
     bar: document.querySelector('.topbar').getBoundingClientRect().bottom } : null; });
 
-await page.goto(url + 'index.html#p=' + CODE);
+await gotoLink(page, url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 await closeLinkMaps(page);
 const deployed = JSON.parse(await (await fetch(url + 'version.json')).text()).build;

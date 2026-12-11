@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { answerReplace, replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -52,7 +53,7 @@ await page.waitForFunction(() => document.body.dataset.engine === 'ready', null,
 // 1a. a link with two points ~600 km apart (owner 2026-11-29 12:32, „dann soll er anfangen zu planen“): no question – it
 // starts at once (the wait window's estimate and Abbrechen; no routing data up north here: its plain error)
 const far = await page.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [52.0500, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
-await page.goto(url + 'index.html#p=' + far);
+await gotoLink(page, url + 'index.html#p=' + far);
 await page.waitForFunction(() => document.querySelector('dialog.longroute') || document.querySelector('#waitwin') || document.body.dataset.planning === '1'
   || /failed|could not/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big'), null, { timeout: 60_000 });
 await page.waitForTimeout(1000);
@@ -60,7 +61,7 @@ check(!(await page.$('dialog.longroute')), 'a 598 km link: no long-route questio
 check(await pins() === 2, 'both points there');
 // 1b. the far-away limit stays: a leg beyond the fixed 1500 km straight is refused with only OK
 const tooFar = await page.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [60.6000, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
-await page.goto(url + 'index.html#p=' + tooFar);
+await gotoLink(page, url + 'index.html#p=' + tooFar);
 await page.waitForSelector('dialog.longroute', { timeout: 30_000 });
 rd5Requests = 0; // only requests started while the refusal is open count (not the start view's prefetch)
 const q = await page.textContent('dialog.longroute');
@@ -71,13 +72,13 @@ check(rd5Requests === 0, `no routing data fetched while the refusal is open (${r
 await page.click('#lrCancel');
 await page.waitForFunction(() => !document.querySelector('dialog.longroute'), null, { timeout: 10_000 }).catch(() => {});
 // the long plan again, to clear it while it may still run
-await page.goto(url + 'index.html#p=' + far);
+await gotoLink(page, url + 'index.html#p=' + far);
 await page.waitForFunction(() => document.querySelector('#waitwin') || document.body.dataset.planning === '1'
   || /failed|could not/.test(document.getElementById('status').textContent) || !!document.querySelector('#summary .big'), null, { timeout: 60_000 }).catch(() => {});
 // 1b'. Clear route while that long plan may still run in the engine's one worker: the page answers at once (as the app
 // cancels its plan) and the plan's late end brings no route back
 const clearAt = Date.now();
-await page.click('#newPlan'); if (await page.locator('dialog.discard[open]').count()) await page.click('#discardOk');
+await replacing(page, () => page.click('#newPlan'));
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0 && document.body.dataset.planning !== '1', null, { timeout: 5_000 }).catch(() => {});
 const clearMs = Date.now() - clearAt;
 check(await pins() === 0 && clearMs < 5_000, `Clear route during a long plan: the points go at once (${clearMs} ms)`);
@@ -86,7 +87,7 @@ await page.waitForTimeout(300);
 check(await pins() === 0 && !(await page.$('#summary .big')), 'the long plan\'s late result is dropped: no route comes back');
 
 // 1c. a clicked point that makes a short plan very long: Cancel takes it back (PlanStatus.onCancel → UNDO)
-await page.goto(url + 'index.html#p=' + CODE);
+await gotoLink(page, url + 'index.html#p=' + CODE);
 await planned();
 check(await pins() === 2, 'short plan from a link: 2 points, routed, no question');
 // the user takes the map first (a short drag), as a person does: it cancels the route's pending whole-route fit
@@ -146,7 +147,7 @@ check(!(await page.$('dialog.longroute')) && await pins() === 1 && (await summar
   `empty plan + Hilden as start: no question, "1 point · Hilden" (${await summaryText()})`);
 // (b) the owner's case: a single point "Algund" left from earlier, Hilden added (one point: "Set as destination")
 const algund = await page.evaluate(() => window.__engine.encode({ points: [[46.6773, 11.1302]], activity: 'BIKE_TOURING', sac: 2, pinned: [0], names: { 0: 'Algund' }, title: null }));
-await page.goto(url + 'index.html#p=' + algund);
+await gotoLink(page, url + 'index.html#p=' + algund);
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 1, null, { timeout: 60_000 });
 // wide: no steps any more (plan sheet A) – the facts name the one point
 // (the old step click here waited by accident; wait for the facts and the camera instead)
@@ -179,7 +180,7 @@ await page.click('#undo');
 await page.waitForFunction(() => document.getElementById('summary').textContent.includes('Algund'), null, { timeout: 10_000 }).catch(() => {});
 check(await pins() === 1 && (await summaryText()).includes('1 point · Algund') && !(await page.$('dialog.longroute')), 'undo: the point in Algund is back, no question');
 // (c) a route in Meran (2 points, Hike) + Hilden as a stop: the question names it; "Add to the route" = the old Plan anyway
-await page.goto(url + 'index.html#p=' + CODE);
+await gotoLink(page, url + 'index.html#p=' + CODE);
 await planned();
 await toHilden();
 // far past the goal: appending is clearly shorter – only „Neues Ziel“, untinted (nothing to choose between; owner
@@ -200,21 +201,26 @@ if (await page.$('dialog.longroute #lrPlan')) {
   await page.waitForFunction(() => !document.querySelector('dialog.longroute') && document.querySelectorAll('.pin').length === 1, null, { timeout: 30_000 }).catch(() => {});
   check(!(await page.$('dialog.longroute')) && await pins() === 1, 'too far: Set as start – only the new point');
 }
-// (d) + New in the plan bar (owner 2026-11-06: the one way – the plan row has no ✕ any more): no question any more (the
-// app's Zuletzt, owner 2026-11-06) – the unsaved plan goes under Meine Touren → Recent; undo brings it back.
+// (d) + New in the plan bar (owner 2026-11-06: the one way – the plan row has no ✕ any more): the unsaved plan asks
+// „Save plan?“ (Chriss 2026-12-10, the planner only) – Discard: the plan goes into the recycle bin; undo brings it back.
 // On a freshly loaded page (a new engine worker): (c)'s Meran → Hilden plan may still be running in the engine's one
 // worker – it cannot be stopped mid-way, and with routing data up north (a laptop with NRW) it runs for minutes – and
 // a mere hash change keeps that worker, so + New's engine call waited behind it past the 10 s below (local, 2026-11-07:
 // red in 8 of 10 runs, the same without 3f6f23c0; GitHub has no data up north, the plan fails at once there)
-await page.goto(url + 'index.html?fresh=d#p=' + CODE); // another address (a query): a real load, not a hash change
+await gotoLink(page, url + 'index.html?fresh=d#p=' + CODE); // another address (a query): a real load, not a hash change
 await planned();
 check(await page.locator('#planActions #clear').count() === 0 && await page.isEnabled('#newPlan'), 'plan row without ✕ New plan; the plan bar\'s + New is active');
-const recentN = () => page.evaluate(() => JSON.parse(localStorage.getItem('onpath.recent') ?? '[]').length);
-await page.evaluate(() => localStorage.removeItem('onpath.recent')); // the same link plan went under Recent in 1. already (same points = one entry)
-const recent0 = await recentN();
+/** This browser's drafts under Recent and plans in the recycle bin (recent.ts). */
+const kept = () => page.evaluate(() => { const l = JSON.parse(localStorage.getItem('onpath.recent') ?? '[]');
+  return { drafts: l.filter((r) => r.deletedAt == null).length, bin: l.filter((r) => r.deletedAt != null).length }; });
+await page.evaluate(() => localStorage.removeItem('onpath.recent')); // the same link plan was kept in 1. already (same points = one entry)
 await page.click('#newPlan');
+const asked = await page.waitForSelector('dialog.replaceask[open]', { timeout: 15_000 }).then(() => page.textContent('dialog.replaceask h2'), () => null);
+check(asked === 'Save plan?', `+ New on the unsaved plan: „Save plan?“ (${asked})`);
+if (asked) await answerReplace(page, 'raDiscard');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
-check(await pins() === 0 && !(await page.$('dialog[open]')) && await recentN() === recent0 + 1, '+ New: no question, the route is gone and kept under Recent');
+const k1 = await kept();
+check(await pins() === 0 && !(await page.$('dialog[open]')) && k1.drafts === 0 && k1.bin === 1, `Discard: the route is gone, in the recycle bin (${JSON.stringify(k1)})`);
 await page.click('#undo');
 await planned().catch(() => {});
 check(await pins() === 2 && !!(await page.$('#summary .big')), 'undo: the route is back');
@@ -229,8 +235,16 @@ check(liveRow.tag === 'In progress' && liveRow.line && !liveRow.more && !liveRow
   `My tours: the plan on the map first, "In progress", its line on the tile, no ⋮ / ⤢, not twice (${JSON.stringify(liveRow)})`);
 await page.click('dialog.plans li[data-live] .open');
 check(!(await page.$('dialog.plans[open]')) && await pins() === 2, 'a tap on the plan on the map closes My tours, the plan stays');
-await page.click('#newPlan');
-check(await recentN() === recent0 + 1, 'the same points again: no second Recent entry');
+await replacing(page, () => page.click('#newPlan'));
+const k2 = await kept();
+check(k2.drafts === 0 && k2.bin === 1, `the same points discarded again: no second entry in the recycle bin (${JSON.stringify(k2)})`);
+// back out of the bin (Restore): the plan is the one draft under Recent
+await page.click('#menuPlans');
+await page.waitForSelector('dialog.plans[open] #plansBin:not([hidden])');
+await page.click('#plansBin'); await page.waitForSelector('#planList .binrow .r-restore');
+await page.click('#planList .binrow .r-restore');
+await page.click('#binBack');
+await page.click('#closePlans');
 // Meine Touren: RECENT on top – the draft's line pale on its tile (no ⤢), Plan · Save · Delete on the card, ⋮ Rename ·
 // Export GPX (the app's RouteRowActions); the tile opens the plan at once like the row – the planner has no large
 // overview (owner 2026-11-13)
@@ -261,7 +275,7 @@ check(!(await page.$('dialog.plans[open]')) && !(await page.$('dialog.overview')
   check(last > 2 && partial, `Reverse: the new route draws itself (${c.length} frames, a partial line seen, ${last} points at the end)`);
   await planned().catch(() => {});
 }
-await page.click('#newPlan'); // back under Recent (the same entry)
+await replacing(page, () => page.click('#newPlan')); // the reversed draft: Discard – its entry under Recent keeps the plan as it was
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
 await page.click('#menuPlans');
 await page.waitForSelector('dialog.plans[open] li.draft');
@@ -269,7 +283,7 @@ const savedBefore = await page.evaluate(async () => (await window.__sync.list())
 await page.click('dialog.plans li.draft .r-save');
 await page.waitForSelector('dialog.plans[open] .justsavedline', { timeout: 10_000 });
 const savedAfter = await page.evaluate(async () => (await window.__sync.list()).filter((p) => p.kind === 'plan').length);
-check(savedAfter === savedBefore + 1 && await recentN() === recent0 && (await page.textContent('dialog.plans .justsavedline')) === '✓ Just saved',
+check(savedAfter === savedBefore + 1 && (await kept()).drafts === 0 && (await page.textContent('dialog.plans .justsavedline')) === '✓ Just saved',
   `Recent → Save: a saved plan (${savedBefore} → ${savedAfter}), out of Recent, "✓ Just saved"`);
 // the saved row: the clean list – its line with ⤢, ›, every action in ⋮ with Plan first (the app's RouteRowActions)
 const sv = await page.evaluate(() => { const li = document.querySelector('dialog.plans li.tourrow.saved');
@@ -291,7 +305,7 @@ if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn 
 check(await page.isVisible(importBtn) && await page.isEnabled(importBtn) && (await page.textContent(importBtn)).includes(importBtn === '#importGpx' ? 'GPX' : 'Import GPX') && (importBtn !== '#importGpx' || await page.getAttribute(importBtn, 'aria-label') === 'Import GPX'),
   'Import GPX: its own button „GPX“ with ↑ (wide, Chriss 2026-12-10; aria-label Import GPX) / in Plan ▾ (phone), also on an empty plan');
 const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
-await chooser.setFiles(fixture('komoot-hike.gpx'));
+await replacing(page, () => chooser.setFiles(fixture('komoot-hike.gpx')));
 // the busy box comes by itself (no "Plan a route from it" to press)
 const autoBox = await page.waitForSelector('dialog.trackbusy[open]', { timeout: 30_000 }).then(() => true).catch(() => false);
 check(autoBox, 'the plan is made at once: the busy box without a press');
@@ -382,7 +396,7 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
   let i = 0;
   const bulged = text.replace(/<trkpt lat="([\d.-]+)" lon="([\d.-]+)"/g, (m, la, lo) => { const k = i++; if (k <= a || k >= b) return m;
     const f = Math.sin((Math.PI * (k - a)) / (b - a)); return `<trkpt lat="${(+la + 0.0022 * f).toFixed(6)}" lon="${(+lo - 0.0015 * f).toFixed(6)}"`; });
-  await page.evaluate(async (t) => { window.__under = null; await window.__gpx.importFile(new File([t], 'querfeldein.gpx', { type: 'application/gpx+xml' })); }, bulged);
+  await replacing(page, () => page.evaluate(async (t) => { window.__under = null; await window.__gpx.importFile(new File([t], 'querfeldein.gpx', { type: 'application/gpx+xml' })); }, bulged));
   await page.waitForFunction(() => !!window.__under && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
   await planned();
   const q = await page.evaluate(() => ({ ...window.__under, devs: window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.properties.c === 'dev').length,
@@ -405,7 +419,7 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
     const d = window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.properties.c === 'dev').flatMap((f) => f.geometry.coordinates);
     return d.some(([lo, la]) => b.contains([lo, la])) ? JSON.stringify([window.__map.getCenter(), window.__map.getZoom()]) : null; });
   check(shownDev !== null && shownDev !== cam0, 'a click on a row brings that stretch onto the map');
-  await page.evaluate(async (t) => { window.__under = null; await window.__gpx.importFile(new File([t], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); }, text);
+  await replacing(page, () => page.evaluate(async (t) => { window.__under = null; await window.__gpx.importFile(new File([t], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); }, text));
   await page.waitForFunction(() => !!window.__under && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
   await planned();
 }
@@ -431,7 +445,7 @@ check(!!(await page.$('#trackUnder')), 'after Save the track still lies under th
     `a reload right after Save: still the saved plan, Save not dark (${JSON.stringify(r)})`);
 }
 // opened again from My routes: the track comes back grey under it
-await page.click('#newPlan');
+await replacing(page, () => page.click('#newPlan'));
 await page.waitForFunction(() => !document.getElementById('trackUnder') && document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
 check(!(await page.$('#trackUnder')) && !(await page.evaluate(() => window.__gpx.shown)), 'Neu: the track goes with the plan');
 await page.click('#menuPlans');
@@ -447,8 +461,8 @@ check(!(await page.$('#gpxField')), '✕ also takes the track\'s field off the m
 // Cancel in the busy box: the track panel with "Plan a route from it" (the way as before)
 await page.evaluate(() => window.__sync.setDraft(null));
 // the box is waited for as long as a loaded runner needs to read the file (a 10 s poll missed it once and the plan finished)
-await page.evaluate((text) => { window.__cancelImport = window.__gpx.importFile(new File([text], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); },
-  fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
+await replacing(page, () => page.evaluate((text) => { window.__cancelImport = window.__gpx.importFile(new File([text], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); },
+  fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8')));
 // Cancel must be pressed while the box is open, so no wait for drawing in between: the moment it shows, the page checks
 // that its Cancel is visible and nothing covers it (the element at its centre), then presses it – its own FAIL otherwise
 const cancelAt = await page.waitForFunction(() => {
@@ -467,9 +481,7 @@ await page.evaluate(() => window.__cancelImport);
 await page.waitForSelector('#trackPanel', { timeout: 30_000 }).catch(() => {});
 const cx = await page.evaluate(() => ({ panel: !!document.querySelector('#trackPanel #planFromTrack'), box: !!document.querySelector('dialog.trackbusy[open]'), bar: !!document.getElementById('trackUnder') }));
 check(boxSeen && cx.panel && !cx.box, `Cancel: the track panel with "Plan a route from it", the box is gone (${JSON.stringify({ boxSeen, ...cx })})`);
-await page.click('#planFromTrack');
-const disc = await page.waitForSelector('dialog.discard[open]', { timeout: 1_500 }).catch(() => null);
-if (disc) await page.click('dialog.discard #discardOk');
+await replacing(page, () => page.click('#planFromTrack'));
 await page.waitForFunction(() => !document.getElementById('trackPanel'), null, { timeout: 120_000 });
 await planned();
 check(!!(await page.$('#trackUnder')) && await pins() === n, 'then "Plan a route from it": the same plan, the track under it');
@@ -487,10 +499,10 @@ const wpts = (gpx.match(/<wpt /g) ?? []).length;
 check(wpts === n && / - plan\.gpx$/.test(dl.suggestedFilename()), `Export GPX = the app's plan GPX: ${wpts} <wpt> for ${n} route points, "${dl.suggestedFilename()}"`);
 const planHash = await page.evaluate(() => location.hash);
 const planDist = sum.match(/[\d.,]+ km/)?.[0];
-await page.evaluate(async (text) => {
+await replacing(page, () => page.evaluate(async (text) => {
   const f = new File([text], 'exported.gpx', { type: 'application/gpx+xml' });
   await window.__gpx.importFile(f);
-}, gpx);
+}, gpx));
 await planned();
 check(!(await page.$('#trackPanel')) && !(await page.$('#trackUnder')) && !(await page.evaluate(() => window.__gpx.shown)), 're-import of the export (an OnPath plan GPX): straight to the plan, no track under it');
 // an OnPath plan GPX: its <wpt> come back as the plan, exactly (PlanGpx.stopsOf) – no fitting
@@ -498,7 +510,7 @@ check(await pins() === n && await page.evaluate(() => location.hash) === planHas
 // pinned points (a POI / place, passed exactly) go out as <wpt><type>pinned</type> and come back pinned (PlanGpx, 23f64bc3)
 const pinCode = await page.evaluate(() => window.__engine.encode({ points: [[46.677, 11.161], [46.6879, 11.1111]], activity: 'HIKE', sac: 2,
   pinned: [1], names: { 1: 'Leiteralm' }, title: 'Pin test' }));
-await page.goto(url + 'index.html#p=' + pinCode); // a hash change only: the page opens the link without a reload
+await gotoLink(page, url + 'index.html#p=' + pinCode); // a hash change only: the page opens the link without a reload
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 // wait for the link's plan itself – the old plan's summary is still there while the new one is planned
 await page.waitForFunction(() => window.__state?.meta?.[1]?.pinned === true && document.body.dataset.planning !== '1', null, { timeout: 120_000 })
@@ -514,7 +526,7 @@ const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('dial
 await page.click('#closeShare');
 const gpx2 = fs.readFileSync(await dl2.path(), 'utf8');
 check((gpx2.match(/<type>pinned<\/type>/g) ?? []).length === 1, 'Export GPX: the pinned point as <wpt><type>pinned</type>');
-await page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'pins.gpx', { type: 'application/gpx+xml' })); }, gpx2);
+await replacing(page, () => page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'pins.gpx', { type: 'application/gpx+xml' })); }, gpx2));
 await page.waitForFunction(() => window.__state.points.length === 2 && window.__state.meta?.[1]?.pinned === true, null, { timeout: 60_000 }).catch(() => {});
 await planned();
 const pinsBack = await page.evaluate(() => window.__state.meta.map((m) => !!m.pinned));
@@ -522,13 +534,13 @@ check(JSON.stringify(pinsBack) === '[false,true]', `re-import → plan: the pinn
 
 // 3. a .gpx dropped on the map: route + waypoints, <type>MTB</type>
 const dropText = fs.readFileSync(fixture('mtb-route.gpx'), 'utf8');
-await page.evaluate((text) => {
+await replacing(page, () => page.evaluate((text) => {
   const dt = new DataTransfer();
   dt.items.add(new File([text], 'mtb-route.gpx', { type: 'application/gpx+xml' }));
   const box = document.getElementById('map');
   box.dispatchEvent(new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
   box.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
-}, dropText);
+}, dropText));
 // its two waypoints sit at the route's ends: an OnPath-style plan GPX (PlanGpx.stopsOf) – straight to its plan, the notes said
 await page.waitForFunction(() => window.__state.title === 'Lana – Völlan <MTB>' && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
 await planned();
@@ -539,7 +551,7 @@ check(st3.includes('Activity set to MTB from the file') && st3.includes('Some pa
 check(await page.evaluate(() => window.__state.title) === 'Lana – Völlan <MTB>', 'its name is the plan\'s');
 
 // a broken file: the readable part, never an error box
-await page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'broken.gpx')); }, fs.readFileSync(fixture('broken.gpx'), 'utf8'));
+await replacing(page, () => page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'broken.gpx')); }, fs.readFileSync(fixture('broken.gpx'), 'utf8')));
 await page.waitForSelector('#trackPanel, #trackUnder', { timeout: 120_000 });
 await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 });
 check((await page.textContent('#trackPanel, #trackUnder')).includes('Some parts of the file were skipped.'), 'broken GPX: the readable part with the grey line');
@@ -550,7 +562,7 @@ check((await page.textContent('#status')).includes('Could not import this file: 
 
 // 5. a point the route does not reach (the app's PlanGaps): Ifinger summit as Hike T2 – one red line + Show, grey dashed piece
 const summit = await page.evaluate(() => window.__engine.encode({ points: [[46.6870, 11.2350], [46.7006, 11.2585]], activity: 'HIKE', sac: 2, pinned: [], names: { 1: 'Ifinger' }, title: null }));
-await page.goto(url + 'index.html#p=' + summit);
+await gotoLink(page, url + 'index.html#p=' + summit);
 await planned();
 await page.waitForFunction(() => !document.getElementById('notice').hidden, null, { timeout: 30_000 }).catch(() => {});
 const red = await page.textContent('#notice');
@@ -575,7 +587,7 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
 {
   const plan = (sac) => page.evaluate((s) => window.__engine.encode({ points: [[46.68895, 11.18446], [46.70009, 11.17894], [46.69748, 11.18970]],
     activity: 'HIKE', sac: s, pinned: [], names: {}, title: null }), sac);
-  await page.goto(url + 'index.html#p=' + await plan(1));
+  { const c1 = await plan(1); await gotoLink(page, url + 'index.html#p=' + c1); }
   await planned();
   await page.waitForFunction(() => /detour/.test(document.getElementById('notice').textContent), null, { timeout: 60_000 }).catch(() => {});
   const line = await page.textContent('#notice');
@@ -593,7 +605,7 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
   check(km > 7000 && await page.evaluate(() => window.__state.plan.distanceM) === km, `the route stays as it is (${Math.round(km)} m at T1)`);
   check(await page.evaluate(() => window.__map.getSource('plan-reach')?.serialize().data.features[0]?.geometry.coordinates.length ?? 0) > 10,
     'Show draws the route around the point amber');
-  await page.goto(url + 'index.html#p=' + await plan(2));
+  { const c2 = await plan(2); await gotoLink(page, url + 'index.html#p=' + c2); }
   await planned();
   // the check of this plan is over (main.ts checkDetours: body[data-detour] = "<plan>:done")
   const over = await page.waitForFunction(() => window.__state.sac === 2 && document.body.dataset.planning !== '1' && !!window.__state.plan
@@ -603,7 +615,7 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
 
   // an edit while the check runs long (?slowDetour: each step held 8 s) stops it at once – the app's detourCheck.stop():
   // the new route comes within a few seconds, not after the check
-  await page.goto(url + 'index.html?slowDetour=8000#p=' + await plan(1));
+  await gotoLink(page, url + 'index.html?slowDetour=8000#p=' + await plan(1));
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await planned();
   await page.waitForFunction(() => document.body.dataset.detour === `${window.__state.latest}:running`, null, { timeout: 30_000 }).catch(() => {});
@@ -621,11 +633,11 @@ check(reachLine ? reachDrawn === 1 : reachDrawn === 0, `Show draws the reaching 
 // Chriss 2026-12-06 20:22 (captain, 8c): a track shown, then another route opened – the track gives way as in the app (its
 // panel and line go; it stays in My tours), the opened route alone on the map
 {
-  await page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'yield.gpx', { type: 'application/gpx+xml' })); }, fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8'));
+  await replacing(page, () => page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'yield.gpx', { type: 'application/gpx+xml' })); }, fs.readFileSync(fixture('komoot-hike.gpx'), 'utf8')));
   await page.waitForSelector('#trackUnder', { timeout: 30_000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
   const shownBefore = await page.evaluate(() => !!window.__gpx.shown && !!document.getElementById('trackUnder'));
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, CODE);
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, CODE));
   await page.waitForFunction(() => window.__state.points.length >= 2, null, { timeout: 60_000 }).catch(() => {});
   // the track gives way after the route's handling: waited for (up to 30 s), not read after a fixed 1.5 s
   await page.waitForFunction(() => !document.getElementById('trackUnder') && !window.__gpx.shown, null, { timeout: 30_000 }).catch(() => {});

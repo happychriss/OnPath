@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -28,7 +29,7 @@ await page.waitForFunction(() => document.body.dataset.engine === 'ready', null,
 const pts = [[45.438, 10.993], [46.067, 11.121], [46.498, 11.354], [47.003, 11.507], [47.268, 11.393], [47.583, 12.170], [47.857, 12.122], [48.137, 11.575]];
 const code = await page.evaluate((p) => window.__engine.encode({ points: p, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'Count', trails: 1 }), pts);
 const before = asked.length;
-await page.goto(url + 'index.html#p=' + code);
+await gotoLink(page, url + 'index.html#p=' + code);
 await page.reload();
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 // the downloads of this plan (polled; the route itself may take longer – not needed here)
