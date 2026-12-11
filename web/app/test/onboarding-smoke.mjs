@@ -91,6 +91,9 @@ async function clickPoint(page, lon, lat, count) {
   await page.waitForFunction(() => document.querySelector('#waitwin'), null, { timeout: 10_000 }).catch(() => {});
   const own = cellOf(MUNICH.lat, MUNICH.lon);
   check(areaAsks(requests).some((r) => r.reason === 'near' && r.cells.includes(own)), `B1 „Load maps“: the area at the rough place asked, reason near (${JSON.stringify(areaAsks(requests))})`);
+  // the window's title follows the server's answer: until the doorman has answered (on a busy runner past the 1 s
+  // before the window shows – 2026-12-11, run 48856508971) it is the plain „Map for your area“, then the build window's
+  await page.waitForFunction(() => /Detailed maps for this area/.test(document.querySelector('#waitwin .wwtitle')?.textContent ?? ''), null, { timeout: 15_000 }).catch(() => {});
   const title = await page.evaluate(() => document.querySelector('#waitwin .wwtitle')?.textContent ?? '');
   check(/Detailed maps for this area/.test(title), `B1 the build window („${title}“)`);
   // ready on the doorman's 3rd poll: the window goes, the detailed map's files are read without a reload
