@@ -308,7 +308,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             PF.lineColor("#FFFFFF"), PF.lineWidth(7f), PF.lineCap(Property.LINE_CAP_ROUND),
         ))
         addBelowPosition(LineLayer("planned-straight", SRC_PLANNED).withFilter(straight).withProperties(
-            PF.lineColor(ROUTE_COLOR), PF.lineWidth(4f), PF.lineDasharray(arrayOf(1.5f, 1.5f)),
+            PF.lineColor(Expression.toColor(Expression.get("c"))), PF.lineWidth(4f), PF.lineDasharray(arrayOf(1.5f, 1.5f)), // PlanGapLine.look
         ))
     }
 
@@ -769,16 +769,16 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         // the same route redrawn while it draws itself (a marker or gap change in the same moment): let it finish
         if (route == null || route !== revealRoute || reveal == null) {
             stopReveal()
-            drawPlanned(route?.legs?.map { it.points }, route?.legs?.map { it.straight || it.direct }) // a direct line (not checked) red dashed like a straight leg
+            drawPlanned(route?.legs?.map { it.points }, route?.legs?.map(com.onpath.app.ui.plan.PlanGapLine::look)) // a direct line (not checked) dashed like a straight leg
         }
     }
 
-    private fun drawPlanned(legs: List<List<GeoPoint>>?, straight: List<Boolean>?) {
+    private fun drawPlanned(legs: List<List<GeoPoint>>?, looks: List<String?>?) {
         val src = source(SRC_PLANNED).also { FerryLine.draw(source(FerryLine.SRC), legs) } ?: return
         if (legs == null) { src.setGeoJson(FeatureCollection.fromFeatures(emptyList())); return }
         val features = legs.indices.filter { legs[it].size >= 2 }.map { i ->
             Feature.fromGeometry(LineString.fromLngLats(legs[i].map { Point.fromLngLat(it.lon, it.lat) })).apply {
-                addBooleanProperty("straight", straight?.getOrNull(i) ?: false)
+                looks?.getOrNull(i).let { addBooleanProperty("straight", it != null); addStringProperty("c", it ?: ROUTE_COLOR) }
             }
         }
         src.setGeoJson(FeatureCollection.fromFeatures(features))
@@ -801,7 +801,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     fun revealPlanned(route: PlannedRoute, onDone: () -> Unit) = guarded("route reveal") {
         stopReveal()
         val legs = route.legs.map { it.points }
-        val straight = route.legs.map { it.straight || it.direct }
+        val straight = route.legs.map(com.onpath.app.ui.plan.PlanGapLine::look)
         val line = RouteReveal.Line(legs)
         drawPlanned(emptyList(), straight)
         val anim = android.animation.ValueAnimator.ofFloat(0f, 1f).setDuration(RouteReveal.DURATION_MS)

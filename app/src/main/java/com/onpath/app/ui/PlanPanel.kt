@@ -3,7 +3,6 @@ package com.onpath.app.ui
 import androidx.compose.material.icons.outlined.MyLocation
 import com.onpath.app.domain.FromMe
 import com.onpath.app.domain.NotRouted
-import com.onpath.app.domain.PlanGaps
 import com.onpath.app.domain.PlanStart
 import com.onpath.app.domain.PlanStatus
 import com.onpath.app.domain.RouteRules
@@ -387,8 +386,9 @@ private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks, calcAsked: NotRouted? = 
     val loadingNotice = RoutingDataNotice.isNotice(ui.error)
     val routeError = ui.error?.takeIf { !loadingNotice }
     when {
-        // an unreachable point and a failed leg are the same kind: one red line (+N more)
-        ui.gapText != null -> ErrorLine(if (routeError != null && !PlanGaps.hasMore(ui.gapText)) PlanGaps.withMore(ui.gapText, 1) else ui.gapText,
+        // an unreachable point and a failed leg are the same kind: one red line (+N more) – the gap line has the failed
+        // legs in it already (AppViewModel.planGapText → PlanGapLine, as the planner)
+        ui.gapText != null -> ErrorLine(ui.gapText,
             onShow = cb.onShowGap, retry = if (PlanFoot.retryShown(ui)) cb.onRetry else null)
         routeError != null -> ErrorLine(routeError, retry = if (PlanFoot.retryShown(ui)) cb.onRetry else null)
     }
