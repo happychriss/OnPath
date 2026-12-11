@@ -68,6 +68,29 @@ export async function waitState(page, fn, arg, ms, state) {
 }
 
 /**
+ * Like [waitState], for a wait that shows its progress (a map being built: minutes on the TEST server): red only when
+ * [progress] (a string read in the page: the bar, the line) stays the same for [stallMs], or at the hard limit [ms]
+ * (captain 2026-12-11, as the phone side's waitProgressing).
+ */
+export async function waitProgress(page, fn, progress, ms, stallMs, state) {
+  const t0 = Date.now(), at = waits.site();
+  let last = null, since = t0;
+  for (;;) {
+    let ok = false, p = null;
+    try { ok = await page.evaluate(fn); p = await page.evaluate(progress); } catch { /* expected: a navigation in between – asked again */ }
+    if (ok) { waits.note(at, Date.now() - t0, ms, true); return; }
+    if (p !== last) { last = p; since = Date.now(); }
+    const stalled = Date.now() - since > stallMs, over = Date.now() - t0 > ms;
+    if (stalled || over) {
+      const seen = `${state ? await state().catch((e) => String(e)) : ''} · ${stalled ? `${Math.round(stallMs / 1000)} s ohne Fortschritt` : `harte Grenze ${Math.round(ms / 60000)} min`}`;
+      waits.note(at, Date.now() - t0, ms, false, seen);
+      throw new Error(`waited ${Math.round((Date.now() - t0) / 1000)} s – ${seen}`);
+    }
+    await page.waitForTimeout(500);
+  }
+}
+
+/**
  * Every wait's real duration (owner 2026-12-11: „messe aktuelle Werte und passe an“): one line a wait in
  * <out>/waits.jsonl – where it waits (file:line), how long it took, its limit, reached or not (and the state seen then).
  * The limits in suite-config.json are set from these: the longest measured × 2, at least 15 s (captain 2026-12-11).

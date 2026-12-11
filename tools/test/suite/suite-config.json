@@ -60,7 +60,8 @@
       "plan": 4,
       "pair": 3,
       "phoneDay": 240,
-      "afterUnpair": 3
+      "afterUnpair": 3,
+      "buildStall": 1
     },
     "t2Fallback": {
       "_": "where the new country has no stretch only T2 takes: Vellau above Meran (levels-smoke) – the same line the phone checks",
@@ -78,7 +79,7 @@
         11.177083
       ]
     },
-    "_minutes": "measured 2026-12-11 (pixel7-20261211, waits.jsonl): build ≈ 5.4 min → 11; pair 64 s → 3; plan, phoneDay, afterUnpair unchanged until a run measures them (phoneDay: A2 step 7 was stopped)",
+    "_minutes": "measured 2026-12-11 (pixel7-20261211, waits.jsonl): build ≈ 5.4 min → 11 as the hard limit, red after 1 min without progress (buildStall, captain); pair 64 s → 3; plan, phoneDay, afterUnpair unchanged until a run measures them (phoneDay: A2 step 7 was stopped)",
     "waits": {
       "followRow": 15000,
       "mapDrawn": 15000,

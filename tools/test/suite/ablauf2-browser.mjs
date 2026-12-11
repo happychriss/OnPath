@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { args, config, repo, strings, steps, waitState, expect, Red, handoff } from './lib/steps.mjs';
+import { args, config, repo, strings, steps, waitState, waitProgress, expect, Red, handoff } from './lib/steps.mjs';
 import { pairPhone } from './lib/planner.mjs';
 
 const require = createRequire(path.join(repo, 'web/app/package.json'));
@@ -69,8 +69,11 @@ const list = [
     await waitState(page, () => !!document.getElementById('waitwin'), null, 30_000, () => Promise.resolve('kein Bau-Fenster'));
     const title = await page.evaluate(() => document.querySelector('#waitwin .wwtitle')?.textContent);
     expect([t('maps_build_new_title'), t('wait_title_map'), t('wait_title_map_place')].includes(title), `das Bau-Fenster „${t('maps_build_new_title')}“`, title);
-    await waitState(page, () => !document.getElementById('waitwin'), null, min(C.minutes.build),
-      () => page.evaluate(() => `${document.querySelector('#waitwin .wwtitle')?.textContent} ${document.getElementById('waitwin')?.dataset.pct ?? ''} %`));
+    // the build: red when its bar and its line stand still for a minute (C.minutes.buildStall), the hard limit only past that
+    await waitProgress(page, () => !document.getElementById('waitwin'),
+      () => { const w = document.getElementById('waitwin'); return `${w?.querySelector('.wwbar')?.getAttribute('aria-valuenow') ?? ''}|${w?.querySelector('.wwleft')?.textContent ?? ''}|${w?.querySelector('.wwline')?.textContent ?? ''}`; },
+      min(C.minutes.build), min(C.minutes.buildStall ?? 1),
+      () => page.evaluate(() => `${document.querySelector('#waitwin .wwtitle')?.textContent} ${document.querySelector('#waitwin .wwbar')?.getAttribute('aria-valuenow') ?? ''} %`));
     // the detail map is drawn at the place – in the same page load
     await page.evaluate(([la, lo]) => window.__map.jumpTo({ center: [lo, la], zoom: 14 }), asked.near);
     await waitState(page, () => window.__map.areTilesLoaded() && window.__map.queryRenderedFeatures().filter((f) => !/overview/i.test(f.source)).length > 50,
