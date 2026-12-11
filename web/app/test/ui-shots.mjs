@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -27,7 +28,7 @@ for (const [name, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', {
   const ctx = await browser.newContext({ viewport: vp, isMobile: name === 'phone', hasTouch: name === 'phone', locale });
   await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
   const page = await ctx.newPage();
-  await page.goto(url + 'index.html#p=' + CODE);
+  await gotoLink(page, url + 'index.html#p=' + CODE);
   await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: path.join(out, `${name}-plan.png`) });
@@ -62,7 +63,7 @@ for (const [name, vp] of [['desktop', { width: 1440, height: 900 }], ['phone', {
   for (const st of ['none', 'fresh', 'stale']) {
     if (name === 'phone' && st !== 'stale') continue;
     await fake(st);
-    if (name === 'phone') { await page.click('#menuBtn'); await page.click(await page.isVisible('#menuPhone') ? '#menuPhone' : '#syncBadge'); } else await page.click(await page.isVisible('#phoneMore') ? '#phoneMore' : '#syncBadge');
+    if (name === 'phone') { await page.click('#menuBtn'); await page.click(await page.isVisible('#menuPhone') ? '#menuPhone' : '#syncBadge'); } else await page.click('#syncBadge');
     await page.waitForSelector('dialog.phone[open]');
     await page.screenshot({ path: path.join(out, `${name}-phone-${st}.png`) });
     if (st === 'fresh') {

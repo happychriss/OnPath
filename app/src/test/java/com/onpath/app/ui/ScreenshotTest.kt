@@ -1621,6 +1621,11 @@ class ScreenshotTest {
      */
     fun navigateNewPlan() = paparazzi.snapshot { NavFrame(navUi, newPlan = NewPlanNote(undo = true, id = 1)) }
 
+    /** Settings „Abseits der Route automatisch neu planen“ on (2026-12-10, picture B2): the way back taken without the question. */
+    fun navigateAutoReplan() = paparazzi.snapshot {
+        NavFrame(navUi.copy(autoLine = 3 to com.onpath.app.navigation.AutoReplan.line(312.0)))
+    }
+
 
     /** My routes → ⋮ → Rename: name dialog prefilled with the current name. */
     @Test fun routesRename() = paparazzi.snapshot {

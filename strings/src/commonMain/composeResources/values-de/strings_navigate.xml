@@ -189,6 +189,7 @@
     <string name="nav_long_leg_text">%1$s, %2$s km am Stück. Mit einem Zwischenziel geht es schneller.</string>
     <string name="nav_long_leg_text_plain">%1$s, %2$s km am Stück.</string>
     <string name="nav_long_leg_points">Punkt %1$d → %2$d</string>
+    <string name="nav_long_whole_route">Ganze Route</string>
     <string name="nav_too_long_title">Zu lange Route für die Berechnung</string>
     <string name="nav_too_long_text">Wähle ein näheres Ziel. Danach planst du von dort weiter.</string>
     <string name="nav_phone_too_long_title">Route ist zu lang</string>
@@ -245,6 +246,9 @@
 
     <!-- time -->
     <string name="nav_line_note">Neue Route · vorher %1$s</string>
+    <string name="nav_auto_longer">Neue Route · %1$s länger</string>
+    <string name="nav_auto_shorter">Neue Route · %1$s kürzer</string>
+    <string name="nav_auto_same">Neue Route · etwa gleich lang</string>
     <string name="nav_pause_no_gps">kein GPS</string>
     <string name="nav_pause_no_progress">kein Fortschritt</string>
     <string name="nav_tour_summary_times">Unterwegs %1$s (%2$s–%3$s) · in Bewegung %4$s · Pausen %5$s</string>

@@ -17,14 +17,21 @@ object VoiceText {
         is Phrase.OffRoute -> if (p.side == null || p.meters == null) Txt.s(Res.string.voice_off_route)
             else Txt.s(Res.string.voice_off_route_side, routeSide(p.side), offDistance(p.meters))
         is Phrase.BackOnRoute -> listOfNotNull(Txt.s(Res.string.voice_back_on_route), p.straightM?.let { first(it) }).joinToString(" ")
-        is Phrase.NewRoute -> listOfNotNull(Txt.s(Res.string.voice_new_route),
+        is Phrase.NewRoute -> listOfNotNull(p.extraM?.let { newRouteBy(it) } ?: Txt.s(Res.string.voice_new_route),
             if (p.turnRound) Txt.s(Res.string.voice_turn_round) else p.next?.let { junction(it) } ?: p.straightM?.let { first(it) })
             .joinToString(" ")
         is Phrase.StopReached -> {
             val reached = p.name?.takeIf { it.isNotBlank() }?.let { Txt.s(Res.string.voice_stop_named, it) }
                 ?: Txt.s(Res.string.voice_stop_number, p.number)
             val next = if (p.nextName != null && p.nextM != null) Txt.s(Res.string.voice_next, p.nextName, distance(p.nextM)) else null
-            listOfNotNull(reached, if (p.turnRound) Txt.s(Res.string.voice_turn_round) else null, next).joinToString(" ")
+            val then = p.then
+            val round = when {
+                !p.turnRound -> null
+                then != null -> Txt.s(Res.string.voice_turn_round_then,
+                    onto(action(then.turn, then.exit), then.onto, then.name, then.name?.let { streetName(it) }))
+                else -> Txt.s(Res.string.voice_turn_round)
+            }
+            listOfNotNull(reached, round, next).joinToString(" ")
         }
         is Phrase.StopPassedBy -> p.name?.let { Txt.s(Res.string.voice_stop_passed_named, it) } ?: Txt.s(Res.string.voice_stop_passed_number, p.number)
         Phrase.Arrived -> Txt.s(Res.string.voice_arrived)
@@ -35,6 +42,21 @@ object VoiceText {
         }
         Phrase.NoGps -> Txt.s(Res.string.voice_no_gps)
         Phrase.NoDestination -> Txt.s(Res.string.voice_no_destination)
+        is Phrase.Crossing -> Txt.s(Res.string.voice_crossing, if (p.thenM >= 500) straightLength(p.thenM) else distance(p.thenM))
+        is Phrase.StraightOn -> Txt.s(Res.string.voice_straight_on)
+    }
+
+    /**
+     * „Neue Route, 300 Meter länger.“ – a new route taken by itself ([AutoReplan]); the number as on the screen
+     * ([AutoReplan.roundedM]: 50 m steps, from 1 km tenths).
+     */
+    private fun newRouteBy(extraM: Double): String {
+        val r = AutoReplan.roundedM(extraM)
+        if (r == 0.0) return Txt.s(Res.string.voice_new_route_same)
+        val a = kotlin.math.abs(r)
+        val d = if (a < 1000) Txt.p(Res.plurals.voice_m, 2, a.roundToInt().toString())
+            else km(a / 1000.0).let { (count, text) -> Txt.p(Res.plurals.voice_km, count, text) }
+        return Txt.s(if (r > 0) Res.string.voice_new_route_longer else Res.string.voice_new_route_shorter, d)
     }
 
     /** "Zuerst 4 Kilometer geradeaus." – the long first stretch after the start, a new route, back on the route. */
@@ -67,19 +89,52 @@ object VoiceText {
 
     private fun junction(p: Phrase.Junction): String {
         var action = action(p.turn, p.exit)
-        p.onto?.let { action = Txt.s(Res.string.voice_onto, action, way(it)) }
+        val named = p.name?.let { streetName(it) }
+        val thenNamed = p.thenName?.let { streetName(it) }
+        action = onto(action, p.onto, p.name, named)
         // two equal turns close together are one sentence (Chriss 2026-11-29): "Gleich zweimal leicht links."
-        val twice = p.then == p.turn && p.onto == null && p.thenOnto == null && p.turn != Turn.ROUNDABOUT && p.turn != Turn.U_TURN
+        val twice = p.then == p.turn && worded(p.onto) == null && worded(p.thenOnto) == null && named == null && thenNamed == null &&
+            p.turn != Turn.ROUNDABOUT && p.turn != Turn.U_TURN
         if (twice) action = Txt.s(Res.string.voice_twice, action)
         var s = if (p.inM < VoiceGuide.SOON_M) Txt.s(Res.string.voice_soon, action)
             else Txt.s(Res.string.voice_in, inDistance(p.inM), action)
         p.then?.takeUnless { twice }?.let { t ->
             var then = action(t, p.thenExit)
-            p.thenOnto?.let { then = Txt.s(Res.string.voice_onto, then, way(it)) }
+            then = onto(then, p.thenOnto, p.thenName, thenNamed)
             s = Txt.s(Res.string.voice_then, s, then)
         }
         p.straightM?.let { s = Txt.s(Res.string.voice_then_straight, s, distance(it)) }
         return Txt.s(Res.string.voice_sentence, s)
+    }
+
+    /**
+     * A turn [action] with what it goes onto: a way said with a way word today (Radweg, Feldweg, Weg, Pfad – all but
+     * the road) keeps it and the [name] follows without an article ("Links auf den Radweg, Berliner Straße.", captain
+     * 2026-12-10: a cycleway beside its road, a path line named like a street); onto a street the [named] form ("in die
+     * Laurinstraße"); without a name that can be said the way word as before. [named] = [streetName] of [name].
+     */
+    private fun onto(action: String, way: WayKind?, name: String?, named: String?): String {
+        val w = worded(way)
+        return when {
+            named != null && w != null && w != WayKind.ROAD -> Txt.s(Res.string.voice_onto, action, wayNamed(w, name!!.trim()))
+            named != null -> Txt.s(Res.string.voice_onto, action, named)
+            w != null -> Txt.s(Res.string.voice_onto, action, way(w))
+            else -> action
+        }
+    }
+
+    /**
+     * The way kind as it is said: the plain „Weg“ (a footway, a path on the bike) says nothing more (Chriss 2026-12-10:
+     * „rechts abbiegen in den Weg hat keinen zusätzlichen Nährwert“) – null, the turn alone, a name as a street.
+     */
+    private fun worded(way: WayKind?): WayKind? = way?.takeIf { it != WayKind.WAY }
+
+    /** „auf den Radweg Berliner Straße“ / „onto the Berliner Straße cycle path“ (Chriss 2026-12-10, variant 2). */
+    private fun wayNamed(w: WayKind, name: String): String = when (w) {
+        WayKind.PATH -> Txt.s(Res.string.voice_way_path_named, name)
+        WayKind.TRACK -> Txt.s(Res.string.voice_way_track_named, name)
+        WayKind.CYCLEWAY -> Txt.s(Res.string.voice_way_cycleway_named, name)
+        WayKind.ROAD, WayKind.WAY -> way(w)
     }
 
     private fun action(t: Turn, exit: Int): String = when (t) {
@@ -137,8 +192,29 @@ object VoiceText {
         WayKind.WAY -> Txt.s(Res.string.voice_way_way)
     }
 
+    /**
+     * A street name after a turn ("in die Laurinstraße" / "onto Laurinstraße", captain 2026-12-09) – null when the
+     * language's grammar has no form for it: German needs the article, read from the name's ending (`voice_name_ends_f` /
+     * `_m`, "|"-separated, "*" = any, "-" = none); a name starting with a word of `voice_name_skip_starts` ("Am Bahndamm")
+     * or with an ending of neither list ("Kirchplatz") is not said – the way word is said as before.
+     */
+    fun streetName(name: String): String? {
+        val n = name.trim().takeIf { it.isNotEmpty() } ?: return null
+        val low = n.lowercase()
+        val first = low.substringBefore(' ')
+        if (low.contains(' ') && first in words(Txt.s(Res.string.voice_name_skip_starts))) return null
+        fun fits(list: String) = words(list).any { it == "*" || low.endsWith(it) }
+        return when {
+            fits(Txt.s(Res.string.voice_name_ends_f)) -> Txt.s(Res.string.voice_name_f, n)
+            fits(Txt.s(Res.string.voice_name_ends_m)) -> Txt.s(Res.string.voice_name_m, n)
+            else -> null
+        }
+    }
+
+    private fun words(list: String): Set<String> = list.split('|').map { it.trim().lowercase() }.filter { it.isNotEmpty() && it != "-" }.toSet()
+
     /** "Links auf den Radweg": a turn [label] with the way it goes onto, as the voice joins them (`voice_onto`). */
-    fun onto(label: String, w: WayKind): String = Txt.s(Res.string.voice_onto, label, way(w))
+    fun onto(label: String, w: WayKind): String = worded(w)?.let { Txt.s(Res.string.voice_onto, label, way(it)) } ?: label
 
     /** "In 150 metres" – a junction's distance, in the steps one can picture (50, 100, 150, 200, 300, 500 m, then km). */
     fun inDistance(m: Double): String {

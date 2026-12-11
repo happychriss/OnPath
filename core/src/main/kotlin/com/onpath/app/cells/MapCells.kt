@@ -407,9 +407,8 @@ class MapCells(
      * cells stay); those inside belong to the plan again (after a restart they wait for this). Returns the dropped cells.
      */
     override fun keepCorridor(keep: Collection<CellId>): List<CellId> {
-        val k = (keep.toSet() + tourCells).also { planCorridor = it } + browser.keep // a multi-day tour's maps (§7) and the browser tours' stay asked for
-        val drop = ArrayList<CellId>()
-        synchronized(queue) {
+        val plan = keep.toSet() + tourCells; val k = plan + browser.keep; val drop = ArrayList<CellId>() // a multi-day tour's maps (§7) and the browser tours' stay asked for
+        synchronized(queue) { planCorridor = plan; planOwn = keep.toSet() // under the lock: a worker round ([prune]) never drops this change's cells before it
             for (p in queue.values.toList()) if (p.reason == CellReason.CORRIDOR) {
                 if (p.id in k) { if (!p.confirmed) queue[p.id] = p.copy(confirmed = true) } else { queue.remove(p.id); drop += p.id }
             }
@@ -578,6 +577,12 @@ class MapCells(
 
     /** Corridor of the current plan's route as last told ([keepCorridor]); null = not told in this run. */
     @Volatile private var planCorridor: Set<CellId>? = null
+    @Volatile private var planOwn: Set<CellId> = emptySet() // the open plan's own corridor (keepCorridor's keep, without the trip)
+    private fun rank(p: Pending, w: Set<CellId>) = CellLoadOrder.rank(p.id, p.reason, p.ownPoint, w, planOwn, tourCells) // [CellLoadOrder]
+    private fun waitedFor(): Set<CellId> = try { relevance?.waiting() ?: emptySet() } catch (e: Exception) {
+        Problems.warn("cells", "Map areas waited for unknown; the load order goes without them", e); emptySet() }
+    private fun loadOrder(): Comparator<Pending> = waitedFor().let { w -> compareBy<Pending> { rank(it, w) }.thenByDescending { it.ownPoint }.thenBy { it.reason.ordinal }.thenBy { it.at } }
+    private val urgentDone = HashSet<CellId>() // downloaded areas of rank 0 / 1 in [finished] ([joinIfDue])
     /** Sizes the server told (status answers, manifests) – "about X MB" in Settings, download traces. */
     private val sizes = java.util.concurrent.ConcurrentHashMap<CellId, Long>()
     /** Downloaded and verified, waiting to be joined with others in one generation ([joinIfDue]). */
@@ -631,7 +636,7 @@ class MapCells(
         }
     }
     private val buildTimes = BuildTimes() // the server's first estimate against the real build time (captain 2026-12-04)
-    private fun set(c: CellId, s: CellState) = update { it[c] = s }
+    private fun set(c: CellId, s: CellState) = update { it[c] = s }; private fun setAsked(c: CellId, s: CellState) = synchronized(queue) { if (c in queue) set(c, s) } // a round's answer: only while still asked (else a dropped cell came back)
 
     /**
      * Installed list → generation → states, in this order: whoever sees a cell "ready" also sees the map generation that
@@ -869,9 +874,10 @@ class MapCells(
             if (p.id in waiting) null else try { whyInvalid(p, near, inst, t)?.let { p to it } } catch (e: Exception) {
                 Problems.warn("cells", "Map request check for ${p.id} failed; kept", e); null
             }
-        }
+        }.toMutableList()
         if (drop.isEmpty()) return
         synchronized(queue) {
+            drop.retainAll { (p, _) -> queue[p.id] == p } // only what was looked at: not asked again / dropped meanwhile
             drop.forEach { queue.remove(it.first.id) }; saveQueue()
             // under the queue lock like [request]: queue entry and state change together
             update { m -> drop.forEach { (p, _) -> if (m[p.id] !is CellState.Ready) m.remove(p.id) } }
@@ -910,7 +916,13 @@ class MapCells(
         val asking = quiet < ASK_WAIT_MS && (foreground || tourInBackground || loadInBackground) && network.connected() &&
             all.any { it.id.isPackage && state(it.id) == CellState.Requested }
         val building = pend.any { p -> state(p.id).let { s -> s is CellState.Queued || s is CellState.Building || s == CellState.Requested } }
-        val due = t - firstFinishedAt >= maxBatchMs || (!more && !asking && (!building || quiet >= batchMs))
+        // the load order ([CellLoadOrder]): urgent areas join at once; a join of only others waits while one is on its way
+        val w = waitedFor(); val urgent = synchronized(finished) { urgentDone.retainAll(finished.keys); urgentDone.isNotEmpty() }
+        val urgentComing = all.any { p -> (p.id.isPackage || rank(p, w) <= 1) && state(p.id) is CellState.Downloading && allowed(p) }
+        val urgentOnWay = !urgent && all.any { p -> !p.id.isPackage && rank(p, w) <= 1 && allowed(p) && CellLoadOrder.onWay(state(p.id)) }
+        val holdLeft = CellLoadOrder.URGENT_HOLD_BATCHES * maxBatchMs - (t - firstFinishedAt)
+        if (urgentOnWay && holdLeft > 0) return if (more) 0L else minOf(batchMs, holdLeft).coerceAtLeast(1L)
+        val due = (urgent && !urgentComing && !asking) || t - firstFinishedAt >= maxBatchMs || (!more && !asking && (!building || quiet >= batchMs))
         if (!due) return if (more) 0L else if (asking) ASK_RECHECK_MS else (batchMs - quiet).coerceAtLeast(1L)
         if (userBusy) return BUSY_RECHECK_MS
         join(done)
@@ -950,7 +962,7 @@ class MapCells(
         try {
             // 1. ready cells we may download: own point first
             val ready = pending.filter { state(it.id).let { s -> s is CellState.WaitingForWifi || s is CellState.Downloading || s == READY_ON_SERVER } }
-            val next = ready.filter { allowed(it) }.sortedWith(compareByDescending<Pending> { it.ownPoint }.thenBy { it.reason.ordinal }.thenBy { it.at }).firstOrNull()
+            val next = ready.filter { allowed(it) }.sortedWith(loadOrder()).firstOrNull()
             if (next != null) { askAhead(api, pending.filter { it.id !in sent && !it.id.isPackage }); downloadAndInstall(next); backoff = 0; return 0 }
             if (!foreground && !tourInBackground && !loadInBackground) return IDLE_MS
             // 2. send requests not sent in this run (grouped by reason), else poll status – region packages in calls of
@@ -982,7 +994,7 @@ class MapCells(
     }
     /** Sends the requests of [pending] not sent in this run (grouped by reason), else polls their status. */
     private fun exchange(api: CellApi, pending: List<Pending>): CellApi.StatusAnswer {
-        val unsent = pending.filter { it.id !in sent }
+        val unsent = pending.filter { it.id !in sent }.sortedWith(loadOrder()) // [CellLoadOrder]: the server builds what it is asked first, first
         return if (unsent.isNotEmpty()) {
             var last: CellApi.StatusAnswer? = null
             for ((reason, list) in unsent.groupBy { it.reason }) for (chunk in list.chunked(MAX_PER_CALL)) {
@@ -1000,7 +1012,7 @@ class MapCells(
     private fun packagesFailed(e: CellApi.ApiException, pkgs: List<Pending>) {
         when (e.failure) {
             CellApi.Failure.OFFLINE, CellApi.Failure.UNREACHABLE, CellApi.Failure.SERVER, CellApi.Failure.BUSY ->
-                pkgs.forEach { set(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)), serverSide = e.answered)) }
+                pkgs.forEach { setAsked(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)), serverSide = e.answered)) }
             else -> {
                 Problems.info("cells", "Region packages not available from the map server (${e.failure}); asked again at the next start", e)
                 packagesRefused = true // else every join of this run asks again and is refused again
@@ -1036,24 +1048,24 @@ class MapCells(
                     } else if (have != null && (s.version == null || s.version == have) && s.updating) {
                         // a newer version is being built: keep asking at the server's pace (state stays "ready")
                         updatingOnServer += c
-                        set(c, CellState.Ready(have))
+                        setAsked(c, CellState.Ready(have))
                     } else if (have != null && (s.version == null || s.version == have)) {
                         // nothing newer (refresh) – done
                         dequeue(c); set(c, CellState.Ready(have))
-                    } else if (allowed(p)) set(c, READY_ON_SERVER)
-                    else set(c, CellState.WaitingForWifi(s.size))
+                    } else if (allowed(p)) setAsked(c, READY_ON_SERVER)
+                    else setAsked(c, CellState.WaitingForWifi(s.size))
                 }
-                "queued" -> set(c, CellState.Queued(s.position, s.etaS, s.wait, s.retryAtMs))
-                "building" -> set(c, CellState.Building(s.step ?: "starting", s.progress ?: 0.0, s.etaS))
+                "queued" -> setAsked(c, CellState.Queued(s.position, s.etaS, s.wait, s.retryAtMs))
+                "building" -> setAsked(c, CellState.Building(s.step ?: "starting", s.progress ?: 0.0, s.etaS))
                 "failed" -> {
                     val msg = Txt.s(Res.string.maps_err_area_failed)
                     if (c.isPackage) Problems.info("cells", "Region package $c failed on the server: ${s.reason}")
                     else Problems.warn("cells", "Map cell $c failed on the server: ${s.reason}")
-                    set(c, CellState.Failed(msg))
+                    setAsked(c, CellState.Failed(msg))
                     // dropped from the queue: the next trigger asks again (server retries up to 3×) – a package at the next start
                     synchronized(queue) { queue.remove(c) }
                 }
-                else -> { sent -= c; set(c, CellState.Requested) } // "none": server forgot it → request again
+                else -> { sent -= c; setAsked(c, CellState.Requested) } // "none": server forgot it → request again
             }
         }
         synchronized(queue) { saveQueue() }
@@ -1070,16 +1082,16 @@ class MapCells(
         when (e.failure) {
             CellApi.Failure.REFUSED -> {
                 Problems.error("cells", "Map server refused the app key", e)
-                pending.forEach { set(it.id, CellState.Failed(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_refused)), retryable = false)) }
+                pending.forEach { setAsked(it.id, CellState.Failed(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_refused)), retryable = false)) }
                 return IDLE_MS
             }
             CellApi.Failure.OFFLINE, CellApi.Failure.UNREACHABLE, CellApi.Failure.SERVER, CellApi.Failure.BUSY -> {
                 Problems.info("cells", "Map server not reachable (${e.failure}); retrying", e)
-                pending.forEach { if (state(it.id) !is CellState.Downloading) set(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)), serverSide = e.answered)) }
+                pending.forEach { if (state(it.id) !is CellState.Downloading) setAsked(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)), serverSide = e.answered)) }
             }
             else -> {
                 Problems.warn("cells", "Map server answer not usable; retrying", e)
-                pending.forEach { set(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)))) }
+                pending.forEach { setAsked(it.id, CellState.Offline(com.onpath.app.debug.UserText.of(e, Txt.s(Res.string.maps_err_unreachable)))) }
             }
         }
         return wait
@@ -1166,7 +1178,7 @@ class MapCells(
             dequeue(c); damaged -= c
             set(c, CellState.Installing)
             val t = now()
-            synchronized(finished) { if (finished.isEmpty()) firstFinishedAt = t; finished[c] = CellStore.Download(m, complete, kept) }
+            val urgent = !c.isPackage && rank(p, waitedFor()) <= 1; synchronized(finished) { if (finished.isEmpty()) firstFinishedAt = t; finished[c] = CellStore.Download(m, complete, kept); if (urgent) urgentDone += c }
             lastFinishedAt = t
             Problems.trace("cells", "Download finished: $c (${p.reason.name.lowercase()}), ${mbOf(total)}" +
                 if (reusedFiles > 0) " (reused $reusedFiles files, ${mbOf(reusedBytes)})" else "")
@@ -1249,19 +1261,7 @@ class MapCells(
         try { AtomicFiles.writeText(f, text) } catch (e: Exception) { Problems.warn("cells", "${f.name} not saved; map requests may be asked again", e) }
     }
 
-    private var cachedRegion: Pair<String, DoubleArray?>? = null
-
-    /** [west, south, east, north] of the region package's base map, null without one. */
-    private fun regionBounds(): DoubleArray? {
-        val base = File(store.dataDir, "base.pmtiles")
-        if (!base.isFile) return null
-        val key = "${base.length()}:${base.lastModified()}"
-        cachedRegion?.let { if (it.first == key) return it.second }
-        val b = try { PmTiles.Reader(base).use { r -> r.header.let { h -> doubleArrayOf(h.minLonE7 / 1e7, h.minLatE7 / 1e7, h.maxLonE7 / 1e7, h.maxLatE7 / 1e7) } } }
-            catch (e: Exception) { Problems.warn("cells", "Region map bounds unreadable", e); null }
-        cachedRegion = key to b
-        return b
-    }
+    private val region = RegionBounds(store.dataDir); private fun regionBounds(): DoubleArray? = region.get() // [west, south, east, north] of the region package
 
     companion object {
         /** Ready on the server, download allowed – internal marker state (shown as 0 % downloading). */

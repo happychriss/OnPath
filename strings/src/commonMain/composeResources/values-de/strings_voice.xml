@@ -36,6 +36,17 @@
     <string name="voice_way_road">auf die Straße</string>
     <string name="voice_way_cycleway">auf den Radweg</string>
     <string name="voice_way_way">auf den Weg</string>
+    <!-- Straßenname nach dem Abbiegen (Entwickler-Werkzeuge → Straßennamen ansagen): "rechts in die Laurinstraße"; der
+         Artikel nach der Endung des Namens (voice_name_ends_*, mit "|" getrennt, "*" = jeder Name, "-" = keiner); ein Name,
+         der mit einem Wort aus voice_name_skip_starts beginnt oder zu keiner Endung passt, wird nicht gesagt -->
+    <string name="voice_name_f">in die %1$s</string>
+    <string name="voice_name_m">in den %1$s</string>
+    <string name="voice_way_path_named">auf den Pfad %1$s</string>
+    <string name="voice_way_track_named">auf den Feldweg %1$s</string>
+    <string name="voice_way_cycleway_named">auf den Radweg %1$s</string>
+    <string name="voice_name_ends_f">straße|strasse|str.|gasse|allee|chaussee|promenade|zeile|stiege|steige|brücke|trasse|bahn|au|aue|heide</string>
+    <string name="voice_name_ends_m">weg|pfad|steig|stieg|ring|damm|wall|graben|gürtel|kai|deich|anger|kamp|markt|berg</string>
+    <string name="voice_name_skip_starts">am|an|auf|aufm|im|in|zum|zur|hinter|hinterm|unter|unterm|vor|vorm|über|bei|beim|vom|von|zu|nach</string>
     <string name="voice_then">%1$s, danach gleich %2$s</string>
     <string name="voice_twice">zweimal %1$s</string>
     <string name="voice_then_straight">%1$s, dann %2$s geradeaus</string>
@@ -48,6 +59,9 @@
     <string name="voice_route_behind">hinter dir</string>
     <string name="voice_back_on_route">Wieder auf der Route.</string>
     <string name="voice_new_route">Neue Route.</string>
+    <string name="voice_new_route_longer">Neue Route, %1$s länger.</string>
+    <string name="voice_new_route_shorter">Neue Route, %1$s kürzer.</string>
+    <string name="voice_new_route_same">Neue Route, etwa gleich lang.</string>
     <string name="voice_stop_named">%1$s erreicht.</string>
     <string name="voice_stop_number">Stopp %1$d erreicht.</string>
     <string name="voice_next">Weiter nach %1$s, %2$s.</string>
@@ -76,6 +90,7 @@
         <item quantity="other">%1$s Stunden</item>
     </plurals>
     <string name="voice_turn_round">Bitte umdrehen.</string>
+    <string name="voice_turn_round_then">Bitte umdrehen, dann gleich %1$s.</string>
     <!-- Wo das Ziel liegt, zur Fahrtrichtung (Owner 2026-11-07): bei der Ankunft und wenn es näher kommt. -->
     <string name="voice_arrived_side">Ziel erreicht. Das Ziel ist %1$s.</string>
     <string name="voice_at_ahead">vor dir</string>
@@ -101,4 +116,7 @@
     <string name="voice_stop_passed_number">Stopp %1$d nicht erreicht. Nächster Punkt am Weg passiert.</string>
     <!-- working wording (captain 2026-12-07, Chriss: long straight stretches) -->
     <string name="voice_first_straight">Zuerst %1$s geradeaus.</string>
+    <!-- crossing announcement, debug switch (captain 2026-12-09): bike at a crossing of a road at least as important, on foot at a lone side branch -->
+    <string name="voice_crossing">Kreuzung überqueren, dann noch %1$s weiter.</string>
+    <string name="voice_straight_on">Geradeaus.</string>
 </resources>

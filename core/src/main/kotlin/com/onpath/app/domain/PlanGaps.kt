@@ -119,6 +119,25 @@ object PlanGaps {
         return if (detours.size > 1) withMore(line, detours.size - 1) else line
     }
 
+    /**
+     * The red line with the plan's failed legs in it (captain 2026-12-11, B – Chriss' Papua New Guinea plan named only ③):
+     * [line] = the gap / reach line (or null); the LAST leg without a way ([goalNoWay]) names the goal – beside a lone
+     * „③ nicht erreichbar“ as „③, Ziel nicht erreichbar“, alone as „Ziel nicht erreichbar“, else as „(+1 weitere)“; a
+     * route [error] elsewhere is never lost behind a gap line: „(+1 weitere)“ (the app's PlanPanel ErrorLine). Null =
+     * nothing to add to the router's own sentence (no gap, the goal reached).
+     */
+    fun withFailedLegs(line: String?, gaps: List<PlanGap>, goalIndex: Int, goalNoWay: Boolean, error: String?): String? {
+        val goal = Txt.s(Res.string.plan_point_destination)
+        val goalAGap = gaps.any { it.index == goalIndex }
+        return when {
+            goalNoWay && !goalAGap && line == null -> Txt.s(Res.string.plan_reach_none, goal).replaceFirstChar { it.uppercase() }
+            goalNoWay && !goalAGap && gaps.size == 1 && line == Txt.s(Res.string.plan_reach_none, pointSign(gaps[0].index)).replaceFirstChar { it.uppercase() } ->
+                Txt.s(Res.string.plan_reach_none, pointSign(gaps[0].index) + ", " + goal).replaceFirstChar { it.uppercase() }
+            line != null && (goalNoWay || error != null) && !hasMore(line) -> withMore(line, 1)
+            else -> line
+        }
+    }
+
     /** "<line> (+2 more)": a red line with [more] further problems behind it. */
     fun withMore(line: String, more: Int): String = Txt.s(Res.string.plan_more, line, more)
 

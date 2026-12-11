@@ -21,8 +21,8 @@
     <string name="settings_sum_map">Höhenlinien %1$s · Relief %2$s · %3$s</string>
     <string name="settings_on">an</string>
     <string name="settings_off">aus</string>
-    <string name="settings_sum_nav_off">Warnung abseits der Route aus · Vibration an Abzweigungen %1$s</string>
-    <string name="settings_sum_nav">Warnen nach %1$d m · Vibration %2$s</string>
+    <string name="settings_sum_nav_off">Warnung abseits der Route aus · Hinweise an Abzweigungen %1$s</string>
+    <string name="settings_sum_nav">Warnung abseits der Route an · Hinweise an Abzweigungen %1$s</string>
     <string name="settings_sum_maps_unavailable">Downloads in dieser Version nicht verfügbar</string>
     <string name="settings_sum_maps_none">Keine Kartengebiete geladen</string>
     <string name="settings_sum_maps_waiting">%1$s · %2$d ausstehend</string>
@@ -61,9 +61,8 @@
     <string name="settings_map_north">Norden oben</string>
     <string name="settings_map_vibrate">Vibration beim Planen</string>
     <string name="settings_nav_offroute">Warnung abseits der Route</string>
-    <string name="settings_nav_warn_after">Warnen nach</string>
-    <string name="settings_nav_meters">%1$d m</string>
-    <string name="settings_nav_vibrate_off">Vibrieren abseits der Route</string>
+    <string name="settings_nav_auto_replan">Abseits der Route automatisch neu planen</string>
+    <string name="settings_nav_auto_replan_sub">Verlässt du die Route, nimmt OnPath die neue Route ohne Frage.</string>
     <string name="settings_nav_on_route">Position auf der Route</string>
     <string name="settings_nav_on_route_sub">Solange du nah an der Route bist, sitzt der Punkt auf ihr</string>
     <string name="settings_nav_lock">Knöpfe während der Tour halten</string>
@@ -137,12 +136,11 @@
     <string name="settings_nav_guide_off">Aus</string>
     <string name="settings_nav_guide_vibration">Vibration</string>
     <string name="settings_nav_guide_voice">Stimme</string>
-    <string name="settings_group_offroute">Abseits der Route</string>
     <string name="settings_group_battery">Akku</string>
     <string name="settings_battery_save">Akku sparen</string>
     <string name="settings_battery_save_tour">Gilt nur für die aktuelle Tour</string>
     <string name="settings_battery_save_sub">GPS seltener, Live-Teilen langsamer – beides bleibt an</string>
-    <string name="settings_group_junctions">Abzweigungen</string>
+    <string name="settings_group_along_route">Hinweise entlang der Route</string>
     <string name="settings_group_screen">Bildschirm und Karte</string>
     <string name="settings_group_lock">Sperre während der Tour</string>
     <string name="settings_phone_missing">Fehlt: %1$s</string>
@@ -193,4 +191,8 @@
     <string name="settings_privacy_det_diag">Die Datei enthält das Fehlerprotokoll und den Zustand der App, auch deinen letzten Standort und den aktuellen Plan. Sie verlässt das Handy nur, wenn du sie teilst.</string>
     <string name="settings_dev_internal_updates">Interne Updates</string>
     <string name="settings_dev_internal_updates_sub">Auch Testversionen anbieten</string>
+    <string name="settings_dev_street_names">Straßennamen ansagen</string>
+    <string name="settings_dev_street_names_sub">Stimme: „rechts in die Laurinstraße“ (aus den Namen der Karte)</string>
+    <string name="settings_dev_crossings">Kreuzungen ansagen</string>
+    <string name="settings_dev_crossings_sub">Stimme: „Kreuzung überqueren, dann noch 2 km weiter“ (Rad), „Geradeaus“ an einsamen Abzweigen (zu Fuß)</string>
 </resources>

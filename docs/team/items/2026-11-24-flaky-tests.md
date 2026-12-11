@@ -10,13 +10,15 @@ fixed pauses, a timeout prints the state; class 1 only with a finding, never loo
 |---|---|---|---|
 | core `RouterClassCheckTest.matchingCellIsNotAskedForAgain:162` | 47321202323, 47578004075 (same SHA green), 47929455596 | a real race: `MapCells.request` cleared the cell from `sent` after the queue lock, so a worker round in between sent it twice | code fix on `fix/cells-request-sent-race` (captain's go); the test prints the calls |
 | app `ScreenshotTest.missingData:1717` (Paparazzi) | 47694226476 (same SHA green) | unknown; no diff image kept | watch; a second red keeps the report |
+| web areas-smoke „B2: the joined window says the area's title“ (:309) | 48694601044 (fix/unsaved-plan-gaps 461338e22, a branch that touches no area or wait-window code; red with "Detailed maps for this area"), green on 44d249ec1 (48697667516) | likely a race: the B2 doorman mock answers the request "queued", so the build window's title can stand when the title is read right after the join | captain 2026-12-11: red again in a train = a real fault, to the captain; else watch |
+| web multiday-smoke „the wait window keeps Cancel“ (:557) | HP local 2026-12-09 on perf/rd5-fewer-requests acf2a8ccd, once red; the same build and main 019d557d6 green on the next run | unknown; the check reads `#waitwin .wwcancel` right after the wait window shows (a far point) – likely read before the button is drawn | own small branch later: wait for the button's state, print the window's text on a timeout (captain 2026-12-09); not re-run |
 
 ## Class 1 – never re-run, never loosened, each needs a finding
 | Test | Evidence | State |
 |---|---|---|
 | web sync-smoke „after a reload the same list is open, not paired (one list); Save not dark“ (~687) | 47719392031, 47733407644 (main f47852fb2, same SHA green) | open; the line prints the state |
 | web sync-smoke „migration: the old phone's tour is in the list (waiting)“ (~869) | 47416429902 (same SHA green), 47419121375, 47412526101 | open since 2026-12-04, no red since |
-| web sync-smoke „Save with a new name renames the open route“ | 47653729683 (same SHA green) | open, once |
+| web sync-smoke „Save with a new name renames the open route“ | 47653729683 (same SHA green), 48665254473 (fix/unsaved-plan-gaps 6cac4615c, green on the next run) | open, twice |
 | app `TourInterruptedReceiverTest` (initializationError, tracking) | 46564337733 attempt 1, green on rerun | open, once – class setup, not a test step |
 
 ## Repaired on the test side (no red since)

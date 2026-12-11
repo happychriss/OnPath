@@ -93,7 +93,9 @@ export interface SyncStatus {
 /** The open route's unsaved state, kept per folder (A-017 point 1): it comes back with its folder. */
 export interface Draft { code: string; savedId: string | null; savedTitle: string | null; savedCode: string | null; savedFolder?: string | null;
   /** The saved route's stored plan code when it was opened / last saved here (sync/SaveRule, review sync H3). */
-  storedCode?: string | null }
+  storedCode?: string | null;
+  /** The plan link this plan came from while nobody changed it (main.ts state.linkCode): the same link again keeps nothing. */
+  linkCode?: string | null }
 
 /** The folder for planning without a phone (A-017 rule 1). */
 export const NONE = 'none';
@@ -564,10 +566,15 @@ export class PlanSync {
   /** Pull now: what the phone changed comes in (and a waiting pairing is looked at). Never throws – see [status]. */
   syncNow(): Promise<void> { return this.sync(false); }
 
+  /** Another planner tab took over (onetab.ts): no round, no timer from now on – that tab syncs. */
+  pause() { this.paused = true; this.stop(); }
+  private paused = false;
+
   /** Save → the phone (A-017 rule 6): everything unsaved in the open folder goes to the mailbox. Never throws. */
   sendAll(): Promise<void> { return this.sync(true); }
 
   private sync(all: boolean): Promise<void> {
+    if (this.paused) return Promise.resolve();
     // the server said busy: nothing goes out before its time (the tick, Sync now, the tab coming back all wait) – the
     // round at [busyUntil] runs by itself and remembers a Save meanwhile (field bug 2026-11-12: the open tab kept the
     // household's IP over the limit)
@@ -606,7 +613,8 @@ export class PlanSync {
         this.status.lastSync = Date.now();
         if (!this.tourCapped) this.status.full = false; // a 507 cleared by a good round; the tour cap clears in refresh()
         await this.refresh(); // the pairing / folders as this round left them (also another tab's change)
-        this.say('', 'info');
+        // a good round clears the line – not the tour cap's while it holds (Save stays amber with its reason; train 2026-12-08)
+        if (this.tourCapped) this.say(t('web_sync_tour_cap', this.status.maxTours), 'warning'); else this.say('', 'info');
       } catch (e) {
         if (e instanceof Gone) {
           await this.dropPair();

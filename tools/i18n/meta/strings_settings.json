@@ -151,7 +151,7 @@
   },
   "settings_sum_nav_off": {
     "area": "Settings list",
-    "context": "Summary under \"Navigation\" when the off-route warning is off. %1$s = on/off",
+    "context": "Summary under \"Navigation\" while the off-route warning is off. %1$s = junction hints on/off",
     "priority": 2,
     "confidence": "bitte prüfen",
     "doubt": "Long (2 lines max)",
@@ -159,7 +159,7 @@
   },
   "settings_sum_nav": {
     "area": "Settings list",
-    "context": "Summary under \"Navigation\". %1$d = metres off the route, %2$s = on/off",
+    "context": "Summary under \"Navigation\" while the off-route warning is on. %1$s = junction hints on/off",
     "priority": 2,
     "confidence": "sicher",
     "max": 60
@@ -430,28 +430,6 @@
     "max": 34
   },
   "settings_nav_offroute": {
-    "area": "Settings · Navigation",
-    "context": "Switch title",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 34
-  },
-  "settings_nav_warn_after": {
-    "area": "Settings · Navigation",
-    "context": "Label before the three distance chips (25 m, 40 m, 75 m) – one row with them",
-    "priority": 2,
-    "confidence": "bitte prüfen",
-    "doubt": "Row width with three chips",
-    "max": 12
-  },
-  "settings_nav_meters": {
-    "area": "Settings · Navigation",
-    "context": "Distance chip. %1$d = metres",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 6
-  },
-  "settings_nav_vibrate_off": {
     "area": "Settings · Navigation",
     "context": "Switch title",
     "priority": 2,
@@ -814,20 +792,6 @@
     "priority": 3,
     "confidence": "sicher"
   },
-  "settings_group_offroute": {
-    "area": "Settings · Navigation",
-    "context": "Group heading on the Navigation page (owner 2026-11-06 value rows): off-route warning, distance, vibration",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 28
-  },
-  "settings_group_junctions": {
-    "area": "Settings · Navigation",
-    "context": "Group heading on the Navigation page: the cue before junctions + its test",
-    "priority": 2,
-    "confidence": "sicher",
-    "max": 28
-  },
   "settings_group_screen": {
     "area": "Settings · Navigation",
     "context": "Group heading on the Navigation page: screen while hiking / cycling, position on the route",
@@ -1072,13 +1036,22 @@
     "area": "Settings · Developer tools",
     "context": "Switch title: the updater also offers test builds (test-… pre-releases); proposal, captain 2026-12-05",
     "priority": 3,
-    "confidence": "bitte prüfen", "doubt": "Proposal, awaits the owner's yes",
+    "confidence": "bitte prüfen",
+    "doubt": "Proposal, awaits the owner's yes",
     "max": 30
   },
   "settings_dev_internal_updates_sub": {
     "area": "Settings · Developer tools",
     "context": "Grey line under the switch settings_dev_internal_updates; proposal",
     "priority": 3,
-    "confidence": "bitte prüfen", "doubt": "Proposal, awaits the owner's yes"
+    "confidence": "bitte prüfen",
+    "doubt": "Proposal, awaits the owner's yes"
+  },
+  "settings_group_along_route": {
+    "area": "Settings → Navigation",
+    "context": "Group header: junction hints, off-route warning, automatic re-plan (Chriss 2026-12-10)",
+    "priority": 2,
+    "confidence": "sicher",
+    "max": 32
   }
 }

@@ -13,8 +13,9 @@ import type { Activity, PlanResult } from './engine/types';
 import { profileSvg } from './profile';
 import './gpximport.css';
 import { elapsed } from './msgcard';
-import { t, tp, distance } from './i18n';
+import { t, tp, distance, number } from './i18n';
 import { keepUnder, readUnder } from './trackunder';
+import { showGpxField, removeGpxField, spaceHint, TRACK_UNDER, TRACK_DEV } from './gpxfield';
 import * as maplibre from 'maplibre-gl';
 
 const text = t; // inside panel() the track is called t
@@ -31,8 +32,8 @@ export interface GpxHost {
   /** [pinned] per point: passed exactly (an exported plan's <type>pinned</type>, PlanGpx.pinnedOf). */
   plan(points: LatLon[], title: string, names?: (string | null)[], pinned?: boolean[]): Promise<void>;
   /**
-   * Before the track replaces the plan: an unsaved plan asks "Plan speichern?" first (the app's planFromShown →
-   * unlessUnsaved, save paths P3, 2026-11-06); false = cancelled, nothing changes.
+   * Before the track replaces the plan: a changed plan asks „Plan speichern?“ first (Chriss 2026-12-10, the planner only –
+   * the app asks nothing); false = Abbrechen, nothing changes (a dropped or picked file is not imported).
    */
   mayReplacePlan?(): Promise<boolean>;
   /** The plan's points now (the app's TrackToPlanState decides on them whether the replaced plan goes under Zuletzt). */
@@ -50,6 +51,10 @@ export interface GpxHost {
   /** The map areas along the track (areas.ts wantLine: the same wait and limits as a route's). */
   loadAlong?(line: LatLon[]): void;
   fitPadding(): maplibregl.PaddingOptions;
+  /** The field's switch „Geplanter Weg“ (field B): false hides the plan's line and points until it is on again. */
+  routeShown?(on: boolean): void;
+  /** The deviation list in the sheet (#gpxDevs) changed – the sheet's „how it is routed“ group shows / hides with it. */
+  propsChanged?(): void;
 }
 
 export interface Track {
@@ -66,8 +71,12 @@ export interface Track {
 
 /** The app's GPX colour (OnPathColors.Gpx). */
 const GPX = '#8E24AA';
-/** A track under the plan made from it. */
-const UNDER = '#4D4D4D';
+/** A track under the plan made from it (gpxfield.ts draws the same in its legend). */
+const UNDER = TRACK_UNDER;
+/** The track's stretches away from the plan: red, solid (Chriss 2026-12-09 – purple is the map's hiking routes). */
+const DEV = TRACK_DEV;
+/** The track's band under the plan (px): its grey shows beside the plan's 10 px white edge. */
+const UNDER_W = 14;
 /** The route counts as following the track within this (TrackToPlan.DEVIATION_M). */
 const DEVIATION_M = 40;
 /** The part of a track outside the trim handles (multi-day tours §3.2: "der Rest wird grau"). */
@@ -118,6 +127,27 @@ function nearLine(route: LatLon[]): (p: LatLon) => boolean {
   };
 }
 
+/** The distance in metres from [p] to the nearest piece of [route] (a short list of points: the stretches of the list). */
+function fromLine(route: LatLon[], p: LatLon): number {
+  const r = Math.PI / 180, kx = Math.cos(p[0] * r) * 6371000 * r, ky = 6371000 * r;
+  const x = p[1] * kx, y = p[0] * ky;
+  let best = Infinity;
+  for (let i = 1; i < route.length; i++) {
+    const ax = route[i - 1][1] * kx, ay = route[i - 1][0] * ky, bx = route[i][1] * kx, by = route[i][0] * ky;
+    const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+    const f = len > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0;
+    best = Math.min(best, Math.hypot(x - ax - f * dx, y - ay - f * dy));
+  }
+  return best;
+}
+
+/** A stretch of the track away from the plan: where it starts along the track, how long, how far at most, its points. */
+interface Stretch { atM: number; lengthM: number; awayM: number; pts: LatLon[] }
+/** Shorter stretches stay red on the map but get no row (GPS noise at a bend). */
+const STRETCH_MIN_M = 50;
+/** Rows shown before „Alle N anzeigen“. */
+const ROWS_SHOWN = 5;
+
 export function setupGpxImport(h: GpxHost) {
   let shown: Track | null = null;
   /** The shown track lies under a plan made from it (the one-entry import): no panel, the bar above the plan. */
@@ -162,12 +192,14 @@ export function setupGpxImport(h: GpxHost) {
     h.map.addSource('gpx-track', { type: 'geojson', data: empty() });
     // under the plan's line when that is there already (a track under a plan)
     const below = h.map.getLayer('planned-route-casing') ? 'planned-route-casing' : undefined;
-    // under a plan the track is a grey band wider than the plan's line with its white edge (10 px): a seam on each side
+    // under a plan the track is a grey band a little wider than the plan's line with its white edge (10 px): a seam on
+    // each side, finer than before (16 px – Chriss 2026-12-09 „etwas feiner, aber durchgezogen, nie gestrichelt“); the
+    // stretches away from the plan red and solid (variant A)
     h.map.addLayer({ id: 'gpx-track-casing', type: 'line', source: 'gpx-track', filter: ['==', '$type', 'LineString'],
-      layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['match', ['get', 'c'], 'under', 18, 'dev', 10, 8] } }, below);
+      layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': '#fff', 'line-width': ['match', ['get', 'c'], 'under', UNDER_W + 3, 'dev', 9, 8] } }, below);
     h.map.addLayer({ id: 'gpx-track', type: 'line', source: 'gpx-track', filter: ['==', '$type', 'LineString'],
       layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-color': ['match', ['get', 'c'], 'out', TRIM_OUT, 'under', UNDER, GPX], 'line-width': ['match', ['get', 'c'], 'under', 16, 'dev', 7, 4] } }, below);
+      paint: { 'line-color': ['match', ['get', 'c'], 'out', TRIM_OUT, 'under', UNDER, 'dev', DEV, GPX], 'line-width': ['match', ['get', 'c'], 'under', UNDER_W, 'dev', 5, 4] } }, below);
     h.map.addLayer({ id: 'gpx-waypoints', type: 'circle', source: 'gpx-track', filter: ['==', '$type', 'Point'],
       paint: { 'circle-radius': 5, 'circle-color': '#fff', 'circle-stroke-color': GPX, 'circle-stroke-width': 3 } }, below);
   };
@@ -185,25 +217,28 @@ export function setupGpxImport(h: GpxHost) {
       return;
     }
     if (track.error) { h.status(track.error, 'error'); return; }
+    const pts = line(track);
+    // one way in: a fresh file becomes the plan at once – not a synced track opened again, not while a multi-day tour
+    // trims it first, not a file without a line
+    const becomesPlan = keep && (h.tourMode?.() ?? 'off') === 'off' && (pts.length >= 2 || !!track.stops);
+    // a changed plan asks first – Abbrechen: nothing imported, nothing switched
+    if (becomesPlan && !(await (h.mayReplacePlan?.() ?? Promise.resolve(true)))) { h.status(''); return; }
     // like the app: the activity is chosen before the track is shown
     if (track.switch) h.setActivity(track.activity, track.sac);
     h.status(keep ? t('web_gpx_imported', track.name) : '');
     if (keep) fresh.add(track);
-    const pts = line(track);
-    // one way in: a fresh file becomes the plan at once – not a synced track opened again, not while a multi-day tour
-    // trims it first, not a file without a line
-    if (!keep || (h.tourMode?.() ?? 'off') !== 'off' || (pts.length < 2 && !track.stops)) { show(track); return; }
+    if (!becomesPlan) { show(track); return; }
     if (track.stops) { // an OnPath plan GPX: its own points, nothing to lie under it
       close(); shown = track;
       // no track bar: the file's notes go to the status line once its route is shown (planShown)
       const text = [track.note, track.skippedNote].filter(Boolean).join(' ');
       noteOnPlan = text ? { text, at: null } : null;
-      if (!(await asPlan(track))) { noteOnPlan = null; if (shown === track) show(track); }
+      if (!(await asPlan(track, undefined, true))) { noteOnPlan = null; if (shown === track) show(track); }
       return;
     }
     show(track, true);
     h.loadAlong?.(pts);
-    if (!(await asPlan(track)) && shown === track) { under = false; drawTrack(track); panel(track); } // cancelled / failed: the panel
+    if (!(await asPlan(track, undefined, true)) && shown === track) { under = false; drawTrack(track); panel(track); } // cancelled / failed: the panel
   }
 
   /** The track's points in order (segments joined). */
@@ -362,22 +397,41 @@ export function setupGpxImport(h: GpxHost) {
   function close() {
     stopTrim();
     shown = null; under = false; devs = null; savedFor = null;
+    devList(null);
+    if (!routeOn) setRoute(true);
     (h.map.getSource('gpx-track') as GeoJSONSource | undefined)?.setData(empty());
     document.getElementById('trackPanel')?.remove();
     document.getElementById('trackUnder')?.remove();
     document.getElementById('sheet')?.classList.remove('track');
     setVisible(true);
+    removeGpxField();
   }
 
   // ---- the track under its plan ----
   let hidden = false;
+  /** The field's switch „Geplanter Weg“: off = the plan hidden (main.ts routeShown). */
+  let routeOn = true;
+  /** The deviation list shows all rows (after „Alle N anzeigen“, until the next plan). */
+  let devsAll = false;
   /** The saved plan this track is kept with (trackunder.ts), once saved. */
   let savedFor: string | null = null;
   function setVisible(on: boolean) {
     hidden = !on;
     for (const id of ['gpx-track-casing', 'gpx-track', 'gpx-waypoints']) if (h.map.getLayer(id)) h.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
-    const b = document.getElementById('toggleTrack');
-    if (b) { b.textContent = text(on ? 'web_gpx_track_hide' : 'web_gpx_track_show'); b.setAttribute('aria-pressed', String(!on)); }
+    if (document.getElementById('gpxField')) field();
+  }
+
+  /** The map's field (gpxfield.ts, variant A): the switch shows / hides the track only – the plan stays as it is. */
+  function field() {
+    showGpxField({ title: text('web_gpx_field_title'), legendTrack: text('web_gpx_legend_track'), legendPlan: text('web_gpx_legend_plan'),
+      legendDev: text('web_gpx_legend_dev'), plan: text('web_gpx_field_plan'),
+      spaceHint: spaceHint(text('web_gpx_space_hint'), text('web_key_space')) }, !hidden, setVisible, routeOn, setRoute);
+  }
+
+  function setRoute(on: boolean) {
+    routeOn = on;
+    h.routeShown?.(on);
+    if (document.getElementById('gpxField')) field();
   }
 
   /** The bar above the plan: the track's name and file notes, how much the plan follows it, hide / remove. */
@@ -390,15 +444,13 @@ export function setupGpxImport(h: GpxHost) {
     const b = document.createElement('div');
     b.id = 'trackUnder';
     b.innerHTML = `<div class="underhead"><i class="underswatch" aria-hidden="true"></i><span class="undername">${esc(t.name)}</span>
-        <button class="textbtn" id="toggleTrack" aria-pressed="false">${esc(text('web_gpx_track_hide'))}</button>
         <button class="iconbtn" id="closeTrack" aria-label="${esc(text('web_gpx_track_close'))}" title="${esc(text('web_gpx_track_close'))}">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>
       ${t.note ? `<div class="infoline">${esc(t.note)}</div>` : ''}
-      ${t.skippedNote ? `<div class="infoline">${esc(t.skippedNote)}</div>` : ''}
-      <div class="underfollow" id="underFollow" hidden></div>`;
+      ${t.skippedNote ? `<div class="infoline">${esc(t.skippedNote)}</div>` : ''}`;
     sheet.prepend(b);
     b.querySelector<HTMLButtonElement>('#closeTrack')!.onclick = close;
-    b.querySelector<HTMLButtonElement>('#toggleTrack')!.onclick = () => setVisible(hidden);
+    field();
   }
 
   /**
@@ -414,10 +466,9 @@ export function setupGpxImport(h: GpxHost) {
     if (!shown || !under) return;
     const pts = shown.segments.flat().map(([la, lo]) => [la, lo] as LatLon);
     const route = plan ? plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon)) : [];
-    const f = document.getElementById('underFollow');
     if (route.length < 2) {
       devs = null; drawTrack(shown);
-      if (f) f.hidden = true;
+      devList(null);
       return;
     }
     const near = nearLine(route);
@@ -428,13 +479,57 @@ export function setupGpxImport(h: GpxHost) {
     for (let i = 1; i < pts.length; i++) { const d = metres(pts[i - 1], pts[i]); all += d; if (!devs[i] && !devs[i - 1]) inM += d; }
     const pct = all > 0 ? Math.floor((100 * inM) / all) : 100;
     const unknown = plan!.legs.filter((l) => l.straight && !l.direct).length;
-    if (f) {
-      f.textContent = t('web_gpx_follows', pct) + (unknown ? ' ' + tp('web_gpx_unknown_ways', unknown, unknown) : '');
-      f.hidden = false;
-      // the plan leaves the track somewhere: the line in the colour of those parts on the map (nothing to say at 100 %)
-      f.classList.toggle('dev', pct < 100 || unknown > 0);
+    // the stretches away from the plan: along the track, longest first
+    const stretches: Stretch[] = [];
+    let at = 0, cur: Stretch | null = null;
+    for (let i = 0; i < pts.length; i++) {
+      const d = i > 0 ? metres(pts[i - 1], pts[i]) : 0;
+      at += d;
+      if (devs[i]) {
+        if (!cur) { cur = { atM: at, lengthM: 0, awayM: 0, pts: i > 0 ? [pts[i - 1]] : [] }; stretches.push(cur); }
+        else cur.lengthM += d;
+        cur.pts.push(pts[i]);
+      } else if (cur) { cur.lengthM += d; cur.pts.push(pts[i]); cur = null; }
     }
+    const listed = stretches.filter((x) => x.lengthM >= STRETCH_MIN_M).sort((a, b) => b.lengthM - a.lengthM);
+    for (const x of listed) {
+      const step = Math.max(1, Math.floor(x.pts.length / 60)); // a long stretch: every few points are enough for „bis M m“
+      for (let i = 0; i < x.pts.length; i += step) x.awayM = Math.max(x.awayM, fromLine(route, x.pts[i]));
+    }
+    devsAll = devsAll && lastListed === listed.length;
+    lastListed = listed.length;
+    devList({ pct, unknown, listed });
     (window as unknown as { __under: unknown }).__under = { pct, unknown, dev: devs.filter(Boolean).length }; // for the browser tests
+  }
+
+  let lastListed = -1;
+  /**
+   * The sheet's deviation list (#gpxDevs, under the difficulty – no heading): „Der geplante Weg folgt dem Track auf 87 %.“
+   * (+ the places the map does not know) „7 Abweichungen:“, then a row per stretch „km 6,8 · 1,2 km abseits · bis 400 m
+   * entfernt“, the longest first, five and „Alle 7 anzeigen“; a click brings the stretch onto the map. null = none.
+   */
+  function devList(d: { pct: number; unknown: number; listed: Stretch[] } | null) {
+    const box = document.getElementById('gpxDevs');
+    if (!box) return;
+    if (!d) { box.hidden = true; box.innerHTML = ''; h.propsChanged?.(); return; }
+    const { pct, unknown, listed } = d;
+    const rows = devsAll ? listed : listed.slice(0, ROWS_SHOWN);
+    box.innerHTML = `<div class="followrow${pct < 100 || unknown > 0 ? ' dev' : ''}"><span id="underFollow">${esc(t('web_gpx_follows', pct) + (unknown ? ' ' + tp('web_gpx_unknown_ways', unknown, unknown) : ''))}</span>${listed.length ? ` <span id="devCount">${esc(tp('web_gpx_devs', listed.length, listed.length))}</span>` : ''}</div>
+      ${rows.length ? `<ul>${rows.map((x, i) => `<li><button class="devrow" data-i="${i}">${esc(t('web_gpx_dev_row', number(x.atM / 1000, 1), distance(x.lengthM), distance(x.awayM)))}</button></li>`).join('')}
+        ${listed.length > rows.length ? `<li><button class="devall">${esc(t('web_gpx_devs_all', listed.length))}</button></li>` : ''}</ul>` : ''}`;
+    box.hidden = false;
+    box.querySelectorAll<HTMLButtonElement>('.devrow').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const x = rows[Number(b.dataset.i)];
+        const bb = new maplibre.LngLatBounds();
+        x.pts.forEach(([la, lo]) => bb.extend([lo, la]));
+        h.map.fitBounds(bb, { padding: h.fitPadding(), maxZoom: 16 });
+      };
+    });
+    const all = box.querySelector<HTMLButtonElement>('.devall');
+    if (all) all.onclick = (e) => { e.stopPropagation(); devsAll = true; devList(d); };
+    h.propsChanged?.();
   }
 
   /** Keeps the track with the saved plan [id] in this browser (only a track under a plan; once per plan). */
@@ -516,10 +611,13 @@ export function setupGpxImport(h: GpxHost) {
    * OnPath) comes back exactly with its names and pins, any other track is re-traced; the replaced plan goes under
    * Zuletzt when the state says so (keepAsDraft). A fit shows the app's PlanFromTrackDialog: a modal box with Cancel
    * over everything – Cancel stops the engine's run (client.ts dropPlans starts a fresh worker). [ui] = the panel's
-   * button and error line; without it an error goes to the status line. A fresh file's track (not a multi-day trim, not
-   * a plan GPX) stays under the plan; a synced track opened from My routes gives way to it. False = cancelled / failed.
+   * button and error line; without it an error goes to the status line. The track (a fresh file or a synced one from My
+   * routes; not a multi-day trim, not a plan GPX) stays under the plan until „Hide track“ or another plan (Chriss
+   * 2026-12-09). False = cancelled / failed.
    */
-  async function asPlan(t: Track, ui?: { btn: HTMLButtonElement; err: HTMLDivElement }): Promise<boolean> {
+  async function asPlan(t: Track, ui?: { btn: HTMLButtonElement; err: HTMLDivElement }, asked = false): Promise<boolean> {
+    // the track panel's „Als Plan nutzen“: a changed plan asks first ([asked]: the import asked already)
+    if (!asked && !(await (h.mayReplacePlan?.() ?? Promise.resolve(true)))) return false;
     const track = line(t);
     const isPlan = !!t.stops;
     if (ui) { ui.btn.disabled = true; ui.btn.classList.add('busy'); ui.err.hidden = true; }
@@ -542,8 +640,8 @@ export function setupGpxImport(h: GpxHost) {
       return false;
     }
     if (r.keepDraft) await h.keepAsDraft?.();
-    // the track stays under the plan: a fresh file outside a multi-day tour; else it gives way
-    const stays = !isPlan && !trim && fresh.has(t);
+    // the track stays under the plan (a fresh file or a synced track, outside a multi-day tour); else it gives way
+    const stays = !isPlan && !trim;
     if (stays) { if (!under) show(t, true); } else close();
     // names / pins only when the state brought some (a plan GPX); a fitted track is plain points
     if (noteOnPlan && isPlan) noteOnPlan.at = r.points;

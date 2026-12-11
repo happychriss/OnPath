@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -196,7 +197,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   await c.route('**/segments/**', async (r) => { await new Promise((res) => setTimeout(res, 2500)); return r.continue(); });
   const p = await c.newPage();
   const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau
-  await p.goto(url + 'index.html#p=' + CODE);
+  await gotoLink(p, url + 'index.html#p=' + CODE);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const t0 = Date.now();
   // while only the link's map loads the button says „Load in the background“ (a map the user waits for, F-PLAN-33); the
@@ -252,7 +253,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau
-  await p.goto(url + 'index.html#p=' + CODE);
+  await gotoLink(p, url + 'index.html#p=' + CODE);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready' && document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   await p.evaluate(() => {
     const e = window.__engine, call = e.call.bind(e), plan = e.plan.bind(e);
@@ -261,7 +262,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
     e.call = (fn, ...a) => fn === 'historyState' ? new Promise((ok, no) => setTimeout(() => call(fn, ...a).then(ok, no), 1500)) : call(fn, ...a);
   });
   await p.click('#activityChip'); await p.click('#activityMenu [data-group=bike]'); await p.click('[data-act=BIKE_TOURING]');
-  await p.evaluate(() => document.getElementById('newPlan').click());
+  await replacing(p, () => p.evaluate(() => document.getElementById('newPlan').click())); // the link's plan: „Save plan?“ – Discard
   await p.waitForFunction(() => window.__state.points.length === 0, null, { timeout: 10_000 }).catch(() => {});
   await p.waitForTimeout(4000); // both runs past their late history answer
   const r = await p.evaluate(() => ({ sizes: window.__planSizes, pts: window.__state.points.length, planning: document.body.dataset.planning === '1',
@@ -310,7 +311,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const code = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6773, 11.1302], [46.6400, 11.1500], [46.6879, 11.1111]],
     activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-  await p.goto(url + 'index.html?slowRoute=3500#p=' + code);
+  await gotoLink(p, url + 'index.html?slowRoute=3500#p=' + code);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   // the router held 3.5 s before it routes and at each of its three sections: wait for the third (Cancel before the
   // plan's time limit asks „Weiter warten?“)
@@ -410,7 +411,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const code = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6879, 11.1111]],
     activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-  await p.goto(url + `index.html?slowRoute=${HOLD}#p=` + code);
+  await gotoLink(p, url + `index.html?slowRoute=${HOLD}#p=` + code);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   // the leg ran, the check began (the worker's second hold) – the leg's part is over
   const legOver = await p.waitForFunction(() => window.__card.some((x) => x.rows?.some((r) => /^now:checking/.test(r))), null, { timeout: 90_000 }).then(() => true, () => false);
@@ -445,7 +446,7 @@ const learned = async (p) => (await p.evaluate(() => Object.keys(localStorage).f
   .filter(([k, v]) => UNTAUGHT[k.replace('onpath.progress.', '')] !== v).map(([k, v]) => k + '=' + v);
 const planFromLink = async (c) => {
   const p = await c.newPage();
-  await p.goto(url + 'index.html#p=' + LINK);
+  await gotoLink(p, url + 'index.html#p=' + LINK);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready' && document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   // the first map's wait is over too – its tiles teach the map's shares when they end (rightly); on a slow runner they can
   // take over a minute, and a wait still open here would write them during the step below (CI 2026-11-21: mapSteps
@@ -494,7 +495,7 @@ const onlyMapLearned = (ls, ends) => ls.every((x) => x.startsWith('onpath.progre
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await c.route('**/engine/*.wasm*', (r) => r.abort('connectionrefused')); // no engine at all: the link cannot be opened
   const p = await c.newPage();
-  await p.goto(url + 'index.html#p=' + LINK);
+  await gotoLink(p, url + 'index.html#p=' + LINK);
   const err = await p.waitForFunction(() => /routing engine could not be loaded/.test(document.getElementById('status').textContent), null, { timeout: 60_000 }).then(() => true, () => false);
   await p.waitForTimeout(3000);
   const r = await p.evaluate(() => ({ win: !!document.getElementById('waitwin'), line: document.getElementById('status').textContent }));
@@ -538,7 +539,7 @@ for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (
   });
   // another plan opened from a link (an opened plan is no edit, Cancel does not undo it – it keeps the points and says so)
   const code2 = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6879, 11.1111]], activity: 'HIKE', sac: 3, pinned: [], names: {}, title: null }));
-  await p.evaluate((c2) => { location.hash = '#p=' + c2; }, code2);
+  await replacing(p, () => p.evaluate((c2) => { location.hash = '#p=' + c2; }, code2));
   await p.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 });
   await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('onpath.progress.')) localStorage.removeItem(k); window.__ends = []; });
   await p.click('#waitwin .wwcancel');
@@ -587,10 +588,11 @@ for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (
   const n1 = await p.evaluate(() => window.__state.points.length);
   check(n1 === n0 + 1, `a click queued before Cancel: its point stays (${n0} → ${n1})`);
   await p.click('#undo');
-  await p.waitForTimeout(800);
+  // undo / redo go through the engine's history: each waited for (up to 30 s), not read after a fixed 800 ms
+  await p.waitForFunction((n) => window.__state.points.length === n, n0, { timeout: 30_000 }).catch(() => {});
   const n2 = await p.evaluate(() => window.__state.points.length);
   await p.click('#redo').catch(() => {});
-  await p.waitForTimeout(800);
+  await p.waitForFunction((n) => window.__state.points.length === n + 1, n0, { timeout: 30_000 }).catch(() => {});
   const n3 = await p.evaluate(() => window.__state.points.length);
   check(n2 === n0 && n3 === n0 + 1, `… and Undo / Redo take exactly that click (${n2}, ${n3})`);
   await c.close();
@@ -620,10 +622,10 @@ for (const [locale, want] of [['de-DE', 'zu alt'], ['en-US', 'too old']]) {
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const enc = (pts) => p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }), pts);
   const A = await enc([[46.6700, 11.1600], [46.6773, 11.1302]]), B = await enc([[46.6400, 11.1500], [46.6879, 11.1111]]);
-  await p.evaluate((a) => { location.hash = 'p=' + a; }, A);
+  await replacing(p, () => p.evaluate((a) => { location.hash = 'p=' + a; }, A));
   await p.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .dist'), null, { timeout: 120_000 });
   const shownA = await p.evaluate(() => document.querySelector('#summary').innerText);
-  await p.evaluate((b) => { location.hash = 'p=' + b; }, B);
+  await replacing(p, () => p.evaluate((b) => { location.hash = 'p=' + b; }, B));
   // from the moment the opened plan's points are on the map (what is shown is the new plan)
   await p.waitForFunction(() => Math.abs((window.__state.points[0]?.lat ?? window.__state.points[0]?.[0] ?? 0) - 46.64) < 0.001, null, { timeout: 30_000 }).catch(() => {});
   const seen = [];

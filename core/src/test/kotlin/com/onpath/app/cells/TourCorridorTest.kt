@@ -54,4 +54,16 @@ class TourCorridorTest {
         assertTrue("about 100 km: $d", d in 98_000.0..101_000.0)
         assertTrue(TourCorridor.stretch(tour, 900_000.0, 1_000_000.0).isEmpty())
     }
+
+    /** Chriss 2026-12-09 „Alle Tage, mit Vorrang“: 33 days, day 12 open → 12, 13 … 33, then 1 … 11; an area shared by two days once. */
+    @Test fun theDaysLoadFromTheOpenOneOnThenThoseBeforeIt() {
+        val perDay = (1..33).map { n -> listOf(CellId(500 + n, 361), CellId(500 + n + 1, 361)) } // day n ends where day n + 1 starts
+        val order = TourCorridor.inDayOrder(perDay, 12)
+        assertEquals((512..534).map { CellId(it, 361) } + (501..511).map { CellId(it, 361) }, order)
+        assertEquals("no area left out (MD-11)", perDay.flatten().toSet(), order.toSet())
+        assertEquals(perDay.flatten().distinct(), TourCorridor.inDayOrder(perDay, 1))
+        assertEquals("a day beyond the trip: the last", perDay.last() + perDay.dropLast(1).flatten().distinct().filter { it !in perDay.last() },
+            TourCorridor.inDayOrder(perDay, 40))
+        assertTrue(TourCorridor.inDayOrder(emptyList(), 3).isEmpty())
+    }
 }

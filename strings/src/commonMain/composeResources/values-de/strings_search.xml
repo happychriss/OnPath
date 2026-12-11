@@ -8,6 +8,7 @@
     <string name="search_nothing_of_kind">Nichts dieser Art in der Offline-Karte.</string>
     <string name="search_nothing_anywhere">Nichts gefunden – weder in der Karte noch online.</string>
     <string name="search_nothing_on_map">In der Karte nichts gefunden.</string>
+    <string name="search_online_down">Die Online-Suche antwortet gerade nicht – gezeigt werden nur Orte aus deinen Karten.</string>
     <string name="search_online_attribution">Online-Ergebnisse © OpenStreetMap</string>
     <string name="search_searching_online">Online-Suche läuft…</string>
     <string name="search_google_maps">Google Maps</string>
@@ -30,6 +31,7 @@
     <string name="search_kind_address">Adresse</string>
     <string name="search_kind_street">Straße</string>
     <string name="search_kind_store">Geschäft</string>
+    <string name="search_kind_park">Park</string>
     <string name="search_place_city">Stadt</string>
     <string name="search_place_town">Stadt</string>
     <string name="search_place_village">Dorf</string>

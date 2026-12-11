@@ -63,6 +63,11 @@ class SearchSession(
      * then the index is not built: the folder looks empty, and a build would drop every area from the index file.
      */
     private val storageReady: () -> Boolean = { true },
+    /**
+     * The stand-in when [online] does not answer (Nominatim, Chriss 2026-12-09): asked only for a submitted search
+     * ([submit]), never while typing.
+     */
+    private val fallback: SearchProvider? = null,
     context: () -> SearchContext,
 ) : SearchState(AppPorts(store), online != null, context) {
     @Volatile private var addresses: AddressIndex? = null
@@ -103,6 +108,13 @@ class SearchSession(
     private val areas: SearchAreas get() = areasFor(cacheDir, openIndex)
     private var offlineJob: Job? = null
     private var onlineJob: Job? = null
+
+    // the submitted search and the one whose online answer failed (by run generation), under [submitLock]: whichever
+    // comes second (the search key, the failure) asks the [fallback]
+    private val submitLock = Any()
+    private var submittedGen = -1
+    private var failedGen = -1
+    @Volatile private var lastRun: Search? = null
 
     /**
      * Called when the view opens: a fresh, empty search (never the old text) with the recent places; (re)builds the
@@ -258,26 +270,50 @@ class SearchSession(
             }
             offlineDone(s, hits, carried)
         }
+        lastRun = s
         if (!s.useOnline) { onlineOff(); return }
         onlineJob = scope.launch {
             delay(DEBOUNCE_MS)
             if (!onlineLoading(s)) return@launch
-            val res = withContext(Dispatchers.IO) {
-                // A town named in the query ("via Roma 3 Bolzano") centres the search there; the user's country
-                // (from the nearest offline town) ranks first.
-                val addr = ensureAddresses()
-                val named = addr.townsNamed(SearchText.tokens(s.text))
-                val (bLat, bLon) = searchCentre(s, named)
-                try {
-                    val r = online!!.search(s.text, bLat, bLon, 20)
-                    onlineAnswer(s, r, bLat, bLon, addr.countryNear(s.ctx.refLat, s.ctx.refLon), named)
-                } catch (e: Exception) {
-                    Problems.info("search", "Online search failed (offline or server unreachable)", e); null
-                }
-            }
+            val res = ask(s, online!!, "Online search failed (offline or server unreachable)")
             if (!current(s)) return@launch
             offlineJob?.join()
+            if (res == null && fallback != null) {
+                val now = synchronized(submitLock) { (submittedGen == s.gen).also { if (!it) failedGen = s.gen } }
+                if (now) { onlineDone(s, ask(s, fallback, "Stand-in online search failed too").takeIf { current(s) }); return@launch }
+            }
             onlineDone(s, res)
+        }
+    }
+
+    /**
+     * The keyboard's search key (Chriss 2026-12-09): when the online search did not answer this text (or does not), the
+     * stand-in ([fallback], Nominatim) is asked once – never while typing (its policy: one request a second).
+     */
+    fun submit() {
+        val s = lastRun ?: return
+        if (fallback == null || !s.useOnline || !current(s)) return
+        val failed = synchronized(submitLock) { submittedGen = s.gen; failedGen == s.gen }
+        if (!failed) return // still asking (or answered): the online job asks the stand-in if it fails
+        onlineJob = scope.launch {
+            if (!onlineLoading(s)) return@launch
+            val res = ask(s, fallback, "Stand-in online search failed too")
+            if (current(s)) onlineDone(s, res)
+        }
+    }
+
+    /** One online provider for [s], ranked; null when it failed (logged as [what]). */
+    private suspend fun ask(s: Search, provider: SearchProvider, what: String): OnlineAnswer? = withContext(Dispatchers.IO) {
+        // A town named in the query ("via Roma 3 Bolzano") centres the search there; the user's country
+        // (from the nearest offline town) ranks first.
+        val addr = ensureAddresses()
+        val named = addr.townsNamed(SearchText.tokens(s.text))
+        val (bLat, bLon) = searchCentre(s, named)
+        try {
+            val r = provider.search(s.text, bLat, bLon, 20)
+            onlineAnswer(s, r, bLat, bLon, addr.countryNear(s.ctx.refLat, s.ctx.refLon), named)
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            Problems.info("search", what, e); null
         }
     }
 

@@ -127,4 +127,15 @@ class TrackToPlanTest {
             TrackToPlan.append(plan, listOf(p(3000.0, 0.0), p(1500.0, 0.0))))
         assertEquals(plan, TrackToPlan.append(plan, emptyList()))
     }
+
+    /** Field 2026-12-09 (TEST planner, HTTP 429 on the routing data): every leg failed and was halved down to 75 m – 1 171 points. */
+    @Test fun legsWithoutARouteAreNeverCutIntoManyPoints() {
+        val none = object : RoutingEngine {
+            override fun route(waypoints: List<GeoPoint>, activity: Activity, sacLimit: Int): RouteResult = throw RoutingException("no data")
+        }
+        val track = line(0.0 to 0.0, 100_000.0 to 0.0) // 100 km: four seed legs
+        val r = TrackToPlan.fit(track, none, Activity.BIKE_TOURING)
+        assertTrue("${r.points.size} points", r.points.size <= 2 * 5 + 1) // each failed leg split once at most
+        assertTrue(r.failedLegs > 0)
+    }
 }

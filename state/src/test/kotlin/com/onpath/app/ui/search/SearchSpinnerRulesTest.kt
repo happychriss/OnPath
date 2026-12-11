@@ -126,9 +126,10 @@ class SearchSpinnerRulesTest {
         assertFalse(d.ui.searching)
         assertEquals("online never answered: not „weder … noch online“, the map's own line",
             NothingFound.ON_MAP, d.ui.nothingFound)
+        assertTrue("and the line that the online search is not answering (captain 2026-12-09)", d.ui.onlineDown)
     }
 
-    @Test fun onlineDownMapHitsNoLine() {
+    @Test fun onlineDownMapHitsSayItUnderTheRows() {
         val d = Driven(online = true)
         d.onQuery("spar algund")
         val s = d.last!!
@@ -136,7 +137,25 @@ class SearchSpinnerRulesTest {
         d.onlineDone(s, null)
         assertFalse(d.ui.searching)
         assertEquals(1, d.ui.results.size)
-        assertNull("map rows stay, no text", d.ui.nothingFound)
+        assertNull("map rows stay, no „nothing found“", d.ui.nothingFound)
+        assertTrue("under them: „Die Online-Suche antwortet gerade nicht …“ (Photon down 2026-12-09, the rows alone hid it)",
+            d.ui.onlineDown)
+    }
+
+    @Test fun onlineDownOnlyOnceTheSearchEndedAndOnlyForAFailure() {
+        val d = Driven(online = true)
+        d.onQuery("perth")
+        val s = d.last!!
+        assertFalse("still searching: the ring, no line", d.ui.onlineDown)
+        d.offlineDone(s, listOf(hit), emptyList())
+        assertFalse("online still on its way", d.ui.onlineDown)
+        d.onlineDone(s, OnlineAnswer(emptyList(), emptySet(), 51.17, 6.94))
+        assertFalse("online answered (even empty): no line", d.ui.onlineDown)
+        d.onQuery("sp")
+        d.offlineDone(d.last!!, emptyList(), emptyList())
+        assertFalse("online did not run for 2 letters: not „antwortet nicht“", d.ui.onlineDown)
+        d.clear()
+        assertFalse(d.ui.onlineDown)
     }
 
     @Test fun shortTextNothingIsTheMapLine() {

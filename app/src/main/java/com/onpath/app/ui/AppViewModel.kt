@@ -947,7 +947,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             com.onpath.app.search.PhotonProvider(com.onpath.app.search.PhotonProvider.userAgent(com.onpath.app.BuildConfig.VERSION_NAME)),
             areaPlan = { com.onpath.app.search.AreaPlan.of(dataFiles.dir) },
             geocoder = com.onpath.app.search.AndroidPlaceGeocoder(getApplication()),
-            storageReady = { dataFiles.ready() }) {
+            storageReady = { dataFiles.ready() }, fallback = com.onpath.app.search.NominatimProvider(com.onpath.app.search.PhotonProvider.userAgent(com.onpath.app.BuildConfig.VERSION_NAME))) {
             val loc = tracker.location.value
             val (cLat, cLon, _) = initialCamera()
             // Position when known and near what the user looks at, else the map centre.
@@ -1436,10 +1436,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * the hiker trusts a line that stops short of where they want to go. Null = every point is reached.
      */
     fun planGapText(gaps: List<PlanGap> = planGaps): String? {
-        if (gaps.isEmpty()) return planRecalc.detourText() // no gap: a point the T level sends on a long detour ([PlanDetourCheck])
-        PlanGaps.reachText(gaps, planReach, planRecalc.detours())?.let { return it }
-        val pts = plan.points.toList()
-        return PlanGaps.text(gaps, planRoute.activity) { i -> pts.getOrNull(i)?.let { searchFlow.stopName(it) ?: planEdit.nearbyNames[it] } }
+        val pts = plan.points.toList() // no gap: a point the T level sends on a long detour ([PlanDetourCheck]); then the failed legs, as the planner
+        val line = if (gaps.isEmpty()) planRecalc.detourText() else PlanGaps.reachText(gaps, planReach, planRecalc.reachDetours(planReach) ?: return null)
+            ?: PlanGaps.text(gaps, planRoute.activity) { i -> pts.getOrNull(i)?.let { searchFlow.stopName(it) ?: planEdit.nearbyNames[it] } }
+        return com.onpath.app.ui.plan.PlanGapLine.of(line, gaps, pts.lastIndex, route, routeError.takeUnless { planRecalc.retrying }, route.takeUnless { planRun.routing })
     }
 
     // ---------------- route warnings: [PlanRouteSlice] (rebuild phase 2 piece 8) ----------------
@@ -1461,7 +1461,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * missing piece.
      */
     fun showPlanGap() {
-        val g = planGaps.firstOrNull() ?: return planRecalc.detourWay()?.let { map.showPiece(it, null) } ?: Unit // the detour's line
+        val g = planGaps.firstOrNull() ?: return (com.onpath.app.ui.plan.PlanGapLine.goalWay(route) ?: planRecalc.detourWay())?.let { map.showPiece(it, null) } ?: Unit // the goal's leg without a way, else the detour's line
         val way = planReach?.takeIf { it.index == g.index && !g.skipped }?.way
         if (way != null) map.showPiece(way + g.point, null)
         else map.showPiece(listOf(g.routeEnd, g.point), PlanGaps.showTarget(g))

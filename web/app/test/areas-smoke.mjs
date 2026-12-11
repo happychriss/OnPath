@@ -22,9 +22,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitForDrawing } from './drawing.mjs';
 import { writeFakePackage, writeFakeCell } from './fake-package.mjs';
 import { handleMaps } from '../../host/src/maps.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(here, '../dist');
@@ -166,7 +168,7 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
   // the server builds the area (queued / building): the build window (Chriss 2026-12-05, nachher2) – its own title, the
   // server's minutes in the one text, no rows, no line under the bar
   const built = await page.waitForFunction(() => { const w = document.getElementById('waitwin');
-    return w?.querySelector('.wwtitle')?.textContent === 'Detailed maps for this area' && /^This takes a few minutes once; /.test(w.querySelector('.wwnote')?.textContent ?? ''); }, null, { timeout: 10_000 }).then(() => true, () => false);
+    return w?.querySelector('.wwtitle')?.textContent === 'Detailed maps for this area' && /^OnPath is free and open source, so we build maps when they are needed\. /.test(w.querySelector('.wwnote')?.textContent ?? ''); }, null, { timeout: 10_000 }).then(() => true, () => false);
   const bw = await page.evaluate(() => { const w = document.getElementById('waitwin'); return w ? { note: w.querySelector('.wwnote')?.textContent ?? '', rows: w.querySelectorAll('.wwsteps li').length, line: w.querySelector('.wwline')?.textContent ?? '', left: w.querySelector('.wwleft')?.textContent ?? '' } : null; });
   // since 2026-12-06 (Fassung C) the build text carries no number – the server's estimate stands at the bar's right end
 check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(bw?.left ?? ''), `while built: the build text without a number, the server's estimate at the bar, no rows, no time line (${JSON.stringify(bw)})`);
@@ -215,7 +217,8 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   const note = await page.evaluate(() => { const n = document.querySelector('#mapnotes .mapnote.error'); return n ? { title: n.querySelector('.title')?.textContent, btn: n.querySelector('button.act')?.textContent } : null; });
   check(note?.title === 'Test failure' && note?.btn === 'Try again', `a failed area: the note with „Try again“ (${JSON.stringify(note)})`);
   if (note?.btn) await page.click('#mapnotes .mapnote.error button.act');
-  await page.waitForTimeout(2000);
+  // the request follows the click's handling: waited for (polled up to 30 s), not counted after a fixed 2 s
+  for (const end = Date.now() + 30_000; !(asked.length > before && asked.at(-1)?.cells?.includes(failCell)) && Date.now() < end;) await page.waitForTimeout(100);
   check(asked.length > before && asked.at(-1)?.cells?.includes(failCell), `„Try again“ asks for the area again (${asked.length - before} requests)`);
   // a failure asking again cannot mend (a refused request – the app's REFUSED / app too old): „Hide“ only, no promise
   const hardCell = `10-${cellX + 5}-${cellY + 5}`;
@@ -321,7 +324,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
 //      A picture of each window to web/engine/build/serverwait-<case>.png ----
 for (const [name, place, cell, want] of [
   ['hour', { latitude: 48.306, longitude: 14.286 }, { state: 'queued', position: 1, eta_s: 290, wait: 'hour', retry_at: '2026-12-06T08:14:02.000Z' },
-    { title: 'Detailkarten für diese Gegend', note: /^Das dauert einmalig ein paar Minuten, /, paused: false }], // the number at the bar since 2026-12-06 (Fassung C)
+    { title: 'Detailkarten für diese Gegend', note: /^OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf\. /, paused: false }], // the number at the bar since 2026-12-06; the text Chriss 2026-12-10
   ['day', { latitude: 47.809, longitude: 13.055 }, { state: 'queued', position: 1, wait: 'day', retry_at: '2026-12-06T08:14:02.000Z' },
     { line: 'Kartenserver hat sein Tageslimit erreicht – weiter ab 9:14 Uhr. Fertige Karten laden weiter.', paused: true }],
   ['off', { latitude: 47.269, longitude: 11.404 }, { state: 'queued', position: 1, wait: 'off' },
@@ -429,7 +432,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   const { page, ctx, server } = await open({}, '11.6,47.4,9', { maps: () => QUOTA_IP() });
   const code = await page.evaluate(() => window.__engine.encode({ points: [[47.2654, 11.3928], [47.5830, 12.1700]],
     activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, code));
   await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   const line = await page.waitForFunction((re) => {
     const w = document.getElementById('waitwin');
@@ -504,7 +507,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   // a loaded plan of four points (more than three new at once: only the route's areas are asked for, like the app)
   const code = await page.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6773, 11.1302], [46.6400, 11.1500], [46.6879, 11.1111]],
     activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, code));
   // the route's fit zooms in where no detailed map is yet: the user then waits for it (form A, the app's
   // MapLoadWait – a job while the view has no detailed map); zoomed out the view has its map – A turns into B by itself
   await page.waitForFunction(() => window.__state.plan && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
@@ -563,7 +566,7 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.evaluate(() => { const W = window.__seen = { pills: [], win: null, t0: performance.now() };
     const id = setInterval(() => { const p = window.__wait?.pill?.() ?? ''; if (p && !W.pills.includes(p)) W.pills.push(p);
       if (document.getElementById('waitwin') && W.win == null) { W.win = Math.round(performance.now() - W.t0); clearInterval(id); } }, 30); });
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, code));
   await page.waitForSelector('#waitwin', { timeout: 30_000 }).catch(() => {});
   const seen = await page.evaluate(() => window.__seen);
   check(seen.win != null && seen.pills.length === 0, `areas to build: the window at once, no pill before it (${JSON.stringify(seen)})`);
@@ -644,10 +647,22 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await ctx.route('**/near', (r) => r.fulfill({ status: 204 }));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(url + 'index.html?lang=en&at=7.5,51.0,9');
-  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas, null, { timeout: 120_000 });
+  // the user's way (onboarding scenarios, captain 2026-12-09): a real click on the map sets the first point – never
+  // window.__areas.wantPoint, which hid that the first point loaded no map (HP's fix of main.ts, 2026-12-09)
+  await page.goto(url + 'index.html?lang=en&at=11.24,46.67,12');
+  await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas && window.__map, null, { timeout: 120_000 });
   // 11.24 E lies 0.8 km west of the edge of 10-543-* (11.25 E): the area east of it is a neighbour within 5 km
-  await page.evaluate(() => window.__areas.wantPoint(46.67, 11.24, 'planned'));
+  await page.waitForFunction(() => window.__map?.isStyleLoaded() && !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 30_000 }).catch(() => {});
+  // no window waits for ever on the map (2026-12-10: raster-dem tiles left „reloading“ held „Map for your area“ open and
+  // the map took no click): before the first click the view is loaded or its stuck tiles are given up (watchTiles)
+  check(!(await page.evaluate(() => !!document.getElementById('waitwin'))), `the map's wait window closes by itself (${await page.evaluate(() => document.getElementById('waitwin')?.innerText.replace(/\s+/g, ' ').slice(0, 80) ?? 'closed')})`);
+  await waitForDrawing(page);
+  const xy = await page.evaluate(() => { const r = window.__map.getCanvas().getBoundingClientRect(); const q = window.__map.project([11.24, 46.67]); return [r.left + q.x, r.top + q.y]; });
+  await page.mouse.click(xy[0], xy[1]);
+  await page.waitForSelector('.pointmenu', { timeout: 10_000 }).then(() => page.click('.pointmenu button:first-of-type')).catch(() => {});
+  await page.waitForFunction(() => window.__state.points.length === 1, null, { timeout: 10_000 }).catch(() => {});
+  const seen = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return { points: window.__state.points.length, at: e ? `${e.tagName}#${e.id}.${e.className}` : null, menu: document.querySelector('.pointmenu')?.innerText?.replace(/\s+/g, ' ').slice(0, 80) ?? null, cards: document.querySelector('#msgcards')?.innerText?.replace(/\s+/g, ' ').slice(0, 80) ?? null, zoom: window.__map.getZoom() }; }, xy);
+  check(seen.points === 1, `the click on the map set the first point (${JSON.stringify(seen)})`);
   for (let i = 0; i < 50 && asked.length < 2; i++) await page.waitForTimeout(100);
   const point = asked.find((b) => b.reason === 'point'), near = asked.find((b) => b.reason === 'near');
   check(point?.cells.join() === '10-543-361' && !!near && near.cells.includes('10-544-361') && !near.cells.includes('10-543-361'),

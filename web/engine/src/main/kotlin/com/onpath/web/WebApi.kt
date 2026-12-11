@@ -209,6 +209,21 @@ object Engine {
             .joinToString(",", "[", "]") { "[" + str(it.tile) + "," + it.index + "]" }
 
     /**
+     * Routing data the plan [points] needs and the engine does not have – the routing-data notice's check. A part its tile's
+     * layout shows empty (open sea, no ways) is never downloaded (worker.ts) and is not missing (Chriss' Papua New Guinea
+     * plan 2026-12-10 said „Karte lädt …“ with every byte there); a tile whose layout is not known yet is (offline).
+     */
+    internal fun dataMissing(points: String, activity: String = ""): Boolean =
+        Rd5Parts.forCorridor(corridorPoints(parsePoints(points), activityOrNull(activity)), OfflineCorridor.marginM(activityOrNull(activity)))
+            .any { it !in have && it.tile !in noTiles && (layouts[it.tile]?.first?.let { ix -> ix.size(it.index) > 0 } ?: true) }
+
+    /** Tiles the map server has no file for (404: open sea – BRouter has none): no data to load there, none missing. */
+    private val noTiles = HashSet<String>()
+
+    /** The page's worker found no file for [tile] ([dataMissing]). */
+    fun noTile(tile: String) { noTiles += tile }
+
+    /**
      * The list the corridor runs along: the open plan's anchors are routed, so their map data is fetched too (detour-stitch.md
      * §8.1, §8.5: an anchor never makes a route worse). By activity only: a T level the anchors do not count for loads a little more.
      */
@@ -664,7 +679,7 @@ object Engine {
         append(",\"changed\":").append(changed?.let { str(it) } ?: "null")
         // the routing-data notice (the app's data/RoutingDataNotice): a part under the plan still missing (fetch failed –
         // offline) or the router's "no routing data" → the plain grey line instead of the router's text
-        val missing = partsNeeded(res.routed.joinToString(";") { num(it.lat, 6) + "," + num(it.lon, 6) }, res.activity.name) != "[]"
+        val missing = dataMissing(res.routed.joinToString(";") { num(it.lat, 6) + "," + num(it.lon, 6) }, res.activity.name)
         val notice = com.onpath.app.data.RoutingDataNotice.kindForRoute(p.error, missing, loading = false)
         append(",\"notice\":").append(notice?.let { str(it.name) } ?: "null")
         append(",\"noticeText\":").append(notice?.let { str(it.text) } ?: "null")
@@ -679,7 +694,7 @@ object Engine {
         append(",\"legs\":[")
         p.legs.forEachIndexed { li, leg ->
             if (li > 0) append(',')
-            append("{\"straight\":").append(leg.straight).append(",\"direct\":").append(leg.direct).append(",\"points\":")
+            append("{\"straight\":").append(leg.straight).append(",\"direct\":").append(leg.direct).append(",\"noWay\":").append(leg.noWay).append(",\"points\":")
             pointsJson(leg.points)
             append('}')
         }
@@ -1387,6 +1402,8 @@ external fun planProgress(text: String)
 
 @JSExport fun writeParts() = Engine.writeParts()
 
+@JSExport fun noTile(tile: String) = Engine.noTile(tile)
+
 @JSExport fun route(points: String, activity: String, sac: Int): String = Engine.route(points, activity, sac)
 
 @JSExport fun plan(points: String, activity: String, sac: Int, pinned: String, names: String, rounds: Int): String {
@@ -1461,11 +1478,19 @@ external fun planProgress(text: String)
 @JSExport fun search(text: String, lat: Double, lon: Double, route: String, category: String): String =
     WebSearch.search(text, lat, lon, route, category)
 
-/** The online search's requests in order (the app's PhotonProvider.requests): the normal one, the places-only one. */
+/** The online search's requests in order (the app's PhotonProvider.requests): the normal one, the places-only one, the parks-only one. */
 @JSExport fun photonUrls(text: String, lat: Double, lon: Double): String =
     com.onpath.app.search.PhotonProvider.requests(text, lat, lon).joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
 
-@JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String): String = WebSearch.online(text, photonJson, category, placesJson)
+@JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String, parksJson: String): String =
+    WebSearch.online(text, photonJson, category, placesJson, parksJson)
+
+/** The stand-in's request when Photon does not answer a submitted search (the app's NominatimProvider.urlOf, Chriss 2026-12-09). */
+@JSExport fun nominatimUrl(text: String, lat: Double, lon: Double): String =
+    com.onpath.app.search.NominatimProvider.urlOf(com.onpath.app.search.NominatimProvider.BASE_URL, text, lat, lon)
+
+/** Nominatim's answer for the last query, merged and ranked like Photon's ([WebSearch.onlineNominatim]). */
+@JSExport fun searchNominatim(text: String, json: String, category: String): String = WebSearch.onlineNominatim(text, json, category)
 
 /** The six search chips (the app's SearchKinds.Category): [[name, label], …]. */
 @JSExport fun searchCategories(): String = WebSearch.categories()

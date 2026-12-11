@@ -86,7 +86,12 @@ class FakeRoutingEngine(private val stepM: Double = 10.0) : RoutingEngine {
         val km = straightKm(waypoints)
         val arrived = l.clock.now
         var started: Long? = null
-        fun visit(outcome: String) { visits += RouterVisit(call, limits.isBackground(), km, arrived, started, l.clock.now, outcome) }
+        // the end is read as the router is let go, not when this thread logs the visit: in between the next request may
+        // already search and advance the clock (red under load, run 48398260586 – the search seemed to end 100 ms after
+        // the user got the router)
+        var ended: Long? = null
+        val release: () -> Unit = { ended = l.clock.now; lock.unlock() }
+        fun visit(outcome: String) { visits += RouterVisit(call, limits.isBackground(), km, arrived, started, ended ?: l.clock.now, outcome) }
         // the lock wait in virtual time: real ms waited are counted by whoever holds the lock (it advances the clock)
         val take: (Long?) -> Boolean = { ms -> if (ms == null) { lock.lock(); true } else lock.tryLock(ms * l.realMsPerStep / l.stepMs.coerceAtLeast(1) + 1, TimeUnit.MILLISECONDS) }
         val work: () -> RouteResult = {
@@ -96,10 +101,10 @@ class FakeRoutingEngine(private val stepM: Double = 10.0) : RoutingEngine {
             routeNow(waypoints, activity, sacLimit, limits ?: RouteLimits(30_000))
         }
         try {
-            val r = gate?.run(limits, take, lock::unlock, work) ?: run {
+            val r = gate?.run(limits, take, release, work) ?: run {
                 // BRouterEngine before rule 1: lock (no limit) or tryLock(limit) → BUSY, timed out
                 if (!take(limits?.timeoutMs)) throw RoutingException(com.onpath.app.routing.RouterGate.busyText(), timedOut = true)
-                try { work() } finally { lock.unlock() }
+                try { work() } finally { release() }
             }
             visit("ok"); return r
         } catch (e: RoutingException) {

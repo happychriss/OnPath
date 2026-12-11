@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import com.onpath.app.cells.CellId
+import com.onpath.app.cells.TourCorridor
 import com.onpath.app.data.Geo
 import com.onpath.app.data.MultiDay
 import com.onpath.app.data.Tour
@@ -211,10 +212,47 @@ class MultiDaySlice(
             pinned = part.pinned, anchors = part.anchors, days = null, uuid = "", mapsMissing = null)
     }
 
+    /** The trip as a plan (its points, pins, names, days, nights, detour points) with [act]: what its days are worked out for. */
+    private fun wholeOf(t: Tour, d: MultiDay, act: com.onpath.app.routing.Activity): SharedPlan {
+        val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
+        val names = t.waypoints.mapIndexedNotNull { i, w -> w.name?.takeIf { it.isNotBlank() }?.let { i to it } }.toMap()
+        val anchors = t.anchors.filterKeys { it in pts.indices }
+        return d.into(SharedPlan(pts, act, t.sac, t.pinned.filter { it in pts.indices }.toSet(), names, t.name, anchors = anchors, trails = t.trails))
+    }
+
+    /** What a trip's worked-out days depend on: the trip as a plan (with the activity), its stored line, the pace. */
+    private data class TripKey(val id: Long, val whole: SharedPlan, val stored: List<GeoPoint>, val factors: com.onpath.app.time.Factors)
+
+    /** The last trip whose days were worked out ([tripDays]); read and written on the background threads. */
+    @Volatile private var tripView: Pair<TripKey, MultiDayFlow.DaysView>? = null
+
+    /**
+     * The days of trip [t] along its [stored] line for [act] with the pace [f] (blocking: off the main thread) – the day sheet's
+     * rows ([com.onpath.app.ui.routes.DayPickSlice.open]) and the stretch every day opening cuts out ([prepareDay]). Worked out
+     * once per trip version (field 2026-12-09, Pixel 7: a 33-day trip worked its whole line out again on every tap, 2.7 s): the
+     * sheet does it when it opens, a tap on a day reuses it; any change of the trip (points, pins, names, days, nights, detour
+     * points, activity, level, trails, line) or of the pace works it out anew. Null = no days / no line, or not worked out (reported).
+     */
+    fun tripDays(t: Tour, stored: List<GeoPoint>, act: com.onpath.app.routing.Activity, f: com.onpath.app.time.Factors): MultiDayFlow.DaysView? {
+        val d = t.days ?: return null
+        return tripDays(t, stored, wholeOf(t, d, act), f)
+    }
+
+    private fun tripDays(t: Tour, stored: List<GeoPoint>, whole: SharedPlan, f: com.onpath.app.time.Factors): MultiDayFlow.DaysView? {
+        val key = TripKey(t.id, whole, stored, f)
+        tripView?.let { (k, v) -> if (k == key) return v }
+        // a trip not routed yet (its line = its stops): its days at the planner's day ends (field 2026-12-04, S10)
+        val line = com.onpath.app.ui.routes.DayPick.daysLine(t, stored)
+        if (line.size < 2 || whole.points.size < 2) return null
+        val v = flow.compute(whole, line, f, line) ?: return null
+        tripView = key to v
+        return v
+    }
+
     /**
      * My routes' day sheet: day [n] of [t] along its stored [line] – the trip as a plan (its points, pins, names, days, nights,
-     * detour points), its days as the sheet shows them, the day's part. Null when it cannot be worked out (reported) – the sheet
-     * says so in a line, never the whole trip as the plan (MD-0).
+     * detour points), its days as the sheet shows them ([tripDays] – worked out once, when the sheet opened), the day's part.
+     * Null when it cannot be worked out (reported) – the sheet says so in a line, never the whole trip as the plan (MD-0).
      */
     suspend fun prepareDay(t: Tour, stored: List<GeoPoint>, n: Int): DayStart? {
         fun no(why: String): DayStart? {
@@ -227,20 +265,15 @@ class MultiDaySlice(
         val f = planRoute.planFactors(act)
         return withContext(default) {
             runCatching {
-                val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
-                // a trip not routed yet (its line = its stops): its days at the planner's day ends (field 2026-12-04, S10)
-                val line = com.onpath.app.ui.routes.DayPick.daysLine(t, stored)
                 val unrouted = com.onpath.app.ui.routes.DayPick.unrouted(t, stored)
                 if (unrouted) Problems.info("plan", if (com.onpath.app.ui.routes.DayPick.overviewLine(t))
                     "Multi-day tour \"${t.name}\" as the browser worked it out (its overview line, ${stored.size} points): day $n opened at the planner's day ends, routed as the plan"
-                    else "Multi-day tour \"${t.name}\" not routed yet (its line = its ${pts.size} stops): day $n opened at the planner's day ends, routed as the plan")
-                val names = t.waypoints.mapIndexedNotNull { i, w -> w.name?.takeIf { it.isNotBlank() }?.let { i to it } }.toMap()
-                val anchors = t.anchors.filterKeys { it in pts.indices }
-                val whole = d.into(SharedPlan(pts, act, t.sac, t.pinned.filter { it in pts.indices }.toSet(), names, t.name, anchors = anchors, trails = t.trails))
-                val v = flow.compute(whole, line, f, line) ?: return@runCatching no("its days not worked out along the line (${line.size} points)")
+                    else "Multi-day tour \"${t.name}\" not routed yet (its line = its ${t.waypoints.size} stops): day $n opened at the planner's day ends, routed as the plan")
+                val whole = wholeOf(t, d, act)
+                val v = tripDays(t, stored, whole, f) ?: return@runCatching no("its days not worked out along the line (${stored.size} stored points)")
                 if (n !in 1..v.days.days.size) return@runCatching no("the trip has ${v.days.days.size} day(s)")
                 val raw = DayFollow.part(whole, v.days, v.pointAt, v.line, n, n)
-                    ?: return@runCatching no("the day has no stretch of its own on the line (${line.size} points for ${pts.size} stops)")
+                    ?: return@runCatching no("the day has no stretch of its own on the line (${v.line.size} points for ${whole.points.size} stops)")
                 // the day's points as a route opens them (lat / lon only): the plan and the followed day are the same values
                 fun flat(p: GeoPoint) = GeoPoint(p.lat, p.lon)
                 val part = raw.copy(points = raw.points.map(::flat), startAdded = raw.startAdded?.let(::flat), endAdded = raw.endAdded?.let(::flat))
@@ -249,7 +282,7 @@ class MultiDaySlice(
                 val numbers = if (unrouted) com.onpath.app.plansync.RouteItems.shownFacts(t)?.takeIf { it.size == v.days.days.size }
                     ?.getOrNull(n - 1)?.let { com.onpath.app.routing.StoredLine.DayNumbers(it) }
                     else v.days.days[n - 1].let { com.onpath.app.routing.StoredLine.DayNumbers(it.distanceM, it.ascentM, it.descentM, it.timeS) }
-                DayStart(t, whole, v, part, anchors.takeIf { it.isNotEmpty() }?.let { AnchorProfile.of(act, t.sac) },
+                DayStart(t, whole, v, part, whole.anchors.takeIf { it.isNotEmpty() }?.let { AnchorProfile.of(act, t.sac) },
                     com.onpath.app.routing.StoredLine.Day(numbers))
             }.onFailure { Problems.warn("plan", "Day $n of the multi-day tour \"${t.name}\" not worked out", it) }.getOrNull()
         }
@@ -277,18 +310,24 @@ class MultiDaySlice(
         val line = s.view.line
         scope.launchSafe("app", "multiDayMaps") {
             val m = withContext(default) { host.tourMaps(line) } ?: return@launchSafe
-            val perDay = withContext(default) { (1..s.view.days.days.size).map { n -> host.tourMaps(DayFollow.part(s.whole, s.view.days, s.view.pointAt, line, n, n)
-                ?.let { p -> line.subList(p.startLine.coerceIn(0, line.lastIndex), p.endLine.coerceIn(p.startLine.coerceIn(0, line.lastIndex), line.lastIndex) + 1) }.orEmpty())?.all.orEmpty() } }
+            val dayMaps = withContext(default) { (1..s.view.days.days.size).map { n -> host.tourMaps(DayFollow.part(s.whole, s.view.days, s.view.pointAt, line, n, n)
+                ?.let { p -> line.subList(p.startLine.coerceIn(0, line.lastIndex), p.endLine.coerceIn(p.startLine.coerceIn(0, line.lastIndex), line.lastIndex) + 1) }.orEmpty()) } }
+            val perDay = dayMaps.map { it?.all.orEmpty() }
             if (perDay.all { it.isNotEmpty() }) { prefs.multiDayTripMaps = TripMaps.encode(s.tour.uuid, perDay); tripKept = s.tour.uuid to perDay }
-            if (m.missing.isEmpty()) return@launchSafe
+            // the load order (Chriss 2026-12-09 „Alle Tage, mit Vorrang“): the open day, the days after it, then those before
+            // it (TourCorridor.inDayOrder) – built from the days' own areas: the whole line's walk stops at 200 areas, a day's never
+            val byDay = if (dayMaps.all { it != null }) TourCorridor.inDayOrder(dayMaps.map { it!!.missing }, s.part.first) else null
+            val missing = ((byDay ?: emptyList()) + m.missing).distinct()
+            if (missing.isEmpty()) return@launchSafe
             val (day, after) = withContext(default) {
                 val end = s.part.endLine.coerceIn(0, line.lastIndex)
-                host.tourMaps(s.dayLine)?.missing.orEmpty() to host.tourMaps(line.subList(end, line.size))?.missing.orEmpty()
+                host.tourMaps(s.dayLine)?.missing.orEmpty() to (if (byDay != null) emptyList() else host.tourMaps(line.subList(end, line.size))?.missing.orEmpty())
             }
-            val rest = (after + m.missing).distinct() - day.toSet()
-            Problems.info("cells", "Multi-day tour: day ${s.part.first} opened – ${day.size} area(s) waited for, ${rest.size} in the background (≈ ${m.bytes / 1_000_000} MB)")
+            val rest = (after + missing).distinct() - day.toSet()
+            Problems.info("cells", "Multi-day tour: day ${s.part.first} opened – ${day.size} area(s) waited for, ${rest.size} in the background (≈ ${m.bytes / 1_000_000} MB)" +
+                if (byDay == null) "; a day's areas unknown – the rest in line order" else "")
             host.loadTourMaps(day, rest, s.dayLine, line)
-            prefs.multiDayMapCells = prefs.multiDayMapCells + m.missing.map { it.id }
+            prefs.multiDayMapCells = prefs.multiDayMapCells + missing.map { it.id }
         }
     }
 

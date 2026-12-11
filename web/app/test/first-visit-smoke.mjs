@@ -69,6 +69,9 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   // 2. „Load maps“: exactly one request for the area at the rough place, reason near, the window
   await tap(page, 'Load maps');
   await page.waitForFunction(() => document.querySelector('#waitwin'), null, { timeout: 10_000 }).catch(() => {});
+  // the area's request follows the tap's handling (software GL under load: seconds a frame): waited for (polled up to 30 s),
+  // then the 1.5 s as before for a second request to show
+  for (const end = Date.now() + 30_000; !requests.some((r) => r.reason !== 'refresh') && Date.now() < end;) await page.waitForTimeout(100);
   await page.waitForTimeout(1500);
   // beside it only the region packages under it, quietly (reason refresh, z7 – map-cells.md §20, captain 2026-12-06)
   const areaAsks = requests.filter((r) => r.reason !== 'refresh');
@@ -115,7 +118,10 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
 {
   const { page, requests, close } = await firstVisit({ answer: 'day' });
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
-  await tap(page, 'Load maps'); await page.waitForTimeout(3000);
+  await tap(page, 'Load maps');
+  // the host's answer and its words: waited for (up to 30 s), not read after a fixed 3 s
+  await page.waitForFunction(() => /40 new areas/.test(`${document.getElementById('waitwin')?.innerText ?? ''} ${document.getElementById('mapnotes')?.innerText ?? ''}`),
+    null, { timeout: 30_000 }).catch(() => {});
   const said = `${await page.evaluate(() => document.getElementById('waitwin')?.innerText ?? '')} ${await note(page)}`;
   check(requests.length === 1 && /40 new areas/.test(said), `day limit reached: the existing words („${said.replace(/\s+/g, ' ').trim().slice(0, 160)}“)`);
   await close();

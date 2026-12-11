@@ -36,6 +36,17 @@
     <string name="voice_way_road">onto the road</string>
     <string name="voice_way_cycleway">onto the cycle path</string>
     <string name="voice_way_way">onto the footpath</string>
+    <!-- a street name after a turn (Developer tools → Announce street names): "right onto Laurinstraße"; German needs the
+         article by the name's ending (voice_name_ends_*, "|"-separated, "*" = any name, "-" = none); a name that starts
+         with a word of voice_name_skip_starts or fits no ending is not said (the way word is said as before) -->
+    <string name="voice_name_f">onto %1$s</string>
+    <string name="voice_name_m">onto %1$s</string>
+    <string name="voice_way_path_named">onto the %1$s path</string>
+    <string name="voice_way_track_named">onto the %1$s track</string>
+    <string name="voice_way_cycleway_named">onto the %1$s cycle path</string>
+    <string name="voice_name_ends_f">*</string>
+    <string name="voice_name_ends_m">-</string>
+    <string name="voice_name_skip_starts">-</string>
     <string name="voice_then">%1$s, then %2$s</string>
     <string name="voice_twice">%1$s twice</string>
     <string name="voice_then_straight">%1$s, then %2$s straight on</string>
@@ -48,6 +59,9 @@
     <string name="voice_route_behind">behind you</string>
     <string name="voice_back_on_route">Back on the route.</string>
     <string name="voice_new_route">New route.</string>
+    <string name="voice_new_route_longer">New route, %1$s longer.</string>
+    <string name="voice_new_route_shorter">New route, %1$s shorter.</string>
+    <string name="voice_new_route_same">New route, about as long.</string>
     <string name="voice_stop_named">%1$s reached.</string>
     <string name="voice_stop_number">Stop %1$d reached.</string>
     <string name="voice_next">On to %1$s, %2$s.</string>
@@ -76,6 +90,7 @@
         <item quantity="other">%1$s hours</item>
     </plurals>
     <string name="voice_turn_round">Please turn round.</string>
+    <string name="voice_turn_round_then">Please turn round, then %1$s.</string>
     <!-- The goal's side relative to the way ridden (owner 2026-11-07): on arrival and when it comes into view. -->
     <string name="voice_arrived_side">You have arrived. The destination is %1$s.</string>
     <string name="voice_at_ahead">ahead of you</string>
@@ -101,4 +116,7 @@
     <string name="voice_stop_passed_number">Stop %1$d not reached. Passed the nearest point on the way.</string>
     <!-- working wording (captain 2026-12-07, Chriss: long straight stretches) -->
     <string name="voice_first_straight">First %1$s straight on.</string>
+    <!-- crossing announcement, debug switch (captain 2026-12-09): bike at a crossing of a road at least as important, on foot at a lone side branch -->
+    <string name="voice_crossing">Cross the junction, then %1$s on.</string>
+    <string name="voice_straight_on">Straight on.</string>
 </resources>

@@ -34,6 +34,7 @@ fun SearchHost(vm: AppViewModel) {
                 onAllFavourites = s::showAllFavourites,
                 // the ★ of a favourite row: stored at once (sync tombstone, backup), the row stays until the search is left
                 onFavourite = { p, on -> vm.keptPlaces.setFavourite(p, on); s.favouriteTapped(p, on) },
+                onSubmit = s::submit,
             ),
         )
     }

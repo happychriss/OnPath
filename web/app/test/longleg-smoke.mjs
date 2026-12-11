@@ -9,6 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { firefox } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -29,7 +30,7 @@ try {
   const code = (points) => page.evaluate((p) => window.__engine.encode({ points: p, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }), points);
 
   // 1. Hilden → München: no question, no refusal – the run starts (the wait window with Abbrechen)
-  await page.goto(url + 'index.html?lang=en&x=1#p=' + await code([[51.168, 6.935], [48.137, 11.575]]));
+  await gotoLink(page, url + 'index.html?lang=en&x=1#p=' + await code([[51.168, 6.935], [48.137, 11.575]]));
   const first = await page.waitForSelector('dialog.longroute, #waitwin .wwcancel', { state: 'attached', timeout: 90_000 })
     .then((e) => e.evaluate((n) => (n.closest('dialog') ? 'dialog: ' + n.textContent.replace(/\s+/g, ' ').trim() : 'wait')), () => 'nothing');
   check(first === 'wait', `Hilden → München starts at once – no question, no refusal (${first})`);
@@ -43,7 +44,7 @@ try {
   }
 
   // 2. beyond the measured limit (1549 km straight): refused as before – only OK, which takes the point back
-  await page.goto(url + 'index.html?lang=en&x=2#p=' + await code([[46.67, 11.16], [60.60, 11.16]]));
+  await gotoLink(page, url + 'index.html?lang=en&x=2#p=' + await code([[46.67, 11.16], [60.60, 11.16]]));
   await page.waitForSelector('dialog.longroute[open]', { timeout: 30_000 }).catch(() => {});
   const q = ((await page.textContent('dialog.longroute').catch(() => '')) ?? '').replace(/\s+/g, ' ').trim();
   check(/Route too long to calculate/.test(q) && !(await page.$('#lrPlan')), `beyond 1500 km straight: refused, only OK ("${q}")`);

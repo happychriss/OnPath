@@ -147,4 +147,37 @@ class LeadShortWayFirstTest {
         assertFalse(late.lineChanged)
         assertEquals(shown, nav.session.active)
     }
+
+    /**
+     * Field: one tap on „Zu ① führen“ said „Neue Route“ twice, 10 s apart – once for the short way, once when the whole
+     * tour replaced it. One tap = one new route said; a later, real re-route still says it.
+     */
+    @Test fun oneGuideMeTap_saysNewRouteOnce_aLaterRerouteSaysItAgain() {
+        val nav = Navigator(session())
+        val g = VoiceGuide()
+        val said = mutableListOf<Phrase>()
+        var now = 0L
+        fun tick(n: Int) = repeat(n) {
+            now += 1_000
+            val st = nav.state
+            g.update(VoiceGuide.Input(now, st.line, st.version, 10.0 + now / 1_000.0, onRoute = true, speedMps = 5.0,
+                bike = true, rerouted = st.session?.rerouted == true, wholeLead = st.wholeLead))?.let { said += it }
+        }
+        tick(15) // the plan's line: the start sentence
+        assertTrue("started: $said", said.any { it is Phrase.Start })
+        val whole = shortTaken(nav)
+        tick(3)
+        val out = Rerouter(PolyEngine()).reroute(whole.request) as Rerouter.Found
+        assertTrue(nav.onResult(whole.id, out).lineChanged)
+        tick(40)
+        assertEquals("one tap, one „Neue Route“: $said", 1, said.count { it is Phrase.NewRoute })
+        // a later, real re-route (a new line version, not the whole-tour swap) is said again
+        val st = nav.state
+        repeat(20) {
+            now += 1_000
+            g.update(VoiceGuide.Input(now, st.line.drop(1), st.version + 1, 60.0 + it, onRoute = true, speedMps = 5.0,
+                bike = true, rerouted = true))?.let { p -> said += p }
+        }
+        assertEquals("a later re-route: $said", 2, said.count { it is Phrase.NewRoute })
+    }
 }

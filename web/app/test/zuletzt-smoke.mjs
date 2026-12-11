@@ -2,11 +2,11 @@
 // exactly one plan under Zuletzt – the one worked on last, saved or not – the app's RoutesState slice
 // run on the page (its decisions: WebStateTest). (1) recent.ts in Node without that slice: nothing lost, nothing
 // throws. (2) The page: an older
-// planner's 3 drafts → 1 under Zuletzt + 2 in the Papierkorb; Wiederherstellen swaps; + Neu over an unsaved plan keeps
-// it (the draft before → bin); Löschen → bin; the plan on the map is the row („In Bearbeitung“, + „Gespeichert“ when
+// planner's 3 drafts → 1 under Zuletzt + 2 in the Papierkorb; Wiederherstellen swaps; + Neu over an unsaved plan asks
+// „Plan speichern?“ – Verwerfen puts it in the bin, Zuletzt stays (Chriss 2026-12-10); Löschen → bin; the plan on the map is the row („In Bearbeitung“, + „Gespeichert“ when
 // saved as it is), the saved route under Gespeichert as a plain row; a saved route left as it is holds the place
 // („Gespeichert“, under Gespeichert too) across a reload; a draft never hides behind it; nothing is ever lost. (3) Owner
-// 2026-11-15: a changed plan with exactly a saved route's points lets that route hold Zuletzt (no twin draft); a saved
+// 2026-11-15: a changed plan with exactly a saved route's points is never kept twice (Verwerfen bins nothing); a saved
 // route deleted without a phone goes to the bin (no question), Restore brings it back (same id, name, star; a taken
 // name → „Name (2)“).
 // Usage: node test/zuletzt-smoke.mjs [segmentsDir]
@@ -15,6 +15,9 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
+import { unsavedFlows } from './unsaved-flows.mjs';
+import { answerReplace, replacing } from './replaceask.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau
 const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
@@ -113,18 +116,20 @@ await page.waitForTimeout(200);
 check(JSON.stringify(await recentNames()) === '["Old Lana"]' && !(await page.isVisible('#binBack')), 'Back: the list, the restored plan under Recent');
 await page.click('#closePlans');
 
-// a plan from a link, unsaved; + New keeps it as the one draft, the draft before → bin
-await page.evaluate((c) => { location.hash = 'p=' + c; }, A);
+// a plan from a link, unsaved; + New asks „Save plan?“ (Chriss 2026-12-10) – Discard: the plan into the bin, the draft
+// under Recent stays as it was
+await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, A));
 await planned();
 await openList();
 sec = await sections();
 check(sec.recent.length === 1 && sec.recent[0].live && sec.recent[0].tags.join() === 'In progress' && sec.recent[0].save, `the plan on the map is the one Recent row, "In progress", Save (${JSON.stringify(sec.recent)})`);
 await page.click('#closePlans');
 await page.click('#newPlan');
+await answerReplace(page, 'raDiscard');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 });
-await page.waitForTimeout(300);
+await waitTrue(page, () => JSON.parse(localStorage.getItem('onpath.recent') ?? '[]').filter((r) => r.deletedAt != null).length >= 3, null, 10_000).catch(() => {});
 s = await store();
-check(s.drafts.length === 1 && s.drafts[0] !== 'Old Lana' && s.bin.includes('Old Lana') && s.bin.length === 3 && s.place?.kind === 'draft', `+ New: the link plan is the one draft, "Old Lana" in the bin (${JSON.stringify(s)})`);
+check(JSON.stringify(s.drafts) === '["Old Lana"]' && s.bin.length === 3 && s.place?.kind === 'draft', `+ New, Discard: the link plan in the bin, "Old Lana" still the one draft (${JSON.stringify(s)})`);
 const kept = s.drafts[0];
 // Löschen on the draft: into the bin, no question
 await openList();
@@ -145,7 +150,7 @@ await page.click('#menuSavePlan');
 await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
 await page.fill('#saveTitle', 'My Waalweg');
 await page.click('#saveOk');
-await page.waitForFunction(async () => (await window.__sync.list()).some((p) => p.title === 'My Waalweg'), null, { timeout: 10_000 });
+await waitTrue(page, async () => (await window.__sync.list()).some((p) => p.title === 'My Waalweg'), null, 10_000);
 await page.waitForFunction(() => JSON.parse(localStorage.getItem('onpath.zuletzt') ?? 'null')?.kind === 'saved', null, { timeout: 10_000 }).catch(() => {});
 s = await store();
 check(s.drafts.length === 0 && s.place?.kind === 'saved', `saved from Recent: the draft goes (the saved route holds it), the place is the saved route (${JSON.stringify(s)})`);
@@ -174,26 +179,37 @@ await page.reload();
 await ready();
 sec = await placeRow();
 check(sec.recent.length === 0, 'after a reload: still no Entwurf row for the saved route');
-// open it, change it (Reverse), + New: the changed plan is the one draft – a draft never hides behind the saved route
+// open it, change it (Reverse), + New: asked – Discard: the change into the bin, the saved route stays as it was;
+// Restore makes the changed plan the one draft – a draft never hides behind the saved route
 await openList();
 await page.click('#planList li[data-id]:not([data-zuletzt]):has(.name:text-is("My Waalweg")) .open');
 await planned();
 await page.click('#reverse');
 await planned();
 await page.waitForTimeout(500);
+const binBefore = (await store()).bin.length;
 await page.click('#newPlan');
+await answerReplace(page, 'raDiscard');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 });
-await page.waitForTimeout(300);
+await waitTrue(page, (n) => JSON.parse(localStorage.getItem('onpath.recent') ?? '[]').filter((r) => r.deletedAt != null).length > n, binBefore, 10_000).catch(() => {});
+s = await store();
+check(s.drafts.length === 0 && s.bin.length === binBefore + 1 && s.place?.kind === 'saved', `a saved route changed, Discard: the change in the bin, the saved route holds Recent (${JSON.stringify(s)})`);
+await openList();
+await page.click('#plansBin'); await page.waitForSelector('#planList .binkeep');
+await page.click('#planList .binrow:has(.name:text-is("My Waalweg")) .r-restore');
+await page.click('#binBack');
+await page.click('#closePlans');
 s = await store();
 sec = await placeRow();
 check(s.drafts.length === 1 && s.place?.kind === 'draft' && sec.recent.length === 1 && sec.recent[0].draft && !sec.recent[0].tags.includes('Saved'),
-  `a saved route changed and left: the changed plan is the one draft under Recent (${JSON.stringify({ s, recent: sec.recent })})`);
+  `restored from the bin: the changed plan is the one draft under Recent (${JSON.stringify({ s, recent: sec.recent })})`);
 // every plan ever kept is still somewhere: under Recent, in the bin or saved
 const all = await page.evaluate(async () => [...JSON.parse(localStorage.getItem('onpath.recent')).map((r) => r.title), ...(await window.__sync.list()).map((p) => p.title)]);
-check(['Old Leiteralm', 'Old Lana', 'Old Waalweg', 'My Waalweg'].every((n) => all.includes(n)), `nothing lost: every plan is still under Recent, in the bin or saved (${JSON.stringify(all)})`);
+// („Old Lana“ was restored and saved: it is „My Waalweg“ now; the discarded link plan waits in the bin under its date name)
+check(['Old Leiteralm', 'Old Waalweg', 'My Waalweg'].every((n) => all.includes(n)) && all.length >= 5, `nothing lost: every plan is still under Recent, in the bin or saved (${JSON.stringify(all)})`);
 
 // the twin case (owner 2026-11-15, the app's keepDraft): the changed draft reversed back has exactly the points of
-// "My Waalweg" – + New makes no twin draft, the saved route takes the Recent place
+// "My Waalweg" – + New asks (a draft is not saved), Discard puts nothing in the bin: the saved route is that plan
 const wid = await page.evaluate(async () => (await window.__sync.list()).find((p) => p.title === 'My Waalweg')?.id);
 await openList();
 await page.click('#planList li.draft .open');
@@ -201,13 +217,14 @@ await planned();
 await page.click('#reverse');
 await planned();
 await page.waitForTimeout(500);
+const twinBin = (await store()).bin.length;
 await page.click('#newPlan');
+await answerReplace(page, 'raDiscard');
 await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 });
 await page.waitForTimeout(500);
 s = await store();
-sec = await placeRow();
-check(s.drafts.length === 0 && s.place?.kind === 'saved' && s.place?.id === wid && sec.recent.length === 0,
-  `a changed plan with exactly a saved route's points: no twin draft, and no Entwurf row for the saved route (${JSON.stringify({ s, wid, recent: sec.recent })})`);
+const twins = await page.evaluate(async () => (await window.__sync.list()).filter((p) => p.title?.startsWith('My Waalweg')).length);
+check(s.bin.length === twinBin && twins === 1, `a changed plan with exactly a saved route's points, Discard: nothing twice – not in the bin, no second route (${JSON.stringify({ s, twinBin, twins })})`);
 
 // a saved route deleted without a phone: into this browser's recycle bin, no question; Restore brings it back – same
 // id, name, star (owner 2026-11-15)
@@ -280,6 +297,9 @@ await ctx.close();
     && t.restore === 'Wiederherstellen' && t.btn === 'Zurück', `German: Papierkorb, the keep line, „Gelöscht am … · noch 30 Tage“, Wiederherstellen, Zurück (${JSON.stringify(t)})`);
   await de.close();
 }
+
+// ---------------- (4) a changed plan is never lost when another replaces it – unsaved-flows.mjs (captain 2026-12-10) ----------------
+await unsavedFlows({ browser, url, check, errors, A, B, C });
 
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));

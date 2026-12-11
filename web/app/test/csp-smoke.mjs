@@ -49,6 +49,9 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });
 await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ status: 200, contentType: 'application/json',
   headers: { 'access-control-allow-origin': '*' }, body: MUC }));
+// the stand-in when Photon does not answer a submitted search (client.ts searchNominatimFetch, Chriss 2026-12-09)
+await ctx.route('https://nominatim.openstreetmap.org/**', (r) => r.fulfill({ status: 200, contentType: 'application/json',
+  headers: { 'access-control-allow-origin': '*' }, body: '[]' }));
 await ctx.addInitScript(() => {
   window.__csp = [];
   document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
@@ -76,6 +79,9 @@ try {
   const hit = await page.waitForSelector('#results .hit', { timeout: 30_000 }).then(() => true, () => false);
   await page.waitForTimeout(1500);
   check(hit, 'place search shows hits (Photon allowed by connect-src)');
+  // Nominatim, the stand-in for a submitted search when Photon does not answer: allowed by connect-src
+  const stand = await page.evaluate(() => fetch('https://nominatim.openstreetmap.org/search?q=x&format=jsonv2').then((r) => r.ok ? 'loaded' : 'http', () => 'blocked'));
+  check(stand === 'loaded', 'the Nominatim stand-in is allowed by connect-src');
   // the policy really is in force: a foreign host is refused
   const foreign = await page.evaluate(() => fetch('https://example.com/x').then(() => 'loaded', () => 'blocked'));
   check(foreign === 'blocked', 'a foreign host is blocked by the policy');

@@ -26,13 +26,27 @@ New tests are written as flows. A field bug in a core feature first gets a test 
 
 ## Rules that always hold
 
+- **The full suite = functional end-to-end stories** (owner 2026-12-11): a few process chains a user really goes
+  through, each told as a story (who, where, what they do, what they see), weaving many functions into one run – never a
+  list of single requirements. Story first, technique and step ids after. It runs on the owner's word before a release,
+  as real as possible: the Pixel 7, the TEST map server, the TEST planner in real Chrome; only walking is faked (mock GPS).
+  One command (`tools/test/full-suite.sh`), no babysitting, a short report with one line per step; expected texts come
+  from the strings, places from one config file, so a change is one line. The captain reads every test and the report.
+
 - **Only what the change can break.** Planner only → no app tests. App only → only the smokes that run shared code. One
   smoke changed → its group. Docs → the doc checks. Shared code (`core`, strings, `parity.json`) → both sides.
 - **Everything runs once before something leaves:** before a pre-release, before a planner deploy, before a release – a
   full run on the head of `main`.
 - **Nobody repeats what CI runs.** No local repetition of a CI smoke before a deploy.
-- **Three map smokes** (search, kept, poipin) do not run in CI yet: before every planner deploy they run on the laptop.
-  Never dropped for speed. `routes` runs in CI since 2026-12-06 (group lang). (To do: bring the three into the one run.)
+- **Map smokes** (search, kept, poipin) run in CI (web.yml groups maps and kept, on the pre-release map cells); before every
+  planner deploy they run once more on the laptop against the real map cells.
+- **GPX import test set** (Chriss 2026-12-09): before every change to the GPX import (TrackToPlan, TrackCorridor, the
+  import's callers) the laptop runs `tools/routing/jvm-test/GpxImportCheck.kt` over the owner's sample tours in
+  `external-docs/` (git-ignored, private – never into the repo, tests or pictures), in both ways: the JVM check and the
+  real planner import (`web/app/test/gpx-import-check.mjs`), with equal numbers. A day tour follows its track ≥ 99 %, or
+  every deviation is a spot where the map has no legal way for the activity (shown red); no straight leg where a way
+  exists; plan length at most +3 % outside such spots; no leg under 75 m. The table before / after goes to the captain.
+  Never dropped for speed. `routes` runs in CI (group lang).
 - **A red run is looked at, never just started again.** One exception: the red test is in the list of known flaky tests
   and no branch of the train touched it → exactly that job runs once more. Red again = a real bug; the train stops.
   Every such case is counted in the flaky item. Never for class 1 (recording, storage, sync, migrations): a red test there
@@ -43,6 +57,9 @@ New tests are written as flows. A field bug in a core feature first gets a test 
   wait for a state, never read at a fixed moment; wait for „at least“, then check „exactly“; „closed“ means cancel and
   join; every timeout prints the state it waited for; a browser smoke clicks only after `test/drawing.mjs`
   `waitForDrawing` (software GL under load draws one frame in seconds); clear a field as a user does (✕), not by `fill('')`.
+- MapLibre line-dasharray is not painted on the emulator (SwiftShader); a pixel check on dashed lines runs on a real phone only (2026-12-11, Pixel 7 vs emulator).
+- **A Robolectric test with `@Config(sdk = …)` never shares a fork with Paparazzi:** it breaks layoutlib („Failed to
+  init Bridge“) and turns hundreds of picture tests red. Write logic tests as plain JVM tests with injected functions.
 - **On a device only the affected flows.** The chain and the newcomer run only before a release and on request.
 - **Never push docs to `main` while a train is in CI** (it breaks the fast-forward).
 - A release, a planner deploy, production: only with the owner's word.

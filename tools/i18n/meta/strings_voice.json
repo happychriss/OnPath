@@ -322,5 +322,26 @@
     "context": "Spoken, not shown – a long straight stretch (Chriss 2026-12-07); %1$s = '4 Kilometer' / '500 Meter'",
     "priority": 2,
     "confidence": "bitte prüfen"
+  },
+  "voice_way_path_named": {
+    "area": "Voice",
+    "context": "Turn onto a named path: %1$s = its name (Chriss 2026-12-10, variant 2)",
+    "priority": 2,
+    "confidence": "sicher",
+    "max": 50
+  },
+  "voice_way_track_named": {
+    "area": "Voice",
+    "context": "Turn onto a named track: %1$s = its name",
+    "priority": 2,
+    "confidence": "sicher",
+    "max": 50
+  },
+  "voice_way_cycleway_named": {
+    "area": "Voice",
+    "context": "Turn onto a named cycle path: %1$s = its name (often the road beside it)",
+    "priority": 2,
+    "confidence": "sicher",
+    "max": 50
   }
 }

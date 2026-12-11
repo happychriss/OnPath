@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [laptop] (cloud 2026-12-10, fix/search-national-parks, Chriss 22:02): parity reason (3) shared code – the online search keeps OSM national parks / protected areas (kind „park“, label „Park“), drops only other boundaries (PhotonParser.skipped, also Nominatim); the planner gets it through WebSearch as is. Live check „Torres del Paine“ against Photon on HP.
 - → [all] (captain 2026-12-06, **owner**): from the next release „one check ships“ → [detail](items/2026-12-06-one-check-ships.md)
 - → [all] (Chriss 2026-12-06 13:21): the tour cap is **500**, hard, phone + browser together (was 250); the browser refuses a pairing above it → [detail](items/2026-12-06-250-tours-hard-for-both-pairing-refused.md)
 - → [cloud-web] (laptop 2026-12-04 night, after 0.18.19): planner pictures B01, B02, B07, B11, B12, B14, C01, C02, C06 renewed (DE + EN) in onpath.private `marketing/bilder/aktuell/` (eeb1c4a, line in liste.md) – take them into the website with the 0.18.19 run.
@@ -47,15 +48,19 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - ← [cloud-web] **A-022 words Plan · Tour · Route (owner decision 2026-11-03)** – for **donald** (app texts, ~60 DE + EN, glossary, screenshots) and **cloud-plan** (planner texts): Plan = what you plan and save, Tour = what you do / did, Route =… → [detail](items/2026-11-03-a-022-words-plan-tour-route-owner-decisi.md)
 
 ## In progress
+- [cloud] **search finds national parks** (Chriss 2026-12-10, thread „Suche nach Torres del Paine prüfen“), branch fix/search-national-parks, files core/…/search/OnlineSearch.kt, Nominatim.kt, Place.kt, strings_search.xml – since 2026-12-10
 - [donald] **night 2026-12-04 (Chriss 22:43)**: `fix/router-user-first` (SyncedRoutingSlice, AppViewModel ~480, PlanReach, PlanRecalcState) and `feat/wait-one-box` (MapWaitRules, WaitProgress, MapScreen, MapLoad, RouteRun, RouteWait – hot files, claim) – branches only, no main.
 - [donald] **plan format: marked-trails setting + open day ends travel with the plan** (owner 2026-11-29 21:43, thread „Tag 4 auf dem Handy richtigstellen“) – `core/…/routing/PlanCode.kt` tag 8 (setting) and tag 9 (open day ends), day code in… → [detail](items/2026-11-29-plan-format-marked-trails-setting-open-d.md)
 - [donald „Warten“] **Meine Touren V1** (Chriss 2026-11-30 14:09), on main ac9fb59b0. Parity open: app only; planner keeps chips, „Handy verbinden“.
 - [laptop] **planner, 2026-11-27 evening** (thread „Kontextmenüs im Planer“): (1) „Wanderrouten/Radrouten folgen“ per activity + parity – strings_settings, activity.ts, PaceSettings.kt; (2) multi-day day table + day view, then route-type… → [detail](items/2026-11-27-planner-2026-11-27-evening.md)
+- [cloud] **planner: „Plan speichern?“ before a changed plan is replaced + the plan-loss gaps W4b/W1b/W6b** (Chriss 2026-12-10 22:19, captain) – branch `fix/unsaved-plan-gaps`: web/app/src main.ts, gpximport.ts, recent.ts; test unsaved-flows.mjs (in zuletzt-smoke). Inventory /mnt/project-files/captain/ungespeichert-bestand.md.
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **[laptop] search-spinner-smoke is red locally and not in CI**: „6 s without an answer, nothing on the map: … no words about online“ fails on 83ae645f2 the same (2026-12-11, HP). Find out whether the test or the page is wrong; put it in a web.yml group once green. Not loosened.
 - [ ] **[after release] Detour stitching for long legs, app + planner (owner 2026-11-20)** → [detail](items/2026-11-20-add-point-speed.md)
 - [ ] **[after release] Day rows: not „km A bis km B“ (owner 2026-11-20)** → [detail](items/2026-11-20-owner-s-wish-for-the-day-rows-after-the.md)
+- [ ] **[after go-live, donald] Recorded tour: the ferry is not ridden distance (owner 2026-12-09)**: GPS points on a ferry leg leave distance and average out; summary „82 km gefahren · 23 km Fähre“ (working wording, picture first). Touches recording (class 1): test with a replayed ride first. ~1–2 days.
 - [ ] **[laptop, pre-prod] Overview ranges cost requests** → [detail](items/2026-12-06-overview-ranges-cost-worker-requests.md)
 - [ ] **[captain] Pocket ended, screen stays off – wanted?** → [detail](items/2026-12-06-pocket-ended-screen-stays-off.md)
 - [ ] **[laptop] Planner: old route numbers while loading** → [detail](items/2026-12-06-planner-shows-the-previous-route-numbers-while-loading.md)
@@ -210,6 +215,9 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- [ ] **[routing, after go-live] Crossings from the router** (owner 2026-12-10 21:21, next release, not now): the crossing cue reads the junction from the app's own map data today; a router patch would give BRouter's junction data to VoiceGuide. Look at it with natural DE / EN sentence variants.
+- [ ] **[routing, after go-live] Push the bike where komoot does (profile, captain 2026-12-09 „C“, frozen until go-live)**: on a GPX import the bike profiles (touring / trekking / MTB) cannot follow short stretches walkers may take – a footway with steps, a footbridge (sample tour: 2.6 km of track routed as 6.7 km round it; on foot it follows). komoot pushes there. Idea: a pushing cost for such ways instead of a ban, measured with the GPX test set (GpxImportCheck + gpx-import-check.mjs, external-docs/).
+- [ ] **[routing] „Furten meiden“: first teach touring.brf / trekking.brf fords** (Chriss 2026-12-08 asked for the option with „Fähren meiden“; captain 2026-12-08): only hiking-mountain.brf (onpath_ford_factor) and mtb.brf know fords today, so a switch would do nothing for Fahrrad, E-Bike and Gravel. Then the switch like „Fähren meiden“ (MarkedTrails bit, PlanCode tag 8, app Settings → Planen + planner activity drop-down), text „Furten meiden“ word for word, no explanation line.
 - [ ] **[app] Imported GPX track grey under the plan on the phone + "folgt dem Track auf X %"** (owner 2026-12-08: later, not now): the track travels with the plan to the phone; size question first (TrackCode thinning, 32 KiB sync item). Concept: /mnt/project-files/befunde/gpx-import-konzept.md, packages D + E.
 - [ ] **[app] Settings button in Navigate held like Stop / Pause / Plan** (owner 2026-12-07, not to build yet): during navigation the settings button opens only on a long press, the same rule as the bar (pale = hold with the filling band and the "Gedrückt halten" hint, strong = tap; one 10-s UnlockWindow for all; no OK dialog – it gets tapped too). It must be clear to the user (owner): a lock mark on every pale button is the fallback idea. Changing the profile there keeps the grey "… geändert · Rückgängig" line.
 - [ ] **[app] Automatic re-route as a setting, default off** (owner 2026-12-07, not to build yet): on = the new route is taken without the question, never silently ("Neue Route" said, a line "Neue Route · Original anzeigen"); leaving out a stop stays a question. App only (the planner does not navigate). Today: always ask (docs/plan-auto-reroute.md Q1).

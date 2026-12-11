@@ -18,6 +18,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const PLAN = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // A-019: Vellau Korblift → Leiteralm, Hike T2
 const WAAL = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // a second saved tour: Meran → Vellau „Waalweg“ (Hike T3)
@@ -89,7 +90,7 @@ class Phone {
 /** The plan link opened and planned, hints gone, the page's own sync timer off (the pictures choose when it syncs). */
 async function planPage(ctx, lang, code = PLAN) {
   const page = await ctx.newPage();
-  await page.goto(url + `index.html?lang=${lang}#p=` + code);
+  await gotoLink(page, url + `index.html?lang=${lang}#p=` + code);
   await planned(page);
   await page.evaluate(() => clearInterval(window.__sync.timer));
   await quiet(page);
@@ -206,11 +207,9 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
     await shot(page, 'B06-web-teilen-qr', lang, W.B06);
     await page.click('#closeShare');
   }
-  if (want('C01')) { // the Phone window, not paired, „Wie funktioniert das?“ open
-    await page.click('#phoneMore');
-    await page.click('#phoneMenu [role=menuitem], #phoneMenu button').catch(() => {});
-    await page.waitForSelector('dialog.phone[open] #howToggle', { timeout: 10_000 });
-    await page.click('dialog.phone #howToggle'); await page.waitForTimeout(400);
+  if (want('C01')) { // not paired: „Aufs Handy“ opens the pairing at once (no ▾ since Chriss 2026-12-09)
+    await page.click('#syncBadge');
+    await page.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 }); await page.waitForTimeout(400);
     await shot(page, 'C01-web-handy-fenster', lang, W.C01);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   }
@@ -245,11 +244,11 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   }
   if (want('B07')) { // Meine Touren with route pictures, „In Bearbeitung“ (no large overview in the planner, owner 2026-11-13)
     // a second saved tour (opened once here, so its row has its route picture), then the hike on the map again
-    await page.evaluate((c) => { location.hash = 'p=' + c; }, WAAL); await planned(page); await page.waitForTimeout(1200);
+    await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, WAAL)); await planned(page); await page.waitForTimeout(1200);
     await page.click('#menuSavePlan');
     await page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 10_000 }).then(async () => { await page.waitForTimeout(1500); await page.click('dialog.savename #saveOk'); }).catch(() => {});
     await page.waitForTimeout(1500);
-    await page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN); await planned(page); await page.waitForTimeout(1500); await settle(page);
+    await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN)); await planned(page); await page.waitForTimeout(1500); await settle(page);
     await page.click('#menuPlans');
     await page.waitForSelector('dialog.plans[open] #planList li', { timeout: 15_000 });
     await page.waitForTimeout(1200);
@@ -302,13 +301,10 @@ async function multiDayShots(ctx, lang) {
   const nights = (kind) => p.evaluate((k) => window.__days.lastView?.ends.filter((e) => e.kind === k).length ?? 0, kind);
   const settled = () => p.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .big'), null, { timeout: 180_000 });
 
-  if (want('B12')) { // Speichern ▾ on any plan: „Als Mehrtagestour planen“
-    await p.click('#saveMore');
-    await p.waitForSelector('#saveMenu:not([hidden]) #planAsTourItem');
+  if (want('B12')) { // the sheet's „Als Mehrtagestour planen“ beside Umkehren and Rundtour (Chriss 2026-12-09)
+    await p.waitForSelector('#menuMultiDay[title="Plan as multi-day tour"], #menuMultiDay[title="Als Mehrtagestour planen"]'); // the header's button with a plan open (Chriss 2026-12-10)
     await p.waitForTimeout(400);
     await shot(p, 'B12-web-als-mehrtagestour-planen', lang, W.B12);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-    if (await p.locator('#saveMenu:not([hidden])').count()) await p.click('#saveMore');
   }
   // B11: the header's „Mehrtagestour planen“ → the guide: 1 · Route ✓ (the Höhenweg) + „Noch etwas anhängen“, 2 · Tage
   await p.click('#menuMultiDay');
@@ -373,7 +369,7 @@ if (filmDir) { // film scene 1: plan link opens, route draws itself, 3D + Abflie
   await quiet(page);
   await page.evaluate((v) => window.__map.jumpTo(v), MERAN);
   await page.waitForTimeout(2500); await settle(page);
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN); // the plan link opens in the planner
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN)); // the plan link opens in the planner
   await planned(page); await quiet(page);
   await page.waitForTimeout(3500); await settle(page);
   await page.click('#terrain3d');

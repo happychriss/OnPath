@@ -8,8 +8,10 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { gotoLink } from './replaceask.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -24,7 +26,7 @@ const errors = [];
 try {
   const P = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'de-DE' })).newPage();
   P.on('pageerror', (e) => errors.push(String(e)));
-  await P.goto(url + 'index.html#p=' + A);
+  await gotoLink(P, url + 'index.html#p=' + A);
   await P.waitForFunction(() => window.__sync?.status && document.body.dataset.engine === 'ready', null, { timeout: 120_000 }).catch(() => {});
   await P.waitForFunction(() => window.__state.points.length === 2, null, { timeout: 60_000 });
   const list = () => P.evaluate(async () => (await window.__sync.list()).filter((p) => !p.deleted).map((p) => ({ id: p.id, title: p.title, plan: p.plan })));
@@ -33,7 +35,7 @@ try {
     await P.click('#menuSavePlan');
     await P.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
     await P.fill('#saveTitle', name); await P.click('#saveOk');
-    await P.waitForFunction(async ([k, nm]) => { const l = (await window.__sync.list()).filter((p) => !p.deleted); return l.length > k || l.some((p) => p.title === nm); }, [n, name], { timeout: 30_000 }).catch(() => {});
+    await waitTrue(P, async ([k, nm]) => { const l = (await window.__sync.list()).filter((p) => !p.deleted); return l.length > k || l.some((p) => p.title === nm); }, [n, name], 30_000).catch(() => {});
     await P.waitForTimeout(300);
   };
   const savedId = () => P.evaluate(() => window.__state.savedId);

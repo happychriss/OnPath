@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -78,7 +80,11 @@ const hike = await summary();
 console.log('hike:', hike);
 // the route shows whole (the first route's own fit was left out above: the user pressed the map after it was asked;
 // the fit itself: parity-smoke)
-await page.waitForTimeout(1500);
+// the fit eases after the route: waited for until the whole line is in view (polled up to 30 s; software GL under load
+// draws a frame in seconds), not read at a fixed 1.5 s
+await waitTrue(page, () => { const m = window.__map, b = m.getBounds();
+  const pts = m.getSource('planned-route').serialize().data.features.flatMap((f) => f.geometry.coordinates);
+  return pts.length > 2 && pts.every(([lo, la]) => b.contains([lo, la])); }, null, 30_000).catch(() => {});
 const inView = await page.evaluate(() => { const m = window.__map, b = m.getBounds();
   const pts = m.getSource('planned-route').serialize().data.features.flatMap((f) => f.geometry.coordinates);
   return { n: pts.length, out: pts.filter(([lo, la]) => !b.contains([lo, la])).length }; });
@@ -86,7 +92,9 @@ check(inView.n > 2 && inView.out === 0, `the route shows whole (${inView.n} line
 
 // „Markierten Wegen folgen“ (the app's Settings → Planen, owner 2026-11-27): a row of three in the activity drop-down,
 // Standard by default; Mehr reaches the engine (another routing fingerprint) and is kept; the list stays open
-const fpBefore = await page.evaluate(() => window.__engine.call('routingInfo'));
+// the routing fingerprint alone (routingInfo also lists the routing data a worker has loaded – a fresh worker none yet)
+const fingerprint = () => page.evaluate(() => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0]));
+const fpBefore = await fingerprint();
 await page.click('#activityChip');
 await page.waitForSelector('#trailsRow [data-trails]', { timeout: 5_000 }).catch(() => {});
 const trailsRow = await page.$$eval('#trailsRow [data-trails]', (b) => b.map((x) => `${x.textContent}${x.getAttribute('aria-checked') === 'true' ? '*' : ''}`));
@@ -97,12 +105,47 @@ check(/hiking routes|cycling routes|Wanderrouten|Radrouten/.test(trailsHead), `t
 const codeLevel = () => page.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
 check(await codeLevel() === 1, `nothing stored: the new plan's code says Standard (${await codeLevel()})`);
 await page.click('#trailsRow [data-trails="2"]');
-await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x !== fp), fpBefore, { timeout: 10_000 }).catch(() => {});
-const fpMore = await page.evaluate(() => window.__engine.call('routingInfo'));
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0] !== fp), fpBefore, 10_000).catch(() => {});
+const fpMore = await fingerprint();
 check(fpMore !== fpBefore && !(await page.isHidden('#activityMenu')) && await page.evaluate(() => localStorage.getItem('onpath.markedTrails')) === '2',
   `Mehr reaches the engine (fingerprint ${fpBefore.slice(0, 16)} → ${fpMore.slice(0, 16)}), is kept, the list stays open`);
 await page.click('#trailsRow [data-trails="1"]'); // back to the app's default for the rest of this smoke
-await page.waitForFunction((fp) => window.__engine.call('routingInfo').then((x) => x === fp), fpBefore, { timeout: 10_000 }).catch(() => {});
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0] === fp), fpBefore, 10_000).catch(() => {});
+// „Fähren meiden“ (Chriss 2026-12-08): a switch right under the routes row, off by default; on = PlanCode tag 8 + 4,
+// another routing fingerprint, the routes level kept; off again = back to the level alone
+const ferries = () => page.getAttribute('#trailsRow [data-ferries]', 'aria-checked').catch(() => null);
+/** Waits until the plan's code says [code] and the switch shows [on]; the state then, for the check line. */
+const settled = async (code, on) => {
+  // polled here: a waitForFunction whose function returns a promise counts the promise as true at once (CI 2026-12-08)
+  const until = Date.now() + 30_000;
+  let now;
+  do {
+    now = { code: await codeLevel(), on: await ferries() };
+    if (now.code === code && now.on === String(on)) return now;
+    await page.waitForTimeout(200);
+  } while (Date.now() < until);
+  return now;
+};
+check(await ferries() === 'false' && /Fähren meiden|Avoid ferries/.test(await page.textContent('#trailsRow [data-ferries]').catch(() => '')),
+  `the routes row has „Fähren meiden“, off (${await ferries()})`);
+await page.click('#trailsRow [data-ferries]');
+let f = await settled(5, true);
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0] !== fp), fpBefore, 10_000).catch(() => {});
+const fpFerries = await fingerprint();
+check(f.code === 5 && f.on === 'true' && fpFerries !== fpBefore && !(await page.isHidden('#activityMenu')),
+  `„Fähren meiden“ on: code ${f.code} (Standard + 4), switch ${f.on}, another fingerprint (${fpFerries.slice(0, 16)}), the list stays open`);
+await page.click('#trailsRow [data-trails="2"]');
+f = await settled(6, true);
+check(f.code === 6 && f.on === 'true', `Mehr keeps „Fähren meiden“ (code ${f.code}, switch ${f.on})`);
+await page.click('#trailsRow [data-trails="1"]');
+await settled(5, true);
+await page.click('#trailsRow [data-ferries]');
+f = await settled(1, false);
+// a slow machine (CI) stops the dropped plan's worker and starts a fresh one – it is told the level again; its routing
+// data list fills only with the next plan, the fingerprint is the same (train 2026-12-09: red here, worker restarted)
+await page.evaluate(() => window.__engine.restart([]));
+await waitTrue(page, (fp) => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0] === fp), fpBefore, 10_000).catch(() => {});
+check(f.code === 1 && f.on === 'false' && await fingerprint() === fpBefore, `off again: Standard alone (code ${f.code}), the first fingerprint`);
 await page.click('#activityChip'); // closes the drop-down
 await planned(null).catch(() => {}); // a re-plan with Standard again (the same route as before)
 
@@ -242,7 +285,7 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await p2.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const code = await p2.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }),
     [[46.6714, 11.1597], [46.4983, 11.3548]]); // Meran → Bozen
-  await p2.goto(url + 'index.html#p=' + code);
+  await gotoLink(p2, url + 'index.html#p=' + code);
   await p2.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 240_000 });
   await p2.waitForTimeout(2500); // the map's fit after the first route
   await p2.keyboard.press('Escape');
@@ -356,7 +399,7 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   const pick4 = async (l) => {
     await p4.click('#activityChip');
     await p4.click(`#trailsRow [data-trails="${l}"]`);
-    await p4.waitForFunction((l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, { timeout: 15_000 }).catch(() => {});
+    await waitTrue(p4, (l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, 15_000).catch(() => {});
     await p4.click('#activityChip');
     await idle4();
     await p4.waitForTimeout(800);
@@ -364,7 +407,7 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await p4.goto(url + 'index.html');
   await ready4();
   const oldCode = await p4.evaluate(() => window.__engine.encode({ points: [[46.6714, 11.1597], [46.6879, 11.1111]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: 'Old', trails: null }));
-  await p4.goto(url + 'index.html#p=' + oldCode);
+  await gotoLink(p4, url + 'index.html#p=' + oldCode);
   await p4.reload();
   await ready4(); await idle4();
   check(await save4() && await stored4() === null, 'an old plan saved as it is: no level');
@@ -392,10 +435,57 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await pick4(1);
   check(await level4() === 1 && await saveIs('dark'), 'level 1 on the plan saved with 2: to save');
   await p4.click('#menuPlans'); await p4.waitForSelector('dialog.plans[open] #planList', { timeout: 10_000 });
+  // the saved route has the plan's points: it is opened over them, nothing of the plan is replaced – no question
   await p4.click('#planList li[data-id]:not([data-zuletzt]) .open');
   await idle4(); await p4.waitForTimeout(1000);
   check(await level4() === 2 && await saveIs('done'), `opening the saved route (same points) takes its own level: ${await level4()}`);
   await ctx4.close();
+}
+
+// „Fähren meiden“ in the right direction (Chriss 2026-12-10 22:33): a bike plan across Lake Garda (Torri del Benaco →
+// Maderno, the car ferry; E10_N45, in this group's routing data) – off (the default) = the plan takes the ferry, on = no
+// ferry and a far longer way round the lake, off again = the ferry back
+{
+  const ctx5 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  const p5 = await ctx5.newPage();
+  p5.on('pageerror', (e) => errors.push(String(e)));
+  await p5.goto(url + 'index.html');
+  await p5.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const garda = await p5.evaluate(() => window.__engine.encode({ points: [[45.6105, 10.6860], [45.6360, 10.6040]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
+  await gotoLink(p5, url + 'index.html#p=' + garda);
+  await p5.reload();
+  await p5.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const state5 = () => p5.evaluate(() => {
+    const m = window.__map, n = (id) => m.getSource(id)?.serialize().data.features ?? [];
+    const line = n('planned-route').flatMap((f) => f.geometry.type === 'MultiLineString' ? f.geometry.coordinates.flat() : f.geometry.coordinates);
+    let km = 0;
+    for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]];
+      const dx = (b[0] - a[0]) * Math.cos((a[1] + b[1]) * Math.PI / 360), dy = b[1] - a[1]; km += Math.hypot(dx, dy) * 111.2; }
+    return { ferries: n('planned-ferry').length, points: line.length, km: Math.round(km * 10) / 10,
+      busy: !!document.querySelector('.waitveil') || /Planning|Plane/.test(document.getElementById('status')?.textContent ?? '') };
+  });
+  /** Waits until the plan has a route and no longer changes (3 equal looks a second apart). */
+  const steady5 = async () => {
+    const until = Date.now() + 120_000; let last = '', same = 0, now;
+    do { await p5.waitForTimeout(1000); now = await state5(); const k = JSON.stringify(now);
+      same = (k === last && now.points > 2 && !now.busy) ? same + 1 : 0; last = k; } while (same < 3 && Date.now() < until);
+    return now;
+  };
+  const off = await steady5();
+  check(off.ferries > 0, `Garda, „Fähren meiden“ off (default): the plan takes the ferry (${off.ferries} ferry legs, ${off.km} km)`);
+  await p5.click('#activityChip');
+  await p5.waitForSelector('#trailsRow [data-ferries]', { timeout: 10_000 });
+  await p5.click('#trailsRow [data-ferries]');
+  await p5.click('#activityChip');
+  const on = await steady5();
+  check(on.ferries === 0 && on.km > off.km * 3, `„Fähren meiden“ on: no ferry, the way round the lake (${on.ferries} ferry legs, ${on.km} km)`);
+  await p5.click('#activityChip');
+  await p5.waitForSelector('#trailsRow [data-ferries]', { timeout: 10_000 });
+  await p5.click('#trailsRow [data-ferries]');
+  await p5.click('#activityChip');
+  const again = await steady5();
+  check(again.ferries > 0 && Math.abs(again.km - off.km) < 0.5, `off again: the ferry back (${again.ferries} ferry legs, ${again.km} km)`);
+  await ctx5.close();
 }
 
 await browser.close(); server.close();

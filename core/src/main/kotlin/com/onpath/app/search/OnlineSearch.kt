@@ -41,12 +41,14 @@ class PhotonProvider(
      * request failing never costs the normal results.
      */
     override fun search(query: String, lat: Double, lon: Double, limit: Int): List<Place> {
-        val (mainUrl, placesUrl) = requests(query, lat, lon, limit, baseUrl)
-        val main = get(mainUrl)
-        val places = try { get(placesUrl) } catch (e: Exception) {
-            Problems.info("search", "Online search for places failed; shown without it", e); emptyList()
+        val (mainUrl, placesUrl, parksUrl) = requests(query, lat, lon, limit, baseUrl)
+        // the places and parks requests run beside the normal one; either failing never costs the normal results
+        fun side(u: String, what: String) = java.util.concurrent.CompletableFuture.supplyAsync {
+            try { get(u) } catch (e: Exception) { Problems.info("search", "Online search for $what failed; shown without it", e); emptyList() }
         }
-        return mergePlaces(query, places, main)
+        val places = side(placesUrl, "places"); val parks = side(parksUrl, "parks")
+        val main = get(mainUrl)
+        return mergeParks(query, mergePlaces(query, places.join(), main), parks.join())
     }
 
     private fun get(u: String): List<Place> {
@@ -74,15 +76,55 @@ class PhotonProvider(
          * planner fetches them itself (WebApi.photonUrls).
          */
         fun requests(query: String, lat: Double, lon: Double, limit: Int = LIMIT, base: String = BASE_URL): List<String> =
-            listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT))
+            listOf(urlOf(base, query, lat, lon, limit), placesUrlOf(base, query, lat, lon, PLACES_LIMIT), parksUrlOf(base, query, lat, lon))
 
-        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12): String {
+        /**
+         * The parks request (captain 2026-12-11, „Yosemite“ from Germany): with the position bias Photon leaves a far national
+         * park out of the normal answer, and the places request asks only for place layers (a park is in Photon's „other“).
+         * Parks only, by their OSM tags, at the continent's bias zoom, at most [PARKS_LIMIT]; the same rounded position.
+         */
+        fun parksUrlOf(base: String, query: String, lat: Double, lon: Double): String =
+            urlOf(base, query, lat, lon, PARKS_LIMIT, PLACES_ZOOM) + PARK_TAGS.joinToString("") { "&osm_tag=$it" }
+
+        /** The OSM tags of a park (national park, protected area, nature reserve) – the kind „Park“ ([PhotonParser.kindOf]). */
+        val PARK_TAGS = listOf("boundary:national_park", "boundary:protected_area", "leisure:nature_reserve")
+        const val PARKS_LIMIT = 3
+
+        /**
+         * The parks answer added to the merged list: after the places named like the query (a nearer town of the same name
+         * stays first), before the normal answer's rows; a park already in the list (same OSM object or place) once only,
+         * at most [PARKS_LIMIT] parks in all. Pure.
+         */
+        fun mergeParks(query: String, merged: List<Place>, parks: List<Place>): List<Place> {
+            if (parks.isEmpty()) return merged
+            // Photon's park answer is fuzzy („Algund“ → „Alaungdaw Kathapa National Park“): a park counts only when every word
+            // of the query begins a word of its name
+            val words = SearchText.tokens(query)
+            val k = leadingPlaces(merged)
+            val out = ArrayList<Place>(merged.subList(0, k))
+            for (p in parks) if (p.kind == "park" && named(p, words) && merged.none { it.id == p.id || SearchMerge.samePlace(it, p) } && out.none { it.id == p.id }) out += p
+            out += merged.subList(k, merged.size)
+            var n = 0
+            return out.filter { it.kind != "park" || ++n <= PARKS_LIMIT }
+        }
+
+        private fun named(p: Place, words: List<String>): Boolean {
+            val nameWords = (listOfNotNull(p.name) + p.alt).flatMap { SearchText.tokens(it) }
+            return words.isNotEmpty() && words.all { w -> nameWords.any { it.startsWith(w) } }
+        }
+
+        /** How many rows at the head of [merged] are places (the places request's rows named like the query). */
+        private fun leadingPlaces(merged: List<Place>): Int = merged.indexOfFirst { it.kind != "place" }.let { if (it < 0) merged.size else it }
+
+        fun urlOf(base: String, query: String, lat: Double, lon: Double, limit: Int, zoom: Int = 12,
+                  lang: String = com.onpath.strings.Txt.language()): String {
             val q = URLEncoder.encode(query.trim(), "UTF-8")
             // The server gets only a rough position (a 0.03° grid ≈ 3 km, Chriss 2026-12-04), never the exact GPS fix
             // (Settings → Privacy says ~3 km); results are ranked by the exact position on the phone (OnlineRanking / SearchRanking).
             // zoom 12 / scale 0.3: nearby first without losing far cities ("Innsbruck"). A lower zoom let DE/AT results
             // with higher importance win; a stronger bias dropped towns named in the query.
-            return "$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=de"
+            // Names in the app's / planner's language (captain 2026-12-09; Photon knows de / en / fr), not always German.
+            return "$base?q=$q&lat=${coarse(lat)}&lon=${coarse(lon)}&zoom=$zoom&location_bias_scale=0.3&limit=$limit&lang=$lang"
         }
 
         /**
@@ -144,25 +186,40 @@ object PhotonParser {
             fun s(k: String) = p.get(k)?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.takeIf { it.isNotEmpty() }
             val key = s("osm_key") ?: ""; val value = s("osm_value") ?: ""
             // Not places you can go to: an administrative area's "centre" is just a point somewhere inside it (the
-            // province's centroid lies in a forest, not in the town), likewise traffic signs.
-            if (key in SKIP_KEYS || (key == "highway" && value in SKIP_HIGHWAY)) continue
+            // province's centroid lies in a forest, not in the town), likewise traffic signs. National parks and
+            // protected areas are boundaries too, but a goal in themselves (Chriss 2026-12-10, „Torres del Paine“).
+            if (skipped(key, value)) continue
             val (kind, sub) = kindOf(key, value, s("type"))
             val street = listOfNotNull(s("street"), s("housenumber")).joinToString(" ").ifEmpty { null }
             val name = s("name") ?: street ?: continue
             val address = addressLine(name, kind, street, s("postcode"), s("city") ?: s("town") ?: s("village"),
                 s("district"), s("county"), s("state"), s("country"))
             val id = "o:" + (s("osm_type") ?: "?") + (s("osm_id") ?: "${lat},${lon}")
-            out += Place(id, name, kind, lat, lon, ele = null, sub = sub, address = address, source = Place.Source.ONLINE,
+            out += Place(id, name, kind, lat, lon, ele = null, sub = sub, address = address, source = Place.Source.ONLINE, extent = if (kind == "park") extentOf(p) else null,
                 cc = s("countrycode")?.uppercase(), town = s("city") ?: s("town") ?: s("village"))
         }
         return dedupe(out)
     }
 
+    /** Photon's „extent“ [minLon, maxLat, maxLon, minLat] as [west, south, east, north]; null when missing or not 4 numbers. */
+    private fun extentOf(p: JsonObject): List<Double>? {
+        val a = p.get("extent") as? com.google.gson.JsonArray ?: return null
+        if (a.size() != 4) return null
+        val v = (0 until 4).map { a[it].asDoubleOrNull()?.takeIf { d -> d.isFinite() } ?: return null }
+        return listOf(minOf(v[0], v[2]), minOf(v[1], v[3]), maxOf(v[0], v[2]), maxOf(v[1], v[3]))
+    }
+
     // expected: a feature with a non-numeric coordinate is skipped
     private fun JsonElement.asDoubleOrNull(): Double? = try { asDouble } catch (_: Exception) { null }
 
-    private val SKIP_KEYS = setOf("boundary")
     private val SKIP_HIGHWAY = setOf("traffic_signals", "traffic_sign", "stop", "give_way", "crossing")
+
+    /** OSM boundaries the search keeps (Chriss 2026-12-10): a park is a goal; every other boundary is an area's centroid. */
+    private val KEPT_BOUNDARIES = setOf("national_park", "protected_area")
+
+    /** True for an OSM object the online search (Photon and Nominatim) never shows. Pure. */
+    fun skipped(key: String, value: String): Boolean =
+        (key == "boundary" && value !in KEPT_BOUNDARIES) || (key == "highway" && value in SKIP_HIGHWAY)
 
     /** OSM key/value → our kind (+ place class). */
     fun kindOf(key: String, value: String, type: String? = null): Pair<String, String?> = when (key) {
@@ -193,6 +250,8 @@ object PhotonParser {
             else -> "other" to value
         }
         "mountain_pass" -> "saddle" to null
+        "boundary" -> "park" to null // only parks get here (skipped)
+        "leisure" -> if (value == "nature_reserve") "park" to null else "other" to value // Photon has „Yosemite“ so (2026-12-11)
         "waterway" -> if (value == "waterfall") "waterfall" to null else "other" to value
         "historic" -> when (value) { "castle" -> "castle" to null; "ruins" -> "ruins" to null; else -> "other" to value }
         "highway" -> when (value) {

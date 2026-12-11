@@ -32,7 +32,31 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
 4. **Say what you turn onto when it changes** – from the route's way types (owner 2026-11-01, Hilden: every park path
    was a "Feldweg"), read 20 m before / after the junction so a crossing is not "the way": "auf den Feldweg" only on a
    track, "auf den Radweg" (cycleway), "auf den Weg" (footway; a path on the bike), "auf den Pfad" (a path on foot),
-   "auf die Straße". Without way types: "Weg", never "Feldweg". No street names, no guessed landmarks.
+   "auf die Straße". Without way types: "Weg", never "Feldweg". No guessed landmarks.
+   **Street names – debug switch only** (captain 2026-12-09, Developer tools → „Straßennamen ansagen“ / "Announce street
+   names", default off): "Gleich rechts in die Laurinstraße." – the name replaces the way word; without a name today's
+   sentence. From the base map's z14 name lines (`navigation/StreetNames`: within 8 m of the route 20 m after the turn,
+   along it within 35°; two names as close = none). Never a route's name (a way named like a route relation on it),
+   never a road number, no name at a roundabout or a U-turn, not the street one is already on; a bilingual name only
+   in the app's language (`name:<lang>`, else the first part on the sign: "Bozen - Bolzano" → „Bozen“). German picks
+   „in die“ / „in den“ by the name's ending (`voice_name_ends_*` in `strings_voice.xml`); „Am Bahndamm“, „Kirchplatz“:
+   no name (also „Oerkhaus“, a farm). Onto a way said with a way word (Radweg, Feldweg, Weg, Pfad) the word stays and
+   the name follows without an article (captain 2026-12-10, Hilden): „Links auf den Radweg, Berliner Straße.“ – also in
+   the „danach …“ part. The cells keep path / track / cycleway names at z14 for it (`tools/trim_base.sh`, no style draws them).
+   The crossing announcement is a switch of its own (below, 4c).
+4c. **Crossings – debug switch only** (captain 2026-12-09, Developer tools → „Kreuzungen ansagen“ / "Announce crossings",
+   default off; `navigation/CrossingCues`, voice only – no vibration, no turn card, no lock screen line). Bike: „Kreuzung
+   überqueren, dann noch 2 Kilometer weiter.“ where the route goes straight (≤ 30°) across a road at least as important as
+   its own (a road arm 45–135° to a side with the router's class ≥ the own and ≥ a street, and a way on the other side;
+   never a footway / path / track), ~8 s ahead (30–100 m); X = to the next turn said, else the goal (from 500 m as rule 5,
+   below 100 m steps). On foot: „Geradeaus.“ ~15 m before a lone side branch (no other junction within 50 m) when the last
+   sentence is ≥ 300 m back. Never within 100 m of a turn said (before or after it); a turn's "now" due within 6 s comes
+   first. Data: BRouter's own hints – its "continue" hints (cmd C: straight on where a bigger road / straighter way is)
+   now keep their ways on the line without a turn (`JunctionCue.apply`). A crossing BRouter gives no hint for at all
+   (an equal street, nothing bigger there) is not seen – that needs the router patch (`OsmTrack.detourMap`). Saved legs
+   routed before keep no continue hints (no crossings until routed again); a line restored from the navigation session
+   file keeps shapes on turns only. Regression: `tools/routing/jvm-test/CrossingHildenTest.kt`, `CrossingCuesTest`.
+   Parity: app only.
 4b. **A sideways step is straight on** (`navigation/JogRule`, shared): two opposite turns closer than 20 m (on foot
    12 m) – onto a pedestrian crossing and off it, round an offset crossroads – are one manoeuvre; within 30° of
    straight on nothing is said or felt, else only the turn of the step's way. **Narrowed on the bike** (owner field bug
@@ -76,6 +100,8 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
 | When | Deutsch | English |
 | --- | --- | --- |
 | Tour starts with a route | „Los geht's. 12 Kilometer bis Lana, etwa 50 Minuten." | "Off we go. 12 kilometers to Lana, about 50 minutes." |
+| Crossing (bike, debug switch 4c) | „Kreuzung überqueren, dann noch 2 Kilometer weiter." | "Cross the junction, then 2 kilometers on." |
+| Lone branch (on foot, debug switch 4c) | „Geradeaus." | "Straight on." |
 | Junction | „In 100 Metern links." | "In 100 meters, turn left." |
 | … slight / sharp / keep | „In 100 Metern leicht rechts." · „… scharf links." · „… links halten." | "… bear right." · "… sharp left." · "… keep left." |
 | … onto another kind of way | „In 50 Metern links auf den Feldweg." · „… auf den Radweg." · „… auf den Weg." | "… onto the track." · "… onto the cycle path." · "… onto the footpath." |
@@ -87,7 +113,7 @@ same voice; "smart, clever sentences, not too much". Built after the feature sto
 | Off route (the question appears; again when it is asked again – the numbers of that moment) | „Abseits der Route. Die Route liegt rechts, 40 Meter." · „… liegt links, …" · „… liegt vor dir, …" · „… liegt hinter dir, …" (side = bearing to the nearest route point against the walking direction, four sectors ±45° / ±135° – `RouteSide`; metres as on the screen, 10 m steps, from 950 m kilometres) | "Off the route. The route is on your right, 40 meters." · "… on your left, …" · "… ahead of you, …" · "… behind you, …" |
 | … no walking direction (standing, too little track) or no distance known | „Abseits der Route. Bitte aufs Handy schauen." | "Off the route. Please look at your phone." |
 | Back on the route by yourself | „Wieder auf der Route." | "Back on the route." |
-| New route taken | „Neue Route. In 200 Metern rechts." (the next junction) | "New route. In 200 meters, turn right." |
+| New route taken (once per tap: "Guide me"'s whole tour replacing its short way is not said again – `WholeLead`, 2026-12-10) | „Neue Route. In 200 Metern rechts." (the next junction) | "New route. In 200 meters, turn right." |
 | Stop reached | „Gasthof Hochmuth erreicht. Weiter nach Algund, 4 Kilometer." (no name → „Stopp 3 erreicht.") | "Gasthof Hochmuth reached. On to Algund, 4 kilometers." |
 | Destination | „Ziel erreicht." (bike: within 15 m, §9) | "You have arrived." |
 | … the goal not straight ahead (heading ridden) | „Ziel erreicht. Das Ziel ist rechts von dir." · „… links von dir." · „… schräg rechts vor dir." · „… hinter dir." | "You have arrived. The destination is on your right." · "… ahead on your left." |

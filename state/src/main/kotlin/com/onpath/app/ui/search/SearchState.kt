@@ -95,6 +95,13 @@ data class SearchUi(
         else -> NothingFound.ON_MAP
     }
 
+    /**
+     * The online search did not answer this text (an error or its 6 s timeout) – the grey line „Die Online-Suche antwortet
+     * gerade nicht – gezeigt werden nur Orte aus deinen Karten.“ (search_online_down) under the list, with rows or without
+     * (captain 2026-12-09: Photon was down and the list silently held only the map's rows). The planner shows the same.
+     */
+    val onlineDown: Boolean get() = active && !searching && !indexing && onlineState == OnlineState.FAILED
+
     /** The row's ★ is filled: [p] was not tapped off in this open search. */
     fun starred(p: Place): Boolean = unstarred.none { SavedPlaces.same(it, p) }
 }

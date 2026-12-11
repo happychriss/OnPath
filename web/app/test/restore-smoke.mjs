@@ -9,6 +9,8 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
+import { replacing } from './replaceask.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Meran → Vellau
 const B = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
@@ -30,7 +32,7 @@ page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 const ready = () => page.waitForFunction(() => document.body.dataset.engine === 'ready' && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 120_000 });
 const planned = () => page.waitForFunction(() => !!document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
 const openLink = async (code, pts) => {
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, code);
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, code));
   if (pts) await page.waitForFunction((p) => location.hash.includes(p), pts, { timeout: 60_000 });
   await planned();
 };
@@ -85,7 +87,7 @@ await page.click('#menuSavePlan');
 await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 });
 await page.fill('#saveTitle', 'Saved One');
 await page.click('#saveOk');
-await page.waitForFunction(async () => (await window.__sync.list()).some((p) => p.title === 'Saved One'), null, { timeout: 10_000 });
+await waitTrue(page, async () => (await window.__sync.list()).some((p) => p.title === 'Saved One'), null, 10_000);
 await page.waitForFunction(() => !document.getElementById('savedLine').hidden, null, { timeout: 10_000 });
 const saved = await savedOne();
 check(saved.length === 1, `"Saved One" is saved (${JSON.stringify(saved)})`);
@@ -123,7 +125,7 @@ check(JSON.stringify(await savedOne()) === JSON.stringify(saved), '(3) "Saved On
 await page.click('#menuPlans');
 await page.waitForSelector('dialog.plans[open] #planList');
 await page.waitForTimeout(150);
-await page.locator('#planList li.tourrow:has(.name:text-is("Saved One")) .open').last().click();
+await replacing(page, () => page.locator('#planList li.tourrow:has(.name:text-is("Saved One")) .open').last().click());
 await page.waitForFunction((id) => window.__state.savedId === id, saved[0].id, { timeout: 60_000 });
 await planned();
 await noQuestion('(2) a saved route opened over a new plan');

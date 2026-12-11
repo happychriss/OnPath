@@ -81,14 +81,16 @@ class DayPickSlice(
         job = scope.launchSafe("app", "dayPickOpen") {
             val segs = withContext(io) { store.loadSegments(t.id) }.map { s -> s.map { it.toGeo() } }
             val stored = segs.flatten()
-            // a trip not routed yet (its line = its stops): the days at the planner's day ends, as the day opens (prepareDay)
-            val line = DayPick.daysLine(t, stored)
             val act = planRoute.activityOrNull(t.activity) ?: planRoute.activity
             val f = planRoute.planFactors(act)
-            val days = withContext(default) {
-                runCatching { DayPick.days(t, line, act, f) }.onFailure { Problems.warn("routes", "Days of \"${t.name}\" not worked out – said in My routes", it) }.getOrNull()
+            // the trip's days along its line (a trip not routed yet: at the planner's day ends) – worked out here, once, and kept:
+            // a tap on a day only cuts it out ([MultiDaySlice.tripDays], field 2026-12-09: 2.7 s per tap on a 33-day trip)
+            val view = withContext(default) {
+                runCatching { multiDay.tripDays(t, stored, act, f) }.onFailure { Problems.warn("routes", "Days of \"${t.name}\" not worked out – said in My routes", it) }.getOrNull()
             }
-            if (days == null) { failed(t, "days not worked out"); return@launchSafe }
+            if (view == null) { failed(t, "days not worked out"); return@launchSafe }
+            val line = view.line
+            val days = view.days to view.pointAt
             // a line that is no route of this phone: the planner's day numbers where it sent them, none elsewhere (night decision 2026-12-04)
             val facts = if (DayPick.unrouted(t, stored)) withContext(default) { com.onpath.app.plansync.RouteItems.shownFacts(t) } else null
             val rows = DayPick.withNumbers(t, stored, DayPick.rows(t, days.first, emptyList()), facts)

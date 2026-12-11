@@ -42,6 +42,11 @@ data class Place(
     val note: String? = null,
     /** Shared into OnPath (Google Maps → Share → OnPath): "Recent" shows it with a share sign (owner 2026-11-02). */
     val shared: Boolean = false,
+    /**
+     * A park's area from the online search (Photon's „extent“) as [west, south, east, north]: picking it shows the whole
+     * park, not a corner at zoom 14 (captain 2026-12-11). Null for everything else.
+     */
+    val extent: List<Double>? = null,
 ) {
     enum class Source { POI, MAP, TRAIL, ONLINE }
 
@@ -86,6 +91,7 @@ object SearchKinds {
         PoiKind("address", PoiGroup.OTHER, "⌂", Res.string.search_kind_address),
         PoiKind("street", PoiGroup.OTHER, "═", Res.string.search_kind_street),
         PoiKind("store", PoiGroup.FOOD, "■", Res.string.search_kind_store),
+        PoiKind("park", PoiGroup.SIGHT, "♣", Res.string.search_kind_park),
     ).associateBy { it.key }
 
     private val placeSub: Map<String, StringResource> = mapOf(

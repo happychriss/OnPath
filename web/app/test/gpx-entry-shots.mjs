@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -41,16 +42,16 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
   await page.goto(url + 'index.html?lang=de');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const shot = async (n) => { await page.waitForTimeout(1500); await page.screenshot({ path: path.join(out, `gpx-einstieg-${n}-${name}.png`) }); console.log(n, name); };
-  let importBtn = '#newImportGpx';
-  if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; } else await page.click('#newMore');
+  let importBtn = '#importGpx';
+  if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; }
   await shot('1-neu-menue');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
-  await chooser.setFiles(gpx);
+  await replacing(page, () => chooser.setFiles(gpx));
   await planned(page);
   await shot('2-plan-ueber-track');
   // the same hike with its middle third pushed ~250 m sideways (across country): a real deviation
   await page.click('#closeTrack');
-  await page.evaluate(async (text) => { window.__under = null; await window.__gpx.importFile(new File([text], 'querfeldein.gpx', { type: 'application/gpx+xml' })); }, bulged());
+  await replacing(page, () => page.evaluate(async (text) => { window.__under = null; await window.__gpx.importFile(new File([text], 'querfeldein.gpx', { type: 'application/gpx+xml' })); }, bulged()));
   await planned(page);
   await page.evaluate(() => { const f = window.__map.getSource('gpx-track').serialize().data.features.filter((x) => x.properties.c === 'dev');
     const c = f.flatMap((x) => x.geometry.coordinates); if (!c.length) return;

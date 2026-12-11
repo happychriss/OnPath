@@ -17,6 +17,7 @@ interface WasmEngine {
   putFile(path: string, data: Int8Array): void;
   partsNeeded(points: string, activity: string): string;
   putLayout(tile: string, index: Int8Array, tail: Int8Array): void;
+  noTile(tile: string): void;
   putPart(tile: string, index: number, data: Int8Array): boolean;
   writeParts(): void;
   route(points: string, activity: string, sac: number): string;
@@ -35,7 +36,9 @@ interface WasmEngine {
   searchAddArea(key: string, dir: string): number;
   searchHasArea(key: string): boolean;
   search(text: string, lat: number, lon: number, route: string, category: string): string;
-  searchOnline(text: string, photonJson: string, category: string, placesJson: string): string;
+  searchOnline(text: string, photonJson: string, category: string, placesJson: string, parksJson: string): string;
+  nominatimUrl(text: string, lat: number, lon: number): string;
+  searchNominatim(text: string, json: string, category: string): string;
   searchCategories(): string;
   searchReset(): void;
   keptState(home: string, favourites: string, code: string): string;
@@ -98,6 +101,8 @@ const CALLS = new Set(['planArrive', 'anchorsCounting', 'historyReplace', 'histo
   'planMaxPoints',
   // the online search's requests (the app's PhotonProvider.requests – the page sends exactly these)
   'photonUrls',
+  // the stand-in when Photon does not answer a submitted search (the app's NominatimProvider, Chriss 2026-12-09)
+  'nominatimUrl', 'searchNominatim',
   // the app's map look per activity (map/ActivityLayers.kt): layer visibility + hiking band filter
   'activityLayers',
   // the app's pace setting (WebPace.kt): set the two levels, the drop-down's pace section, the last plan's time again
@@ -201,24 +206,76 @@ function keep<T>(cache: Map<string, Promise<T>>, key: string, p: Promise<T>): Pr
 
 /** A download that failed for a reason that may pass (offline, timeout, 429, 5xx) – tried once more after a moment. */
 class Transient extends Error {}
-const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** The page stopped this download on purpose (Abbrechen, a newer edit – owner 2026-11-27 „Laden stoppt auch“). */
 const isAbort = (e: unknown) => (e as { name?: string } | null)?.name === 'AbortError';
 
-/** fetch with one retry after 1.5 s when the network fails or the server is busy (429 / 5xx). */
+/** How long a busy server (429) is waited for in all before the part counts as failed (Chriss 2026-12-09: a long GPX). */
+const BUSY_MAX_MS = 180_000;
+/** The wait the server asks for (Retry-After: seconds or a date), else [fallback]; never more than a minute. */
+function retryAfter(r: Response, fallback: number): number {
+  const h = r.headers.get('Retry-After');
+  const s = h != null && /^\d+$/.test(h.trim()) ? Number(h) * 1000 : h ? Date.parse(h) - Date.now() : NaN;
+  return Math.min(60_000, Math.max(500, Number.isFinite(s) ? s : fallback));
+}
+/** [ms] of waiting that ends early when [signal] aborts (Abbrechen) – then it throws the abort. */
+function wait(ms: number, signal?: AbortSignal | null): Promise<void> {
+  return new Promise((done, fail) => {
+    if (signal?.aborted) { fail(signal.reason ?? new DOMException('aborted', 'AbortError')); return; }
+    const t = setTimeout(() => { signal?.removeEventListener('abort', stop); done(); }, ms);
+    const stop = () => { clearTimeout(t); fail(signal?.reason ?? new DOMException('aborted', 'AbortError')); };
+    signal?.addEventListener('abort', stop, { once: true });
+  });
+}
+
+/**
+ * fetch that waits out a busy server: HTTP 429 → the Retry-After it names (else 1.5 s, doubling up to 20 s), again until
+ * the data comes or [BUSY_MAX_MS] have passed (a long GPX import asks for many parts at once – the map server's doorman
+ * answers 429; Chriss 2026-12-09); 5xx and a network failure → once more after 1.5 s. An abort is never tried again.
+ */
 async function fetchRetry(url: string, init?: RequestInit): Promise<Response> {
+  const start = Date.now();
+  let backoff = 1500;
   for (let attempt = 0; ; attempt++) {
     try {
+      if (segments && url.startsWith(segments)) await segmentsSlot(init?.signal);
       const r = await fetch(url, init);
-      if ((r.status === 429 || r.status >= 500) && attempt === 0) { await pause(1500); continue; }
-      if (r.status === 429 || r.status >= 500) throw new Transient(`${url}: HTTP ${r.status}`);
+      if (r.status === 429) {
+        const ms = retryAfter(r, backoff);
+        if (Date.now() - start + ms > BUSY_MAX_MS) throw new Transient(`${url}: HTTP 429 for ${Math.round((Date.now() - start) / 1000)} s`);
+        await wait(ms, init?.signal);
+        backoff = Math.min(20_000, backoff * 2);
+        continue;
+      }
+      if (r.status >= 500 && attempt === 0) { await wait(1500, init?.signal); continue; }
+      if (r.status >= 500) throw new Transient(`${url}: HTTP ${r.status}`);
       return r;
     } catch (e) {
       if (e instanceof Transient || attempt > 0 || isAbort(e)) throw e; // an abort (Abbrechen) is never tried again
-      await pause(1500); // expected: offline for a moment – once more
+      await wait(1500, init?.signal); // expected: offline for a moment – once more
     }
   }
+}
+
+/**
+ * The page's own brake on the routing data (captain 2026-12-09): the host lets 30 /segments/ requests a minute per IP
+ * through (web/host wrangler.toml SEGMENTS_RATE) – at most [SEGMENTS_PER_MINUTE] go out in any minute, the rest wait
+ * their turn (never into the host's 60-s 429). Each request (also a retry) takes a slot.
+ */
+const SEGMENTS_PER_MINUTE = 25;
+const segmentsSent: number[] = [];
+let segmentsQueue: Promise<void> = Promise.resolve();
+function segmentsSlot(signal?: AbortSignal | null): Promise<void> {
+  const turn = segmentsQueue.then(async () => {
+    for (;;) {
+      const now = Date.now();
+      while (segmentsSent.length && segmentsSent[0] <= now - 60_000) segmentsSent.shift();
+      if (segmentsSent.length < SEGMENTS_PER_MINUTE) { segmentsSent.push(now); return; }
+      await wait(segmentsSent[0] + 60_000 - now + 5, signal);
+    }
+  });
+  segmentsQueue = turn.catch(() => {}); // an aborted wait gives its place to the next
+  return turn;
 }
 
 /** Whole files: the packed preview host (base64, no ranges) and servers that ignore ranges. Kept as promises, so
@@ -264,6 +321,56 @@ async function body(r: Response, onBytes?: (n: number) => void): Promise<Uint8Ar
   return out;
 }
 
+/**
+ * Parts asked for within the same moment, one range request per file for those side by side (captain 2026-12-09:
+ * Chriss' 2 716 km import asked 46 single ranges in 0.1 s – the host's limit is 30 a minute). A gap of parts nobody
+ * asked for is fetched along only when it is small ([GAP_MAX] bytes; those bytes are dropped). Only asks with the same
+ * [AbortSignal] share a request (Abbrechen stops one plan's downloads, never another's).
+ */
+const GAP_MAX = 256 * 1024;
+type PartAsk = { tile: string; from: number; to: number; signal?: AbortSignal; onBytes?: (n: number) => void;
+  done: (b: Uint8Array | null) => void; fail: (e: unknown) => void };
+let partAsks: PartAsk[] = [];
+function partRange(tile: string, from: number, to: number, onBytes?: (n: number) => void, signal?: AbortSignal): Promise<Uint8Array | null> {
+  return new Promise((done, fail) => {
+    partAsks.push({ tile, from, to, signal, onBytes, done, fail });
+    if (partAsks.length === 1) setTimeout(sendPartAsks, 0); // the asks of this moment (one plan's parts come together)
+  });
+}
+function sendPartAsks() {
+  const asks = partAsks; partAsks = [];
+  const groups = new Map<string, PartAsk[]>();
+  for (const a of asks) {
+    const g = groups.get(a.tile) ?? []; g.push(a); groups.set(a.tile, g);
+  }
+  for (const list of groups.values()) {
+    list.sort((a, b) => a.from - b.from);
+    let run: PartAsk[] = [];
+    for (const a of list) {
+      const last = run[run.length - 1];
+      if (last && (a.signal !== last.signal || a.from - last.to - 1 > GAP_MAX)) { void fetchRun(run); run = []; }
+      run.push(a);
+    }
+    if (run.length) void fetchRun(run);
+  }
+}
+/** One range for [run] (sorted, same file and signal); each ask gets its own bytes, its progress as they come. */
+async function fetchRun(run: PartAsk[]) {
+  const from = run[0].from, to = Math.max(...run.map((a) => a.to));
+  let seen = 0; // bytes of the run received so far: handed to the asks whose span they fall in
+  const onBytes = (n: number) => {
+    const a0 = seen, a1 = seen + n; seen = a1;
+    for (const a of run) {
+      const s = Math.max(a0, a.from - from), e = Math.min(a1, a.to - from + 1);
+      if (e > s) a.onBytes?.(e - s);
+    }
+  };
+  try {
+    const got = await range(new URL(run[0].tile, segments).href, from, to, onBytes, run[0].signal);
+    for (const a of run) a.done(got ? got.bytes.slice(a.from - from, a.to - from + 1) : null);
+  } catch (e) { for (const a of run) a.fail(e); }
+}
+
 /** End offsets of the 25 parts (low 48 bits of each big-endian long in the 200-byte index). */
 function partEnds(index: Uint8Array): number[] {
   const v = new DataView(index.buffer, index.byteOffset, 200);
@@ -288,7 +395,8 @@ function layout(e: WasmEngine, tile: string, signal?: AbortSignal): Promise<numb
     p = (async () => {
       const url = new URL(tile, segments).href;
       const head = await range(url, 0, 199, undefined, signal);
-      if (!head) return null; // no data there: BRouter answers "no routing data"
+      // no data there: BRouter answers "no routing data"; the engine knows it is no missing data (the routing-data notice)
+      if (!head) { e.noTile(tile); return null; }
       const ends = partEnds(head.bytes);
       const tail = await range(url, ends[24], head.total - 1, undefined, signal);
       e.putLayout(tile, new Int8Array(head.bytes.buffer), new Int8Array(tail?.bytes.buffer ?? new ArrayBuffer(0)));
@@ -359,8 +467,9 @@ async function ensureParts(e: WasmEngine, points: string, activity: string, onNe
           if (!ends) return 0;
           const start = i === 0 ? 200 : ends[i - 1];
           if (ends[i] <= start) return 0; // empty part (sea / no ways)
-          const part = await range(new URL(tile, segments).href, start, ends[i] - 1, (n) => { partGot.set(k, (partGot.get(k) ?? 0) + n); heard(); }, signal);
-          if (!part) return 0;
+          const bytes = await partRange(tile, start, ends[i] - 1, (n) => { partGot.set(k, (partGot.get(k) ?? 0) + n); heard(); }, signal);
+          if (!bytes) return 0;
+          const part = { bytes };
           if (!e.putPart(tile, i, new Int8Array(part.bytes.buffer))) {
             partLoads.delete(k); // a later plan may try again
             throw new Error(`${tile} part ${i} does not fit its index (${part.bytes.length} bytes, expected ${ends[i] - start})`);
@@ -508,7 +617,7 @@ self.onmessage = async (ev: MessageEvent<EngineRequest>) => {
       return;
     }
     if (req.type === 'search') { reply({ id: req.id, ok: true, text: e.search(req.text, req.lat, req.lon, req.route, req.category ?? '') }); return; }
-    if (req.type === 'searchOnline') { reply({ id: req.id, ok: true, text: e.searchOnline(req.text, req.photon, req.category ?? '', req.places ?? '') }); return; }
+    if (req.type === 'searchOnline') { reply({ id: req.id, ok: true, text: e.searchOnline(req.text, req.photon, req.category ?? '', req.places ?? '', req.parks ?? '') }); return; }
     if (req.type === 'call') {
       if (!CALLS.has(req.fn)) throw new Error(`unknown engine call ${req.fn}`);
       const fn = (e as unknown as Record<string, (...a: unknown[]) => unknown>)[req.fn];

@@ -32,7 +32,7 @@ import { keptStore, searchRecent, type KeptPlaces, type KeptRules } from './kept
 import { Position } from './position';
 import { PlanSync, shownTitle, type SavedPlan } from './sync';
 import { myPlansDialog, joinDialog, openInAppDialog, isAndroidPhone, saveRoute, saveRouteAs, phoneDialog, pairDialog, phonePill, appDate, datedName } from './plans';
-import { keepPlan, afterSaved, renameRecentIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
+import { keepPlan, binPlan, afterSaved, renameRecentIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
 import { fitsFirstRoute, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
@@ -63,11 +63,14 @@ import { tourText, type Tour } from './tourtext';
 const trackSegs = (segs: [number, number, number | null][][]) => segs.map((g) => g.map(([la, lo]) => [la, lo] as [number, number]));
 import { plannerRouteZooms } from './routezooms';
 import { setupSheetPanel } from './sheetpanel';
+import { oneTab, inactiveCover } from './onetab';
 import './fonts/manrope.css';
 import './style.css';
 import manropeLicence from './fonts/manrope/OFL.txt?url';
 
 const ROUTE = '#1E3FAE';
+/** A leg the router has no way for: the error red (style.css --error), dashed (captain 2026-12-11). */
+const NO_WAY = '#C62828';
 // the plan's points like the app since 2026-11-01 (owner, like Komoot – OnPathColors.PointStart / PointStop / PointGoal,
 // MapController.POINT_*): dark green start, near-black stops, dark red goal, no white ring – apart from the blue route by hue
 const COLORS = { start: '#245F46', via: '#262A2E', end: '#A32020' };
@@ -145,6 +148,12 @@ const state = {
   savedFolder: null as string | null,
   /** The saved route's stored code as opened / last saved here – not moved along by snapping (sync/SaveRule, review sync H3). */
   storedCode: null as string | null,
+  /**
+   * The plan link (#p=…) the plan on the map came from, while nobody changed it – the route snapping its points onto the ways
+   * is no change (CI import-smoke 48755161883: the same link opened again kept the snapped plan as a second draft). Kept in
+   * the folder's draft; any edit (commit) ends it.
+   */
+  linkCode: null as string | null,
   activity: (localStorageGet('activity') as Activity) ?? 'HIKE',
   sac: Number(localStorageGet('sac') ?? 2),
   plan: null as PlanResult | null,
@@ -221,33 +230,29 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="menuBtn" class="pb planmenubtn" aria-haspopup="menu" aria-expanded="false" aria-controls="mainMenu">${icon('route', 20)}<span class="lbl">${escapeHtml(t('web_plan_menu'))}</span>${icon('dropDown', 20)}</button>
     <button id="phoneMini" class="iconbtn phonemini" aria-haspopup="dialog" hidden>${icon('phone', 22)}<i class="syncdot" aria-hidden="true"></i></button>
     <nav id="mainMenu" class="planbar" aria-label="${escapeHtml(t('web_plan_menu'))}">
-      <span class="split">${hb('newPlan', 'add', t('web_plan_new'), 'newbtn', 'disabled')}${more('newMore', 'newMenu', t('web_new_more'))}</span>
+      ${hb('newPlan', 'add', t('web_plan_new'), 'newbtn', 'disabled')}
+      <button id="importGpx" class="pb wonly importbtn" role="menuitem" title="${escapeHtml(t('web_import_gpx_title'))}" aria-label="${escapeHtml(t('routes_import_gpx'))}">${icon('upload', 20)}<span class="lbl">GPX</span></button>
       ${hb('menuPlans', 'folder', t('routes_title'))}
-      ${hb('menuMultiDay', 'moon', t('days_plan_tour'), 'multidaybtn')}
+      <button id="menuMultiDay" class="pb multidaybtn" role="menuitem" title="${escapeHtml(t('days_plan_tour'))}"><span class="ponly mdic">${icon('moon', 20)}</span><span class="lbl wonly">${escapeHtml(t('web_multiday_word'))}</span><span class="lbl ponly">${escapeHtml(t('days_plan_tour'))}</span></button>
       ${hb('menuPlanAsTour', 'moon', t('days_plan_as_tour'), 'ponly', 'disabled')}
       ${hb('menuImportGpx', 'fileOpen', t('routes_import_gpx'), 'ponly')}
       <span class="split">${hb('menuSavePlan', 'save', t('common_save'), 'savebtn', 'data-state="empty" disabled')}${more('saveMore', 'saveMenu', t('web_save_more'))}</span>
       ${hb('menuSaveAs', 'edit', t('web_save_as'), 'ponly', 'disabled')}
       ${hb('menuExportGpx', 'download', t('common_export_gpx'), 'ponly', 'disabled')}
       <span class="split">${hb('syncBadge', 'phone', t('web_to_phone'), 'phonebtn', 'aria-haspopup="dialog"').replace('<span class="lbl">' + escapeHtml(t('web_to_phone')) + '</span>',
-        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}${more('phoneMore', 'phoneMenu', t('web_phone_title'))}<button id="syncNowMini" class="pb syncnow" type="button" hidden title="${escapeHtml(t('web_plans_sync_now'))}" aria-label="${escapeHtml(t('web_plans_sync_now'))}">${icon('sync', 18)}</button></span>
+        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}<button id="syncNowMini" class="pb syncnow" type="button" hidden title="${escapeHtml(t('web_plans_sync_now'))}" aria-label="${escapeHtml(t('web_plans_sync_now'))}">${icon('sync', 18)}</button></span>
       ${hb('menuPhone', 'sync', t('web_phone_menu'), 'ponly')}
       <span class="sep ponly" aria-hidden="true"></span>
       ${hb('menuAboutP', 'help', t('web_nav_help'), 'ponly')}
       <a class="pb navlink ponly" role="menuitem" href="${t('web_url_try')}" target="_blank" rel="noopener">${icon('download', 20)}<span class="lbl">${escapeHtml(t('web_link_app'))}</span></a>
     </nav>
-    <div id="newMenu" class="menu headmenu" role="menu" hidden>
-      <button id="newImportGpx" role="menuitem">${icon('fileOpen', 20)}<span>${escapeHtml(t('routes_import_gpx'))}</span></button>
-    </div>
     <div id="saveMenu" class="menu headmenu" role="menu" hidden>
       <button id="saveAsItem" role="menuitem">${icon('edit', 20)}<span>${escapeHtml(t('web_save_as'))}</span></button>
       <button id="exportGpxItem" role="menuitem">${icon('download', 20)}<span>${escapeHtml(t('common_export_gpx'))}</span></button>
-      <button id="planAsTourItem" role="menuitem">${icon('moon', 20)}<span>${escapeHtml(t('days_plan_as_tour'))}</span></button>
     </div>
     <span class="hint muted">${escapeHtml(t('web_header_hint'))}</span>
     <span id="headRight" class="headright">
       <button id="menuAbout" class="pb quietbtn" title="${escapeHtml(t('web_nav_help'))}">${icon('help', 20)}<span class="lbl">${escapeHtml(t('web_nav_help'))}</span></button>
-      <a class="pb quietbtn navlink" href="${t('web_url_try')}" target="_blank" rel="noopener" title="${escapeHtml(t('web_link_app'))}" aria-label="${escapeHtml(t('web_link_app'))}">${icon('download', 20)}</a>
       <span id="langSwitch" class="langswitch" role="group" aria-label="${escapeHtml(t('web_lang_switch'))}">${languages.map((l) =>
         `<button data-lang="${l}" lang="${l}" aria-pressed="${l === lang}" title="${escapeHtml(t('web_lang_name_' + l))}">${l.toUpperCase()}</button>`).join('')}</span>
     </span>
@@ -290,18 +295,31 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="handle" aria-label="${escapeHtml(t('plan_resize_panel'))}" title="${escapeHtml(t('plan_resize_panel'))}" aria-controls="sheet"><span></span></button>
     <!-- the facts first of all (owner 2026-11-07: „Routenlänge und Höhen ↑/↓ als oberstes – das ist immer das Wichtigste“):
          length · ↑ · ↓ big, then the time, max and the difficulty -->
-    <div id="summary"><div class="headline"></div><div class="subline"></div></div>
-    <div class="sheethead">
-      <button id="activityChip" class="chip" aria-haspopup="menu" aria-expanded="false"></button>
-      <button id="share" class="sharebtn" aria-label="${escapeHtml(t('web_share_needs_two'))}" title="${escapeHtml(t('web_share_needs_two'))}" disabled>${icon('share', 18)}<span>${escapeHtml(t('web_share'))}</span></button>
+    <!-- the sheet in groups (Chriss 2026-12-10): the tour – its name with Share –, its numbers, how it is routed (difficulty,
+         ferries avoided), then what changes it (activity, reverse, round trip) as quiet tonal pills; a fine line between -->
+    <div class="planhead">
+      <div id="summary"><span id="planName" class="planname" hidden></span><div class="headline"></div><div class="subline"></div>
+        <div id="props" class="props" hidden><span id="diffBadge"></span>
+          <div id="ferryLine" class="ferryline" hidden>${icon('boat', 18)}<b>${escapeHtml(t('web_ferries_avoided'))}</b>
+            <button id="ferryOff" class="iconbtn" title="${escapeHtml(t('web_ferries_allow'))}" aria-label="${escapeHtml(t('web_ferries_allow'))}">${icon('close', 18)}</button></div></div></div>
+      <button id="share" class="sharebtn pill" aria-label="${escapeHtml(t('web_share_needs_two'))}" title="${escapeHtml(t('web_share_needs_two'))}" disabled>${icon('share', 18)}<span>${escapeHtml(t('web_share'))}</span></button>
       <button id="sheetStep" class="iconbtn" aria-controls="sheet"></button>
     </div>
-    <!-- the app's PlanActions (owner 2026-10-31, no ⋯): icon + word side by side; Save is the header's, GPX is in Share -->
-    <div id="planActions" class="planactions" role="group" hidden>
-      <!-- no ✕ Neu planen here (owner 2026-11-06): the plan bar's + Neu is the one way – a deliberate difference to the app -->
-      <button id="reverse" class="textbtn">${icon('swap', 18)}${escapeHtml(t('plan_reverse'))}</button>
-      <button id="roundTrip" class="textbtn">${icon('loop', 18)}${escapeHtml(t('plan_round_trip'))}</button>
+    <!-- a GPX track under the plan (field B, Chriss 2026-12-10): how much the plan follows it and the stretches away, under
+         the difficulty across the sheet's width (gpximport.ts devList) -->
+    <div id="gpxDevs" hidden></div>
+    <div class="sheethead">
+      <button id="activityChip" class="chip pill" aria-haspopup="menu" aria-expanded="false"></button>
+      <!-- the app's PlanActions (owner 2026-10-31, no ⋯): icon + word; Save is the header's, GPX is in Share; „Als Mehrtagestour
+           planen“ is the header's Mehrtagestour with a plan open (Chriss 2026-12-10) -->
+      <span id="planActions" class="planactions" role="group" hidden>
+        <!-- no ✕ Neu planen here (owner 2026-11-06): the plan bar's + Neu is the one way – a deliberate difference to the app -->
+        <button id="reverse" class="textbtn pill">${icon('swap', 16)}${escapeHtml(t('plan_reverse'))}</button>
+        <button id="roundTrip" class="textbtn pill">${icon('loop', 16)}${escapeHtml(t('plan_round_trip'))}</button>
+      </span>
     </div>
+    <!-- the empty plan (Chriss 2026-12-09): how to begin, and that a GPX file can be dropped on the map (gpximport.ts) -->
+    <p id="emptyHint" class="emptyhint muted small">${escapeHtml(t('web_empty_plan_hint'))}</p>
     <div id="savedLine" class="savedline muted small" hidden></div>
     <div id="notice" class="notice" hidden></div>
     <div id="offmap" class="offmap" hidden></div>
@@ -454,7 +472,9 @@ map.on('load', () => {
   map.addLayer({ id: 'planned-route', type: 'line', source: 'planned-route', filter: routed,
     layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: { 'line-color': ROUTE, 'line-width': 6 } });
   map.addLayer({ id: 'planned-straight', type: 'line', source: 'planned-route', filter: straight,
-    paint: { 'line-color': ROUTE, 'line-width': 4, 'line-dasharray': [1.5, 1.5] } });
+    // a leg the router said „no way“ for in the error red, a leg still waiting / not worked out blue (captain 2026-12-11:
+    // „wartet“ and „geht nicht“ apart – Chriss' Papua New Guinea plan showed a failed goal like a leg being worked out)
+    paint: { 'line-color': ['case', ['==', ['get', 'noWay'], true], NO_WAY, ROUTE], 'line-width': 4, 'line-dasharray': [1.5, 1.5] } });
   // direction of travel: small white chevrons along the routed legs (the app's MapController.addDirectionArrows)
   map.addImage('route-arrow', arrowImage(), { pixelRatio: 2 });
   map.addLayer({ id: 'planned-route-arrows', type: 'symbol', source: 'planned-route', filter: routed, layout: {
@@ -562,7 +582,8 @@ let codeTrails: number | null = deviceTrails;
 /** The open plan's level [level] (its own), handed to the engine before the plan's route; null / unknown = this browser's –
  *  a [fresh] plan takes it as its own, an opened one's code stays without. */
 function planTrails(level: number | null | undefined, fresh: boolean) {
-  const own = level === 0 || level === 1 || level === 2 ? level : null;
+  // its own routing value: a level 0…2, + 4 with „Fähren meiden“ (core MarkedTrails.NO_FERRIES)
+  const own = level != null && [0, 1, 2, 4, 5, 6].includes(level) ? level : null;
   codeTrails = own ?? (fresh ? deviceTrails : null);
   const l = own ?? deviceTrails;
   if (l === trails) return;
@@ -616,14 +637,29 @@ ready.then(async (ok) => {
 // plan sync (docs/design/web-sync.md): My plans in this browser, paired with the phone through the mailbox
 const sync = new PlanSync(engine, params.get('syncApi') ?? base + 'sync/v1/');
 syncRef = sync;
+// one active planner tab per browser (onetab.ts, Chriss 2026-12-09 „wie WhatsApp“): this tab takes over from an open one,
+// which keeps its plan in the folder's draft first; nothing below writes before the take-over
+const tab = oneTab({
+  flush: flushDraft,
+  stopped: () => {
+    sync.pause();
+    inactiveCover(t('web_tab_elsewhere'), t('web_tab_continue'), () => {
+      // without its address the reloaded page takes over and opens the plan the other tab kept (never this tab's older one)
+      history.replaceState(null, '', location.href.split('#')[0]);
+      location.reload();
+    });
+  },
+});
 // Zuletzt at the start: the bin's old entries go, once the drafts beyond the one go to the bin (recent.ts – the app's
 // RoutesState.trimDrafts, once the slices' instance is there; failures are reported there)
-void zuletztStartUp();
+void tab.claimed.then(() => zuletztStartUp());
 (window as unknown as { __sync: PlanSync }).__sync = sync; // for the browser tests
 syncBadge(); // the header entry with its full tooltip at once – sync.init waits for the engine (CI race in sync-smoke)
 const syncReady = ready.then(async (ok) => {
   if (!ok) return false;
+  const claim = await tab.claimed;
   await sync.init();
+  await keepHandedOver(); // a link in the address never overwrites the open plan kept from before (another tab or the last visit)
   // the saved routes in the recycle bin (deleted without a phone, owner 2026-11-15): older than 30 days → gone
   try { await sync.binStartUp(); } catch (e) { problem('routes', 'recycle bin: the start-up clean-up failed – tried again at the next start', e); }
   if (pairLink) { if (isAndroidPhone()) openInAppDialog(pairLink); else joinDialog(sync, pairLink); }
@@ -796,6 +832,8 @@ const namesText = () => state.meta.map((m, i) => (m.name ? `${i}\t${m.name.repla
  * is never lost. [plan] = the points right after the add – only a Cancel of exactly that plan brings the pin back.
  */
 let pinTaken: { hit: Hit; at: LatLon; plan: string | null } | null = null;
+/** The points a plan holds (PlanCode.MAX_POINTS, asked from the engine once – overPointLimit); 0 = not asked yet. */
+let planMax = 0;
 /** The next commit opens another plan (a link, a saved or recent plan): it starts with nothing to undo (owner 2026-11-13). */
 let freshHistory = false;
 /** The anchors of the plan the next fresh commit opens (the engine's text, detour-stitch.md §8.16). */
@@ -803,6 +841,16 @@ let nextAnchors: string | null = null;
 /** The next commit is a plan from elsewhere (a GPX, a track, a suggestion): one undo step, without the old plan's anchors. */
 let nextPlain = false;
 async function commit(points: LatLon[], meta?: Meta[]) {
+  // a change that takes the plan past the points a tour holds (PlanCode.MAX_POINTS) is not taken – such a plan could be
+  // neither saved nor kept nor shared (captain 2026-12-10, W12; Chriss 2026-12-08 „Speichern muss immer sauber gehen“):
+  // the plan stays as it was, the line says why. „An die Route anhängen“ is the usual way there, a click another.
+  if (!freshHistory && points.length > (planMax || 1000) && points.length > state.points.length) {
+    nextCause = null; nextPlain = false; nextAnchors = null; nextTour = undefined;
+    status(t('web_plan_points_not_taken', planMax || 1000), 'error');
+    console.info(`[Problems] TRACE plan: a change to ${points.length} points not taken (at most ${planMax || 1000})`);
+    return;
+  }
+  state.linkCode = null; // a change: the plan is no longer the link's as it came
   // the add of a found place (TakenPin): the first commit after it is that add's plan; any later commit drops it
   if (pinTaken) { if (pinTaken.plan == null) pinTaken.plan = enc(points); else pinTaken = null; }
   runCause = nextCause ?? 'edit'; nextCause = null;
@@ -962,6 +1010,8 @@ async function deletePoint(i: number) {
 const markers: maplibregl.Marker[] = [];
 let draggedAt = 0;
 let hidden = false; // the eye is held
+/** The GPX field's switch „Geplanter Weg“ (field B): off hides the plan like the held eye, until it is on again. */
+let routeOff = false;
 
 /** stopLabel of the app (ui/MapOverlays.stopLabel – an Android file, so mirrored: 4 lines). */
 function stopLabel(i: number, count: number, name?: string | null) {
@@ -1000,7 +1050,7 @@ async function drawPoints() {
     const nightLabel = night ? multiDay?.nightLabel(i) ?? null : null;
     el.title = t('web_marker_title', nightLabel ?? stopLabel(i, n, state.meta[i]?.name));
     if (nightLabel) el.setAttribute('aria-label', nightLabel);
-    el.style.visibility = hidden ? 'hidden' : '';
+    el.style.visibility = hidden || routeOff ? 'hidden' : '';
     const m = new maplibregl.Marker({ element: el, draggable: !terrain3d.on }).setLngLat([lon, lat]).addTo(map); // 3D: view only
     // a dragged point is a new place: no longer pinned or named (as in the app); a loop's start moves its end too
     m.on('dragend', () => {
@@ -1051,6 +1101,7 @@ async function drawPoints() {
   $<HTMLButtonElement>('reverse').hidden = n < 2 || !(r.canReverse ?? true);
   $('planActions').classList.toggle('none', loop.hidden === true && $('reverse').hidden === true); // no empty row
   $('pointsSection').hidden = n === 0;
+  $('emptyHint').hidden = n > 0;
   // the app's ThumbGoalRow (owner 2026-11-27 „ja passt“): with only the start set the search field asks for the goal
   { const q = $<HTMLInputElement>('q'); if (!multiDay?.isTour) { const w = t(n === 1 ? 'plan_search_goal' : 'search_placeholder'); q.placeholder = w; q.setAttribute('aria-label', w); } }
   sheetSteps.refresh(); // the phone's chevron says „3 Punkte“
@@ -1059,7 +1110,9 @@ async function drawPoints() {
   // Speichern ▾ → Save as / Export GPX: need a route (two points; GPX the planned line)
   for (const id of ['menuSaveAs', 'saveAsItem']) $<HTMLButtonElement>(id).disabled = n < 2;
   for (const id of ['menuExportGpx', 'exportGpxItem']) $<HTMLButtonElement>(id).disabled = n < 2 || !state.plan;
-  for (const id of ['menuPlanAsTour', 'planAsTourItem']) $<HTMLButtonElement>(id).disabled = n < 2;
+  $<HTMLButtonElement>('menuPlanAsTour').disabled = n < 2;
+  // the header's Mehrtagestour with a plan open makes it the trip (Chriss 2026-12-10); its tooltip says which
+  $('menuMultiDay').title = t(n >= 2 && !phoneWidth() ? 'days_plan_as_tour' : 'days_plan_tour');
 }
 
 // Points list: click = show on the map, ✕ = delete, drag ≡ = new order (PlanEdits.move; sortable.ts)
@@ -1750,7 +1803,12 @@ async function openLink() {
   if (first && isAndroidPhone()) openInAppDialog(location.href, true);
   if (shared.points.length < 2) overlay.remove('link'); // nothing to route: no routing data to wait for
   if (shared.points.map(key).join(';') === state.points.map(key).join(';') && shared.activity === state.activity && shared.sac === state.sac && await sameAnchors(shared)) { overlay.remove('link'); return; } // our own address update
-  if (state.points.length) await keepAsRecent('plan link opened');
+  if (state.points.length) {
+    const how = await askReplace();
+    // Abbrechen: the plan stays, the address shows it again (the link is not opened)
+    if (!how) { overlay.remove('link'); void rememberInAddress(); return; }
+    await keepAsRecent('plan link opened', undefined, how === 'bin');
+  }
   forgetSaved();
   // a shared plan opened in the browser: the one calm line about the app, in the sheet (never over the route – it is
   // there before the camera fits the plan beside the sheet)
@@ -1762,8 +1820,10 @@ async function openLink() {
   // until then Save says nothing about it (it showed dark „Speichern“ on an unchanged saved route for seconds)
   const fromDraft = !draftsOn;
   if (fromDraft) savedLinkPending = true;
+  if (first && !reloaded() && shared.points.length) askLinkMaps(shared.points);
   try {
     await loadShared(shared);
+    state.linkCode = /[#&?]p=([^&#]+)/.exec(location.href)?.[1] ?? null; // the plan is this link's until someone changes it
     overlay.finish('link'); // its plan ran (or was asked first / stopped): the link's share of the bar is done
     // the link's title is the name Save proposes while its points are unchanged (the app's linkTitle)
     linkTitle = shared.title ? { title: shared.title, at: enc(state.points) } : null;
@@ -1771,6 +1831,31 @@ async function openLink() {
   } finally {
     if (fromDraft) { savedLinkPending = false; void renderSaved(); }
   }
+}
+/**
+ * A shared plan link opened where no detailed map is built (captain 2026-12-09, owner 2026-12-06: nothing is built before a
+ * tap – link previews and crawlers open such links): the plan over the overview and the first visit's question „Karten
+ * laden?“. Until the tap no map area is asked for – neither the points' (T1) nor the line's (T4); „Karten laden“ asks for
+ * the plan's areas, „Schließen“ leaves the overview (a point set later asks as always). Built at every point: no question.
+ * Only the planner: the app opens links with its own rules.
+ */
+function askLinkMaps(points: LatLon[]) {
+  if (!areas) return;
+  const a = areas;
+  a.hold(); // at once, before the plan's run can ask
+  void (async () => {
+    const absent = (await Promise.all(points.map(([la, lo]) => a.absentAt(la, lo)))).some(Boolean);
+    if (!absent) { await a.release(true); return; }
+    const answer = (send: boolean) => { dismiss('linkmaps'); a.quietRest(false); void a.release(send); };
+    a.quietRest(true);
+    const newcomer = !(lastView ?? keptView);
+    post({ id: 'linkmaps', kind: 'frage', at: mapMiddle,
+      title: newcomer ? t('web_near_welcome') : t('web_near_question_plain'), detail: newcomer ? t('web_near_question_plain') : undefined,
+      buttons: [
+        { label: t('common_close'), act: () => answer(false) },
+        { label: t('web_near_load'), act: () => answer(true) },
+      ] });
+  })().catch((e) => { problem('map', 'the plan link\'s map question failed – its areas asked as before', e); void a.release(true); });
 }
 /** A reload's saved link is still coming from the draft ([restoreDraft]): Save keeps its state until it is known. */
 let savedLinkPending = false;
@@ -1865,8 +1950,6 @@ function sharedPlan(): SharedPlan {
 }
 
 /** Keeps the plan in the address bar (#p=…): a reload or a bookmark brings it back; nothing goes to a server. */
-/** The most points a plan holds (PlanCode.MAX_POINTS, asked once). */
-let planMax = 0;
 /**
  * More points than a plan holds: the fact line (the app's plan_too_many_points) and true – the caller saves, shares or
  * keeps nothing (never the first points alone, Chriss 2026-12-08).
@@ -1898,9 +1981,37 @@ let draftsDone: () => void = () => {};
 /** The reloaded page knows again which saved route it shows (the header's Save waits for it – never a duplicate). */
 const draftsRestored = new Promise<void>((r) => { draftsDone = r; });
 function storeDraft(code: string) {
-  if (!draftsOn || !syncRef) return;
-  syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode })
+  if (!draftsOn || !syncRef || !tab.active()) return; // a tab that handed over writes nothing (onetab.ts)
+  syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode, linkCode: state.linkCode })
     .catch((e) => console.warn('[Problems] WARN sync: the open route was not kept for its folder', e));
+}
+/** Another tab takes over (onetab.ts): the open plan as it is now – unsaved changes too – into the folder's draft, awaited. */
+async function flushDraft() {
+  if (!draftsOn || !syncRef) return; // the draft was never restored here: this tab changed nothing to keep
+  const code = state.points.length && !(await overPointLimit()) ? await engine.encode(sharedPlan()) : '';
+  if (state.points.length && !code) return; // no code for it: the draft keeps the last plan that had one
+  await syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode, linkCode: state.linkCode });
+}
+/**
+ * The page opened with a plan in its address (a shared link, a QR code): the folder's open plan from before – handed over
+ * by another tab, or left in the draft when the last tab was closed – is not shown here. Unsaved, it goes under Zuletzt
+ * (never lost), as when a link replaces the plan in one tab; the link's plan then takes the draft. A reload of the own
+ * address finds the same plan there and keeps nothing.
+ */
+async function keepHandedOver() {
+  const link = /[#&?]p=([^&#]+)/.exec(location.href)?.[1];
+  if (!link) return; // no link: restoreDraft opens the handed-over plan itself
+  try {
+    const d = await sync.draft();
+    if (!d?.code || d.code === link || d.code === d.savedCode) return; // nothing, the same plan, or saved as it is
+    // the plan from before is this link's plan as it came – only snapped onto its route, never changed: nothing to keep
+    if (d.linkCode && d.linkCode === link) return;
+    const handed = await engine.parse('p=' + d.code);
+    if (!handed || handed.points.length < 2) return;
+    await slicesReady();
+    keepPlan({ code: d.code, title: handed.title ?? '', points: enc(handed.points) });
+  } catch (e) { problem('tabs', 'the plan of the other tab could not be put under Zuletzt – it stays in the other tab\'s draft', e, 'error'); }
+  finally { document.body.dataset.handed = 'done'; } // the tests: the plan from before is kept or left
 }
 /** The open route's swap to another folder ([openDraft]) under way – a Save waits for it (it changes which plan is open). */
 let folderSwitch: Promise<void> = Promise.resolve();
@@ -1914,7 +2025,7 @@ async function openDraft(folder: string) {
   // seconds, and a Save meanwhile – the pairing's OK saves the open plan – saw "never saved" and asked for a name
   // again (sync-smoke scenario 1, CI 2026-11-13)
   if (shared && d) { state.savedId = d.savedId; state.savedTitle = d.savedTitle; state.savedCode = d.savedCode; state.savedFolder = d.savedFolder ?? null; state.storedCode = d.storedCode ?? null; }
-  if (shared) await loadShared(shared);
+  if (shared) { await loadShared(shared); state.linkCode = d?.linkCode ?? null; }
   else if (state.points.length) { state.title = null; await commit([], []); }
   draftsOn = true;
   render();
@@ -1934,6 +2045,7 @@ async function restoreDraft() {
     if (shared && shared.points.length && !state.points.length) {
       await loadShared(shared);
       state.savedId = d.savedId; state.savedTitle = d.savedTitle; state.savedCode = d.savedCode; state.savedFolder = d.savedFolder ?? null; state.storedCode = d.storedCode ?? null;
+      state.linkCode = d.linkCode ?? null;
       render();
     }
   } else if (d?.code && state.points.length && d.code === await engine.encode(sharedPlan())) {
@@ -2014,6 +2126,8 @@ async function changed() {
   // fewer than two points (Clear route, a point deleted): no route – shown at once; a plan still running in the engine
   // was dropped above (state.latest ignores its answer, as the app cancels it).
   if (few) { state.latest++; state.plan = null; setPlanning(false); planGaps.clear(); status(''); trackUnderPlan(null); }
+  // T1 with a single point too (the app's CellTriggers.pointSet, owner 2026-12-09): the start's area is asked at once
+  if (few) newPointsAsked();
   // Share (icon next to ⋯): always there (owner 2026-10-30), greyed until a start and a destination are set
   const sh = $<HTMLButtonElement>('share'), two = state.points.length >= 2, shw = two ? t('web_share') : t('web_share_needs_two');
   sh.disabled = !two; sh.title = shw; sh.setAttribute('aria-label', shw);
@@ -2199,6 +2313,9 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   areas?.wantLine(r.plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon))); // T4: the map areas along the route
   trackUnderPlan(r.plan); // a track under the plan: its parts away from this route
   // after the route is on the map: it never waits for this – but Save does (settledForSave)
+  // a gap's line waits for the detour check of this route (the app's PlanRecalcSlice.reachDetours since a92dc187b): it may
+  // become „Umweg … notwendig, ② erst ab …“ – the line comes once, never „② erst ab T2“ first and then the other
+  if (r.plan.gaps.gaps.length && detourMayFollow(r.plan)) { gapLineHeld = id; render(); }
   settling = checkDetours(id).then(() => settleLine(id)).catch((e) => problem('routing', 'Settling the plan\'s line failed – saved as shown', e, 'warn'));
 }
 
@@ -2318,8 +2435,13 @@ async function checkDetours(id: number) {
     if (same()) problem('routing', 'Detour check failed; the plan shows no detour hint', e);
   } finally {
     document.body.dataset.detour = `${id}:done`;
+    if (gapLineHeld === id) { gapLineHeld = null; render(); }
   }
 }
+/** The plan whose gap line waits for its detour check (null = none): render shows no gap line meanwhile. */
+let gapLineHeld: number | null = null;
+/** [checkDetours] will look at this plan (its own first conditions). */
+const detourMayFollow = (plan: NonNullable<typeof state.plan>) => !plan.error && !plan.failed && !plan.notice && !state.tour && state.activity === 'HIKE';
 
 /** Holds measuring now (the app's holdMeasuring) and how many began: the detour check gives way to them. */
 let holdsMeasuring = 0, holdGen = 0;
@@ -2474,24 +2596,25 @@ async function cancelLongRoute(why: 'STOPPED' | 'LONG' = 'STOPPED') {
 
 const routeReveal = new RouteReveal((legs) => (map.getSource('planned-route') as GeoJSONSource | undefined)?.setData(legs.length ? {
   type: 'FeatureCollection',
-  features: legs.map((l) => ({ type: 'Feature', properties: { straight: l.straight }, geometry: { type: 'LineString', coordinates: l.pts } })), // straight here = drawn red dashed (a direct leg too)
+  features: legs.map((l) => ({ type: 'Feature', properties: { straight: l.straight, noWay: !!l.noWay }, geometry: { type: 'LineString', coordinates: l.pts } })), // straight here = drawn red dashed (a direct leg too)
 } : empty()));
 /** The sheet's texts follow the app's PlanStatus.noRouteLine ("Hold" → "Click"; the web does not record). */
 function render() {
   const p = state.points.length >= 2 ? state.plan : null;
   // a new route draws itself in 0.5 s (routereveal.ts, the app's RouteReveal); the same route again is drawn as it is
   // a leg taken as the direct line (DirectLegs) is drawn like a straight one: red dashed, not checked (Chriss 2026-12-05)
-  routeReveal.draw(p, p ? p.legs.map((l) => ({ straight: l.straight || !!l.direct, pts: l.points.map(([la, lo]) => [lo, la] as [number, number]) })) : []);
+  routeReveal.draw(p, p ? p.legs.map((l) => ({ straight: l.straight || !!l.direct, noWay: !!l.noWay, pts: l.points.map(([la, lo]) => [lo, la] as [number, number]) })) : []);
   (map.getSource('planned-ferry') as GeoJSONSource | undefined)?.setData({ type: 'FeatureCollection', features: (p?.ferries ?? []).map((l) => ({
     type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: l.map(([la, lo]) => [lo, la]) } })) });
   const head = document.querySelector<HTMLDivElement>('#summary .headline')!;
   const sub = document.querySelector<HTMLDivElement>('#summary .subline')!;
   const notice = $('notice');
   sub.classList.toggle('muted', !p);
+  queueMicrotask(renderProps); // after the badge below is written
   if (!p) {
     const n = state.points.length;
     const waiting = linkOpening && n >= 2 && !state.notRouted;
-    head.innerHTML = `<span class="title">${escapeHtml(waiting && state.title ? state.title : t('plan_plan_a_route'))}</span>`;
+    head.innerHTML = `<span class="title">${escapeHtml(waiting && state.title ? state.title : n === 0 ? t('plan_hint_first_point_question') : t('plan_plan_a_route'))}</span>`; // the app's empty-plan title (PlanPanel EmptyPlanTitle)
     // no hint on an empty plan or with one point (owner 2026-11-27, hint list 1); while a plan runs the wait is the pill,
     // then the box on the map – no wait line in the sheet (Chriss 2026-11-29: one sign; the link's title stays above)
     sub.textContent = n < 2 ? '' : state.notRouted ? notRoutedTexts.line : '';
@@ -2516,8 +2639,9 @@ function render() {
     const straight = p.legs.some((l) => l.straight);
     head.innerHTML = straight ? '' : `<span class="big dist">${escapeHtml(p.texts.distance)}</span><span class="big updown">${escapeHtml(updown.trim())}</span>`;
     sub.innerHTML = straight ? '' : `<span class="time">${escapeHtml(p.texts.time)}</span>` +
-      (rest.length ? `<span class="muted">${escapeHtml(rest.join('·').trim())}</span>` : '') +
-      `<span class="badge ${p.level ?? ''}" ${p.because ? `title="${escapeHtml(p.because)}"` : ''}>${escapeHtml(p.difficulty)}</span>`;
+      (rest.length ? `<span class="muted">${escapeHtml(rest.join('·').trim())}</span>` : '');
+    // how it is routed, under the numbers (Chriss 2026-12-10): the difficulty; „Fähren gemieden“ by renderProps
+    $('diffBadge').innerHTML = straight ? '' : `<span class="badge ${p.level ?? ''}" ${p.because ? `title="${escapeHtml(p.because)}"` : ''}>${escapeHtml(p.difficulty)}</span>`;
     // the app's ElevationProfile: "No elevation data" when ProfileData has none
     routeProfile.update(p, t('plan_no_elevation'));
     multiDay?.remark(); // the new profile starts unmarked: a selected day marks its part again (owner 2026-11-27)
@@ -2536,7 +2660,8 @@ function render() {
     ch.hidden = !p.changed || changedSeen === p;
     ch.textContent = p.changed ?? '';
     // the legs routed before a stop / crash (keptPlan): the not-routed line and its „Berechnen“ in place of the router's text
-    const red = state.notRouted ? notRoutedTexts.line : planGaps.last.text ?? (p.notice ? null : p.error) ?? p.directText ?? null;
+    const gapLine = gapLineHeld === state.latest ? null : planGaps.last.text;
+    const red = state.notRouted ? notRoutedTexts.line : gapLine ?? (p.notice ? null : p.error) ?? p.directText ?? null;
     // a trip with a leg without a route: the days sheet's hint says it with its action (option 1) – one sign, not two
     const hinted = !!state.tour && p.legs.some((l) => l.straight);
     // during the one silent try the leg's sentence waits (it may still work out)
@@ -2563,7 +2688,7 @@ function render() {
       };
       notice.append(' ', b);
     }
-    if (planGaps.last.text) {
+    if (gapLine) {
       const b = document.createElement('button');
       b.className = 'textbtn'; b.id = 'showGap'; b.textContent = t('common_show');
       b.onclick = () => planGaps.show(fitPadding());
@@ -2650,6 +2775,7 @@ async function renderSaved() {
   line.hidden = !state.savedTitle;
   if (!line.hidden) line.innerHTML = `${icon('check', 16)}<span class="savedname">${t(changed ? 'web_saved_as_changed' : 'web_saved_as', `<b>${escapeHtml(shownTitle(state.savedTitle, ''))}</b>`)}</span>`;
   saveEntry(changed ? 'save' : 'saved');
+  renderProps();
 }
 /**
  * Way types and surfaces – the app's RouteBreakdown (rules shared: routing/BreakdownRules): one line under its title
@@ -2708,7 +2834,7 @@ function saveEntry(st: 'empty' | 'save' | 'saved') {
  * waiting changes and the route unchanged: the click sends them at once. A rename = a click on "Saved as …".
  */
 async function headerSave() {
-  if (!(await syncReady)) return;
+  if (!tab.active() || !(await syncReady)) return; // a tab that handed over saves nothing (onetab.ts)
   await draftsRestored;
   await folderSwitch; // never rejects (reported where it starts)
   await renderSaved();
@@ -2727,11 +2853,34 @@ async function headerSave() {
 const picker = new ActivityPicker((a, sac) => setActivity(a, sac, true), {
   choices: async (a) => { await paceReady; return JSON.parse(await engine.call('paceChoices', a)) as PaceChoices; },
   pick: setPace,
-}, { level: () => trails, pick: setTrails });
+}, { level: () => trails & 3, pick: setTrails, ferriesAvoided: () => (trails & 4) !== 0, avoidFerries: setFerriesAvoided });
+/** „Fähren meiden“ (Chriss 2026-12-08): the open plan's own (off by default, not this browser's setting), the plan routes again. */
+/** The sheet's name row and „how it is routed“ (Chriss 2026-12-10): the tour's name, if it has one, beside Share; the
+ *  difficulty (render) and „Fähren gemieden ✕“ – only while it is on, a setting that changes the route quietly must show. */
+function renderProps() {
+  const name = state.points.length >= 2 && state.plan ? (state.savedTitle || state.title || '') : '';
+  const pn = $('planName');
+  pn.hidden = !name; pn.textContent = name ? shownTitle(name, '') : '';
+  if (!state.plan) $('diffBadge').innerHTML = '';
+  const ferries = (trails & 4) !== 0;
+  $('ferryLine').hidden = !ferries;
+  $('props').hidden = !ferries && !$('diffBadge').innerHTML;
+}
+async function setFerriesAvoided(on: boolean) {
+  const value = (trails & 3) + (on ? 4 : 0);
+  if (value === trails) return;
+  codeTrails = value;
+  trails = value;
+  await paceReady;
+  trails = Number(await engine.call('markedTrailsSet', value));
+  renderProps();
+  if (state.points.length >= 2) changed(); else await rememberInAddress();
+}
 /** „Markierten Wegen folgen“: remembered here, handed to the engine, the shown plan routed again with it. */
-async function setTrails(level: number) {
-  deviceTrails = level; // the setting for new plans, and the open plan's own from now on
-  localStorageSet('markedTrails', String(level));
+async function setTrails(picked: number) {
+  deviceTrails = picked; // the setting for new plans, and the open plan's own from now on
+  localStorageSet('markedTrails', String(picked));
+  const level = picked + (trails & 4); // the plan's „Fähren meiden“ stays
   const before = codeTrails;
   codeTrails = level;
   if (level === trails) { if (before !== level && state.points.length) { await rememberInAddress(); await renderSaved(); } return; } // an old plan's level is known now
@@ -2790,6 +2939,10 @@ async function applyActivityLook() {
     (window as unknown as { __look: string }).__look = `${a}/${sac}`; // for the browser tests
   } catch (e) { problem('map', `map look for ${a} T${sac} not applied`, e); }
 }
+// „Fähren gemieden ✕“: the ✕ allows ferries again, the plan routes anew; a click on the line never steps the sheet
+$('ferryLine').onclick = (e) => e.stopPropagation();
+$('gpxDevs').onclick = (e) => e.stopPropagation();
+$('ferryOff').onclick = () => { void setFerriesAvoided(false); };
 $('activityChip').onclick = (e) => { e.stopPropagation(); closeMenus(); picker.toggle($('activityChip'), state.activity, state.sac); };
 
 // ---- map toolbar (the app's MapControls: eye, compass, locate – always there, greyed when not possible; undo / redo their own pill) ----
@@ -2908,11 +3061,16 @@ $('fitRoute').onclick = fitRoute;
 function peek(on: boolean) {
   if (hidden === on) return;
   hidden = on;
+  routeVisibility();
+  $('eye').innerHTML = icon(on ? 'eyeOff' : 'eye');
+  $('eye').classList.toggle('on', on);
+}
+/** The plan's line and points: hidden while the eye is held or the GPX field's switch is off. */
+function routeVisibility() {
+  const on = hidden || routeOff;
   // a marked day / range too: the path under it shows, the profile keeps the day marked (owner 2026-11-27)
   for (const id of ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows', 'planned-ferry-casing', 'planned-ferry', 'profile-range-glow', 'profile-range', ...SUGGEST_LAYERS]) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');
   markers.forEach((m) => { m.getElement().style.visibility = on ? 'hidden' : ''; });
-  $('eye').innerHTML = icon(on ? 'eyeOff' : 'eye');
-  $('eye').classList.toggle('on', on);
 }
 const eye = $('eye');
 eye.addEventListener('pointerdown', (e) => { if ((eye as HTMLButtonElement).disabled) return; eye.setPointerCapture(e.pointerId); peek(true); });
@@ -2929,6 +3087,12 @@ window.addEventListener('keydown', (e) => {
   e.preventDefault(); peek(true);
 });
 window.addEventListener('keyup', (e) => { if (e.key === ' ') peek(false); });
+// a button clicked with the mouse does not keep the focus (Chriss 2026-12-10: after a click on the „GPX-Track“ switch,
+// Space pressed the switch again and hid the track instead of the route) – Space stays the eye; a button reached with
+// Tab keeps it (e.detail is 0 for a keyboard click)
+document.addEventListener('click', (e) => {
+  if (e.detail > 0) (e.target as HTMLElement | null)?.closest?.('button')?.blur();
+}, true);
 window.addEventListener('blur', () => peek(false));
 // the hint: the eye's tooltip names the key where there is a keyboard (a mouse – a phone has no Space to hold)
 if (matchMedia('(pointer: fine)').matches) eye.title = t('web_eye_hotkey');
@@ -2987,7 +3151,6 @@ async function addPlace(h: Hit, role: PlaceRole, fit = false) {
 function closeMenus() {
   $('mainMenu').classList.remove('open'); $('menuBtn').setAttribute('aria-expanded', 'false');
   $('saveMenu').hidden = true; $('saveMore').setAttribute('aria-expanded', 'false');
-  $('newMenu').hidden = true; $('newMore').setAttribute('aria-expanded', 'false');
 }
 // Plan ▾ (phone width): the plan bar as a drop-down
 $('menuBtn').onclick = (e) => {
@@ -3011,28 +3174,28 @@ function splitMenu(more: string, menu: string) {
     m.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
   };
 }
-splitMenu('newMore', 'newMenu'); // Neu ▾: GPX importieren – a file is one way into a plan (gpximport.ts)
-splitMenu('saveMore', 'saveMenu'); // Speichern ▾: Save as · Export GPX · Plan as tour
+splitMenu('saveMore', 'saveMenu'); // Speichern ▾: Save as · Export GPX
 /** What each entry of the plan bar / its menus does (one table: the wide bar, the phone drop-down, Speichern ▾). */
 const ACTS: Record<string, () => void> = {
   newPlan: () => { newPlan(); },
   menuPlans: () => myPlansDialog(sync, plansHost),
-  menuImportGpx: () => gpxImport.pick(), newImportGpx: () => gpxImport.pick(),
+  menuImportGpx: () => gpxImport.pick(), importGpx: () => gpxImport.pick(),
   menuSavePlan: () => { headerSave(); },
   menuSaveAs: () => { saveAs(); }, saveAsItem: () => { saveAs(); },
   menuExportGpx: () => { exportGpx(); }, exportGpxItem: () => { exportGpx(); },
   // multi-day tours (multiday.ts): the guide panel, or the open plan straight to the days box
-  menuMultiDay: () => { multiDay?.openGuide(); },
-  menuPlanAsTour: () => { void multiDay?.daysBox(); }, planAsTourItem: () => { void multiDay?.daysBox(); },
+  // wide: one button – a plan open (two points) becomes the trip, else a new one (Chriss 2026-12-10); Plan ▾ keeps both entries
+  menuMultiDay: () => { if (!phoneWidth() && state.points.length >= 2 && !state.tour) void multiDay?.daysBox(); else multiDay?.openGuide(); },
+  menuPlanAsTour: () => { void multiDay?.daysBox(); },
   syncBadge: () => { if (sync.status.paired) phoneWindow(); else toPhone(); },
-  phoneMore: () => { phoneWindow(); }, menuPhone: () => { phoneWindow(); },
+  menuPhone: () => { phoneWindow(); },
   menuAbout: () => credits(), menuAboutP: () => credits(),
 };
 $('phoneMini').onclick = () => { closeMenus(); phoneWindow(); };
-for (const box of ['mainMenu', 'newMenu', 'saveMenu', 'headRight']) {
+for (const box of ['mainMenu', 'saveMenu', 'headRight']) {
   $(box).addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
-    if (!b || b.id === 'saveMore' || b.id === 'newMore' || !(b.id in ACTS)) return;
+    if (!b || b.id === 'saveMore' || !(b.id in ACTS)) return;
     e.stopPropagation(); closeMenus();
     ACTS[b.id]();
   });
@@ -3040,21 +3203,63 @@ for (const box of ['mainMenu', 'newMenu', 'saveMenu', 'headRight']) {
 document.addEventListener('click', (e) => { if (!(e.target as HTMLElement).closest('.menu, .planbar')) closeMenus(); });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!$('saveMenu').hidden) { closeMenus(); $('saveMore').focus(); } else if (!$('newMenu').hidden) { closeMenus(); $('newMore').focus(); } else if ($('mainMenu').classList.contains('open')) { closeMenus(); $('menuBtn').focus(); }
+  if (!$('saveMenu').hidden) { closeMenus(); $('saveMore').focus(); } else if ($('mainMenu').classList.contains('open')) { closeMenus(); $('menuBtn').focus(); }
 });
 
 $('reverse').onclick = () => applyEdit('reverse');
 // „+ Ziel hinzufügen“ (proposal A): the search, whose place card adds the place (Hinzufügen) – as Google Maps' „Add stop“
 $('addDest').onclick = () => { const q = document.getElementById('q') as HTMLInputElement | null; q?.focus(); q?.select(); };
 $('roundTrip').onclick = () => applyEdit('roundTrip');
-/** ✕ Neu planen in the plan row and the header's New plan (owner 2026-11-06): unsaved changes ask first, then empty. */
-async function newPlan() { engine.dropPlans(); await keepAsRecent('new plan'); clearRoute(); placeCard.removePin(); gpxImport.close(); } // a long plan must not hold Neu
+/** The header's Neu and the multi-day guide's ✕: a changed plan asks first („Plan speichern?“), then the map is empty. */
+async function newPlan() {
+  const how = await askReplace();
+  if (!how) return;
+  engine.dropPlans(); // a long plan must not hold Neu
+  await keepAsRecent('new plan', undefined, how === 'bin');
+  clearRoute(); placeCard.removePin(); gpxImport.close();
+}
+/**
+ * Before a changed plan is replaced – Neu, a GPX, a saved tour / a Zuletzt plan / a link opened, a round trip taken
+ * (Chriss 2026-12-10 „wie bei Word“, the planner only – the phone asks nothing, parity.json): „Plan speichern?“ ·
+ * Abbrechen · Verwerfen · Speichern. Changed = never saved or changed since its save, two points at least (Save's own
+ * rule, read at once: renderSaved keeps planUnsaved current – no wait behind a long plan). 'keep' = go on, the plan as
+ * ever (unsaved → Zuletzt; Speichern saved it first); 'bin' = Verwerfen: go on, the plan into the recycle bin; null =
+ * Abbrechen, Escape or the Save dialog cancelled: nothing changes.
+ */
+/** The plan on the map is changed: replacing it asks first (askReplace). */
+const replaceAsks = () => state.points.length >= 2 && (!state.savedId || planUnsaved);
+// for the browser tests: a smoke that replaces the plan knows whether the question comes, and answers it (replaceask.mjs)
+(window as unknown as { __replaceAsks: () => boolean }).__replaceAsks = replaceAsks;
+async function askReplace(): Promise<'keep' | 'bin' | null> {
+  if (!replaceAsks()) return 'keep';
+  if (document.querySelector('dialog.replaceask')) return null; // one question at a time
+  closeMenus();
+  const choice = await new Promise<'save' | 'bin' | null>((done) => {
+    const d = document.createElement('dialog');
+    d.className = 'share replaceask';
+    d.innerHTML = `<h2>${escapeHtml(t('web_replace_ask_title'))}</h2>
+      <div class="row end"><button id="raCancel">${escapeHtml(t('common_cancel'))}</button><button id="raDiscard">${escapeHtml(t('web_replace_discard'))}</button><button class="primary" id="raSave">${escapeHtml(t('common_save'))}</button></div>`;
+    document.body.append(d);
+    let out: 'save' | 'bin' | null = null;
+    d.querySelector<HTMLButtonElement>('#raCancel')!.onclick = () => d.close();
+    d.querySelector<HTMLButtonElement>('#raDiscard')!.onclick = () => { out = 'bin'; d.close(); };
+    d.querySelector<HTMLButtonElement>('#raSave')!.onclick = () => { out = 'save'; d.close(); };
+    d.addEventListener('close', () => { d.remove(); done(out); });
+    d.showModal();
+    d.querySelector<HTMLButtonElement>('#raSave')!.focus();
+  });
+  if (choice !== 'save') return choice;
+  await headerSave();
+  await renderSaved();
+  return state.savedId && !planUnsaved ? 'keep' : null; // the Save dialog cancelled or failed: nothing replaced
+}
 /**
  * The plan leaves the map (Neu, another plan / link / GPX opened): not saved as it is, it goes under Meine Touren →
  * Zuletzt – no question (the app's keepAsDraft, owner 2026-11-06). The name: the plan's own, else the Save dialog's
  * proposal (waited for in the background), else the date name.
  */
 let keepsPending = 0;
+document.body.dataset.keeping = '0';
 let keepChain: Promise<unknown> = Promise.resolve();
 /**
  * One keep at a time: a second keep waits for the first's awaits. With none pending it starts at once (the plan is read
@@ -3062,13 +3267,14 @@ let keepChain: Promise<unknown> = Promise.resolve();
  * track's import, the app's TrackToPlanState leavingProfile). A replacement asks nothing (owner 2026-11-29: „Deinen alten
  * Plan wiederherstellen?“ is gone): the keep alone decides where the old plan is.
  */
-function keepAsRecent(why: string, prof?: { activity: typeof state.activity; sac: number }): Promise<void> {
-  const run = () => keepAsRecentNow(why, prof);
+function keepAsRecent(why: string, prof?: { activity: typeof state.activity; sac: number }, bin = false): Promise<void> {
+  const run = () => keepAsRecentNow(why, prof, bin);
   const p = keepsPending === 0 ? run() : keepChain.then(run);
   keepsPending++;
+  document.body.dataset.keeping = String(keepsPending); // the tests: '0' = every keep is written
   const done = p.then(() => undefined, (e) => { problem('routes', 'Zuletzt: keeping the plan failed', e); });
   keepChain = done;
-  void done.then(() => { keepsPending--; });
+  void done.then(() => { keepsPending--; document.body.dataset.keeping = String(keepsPending); });
   return p;
 }
 /**
@@ -3085,7 +3291,7 @@ function leavingProfile(): { activity: typeof state.activity; sac: number } | un
   const w = profileSwitch;
   return w && w.to.activity === state.activity && w.to.sac === state.sac && w.points === enc(state.points) ? w.from : undefined;
 }
-async function keepAsRecentNow(why: string, prof?: { activity: typeof state.activity; sac: number }) {
+async function keepAsRecentNow(why: string, prof?: { activity: typeof state.activity; sac: number }, bin = false) {
   const fromRecent = state.recentId;
   state.recentId = null;
   if (state.points.length < 2) return; // one point is no plan
@@ -3131,13 +3337,16 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   if (plan.points.length > (planMax || 1000)) return; // no code for it: not kept under Zuletzt (Save says why)
   const code = await engine.encode(plan);
   const dated = datedName();
-  const id = keepPlan({ code, title: own || dated, points: pts, replaces: fromRecent, savedId, saved, twin: twin?.id ?? null });
+  if (bin && twin) return; // Verwerfen on exactly a saved route's points: that route is the plan – nothing to bin
+  // Verwerfen: the plan into the recycle bin (30 days), Zuletzt as it is; else the plan under Zuletzt
+  const id = bin ? binPlan({ code, title: own || dated, points: pts })
+    : keepPlan({ code, title: own || dated, points: pts, replaces: fromRecent, savedId, saved, twin: twin?.id ?? null });
   if (!id) {
     if (twin) console.info(`[Problems] TRACE routes: Zuletzt: the plan has the points of the saved route "${twin.title ?? ''}" – it takes the place, no draft`);
     return;
   }
   keepPlanStats(code); // Zuletzt's numbers and line (Meine Touren's preview) – the plan is still the routed one here
-  console.info(`[Problems] TRACE plan: kept under Zuletzt (${why}), ${n} points`);
+  console.info(`[Problems] TRACE plan: ${bin ? 'discarded into the recycle bin' : 'kept under Zuletzt'} (${why}), ${n} points`);
   if (!nameOf) return;
   void Promise.race([suggestName(nameOf), new Promise<string>((r) => setTimeout(() => r(''), 5_000))]).then((name) => {
     // the place name follows as a rename (app 21b4a7b1) – never over a rename, a save or a delete meanwhile
@@ -3215,7 +3424,11 @@ const plansHost = {
     if (!shared) { status(t('web_plan_unreadable'), 'error'); return; }
     // the multi-day guide's „Noch etwas anhängen“ → „Gespeicherte Route öffnen“: appended behind the route, not opened
     if (multiDay?.takeAppend()) { await appendRoute(shared.points); return; }
-    if (shared.points.map(key).join(';') !== state.points.map(key).join(';') || !(await sameAnchors(shared))) await keepAsRecent('another plan opened');
+    if (shared.points.map(key).join(';') !== state.points.map(key).join(';') || !(await sameAnchors(shared))) {
+      const how = await askReplace();
+      if (!how) return;
+      await keepAsRecent('another plan opened', undefined, how === 'bin');
+    }
     state.recentId = null;
     state.savedId = p.id; state.savedTitle = p.title; state.savedCode = p.plan; state.savedFolder = folder; state.storedCode = p.plan;
     // the same points with other anchors are another route: opened, not only renamed
@@ -3246,7 +3459,11 @@ const plansHost = {
   openRecent: async (r: RecentPlan) => {
     const shared = await engine.parse('p=' + r.code);
     if (!shared) { status(t('web_plan_unreadable'), 'error'); return; }
-    if (shared.points.map(key).join(';') !== state.points.map(key).join(';') || !(await sameAnchors(shared))) await keepAsRecent('a plan from Zuletzt opened');
+    if (shared.points.map(key).join(';') !== state.points.map(key).join(';') || !(await sameAnchors(shared))) {
+      const how = await askReplace();
+      if (!how) return;
+      await keepAsRecent('a plan from Zuletzt opened', undefined, how === 'bin');
+    }
     forgetSaved();
     await loadShared({ ...shared, title: r.title });
     state.recentId = r.id;
@@ -3366,7 +3583,6 @@ function syncBadge() {
   mini.hidden = !s.paired;
   mini.title = b.title; mini.setAttribute('aria-label', t('web_phone_title') + ' – ' + b.title);
   mini.querySelector<HTMLElement>('.syncdot')!.dataset.kind = pill.kind;
-  $('phoneMore').hidden = s.paired; // paired the button itself opens the Phone window
   // ⟳ beside it (Chriss 2026-12-06 19:08): the same round as the former „Jetzt abgleichen“ – it reads at once; the pill's
   // state is the answer (no „alles ist auf dem neuesten Stand“: the browser cannot know what waits on the phone)
   $('syncNowMini').hidden = !s.paired;
@@ -3422,8 +3638,12 @@ const mapContent = new MapContentPanel(map, engine, (t) => status(t, 'error'));
 function applyMapContent() { mapContent.apply(); }
 $('mapContent').onclick = () => { closeMenus(); picker.close(); mapContent.open(); };
 // ☰ → Import GPX and a .gpx dropped on the map (gpximport.ts: the app's GpxParser, SportType, TrackToPlan)
+/** „Verwerfen“ answered before a track replaces the plan: its keep goes to the recycle bin. */
+let gpxDiscard = false;
 const gpxImport = setupGpxImport({
   map, engine, status, fitPadding,
+  routeShown: (on) => { routeOff = !on; routeVisibility(); },
+  propsChanged: () => renderProps(),
   activity: () => ({ activity: state.activity, sac: state.sac }),
   setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, true); },
   plan: async (points, title, names, pinned) => {
@@ -3433,10 +3653,12 @@ const gpxImport = setupGpxImport({
     nextPlain = true;
     await commit(points, names ? points.map((_, i) => ({ pinned: !!pinned?.[i], name: names[i] ?? undefined })) : undefined);
   },
-  mayReplacePlan: async () => { await keepAsRecent('GPX opened'); return true; }, // the app: the replaced plan goes under Zuletzt, no question
+  // „Plan speichern?“ before a track replaces a changed plan (the planner only – the app asks nothing); Verwerfen is noted
+  // for the keep that follows the fit
+  mayReplacePlan: async () => { const how = await askReplace(); gpxDiscard = how === 'bin'; return !!how; },
   // the app's TrackToPlanState decides on the plan's points whether it goes under Zuletzt (keepAsDraft), after the fit
   points: () => state.points.slice(),
-  keepAsDraft: async () => { await keepAsRecent('replaced by a track\'s plan', leavingProfile()); },
+  keepAsDraft: async () => { const bin = gpxDiscard; gpxDiscard = false; await keepAsRecent('replaced by a track\'s plan', leavingProfile(), bin); },
   // multi-day tours (stage 3): trim handles while the guide is open; „An die Route anhängen“ once it has a route
   tourMode: () => multiDay?.gpxMode() ?? 'off',
   append: async (points) => { await appendRoute(points); },
@@ -3483,7 +3705,7 @@ multiDay = new MultiDay({
   status,
   pickGpx: () => gpxImport.pick(),
   openSaved: () => { void myPlansDialog(sync, plansHost); },
-  clearRoute,
+  clearRoute: () => { void newPlan(); }, // the guide's ✕: as Neu – the plan goes under Zuletzt, one undo step
   suggestName,
   searchAreas: async () => { await engine.searchAreas(await (useCells ? cells.searchAreas(map) : Promise.resolve([{ key: 'map', dir: mapFolder }]))); },
   markRange: (r) => routeProfile.markRange(r),
@@ -3608,8 +3830,9 @@ if (suggestOn()) {
     suggestUi = setupSuggest({
       map, engine, cells: params.get('data') ?? base + 'data/',
       activity: () => ({ activity: state.activity, sac: state.sac }),
-      setActivity: (a, sac) => setActivity(a, sac, false),
-      plan: async (points, title) => { state.title = title; forgetSaved(); nextPlain = true; await commit(points); },
+      setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, false); },
+      // the plan it replaces goes under Zuletzt first, with its own activity (the app's suggest take → TrackToPlanState)
+      plan: async (points, title) => { const how = await askReplace(); if (!how) return; await keepAsRecent('replaced by a round trip', leavingProfile(), how === 'bin'); state.title = title; forgetSaved(); nextPlain = true; await commit(points); },
       fitPadding,
       closeMenus: () => { closeMenu(); closeMenus(); },
       loopChanged: () => renderFabs(),

@@ -160,6 +160,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         if: steps.engine.outputs.cache-hit != 'true'
 
+      # web/engine's dependencies (TeaVM plugin and its jars), read only – the warm-cache job fills them on main (Maven
+      # Central answered 429 three times in two days, 2026-12-10/11: runs 48708018774, 48766566315)
+      - name: Restore the engine's dependencies
+        if: steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: web-deps-${{ runner.os }}-${{ hashFiles('web/engine/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: web-deps-${{ runner.os }}-
+
       # the app's own tests of the shared files (appTests) + WebImportTest run in the jvm job, on every run
       - name: Build the Wasm engine (TeaVM)
         if: steps.engine.outputs.cache-hit != 'true'
@@ -242,6 +252,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # web/engine's dependencies (TeaVM plugin and its jars), read only – the warm-cache job fills them on main (Maven
+      # Central answered 429 three times in two days, 2026-12-10/11: runs 48708018774, 48766566315)
+      - name: Restore the engine's dependencies
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: web-deps-${{ runner.os }}-${{ hashFiles('web/engine/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: web-deps-${{ runner.os }}-
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -269,8 +288,22 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          # a second try after 20 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
-          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
+          # runner image ubuntu26/20261207.23 has no Ubuntu archive in its apt sources (only packages.microsoft.com), so
+          # Playwright's font packages were „Unable to locate“ (runs 48655857239, 48658315334, 48662634958; the older image
+          # 20261129.15 had it). Then add the archive of the same release: same packages and fonts as before – layout and
+          # picture checks hang on them.
+          if ! grep -rqsw 'universe' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+            . /etc/os-release
+            echo "apt sources without the Ubuntu archive – adding it for $VERSION_CODENAME"
+            printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-security\nComponents: main universe restricted multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+              "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/onpath-ubuntu-archive.sources
+          fi
+          for i in 1 2 3; do
+            sudo apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && apt-cache show fonts-unifont > /dev/null 2>&1 && break
+            echo "apt index without fonts-unifont (try $i), again in 30 s"; sleep 30
+          done
+          # a second try after 30 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
+          npx playwright install --with-deps chromium || { sleep 30; npx playwright install --with-deps chromium; }
 
       # test = the app's own tests of the shared files (appTests) + WebImportTest (writes build/jvm-gpx.json)
       - name: The app's tests of the shared files + routes on the JVM (same engine code)
@@ -334,7 +367,7 @@ jobs:
   # ~11 min: its four "routing data fails" cases each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md).
   # link: phonelink · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look ·
   # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live · cells-edit: cells, edit, version,
-  # follow · gpx: import, center, multiday, share · lang: zuletzt, sort, overview, lang, routes (the light group: a new smoke goes here) ·
+  # follow · gpx: import, center, multiday, share, track-stays, gpx-second · lang: zuletzt, tabs, first-point-area, sort, overview, first-visit, start-view, onboarding, lang, routes (the light group: a new smoke goes here) ·
   # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
   # runs here.
@@ -379,8 +412,22 @@ jobs:
         working-directory: web/app
         run: |
           npm ci
-          # a second try after 20 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
-          npx playwright install --with-deps chromium || { sleep 20; npx playwright install --with-deps chromium; }
+          # runner image ubuntu26/20261207.23 has no Ubuntu archive in its apt sources (only packages.microsoft.com), so
+          # Playwright's font packages were „Unable to locate“ (runs 48655857239, 48658315334, 48662634958; the older image
+          # 20261129.15 had it). Then add the archive of the same release: same packages and fonts as before – layout and
+          # picture checks hang on them.
+          if ! grep -rqsw 'universe' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+            . /etc/os-release
+            echo "apt sources without the Ubuntu archive – adding it for $VERSION_CODENAME"
+            printf 'Types: deb\nURIs: http://azure.archive.ubuntu.com/ubuntu/\nSuites: %s %s-updates %s-security\nComponents: main universe restricted multiverse\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' \
+              "$VERSION_CODENAME" "$VERSION_CODENAME" "$VERSION_CODENAME" | sudo tee /etc/apt/sources.list.d/onpath-ubuntu-archive.sources
+          fi
+          for i in 1 2 3; do
+            sudo apt-get -q -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update && apt-cache show fonts-unifont > /dev/null 2>&1 && break
+            echo "apt index without fonts-unifont (try $i), again in 30 s"; sleep 30
+          done
+          # a second try after 30 s: the apt mirror failed once (exit 100, run 43764893116; green on the same commit)
+          npx playwright install --with-deps chromium || { sleep 30; npx playwright install --with-deps chromium; }
 
       - name: Wait for the build job (engine + page)
         env:
@@ -472,6 +519,16 @@ jobs:
         working-directory: web/app
         run: node test/perf.mjs normal $GITHUB_WORKSPACE/segments
 
+      - name: One active planner tab (the newest takes over, the plan handed over whole, the other tab writes nothing)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/tabs-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: The first point asks for its map area at once, without a goal (Chriss 2026-12-09)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/first-point-area-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Meine Touren's sort chips and search like the app's (RouteSort, words EN + DE, ties)
         if: matrix.group == 'lang'
         working-directory: web/app
@@ -517,6 +574,16 @@ jobs:
         working-directory: web/app
         run: node test/share-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: The GPX track stays grey under its plan – also a phone track – after Save, until Hide track (Chriss 2026-12-09)
+        if: matrix.group == 'gpx'
+        working-directory: web/app
+        run: node test/track-stays-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: One plan and at most one GPX track – a second import replaces plan and track (Chriss 2026-12-09)
+        if: matrix.group == 'gpx'
+        working-directory: web/app
+        run: node test/gpx-second-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: Plan edits with the app's PlanEdits / PlanPoints, activity switch re-plans
         if: matrix.group == 'cells-edit'
         working-directory: web/app
@@ -542,10 +609,30 @@ jobs:
         working-directory: web/app
         run: node test/overview-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: First visit at a spot without a detailed map – the question „Load maps?“, nothing built without a tap (owner 2026-12-06)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/first-visit-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Where the planner opens – the last view, a first visit, a link with ?at= (owner 2026-12-06)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/start-view-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: The newcomer's first minutes (first visit, build, zoom levels, first route; a shared link asks before it builds)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/onboarding-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: A point the route does not reach is always said (pinned / named stops, start, goal, a night, the profile changed)
         if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/unreached-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Hiking T1 and a stop on a T2 path – the detour line, kept after Save and a reload, gone at T2 (H6, levels-smoke)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/levels-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: My routes list (filter, ×, sort, open) – without a cell store here, so the picture asks for the line only
         if: matrix.group == 'lang'
@@ -694,3 +781,33 @@ jobs:
           name: web-planner-results
           pattern: results-*
           delete-merged: true
+
+  # main keeps web/engine's dependency cache filled. A train branch reads only main's cache entries and its own (GitHub's
+  # cache scope); a push of an already-green commit skips the build, so without this job main never saves one. A hit
+  # costs about a minute; a miss (Gradle files changed, entry gone) builds the engine once to load every jar – its result
+  # counts for nothing, the train's run is the check. A jar that did not download fails the job: no half cache is saved.
+  warm-cache:
+    if: github.event_name == 'push'
+    continue-on-error: true # a failed warm-up never turns main's run red; it only saves nothing
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache the engine's dependencies
+        id: deps
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: web-deps-${{ runner.os }}-${{ hashFiles('web/engine/*.gradle.kts', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+      - uses: actions/setup-java@v4
+        if: steps.deps.outputs.cache-hit != 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.deps.outputs.cache-hit != 'true'
+      - name: Load every jar the engine build and its JVM tests need (only on a miss)
+        if: steps.deps.outputs.cache-hit != 'true'
+        run: |
+          ./gradlew -p web/engine --no-daemon --continue generateWasmGC copyWasmGCRuntime testClasses 2>&1 | tee "$RUNNER_TEMP/warm.log" || true
+          if grep -qE 'Could not (download|resolve|GET)' "$RUNNER_TEMP/warm.log"; then echo "::error::a dependency did not load"; exit 1; fi

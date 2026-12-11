@@ -169,10 +169,11 @@ class SettingsPagesTest {
     }
 
     @Test fun navigation() {
-        assertEquals("Warn after 40 m · vibration on", SettingsSummary.navigation(AppSettings()).text)
-        assertEquals("Warn after 75 m · vibration off",
-            SettingsSummary.navigation(AppSettings(offRouteM = 75, offRouteVibrate = false, junctionGuide = JunctionGuide.OFF)).text)
-        assertEquals("Off-route warning off · junction vibration on", SettingsSummary.navigation(AppSettings(offRouteWarning = false)).text)
+        // „Warnen nach“ and „Vibrieren abseits der Route“ are no settings any more (Chriss 2026-12-10)
+        assertEquals("Off-route warning on · junction hints on", SettingsSummary.navigation(AppSettings()).text)
+        assertEquals("Off-route warning on · junction hints off",
+            SettingsSummary.navigation(AppSettings(junctionGuide = JunctionGuide.OFF)).text)
+        assertEquals("Off-route warning off · junction hints on", SettingsSummary.navigation(AppSettings(offRouteWarning = false)).text)
     }
 
     @Test fun offlineMaps() {

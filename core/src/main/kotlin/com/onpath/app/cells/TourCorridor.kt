@@ -36,6 +36,18 @@ object TourCorridor {
         return Maps(all, missing, missing.sumOf { knownSize(it)?.takeIf { s -> s > 0 } ?: CELL_BYTES })
     }
 
+    /**
+     * A trip's areas in the load order (owner Chriss 2026-12-09 „Alle Tage, mit Vorrang“): the open day [open] (1-based), the
+     * days after it to the last, then the days before it from day 1 on (12, 13 … 33, 1 … 11) – the trip is ridden forward,
+     * the days before the open one are behind the user. Every area once (at its first day in this order); no day is left out
+     * (MD-11). [perDay] = each day's areas, day 1 first.
+     */
+    fun inDayOrder(perDay: List<List<CellId>>, open: Int): List<CellId> {
+        if (perDay.isEmpty()) return emptyList()
+        val o = open.coerceIn(1, perDay.size)
+        return ((o..perDay.size) + (1 until o)).flatMap { perDay[it - 1] }.distinct()
+    }
+
     /** The stretch of [line] from [fromM] to [toM] along it (a day's line, for "Only day n" / the day check). */
     fun stretch(line: List<GeoPoint>, fromM: Double, toM: Double): List<GeoPoint> {
         if (line.size < 2) return line

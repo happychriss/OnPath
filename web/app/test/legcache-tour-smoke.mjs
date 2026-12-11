@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -39,9 +40,9 @@ await page.waitForFunction(() => document.body.dataset.engine === 'ready', null,
 await page.click('#menuMultiDay');
 await page.waitForSelector('#tourGuide:not([hidden])');
 const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#tgGpx')]);
-await fc.setFiles(gpx);
+await replacing(page, () => fc.setFiles(gpx));
 await page.waitForSelector('#planFromTrack');
-await page.click('#planFromTrack');
+await replacing(page, () => page.click('#planFromTrack'));
 await settled(page);
 await page.waitForFunction(() => !document.getElementById('tgNext')?.disabled, null, { timeout: 120_000 });
 await page.click('#tgNext');

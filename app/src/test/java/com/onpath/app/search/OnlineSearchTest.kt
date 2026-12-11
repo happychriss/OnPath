@@ -56,7 +56,10 @@ class OnlineSearchTest {
 
     @Test fun urlAndUserAgent() {
         val u = PhotonProvider("x").url("Meraner Hütte", 46.67312, 11.15771, 10)
-        assertEquals("https://photon.komoot.io/api/?q=Meraner+H%C3%BCtte&lat=46.68&lon=11.16&zoom=12&location_bias_scale=0.3&limit=10&lang=de", u)
+        assertEquals("https://photon.komoot.io/api/?q=Meraner+H%C3%BCtte&lat=46.68&lon=11.16&zoom=12&location_bias_scale=0.3&limit=10&lang=en", u)
+        // the names come in the app's language (captain 2026-12-09), not always German
+        assertTrue(com.onpath.app.poi.inGerman { PhotonProvider("x").url("Rom", 46.67, 11.15, 10) }.endsWith("&lang=de"))
+        assertTrue(PhotonProvider.requests("Rom", 46.67, 11.15).all { it.contains("&lang=en") })
         assertEquals("OnPath-Android/0.6.0 (github.com/happychriss/OnPath)", PhotonProvider.userAgent("0.6.0"))
         assertEquals("https://www.google.com/maps/search/?api=1&query=Spar%20Algund", GoogleSearchLink.url(" Spar Algund "))
     }

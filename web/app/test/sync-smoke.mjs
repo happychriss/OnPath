@@ -20,6 +20,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { handleSync, LIMITS } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { replacing } from './replaceask.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -52,11 +53,16 @@ const syncNow = (P) => P.evaluate(() => window.__sync.syncNow());
 const status = (P) => P.evaluate(() => ({ ...window.__sync.status }));
 /** A plan bar entry: inline on a wide screen, behind Plan ▾ at phone width. */
 const menu = async (P, id) => { if (await P.isVisible('#menuBtn')) await P.click('#menuBtn'); await P.click(id); };
-/** The Phone window: Aufs Handy ▾ on a wide screen, Plan ▾ → Phone at phone width. */
-// the Phone window: To phone ▾ (not paired) or the 📱 status itself (paired, owner 2026-11-06); phone width through Plan ▾
+// the Phone window: paired the 📱 status itself (owner 2026-11-06); phone width through Plan ▾ → Phone. Not paired on a wide
+// screen „To phone“ has no ▾ any more (Chriss 2026-12-09): it opens the pairing at once (pairStart)
 const phoneWin = async (P) => {
   if (await P.isVisible('#menuBtn')) { await P.click('#menuBtn'); await P.click(await P.isVisible('#menuPhone') ? '#menuPhone' : '#syncBadge'); }
-  else await P.click(await P.isVisible('#phoneMore') ? '#phoneMore' : '#syncBadge');
+  else await P.click('#syncBadge');
+};
+/** Pairing, not paired: the pairing dialog – straight from „To phone“ (wide), through the Phone window's „Pair phone“ (phone width). */
+const pairStart = async (P) => {
+  await phoneWin(P);
+  if (await P.waitForSelector('dialog.phone[open] #pairPhone', { timeout: 3_000 }).then(() => true, () => false)) await P.click('dialog.phone #pairPhone');
 };
 /** "To phone" (the plan bar): its label (paired: the phone's name), the second line ("synced …"), title, dot. */
 const entry = (P) => P.evaluate(() => { const b = document.getElementById('syncBadge'), d = b.querySelector('.syncdot'), sub = b.querySelector('.sub');
@@ -66,12 +72,11 @@ const entry = (P) => P.evaluate(() => { const b = document.getElementById('syncB
     more: !!document.getElementById('phoneMore')?.getClientRects().length, mini: !!document.getElementById('syncNowMini')?.getClientRects().length }; });
 /** The header's Save (§14.6): its state (dark / done / empty / full), label, whether it is filled, and that no hint is beside it. */
 const saveBtn = (P) => P.evaluate(() => { const b = document.getElementById('menuSavePlan');
-  return { state: b.dataset.state, label: b.textContent.trim(), phone: !!b.querySelector('.savephone'), unsaved: b.classList.contains('unsaved'), filled: getComputedStyle(b).backgroundColor === 'rgb(51, 90, 133)',
+  return { state: b.dataset.state, label: b.textContent.trim(), phone: !!b.querySelector('.savephone'), unsaved: b.classList.contains('unsaved'), filled: getComputedStyle(b).backgroundColor === 'rgb(36, 95, 70)' /* the bar's green (Chriss 2026-12-10) */,
     disabled: b.disabled, title: b.title, hint: !!document.getElementById('saveHint') || /Not saved on the phone/.test(document.getElementById('header').textContent) }; });
 /** Pair from the Phone window: a new code each time; returns the code (the part after #pair=) and the check digits. */
 async function showCode(P, other = false) {
-  await phoneWin(P);
-  await P.click(other ? 'dialog.phone #pairOther' : 'dialog.phone #pairPhone');
+  if (other) { await phoneWin(P); await P.click('dialog.phone #pairOther'); } else await pairStart(P);
   await P.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 });
   const link = await P.inputValue('#pairLink');
   check(new URL(link).pathname === '/p/', `pairing links have their own path /p/ (owner 2026-11-28): ${link.slice(0, 50)}`);
@@ -103,8 +108,8 @@ async function saveAs(P, name) {
 }
 /** New plan, waited for until the map is empty: it keeps the old plan as Recent first (async) – a link opened before its
  *  Clear came would be cleared again (sync-smoke 2026-11-17, openRoute timed out). */
-const newPlan = async (P) => { await P.click('#newPlan'); await P.waitForFunction(() => window.__state.points.length === 0, null, { timeout: 30_000 }); };
-const openRoute = async (P, hash) => { await P.evaluate((h) => { location.hash = h; }, hash); await P.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 30_000 }); };
+const newPlan = async (P) => { await replacing(P, () => P.click('#newPlan')); await P.waitForFunction(() => window.__state.points.length === 0, null, { timeout: 30_000 }); };
+const openRoute = async (P, hash) => { await replacing(P, () => P.evaluate((h) => { location.hash = h; }, hash)); await P.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 30_000 }); };
 /** A row of My routes: where it lies (browser / phone / browser+phone, from the 🖥 📱 symbols), bold, the line below, open. */
 // the saved row (under Saved – a row with an id; the plan on the map is its own Recent row, [liveRow])
 const listRow = (P, name) => P.evaluate((n) => { const li = [...document.querySelectorAll('#planList li[data-id]:not([data-zuletzt])')].find((l) => l.querySelector('.name')?.textContent === n);
@@ -208,7 +213,7 @@ const ctxA = await browser.newContext({ viewport: { width: 1280, height: 800 } }
 const A = await open(ctxA, '#p=' + CODE);
 await A.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 60_000 });
 let e = await entry(A);
-check(e.label === 'To phone' && !e.dot && e.sub === '' && e.title.startsWith('Connect your phone'), `not paired: "To phone" without dot and second line, its title says it pairs (${JSON.stringify(e)})`);
+check(e.label === 'Connect phone' && !e.dot && e.sub === '' && e.title.startsWith('Connect your phone'), `not paired: "To phone" without dot and second line, its title says it pairs (${JSON.stringify(e)})`);
 await A.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 30_000 }).catch(() => {});
 let sb = await saveBtn(A);
 check(sb.state === 'dark' && sb.filled && sb.label === 'Save' && !sb.hint, `not paired, a new route: "Save", dark (filled), no hint beside it (${JSON.stringify(sb)})`);
@@ -230,7 +235,11 @@ sb = await saveBtn(A);
 check(JSON.stringify(await titles(A)) === '["Waalweg"]' && sb.state === 'done' && !sb.filled && sb.label === 'Saved' && await A.locator('dialog[open]').count() === 0,
   `Save → "Waalweg"; light "✓ Saved" (${JSON.stringify(sb)})`);
 await renameOpen(A, 'Altroute');
-check(JSON.stringify(await titles(A)) === '["Altroute"]' && (await A.textContent('#savedLine')).includes('Saved as Altroute'), 'Save with a new name renames the open route: "Altroute", one route');
+// the stored list has the new name before the page's line does (renderSaved reads the store after the save): wait for the
+// line itself, not a fixed time (PR 54's sync run, 2026-12-10)
+await A.waitForFunction(() => document.getElementById('savedLine')?.textContent.includes('Saved as Altroute'), null, { timeout: 10_000 }).catch(() => {});
+const altro = { titles: await titles(A), line: (await A.textContent("#savedLine")).trim() };
+check(JSON.stringify(altro.titles) === '["Altroute"]' && altro.line.includes('Saved as Altroute'), `Save with a new name renames the open route: "Altroute", one route (${JSON.stringify(altro)})`);
 // a copy, then opened: the open route from then on
 await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-id]');
@@ -240,7 +249,7 @@ check(await A.inputValue('#saveTitle') === 'Altroute (2)', 'My routes ⋮ → Sa
 await answerSave(A, 'Zweitroute');
 await until(A, async () => (await window.__sync.list()).length === 2);
 await A.waitForSelector('dialog.plans[open] #planList li[data-id]');
-await A.click('#planList li:has(.name:text-is("Zweitroute")) .open');
+await replacing(A, () => A.click('#planList li:has(.name:text-is("Zweitroute")) .open'));
 check(!(await A.locator('dialog.overview[open]').isVisible()), 'a row tap opens the plan at once – no overview in between (owner 2026-11-13)');
 await A.waitForFunction(() => document.getElementById('savedLine')?.textContent?.includes('Saved as Zweitroute'), null, { timeout: 30_000 }).catch(() => {});
 check((await status(A)).folder.key === 'none' && JSON.stringify(await titles(A)) === '["Altroute","Zweitroute"]', 'the copy "Zweitroute" is a second route, "Altroute" stays (Without phone)');
@@ -270,10 +279,14 @@ check((await A.textContent('#pairBody')).includes('What you save in the browser 
 await A.click('#closePair');
 let st = await status(A);
 check(st.paired && st.folder.key === phone.device && st.phone === 'Pixel 8', `the phone's folder is open (key = its device id) ${JSON.stringify(st.folder)}`);
-check(JSON.stringify(await titles(A)) === '["Altroute","Handweg","Zweitroute"]' && (await titles(A, 'none')).length === 0,
-  'the routes planned without a phone joined the phone\'s folder (Without phone is empty) ' + JSON.stringify(await titles(A)));
-check((await A.textContent('#points')).includes('Vellau'), 'the open route stays open (it joined the phone\'s folder too)');
+// the folders are read once the pairing's first round is over and no change holds the sync lock: "Connected" comes before
+// that round (the phone's Handweg arrives with it – seen locally without it: ["Altroute","Zweitroute"]; train 0249,
+// 48701120894: read while the move was not over, "Without phone" not yet empty)
 await sent(A);
+await A.evaluate(() => navigator.locks.request('onpath-plans', async () => {}));
+check(JSON.stringify(await titles(A)) === '["Altroute","Handweg","Zweitroute"]' && (await titles(A, 'none')).length === 0,
+  'the routes planned without a phone joined the phone\'s folder (Without phone is empty) ' + JSON.stringify({ phone: await titles(A), none: await titles(A, 'none') }));
+check((await A.textContent('#points')).includes('Vellau'), 'the open route stays open (it joined the phone\'s folder too)');
 await phone.round();
 check(JSON.stringify(await phone.titles()) === '["Altroute","Handweg","Zweitroute"]', 'right after the pairing the waiting routes went to the phone by themselves – no Save ' + JSON.stringify(await phone.titles()));
 await A.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'done', null, { timeout: 30_000 }).catch(() => {});
@@ -442,7 +455,7 @@ await sent(A);
 await phone.round();
 check((await phone.titles()).includes('Handweg hier'), 'Save to phone sent the new name back');
 await menu(A, '#menuPlans');
-await A.click('#planList li:has-text("Vom Handy") .open');
+await replacing(A, () => A.click('#planList li:has-text("Vom Handy") .open'));
 check(!(await A.locator('dialog.overview[open]').isVisible()), 'a plan from the phone never opened here (no line known) opens at once – no empty overview (owner 2026-11-13)');
 await A.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 30_000 }).catch(() => {});
 await menu(A, '#menuPlans');
@@ -501,7 +514,7 @@ check(!(await titles(A)).includes('Vom Handy'), 'deleted on the phone → gone i
 // ---- 8. GPX is one way into a plan: Save sends the plan, never a track; a track from the phone is a track row ----
 await newPlan(A); // an empty map: only the file is new
 const toursA = await A.evaluate(async () => (await window.__sync.list()).length);
-await A.setInputFiles('#gpxFile', path.join(here, 'fixtures/komoot-hike.gpx'));
+await replacing(A, () => A.setInputFiles('#gpxFile', path.join(here, 'fixtures/komoot-hike.gpx')));
 await until(A, () => !!window.__under && !document.querySelector('dialog.trackbusy[open]') && document.body.dataset.planning !== '1', null, { timeout: 120_000 }).catch(() => {});
 check(await A.evaluate(async () => (await window.__sync.list()).length) === toursA, 'an imported GPX is no tour by itself (the plan made from it is)');
 const afterImport = await saveBtn(A);
@@ -552,7 +565,7 @@ check(st.folder.key === phone.device && JSON.stringify(await titles(L)) === JSON
 await L.waitForTimeout(300);
 check((await box('GET', kL.mailbox, kL.token, { since: 0 })).status === 410, 'the laptop\'s transitional mailbox is deleted');
 check(st.check === (await phone.keys()).check, 'the laptop now uses the phone\'s pairing');
-await L.evaluate(() => { location.hash = '#p=AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; });
+await replacing(L, () => L.evaluate(() => { location.hash = '#p=AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; }));
 await L.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 30_000 });
 await sendMark(L);
 await saveAs(L, 'Laptopweg'); // paired: the field's Save also sends
@@ -700,31 +713,40 @@ await A.waitForFunction(() => document.getElementById('syncBadge')?.dataset.read
   check(!r.paired && r.titles.includes('Zweitroute') && r.save !== 'dark', `after a reload the same list is open, not paired (one list); Save not dark (${JSON.stringify(r)})`);
 }
 
-// ---- 14b. two tabs of one browser (incident 2026-10-31): a pairing / unpairing in one tab is seen in the other at once
-// (BroadcastChannel + the folders read again in every locked step) – the other tab never writes into the old folder ----
+// ---- 14b. two tabs of one browser (incident 2026-10-31; one active tab since Chriss 2026-12-09, onetab.ts): the newer tab
+// takes over, the other one writes nothing; a pairing / unpairing in the active tab is there when the other takes over again
+// („Continue here“) – no tab ever writes into the old folder ----
 env.SYNC_NEW_PER_IP_DAY = '50'; // two more pairings below (the test host's 50 a day; the default 5 is reached by now)
 const ctxT = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const T1 = await open(ctxT);
 const T2 = await open(ctxT);
+const inactive = (P) => P.evaluate(() => document.body.dataset.tab === 'inactive');
+const takeOver = async (P) => {
+  await Promise.all([P.waitForEvent('load'), P.click('#tabContinue')]);
+  await P.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 });
+};
+check(await inactive(T1) && !(await inactive(T2)), 'two tabs: the newer one is active, the first one stands aside');
 const tabPhone = await new Phone('Tab phone').init();
-const pT = await showCode(T1);
+const pT = await showCode(T2);
 await tabPhone.pairDirect(pT.code);
-await T1.waitForFunction((d) => window.__sync.status.folder.key === d, tabPhone.device, { timeout: 30_000 }).catch(() => {});
-await T1.click('#closePair').catch(() => {});
-await T2.waitForFunction((d) => window.__sync.status.folder.key === d && window.__sync.status.paired, tabPhone.device, { timeout: 10_000 }).catch(() => {});
+await T2.waitForFunction((d) => window.__sync.status.folder.key === d, tabPhone.device, { timeout: 30_000 }).catch(() => {});
+await T2.click('#closePair').catch(() => {});
+await takeOver(T1);
+await T1.waitForFunction((d) => window.__sync.status.folder.key === d && window.__sync.status.paired, tabPhone.device, { timeout: 10_000 }).catch(() => {});
 // the header's pill draws a moment after the status (CI is slower than the status check)
-await T2.waitForFunction(() => document.querySelector('#syncBadge.paired .lbl')?.textContent?.startsWith('Tab phone'), null, { timeout: 10_000 }).catch(() => {});
-const t2 = await status(T2);
-check(t2.paired && t2.folder.key === tabPhone.device && (await entry(T2)).phone === 'Tab phone',
-  `paired in tab 1 → tab 2 shows it without a reload (${JSON.stringify(t2.folder)}, "${(await entry(T2)).sub}")`);
+await T1.waitForFunction(() => document.querySelector('#syncBadge.paired .lbl')?.textContent?.startsWith('Tab phone'), null, { timeout: 10_000 }).catch(() => {});
+const t1 = await status(T1);
+check(t1.paired && t1.folder.key === tabPhone.device && (await entry(T1)).phone === 'Tab phone' && await inactive(T2),
+  `paired in tab 2 → tab 1 shows it once it takes over, tab 2 stands aside (${JSON.stringify(t1.folder)}, "${(await entry(T1)).sub}")`);
 await phoneWin(T1);
 await T1.click('dialog.phone #unpair');
 await T1.click('#unpairGo');
 await T1.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 30_000 }).catch(() => {});
 await T1.click('#closePhone').catch(() => {});
+await takeOver(T2);
 await T2.waitForFunction(() => !window.__sync.status.paired, null, { timeout: 10_000 }).catch(() => {});
 await T2.waitForFunction(() => document.querySelector('#syncBadge .sub')?.hidden, null, { timeout: 10_000 }).catch(() => {});
-check(!(await status(T2)).paired && !(await entry(T2)).dot && (await entry(T2)).sub === '', 'unpaired in tab 1 → tab 2 shows "To phone" without the phone, without a reload');
+check(!(await status(T2)).paired && !(await entry(T2)).dot && (await entry(T2)).sub === '', 'unpaired in tab 1 → tab 2 shows "To phone" without the phone once it takes over');
 await openRoute(T2, '#p=' + CODE);
 await T2.evaluate(() => window.__sync.save(location.hash.slice(3), 'Zweiter Tab'));
 await syncNow(T2);
@@ -948,7 +970,7 @@ check(mig.list.some(([t, d]) => t === 'Alte Tour' && d) && mig.closed === 0 && m
 await menu(M, '#menuPlans');
 await M.waitForSelector('#planList li.joinedline', { timeout: 10_000 }).catch(() => {});
 const jl = await M.evaluate(() => document.querySelector('#planList li.joinedline span')?.textContent ?? '');
-check(jl === '1 tour of Altes Handy is back in the list. It goes to your phone too with the next Save.', `migration: the one quiet line says what happens („${jl}“)`);
+check(jl === '1 tour from Altes Handy is back in the list. It goes to your phone too with the next Save.', `migration: the one quiet line says what happens („${jl}“)`);
 await pM.round(); await M.evaluate(() => window.__sync.syncNow()); await pM.round();
 check(!(await pM.titles()).includes('Alte Tour'), 'migration: nothing went to the phone without Save');
 await M.click('#planList li.joinedline .x');
@@ -967,8 +989,7 @@ await ctxM.close();
 
 // ---- 15. the host's cap on new mailboxes per IP and day ----
 env.SYNC_NEW_PER_IP_DAY = '1';
-await phoneWin(A);
-await A.click('dialog.phone #pairPhone');
+await pairStart(A);
 await A.waitForSelector('#pairBody .status.error', { timeout: 30_000 }).catch(() => {});
 check(((await A.textContent('#pairBody').catch(() => '')) ?? '').includes('Too many new connections from this network today'), 'over the new-mailbox cap: the page says so');
 
@@ -1045,7 +1066,7 @@ check(await O.locator('#planList li[data-id]').count() === 1 && !!(await listRow
 await O.click('#planSearchClear');
 check((await O.inputValue('#planSearch')) === '' && await O.locator('#planList li[data-id]').count() >= 1, 'the search\'s ✕ clears it, the whole list again');
 await O.fill('#planSearch', 'runde');
-await O.click('#planList li:has(.name:text-is("Meine Runde")) .open');
+await replacing(O, () => O.click('#planList li:has(.name:text-is("Meine Runde")) .open'));
 await O.waitForFunction(() => document.getElementById('savedLine')?.textContent?.includes('Meine Runde'), null, { timeout: 30_000 }).catch(() => {});
 const before = (await ownerPhone.list()).find((x) => x.title === 'Meine Runde');
 await O.click('#reverse');
@@ -1154,6 +1175,11 @@ await O.waitForFunction(() => { const b = document.getElementById('menuSavePlan'
 sb = await saveBtn(O);
 check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete some first.` && await O.locator('dialog.savename[open]').count() === 0
   && (await ownerPhone.list()).length === CAP, `the ${CAP + 1}st tour is refused before its name is asked: Save amber, "${CAP} tours on the phone – …" (${JSON.stringify(sb)})`);
+// a good sync round right after the refusal keeps the line (train 2026-12-08: a round's say('') cleared it, the tooltip was empty)
+await O.evaluate(() => window.__sync.syncNow());
+await O.waitForTimeout(300);
+sb = await saveBtn(O);
+check(sb.state === 'full' && sb.title === `${CAP} tours on the phone – delete some first.`, `a sync round after the refusal keeps Save amber with its line (${JSON.stringify(sb)})`);
 await ownerPhone.remove(await ownerPhone.idOf('Seed 1'));
 await ownerPhone.round();
 await toursAre(CAP - 1);

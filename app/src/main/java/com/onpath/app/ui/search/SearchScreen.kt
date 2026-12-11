@@ -107,6 +107,8 @@ data class SearchActions(
     val onAllFavourites: () -> Unit = {},
     /** A favourite row's ★: true = keep it again, false = no longer a favourite (the row stays, [favouritesGroup]). */
     val onFavourite: (Place, Boolean) -> Unit = { _, _ -> },
+    /** The keyboard's search key: the search is submitted (the online stand-in may be asked, Chriss 2026-12-09). */
+    val onSubmit: () -> Unit = {},
 )
 
 /**
@@ -128,7 +130,7 @@ fun SearchScreen(ui: SearchUi, actions: SearchActions, modifier: Modifier = Modi
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                SearchField(ui.query, ui.searching, actions, Modifier.weight(1f).focusRequester(focus)) { focusManager.clearFocus() }
+                SearchField(ui.query, ui.searching, actions, Modifier.weight(1f).focusRequester(focus)) { actions.onSubmit(); focusManager.clearFocus() }
                 TextButton(onClick = actions.onBack) { Text(str(Res.string.common_cancel), style = MaterialTheme.typography.bodyLarge) }
             }
             // the categories always – while typing too: a category filters the typed text, a second tap undoes it, nothing to
@@ -372,6 +374,7 @@ private fun LazyListScope.resultSections(ui: SearchUi, actions: SearchActions) {
             }))
         }
     }
+    if (ui.onlineDown) item { Hint(str(Res.string.search_online_down)) }
     if (ui.online.isNotEmpty()) {
         item {
             Text(str(Res.string.search_online_attribution), style = MaterialTheme.typography.bodySmall,

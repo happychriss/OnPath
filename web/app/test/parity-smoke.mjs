@@ -8,6 +8,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -60,7 +62,11 @@ const tb = await page.locator('#toolbar').boundingBox(), sb = await page.locator
 const bar = await page.locator('#topbar').boundingBox(), psh = await page.locator('#sheet').boundingBox();
 check(tb.y < 100 && tb.x + tb.width <= bar.x + bar.width + 1 && sb.y > bar.y + bar.height && sb.x >= psh.x && sb.x + sb.width <= psh.x + psh.width + 1 && sb.y < psh.y + 80,
   'wide: the tools in the top bar, the search on top of the side panel');
-await page.click('#sheetTab'); await page.waitForTimeout(400);
+await page.click('#sheetTab');
+// the panel slides out over the next frames (software GL under load: seconds each) – waited for the search back in the bar
+// (polled up to 60 s), not read after a fixed 400 ms
+await page.waitForFunction(() => { const tb = document.getElementById('toolbar').getBoundingClientRect(), sb = document.getElementById('searchbox').getBoundingClientRect();
+  return tb.left >= sb.right && Math.abs(tb.top - sb.top) < 2 && Math.abs(tb.height - sb.height) < 2; }, null, { timeout: 60_000 }).catch(() => {});
 { const tb2 = await page.locator('#toolbar').boundingBox(), sb2 = await page.locator('#searchbox').boundingBox(), bar2 = await page.locator('#topbar').boundingBox();
   check(tb2.x >= sb2.x + sb2.width && Math.abs(tb2.y - sb2.y) < 2 && Math.abs(tb2.height - sb2.height) < 2 && sb2.x >= bar2.x && tb2.x + tb2.width <= bar2.x + bar2.width + 1,
     'the panel slid out: one top bar again – search field left, the tools right in it, same height'); }
@@ -328,7 +334,9 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
     await page.click('#activityChip');
     await page.click('#activityMenu [data-group=bike]');
     await page.click(`#activityMenu [data-act=${was.act === 'MTB' ? 'BIKE_TOURING' : 'MTB'}]`);
-    await page.waitForTimeout(800); // renderSaved runs after the change (an engine round trip)
+    // renderSaved runs after the change (an engine round trip): waited for Save dark and its line (up to 60 s), not a fixed 800 ms
+    await page.waitForFunction(() => document.getElementById('menuSavePlan').dataset.state === 'dark'
+      && /changed, not saved/.test(document.getElementById('savedLine')?.textContent ?? ''), null, { timeout: 60_000 }).catch(() => {});
     const head = await saveHead(), line = await page.textContent('#savedLine');
     await page.click('#menuPlans');
     await page.waitForSelector('dialog.plans[open] #planList li[data-live]'); // the list filters on the planning activity (now the other one): the live row
@@ -403,7 +411,7 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
 // + New: no question any more (the app, owner 2026-11-06) – an unsaved plan goes under Meine Touren → Zuletzt.
 // The plan bar's + New (owner 2026-11-06) is the one way – the plan row has no ✕ any more
 check(await page.isEnabled('#newPlan') && (await page.textContent('#newPlan')).trim() === 'New', 'plan bar: + New, active with a plan on the map');
-await page.click('#newPlan');
+await replacing(page, () => page.click('#newPlan'));
 check(await page.locator('dialog[open]').count() === 0, 'New plan: no question (the app: the plan goes under Recent)');
 await waitPins(0);
 check(await page.isDisabled('#newPlan'), 'plan bar: + New greyed on an empty map');
@@ -418,7 +426,7 @@ check(await pins() === 2 && first.length > 10, 'Set as destination: route from m
 const noRestoreQuestion = async (what) => check(!(await page.locator('.msgcard[data-id="restore"]').count()), `${what}: no question „Restore your old plan?“`);
 
 // 8. Google Maps link-out from a named point (new tab, the app's PoiLinks link, nothing drawn here)
-await page.goto(url + 'index.html#p=' + CODE);
+await gotoLink(page, url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 await page.locator('.pin').nth(1).click(); // Vellau, the named destination
 await page.waitForSelector('.pointmenu');
@@ -431,7 +439,7 @@ await tab.close();
 
 // 9. route warnings (the app's RouteWarnings): MTB up the Ifinger (a ford) → amber line, click → "On this route" rows
 const steep = await page.evaluate(() => window.__engine.encode({ points: [[46.6870, 11.2350], [46.7006, 11.2585]], activity: 'MTB', sac: 2, pinned: [], names: {}, title: null }));
-await page.goto(url + 'index.html#p=' + steep); // only the hash changes: the page opens the plan (hashchange)
+await gotoLink(page, url + 'index.html#p=' + steep); // only the hash changes: the page opens the plan (hashchange)
 await page.waitForFunction(() => !document.getElementById('warning').hidden, null, { timeout: 120_000 }).catch(() => {});
 await noRestoreQuestion('a plan link over a plan');
 const wl = await page.textContent('#warning');
@@ -486,7 +494,7 @@ check(await page.isVisible('#points'), 'phone: the handle shows the Points again
   await up.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const six = await up.evaluate(() => window.__engine.encode({ points: [[46.6705, 11.1605], [46.6740, 11.1560], [46.6780, 11.1520],
     [46.6820, 11.1480], [46.6860, 11.1440], [46.6890, 11.1400]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
-  await up.goto(url + 'index.html?lang=en#p=' + six);
+  await gotoLink(up, url + 'index.html?lang=en#p=' + six);
   await up.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   // a link opens the phone's sheet small: pulled up to the full points sheet
   if (await up.isHidden('#points')) await up.click('#handle');
@@ -497,7 +505,10 @@ check(await page.isVisible('#points'), 'phone: the handle shows the Points again
   check(await up.isHidden('#sheetUndoPill'), 'full sheet: nothing to undo – no undo at the Points title');
   await up.click('#points li:nth-child(2) .del');
   await up.waitForFunction((k) => document.querySelectorAll('#points li').length < k, before, { timeout: 15_000 }).catch(() => {});
-  await up.waitForTimeout(400);
+  // the undo pill follows the history state from the engine worker: waited for (up to 60 s), not read after a fixed 400 ms
+  await up.waitForFunction(() => { const pill = document.getElementById('sheetUndoPill').getBoundingClientRect();
+    return document.body.classList.contains('undo-crowded') && document.getElementById('undoPill').getBoundingClientRect().width === 0
+      && document.querySelector('#pointsSection .pointshead').getBoundingClientRect().height >= 48 && pill.width === 96 && pill.height === 48; }, null, { timeout: 60_000 }).catch(() => {});
   const st = await up.evaluate(() => ({ crowded: document.body.classList.contains('undo-crowded'),
     head: document.querySelector('#pointsSection .pointshead').getBoundingClientRect().height,
     pill: document.getElementById('sheetUndoPill').getBoundingClientRect(), map: document.getElementById('undoPill').getBoundingClientRect().width }));
@@ -540,7 +551,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
   await hp.goto(url + 'index.html?lang=en');
   await hp.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const code = await hp.evaluate(([pts]) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [0, 1], names: {}, title: null }), [[A, B]]);
-  await hp.goto(url + 'index.html?lang=en#p=' + code);
+  await gotoLink(hp, url + 'index.html?lang=en#p=' + code);
   const done = () => hp.waitForFunction(() => document.querySelector('#summary .big') && !document.getElementById('status').textContent.includes('Planning'), null, { timeout: 120_000 });
   await done();
   const pts = async () => (await hp.evaluate(() => window.__engine.parse(location.href))).points;
@@ -577,7 +588,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
     return Math.min(...line.map((c) => { const p = m.project(c); return Math.hypot(p.x - s.x, p.y - s.y); }));
   }, [la, lo]);
   const back = async () => { await hp.keyboard.press('Control+z'); await count(2); await done();
-    await hp.waitForFunction(async () => (await window.__engine.parse(location.href))?.points.length === 2, null, { timeout: 10_000 }).catch(() => {}); };
+    await waitTrue(hp, async () => (await window.__engine.parse(location.href))?.points.length === 2, null, 10_000).catch(() => {}); };
   // a click right after a camera move waits for the symbol placement of this camera (settledPoint, up to 5 s on a slow
   // machine) before it is decided – a menu that is expected may take that long; after a point came in, a short look
   const asked = (ms = 8_000) => hp.waitForSelector('.holdaddpopup', { timeout: ms }).then(() => true).catch(() => false);

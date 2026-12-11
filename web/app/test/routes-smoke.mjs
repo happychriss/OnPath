@@ -16,6 +16,7 @@ import { serve } from './serve.mjs';
 import { waitForDrawing } from './drawing.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { replacing } from './replaceask.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -237,7 +238,7 @@ check((await P.$$eval('#planList li[data-thumb="map"] img.thumb', (els) => els.l
 
 // 7. Zuletzt shows whatever the filters: the plan on the map stays under Recent
 await closeList(P);
-await P.evaluate((code) => { location.hash = '#p=' + code; }, A);
+await replacing(P, () => P.evaluate((code) => { location.hash = '#p=' + code; }, A));
 await P.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 60_000 });
 await openList(P);
 await pickAct(P, 'BIKE_TOURING');

@@ -16,6 +16,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * CORE FEATURE "no stale or unexpected downloads": the corridor regions of a long route planned once must not stay in
@@ -76,6 +78,27 @@ class NoStaleDownloadsTest {
         Thread.sleep(200)
         assertFalse("b never downloaded", fetched(b)); assertFalse("c never downloaded", fetched(c))
         assertEquals(listOf(a), mc.installed.value.map { it.id })
+    }
+
+    /**
+     * A status round that is out at the server while the plan drops a cell must not bring it back: its answer ("building")
+     * counts only for cells still asked for (CI 48207852483: b was Building again after keepCorridor). No clock: the
+     * server holds the round's answer until the plan changed; the next round's question says the held one was applied.
+     */
+    @Test fun aRoundAnsweredAfterThePlanDroppedACellLeavesItDropped() {
+        listOf(a, b).forEach { server.publish(it, "v1") }; server.buildPolls = 1_000_000
+        val mc = cells()
+        mc.keepCorridor(listOf(a, b))
+        mc.request(listOf(a, b), CellReason.CORRIDOR, ownPoint = false)
+        waitFor("building") { mc.state(b) is CellState.Building }
+        val atServer = CountDownLatch(1); val go = CountDownLatch(1); val next = CountDownLatch(1)
+        server.onStatus = { if (atServer.count > 0) { atServer.countDown(); go.await(10, TimeUnit.SECONDS) } else next.countDown() }
+        assertTrue("a round asks the server", atServer.await(10, TimeUnit.SECONDS))
+        assertEquals(listOf(b), mc.keepCorridor(listOf(a)))
+        go.countDown()
+        assertTrue("the next round came: the held answer was applied", next.await(10, TimeUnit.SECONDS))
+        assertEquals(CellState.None, mc.state(b))
+        assertEquals(setOf(a.id), queued(mc))
     }
 
     /** Clear / long-route question / Cancel / not routed: no corridor at all; the user's point stays. */

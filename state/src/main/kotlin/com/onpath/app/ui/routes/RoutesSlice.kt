@@ -329,7 +329,10 @@ class RoutesSlice(
             else -> "no stored line for these points – routed"
         })
         if (preview != null) host.standIn(pts, act, level, tripDay?.let { preview.forDay(it) } ?: preview)
-        if (fresh || preview != null) host.routeEvent(RouteRun.Event.RoutedBefore(pts))
+        // a long route not routed yet (its line only its points, field 2026-12-09): never "routed before" – the question
+        // weighs the whole route ([com.onpath.app.plansync.SyncedRouting.waitsForOpen], captain variant A)
+        if (!fresh && com.onpath.app.plansync.SyncedRouting.waitsForOpen(t)) host.routeEvent(RouteRun.Event.AskWhole(pts))
+        else if (fresh || preview != null) host.routeEvent(RouteRun.Event.RoutedBefore(pts))
     }
 
     fun showTrack(s: ShownTrack) {
@@ -419,7 +422,7 @@ class CoroutineTrackFitter(private val scope: CoroutineScope, private val planRo
                 try {
                     val eng = planRoute.routingEngine(null) // a new plan: the device's marked-trails level
                     if (eng is com.onpath.app.routing.StraightLineEngine) null
-                    else com.onpath.app.routing.TrackToPlan.fit(track, eng, act, level, cancel = cancel)
+                    else com.onpath.app.routing.TrackCorridor.thinned(track, eng, act, level, cancel = cancel) // the import with the fewest points (captain 2026-12-09)
                 } catch (e: Exception) {
                     if (!cancel.isCancelled) Problems.error("routing", "Track could not be turned into a plan", e); null
                 }

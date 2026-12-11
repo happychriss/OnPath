@@ -239,6 +239,7 @@ class RecordingService : Service() {
     private var speaker: Speaker? = null
     /** The last GPS fix for the voice: its age, place, heading, and the off-route numbers ([VoiceFix]). */
     private val voiceFix = VoiceFix()
+    private val streetNames by lazy { StreetNamesFeed(this) } // „Straßennamen ansagen“ (Developer tools, default off)
     /** `nav-session.json` + `follow.json`: every write of the service goes through it ([FollowStore]). */
     private val followStore by lazy { FollowStore(filesDir) }
     private val routeExec = Executors.newSingleThreadExecutor()
@@ -951,7 +952,7 @@ class RecordingService : Service() {
         navigator?.let {
             it.offRouteM = OffRouteDetector.offRouteFor(cfg.offRouteM.toDouble(),
                 hike = it.session.activity == Activity.HIKE)
-            it.enabled = cfg.offRouteWarning
+            it.enabled = cfg.offRouteWarning; it.auto.on = cfg.autoReplan // read live: ACTION_SETTINGS (AutoReplan)
         }
     }
 
@@ -1189,11 +1190,10 @@ class RecordingService : Service() {
             stops = s?.stops.orEmpty(), visited = s?.visited.orEmpty(), firstNumber = s?.firstNumber ?: 1,
             skipped = s?.skipped.orEmpty(), passedBy = s?.passedBy.orEmpty(),
             toGoS = tripTime().toGoS, quiet = standingStill(),
-            turnRound = st.uTurnAt != null,
-            fixAgeMs = voiceFix.ageMs,
-            speechStartMs = speaker?.startMs ?: VoiceGuide.SPEECH_START_MS,
-            here = voiceFix.here, headingDeg = voiceFix.heading,
+            turnRound = st.uTurnAt != null, wholeLead = st.wholeLead, fixAgeMs = voiceFix.ageMs,
+            speechStartMs = speaker?.startMs ?: VoiceGuide.SPEECH_START_MS, here = voiceFix.here, headingDeg = voiceFix.heading,
             routeHeadingDeg = off?.headingDeg, routeM = off?.routeM, routeBearingDeg = off?.bearingDeg,
+            names = streetNames.forLine(st), crossings = streetNames.crossings(st), newRouteExtraM = st.autoReplan?.extraM, // „Neue Route, 300 Meter länger.“
         )
     }
 

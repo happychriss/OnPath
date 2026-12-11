@@ -9,6 +9,7 @@
     <string name="search_nothing_of_kind">Nothing of this kind in the offline map.</string>
     <string name="search_nothing_anywhere">Nothing found – not on the map, not online.</string>
     <string name="search_nothing_on_map">Nothing found on the map.</string>
+    <string name="search_online_down">The online search is not answering right now – only places from your maps are shown.</string>
     <string name="search_online_attribution">Online results © OpenStreetMap</string>
     <string name="search_searching_online">Searching online…</string>
     <string name="search_google_maps">Google Maps</string>
@@ -31,6 +32,7 @@
     <string name="search_kind_address">Address</string>
     <string name="search_kind_street">Street</string>
     <string name="search_kind_store">Shop</string>
+    <string name="search_kind_park">Park</string>
     <string name="search_place_city">City</string>
     <string name="search_place_town">Town</string>
     <string name="search_place_village">Village</string>

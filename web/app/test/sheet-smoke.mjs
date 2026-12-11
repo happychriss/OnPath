@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -70,7 +71,7 @@ async function open(vp, phone) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); if (process.env.DEBUG && /\[(search|map)\]/.test(m.text())) console.log('  page:', m.text()); });
-  await page.goto(url + 'index.html#p=' + CODE);
+  await gotoLink(page, url + 'index.html#p=' + CODE);
   await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
   await page.click('#appHintLine .x').catch(() => {}); // the one line about the app (a shared link) – the step sizes without it
   return { ctx, page };
@@ -93,8 +94,35 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     above: document.getElementById('summary').getBoundingClientRect().bottom <= document.getElementById('activityChip').getBoundingClientRect().top + 1 }));
   check(/^\s*[\d.,]+ km\s*↑ [\d.,]+ m\s+↓ [\d.,]+ m/.test(facts.head) && facts.above, `${P} first line = length · ↑ · ↓, above the activity (${facts.head.trim()})`);
   const header = await page.textContent('#header');
-  check(!/Send to phone/.test(header) && /Import GPX/.test(await page.textContent('#mainMenu')) && /To phone/.test(header),
-    `${P} header without Send to phone, with "To phone" (owner 2026-11-06)`);
+  check(!/Send to phone/.test(header) && /Import GPX/.test(await page.textContent('#mainMenu')) && /Connect phone/.test(header),
+    `${P} header without Send to phone, with "Connect phone" (Chriss 2026-12-10)`);
+  // the sheet in groups (Chriss 2026-12-10): Share beside the tour's name / numbers (top right), the difficulty under the
+  // numbers, the activity · Umkehren · Rundtour as one row of quiet tonal pills, no „Als Mehrtagestour planen“ in the sheet
+  const grp = await page.evaluate(() => { const r = (id) => document.getElementById(id)?.getBoundingClientRect();
+    const sum = r('summary'), sh = r('share'), chip = r('activityChip'), rev = r('reverse'), loop = r('roundTrip'), badge = document.querySelector('#props .badge')?.getBoundingClientRect();
+    const bg = (id) => getComputedStyle(document.getElementById(id)).backgroundColor;
+    return { shareTop: sh && sum && sh.left >= sum.right - 1 && sh.top < sum.top + 40, badge: !!badge && badge.top >= document.querySelector('#summary .headline').getBoundingClientRect().bottom,
+      row: !!(chip && rev && loop) && Math.abs(chip.top - rev.top) < 30 && Math.abs(rev.top - loop.top) < 30 && chip.top > sum.bottom - 1,
+      pills: ['activityChip', 'reverse', 'roundTrip', 'share'].every((id) => bg(id) === bg('activityChip')) && bg('activityChip') !== 'rgba(0, 0, 0, 0)',
+      noTourBtn: !document.getElementById('planAsTour') };
+  });
+  if (!phone) check(grp.shareTop && grp.badge && grp.row && grp.pills && grp.noTourBtn,
+    `${P} sheet groups: Share top right beside the numbers, the difficulty under them, Wandern · Umkehren · Rundtour one row of pills in one fill, no „Plan as multi-day tour“ in the sheet (${JSON.stringify(grp)})`);
+  // „Fähren meiden“ shows while it is on (Chriss 2026-12-10, a setting that changes the route quietly must show): off – no
+  // line; on (the activity menu) – „Ferries avoided ✕“ under the numbers; its ✕ turns it off again
+  check(await page.isHidden('#ferryLine'), `${P} ferries allowed: no ferry line`);
+  await page.click('#activityChip'); await page.click('#activityMenu [data-ferries]'); await page.keyboard.press('Escape');
+  await page.waitForSelector('#ferryLine:not([hidden])', { timeout: 5_000 }).catch(() => {});
+  check(await page.isVisible('#ferryLine') && (await page.textContent('#ferryLine')).includes('Ferries avoided') && await page.getAttribute('#ferryOff', 'aria-label') === 'Allow ferries again',
+    `${P} ferries avoided: the line „Ferries avoided ✕“`);
+  await page.click('#ferryOff');
+  await page.waitForSelector('#ferryLine[hidden]', { state: 'attached', timeout: 5_000 }).catch(() => {});
+  await page.click('#activityChip');
+  const ferriesSwitch = await page.getAttribute('#activityMenu [data-ferries]', 'aria-checked');
+  await page.keyboard.press('Escape');
+  check(await page.isHidden('#ferryLine') && ferriesSwitch === 'false', `${P} its ✕: ferries allowed again (the menu's switch off), the line gone (${ferriesSwitch})`);
+  await page.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .big'), null, { timeout: 120_000 }).catch(() => {});
+  if (!phone) check(await page.getAttribute('#menuMultiDay', 'title') === 'Plan as multi-day tour', `${P} with a plan open the header's Multi-day tour makes it the trip (its tooltip, Chriss 2026-12-10)`);
   let s;
   if (!phone) {
     s = await shown(page);
@@ -352,14 +380,21 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return { text: w.textContent.replace(/\s+/g, ' ').trim(), same: getComputedStyle(w).fontSize === getComputedStyle(p).fontSize, upper: getComputedStyle(p).textTransform }; });
   check(brand.text === 'OnPath Planner' && brand.same && brand.upper === 'none', `header: "OnPath Planner" in one size (${JSON.stringify(brand)})`);
   const bar = () => page.$$eval('#mainMenu .pb', (bs) => bs.filter((b) => b.getClientRects().length > 0).map((b) => { const l = b.querySelector('.lbl'), r = b.getBoundingClientRect();
-    return { id: b.id, label: l && l.getClientRects().length > 0 ? l.textContent : '', icon: !!b.querySelector('.ic'), title: b.title, h: Math.round(r.height), x: Math.round(r.x), w: Math.round(r.width) }; }));
+    return { id: b.id, label: l && l.getClientRects().length > 0 ? l.textContent : '', icon: [...b.querySelectorAll('.ic')].some((i) => i.getClientRects().length > 0), title: b.title, h: Math.round(r.height), x: Math.round(r.x), w: Math.round(r.width) }; }));
   const over = () => page.evaluate(() => document.getElementById('header').scrollWidth - document.getElementById('header').clientWidth);
   let l = await bar();
-  check(l.map((x) => x.id).join() === 'newPlan,newMore,menuPlans,menuMultiDay,menuSavePlan,saveMore,syncBadge,phoneMore'
-    && l.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,My tours,Plan a multi-day tour,Save,To phone' && l.every((x) => x.icon && x.h === 36) && l.at(-1).x + l.at(-1).w < 1440 * 2 / 3, // left two thirds since the multi-day entry (was the left half)
-    `header at 1440 px: the plan bar on the left – New ▾ · My tours · Plan a multi-day tour · Save ▾ · To phone ▾ (the app's words), 36 px, every icon with its text (${JSON.stringify(l.map((x) => [x.id, x.label, x.x]))})`);
+  // Import GPX its own button, no ▾ with one entry (Chriss 2026-12-09); two groups (Chriss 2026-12-10): start a tour –
+  // New · GPX · Multi-day tour (the word, no moon) –, a gap, then keep and pass on – My tours · Save ▾ · To phone;
+  // the bar ends before the right fifth (Help and the language)
+  const byX = [...l].sort((p, q) => p.x - q.x), at = (id) => byX.find((x) => x.id === id);
+  check(byX.map((x) => x.id).join() === 'newPlan,importGpx,menuMultiDay,menuPlans,menuSavePlan,saveMore,syncBadge'
+    && byX.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,GPX,Multi-day tour,My tours,Save,Connect phone'
+    && byX.every((x) => x.icon === (x.id !== 'menuMultiDay') && x.h === 36) && byX.at(-1).x + byX.at(-1).w < 1440 * 4 / 5
+    && at('menuPlans').x - (at('menuMultiDay').x + at('menuMultiDay').w) >= 2 * (at('menuMultiDay').x - (at('importGpx').x + at('importGpx').w)),
+    `header at 1440 px: New · GPX · Multi-day tour | My tours · Save ▾ · To phone, 36 px, a wider gap between the groups (${JSON.stringify(byX.map((x) => [x.id, x.label, x.x, x.w]))})`);
   const help = await page.locator('#menuAbout').boundingBox();
-  check(help && help.x > 1000 && await page.isVisible('#langSwitch') && await page.isVisible('#headRight a.navlink'), 'header at 1440 px: Help, the app and the language on the right');
+  check(help && help.x > 1000 && await page.isVisible('#langSwitch') && await page.isHidden('#headRight a.navlink') && await page.getAttribute('#menuAbout', 'title') === 'Help',
+    'header at 1440 px: Help and the language on the right, no app link (the logo leads to the website, Chriss 2026-12-10)');
   check(await page.isDisabled('#menuSavePlan') && await page.getAttribute('#menuSavePlan', 'data-state') === 'empty' && await page.isDisabled('#newPlan'), 'header: Save and New greyed on an empty route');
   check(await page.isHidden('#syncBadge .syncdot') && await page.isHidden('#syncBadge .sub'), 'header: not paired, "To phone" has no dot and no second line');
   await page.waitForSelector('#syncBadge[data-ready]', { state: 'attached', timeout: 60_000 }); // sync ready, the button follows it
@@ -371,7 +406,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return document.querySelector('#syncBadge.paired .lbl')?.textContent === 'Pixel 8'; }, null, { timeout: 10_000, polling: 200 }).catch(() => {});
   check(await page.isVisible('#syncBadge .lbl') && (await page.textContent('#syncBadge .lbl')) === 'Pixel 8' && await page.isVisible('#syncBadge .syncdot')
     && (await page.textContent('#syncBadge .sub')) === 'Phone connected' && await page.isVisible('#syncBadge .sub')
-    && (await page.getAttribute('#syncBadge', 'title')).startsWith('Pixel 8 · Phone connected') && await page.isHidden('#phoneMore') && await page.isVisible('#syncNowMini'),
+    && (await page.getAttribute('#syncBadge', 'title')).startsWith('Pixel 8 · Phone connected') && await page.isVisible('#syncNowMini'),
     'header: paired, To phone is the phone\'s status "📱 Pixel 8 🟢 / Phone connected" (a state, no time – Chriss 2026-12-06), ⟳ beside it, no ▾');
   check(await page.locator('#menuSavePlan .savephone').count() === 1, 'header: paired, Save carries a small phone (it sends too)');
   check((await page.textContent('#menuSavePlan')).trim() === 'Save', 'header: paired, Save still says "Save" (it sends too)');
@@ -399,7 +434,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return e ? { h: e.getBoundingClientRect().height, text: e.textContent } : { h: 0, text: document.querySelector('.sheethead').outerHTML.slice(0, 300) }; });
   check(title.h > 0 && title.h < 40, `empty plan: "Plan a route" on one line (${Math.round(title.h)} px, ${JSON.stringify(title.text)})`);
   for (const [q, want] of [['', false], ['?debug', true]]) {
-    await page.goto(url + 'index.html' + q + '#p=' + CODE);
+    await gotoLink(page, url + 'index.html' + q + '#p=' + CODE);
     await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
     await page.waitForTimeout(300);
     const st = await page.textContent('#status');
