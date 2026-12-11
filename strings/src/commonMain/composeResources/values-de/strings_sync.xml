@@ -14,7 +14,7 @@
     <string name="sync_step_open">Am Computer öffnen</string>
     <string name="sync_step_planner">Auf „%1$s“ gehen</string>
     <!-- the planner's header button: the same text as web/strings web_to_phone (PairWindowTextTest checks it) -->
-    <string name="sync_planner_to_phone">Aufs Handy</string>
+    <string name="sync_planner_to_phone">Handy verbinden</string>
     <string name="sync_step_scan">QR-Code scannen</string>
     <string name="sync_info_title">Deine Daten gehören dir</string>
     <string name="sync_info_check">Zur Sicherheit: Nummern vergleichen</string>

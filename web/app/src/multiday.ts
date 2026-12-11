@@ -380,14 +380,18 @@ export class MultiDay {
     if (document.body.classList.contains('tourpanel') === on) return;
     document.body.classList.toggle('tourpanel', on);
     this.head0.hidden = !on;
-    const rev = document.getElementById('reverse'), share = document.getElementById('share');
+    const rev = document.getElementById('reverse'), share = document.getElementById('share'), step = document.getElementById('sheetStep');
     const actions = document.getElementById('planActions'), pts = document.getElementById('pointsSection');
     const prof = document.getElementById('profile');
     if (on) {
-      if (rev && share) share.after(rev);
+      // the activity row of the owner's sketch: chip · Teilen · Umkehren · chevron (the plain plan has Teilen by its name)
+      const chip = document.getElementById('activityChip');
+      if (chip && share && rev && step) { chip.after(share); share.after(rev); rev.after(step); }
       if (pts) this.box.after(pts);
     } else {
       if (rev && actions) actions.prepend(rev);
+      const head = document.querySelector('#sheet .planhead');
+      if (head && share && step) head.append(share, step);
       if (pts && prof) this.profTitle.before(pts);
       this.profTitle.hidden = true;
       this.h.dayProfile(null);
