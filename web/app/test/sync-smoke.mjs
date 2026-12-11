@@ -279,10 +279,14 @@ check((await A.textContent('#pairBody')).includes('What you save in the browser 
 await A.click('#closePair');
 let st = await status(A);
 check(st.paired && st.folder.key === phone.device && st.phone === 'Pixel 8', `the phone's folder is open (key = its device id) ${JSON.stringify(st.folder)}`);
-check(JSON.stringify(await titles(A)) === '["Altroute","Handweg","Zweitroute"]' && (await titles(A, 'none')).length === 0,
-  'the routes planned without a phone joined the phone\'s folder (Without phone is empty) ' + JSON.stringify(await titles(A)));
-check((await A.textContent('#points')).includes('Vellau'), 'the open route stays open (it joined the phone\'s folder too)');
+// the folders are read once the pairing's first round is over and no change holds the sync lock: "Connected" comes before
+// that round (the phone's Handweg arrives with it – seen locally without it: ["Altroute","Zweitroute"]; train 0249,
+// 48701120894: read while the move was not over, "Without phone" not yet empty)
 await sent(A);
+await A.evaluate(() => navigator.locks.request('onpath-plans', async () => {}));
+check(JSON.stringify(await titles(A)) === '["Altroute","Handweg","Zweitroute"]' && (await titles(A, 'none')).length === 0,
+  'the routes planned without a phone joined the phone\'s folder (Without phone is empty) ' + JSON.stringify({ phone: await titles(A), none: await titles(A, 'none') }));
+check((await A.textContent('#points')).includes('Vellau'), 'the open route stays open (it joined the phone\'s folder too)');
 await phone.round();
 check(JSON.stringify(await phone.titles()) === '["Altroute","Handweg","Zweitroute"]', 'right after the pairing the waiting routes went to the phone by themselves – no Save ' + JSON.stringify(await phone.titles()));
 await A.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'done', null, { timeout: 30_000 }).catch(() => {});
