@@ -74,6 +74,9 @@ phone() { # name steps [-e k v …]
   list=$(IFS=,; echo "${run[*]}")
   log "phone $name: $list"
   "${A[@]}" logcat -c 2>/dev/null
+  # out on the way: mobile data (emulator: its network speed, SUITE_EMU_NET – umts ≈ 2 Mbit/s; the TEST server on
+  # donald's line is so fast that the maps would be there before a person taps „Los geht's“)
+  [ "${SUITE_DEVICE:-emulator}" = emulator ] && "${A[@]}" emu network speed "${SUITE_EMU_NET:-umts}" >/dev/null 2>&1
   "${A[@]}" shell am instrument -w -r -e class "com.onpath.app.e2e.suite.$CLASS" -e step "$list" "${CFG[@]}" "${extra[@]}" "$RUNNER" > "$DIR/instrument-$name.txt" 2>&1
   "${A[@]}" logcat -d > "$DIR/logcat-$name.txt" 2>/dev/null
   local got; got=$(grep -E "ONPATH_STEP.*: $FLOW " "$DIR/logcat-$name.txt" | sed -E 's/^.*ONPATH_STEP[^:]*: //')
@@ -104,6 +107,7 @@ json_get() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys
 end_of_flow() {
   [ -n "${BPID:-}" ] && kill "$BPID" 2>/dev/null
   "${A[@]}" shell cmd connectivity airplane-mode disable >/dev/null 2>&1
+  [ "${SUITE_DEVICE:-emulator}" = emulator ] && "${A[@]}" emu network speed full >/dev/null 2>&1
   for p in gps network; do "${A[@]}" shell cmd location providers remove-test-provider $p >/dev/null 2>&1; done
 }
 trap end_of_flow EXIT

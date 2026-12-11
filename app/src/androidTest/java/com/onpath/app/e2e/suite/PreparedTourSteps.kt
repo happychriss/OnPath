@@ -106,8 +106,9 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
      */
     fun seedByLink(home: GeoPoint, plan: SharedPlan): Tour {
         val name = plan.title ?: error("the seed plan needs a title")
-        n.fix = home
-        n.freshStart()
+        // the fresh start at home: its own steps at [home] (NewcomerSteps.freshStart puts the GPS at its own place)
+        NewcomerSteps(h, home).apply { freshStart(); stopGps() }
+        n.fix = home; n.feedGps()
         settle()
         val before = db.listTours().map { it.id }.toSet()
         saveLinkPlan(plan)
