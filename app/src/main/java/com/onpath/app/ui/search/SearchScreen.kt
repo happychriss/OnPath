@@ -175,7 +175,7 @@ private fun SearchField(query: String, searching: Boolean, actions: SearchAction
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
-                if (query.isNotEmpty()) IconButton(onClick = actions.onClear, modifier = Modifier.size(40.dp)) {
+                if (query.isNotEmpty()) IconButton(onClick = actions.onClear, modifier = Modifier.size(48.dp)) { // 48 dp to touch, the 20 dp sign unchanged
                     Icon(Icons.Filled.Cancel, contentDescription = str(Res.string.search_clear_query),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 }

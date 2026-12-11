@@ -703,12 +703,6 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "plan_something_wrong": {
-    "area": "Dialogs",
-    "context": "Title of a dialog when saving / loading a route failed",
-    "priority": 3,
-    "confidence": "sicher"
-  },
   "plan_straight_title": {
     "area": "Dialogs",
     "context": "Dialog title on Start navigation when legs are straight lines",

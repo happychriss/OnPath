@@ -110,7 +110,7 @@ internal fun ActivityPickerContent(current: Activity, onSelect: (Activity) -> Un
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(str(Res.string.routes_activity_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f).semantics { heading() })
-            IconButton(onClick = onDismiss, modifier = Modifier.size(40.dp)) {
+            IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) { // 48 dp to touch, the 32 dp circle unchanged
                 Box(Modifier.size(32.dp).background(OnPathColors.PaperDeep, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Filled.Close, str(Res.string.common_close), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                 }

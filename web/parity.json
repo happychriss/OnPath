@@ -370,14 +370,14 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/search/SearchScreen.kt",
-      "what": "the empty search (recentSection, owner 2026-11-15 compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off since 2026-11-19: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-11-27 checked: round coloured category signs + the category staying while typing (b2cfe13b6, d1a00154a) – NOT yet in the planner: next planner task „search signs like the app“ (owner's yes 2026-11-27, backlog [laptop]) · 2026-11-28 5e6d33829 Zuhause out of the app (function verdict): the app shows no Zuhause row / „Als Zuhause festlegen“ any more – the planner already hid both (HOME_ROW_SHOWN off since 2026-11-19); the planner keeps its stored home item (sync format unchanged, the app leaves it alone) · 2026-11-29 (owner „in eine Zeile … ohne abschneiden“): the planner's sign row follows the app's CategoryRow rule (max(40 px, bold word + 2), ≥ 2 px apart, 11 px words; else a row to swipe) – the app already did; nothing for donald · 2026-12-06 search end states, same on both sides (reason 4; owner Chriss 2026-12-06 „einfach nur den kreisel, für beide suchen“ + 10:20 „wenn nichts gefunden, weder in den karten noch online als meldung“; app branch feat/search-spinner-app, planner branch feat/search-spinner): 1 searching – only the ring where the 🔍 is, no text; 2 map + online both answered, nothing – one line search_nothing_anywhere „Nichts gefunden – weder in der Karte noch online.“ / „Nothing found – not on the map, not online.“; 3 online failed / 6 s timeout, map hits – the ring stops, the hits stay, no text; 4 online failed / timeout (or not run), map nothing – search_nothing_on_map „In der Karte nichts gefunden.“ / „Nothing found on the map.“ (owner 10:33, same words in app and planner), no „Online-Suche nicht verfügbar.“ line. Shared strings (strings_search.xml) + SearchUi.nothingFound (shared SearchState) pick the line; search_no_match gone · 2026-12-09 (captain, Chriss 19:57): online not answering → the grey line search_online_down „Die Online-Suche antwortet gerade nicht – gezeigt werden nur Orte aus deinen Karten.“ under the map's rows (SearchUi.onlineDown), the keyboard's search key submits (SearchActions.onSubmit → the Nominatim stand-in) – the planner: search.ts end() + Enter → submit(), same line and same rule",
+      "what": "the empty search (recentSection, owner 2026-11-15 compact sketch): ⌂ Zuhause, ★ FAVORITEN + „Alle Favoriten ›“, ZULETZT GESUCHT + Löschen, one-line 48 px rows (CompactRow, compactLine – WebKept.start), SmallHead; HOME_ROW_SHOWN / shownMenuRows (Zuhause off since 2026-11-19: no Zuhause row, no „Als Zuhause festlegen“ in a place menu) – pinmenu.ts · 2026-11-27 checked: round coloured category signs + the category staying while typing (b2cfe13b6, d1a00154a) – NOT yet in the planner: next planner task „search signs like the app“ (owner's yes 2026-11-27, backlog [laptop]) · 2026-11-28 5e6d33829 Zuhause out of the app (function verdict): the app shows no Zuhause row / „Als Zuhause festlegen“ any more – the planner already hid both (HOME_ROW_SHOWN off since 2026-11-19); the planner keeps its stored home item (sync format unchanged, the app leaves it alone) · 2026-11-29 (owner „in eine Zeile … ohne abschneiden“): the planner's sign row follows the app's CategoryRow rule (max(40 px, bold word + 2), ≥ 2 px apart, 11 px words; else a row to swipe) – the app already did; nothing for donald · 2026-12-06 search end states, same on both sides (reason 4; owner Chriss 2026-12-06 „einfach nur den kreisel, für beide suchen“ + 10:20 „wenn nichts gefunden, weder in den karten noch online als meldung“; app branch feat/search-spinner-app, planner branch feat/search-spinner): 1 searching – only the ring where the 🔍 is, no text; 2 map + online both answered, nothing – one line search_nothing_anywhere „Nichts gefunden – weder in der Karte noch online.“ / „Nothing found – not on the map, not online.“; 3 online failed / 6 s timeout, map hits – the ring stops, the hits stay, no text; 4 online failed / timeout (or not run), map nothing – search_nothing_on_map „In der Karte nichts gefunden.“ / „Nothing found on the map.“ (owner 10:33, same words in app and planner), no „Online-Suche nicht verfügbar.“ line. Shared strings (strings_search.xml) + SearchUi.nothingFound (shared SearchState) pick the line; search_no_match gone · 2026-12-09 (captain, Chriss 19:57): online not answering → the grey line search_online_down „Die Online-Suche antwortet gerade nicht – gezeigt werden nur Orte aus deinen Karten.“ under the map's rows (SearchUi.onlineDown), the keyboard's search key submits (SearchActions.onSubmit → the Nominatim stand-in) – the planner: search.ts end() + Enter → submit(), same line and same rule – the clear button 48 dp to touch (captain 2026-12-11, UX standards): the planner the same: its search ✕ (#qclear) 48 × 48 px (fix/planner-ux-standards 29a6dcf77)",
       "web": [
         "web/app/src/pinmenu.ts",
         "web/app/src/search.ts",
         "web/app/src/style.css",
         "web/engine/src/main/kotlin/com/onpath/web/WebKept.kt"
       ],
-      "blob": "a1cecea74b641db1f9082428b1f66addc46a1695"
+      "blob": "bc8a06ab0e03cbec44aa58df423c7ecb76943f02"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/MapLoad.kt",
@@ -503,12 +503,12 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ActivityPicker.kt",
-      "what": "ActivityPicker / GroupSwitch – activity choice variant C (owner 2026-11-27): Rad | Wandern switch, the group's cards (bikes: icon, name, line; hiking: T badge, name, short line), one tap picks – activity.ts · 2026-11-27 checked 685aa078f / bec36c639: navigation-bar insets are phone only; both groups laid out so the switch does not jump – the planner's drop-down lists one group at a time in a fixed-width menu (no jump seen) · 74e4f931a checked: Group/GroupSwitch/ChoiceCard shared with the tour's switch sheet (app only – the planner has no tours); the T badge grows with a large font (web: the badge is sized by its text already)",
+      "what": "ActivityPicker / GroupSwitch – activity choice variant C (owner 2026-11-27): Rad | Wandern switch, the group's cards (bikes: icon, name, line; hiking: T badge, name, short line), one tap picks – activity.ts · 2026-11-27 checked 685aa078f / bec36c639: navigation-bar insets are phone only; both groups laid out so the switch does not jump – the planner's drop-down lists one group at a time in a fixed-width menu (no jump seen) · 74e4f931a checked: Group/GroupSwitch/ChoiceCard shared with the tour's switch sheet (app only – the planner has no tours); the T badge grows with a large font (web: the badge is sized by its text already) – the close ✕ 48 dp to touch (captain 2026-12-11, UX standards): the planner has no ✕ on its activity picker (a choice, a click outside or Esc closes it) – nothing to enlarge (laptop 2026-12-11)",
       "web": [
         "web/app/src/activity.ts",
         "web/app/src/style.css"
       ],
-      "blob": "076a5d0022a5aa6ffe7878cb9c8017e5c60bdfed"
+      "blob": "a39bfbefa403a0a473e4cffd619354e856180702"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ThumbCard.kt",
@@ -4255,6 +4255,13 @@
     "core/src/main/kotlin/com/onpath/app/navigation/RouteHint.kt": {
       "blob": "fad4715e9e5e9ef650e9522f3de0c00b5b45bb5e",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/recording/SentenceWatch.kt": {
+      "blob": "d09ede67ff16403899bfb38c8e2d7d1a3c66dcd0",
+      "perf": [
+        "* [com.onpath.app.setup.VoiceSetup.SILENT_AFTER_MS].)",
+        "const val SILENT_AFTER_MS = 3_000L"
+      ]
     }
   },
   "refs": {

@@ -294,7 +294,11 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
       if (rows !== b.lastRows) { (b.rowlog ??= []).push(`${Date.now()} ${w.querySelector('.wwtitle')?.textContent ?? ''} [${rows || 'no rows'}]`); b.lastRows = rows; }
     }, 25);
     // the join's "being prepared" row can pass within a frame on a loaded runner: a DOM observer sees every state of it
-    const seen = () => { const r = document.querySelector('#waitwin .wwsteps li'); if (r?.className === 'now' && r.textContent === 'being prepared') window.__b2.prepared = true; };
+    // … and the window's title in that same moment: the row lasts only until the doorman's first status, then the window is
+    // the build window (MapWaitRules newBuild: „Detailed maps for this area“) – read later, the title is that one (the
+    // flake of 48694601044 / 48747917399)
+    const seen = () => { const r = document.querySelector('#waitwin .wwsteps li'); if (r?.className === 'now' && r.textContent === 'being prepared' && !window.__b2.prepared) {
+      window.__b2.prepared = true; window.__b2.preparedTitle = document.querySelector('#waitwin .wwtitle')?.textContent; } };
     window.__b2o = new MutationObserver(seen); window.__b2o.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
   });
   const before = await page.evaluate(() => +document.getElementById('waitwin').dataset.pct);
@@ -306,7 +310,7 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
     return { running: window.__wait.overlay().isOpen('held'), title: document.querySelector('#waitwin .wwtitle')?.textContent, ...window.__b2, el: undefined }; });
   check(joined && during.running, `B2: the area joined while that wait was still running (from ${before} %)` +
     (joined && during.running ? '' : ` – joined ${joined}, running ${during.running}; window: ${JSON.stringify(during.rowlog)}; doorman: ${JSON.stringify(calls)}`));
-  check(during.title === 'Map for your area', `B2: the joined window says the area's title ("${during.title}")`);
+  check(during.preparedTitle === 'Map for your area', `B2: the joined window says the area's title ("${during.preparedTitle}"; now "${during.title}")`);
   check(during.gaps === 0 && during.other === 0, `B2: one window through the join (${during.gaps} samples without it, ${during.other} in another)`);
   check(during.pcts.length > 0 && during.pcts.every((v, i) => v >= before && (!i || v >= during.pcts[i - 1])), `B2: the number never goes back at the join (${[...new Set(during.pcts)].join(' ')})`);
   await page.evaluate(() => window.__wait.overlay().finish('held'));
@@ -461,9 +465,9 @@ const QUOTA_LINE_RE = QUOTA_LINE;
 // ---- D: the sheet's waits while planning (zoom 8: no prefetch, so the plan downloads its routing data) ----
 {
   const { page, ctx, server } = await open({}, '11.25,46.6,8', {});
-  // the window comes 400 ms into a map's wait and a faster route rightly shows none (no flash): the routing data takes
-  // a moment here, as it does on the network – on a fast machine this server's answer alone can beat the 400 ms
-  await page.route(/\.rd5/, async (r) => { await new Promise((f) => setTimeout(f, 700)); await r.continue().catch(() => {}); });
+  // the window comes 1 s into a map's wait and a faster route rightly shows none (no flash): the routing data takes
+  // a moment here, as it does on the network – on a fast machine this server's answer alone can beat the 1 s
+  await page.route(/\.rd5/, async (r) => { await new Promise((f) => setTimeout(f, 1_500)); await r.continue().catch(() => {}); });
   const clickAt = async (lon, lat) => {
     const p = await page.evaluate(([lo, la]) => { const q = window.__map.project([lo, la]); return [q.x, q.y]; }, [lon, lat]);
     await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1]);

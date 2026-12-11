@@ -42,6 +42,10 @@ Shared by every session (donald, laptop, captain, cloud-web). Product rules (UX,
   the app, character only through colour and type (`VISION.md`).
 - **Vision first** (owner 2026-11-27, guide §5): name the line in the commit or reply. Ask only real choices of taste
   or product (pictures, words, numbers).
+- **Today's UX standards, looked up fresh** (owner 2026-12-11): a UI decision (waiting and feedback times, touch targets,
+  motion, wording patterns, accessibility) follows the standards that hold at the time – platform guidelines (Material,
+  Apple HIG), WCAG, UX research such as Nielsen Norman Group. Look the current guidance up when deciding and name the source
+  in the reply or commit. No numbers are fixed here, because standards change; a deviation needs a reason from `VISION.md`.
 - **Build what was asked** (owner 2026-11-28, „mehr implementiert als angefordert … unnötig kompliziert“, case „Tag 3–4“):
   the rule is guide §4 (check 2 „asked for?“, scenarios not clearly covered are a question, design-doc rows). Here:
   „Vision first“ never adds features, it only answers how.
