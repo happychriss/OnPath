@@ -142,6 +142,7 @@ export class ActivityPicker {
     document.body.append(this.box);
     this.box.hidden = false;
     this.place();
+    this.follow();
     anchor.setAttribute('aria-expanded', 'true');
     this.box.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
   }
@@ -163,6 +164,24 @@ export class ActivityPicker {
     this.box.style.maxHeight = room + 'px';
     this.box.style.left = Math.max(edge, Math.min(r.left, innerWidth - this.box.offsetWidth - edge)) + 'px';
     this.box.style.top = (below ? r.bottom + gap : r.top - gap - Math.min(h, room)) + 'px';
+  }
+
+  /**
+   * The chip can move while the list is open: a setting in the list re-routes, and the sheet above the chip grows or
+   * shrinks (the „Fähren gemieden“ line comes and goes, the difficulty changes). The list follows the chip, so it never
+   * lies over it (train 0050: the list covered the chip after „Fähren meiden“, the chip could not close it).
+   */
+  private follow() {
+    let last = '';
+    const step = () => {
+      if (this.box.hidden || !this.anchor) return;
+      const r = this.anchor.getBoundingClientRect();
+      const now = `${r.left},${r.top},${r.bottom},${innerWidth},${innerHeight}`;
+      if (last && now !== last) this.place();
+      last = now;
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   close() {
