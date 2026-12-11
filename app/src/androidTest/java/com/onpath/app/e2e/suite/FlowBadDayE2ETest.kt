@@ -373,11 +373,20 @@ class FlowBadDayE2ETest : SuiteFlow() {
         screenStaysOn("the battery question")
     }
 
-    /** Navigating, unplugged, the phone in the hand: the screen stays on (keep screen on while navigating, not in a pocket). */
+    /**
+     * Navigating, unplugged, the phone in the hand: the display stays on (keep screen on while navigating, not in a pocket).
+     * The display's own state, not only „interactive“: the pocket guard's proximity lock turns the display off while the
+     * phone stays interactive.
+     */
     private fun screenStaysOn(at: String) {
-        if (device.isScreenOn) return
+        val display = sh("dumpsys display").lineSequence().map { it.trim() }.firstOrNull { it.startsWith("mScreenState=") }?.substringAfter('=') ?: "?"
+        val power = sh("dumpsys power").lineSequence().map { it.trim() }
+            .filter { it.startsWith("mWakefulness=") || it.startsWith("mStayOn=") || it.startsWith("mProximityPositive=") || it.contains("PROXIMITY_SCREEN_OFF") || it.startsWith("Screen off timeout") }
+            .joinToString("; ")
         val sensor = Problems.events().filter { it.time >= started && it.area == "sensor" }.take(4).map { it.message }
-        throw AssertionError("$at: the screen went off while navigating (unplugged) – pocket traces $sensor, keep-on setting ${Prefs(ctx).settings.keepScreenOn}")
+        Log.i(TAG, "flow3 screen at $at: display $display, interactive ${device.isScreenOn}; $power; pocket traces $sensor")
+        if (device.isScreenOn && display == "ON") return
+        throw AssertionError("$at: the display is $display (interactive ${device.isScreenOn}) while navigating unplugged – $power; pocket traces $sensor, keep-on setting ${Prefs(ctx).settings.keepScreenOn}")
     }
 
     /** The battery unplugged at [start] %, then one 1 % step every [stepMs], [steps] times (a thread; [stop] ends it). */
