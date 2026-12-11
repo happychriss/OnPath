@@ -3,8 +3,9 @@
 # danach“. Runs the steps of FlowBadDayE2ETest in groups and does between them what an instrumentation cannot survive:
 #   killed-and-reboot  the app force-stopped mid-tour, opened again as a person does (Continue), then the phone restarted
 #                      (SUITE_DEVICE=pixel: adb reboot; emulator: a cold start – force-stop, no reboot)
-#   update-cleanup     SUITE_OLD_APK (an older debug build): installed before the flow, opened once, then the current
-#                      build over it (`install -r`); unset → the step says `skip` with the reason
+#   update-cleanup     the older build (suite-config flow3.old_apk, or SUITE_OLD_APK): installed on a cleared app before the
+#                      flow, its own data made (plan links with days → tours in My tours), then the current build over it
+#                      (`install -r`); no such file → the step says `skip` with the reason
 #   restore-new-phone  `pm clear` (a new phone) before its group; the tour to come back is read before that
 # Called by tools/test/full-suite.sh with SUITE_ADB, SUITE_DIR, SUITE_STEPS (comma list, empty = all), SUITE_PKG,
 # SUITE_DEVICE; writes $SUITE_DIR/steps.txt (the ONPATH_STEP lines: `flow3 <step> ok|fail | expected … | seen … | <pic>|skip`).
@@ -23,8 +24,13 @@ log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 CFG=()
 while IFS='=' read -r k v; do
   [[ -z "$k" || "$k" == \#* ]] && continue
-  CFG+=(-e "cfg_$(echo "$k" | xargs)" "$(echo "$v" | xargs)")
+  k=$(echo "$k" | xargs)
+  [[ "$k" == flow3.old_apk || "$k" == flow3.old_link_* ]] && continue # for this script only (a link's # and the path stay out of am)
+  CFG+=(-e "cfg_$k" "$(echo "$v" | xargs)")
 done < "$CONFIG"
+conf() { sed -n "s/^$1=//p" "$CONFIG" | head -1; }
+OLD_APK=${SUITE_OLD_APK:-$(conf flow3.old_apk)}; OLD_APK=${OLD_APK/#\~/$HOME}
+[ -n "$OLD_APK" ] && [ ! -f "$OLD_APK" ] && { log "older build $OLD_APK not there"; OLD_APK=""; }
 
 end_of_flow() {
   "${A[@]}" shell dumpsys battery reset >/dev/null 2>&1
@@ -92,21 +98,29 @@ str() { grep -h "name=\"$1\"" "$ROOT"/strings/src/commonMain/composeResources/va
 recording() { "${A[@]}" shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "RecordingService"; }
 booted() { for _ in $(seq 1 150); do [ "$("${A[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0; sleep 2; done; return 1; }
 
-# --- before the flow: the older build (update-cleanup)
+# --- before the flow: the older build (update-cleanup) on a cleared app, with data of its own, then the current over it
 OLD_TOURS=0
-if wanted update-cleanup && [ -n "${SUITE_OLD_APK:-}" ]; then
-  log "older build $SUITE_OLD_APK first"
-  if "${A[@]}" install -r -d -t "$SUITE_OLD_APK" >/dev/null; then
-    "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 20
+if wanted update-cleanup && [ -n "$OLD_APK" ]; then
+  log "older build $OLD_APK first"
+  "${A[@]}" shell pm clear "$PKG" >/dev/null 2>&1
+  if "${A[@]}" install -r -d -t "$OLD_APK" >/dev/null; then
+    "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 15
+    for n in 1 2; do # as a person opens a link (a multi-day tour from the browser): saved in My tours at once
+      link=$(conf "flow3.old_link_$n")
+      "${A[@]}" shell "am start -a android.intent.action.VIEW -d '$link' -p $PKG" >/dev/null; sleep 8
+      OLD_TOURS=$((OLD_TOURS + 1))
+    done
+    pic old-build-data >/dev/null
     "${A[@]}" shell am force-stop "$PKG"
     "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null || { mark "update-cleanup fail | expected the new build installs over the older one | seen install -r failed | "; RED=update-cleanup; }
+    log "older build: $OLD_TOURS tours from links, then the current build over it"
   else
-    mark "update-cleanup fail | expected the older build $SUITE_OLD_APK installs | seen install -d failed | "; RED=update-cleanup
+    mark "update-cleanup fail | expected the older build $OLD_APK installs | seen install -d failed | "; RED=update-cleanup
   fi
 fi
 
 # --- the day: always on a fresh app (a lone step of it too – the runner keeps the data for single steps)
-if { wanted new-data-while-planning || wanted offline-off-route; } && [ -z "$RED" ] && [ -z "${SUITE_OLD_APK:-}" ]; then
+if { wanted new-data-while-planning || wanted offline-off-route; } && [ -z "$RED" ] && ! { wanted update-cleanup && [ -n "$OLD_APK" ]; }; then
   "${A[@]}" shell pm clear "$PKG" >/dev/null
 fi
 group day new-data-while-planning offline-off-route
@@ -141,7 +155,7 @@ fi
 group evening resume gps-gone-bus-battery end-save evening bin-restore
 
 if wanted update-cleanup && gate update-cleanup; then
-  if [ -z "${SUITE_OLD_APK:-}" ]; then mark "update-cleanup skip | SUITE_OLD_APK not set (an older debug build to update from)"
+  if [ -z "$OLD_APK" ]; then mark "update-cleanup skip | no older build (suite-config flow3.old_apk / SUITE_OLD_APK: file not there)"
   else GROUP_ARGS="-e cfg_flow3.old_tours $OLD_TOURS" group update update-cleanup; fi
 fi
 

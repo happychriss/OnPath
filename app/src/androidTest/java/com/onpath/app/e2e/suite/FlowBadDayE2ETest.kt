@@ -37,7 +37,6 @@ import com.onpath.strings.maps_cleanup_all_in_use
 import com.onpath.strings.maps_cleanup_keeps
 import com.onpath.strings.maps_offline_title
 import com.onpath.strings.msg_cleanup_keeps_saved
-import com.onpath.strings.settings_page_map
 import com.onpath.strings.msg_route_updated_newer_data
 import com.onpath.strings.nav_arrived_title
 import com.onpath.strings.nav_battery_title
@@ -63,6 +62,17 @@ import com.onpath.strings.routes_tab_planned
 import com.onpath.strings.routes_track_saved
 import com.onpath.strings.routes_unfinished_continue
 import com.onpath.strings.routes_unfinished_title
+import com.onpath.strings.settings_page_map
+import com.onpath.strings.voice_name_f
+import com.onpath.strings.voice_name_m
+import com.onpath.strings.voice_way_cycleway
+import com.onpath.strings.voice_way_cycleway_named
+import com.onpath.strings.voice_way_path
+import com.onpath.strings.voice_way_path_named
+import com.onpath.strings.voice_way_road
+import com.onpath.strings.voice_way_track
+import com.onpath.strings.voice_way_track_named
+import com.onpath.strings.voice_way_way
 import org.junit.After
 import org.junit.runner.RunWith
 import java.io.File
@@ -91,10 +101,10 @@ class FlowBadDayE2ETest : SuiteFlow() {
     private val started = System.currentTimeMillis()
 
     override fun steps() = listOf(
-        step("new-data-while-planning", "a hike planned at home in Meran; newer routing data arrives, the open plan is calculated again and the app says so") { newDataWhilePlanning() },
+        step("new-data-while-planning", "a hike plan opened from a link at home in Meran; newer routing data arrives, the plan is recalculated; said only when the route changed") { newDataWhilePlanning() },
         step("offline-off-route", "„Los geht's“ in airplane mode, walking the route; off the route it warns (voice or vibration), asks „Neue Route?“ and changes nothing by itself; a viewpoint added as a stop, the recording goes on", startsItself = true) { offlineOffRoute() },
         step("resume", "after the app was killed and the phone restarted: navigation and recording go on in the same tour, no point lost") { resume() },
-        step("gps-gone-bus-battery", "GPS gone („No GPS“) and back, recording goes on; a stretch by bus; battery at 10 % unplugged: the app asks („The battery may not last to the goal“) instead of deciding alone") { gpsGoneBusBattery() },
+        step("gps-gone-bus-battery", "GPS gone („No GPS“) and back, recording goes on; a stretch by bus; the battery unplugged runs down (≥ 30 min of tour, ≥ 3 %, the app's rule): the app asks („The battery may not last to the goal“) instead of deciding alone") { gpsGoneBusBattery() },
         step("end-save", "newer map data during the tour changes nothing; at the goal End tour offers the bus ride as a summary, the tour is saved, no rating or photo box") { endSave() },
         step("evening", "My tours shows distance, time and climb; the plan shared as a link decodes to the same points; the track exported as GPX and imported again is the same track") { evening() },
         step("bin-restore", "the tour deleted by mistake is in the recycle bin; restored, it is back with all its points") { binRestore() },
@@ -105,22 +115,38 @@ class FlowBadDayE2ETest : SuiteFlow() {
     // ------------------------------------------------------------------------------------------------ the steps
 
     /** At home: the app started fresh, a hike planned by holds home → goal (routing data [aged]: a month old). */
-    private fun planAtHome(aged: Boolean) {
+    /** The app opened at home with the real routing data ([aged]: a month old, so planning finds newer data). */
+    private fun launchAtHome(aged: Boolean) {
         val home = cfgPoint("flow3.home")
-        val goal = cfgPoint("flow3.goal")
         walker.at(home)
         launch(extraData = { dir ->
             val rd5 = File(dir, "segments/E10_N45.rd5")
             check(rd5.length() > 1_000_000) { "no real routing data on the device (/data/local/tmp/E10_N45.rd5 – tools/dev/emu_app.sh pushes it)" }
             // the routing data on the phone is old (the weekly brouter.de data of a month ago): planning finds newer data
             if (aged) ageRoutingData(rd5)
+            // the map from the TEST map server, not the test's empty package: its cells carry the street names the voice
+            // says (captain 2026-12-11); the routing data stays
+            listOf("base.pmtiles", "terrain.pmtiles", "routes.geojson", "trails.geojson").forEach { File(dir, it).delete() }
         }, beforeLaunch = {
             Prefs(ctx).activity = Activity.HIKE
             Prefs(ctx).routingDataCheckedAt = 0L
             walker.start()
         })
         waitUntil("GPS fix in the app", 30_000) { read { it.tracker.location.value != null } }
-        // a person plans: hold home → „Set as start“, hold the goal
+        if (com.onpath.app.BuildConfig.MAP_SERVER_KEY.isEmpty()) throw AssertionError("needs a build with the TEST map key (onpath.mapKey.test): the map for home comes from the TEST map server")
+        val own = com.onpath.app.cells.CellId.at(home) ?: throw AssertionError("no map area at home ${cfg("flow3.home")}")
+        val steps = com.onpath.app.e2e.NewcomerSteps(Hands(), home)
+        waitUntil("the map for home from the TEST map server", 6 * 60_000L, { "own ${steps.ownState(own)} – ${state()}" }) {
+            steps.ownState(own) is com.onpath.app.cells.CellState.Ready
+        }
+        waitNoLoadModal()
+    }
+
+    /** A person plans by hand: hold home → „Set as start“, hold the goal. */
+    private fun planAtHome(aged: Boolean) {
+        val home = cfgPoint("flow3.home")
+        val goal = cfgPoint("flow3.goal")
+        launchAtHome(aged)
         showOnMap(home, goal)
         holdAt(home, takeAddMenu = false)
         clickText(Txt.s(Res.string.plan_start_here))
@@ -130,23 +156,42 @@ class FlowBadDayE2ETest : SuiteFlow() {
         waitRouted()
     }
 
+    /**
+     * A routed plan, not a hand-made one (captain 2026-12-11): the plan comes as a link (from the browser planner, a message)
+     * and the app routes it without an edit – after such a route the app checks its routing data (a hand edit never does).
+     * The data is a month old: the app loads the newer tile from brouter.de and calculates the plan again. Said only when
+     * the way changed (the plan sheet's grey line); the same way again → nothing said (captain 2026-12-11: right).
+     */
     private fun newDataWhilePlanning() {
-        planAtHome(aged = true)
-        pause(5_000, "the app may check its routing data after the route")
-        Log.i(TAG, "flow3 newer data: checked right after the hand-made plan: ${Prefs(ctx).routingDataCheckedAt != 0L}")
-        // the next morning: the app opened again, the plan is restored and routed – the app checks the server for the
-        // route's tile and loads the newer one (a real download from brouter.de)
-        val before = read { it.route?.points }
-        scenario.close()
-        attach()
-        val newer = "Newer routing data installed"
-        waitUntil("newer routing data loaded and the plan calculated again („$newer“)", cfgSeconds("flow3.newer_data_s") * 1000, { traceTail() }) { traced(newer) }
+        val home = cfgPoint("flow3.home")
+        val goal = cfgPoint("flow3.goal")
+        launchAtHome(aged = true)
+        val link = com.onpath.app.routing.PlanLinks.link(com.onpath.app.routing.SharedPlan(listOf(home, goal), Activity.HIKE, 2))
+        scenario.onActivity { a -> // what the browser / the camera does with the link
+            a.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link))
+                .setPackage(a.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+        waitUntil("the plan from the link", 20_000, { state() }) { waypointCount() == 2 }
         waitRouted()
-        val after = read { it.route?.points }
-        val changed = before == null || after == null || com.onpath.app.data.RoutingDataCheck.differs(before, after)
+        val before = read { it.route?.points }
+        val newer = "Newer routing data installed"
+        waitUntil("newer routing data loaded („$newer“)", cfgSeconds("flow3.newer_data_s") * 1000, { traceTail() }) { traced(newer) }
+        val installed = (Problems.snapshot().filter { it.message.startsWith(newer) }.map { it.last } +
+            Problems.events().filter { it.message.startsWith(newer) }.map { it.time }).max()
+        waitUntil("the plan calculated again after the newer data", 120_000, { traceTail() }) {
+            Problems.events().any { it.time >= installed && it.area == "routing" && it.message.startsWith("Route #") && it.message.contains(" ready") }
+        }
+        waitRouted()
+        val after = read { it.route?.points } ?: throw AssertionError("no route after the newer data – ${state()}")
+        val changed = before == null || com.onpath.app.data.RoutingDataCheck.differs(before, after)
+        val way = "${Format.distance(Geo.cumulative(after).last())}, the way ${if (changed) "changed" else "the same as before"}"
+        Log.i(TAG, "flow3 newer data: calculated again ($way)")
         val said = Txt.s(Res.string.msg_route_updated_newer_data)
-        if (findFresh(By.text(said), 15_000) == null && findFresh(By.desc(Pattern.compile(".*" + Pattern.quote(said) + ".*", Pattern.DOTALL)), 2_000) == null)
-            throw AssertionError("the plan was calculated again with newer data (${after?.let { Format.distance(Geo.cumulative(it).last()) }}, the way ${if (changed) "changed" else "the same as before"}), but „$said“ was not shown – nothing said")
+        val shown = { t: Long -> findFresh(By.text(said), t) != null || findFresh(By.desc(Pattern.compile(".*" + Pattern.quote(said) + ".*", Pattern.DOTALL)), 1_000) != null }
+        if (changed && !shown(15_000))
+            throw AssertionError("calculated again with newer data ($way), but „$said“ was not shown")
+        if (!changed && shown(5_000))
+            throw AssertionError("calculated again with newer data ($way), yet „$said“ was shown")
         shot("1-newer-data")
     }
 
@@ -197,7 +242,28 @@ class FlowBadDayE2ETest : SuiteFlow() {
         waitUntil("back on the route", 300_000) { walker.done() }
         // a viewpoint beside the route ahead becomes a stop: Plan → hold it → „Set as stop“
         val before = waypointCount()
-        cuesSoFar()
+        val said = cuesSoFar()
+        // street names are on by default (Chriss 2026-12-10, 2863d3422) and the map has them: a turn names its street
+        val unnamed = listOf(Res.string.voice_way_path, Res.string.voice_way_track, Res.string.voice_way_road, Res.string.voice_way_cycleway, Res.string.voice_way_way).map { Txt.s(it) }
+        // each named form as the text before and after the name („onto “ + name, „onto the “ + name + „ path“)
+        val named = listOf(Res.string.voice_name_f, Res.string.voice_name_m, Res.string.voice_way_path_named, Res.string.voice_way_track_named, Res.string.voice_way_cycleway_named)
+            .map { r -> Txt.s(r, "\u0000").split("\u0000").let { it[0] to it.getOrElse(1) { "" } } }
+        fun namesAStreet(cue: String) = named.any { (pre, post) ->
+            var at = cue.indexOf(pre)
+            var found = false
+            while (at >= 0 && !found) {
+                val rest = cue.substring(at + pre.length)
+                found = unnamed.none { u -> cue.substring(at).startsWith(u) } && rest.isNotBlank() && (post.isEmpty() || rest.indexOf(post) > 0)
+                at = cue.indexOf(pre, at + 1)
+            }
+            found
+        }
+        val withName = said.firstOrNull { namesAStreet(it) }
+        if (withName == null) {
+            shot("street-names-missing")
+            throw AssertionError("street names on (default) and the map from the TEST server, but no turn said a street name: ${said.take(10)}")
+        }
+        Log.i(TAG, "flow3 a street name said: $withName")
         holdButton(Txt.s(Res.string.nav_change_plan)) // the tour's bar is locked: a hold (owner 2026-11-08)
         waitUntil("Plan during the tour", 10_000) { mode() == AppMode.PLAN }
         // the viewpoint: beside the route ahead (suite-config: how far along, how far beside)
@@ -245,6 +311,12 @@ class FlowBadDayE2ETest : SuiteFlow() {
     private fun gpsGoneBusBattery() {
         val tourId = runningTour()
         if (!walker.running) { val m = memo(); walker.at(GeoPoint(m.getProperty("lat").toDouble(), m.getProperty("lon").toDouble())); walker.start() }
+        // the battery runs down from here on, unplugged, as on a real day: the app's rule needs ≥ 30 min of tour and ≥ 3 %
+        val drain = BatteryDrain(cfg("flow3.battery_start_pct").toInt(), cfgSeconds("flow3.battery_step_s") * 1000, cfg("flow3.battery_steps").toInt())
+        try { gpsGoneBus(tourId); batteryLow(drain) } finally { drain.stop(); sh("dumpsys battery reset") }
+    }
+
+    private fun gpsGoneBus(tourId: Long) {
         // GPS gone: no fix for a while
         walker.silent = true
         val noGps = Txt.s(Res.string.nav_no_gps)
@@ -261,17 +333,51 @@ class FlowBadDayE2ETest : SuiteFlow() {
         waitUntil("the bus ride", 300_000) { walker.done() }
         shot("7-after-the-bus")
         remember()
-        // the battery low, unplugged: the app asks
-        try {
-            sh("dumpsys battery unplug"); sh("dumpsys battery set level 10")
-            val ask = Txt.s(Res.string.nav_battery_title)
-            if (findFresh(By.text(ask), cfgSeconds("flow3.battery_ask_s") * 1000) == null) {
-                shot("8-battery-10")
-                throw AssertionError("battery at 10 %, unplugged, ${Format.distance(toGoM())} to go: „$ask“ not asked (no question, no saving switched on by itself: battery saving ${com.onpath.app.recording.BatteryWatch.saveMark.value != null})")
+    }
+
+    /**
+     * The battery low (captain 2026-12-11: the app's rule stays – 30 min of tour, 3 % drop): the drain started with the GPS
+     * gap; before its last step the rule is not met yet and nothing is asked; after it the app asks instead of deciding alone.
+     */
+    private fun batteryLow(drain: BatteryDrain) {
+        val ask = Txt.s(Res.string.nav_battery_title)
+        val minMs = com.onpath.app.domain.tour.BatteryEstimate.MIN_MS
+        check(drain.stepMs * drain.steps > minMs && drain.steps >= com.onpath.app.domain.tour.BatteryEstimate.MIN_DROP) { "suite-config: the battery drain is shorter than the app's rule" }
+        while (drain.done < drain.steps - 1) {
+            if (findFresh(By.text(ask), 2_000) != null) {
+                shot("8-battery-early")
+                throw AssertionError("„$ask“ asked after ${drain.minutes()} min and ${drain.done} % down – before the app's rule (${minMs / 60_000} min, ${com.onpath.app.domain.tour.BatteryEstimate.MIN_DROP} %)")
             }
-            shot("8-battery-question")
-        } finally {
-            sh("dumpsys battery reset")
+            pause(10_000, "the battery drains in real time: the app measures the tour on its elapsed clock")
+        }
+        waitUntil("the battery's last step", drain.stepMs + 30_000) { drain.done >= drain.steps }
+        val now = com.onpath.app.recording.BatteryWatch.now.value
+        Log.i(TAG, "flow3 battery: ${drain.minutes()} min, ${drain.start} → ${drain.level} %, watch $now, ${Format.distance(toGoM())} to go")
+        if (findFresh(By.text(ask), cfgSeconds("flow3.battery_ask_s") * 1000) == null) {
+            shot("8-battery-low")
+            throw AssertionError("battery ${drain.start} → ${drain.level} % in ${drain.minutes()} min, unplugged, ${Format.distance(toGoM())} to go: „$ask“ not asked " +
+                "(the app's estimate: level ${now.level}, ${now.usePerHour?.let { "%.1f %%/h".format(it) } ?: "no rate"}; battery saving switched on by itself: ${com.onpath.app.recording.BatteryWatch.saveMark.value != null})")
+        }
+        shot("8-battery-question")
+    }
+
+    /** The battery unplugged at [start] %, then one 1 % step every [stepMs], [steps] times (a thread; [stop] ends it). */
+    private inner class BatteryDrain(val start: Int, val stepMs: Long, val steps: Int) {
+        @Volatile var done = 0
+        @Volatile private var on = true
+        private val t0 = android.os.SystemClock.elapsedRealtime()
+        val level get() = start - done
+        fun minutes() = "%.1f".format((android.os.SystemClock.elapsedRealtime() - t0) / 60_000.0)
+        fun stop() { on = false }
+        init {
+            sh("dumpsys battery set level $start") // still on the charger: the app's count starts at the unplugging
+            sh("dumpsys battery unplug")
+            kotlin.concurrent.thread(isDaemon = true, name = "flow3-battery") {
+                while (on && done < steps) {
+                    pause(stepMs / 10, "the battery drain's clock: ten looks per step")
+                    if (android.os.SystemClock.elapsedRealtime() - t0 >= stepMs * (done + 1)) { done++; sh("dumpsys battery set level ${start - done}") }
+                }
+            }
         }
     }
 
@@ -402,8 +508,12 @@ class FlowBadDayE2ETest : SuiteFlow() {
     private fun updateCleanup() {
         // the older build's data (tools/test/flow3.sh installed it before the flow, then the current build over it)
         val tours = cfg("flow3.old_tours").toInt()
-        val now = db.listTours().size
-        if (now < tours) throw AssertionError("after the update $now tours and plans, before $tours")
+        if (tours <= 0) error("the older build made no data (flow3.sh: flow3.old_link_*)")
+        val all = db.listTours()
+        if (all.size < tours) throw AssertionError("after the update ${all.size} tours and plans, the older build made $tours")
+        val oldTitles = cfg("flow3.old_titles").split(',').map { it.trim() }.filter { it.isNotEmpty() }.take(tours)
+        val lost = oldTitles.filter { t -> all.none { it.name == t } }
+        if (lost.isNotEmpty()) throw AssertionError("the older build's tours $lost are gone after the update – now ${all.map { it.name }}")
         val m = memo().getProperty("savedTour")?.toLong()
         if (m != null && db.getTour(m) == null) throw AssertionError("the saved tour $m is gone after the update")
         // ☰ → Settings → Map → Offline maps → Clean up: what goes and what stays, before anything is removed
@@ -493,10 +603,12 @@ class FlowBadDayE2ETest : SuiteFlow() {
     private fun seenTexts(): List<String> = device.findObjects(By.text(Pattern.compile(".+"))).mapNotNull { runCatching { it.text }.getOrNull() }.take(30)
 
     /** The cues said so far on this walk, into the log (street names are said only with Developer tools → street names). */
-    private fun cuesSoFar() {
+    /** What the voice said so far („To say: …“), logged with the junction cues. */
+    private fun cuesSoFar(): List<String> {
         val said = Problems.events().filter { it.time >= started && it.area == "voice" && it.message.startsWith("To say:") }.map { it.message }
         val cues = Problems.events().filter { it.time >= started && it.message.startsWith("Junction cue:") }.map { it.message }
         Log.i(TAG, "flow3 cues: said ${said.take(12)} · junction cues ${cues.take(12)}")
+        return said
     }
 
     /** A tab of My tours: its label with the count („Done 1“). */
