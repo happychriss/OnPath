@@ -111,6 +111,19 @@ abstract class E2EBase {
         pause(300, "the screen wake / keyguard dismissal takes effect")
     }
 
+    /**
+     * A step a person can only take on an unlocked phone (Android's permission dialog; Planen during a tour asks to unlock
+     * first, MainActivity.leaveNavigate): a PIN / fingerprint lock is said plainly – a test cannot unlock it (the test
+     * Pixel 7, 2026-12-11: its fingerprint bouncer took the touches, the steps timed out).
+     */
+    protected fun requireUnlocked(why: String) {
+        val km = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(android.app.KeyguardManager::class.java)
+        if (km != null && km.isDeviceSecure && km.isKeyguardLocked) {
+            shot("phone-locked")
+            fail("the phone is locked (PIN / fingerprint): $why wants it unlocked – unlock the test phone before the run, or remove its screen lock")
+        }
+    }
+
     /** The app's window over the (secure) lock screen, screen kept on – test only, the app itself does not do this. */
     protected fun showOverLockScreen() {
         scenario.onActivity { a ->
@@ -625,6 +638,7 @@ abstract class E2EBase {
         fun waypointCount() = this@E2EBase.waypointCount()
         fun gpsAt(lat: Double, lon: Double) = this@E2EBase.gpsAt(lat, lon)
         fun wakeScreen() = this@E2EBase.wakeScreen()
+        fun requireUnlocked(why: String) = this@E2EBase.requireUnlocked(why)
         fun dismissSystemDialogs() = this@E2EBase.dismissSystemDialogs()
         /** An instrumentation argument (`-e <key> <value>`), null when not given. */
         fun arg(key: String): String? = InstrumentationRegistry.getArguments().getString(key)

@@ -273,6 +273,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
             throw AssertionError("street names on (default) and the map from the TEST server, but no turn said a street name: ${said.take(10)}")
         }
         Log.i(TAG, "flow3 a street name said: $withName")
+        requireUnlocked("Planen during a tour")
         holdButton(Txt.s(Res.string.nav_change_plan)) // the tour's bar is locked: a hold (owner 2026-11-08)
         waitUntil("Plan during the tour", 10_000) { mode() == AppMode.PLAN }
         // the viewpoint: beside the route ahead (suite-config: how far along, how far beside)

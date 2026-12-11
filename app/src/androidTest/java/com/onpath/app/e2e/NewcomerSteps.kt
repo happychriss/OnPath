@@ -173,13 +173,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
      * Fails when it does not come.
      */
     fun permissionDialog(button: String, screen: String) {
-        // Android's permission dialog over a PIN / fingerprint lock asks to unlock first (its fingerprint bouncer takes
-        // every touch; the test Pixel 7, run 20261211-150625) – a test cannot unlock it: say so instead of a timeout
-        val km = ctx.getSystemService(android.app.KeyguardManager::class.java)
-        if (km != null && km.isDeviceSecure && km.isKeyguardLocked) {
-            pic("phone-locked")
-            fail("the phone is locked (PIN / fingerprint): Android's permission dialog wants it unlocked – unlock the test phone before the run, or remove its screen lock")
-        }
+        h.requireUnlocked("Android's permission dialog")
         val sel = By.res(Pattern.compile("com\\.(google\\.)?android\\.permissioncontroller:id/$button"))
         val b = findFresh(sel, 15_000)
         if (b == null) { pic("no-$screen"); fail("Android's permission dialog did not show ($button) – ${state()}") }
