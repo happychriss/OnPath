@@ -656,7 +656,10 @@ const QUOTA_LINE_RE = QUOTA_LINE;
   await page.goto(url + 'index.html?lang=en&at=11.24,46.67,12');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__areas && window.__map, null, { timeout: 120_000 });
   // 11.24 E lies 0.8 km west of the edge of 10-543-* (11.25 E): the area east of it is a neighbour within 5 km
-  await page.waitForFunction(() => window.__map?.isStyleLoaded() && !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 30_000 }).catch(() => {});
+  // the first map loaded and its window gone – not only „no window“: that holds too in the moment before the window comes
+  // (2026-12-11: the wait passed at 0.6 s, the window opened at 0.7 s and its veil took the click – no point set)
+  await page.waitForFunction(() => window.__map?.isStyleLoaded() && window.__map.loaded() && window.__map.areTilesLoaded()
+    && !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 30_000 }).catch(() => {});
   // no window waits for ever on the map (2026-12-10: raster-dem tiles left „reloading“ held „Map for your area“ open and
   // the map took no click): before the first click the view is loaded or its stuck tiles are given up (watchTiles)
   check(!(await page.evaluate(() => !!document.getElementById('waitwin'))), `the map's wait window closes by itself (${await page.evaluate(() => document.getElementById('waitwin')?.innerText.replace(/\s+/g, ' ').slice(0, 80) ?? 'closed')})`);
