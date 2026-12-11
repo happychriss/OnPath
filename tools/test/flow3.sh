@@ -2,7 +2,8 @@
 # Flow 3 of the full suite (Chriss 2026-12-11, docs/team/full-suite.md): „Der Tag, an dem alles schiefgeht, und der Abend
 # danach“. Runs the steps of FlowBadDayE2ETest in groups and does between them what an instrumentation cannot survive:
 #   killed-and-reboot  the app force-stopped mid-tour, opened again as a person does (Continue), then the phone restarted
-#                      (SUITE_DEVICE=pixel: adb reboot; emulator: a cold start – force-stop, no reboot)
+#                      (SUITE_DEVICE=pixel: adb reboot – only with the owner beside it, the PIN locks the app out after it;
+#                      SUITE_NO_REBOOT=1 or emulator: a cold start – force-stop, no reboot)
 #   update-cleanup     the older build (suite-config flow3.old_apk, or SUITE_OLD_APK): installed on a cleared app before the
 #                      flow, its own data made (plan links with days → tours in My tours), then the current build over it
 #                      (`install -r`); no such file → the step says `skip` with the reason
@@ -146,7 +147,11 @@ if wanted killed-and-reboot && gate killed-and-reboot; then
   if recording; then
     p=$(pic killed-reopened)
     log "reopened after the kill (asked: $asked): recording"
-    if [ "$DEVICE" = pixel ]; then
+    if [ "$DEVICE" = pixel ] && [ "${SUITE_NO_REBOOT:-0}" = 1 ]; then
+      # no restart without the owner beside the phone (Chriss 2026-12-11): after it the PIN locks the app out until he unlocks
+      log "cold start (SUITE_NO_REBOOT=1: no phone restart)"; "${A[@]}" shell am force-stop "$PKG"; "${A[@]}" shell am kill "$PKG"
+      mark "killed-and-reboot note | SUITE_NO_REBOOT=1: kein Neustart des Handys, nur ein Kaltstart der App"
+    elif [ "$DEVICE" = pixel ]; then
       log "phone restart"; "${A[@]}" reboot; "${A[@]}" wait-for-device; booted || { mark "killed-and-reboot fail | expected the phone restarts | seen no boot within 5 min | "; RED=killed-and-reboot; }
       "${A[@]}" shell input keyevent KEYCODE_WAKEUP
     else
