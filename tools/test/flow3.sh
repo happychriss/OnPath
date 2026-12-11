@@ -53,7 +53,16 @@ group() { # name steps…
   local list; list=$(IFS=,; echo "${run[*]}")
   log "group $name: $list"
   "${A[@]}" logcat -c 2>/dev/null
+  # a person walking carries the phone: on the emulator its accelerometer moves (the app asks it whether the phone lies
+  # still – StillSense; a still phone shows nothing about a lost GPS). The Pixel on the desk lies still.
+  local shake=""
+  if [ "$DEVICE" = emulator ]; then
+    ( while :; do "${A[@]}" emu sensor set acceleration 1.8:9.6:0.6 >/dev/null 2>&1; sleep 0.25
+                  "${A[@]}" emu sensor set acceleration -1.6:10.2:-0.4 >/dev/null 2>&1; sleep 0.25; done ) &
+    shake=$!
+  fi
   "${A[@]}" shell am instrument -w -r -e class "$CLASS" -e step "$list" "${CFG[@]}" "${extra[@]}" "$RUNNER" > "$DIR/instrument-$name.txt" 2>&1
+  [ -n "$shake" ] && { kill "$shake" 2>/dev/null; wait "$shake" 2>/dev/null; }
   "${A[@]}" logcat -d > "$DIR/logcat-$name.txt" 2>/dev/null
   local got; got=$(grep -E "ONPATH_STEP.*: flow3 |^flow3 " "$DIR/logcat-$name.txt" | sed -E 's/^.*ONPATH_STEP[^:]*: //' | grep -E "^flow3 ")
   for s in "${run[@]}"; do

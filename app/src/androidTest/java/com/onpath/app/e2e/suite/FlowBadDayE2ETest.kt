@@ -445,7 +445,20 @@ class FlowBadDayE2ETest : SuiteFlow() {
     private fun traceTail() = (Problems.snapshot().filter { it.last >= started && it.area == "routing" }.take(3).map { "${it.area}: ${it.message.take(90)}" } +
         Problems.events().filter { it.time >= started }.take(5).map { "${it.area}: ${it.message.take(90)}" }).joinToString(" | ")
     private fun waitRouted() = waitUntil("route calculated", 120_000, { state() }) { read { !it.planRun.routing && it.route != null } }
-    private fun runningTour(): Long = RecordingService.state.value?.tourId ?: throw AssertionError("no tour recording (the earlier steps left none)")
+    /**
+     * The tour of the earlier steps, recording: a step run alone starts a new process – the box „Interrupted tour“ is
+     * answered with Continue, as a person does after the app was gone.
+     */
+    private fun runningTour(): Long {
+        if (RecordingService.state.value == null) {
+            findFresh(By.text(Txt.s(Res.string.routes_unfinished_title)), 15_000)
+                ?: throw AssertionError("no tour recording and no „${Txt.s(Res.string.routes_unfinished_title)}“ (the earlier steps left none)")
+            clickText(Txt.s(Res.string.routes_unfinished_continue))
+            waitUntil("the tour records again", 20_000) { RecordingService.state.value != null }
+        }
+        waitUntil("Navigate with the route", 20_000) { mode() == AppMode.NAVIGATE && nav() != null }
+        return RecordingService.state.value!!.tourId
+    }
     private fun pointsOf(tourId: Long) = db.loadSegments(tourId).sumOf { it.size }
     private fun alongOf(line: List<GeoPoint>): Double = nav()?.shownAlongM ?: Geo.cumulative(line).let { c -> c[line.indices.minByOrNull { Geo.distance(line[it], walker.pos) } ?: 0] }
     private fun toGoM(): Double = nav()?.let { n -> Geo.cumulative(n.line).last() - (n.shownAlongM ?: 0.0) } ?: -1.0
