@@ -363,7 +363,7 @@ const away = await A.evaluate(() => ({ head: document.getElementById('phoneHead'
   buttons: [...document.querySelectorAll('#phoneRow button')].filter((b) => !b.hidden).map((b) => b.textContent),
   other: !document.getElementById('pairOther').hidden, removes: document.querySelectorAll('dialog.phone .removefolder').length,
   kind: document.getElementById('phoneState').dataset.kind }));
-check(away.kind === 'stale' && away.head === 'Your phone has not connected for 4 days. Not syncing any more? Then just connect again.' && !away.why
+check(away.kind === 'stale' && away.head === 'Your phone has not connected for 4 days. Not syncing anymore? Then just connect again.' && !away.why
   && JSON.stringify(away.buttons) === '["Connect again"]' && !away.other && away.removes === 0,
   `the Phone window, phone silent: one sentence, one button "Connect again" (${JSON.stringify(away)})`);
 if (process.env.SHOT) await A.screenshot({ path: process.env.SHOT });
