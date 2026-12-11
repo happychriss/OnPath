@@ -1,0 +1,19 @@
+/* Design draft (Chriss 2026-12-11 08:41, captain): the map pill (north, locate, fit, eye, 3D, map content) and the search
+   pill leave the top left and stand side by side, apart, in the middle of the free map room beside the sheet, a little
+   lower; the sheet gets the top left to itself. Images only – not loaded by the page (design-center-pills-shots.mjs).
+   --cp-center: the middle the two pills stand around (default: the free map room right of the sheet and its tab). */
+@media (min-width: 701px) {
+  :root { --cp-free-left: calc(var(--sheet-w) + 12px + 24px); --cp-center: calc((var(--cp-free-left) + 100vw) / 2); --cp-top: 24px; --cp-gap: 12px; }
+  /* the map pill: its right edge at the middle */
+  .topbar { top: var(--cp-top); left: calc(var(--cp-center) - var(--cp-gap) / 2); transform: translateX(-100%); }
+  /* the search pill: out of the sheet, its left edge at the middle (fixed: the sheet clips what leaves it) */
+  #sheet > #searchbox { position: fixed; top: calc(56px + var(--cp-top)); left: calc(var(--cp-center) + var(--cp-gap) / 2); width: 360px; height: 52px; z-index: 5;
+    background: var(--map-ground); border-radius: 26px; box-shadow: var(--float-shadow), inset 0 0 0 1px var(--edge-line); }
+  #sheet > #searchbox .searchrow { height: 52px; background: transparent; padding: 0 6px 0 16px; }
+  #sheet > #searchbox #results { position: absolute; left: 0; right: 0; top: calc(100% + 8px); margin-top: 0; box-shadow: 0 4px 16px var(--shadow); max-height: 60vh; }
+  /* the sheet: the top left is its own */
+  #sheet { top: 12px; max-height: calc(100% - 24px); }
+  #sheetTab { top: 28px; }
+}
+/* variant: the middle of the window instead of the free map room */
+body.cp-window { --cp-center: 50vw; }
