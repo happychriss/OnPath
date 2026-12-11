@@ -79,5 +79,19 @@
         11.177083
       ]
     }
+  },
+  "ablauf3": {
+    "_": "„Der Abend danach“, the browser's part: the recorded tour's link from the phone, GPX out of the browser and in again.",
+    "minutes": {
+      "phoneEvening": 600,
+      "plan": 6
+    },
+    "tolerance": {
+      "kmShare": 0.03,
+      "kmMinM": 200,
+      "roundTripShare": 0.01,
+      "apartM": 30,
+      "trackApartM": 60
+    }
   }
 }

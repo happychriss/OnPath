@@ -9,6 +9,8 @@ place the page gets from the internet address (`/near`), because the laptop is n
 | `suite-config.json` | planner URL, language, the candidate areas (next unbuilt one is taken), the T2 fallback, the times |
 | `lib/steps.mjs` | the shared helpers: named steps, `--only`, a picture at red, `waitState`, texts from the strings XML, the hand-over |
 | `ablauf2-browser.mjs` | Ablauf 2, browser steps 1–5 and 8 |
+| `ablauf3-browser.mjs` | Ablauf 3, the browser's part of step 6: the recorded tour's link, GPX out and in again |
+| `lib/planner.mjs` | the planner helpers (browser profile, open, calm, planned, red line, GPX export / import, how far two lines lie apart) |
 | `report.mjs` | `bericht.md` from every `Ablauf*.json`: one line a step, at red the sentence and the picture |
 
 Output in `--out` (default `build/full-suite`): `Ablauf2.json`, `Ablauf2.log`, `Ablauf2-SchrittN.png` (red only),
@@ -35,6 +37,7 @@ Exit code 1 when a step was red. A red step ends only Ablauf 2 (the later steps 
 | `ablauf2-day-done.json` | phone, after step 7 | `{ recording }` – the title of the day's recording | browser, step 8 (`minutes.phoneDay`) |
 | `ablauf2-unpaired.json` | browser, step 8 | `{ at }` – Trennen pressed | the phone: saves something new |
 | `ablauf2-phone-after-unpair.json` | phone | `{}` – the new thing saved | browser, step 8: nothing may arrive |
+| `ablauf3-link.json` | phone, step 6 | `{ link, km, title, gpx? }` – the tour's link, its km on the phone, optionally the path of the phone's GPX export | browser, Ablauf 3 step 6 (`ablauf3.minutes.phoneEvening`) |
 
 Texts are read from `strings/…/values(-de)` and `web/strings/…` by key – a changed wording changes no test. A new
 place: one entry in `suite-config.json` (`near`, `start`, `goal`, `offWay`, optional `t2Path`).
