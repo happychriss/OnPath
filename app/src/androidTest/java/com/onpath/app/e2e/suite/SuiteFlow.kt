@@ -59,12 +59,20 @@ abstract class SuiteFlow : E2EBase() {
 
     /** The app as the earlier steps left it: no data cleared, the activity opened again. */
     protected fun attach() {
+        beforeAttach()
         wakeScreen()
         dismissSystemDialogs()
         scenario = androidx.test.core.app.ActivityScenario.launch(com.onpath.app.MainActivity::class.java)
         showOverLockScreen()
         waitForMap()
     }
+
+    /**
+     * Before a step run alone opens the app again (a new process): what the phone is like before the app starts – e.g.
+     * the test GPS where the flow is (without it the emulator stands at its own default place, California, and the app
+     * loads that map first).
+     */
+    protected open fun beforeAttach() {}
 
     /** A value of suite-config ([key] without `cfg_`); missing = a red step that names the key. */
     protected fun cfg(key: String): String = arg("cfg_$key") ?: error("„$key“ is missing in tools/test/suite-config.properties")

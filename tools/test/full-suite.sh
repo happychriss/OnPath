@@ -11,7 +11,7 @@
 #   --only     flows or single steps, e.g. `flow1` or `flow2:pair` – a single step is for looking at a red one again
 #   --no-build the APKs already in app/build/outputs
 # Config: tools/test/suite-config.properties (places, areas, times) → `-e cfg_<key> <value>`.
-# Output: ~/onpath-cells-work/full-suite/<yyyymmdd-hhmm>/: bericht.md (one row per step; on red one sentence expected /
+# Output: ~/onpath-cells-work/full-suite/<yyyymmdd-hhmmss>/: bericht.md (one row per step; on red one sentence expected /
 # seen + the picture's path), <flow>/ (instrument.txt, steps.txt, logcat.txt, pictures). Logs never go into bericht.md.
 # Exit 0 all green, 1 something red, 2 usage / device, 3 build / install.
 set -uo pipefail
@@ -42,7 +42,7 @@ FLOWS=(
 )
 if [ "$LIST" = 1 ]; then printf '%s\n' "${FLOWS[@]}" | awk -F'|' '{printf "%-9s %s\n", $1, $4}'; exit 0; fi
 
-STAMP=$(date +%Y%m%d-%H%M)
+STAMP=$(date +%Y%m%d-%H%M%S) # seconds: two runs in one minute (single steps) keep their own folders
 OUT=$WORK/full-suite/$STAMP
 mkdir -p "$OUT"
 REPORT=$OUT/bericht.md
@@ -84,12 +84,14 @@ if [ "$BUILD" = 1 ]; then
   (cd "$ROOT" && tools/dev/gradle_slot.sh -- nice -n 19 ./gradlew --max-workers=2 -Ponpath.e2e=true -q assembleDebug assembleDebugAndroidTest) \
     > "$OUT/build.log" 2>&1 || { log "build failed – $OUT/build.log"; exit 3; }
 fi
+# single steps (--only flowN:step) look at the app as the earlier steps left it: no pm clear then
+KEEP=0; [[ "$ONLY" == *:* ]] && KEEP=1
 if [ "$DEVICE" = emulator ]; then
-  emu_boot_install
+  KEEP_DATA=$KEEP emu_boot_install
 else
   "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null || { log "app APK not installed"; exit 3; }
   "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" >/dev/null || { log "test APK not installed"; exit 3; }
-  "${A[@]}" shell pm clear "$PKG" >/dev/null
+  [ "$KEEP" = 1 ] || "${A[@]}" shell pm clear "$PKG" >/dev/null
 fi
 
 # the steps asked for of [flow]: "" = all, else a comma list (from --only flow:step); returns 1 when the flow is not wanted
@@ -126,10 +128,12 @@ rows_from_steps() { # flow dir
             else echo "| $f | $name | – (nach Rot nicht gelaufen) | |" >> "$REPORT"; fi ;;
       fail)
         rc=1
+        # `<flow> <step> fail | expected … | seen … | <picture>` – „seen“ may hold „ | “ itself: the picture is the last field
         rest=${line#*| }
-        exp=$(awk -F' \\| ' '{print $1}' <<< "$rest" | sed 's/^expected //')
-        seen=$(awk -F' \\| ' '{print $2}' <<< "$rest" | sed 's/^seen //' | cut -c1-200)
-        pic=$(awk -F' \\| ' '{print $3}' <<< "$rest")
+        pic=${rest##* | }
+        rest=${rest% | *}
+        exp=${rest%% | seen *}; exp=${exp#expected }
+        seen=${rest#* | seen }; seen=$(cut -c1-200 <<< "$seen")
         echo "| $f | $name | ROT | Erwartet: $exp. Gesehen: ${seen//|//}. Bild: $d/e2e/$(basename "$pic") |" >> "$REPORT" ;;
     esac
   done < "$d/steps.txt"
