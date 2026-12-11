@@ -145,9 +145,14 @@ export class EngineClient {
   /** The background steps an edit stops (detour check, idle settling): one leg each, never waited for. */
   private static readonly STEPS = ['detourAt', 'settleStep'];
 
-  /** A request that begins a new plan or an edit (the app's newRunStarts → detourCheck.stop()). */
+  /**
+   * A request that begins a new plan or an edit (the app's newRunStarts → detourCheck.stop()). Not a code read (parse): the
+   * page reads a saved route's code to compare it, with the plan as it is (Chriss' H6 2026-12-11: after Save and a reload
+   * that read stopped the detour check and the line „② macht 1,3 km Umweg“ was gone for good – the fresh worker has no
+   * plan to check); a link's own plan stops the check when it comes. A read waits one step at most.
+   */
   private static endsDetour(req: NoId<EngineRequest>): boolean {
-    if (req.type === 'plan' || req.type === 'edit' || req.type === 'parse' || req.type === 'planFromTrack' || req.type === 'gpxRead') return true;
+    if (req.type === 'plan' || req.type === 'edit' || req.type === 'planFromTrack' || req.type === 'gpxRead') return true;
     return req.type === 'call' && ['historyRecord', 'historyImport', 'historyStep', 'planCancel', 'runHead'].includes(req.fn);
   }
 
