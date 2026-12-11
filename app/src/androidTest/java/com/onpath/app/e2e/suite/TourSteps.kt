@@ -84,7 +84,7 @@ class TourSteps(private val h: E2EBase.Hands, private val n: NewcomerSteps) {
         h.waitUntil("the wish sheet", 10_000) { read { it.suggest.wishOpen } }
         h.shot("flow1-roundtrip-wish")
         h.clickText(Txt.s(Res.string.common_ok))
-        h.waitUntil("the suggestions (cards) – phase ${read { it.suggest.phase }}", 6 * 60_000L,
+        h.waitUntil("the suggestions (cards) – phase ${read { it.suggest.phase }}", 50_000L,
             onTimeout = { h.shot("flow1-roundtrip-no-cards"); "notes ${read { it.suggest.notes }} – ${h.state()}" }) {
             read { it.suggest.phase } == SuggestPhase.CARDS
         }
@@ -100,7 +100,7 @@ class TourSteps(private val h: E2EBase.Hands, private val n: NewcomerSteps) {
                 h.device.click(b.centerX(), b.centerY())
             }.getOrDefault(false) // expected: a stale node – looked for again
         }
-        h.waitUntil("the loop as a plan, routed – ${h.state()}", 3 * 60_000L) {
+        h.waitUntil("the loop as a plan, routed – ${h.state()}", 50_000L) {
             read { v -> v.suggest.phase == null && v.plan.points.size >= 2 && !v.planRun.routing && v.route != null }
         }
         assertTrue("a round trip: it ends where it starts", read { it.isRoundTrip() })

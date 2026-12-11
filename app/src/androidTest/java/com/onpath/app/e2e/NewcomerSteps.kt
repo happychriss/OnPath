@@ -253,7 +253,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
     }
 
     /** The first map's wait window: sampled until the map for here is there; title and bar seen on the screen. */
-    fun firstMapLoads() {
+    fun firstMapLoads(timeoutMs: Long = 6 * 60_000L) {
         val own = CellId.at(meran) ?: error("no map area at Meran")
         val t0 = SystemClock.uptimeMillis()
         var windowSeen = false
@@ -274,7 +274,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
                 if (titleSeen && barSeen && !half) { half = true; pic("first-map-window-${ui.percent}") }
             }
             if (ownState(own) is CellState.Ready && ui == null) break
-            if (SystemClock.uptimeMillis() - t0 > 6 * 60_000L) { pic("first-map-timeout"); fail("the map for here not there within 6 min – own ${ownState(own).label()}; ${state()}") }
+            if (SystemClock.uptimeMillis() - t0 > timeoutMs) { pic("first-map-timeout"); fail("the map for here not there within ${timeoutMs / 1000} s – own ${ownState(own).label()}; ${state()}") }
             pause(250, "sampling interval of the wait window")
         }
         android.util.Log.i("NewcomerE2E", "first map after ${(SystemClock.uptimeMillis() - t0) / 1000.0} s; window $windowSeen, title $titleSeen, bar $barSeen")

@@ -91,7 +91,7 @@ class TrailLevelSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
         var want: String? = null
         // the place makes the T1 route go around (JVM: 2.8 km): the line first says „② only from T2“, then – once the
         // background detour check is done – „Umweg … notwendig, ② erst ab Wandern T2 erreichbar“; that final line is checked
-        h.waitUntil("the red line names the detour, ② and T2", 180_000, { "last seen „$said“, reach ${read { it.planReach }?.fix}, detours ${read { it.planRecalc.detours() }.map { it.index to it.extraM.toInt() }}" }) {
+        h.waitUntil("the red line names the detour, ② and T2", 90_000, { "last seen „$said“, reach ${read { it.planReach }?.fix}, detours ${read { it.planRecalc.detours() }.map { it.index to it.extraM.toInt() }}" }) {
             h.onActivity { a ->
                 val v = h.vm(a)
                 said = v.planGapText()
@@ -232,5 +232,5 @@ class TrailLevelSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
     }
 
     private fun waitRouted(what: String) =
-        h.waitUntil("$what is routed – ${h.state()}", 180_000) { read { v -> !v.planRun.routing && v.route != null && v.route!!.legs.none { it.straight && !it.noWay } } }
+        h.waitUntil("$what is routed – ${h.state()}", 90_000) { read { v -> !v.planRun.routing && v.route != null && v.route!!.legs.none { it.straight && !it.noWay } } }
 }
