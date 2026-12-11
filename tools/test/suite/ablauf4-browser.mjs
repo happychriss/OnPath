@@ -42,7 +42,7 @@ const list = [
         slow: !!document.querySelector('#msgcards .msgcard') && [...document.querySelectorAll('#msgcards .msgcard button')].map((b) => b.textContent.trim()) }));
       if (s.done) break;
       if (s.slow && s.slow.includes(t('plan_slow_wait'))) { say('  „Weiter warten“'); await page.locator('#msgcards .msgcard button', { hasText: t('plan_slow_wait') }).click(); }
-      await page.waitForTimeout(3000);
+      await page.waitForTimeout(1000); // a poll: the long plan's state asked again
     }
     await planned(page, C.points.length, 60_000);
     const p = await page.evaluate(() => ({ km: window.__state.plan.distanceM / 1000, straight: window.__state.plan.legs.filter((l) => l.straight).length,
@@ -55,6 +55,13 @@ const list = [
   } },
 
   { n: 2, name: '„Mehrtagestour“: Tage, eine Übernachtung im Hotel, gespeichert – jeder Tag mit Strecke, Zeit und Höhenmetern', run: async ({ say }) => {
+    // the pairing window of step 1 is still open over the page (it stays after „Verbunden“): closed as a person does
+    if (page) {
+      const x = page.locator('dialog.pair[open] button.close, dialog.pair[open] .iconbtn[aria-label], dialog.pair[open] button', { hasText: /Schließen|Fertig|OK|Close|Done/ }).first();
+      if (await x.count()) await x.click().catch(() => {});
+      if (await page.locator('dialog.pair[open]').count()) await page.keyboard.press('Escape');
+      await waitState(page, () => !document.querySelector('dialog.pair[open]'), null, 15_000, () => Promise.resolve('das Verbinden-Fenster bleibt offen'));
+    }
     if (!page) { // this step alone (--only): the way of step 1 opened as its link
       await open();
       await page.goto(config.planner + '#p=' + await code(page, { points: C.points, activity: C.activity, sac: C.sac, title: C.tourName }));
@@ -99,10 +106,20 @@ const list = [
     await page.click('#hotelRes button');
     await waitState(page, (n) => Object.values(window.__days.h.tour().nights ?? {}).some((x) => x?.hotel?.name === n), C.hotel.name, 30_000,
       () => page.evaluate(() => JSON.stringify(window.__days.h.tour().nights)));
+    // a short first day for the phone's run (donald 2026-12-11): a night about 1–2 km from the start (C.shortNight, the
+    // Deutsches Museum) – „Als Übernachtung“ at that place on the route, as the night menu's rule does it
+    if (C.shortNight) {
+      await page.evaluate(async ([la, lo]) => { const d = window.__days; d.take(await d.rule('addNight', 0, la, lo)); }, C.shortNight);
+      await waitState(page, (m) => { const r = window.__days?.lastView?.rows?.[0]; return !!r && r.toM - r.fromM <= m; }, C.shortNightMaxM ?? 3000, min(2),
+        () => page.evaluate(() => JSON.stringify(window.__days?.lastView?.rows?.[0] ? { from: window.__days.lastView.rows[0].fromM, to: window.__days.lastView.rows[0].toM } : null)));
+    }
+    const day1M = await page.evaluate(() => { const r = window.__days.lastView.rows[0]; return Math.round(r.toM - r.fromM); });
+    const daysNow = await page.evaluate(() => window.__days.lastView.days);
+    say(`  Tag 1: ${day1M} m, ${daysNow} Tage`);
     // every day with its distance, time and ascent
     await waitState(page, () => document.querySelectorAll('#tourOverview .today').length > 1, null, min(3), () => Promise.resolve('keine Tageszeilen'));
     const rows = await dayRows();
-    expect(rows.length === days && rows.every((r) => r.vals.length >= 3 && r.vals.every((v) => /\d/.test(v))),
+    expect(rows.length === daysNow && rows.every((r) => r.vals.length >= 3 && r.vals.every((v) => /\d/.test(v))),
       'jeder Tag zeigt Strecke, Zeit und Höhenmeter', rows.filter((r) => !(r.vals.length >= 3 && r.vals.every((v) => /\d/.test(v)))).map((r) => `${r.day}: ${r.vals.join(' ')}`).join('; ') || rows.length);
     await page.click('#menuSavePlan');
     if (await page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 3_000 }).then(() => true, () => false)) {
@@ -111,15 +128,17 @@ const list = [
     await waitState(page, () => document.getElementById('menuSavePlan')?.dataset.state === 'done', null, 60_000,
       () => page.evaluate(() => `Speichern ${document.getElementById('menuSavePlan')?.dataset.state}`));
     const code1 = await page.evaluate(() => window.__state.savedCode);
-    keep({ savedCode: code1, days, night });
-    handoff.put(a, 'ablauf4-tour', { title: C.tourName, days });
+    keep({ savedCode: code1, days: daysNow, night, day1M });
+    handoff.put(a, 'ablauf4-tour', { title: C.tourName, days: daysNow, day1M });
   } },
 
   { n: 4, name: 'Abends im Browser: der Plan ist unverändert, die Aufnahmen bleiben auf dem Handy', run: async () => {
     const done = await handoff.wait(a, 'ablauf4-days-done', min(C.minutes.phoneDays)); // { recordings: [titles] } after the phone's days
     await open();
+    // one sync round, waited for by its end (its time stamp), not a fixed pause
+    const t0 = await page.evaluate(() => Date.now());
     await page.evaluate(() => window.__sync.syncNow());
-    await page.waitForTimeout(5000);
+    await waitState(page, (t) => (window.__sync.status.lastSync ?? 0) >= t, t0, C.waits?.syncRound ?? 15_000, () => page.evaluate(() => `letzter Abgleich ${window.__sync.status.lastSync}`));
     const items = await page.evaluate(async () => (await window.__sync.list()).map((p) => ({ kind: p.kind, title: p.title, plan: p.plan, mine: p.mine })));
     const tour = items.find((p) => p.kind === 'plan' && p.title === C.tourName);
     expect(!!tour, `„${C.tourName}“ im Browser`, items.map((p) => p.title));
