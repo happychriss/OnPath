@@ -11,6 +11,7 @@ import org.junit.Test
  * takes, run in order by `tools/test/full-suite.sh`. Each step writes one line to logcat (tag [TAG]) – the runner turns
  * those into bericht.md, one row per step:
  *   `<flow> <step> ok` · `<flow> <step> fail | expected … | seen … | <picture>` · `<flow> <step> skip`
+ * and after a step that ran `<flow> <step> took <n> s` (its duration).
  * A red step ends its flow (the later steps say `skip`); the other flows still run. `-e step <name>[,<name>…]` runs only
  * those steps (to look at one red step again – never to make the suite green); a step that is not the first takes the
  * app as the earlier steps left it ([attach]), the first one starts it fresh ([launch]).
@@ -19,10 +20,13 @@ import org.junit.Test
  */
 abstract class SuiteFlow : E2EBase() {
 
-    /** A step: [name] for the report and `-e step`, [expected] one sentence of what a person sees when it works. */
-    protected class Step(val name: String, val expected: String, val run: () -> Unit)
+    /**
+     * A step: [name] for the report and `-e step`, [expected] one sentence of what a person sees when it works.
+     * [startsItself]: the step opens the app on its own (e.g. after the runner cleared its data) – never [attach]ed first.
+     */
+    protected class Step(val name: String, val expected: String, val startsItself: Boolean = false, val run: () -> Unit)
 
-    protected fun step(name: String, expected: String, run: () -> Unit) = Step(name, expected, run)
+    protected fun step(name: String, expected: String, startsItself: Boolean = false, run: () -> Unit) = Step(name, expected, startsItself, run)
 
     /** The flow's name in the report (`flow1` …). */
     protected abstract val flow: String
@@ -38,8 +42,9 @@ abstract class SuiteFlow : E2EBase() {
         for ((i, s) in all.withIndex()) {
             if (only != null && s.name !in only) continue
             if (red != null) { mark("${s.name} skip"); continue }
+            val t0 = android.os.SystemClock.elapsedRealtime()
             try {
-                if (!launched) { if (i == 0) Unit else attach() } // the first step launches itself (fresh app)
+                if (!launched) { if (i == 0 || s.startsItself) Unit else attach() } // the first step launches itself (fresh app)
                 s.run()
                 mark("${s.name} ok")
             } catch (t: Throwable) {
@@ -50,6 +55,8 @@ abstract class SuiteFlow : E2EBase() {
                 Log.e(TAG, "$flow ${s.name}", t)
                 red = s.name
             }
+            // the step's time for bericht.md (a line of its own: the result line's format stays)
+            mark("${s.name} took ${(android.os.SystemClock.elapsedRealtime() - t0 + 500) / 1000} s")
         }
         if (red != null) fail("$flow: step $red red (see logcat $TAG)")
     }

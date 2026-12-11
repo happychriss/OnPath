@@ -173,6 +173,7 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
      * Fails when it does not come.
      */
     fun permissionDialog(button: String, screen: String) {
+        h.requireUnlocked("Android's permission dialog")
         val sel = By.res(Pattern.compile("com\\.(google\\.)?android\\.permissioncontroller:id/$button"))
         val b = findFresh(sel, 15_000)
         if (b == null) { pic("no-$screen"); fail("Android's permission dialog did not show ($button) – ${state()}") }

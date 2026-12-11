@@ -140,6 +140,7 @@ class TourSteps(private val h: E2EBase.Hands, private val n: NewcomerSteps) {
         val passed = read { it.tourEdits.tourPassed() }
         val ahead = before.indices.firstOrNull { it > 0 && it < before.lastIndex && it !in passed }
         if (ahead == null) { h.shot("flow1-no-point-ahead"); fail("no point ahead to remove between start and goal: plan $before, passed $passed") }
+        h.requireUnlocked("Planen during a tour")
         h.holdButton(Txt.s(Res.string.nav_change_plan))
         h.waitUntil("Plan during the tour", 10_000) { read { it.tourSession.mode } == AppMode.PLAN && rec() != null }
         h.holdOnWaypoint(ahead!!)
