@@ -101,7 +101,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
     private val started = System.currentTimeMillis()
 
     override fun steps() = listOf(
-        step("new-data-while-planning", "a hike plan opened from a link at home in Meran; newer routing data arrives, the plan is recalculated; said only when the route changed") { newDataWhilePlanning() },
+        step("new-data-while-planning", "a hike plan from a link at home in Meran, the app opened again next morning: newer routing data arrives, the plan is recalculated; said only when the route changed") { newDataWhilePlanning() },
         step("offline-off-route", "„Los geht's“ in airplane mode, walking the route; off the route it warns (voice or vibration), asks „Neue Route?“ and changes nothing by itself; a viewpoint added as a stop, the recording goes on", startsItself = true) { offlineOffRoute() },
         step("resume", "after the app was killed and the phone restarted: navigation and recording go on in the same tour, no point lost") { resume() },
         step("gps-gone-bus-battery", "GPS gone („No GPS“) and back, recording goes on; a stretch by bus; the battery unplugged runs down (≥ 30 min of tour, ≥ 3 %, the app's rule): the app asks („The battery may not last to the goal“) instead of deciding alone") { gpsGoneBusBattery() },
@@ -157,8 +157,9 @@ class FlowBadDayE2ETest : SuiteFlow() {
     }
 
     /**
-     * A routed plan, not a hand-made one (captain 2026-12-11): the plan comes as a link (from the browser planner, a message)
-     * and the app routes it without an edit – after such a route the app checks its routing data (a hand edit never does).
+     * A routed plan, not a hand-made one (captain 2026-12-11): the plan comes as a link (from the browser planner, a message).
+     * The app checks its routing data only after a route without an edit (RouteRun freshen) – opening a link counts as an
+     * edit, so the check comes when the app is opened again and routes the restored plan.
      * The data is a month old: the app loads the newer tile from brouter.de and calculates the plan again. Said only when
      * the way changed (the plan sheet's grey line); the same way again → nothing said (captain 2026-12-11: right).
      */
@@ -174,8 +175,13 @@ class FlowBadDayE2ETest : SuiteFlow() {
         waitUntil("the plan from the link", 20_000, { state() }) { waypointCount() == 2 }
         waitRouted()
         val before = read { it.route?.points }
+        // opening a link is an edit of the plan (PlanEditState.change → PlanEdited): no check after its first route – so
+        // the next morning: the app opened again, the plan restored and routed without an edit, and then it checks
+        Log.i(TAG, "flow3 newer data: checked right after the link's route: ${Prefs(ctx).routingDataCheckedAt != 0L}")
+        scenario.close()
+        attach()
         val newer = "Newer routing data installed"
-        waitUntil("newer routing data loaded („$newer“)", cfgSeconds("flow3.newer_data_s") * 1000, { traceTail() }) { traced(newer) }
+        waitUntil("newer routing data loaded („$newer“)", cfgSeconds("flow3.newer_data_s") * 1000, { routingDataFacts() + " – " + traceTail() }) { traced(newer) }
         val installed = (Problems.snapshot().filter { it.message.startsWith(newer) }.map { it.last } +
             Problems.events().filter { it.message.startsWith(newer) }.map { it.time }).max()
         waitUntil("the plan calculated again after the newer data", 120_000, { traceTail() }) {
@@ -574,6 +580,14 @@ class FlowBadDayE2ETest : SuiteFlow() {
         Problems.snapshot().any { it.last >= since && it.message.startsWith(prefix) }
     private fun traceTail() = (Problems.snapshot().filter { it.last >= started && it.area == "routing" }.take(3).map { "${it.area}: ${it.message.take(90)}" } +
         Problems.events().filter { it.time >= started }.take(5).map { "${it.area}: ${it.message.take(90)}" }).joinToString(" | ")
+    /** Why a routing data check may not have run: the tile's age, the last check, the routing lines of the log. */
+    private fun routingDataFacts(): String {
+        val rd5 = File(dataDir, "segments/E10_N45.rd5")
+        val checked = Prefs(ctx).routingDataCheckedAt
+        return "rd5 ${(System.currentTimeMillis() - rd5.lastModified()) / 86_400_000L} days old, ${rd5.length() / 1_048_576} MB; " +
+            "checked ${if (checked == 0L) "never" else "${(System.currentTimeMillis() - checked) / 1000} s ago"}; " +
+            Problems.snapshot().filter { it.area == "routing" }.take(6).joinToString(" | ") { it.message.take(100) }
+    }
     private fun waitRouted() = waitUntil("route calculated", 120_000, { state() }) { read { !it.planRun.routing && it.route != null } }
     /**
      * The tour of the earlier steps, recording: a step run alone starts a new process – the box „Interrupted tour“ is
