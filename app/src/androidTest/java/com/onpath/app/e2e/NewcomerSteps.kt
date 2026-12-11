@@ -116,7 +116,9 @@ class NewcomerSteps(private val h: E2EBase.Hands, private val here: GeoPoint) {
     fun freshStart(online: Boolean = true) {
         val emulator = device.executeShellCommand("getprop ro.kernel.qemu").trim() == "1" ||
             device.executeShellCommand("getprop ro.boot.qemu").trim() == "1"
-        if (!emulator) fail("${h.testClass} wipes the app's data: emulator only")
+        // a real phone only when the runner says it is a pure test phone (full-suite.sh --device pixel: the Pixel 7, Chriss 2026-12-11)
+        val testPhone = InstrumentationRegistry.getArguments().getString("suite_wipe") == "1"
+        if (!emulator && !testPhone) fail("${h.testClass} wipes the app's data: emulator or the test Pixel (-e suite_wipe 1) only")
         if (BuildConfig.MAP_SERVER_KEY.isEmpty()) fail("needs a build with the TEST map key (onpath.mapKey.test) – the first map loads from the real server")
         ctx.getSharedPreferences("onpath", 0).edit().clear().commit()
         ctx.getSharedPreferences("onpath-search", 0).edit().clear().commit()

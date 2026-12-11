@@ -68,6 +68,8 @@ while IFS='=' read -r k v; do
   [[ -z "$k" || "$k" == \#* ]] && continue
   CFG_ARGS+=(-e "cfg_$(echo "$k" | xargs)" "$(echo "$v" | xargs)")
 done < "$CONFIG"
+# the Pixel 7 is a pure test phone (Chriss 2026-12-11: „Du kannst machen, was du willst“): the newcomer steps may wipe its data
+[ "$DEVICE" = pixel ] && CFG_ARGS+=(-e suite_wipe 1)
 export SUITE_CFG_ARGS="${CFG_ARGS[*]}"
 
 {
@@ -139,13 +141,16 @@ rows_from_steps() { # flow dir
   return $rc
 }
 
-RED=0
+RED=0; DUR=()
 for row in "${FLOWS[@]}"; do
   IFS='|' read -r flow kind target story <<< "$row"
   want=$(steps_for "$flow") || continue
   dir=$OUT/$flow; mkdir -p "$dir"
   log "$flow – $story${want:+ (steps $want)}"
+  # every flow starts from a fresh app: a red flow must not leave a running tour for the next one (first Pixel run 2026-12-11)
+  [ "$KEEP" = 1 ] || "${A[@]}" shell pm clear "$PKG" >/dev/null
   "${A[@]}" shell rm -rf /sdcard/e2e; "${A[@]}" shell mkdir -p /sdcard/e2e
+  t0=$(date +%s)
   "${A[@]}" logcat -c 2>/dev/null
   case "$kind" in
     steps)
@@ -184,9 +189,11 @@ PY
       ;;
   esac
   "${A[@]}" logcat -d > "$dir/logcat.txt" 2>/dev/null
+  DUR+=("| $flow | $(( ($(date +%s) - t0) / 60 )) min $(( ($(date +%s) - t0) % 60 )) s |")
   grep -q "ROT\|übersprungen" <(grep "^| $flow " "$REPORT") && "${A[@]}" pull /sdcard/e2e "$dir/" >/dev/null 2>&1
 done
 
+{ echo; echo "| Ablauf | Dauer |"; echo "|---|---|"; printf '%s\n' "${DUR[@]}"; } >> "$REPORT"
 echo >> "$REPORT"
 [ "$RED" = 0 ] && echo "Alles grün." >> "$REPORT" || echo "Rot: siehe die Zeilen oben; Logs liegen in den Ordnern der Abläufe." >> "$REPORT"
 log "report $REPORT"
