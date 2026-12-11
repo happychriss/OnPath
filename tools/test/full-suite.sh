@@ -13,8 +13,8 @@
 # Config: tools/test/suite-config.properties (places, areas, times) → `-e cfg_<key> <value>`.
 # Flows 2 and 4 run their browser part too (tools/test/suite/ablauf*-browser.mjs, same folder as --out; SUITE_NO_BROWSER=1
 # leaves it out): not there or not runnable → a skip row with the reason, the phone steps seed their own tour.
-# SUITE_NO_REBOOT=1: flow 3 does not restart the Pixel (a cold start of the app instead, a note row) – the restart only with
-# the owner beside the phone: after it the PIN locks the app out until he unlocks (Chriss 2026-12-11).
+# SUITE_REBOOT=1: flow 3 restarts the Pixel – only with the owner beside the phone, after it the PIN locks the app out
+# until he unlocks (Chriss 2026-12-11). Without it: a cold start of the app instead, and a note row.
 # Output: ~/onpath-cells-work/full-suite/<yyyymmdd-hhmmss>/: bericht.md (one row per step; on red one sentence expected /
 # seen + the picture's path), <flow>/ (instrument.txt, steps.txt, logcat.txt, pictures). Logs never go into bericht.md.
 # Exit 0 all green, 1 something red, 2 usage / device, 3 build / install.
