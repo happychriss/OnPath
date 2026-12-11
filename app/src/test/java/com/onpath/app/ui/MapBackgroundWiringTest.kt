@@ -46,8 +46,8 @@ class MapBackgroundWiringTest {
     @Test fun theFirstMapAtTheStart() {
         val first = MapLoadUi(MapLoadUi.Kind.LOADING, 40, null, asked = true)
         assertNull("over the setup: nothing", MapLoadWait.shown(first, setupOpen = true))
-        assertTrue("closed: the box, without a pill", MapLoadWait.shown(first, setupOpen = false)!!.opensBox(400))
-        assertFalse("there by then: nothing", MapLoadWait.shown(first.copy(kind = MapLoadUi.Kind.FINISHING, percent = 100), setupOpen = false)!!.opensBox(400))
+        assertTrue("closed: the box, without a pill", MapLoadWait.shown(first, setupOpen = false)!!.opensBox(1_000))
+        assertFalse("there by then: nothing", MapLoadWait.shown(first.copy(kind = MapLoadUi.Kind.FINISHING, percent = 100), setupOpen = false)!!.opensBox(1_000))
         assertTrue(src("MapScreen.kt").contains("com.onpath.app.ui.progress.PlanWaitHost(vm, "))
         assertTrue("never over the setup or Settings", src("progress/PlanWait.kt").contains("val blocked by rememberUpdatedState(vm.setup.setupOpen || vm.settingsSlice.showSettings)"))
     }

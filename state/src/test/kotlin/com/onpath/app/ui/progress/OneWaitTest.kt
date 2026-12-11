@@ -48,15 +48,15 @@ class OneWaitTest {
     @Test fun toTheBackgroundTheChipTakesOver() {
         val w = OneWait()
         w.next(OneWait.In(map = mapLoading), 0)
-        assertEquals(OneWait.Sign.BOX, w.next(OneWait.In(map = mapLoading), 500).sign)
+        assertEquals(OneWait.Sign.BOX, w.next(OneWait.In(map = mapLoading), WaitForm.MAP_MS).sign)
         w.toBackground()
-        val s = w.next(OneWait.In(map = mapLoading, route = route()), 600)
+        val s = w.next(OneWait.In(map = mapLoading, route = route()), 1_100)
         assertEquals(OneWait.Sign.NONE, s.sign)
         assertFalse(s.chipSilent)
-        for (t in 700L..30_000L step 100) assertEquals("not back while the same wait goes on", OneWait.Sign.NONE, w.next(OneWait.In(map = mapJoining), t).sign)
+        for (t in 1_200L..30_000L step 100) assertEquals("not back while the same wait goes on", OneWait.Sign.NONE, w.next(OneWait.In(map = mapJoining), t).sign)
         w.next(OneWait.In(), 40_000) // that wait is over
         w.next(OneWait.In(map = mapLoading), 50_000)
-        assertEquals("a new wait opens its box again", OneWait.Sign.BOX, w.next(OneWait.In(map = mapLoading), 50_500).sign)
+        assertEquals("a new wait opens its box again", OneWait.Sign.BOX, w.next(OneWait.In(map = mapLoading), 51_000).sign)
     }
 
     /** (2) no sign disappears again within less than a second – a pill of 0.5 s stays its second, a box too. */
@@ -118,7 +118,7 @@ class OneWaitTest {
     /** The box closes only when the maps are joined AND the route is computed: the last picture at 100 %, all ticked, then nothing. */
     @Test fun closesOnlyWhenJoinedAndRouted() {
         val w = OneWait()
-        w.next(OneWait.In(map = mapLoading, day = 1), 500)
+        w.next(OneWait.In(map = mapLoading, day = 1), 0)
         // route done before the maps: the box stays for the maps
         assertEquals(OneWait.Sign.BOX, w.next(OneWait.In(map = mapJoining, route = route(), day = 1), 1_000).sign)
         assertEquals(OneWait.Sign.BOX, w.next(OneWait.In(map = mapJoining, day = 1), 2_000).sign)
@@ -155,7 +155,7 @@ class OneWaitTest {
     @Test fun theDaysBoxSaysItsWords() {
         val w = OneWait()
         w.next(OneWait.In(map = mapLoading, day = 1), 0)
-        val s = w.next(OneWait.In(map = mapLoading, day = 1), 500)
+        val s = w.next(OneWait.In(map = mapLoading, day = 1), 1_000)
         val win = s.window!!
         assertEquals("Tag 1 wird vorbereitet", win.title)
         assertEquals(listOf("Karte laden", "Route berechnen"), win.steps.map(WaitStep::label))
@@ -164,7 +164,7 @@ class OneWaitTest {
         assertTrue(win.steps.size <= WaitSteps.MAX)
         // a plain route that needs maps keeps the existing title
         val plain = OneWait().also { it.next(OneWait.In(map = mapLoading.copy(multiDay = false)), 0) }
-        val r = plain.next(OneWait.In(map = mapLoading.copy(multiDay = false)), 500)
+        val r = plain.next(OneWait.In(map = mapLoading.copy(multiDay = false)), 1_000)
         assertEquals("Karten entlang der Route", r.window!!.title)
     }
 
@@ -178,10 +178,10 @@ class OneWaitTest {
             building = true, buildingAreas = 1, buildEtaS = 720)
         val w = OneWait()
         w.next(OneWait.In(map = one, day = 2), 0)
-        val s = w.next(OneWait.In(map = one, day = 2), 500).window!!
+        val s = w.next(OneWait.In(map = one, day = 2), 1_000).window!!
         assertEquals(MapLoadUi.BUILD_TITLE, s.title)
         // exactly the build window without a day: the build text alone, no multi-day sentence in front
-        val noDay = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 500).window!!
+        val noDay = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 1_000).window!!
         assertEquals(noDay.note, s.note)
         assertEquals(one.buildText, s.note)
         assertEquals(emptyList<WaitStep>(), s.steps)
@@ -197,14 +197,14 @@ class OneWaitTest {
         assertEquals(MapLoadUi.MULTIDAY_TEXT, d.note)
         // paused while building: as before – the day's box, its rows, the pause line, no build words
         val paused = one.copy(kind = MapLoadUi.Kind.OFFLINE)
-        val p = OneWait().also { it.next(OneWait.In(map = paused, day = 2), 0) }.next(OneWait.In(map = paused, day = 2), 500).window!!
+        val p = OneWait().also { it.next(OneWait.In(map = paused, day = 2), 0) }.next(OneWait.In(map = paused, day = 2), 1_000).window!!
         assertEquals("Tag 2 wird vorbereitet", p.title)
         assertEquals(listOf("Karte laden", "Route berechnen"), p.steps.map(WaitStep::label))
         assertEquals(paused.line, p.line)
         assertEquals(MapLoadUi.MULTIDAY_TEXT, p.note)
         // failed while building: the map's own failure window, as before
         val failed = one.copy(kind = MapLoadUi.Kind.FAILED, reason = "x")
-        val f = OneWait().also { it.next(OneWait.In(map = failed, day = 2), 0) }.next(OneWait.In(map = failed, day = 2), 500).window!!
+        val f = OneWait().also { it.next(OneWait.In(map = failed, day = 2), 0) }.next(OneWait.In(map = failed, day = 2), 1_000).window!!
         assertEquals(failed.window, f)
     }
 
@@ -217,7 +217,7 @@ class OneWaitTest {
         val building = mapLoading.copy(regions = 4, regionsDone = 3, building = true, buildingAreas = 1, buildEtaS = 540, secondsLeft = 600)
         val w = OneWait()
         w.next(OneWait.In(map = building, day = 1), 0)
-        val s = w.next(OneWait.In(map = building, day = 1), 500).window!!
+        val s = w.next(OneWait.In(map = building, day = 1), 1_000).window!!
         assertEquals("Detailkarten für diese Gegend", s.title)
         assertEquals("one text, no number in it (Fassung C)", MapLoadUi.BUILD_NEW_TEXT, s.note)
         assertEquals("the countdown at the bar's right end", "10 Min.", s.barLabel)
@@ -232,7 +232,7 @@ class OneWaitTest {
         assertEquals(late.window.mobileLine, l.mobileLine)
         // a plain route that needs maps (no other days): the new build window – its title, the one text, no rows, no line
         val one = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, null, regions = 1, asked = true, route = true, building = true)
-        val p = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 500).window!!
+        val p = OneWait().also { it.next(OneWait.In(map = one), 0) }.next(OneWait.In(map = one), 1_000).window!!
         assertEquals("Detailkarten für diese Gegend", p.title)
         assertEquals(MapLoadUi.BUILD_NEW_TEXT, p.note)
         assertEquals(emptyList<WaitStep>(), p.steps)
@@ -245,13 +245,13 @@ class OneWaitTest {
         val place = MapLoadUi(MapLoadUi.Kind.LOADING, 40, 20, regions = 1, asked = true, here = false)
         val w = OneWait()
         w.next(OneWait.In(map = place), 0)
-        assertEquals(OneWait.Content.MAP, w.next(OneWait.In(map = place), 500).content)
-        val r = w.next(OneWait.In(route = route()), 1_000)
+        assertEquals(OneWait.Content.MAP, w.next(OneWait.In(map = place), 1_000).content)
+        val r = w.next(OneWait.In(route = route()), 1_500)
         assertEquals(OneWait.Sign.BOX, r.sign)
         assertEquals(OneWait.Content.ROUTE, r.content)
         // done: the route's box goes soon (≥ 1 s shown), it does not stand 1.5 s
-        w.next(OneWait.In(), 1_500)
-        assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(), 1_000 + OneWait.ROUTE_HOLD_MS + 100).sign)
+        w.next(OneWait.In(), 2_000)
+        assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(), 1_500 + OneWait.ROUTE_HOLD_MS + 100).sign)
     }
 
     /**
@@ -265,23 +265,23 @@ class OneWaitTest {
         w.next(OneWait.In(map = prepare, day = 2), 0)
         val phases = listOf(prepare to null, mapLoading to null, mapJoining to null, mapJoining.copy(percent = 100) to route(), null to route(60), null to null)
         phases.forEachIndexed { i, (m, r) ->
-            val win = w.next(OneWait.In(map = m, route = r, day = 2), 500L + 1_000L * i).window!!
+            val win = w.next(OneWait.In(map = m, route = r, day = 2), 1_000L + 1_000L * i).window!!
             assertEquals("phase $i", listOf("Karte laden", "Route berechnen"), win.steps.map(WaitStep::label))
             assertEquals("Tag 2 wird vorbereitet", win.title)
         }
         // a plain route that needs maps (no trip): the same two rows
         val plain = mapLoading.copy(multiDay = false)
-        val p = OneWait().also { it.next(OneWait.In(map = plain), 0) }.next(OneWait.In(map = plain.copy(kind = MapLoadUi.Kind.FINISHING)), 500).window!!
+        val p = OneWait().also { it.next(OneWait.In(map = plain), 0) }.next(OneWait.In(map = plain.copy(kind = MapLoadUi.Kind.FINISHING)), 1_000).window!!
         assertEquals(listOf("Karte laden", "Route berechnen"), p.steps.map(WaitStep::label))
         // a place's map alone: „Karte laden“ running through the join, never „einfügen“; with a run on, „Route berechnen“ after it
         val place = MapLoadUi(MapLoadUi.Kind.FINISHING, 90, 12, regions = 1, asked = true, here = false)
         val m = OneWait()
         m.next(OneWait.In(map = place), 0)
-        val alone = m.next(OneWait.In(map = place), 500)
+        val alone = m.next(OneWait.In(map = place), 1_000)
         assertEquals(OneWait.Content.MAP, alone.content)
         assertEquals(listOf(WaitStep("Karte laden", WaitStepState.NOW)), alone.window!!.steps)
         assertEquals("the window's other lines stay", place.window.copy(steps = alone.window!!.steps), alone.window)
-        val withRun = m.next(OneWait.In(map = place, route = route()), 1_000).window!!
+        val withRun = m.next(OneWait.In(map = place, route = route()), 1_500).window!!
         assertEquals(listOf(WaitStep("Karte laden", WaitStepState.NOW), WaitStep("Route berechnen", WaitStepState.LATER)), withRun.steps)
         val failed = place.copy(kind = MapLoadUi.Kind.FAILED)
         assertEquals(failed.window, OneWait().next(OneWait.In(map = failed), 0).window)
@@ -320,12 +320,14 @@ class OneWaitTest {
         assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(), 6_100).sign)
     }
 
-    /** A question goes first: no sign beside it; the map wait the user asked for opens its box at 0.4 s without a pill; the route alone pills first. */
+    /** A question goes first: no sign beside it; the map wait the user asked for opens its box at 1 s without a pill (Chriss 2026-12-11); the route alone pills first. */
     @Test fun theFacesFollowWaitForm() {
         val w = OneWait()
-        assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(map = mapLoading), 0).sign)
-        assertEquals(OneWait.Sign.NONE, w.next(OneWait.In(map = mapLoading), 300).sign)
-        assertEquals(OneWait.Sign.BOX, w.next(OneWait.In(map = mapLoading), 400).sign)
+        for (t in listOf(0L, 300L, 400L, 999L)) assertEquals("$t: nothing, no pill", OneWait.Sign.NONE, w.next(OneWait.In(map = mapLoading), t).sign)
+        assertEquals(OneWait.Sign.BOX, w.next(OneWait.In(map = mapLoading), 1_000).sign)
+        val quick = OneWait()
+        for (t in 0L..900L step 100) quick.next(OneWait.In(map = mapLoading), t)
+        for (t in 1_000L..6_000L step 100) assertEquals("a map there within 1 s never shows a box", OneWait.Sign.NONE, quick.next(OneWait.In(), t).sign)
         val q = OneWait()
         assertEquals(OneWait.Sign.NONE, q.next(OneWait.In(route = route(), question = true), 6_000).sign)
         val r = OneWait()
@@ -354,7 +356,7 @@ class OneWaitTest {
         val built = MapLoadUi(MapLoadUi.Kind.PREPARING, 8, 720, regions = 1, here = false, asked = true, building = true, buildEtaS = 720)
         val w = OneWait()
         w.next(OneWait.In(map = built), 0)
-        val s = w.next(OneWait.In(map = built), 500)
+        val s = w.next(OneWait.In(map = built), 1_000)
         assertEquals(OneWait.Content.MAP, s.content)
         assertEquals("Detailkarten für diese Gegend", s.window!!.title)
         assertEquals(MapLoadUi.BUILD_NEW_TEXT, s.window!!.note)
