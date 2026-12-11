@@ -428,11 +428,12 @@ class WebWaitTest {
         assertTrue(WebBgSign.label("server", false, 16_000.0).isNotEmpty())
     }
 
-    @Test fun aMapTheUserWaitsForOpensTheBoxAt400MsWithoutThePill() {
-        // the app's MapLoadUi.asked (Chriss 2026-11-30 21:43): WaitForm.of(…, map = true) – nothing, then the box, never the loop
-        assertEquals("NOTHING", WebWaitFaces.form(399.0, false, false, false, false, true))
-        assertEquals("BOX", WebWaitFaces.form(400.0, false, false, false, false, true))
-        assertEquals("BOX", WebWaitFaces.form(400.0, false, false, false, true, true)) // offline too
+    @Test fun aMapTheUserWaitsForOpensTheBoxAt1sWithoutThePill() {
+        // the app's MapLoadUi.asked (Chriss 2026-12-11): WaitForm.of(…, map = true) – nothing up to 1 s, then the box, never the loop
+        assertEquals("NOTHING", WebWaitFaces.form(400.0, false, false, false, false, true))
+        assertEquals("NOTHING", WebWaitFaces.form(999.0, false, false, false, false, true))
+        assertEquals("BOX", WebWaitFaces.form(1_000.0, false, false, false, false, true))
+        assertEquals("BOX", WebWaitFaces.form(1_000.0, false, false, false, true, true)) // offline too
         assertEquals("NOTHING", WebWaitFaces.form(3_000.0, false, false, true, false, true)) // a question goes first
     }
 
