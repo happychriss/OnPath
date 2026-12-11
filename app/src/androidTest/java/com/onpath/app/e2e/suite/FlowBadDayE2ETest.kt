@@ -358,6 +358,11 @@ class FlowBadDayE2ETest : SuiteFlow() {
             Geo.distance(GeoPoint(back.last().lat, back.last().lon), GeoPoint(recorded.last().lat, recorded.last().lon)) < 1.0
         if (back.size != recorded.size || !sameEnds) throw AssertionError("GPX imported again: ${back.size} points (tour ${recorded.size}), same start and end: $sameEnds")
         shot("13-imported")
+        // the import shows the track on the map: back to My tours → Planned
+        if (!read { it.routes.open }) {
+            device.pressBack(); pause(800, "the shown track closes")
+            if (!read { it.routes.open }) openMyTours(Res.string.routes_tab_planned) else tab(Res.string.routes_tab_planned)
+        }
         // the plan of the day as a link: Planned → its ⋮ → Share plan
         val plan = db.getTourPlan(tourId)
         val planned = db.listTours().filter { it.kind == TourKind.PLANNED && !it.draft }
