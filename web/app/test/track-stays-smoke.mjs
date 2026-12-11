@@ -53,8 +53,8 @@ for (const way of ['file', 'synced']) {
   await page.goto(url + 'index.html');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   if (way === 'file') {
-    await page.click('#newMore'); await page.waitForSelector('#newImportGpx');
-    const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#newImportGpx')]);
+    await page.waitForSelector('#importGpx'); // its own button since Chriss 2026-12-09
+    const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#importGpx')]);
     await fc.setFiles(gpx);
   } else {
     // a track from the phone, opened from My routes (main.ts: gpxImport.showGpx), then „Plan from track“

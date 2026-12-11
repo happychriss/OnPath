@@ -206,11 +206,9 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
     await shot(page, 'B06-web-teilen-qr', lang, W.B06);
     await page.click('#closeShare');
   }
-  if (want('C01')) { // the Phone window, not paired, „Wie funktioniert das?“ open
-    await page.click('#phoneMore');
-    await page.click('#phoneMenu [role=menuitem], #phoneMenu button').catch(() => {});
-    await page.waitForSelector('dialog.phone[open] #howToggle', { timeout: 10_000 });
-    await page.click('dialog.phone #howToggle'); await page.waitForTimeout(400);
+  if (want('C01')) { // not paired: „Aufs Handy“ opens the pairing at once (no ▾ since Chriss 2026-12-09)
+    await page.click('#syncBadge');
+    await page.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 }); await page.waitForTimeout(400);
     await shot(page, 'C01-web-handy-fenster', lang, W.C01);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   }
@@ -302,13 +300,10 @@ async function multiDayShots(ctx, lang) {
   const nights = (kind) => p.evaluate((k) => window.__days.lastView?.ends.filter((e) => e.kind === k).length ?? 0, kind);
   const settled = () => p.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .big'), null, { timeout: 180_000 });
 
-  if (want('B12')) { // Speichern ▾ on any plan: „Als Mehrtagestour planen“
-    await p.click('#saveMore');
-    await p.waitForSelector('#saveMenu:not([hidden]) #planAsTourItem');
+  if (want('B12')) { // the sheet's „Als Mehrtagestour planen“ beside Umkehren and Rundtour (Chriss 2026-12-09)
+    await p.waitForSelector('#menuMultiDay[title="Plan as multi-day tour"], #menuMultiDay[title="Als Mehrtagestour planen"]'); // the header's button with a plan open (Chriss 2026-12-10)
     await p.waitForTimeout(400);
     await shot(p, 'B12-web-als-mehrtagestour-planen', lang, W.B12);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-    if (await p.locator('#saveMenu:not([hidden])').count()) await p.click('#saveMore');
   }
   // B11: the header's „Mehrtagestour planen“ → the guide: 1 · Route ✓ (the Höhenweg) + „Noch etwas anhängen“, 2 · Tage
   await p.click('#menuMultiDay');

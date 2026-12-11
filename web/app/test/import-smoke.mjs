@@ -285,10 +285,11 @@ await page.evaluate(() => { localStorage.setItem('onpath.activity', 'BIKE_TOURIN
 await emptyPlan();
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 const toursBefore = await page.evaluate(async () => (await window.__sync.list()).length);
-// wide: Neu ▾ (usable on an empty plan) → GPX importieren; phone width: Plan ▾ → Import GPX
-let importBtn = '#newImportGpx';
-if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; } else await page.click('#newMore');
-check(await page.isVisible(importBtn) && (await page.textContent(importBtn)).includes('Import GPX'), 'Neu ▾ (wide) / Plan ▾ (phone) has Import GPX, also on an empty plan');
+// wide: its own button „Import GPX“ after New (Chriss 2026-12-09), usable on an empty plan; phone width: Plan ▾ → Import GPX
+let importBtn = '#importGpx';
+if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; }
+check(await page.isVisible(importBtn) && await page.isEnabled(importBtn) && (await page.textContent(importBtn)).includes(importBtn === '#importGpx' ? 'GPX' : 'Import GPX') && (importBtn !== '#importGpx' || await page.getAttribute(importBtn, 'aria-label') === 'Import GPX'),
+  'Import GPX: its own button „GPX“ with ↑ (wide, Chriss 2026-12-10; aria-label Import GPX) / in Plan ▾ (phone), also on an empty plan');
 const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
 await chooser.setFiles(fixture('komoot-hike.gpx'));
 // the busy box comes by itself (no "Plan a route from it" to press)
@@ -309,7 +310,7 @@ const sum = await page.textContent('#summary');
 check(n >= 2 && n <= 8 && /2[.,][345] km/.test(sum), `the plan from the track: ${n} route points, ${sum.match(/[\d.,]+ km/)?.[0]} along the track`);
 const under = await page.evaluate(() => window.__under);
 const follow = await page.textContent('#underFollow');
-check(/^The plan follows the track for \d+ %\.$/.test(follow.trim()) && under.pct >= 80, `the line: "${follow.trim()}"`);
+check(/^The planned route follows the track for \d+ %\.$/.test(follow.trim()) && under.pct >= 80, `the line: "${follow.trim()}"`);
 // the line is set apart only while the plan leaves the track (Chriss 2026-12-07: „farblich hervorheben, der ist ja wichtig“)
 const plainAt100 = await page.evaluate(() => { const f = document.getElementById('underFollow'); return { pct: window.__under.pct, unknown: window.__under.unknown, dev: f.classList.contains('dev') }; });
 check(plainAt100.dev === (plainAt100.pct < 100 || plainAt100.unknown > 0), `the line plain when the plan follows all of it, set apart otherwise (${JSON.stringify(plainAt100)})`);
@@ -331,7 +332,7 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
 {
   const plan = () => page.evaluate(() => JSON.stringify([window.__map.getSource('planned-route').serialize().data, window.__map.getLayoutProperty('planned-route', 'visibility') ?? 'visible']));
   const before = await plan();
-  check(await page.isVisible('#gpxField') && (await page.textContent('#gpxField')).includes('Differs from the plan'), 'the track has its field on the map, with the legend');
+  check(await page.isVisible('#gpxField') && (await page.textContent('#gpxField')).includes('Track differs from the planned route'), 'the track has its field on the map, with the legend');
   check(await page.getAttribute('#toggleTrack', 'aria-checked') === 'true', 'the switch is on while the track shows');
   await page.click('#toggleTrack');
   check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'none' && await page.getAttribute('#toggleTrack', 'aria-checked') === 'false', 'switch off: the track goes');
@@ -340,6 +341,21 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
   check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'visible' && await page.getAttribute('#toggleTrack', 'aria-checked') === 'true', 'switch on: the track is back');
   check(await plan() === before, 'switch on: the plan is unchanged');
   check(await page.evaluate(() => window.__map.getPaintProperty('gpx-track', 'line-dasharray')) === undefined, 'the track is drawn solid, never dashed');
+  // field B (Chriss 2026-12-10 22:27): a second switch „Planned route“ hides / shows the plan's line and points for good;
+  // the held Space still hides it only while held, and never shows a route the switch hid; the hint names the key
+  const routeVis = () => page.evaluate(() => window.__map.getLayoutProperty('planned-route', 'visibility') ?? 'visible');
+  check(await page.getAttribute('#toggleRoute', 'aria-checked') === 'true' && (await page.textContent('#gpxField')).includes('Planned route'),
+    `the field has the switch „Planned route“, on (${await page.getAttribute('#toggleRoute', 'aria-checked')})`);
+  check(/Space/.test(await page.textContent('#gpxField').catch(() => '')), 'the field names the Space bar (hold: hide briefly)');
+  await page.click('#toggleRoute');
+  check(await routeVis() === 'none' && await page.getAttribute('#toggleRoute', 'aria-checked') === 'false', 'switch „Planned route“ off: the plan\'s line goes');
+  check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility') ?? 'visible') === 'visible', '… the track stays');
+  await page.mouse.click(700, 500).catch(() => {}); await page.keyboard.press('Escape'); // focus back on the page
+  await page.keyboard.down(' '); await page.waitForTimeout(150); await page.keyboard.up(' '); await page.waitForTimeout(150);
+  check(await routeVis() === 'none', 'Space held and let go while the switch is off: the plan stays hidden');
+  await page.click('#toggleRoute');
+  check(await routeVis() === 'visible' && await page.getAttribute('#toggleRoute', 'aria-checked') === 'true', 'switch on: the plan is back');
+  check(await plan() === before, 'the plan unchanged by the switch');
 }
 // a plan away from the track (here: one straight leg start → goal, not routed): the track there in the GPX colour, the
 // share goes down and the line names the place the map does not know; the shown plan again puts it back
@@ -372,6 +388,23 @@ check(await page.evaluate(async () => (await window.__sync.list()).length) === t
   const q = await page.evaluate(() => ({ ...window.__under, devs: window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.properties.c === 'dev').length,
     shown: window.__map.getLayoutProperty('gpx-track', 'visibility') !== 'none' }));
   check(q.devs > 0 && q.pct < 95 && q.shown, `a stretch across country: drawn in the GPX colour after the real fit (${JSON.stringify(q)})`);
+  // the list of deviations (Chriss 2026-12-10 22:03, field B): in the sheet under the difficulty, no heading – the line,
+  // then one row per stretch, longest first, „km X · L off the track · up to M away“; a click shows that stretch
+  const rows = await page.$$eval('#gpxDevs .devrow', (r) => r.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+  const head = await page.textContent('#gpxDevs').catch(() => '');
+  check(await page.isVisible('#gpxDevs') && /follows the track for \d+ %\./.test(head) && /\d+\sdeviations?:/.test(head),
+    `the sheet lists the deviations under the line (${head.replace(/\s+/g, ' ').trim().slice(0, 90)})`);
+  check(rows.length >= 1 && rows.every((r) => /^km [\d.,]+ · [\d.,]+ (k?m) off the track · up to [\d.,]+ (k?m) away$/.test(r)),
+    `each row: km · length · how far (${JSON.stringify(rows.slice(0, 3))})`);
+  const lenOf = (r) => { const m = r.match(/· ([\d.,]+) (k?m) off/); return parseFloat(m[1].replace(',', '.')) * (m[2] === 'km' ? 1000 : 1); };
+  check(rows.every((r, i) => i === 0 || lenOf(rows[i - 1]) >= lenOf(r)), 'longest first');
+  const cam0 = await page.evaluate(() => JSON.stringify([window.__map.getCenter(), window.__map.getZoom()]));
+  await page.click('#gpxDevs .devrow');
+  await page.waitForTimeout(1500);
+  const shownDev = await page.evaluate(() => { const b = window.__map.getBounds();
+    const d = window.__map.getSource('gpx-track').serialize().data.features.filter((f) => f.properties.c === 'dev').flatMap((f) => f.geometry.coordinates);
+    return d.some(([lo, la]) => b.contains([lo, la])) ? JSON.stringify([window.__map.getCenter(), window.__map.getZoom()]) : null; });
+  check(shownDev !== null && shownDev !== cam0, 'a click on a row brings that stretch onto the map');
   await page.evaluate(async (t) => { window.__under = null; await window.__gpx.importFile(new File([t], 'komoot-hike.gpx', { type: 'application/gpx+xml' })); }, text);
   await page.waitForFunction(() => !!window.__under && !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 }).catch(() => {});
   await planned();
