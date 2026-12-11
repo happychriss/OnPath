@@ -1437,7 +1437,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun planGapText(gaps: List<PlanGap> = planGaps): String? {
         val pts = plan.points.toList() // no gap: a point the T level sends on a long detour ([PlanDetourCheck]); then the failed legs, as the planner
-        val line = if (gaps.isEmpty()) planRecalc.detourText() else PlanGaps.reachText(gaps, planReach, planRecalc.detours())
+        val line = if (gaps.isEmpty()) planRecalc.detourText() else PlanGaps.reachText(gaps, planReach, planRecalc.reachDetours(planReach) ?: return null)
             ?: PlanGaps.text(gaps, planRoute.activity) { i -> pts.getOrNull(i)?.let { searchFlow.stopName(it) ?: planEdit.nearbyNames[it] } }
         return com.onpath.app.ui.plan.PlanGapLine.of(line, gaps, pts.lastIndex, route, routeError.takeUnless { planRecalc.retrying }, route.takeUnless { planRun.routing })
     }

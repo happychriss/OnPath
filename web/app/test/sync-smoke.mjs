@@ -970,7 +970,7 @@ check(mig.list.some(([t, d]) => t === 'Alte Tour' && d) && mig.closed === 0 && m
 await menu(M, '#menuPlans');
 await M.waitForSelector('#planList li.joinedline', { timeout: 10_000 }).catch(() => {});
 const jl = await M.evaluate(() => document.querySelector('#planList li.joinedline span')?.textContent ?? '');
-check(jl === '1 tour of Altes Handy is back in the list. It goes to your phone too with the next Save.', `migration: the one quiet line says what happens („${jl}“)`);
+check(jl === '1 tour from Altes Handy is back in the list. It goes to your phone too with the next Save.', `migration: the one quiet line says what happens („${jl}“)`);
 await pM.round(); await M.evaluate(() => window.__sync.syncNow()); await pM.round();
 check(!(await pM.titles()).includes('Alte Tour'), 'migration: nothing went to the phone without Save');
 await M.click('#planList li.joinedline .x');

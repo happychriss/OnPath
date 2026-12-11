@@ -116,7 +116,7 @@
     <string name="suggest_ui_ascent_range">%1$s–%2$s m</string>
     <string name="suggest_ui_ascent_from">from %1$s m</string>
     <string name="suggest_ui_ascent_any">any</string>
-    <string name="suggest_ui_change">Change wish</string>
+    <string name="suggest_ui_change">Change preferences</string>
     <string name="suggest_ui_take">Use this</string>
     <string name="suggest_ui_badge_signed">Signposted · %1$s</string>
     <string name="suggest_ui_badge_own">Suggestion</string>

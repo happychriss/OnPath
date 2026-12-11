@@ -148,6 +148,12 @@ const state = {
   savedFolder: null as string | null,
   /** The saved route's stored code as opened / last saved here – not moved along by snapping (sync/SaveRule, review sync H3). */
   storedCode: null as string | null,
+  /**
+   * The plan link (#p=…) the plan on the map came from, while nobody changed it – the route snapping its points onto the ways
+   * is no change (CI import-smoke 48755161883: the same link opened again kept the snapped plan as a second draft). Kept in
+   * the folder's draft; any edit (commit) ends it.
+   */
+  linkCode: null as string | null,
   activity: (localStorageGet('activity') as Activity) ?? 'HIKE',
   sac: Number(localStorageGet('sac') ?? 2),
   plan: null as PlanResult | null,
@@ -844,6 +850,7 @@ async function commit(points: LatLon[], meta?: Meta[]) {
     console.info(`[Problems] TRACE plan: a change to ${points.length} points not taken (at most ${planMax || 1000})`);
     return;
   }
+  state.linkCode = null; // a change: the plan is no longer the link's as it came
   // the add of a found place (TakenPin): the first commit after it is that add's plan; any later commit drops it
   if (pinTaken) { if (pinTaken.plan == null) pinTaken.plan = enc(points); else pinTaken = null; }
   runCause = nextCause ?? 'edit'; nextCause = null;
@@ -1816,6 +1823,7 @@ async function openLink() {
   if (first && !reloaded() && shared.points.length) askLinkMaps(shared.points);
   try {
     await loadShared(shared);
+    state.linkCode = /[#&?]p=([^&#]+)/.exec(location.href)?.[1] ?? null; // the plan is this link's until someone changes it
     overlay.finish('link'); // its plan ran (or was asked first / stopped): the link's share of the bar is done
     // the link's title is the name Save proposes while its points are unchanged (the app's linkTitle)
     linkTitle = shared.title ? { title: shared.title, at: enc(state.points) } : null;
@@ -1974,7 +1982,7 @@ let draftsDone: () => void = () => {};
 const draftsRestored = new Promise<void>((r) => { draftsDone = r; });
 function storeDraft(code: string) {
   if (!draftsOn || !syncRef || !tab.active()) return; // a tab that handed over writes nothing (onetab.ts)
-  syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode })
+  syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode, linkCode: state.linkCode })
     .catch((e) => console.warn('[Problems] WARN sync: the open route was not kept for its folder', e));
 }
 /** Another tab takes over (onetab.ts): the open plan as it is now – unsaved changes too – into the folder's draft, awaited. */
@@ -1982,7 +1990,7 @@ async function flushDraft() {
   if (!draftsOn || !syncRef) return; // the draft was never restored here: this tab changed nothing to keep
   const code = state.points.length && !(await overPointLimit()) ? await engine.encode(sharedPlan()) : '';
   if (state.points.length && !code) return; // no code for it: the draft keeps the last plan that had one
-  await syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode });
+  await syncRef.setDraft({ code, savedId: state.savedId, savedTitle: state.savedTitle, savedCode: state.savedCode, savedFolder: state.savedFolder, storedCode: state.storedCode, linkCode: state.linkCode });
 }
 /**
  * The page opened with a plan in its address (a shared link, a QR code): the folder's open plan from before – handed over
@@ -1996,11 +2004,14 @@ async function keepHandedOver() {
   try {
     const d = await sync.draft();
     if (!d?.code || d.code === link || d.code === d.savedCode) return; // nothing, the same plan, or saved as it is
+    // the plan from before is this link's plan as it came – only snapped onto its route, never changed: nothing to keep
+    if (d.linkCode && d.linkCode === link) return;
     const handed = await engine.parse('p=' + d.code);
     if (!handed || handed.points.length < 2) return;
     await slicesReady();
     keepPlan({ code: d.code, title: handed.title ?? '', points: enc(handed.points) });
   } catch (e) { problem('tabs', 'the plan of the other tab could not be put under Zuletzt – it stays in the other tab\'s draft', e, 'error'); }
+  finally { document.body.dataset.handed = 'done'; } // the tests: the plan from before is kept or left
 }
 /** The open route's swap to another folder ([openDraft]) under way – a Save waits for it (it changes which plan is open). */
 let folderSwitch: Promise<void> = Promise.resolve();
@@ -2014,7 +2025,7 @@ async function openDraft(folder: string) {
   // seconds, and a Save meanwhile – the pairing's OK saves the open plan – saw "never saved" and asked for a name
   // again (sync-smoke scenario 1, CI 2026-11-13)
   if (shared && d) { state.savedId = d.savedId; state.savedTitle = d.savedTitle; state.savedCode = d.savedCode; state.savedFolder = d.savedFolder ?? null; state.storedCode = d.storedCode ?? null; }
-  if (shared) await loadShared(shared);
+  if (shared) { await loadShared(shared); state.linkCode = d?.linkCode ?? null; }
   else if (state.points.length) { state.title = null; await commit([], []); }
   draftsOn = true;
   render();
@@ -2034,6 +2045,7 @@ async function restoreDraft() {
     if (shared && shared.points.length && !state.points.length) {
       await loadShared(shared);
       state.savedId = d.savedId; state.savedTitle = d.savedTitle; state.savedCode = d.savedCode; state.savedFolder = d.savedFolder ?? null; state.storedCode = d.storedCode ?? null;
+      state.linkCode = d.linkCode ?? null;
       render();
     }
   } else if (d?.code && state.points.length && d.code === await engine.encode(sharedPlan())) {
@@ -2301,6 +2313,9 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   areas?.wantLine(r.plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon))); // T4: the map areas along the route
   trackUnderPlan(r.plan); // a track under the plan: its parts away from this route
   // after the route is on the map: it never waits for this – but Save does (settledForSave)
+  // a gap's line waits for the detour check of this route (the app's PlanRecalcSlice.reachDetours since a92dc187b): it may
+  // become „Umweg … notwendig, ② erst ab …“ – the line comes once, never „② erst ab T2“ first and then the other
+  if (r.plan.gaps.gaps.length && detourMayFollow(r.plan)) { gapLineHeld = id; render(); }
   settling = checkDetours(id).then(() => settleLine(id)).catch((e) => problem('routing', 'Settling the plan\'s line failed – saved as shown', e, 'warn'));
 }
 
@@ -2420,8 +2435,13 @@ async function checkDetours(id: number) {
     if (same()) problem('routing', 'Detour check failed; the plan shows no detour hint', e);
   } finally {
     document.body.dataset.detour = `${id}:done`;
+    if (gapLineHeld === id) { gapLineHeld = null; render(); }
   }
 }
+/** The plan whose gap line waits for its detour check (null = none): render shows no gap line meanwhile. */
+let gapLineHeld: number | null = null;
+/** [checkDetours] will look at this plan (its own first conditions). */
+const detourMayFollow = (plan: NonNullable<typeof state.plan>) => !plan.error && !plan.failed && !plan.notice && !state.tour && state.activity === 'HIKE';
 
 /** Holds measuring now (the app's holdMeasuring) and how many began: the detour check gives way to them. */
 let holdsMeasuring = 0, holdGen = 0;
@@ -2640,7 +2660,8 @@ function render() {
     ch.hidden = !p.changed || changedSeen === p;
     ch.textContent = p.changed ?? '';
     // the legs routed before a stop / crash (keptPlan): the not-routed line and its „Berechnen“ in place of the router's text
-    const red = state.notRouted ? notRoutedTexts.line : planGaps.last.text ?? (p.notice ? null : p.error) ?? p.directText ?? null;
+    const gapLine = gapLineHeld === state.latest ? null : planGaps.last.text;
+    const red = state.notRouted ? notRoutedTexts.line : gapLine ?? (p.notice ? null : p.error) ?? p.directText ?? null;
     // a trip with a leg without a route: the days sheet's hint says it with its action (option 1) – one sign, not two
     const hinted = !!state.tour && p.legs.some((l) => l.straight);
     // during the one silent try the leg's sentence waits (it may still work out)
@@ -2667,7 +2688,7 @@ function render() {
       };
       notice.append(' ', b);
     }
-    if (planGaps.last.text) {
+    if (gapLine) {
       const b = document.createElement('button');
       b.className = 'textbtn'; b.id = 'showGap'; b.textContent = t('common_show');
       b.onclick = () => planGaps.show(fitPadding());
@@ -3238,6 +3259,7 @@ async function askReplace(): Promise<'keep' | 'bin' | null> {
  * proposal (waited for in the background), else the date name.
  */
 let keepsPending = 0;
+document.body.dataset.keeping = '0';
 let keepChain: Promise<unknown> = Promise.resolve();
 /**
  * One keep at a time: a second keep waits for the first's awaits. With none pending it starts at once (the plan is read
@@ -3249,9 +3271,10 @@ function keepAsRecent(why: string, prof?: { activity: typeof state.activity; sac
   const run = () => keepAsRecentNow(why, prof, bin);
   const p = keepsPending === 0 ? run() : keepChain.then(run);
   keepsPending++;
+  document.body.dataset.keeping = String(keepsPending); // the tests: '0' = every keep is written
   const done = p.then(() => undefined, (e) => { problem('routes', 'Zuletzt: keeping the plan failed', e); });
   keepChain = done;
-  void done.then(() => { keepsPending--; });
+  void done.then(() => { keepsPending--; document.body.dataset.keeping = String(keepsPending); });
   return p;
 }
 /**

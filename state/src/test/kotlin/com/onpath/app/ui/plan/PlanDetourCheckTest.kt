@@ -133,4 +133,29 @@ class PlanDetourCheckTest {
         settle()
         assertNull(check.found)
     }
+
+    /**
+     * „Nothing flashes“ (VISION; captain 2026-12-11, H6 on the emulator: „② erst ab T2 erreichbar“ for 1–2 s, then
+     * „2,8 km Umweg notwendig, ② erst ab Wandern T2 erreichbar“): while the check for exactly this route runs – or waits
+     * behind a hold – its answer is not known ([PlanDetourCheck.settledFor] null), so the red line waits for its final words.
+     */
+    @Test fun whileTheCheckRunsItsAnswerIsNotKnownYet() {
+        val inside = CountDownLatch(1); val release = CountDownLatch(1)
+        val e = Engine { inside.countDown(); release.await(10, TimeUnit.SECONDS) }
+        val res = result(e)
+        assertEquals("no check yet: nothing to wait for", emptyList<Any>(), check.settledFor(res.route, res.points))
+        check.start(res) { e }
+        assertTrue(inside.await(10, TimeUnit.SECONDS))
+        assertNull("running: not known yet", check.settledFor(res.route, res.points))
+        assertEquals("another route does not wait for it", emptyList<Any>(), check.settledFor(result(Engine()).route, res.points))
+        check.pause()
+        assertNull("stopped by a hold, due again: still not known", check.settledFor(res.route, res.points))
+        release.countDown()
+        check.takePaused()
+        check.start(res) { Engine() }
+        settle()
+        assertEquals("done: the detour", 1, check.settledFor(res.route, res.points)!!.single().index)
+        check.stop()
+        assertEquals("stopped: nothing", emptyList<Any>(), check.settledFor(res.route, res.points))
+    }
 }
