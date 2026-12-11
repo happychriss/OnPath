@@ -73,6 +73,9 @@ class FlowDayTourE2ETest : SuiteFlow() {
         val at = tour.waypoints.firstOrNull()?.let { GeoPoint(it.lat, it.lon) } ?: start
         scenario.close()
         n.fix = at; n.feedGps()
+        // the place for [beforeAttach] too: it put the GPS back to flow2.start (Meran) while the browser's tour lies in New
+        // Zealand – the tour's first point was 18272 km away, every later fix a GPS jump, 0 m recorded (run 20261211-222729)
+        p.memo { it["lat"] = at.lat.toString(); it["lon"] = at.lon.toString() }
         attach()
         p.mapWaitToBackground(30_000)
         p.openPlannedTour(tourName)
@@ -91,6 +94,9 @@ class FlowDayTourE2ETest : SuiteFlow() {
             p.routeMapsStillLoading() == null
         }
         if (rec()?.tourId != tourId) throw AssertionError("the recording did not go on in the same tour")
+        // a walk that records nothing is red here, not a step later (run 20261211-222729: green with 0.0 m)
+        val walked = cfg("flow2.walk_m").toDouble()
+        if ((rec()?.distanceM ?: 0.0) < walked / 2) throw AssertionError("walked $walked m, recorded only ${rec()?.distanceM} m – ${hands.state()}")
         Log.i(PreparedTourSteps.TAG, "flow2 maps loaded while walking; recorded ${rec()?.distanceM} m")
         hands.shot("flow2-5-maps-loaded")
     }

@@ -19,6 +19,8 @@ wanted() { [ -z "$WANT" ] && return 0; [[ ",$WANT," == *",$1,"* ]]; }
 # a value for the phone's shell (adb shell joins the words again): in single quotes
 q() { printf "'%s'" "${1//\'/\'\\\'\'}"; }
 CFG=()
+# the Pixel 7 is a pure test phone: the flow's fresh app may wipe its data (as full-suite.sh does for flow 1)
+[ "${SUITE_DEVICE:-emulator}" = pixel ] && CFG+=(-e suite_wipe 1)
 while IFS='=' read -r k v; do
   [[ -z "$k" || "$k" == \#* ]] && continue
   CFG+=(-e "cfg_$(echo "$k" | xargs)" "$(q "$(echo "$v" | sed -E 's/^[[:space:]]+|[[:space:]]+$//g')")")
