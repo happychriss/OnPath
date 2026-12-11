@@ -101,7 +101,8 @@ tap_text() {
   return 1
 }
 str() { grep -h "name=\"$1\"" "$ROOT"/strings/src/commonMain/composeResources/values{,-de}/*.xml | sed -E 's/.*>([^<]*)<.*/\1/'; }
-recording() { "${A[@]}" shell dumpsys activity services "$PKG" 2>/dev/null | grep -q "RecordingService"; }
+# read whole, then grep: `… | grep -q` under pipefail can be false on a match (grep ends early, the writer gets SIGPIPE)
+recording() { local d; d=$("${A[@]}" shell dumpsys activity services "$PKG" 2>/dev/null); grep -q "RecordingService" <<< "$d"; }
 booted() { for _ in $(seq 1 150); do [ "$("${A[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0; sleep 2; done; return 1; }
 
 # --- before the flow: the older build (update-cleanup) on a cleared app, with data of its own, then the current over it
@@ -138,7 +139,8 @@ if wanted killed-and-reboot && gate killed-and-reboot; then
   asked=no
   mapfile -t cont < <(str routes_unfinished_continue)
   mapfile -t title < <(str routes_unfinished_title)
-  if "${A[@]}" exec-out uiautomator dump /dev/tty 2>/dev/null | grep -qE "text=\"($(IFS='|'; echo "${title[*]}"))\""; then
+  ui=$("${A[@]}" exec-out uiautomator dump /dev/tty 2>/dev/null)
+  if grep -qE "text=\"($(IFS='|'; echo "${title[*]}"))\"" <<< "$ui"; then
     asked=yes; pic killed-question >/dev/null; tap_text "${cont[@]}"; sleep 8
   fi
   if recording; then

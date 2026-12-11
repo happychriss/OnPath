@@ -70,10 +70,11 @@ case "$DEVICE" in
     # a PIN / fingerprint lock: Android's permission dialog (flow1) wants it unlocked, a test cannot (run 20261211-150625)
     "${A[@]}" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
     LOCKED=""
-    if "${A[@]}" shell dumpsys window 2>/dev/null | grep -q "isKeyguardShowing=true" &&
-       "${A[@]}" shell locksettings verify 2>/dev/null | grep -q "has a lock credential"; then
-      LOCKED="gesperrt (PIN/Fingerabdruck) – flow1 braucht ein entsperrtes Handy: vor dem Lauf entsperren"
-      echo "full-suite: the Pixel is locked with a PIN – flow1's permission dialog will be red; unlock it before the run" >&2
+    # read whole, then grep: `dumpsys … | grep -q` under pipefail is false (grep ends early, dumpsys gets SIGPIPE)
+    kg=$("${A[@]}" shell dumpsys window 2>/dev/null); cred=$("${A[@]}" shell locksettings verify 2>&1)
+    if grep -q "isKeyguardShowing=true" <<< "$kg" && grep -q "has a lock credential" <<< "$cred"; then
+      LOCKED="gesperrt (PIN/Fingerabdruck) – flow1, flow3 (Planen) und Rundgang 4, 6, 7 brauchen ein entsperrtes Handy: vor dem Lauf entsperren"
+      echo "full-suite: the Pixel is locked with a PIN – flow1, flow3's Planen and Rundgang 4/6/7 will be red; unlock it before the run" >&2
     fi
     ;;
   *) echo "full-suite: --device emulator|pixel" >&2; exit 2 ;;
