@@ -568,6 +568,48 @@ abstract class E2EBase {
         android.util.Log.i(WAIT_TAG, "took ${System.currentTimeMillis() - t0} ms of ${timeoutMs / 1000} s: $what")
     }
 
+    /**
+     * A wait on loading (maps from the TEST server, routing data with them): an area not built yet takes minutes there –
+     * no error. Red only when [progress] (what the app reports: cell states, bytes, percent, queue) has not changed for
+     * [stallMs], or after the generous [hardMs]. [expectedMs] (measured max × 2 for an area already built) only adds a line
+     * to the log (ONPATH_WAIT „over the expectation …“), never a stop.
+     */
+    protected fun waitProgressing(what: String, progress: () -> Any?, hardMs: Long, expectedMs: Long, stallMs: Long = 30_000,
+                                  onTimeout: () -> String = { "" }, cond: () -> Boolean) {
+        val t0 = System.currentTimeMillis()
+        var last = progress()
+        var changed = t0
+        var over = false
+        while (!cond()) {
+            val now = System.currentTimeMillis()
+            val p = progress()
+            if (p != last) { last = p; changed = now }
+            if (!over && now - t0 > expectedMs) {
+                over = true
+                android.util.Log.i(WAIT_TAG, "over the expectation for an area already built (${expectedMs / 1000} s), still loading: $what – progress $p")
+            }
+            val why = when {
+                now - changed > stallMs -> "no progress for ${stallMs / 1000} s"
+                now - t0 > hardMs -> "not done within ${hardMs / 1000} s"
+                else -> null
+            }
+            if (why != null) {
+                android.util.Log.i(WAIT_TAG, "timeout ($why) after ${(now - t0) / 1000} s: $what")
+                val extra = onTimeout().ifEmpty { if (stateOnTimeout) state() else "" }
+                fail("timeout ($why): $what – progress $p (points: ${waypointCount()})${if (extra.isEmpty()) "" else " – $extra"}")
+            }
+            Thread.sleep(250)
+        }
+        android.util.Log.i(WAIT_TAG, "took ${System.currentTimeMillis() - t0} ms (expected ≤ ${expectedMs / 1000} s, hard ${hardMs / 1000} s, stall ${stallMs / 1000} s): $what")
+    }
+
+    /** The maps' loading as the app reports it: every map area's state (queue, build step %, bytes) and how many are on the phone. */
+    protected fun mapLoadProgress(): Any? {
+        var p: Any? = null
+        scenario.onActivity { a -> val vm = vm(a); p = vm.cells.states.value.toMap() to vm.cells.installed.value.size }
+        return p
+    }
+
     /** A wait that times out without its own [waitUntil] onTimeout text prints [state] (the full suite; others: as before). */
     protected open val stateOnTimeout: Boolean = false
 
@@ -642,6 +684,10 @@ abstract class E2EBase {
         fun drawnPoiSymbol(id: String, lat: Double, lon: Double, layer: String, zoom: Double = 16.0) = this@E2EBase.drawnPoiSymbol(id, lat, lon, layer, zoom)
         fun waitUntil(what: String, timeoutMs: Long = 10_000, onTimeout: () -> String = { "" }, cond: () -> Boolean) =
             this@E2EBase.waitUntil(what, timeoutMs, onTimeout, cond)
+        fun waitProgressing(what: String, progress: () -> Any?, hardMs: Long, expectedMs: Long, stallMs: Long = 30_000,
+                            onTimeout: () -> String = { "" }, cond: () -> Boolean) =
+            this@E2EBase.waitProgressing(what, progress, hardMs, expectedMs, stallMs, onTimeout, cond)
+        fun mapLoadProgress() = this@E2EBase.mapLoadProgress()
         fun waitForMap(reloaded: Boolean = false) = this@E2EBase.waitForMap(reloaded)
         fun waitNoLoadModal(timeoutMs: Long = 90_000) = this@E2EBase.waitNoLoadModal(timeoutMs)
         fun pause(ms: Long, why: String) = this@E2EBase.pause(ms, why)

@@ -105,7 +105,7 @@ class FlowMultiDayE2ETest : SuiteFlow() {
         hands.shot("flow4-3-navigate")
         // the day's maps load in the background while walking
         p.walkOn(cfg("flow4.walk_m").toDouble())
-        hands.waitUntil("the day's maps all loaded in the background", cfgSeconds("flow4.maps_s") * 1000, { "still loading: ${p.routeMapsStillLoading()}" }) { p.routeMapsStillLoading() == null }
+        hands.waitProgressing("the day's maps all loaded in the background", { hands.mapLoadProgress() }, hardMs = 900_000L, expectedMs = cfgSeconds("flow4.maps_s") * 1000, onTimeout = { "still loading: ${p.routeMapsStillLoading()}" }) { p.routeMapsStillLoading() == null }
         // on to the overnight
         p.walkOn(0.0, toEnd = true)
         hands.waitUntil("arrived at the day's end", 15_000L, { hands.state() }) { read { it.tour.arrivalAsk } }

@@ -87,7 +87,7 @@ class FlowDayTourE2ETest : SuiteFlow() {
         hands.shot("flow2-5-navigate")
         // walking on while the maps load to the end
         p.walkOn(cfg("flow2.walk_m").toDouble())
-        hands.waitUntil("all maps of the route loaded while walking", cfgSeconds("flow2.maps_s") * 1000, { "recording ${rec()?.distanceM} m, still loading: ${p.routeMapsStillLoading()}" }) {
+        hands.waitProgressing("all maps of the route loaded while walking", { hands.mapLoadProgress() }, hardMs = 900_000L, expectedMs = cfgSeconds("flow2.maps_s") * 1000, onTimeout = { "recording ${rec()?.distanceM} m, still loading: ${p.routeMapsStillLoading()}" }) {
             p.routeMapsStillLoading() == null
         }
         if (rec()?.tourId != tourId) throw AssertionError("the recording did not go on in the same tour")

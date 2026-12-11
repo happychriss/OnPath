@@ -136,7 +136,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
         if (com.onpath.app.BuildConfig.MAP_SERVER_KEY.isEmpty()) throw AssertionError("needs a build with the TEST map key (onpath.mapKey.test): the map for home comes from the TEST map server")
         val own = com.onpath.app.cells.CellId.at(home) ?: throw AssertionError("no map area at home ${cfg("flow3.home")}")
         val steps = com.onpath.app.e2e.NewcomerSteps(Hands(), home)
-        waitUntil("the map for home from the TEST map server", 25_000L, { "own ${steps.ownState(own)} – ${state()}" }) {
+        waitProgressing("the map for home from the TEST map server", { mapLoadProgress() }, hardMs = 6 * 60_000L, expectedMs = 25_000L, onTimeout = { "own ${steps.ownState(own)} – ${state()}" }) {
             steps.ownState(own) is com.onpath.app.cells.CellState.Ready
         }
         waitNoLoadModal()
