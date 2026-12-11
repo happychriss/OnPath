@@ -314,7 +314,10 @@ class FlowBadDayE2ETest : SuiteFlow() {
     private fun evening() {
         val tourId = memo().getProperty("savedTour")?.toLong() ?: error("no saved tour of the earlier steps")
         val tour = db.getTour(tourId) ?: error("tour $tourId not in the database")
-        openMyTours(Res.string.routes_tab_done)
+        // the box „Tour saved“ still open: „In My tours ›“, else ☰ → My tours
+        val inTours = findFresh(By.text(Txt.s(Res.string.routes_saved_open)), 3_000)
+        if (inTours != null) { inTours.click(); waitUntil("My tours open", 10_000) { read { it.routes.open } }; clickText(Txt.s(Res.string.routes_tab_done)) }
+        else openMyTours(Res.string.routes_tab_done)
         // the row: distance, climb, time
         val want = listOf(Format.distance(tour.distanceM), "↑${Format.meters(tour.ascentM)}", Format.duration(tour.durationS))
         val missing = want.filter { findFresh(By.textContains(it), 3_000) == null }
