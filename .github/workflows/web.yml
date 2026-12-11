@@ -629,6 +629,11 @@ jobs:
         working-directory: web/app
         run: node test/unreached-smoke.mjs $GITHUB_WORKSPACE/segments
 
+      - name: Hiking T1 and a stop on a T2 path – the detour line, kept after Save and a reload, gone at T2 (H6, levels-smoke)
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/levels-smoke.mjs $GITHUB_WORKSPACE/segments
+
       - name: My routes list (filter, ×, sort, open) – without a cell store here, so the picture asks for the line only
         if: matrix.group == 'lang'
         working-directory: web/app

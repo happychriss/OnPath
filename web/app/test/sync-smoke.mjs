@@ -296,8 +296,8 @@ check(sb2.phone && sb2.title === 'Everything is on Pixel 8', `paired: Save carri
 sb = sb2;
 e = await entry(A);
 // the pill's second line is a state, not a time (Chriss 2026-12-06 19:08): „Phone connected“ or how many tours the phone has not fetched
-check(e.shown && !e.more && e.phone === 'Pixel 8' && /^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(e.sub) && e.dot && e.kind === 'fresh' && /^Pixel 8 · /.test(e.title) && e.mini,
-  `paired: To phone is the phone's status "📱 Pixel 8 🟢 / <state>", ⟳ beside it, no ▾ (${JSON.stringify(e)})`);
+check(e.shown && !e.more && e.phone === 'Pixel 8' && /^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(e.sub) && e.dot && e.kind === 'fresh' && /^Pixel 8 · /.test(e.title) && !e.mini,
+  `paired: To phone is the phone's status "📱 Pixel 8 🟢 / <state>", no ⟳ beside it (Chriss 2026-12-11), no ▾ (${JSON.stringify(e)})`);
 await menu(A, '#menuPlans');
 await A.waitForSelector('#planList li[data-id]');
 for (const n of ['Altroute', 'Zweitroute']) {
@@ -312,7 +312,7 @@ await A.click('#closePlans');
 await phoneWin(A);
 await A.waitForSelector('dialog.phone[open] #unpair:not([hidden])');
 const buttons = await A.evaluate(() => [...document.querySelectorAll('#phoneRow button')].filter((b) => !b.hidden).map((b) => b.textContent));
-check(buttons.length === 0 && !(await A.$('dialog.phone #syncNow')), 'the Phone window: no „Sync now“ text button any more (⟳ beside the pill) ' + JSON.stringify(buttons));
+check(buttons.length === 0 && !(await A.$('dialog.phone #syncNow')), 'the Phone window: no „Sync now“ text button any more (opening the window runs the round) ' + JSON.stringify(buttons));
 const unp = await A.evaluate(() => { const u = document.getElementById('unpair'), s = document.getElementById('phoneRow'), line = document.getElementById('unpairLine');
   const other = document.getElementById('pairOther'), close = document.getElementById('closePhone');
   return { shown: !u.hidden && !line.hidden && u.checkVisibility(), red: getComputedStyle(u).color === 'rgb(198, 40, 40)', below: u.getBoundingClientRect().top - s.getBoundingClientRect().bottom,
@@ -334,10 +334,15 @@ await A.click('#closePhone');
 // "Paired · phone last 4 days ago" – and "Sync now" showed nothing. Owner's rule ("like WhatsApp Web"): a click on
 // Sync now answers in a short line; silent for 3 days and more the phone turns yellow, and its window says it in one
 // sentence with one button "Connect again" (unpair + a new code in one step; the plans stay in the browser).
-// since 2026-12-06 (Chriss „Zustand statt Knopf“): ⟳ beside the pill runs the round; no answer sentence – the pill's state is it
+// since 2026-12-06 (Chriss „Zustand statt Knopf“): no answer sentence – the pill's state is it. Since 2026-12-11 (Chriss)
+// no ⟳ beside the pill: opening the Phone window runs the round (plans.ts), the pill shows the state it brought
 const byHand = async (P) => {
-  await P.click('#syncNowMini');
-  await P.waitForFunction(() => !document.getElementById('syncNowMini').classList.contains('turning'), null, { timeout: 15_000 }).catch(() => {});
+  await P.evaluate(() => { const s = window.__sync, t0 = s.status.lastSync; window.__byHand = false;
+    const off = s.onChange(() => { if (s.status.lastSync !== t0) { window.__byHand = true; off(); } }); });
+  await phoneWin(P);
+  await P.waitForSelector('dialog.phone[open]', { timeout: 10_000 });
+  await P.waitForFunction(() => window.__byHand, null, { timeout: 15_000 }).catch(() => {});
+  await P.click('#closePhone');
   return (await entry(P)).sub;
 };
 const keysP = await phone.keys();
@@ -346,7 +351,7 @@ await syncNow(A);
 e = await entry(A);
 check(e.kind === 'fresh' && /^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(e.sub), `phone away 2 days: still green, the state – no time in the pill (${JSON.stringify(e)})`);
 let said = await byHand(A);
-check(/^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(said) && !(await A.$('#phoneStatus:not(:empty)')), `⟳ with the phone away a while: the round runs, the pill keeps its state, no sentence (${JSON.stringify(said)})`);
+check(/^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(said) && !(await A.$('#phoneStatus:not(:empty)')), `the Phone window opened with the phone away a while: the round runs, the pill keeps its state, no sentence (${JSON.stringify(said)})`);
 await box('GET', keysP.mailbox, keysP.token, { since: 0 }, Date.now() - 4 * 86_400_000);
 await syncNow(A);
 e = await entry(A);
@@ -376,7 +381,7 @@ await phone.round();
 await syncNow(A);
 check((await entry(A)).kind === 'fresh', 'the phone syncs again → green');
 said = await byHand(A);
-check(/^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(said), `⟳ with the phone near: the state, never „everything is up to date“ (${JSON.stringify(said)})`);
+check(/^(Phone connected|\d+ tours? (is|are) not on the phone yet\.)$/.test(said), `the Phone window opened with the phone near: the state, never „everything is up to date“ (${JSON.stringify(said)})`);
 
 // ---- 4. an unsaved change (⋮ Rename) stays over a reload and is NOT sent; Save sends it at once (no field) ----
 await menu(A, '#menuPlans');
@@ -970,7 +975,7 @@ check(mig.list.some(([t, d]) => t === 'Alte Tour' && d) && mig.closed === 0 && m
 await menu(M, '#menuPlans');
 await M.waitForSelector('#planList li.joinedline', { timeout: 10_000 }).catch(() => {});
 const jl = await M.evaluate(() => document.querySelector('#planList li.joinedline span')?.textContent ?? '');
-check(jl === '1 tour of Altes Handy is back in the list. It goes to your phone too with the next Save.', `migration: the one quiet line says what happens („${jl}“)`);
+check(jl === '1 tour from Altes Handy is back in the list. It goes to your phone too with the next Save.', `migration: the one quiet line says what happens („${jl}“)`);
 await pM.round(); await M.evaluate(() => window.__sync.syncNow()); await pM.round();
 check(!(await pM.titles()).includes('Alte Tour'), 'migration: nothing went to the phone without Save');
 await M.click('#planList li.joinedline .x');

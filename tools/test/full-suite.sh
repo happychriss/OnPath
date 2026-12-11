@@ -1,0 +1,200 @@
+#!/usr/bin/env bash
+# The full test suite before a release (Chriss 2026-12-11; docs/team/full-suite.md): three flows a person goes through, plus
+# the release walk – as real as possible: the phone parts on the Pixel 7 (a pure test phone) or the emulator, maps from
+# the TEST map server, the browser parts in the real Chrome against the TEST planner. Fake GPS only for walking.
+# Starts ONLY on command (Chriss' word „voller Test“) – never from CI, a hook or a timer. Fully automatic: no input.
+# It judges green / red per step and changes nothing (no retry, no loosening). A red step ends its flow; the others run.
+#
+# Usage: tools/test/full-suite.sh [--device emulator|pixel] [--only flow1[:step],…] [--no-build] [--list]
+#   --device   emulator (default; the machine's one emulator, tools/dev/emu_app.sh) or pixel (serial in
+#              ~/.config/onpath/device-pixel.txt; Chriss 2026-12-11: the suite may clear the app's data there)
+#   --only     flows or single steps, e.g. `flow1` or `flow2:pair` – a single step is for looking at a red one again
+#   --no-build the APKs already in app/build/outputs
+# Config: tools/test/suite-config.properties (places, areas, times) → `-e cfg_<key> <value>`.
+# Output: ~/onpath-cells-work/full-suite/<yyyymmdd-hhmmss>/: bericht.md (one row per step; on red one sentence expected /
+# seen + the picture's path), <flow>/ (instrument.txt, steps.txt, logcat.txt, pictures). Logs never go into bericht.md.
+# Exit 0 all green, 1 something red, 2 usage / device, 3 build / install.
+set -uo pipefail
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+WORK=${WORK:-$HOME/onpath-cells-work}
+CONFIG=${SUITE_CONFIG:-$ROOT/tools/test/suite-config.properties}
+DEVICE=emulator; ONLY=""; BUILD=1; LIST=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --device) DEVICE=$2; shift 2 ;;
+    --only) ONLY=$2; shift 2 ;;
+    --no-build) BUILD=0; shift ;;
+    --list) LIST=1; shift ;;
+    -h|--help) sed -n 2,17p "$0"; exit 0 ;;
+    *) echo "full-suite: unknown argument $1" >&2; exit 2 ;;
+  esac
+done
+
+# flow | kind | target | the person's story
+#   steps: a SuiteFlow class (com.onpath.app.e2e.suite.*) – one logcat line per step (tag ONPATH_STEP)
+#   script: tools/test/<script> – parts the instrumentation does not survive (kill, reboot, the browser); writes the same lines
+#   tests: a plain androidTest class – one row per test method
+FLOWS=(
+  "flow1|steps|suite.FlowNewPhoneE2ETest|Neues Handy, ich will einfach los"
+  "flow3|script|flow3.sh|Der Tag, an dem alles schiefgeht, und der Abend danach"
+  "flow2|script|flow2.sh|Am Laptop vorbereitet, mit dem Handy unterwegs"
+  "rundgang|tests|ReleaseRundgang|Release-Rundgang"
+)
+if [ "$LIST" = 1 ]; then printf '%s\n' "${FLOWS[@]}" | awk -F'|' '{printf "%-9s %s\n", $1, $4}'; exit 0; fi
+
+STAMP=$(date +%Y%m%d-%H%M%S) # seconds: two runs in one minute (single steps) keep their own folders
+OUT=$WORK/full-suite/$STAMP
+mkdir -p "$OUT"
+REPORT=$OUT/bericht.md
+log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$OUT/suite.log"; }
+
+PKG=com.onpath.app
+case "$DEVICE" in
+  emulator) source "$ROOT/tools/dev/emu_app.sh"; emu_lock; emu_up ;;
+  pixel)
+    SERIAL=$(grep -v "^[[:space:]]*#" "$HOME/.config/onpath/device-pixel.txt" 2>/dev/null | grep -m1 . | tr -d "[:space:]") # the file has a comment line (device.sh: conf)
+    [ -n "$SERIAL" ] || { echo "full-suite: no Pixel serial in ~/.config/onpath/device-pixel.txt" >&2; exit 2; }
+    export ADB_LIBUSB=1
+    A=(adb -s "$SERIAL")
+    [ "$("${A[@]}" get-state 2>/dev/null)" = device ] || { echo "full-suite: Pixel $SERIAL not online (USB debugging allowed?)" >&2; exit 2; }
+    ;;
+  *) echo "full-suite: --device emulator|pixel" >&2; exit 2 ;;
+esac
+export SUITE_ADB="${A[*]}" SUITE_OUT=$OUT SUITE_PKG=$PKG SUITE_DEVICE=$DEVICE
+RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
+# suite-config → instrumentation arguments
+CFG_ARGS=()
+while IFS='=' read -r k v; do
+  [[ -z "$k" || "$k" == \#* ]] && continue
+  CFG_ARGS+=(-e "cfg_$(echo "$k" | xargs)" "$(echo "$v" | xargs)")
+done < "$CONFIG"
+# the Pixel 7 is a pure test phone (Chriss 2026-12-11: „Du kannst machen, was du willst“): the newcomer steps may wipe its data
+[ "$DEVICE" = pixel ] && CFG_ARGS+=(-e suite_wipe 1)
+export SUITE_CFG_ARGS="${CFG_ARGS[*]}"
+
+{
+  echo "# Volle Testsuite $STAMP"
+  echo
+  echo "Gerät: $DEVICE${SERIAL:+ ($SERIAL)} · Stand: $(git -C "$ROOT" rev-parse --short HEAD) · Karten: TESTserver"
+  echo
+  echo "| Ablauf | Schritt | Ergebnis | Bei Rot |"
+  echo "|---|---|---|---|"
+} > "$REPORT"
+
+if [ "$BUILD" = 1 ]; then
+  log "build (Gradle slot)"
+  (cd "$ROOT" && tools/dev/gradle_slot.sh -- nice -n 19 ./gradlew --max-workers=2 -Ponpath.e2e=true -q assembleDebug assembleDebugAndroidTest) \
+    > "$OUT/build.log" 2>&1 || { log "build failed – $OUT/build.log"; exit 3; }
+fi
+# single steps (--only flowN:step) look at the app as the earlier steps left it: no pm clear then
+KEEP=0; [[ "$ONLY" == *:* ]] && KEEP=1
+if [ "$DEVICE" = emulator ]; then
+  KEEP_DATA=$KEEP emu_boot_install
+else
+  "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null || { log "app APK not installed"; exit 3; }
+  "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" >/dev/null || { log "test APK not installed"; exit 3; }
+  [ "$KEEP" = 1 ] || "${A[@]}" shell pm clear "$PKG" >/dev/null
+fi
+
+# the steps asked for of [flow]: "" = all, else a comma list (from --only flow:step); returns 1 when the flow is not wanted
+steps_for() {
+  [ -z "$ONLY" ] && { echo ""; return 0; }
+  local f=$1 want="" hit=1 item
+  IFS=',' read -ra items <<< "$ONLY"
+  for item in "${items[@]}"; do
+    case "$item" in
+      "$f") hit=0 ;;
+      "$f":*) hit=0; want="${want:+$want,}${item#*:}" ;;
+    esac
+  done
+  echo "$want"; return $hit
+}
+
+# one androidTest class; [steps] = -e step …
+instrument() { # dir class steps
+  local args=(-e class "com.onpath.app.e2e.$2" "${CFG_ARGS[@]}")
+  [ -n "$3" ] && args+=(-e step "$3")
+  "${A[@]}" shell am instrument -w -r "${args[@]}" "$RUNNER" > "$1/instrument.txt" 2>&1
+}
+
+# report rows from the ONPATH_STEP lines in [dir]/steps.txt
+rows_from_steps() { # flow dir
+  local f=$1 d=$2 line name res rest exp seen pic
+  [ -s "$d/steps.txt" ] || { echo "| $f | – | ROT | kein Schritt hat sich gemeldet (Start? siehe $d/instrument.txt) |" >> "$REPORT"; return 1; }
+  local rc=0
+  while IFS= read -r line; do
+    name=$(awk '{print $2}' <<< "$line"); res=$(awk '{print $3}' <<< "$line")
+    case "$res" in
+      ok) echo "| $f | $name | grün | |" >> "$REPORT" ;;
+      skip) echo "| $f | $name | – (nach Rot nicht gelaufen) | |" >> "$REPORT" ;;
+      fail)
+        rc=1
+        # `<flow> <step> fail | expected … | seen … | <picture>` – „seen“ may hold „ | “ itself: the picture is the last field
+        rest=${line#*| }
+        pic=${rest##* | }
+        rest=${rest% | *}
+        exp=${rest%% | seen *}; exp=${exp#expected }
+        seen=${rest#* | seen }; seen=$(cut -c1-200 <<< "$seen")
+        echo "| $f | $name | ROT | Erwartet: $exp. Gesehen: ${seen//|//}. Bild: $d/e2e/$(basename "$pic") |" >> "$REPORT" ;;
+    esac
+  done < "$d/steps.txt"
+  return $rc
+}
+
+RED=0; DUR=()
+for row in "${FLOWS[@]}"; do
+  IFS='|' read -r flow kind target story <<< "$row"
+  want=$(steps_for "$flow") || continue
+  dir=$OUT/$flow; mkdir -p "$dir"
+  log "$flow – $story${want:+ (steps $want)}"
+  # every flow starts from a fresh app: a red flow must not leave a running tour for the next one (first Pixel run 2026-12-11)
+  [ "$KEEP" = 1 ] || "${A[@]}" shell pm clear "$PKG" >/dev/null
+  "${A[@]}" shell rm -rf /sdcard/e2e; "${A[@]}" shell mkdir -p /sdcard/e2e
+  t0=$(date +%s)
+  "${A[@]}" logcat -c 2>/dev/null
+  case "$kind" in
+    steps)
+      instrument "$dir" "$target" "$want"
+      "${A[@]}" logcat -d -s ONPATH_STEP:I -v raw 2>/dev/null | grep -E "^$flow " > "$dir/steps.txt"
+      rows_from_steps "$flow" "$dir" || RED=1 ;;
+    script)
+      if [ -x "$ROOT/tools/test/$target" ]; then
+        SUITE_DIR=$dir SUITE_STEPS=$want "$ROOT/tools/test/$target" > "$dir/script.log" 2>&1
+        rows_from_steps "$flow" "$dir" || RED=1
+      else
+        echo "| $flow | – | noch nicht gebaut | |" >> "$REPORT"
+      fi ;;
+    tests)
+      instrument "$dir" "$target" ""
+      python3 - "$dir/instrument.txt" "$flow" "$dir" >> "$REPORT" <<'PY' || RED=1
+import re, sys
+lines = open(sys.argv[1], errors="replace").read().splitlines()
+flow, d = sys.argv[2], sys.argv[3]
+cur, rows, red = {}, [], 0
+for l in lines:
+    m = re.match(r"INSTRUMENTATION_STATUS: (\w+)=(.*)", l)
+    if m: cur[m.group(1)] = m.group(2); continue
+    m = re.match(r"INSTRUMENTATION_STATUS_CODE: (-?\d+)", l)
+    if m and int(m.group(1)) != 1 and "test" in cur:
+        code = int(m.group(1))
+        if code == 0: rows.append(f"| {flow} | {cur['test']} | grün | |")
+        elif code in (-3, -4): rows.append(f"| {flow} | {cur['test']} | übersprungen (zählt nicht als grün) | |"); red = 1
+        else:
+            why = (cur.get("stack", "").split("\n")[0])[:200].replace("|", "/")
+            rows.append(f"| {flow} | {cur['test']} | ROT | {why} – Bilder: {d}/e2e |"); red = 1
+        cur = {}
+if not rows: rows.append(f"| {flow} | – | ROT | nichts gelaufen (siehe {d}/instrument.txt) |"); red = 1
+print("\n".join(rows)); sys.exit(red)
+PY
+      ;;
+  esac
+  "${A[@]}" logcat -d > "$dir/logcat.txt" 2>/dev/null
+  DUR+=("| $flow | $(( ($(date +%s) - t0) / 60 )) min $(( ($(date +%s) - t0) % 60 )) s |")
+  grep -q "ROT\|übersprungen" <(grep "^| $flow " "$REPORT") && "${A[@]}" pull /sdcard/e2e "$dir/" >/dev/null 2>&1
+done
+
+{ echo; echo "| Ablauf | Dauer |"; echo "|---|---|"; printf '%s\n' "${DUR[@]}"; } >> "$REPORT"
+echo >> "$REPORT"
+[ "$RED" = 0 ] && echo "Alles grün." >> "$REPORT" || echo "Rot: siehe die Zeilen oben; Logs liegen in den Ordnern der Abläufe." >> "$REPORT"
+log "report $REPORT"
+exit $RED

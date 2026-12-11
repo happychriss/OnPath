@@ -171,10 +171,13 @@ export class ActivityPicker {
    * shrinks (the „Fähren gemieden“ line comes and goes, the difficulty changes). The list follows the chip, so it never
    * lies over it (train 0050: the list covered the chip after „Fähren meiden“, the chip could not close it).
    */
+  /** The newest follow loop: closed and opened again within one frame, the older loop ends (one loop at a time). */
+  private followRun = 0;
   private follow() {
     let last = '';
+    const run = ++this.followRun;
     const step = () => {
-      if (this.box.hidden || !this.anchor) return;
+      if (run !== this.followRun || this.box.hidden || !this.anchor) return;
       const r = this.anchor.getBoundingClientRect();
       const now = `${r.left},${r.top},${r.bottom},${innerWidth},${innerHeight}`;
       if (last && now !== last) this.place();

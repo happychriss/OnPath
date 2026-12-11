@@ -102,4 +102,28 @@ class ReplacedPlanFlowTest : RoutesFlowBase() {
         app.slice.openTour(planned("Rad", "BIKE_TOURING", 2, a, c)); app.settle()
         assertEquals(0, app.drafts().size)
     }
+
+    /**
+     * The same plan link opened again, its plan unchanged – only snapped onto its route (~25 m) – keeps no draft of itself
+     * (parity with the planner 34efad1d2: CI import-smoke 48755161883 kept the snapped link plan as a second draft).
+     */
+    @Test fun theSameLinkOpenedAgainKeepsNoDraftOfItsOwnPlan() {
+        val app = App()
+        val l = link(a, c, d)
+        app.go.openSharedPlan(l); app.settle()
+        val routed = app.plan.points.toList()
+        app.plan.moveSnapped(routed, listOf(GeoPoint(a.lat + 0.0002, a.lon - 0.0002)) + routed.drop(1)) // the route's snap
+        app.go.openSharedPlan(l); app.settle()
+        assertEquals("no draft of the link's own plan", 0, app.drafts().size)
+    }
+
+    /** The same link opened again after the plan was changed: the changed plan is kept (W4b). */
+    @Test fun theSameLinkOpenedAgainAfterAChangeKeepsTheChangedPlan() {
+        val app = App()
+        val l = link(a, c, d)
+        app.go.openSharedPlan(l); app.settle()
+        app.plan.edit { add(e) }
+        app.go.openSharedPlan(l); app.settle()
+        assertEquals(pts(listOf(a, c, d, e)), app.drafts().single().pts())
+    }
 }

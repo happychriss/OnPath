@@ -233,14 +233,14 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       ${hb('newPlan', 'add', t('web_plan_new'), 'newbtn', 'disabled')}
       <button id="importGpx" class="pb wonly importbtn" role="menuitem" title="${escapeHtml(t('web_import_gpx_title'))}" aria-label="${escapeHtml(t('routes_import_gpx'))}">${icon('upload', 20)}<span class="lbl">GPX</span></button>
       ${hb('menuPlans', 'folder', t('routes_title'))}
-      <button id="menuMultiDay" class="pb multidaybtn" role="menuitem" title="${escapeHtml(t('days_plan_tour'))}"><span class="ponly mdic">${icon('moon', 20)}</span><span class="lbl wonly">${escapeHtml(t('web_multiday_word'))}</span><span class="lbl ponly">${escapeHtml(t('days_plan_tour'))}</span></button>
-      ${hb('menuPlanAsTour', 'moon', t('days_plan_as_tour'), 'ponly', 'disabled')}
+      <button id="menuMultiDay" class="pb multidaybtn" role="menuitem" title="${escapeHtml(t('days_plan_tour'))}"><span class="ponly noic" aria-hidden="true"></span><span class="lbl wonly">${escapeHtml(t('web_multiday_word'))}</span><span class="lbl ponly">${escapeHtml(t('days_plan_tour'))}</span></button>
+      <button id="menuPlanAsTour" class="pb ponly" role="menuitem" title="${escapeHtml(t('days_plan_as_tour'))}" disabled><span class="noic" aria-hidden="true"></span><span class="lbl">${escapeHtml(t('days_plan_as_tour'))}</span></button>
       ${hb('menuImportGpx', 'fileOpen', t('routes_import_gpx'), 'ponly')}
       <span class="split">${hb('menuSavePlan', 'save', t('common_save'), 'savebtn', 'data-state="empty" disabled')}${more('saveMore', 'saveMenu', t('web_save_more'))}</span>
       ${hb('menuSaveAs', 'edit', t('web_save_as'), 'ponly', 'disabled')}
       ${hb('menuExportGpx', 'download', t('common_export_gpx'), 'ponly', 'disabled')}
-      <span class="split">${hb('syncBadge', 'phone', t('web_to_phone'), 'phonebtn', 'aria-haspopup="dialog"').replace('<span class="lbl">' + escapeHtml(t('web_to_phone')) + '</span>',
-        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}<button id="syncNowMini" class="pb syncnow" type="button" hidden title="${escapeHtml(t('web_plans_sync_now'))}" aria-label="${escapeHtml(t('web_plans_sync_now'))}">${icon('sync', 18)}</button></span>
+      ${hb('syncBadge', 'phone', t('web_to_phone'), 'phonebtn', 'aria-haspopup="dialog"').replace('<span class="lbl">' + escapeHtml(t('web_to_phone')) + '</span>',
+        `<span class="lines"><span class="l1"><span class="lbl">${escapeHtml(t('web_to_phone'))}</span><i class="syncdot" aria-hidden="true" hidden></i></span><span class="sub" hidden></span></span>`)}
       ${hb('menuPhone', 'sync', t('web_phone_menu'), 'ponly')}
       <span class="sep ponly" aria-hidden="true"></span>
       ${hb('menuAboutP', 'help', t('web_nav_help'), 'ponly')}
@@ -259,6 +259,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </header>
   <div id="stage">
   <div id="map"></div>
+  <!-- the pill row (Chriss 2026-12-11): on a wide screen the tool pill and the search pill side by side in the middle of the
+       free map room; else it is no box of its own (display: contents) and the top bar stands where it always did -->
+  <div id="pillrow" class="pillrow">
   <div id="topbar" class="topbar">
   <div id="searchbox"></div>
   <span class="barsep" aria-hidden="true"></span>
@@ -278,6 +281,9 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     <button id="undo" class="tool" aria-label="${escapeHtml(t('plan_undo'))}" title="${escapeHtml(t('web_undo_title'))}" disabled>${icon('undo')}</button>
     <button id="redo" class="tool" aria-label="${escapeHtml(t('plan_redo'))}" title="${escapeHtml(t('web_redo_title'))}" disabled>${icon('redo')}</button>
   </div>
+  </div>
+  <!-- a wide screen: the search as its own pill beside the tool pill (sheetpanel.ts) -->
+  <div id="searchPill" class="searchpill" hidden></div>
   </div>
   <div id="placecard" class="placecard" hidden></div>
   <div id="mapnotes" class="mapnotes" hidden></div>
@@ -362,10 +368,10 @@ saveEntry('empty'); // the header's Save: greyed until a route exists (renderSav
 /** A shared link's first route is loading on a phone: the peek shows the link's name, the wait is the load overlay. */
 let linkOpening = false;
 const sheetSteps = setupSheetSteps($('sheet'), $('handle'), $<HTMLButtonElement>('sheetStep'), $('summary'), () => {}, () => state.points.length);
-// wide screens: the search on top of the panel, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28);
+// wide screens: the search its own pill in the map's middle, the panel slides out with its tab (sheetpanel.ts, owner 2026-11-28, Chriss 2026-12-11);
 // slid in or out, the map shows the whole tour in the room it has now
 const sheetPanel = setupSheetPanel($('sheet'), $('searchbox'), $('topbar'), document.querySelector<HTMLElement>('#topbar .barsep')!, $('stage'),
-  () => setTimeout(() => { console.info(`[map] side panel ${sheetPanel.hidden ? 'out' : 'in'}: the whole route in the room left`); if (state.points.length) fitRouteNow(); }, 300));
+  $('searchPill'), () => setTimeout(() => { console.info(`[map] side panel ${sheetPanel.hidden ? 'out' : 'in'}: the whole route in the room left`); if (state.points.length) fitRouteNow(); }, 300));
 void sheetPanel;
 
 // ---- map ----
@@ -669,12 +675,6 @@ const syncReady = ready.then(async (ok) => {
   sync.onFolder((_from, to) => { folderSwitch = openDraft(to).catch((e) => problem('sync', 'the open route did not follow the folder switch', e, 'error')); });
   saveEntry(saveState);
   $('syncBadge').dataset.ready = '1'; // the sync runs (tests wait for this)
-  $('syncNowMini').onclick = async () => {
-    const b = $<HTMLButtonElement>('syncNowMini');
-    if (b.classList.contains('turning')) return;
-    b.classList.add('turning');
-    try { await sync.syncNow(); } finally { b.classList.remove('turning'); }
-  };
   return true;
 });
 addEventListener('hashchange', () => openFromLink());
@@ -743,7 +743,7 @@ if (areas) {
 /** Top right on the map, under what stands there (the search card on a phone, the map's notes): never over them. */
 function placeBgSign(el: HTMLElement) {
   const m = $('map').getBoundingClientRect();
-  const over = [...document.querySelectorAll<HTMLElement>('#topbar, #mapnotes > *, #placecard')]
+  const over = [...document.querySelectorAll<HTMLElement>('#topbar, #searchPill, #mapnotes > *, #placecard')]
     .filter((e) => !e.hidden && e.offsetParent !== null).map((e) => e.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.right > m.right - 240 && r.top < m.top + 260);
   el.style.top = Math.max(m.top + 10, ...over.map((r) => r.bottom + 8)) + 'px';
@@ -1922,7 +1922,7 @@ function fitPadding(): maplibregl.PaddingOptions {
   // the panel slid out (sheetpanel.ts): the whole map's room under the top bar
   if (sheet.width === 0) return { top: topClear(90), bottom: Math.max(50, bpH + 30), left: 60, right: 90 };
   const beside = { top: topClear(90), bottom: Math.max(50, bpH + 30), left: sheet.right - stage.left + 50, right: 90 };
-  const below = { top: sheet.bottom - stage.top + 40, bottom: Math.max(50, bpH + 30), left: 40, right: 90 };
+  const below = { top: Math.max(sheet.bottom - stage.top + 40, topClear(90)), bottom: Math.max(50, bpH + 30), left: 40, right: 90 };
   const room = (p: typeof beside) => Math.max(0, w - p.left - p.right) * Math.max(0, h - p.top - p.bottom);
   return room(below) > room(beside) ? below : beside;
 }
@@ -2313,6 +2313,9 @@ async function planRun({ gen, rounds }: { gen: number; rounds: number }) {
   areas?.wantLine(r.plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon))); // T4: the map areas along the route
   trackUnderPlan(r.plan); // a track under the plan: its parts away from this route
   // after the route is on the map: it never waits for this – but Save does (settledForSave)
+  // a gap's line waits for the detour check of this route (the app's PlanRecalcSlice.reachDetours since a92dc187b): it may
+  // become „Umweg … notwendig, ② erst ab …“ – the line comes once, never „② erst ab T2“ first and then the other
+  if (r.plan.gaps.gaps.length && detourMayFollow(r.plan)) { gapLineHeld = id; render(); }
   settling = checkDetours(id).then(() => settleLine(id)).catch((e) => problem('routing', 'Settling the plan\'s line failed – saved as shown', e, 'warn'));
 }
 
@@ -2432,8 +2435,13 @@ async function checkDetours(id: number) {
     if (same()) problem('routing', 'Detour check failed; the plan shows no detour hint', e);
   } finally {
     document.body.dataset.detour = `${id}:done`;
+    if (gapLineHeld === id) { gapLineHeld = null; render(); }
   }
 }
+/** The plan whose gap line waits for its detour check (null = none): render shows no gap line meanwhile. */
+let gapLineHeld: number | null = null;
+/** [checkDetours] will look at this plan (its own first conditions). */
+const detourMayFollow = (plan: NonNullable<typeof state.plan>) => !plan.error && !plan.failed && !plan.notice && !state.tour && state.activity === 'HIKE';
 
 /** Holds measuring now (the app's holdMeasuring) and how many began: the detour check gives way to them. */
 let holdsMeasuring = 0, holdGen = 0;
@@ -2652,7 +2660,8 @@ function render() {
     ch.hidden = !p.changed || changedSeen === p;
     ch.textContent = p.changed ?? '';
     // the legs routed before a stop / crash (keptPlan): the not-routed line and its „Berechnen“ in place of the router's text
-    const red = state.notRouted ? notRoutedTexts.line : planGaps.last.text ?? (p.notice ? null : p.error) ?? p.directText ?? null;
+    const gapLine = gapLineHeld === state.latest ? null : planGaps.last.text;
+    const red = state.notRouted ? notRoutedTexts.line : gapLine ?? (p.notice ? null : p.error) ?? p.directText ?? null;
     // a trip with a leg without a route: the days sheet's hint says it with its action (option 1) – one sign, not two
     const hinted = !!state.tour && p.legs.some((l) => l.straight);
     // during the one silent try the leg's sentence waits (it may still work out)
@@ -2679,7 +2688,7 @@ function render() {
       };
       notice.append(' ', b);
     }
-    if (planGaps.last.text) {
+    if (gapLine) {
       const b = document.createElement('button');
       b.className = 'textbtn'; b.id = 'showGap'; b.textContent = t('common_show');
       b.onclick = () => planGaps.show(fitPadding());
@@ -3576,7 +3585,6 @@ function syncBadge() {
   mini.querySelector<HTMLElement>('.syncdot')!.dataset.kind = pill.kind;
   // ⟳ beside it (Chriss 2026-12-06 19:08): the same round as the former „Jetzt abgleichen“ – it reads at once; the pill's
   // state is the answer (no „alles ist auf dem neuesten Stand“: the browser cannot know what waits on the phone)
-  $('syncNowMini').hidden = !s.paired;
   $('menuPhone').hidden = s.paired;
 }
 window.setInterval(() => syncBadge(), 30_000);

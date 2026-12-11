@@ -58,6 +58,8 @@ Done without asking the owner, on the hash the captain names:
 - Planner ship of a green main hash to the TEST planner (map smokes as `docs/team/testing.md` asks).
 - Test build: a pre-release `test-<hash>` from a green main hash the captain read.
 - `tools/ci/train.sh land`: fast-forward `main` to a train after the captain's go, CI green.
+- The captain pushes changes only under `docs/team/` straight to `main`, in a gap between trains (never code, never
+  `VISION.md` without the owner's word).
 - Merging a pull request that changes only `.github/workflows/` or `tools/ci/`, after the captain's read, all checks green;
   no human review needed – unless it touches `release.yml`, a `secrets.` reference, an `environment:` or a deploy target.
 Always the owner's own word in the conversation: `release.yml`, a push with `app/build.gradle.kts` or

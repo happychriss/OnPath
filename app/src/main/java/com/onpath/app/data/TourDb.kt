@@ -28,6 +28,21 @@ class TourDb internal constructor(context: Context, name: String = "onpath.db") 
     init { setWriteAheadLoggingEnabled(true) }
 
     /**
+     * Every commit on the storage when it returns (field bug 2026-12-11: a tour saved 12 s before a power cut came back
+     * "active" with its ride). Android opens WAL connections with `synchronous = NORMAL`: a commit then waits in the page
+     * cache until the next checkpoint and a power cut (an empty or cold battery, a hard reset) undoes it – the end of a
+     * tour, a save, a delete, and the last recorded points. FULL syncs the WAL once per commit: during a tour about one
+     * small write a second (a point per fix, stats every 10 s) – far below what the GPS costs. Only the connection that
+     * writes needs it; the setting holds for the connection's life (nothing here reconfigures it – TourDbDurabilityTest).
+     */
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        try { db.execSQL("PRAGMA synchronous = FULL") } catch (e: Exception) {
+            Problems.error("db", "Tour database: commits not synced – a power cut may undo the last changes", e)
+        }
+    }
+
+    /**
      * Android's default handler deletes a corrupt database – every recorded tour with it. This one moves the file
      * aside (`onpath.db.corrupt-<time>`) so the tours can still be rescued, and lets the app start with a fresh DB.
      */

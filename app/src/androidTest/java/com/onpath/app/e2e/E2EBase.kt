@@ -512,6 +512,65 @@ abstract class E2EBase {
         realRouting = rd5.length() > 1_000_000
     }
 
+    /**
+     * The helpers for a steps file of its own (TrailLevelSteps, PlanTapSteps, NewcomerSteps …), so one set of steps serves
+     * a plain test and a suite flow alike: the helpers are protected, a steps class gets them through this.
+     */
+    inner class Hands {
+        val device: UiDevice get() = this@E2EBase.device
+        val dataDir: File get() = this@E2EBase.dataDir
+        val launched: Boolean get() = this@E2EBase.launched
+        val realRouting: Boolean get() = this@E2EBase.realRouting
+        val testName: String get() = this@E2EBase.testName.methodName ?: javaClass.simpleName
+        /** The test class's name (pictures). */
+        val testClass: String get() = this@E2EBase.javaClass.simpleName
+        fun launch(extraData: (File) -> Unit = {}, beforeLaunch: () -> Unit = {}) = this@E2EBase.launch(extraData, beforeLaunch)
+        /** The activity started as a person opens the app (no data written): MainActivity, over the lock screen. */
+        fun startActivity() {
+            scenario = ActivityScenario.launch(MainActivity::class.java)
+            showOverLockScreen()
+        }
+        fun onActivity(block: (MainActivity) -> Unit) { scenario.onActivity(block) }
+        fun vm(a: MainActivity) = this@E2EBase.vm(a)
+        fun <T> read(f: (AppViewModel) -> T): T {
+            var r: Result<T>? = null
+            scenario.onActivity { a -> r = runCatching { f(vm(a)) } }
+            return r!!.getOrThrow()
+        }
+        fun mapView(a: MainActivity) = this@E2EBase.mapView(a)
+        fun onMap(block: (org.maplibre.android.maps.MapLibreMap) -> Unit) = this@E2EBase.onMap(block)
+        fun mapSize() = this@E2EBase.mapSize()
+        fun hold(x: Float, y: Float, ms: Int = 900, takeAddMenu: Boolean = true) = this@E2EBase.hold(x, y, ms, takeAddMenu)
+        fun press(x: Float, y: Float, ms: Int) = this@E2EBase.press(x, y, ms)
+        fun holdButton(word: String, ms: Int = 1_600) = this@E2EBase.holdButton(word, ms)
+        fun holdOnWaypoint(index: Int) = this@E2EBase.holdOnWaypoint(index)
+        fun quickTap(o: androidx.test.uiautomator.UiObject2?) = this@E2EBase.quickTap(o)
+        fun clickText(text: String) = this@E2EBase.clickText(text)
+        fun findFresh(s: androidx.test.uiautomator.BySelector, timeoutMs: Long) = this@E2EBase.findFresh(s, timeoutMs)
+        fun goneFresh(s: androidx.test.uiautomator.BySelector, timeoutMs: Long) = this@E2EBase.goneFresh(s, timeoutMs)
+        fun drawnPoiSymbol(id: String, lat: Double, lon: Double, layer: String, zoom: Double = 16.0) = this@E2EBase.drawnPoiSymbol(id, lat, lon, layer, zoom)
+        fun waitUntil(what: String, timeoutMs: Long = 10_000, onTimeout: () -> String = { "" }, cond: () -> Boolean) =
+            this@E2EBase.waitUntil(what, timeoutMs, onTimeout, cond)
+        fun waitForMap(reloaded: Boolean = false) = this@E2EBase.waitForMap(reloaded)
+        fun waitNoLoadModal(timeoutMs: Long = 90_000) = this@E2EBase.waitNoLoadModal(timeoutMs)
+        fun pause(ms: Long, why: String) = this@E2EBase.pause(ms, why)
+        fun shot(name: String) = this@E2EBase.shot(name)
+        fun state() = this@E2EBase.state()
+        fun seenDescriptions() = this@E2EBase.seenDescriptions()
+        fun waypointCount() = this@E2EBase.waypointCount()
+        fun gpsAt(lat: Double, lon: Double) = this@E2EBase.gpsAt(lat, lon)
+        fun wakeScreen() = this@E2EBase.wakeScreen()
+        fun dismissSystemDialogs() = this@E2EBase.dismissSystemDialogs()
+        /** An instrumentation argument (`-e <key> <value>`), null when not given. */
+        fun arg(key: String): String? = InstrumentationRegistry.getArguments().getString(key)
+        /** A value of tools/test/suite-config.properties (`-e cfg_<key>`); missing = a red step that names the key. */
+        fun cfg(key: String): String = arg("cfg_$key") ?: error("„$key“ is missing in tools/test/suite-config.properties")
+        fun cfgPoint(key: String): com.onpath.app.routing.GeoPoint =
+            cfg(key).split(',').map { it.trim().toDouble() }.let { com.onpath.app.routing.GeoPoint(it[0], it[1]) }
+    }
+
+    protected val hands by lazy { Hands() }
+
     companion object {
         const val MERAN_LAT = 46.6714
         const val MERAN_LON = 11.1700
