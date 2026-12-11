@@ -167,7 +167,6 @@
     <string name="plan_because_unpaved">%1$s because %2$d% is unpaved (%3$s)</string>
     <string name="plan_because_loose">%1$s because of %2$s on loose ground</string>
     <string name="plan_save_as_copy">Save as copy</string>
-    <string name="plan_something_wrong">Something went wrong</string>
     <string name="plan_straight_title">Parts of this route were not found</string>
     <string name="plan_straight_text">The dashed parts are straight lines, not paths.</string>
     <string name="plan_search_hint">Search places or addresses</string>

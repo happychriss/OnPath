@@ -465,9 +465,9 @@ const QUOTA_LINE_RE = QUOTA_LINE;
 // ---- D: the sheet's waits while planning (zoom 8: no prefetch, so the plan downloads its routing data) ----
 {
   const { page, ctx, server } = await open({}, '11.25,46.6,8', {});
-  // the window comes 400 ms into a map's wait and a faster route rightly shows none (no flash): the routing data takes
-  // a moment here, as it does on the network – on a fast machine this server's answer alone can beat the 400 ms
-  await page.route(/\.rd5/, async (r) => { await new Promise((f) => setTimeout(f, 700)); await r.continue().catch(() => {}); });
+  // the window comes 1 s into a map's wait and a faster route rightly shows none (no flash): the routing data takes
+  // a moment here, as it does on the network – on a fast machine this server's answer alone can beat the 1 s
+  await page.route(/\.rd5/, async (r) => { await new Promise((f) => setTimeout(f, 1_500)); await r.continue().catch(() => {}); });
   const clickAt = async (lon, lat) => {
     const p = await page.evaluate(([lo, la]) => { const q = window.__map.project([lo, la]); return [q.x, q.y]; }, [lon, lat]);
     await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(p[0], p[1]);

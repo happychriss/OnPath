@@ -79,6 +79,10 @@ class Speaker(private val context: Context) {
     private var focus: AudioFocusRequest? = null
 
     private val main = Handler(Looper.getMainLooper())
+    /** Directions and the engine's start that get no answer (a hung or frozen engine): counted as not spoken. Main thread. */
+    private val watch = SentenceWatch(SentenceWatch.SILENT_AFTER_MS)
+    /** Engines bound anew after a silence on this speaker (at most [MAX_REBINDS]: a dead engine is not woken forever). */
+    private var rebinds = 0
     /** Bumped by [start] / [stop]: an engine's late answer for an older check is dropped. */
     private var generation = 0
     private val probes = mutableListOf<VoiceSetup.Probe>()
@@ -100,8 +104,37 @@ class Speaker(private val context: Context) {
         bind(null)
     }
 
+    /** The engine's start is watched: no answer within [SentenceWatch.SILENT_AFTER_MS] → [silent]. */
+    private fun watchEngine() {
+        val gen = generation
+        watch.engineAsked(SystemClock.elapsedRealtime())
+        main.postDelayed({
+            if (gen == generation && state == State.STARTING && watch.engineSilent(SystemClock.elapsedRealtime()))
+                silent("the speech engine did not answer its start")
+        }, SentenceWatch.SILENT_AFTER_MS)
+    }
+
+    /**
+     * The engine stayed silent ([why]): the turn is given by vibration as when a sentence fails ([sentenceFailed]), and the
+     * engine is bound anew (stop + start) – a frozen or hung engine is not waited for.
+     */
+    private fun silent(why: String) {
+        val pkg = result?.engine?.pkg ?: "?"
+        val again = rebinds < MAX_REBINDS
+        Problems.warn("voice", "Voice silent: $why ($pkg, ${SentenceWatch.SILENT_AFTER_MS} ms): turns are vibrated" +
+            if (again) "; the speech engine is started again" else "; not started again (${MAX_REBINDS}× already)")
+        sentenceFailed()
+        if (!again) return
+        rebinds++
+        val t = test; val p = pending
+        stop()
+        test = t; pending = p
+        start()
+    }
+
     private fun bind(engine: String?) {
         val gen = generation
+        watchEngine()
         try {
             // the answer can come inside the constructor (no engine): handled on the main thread once `tts` is set
             tts = TextToSpeech(context.applicationContext, { status -> main.post { if (gen == generation) inited(engine, status) } }, engine)
@@ -113,6 +146,7 @@ class Speaker(private val context: Context) {
     }
 
     private fun inited(engine: String?, status: Int) {
+        watch.engineAnswered()
         try {
             val t = tts
             if (installed.isEmpty() && t != null) readEngines(t)
@@ -192,9 +226,9 @@ class Speaker(private val context: Context) {
         }
         t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) { started(id) }
-            override fun onDone(id: String?) { id?.let { asked.remove(it) }; release() }
+            override fun onDone(id: String?) { id?.let { asked.remove(it) }; main.post { watch.answered(id) }; release() }
             // cut by the next sentence (QUEUE_FLUSH) – the next one takes the focus over
-            override fun onStop(id: String?, interrupted: Boolean) { id?.let { asked.remove(it) } }
+            override fun onStop(id: String?, interrupted: Boolean) { id?.let { asked.remove(it) }; main.post { watch.answered(id) } }
             override fun onError(id: String?, errorCode: Int) { error(id, errorCode) }
             @Deprecated("Deprecated in Java") override fun onError(id: String?) { error(id, null) }
         })
@@ -216,6 +250,7 @@ class Speaker(private val context: Context) {
 
     private fun error(id: String?, code: Int?) {
         id?.let { asked.remove(it) }
+        main.post { watch.answered(id) }
         release()
         val net = code == TextToSpeech.ERROR_NETWORK || code == TextToSpeech.ERROR_NETWORK_TIMEOUT
         Problems.warn("voice", "A spoken sentence could not be played (${result?.engine?.pkg ?: "?"}, error ${code ?: "?"}" +
@@ -274,7 +309,10 @@ class Speaker(private val context: Context) {
                 asked.remove(id)
                 Problems.warn("voice", "Text-to-speech refused a sentence (${result?.engine?.pkg ?: "?"}, code $r)")
                 release(); sentenceFailed()
-            } else Problems.trace("voice", "Said: $text")
+            } else {
+                Problems.trace("voice", "Said: $text")
+                if (onTest == null) watchSentence(id) // the setup's test sentence has its own watch below
+            }
             if (onTest != null) {
                 onTest(VoiceSetup.outcome(canSpeak = true, inCall = false, speakCode = r))
                 if (r == TextToSpeech.SUCCESS) main.postDelayed({
@@ -294,6 +332,7 @@ class Speaker(private val context: Context) {
 
     /** The engine started sentence [id]: its start-up goes into [startMs] (and the trace, for the next field ride). */
     private fun started(id: String?) {
+        main.post { watch.answered(id) }
         if (id != null && id == testId) {
             testId = null
             test?.invoke(VoiceSetup.VoiceTest(if (muted()) VoiceSetup.Outcome.MUTED else VoiceSetup.Outcome.SPOKEN))
@@ -304,9 +343,20 @@ class Speaker(private val context: Context) {
         Problems.trace("voice", "Speech started after $ms ms (planned with $startMs ms)")
     }
 
+    /** Direction [id] is watched: no answer from the engine within [SentenceWatch.SILENT_AFTER_MS] → [silent]. */
+    private fun watchSentence(id: String) {
+        val gen = generation
+        watch.asked(id, SystemClock.elapsedRealtime())
+        main.postDelayed({
+            if (gen == generation && watch.overdue(SystemClock.elapsedRealtime()).isNotEmpty())
+                silent("a direction never started playing")
+        }, SentenceWatch.SILENT_AFTER_MS)
+    }
+
     fun stop() {
         generation++
         test = null; testId = null; pending = null; want = null
+        watch.clear()
         shutDown()
         state = State.STARTING; release()
     }
@@ -380,6 +430,8 @@ class Speaker(private val context: Context) {
 
         /** A little slower than the engine's default: older users (owner). */
         const val SPEECH_RATE = 0.9f
+        /** Engines bound anew after a silence, per speaker (a tour): then the turns stay vibrated. */
+        const val MAX_REBINDS = 2
         /** A start-up measured longer than this (a call, the engine woken) counts as this. */
         const val START_CAP_MS = 2_500L
 

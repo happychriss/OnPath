@@ -20,7 +20,9 @@ invocation_logs = false # but no per-request invocation logs
 name = "onpath-planner-test"
 workers_dev = false
 preview_urls = false
-routes = [{ pattern = "__PLANNER_HOST_TEST__", custom_domain = true }]
+# plan-test.onpath.earth is the test planner's second custom domain (owner 2026-12-11) – listed here so a deploy keeps it;
+# when PLANNER_HOST_TEST is switched to plan-test for the Play start, the second entry goes
+routes = [{ pattern = "__PLANNER_HOST_TEST__", custom_domain = true }, { pattern = "plan-test.onpath.earth", custom_domain = true }]
 
 [[env.test.r2_buckets]]
 binding = "MAPS"

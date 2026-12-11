@@ -16,7 +16,7 @@
     <string name="web_lang_name_de">Deutsch</string>
 
     <!-- header -->
-    <string name="web_page_title">OnPath Planner</string>
+    <string name="web_page_title">OnPath – Plan a tour</string>
     <string name="web_brand_title">onpath.earth (new tab)</string>
     <string name="web_product">Planner</string>
     <string name="web_pair_phone">Connect phone</string>

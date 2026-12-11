@@ -212,7 +212,11 @@ await planned();
 check(await page.locator('#planActions #clear').count() === 0 && await page.isEnabled('#newPlan'), 'plan row without ✕ New plan; the plan bar\'s + New is active');
 /** This browser's drafts under Recent and plans in the recycle bin (recent.ts). */
 const kept = () => page.evaluate(() => { const l = JSON.parse(localStorage.getItem('onpath.recent') ?? '[]');
-  return { drafts: l.filter((r) => r.deletedAt == null).length, bin: l.filter((r) => r.deletedAt != null).length }; });
+  return { drafts: l.filter((r) => r.deletedAt == null).length, bin: l.filter((r) => r.deletedAt != null).length,
+    entries: l.map((r) => `${r.title}${r.deletedAt != null ? ' (bin)' : ''}`) }; });
+// the link's opening puts the plan from before ((c)'s Meran → Hilden, unsaved) under Recent (keepHandedOver – never
+// lost); emptied only after that keep is written, or it lands after the emptying and stays as a draft (CI 2026-12-11)
+await page.waitForFunction(() => document.body.dataset.handed === 'done' && document.body.dataset.keeping === '0', null, { timeout: 30_000 }).catch(() => {});
 await page.evaluate(() => localStorage.removeItem('onpath.recent')); // the same link plan was kept in 1. already (same points = one entry)
 await page.click('#newPlan');
 const asked = await page.waitForSelector('dialog.replaceask[open]', { timeout: 15_000 }).then(() => page.textContent('dialog.replaceask h2'), () => null);
