@@ -227,8 +227,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
       ${hb('newPlan', 'add', t('web_plan_new'), 'newbtn', 'disabled')}
       <button id="importGpx" class="pb wonly importbtn" role="menuitem" title="${escapeHtml(t('web_import_gpx_title'))}" aria-label="${escapeHtml(t('routes_import_gpx'))}">${icon('upload', 20)}<span class="lbl">GPX</span></button>
       ${hb('menuPlans', 'folder', t('routes_title'))}
-      <button id="menuMultiDay" class="pb multidaybtn" role="menuitem" title="${escapeHtml(t('days_plan_tour'))}"><span class="ponly mdic">${icon('moon', 20)}</span><span class="lbl wonly">${escapeHtml(t('web_multiday_word'))}</span><span class="lbl ponly">${escapeHtml(t('days_plan_tour'))}</span></button>
-      ${hb('menuPlanAsTour', 'moon', t('days_plan_as_tour'), 'ponly', 'disabled')}
+      <button id="menuMultiDay" class="pb multidaybtn" role="menuitem" title="${escapeHtml(t('days_plan_tour'))}"><span class="ponly noic" aria-hidden="true"></span><span class="lbl wonly">${escapeHtml(t('web_multiday_word'))}</span><span class="lbl ponly">${escapeHtml(t('days_plan_tour'))}</span></button>
+      <button id="menuPlanAsTour" class="pb ponly" role="menuitem" title="${escapeHtml(t('days_plan_as_tour'))}" disabled><span class="noic" aria-hidden="true"></span><span class="lbl">${escapeHtml(t('days_plan_as_tour'))}</span></button>
       ${hb('menuImportGpx', 'fileOpen', t('routes_import_gpx'), 'ponly')}
       <span class="split">${hb('menuSavePlan', 'save', t('common_save'), 'savebtn', 'data-state="empty" disabled')}${more('saveMore', 'saveMenu', t('web_save_more'))}</span>
       ${hb('menuSaveAs', 'edit', t('web_save_as'), 'ponly', 'disabled')}

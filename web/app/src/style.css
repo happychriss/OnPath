@@ -594,6 +594,8 @@ dialog.share .qrnone { margin: 0 0 8px; }
 .pb:hover:not(:disabled) { background: var(--green-light); }
 .pb:disabled { border-color: var(--site-line); color: var(--muted); opacity: .6; cursor: default; }
 .planbar .ponly, .planbar .sep { display: none; }
+/* „Mehrtagestour“ has no sign, only its word (Chriss 2026-12-11); in the phone drop-down an empty place keeps the words in line */
+.noic { width: 20px; height: 20px; flex: none; }
 #menuBtn { display: none; }
 .phonemini { display: none !important; position: relative; color: var(--green-fg); }
 .phonemini .syncdot { position: absolute; right: 6px; top: 7px; border: 2px solid var(--bg); box-sizing: content-box; }
