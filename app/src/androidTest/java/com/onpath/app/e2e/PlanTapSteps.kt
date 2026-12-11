@@ -48,6 +48,10 @@ abstract class PlanTapSteps : E2EBase() {
     protected var goal: GeoPoint? = null
     private val goalWord: String get() = Txt.s(Res.string.plan_point_destination)
 
+    /** An Android emulator (ranchu / goldfish, ro.kernel.qemu), not a real phone. */
+    protected fun onEmulator(): Boolean = android.os.Build.HARDWARE in setOf("ranchu", "goldfish") ||
+        device.executeShellCommand("getprop ro.kernel.qemu").trim() == "1"
+
     private fun stepOk(name: String) = Log.i("ONPATH_STEP", "$name ok")
 
     /** A fresh app in Plan with the one POI near Meran; bike touring chosen in the picker; the start by a hold in Meran. */
@@ -92,11 +96,18 @@ abstract class PlanTapSteps : E2EBase() {
             PlanGapLine.NO_WAY_COLOR in straightColours()
         }
         // what a person sees: red pixels along the leg on the screen (the map reported the feature drawn, the screen
-        // showed only its white casing – emulator 2026-12-11)
+        // showed only its white casing on the emulator; on the Pixel 7 the red dashes show – 2026-12-11)
         var seen = 0 to 0
-        waitUntil("red pixels along the leg without a way on the screen", 10_000,
+        if (!onEmulator()) waitUntil("red pixels along the leg without a way on the screen", 10_000,
             onTimeout = { shot("fail-noway-not-red"); "red ${seen.first} of ${seen.second} samples – ${pixelsAlong(leg.first, leg.second).third}" }) {
             seen = pixelsAlong(leg.first, leg.second).let { it.first to it.second }; seen.first >= 3
+        } else {
+            // 2026-12-11: MapLibre line-dasharray is not painted by the emulator's SwiftShader – there the leg's white casing (drawn at all) + the red feature (checked above)
+            waitUntil("the white casing along the leg without a way on the screen", 10_000,
+                onTimeout = { shot("fail-noway-no-casing"); "white ${seen.first} of ${seen.second} samples – ${pixelsAlong(leg.first, leg.second, ::white).third}" }) {
+                seen = pixelsAlong(leg.first, leg.second, ::white).let { it.first to it.second }; seen.second >= 20 && seen.first >= seen.second * 0.8
+            }
+            Log.i("ONPATH_STEP", "noWayGoal: dashes not drawable on the emulator (SwiftShader) – red checked on phones only")
         }
         shot("3-no-way")
         goal = settled(2).last()
@@ -359,6 +370,8 @@ abstract class PlanTapSteps : E2EBase() {
     }
 
     companion object {
+        /** The casing's white (#FFFFFF; the map's near-white glacier / rock areas stay below 250). */
+        fun white(c: Int): Boolean = android.graphics.Color.red(c) >= 250 && android.graphics.Color.green(c) >= 250 && android.graphics.Color.blue(c) >= 250
         fun redish(c: Int): Boolean = android.graphics.Color.red(c) > 150 && android.graphics.Color.green(c) < 90 && android.graphics.Color.blue(c) < 90
 
         /** Where the finger sets the start in Meran (east of the POI, clear of its symbol). */
