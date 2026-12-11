@@ -40,7 +40,10 @@ New tests are written as flows. A field bug in a core feature first gets a test 
 - **A release is short** (owner 2026-12-11: „ein Release soll nicht so lange dauern“): the full suite runs once, in
   parallel to everything else on the release path (notes, bundle, pictures); a step that waits for something that does
   not come fails fast with the state it waited for, never hangs for minutes; after a fix only the steps it can break run
-  again, never the whole suite; nothing touches the phone beyond its story (no reboot unless the owner is there).
+  again, never the whole suite; nothing touches the phone beyond its story.
+- **GPS loss and the phone restart run only on request** (owner 2026-12-11): flow 3's real GPS-gone / battery steps
+  (`SUITE_GPS=1`) and the Pixel restart (`SUITE_REBOOT=1`, the owner beside the phone) are off by default; before every
+  full run the captain asks the owner whether they run this time.
 
 - **Only what the change can break.** Planner only → no app tests. App only → only the smokes that run shared code. One
   smoke changed → its group. Docs → the doc checks. Shared code (`core`, strings, `parity.json`) → both sides.
