@@ -1124,6 +1124,8 @@ dialog.plans .planlist > li.joinedline .x { background: none; border: none; font
   body.pills-mid #sheet { top: 12px; max-height: calc(100% - 56px); }
   body.pills-mid .sheettab { top: 28px; }
   body.pills-mid .mapnotes, body.pills-mid .placecard:not(.anchored):not(.pinmenucard), body.pills-mid .gpxfield { top: 92px; }
+  /* the search list open: the GPX field steps back meanwhile (at 1366 the list hangs over its place); it is back once the list closes */
+  body.pills-mid:has(#searchPill #results:not([hidden])) .gpxfield { display: none; }
 }
 /* a smaller screen (1366 and the like): a narrower search */
 @media (min-width: 1200px) and (max-width: 1500px) { body.pills-mid .searchpill { flex-basis: 300px; } }
