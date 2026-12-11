@@ -42,47 +42,80 @@ import java.util.regex.Pattern
  * [noWayGoal], [poiToGoogleMapsAndBack], [poiAsStop], [sharedPlaceIntoRoute], [nothingLost]. Real taps and holds; the
  * view model is read only to wait and to check. Each step ends with one line `ONPATH_STEP <name> ok` in the log.
  */
-abstract class PlanTapSteps : E2EBase() {
+class PlanTapSteps(private val h: E2EBase.Hands) {
+    /** A POI the steps tap and hold: its id / name as the map's POI layer [layer] carries them. */
+    data class Poi(val id: String, val name: String, val lat: Double, val lon: Double, val layer: String) {
+        val at: GeoPoint get() = GeoPoint(lat, lon)
+    }
+
     /** Where the finger set the start ([SNAP_M]: a free start is later snapped onto its way) and the settled goal. */
-    protected var start: GeoPoint? = null
-    protected var goal: GeoPoint? = null
+    var start: GeoPoint? = null
+    var goal: GeoPoint? = null
+    /** The POI [poiAsStop] took (nothingLost checks it). */
+    var poi: Poi = FAKE_POI
+    /** Where [sharedPlaceIntoRoute] shared a place. */
+    var shared: GeoPoint = SHARED
+
+    // E2EBase's helpers, through [h]
+    private val device get() = h.device
+    private val realRouting get() = h.realRouting
+    private fun shot(name: String) = h.shot(name)
+    private fun hold(x: Float, y: Float, ms: Int = 900, takeAddMenu: Boolean = true) = h.hold(x, y, ms, takeAddMenu)
+    private fun press(x: Float, y: Float, ms: Int) = h.press(x, y, ms)
+    private fun clickText(text: String) = h.clickText(text)
+    private fun findFresh(s: androidx.test.uiautomator.BySelector, timeoutMs: Long) = h.findFresh(s, timeoutMs)
+    private fun drawnPoiSymbol(id: String, lat: Double, lon: Double, layer: String) = h.drawnPoiSymbol(id, lat, lon, layer)
+    private fun waitUntil(what: String, timeoutMs: Long = 10_000, onTimeout: () -> String = { "" }, cond: () -> Boolean) = h.waitUntil(what, timeoutMs, onTimeout, cond)
+    private fun pause(ms: Long, why: String) = h.pause(ms, why)
+    private fun state() = h.state()
+    private fun seenDescriptions() = h.seenDescriptions()
+    private fun waypointCount() = h.waypointCount()
+    private fun mapSize() = h.mapSize()
+    private fun onMap(block: (org.maplibre.android.maps.MapLibreMap) -> Unit) = h.onMap(block)
     private val goalWord: String get() = Txt.s(Res.string.plan_point_destination)
 
     /** An Android emulator (ranchu / goldfish, ro.kernel.qemu), not a real phone. */
-    protected fun onEmulator(): Boolean = android.os.Build.HARDWARE in setOf("ranchu", "goldfish") ||
+    fun onEmulator(): Boolean = android.os.Build.HARDWARE in setOf("ranchu", "goldfish") ||
         device.executeShellCommand("getprop ro.kernel.qemu").trim() == "1"
 
     private fun stepOk(name: String) = Log.i("ONPATH_STEP", "$name ok")
 
     /** A fresh app in Plan with the one POI near Meran; bike touring chosen in the picker; the start by a hold in Meran. */
-    protected fun planStart() {
-        launch(extraData = { dir -> java.io.File(dir, "pois.geojson").writeText(POIS) })
+    fun planStart() {
+        h.launch(extraData = { dir -> java.io.File(dir, "pois.geojson").writeText(POIS) })
         assertEquals("the app opens in Plan", AppMode.PLAN, read { it.tourSession.mode })
         Problems.clear()
+        startByHold(START)
+        stepOk("planStart")
+    }
+
+    /** In Plan with an empty plan: bike touring chosen in the picker, the start by a hold at [at]. */
+    fun startByHold(where: GeoPoint) {
         chooseBikeTouring()
         shot("1-bike")
-        val at = onOpenMap(START, 15.0)
+        val at = onOpenMap(where, 15.0)
         hold(at.first, at.second)
         clickText(Txt.s(Res.string.plan_start_here))
         waitFor("the start by a hold") { waypointCount() == 1 }
         start = point(0)
-        assertTrue("the start is in Meran where the finger was ($start)", Geo.distance(start!!, START) < 150)
+        assertTrue("the start is where the finger was ($start, held at $where)", Geo.distance(start!!, where) < 150)
         shot("2-start")
-        stepOk("planStart")
     }
 
     /**
      * The goal by a hold on the Ortler summit (no way for bikes, web/app/test/noway-smoke.mjs): the last leg is drawn red
      * dashed (planned-straight, c = [PlanGapLine.NO_WAY_COLOR]) and the plan sheet's red line names the goal.
      */
-    protected fun noWayGoal() {
-        val at = onOpenMap(ORTLER, 14.0)
+    fun noWayGoal(ortler: GeoPoint = ORTLER, routeTimeoutMs: Long = 180_000) {
+        val at = onOpenMap(ortler, 14.0)
         hold(at.first, at.second, takeAddMenu = false)
         // with one point a hold sets the goal at once; a menu in doubt would offer the goal row
         if (read { it.placeAdd.holdAddMenu } != null) clickText(Txt.s(Res.string.plan_make_destination))
         waitFor("the goal by a hold on the Ortler") { waypointCount() == 2 }
-        assertTrue("the goal is on the Ortler where the finger was (${point(1)})", Geo.distance(point(1), ORTLER) < 150)
-        waitUntil("the route worked out, its last leg without a way", 180_000, onTimeout = { shot("fail-route"); state() }) {
+        assertTrue("the goal is on the Ortler where the finger was (${point(1)})", Geo.distance(point(1), ortler) < 150)
+        // a goal in an area without its map yet: the box „Karte für diesen Ort“ loads it (and then the route) – a person waits
+        h.waitNoLoadModal(routeTimeoutMs)
+        waitUntil("the route worked out, its last leg without a way", routeTimeoutMs, onTimeout = { shot("fail-route"); state() }) {
             read { vm -> !vm.planRun.routing && vm.route?.legs?.lastOrNull()?.let(PlanGapLine::drawnNoWay) == true }
         }
         val gap = waitGapLine()
@@ -118,12 +151,12 @@ abstract class PlanTapSteps : E2EBase() {
      * A tap on the POI's symbol → its details → „Google Maps“: the outgoing VIEW intent is caught by a monitor that answers
      * it itself (nothing opens – no Maps app, no browser) and names the POI's place; back on the map, the plan untouched.
      */
-    protected fun poiToGoogleMapsAndBack() {
+    fun poiToGoogleMapsAndBack(p: Poi = poi) {
         val before = points()
-        val symbol = drawnPoiSymbol(POI_ID, POI_LAT, POI_LON, ICON_LAYER)
+        val symbol = drawnPoiSymbol(p.id, p.lat, p.lon, p.layer)
         press(symbol.first, symbol.second, 60)
-        waitFor("the POI details after a tap on its symbol") { read { it.selectedPoi?.id } == POI_ID }
-        assertNotNull("the details show the name", findFresh(By.text(POI_NAME), 5_000))
+        waitFor("the POI details after a tap on its symbol") { read { it.selectedPoi?.id } == p.id }
+        assertNotNull("the details show the name „${p.name}“", findFresh(By.text(p.name), 5_000))
         shot("4-details")
         val google = findFresh(By.text(Pattern.compile(Pattern.quote(Txt.s(Res.string.plan_open_google_maps)) + "|" +
             Pattern.quote(Txt.s(Res.string.poi_open_google)))), 5_000)
@@ -149,29 +182,69 @@ abstract class PlanTapSteps : E2EBase() {
         assertEquals("one outgoing intent: ${caught.map { it.data }}", 1, caught.size)
         val link = Uri.decode(caught[0].dataString ?: "")
         Log.i("OnPathE2E", "Google Maps intent: $link (package ${caught[0].`package`})")
-        assertTrue("the link names the POI's place ($link)", link.contains(POI_NAME) && link.contains("46.67") && link.contains("11.1655"))
+        assertTrue("the link names the POI's place ($link; ${p.name} at ${p.lat}, ${p.lon})", link.contains(p.name) &&
+            link.contains("%.3f".format(java.util.Locale.US, p.lat).dropLast(1)) && link.contains("%.3f".format(java.util.Locale.US, p.lon).dropLast(1)))
         if (read { it.selectedPoi } != null) device.pressBack()
         waitFor("back on the map, no details") { read { it.selectedPoi == null && it.placeMenus.poiMenu == null } }
         assertEquals("the plan is untouched by the details", before, points())
         stepOk("poiToGoogleMapsAndBack")
     }
 
+    /**
+     * A POI the map DRAWS near [at] (real map cells: whatever is there – a restaurant, a shop …): the map at [at] (z 16),
+     * the named symbol nearest the screen's middle in one of the POI icon layers [POI_LAYERS], with its id.
+     */
+    fun drawnPoiNear(at: GeoPoint): Poi {
+        h.onActivity { h.vm(it).map.followMe = false }
+        onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(LatLng(at.lat, at.lon), 16.0)) }
+        var found: Poi? = null
+        waitUntil("a POI symbol drawn near $at", 30_000, onTimeout = { shot("fail-no-poi"); state() }) {
+            pause(500, "poll interval while the POIs are drawn")
+            val done = CountDownLatch(1)
+            h.onActivity { a ->
+                val mv = h.mapView(a)!!
+                mv.getMapAsync { m ->
+                    val cx = mv.width / 2f; val cy = mv.height / 2f
+                    found = POI_LAYERS.asSequence().flatMap { layer ->
+                        m.queryRenderedFeatures(android.graphics.RectF(mv.width * 0.1f, mv.height * 0.15f, mv.width * 0.8f, mv.height * 0.6f), layer)
+                            .mapNotNull { f ->
+                                val id = runCatching { f.getStringProperty("id") }.getOrNull() // expected: a feature without id – not taken
+                                val name = runCatching { f.getStringProperty("name") }.getOrNull()
+                                val pt = f.geometry() as? org.maplibre.geojson.Point
+                                if (id.isNullOrBlank() || name.isNullOrBlank() || pt == null) null else Poi(id, name, pt.latitude(), pt.longitude(), layer)
+                            }.asSequence()
+                    }.minByOrNull { p ->
+                        m.projection.toScreenLocation(LatLng(p.lat, p.lon)).let { s -> Math.hypot((s.x - cx).toDouble(), (s.y - cy).toDouble()) }
+                    }
+                    done.countDown()
+                }
+            }
+            done.await(5, TimeUnit.SECONDS)
+            found != null
+        }
+        Log.i("ONPATH_STEP", "a POI on the map: ${found}")
+        return found!!
+    }
+
     /** A hold on the POI's symbol → its menu → „Set as stop“: the POI between the start and the goal. */
-    protected fun poiAsStop() {
-        val symbol = drawnPoiSymbol(POI_ID, POI_LAT, POI_LON, ICON_LAYER)
+    fun poiAsStop(p: Poi = poi) {
+        poi = p
+        val symbol = drawnPoiSymbol(p.id, p.lat, p.lon, p.layer)
         hold(symbol.first, symbol.second, takeAddMenu = false)
-        waitFor("the POI's menu after a hold on its symbol") { read { it.placeMenus.poiMenu?.id } == POI_ID }
+        waitFor("the POI's menu after a hold on its symbol") { read { it.placeMenus.poiMenu?.id } == p.id }
         shot("5-poi-menu")
         takeRow(Txt.s(Res.string.plan_add_as_stop), "the POI's menu")
         waitFor("the POI as a stop") { waypointCount() == 3 }
         val pts = settled(3)
-        assertTrue("start, POI, goal: $pts", near(pts[0], start!!, SNAP_M) && near(pts[1], POI, 30.0) && near(pts[2], goal!!, 5.0))
+        assertTrue("start, POI, goal: $pts", near(pts[0], start!!, SNAP_M) && near(pts[1], p.at, 30.0) && near(pts[2], goal!!, 5.0))
         shot("6-poi-stop")
         stepOk("poiAsStop")
     }
 
     /** A place shared from Google Maps (a full link with its coordinate) → its menu opens → „Set as stop“: in the route. */
-    protected fun sharedPlaceIntoRoute() {
+    fun sharedPlaceIntoRoute(at: GeoPoint = SHARED) {
+        shared = at
+        val SHARED = at
         val before = points()
         share("Gasthof am Weg\nhttps://www.google.com/maps/search/?api=1&query=${SHARED.lat},${SHARED.lon}")
         waitUntil("the shared place's menu opens there", 30_000, onTimeout = { shot("fail-shared"); state() }) {
@@ -191,10 +264,10 @@ abstract class PlanTapSteps : E2EBase() {
     }
 
     /** No point lost, in order (start, POI, shared place, goal), still in Plan, the goal's red line, no WARN / ERROR. */
-    protected fun nothingLost() {
+    fun nothingLost() {
         val pts = points()
         assertTrue("start $start, POI, shared place, goal $goal in this order: $pts", pts.size == 4 && near(pts[0], start!!, SNAP_M) &&
-            near(pts[1], POI, 30.0) && near(pts[2], SHARED, 50.0) && near(pts[3], goal!!, 5.0))
+            near(pts[1], poi.at, 30.0) && near(pts[2], shared, 50.0) && near(pts[3], goal!!, 5.0))
         assertEquals("still in Plan", AppMode.PLAN, read { it.tourSession.mode })
         val last = waitGapLine()
         assertTrue("the red line still names the goal (\"$goalWord\" or ${PlanGaps.pointSign(3)}): \"$last\"",
@@ -221,7 +294,7 @@ abstract class PlanTapSteps : E2EBase() {
     // ------------------------------------------------------------------------------------------------ helpers
 
 
-    protected fun chooseBikeTouring() {
+    fun chooseBikeTouring() {
         val (a, sac) = read { it.planRoute.activity to it.planRoute.sac }
         if (a == Activity.BIKE_TOURING) return
         val chip = findFresh(By.desc(Txt.s(Res.string.plan_activity_chip_desc, LastActivity.chipText(a, sac))), 10_000)
@@ -243,7 +316,7 @@ abstract class PlanTapSteps : E2EBase() {
 
     /** Pans the map to [p] at [zoom] and brings it into the open map (clear of the pill and the sheet); its screen point. */
     private fun onOpenMap(p: GeoPoint, zoom: Double): Pair<Float, Float> {
-        scenario.onActivity { vm(it).map.followMe = false }
+        h.onActivity { h.vm(it).map.followMe = false }
         onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(LatLng(p.lat, p.lon), zoom)) }
         pause(800, "the camera move lands")
         val (w, h) = mapSize()
@@ -254,11 +327,11 @@ abstract class PlanTapSteps : E2EBase() {
     }
 
     /** Screen position (device pixels) of [p], as MapLibre projects it now. */
-    protected fun screenOf(p: GeoPoint): Pair<Float, Float> {
+    fun screenOf(p: GeoPoint): Pair<Float, Float> {
         var r = 0f to 0f
         val done = CountDownLatch(1)
-        scenario.onActivity { a ->
-            val mv = mapView(a)!!
+        h.onActivity { a ->
+            val mv = h.mapView(a)!!
             val loc = IntArray(2).also { mv.getLocationOnScreen(it) }
             mv.getMapAsync { m -> m.projection.toScreenLocation(LatLng(p.lat, p.lon)).let { s -> r = (loc[0] + s.x) to (loc[1] + s.y) }; done.countDown() }
         }
@@ -267,8 +340,8 @@ abstract class PlanTapSteps : E2EBase() {
     }
 
     /** The leg [a] → [b] across the open map (its middle at the upper middle, the whole width). */
-    protected fun showLeg(a: GeoPoint, b: GeoPoint) {
-        scenario.onActivity { vm(it).map.followMe = false }
+    fun showLeg(a: GeoPoint, b: GeoPoint) {
+        h.onActivity { h.vm(it).map.followMe = false }
         val bounds = LatLngBounds.Builder().include(LatLng(a.lat, a.lon)).include(LatLng(b.lat, b.lon)).build()
         onMap { m -> m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngBounds(bounds, 0)) }
         pause(800, "the camera move lands")
@@ -284,7 +357,7 @@ abstract class PlanTapSteps : E2EBase() {
      * it now, inside the open map (clear of the top pills, the button column and the sheet with its red text): every 4 px
      * a 7 × 7 box. Returns (samples with a red-ish pixel R > 150, G < 90, B < 90; samples; colours seen, for messages).
      */
-    protected fun pixelsAlong(a: GeoPoint, b: GeoPoint, isColour: (Int) -> Boolean = { redish(it) }): Triple<Int, Int, String> {
+    fun pixelsAlong(a: GeoPoint, b: GeoPoint, isColour: (Int) -> Boolean = { redish(it) }): Triple<Int, Int, String> {
         val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return Triple(0, 0, "no screenshot")
         try {
             val (w, h) = mapSize()
@@ -315,8 +388,8 @@ abstract class PlanTapSteps : E2EBase() {
     private fun straightColours(): Set<String> {
         var r = emptySet<String>()
         val done = CountDownLatch(1)
-        scenario.onActivity { a ->
-            val mv = mapView(a)!!
+        h.onActivity { a ->
+            val mv = h.mapView(a)!!
             mv.getMapAsync { m ->
                 r = m.queryRenderedFeatures(android.graphics.RectF(0f, 0f, mv.width.toFloat(), mv.height.toFloat()), STRAIGHT_LAYER)
                     .mapNotNull { f -> runCatching { f.getStringProperty("c") }.getOrNull() }.toSet() // expected: a feature without "c" – not ours
@@ -345,7 +418,7 @@ abstract class PlanTapSteps : E2EBase() {
 
     /** What Google Maps' share sheet sends: ACTION_SEND text/plain to OnPath (ReleaseRundgang.share). */
     private fun share(text: String) {
-        scenario.onActivity { a ->
+        h.onActivity { a ->
             a.startActivity(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
                 .setPackage(a.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
@@ -360,14 +433,10 @@ abstract class PlanTapSteps : E2EBase() {
     } catch (e: Exception) { "(hierarchy not readable: ${e.javaClass.simpleName})" } // expected: diagnostics only
 
     private fun point(i: Int): GeoPoint = read { vm -> vm.plan.points[i].let { GeoPoint(it.lat, it.lon) } }
-    protected fun points(): List<GeoPoint> = read { vm -> vm.plan.points.map { GeoPoint(it.lat, it.lon) } }
+    fun points(): List<GeoPoint> = read { vm -> vm.plan.points.map { GeoPoint(it.lat, it.lon) } }
     private fun near(a: GeoPoint, b: GeoPoint, m: Double) = Geo.distance(a, b) < m
 
-    protected fun <T> read(f: (AppViewModel) -> T): T {
-        var v: Any? = null
-        scenario.onActivity { v = f(vm(it)) }
-        @Suppress("UNCHECKED_CAST") return v as T
-    }
+    private fun <T> read(f: (AppViewModel) -> T): T = h.read(f)
 
     companion object {
         /** The casing's white (#FFFFFF; the map's near-white glacier / rock areas stay below 250). */
@@ -388,8 +457,12 @@ abstract class PlanTapSteps : E2EBase() {
         const val POI_LAT = 46.6700
         const val POI_LON = 11.1655
         val POI = GeoPoint(POI_LAT, POI_LON)
+        /** The test's own POI ([POIS], written into the tiny map package). */
+        val FAKE_POI = Poi("poi-random-1", "Restaurant Sissi", POI_LAT, POI_LON, "poi-tier1")
         /** The style's symbol layer that draws restaurants (tools/make_style.py pois(): tier 1, from z 12). */
         const val ICON_LAYER = "poi-tier1"
+        /** The style's POI icon layers, most important first (tools/make_style.py pois()). */
+        val POI_LAYERS = listOf("poi-tier1", "poi-tier2", "poi-tier3")
         val POIS = """{"type":"FeatureCollection","features":[
             {"type":"Feature","geometry":{"type":"Point","coordinates":[$POI_LON,$POI_LAT]},"properties":{"kind":"restaurant","name":"$POI_NAME","id":"$POI_ID"}}
         ]}"""

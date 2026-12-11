@@ -8,7 +8,8 @@
 #   emu_boot_install    waits for the boot, animations off, installs both APKs, `pm clear`, pushes the routing data
 #   emu_instrument <class> [am instrument args…]   runs one androidTest class, prints failures; its rc
 #   emu_tap <text>      taps the first node whose text / content description contains <text> (uiautomator dump); rc 1 = not shown
-# Env: SERIAL, AVD (default Rundgang), RD5 (default ~/onpath-routing/segments/E10_N45.rd5), WORK, JAVA_HOME, BUILD.
+# Env: SERIAL, AVD (default Rundgang), RD5 (default ~/onpath-routing/segments/E10_N45.rd5), WORK, JAVA_HOME, BUILD,
+#      KEEP_DATA=1 (no pm clear: the app's data as left).
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 WORK=${WORK:-$HOME/onpath-cells-work}
 SDK=${ANDROID_HOME:-$HOME/Android/Sdk}
@@ -71,7 +72,8 @@ emu_boot_install() {
   for s in window_animation_scale transition_animation_scale animator_duration_scale; do "${A[@]}" shell settings put global $s 0 >/dev/null; done
   "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null || { echo "app APK not installed"; exit 3; }
   "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" >/dev/null || { echo "test APK not installed"; exit 3; }
-  "${A[@]}" shell pm clear $PKG >/dev/null
+  # KEEP_DATA=1: the app as an earlier run left it (the full suite's single steps attach to it)
+  [ "${KEEP_DATA:-0}" = 1 ] || "${A[@]}" shell pm clear $PKG >/dev/null
   RD5=${RD5:-$HOME/onpath-routing/segments/E10_N45.rd5}
   if [ -f "$RD5" ] && [ "$("${A[@]}" shell ls -l /data/local/tmp/E10_N45.rd5 2>/dev/null | awk '{print $5}')" != "$(stat -c %s "$RD5")" ]; then
     echo "Pushing routing data $(du -h "$RD5" | cut -f1)"

@@ -45,7 +45,7 @@ import org.maplibre.android.geometry.LatLng
  *
  * Real taps / holds for the points, the activity sheet and Save / My tours; the view model is only read, to wait and check.
  */
-class TrailLevelSteps(private val h: SuiteFlow.Hands) {
+class TrailLevelSteps(private val h: com.onpath.app.e2e.E2EBase.Hands) {
     private val start get() = h.cfgPoint("flow1.t1_start")
     private val t2 get() = h.cfgPoint("flow1.t2_point")
     private val goal get() = h.cfgPoint("flow1.t1_goal")

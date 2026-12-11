@@ -12,13 +12,14 @@ import org.junit.runner.RunWith
  * end no point is lost, the order holds, nothing crashed and the problem log has no WARN / ERROR.
  */
 @RunWith(AndroidJUnit4::class)
-class RandomTapsPlanE2ETest : PlanTapSteps() {
+class RandomTapsPlanE2ETest : E2EBase() {
     @Test fun wildTapsInPlanLoseNothing() {
-        planStart()
-        noWayGoal()
-        poiToGoogleMapsAndBack()
-        poiAsStop()
-        sharedPlaceIntoRoute()
-        nothingLost()
+        val steps = PlanTapSteps(hands)
+        steps.planStart()
+        steps.noWayGoal()
+        steps.poiToGoogleMapsAndBack()
+        steps.poiAsStop()
+        steps.sharedPlaceIntoRoute()
+        steps.nothingLost()
     }
 }
