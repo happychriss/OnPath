@@ -98,35 +98,35 @@ const emptySearch = async (page) => {
 
   const vellau = await pickFirst(page, 'Vellau');
   let rows = await menuRows(page);
-  check(rows.join('|') === 'Set as start|Set as destination|Suggest round trips|Add to favourites|Google Maps|Remove pin',
+  check(rows.join('|') === 'Set as start|Set as destination|Suggest round trips|Add to favorites|Google Maps|Remove pin',
     `found place's menu: the kept-place row after the route rows, before Google (${rows.join(' · ')})`);
   check(!rows.includes('Set as home') && !rows.includes('Remove home'), 'Zuhause off: no „Set as home“ in the found place\'s menu');
   check(await page.evaluate((sel) => [...document.querySelectorAll(sel)].some((d) =>
-    d.nextElementSibling?.textContent.includes('Add to favourites')), '.pointmenu .menudivider'), 'a thin line before „Merken“');
-  await clickRow(page, 'Add to favourites');
+    d.nextElementSibling?.textContent.includes('Add to favorites')), '.pointmenu .menudivider'), 'a thin line before „Merken“');
+  await clickRow(page, 'Add to favorites');
   await page.waitForTimeout(300);
   rows = await menuRows(page);
-  check(await page.locator(MENU).count() === 1 && rows.includes('In favourites') && !rows.includes('Add to favourites'),
+  check(await page.locator(MENU).count() === 1 && rows.includes('In favorites') && !rows.includes('Add to favorites'),
     'Merken: the menu stays open and shows „Gemerkt“');
-  check(await page.evaluate((sel) => { const b = [...document.querySelectorAll(sel)].find((x) => x.textContent.includes('In favourites'));
+  check(await page.evaluate((sel) => { const b = [...document.querySelectorAll(sel)].find((x) => x.textContent.includes('In favorites'));
     return b?.querySelector('.ic')?.style.fill; }, ROWS) === 'rgb(176, 125, 0)', 'the star of „Gemerkt“ is gold (My routes\' favourite colour)');
   s = await emptySearch(page);
   console.log('heads:', s.heads);
-  check(s.favs.length === 1 && s.favs[0].name === vellau && s.heads[0] === 'FAVOURITES', `the empty search: ${vellau} under FAVOURITES (${JSON.stringify(s.favs)})`);
+  check(s.favs.length === 1 && s.favs[0].name === vellau && s.heads[0] === 'FAVORITES', `the empty search: ${vellau} under FAVORITES (${JSON.stringify(s.favs)})`);
   check(!s.recent.some((r) => r.name === vellau), 'a favourite is not repeated under Recent');
   check(s.favs[0].h >= 47.5 && s.favs[0].oneLine, `one-line row ≥ 48 px (${s.favs[0].h})`);
 
   // Zuhause off (owner 2026-11-19): no „Set as home“ for another place either; it shows under Recent only
   const ifinger = await pickFirst(page, 'Ifinger');
   rows = await menuRows(page);
-  check(!rows.includes('Set as home') && rows.includes('Add to favourites'), `Zuhause off: „Merken“ only (${rows.join(' · ')})`);
+  check(!rows.includes('Set as home') && rows.includes('Add to favorites'), `Zuhause off: „Merken“ only (${rows.join(' · ')})`);
   s = await emptySearch(page);
   check(!s.home && s.recent.some((r) => r.name === ifinger) && !s.recent.some((r) => r.name === vellau), 'no Home row; Recent without the favourite shown above');
 
   // a row of the empty search is picked like a search hit: the pin and its menu
   await page.locator('#results .hit.compact', { has: page.locator('.sign.fav') }).first().click();
   await page.waitForSelector(MENU, { timeout: 30_000 });
-  check(await page.isVisible('.candidate') && (await menuRows(page)).includes('In favourites'), 'picking a favourite: the pin and its menu (In favourites there)');
+  check(await page.isVisible('.candidate') && (await menuRows(page)).includes('In favorites'), 'picking a favourite: the pin and its menu (In favorites there)');
 
   // a place only searched: under Recent
   const partschins = await pickFirst(page, 'Partschins');
@@ -134,17 +134,17 @@ const emptySearch = async (page) => {
   const more = [];
   for (const q of ['Meran', 'Algund', 'Lana', 'Tirol', 'Hochmuth']) {
     const n = await pickFirst(page, q);
-    if ((await menuRows(page)).includes('Add to favourites')) { await clickRow(page, 'Add to favourites'); more.push(n); await page.waitForTimeout(200); }
+    if ((await menuRows(page)).includes('Add to favorites')) { await clickRow(page, 'Add to favorites'); more.push(n); await page.waitForTimeout(200); }
   }
   s = await emptySearch(page);
   console.log('favourites:', s.favs.map((f) => f.name), 'more:', s.more, 'recent:', s.recent.map((r) => r.name));
-  check(s.favs.length === 5 && s.more === 'All favourites ›', `${1 + more.length} favourites: five shown, then „All favourites ›“`);
+  check(s.favs.length === 5 && s.more === 'All favorites ›', `${1 + more.length} favourites: five shown, then „All favorites ›“`);
   check(s.favs[0].name === more.at(-1), 'the newest favourite first');
   check(new Set(s.recent.map((r) => r.name)).size === s.recent.length, `Recent: no place twice (${s.recent.map((r) => r.name).join(', ')})`);
   await page.click('#results .allfavs');
   await page.waitForTimeout(400);
   const all = await page.$$eval('#results .hit.compact .sign.fav', (e) => e.length);
-  check(all === 1 + more.length && await page.locator('#results .allfavs').count() === 0, `„All favourites ›“: all ${all} shown`);
+  check(all === 1 + more.length && await page.locator('#results .allfavs').count() === 0, `„All favorites ›“: all ${all} shown`);
 
   // the star on a favourite row (owner 2026-11-28 15:10, the app's search like My routes): a click lets the place go – the
   // row stays (an empty star) until the search closes – a second click keeps it again; the star never picks the row
@@ -177,9 +177,9 @@ const emptySearch = async (page) => {
   // unkeep and remove home from the empty search's own rows
   await page.locator('#results .hit.compact', { has: page.locator('.sign.fav') }).filter({ hasText: vellau }).click();
   await page.waitForSelector(MENU, { timeout: 30_000 });
-  await clickRow(page, 'In favourites');
+  await clickRow(page, 'In favorites');
   await page.waitForTimeout(300);
-  check((await menuRows(page)).includes('Add to favourites'), '„Gemerkt“ clicked: back to „Merken“');
+  check((await menuRows(page)).includes('Add to favorites'), '„Gemerkt“ clicked: back to „Merken“');
   s = await emptySearch(page);
   const allNow = await page.evaluate(() => JSON.parse(localStorage.getItem('onpath.keptPlaces')));
   check(!s.home && !s.favs.some((f) => f.name === vellau) && allNow.favourites.length === more.length,
@@ -204,7 +204,7 @@ const emptySearch = async (page) => {
     await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.click(mb.x + poi.x, mb.y + poi.y);
     await page.waitForSelector('.holdpopup:not(.pinmenu) .pointmenu', { timeout: 15_000 }).catch(() => {});
     const pr = await page.$$eval('.holdpopup:not(.pinmenu) .pointmenu button', (b) => b.map((x) => x.querySelector('.txt > span')?.textContent?.trim()));
-    check(pr.slice(-2).join('|') === 'Add to favourites|Google Maps' && !pr.includes('Set as home'), `a map POI (${poi.name}): the same rows, no „Set as home“ (${pr.join(' · ')})`);
+    check(pr.slice(-2).join('|') === 'Add to favorites|Google Maps' && !pr.includes('Set as home'), `a map POI (${poi.name}): the same rows, no „Set as home“ (${pr.join(' · ')})`);
   } else console.log('skip: no named POI in view after 30 s – the map POI check did not run (a store without POIs here?)');
   await ctx.close();
 }
@@ -219,7 +219,7 @@ const emptySearch = async (page) => {
   });
   const page = await open(ctx);
   const n = await pickFirst(page, 'Vellau');
-  await clickRow(page, 'Add to favourites');
+  await clickRow(page, 'Add to favorites');
   await page.waitForTimeout(300);
   const s = await emptySearch(page);
   check(s.favs.some((f) => f.name === n), 'blocked store: kept for this page, the empty search shows it');

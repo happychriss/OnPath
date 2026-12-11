@@ -27,7 +27,7 @@
     <string name="plan_hint_footway">%1$s footway – you may have to push</string>
     <plurals name="plan_hint_steps">
         <item quantity="one">steps</item>
-        <item quantity="other">%1$d× steps</item>
+        <item quantity="other">%1$d sets of steps</item>
     </plurals>
     <plurals name="plan_hint_above_t">
         <item quantity="one">%1$d section above T%2$d</item>
@@ -45,13 +45,13 @@
     <string name="plan_spot_ford">Ford – water to cross</string>
     <string name="plan_spot_kissing_gate">Kissing gate – tight with a bike</string>
     <string name="plan_spot_turnstile">Turnstile – tight with a bike</string>
-    <string name="plan_spot_turnstile_full">Turnstile – may not pass with a bike</string>
+    <string name="plan_spot_turnstile_full">Turnstile – a bike may not fit through</string>
     <string name="plan_spot_stile">Stile – lift the bike over</string>
     <string name="plan_spot_pushing">Pushing</string>
     <string name="plan_spot_footway">Footway – you may have to push</string>
     <string name="plan_spot_steps">Steps</string>
     <string name="plan_spot_above_t">T%1$d – above your T%2$d</string>
-    <string name="plan_spot_steep">Steep, up to %1$d %</string>
+    <string name="plan_spot_steep">Steep, up to %1$d%</string>
     <string name="plan_spot_at_start">at the start</string>
     <string name="plan_spot_after">after %1$s</string>
     <string name="plan_spots_title">On this route</string>
@@ -64,14 +64,14 @@
     <string name="wait_step_checking">checking</string>
     <string name="wait_leg">Section %1$d</string>
     <string name="plan_hint_first_point_question">Where to?</string>
-    <string name="plan_hint_tap_hold">Hold to set a point here.</string>
-    <string name="plan_hold_pill">Long-press to set a destination.</string>
+    <string name="plan_hint_tap_hold">Press and hold to set a point here.</string>
+    <string name="plan_hold_pill">Press and hold to set a destination.</string>
     <string name="plan_offline_pill">Available offline</string>
-    <string name="plan_offline_ready">Available offline: map, navigation, re-planning and a new route when you stray – around this route.</string>
-    <string name="plan_offline_loading_mb">Map and ways for this route are loading (%1$s).</string>
-    <string name="plan_offline_loading">Map and ways for this route are loading.</string>
-    <string name="plan_offline_missing_map">The map is missing for %1$s of this route – it loads when there is a network.</string>
-    <string name="plan_offline_missing_ways">Ways for this route are not all on the phone yet – they load when there is a network.</string>
+    <string name="plan_offline_ready">Available offline: map, directions, plan changes and a new route if you stray – around this route.</string>
+    <string name="plan_offline_loading_mb">Map and trail data for this route are loading (%1$s).</string>
+    <string name="plan_offline_loading">Map and trail data for this route are loading.</string>
+    <string name="plan_offline_missing_map">The map is missing for %1$s of this route – it loads once you’re online.</string>
+    <string name="plan_offline_missing_ways">Trail data for this route is not all on the phone yet – it loads once you’re online.</string>
     <string name="plan_maps_not_all">Not all maps for this route are loaded yet.</string>
     <string name="plan_maps_ask_title">Load the maps for the tour?</string>
     <string name="plan_maps_ask_text">Without maps the tour does not work offline on the way. About %1$s.</string>
@@ -83,11 +83,11 @@
     <string name="plan_not_routed">Route not calculated.</string>
     <string name="plan_anyway">Plan anyway</string>
     <string name="plan_calculate">Calculate</string>
-    <string name="plan_gap_first">First %1$s from %2$s: no way for %3$s</string>
-    <string name="plan_gap_last">Last %1$s to %2$s: no way for %3$s</string>
+    <string name="plan_gap_first">First %1$s from %2$s: no path for %3$s</string>
+    <string name="plan_gap_last">Last %1$s to %2$s: no path for %3$s</string>
     <string name="plan_gap_skipped">Route misses %2$s by %1$s</string>
     <string name="plan_gap_point">point %1$d</string>
-    <string name="plan_reach_level">%1$s only reachable from T%2$d</string>
+    <string name="plan_reach_level">%1$s only reachable at T%2$d or above</string>
     <string name="plan_reach_activity">%1$s only reachable by %2$s</string>
     <string name="plan_reach_on_foot">%1$s not reachable by bike – on foot T%2$d</string>
     <string name="plan_reach_none">%1$s not reachable</string>
@@ -98,7 +98,7 @@
         <item quantity="one">You can have at most %1$d route points. Delete at least %2$d point to save.</item>
         <item quantity="other">You can have at most %1$d route points. Delete at least %2$d points to save.</item>
     </plurals>
-    <string name="plan_reach_level_detour">%1$s detour needed, %2$s only reachable from %3$s</string>
+    <string name="plan_reach_level_detour">%1$s detour needed, %2$s only reachable with %3$s or above</string>
     <string name="plan_detour">%1$s adds a %2$s detour – shorter with %3$s</string>
     <string name="plan_quoted">“%1$s”</string>
     <string name="plan_more">%1$s (+%2$d more)</string>
@@ -114,14 +114,14 @@
     <string name="plan_time_details">Time details</string>
     <string name="plan_close_plan">New plan</string>
     <string name="plan_bar_go">Let’s go</string>
-    <string name="plan_bar_carry_on">Carry on</string>
-    <string name="plan_carry_on_for">Carry on · %1$s</string>
+    <string name="plan_bar_carry_on">Continue</string>
+    <string name="plan_carry_on_for">Continue · %1$s</string>
     <string name="plan_activity_chip_desc">Activity: %1$s. Tap to change</string>
     <string name="plan_points">Points</string>
     <string name="plan_reverse">Reverse</string>
     <string name="plan_round_trip_on_desc">Round trip on – tap to turn it off</string>
     <string name="plan_round_trip">Round trip</string>
-    <string name="plan_no_points">No points yet – hold the map to add one.</string>
+    <string name="plan_no_points">No points yet – press and hold the map to add one.</string>
     <string name="plan_point_move_desc">Move point %1$d (hold and drag)</string>
     <string name="plan_show_on_map">Show on the map</string>
     <string name="plan_point_show_desc">Show point %1$d on the map: %2$s</string>
@@ -164,7 +164,7 @@
     <string name="plan_difficulty_difficult">Difficult</string>
     <string name="plan_difficulty_unpaved">unpaved</string>
     <string name="plan_because_grade">%1$s because of %2$s at %3$s or harder</string>
-    <string name="plan_because_unpaved">%1$s because %2$d % is unpaved (%3$s)</string>
+    <string name="plan_because_unpaved">%1$s because %2$d% is unpaved (%3$s)</string>
     <string name="plan_because_loose">%1$s because of %2$s on loose ground</string>
     <string name="plan_save_as_copy">Save as copy</string>
     <string name="plan_something_wrong">Something went wrong</string>
@@ -176,7 +176,7 @@
     <string name="plan_menu_my_routes">My tours</string>
     <string name="plan_map_credits">Show map credits</string>
     <string name="plan_undo">Undo</string>
-    <string name="plan_new_during_tour">New plan – your recording goes on</string>
+    <string name="plan_new_during_tour">New plan – your tour keeps running</string>
     <string name="plan_redo">Redo</string>
     <string name="plan_compass_heading">Map turns with your direction of travel. Tap for north up</string>
     <string name="plan_compass_turned">Map is turned. Tap for north up</string>
@@ -185,14 +185,14 @@
     <string name="plan_show_whole_route">Show whole route</string>
     <string name="plan_location_off_tap">Location is off, tap to turn it on</string>
     <string name="plan_location_denied_tap">Location not allowed, tap to allow</string>
-    <string name="plan_centre_on_me">Center on my position. %1$s</string>
-    <string name="plan_locate_far_cd">You are %1$s away. Show the plan and my position.</string>
+    <string name="plan_centre_on_me">Center on my location. %1$s</string>
+    <string name="plan_locate_far_cd">You are %1$s away. Show the plan and my location.</string>
     <string name="plan_no_location_permission">No location permission</string>
     <string name="plan_location_off">Location off</string>
-    <string name="plan_searching_gps">Searching GPS…</string>
+    <string name="plan_searching_gps">Looking for GPS…</string>
     <string name="plan_start_here">Set as start</string>
     <string name="plan_go_here">Set as destination</string>
-    <string name="plan_from_my_position">Start: your position</string>
+    <string name="plan_from_my_position">Start: your location</string>
     <string name="plan_open_google_maps">Google Maps</string>
     <!-- the found place's pin (owner 2026-11-02): its menu's last line, the name chip for TalkBack -->
     <string name="plan_remove_pin">Remove pin</string>
@@ -210,11 +210,11 @@
     <string name="plan_sheet_bigger">Make the panel bigger</string>
     <string name="plan_sheet_smaller">Make the panel smaller</string>
     <!-- the green way back to Navigate during a tour, at the bottom of the plan (owner 2026-11-06, C) -->
-    <string name="plan_back_nav">Let’s go on</string>
-    <string name="plan_back_nav_desc">Let’s go on – back to navigation</string>
+    <string name="plan_back_nav">Continue</string>
+    <string name="plan_back_nav_desc">Continue – back to your tour</string>
     <!-- after "Save tour": a line instead of the box "Tour saved" (owner 2026-11-06, onpath.private#35) -->
     <string name="plan_mode_label">Plan</string>
-    <string name="plan_rec_running">Recording</string>
+    <string name="plan_rec_running">On the way</string>
     <string name="plan_rec_end">End</string>
     <string name="plan_stat_distance">Distance</string>
     <string name="plan_stat_ascent">Ascent</string>
@@ -240,7 +240,7 @@
     <string name="plan_err_complex">Route too complex for on-phone routing. Add stops or choose closer points.</string>
     <string name="plan_err_engine">The route planner could not be loaded.</string>
     <string name="plan_err_set_start_dest">Set a start point and a destination.</string>
-    <string name="plan_err_set_start_end">Set a start and an end point.</string>
+    <string name="plan_err_set_start_end">Set a start point and a destination.</string>
     <string name="plan_err_no_route_for">No route found between these points for %1$s.</string>
     <string name="plan_err_no_route_for_try">No route found between these points for %1$s. Set a point elsewhere or add a stop in between.</string>
     <string name="plan_err_too_far">%1$s is too far (%2$d m) from any path or road usable for %3$s. Delete it and set it again closer to a path.</string>
@@ -249,24 +249,24 @@
     <string name="plan_err_timeout">Route calculation took too long (over %1$d s). Try points closer together or add a stop.</string>
     <string name="plan_err_island">No route found: a point lies on an isolated path network not usable for %1$s. Delete it and set it again on a connected path.</string>
     <string name="plan_err_too_long">Route too long for on-phone routing. Add stops or choose closer points.</string>
-    <string name="plan_err_profile_folder">Cannot create routing profile folder.</string>
-    <string name="plan_err_profile_install">Cannot install routing profile %1$s.</string>
+    <string name="plan_err_profile_folder">The route planner could not be set up.</string>
+    <string name="plan_err_profile_install">The route planner could not be set up (%1$s).</string>
     <string name="plan_err_profiles">The route planner could not be set up – the phone's storage may be full. Restart OnPath to try again.</string>
     <string name="plan_err_coordinates">Invalid coordinates.</string>
     <string name="plan_err_start_point">Start point</string>
     <string name="plan_err_a_stop">A stop</string>
     <string name="plan_err_a_point">A route point</string>
-    <string name="plan_err_cancelled">Routing was canceled.</string>
+    <string name="plan_err_cancelled">Route calculation was canceled.</string>
     <string name="plan_err_no_data">No detailed map here yet.</string>
-    <string name="plan_err_busy">The router is busy - try again in a moment.</string>
-    <string name="plan_err_unexpected">Routing failed unexpectedly. Try again; if it keeps happening, send the diagnostics (Settings → Diagnostics).</string>
+    <string name="plan_err_busy">The route planner is busy - try again in a moment.</string>
+    <string name="plan_err_unexpected">Route calculation failed unexpectedly. Try again; if it keeps happening, send the diagnostics (Settings → Diagnostics).</string>
     <string name="plan_err_straight">Routes can't be calculated right now – straight lines shown.</string>
     <string name="plan_err_no_route_between">No route found between point %1$d and %2$d.</string>
     <string name="plan_err_took_too_long">Route took too long – straight lines for now</string>
     <string name="plan_err_no_route">No route found.</string>
     <string name="plan_leg_error">Point %1$d → %2$d: %3$s</string>
     <string name="plan_leg_took_too_long">took too long</string>
-    <string name="plan_leg_too_long">too long – add a point between</string>
+    <string name="plan_leg_too_long">too long – add a point in between</string>
     <string name="plan_leg_no_path">no path found</string>
     <string name="plan_leg_not_routed">The route from point %1$d to point %2$d could not be calculated.</string>
     <string name="plan_route_again">Calculate route again</string>
@@ -281,12 +281,12 @@
     <string name="plan_slow_title">This route is long and takes a while.</string>
     <string name="plan_slow_text">Keep waiting?</string>
     <string name="plan_slow_wait">Keep waiting</string>
-    <string name="plan_menu_record_without_plan">Just record</string>
+    <string name="plan_menu_record_without_plan">Go on without a route</string>
     <string name="plan_menu_help">Help</string>
     <string name="plan_maps_all_here">All maps for the route are loaded.</string>
     <string name="plan_maps_offline_count">Offline: %1$d of %2$d maps ready, the rest loads once you’re online.</string>
     <string name="plan_start_approx">Approximate start (±%1$d m)</string>
     <!-- A leg under 20 m without a way (Planner MINI_LEG_M): counted with its metres as a direct line, red to check (Chriss 2026-12-05 21:55 / 21:56, captain's proposal, not released yet). %1$d/%2$d = points, %3$s = metres, %4$s = height difference -->
-    <string name="plan_leg_direct">Point %1$d → %2$d: no way found, %3$s direct line. Please check.</string>
-    <string name="plan_leg_direct_height">Point %1$d → %2$d: no way found, %3$s direct line, %4$s height difference. Please check.</string>
+    <string name="plan_leg_direct">Point %1$d → %2$d: no path found, %3$s direct line. Please check.</string>
+    <string name="plan_leg_direct_height">Point %1$d → %2$d: no path found, %3$s direct line, %4$s elevation difference. Please check.</string>
 </resources>

@@ -13,8 +13,8 @@ class ReviewTextTest {
     private val hike = Tour(1, TourKind.RECORDED, "Leiter Alm Runde", 0L, "HIKE", 2, 12_400.0, 620.0, 640.0, 16_500.0, "done", emptyList())
 
     @Test fun thePlanLine() {
-        assertEquals("12 % faster than planned", ReviewText.plan(12))
-        assertEquals("10 % slower than planned", ReviewText.plan(-10))
+        assertEquals("12% faster than planned", ReviewText.plan(12))
+        assertEquals("10% slower than planned", ReviewText.plan(-10))
         assertEquals("Just as planned", ReviewText.plan(0))
         assertNull(ReviewText.plan(null))
     }
@@ -46,7 +46,7 @@ class ReviewTextTest {
     /** Owner 2026-11-16: on top km · ↑ m · km/h; the total time goes down to moving · breaks. */
     @Test fun withAnAverageTheTopEndsWithItAndTheTotalGoesDown() {
         val r = TourReview(totalS = 16_500.0, movingS = 13_080.0, pauseS = 3420.0, pauseCount = 4, avgKmh = 3.4)
-        assertEquals(listOf("12.4 km" to "Distance", "↑620 m" to "Ascent", "3.4 km/h" to "Ø speed"), ReviewText.top(hike, r))
+        assertEquals(listOf("12.4 km" to "Distance", "↑620 m" to "Ascent", "3.4 km/h" to "Avg. speed"), ReviewText.top(hike, r))
         assertEquals(listOf("4:35 h" to "Total time", "3:38 h" to "Moving", "57 min" to "Breaks (4)"), ReviewText.lower(hike, r))
         // only the known ones below: no moving time known → the total alone under the picture
         assertEquals(listOf("Total time"), ReviewText.lower(hike, TourReview(totalS = 16_500.0, avgKmh = 3.4)).map { it.second })

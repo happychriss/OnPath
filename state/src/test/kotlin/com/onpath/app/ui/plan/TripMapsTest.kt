@@ -32,7 +32,7 @@ class TripMapsTest {
         assertTrue(ui(setOf(c[0], c[1]), mapOf(c[2] to CellState.Downloading(1, 10)))!!.loading)
         val wifi = ui(setOf(c[0], c[1]), mapOf(c[2] to CellState.WaitingForWifi(null), c[3] to CellState.WaitingForWifi(null)))!!
         assertFalse(wifi.loading); assertTrue(wifi.waitsForWifi)
-        assertEquals("Day 1: maps loaded · waits for Wi-Fi", wifi.text)
+        assertEquals("Day 1: maps loaded · waiting for Wi-Fi", wifi.text)
         val off = ui(setOf(c[0], c[1]), mapOf(c[2] to CellState.Offline("x")))!!
         assertFalse(off.loading); assertFalse(off.waitsForWifi)
         assertEquals("Day 1: maps loaded", off.text)

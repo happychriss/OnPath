@@ -24,7 +24,7 @@
     <string name="web_header_hint">No account · planned tours stay in this browser</string>
 
     <!-- the one moment for the app (in the Share dialog, on a shared link) -->
-    <string name="web_app_hint">With the app: offline on the way, navigation, new route without signal.</string>
+    <string name="web_app_hint">With the app: offline maps on your tour, directions along the route, a new route without signal.</string>
     <string name="web_app_hint_button">Get the app</string>
 
     <!-- map, toolbar, sheet -->
@@ -42,12 +42,12 @@
     <string name="web_share">Share</string>
     <string name="web_share_needs_two">Set a start and destination first</string>
     <string name="web_marker_title">%1$s – click for options, drag to move</string>
-    <string name="web_grip_title">Drag to change the order (or Arrow up / down)</string>
+    <string name="web_grip_title">Drag to change the order (or the Up / Down arrow keys)</string>
     <string name="web_grip_move">Move %1$s</string>
     <string name="web_delete_point">Delete %1$s</string>
     <string name="web_activity_chip_desc">Activity: %1$s. Change</string>
-    <string name="web_compass_turned">Map is turned. Click for north up</string>
-    <string name="web_compass_north">Map is north up. Turn it with the right mouse button or two fingers</string>
+    <string name="web_compass_turned">Map is rotated. Click for north up</string>
+    <string name="web_compass_north">Map is north up. Rotate it with the right mouse button or two fingers</string>
     <string name="web_saved_as">Saved as %1$s</string>
     <string name="web_saved_as_changed">%1$s · changed, not saved</string>
     <string name="web_hide">Hide</string>
@@ -55,20 +55,20 @@
 
     <!-- position -->
     <string name="web_fit_route">Show whole route</string>
-    <string name="web_locate_title">Centre on my position</string>
+    <string name="web_locate_title">Center on my location</string>
     <string name="web_locate_off_title">Location is off or not available here</string>
     <string name="web_locate_denied_title">Location not allowed in this browser</string>
     <string name="web_locate_finding">Finding your position…</string>
     <string name="web_locate_allow">Please allow location when the browser asks at the top of the window.</string>
     <string name="web_locate_still">Still finding your position – the browser has not found it yet…</string>
-    <string name="web_locate_denied">Location is not allowed for this page. To allow it, click the icon left of the address, turn on Location, then click Locate again.</string>
+    <string name="web_locate_denied">Location is not allowed for this page. To allow it, click the icon to the left of the address bar, turn on Location, then click Locate again.</string>
     <string name="web_locate_off">Your position is not available – location is off or this device cannot find it.</string>
     <string name="web_position_unavailable">Your position is not available. Set the start on the map.</string>
 
     <!-- engine and planning (status line) -->
-    <string name="web_engine_loading">Loading the routing engine…</string>
-    <string name="web_engine_ready">Routing engine ready (%1$d ms)</string>
-    <string name="web_engine_failed">The routing engine could not be loaded – please reload the page.</string>
+    <string name="web_engine_loading">Loading the route planner…</string>
+    <string name="web_engine_ready">Route planner ready (%1$d ms)</string>
+    <string name="web_engine_failed">The route planner could not be loaded – please reload the page.</string>
     <string name="web_engine_stopped">The planner stopped unexpectedly – please reload the page.</string>
     <string name="web_engine_no_answer">The planner did not answer – please reload the page.</string>
     <string name="web_plan_failed">The route could not be planned. Move a point or try again.</string>
@@ -88,7 +88,7 @@
     <string name="web_maps_overview_only">Overview only – set a point here to load the detailed map.</string>
     <string name="web_maps_not_on_web">The detailed map for this area is not available on the web yet – the overview map is shown.</string>
     <string name="web_maps_cell_failed">The detailed map for this area could not be loaded – the overview map is shown. Reload the page to try again.</string>
-    <string name="web_maps_quota">Enough new map areas for today in this browser. The OnPath app loads every area – or try again tomorrow.</string>
+    <string name="web_maps_quota">This browser has loaded enough new map areas for today. The OnPath app loads every area – or try again tomorrow.</string>
     <string name="web_maps_quota_all">The planner has prepared many new map areas today. Try again tomorrow – the OnPath app loads every area.</string>
     <!-- A long route's areas load quietly: %1$d of %2$d are there, %3$d still follow (quantity = the ones that follow). -->
     <plurals name="web_maps_long_tour">
@@ -104,7 +104,7 @@
     <string name="web_gpx_importing">Importing %1$s…</string>
     <string name="web_gpx_unreadable">Could not import this file – it could not be opened or read.</string>
     <string name="web_gpx_imported">Imported “%1$s”</string>
-    <string name="web_gpx_follows">The planned route follows the track for %1$d %.</string>
+    <string name="web_gpx_follows">The planned route follows the track for %1$d%.</string>
     <plurals name="web_gpx_unknown_ways">
         <item quantity="one">In %1$d place the map does not know the way.</item>
         <item quantity="other">In %1$d places the map does not know the way.</item>
@@ -129,10 +129,10 @@
 
     <!-- Map content -->
     <string name="web_mc_map">Map</string>
-    <string name="web_mc_find">Find a kind (e.g. water, hut)</string>
-    <string name="web_mc_find_label">Find a kind</string>
+    <string name="web_mc_find">Find a type (e.g. water, hut)</string>
+    <string name="web_mc_find_label">Find a type</string>
     <string name="web_mc_of">%1$d of %2$d</string>
-    <string name="web_mc_no_match">No kind matches.</string>
+    <string name="web_mc_no_match">No matching type.</string>
     <string name="web_mc_not_loaded">The map content settings could not be loaded.</string>
     <string name="web_mc_filter_failed">A map content filter could not be applied.</string>
 
@@ -151,7 +151,7 @@
     <string name="web_plans_sync_now">Sync now</string>
     <string name="web_sync_paired">Connected</string>
     <string name="web_saved_short">Saved</string>
-    <string name="web_plans_new_name">New name of the plan</string>
+    <string name="web_plans_new_name">New plan name</string>
 
     <!-- Connect phone, sync -->
     <string name="web_pair_preparing">Preparing…</string>
@@ -166,17 +166,17 @@
     <string name="web_unpair">Disconnect</string>
     <string name="web_unpair_text">The sync stops. Your planned tours stay here and on the phone.</string>
     <string name="web_unpair_wipe">Also delete from this browser</string>
-    <string name="web_unpair_wipe_hint">For a shared computer: planned tours, tracks, favourites, home, recent searches, the draft and the bin go from here only. The phone keeps everything.</string>
+    <string name="web_unpair_wipe_hint">For a shared computer: planned tours, tracks, favorites, home, recent searches, the draft and the recycle bin are removed from this browser only. The phone keeps everything.</string>
     <plurals name="web_unpair_unsent">
-        <item quantity="one">%1$d tour is not on the phone yet and would be lost. Tap again to delete.</item>
+        <item quantity="one">%1$d tour is not on the phone yet and would be lost. Click again to delete.</item>
         <item quantity="other">%1$d tours are not on the phone yet and would be lost. Tap again to delete.</item>
     </plurals>
     <string name="web_unpair_go">Disconnect</string>
     <!-- the Disconnect window's title: DE owner 2026-12-06 13:10; EN a proposal -->
     <string name="web_unpair_title">Disconnect phone</string>
     <!-- over the limit, the amber line, one line (owner 2026-12-06 13:10, the shared list); EN a proposal -->
-    <string name="web_phone_fill_cap">OnPath manages up to %1$d tours, you have %2$d.</string>
-    <string name="web_phone_fill_over">New tours only after deleting some. Editing and sync keep working.</string>
+    <string name="web_phone_fill_cap">OnPath manages up to %1$d tours; you have %2$d.</string>
+    <string name="web_phone_fill_over">Delete some tours to add new ones. Editing and sync keep working.</string>
     <string name="web_sync_unpaired_wiped">Disconnected. Your planned tours stay on %1$s; nothing is left in this browser.</string>
     <string name="web_sync_the_phone">the phone</string>
     <!-- pairing refused: browser + phone together above the limit (owner 2026-12-06 09:40 / 09:47; 500 since 13:21); the number only when certain. %1$d = tours to delete, %2$d = the limit -->
@@ -212,14 +212,14 @@
     <string name="web_sync_pair_refused">The sync server refused a new connection (%1$d). Try again later.</string>
     <string name="web_sync_pair_cap">Too many new connections from this network today. Try again tomorrow.</string>
     <string name="web_sync_pair_offline">Connecting needs the internet. Check the connection and try again.</string>
-    <string name="web_sync_not_a_code">This is not a connection code of OnPath.</string>
-    <string name="web_sync_unpaired">Disconnected. The planned tours of %1$s stay in this browser.</string>
+    <string name="web_sync_not_a_code">This is not an OnPath connection code.</string>
+    <string name="web_sync_unpaired">Disconnected. Planned tours from %1$s stay in this browser.</string>
     <string name="web_sync_offline">Offline – your planned tours sync when the connection is back.</string>
-    <string name="web_sync_failed">Sync did not work this time – it tries again by itself.</string>
+    <string name="web_sync_failed">Sync did not work this time – it will try again automatically.</string>
     <string name="web_eye_hotkey">Hold to hide the route – or hold the Space bar</string>
     <string name="web_name_share">OnPath plan</string>
     <string name="web_hide_loading">Hide (the map keeps loading)</string>
-    <string name="web_route_changed_elsewhere">Changed on the phone meanwhile – saved as “%1$s”, the other version stays.</string>
+    <string name="web_route_changed_elsewhere">Changed on the phone in the meantime – saved as “%1$s”; the other version is kept.</string>
     <string name="web_route_options">Options</string>
     <string name="web_keys_title">Keyboard shortcuts</string>
     <string name="web_key_space">Space</string>
@@ -234,7 +234,7 @@
     <string name="web_replace_ask_title">Save plan?</string>
     <string name="web_replace_discard">Discard</string>
     <!-- a change that would take the plan past the points a tour holds is not taken (captain 2026-12-10, W12; wording to Chriss) -->
-    <string name="web_plan_points_not_taken">Not added: a tour holds at most %1$d route points.</string>
+    <string name="web_plan_points_not_taken">Not added: a plan holds at most %1$d points.</string>
     <string name="web_rename_failed">Not renamed – this browser could not store the change. Please try again.</string>
     <string name="web_delete_failed">Not deleted – this browser could not store the change. Please try again.</string>
     <string name="web_favourite_failed">Star not changed – this browser could not store the change. Please try again.</string>
@@ -250,11 +250,11 @@
     <string name="web_about_text">Plan your tour in the browser – on the same paths as the OnPath app. No account.</string>
     <string name="web_about_how">How to plan</string>
     <string name="web_about_how_1">Click the map to set the start, then the destination and stops; click a point for its menu.</string>
-    <string name="web_about_how_2">Search a place, then add it from its card. Drag ≡ in Points to change the order.</string>
+    <string name="web_about_how_2">Search for a place, then add it from its card. Drag ≡ in Points to change the order.</string>
     <string name="web_about_how_3">Undo / redo, the eye (hold: hide the route) and Map content are in the toolbar at the top.</string>
     <string name="web_about_how_4">Share: a QR code the OnPath app scans – or connect the phone once (Connect phone, at the top) and save your plan in My tours.</string>
     <string name="web_credit_photon">Search online: Photon by komoot (OpenStreetMap data)</string>
-    <string name="web_credit_maplibre">Map renderer: MapLibre GL JS (BSD licence)</string>
+    <string name="web_credit_maplibre">Map renderer: MapLibre GL JS (BSD license)</string>
     <string name="web_credit_font">Typeface: Manrope, © The Manrope Project Authors,</string>
     <string name="web_phone_title">Phone</string>
     <string name="web_phone_why">Your planned tours appear on the phone and here.</string>
@@ -265,7 +265,7 @@
     <string name="web_phone_privacy">End-to-end encrypted, no account – the server sees no content.</string>
     <string name="web_phone_more">More</string>
     <!-- folders, one per phone (owner order A-017) -->
-    <string name="web_folder_none">Without phone</string>
+    <string name="web_folder_none">No phone</string>
     <string name="web_folder_phone">Phone</string>
     <string name="web_folder_paired_on">%1$s · connected %2$s</string>
     <!-- Remove a closed folder that holds routes never sent to its phone: the question (owner 2026-11-02) -->
@@ -294,8 +294,8 @@
         <item quantity="other">not connected for %1$d days</item>
     </plurals>
     <plurals name="web_phone_away_text">
-        <item quantity="one">Your phone has not connected for %1$d day. Not syncing any more? Then just connect again.</item>
-        <item quantity="other">Your phone has not connected for %1$d days. Not syncing any more? Then just connect again.</item>
+        <item quantity="one">Your phone has not connected for %1$d day. Not syncing anymore? Then just connect again.</item>
+        <item quantity="other">Your phone has not connected for %1$d days. Not syncing anymore? Then just connect again.</item>
     </plurals>
     <string name="web_where_browser">In this browser</string>
     <string name="web_where_phone">On the phone</string>
@@ -324,7 +324,7 @@
     <string name="web_profile_big_open">Large profile</string>
     <string name="web_profile_big_close">Close profile</string>
     <string name="web_profile_big_title">Open the large elevation profile</string>
-    <string name="web_profile_range_hint">Press and drag: mark a stretch – length, time and climb. Click: clear the mark.</string>
+    <string name="web_profile_range_hint">Press and drag: mark a stretch – length, time and ascent. Click: clear the mark.</string>
     <string name="web_terrain_3d">3D</string>
     <string name="web_terrain_title">Terrain in 3D</string>
     <string name="web_terrain_off_title">Back to the flat map</string>

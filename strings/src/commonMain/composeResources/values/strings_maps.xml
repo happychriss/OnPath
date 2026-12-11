@@ -17,7 +17,7 @@
     </plurals>
     <string name="maps_on_mobile">Download maps on mobile data too</string>
     <string name="maps_update_now">Update maps now</string>
-    <string name="maps_update_now_note">Monthly by itself; this loads now.</string>
+    <string name="maps_update_now_note">Maps update monthly on their own; this updates them now.</string>
     <string name="maps_clean_up">Clean up</string>
     <string name="maps_clean_up_note">Shows what goes first.</string>
     <string name="maps_clear_all_note">The world overview stays.</string>
@@ -25,8 +25,8 @@
     <string name="maps_cleanup_all_in_use">Every downloaded area is in use.</string>
     <string name="maps_clear_all_title">Clear all map areas?</string>
     <plurals name="maps_clear_all_text">
-        <item quantity="one">All %1$d downloaded area (%2$s) are removed, also those of your current plan and saved plans. The world overview stays; areas load again when needed. Tours and plans are kept.</item>
-        <item quantity="other">All %1$d downloaded areas (%2$s) are removed, also those of your current plan and saved plans. The world overview stays; areas load again when needed. Tours and plans are kept.</item>
+        <item quantity="one">The %1$d downloaded area (%2$s) is removed, including the one for your current plan and saved plans. The world overview stays; areas load again when needed. Tours and plans are kept.</item>
+        <item quantity="other">All %1$d downloaded areas (%2$s) are removed, including those for your current plan and saved plans. The world overview stays; areas load again when needed. Tours and plans are kept.</item>
     </plurals>
     <string name="maps_result_none">No map areas to remove</string>
     <plurals name="maps_result_removed">
@@ -88,32 +88,32 @@
         <item quantity="other">%1$d more areas · waiting</item>
     </plurals>
     <plurals name="maps_card_wait_wifi">
-        <item quantity="one">%1$d map area waits for Wi-Fi</item>
-        <item quantity="other">%1$d map areas wait for Wi-Fi</item>
+        <item quantity="one">%1$d map area is waiting for Wi-Fi</item>
+        <item quantity="other">%1$d map areas are waiting for Wi-Fi</item>
     </plurals>
     <plurals name="maps_card_wait_wifi_mb">
-        <item quantity="one">%1$d map area waits for Wi-Fi · %2$d MB</item>
-        <item quantity="other">%1$d map areas wait for Wi-Fi · %2$d MB</item>
+        <item quantity="one">%1$d map area is waiting for Wi-Fi · %2$d MB</item>
+        <item quantity="other">%1$d map areas are waiting for Wi-Fi · %2$d MB</item>
     </plurals>
     <string name="maps_row_ready">ready ✓</string>
-    <string name="maps_row_your_position">Your position</string>
+    <string name="maps_row_your_position">Your location</string>
     <string name="maps_row_your_point">Your point</string>
     <string name="maps_row_area_n">Map area %1$d</string>
     <string name="maps_row_area_east">Area to the east</string>
-    <string name="maps_row_area_north_east">Area to the north-east</string>
+    <string name="maps_row_area_north_east">Area to the northeast</string>
     <string name="maps_row_area_north">Area to the north</string>
-    <string name="maps_row_area_north_west">Area to the north-west</string>
+    <string name="maps_row_area_north_west">Area to the northwest</string>
     <string name="maps_row_area_west">Area to the west</string>
-    <string name="maps_row_area_south_west">Area to the south-west</string>
+    <string name="maps_row_area_south_west">Area to the southwest</string>
     <string name="maps_row_area_south">Area to the south</string>
-    <string name="maps_row_area_south_east">Area to the south-east</string>
+    <string name="maps_row_area_south_east">Area to the southeast</string>
     <string name="maps_overview_only">Overview map only</string>
     <string name="maps_to_background">Load in the background</string>
     <string name="maps_sign_loading">Map loading …</string>
     <string name="maps_sign_done">Map loaded</string>
-    <string name="maps_sign_wifi">Map waits for Wi-Fi</string>
-    <string name="maps_sign_offline">Map waits for a connection</string>
-    <string name="maps_sign_server">Map waits for the server</string>
+    <string name="maps_sign_wifi">Map is waiting for Wi-Fi</string>
+    <string name="maps_sign_offline">Map is waiting for a connection</string>
+    <string name="maps_sign_server">Map is waiting for the server</string>
     <string name="maps_sign_failed">Map not loaded</string>
     <string name="maps_overview_load">Load detailed map</string>
     <string name="maps_update_loading">Loading the newer map…</string>
@@ -214,12 +214,12 @@
     <string name="maps_state_not_on_phone">not on the phone</string>
     <string name="maps_state_waiting">waiting</string>
     <string name="maps_state_waiting_min">waiting – about %1$d min</string>
-    <string name="maps_state_building">being prepared – %1$d %</string>
-    <string name="maps_state_building_min">being prepared – %1$d %, about %2$d min</string>
-    <string name="maps_state_wifi">waits for Wi-Fi</string>
-    <string name="maps_state_wifi_mb">waits for Wi-Fi (%1$d MB)</string>
+    <string name="maps_state_building">being prepared – %1$d%</string>
+    <string name="maps_state_building_min">being prepared – %1$d%, about %2$d min</string>
+    <string name="maps_state_wifi">waiting for Wi-Fi</string>
+    <string name="maps_state_wifi_mb">waiting for Wi-Fi (%1$d MB)</string>
     <string name="maps_state_downloading">downloading</string>
-    <string name="maps_state_downloading_pct">downloading %1$d %</string>
+    <string name="maps_state_downloading_pct">downloading %1$d%</string>
     <string name="maps_state_installing">almost ready</string>
     <string name="maps_state_downloaded">on the phone – shows after the tour</string>
     <string name="maps_state_ready">ready (%1$s)</string>
@@ -239,14 +239,14 @@
     <string name="maps_err_stopped">Download stopped – continues when connected.</string>
     <string name="maps_err_failed">Download failed. Please try again later.</string>
     <string name="maps_err_bad_list">The map server sent an unusable file list for this area.</string>
-    <string name="maps_err_restart">Download of %1$s must start again – trying again.</string>
-    <string name="maps_err_stopped_at">Map download stopped at %1$d % – continues when connected.</string>
+    <string name="maps_err_restart">Download of %1$s has to restart – trying again.</string>
+    <string name="maps_err_stopped_at">Map download stopped at %1$d% – continues when connected.</string>
     <string name="maps_err_checksum">Map download damaged – loading again.</string>
     <plurals name="maps_err_pause">
         <item quantity="one">Short pause loading maps – continues in %1$d minute.</item>
         <item quantity="other">Short pause loading maps – continues in %1$d minutes.</item>
     </plurals>
-    <string name="maps_err_quota_day">%1$d new areas asked for today – more from %2$s.</string>
+    <string name="maps_err_quota_day">%1$d new areas requested today – more at %2$s.</string>
     <plurals name="maps_err_queue_full">
         <item quantity="one">The map server has too many areas in progress – retrying in %1$d minute.</item>
         <item quantity="other">The map server has too many areas in progress – retrying in %1$d minutes.</item>
@@ -267,7 +267,7 @@
 
     <!-- Missing map data screen: what each file is -->
     <string name="maps_check_base">Base map</string>
-    <string name="maps_check_terrain">Relief / elevation</string>
+    <string name="maps_check_terrain">Hill shading / elevation</string>
     <string name="maps_check_routing">Routing data</string>
     <string name="maps_check_overlays">Trails and route networks</string>
     <string name="maps_check_routes">Marked route networks</string>
@@ -282,7 +282,7 @@
     <string name="maps_import_no_space">Not enough free storage for %1$s (needs %2$d MB).</string>
     <string name="maps_import_empty">%1$s is empty.</string>
     <string name="maps_import_cant_save">Could not save %1$s.</string>
-    <string name="maps_relief_auto_off">Relief off – the map runs smoother</string>
+    <string name="maps_relief_auto_off">Hill shading off – the map runs smoother</string>
     <string name="maps_first_offline">No map yet</string>
     <string name="maps_first_offline_line">Loads once you're online</string>
 </resources>

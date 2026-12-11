@@ -11,7 +11,7 @@
     <string name="activity_ebike_line">Bike with motor, 25 km/h</string>
     <string name="activity_ebike_chip">E-bike</string>
     <string name="activity_mtb">MTB</string>
-    <string name="activity_mtb_line">Trails and singletrails</string>
+    <string name="activity_mtb_line">Trails and singletrack</string>
     <string name="activity_mtb_chip">MTB</string>
     <string name="activity_emtb">E-MTB</string>
     <string name="activity_emtb_line">MTB with motor</string>

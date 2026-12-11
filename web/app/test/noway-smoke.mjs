@@ -44,7 +44,7 @@ try {
   // option 1 (2026-12-04): the hint in place of the day table – which day, which leg, what helps; one sign (no second line)
   const hint = await p.evaluate(() => ({ text: document.querySelector('#sheet .togap')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
     notice: !document.getElementById('notice')?.hidden }));
-  check(/Day 1 cannot be worked out/.test(hint.text) && /no way for “Bike” from point 1 to point 2/.test(hint.text) && /Move point 1 onto a way/.test(hint.text),
+  check(/Day 1 can.t be calculated/.test(hint.text) && /no path for “Bike” from point 1 to point 2/.test(hint.text) && /Move point 1 onto a path or road/.test(hint.text),
     `the hint names the day, the leg and what helps (${JSON.stringify(hint.text)})`);
   check(!hint.notice, 'no second line for the same leg under the sheet');
   // the one silent try (NotRoutedRetry „again“): no red hint, no red line meanwhile – the plan counts as being worked out

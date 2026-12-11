@@ -15,7 +15,7 @@
     <string name="backup_not_yet">not yet</string>
     <string name="backup_last_failed">Last backup failed – %1$s</string>
     <string name="backup_allow_storage">Allow storage access</string>
-    <string name="backup_now">Back up all now</string>
+    <string name="backup_now">Back up everything now</string>
     <string name="backup_choose_folder">Choose another folder (e.g. Drive, Nextcloud)</string>
     <string name="backup_use_documents">Use Documents/OnPath again</string>
     <string name="backup_restore_button">Restore tours and plans</string>
@@ -36,8 +36,8 @@
     <string name="backup_folder_phone">Phone storage</string>
     <string name="backup_err_not_written">the backup could not be written</string>
     <string name="backup_err_android10">needs Android 10</string>
-    <string name="backup_err_documents">the Documents folder cannot be written</string>
-    <string name="backup_err_documents_storage">the Documents folder cannot be written (storage not available)</string>
+    <string name="backup_err_documents">the Documents folder cannot be written to</string>
+    <string name="backup_err_documents_storage">the Documents folder cannot be written to (storage not available)</string>
     <string name="backup_err_documents_not_ready">the phone's storage has not been ready for a while – OnPath keeps trying; if this stays, restart the phone</string>
     <string name="backup_err_storage_full">storage full</string>
     <string name="backup_err_file_storage">the file could not be written – the phone's storage may be full</string>
@@ -45,13 +45,13 @@
     <string name="backup_err_storage_unavailable">storage not available</string>
     <string name="backup_err_create_folder">the backup folder cannot be created</string>
     <string name="backup_err_chosen_unavailable">the chosen folder is not available</string>
-    <string name="backup_err_chosen_write">the chosen folder cannot be written</string>
-    <string name="backup_err_chosen_access">no access to the chosen folder any more – choose it again in Settings → Backup</string>
+    <string name="backup_err_chosen_write">the chosen folder cannot be written to</string>
+    <string name="backup_err_chosen_access">no access to the chosen folder anymore – choose it again in Settings → Backup</string>
     <string name="backup_err_file_folder">the file could not be written – the folder may be full or offline</string>
     <string name="backup_err_nothing">nothing to export yet</string>
     <plurals name="backup_bin_days_left"><item quantity="one">%1$d day left</item><item quantity="other">%1$d days left</item></plurals>
     <plurals name="backup_last"><item quantity="one">Last backup: %1$s · %2$d file</item><item quantity="other">Last backup: %1$s · %2$d files</item></plurals>
     <plurals name="backup_n_tracks"><item quantity="one">%1$d tour</item><item quantity="other">%1$d tours</item></plurals>
     <plurals name="backup_n_routes"><item quantity="one">%1$d plan</item><item quantity="other">%1$d plans</item></plurals>
-    <plurals name="backup_n_places"><item quantity="one">%1$d kept place</item><item quantity="other">%1$d kept places</item></plurals>
+    <plurals name="backup_n_places"><item quantity="one">%1$d saved place</item><item quantity="other">%1$d saved places</item></plurals>
 </resources>

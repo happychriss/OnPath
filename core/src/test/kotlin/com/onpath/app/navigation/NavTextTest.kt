@@ -11,9 +11,9 @@ class NavTextTest {
         assertEquals("46.54120 N 10.90320 E · position 4 min old", NavText.position(46.5412, 10.9032, null, null, 250))
     }
 
-    /** One off-route card – "Off route", "120 m north-east (direct)", the state. */
+    /** One off-route card – "Off route", "120 m northeast (direct)", the state. */
     @Test fun offRouteCardTexts() {
-        assertEquals("120 m north-east (direct)", NavText.toRoute(RouteHint(118.0, 44.0, com.onpath.app.routing.GeoPoint(46.0, 11.0))))
+        assertEquals("120 m northeast (direct)", NavText.toRoute(RouteHint(118.0, 44.0, com.onpath.app.routing.GeoPoint(46.0, 11.0))))
         assertEquals("Looking for a way back…", NavText.state(NavPrompt.Searching))
         assertEquals("No way back found", NavText.state(NavPrompt.NoWay(Rerouter.Reason.NO_WAY)))
         assertEquals("No map here to find a way back", NavText.state(NavPrompt.NoWay(Rerouter.Reason.NO_DATA)))
@@ -38,7 +38,7 @@ class NavTextTest {
         assertEquals("Via {3}", NavText.viaButton(skipQ))
         assertEquals("Skip {3}", NavText.skipButton(skipQ))
         assertEquals("Skip stop 3", com.onpath.app.ui.StopTokens.plain(NavText.skipButton(skipQ)))
-        assertEquals("Without stop", NavText.SKIP_SHORT)
+        assertEquals("Skip the stop", NavText.SKIP_SHORT)
         // a name that fits; one too long for the button → "stop 3", in the line too
         val named = skipQ.copy(skipName = "Gasthof Hochmuth")
         assertEquals("the button shows the circle, the line the name", "Skip {3}", NavText.skipButton(named))
@@ -72,11 +72,11 @@ class NavTextTest {
         } finally { java.util.Locale.setDefault(old) }
     }
 
-    /** Owner 2026-10-31: the far start – "Route starts 31 km away" · "south-west (direct) · recording" · Guide me / Just record. */
+    /** Owner 2026-10-31: the far start – "Route starts 31 km away" · "southwest (direct) · recording" · Guide me / Just record. */
     @Test fun farStartTexts() {
         val p = NavPrompt.FarStart(1, 30_600.0, 225.0)
         assertEquals("Route starts 31 km away", NavText.title(p))
-        assertEquals("south-west (direct) · on the way", NavText.state(p))
+        assertEquals("southwest (direct) · on the way", NavText.state(p))
         assertEquals("Guide me", NavText.LEAD)
         assertEquals("Go on without a route", NavText.JUST_RECORD)
         assertEquals("Route starts 4.2 km away", NavText.title(p.copy(distanceM = 4_180.0)))
@@ -111,9 +111,9 @@ class NavTextTest {
 
     @Test fun offRouteQuestionTexts() {
         assertEquals("You're 120 m off the route", NavText.title(fresh))
-        assertEquals("New route to the end: 3.4 km (350 m longer)", NavText.question(fresh))
-        assertEquals("New route to the end: 3.4 km (350 m shorter)", NavText.question(fresh.copy(extraM = -350.0)))
-        assertEquals("New route to the end: 3.4 km (about as long)", NavText.question(fresh.copy(extraM = 3.0)))
+        assertEquals("New route to the destination: 3.4 km (350 m longer)", NavText.question(fresh))
+        assertEquals("New route to the destination: 3.4 km (350 m shorter)", NavText.question(fresh.copy(extraM = -350.0)))
+        assertEquals("New route to the destination: 3.4 km (about as long)", NavText.question(fresh.copy(extraM = 3.0)))
         assertEquals("Back on the route after 600 m · 350 m longer", NavText.question(back))
         assertEquals("Back on the route after 600 m · 800 m shorter", NavText.question(back.copy(extraM = -800.0)))
         assertEquals("You're 120 m off the route – turn around", NavText.title(back.copy(turnRound = true)))

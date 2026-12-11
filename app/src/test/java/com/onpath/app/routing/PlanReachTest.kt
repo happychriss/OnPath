@@ -43,7 +43,7 @@ class PlanReachTest {
         assertEquals(listOf(Triple(listOf(end, two), Activity.HIKE, 2)), e.calls)
         assertEquals(two, r.way.last())
         assertEquals("② erst ab T2 erreichbar", inGerman { PlanGaps.reachText(listOf(gap), r) })
-        assertEquals("② only reachable from T2", PlanGaps.reachText(listOf(gap), r))
+        assertEquals("② only reachable at T2 or above", PlanGaps.reachText(listOf(gap), r))
     }
 
     @Test fun triesTheLevelsUpToT5InOrder() {

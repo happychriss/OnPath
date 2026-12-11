@@ -104,7 +104,7 @@ class RouteSummaryTest {
             val r = RouteSummary.rating(a, 10_000.0, 50.0, pts)
             assertEquals(a.name, "Moderate · unpaved", r.text)
             assertEquals(a.name, 2_500.0, r.raisedBy!!.meters, 1.0)
-            assertEquals(a.name, "Moderate because 25 % is unpaved (2.5 km)", r.because)
+            assertEquals(a.name, "Moderate because 25% is unpaved (2.5 km)", r.because)
         }
     }
 
