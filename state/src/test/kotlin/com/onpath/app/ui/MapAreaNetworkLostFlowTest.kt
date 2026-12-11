@@ -15,6 +15,7 @@ import com.onpath.app.cells.PmTiles
 import com.onpath.app.net.HttpDownload
 import com.onpath.app.testkit.FlakyLink
 import com.onpath.app.testkit.ProblemsRule
+import com.onpath.strings.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -64,16 +65,35 @@ class MapAreaNetworkLostFlowTest {
 
     @After fun tearDown() { scope.cancel(); link.close(); doorman.close() }
 
+    /** The cells under test, for the state a timeout prints. */
+    @Volatile private var under: MapCells? = null
+
     private fun cells(readTimeoutMs: Int) = MapCells(CellStore(tmp.newFolder("data")),
         CellApi("http://127.0.0.1:${link.port}/v1", doorman.key, "0.8.0", 2000, readTimeoutMs), net, scope, "0.8.0",
-        pollDelayMs = { 30L }, backgroundPollMs = 30L, regionPackages = false).also { it.start() }
+        pollDelayMs = { 30L }, backgroundPollMs = 30L, regionPackages = false).also { under = it; it.start() }
 
+    /** Waits for [cond] (polled, never a fixed pause); on timeout says what it saw: states, network, link, files, logs. */
     private fun waitFor(what: String, timeoutMs: Long = 15_000, cond: () -> Boolean) {
         val end = System.currentTimeMillis() + timeoutMs
         while (!cond()) {
-            if (System.currentTimeMillis() > end) fail("timeout waiting for $what")
+            if (System.currentTimeMillis() > end) fail("timeout waiting for $what\n${situation()}")
             Thread.sleep(10)
         }
+    }
+
+    /** What the test sees now – printed by every timeout and every failed check on the stop. */
+    private fun situation(): String {
+        val mc = under ?: return "no MapCells yet"
+        val files = mc.store.downloadDir.walk().filter { it.isFile }.map { "${it.relativeTo(mc.store.downloadDir)} ${it.length()} B" }.toList()
+        return listOf(
+            "area ${area.id}: ${mc.state(area)}", "home ${home.id}: ${mc.state(home)}",
+            "installed: ${mc.installed.value.map { "${it.id}@${it.version}" }} generation ${mc.generation.value}",
+            "network connected=${net.connected}, link up=${link.isUp}, cuts=${link.cuts.get()}",
+            "download files: $files",
+            "states seen (back, state): $seen",
+            "server log: ${doorman.log.toList().takeLast(12)}",
+            "problem log (cells): ${com.onpath.app.debug.Problems.snapshot().filter { it.area == "cells" }.map { "${it.level} ${it.message} ×${it.count}: ${it.detail?.lineSequence()?.firstOrNull()}" }}",
+        ).joinToString("\n  ", prefix = "  ")
     }
 
     /** The card the map shows for the area the user asked for. */
@@ -120,7 +140,7 @@ class MapAreaNetworkLostFlowTest {
         // progress shows while the bytes stop coming: three files in, the card counts them
         waitFor("progress of the three files") { (mc.state(area) as? CellState.Downloading)?.doneBytes == firstThree }
         val working = card(mc) as CellCardUi.Working
-        assertEquals("Downloading 1 of 1 · 1 MB", working.title) // a few KB here: at least 1 MB is shown
+        assertEquals(Txt.s(Res.string.maps_card_downloading, 1, 1, 1), working.title) // a few KB here: at least 1 MB is shown
         assertEquals(firstThree.toFloat() / total, working.progress!!, 0.001f)
         link.hold!!.countDown() // the connection drops
 
@@ -128,22 +148,25 @@ class MapAreaNetworkLostFlowTest {
         // of its length (HttpDownload.Incomplete: "stopped at 50 %") – both UNREACHABLE, both plain (red on GitHub
         // 2026-11-25 with the second while the first came locally)
         waitFor("told") { mc.state(area) is CellState.Offline }
+        // the texts from the string files, not copied here: an English rewording ("50 %" → "50%", fix/en-review-golive
+        // 439f3a4f8) turned the „stopped at“ way red – only on the runs whose cut ended that way (unit.yml 48840745357)
+        val broke = Txt.s(Res.string.maps_err_broke)
+        val stoppedAtHalf = Txt.s(Res.string.maps_err_stopped_at, 50) // FlakyLink sends half of the body
+        val unreachable = Txt.s(Res.string.maps_err_unreachable)
         // the stop is said at once, exactly once, with its cause – in the problem log. MapCells sets the state first and writes
         // the log line right after it (MapCells.download, ApiException), so the line is waited for, not read in that gap
         // (red on GitHub on ee5142d14 – a busy runner read the log between the two)
         fun stops() = com.onpath.app.debug.Problems.snapshot().filter { it.area == "cells" && it.message == "Map cell ${area.id} download stopped (UNREACHABLE)" }
         waitFor("the stop in the problem log") { stops().isNotEmpty() }
         val stop = stops()
-        assertEquals(stop.toString(), 1, stop.size)
-        assertEquals(stop.toString(), 1, stop.single().count)
-        assertTrue(stop.toString(), listOf("Connection to the map server broke – trying again.", "Map download stopped at 50 % – continues when connected.")
-            .any { stop.single().detail?.contains(it) == true })
+        assertEquals("$stop\n${situation()}", 1, stop.size)
+        assertEquals("$stop\n${situation()}", 1, stop.single().count)
+        assertTrue("$stop\n${situation()}", listOf(broke, stoppedAtHalf).any { stop.single().detail?.contains(it) == true })
         // the card at this moment: a plain „not reachable“ kind of text, never „downloading“, never done. The worker may already have
         // asked the server once more (a wake waiting in its channel – MapCells reconnects at once, captain 2026-12-05) and been
         // refused (the link is down): then „not reachable“ – true too (unit.yml 47578607466 read it; locally the first text comes)
         val stopped = card(mc) as CellCardUi.Offline
-        assertTrue(stopped.title, stopped.title in setOf("Connection to the map server broke – trying again.",
-            "Map download stopped at 50 % – continues when connected.", "Map server not reachable – trying again."))
+        assertTrue("${stopped.title}\n${situation()}", stopped.title in setOf(broke, stoppedAtHalf, unreachable))
         // what is on the phone: the three files whole, half of terrain as a part to resume from, nothing installed
         val part = File(File(mc.store.downloadDir, area.id), "v1.part")
         val half = File(part, "terrain.pmtiles.part")
@@ -154,12 +177,12 @@ class MapAreaNetworkLostFlowTest {
 
         // the phone still says "connected" (the radio has not noticed): the next try is refused – told again, no hang
         mc.networkChanged()
-        waitFor("refused told") { (mc.state(area) as? CellState.Offline)?.message == "Map server not reachable – trying again." }
-        assertEquals("Map server not reachable – trying again.", card(mc)!!.title)
+        waitFor("refused told") { (mc.state(area) as? CellState.Offline)?.message == unreachable }
+        assertEquals(unreachable, card(mc)!!.title)
 
         // then the network is gone: one plain line
         net.connected = false; mc.networkChanged()
-        waitFor("no connection") { (mc.state(area) as? CellState.Offline)?.message?.startsWith("No connection") == true }
+        waitFor("no connection") { (mc.state(area) as? CellState.Offline)?.message == Txt.s(Res.string.maps_err_no_connection) }
         assertEquals(CellCards.OFFLINE_TITLE, card(mc)!!.title)
 
         // all that time the map the user had works and is the only one: same generation, the area nowhere
@@ -226,7 +249,7 @@ class MapAreaNetworkLostFlowTest {
         waitFor("told", 10_000) { mc.state(home) is CellState.Offline && link.cuts.get() >= 2 }
         val waited = System.currentTimeMillis() - silentAt
         assertTrue("gave up after ${waited} ms", waited in 1_500..8_000)
-        assertEquals("Map server not reachable – trying again.", (mc.state(home) as CellState.Offline).message)
+        assertEquals(Txt.s(Res.string.maps_err_unreachable), (mc.state(home) as CellState.Offline).message)
         assertEquals("v1", mc.installed.value.single().version)
         assertEquals(gen, mc.generation.value)
         assertTileOnTheMap(mc, home, "v1")
