@@ -235,6 +235,15 @@ class PlanRecalcSlice(
         }
     }
 
+    /**
+     * The detours for the reach line of a point the T level does not reach ([reach] a level fix): null while the check for
+     * the route on the map still runs – that line names the detour in its final words, so it waits instead of showing
+     * „② erst ab T2 erreichbar“ first and changing a second later („Nothing flashes“, captain 2026-12-11). Else [detours].
+     */
+    fun reachDetours(reach: com.onpath.app.routing.PlanReach?): List<com.onpath.app.routing.PlanDetour>? =
+        if (reach?.fix !is com.onpath.app.routing.PlanReach.Fix.Level || planRun.routing || recalcHost.routeError != null) detours()
+        else detourCheck.settledFor(recalcHost.route, planDoc.points)
+
     /** The plan sheet's red line for a detour ("② macht 4,2 km Umweg"), null = none. */
     fun detourText(): String? = com.onpath.app.domain.PlanGaps.detourText(detours())
 
