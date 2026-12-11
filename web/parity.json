@@ -4255,6 +4255,13 @@
     "core/src/main/kotlin/com/onpath/app/navigation/RouteHint.kt": {
       "blob": "fad4715e9e5e9ef650e9522f3de0c00b5b45bb5e",
       "perf": []
+    },
+    "core/src/main/kotlin/com/onpath/app/recording/SentenceWatch.kt": {
+      "blob": "d09ede67ff16403899bfb38c8e2d7d1a3c66dcd0",
+      "perf": [
+        "* [com.onpath.app.setup.VoiceSetup.SILENT_AFTER_MS].)",
+        "const val SILENT_AFTER_MS = 3_000L"
+      ]
     }
   },
   "refs": {
