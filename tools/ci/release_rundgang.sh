@@ -110,7 +110,7 @@ echo "Network: airplane mode $("${A[@]}" shell settings get global airplane_mode
 "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" >/dev/null
 # a clean app like CI's fresh emulator: this AVD keeps its data, and `emu kill` drops writes not yet on its disk – the
 # last flow's "tour ended" was lost once and the next run began with an interrupted demo tour (2026-10-31)
-"${A[@]}" shell pm clear com.onpath.app >/dev/null
+"${A[@]}" shell pm clear com.onpath.app.test >/dev/null  # the debug build „OnPath Test“
 RD5=${RD5:-$HOME/onpath-routing/segments/E10_N45.rd5}
 if [ "$("${A[@]}" shell ls -l /data/local/tmp/E10_N45.rd5 2>/dev/null | awk '{print $5}')" != "$(stat -c %s "$RD5" 2>/dev/null || echo x)" ]; then
   if [ ! -f "$RD5" ]; then RD5="$WORK/rundgang/E10_N45.rd5"; [ -f "$RD5" ] || curl -fsSL --retry 3 -o "$RD5" https://brouter.de/brouter/segments4/E10_N45.rd5; fi
@@ -123,7 +123,7 @@ fi
 "${A[@]}" shell mkdir -p /sdcard/e2e
 echo "Running $SUITE…"
 T1=$(date +%s)
-"${A[@]}" shell am instrument -w -r ${E2E_ARGS:-} -e class "$SUITE" com.onpath.app.test/androidx.test.runner.AndroidJUnitRunner \
+"${A[@]}" shell am instrument -w -r ${E2E_ARGS:-} -e class "$SUITE" com.onpath.app.test.test/androidx.test.runner.AndroidJUnitRunner \
   > "$OUT/instrument.txt" 2>&1 || true
 T2=$(date +%s)
 "${A[@]}" pull /sdcard/e2e "$OUT/" >/dev/null 2>&1 || true

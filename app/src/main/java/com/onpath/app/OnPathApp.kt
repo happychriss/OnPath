@@ -12,6 +12,8 @@ import org.maplibre.android.log.LoggerDefinition
 class OnPathApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // this build's planner, before anything builds a link or opens the mailbox
+        com.onpath.app.routing.PlanLinks.host = BuildConfig.PLANNER_HOST
         // Problems first: everything after this may report into it (debug/Problems.kt).
         Problems.logSink = { level, tag, msg, t ->
             when (level) {

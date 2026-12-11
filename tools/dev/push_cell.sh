@@ -23,7 +23,7 @@
 #   - at once: Settings → Offline maps → delete the area; it loads again from the server the next time it is needed
 # Phone detail (Pixel 8): folders adb creates are owned by "shell" (mode 2770) – the app cannot list them,
 # so the script opens them (777 / 666) before the app starts; the app then joins and deletes them as usual.
-# Needs: docker, adb, the phone with OnPath installed (debug or release build of com.onpath.app).
+# Needs: docker, adb, the phone with OnPath installed (the debug build com.onpath.app.test, or ONPATH_PKG=com.onpath.app for the Play app).
 set -euo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
@@ -35,7 +35,8 @@ if [ "${1:-}" = "--force" ]; then FORCE=1; shift; fi
 [ $# -eq 1 ] || { sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 CELL=$(cell_norm "$1")
 IFS=- read -r Z X Y <<<"$CELL"
-PKG=com.onpath.app
+# the debug build „OnPath Test“; ONPATH_PKG=com.onpath.app for the Play app
+PKG=${ONPATH_PKG:-com.onpath.app.test}
 PHONE_CELLS=/sdcard/Android/data/$PKG/files/onpath/cells
 command -v adb >/dev/null || cell_die "adb is missing"
 adb get-state >/dev/null 2>&1 || cell_die "no phone attached (adb get-state); set ANDROID_SERIAL when several are attached"
@@ -105,7 +106,7 @@ adb push "$STAGE/$DEV/." "$DL/$DEV.part/" >/dev/null
 # the cell was silently not joined). Open them for the app, which reads, renames and deletes them.
 adb shell "chmod 777 '$DL' && find '$DL/$DEV.part' -type d -exec chmod 777 {} + && find '$DL/$DEV.part' -type f -exec chmod 666 {} +"
 adb shell "mv '$DL/$DEV.part' '$DL/$DEV'"
-adb shell am start -n "$PKG/.MainActivity" >/dev/null
+adb shell am start -n "$PKG/com.onpath.app.MainActivity" >/dev/null
 cell_log "OnPath started – it joins $CELL ($DEV) into the map at start (unlock the phone if it is locked)"
 # the app deletes the download folder once the cell is joined
 for _ in $(seq 1 60); do
