@@ -88,7 +88,17 @@ class FlowMultiDayE2ETest : SuiteFlow() {
         if (sheet.rows.size != days) throw AssertionError("the day sheet shows ${sheet.rows.size} days, the trip has $days")
         hands.findFresh(By.text(DayRowText.day(1)), 5_000) ?: throw AssertionError("„${DayRowText.day(1)}“ not in the day sheet – ${p.seenTexts()}")
         hands.shot("flow4-3-days")
+        // day 1 is short (captain 2026-12-11): a day is ticked only when walked to its goal (MD-5) – the browser's trip sets
+        // its first overnight after ≤ flow4.day1_max_m (handoff/ablauf4-tour.json day1M); a long day 1 is red, never 3 h walked
+        val maxM = cfg("flow4.day1_max_m").toDouble()
+        val sheetM = sheet.rows.first().distanceM.takeIf { sheet.rows.first().known }
+        hands.arg("cfg_flow4.browser_day1_m")?.toDoubleOrNull()?.let { said ->
+            if (said > maxM) throw AssertionError("the browser's trip has a day 1 of ${"%.1f".format(said / 1000)} km (handoff day1M) – it must end at an overnight after ≤ ${"%.1f".format(maxM / 1000)} km, so the phone can walk it to its goal (MD-5)")
+        }
+        if (sheetM != null && sheetM > maxM) throw AssertionError("day 1 of „$tourName“ is ${"%.1f".format(sheetM / 1000)} km in the day sheet – it must end at an overnight after ≤ ${"%.1f".format(maxM / 1000)} km (MD-5: a day is ticked only at its goal)")
         pickDay(1)
+        val routedM = read { it.route?.distanceM } ?: 0.0
+        if (routedM > maxM) throw AssertionError("day 1 of „$tourName“ is routed ${"%.1f".format(routedM / 1000)} km – it must end at an overnight after ≤ ${"%.1f".format(maxM / 1000)} km (MD-5: a day is ticked only at its goal)")
         p.goAsAPerson()
         Log.i(PreparedTourSteps.TAG, "flow4 day 1: maps of the day missing at the start ${p.sawWarning}, map wait to the background ${p.tappedBackground}")
         val tourId = rec()!!.tourId

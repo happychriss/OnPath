@@ -27,7 +27,9 @@ else
   if [ -z "$RED" ] && [ -f "$HAND/ablauf4-tour.json" ]; then
     title=$(json_get "$HAND/ablauf4-tour.json" title); days=$(json_get "$HAND/ablauf4-tour.json" days)
     mark "tour note | die Tour des Browsers: „$title“, $days Tage (handoff/ablauf4-tour.json)"
-    phone days day-one,day-two-from-overnight -e cfg_flow4.from_browser 1 -e cfg_flow4.tour_name "$title" -e cfg_flow4.tour_days "$days"
+    day1=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("day1M", ""))' "$HAND/ablauf4-tour.json")
+    phone days day-one,day-two-from-overnight -e cfg_flow4.from_browser 1 -e cfg_flow4.tour_name "$title" -e cfg_flow4.tour_days "$days" \
+      ${day1:+-e cfg_flow4.browser_day1_m "$day1"}
   elif [ -z "$RED" ]; then
     mark "day-one fail | expected the browser's trip (handoff/ablauf4-tour.json, Ablauf 4 step 2) | seen no handoff/ablauf4-tour.json after browser 1–2 | "; RED=day-one
     mark "day-two-from-overnight skip"
