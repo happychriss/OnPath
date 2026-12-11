@@ -18,8 +18,15 @@ import org.junit.runner.RunWith
 class TourDbDurabilityTest {
     private val ctx get() = InstrumentationRegistry.getInstrumentation().targetContext
 
-    private fun synchronous(db: TourDb): Long =
-        db.writableDatabase.compileStatement("PRAGMA synchronous").use { it.simpleQueryForLong() }
+    /**
+     * The value of the connection that writes: in WAL mode a read outside a transaction goes to a reading connection
+     * (Android's pool), which keeps its own setting; inside a transaction every statement runs on the primary one.
+     */
+    private fun synchronous(db: TourDb): Long {
+        val w = db.writableDatabase
+        w.beginTransaction()
+        try { return w.compileStatement("PRAGMA synchronous").use { it.simpleQueryForLong() } } finally { w.endTransaction() }
+    }
 
     @Test fun theAppsTourDatabaseSyncsEveryCommit() {
         assertEquals("PRAGMA synchronous of the app's tour database (0 OFF, 1 NORMAL, 2 FULL, 3 EXTRA): a commit must " +
