@@ -32,6 +32,8 @@ export const TICK_MS = 500;
 const ENGINE_WAIT_MS = 15_000;
 /** A map tile still loading after this long no longer holds the window (watchTiles) – as long as the window waits for its engine. */
 const TILE_STUCK_MS = ENGINE_WAIT_MS;
+/** The map server's first answer for the areas asked: the window waits this long for it at most (boxable). */
+const ANSWER_WAIT_MS = 8_000;
 
 /** One map area the server prepares for this wait (areas.ts states). */
 export interface AreaIn { id: string; state: string; progress: number; eta?: number; /** an 'offline' area: why, in plain words (no network / the server busy / not reachable) */ message?: string;
@@ -250,7 +252,28 @@ export class LoadOverlay {
   private mapOpens() { return this.openJobs().some((j) => j.opens) || this.areasOpen(); }
   /** There is something for the window to show: a map that opens it, a route run that reported – or one that the faces
    *  gave the box (from 5 s, the app's RouteWait): then its legs, not known yet, are its steps. */
-  private boxable() { return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn); }
+  private boxable() {
+    // the map server has not answered yet for any of the areas waited for: what it will do (build a new map, or send one
+    // it has) is not known – the window waits for the answer, so it comes once with its right title and stays (Chriss /
+    // captain 2026-12-11: never „Karte für deine Gegend“ turning into „Detailkarten für diese Gegend“, never a window that
+    // closes and opens again). A server that does not answer within [ANSWER_WAIT_MS]: the window comes as it is
+    if (this.unanswered()) return false;
+    return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn);
+  }
+  /** When the areas waited for were first all without the server's answer (0 = not so now). */
+  private askedAt = 0;
+  private answerTimer = 0;
+  private unanswered() {
+    const open = this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed');
+    if (!open.length || open.some((a) => a.state !== 'requested') || this.openJobs().some((j) => j.kind === 'routing') || this.planIn) {
+      this.askedAt = 0; return false;
+    }
+    if (!this.askedAt) this.askedAt = performance.now();
+    const left = ANSWER_WAIT_MS - (performance.now() - this.askedAt);
+    if (left <= 0) return false;
+    if (!this.answerTimer) this.answerTimer = window.setTimeout(() => { this.answerTimer = 0; if (this.boxWanted && this.open && this.boxable()) this.show(); }, left + 10);
+    return true;
+  }
   /** The faces' clock stops (the wait ended, Cancel). */
   private unface() { if (this.facing) { this.facing = false; this.faces.stop('load'); } this.boxWanted = false; }
 

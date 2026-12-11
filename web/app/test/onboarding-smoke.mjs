@@ -34,7 +34,7 @@ const SALIDA = { lat: 38.5, lon: -106, city: 'Salida' };
 const LINK = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // share-smoke's code: Hike T3, Meran → Vellau
 
 /** A fresh browser on an empty store (nothing built but [pkg]); /near says [near]; the doorman builds on the 2nd poll. */
-async function visit({ near, hash = '', pkg = false }) {
+async function visit({ near, hash = '', pkg = false, answerMs = 0 }) {
   const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-onb-'));
   if (pkg) writeFakePackage(store, 68, 44);
   const requests = [], polls = { n: 0 };
@@ -42,6 +42,7 @@ async function visit({ near, hash = '', pkg = false }) {
     const u = new URL(req.url);
     if (u.pathname === '/v1/cells/request') {
       const b = await req.json(); requests.push(b);
+      if (answerMs) await new Promise((ok) => setTimeout(ok, answerMs)); // a slow map server: its first answer after [answerMs]
       return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 120 })), poll_s: 2 });
     }
     const ids = u.searchParams.get('ids').split(',');
@@ -55,6 +56,10 @@ async function visit({ near, hash = '', pkg = false }) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
   await ctx.route('**/near', (r) => near ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(near) }) : r.fulfill({ status: 204 }));
   const page = await ctx.newPage();
+  // the wait window's titles as they come and go (B1b): one line per change, '' = no window
+  await page.addInitScript(() => { window.__titles = []; let last = null;
+    new MutationObserver(() => { const k = document.querySelector('#waitwin .wwtitle')?.textContent ?? '';
+      if (k !== last) { last = k; window.__titles.push(k); } }).observe(document, { childList: true, subtree: true, characterData: true }); });
   const errors = [], files = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('request', (r) => { if (/\/cells\/f2\/10\/.*\.pmtiles/.test(r.url())) files.push(r.url()); });
@@ -133,6 +138,24 @@ async function clickPoint(page, lon, lat, count) {
   check(back === 2, `B1 the page again: the plan is back (${back} points)`);
   check(!q2, `B1 the page again: no second question („${q2?.text?.slice(0, 80)}“)`);
   check(errors.length === 0, `B1 no page error (${errors.slice(0, 3)})`);
+  await v.close();
+}
+
+// ===== B1b: the map server answers slowly (Chriss/captain 2026-12-11, VISION: nothing flickers): one window with one
+// title from its first moment – the build window – and it stays until the map is built; never first the plain map
+// window that turns into the build window, never a window that closes and opens again =====
+for (const answerMs of [1500, 3000]) {
+  const v = await visit({ near: MUNICH, pkg: true, answerMs });
+  const { page } = v;
+  await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
+  await page.evaluate(() => { window.__titles = [document.querySelector('#waitwin .wwtitle')?.textContent ?? '']; }); // from the tap on
+  await tap(page, 'Load maps');
+  await page.waitForFunction(() => /Detailed maps for this area/.test(document.querySelector('#waitwin .wwtitle')?.textContent ?? ''), null, { timeout: 30_000 }).catch(() => {});
+  await page.waitForFunction(() => !document.querySelector('#waitwin'), null, { timeout: 60_000 }).catch(() => {});
+  const seen = await page.evaluate(() => window.__titles);
+  const during = seen.slice(seen.findIndex((t) => t !== ''), seen.lastIndexOf('') > 0 ? seen.lastIndexOf('') : seen.length);
+  check(during.length === 1 && /Detailed maps for this area/.test(during[0]),
+    `B1b the map server answers after ${answerMs / 1000} s: one window, the build window's title from the start, open until built (${JSON.stringify(seen)})`);
   await v.close();
 }
 
