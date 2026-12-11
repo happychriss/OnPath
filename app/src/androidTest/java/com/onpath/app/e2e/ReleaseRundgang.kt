@@ -178,6 +178,7 @@ class ReleaseRundgang : E2EBase() {
         val lead = nav()!!.line
         assertTrue("the lead starts here", Geo.distance(lead.first(), FAR) < 200)
         shot("2-led")
+        requireUnlocked(LOCKED_PLAN)
         // Plan: a hold between here and the start → the new point 1, the lead redone to it
         scenario.onActivity { vm(it).tourSession.switchToPlan() }
         waitUntil("Plan during the tour", 10_000) { mode() == AppMode.PLAN }
@@ -240,6 +241,7 @@ class ReleaseRundgang : E2EBase() {
         val savedId = db.insertTour(TourKind.PLANNED, name, Activity.HIKE.name, 2, 450.0, 0.0, 0.0, 90.0,
             listOf(pts.map { TrackPoint(it.lat, it.lon) }), pts)
         try {
+            requireUnlocked(LOCKED_PLAN)
             scenario.onActivity { vm(it).tourSession.switchToPlan() }
             waitUntil("Plan during the tour", 10_000) { mode() == AppMode.PLAN }
             scenario.onActivity { vm(it).routes.tab = RoutesTab.PLANNED; vm(it).routesGo.openRoutes() }
@@ -277,6 +279,7 @@ class ReleaseRundgang : E2EBase() {
         // locked (owner 2026-11-06, the hold lock): hold Pause – that one hold opens the bar for 20 s (owner 2026-11-07),
         // so Beenden is then a plain tap
         shot("0-bar-locked")
+        requireUnlocked("the box „Tour gespeichert“ after the tour (the app leaves the lock screen when the tour ends)")
         holdButton(Txt.s(Res.string.nav_action_pause))
         assertNotNull("stopped: Tour beenden at the bottom, open", findFresh(By.text(Txt.s(Res.string.nav_end_tour)), 5_000))
         clickText(Txt.s(Res.string.nav_end_tour))
@@ -476,6 +479,10 @@ class ReleaseRundgang : E2EBase() {
         startTour()
         rideRoute(factor = 5)
         waitUntil("point 2 counts as passed", 180_000) { 1 in read { it.tourEdits.tourPassed() } }
+        // the phone stands where the demo left it: the test GPS holds that place (on the real Pixel 7 the real GPS came back –
+        // Germany, no routing data there, „position → start“ never came; the emulator's own GPS stood in Meran)
+        val stand = position()
+        standAt(stand)
         onMain { DemoLocation.stop("Rundgang: stand after point 2") }
         shot("1-past-point-2")
         scenario.onActivity { vm(it).planEdit.removePoint(2) }
@@ -760,7 +767,28 @@ class ReleaseRundgang : E2EBase() {
     private fun results(): List<String> = read { vm -> vm.search.ui.results.map { "${it.place.name}@${"%.4f".format(java.util.Locale.ROOT, it.place.lat)}" } }
     private fun top(): String? = results().firstOrNull()
 
+    /**
+     * Plan during a tour: a person unlocks first (MainActivity.leaveNavigate); the app shows only Navigate over the lock
+     * screen, so on a PIN-locked phone Plan lies behind the lock (the test Pixel 7, 2026-12-11: flows 4, 6, 7 red).
+     */
+    private val LOCKED_PLAN = "Plan during a tour (only Navigate shows over the lock screen)"
+
+    @Volatile private var standing = false
+
+    /** A fix at [p] from the test GPS every second until the flow ends (the phone stands there). */
+    private fun standAt(p: GeoPoint) {
+        gpsAt(p.lat, p.lon)
+        standing = true
+        kotlin.concurrent.thread(isDaemon = true, name = "rundgang-stand") {
+            while (standing) {
+                device.executeShellCommand("cmd location providers set-test-provider-location gps --location ${p.lat},${p.lon} --accuracy 4")
+                pause(1_000, "one test GPS fix a second, like a receiver")
+            }
+        }
+    }
+
     @After fun endRundgangFlow() {
+        standing = false
         try { onMain { DemoLocation.stop("Rundgang flow ended") } } catch (_: Exception) {} // expected: nothing running
         if (launched && com.onpath.app.recording.RecordingService.state.value != null) {
             try { scenario.onActivity { vm(it).tourEnd.endTourAndDelete() } } catch (_: Exception) {} // expected: app already closed
