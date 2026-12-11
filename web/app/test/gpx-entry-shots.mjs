@@ -42,8 +42,8 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
   await page.goto(url + 'index.html?lang=de');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const shot = async (n) => { await page.waitForTimeout(1500); await page.screenshot({ path: path.join(out, `gpx-einstieg-${n}-${name}.png`) }); console.log(n, name); };
-  let importBtn = '#newImportGpx';
-  if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; } else await page.click('#newMore');
+  let importBtn = '#importGpx';
+  if (await page.isVisible('#menuBtn')) { await page.click('#menuBtn'); importBtn = '#menuImportGpx'; }
   await shot('1-neu-menue');
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click(importBtn)]);
   await replacing(page, () => chooser.setFiles(gpx));

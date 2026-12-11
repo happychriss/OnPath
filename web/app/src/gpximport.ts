@@ -13,9 +13,9 @@ import type { Activity, PlanResult } from './engine/types';
 import { profileSvg } from './profile';
 import './gpximport.css';
 import { elapsed } from './msgcard';
-import { t, tp, distance } from './i18n';
+import { t, tp, distance, number } from './i18n';
 import { keepUnder, readUnder } from './trackunder';
-import { showGpxField, removeGpxField, TRACK_UNDER, TRACK_DEV } from './gpxfield';
+import { showGpxField, removeGpxField, spaceHint, TRACK_UNDER, TRACK_DEV } from './gpxfield';
 import * as maplibre from 'maplibre-gl';
 
 const text = t; // inside panel() the track is called t
@@ -51,6 +51,10 @@ export interface GpxHost {
   /** The map areas along the track (areas.ts wantLine: the same wait and limits as a route's). */
   loadAlong?(line: LatLon[]): void;
   fitPadding(): maplibregl.PaddingOptions;
+  /** The field's switch „Geplanter Weg“ (field B): false hides the plan's line and points until it is on again. */
+  routeShown?(on: boolean): void;
+  /** The deviation list in the sheet (#gpxDevs) changed – the sheet's „how it is routed“ group shows / hides with it. */
+  propsChanged?(): void;
 }
 
 export interface Track {
@@ -122,6 +126,27 @@ function nearLine(route: LatLon[]): (p: LatLon) => boolean {
     return false;
   };
 }
+
+/** The distance in metres from [p] to the nearest piece of [route] (a short list of points: the stretches of the list). */
+function fromLine(route: LatLon[], p: LatLon): number {
+  const r = Math.PI / 180, kx = Math.cos(p[0] * r) * 6371000 * r, ky = 6371000 * r;
+  const x = p[1] * kx, y = p[0] * ky;
+  let best = Infinity;
+  for (let i = 1; i < route.length; i++) {
+    const ax = route[i - 1][1] * kx, ay = route[i - 1][0] * ky, bx = route[i][1] * kx, by = route[i][0] * ky;
+    const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+    const f = len > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len)) : 0;
+    best = Math.min(best, Math.hypot(x - ax - f * dx, y - ay - f * dy));
+  }
+  return best;
+}
+
+/** A stretch of the track away from the plan: where it starts along the track, how long, how far at most, its points. */
+interface Stretch { atM: number; lengthM: number; awayM: number; pts: LatLon[] }
+/** Shorter stretches stay red on the map but get no row (GPS noise at a bend). */
+const STRETCH_MIN_M = 50;
+/** Rows shown before „Alle N anzeigen“. */
+const ROWS_SHOWN = 5;
 
 export function setupGpxImport(h: GpxHost) {
   let shown: Track | null = null;
@@ -372,6 +397,8 @@ export function setupGpxImport(h: GpxHost) {
   function close() {
     stopTrim();
     shown = null; under = false; devs = null; savedFor = null;
+    devList(null);
+    if (!routeOn) setRoute(true);
     (h.map.getSource('gpx-track') as GeoJSONSource | undefined)?.setData(empty());
     document.getElementById('trackPanel')?.remove();
     document.getElementById('trackUnder')?.remove();
@@ -382,6 +409,10 @@ export function setupGpxImport(h: GpxHost) {
 
   // ---- the track under its plan ----
   let hidden = false;
+  /** The field's switch „Geplanter Weg“: off = the plan hidden (main.ts routeShown). */
+  let routeOn = true;
+  /** The deviation list shows all rows (after „Alle N anzeigen“, until the next plan). */
+  let devsAll = false;
   /** The saved plan this track is kept with (trackunder.ts), once saved. */
   let savedFor: string | null = null;
   function setVisible(on: boolean) {
@@ -393,7 +424,14 @@ export function setupGpxImport(h: GpxHost) {
   /** The map's field (gpxfield.ts, variant A): the switch shows / hides the track only – the plan stays as it is. */
   function field() {
     showGpxField({ title: text('web_gpx_field_title'), legendTrack: text('web_gpx_legend_track'), legendPlan: text('web_gpx_legend_plan'),
-      legendDev: text('web_gpx_legend_dev') }, !hidden, setVisible);
+      legendDev: text('web_gpx_legend_dev'), plan: text('web_gpx_field_plan'),
+      spaceHint: spaceHint(text('web_gpx_space_hint'), text('web_key_space')) }, !hidden, setVisible, routeOn, setRoute);
+  }
+
+  function setRoute(on: boolean) {
+    routeOn = on;
+    h.routeShown?.(on);
+    if (document.getElementById('gpxField')) field();
   }
 
   /** The bar above the plan: the track's name and file notes, how much the plan follows it, hide / remove. */
@@ -409,8 +447,7 @@ export function setupGpxImport(h: GpxHost) {
         <button class="iconbtn" id="closeTrack" aria-label="${esc(text('web_gpx_track_close'))}" title="${esc(text('web_gpx_track_close'))}">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg></button></div>
       ${t.note ? `<div class="infoline">${esc(t.note)}</div>` : ''}
-      ${t.skippedNote ? `<div class="infoline">${esc(t.skippedNote)}</div>` : ''}
-      <div class="underfollow" id="underFollow" hidden></div>`;
+      ${t.skippedNote ? `<div class="infoline">${esc(t.skippedNote)}</div>` : ''}`;
     sheet.prepend(b);
     b.querySelector<HTMLButtonElement>('#closeTrack')!.onclick = close;
     field();
@@ -429,10 +466,9 @@ export function setupGpxImport(h: GpxHost) {
     if (!shown || !under) return;
     const pts = shown.segments.flat().map(([la, lo]) => [la, lo] as LatLon);
     const route = plan ? plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo] as LatLon)) : [];
-    const f = document.getElementById('underFollow');
     if (route.length < 2) {
       devs = null; drawTrack(shown);
-      if (f) f.hidden = true;
+      devList(null);
       return;
     }
     const near = nearLine(route);
@@ -443,13 +479,57 @@ export function setupGpxImport(h: GpxHost) {
     for (let i = 1; i < pts.length; i++) { const d = metres(pts[i - 1], pts[i]); all += d; if (!devs[i] && !devs[i - 1]) inM += d; }
     const pct = all > 0 ? Math.floor((100 * inM) / all) : 100;
     const unknown = plan!.legs.filter((l) => l.straight && !l.direct).length;
-    if (f) {
-      f.textContent = t('web_gpx_follows', pct) + (unknown ? ' ' + tp('web_gpx_unknown_ways', unknown, unknown) : '');
-      f.hidden = false;
-      // the plan leaves the track somewhere: the line in the colour of those parts on the map (nothing to say at 100 %)
-      f.classList.toggle('dev', pct < 100 || unknown > 0);
+    // the stretches away from the plan: along the track, longest first
+    const stretches: Stretch[] = [];
+    let at = 0, cur: Stretch | null = null;
+    for (let i = 0; i < pts.length; i++) {
+      const d = i > 0 ? metres(pts[i - 1], pts[i]) : 0;
+      at += d;
+      if (devs[i]) {
+        if (!cur) { cur = { atM: at, lengthM: 0, awayM: 0, pts: i > 0 ? [pts[i - 1]] : [] }; stretches.push(cur); }
+        else cur.lengthM += d;
+        cur.pts.push(pts[i]);
+      } else if (cur) { cur.lengthM += d; cur.pts.push(pts[i]); cur = null; }
     }
+    const listed = stretches.filter((x) => x.lengthM >= STRETCH_MIN_M).sort((a, b) => b.lengthM - a.lengthM);
+    for (const x of listed) {
+      const step = Math.max(1, Math.floor(x.pts.length / 60)); // a long stretch: every few points are enough for „bis M m“
+      for (let i = 0; i < x.pts.length; i += step) x.awayM = Math.max(x.awayM, fromLine(route, x.pts[i]));
+    }
+    devsAll = devsAll && lastListed === listed.length;
+    lastListed = listed.length;
+    devList({ pct, unknown, listed });
     (window as unknown as { __under: unknown }).__under = { pct, unknown, dev: devs.filter(Boolean).length }; // for the browser tests
+  }
+
+  let lastListed = -1;
+  /**
+   * The sheet's deviation list (#gpxDevs, under the difficulty – no heading): „Der geplante Weg folgt dem Track auf 87 %.“
+   * (+ the places the map does not know) „7 Abweichungen:“, then a row per stretch „km 6,8 · 1,2 km abseits · bis 400 m
+   * entfernt“, the longest first, five and „Alle 7 anzeigen“; a click brings the stretch onto the map. null = none.
+   */
+  function devList(d: { pct: number; unknown: number; listed: Stretch[] } | null) {
+    const box = document.getElementById('gpxDevs');
+    if (!box) return;
+    if (!d) { box.hidden = true; box.innerHTML = ''; h.propsChanged?.(); return; }
+    const { pct, unknown, listed } = d;
+    const rows = devsAll ? listed : listed.slice(0, ROWS_SHOWN);
+    box.innerHTML = `<div class="followrow${pct < 100 || unknown > 0 ? ' dev' : ''}"><span id="underFollow">${esc(t('web_gpx_follows', pct) + (unknown ? ' ' + tp('web_gpx_unknown_ways', unknown, unknown) : ''))}</span>${listed.length ? ` <span id="devCount">${esc(tp('web_gpx_devs', listed.length, listed.length))}</span>` : ''}</div>
+      ${rows.length ? `<ul>${rows.map((x, i) => `<li><button class="devrow" data-i="${i}">${esc(t('web_gpx_dev_row', number(x.atM / 1000, 1), distance(x.lengthM), distance(x.awayM)))}</button></li>`).join('')}
+        ${listed.length > rows.length ? `<li><button class="devall">${esc(t('web_gpx_devs_all', listed.length))}</button></li>` : ''}</ul>` : ''}`;
+    box.hidden = false;
+    box.querySelectorAll<HTMLButtonElement>('.devrow').forEach((b) => {
+      b.onclick = (e) => {
+        e.stopPropagation();
+        const x = rows[Number(b.dataset.i)];
+        const bb = new maplibre.LngLatBounds();
+        x.pts.forEach(([la, lo]) => bb.extend([lo, la]));
+        h.map.fitBounds(bb, { padding: h.fitPadding(), maxZoom: 16 });
+      };
+    });
+    const all = box.querySelector<HTMLButtonElement>('.devall');
+    if (all) all.onclick = (e) => { e.stopPropagation(); devsAll = true; devList(d); };
+    h.propsChanged?.();
   }
 
   /** Keeps the track with the saved plan [id] in this browser (only a track under a plan; once per plan). */

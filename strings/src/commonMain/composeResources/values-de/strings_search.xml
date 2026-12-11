@@ -31,6 +31,7 @@
     <string name="search_kind_address">Adresse</string>
     <string name="search_kind_street">Straße</string>
     <string name="search_kind_store">Geschäft</string>
+    <string name="search_kind_park">Park</string>
     <string name="search_place_city">Stadt</string>
     <string name="search_place_town">Stadt</string>
     <string name="search_place_village">Dorf</string>

@@ -210,7 +210,7 @@ export class MultiDay {
         <button class="iconbtn" id="tgClose" aria-label="${esc(t('common_close'))}" title="${esc(t('common_close'))}">${icon('close', 20)}</button></div>
       <div class="tgstep"><span class="tgnum ${has ? 'done' : ''}">${has ? icon('check', 16) : '1'}</span><b>${esc(t('days_step_route'))}</b></div>
       <div class="tgbody">${has ? `<div class="tgroute"><span class="txt"><b>${esc(this.h.title() || t('web_route_default_name'))}</b>
-          <span class="muted small">${esc(plan?.texts.distance ?? t('plan_calculating'))}</span></span>
+          <span class="muted small">${esc(plan ? (plan.legs.some((l) => l.straight) ? '' : plan.texts.distance) : t('plan_calculating'))}</span></span>
           <button class="iconbtn" id="tgDrop" aria-label="${esc(t('common_remove'))}" title="${esc(t('common_remove'))}">${icon('close', 18)}</button></div>
         <div class="muted small tgmore">${esc(t('days_append_more'))}</div>` : ''}${ways}</div>
       <div class="tgstep"><span class="tgnum ${has ? '' : 'off'}">2</span><b>${esc(t('days_step_days'))}</b></div>
@@ -380,14 +380,18 @@ export class MultiDay {
     if (document.body.classList.contains('tourpanel') === on) return;
     document.body.classList.toggle('tourpanel', on);
     this.head0.hidden = !on;
-    const rev = document.getElementById('reverse'), share = document.getElementById('share');
+    const rev = document.getElementById('reverse'), share = document.getElementById('share'), step = document.getElementById('sheetStep');
     const actions = document.getElementById('planActions'), pts = document.getElementById('pointsSection');
     const prof = document.getElementById('profile');
     if (on) {
-      if (rev && share) share.after(rev);
+      // the activity row of the owner's sketch: chip · Teilen · Umkehren · chevron (the plain plan has Teilen by its name)
+      const chip = document.getElementById('activityChip');
+      if (chip && share && rev && step) { chip.after(share); share.after(rev); rev.after(step); }
       if (pts) this.box.after(pts);
     } else {
       if (rev && actions) actions.prepend(rev);
+      const head = document.querySelector('#sheet .planhead');
+      if (head && share && step) head.append(share, step);
       if (pts && prof) this.profTitle.before(pts);
       this.profTitle.hidden = true;
       this.h.dayProfile(null);

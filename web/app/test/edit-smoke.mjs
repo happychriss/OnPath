@@ -442,6 +442,52 @@ check(!(await page.$('dialog.longroute')) && !(await page.evaluate(() => window.
   await ctx4.close();
 }
 
+// „Fähren meiden“ in the right direction (Chriss 2026-12-10 22:33): a bike plan across Lake Garda (Torri del Benaco →
+// Maderno, the car ferry; E10_N45, in this group's routing data) – off (the default) = the plan takes the ferry, on = no
+// ferry and a far longer way round the lake, off again = the ferry back
+{
+  const ctx5 = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  const p5 = await ctx5.newPage();
+  p5.on('pageerror', (e) => errors.push(String(e)));
+  await p5.goto(url + 'index.html');
+  await p5.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const garda = await p5.evaluate(() => window.__engine.encode({ points: [[45.6105, 10.6860], [45.6360, 10.6040]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
+  await gotoLink(p5, url + 'index.html#p=' + garda);
+  await p5.reload();
+  await p5.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
+  const state5 = () => p5.evaluate(() => {
+    const m = window.__map, n = (id) => m.getSource(id)?.serialize().data.features ?? [];
+    const line = n('planned-route').flatMap((f) => f.geometry.type === 'MultiLineString' ? f.geometry.coordinates.flat() : f.geometry.coordinates);
+    let km = 0;
+    for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]];
+      const dx = (b[0] - a[0]) * Math.cos((a[1] + b[1]) * Math.PI / 360), dy = b[1] - a[1]; km += Math.hypot(dx, dy) * 111.2; }
+    return { ferries: n('planned-ferry').length, points: line.length, km: Math.round(km * 10) / 10,
+      busy: !!document.querySelector('.waitveil') || /Planning|Plane/.test(document.getElementById('status')?.textContent ?? '') };
+  });
+  /** Waits until the plan has a route and no longer changes (3 equal looks a second apart). */
+  const steady5 = async () => {
+    const until = Date.now() + 120_000; let last = '', same = 0, now;
+    do { await p5.waitForTimeout(1000); now = await state5(); const k = JSON.stringify(now);
+      same = (k === last && now.points > 2 && !now.busy) ? same + 1 : 0; last = k; } while (same < 3 && Date.now() < until);
+    return now;
+  };
+  const off = await steady5();
+  check(off.ferries > 0, `Garda, „Fähren meiden“ off (default): the plan takes the ferry (${off.ferries} ferry legs, ${off.km} km)`);
+  await p5.click('#activityChip');
+  await p5.waitForSelector('#trailsRow [data-ferries]', { timeout: 10_000 });
+  await p5.click('#trailsRow [data-ferries]');
+  await p5.click('#activityChip');
+  const on = await steady5();
+  check(on.ferries === 0 && on.km > off.km * 3, `„Fähren meiden“ on: no ferry, the way round the lake (${on.ferries} ferry legs, ${on.km} km)`);
+  await p5.click('#activityChip');
+  await p5.waitForSelector('#trailsRow [data-ferries]', { timeout: 10_000 });
+  await p5.click('#trailsRow [data-ferries]');
+  await p5.click('#activityChip');
+  const again = await steady5();
+  check(again.ferries > 0 && Math.abs(again.km - off.km) < 0.5, `off again: the ferry back (${again.ferries} ferry legs, ${again.km} km)`);
+  await ctx5.close();
+}
+
 await browser.close(); server.close();
 const real = errors.filter((e) => !/status of 404/.test(e) && !/^\[Problems\] (INFO|WARN|TRACE) /.test(e));
 if (real.length) { console.log('errors:', real); fails.push('page errors'); }

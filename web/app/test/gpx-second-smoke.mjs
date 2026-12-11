@@ -36,8 +36,8 @@ const trackLines = () => page.evaluate(() => {
 });
 const trackBars = () => page.locator('#trackUnder').count();
 async function importGpx(file) {
-  await page.click('#newMore'); await page.waitForSelector('#newImportGpx');
-  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#newImportGpx')]);
+  await page.waitForSelector('#importGpx'); // its own button since Chriss 2026-12-09
+  const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#importGpx')]);
   await replacing(page, () => fc.setFiles(file));
 }
 /** Polled: the plan in the address starts near [start] and no import wait box is open. */

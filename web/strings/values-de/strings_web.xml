@@ -17,7 +17,7 @@
     <string name="web_brand_title">onpath.earth (neuer Tab)</string>
     <string name="web_product">Planer</string>
     <string name="web_pair_phone">Handy verbinden</string>
-    <string name="web_nav_help">Hilfe &amp; Quellen</string>
+    <string name="web_nav_help">Hilfe</string>
     <string name="web_header_hint">Ohne Konto · geplante Touren bleiben in diesem Browser</string>
 
     <string name="web_app_hint">Mit der App: offline unterwegs, Navigation, neue Route ohne Netz.</string>
@@ -94,8 +94,7 @@
     <string name="web_gpx_importing">%1$s wird importiert…</string>
     <string name="web_gpx_unreadable">Die Datei konnte nicht importiert werden – sie ließ sich nicht öffnen oder lesen.</string>
     <string name="web_gpx_imported">„%1$s“ importiert</string>
-    <string name="web_new_more">Weitere Wege, einen Plan zu beginnen</string>
-    <string name="web_gpx_follows">Der Plan folgt dem Track auf %1$d %.</string>
+    <string name="web_gpx_follows">Der geplante Weg folgt dem Track auf %1$d %.</string>
     <plurals name="web_gpx_unknown_ways">
         <item quantity="one">An %1$d Stelle kennt die Karte den Weg nicht.</item>
         <item quantity="other">An %1$d Stellen kennt die Karte den Weg nicht.</item>
@@ -103,8 +102,19 @@
     <!-- the GPX track's field on the map (gpxfield.ts, variant A – Chriss 2026-12-09) -->
     <string name="web_gpx_field_title">GPX-Track</string>
     <string name="web_gpx_legend_track">GPX-Track</string>
-    <string name="web_gpx_legend_plan">Dein Plan</string>
-    <string name="web_gpx_legend_dev">Weicht vom Plan ab</string>
+    <string name="web_gpx_legend_plan">Geplanter Weg</string>
+    <string name="web_gpx_legend_dev">Track weicht vom geplanten Weg ab</string>
+    <!-- field B (Chriss 2026-12-10): the second switch, the Space hint (%1$s = the key, drawn as a key cap) -->
+    <string name="web_gpx_field_plan">Geplanter Weg</string>
+    <string name="web_gpx_space_hint">%1$s halten: kurz ausblenden</string>
+    <!-- the sheet's list of the stretches where the track leaves the planned route: count, one row each, all -->
+    <plurals name="web_gpx_devs">
+        <item quantity="one">%1$d&#160;Abweichung:</item>
+        <item quantity="other">%1$d&#160;Abweichungen:</item>
+    </plurals>
+    <!-- %1$s = km along the track where it starts, %2$s = its length, %3$s = how far from the planned route at most -->
+    <string name="web_gpx_dev_row">km %1$s · %2$s abseits · bis %3$s entfernt</string>
+    <string name="web_gpx_devs_all">Alle %1$d anzeigen</string>
     <string name="web_gpx_track_close">Track entfernen</string>
 
     <string name="web_mc_map">Karte</string>
@@ -315,7 +325,7 @@
     <string name="web_plan_new">Neu</string>
     <string name="web_save_more">Weitere Arten zu speichern</string>
     <string name="web_save_as">Speichern unter …</string>
-    <string name="web_to_phone">Aufs Handy</string>
+    <string name="web_to_phone">Handy verbinden</string>
     <string name="web_to_phone_pair">Handy verbinden, dann kommt der Plan darauf</string>
     <string name="web_phone_menu">Handy-Verbindung …</string>
     <string name="web_days_end_of_day">Ende Tag %1$d von %2$d</string>
@@ -328,4 +338,10 @@
     <!-- one active planner tab (onetab.ts, Chriss 2026-12-09) -->
     <string name="web_tab_elsewhere">Der Planer ist in einem anderen Tab offen.</string>
     <string name="web_tab_continue">Hier weiterarbeiten</string>
+    <!-- the plan bar without ▾ for one entry (Chriss 2026-12-09) -->
+    <string name="web_ferries_avoided">Fähren gemieden</string>
+    <string name="web_ferries_allow">Fähren wieder erlauben</string>
+    <string name="web_multiday_word">Mehrtagestour</string>
+    <string name="web_import_gpx_title">GPX-Datei wählen oder auf die Karte ziehen</string>
+    <string name="web_empty_plan_hint">Klicke auf die Karte, um zu starten, oder ziehe eine GPX-Datei auf die Karte.</string>
 </resources>

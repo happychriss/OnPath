@@ -41,7 +41,9 @@
          with a word of voice_name_skip_starts or fits no ending is not said (the way word is said as before) -->
     <string name="voice_name_f">onto %1$s</string>
     <string name="voice_name_m">onto %1$s</string>
-    <string name="voice_way_named">%1$s, %2$s</string>
+    <string name="voice_way_path_named">onto the %1$s path</string>
+    <string name="voice_way_track_named">onto the %1$s track</string>
+    <string name="voice_way_cycleway_named">onto the %1$s cycle path</string>
     <string name="voice_name_ends_f">*</string>
     <string name="voice_name_ends_m">-</string>
     <string name="voice_name_skip_starts">-</string>
@@ -88,6 +90,7 @@
         <item quantity="other">%1$s hours</item>
     </plurals>
     <string name="voice_turn_round">Please turn round.</string>
+    <string name="voice_turn_round_then">Please turn round, then %1$s.</string>
     <!-- The goal's side relative to the way ridden (owner 2026-11-07): on arrival and when it comes into view. -->
     <string name="voice_arrived_side">You have arrived. The destination is %1$s.</string>
     <string name="voice_at_ahead">ahead of you</string>

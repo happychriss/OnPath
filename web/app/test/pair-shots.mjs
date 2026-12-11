@@ -103,10 +103,9 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: path.join(out, `web-teilen-${lang}.png`) });
   await pp.click('#closeShare');
-  // web-handy: the Phone window, not paired, "How does it work?" open
-  await pp.click('#phoneMore'); // To phone ▾: the Phone window
-  await pp.waitForSelector('dialog.phone[open] #howToggle');
-  await pp.click('#howToggle');
+  // web-handy: not paired, „To phone“ opens the pairing at once (no ▾ since Chriss 2026-12-09): its steps and privacy line
+  await pp.click('#syncBadge');
+  await pp.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 });
   await pp.waitForTimeout(400);
   await pp.screenshot({ path: path.join(out, `web-handy-${lang}.png`) });
   await pp.close();
@@ -124,9 +123,7 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   await shot(1);
 
   // W2: Pair phone → the QR code and the check digits; the code (QR + link) blurred
-  await page.click('#phoneMore');
-  await page.waitForSelector('dialog.phone[open] #pairPhone');
-  await page.click('#pairPhone');
+  await page.click('#syncBadge'); // not paired: „To phone“ opens the pairing at once
   await page.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 });
   const code = (await page.inputValue('#pairLink')).split('#pair=')[1];
   await page.addStyleTag({ content: 'dialog.pair .qr svg, #pairLink { filter: blur(9px); }' });

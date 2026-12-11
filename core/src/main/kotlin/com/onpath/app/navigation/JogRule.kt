@@ -87,7 +87,7 @@ object JogRule {
             }
             val d = (g - a).toFloat()
             out[i] = p.copy(turn = newCue, turnAngle = g, shape = p.shape?.let { s ->
-                s.copy(angle = g, others = s.others.map { it.copy(angle = wrap(it.angle + d)) })
+                s.copy(angle = g, others = s.others.map { it.copy(angle = wrap(it.angle + d)) }, against = s.against.map { it.copy(angle = wrap(it.angle + d)) })
             })
         }
         return out

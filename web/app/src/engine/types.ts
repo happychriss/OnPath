@@ -66,7 +66,7 @@ export interface PlanResult {
   ferries?: [number, number][][];
   wayTypes: [string, number][]; surfaces: [string, number][];
   /** [direct] = a leg under 20 m without a way, counted as the direct line (DirectLegs): drawn red dashed, said in [directText]. */
-  legs: { straight: boolean; direct?: boolean; points: [number, number, number | null][] }[];
+  legs: { straight: boolean; direct?: boolean; noWay?: boolean; points: [number, number, number | null][] }[];
   /** The red sentence for a direct leg (the app's DirectLegs.text), or null. */
   directText?: string | null;
   /** The app's ProfileData (null = not enough elevation: "No elevation data"). */

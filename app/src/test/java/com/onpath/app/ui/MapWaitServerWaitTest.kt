@@ -71,7 +71,7 @@ class MapWaitServerWaitTest {
         assertFalse("not paused", u.paused || u.window.paused)
         assertNull(u.serverHold)
         assertEquals(MapLoadUi.BUILD_TITLE, u.window.title)
-        assertEquals("Das dauert einmalig ein paar Minuten, danach sind sie sofort da. OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf.", u.window.note)
+        assertEquals("OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf. Das dauert einmalig ein paar Minuten. Danach sind sie für alle sofort da, auch für dich beim nächsten Mal.", u.window.note)
         // the server's time only at the bar's right end (Chriss 2026-12-06, Fassung C)
         assertEquals(com.onpath.app.domain.TimeLeft.barLabel(u.secondsLeft!!), u.window.barLabel)
         assertTrue("at least the server's 10 minutes: ${u.window.barLabel}", com.onpath.app.domain.TimeLeft.minutes(u.secondsLeft!!) >= 10)

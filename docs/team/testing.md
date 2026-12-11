@@ -50,6 +50,8 @@ New tests are written as flows. A field bug in a core feature first gets a test 
   wait for a state, never read at a fixed moment; wait for „at least“, then check „exactly“; „closed“ means cancel and
   join; every timeout prints the state it waited for; a browser smoke clicks only after `test/drawing.mjs`
   `waitForDrawing` (software GL under load draws one frame in seconds); clear a field as a user does (✕), not by `fill('')`.
+- **A Robolectric test with `@Config(sdk = …)` never shares a fork with Paparazzi:** it breaks layoutlib („Failed to
+  init Bridge“) and turns hundreds of picture tests red. Write logic tests as plain JVM tests with injected functions.
 - **On a device only the affected flows.** The chain and the newcomer run only before a release and on request.
 - **Never push docs to `main` while a train is in CI** (it breaks the fast-forward).
 - A release, a planner deploy, production: only with the owner's word.

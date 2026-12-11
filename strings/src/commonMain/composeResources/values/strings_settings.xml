@@ -22,8 +22,8 @@
     <string name="settings_sum_map">Contour lines %1$s · Hill shading %2$s · %3$s</string>
     <string name="settings_on">on</string>
     <string name="settings_off">off</string>
-    <string name="settings_sum_nav_off">Off-route warning off · junction vibration %1$s</string>
-    <string name="settings_sum_nav">Warn after %1$d m · vibration %2$s</string>
+    <string name="settings_sum_nav_off">Off-route warning off · junction hints %1$s</string>
+    <string name="settings_sum_nav">Off-route warning on · junction hints %1$s</string>
     <string name="settings_sum_maps_unavailable">Downloads not available in this build</string>
     <string name="settings_sum_maps_none">No areas downloaded</string>
     <string name="settings_sum_maps_waiting">%1$s · %2$d waiting</string>
@@ -62,9 +62,6 @@
     <string name="settings_map_north">North up</string>
     <string name="settings_map_vibrate">Vibrate when planning</string>
     <string name="settings_nav_offroute">Off-route warning</string>
-    <string name="settings_nav_warn_after">Warn after</string>
-    <string name="settings_nav_meters">%1$d m</string>
-    <string name="settings_nav_vibrate_off">Vibrate when off route</string>
     <string name="settings_nav_auto_replan">Re-plan automatically when off route</string>
     <string name="settings_nav_auto_replan_sub">If you leave the route, OnPath takes the new route without asking.</string>
     <string name="settings_nav_on_route">Position on the route</string>
@@ -140,12 +137,11 @@
     <string name="settings_nav_guide_off">Off</string>
     <string name="settings_nav_guide_vibration">Vibration</string>
     <string name="settings_nav_guide_voice">Voice</string>
-    <string name="settings_group_offroute">Off the route</string>
     <string name="settings_group_battery">Battery</string>
     <string name="settings_battery_save">Save battery</string>
     <string name="settings_battery_save_tour">Only for the current tour</string>
     <string name="settings_battery_save_sub">GPS less often, live sharing slower – both stay on</string>
-    <string name="settings_group_junctions">Junctions</string>
+    <string name="settings_group_along_route">Hints along the route</string>
     <string name="settings_group_screen">Screen and map</string>
     <string name="settings_group_lock">Lock during a tour</string>
     <string name="settings_phone_missing">Missing: %1$s</string>
