@@ -78,6 +78,9 @@ class FlowMultiDayE2ETest : SuiteFlow() {
             p.waitForTour(tourName, cfgSeconds("flow4.tour_arrives_s") * 1000)
         } else p.seedByLink(cfgPoint("flow4.home"), seedPlan())
         val days = trip.days?.days ?: throw AssertionError("„$tourName“ arrived without days")
+        hands.arg("cfg_flow4.tour_days")?.toIntOrNull()?.let { want ->
+            if (days != want) throw AssertionError("„$tourName“ has $days days on the phone, the browser saved $want")
+        }
         p.memo { it["trip"] = trip.uuid; it["plan"] = RouteItems.planOf(trip) ?: "" ; it["points"] = trip.waypoints.joinToString(";") { w -> "${w.lat},${w.lon}" } }
         // at München: the trip's start
         n.fix = trip.waypoints.first().let { GeoPoint(it.lat, it.lon) }; n.feedGps()

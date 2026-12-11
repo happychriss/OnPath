@@ -128,6 +128,7 @@ rows_from_steps() { # flow dir
     name=$(awk '{print $2}' <<< "$line"); res=$(awk '{print $3}' <<< "$line")
     case "$res" in
       ok) echo "| $f | $name | grün | |" >> "$REPORT" ;;
+      note) echo "| $f | $name | Hinweis | ${line#*| } |" >> "$REPORT" ;;
       skip) if [[ "$line" == *"| "* ]]; then echo "| $f | $name | – (nicht gelaufen) | ${line#*| } |" >> "$REPORT"
             else echo "| $f | $name | – (nach Rot nicht gelaufen) | |" >> "$REPORT"; fi ;;
       fail)
