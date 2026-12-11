@@ -662,6 +662,13 @@ async function run(lang, viewport, shotPrefix) {
   await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
   await page.waitForTimeout(300);
   await openPlans();
+  // Verwerfen put the tour into the recycle bin (Chriss 2026-12-10); Restore makes it the Zuletzt draft
+  await page.click('#plansBin'); await page.waitForSelector('#planList .binkeep');
+  const binRows = await page.$$eval('#planList .binrow', (r) => r.length);
+  check(binRows === 1, `+ New, Discard: the multi-day tour in the recycle bin (${binRows} row)`);
+  await page.click('#planList .binrow .r-restore');
+  if (await page.isVisible('#binBack')) await page.click('#binBack');
+  await page.waitForSelector('#planList li.draft', { timeout: 10_000 }).catch(() => {});
   const draftStats = await statsOf('#planList li.draft');
   check(draftStats.length === 1 && daysRe(4).test(draftStats[0]), `the Zuletzt draft of a multi-day tour: „4 ${lang === 'de' ? 'Tage' : 'days'} · …“ (${draftStats.join(' | ')})`);
   await page.click('#closePlans');
