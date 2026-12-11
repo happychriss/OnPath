@@ -5,6 +5,7 @@
 # (Ablauf2 / Ablauf4) and the runner's SUITE_ADB, SUITE_DIR, SUITE_OUT, SUITE_PKG.
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 read -ra A <<< "${SUITE_ADB:?SUITE_ADB missing (run through tools/test/full-suite.sh)}"
+source "$(dirname "${BASH_SOURCE[0]}")/lib-watch.sh"
 DIR=${SUITE_DIR:?}; OUT=${SUITE_OUT:-$DIR}; PKG=${SUITE_PKG:-com.onpath.app}; WANT=${SUITE_STEPS:-}
 CONFIG=${SUITE_CONFIG:-$ROOT/tools/test/suite-config.properties}
 RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
@@ -77,7 +78,7 @@ phone() { # name steps [-e k v …]
   # out on the way: mobile data (emulator: its network speed, SUITE_EMU_NET – umts ≈ 2 Mbit/s; the TEST server on
   # donald's line is so fast that the maps would be there before a person taps „Los geht's“)
   [ "${SUITE_DEVICE:-emulator}" = emulator ] && "${A[@]}" emu network speed "${SUITE_EMU_NET:-umts}" >/dev/null 2>&1
-  "${A[@]}" shell am instrument -w -r -e class "com.onpath.app.e2e.suite.$CLASS" -e step "$list" "${CFG[@]}" "${extra[@]}" "$RUNNER" > "$DIR/instrument-$name.txt" 2>&1
+  instrument_watched "$DIR/instrument-$name.txt" -w -r -e class "com.onpath.app.e2e.suite.$CLASS" -e step "$list" "${CFG[@]}" "${extra[@]}" "$RUNNER"
   "${A[@]}" logcat -d > "$DIR/logcat-$name.txt" 2>/dev/null
   local got; got=$(grep -E "ONPATH_STEP.*: $FLOW " "$DIR/logcat-$name.txt" | sed -E 's/^.*ONPATH_STEP[^:]*: //')
   for s in "${run[@]}"; do

@@ -13,6 +13,8 @@
 # Config: tools/test/suite-config.properties (places, areas, times) → `-e cfg_<key> <value>`.
 # Flows 2 and 4 run their browser part too (tools/test/suite/ablauf*-browser.mjs, same folder as --out; SUITE_NO_BROWSER=1
 # leaves it out): not there or not runnable → a skip row with the reason, the phone steps seed their own tour.
+# SUITE_REBOOT=1: flow 3 restarts the Pixel – only with the owner beside the phone, after it the PIN locks the app out
+# until he unlocks (Chriss 2026-12-11). Without it: a cold start of the app instead, and a note row.
 # Output: ~/onpath-cells-work/full-suite/<yyyymmdd-hhmmss>/: bericht.md (one row per step; on red one sentence expected /
 # seen + the picture's path), <flow>/ (instrument.txt, steps.txt, logcat.txt, pictures). Logs never go into bericht.md.
 # Exit 0 all green, 1 something red, 2 usage / device, 3 build / install.
@@ -52,6 +54,7 @@ REPORT=$OUT/bericht.md
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$OUT/suite.log"; }
 
 PKG=com.onpath.app
+source "$ROOT/tools/test/lib-watch.sh"
 case "$DEVICE" in
   emulator) source "$ROOT/tools/dev/emu_app.sh"; emu_lock; emu_up ;;
   pixel)
@@ -137,7 +140,7 @@ steps_for() {
 instrument() { # dir class steps
   local args=(-e class "com.onpath.app.e2e.$2" "${CFG_ARGS[@]}")
   [ -n "$3" ] && args+=(-e step "$3")
-  "${A[@]}" shell am instrument -w -r "${args[@]}" "$RUNNER" > "$1/instrument.txt" 2>&1
+  instrument_watched "$1/instrument.txt" -w -r "${args[@]}" "$RUNNER"
 }
 
 # report rows from the ONPATH_STEP lines in [dir]/steps.txt
