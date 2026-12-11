@@ -26,6 +26,13 @@ New tests are written as flows. A field bug in a core feature first gets a test 
 
 ## Rules that always hold
 
+- **The full suite = functional end-to-end stories** (owner 2026-12-11): a few process chains a user really goes
+  through, each told as a story (who, where, what they do, what they see), weaving many functions into one run – never a
+  list of single requirements. Story first, technique and step ids after. It runs on the owner's word before a release,
+  as real as possible: the Pixel 7, the TEST map server, the TEST planner in real Chrome; only walking is faked (mock GPS).
+  One command (`tools/test/full-suite.sh`), no babysitting, a short report with one line per step; expected texts come
+  from the strings, places from one config file, so a change is one line. The captain reads every test and the report.
+
 - **Only what the change can break.** Planner only → no app tests. App only → only the smokes that run shared code. One
   smoke changed → its group. Docs → the doc checks. Shared code (`core`, strings, `parity.json`) → both sides.
 - **Everything runs once before something leaves:** before a pre-release, before a planner deploy, before a release – a
