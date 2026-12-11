@@ -1,0 +1,83 @@
+{
+  "_": "The full suite's places, areas and times (docs/team/testing.md: one line changes a place or a time). Read by every Ablauf.",
+  "planner": "https://plan.onpath.earth/",
+  "lang": "de",
+  "viewport": [
+    1440,
+    900
+  ],
+  "out": "build/full-suite",
+  "ablauf2": {
+    "_area": "„A country nobody was in yet“: the next area of `areas` not built on the TEST server is taken (a build quota). The rough place the page would get from the internet address is given here – only that guess is set, everything else is real.",
+    "areas": [
+      {
+        "name": "Salida",
+        "country": "USA",
+        "near": [
+          38.53,
+          -106.0
+        ],
+        "start": [
+          38.534,
+          -105.998
+        ],
+        "goal": [
+          38.505,
+          -106.075
+        ],
+        "offWay": [
+          38.5205,
+          -106.04
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Queenstown",
+        "country": "Neuseeland",
+        "near": [
+          -45.03,
+          168.66
+        ],
+        "start": [
+          -45.0312,
+          168.6626
+        ],
+        "goal": [
+          -45.001,
+          168.724
+        ],
+        "offWay": [
+          -45.025,
+          168.69
+        ],
+        "t2Path": null
+      }
+    ],
+    "friendLink": "the area's start → goal, Wandern T2, made by the page's own code (no link kept here: it would age with the format)",
+    "nights": 1,
+    "tourName": "Suite Ablauf 2",
+    "minutes": {
+      "build": 20,
+      "plan": 4,
+      "pair": 10,
+      "phoneDay": 240,
+      "afterUnpair": 3
+    },
+    "t2Fallback": {
+      "_": "where the new country has no stretch only T2 takes: Vellau above Meran (levels-smoke) – the same line the phone checks",
+      "name": "Vellau",
+      "start": [
+        46.687,
+        11.176
+      ],
+      "goal": [
+        46.698,
+        11.187
+      ],
+      "t2Path": [
+        46.689963,
+        11.177083
+      ]
+    }
+  }
+}
