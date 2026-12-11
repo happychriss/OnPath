@@ -51,7 +51,7 @@ for (const [name, viewport] of [['desktop', { width: 1440, height: 900 }], ['pho
   await shot('2-plan-ueber-track');
   // the same hike with its middle third pushed ~250 m sideways (across country): a real deviation
   await page.click('#closeTrack');
-  await page.evaluate(async (text) => { window.__under = null; await window.__gpx.importFile(new File([text], 'querfeldein.gpx', { type: 'application/gpx+xml' })); }, bulged());
+  await replacing(page, () => page.evaluate(async (text) => { window.__under = null; await window.__gpx.importFile(new File([text], 'querfeldein.gpx', { type: 'application/gpx+xml' })); }, bulged()));
   await planned(page);
   await page.evaluate(() => { const f = window.__map.getSource('gpx-track').serialize().data.features.filter((x) => x.properties.c === 'dev');
     const c = f.flatMap((x) => x.geometry.coordinates); if (!c.length) return;

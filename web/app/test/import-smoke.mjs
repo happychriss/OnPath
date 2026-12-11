@@ -518,7 +518,7 @@ check(st3.includes('Activity set to MTB from the file') && st3.includes('Some pa
 check(await page.evaluate(() => window.__state.title) === 'Lana – Völlan <MTB>', 'its name is the plan\'s');
 
 // a broken file: the readable part, never an error box
-await page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'broken.gpx')); }, fs.readFileSync(fixture('broken.gpx'), 'utf8'));
+await replacing(page, () => page.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'broken.gpx')); }, fs.readFileSync(fixture('broken.gpx'), 'utf8')));
 await page.waitForSelector('#trackPanel, #trackUnder', { timeout: 120_000 });
 await page.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]'), null, { timeout: 120_000 });
 check((await page.textContent('#trackPanel, #trackUnder')).includes('Some parts of the file were skipped.'), 'broken GPX: the readable part with the grey line');
