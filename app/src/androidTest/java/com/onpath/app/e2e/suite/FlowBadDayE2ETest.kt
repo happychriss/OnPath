@@ -181,7 +181,7 @@ class FlowBadDayE2ETest : SuiteFlow() {
         scenario.close()
         attach()
         val newer = "Newer routing data installed"
-        waitUntil("newer routing data loaded („$newer“)", cfgSeconds("flow3.newer_data_s") * 1000, { routingDataFacts() + " – " + traceTail() }) { traced(newer) }
+        waitUntil("newer routing data loaded („$newer“)", cfgSeconds("flow3.newer_data_s") * 1000, { (routingDataFacts() + " – " + traceTail()).also { Log.i(TAG, "flow3 newer data not loaded: $it") } }) { traced(newer) }
         val installed = (Problems.snapshot().filter { it.message.startsWith(newer) }.map { it.last } +
             Problems.events().filter { it.message.startsWith(newer) }.map { it.time }).max()
         waitUntil("the plan calculated again after the newer data", 15_000, { traceTail() }) {
@@ -609,6 +609,8 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val checked = Prefs(ctx).routingDataCheckedAt
         return "rd5 ${(System.currentTimeMillis() - rd5.lastModified()) / 86_400_000L} days old, ${rd5.length() / 1_048_576} MB; " +
             "checked ${if (checked == 0L) "never" else "${(System.currentTimeMillis() - checked) / 1000} s ago"}; " +
+            "segments/: ${File(dataDir, "segments").listFiles().orEmpty().sortedBy { it.name }.joinToString(", ") { f -> "${f.name} ${f.length()} B ${java.util.Date(f.lastModified())}" }.ifEmpty { "none" }}; " +
+            "routing data trace: ${Problems.events().filter { it.message.contains("routing data", ignoreCase = true) }.take(6).joinToString(" | ") { it.message.take(100) }.ifEmpty { "none" }}; " +
             Problems.snapshot().filter { it.area == "routing" }.take(6).joinToString(" | ") { it.message.take(100) }
     }
     private fun waitRouted() = waitUntil("route calculated", 15_000, { state() }) { read { !it.planRun.routing && it.route != null } }
