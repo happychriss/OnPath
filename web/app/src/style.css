@@ -615,17 +615,13 @@ dialog.share .qrnone { margin: 0 0 8px; }
 .phonebtn .l1 { display: inline-flex; align-items: center; gap: 6px; }
 .phonebtn .sub { font-size: 11px; font-weight: 500; color: var(--muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
 .phonebtn .sub[hidden] { display: none; }
-.split > .syncnow { padding: 0 8px; border-left: 1px solid var(--line, rgba(0,0,0,.12)); }
-.syncnow[hidden] { display: none; }
-.syncnow.turning svg { animation: syncturn 1s linear infinite; }
-@keyframes syncturn { to { transform: rotate(-360deg); } }
 /* paired (owner 2026-11-06): Save carries a small phone – it sends too; Aufs Handy becomes the phone status
    „📱 Pixel 8 🟢 / abgeglichen vor 2 Min.“ (owner 2026-11-07: big enough to see, no save of its own) */
 .saveic { position: relative; display: inline-flex; }
 .savephone { position: absolute; right: -6px; bottom: -5px; display: inline-flex; padding: 1px; border-radius: 50%; background: var(--bg); line-height: 0; }
 .savebtn.unsaved .savephone { background: var(--green); color: #fff; }
 .phonebtn.paired .lbl { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.split > .pb.phonebtn:first-child { border-radius: var(--r-card); padding-right: 14px; } /* no ▾ any more (Chriss 2026-12-09) */
+#syncBadge.phonebtn { border-radius: var(--r-card); padding-right: 14px; } /* no ▾ and no sync arrows beside it (Chriss 2026-12-09, 2026-12-11) */
 .pb[hidden], .splitmore[hidden] { display: none !important; }
 .syncdot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); flex: none; }
 .syncdot[hidden] { display: none; }
