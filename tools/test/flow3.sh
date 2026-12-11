@@ -96,7 +96,10 @@ if wanted update-cleanup && [ -n "${SUITE_OLD_APK:-}" ]; then
   fi
 fi
 
-# --- the day
+# --- the day: always on a fresh app (a lone step of it too – the runner keeps the data for single steps)
+if { wanted new-data-while-planning || wanted offline-off-route; } && [ -z "$RED" ] && [ -z "${SUITE_OLD_APK:-}" ]; then
+  "${A[@]}" shell pm clear "$PKG" >/dev/null
+fi
 group day new-data-while-planning offline-off-route
 
 if wanted killed-and-reboot && gate killed-and-reboot; then
