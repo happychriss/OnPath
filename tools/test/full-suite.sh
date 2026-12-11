@@ -74,8 +74,13 @@ case "$DEVICE" in
     ROT0=$("${A[@]}" shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
     "${A[@]}" shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
     "${A[@]}" shell settings put system user_rotation 0 >/dev/null 2>&1
+    # the screen stays awake for the whole run without touching the PIN lock (Chriss 2026-12-11: the lock kept coming on –
+    # a test's end turns stayon off): a 30-min screen timeout, the phone's own value back at the end
+    TMO0=$("${A[@]}" shell settings get system screen_off_timeout 2>/dev/null | tr -d '\r')
+    "${A[@]}" shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
     trap '[ -n "${VOL0:-}" ] && "${A[@]}" shell cmd audio set-volume 3 "$VOL0" >/dev/null 2>&1
-          case "${ROT0:-}" in 0|1) "${A[@]}" shell settings put system accelerometer_rotation "$ROT0" >/dev/null 2>&1 ;; esac' EXIT
+          case "${ROT0:-}" in 0|1) "${A[@]}" shell settings put system accelerometer_rotation "$ROT0" >/dev/null 2>&1 ;; esac
+          [[ "${TMO0:-}" =~ ^[0-9]+$ ]] && "${A[@]}" shell settings put system screen_off_timeout "$TMO0" >/dev/null 2>&1' EXIT
     # a PIN / fingerprint lock: Android's permission dialog (flow1) wants it unlocked, a test cannot (run 20261211-150625)
     "${A[@]}" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
     LOCKED=""
