@@ -44,6 +44,9 @@ trap end_of_flow EXIT
 
 ALL=(new-data-while-planning offline-off-route killed-and-reboot resume gps-gone-bus-battery end-save evening bin-restore update-cleanup restore-new-phone)
 wanted() { [ -z "$WANT" ] && return 0; [[ ",$WANT," == *",$1,"* ]]; }
+# GPS gone + bus + battery only on request (Chriss 2026-12-11: „mit gps und reboot machen wir nur auf anforderung“ – ask
+# him before a run): SUITE_GPS=1. Without it the step is a note row, end-save then expects no ride summary.
+on_request() { [ "$1" = gps-gone-bus-battery ] && [ "${SUITE_GPS:-0}" != 1 ]; }
 RED=""
 mark() { echo "flow3 $*" >> "$STEPS"; log "flow3 $*"; }
 pic() { local p="/sdcard/e2e/FlowBadDayE2ETest-run-suite-flow3-$1.png"; "${A[@]}" shell screencap -p "$p" >/dev/null 2>&1; echo "$p"; }
@@ -54,7 +57,7 @@ gate() { if [ -n "$RED" ]; then mark "$1 skip"; return 1; fi; return 0; }
 group() { # name steps…
   local name=$1; shift
   local s run=() extra=()
-  for s in "$@"; do wanted "$s" && run+=("$s"); done
+  for s in "$@"; do wanted "$s" && ! on_request "$s" && run+=("$s"); done
   [ ${#run[@]} -eq 0 ] && return 0
   if [ -n "$RED" ]; then for s in "${run[@]}"; do mark "$s skip"; done; return 0; fi
   [ -n "${GROUP_ARGS:-}" ] && read -ra extra <<< "$GROUP_ARGS"
@@ -166,7 +169,12 @@ if wanted killed-and-reboot && gate killed-and-reboot; then
   fi
 fi
 
-group evening resume gps-gone-bus-battery end-save evening bin-restore
+if on_request gps-gone-bus-battery && wanted gps-gone-bus-battery; then
+  mark "gps-gone-bus-battery note | ausgelassen (nur auf Anforderung: SUITE_GPS=1, vorher Chriss fragen)"
+  GROUP_ARGS="-e cfg_flow3.bus_ridden no" group evening resume gps-gone-bus-battery end-save evening bin-restore
+else
+  group evening resume gps-gone-bus-battery end-save evening bin-restore
+fi
 
 if wanted update-cleanup && gate update-cleanup; then
   if [ -z "$OLD_APK" ]; then mark "update-cleanup skip | no older build (suite-config flow3.old_apk / SUITE_OLD_APK: file not there)"

@@ -427,7 +427,16 @@ class FlowBadDayE2ETest : SuiteFlow() {
         shot("9-arrived")
         pause(com.onpath.app.domain.tour.EndSheetGuard.GUARD_MS, "the box ignores a press in its first half second")
         clickText(Txt.s(Res.string.nav_end_tour))
-        // the bus ride offered as a summary (C12)
+        // the bus ride offered as a summary (C12) – only after the GPS/bus step, which runs on request (SUITE_GPS=1, Chriss 2026-12-11)
+        if (androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("cfg_flow3.bus_ridden") == "no") {
+            waitUntil("the tour saved", 30_000) { RecordingService.state.value == null && db.getTour(tourId)?.state == "done" }
+            findFresh(By.text(Txt.s(Res.string.routes_track_saved)), 10_000) ?: throw AssertionError("„${Txt.s(Res.string.routes_track_saved)}“ not shown – ${seenTexts()}")
+            shot("11-saved")
+            walker.stopAll()
+            pause(3_000, "the end of the tour settles in the database")
+            memo { it["savedTour"] = tourId.toString(); it["savedUuid"] = db.getTour(tourId)!!.uuid }
+            return
+        }
         val rideOption = listOf(Res.string.nav_ride_q_without, Res.string.nav_ride_not_counted).map { Txt.s(it) }
             .firstNotNullOfOrNull { findFresh(By.text(it), if (it == Txt.s(Res.string.nav_ride_q_without)) 15_000 else 2_000) }
         if (rideOption == null) {

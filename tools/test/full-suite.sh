@@ -13,6 +13,8 @@
 # Config: tools/test/suite-config.properties (places, areas, times) → `-e cfg_<key> <value>`.
 # Flows 2 and 4 run their browser part too (tools/test/suite/ablauf*-browser.mjs, same folder as --out; SUITE_NO_BROWSER=1
 # leaves it out): not there or not runnable → a skip row with the reason, the phone steps seed their own tour.
+# SUITE_GPS=1: flow 3's GPS gone + bus + battery step runs (≈ 30 min) – only on request, ask the owner first; without
+# it a note row „ausgelassen“ (Chriss 2026-12-11).
 # SUITE_REBOOT=1: flow 3 restarts the Pixel – only with the owner beside the phone, after it the PIN locks the app out
 # until he unlocks (Chriss 2026-12-11). Without it: a cold start of the app instead, and a note row.
 # Output: ~/onpath-cells-work/full-suite/<yyyymmdd-hhmmss>/: bericht.md (one row per step; on red one sentence expected /
