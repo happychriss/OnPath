@@ -660,11 +660,22 @@ class FlowBadDayE2ETest : SuiteFlow() {
     }
 
     /** The ⋮ of the row [name] in My tours, then [item]. */
+    /**
+     * The row „[name]“'s ⋮ → [item]. Several rows may carry the name (the GPX imported again is „In Meran“ like the plan,
+     * and only a plan's ⋮ has „Share plan“): each ⋮ of that name is tried until its menu has [item].
+     */
     private fun rowMenu(name: String, item: org.jetbrains.compose.resources.StringResource) {
-        val more = findFresh(By.desc(Txt.s(Res.string.routes_options_desc, name)), 10_000)
-            ?: throw AssertionError("the row „$name“ (its ⋮) not shown – ${seenTexts()}")
-        more.click()
-        clickText(Txt.s(item))
+        val desc = By.desc(Txt.s(Res.string.routes_options_desc, name))
+        findFresh(desc, 10_000) ?: throw AssertionError("the row „$name“ (its ⋮) not shown – ${seenTexts()}")
+        val rows = device.findObjects(desc).size
+        for (i in 0 until rows) {
+            val more = device.findObjects(desc).getOrNull(i) ?: break
+            more.click()
+            val entry = findFresh(By.text(Txt.s(item)), if (i == rows - 1) 5_000 else 2_000)
+            if (entry != null) { entry.click(); return }
+            device.pressBack(); pause(500, "the row's menu closes")
+        }
+        throw AssertionError("„${Txt.s(item)}“ not in the ⋮ menu of any of the $rows row(s) „$name“ – ${seenTexts()}")
     }
 
     /** The intent the app starts with [action] while [block] runs, not started (a person would pick the app to share to). */
