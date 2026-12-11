@@ -42,4 +42,17 @@ class SentenceWatchTest {
         w.engineAnswered()
         assertFalse(w.engineSilent(10 * limit))
     }
+
+    @Test fun aDirectionCutByTheNextOneIsNotReported() {
+        val w = SentenceWatch(limit)
+        w.asked("cue-1", 0)
+        w.asked("cue-2", 500) // QUEUE_FLUSH: cue-1 is gone, whether or not the engine says onStop for it
+        w.answered("cue-2")
+        assertTrue(w.overdue(10 * limit).isEmpty())
+    }
+
+    @Test fun theMeasuredLimitLeavesTheTurnTimeToBeVibrated() {
+        assertTrue("worst start seen 1.5 s (field), 2× that", SentenceWatch.SILENT_AFTER_MS >= 3_000)
+        assertTrue("VoiceOutage vibrates the turn within 6 s", SentenceWatch.SILENT_AFTER_MS < 6_000)
+    }
 }
