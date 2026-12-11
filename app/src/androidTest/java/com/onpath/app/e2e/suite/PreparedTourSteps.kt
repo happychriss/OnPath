@@ -314,6 +314,25 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
         return missing
     }
 
+    /**
+     * During the tour: every map area under the followed route is on the phone – joined ([CellState.Ready] / installed) or
+     * downloaded and waiting for the tour's end ([CellState.Downloaded]: the app joins maps loaded during a tour only after
+     * it, so [routeMapsMissing] stays true until then). Null = done, else the areas still loading with their state.
+     */
+    fun routeMapsStillLoading(): String? {
+        val line = rec()?.nav?.line ?: read { it.route?.points } ?: return "no route"
+        val ids = line.mapNotNull { com.onpath.app.cells.CellId.at(it) }.toSet()
+        val open = read { v ->
+            val installed = v.cells.installed.value.map { it.id }.toSet()
+            ids.mapNotNull { id ->
+                val st = v.cells.states.value[id]?.takeIf { it != com.onpath.app.cells.CellState.None }
+                    ?: if (id in installed) com.onpath.app.cells.CellState.Ready("") else com.onpath.app.cells.CellState.None
+                if (st is com.onpath.app.cells.CellState.Ready || st == com.onpath.app.cells.CellState.Downloaded) null else "$id $st"
+            }
+        }
+        return open.takeIf { it.isNotEmpty() }?.joinToString(", ")
+    }
+
     /** The map draws: features rendered on the screen (not only the world overview). */
     fun mapDraws(): Int {
         var count = 0
