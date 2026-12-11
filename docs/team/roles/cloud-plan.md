@@ -26,6 +26,9 @@ map-cell part is under „History“ at the end.
   the checks). GitHub's full run continues; a red one is fixed first and deployed again. Ends when the owner says so.
 - The planner goes online with an app release (release.yml, job "planner") or by hand (Actions → Web planner → Run
   workflow → deploy); a deploy by hand that changes shared behaviour only after the captain's go.
+- A second worktree (deploy, a branch next to the open one) gets its own `npm ci` in `web/app`, never a symlink to the main
+  clone's `node_modules`: `npm ci` empties the link's target (2026-12-11, the main clone lost its packages). Before its
+  build also `./gradlew -p web/engine overviewStyle` (else the region view is missing and search-smoke is red for nothing).
 
 **Don't**
 - Edit app UI code on `main`, app releases, website or marketing texts.

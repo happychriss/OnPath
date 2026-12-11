@@ -23,9 +23,11 @@ class FarCitySearchTest {
     }
 
     /** The shared list both app and planner send (owner 2026-11-27): normal first, places only second. */
-    @Test fun theRequestsAreTheNormalAndThePlacesOne() {
+    @Test fun theRequestsAreTheNormalThePlacesAndTheParksOne() {
         val p = PhotonProvider("x")
-        assertEquals(listOf(p.url("berlin", 51.17, 6.94, 10), p.placesUrl("berlin", 51.17, 6.94, PhotonProvider.PLACES_LIMIT)),
+        // the parks request since 2026-12-11 (ParkSearchTest)
+        assertEquals(listOf(p.url("berlin", 51.17, 6.94, 10), p.placesUrl("berlin", 51.17, 6.94, PhotonProvider.PLACES_LIMIT),
+            PhotonProvider.parksUrlOf(PhotonProvider.BASE_URL, "berlin", 51.17, 6.94)),
             PhotonProvider.requests("berlin", 51.17, 6.94))
     }
 

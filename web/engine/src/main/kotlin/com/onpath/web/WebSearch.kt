@@ -161,7 +161,7 @@ object WebSearch {
      * Online answer for the last query: Photon's GeoJSON → places → the app's re-ranking ([SearchState.onlineAnswer]),
      * added below the rows on screen ([SearchState.onlineDone], keepShown). Returns the list.
      */
-    fun online(text: String, photonJson: String, category: String = "", placesJson: String = ""): String {
+    fun online(text: String, photonJson: String, category: String = "", placesJson: String = "", parksJson: String = ""): String {
         // a late answer for another text or chip (asked before a chip click, back after it – owner's bug 2026-11-19:
         // „München“ + „Orte“ still showed everything) changes nothing; the app cancels it (SearchSession.run)
         val run = State.last?.takeIf { it.query == text && it.q.category == categoryOf(category) && State.current(it) }
@@ -173,7 +173,10 @@ object WebSearch {
         val main = PhotonParser.parse(photonJson)
         val places = if (placesJson.isBlank()) emptyList() else runCatching { PhotonParser.parse(placesJson) }.getOrElse { e ->
             Problems.info("search", "Online search for places not read; shown without it", e); emptyList() }
-        State.onlineDone(run, State.onlineAnswer(run, PhotonProvider.mergePlaces(text, places, main), lat, lon, null, emptyList()))
+        // the parks-only answer (captain 2026-12-11, „Yosemite“): may be missing or unreadable – the rest as before
+        val parks = if (parksJson.isBlank()) emptyList() else runCatching { PhotonParser.parse(parksJson) }.getOrElse { e ->
+            Problems.info("search", "Online search for parks not read; shown without it", e); emptyList() }
+        State.onlineDone(run, State.onlineAnswer(run, PhotonProvider.mergeParks(text, PhotonProvider.mergePlaces(text, places, main), parks), lat, lon, null, emptyList()))
         return json(State.ui.results)
     }
 
@@ -198,7 +201,9 @@ object WebSearch {
             ",\"kind\":" + s(p.kind) + ",\"lat\":" + p.lat + ",\"lon\":" + p.lon +
             ",\"subtitle\":" + s(subtitle) + ",\"address\":" + (p.address?.let { s(it) } ?: "null") +
             ",\"glyph\":" + s(p.kindInfo.glyph) + ",\"color\":" + s(color(p.kind)) +
-            ",\"online\":" + (p.source == Place.Source.ONLINE) + ",\"code\":" + s(WebKept.encode(p)) + "}"
+            ",\"online\":" + (p.source == Place.Source.ONLINE) + ",\"code\":" + s(WebKept.encode(p)) +
+            // a park's area [west, south, east, north]: picking it shows the whole park (captain 2026-12-11)
+            (p.extent?.let { e -> ",\"extent\":" + e.joinToString(",", "[", "]") } ?: "") + "}"
 
     /** The app's result line (ui/search/SearchScreen.resultSubtitle – a Compose file, so the same pieces here). */
     private fun subtitle(h: SearchHit): String = buildString {

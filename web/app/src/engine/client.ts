@@ -284,12 +284,15 @@ export class EngineClient {
    * answer, the places-only one may fail – then merged and ranked in the engine. null = the normal request failed.
    */
   async searchOnlineFetch(text: string, lat: number, lon: number, category = ''): Promise<Hit[] | null> {
-    const [main, places] = JSON.parse(await this.call('photonUrls', text, lat, lon)) as string[];
+    const [main, places, parks] = JSON.parse(await this.call('photonUrls', text, lat, lon)) as string[];
     const placesAsk = places ? fetch(places).then((p) => (p.ok ? p.text() : ''), () => '') : Promise.resolve('');
+    // the parks-only request (captain 2026-12-11, „Yosemite“) beside the others: failing or late, the rest shows as before
+    const parksAsk = parks ? fetch(parks).then((p) => (p.ok ? p.text() : Promise.reject(new Error(`HTTP ${p.status}`))))
+      .catch((e) => { problem('search', 'Online search for parks failed; shown without it', e); return ''; }) : Promise.resolve('');
     const r = await fetch(main);
     if (!r.ok) return null;
     const body = await r.text();
-    return this.searchOnline(text, body, category, await placesAsk);
+    return this.searchOnline(text, body, category, await placesAsk, await parksAsk);
   }
 
   /**
@@ -314,8 +317,8 @@ export class EngineClient {
     return out ? JSON.parse(out) : null;
   }
 
-  async searchOnline(text: string, photon: string, category = '', places = ''): Promise<Hit[] | null> {
-    const r = await this.ask({ type: 'searchOnline', text, photon, category, places });
+  async searchOnline(text: string, photon: string, category = '', places = '', parks = ''): Promise<Hit[] | null> {
+    const r = await this.ask({ type: 'searchOnline', text, photon, category, places, parks });
     return r.ok && r.text ? JSON.parse(r.text) : null;
   }
 
