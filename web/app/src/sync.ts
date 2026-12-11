@@ -93,7 +93,9 @@ export interface SyncStatus {
 /** The open route's unsaved state, kept per folder (A-017 point 1): it comes back with its folder. */
 export interface Draft { code: string; savedId: string | null; savedTitle: string | null; savedCode: string | null; savedFolder?: string | null;
   /** The saved route's stored plan code when it was opened / last saved here (sync/SaveRule, review sync H3). */
-  storedCode?: string | null }
+  storedCode?: string | null;
+  /** The plan link this plan came from while nobody changed it (main.ts state.linkCode): the same link again keeps nothing. */
+  linkCode?: string | null }
 
 /** The folder for planning without a phone (A-017 rule 1). */
 export const NONE = 'none';
