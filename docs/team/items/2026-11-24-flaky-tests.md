@@ -10,7 +10,6 @@ fixed pauses, a timeout prints the state; class 1 only with a finding, never loo
 |---|---|---|---|
 | core `RouterClassCheckTest.matchingCellIsNotAskedForAgain:162` | 47321202323, 47578004075 (same SHA green), 47929455596 | a real race: `MapCells.request` cleared the cell from `sent` after the queue lock, so a worker round in between sent it twice | code fix on `fix/cells-request-sent-race` (captain's go); the test prints the calls |
 | app `ScreenshotTest.missingData:1717` (Paparazzi) | 47694226476 (same SHA green) | unknown; no diff image kept | watch; a second red keeps the report |
-| web areas-smoke „B2: the joined window says the area's title“ (:309) | 48694601044 (fix/unsaved-plan-gaps 461338e22, a branch that touches no area or wait-window code; red with "Detailed maps for this area"), green on 44d249ec1 (48697667516) | likely a race: the B2 doorman mock answers the request "queued", so the build window's title can stand when the title is read right after the join | captain 2026-12-11: red again in a train = a real fault, to the captain; else watch |
 | web multiday-smoke „the wait window keeps Cancel“ (:557) | HP local 2026-12-09 on perf/rd5-fewer-requests acf2a8ccd, once red; the same build and main 019d557d6 green on the next run | unknown; the check reads `#waitwin .wwcancel` right after the wait window shows (a far point) – likely read before the button is drawn | own small branch later: wait for the button's state, print the window's text on a timeout (captain 2026-12-09); not re-run |
 
 ## Class 1 – never re-run, never loosened, each needs a finding
@@ -27,7 +26,8 @@ NoStaleDownloadsTest (sentinel cell, 248e8fcd3) · AddressDbClosingTest (states,
 routes-smoke `pickAct` and ui-smoke :213/:218/:225 (wait for two frames, `test/drawing.mjs`) · kept-smoke `fill('')` ·
 poipin / search `goto` (domcontentloaded, 6f6800615) · phonelink Cancel in the overlay (waits for the route's Cancel) ·
 robust-smoke long plan „time left“ (checks the step line, d10f74cc1) · phonelink 4 × 120 s timeouts (908339cc2) ·
-OverviewSwipeE2ETest pill · areas-smoke own-area wait window and beside-sign race · robust-smoke 10(a).
+OverviewSwipeE2ETest pill · areas-smoke own-area wait window and beside-sign race · robust-smoke 10(a) ·
+areas-smoke B2 title (read when the join shows, 208583537) · import-smoke Discard (waits for `handed` / `keeping`, beff379fd).
 import-smoke Reverse (waits for `__revealDone`, `test/open-wobblers`) · areas-smoke „the doorman's 40 %“ (accepts a bar
 already ≥ 80 %) · ReleaseRundgang flow10 chip (30 s wait) · nowebgl-smoke wait box (check removed) · Playwright install
 (second try after 20 s, PR 47).
