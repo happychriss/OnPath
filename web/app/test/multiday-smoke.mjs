@@ -98,7 +98,7 @@ async function run(lang, viewport, shotPrefix) {
 
   // 3 · Noch etwas anhängen → GPX-Track laden → An die Route anhängen; undo takes it back
   const [fc2] = await Promise.all([page.waitForEvent('filechooser'), page.click('#tgGpxMore')]);
-  await replacing(page, () => fc2.setFiles(gpx));
+  await fc2.setFiles(gpx); // in the guide a track is appended, nothing replaced: no „Plan speichern?“
   await page.waitForSelector('#appendTrack');
   await page.click('#appendTrack');
   await page.waitForFunction((n) => document.querySelectorAll('.pin').length > n, firstPts, { timeout: 120_000 });
