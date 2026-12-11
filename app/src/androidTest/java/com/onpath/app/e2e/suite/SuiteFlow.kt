@@ -69,6 +69,34 @@ abstract class SuiteFlow : E2EBase() {
         cfg(key).split(',').map { it.trim().toDouble() }.let { com.onpath.app.routing.GeoPoint(it[0], it[1]) }
     protected fun cfgSeconds(key: String): Long = cfg(key).toLong()
 
+    /**
+     * E2EBase's helpers for a steps file of its own (TrailLevelSteps …), so one set of steps serves several flows: the
+     * helpers are protected, a steps class gets them through this.
+     */
+    inner class Hands {
+        val device get() = this@SuiteFlow.device
+        fun onActivity(block: (com.onpath.app.MainActivity) -> Unit) { scenario.onActivity(block) }
+        fun vm(a: com.onpath.app.MainActivity) = this@SuiteFlow.vm(a)
+        fun mapView(a: com.onpath.app.MainActivity) = this@SuiteFlow.mapView(a)
+        fun onMap(block: (org.maplibre.android.maps.MapLibreMap) -> Unit) = this@SuiteFlow.onMap(block)
+        fun mapSize() = this@SuiteFlow.mapSize()
+        fun hold(x: Float, y: Float, takeAddMenu: Boolean) = this@SuiteFlow.hold(x, y, takeAddMenu = takeAddMenu)
+        fun quickTap(o: androidx.test.uiautomator.UiObject2?) = this@SuiteFlow.quickTap(o)
+        fun clickText(text: String) = this@SuiteFlow.clickText(text)
+        fun findFresh(s: androidx.test.uiautomator.BySelector, timeoutMs: Long) = this@SuiteFlow.findFresh(s, timeoutMs)
+        fun goneFresh(s: androidx.test.uiautomator.BySelector, timeoutMs: Long) = this@SuiteFlow.goneFresh(s, timeoutMs)
+        fun waitUntil(what: String, timeoutMs: Long, onTimeout: () -> String = { "" }, cond: () -> Boolean) =
+            this@SuiteFlow.waitUntil(what, timeoutMs, onTimeout, cond)
+        fun pause(ms: Long, why: String) = this@SuiteFlow.pause(ms, why)
+        fun shot(name: String) = this@SuiteFlow.shot(name)
+        fun state() = this@SuiteFlow.state()
+        fun seenDescriptions() = this@SuiteFlow.seenDescriptions()
+        fun waypointCount() = this@SuiteFlow.waypointCount()
+        fun cfgPoint(key: String) = this@SuiteFlow.cfgPoint(key)
+    }
+
+    protected val hands by lazy { Hands() }
+
     private fun arg(key: String): String? = InstrumentationRegistry.getArguments().getString(key)
 
     private fun mark(line: String) = Log.i(TAG, "$flow $line")
