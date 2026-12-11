@@ -41,6 +41,9 @@ New tests are written as flows. A field bug in a core feature first gets a test 
   parallel to everything else on the release path (notes, bundle, pictures); a step that waits for something that does
   not come fails fast with the state it waited for, never hangs for minutes; after a fix only the steps it can break run
   again, never the whole suite; nothing touches the phone beyond its story.
+- **Two groups for a release** (owner 2026-12-11): group 1 needs nothing from the owner and runs without him (CI, the
+  suite without GPS loss and restart, notes, bundle, pictures); group 2 needs him (his test, unlocking, the restart,
+  the release word, Play) – small, short, asked once as one bundle, never spread over the evening.
 - **GPS loss and the phone restart run only on request** (owner 2026-12-11): flow 3's real GPS-gone / battery steps
   (`SUITE_GPS=1`) and the Pixel restart (`SUITE_REBOOT=1`, the owner beside the phone) are off by default; before every
   full run the captain asks the owner whether they run this time.
