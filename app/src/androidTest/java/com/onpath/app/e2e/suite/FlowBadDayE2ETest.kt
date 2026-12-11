@@ -153,11 +153,13 @@ class FlowBadDayE2ETest : SuiteFlow() {
         if (!launched) planAtHome(aged = false) // looked at on its own (`--only flow3:offline-off-route`): the plan of step 1 first
         sh("cmd connectivity airplane-mode enable")
         waitUntil("airplane mode on", 10_000) { sh("settings get global airplane_mode_on").trim() == "1" }
-        val go = findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 10_000) ?: throw AssertionError("„${Txt.s(Res.string.plan_bar_go)}“ not shown – ${state()}")
+        // the sheet's button (TalkBack reads it with more words: its text or description starts with „Los geht's“)
+        val goWord = Pattern.quote(Txt.s(Res.string.plan_bar_go)) + ".*"
+        val go = findFresh(By.text(Pattern.compile(goWord)), 3_000) ?: findFresh(By.desc(Pattern.compile(goWord)), 10_000)
+            ?: throw AssertionError("„${Txt.s(Res.string.plan_bar_go)}“ not shown – ${state()}")
         go.click()
-        waitUntil("Navigate with the route followed after „Los geht's“", 30_000, { shot("go-not-navigating"); state() }) {
-            mode() == AppMode.NAVIGATE && nav() != null && RecordingService.state.value != null
-        }
+        com.onpath.app.e2e.NewcomerSteps(Hands(), cfgPoint("flow3.home")).startTourAsAPerson() // the guide / the start box as a person answers them
+        waitUntil("the route followed after „Los geht's“", 30_000, { shot("go-not-navigating"); state() }) { nav() != null }
         val tourId = RecordingService.state.value!!.tourId
         memo { it["tourId"] = tourId.toString() }
         val line = nav()!!.line
@@ -517,6 +519,13 @@ class FlowBadDayE2ETest : SuiteFlow() {
     }
 
     @After fun stopWalking() { walker.stopAll() }
+
+    /** A step run alone (a new process): the phone stands where the flow left it, the fake GPS on. */
+    override fun beforeAttach() {
+        val m = memo()
+        walker.at(m.getProperty("lat")?.let { GeoPoint(it.toDouble(), m.getProperty("lon").toDouble()) } ?: cfgPoint("flow3.home"))
+        walker.start()
+    }
 
     // ------------------------------------------------------------------------------------------------ the fake GPS
 
