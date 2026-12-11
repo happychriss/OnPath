@@ -308,12 +308,20 @@ class FlowBadDayE2ETest : SuiteFlow() {
         val extra = seenTexts().filter { Regex("(?i)rat|bewert|stern|star|foto|photo").containsMatchIn(it) }
         if (extra.isNotEmpty()) throw AssertionError("a rating / photo box after saving: $extra")
         walker.stopAll()
+        pause(3_000, "the end of the tour settles in the database")
+        db.listTours().filter { it.kind == TourKind.RECORDED && it.state == "active" }.takeIf { it.isNotEmpty() }?.let {
+            throw AssertionError("tour $tourId saved, but tour(s) ${it.map { t -> t.id }} still recording („active“) – recorded tours: ${tourFacts()}")
+        }
         memo { it["savedTour"] = tourId.toString(); it["savedUuid"] = db.getTour(tourId)!!.uuid }
     }
 
     private fun evening() {
         val tourId = memo().getProperty("savedTour")?.toLong() ?: error("no saved tour of the earlier steps")
         val tour = db.getTour(tourId) ?: error("tour $tourId not in the database")
+        if (findFresh(By.text(Txt.s(Res.string.routes_unfinished_title)), 3_000) != null) {
+            shot("12-interrupted-after-save")
+            throw AssertionError("the app opened again after the saved tour asks „${Txt.s(Res.string.routes_unfinished_title)}“ – recorded tours: ${tourFacts()}")
+        }
         // the box „Tour saved“ still open: „In My tours ›“, else ☰ → My tours
         val inTours = findFresh(By.text(Txt.s(Res.string.routes_saved_open)), 3_000)
         if (inTours != null) { inTours.click(); waitUntil("My tours open", 10_000) { read { it.routes.open } }; clickText(Txt.s(Res.string.routes_tab_done)) }
@@ -460,8 +468,16 @@ class FlowBadDayE2ETest : SuiteFlow() {
             waitUntil("the tour records again", 20_000) { RecordingService.state.value != null }
         }
         waitUntil("Navigate with the route", 20_000) { mode() == AppMode.NAVIGATE && nav() != null }
-        return RecordingService.state.value!!.tourId
+        val id = RecordingService.state.value!!.tourId
+        memo().getProperty("tourId")?.toLong()?.let { was ->
+            if (id != was) throw AssertionError("the tour goes on as tour $id, not as the interrupted tour $was – recorded tours: ${tourFacts()}")
+        }
+        return id
     }
+
+    /** The recorded tours in the database: id, state, metres, name. */
+    private fun tourFacts() = db.listTours().filter { it.kind == TourKind.RECORDED }
+        .joinToString("; ") { "#${it.id} ${it.state} ${Format.distance(it.distanceM)} „${it.name}“" }
     private fun pointsOf(tourId: Long) = db.loadSegments(tourId).sumOf { it.size }
     private fun alongOf(line: List<GeoPoint>): Double = nav()?.shownAlongM ?: Geo.cumulative(line).let { c -> c[line.indices.minByOrNull { Geo.distance(line[it], walker.pos) } ?: 0] }
     private fun toGoM(): Double = nav()?.let { n -> Geo.cumulative(n.line).last() - (n.shownAlongM ?: 0.0) } ?: -1.0
