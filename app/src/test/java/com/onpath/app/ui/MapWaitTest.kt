@@ -58,15 +58,15 @@ class MapWaitTest {
         assertEquals("held for the tour: downloaded is the end", 100, tour.update(listOf(a), mapOf(a to CellState.Downloaded), emptyMap(), null, null, 1_000, held = true)!!.percent)
     }
 
-    /** The area is there when the 1.5 s are over (Chriss 2026-12-11): nothing comes, also not the wait's last picture at 100 %. */
+    /** The area is there when the 1 s is over (Chriss 2026-12-11): nothing comes, also not the wait's last picture at 100 %. */
     @Test fun thereBeforeTheBoxOpens_nothingComes() {
         val w = MapWait()
         val asked = w.update(listOf(a), mapOf(a to CellState.Requested), emptyMap(), null, null, 0)!!.copy(asked = true)
-        assertFalse("too early", asked.opensBox(1_499))
-        assertTrue("still on its way at 1.5 s", asked.opensBox(1_500))
+        assertFalse("too early", asked.opensBox(999))
+        assertTrue("still on its way at 1 s", asked.opensBox(1_000))
         val there = w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 350)!!.copy(asked = true)
         assertEquals(100, there.percent)
-        assertFalse("there: no box", there.opensBox(1_500))
+        assertFalse("there: no box", there.opensBox(1_000))
         assertFalse("also not for the long wait", there.copy(asked = false).opensBox(9_000))
         assertNull(w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 400))
         assertNull("there from the start", MapWait().update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 0))
