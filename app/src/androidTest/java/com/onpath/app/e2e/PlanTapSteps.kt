@@ -182,8 +182,10 @@ class PlanTapSteps(private val h: E2EBase.Hands) {
         assertEquals("one outgoing intent: ${caught.map { it.data }}", 1, caught.size)
         val link = Uri.decode(caught[0].dataString ?: "")
         Log.i("OnPathE2E", "Google Maps intent: $link (package ${caught[0].`package`})")
+        // its name and its place: the link's coordinate within a few metres of the POI
+        val at = Regex("""(-?\d+\.\d+),(-?\d+\.\d+)""").find(link)?.let { GeoPoint(it.groupValues[1].toDouble(), it.groupValues[2].toDouble()) }
         assertTrue("the link names the POI's place ($link; ${p.name} at ${p.lat}, ${p.lon})", link.contains(p.name) &&
-            link.contains("%.3f".format(java.util.Locale.US, p.lat).dropLast(1)) && link.contains("%.3f".format(java.util.Locale.US, p.lon).dropLast(1)))
+            at != null && Geo.distance(at, p.at) < 30)
         if (read { it.selectedPoi } != null) device.pressBack()
         waitFor("back on the map, no details") { read { it.selectedPoi == null && it.placeMenus.poiMenu == null } }
         assertEquals("the plan is untouched by the details", before, points())

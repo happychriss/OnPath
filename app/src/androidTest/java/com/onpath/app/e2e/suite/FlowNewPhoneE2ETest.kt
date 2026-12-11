@@ -63,5 +63,8 @@ class FlowNewPhoneE2ETest : SuiteFlow() {
         },
     )
 
+    /** A step alone: the phone is where the flow is (the test GPS) before the app starts again. */
+    override fun beforeAttach() = n.feedGps()
+
     @After fun stopGps() = n.stopGps()
 }
