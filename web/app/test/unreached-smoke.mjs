@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -23,7 +24,7 @@ await page.waitForFunction(() => document.body.dataset.engine === 'ready', null,
 /** The plan [p] opened as a link (the shared link's path); each point's distance to the line, the red line, the gaps. */
 async function judge(p) {
   const code = await page.evaluate((p) => window.__engine.encode({ pinned: [], names: {}, title: null, sac: 2, ...p }), p);
-  await page.goto(url + 'index.html?lang=en#p=' + code);
+  await gotoLink(page, url + 'index.html?lang=en#p=' + code);
   return look();
 }
 async function look() {

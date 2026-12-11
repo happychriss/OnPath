@@ -13,6 +13,7 @@ import { chromium, firefox, webkit } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { gotoLink } from './replaceask.mjs';
 
 /** A shared link where no detailed map is built asks „Load maps?“ first (captain 2026-12-09): answered „Close“ as a person would. */
 const closeLinkMaps = (pg) => pg.locator('#msgcards .msgcard[data-id="linkmaps"] button:first-of-type').click({ timeout: 8_000 }).catch(() => {}); // expected: a built place asks nothing
@@ -93,7 +94,7 @@ for (const [W, H] of SIZES) {
   /** A plan bar entry: inline on a wide screen, behind Plan ▾ at phone width. */
   const menu = async (id) => { if (await P.isVisible('#menuBtn')) await P.click('#menuBtn'); await P.click(id); };
 
-  await P.goto(url + 'index.html?lang=en#p=' + CODE);
+  await gotoLink(P, url + 'index.html?lang=en#p=' + CODE);
   await P.waitForFunction(() => document.body.dataset.engine === 'ready' && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 120_000 });
   await P.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 }).catch(() => {});
   await P.click('#appHintLine .x', { timeout: 2_000 }).catch(() => {});
@@ -129,8 +130,13 @@ for (const [W, H] of SIZES) {
   }
   await opened('dialog.pair[open]:has(#pairLink)', '.qr svg', 'pair');
   await P.click('#closePair');
-  // Meine Touren (no large overview in the planner, owner 2026-11-13): the route on the map goes to Recent with + New
+  // + New over the link's plan (never saved): „Plan speichern?“ is a dialog too – measured, then Verwerfen (the plan
+  // into the recycle bin, Chriss 2026-12-10)
   await menu('#newPlan');
+  await opened('dialog.replaceask[open]', null, 'replaceask');
+  await P.click('dialog.replaceask[open] #raDiscard');
+  await P.waitForSelector('dialog.replaceask', { state: 'detached', timeout: 10_000 });
+  // Meine Touren (no large overview in the planner, owner 2026-11-13)
   await menu('#menuPlans');
   await opened('dialog.plans[open]', null, 'plans');
   await P.keyboard.press('Escape');
@@ -150,7 +156,7 @@ for (const [W, H] of SIZES) {
   await P.waitForTimeout(500);
   // the long-route refusal (a leg beyond the fixed 1500 km straight; a plan ~600 km long just starts since 2026-11-29)
   const far = await P.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [60.6000, 11.1600]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
-  await P.goto(url + 'index.html?lang=en&x=1#p=' + far);
+  await gotoLink(P, url + 'index.html?lang=en&x=1#p=' + far);
   await closeLinkMaps(P);
   await opened('dialog.longroute[open]', null, 'longroute');
   await P.click('#lrCancel');

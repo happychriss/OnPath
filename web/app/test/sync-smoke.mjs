@@ -20,6 +20,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { handleSync, LIMITS } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { replacing } from './replaceask.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -107,8 +108,8 @@ async function saveAs(P, name) {
 }
 /** New plan, waited for until the map is empty: it keeps the old plan as Recent first (async) – a link opened before its
  *  Clear came would be cleared again (sync-smoke 2026-11-17, openRoute timed out). */
-const newPlan = async (P) => { await P.click('#newPlan'); await P.waitForFunction(() => window.__state.points.length === 0, null, { timeout: 30_000 }); };
-const openRoute = async (P, hash) => { await P.evaluate((h) => { location.hash = h; }, hash); await P.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 30_000 }); };
+const newPlan = async (P) => { await replacing(P, () => P.click('#newPlan')); await P.waitForFunction(() => window.__state.points.length === 0, null, { timeout: 30_000 }); };
+const openRoute = async (P, hash) => { await replacing(P, () => P.evaluate((h) => { location.hash = h; }, hash)); await P.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 30_000 }); };
 /** A row of My routes: where it lies (browser / phone / browser+phone, from the 🖥 📱 symbols), bold, the line below, open. */
 // the saved row (under Saved – a row with an id; the plan on the map is its own Recent row, [liveRow])
 const listRow = (P, name) => P.evaluate((n) => { const li = [...document.querySelectorAll('#planList li[data-id]:not([data-zuletzt])')].find((l) => l.querySelector('.name')?.textContent === n);
@@ -248,7 +249,7 @@ check(await A.inputValue('#saveTitle') === 'Altroute (2)', 'My routes ⋮ → Sa
 await answerSave(A, 'Zweitroute');
 await until(A, async () => (await window.__sync.list()).length === 2);
 await A.waitForSelector('dialog.plans[open] #planList li[data-id]');
-await A.click('#planList li:has(.name:text-is("Zweitroute")) .open');
+await replacing(A, () => A.click('#planList li:has(.name:text-is("Zweitroute")) .open'));
 check(!(await A.locator('dialog.overview[open]').isVisible()), 'a row tap opens the plan at once – no overview in between (owner 2026-11-13)');
 await A.waitForFunction(() => document.getElementById('savedLine')?.textContent?.includes('Saved as Zweitroute'), null, { timeout: 30_000 }).catch(() => {});
 check((await status(A)).folder.key === 'none' && JSON.stringify(await titles(A)) === '["Altroute","Zweitroute"]', 'the copy "Zweitroute" is a second route, "Altroute" stays (Without phone)');
@@ -278,10 +279,14 @@ check((await A.textContent('#pairBody')).includes('What you save in the browser 
 await A.click('#closePair');
 let st = await status(A);
 check(st.paired && st.folder.key === phone.device && st.phone === 'Pixel 8', `the phone's folder is open (key = its device id) ${JSON.stringify(st.folder)}`);
-check(JSON.stringify(await titles(A)) === '["Altroute","Handweg","Zweitroute"]' && (await titles(A, 'none')).length === 0,
-  'the routes planned without a phone joined the phone\'s folder (Without phone is empty) ' + JSON.stringify(await titles(A)));
-check((await A.textContent('#points')).includes('Vellau'), 'the open route stays open (it joined the phone\'s folder too)');
+// the folders are read once the pairing's first round is over and no change holds the sync lock: "Connected" comes before
+// that round (the phone's Handweg arrives with it – seen locally without it: ["Altroute","Zweitroute"]; train 0249,
+// 48701120894: read while the move was not over, "Without phone" not yet empty)
 await sent(A);
+await A.evaluate(() => navigator.locks.request('onpath-plans', async () => {}));
+check(JSON.stringify(await titles(A)) === '["Altroute","Handweg","Zweitroute"]' && (await titles(A, 'none')).length === 0,
+  'the routes planned without a phone joined the phone\'s folder (Without phone is empty) ' + JSON.stringify({ phone: await titles(A), none: await titles(A, 'none') }));
+check((await A.textContent('#points')).includes('Vellau'), 'the open route stays open (it joined the phone\'s folder too)');
 await phone.round();
 check(JSON.stringify(await phone.titles()) === '["Altroute","Handweg","Zweitroute"]', 'right after the pairing the waiting routes went to the phone by themselves – no Save ' + JSON.stringify(await phone.titles()));
 await A.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'done', null, { timeout: 30_000 }).catch(() => {});
@@ -450,7 +455,7 @@ await sent(A);
 await phone.round();
 check((await phone.titles()).includes('Handweg hier'), 'Save to phone sent the new name back');
 await menu(A, '#menuPlans');
-await A.click('#planList li:has-text("Vom Handy") .open');
+await replacing(A, () => A.click('#planList li:has-text("Vom Handy") .open'));
 check(!(await A.locator('dialog.overview[open]').isVisible()), 'a plan from the phone never opened here (no line known) opens at once – no empty overview (owner 2026-11-13)');
 await A.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 30_000 }).catch(() => {});
 await menu(A, '#menuPlans');
@@ -509,7 +514,7 @@ check(!(await titles(A)).includes('Vom Handy'), 'deleted on the phone → gone i
 // ---- 8. GPX is one way into a plan: Save sends the plan, never a track; a track from the phone is a track row ----
 await newPlan(A); // an empty map: only the file is new
 const toursA = await A.evaluate(async () => (await window.__sync.list()).length);
-await A.setInputFiles('#gpxFile', path.join(here, 'fixtures/komoot-hike.gpx'));
+await replacing(A, () => A.setInputFiles('#gpxFile', path.join(here, 'fixtures/komoot-hike.gpx')));
 await until(A, () => !!window.__under && !document.querySelector('dialog.trackbusy[open]') && document.body.dataset.planning !== '1', null, { timeout: 120_000 }).catch(() => {});
 check(await A.evaluate(async () => (await window.__sync.list()).length) === toursA, 'an imported GPX is no tour by itself (the plan made from it is)');
 const afterImport = await saveBtn(A);
@@ -560,7 +565,7 @@ check(st.folder.key === phone.device && JSON.stringify(await titles(L)) === JSON
 await L.waitForTimeout(300);
 check((await box('GET', kL.mailbox, kL.token, { since: 0 })).status === 410, 'the laptop\'s transitional mailbox is deleted');
 check(st.check === (await phone.keys()).check, 'the laptop now uses the phone\'s pairing');
-await L.evaluate(() => { location.hash = '#p=AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; });
+await replacing(L, () => L.evaluate(() => { location.hash = '#p=AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; }));
 await L.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 30_000 });
 await sendMark(L);
 await saveAs(L, 'Laptopweg'); // paired: the field's Save also sends
@@ -1061,7 +1066,7 @@ check(await O.locator('#planList li[data-id]').count() === 1 && !!(await listRow
 await O.click('#planSearchClear');
 check((await O.inputValue('#planSearch')) === '' && await O.locator('#planList li[data-id]').count() >= 1, 'the search\'s ✕ clears it, the whole list again');
 await O.fill('#planSearch', 'runde');
-await O.click('#planList li:has(.name:text-is("Meine Runde")) .open');
+await replacing(O, () => O.click('#planList li:has(.name:text-is("Meine Runde")) .open'));
 await O.waitForFunction(() => document.getElementById('savedLine')?.textContent?.includes('Meine Runde'), null, { timeout: 30_000 }).catch(() => {});
 const before = (await ownerPhone.list()).find((x) => x.title === 'Meine Runde');
 await O.click('#reverse');

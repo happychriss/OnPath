@@ -982,9 +982,11 @@ Problems found while making the browser plan exactly like the phone, and the spe
   them off the map; app 2026-11-06 evening); white only for fields one types into. A lifted point row is `#EAE9E1`.
 - A GPX track without a line (< 2 points or < 20 m, the app's `TrackLine.has`): one quiet line „plan_no_track_recorded“
   instead of the profile, no „Plan aus dem Track“.
-- **„Zuletzt“** (`recent.ts`, the app's drafts – `RouteRules.kt Drafts`, `AppViewModel.keepAsDraft`): no „Plan speichern?“
-  any more. A plan with ≥ 2 points that leaves the map not saved as it is (+ Neu, another plan / link / GPX opened, „Plan
-  aus dem Track“) is kept under Meine Touren → ZULETZT, named like the Save proposal; same points twice = one entry; the
+- **„Plan speichern?“** (`main.ts askReplace`, F-PLAN-31, Chriss 2026-12-10 – the planner only): a changed plan that
+  another replaces asks Abbrechen · Verwerfen · Speichern; Verwerfen puts it in the recycle bin (`recent.ts binPlan`).
+- **„Zuletzt“** (`recent.ts`, the app's drafts – `RouteRules.kt Drafts`, `AppViewModel.keepAsDraft`): a plan with ≥ 2
+  points that leaves the map without the question (the last tab's plan when a link opens a new one, another tab's plan
+  handed over, a plan restored from the recycle bin) is kept under Meine Touren → ZULETZT, named like the Save proposal; same points twice = one entry; the
   newest 25; this browser only (the app's drafts are not synced either). ZULETZT shows the newest 3 + „Alle N anzeigen ›“,
   a pale route sign, Speichern (blue) · Löschen (red, no question) on the card; GESPEICHERT below. A plan opened from
   Zuletzt still belongs to its entry; saved, it leaves Zuletzt and shows „✓ Gerade gespeichert“.

@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [segments, dataDir, out] = process.argv.slice(2, 5).map((p) => path.resolve(p));
@@ -16,7 +17,7 @@ const { server, url } = await serve({ dist: path.resolve(here, '../dist'), segme
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1400, height: 860 }, deviceScaleFactor: 2, locale: lang });
 page.on('pageerror', (e) => console.log('pageerror', String(e)));
-await page.goto(url + `index.html?lang=${lang}#p=` + CODE);
+await gotoLink(page, url + `index.html?lang=${lang}#p=` + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 // the picture only once the map stands still, every tile is in and the "map is loading" line is gone
 const quiet = async () => {
