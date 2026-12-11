@@ -581,6 +581,14 @@
         "web/app/src/areas.ts"
       ],
       "blob": "ca0b30aec5d8ad038c702d7b80a300495eae20b8"
+    },
+    {
+      "app": "state/src/main/kotlin/com/onpath/app/ui/routes/RoutesOpenState.kt",
+      "what": "openSharedPlan: the same plan link opened again keeps no draft of the link's own plan – the planner since fix/link-same-plan-no-draft (main.ts state.linkCode in the folder's draft, keepHandedOver; zuletzt-smoke W4c) – OPEN on the app for donald: openSharedPlan calls save.keepAsDraft(\"replaced by a plan link\") whatever plan is on the map, so the same link opened a second time (its points snapped by the route, ~25 m on the Waalweg link) leaves a draft of itself under Zuletzt (read in the code 2026-12-11, not run on the phone)",
+      "web": [
+        "web/app/src/main.ts"
+      ],
+      "blob": "b7203d214fe846d507539fa2fa3dbcf8111edcf8"
     }
   ],
   "watch": [
