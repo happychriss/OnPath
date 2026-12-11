@@ -5,7 +5,7 @@
 // "reduce motion". Automated browsers (the smokes) get the whole line at once unless a test asks for it (window.__reveal),
 // so no check reads half a line.
 
-export interface RevealLeg { straight: boolean; pts: [number, number][] } // [lon, lat]
+export interface RevealLeg { straight: boolean; noWay?: boolean; pts: [number, number][] } // [lon, lat]
 
 export const DURATION_MS = 500;
 export const MAX_POINTS = 4_000;
@@ -32,7 +32,7 @@ export function cut(legs: RevealLeg[], fraction: number): RevealLeg[] {
     const lo = hi - 1, f = (at - c[lo]) / Math.max(1e-12, c[hi] - c[lo]);
     const a = l.pts[lo], b = l.pts[hi];
     const pts = [...l.pts.slice(0, hi), [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] as [number, number]];
-    if (pts.length >= 2) out.push({ straight: l.straight, pts });
+    if (pts.length >= 2) out.push({ straight: l.straight, noWay: l.noWay, pts });
     break;
   }
   return out;

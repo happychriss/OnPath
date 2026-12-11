@@ -210,7 +210,7 @@ export class MultiDay {
         <button class="iconbtn" id="tgClose" aria-label="${esc(t('common_close'))}" title="${esc(t('common_close'))}">${icon('close', 20)}</button></div>
       <div class="tgstep"><span class="tgnum ${has ? 'done' : ''}">${has ? icon('check', 16) : '1'}</span><b>${esc(t('days_step_route'))}</b></div>
       <div class="tgbody">${has ? `<div class="tgroute"><span class="txt"><b>${esc(this.h.title() || t('web_route_default_name'))}</b>
-          <span class="muted small">${esc(plan?.texts.distance ?? t('plan_calculating'))}</span></span>
+          <span class="muted small">${esc(plan ? (plan.legs.some((l) => l.straight) ? '' : plan.texts.distance) : t('plan_calculating'))}</span></span>
           <button class="iconbtn" id="tgDrop" aria-label="${esc(t('common_remove'))}" title="${esc(t('common_remove'))}">${icon('close', 18)}</button></div>
         <div class="muted small tgmore">${esc(t('days_append_more'))}</div>` : ''}${ways}</div>
       <div class="tgstep"><span class="tgnum ${has ? '' : 'off'}">2</span><b>${esc(t('days_step_days'))}</b></div>

@@ -9,8 +9,10 @@ import com.onpath.app.debug.UserText
  * One leg of a planned route; [straight] = routing failed, drawn dashed (R-12/R-13). [direct] = a leg under [Planner.MINI_LEG_M]
  * the router has no way for, counted with its metres as the direct line between its points – not checked: drawn like a straight
  * leg and said in red ([com.onpath.app.domain.DirectLegs], Chriss 2026-12-05 „nicht heimlich“). Never stored (a route is re-run).
+ * [noWay] = a [straight] leg the router ran for and said „no route“ ([RoutingException.isNoRoute]): it is drawn red, a
+ * straight leg without it (busy, not worked out, too long, stopped) keeps the waiting look (captain 2026-12-11, PNG case).
  */
-data class PlannedLeg(val points: List<GeoPoint>, val straight: Boolean, val direct: Boolean = false)
+data class PlannedLeg(val points: List<GeoPoint>, val straight: Boolean, val direct: Boolean = false, val noWay: Boolean = false)
 
 data class PlannedRoute(
     val legs: List<PlannedLeg>,
@@ -208,6 +210,7 @@ class Planner(
         val direct = HashSet<Int>()
         var timedOut = false
         val noRoute = ArrayList<Pair<GeoPoint, GeoPoint>>()
+        val noWayLegs = HashSet<Int>() // the legs (expanded index) of a real „no route“: PlannedLeg.noWay
         val notWorkedOut = ArrayList<Pair<GeoPoint, GeoPoint>>()
         val notWorkedOutLegs = java.util.TreeSet<Int>() // the visible legs of [notWorkedOut]: „+N weitere“ of the red line
         var i = 0
@@ -287,7 +290,10 @@ class Planner(
                     // „known: no route“ only when the router ran and said so (route-not-ready rule 2, field case 2026-12-04): a memory
                     // limit, an engine failure or an unexpected error is asked again next time, never kept as no way. A cancelled leg
                     // stays on the list as before: the cache-only engine answers a miss so (CacheOnlyEngine, the settling names it)
-                    if (e is RoutingException && (e.isNoRoute || e.kind == RoutingException.Kind.CANCELLED)) noRoute += (if (anchored) PlanAnchors.exact(pts[i]) to PlanAnchors.exact(pts[i + 1]) else pts[i] to pts[i + 1])
+                    if (e is RoutingException && (e.isNoRoute || e.kind == RoutingException.Kind.CANCELLED)) {
+                        noRoute += (if (anchored) PlanAnchors.exact(pts[i]) to PlanAnchors.exact(pts[i + 1]) else pts[i] to pts[i + 1])
+                        if (e.isNoRoute) noWayLegs += i
+                    }
                     // not worked out: no answer about the way (an engine failure, an unexpected error) – the real text to the log
                     else if (!(e is RoutingException && (e.timedOut || e.kind == RoutingException.Kind.CANCELLED || e.kind == RoutingException.Kind.NO_DATA ||
                             e.kind == RoutingException.Kind.TOO_COMPLEX || e.isNoRoute || UserText.of(e, "") == Txt.s(Res.string.plan_err_too_long)))) {
@@ -308,7 +314,9 @@ class Planner(
             val first = Txt.s(Res.string.plan_leg_not_routed, notWorkedOutLegs.first() + 1, notWorkedOutLegs.first() + 2)
             if (error == first) error = com.onpath.app.domain.PlanGaps.withMore(first, notWorkedOutLegs.size - 1)
         }
-        return join(cur, results, activity, error, anchored, direct).let { if (noRoute.isEmpty()) it else it.copy(noRoute = noRoute) }
+        return join(cur, results, activity, error, anchored, direct)
+            .let { r -> if (noWayLegs.isEmpty()) r else r.copy(legs = r.legs.mapIndexed { k, l -> if (k in noWayLegs && l.straight) l.copy(noWay = true) else l }) }
+            .let { if (noRoute.isEmpty()) it else it.copy(noRoute = noRoute) }
             .let { if (notWorkedOut.isEmpty()) it else it.copy(notWorkedOut = notWorkedOut) }
     }
 

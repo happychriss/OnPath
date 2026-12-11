@@ -17,6 +17,7 @@ interface WasmEngine {
   putFile(path: string, data: Int8Array): void;
   partsNeeded(points: string, activity: string): string;
   putLayout(tile: string, index: Int8Array, tail: Int8Array): void;
+  noTile(tile: string): void;
   putPart(tile: string, index: number, data: Int8Array): boolean;
   writeParts(): void;
   route(points: string, activity: string, sac: number): string;
@@ -394,7 +395,8 @@ function layout(e: WasmEngine, tile: string, signal?: AbortSignal): Promise<numb
     p = (async () => {
       const url = new URL(tile, segments).href;
       const head = await range(url, 0, 199, undefined, signal);
-      if (!head) return null; // no data there: BRouter answers "no routing data"
+      // no data there: BRouter answers "no routing data"; the engine knows it is no missing data (the routing-data notice)
+      if (!head) { e.noTile(tile); return null; }
       const ends = partEnds(head.bytes);
       const tail = await range(url, ends[24], head.total - 1, undefined, signal);
       e.putLayout(tile, new Int8Array(head.bytes.buffer), new Int8Array(tail?.bytes.buffer ?? new ArrayBuffer(0)));

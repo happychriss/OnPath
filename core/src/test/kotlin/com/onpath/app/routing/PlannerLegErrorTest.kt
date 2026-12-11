@@ -45,6 +45,8 @@ class PlannerLegErrorTest {
             val r = planWith(RoutingException(m))
             assertTrue(r.error, r.error!!.contains(leg(Txt.s(Res.string.plan_leg_no_path))))
             assertEquals(1, r.noRoute.size)
+            // the leg the router said „no way“ for is marked so – drawn red, not as a leg still waiting (captain 2026-12-11)
+            assertEquals(listOf(true, false), r.legs.map { it.noWay })
         }
     }
 
@@ -64,6 +66,7 @@ class PlannerLegErrorTest {
             assertTrue("never „kein Weg“", !r.error!!.contains(Txt.s(Res.string.plan_leg_no_path)))
             assertTrue("tried again next time", r.noRoute.isEmpty())
             assertEquals(listOf(true, false), r.legs.map { it.straight })
+            assertEquals("not worked out is no „no way“: it stays the waiting look", listOf(false, false), r.legs.map { it.noWay })
         }
     }
 
