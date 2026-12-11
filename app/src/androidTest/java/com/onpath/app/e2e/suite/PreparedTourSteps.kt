@@ -65,6 +65,8 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
     /** What the start showed: the map wait's „Im Hintergrund laden“ tapped, the box „not all maps“ seen. */
     var tappedBackground = false; private set
     var sawWarning = false; private set
+    /** The route's maps were not all on the phone when „Los geht's“ was tapped (asked as the start asks). */
+    var missingAtGo = false; private set
 
     // ------------------------------------------------------------------------------------------------ the browser's side
 
@@ -207,9 +209,12 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
      * maps came meanwhile → its „Los geht's“; the setup guide before a tour → answered as a newcomer.
      */
     fun goAsAPerson() {
+        // opening a tour / a day: its maps load in a wait box over the plan („Preparing day 1“) – to the background first
+        mapWaitToBackground(5_000)
         val goWord = Pattern.quote(Txt.s(Res.string.plan_bar_go)) + ".*"
         val go = h.findFresh(By.text(Pattern.compile(goWord)), 3_000) ?: h.findFresh(By.desc(Pattern.compile(goWord)), 10_000)
             ?: red("„${Txt.s(Res.string.plan_bar_go)}“ not shown – ${h.state()}")
+        missingAtGo = routeMapsMissing()
         go.click()
         val background = Txt.s(Res.string.maps_to_background)
         val notAll = Txt.s(Res.string.plan_maps_not_all)
@@ -242,7 +247,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
             }
         }
         h.waitUntil("the route followed", 30_000) { rec()?.nav != null }
-        Log.i(TAG, "$flow go: map wait to the background $tappedBackground, box „not all maps“ $sawWarning")
+        Log.i(TAG, "$flow go: map wait to the background $tappedBackground, maps missing at the tap $missingAtGo, box „not all maps“ $sawWarning")
     }
 
     /**
@@ -285,6 +290,15 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
 
     /** Where the last walk of this flow ended (the memo), else [or]. */
     fun lastPlace(or: GeoPoint): GeoPoint = memo().let { m -> m.getProperty("lat")?.let { GeoPoint(it.toDouble(), m.getProperty("lon").toDouble()) } ?: or }
+
+    /** The map wait's „Im Hintergrund laden“ when it shows within [ms]: tapped ([tappedBackground]); rc = it showed. */
+    fun mapWaitToBackground(ms: Long): Boolean {
+        val b = h.findFresh(By.text(Txt.s(Res.string.maps_to_background)), ms) ?: return false
+        h.shot("$flow-map-wait"); tappedBackground = true
+        Log.i(TAG, "$flow map wait: ${seenTexts()}")
+        b.click(); h.pause(1_000, "the window goes")
+        return true
+    }
 
     /** The maps (map and ways) of the followed route are all on the phone – asked as the start asks it (fresh). */
     fun routeMapsMissing(): Boolean {

@@ -68,17 +68,22 @@ class FlowDayTourE2ETest : SuiteFlow() {
         } else {
             p.seedByLink(cfgPoint("flow2.home"), SharedPlan(listOf(start, cfgPoint("flow2.goal")), Activity.HIKE, 2, title = tourName))
         }
-        // at the place: the tour's start (the person travelled there)
+        // at the place: the tour's start – the person travelled there with the app closed and opens it there; the maps of
+        // the place are not on the phone yet: they load („Im Hintergrund laden“)
         val at = tour.waypoints.firstOrNull()?.let { GeoPoint(it.lat, it.lon) } ?: start
+        scenario.close()
         n.fix = at; n.feedGps()
+        attach()
+        p.mapWaitToBackground(30_000)
         p.openPlannedTour(tourName)
         hands.shot("flow2-5-tour-open")
         p.goAsAPerson()
         val tourId = rec()!!.tourId
         p.memo { it["tourId"] = tourId.toString() }
-        if (!p.tappedBackground || !p.sawWarning)
-            throw AssertionError("at the start: the map wait „Im Hintergrund laden“ ${if (p.tappedBackground) "tapped" else "never shown"}, " +
-                "the warning „not all maps“ ${if (p.sawWarning) "shown" else "never shown"} (maps of the route missing at „Los geht's“: ${p.routeMapsMissing()})")
+        if (!p.tappedBackground) throw AssertionError("the maps at the place loaded without a wait to put in the background („Im Hintergrund laden“ never shown)")
+        // the warning comes when the route's maps are not all there at „Los geht's“ (Chriss 2026-11-29); all there = none
+        if (p.missingAtGo && !p.sawWarning) throw AssertionError("maps of the route missing at „Los geht's“, but no warning „not all maps“ – the tour started silently")
+        if (!p.missingAtGo) Log.i(PreparedTourSteps.TAG, "flow2: all maps of the route were there at „Los geht's“ – no warning (it is right then)")
         hands.shot("flow2-5-navigate")
         // walking on while the maps load to the end
         p.walkOn(cfg("flow2.walk_m").toDouble())
