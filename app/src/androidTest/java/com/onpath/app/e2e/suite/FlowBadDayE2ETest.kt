@@ -48,7 +48,8 @@ import com.onpath.strings.nav_off_route
 import com.onpath.strings.nav_ride_not_counted
 import com.onpath.strings.nav_ride_q_without
 import com.onpath.strings.plan_add_as_stop
-import com.onpath.strings.plan_bar_carry_on
+import com.onpath.strings.plan_back_nav
+import com.onpath.strings.plan_back_nav_desc
 import com.onpath.strings.plan_bar_go
 import com.onpath.strings.plan_menu
 import com.onpath.strings.plan_menu_my_routes
@@ -196,7 +197,8 @@ class FlowBadDayE2ETest : SuiteFlow() {
         waitUntil("back on the route", 300_000) { walker.done() }
         // a viewpoint beside the route ahead becomes a stop: Plan → hold it → „Set as stop“
         val before = waypointCount()
-        clickText(Txt.s(Res.string.nav_change_plan))
+        cuesSoFar()
+        holdButton(Txt.s(Res.string.nav_change_plan)) // the tour's bar is locked: a hold (owner 2026-11-08)
         waitUntil("Plan during the tour", 10_000) { mode() == AppMode.PLAN }
         // the viewpoint: beside the route ahead (suite-config: how far along, how far beside)
         val view = line[cum.indexOfFirst { it >= cfg("flow3.viewpoint_along_m").toDouble() }.let { if (it < 0) line.lastIndex else it }]
@@ -207,7 +209,8 @@ class FlowBadDayE2ETest : SuiteFlow() {
         waitUntil("the viewpoint is a stop", 15_000, { state() }) { waypointCount() == before + 1 }
         waitUntil("the tour follows the new route", 60_000) { nav()?.line != null && nav()!!.line != original }
         shot("3-stop-added")
-        val carry = findFresh(By.text(Txt.s(Res.string.plan_bar_carry_on)), 10_000) ?: throw AssertionError("„${Txt.s(Res.string.plan_bar_carry_on)}“ not shown")
+        val carry = findFresh(By.desc(Txt.s(Res.string.plan_back_nav_desc)), 5_000) ?: findFresh(By.text(Txt.s(Res.string.plan_back_nav)), 5_000)
+            ?: throw AssertionError("„${Txt.s(Res.string.plan_back_nav)}“ not shown in Plan during the tour – ${seenTexts()}")
         carry.click()
         waitUntil("back in Navigate", 10_000) { mode() == AppMode.NAVIGATE }
         if (RecordingService.state.value?.tourId != tourId) throw AssertionError("the recording did not go on in the same tour")
