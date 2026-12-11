@@ -39,6 +39,8 @@ class FlowDayTourE2ETest : SuiteFlow() {
                 if (!launched) attach()
                 p.settle()
                 p.pairWithBrowser(link)
+                // the day tour saved in the browser's step 3 arrives now – before Ablauf 4's browser pairs the phone anew
+                p.waitForTour(tourName, cfgSeconds("flow2.tour_arrives_s") * 1000)
             }
         },
         step("open-and-go-background", "Am Ort: die Tour aus Meine Touren geöffnet, „Los geht's“; die Karten laden, „Im Hintergrund“, die Warnung erscheint, ich gehe los; die Karten laden weiter bis fertig", startsItself = true) {

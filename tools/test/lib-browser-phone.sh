@@ -54,7 +54,9 @@ for n in nums:
     elif s["state"] == "rot":
         why = s.get("why", "").replace("\n", " ")
         exp, _, seen = why.partition(" – gesehen: ")
-        print(f"{flow} {step} fail | expected {exp.removeprefix('erwartet: ')} | seen {seen or why} | {os.path.join(out, s.get('shot', ''))}")
+        shot = s.get('shot', '')
+        pic = next((p for p in (os.path.join(out, 'browser', os.path.basename(shot)), os.path.join(out, shot)) if shot and os.path.exists(p)), os.path.join(out, shot))
+        print(f"{flow} {step} fail | expected {exp.removeprefix('erwartet: ')} | seen {seen or why} | {pic}")
     else: print(f"{flow} {step} skip | {s.get('why', s['state'])}")
 PY
   local n; for n in "$@"; do grep -q "^$FLOW browser-$n fail" "$STEPS" && RED=browser-$n; done; return 0
@@ -91,23 +93,84 @@ phone() { # name steps [-e k v …]
   mkdir -p "$HAND"
   grep -E "ONPATH_HANDOFF.*: $FLOW " "$DIR/logcat-$name.txt" | sed -E "s/^.*ONPATH_HANDOFF[^:]*: $FLOW //" | while read -r what json; do
     echo "$json" > "$HAND/$PREFIX-$what.json"; log "handoff $PREFIX-$what.json $json"
+    [ -n "$REMOTE" ] && remote_push "$PREFIX-$what.json"
   done
   return 0
 }
 
-# waits for <OUT>/handoff/[name].json while the browser runs; prints its path (rc 1: the browser ended without it)
-wait_handoff() {
-  local f=$HAND/$1.json
+# waits for <OUT>/handoff/[name].json while the browser runs; prints its path (rc 1: the browser ended without it; remote:
+# not there after [minutes], default SUITE_REMOTE_WAIT_MIN)
+wait_handoff() { # name [minutes]
+  local f=$HAND/$1.json until=$(( $(date +%s) + ${2:-${SUITE_REMOTE_WAIT_MIN:-240}} * 60 ))
   while [ ! -f "$f" ]; do
     [ -n "${BPID:-}" ] && ! kill -0 "$BPID" 2>/dev/null && return 1
+    [ -n "$REMOTE" ] && [ "$(date +%s)" -gt "$until" ] && return 1
     sleep 2
   done
   echo "$f"
+}
+
+# --- the browser on another machine (captain 2026-12-11: HP runs tools/test/suite/ablauf*-browser.mjs there):
+# SUITE_REMOTE_BROWSER=<run> – no node here; the hand-over goes through the PRIVATE repo ~/onpath.private (the files may hold
+# pairing and plan links – never into OnPath), branch `suite-handoff` only (never its main), folder suite-handoff/<run>/.
+# A loop fetches every ~10 s: the browser's hand-over files → <OUT>/handoff/, its results (Ablauf*.json, bericht.md,
+# pictures) → <OUT>/browser/; the phone's files are committed and pushed at once (HP waits only 10 min for a pairing).
+REMOTE=${SUITE_REMOTE_BROWSER:-}
+PRIV=${SUITE_PRIVATE_REPO:-$HOME/onpath.private}
+WT=${SUITE_HANDOFF_WT:-$HOME/onpath-cells-work/suite-handoff-wt}
+remote_git() { flock "$WT.lock" git -C "$WT" "$@"; }
+remote_setup() {
+  [ -d "$WT/.git" ] || [ -f "$WT/.git" ] || {
+    git -C "$PRIV" fetch -q origin suite-handoff || return 1
+    git -C "$PRIV" worktree add -q -B suite-handoff "$WT" origin/suite-handoff || return 1
+  }
+  [ "$(git -C "$WT" rev-parse --abbrev-ref HEAD)" = suite-handoff ] || { log "remote: $WT is not on suite-handoff"; return 1; }
+  mkdir -p "$WT/suite-handoff/$REMOTE" "$HAND" "$OUT/browser"
+}
+remote_pull() {
+  remote_git pull -q --rebase origin suite-handoff >/dev/null 2>&1 || { log "remote: pull failed"; return 1; }
+  local f b
+  for f in $(find "$WT/suite-handoff/$REMOTE" -type f 2>/dev/null); do
+    b=$(basename "$f")
+    case "$b" in
+      ablauf[0-9]-*.json) [ -f "$HAND/$b" ] && cmp -s "$f" "$HAND/$b" || cp "$f" "$HAND/$b" ;;
+      *) cp "$f" "$OUT/browser/$b" ;;
+    esac
+  done
+  # the browser's step results where browser_rows reads them
+  for f in "$OUT"/browser/Ablauf*.json; do [ -f "$f" ] && cp "$f" "$OUT/"; done
+  return 0
+}
+remote_push() { # file name in <OUT>/handoff/
+  cp "$HAND/$1" "$WT/suite-handoff/$REMOTE/$1"
+  local k
+  for k in 1 2 3 4 5; do
+    remote_git add "suite-handoff/$REMOTE/$1" && { remote_git diff --cached --quiet || remote_git commit -q -m "suite-handoff $REMOTE: $1 (phone, $(hostname))"; } \
+      && remote_git pull -q --rebase origin suite-handoff && remote_git push -q origin HEAD:suite-handoff && { log "remote: pushed $1 ($(git -C "$WT" rev-parse --short HEAD))"; return 0; }
+    sleep 3
+  done
+  log "remote: $1 NOT pushed"; return 1
+}
+remote_start() {
+  remote_setup || return 1
+  remote_pull
+  ( while :; do sleep 10; remote_pull; done ) >> "$DIR/remote.log" 2>&1 &
+  RPID=$!
+}
+# waits until the browser's <ABLAUF>.json holds Schritt[n] (it is still running on the other machine) – [minutes]
+wait_browser_step() { # n minutes
+  local until=$(( $(date +%s) + $2 * 60 ))
+  while [ "$(date +%s)" -le "$until" ]; do
+    [ -f "$OUT/$ABLAUF.json" ] && python3 -c 'import json,sys; sys.exit(0 if ("Schritt"+sys.argv[2]) in json.load(open(sys.argv[1])) else 1)' "$OUT/$ABLAUF.json" "$1" 2>/dev/null && return 0
+    sleep 10
+  done
+  return 1
 }
 json_get() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$1" "$2"; }
 
 end_of_flow() {
   [ -n "${BPID:-}" ] && kill "$BPID" 2>/dev/null
+  [ -n "${RPID:-}" ] && kill "$RPID" 2>/dev/null
   "${A[@]}" shell cmd connectivity airplane-mode disable >/dev/null 2>&1
   [ "${SUITE_DEVICE:-emulator}" = emulator ] && "${A[@]}" emu network speed full >/dev/null 2>&1
   for p in gps network; do "${A[@]}" shell cmd location providers remove-test-provider $p >/dev/null 2>&1; done

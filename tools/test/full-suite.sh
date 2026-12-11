@@ -132,7 +132,8 @@ if [ "$DEVICE" = emulator ]; then
 else
   "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null || { log "app APK not installed"; exit 3; }
   "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" >/dev/null || { log "test APK not installed"; exit 3; }
-  [ "$KEEP" = 1 ] || "${A[@]}" shell pm clear "$PKG" >/dev/null
+  # (flow 4 with the browser on HP: paired during flow 2 – its trip arrives on that pairing, so no pm clear before it)
+  [ "$KEEP" = 1 ] || { [ -n "${SUITE_REMOTE_BROWSER:-}" ] && [ "${flow:-}" = flow4 ]; } || "${A[@]}" shell pm clear "$PKG" >/dev/null
 fi
 
 # the steps asked for of [flow]: "" = all, else a comma list (from --only flow:step); returns 1 when the flow is not wanted
@@ -192,7 +193,8 @@ for row in "${FLOWS[@]}"; do
   dir=$OUT/$flow; mkdir -p "$dir"
   log "$flow – $story${want:+ (steps $want)}"
   # every flow starts from a fresh app: a red flow must not leave a running tour for the next one (first Pixel run 2026-12-11)
-  [ "$KEEP" = 1 ] || "${A[@]}" shell pm clear "$PKG" >/dev/null
+  # (flow 4 with the browser on HP: paired during flow 2 – its trip arrives on that pairing, so no pm clear before it)
+  [ "$KEEP" = 1 ] || { [ -n "${SUITE_REMOTE_BROWSER:-}" ] && [ "${flow:-}" = flow4 ]; } || "${A[@]}" shell pm clear "$PKG" >/dev/null
   # the screen stays on while plugged in for the whole flow (a test's end turns it back to the phone's timeout; a real phone
   # then locks between two flows)
   [ "$DEVICE" = pixel ] && { "${A[@]}" shell svc power stayon usb >/dev/null 2>&1; "${A[@]}" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1; }
