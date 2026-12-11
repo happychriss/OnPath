@@ -61,8 +61,12 @@ case "$DEVICE" in
     # were gone (run 20261211-150625: „no line from the test“ for a step that ran) – 16 MiB keeps a whole group
     "${A[@]}" logcat -G 16M >/dev/null 2>&1
     # media volume 0 (as the test Pixel 7 was, 2026-12-11): the app vibrates every turn by its rule (VoiceReady MUTED) and
-    # flow3's spoken street names stay empty – a walker with the voice on has it audible: 5 of 25
-    "${A[@]}" shell cmd audio set-volume 3 5 >/dev/null 2>&1 # media_session --set left a muted stream at 0
+    # flow3's spoken street names stay empty. The voice steps check the voice: a fixed 5 of 25 for the run, the phone's own
+    # volume back at the end (captain 2026-12-11). („Volume 0 → vibration“ is a rule of its own: VoiceReadyTest.)
+    # cmd audio, not media_session --set: that left a muted stream at 0.
+    VOL0=$("${A[@]}" shell cmd audio get-stream-volume 3 2>/dev/null | sed -n 's/.*-> *\([0-9]*\).*/\1/p' | tr -d '\r')
+    "${A[@]}" shell cmd audio set-volume 3 5 >/dev/null 2>&1
+    trap '[ -n "${VOL0:-}" ] && "${A[@]}" shell cmd audio set-volume 3 "$VOL0" >/dev/null 2>&1' EXIT
     # a PIN / fingerprint lock: Android's permission dialog (flow1) wants it unlocked, a test cannot (run 20261211-150625)
     "${A[@]}" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
     LOCKED=""
