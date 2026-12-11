@@ -47,8 +47,6 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             metersPerDp / (if (density > 0f && density.isFinite()) density.toDouble() else 1.0)
 
         const val ROUTE_COLOR = "#1E3FAE"     // deep blue, high contrast on green/beige
-        /** A leg the router has no way for: the error red, dashed (the planner's NO_WAY / --error, captain 2026-12-11). */
-        const val NO_WAY_COLOR = "#C62828"
         /** The plan's points (owner 2026-11-01, like Komoot; same as OnPathColors.Point*): start, stops, goal – no ring. */
         const val POINT_START_COLOR = "#245F46"
         const val POINT_STOP_COLOR = "#262A2E"
@@ -310,11 +308,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             PF.lineColor("#FFFFFF"), PF.lineWidth(7f), PF.lineCap(Property.LINE_CAP_ROUND),
         ))
         addBelowPosition(LineLayer("planned-straight", SRC_PLANNED).withFilter(straight).withProperties(
-            // a leg the router said „no way“ for in the error red, a leg still waiting / not worked out blue (captain
-            // 2026-12-11: „wartet“ and „geht nicht“ apart – Chriss' Papua New Guinea plan; [PlanGapLine.drawnNoWay])
-            PF.lineColor(Expression.switchCase(Expression.eq(Expression.get("noWay"), Expression.literal(true)),
-                Expression.color(android.graphics.Color.parseColor(NO_WAY_COLOR)), Expression.color(android.graphics.Color.parseColor(ROUTE_COLOR)))),
-            PF.lineWidth(4f), PF.lineDasharray(arrayOf(1.5f, 1.5f)),
+            PF.lineColor(Expression.toColor(Expression.get("c"))), PF.lineWidth(4f), PF.lineDasharray(arrayOf(1.5f, 1.5f)), // PlanGapLine.look
         ))
     }
 
@@ -775,18 +769,16 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         // the same route redrawn while it draws itself (a marker or gap change in the same moment): let it finish
         if (route == null || route !== revealRoute || reveal == null) {
             stopReveal()
-            drawPlanned(route?.legs?.map { it.points }, route?.legs?.map { it.straight || it.direct }, // a direct line (not checked) dashed like a straight leg
-                route?.legs?.map(com.onpath.app.ui.plan.PlanGapLine::drawnNoWay))
+            drawPlanned(route?.legs?.map { it.points }, route?.legs?.map(com.onpath.app.ui.plan.PlanGapLine::look)) // a direct line (not checked) dashed like a straight leg
         }
     }
 
-    private fun drawPlanned(legs: List<List<GeoPoint>>?, straight: List<Boolean>?, noWay: List<Boolean>? = null) {
+    private fun drawPlanned(legs: List<List<GeoPoint>>?, looks: List<String?>?) {
         val src = source(SRC_PLANNED).also { FerryLine.draw(source(FerryLine.SRC), legs) } ?: return
         if (legs == null) { src.setGeoJson(FeatureCollection.fromFeatures(emptyList())); return }
         val features = legs.indices.filter { legs[it].size >= 2 }.map { i ->
             Feature.fromGeometry(LineString.fromLngLats(legs[i].map { Point.fromLngLat(it.lon, it.lat) })).apply {
-                addBooleanProperty("straight", straight?.getOrNull(i) ?: false)
-                addBooleanProperty("noWay", noWay?.getOrNull(i) ?: false)
+                looks?.getOrNull(i).let { addBooleanProperty("straight", it != null); addStringProperty("c", it ?: ROUTE_COLOR) }
             }
         }
         src.setGeoJson(FeatureCollection.fromFeatures(features))
@@ -809,20 +801,19 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     fun revealPlanned(route: PlannedRoute, onDone: () -> Unit) = guarded("route reveal") {
         stopReveal()
         val legs = route.legs.map { it.points }
-        val straight = route.legs.map { it.straight || it.direct }
-        val noWay = route.legs.map(com.onpath.app.ui.plan.PlanGapLine::drawnNoWay)
+        val straight = route.legs.map(com.onpath.app.ui.plan.PlanGapLine::look)
         val line = RouteReveal.Line(legs)
-        drawPlanned(emptyList(), straight, noWay)
+        drawPlanned(emptyList(), straight)
         val anim = android.animation.ValueAnimator.ofFloat(0f, 1f).setDuration(RouteReveal.DURATION_MS)
         anim.addUpdateListener { a ->
-            runCatching { drawPlanned(line.cut(RouteReveal.ease(a.animatedFraction).toDouble()), straight, noWay) }
+            runCatching { drawPlanned(line.cut(RouteReveal.ease(a.animatedFraction).toDouble()), straight) }
                 .onFailure { e -> if (live()) Problems.warn("map", "Route reveal frame failed – the route is drawn whole", e) }
         }
         anim.addListener(object : android.animation.AnimatorListenerAdapter() {
             override fun onAnimationEnd(animation: android.animation.Animator) {
                 reveal = null
                 revealRoute = null
-                runCatching { drawPlanned(legs, straight, noWay) }
+                runCatching { drawPlanned(legs, straight) }
                     .onFailure { e -> if (live()) Problems.warn("map", "Route not drawn after the reveal", e) }
                 onDone()
             }

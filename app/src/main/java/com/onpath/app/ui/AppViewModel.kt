@@ -70,7 +70,6 @@ import com.onpath.app.routing.PlanEdits
 import com.onpath.app.search.SharedPlaceLookup
 import com.onpath.app.ui.plan.AddRole
 import com.onpath.app.ui.plan.PlaceAddSlice
-import com.onpath.app.ui.plan.PlanGapLine
 import com.onpath.app.routing.PlannedRoute
 import com.onpath.app.routing.Planner
 import com.onpath.app.routing.WaypointSnap
@@ -1437,15 +1436,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * the hiker trusts a line that stops short of where they want to go. Null = every point is reached.
      */
     fun planGapText(gaps: List<PlanGap> = planGaps): String? {
-        val pts = plan.points.toList()
-        val line = if (gaps.isEmpty()) planRecalc.detourText() // no gap: a point the T level sends on a long detour ([PlanDetourCheck])
-            else PlanGaps.reachText(gaps, planReach, planRecalc.detours())
-                ?: PlanGaps.text(gaps, planRoute.activity) { i -> pts.getOrNull(i)?.let { searchFlow.stopName(it) ?: planEdit.nearbyNames[it] } }
-        // then the failed legs in it, as the planner (captain 2026-12-11, B): the goal named when the last leg has no way,
-        // the route's own red sentence never lost behind the line (it was PlanPanel's „+1 weitere“) – the same error PlanPanel shows
-        val error = (routeError.takeUnless { planRecalc.retrying } ?: com.onpath.app.domain.DirectLegs.text(route.takeUnless { planRun.routing }))
-            ?.takeUnless { com.onpath.app.data.RoutingDataNotice.isNotice(it) }
-        return PlanGapLine.of(line, gaps, pts.lastIndex, route, error)
+        val pts = plan.points.toList() // no gap: a point the T level sends on a long detour ([PlanDetourCheck]); then the failed legs, as the planner
+        val line = if (gaps.isEmpty()) planRecalc.detourText() else PlanGaps.reachText(gaps, planReach, planRecalc.detours())
+            ?: PlanGaps.text(gaps, planRoute.activity) { i -> pts.getOrNull(i)?.let { searchFlow.stopName(it) ?: planEdit.nearbyNames[it] } }
+        return com.onpath.app.ui.plan.PlanGapLine.of(line, gaps, pts.lastIndex, route, routeError.takeUnless { planRecalc.retrying }, route.takeUnless { planRun.routing })
     }
 
     // ---------------- route warnings: [PlanRouteSlice] (rebuild phase 2 piece 8) ----------------
@@ -1467,9 +1461,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
      * missing piece.
      */
     fun showPlanGap() {
-        // only the goal without a way (no gap): the stretch without one, as the planner (captain 2026-12-11, B)
-        route?.legs?.lastOrNull()?.takeIf { planGaps.isEmpty() && PlanGapLine.drawnNoWay(it) }?.let { return map.showPiece(it.points, null) }
-        val g = planGaps.firstOrNull() ?: return planRecalc.detourWay()?.let { map.showPiece(it, null) } ?: Unit // the detour's line
+        val g = planGaps.firstOrNull() ?: return (com.onpath.app.ui.plan.PlanGapLine.goalWay(route) ?: planRecalc.detourWay())?.let { map.showPiece(it, null) } ?: Unit // the goal's leg without a way, else the detour's line
         val way = planReach?.takeIf { it.index == g.index && !g.skipped }?.way
         if (way != null) map.showPiece(way + g.point, null)
         else map.showPiece(listOf(g.routeEnd, g.point), PlanGaps.showTarget(g))

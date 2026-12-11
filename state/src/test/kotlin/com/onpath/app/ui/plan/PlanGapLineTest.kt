@@ -24,24 +24,40 @@ class PlanGapLineTest {
 
     @Test fun theLastLegWithoutAWayNamesTheGoal() {
         assertEquals(Txt.s(Res.string.plan_reach_none, goal).replaceFirstChar { it.uppercase() },
-            PlanGapLine.of(null, emptyList(), 2, route(routed, noWay), error))
+            PlanGapLine.of(null, emptyList(), 2, route(routed, noWay), error, null))
     }
 
     @Test fun aLoneUnreachablePointAndTheGoalInOneLine() {
         val gaps = listOf(PlanGap(1, b, a, 300.0))
         val line = Txt.s(Res.string.plan_reach_none, PlanGaps.pointSign(1)).replaceFirstChar { it.uppercase() }
         assertEquals(Txt.s(Res.string.plan_reach_none, PlanGaps.pointSign(1) + ", " + goal).replaceFirstChar { it.uppercase() },
-            PlanGapLine.of(line, gaps, 2, route(routed, noWay), error))
+            PlanGapLine.of(line, gaps, 2, route(routed, noWay), error, null))
     }
 
     @Test fun aWaitingLastLegAddsNothing() {
-        assertNull(PlanGapLine.of(null, emptyList(), 2, route(routed, waiting), null))
+        assertNull(PlanGapLine.of(null, emptyList(), 2, route(routed, waiting), null, null))
     }
 
     @Test fun theRoutersSentenceIsNeverLostBehindAGapLine() {
         val line = "Letzte 180 m zu „Taser Alm“: kein Weg"
-        assertEquals(PlanGaps.withMore(line, 1), PlanGapLine.of(line, listOf(PlanGap(1, b, a, 180.0)), 2, route(routed, waiting), error))
-        assertEquals(line, PlanGapLine.of(line, listOf(PlanGap(1, b, a, 180.0)), 2, route(routed, waiting), null))
+        assertEquals(PlanGaps.withMore(line, 1), PlanGapLine.of(line, listOf(PlanGap(1, b, a, 180.0)), 2, route(routed, waiting), error, null))
+        assertEquals(line, PlanGapLine.of(line, listOf(PlanGap(1, b, a, 180.0)), 2, route(routed, waiting), null, null))
+    }
+
+    @Test fun theMapLook() {
+        assertEquals(PlanGapLine.NO_WAY_COLOR, PlanGapLine.look(noWay))
+        assertEquals(PlanGapLine.WAITING_COLOR, PlanGapLine.look(waiting))
+        assertEquals(PlanGapLine.WAITING_COLOR, PlanGapLine.look(routed.copy(direct = true))) // a direct line as before
+        assertNull(PlanGapLine.look(routed))
+        assertEquals(listOf(b, c), PlanGapLine.goalWay(route(routed, noWay)))
+        assertNull(PlanGapLine.goalWay(route(routed, waiting)))
+    }
+
+    @Test fun theRoutingDataNoticeIsNoFailedLeg() {
+        val line = "Letzte 180 m zu „Taser Alm“: kein Weg"
+        // the notice („Routendaten laden …“) is an info line of its own, never a „+1 weitere“ behind the red line
+        assertEquals(line, PlanGapLine.of(line, listOf(PlanGap(1, b, a, 180.0)), 2, route(routed, waiting),
+            com.onpath.app.data.RoutingDataNotice.LOADING, null))
     }
 
     @Test fun onlyANoWayLegIsDrawnRed() {
