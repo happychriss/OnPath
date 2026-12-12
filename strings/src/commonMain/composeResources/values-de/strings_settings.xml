@@ -191,6 +191,8 @@
     <string name="settings_privacy_det_diag">Die Datei enthält das Fehlerprotokoll und den Zustand der App, auch deinen letzten Standort und den aktuellen Plan. Sie verlässt das Handy nur, wenn du sie teilst.</string>
     <string name="settings_dev_internal_updates">Interne Updates</string>
     <string name="settings_dev_internal_updates_sub">Auch Testversionen anbieten</string>
+    <string name="settings_dev_move_points">Punkte ziehen</string>
+    <string name="settings_dev_move_points_sub">Punkt auf der Karte halten und ziehen verschiebt ihn</string>
     <string name="settings_dev_street_names">Straßennamen ansagen</string>
     <string name="settings_dev_street_names_sub">Stimme: „rechts in die Laurinstraße“ (aus den Namen der Karte)</string>
     <string name="settings_dev_crossings">Kreuzungen ansagen</string>

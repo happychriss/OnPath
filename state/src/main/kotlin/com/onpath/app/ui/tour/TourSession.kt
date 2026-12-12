@@ -390,8 +390,7 @@ class TourSession(
         if (m == AppMode.NAVIGATE) { host.closeMenusForNavigate(); if (was != AppMode.NAVIGATE) map.navigateEntered() else map.followMe = true }
         else {
             if (was == AppMode.NAVIGATE) map.navigateLeft()
-            // Plan keeps its own compass choice: walking direction up stays turned and following (until you edit or move
-            // the map); north up stops following
+            // walking direction up stays turned and following (until you edit or move the map); north up stops following
             map.followMe = map.headingUp && map.followMe && host.hasGpsFix
         }
         // Plan during a tour: the sheet is one row (tour status + Continue), the map free for holds (owner 2026-10-31)

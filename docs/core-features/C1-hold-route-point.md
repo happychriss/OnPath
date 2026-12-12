@@ -8,6 +8,9 @@ Part of the core features (`docs/core-features.md`): every core feature has JVM 
 | --- | --- | --- | --- |
 | C1 | **Plan: hold a route point (≤ 48 dp) → its menu → Delete / Start here / Google; beside it → a new point, never a question whether the point was meant (owner); in doubt where the new point goes, „Einfügen“ / „Neues Ziel“ (owner 2026-11-15, F-PLAN-15)**; Delete is the Points list's ✕ (`PlanPoints.deleteAt`): a round trip's start deleted, the loop closes at the next point | map turned under the finger; a new point added instead of the menu; a hold 68 dp from the point added a point next to it; "Delete did nothing"; a round trip's start deleted on the map opened the loop | `CoreHoldPointTest`, `CoreDeletePointTest`, `MapGesturesTest`; emulator `CoreDeleteE2ETest` |
 
+A held point that slides ≥ 16 dp after the vibration moves instead of opening its menu (`PointDrag`, F-PLAN-04; `PointDragTest`,
+`MovePointE2ETest`); a smaller slip still opens the menu.
+
 C1 catch zone: within 48 dp the point menu, beyond it a new point (`MapGestures.MARKER_RADIUS_DP`); a hold 48–80 dp
 from a point is logged as a near miss (`NEAR_RADIUS_DP`, diagnostics only). The point menu acts on the point it was opened for, found
 by position (`PointMenuTarget`), not on an index that the plan can change under it. Every hold, press, menu open /

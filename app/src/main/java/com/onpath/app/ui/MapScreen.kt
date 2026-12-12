@@ -610,7 +610,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         // canEditMap is part of the key on its own: Navigate → Plan while the plan is followed must redraw the markers
         snapshotFlow {
             val (line, markers) = planLayers(vm.canEditMap, navigateWithPlan = vm.tourSession.mode == AppMode.NAVIGATE && vm.tourFollow.planGuides)
-            PlanDrawing(vm.route, line, markers, vm.plan.points.toList(), vm.planGaps, passed, vm.placeMenus.pinnedPoiKinds())
+            PlanDrawing(vm.route, line, markers, vm.plan.points.toList(), vm.planGaps, passed + vm.planEdit.placesInAir(), vm.placeMenus.pinnedPoiKinds())
         }
             .collect { d ->
                 val r = if (d.showLine) d.route else null

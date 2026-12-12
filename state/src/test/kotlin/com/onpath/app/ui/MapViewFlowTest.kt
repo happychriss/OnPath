@@ -296,10 +296,12 @@ class MapViewFlowTest {
 
     @Test fun planWithWalkingDirectionUpStopsTurningAtOnceWhenAFingerGoesDown() {
         val app = App()
-        app.headingUpNow = true; app.map.followMe = true
+        app.fix = here
+        app.map.onCompass(mapTurned = false) // Plan in walking direction, following
+        assertTrue(app.map.headingUp && app.map.followMe)
         app.map.onMapTouch()
         assertFalse(app.map.followMe)
-        app.headingUpNow = false; app.map.followMe = true
+        app.map.onCompass(mapTurned = true); app.map.followMe = true
         app.map.onMapTouch()
         assertTrue("north up: the map keeps following", app.map.followMe)
         app.headingUpNow = true; app.modeNow = AppMode.NAVIGATE
@@ -377,16 +379,44 @@ class MapViewFlowTest {
 
     @Test fun compassOnWalkingDirectionTurnsNorthByFollowingOrByATick() {
         val app = App()
-        app.fix = here; app.headingUpNow = true; app.map.followMe = true
+        app.fix = here
+        app.map.onCompass(mapTurned = false) // Plan in walking direction, following
         app.map.onCompass(mapTurned = false)
         assertFalse(app.map.headingUp); assertEquals("following turns it north itself: no second camera move", 0, app.map.northTick)
-        assertEquals(1, app.map.recentreTick)
+        assertEquals(2, app.map.recentreTick)
         val again = App()
-        again.fix = here; again.headingUpNow = true; again.map.followMe = false
-        again.map.onCompass(mapTurned = false)
-        assertEquals("not following: the map is turned north", 1, again.map.northTick); assertEquals(0, again.map.recentreTick)
+        again.fix = here
+        again.map.onCompass(mapTurned = false); again.map.followMe = false // the map was moved: turned, not following
+        again.map.onCompass(mapTurned = true)
+        assertEquals("not following: the map is turned north", 1, again.map.northTick); assertEquals(1, again.map.recentreTick)
         assertFalse(again.map.followMe); assertFalse(again.map.headingUp)
-        assertTrue("the setting stays as it was", app.headingUpNow && again.headingUpNow)
+    }
+
+    // Pixel 7, test-c15d31731: Plan opened north up, its orientation was the setting's walking direction – the first tap did nothing
+    @Test fun theFirstCompassTapInPlanTurnsTheMap() {
+        val app = App(); app.headingUpNow = true
+        assertFalse("Plan opens north up, whatever the setting", app.map.headingUp)
+        app.fix = here
+        app.map.onCompass(mapTurned = false)
+        assertTrue(app.map.headingUp); assertTrue("the map turns with the walking direction", app.map.followMe)
+        assertEquals(0, app.map.northTick)
+    }
+
+    @Test fun planTakesTheOrientationNavigateShowed() {
+        val app = App(); app.fix = here; app.headingUpNow = true
+        // Navigate in walking direction: Plan keeps the map as it looked
+        app.modeNow = AppMode.NAVIGATE; app.map.navigateEntered()
+        app.modeNow = AppMode.PLAN; app.map.navigateLeft()
+        assertTrue("walking direction stays", app.map.headingUp)
+        // turned north in Navigate: Plan is north up, although it was not before
+        app.modeNow = AppMode.NAVIGATE; app.map.navigateEntered()
+        assertTrue(app.map.headingUp)
+        app.map.onCompass(mapTurned = false)
+        app.modeNow = AppMode.PLAN; app.map.navigateLeft()
+        assertFalse("north stays north", app.map.headingUp)
+        // and Navigate starts in the setting again
+        app.modeNow = AppMode.NAVIGATE; app.map.navigateEntered()
+        assertTrue(app.map.headingUp); assertTrue("the setting is never written", app.headingUpNow)
     }
 
     // Chriss 2026-12-12: Navigate always starts in the setting's orientation (default walking direction), whatever Plan's
@@ -394,8 +424,7 @@ class MapViewFlowTest {
     @Test fun planningTurnedNorthDoesNotChangeTheSettingNavigateStartsWith() {
         val app = App()
         app.fix = here; app.headingUpNow = true // the setting: walking direction
-        app.map.followMe = true
-        app.map.onCompass(mapTurned = false) // Plan: the planning map north up
+        app.map.onCompass(mapTurned = false); app.map.onCompass(mapTurned = false) // Plan: walking direction, then north up again
         assertTrue("the setting „Kartenausrichtung“ stays walking direction", app.headingUpNow)
         assertFalse("Plan is north up now", app.map.headingUp)
         // the tour starts: Navigate in the setting's orientation (walking direction), following
@@ -405,7 +434,7 @@ class MapViewFlowTest {
         // a compass tap in Navigate counts until Navigate is left – the setting stays
         app.map.onCompass(mapTurned = false)
         assertFalse(app.map.headingUp); assertTrue(app.headingUpNow)
-        // Plan again: Plan's own choice (north); Navigate again: the setting once more
+        // Plan again: north as Navigate showed it; Navigate again: the setting once more
         app.modeNow = AppMode.PLAN; app.map.navigateLeft()
         assertFalse("Plan keeps north", app.map.headingUp)
         app.modeNow = AppMode.NAVIGATE; app.map.navigateEntered()

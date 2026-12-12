@@ -15,7 +15,7 @@ Version 1 is a single-user, offline tool for Android, with iOS as a second step.
 | --- | --- | --- |
 | Komoot-like topographic map, offline | Points of interest guides, photos, reviews | Social feed, followers, likes |
 | Own position, heading, accuracy | Cloud sync between devices | Mandatory account or login |
-| Route planning: start, end, via points, hold to change (no dragging – owner) | Live tracking / sharing position with others | Ads, tracking, analytics without opt-in |
+| Route planning: start, end, via points, hold to change, hold and slide to move a point | Live tracking / sharing position with others | Ads, tracking, analytics without opt-in |
 | Smart routing per activity type, fully offline | Weather, sunset times | Paid map regions |
 | Elevation profile, distance, ascent, time estimate | Heart rate / sensor pairing (Bluetooth) |  |
 | Follow a route with off-route warning | Full voice turn-by-turn in all languages |  |
@@ -60,7 +60,7 @@ Each requirement has an ID and a priority: **Must** (v1 is not shippable without
 | F-PLAN-01 | Choose activity type first (see 3.4); it can be changed later and the route recalculates. | Must |
 | F-PLAN-02 | Set start point by tap, by "my position" or by place search. | Must |
 | F-PLAN-03 | Set end point the same way; option "round trip back to start". | Must |
-| F-PLAN-04 | Add, move, reorder and delete via points. Dragging a point or the route line: **Not planned (2026-11-28, function verdict)** (hold-only gestures – owner decision). | Must |
+| F-PLAN-04 | Add, move, reorder and delete via points. Move on the map: hold a point until it vibrates, then slide (from 16 dp); it stands above the finger, letting go puts it down – one Undo step, the route is computed again; held and let go it opens its menu. On a tour only points ahead move; a round trip's start and end move together. In the app behind Developer tools → „Punkte ziehen“: on by default in OnPath Test, off by default in the Play build (`Prefs.movePlanPoints`). Dragging the route line: not planned. | Must |
 | F-PLAN-05 | Route is calculated on the phone, offline, in under 2 seconds for 50 km and under 10 seconds for 300 km on a mid-range phone. | Must |
 | F-PLAN-06 | Show summary: distance, ascent, descent, estimated time (moving time without breaks, same model as Navigate), highest point, surface mix (paved / unpaved / trail), difficulty. | Must |
 | F-PLAN-07 | Interactive elevation profile; touching the profile moves a marker on the map and vice versa. | Must |
