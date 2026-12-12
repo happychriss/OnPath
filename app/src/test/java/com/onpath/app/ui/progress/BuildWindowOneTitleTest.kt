@@ -24,10 +24,11 @@ class BuildWindowOneTitleTest {
 
     private val a = CellId(543, 361)
     private val b = CellId(544, 361)
+    private val run = RouteWaitUi(20, emptyList(), null, elapsedS = 3)
     private val queued = CellState.Queued(1, 300)
 
     /** What the user sees: each change of the box's title with its time; "" = no box. */
-    private fun titles(untilMs: Long, focus: List<CellId> = listOf(a), day: Int? = null, route: Boolean = false,
+    private fun titles(untilMs: Long, focus: List<CellId> = listOf(a), day: Int? = null, route: Boolean = false, running: Boolean = false,
                        state: (CellId, Long) -> CellState): List<Pair<Long, String>> {
         val wait = MapWait(); val owner = OneWait()
         val seen = mutableListOf(0L to "")
@@ -36,7 +37,7 @@ class BuildWindowOneTitleTest {
             val states = focus.associateWith { state(it, t) }
             if (t % 1000 == 0L || states != last) ui = wait.update(focus, states, emptyMap(), null, null, t)?.copy(asked = true, route = route)
             last = states
-            val s = owner.next(OneWait.In(map = ui, day = day), t)
+            val s = owner.next(OneWait.In(map = ui, route = run.takeIf { running }, day = day), t)
             val title = if (s.sign == OneWait.Sign.BOX) s.window!!.title else ""
             if (title != seen.last().second) seen += t to title
         }
@@ -51,9 +52,11 @@ class BuildWindowOneTitleTest {
             assertEquals("answer after $ms ms", listOf(ms to MapLoadUi.BUILD_TITLE), titles(20_000, state = builds(ms)))
     }
 
-    @Test fun theSameForARouteAndADay() {
-        assertEquals(listOf(3_000L to MapLoadUi.BUILD_TITLE), titles(20_000, listOf(a, b), route = true, state = builds(3_000)))
-        assertEquals(listOf(3_000L to MapLoadUi.BUILD_TITLE), titles(20_000, listOf(a, b), day = 1, state = builds(3_000)))
+    /** Beside a route, or for a day of a trip, the box comes at once as before (Chriss 2026-12-06, captain 2026-12-12). */
+    @Test fun aRouteAndADayWaitForNothing() {
+        assertEquals(1_000L to "Karten entlang der Route", titles(20_000, listOf(a, b), route = true, state = builds(3_000)).first())
+        assertEquals(1_000L to "Tag 1 wird vorbereitet", titles(20_000, listOf(a, b), day = 1, state = builds(3_000)).first())
+        assertEquals("a run beside a place's map", 1_000L to "Karte für deine Gegend", titles(20_000, running = true, state = builds(2_500)).first())
     }
 
     /** Not asked for yet counts as no answer too (a first visit: the area goes None → Requested → Queued). */
@@ -81,7 +84,7 @@ class BuildWindowOneTitleTest {
     /** One of two areas answered: what the server does is known, the window opens. */
     @Test fun oneAnswerOfSeveralIsEnough() =
         assertEquals(listOf(2_000L to MapLoadUi.BUILD_TITLE),
-            titles(12_000, listOf(a, b), route = true) { c, t -> if (c == b && t >= 2_000) queued else if (c == b || t < 11_000) CellState.Requested else queued })
+            titles(12_000, listOf(a, b)) { c, t -> if (c == b && t >= 2_000) queued else if (c == b || t < 11_000) CellState.Requested else queued })
 
     /** The window is up and the user taps another place: it stays up while the server is asked about it. */
     @Test fun anOpenWindowIsNotTakenAway() {

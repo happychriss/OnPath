@@ -18,7 +18,8 @@ import com.onpath.strings.*
  * (everything joined, [com.onpath.app.ui.MapWait]); (5) the box's steps only go forward – an earlier row is never empty
  * while a later one runs; (6) one title: until the map server has answered for one of the areas (builds it, or has it) the box
  * waits, [ANSWER_MS] at most – it never opens as „Karte für deine Gegend“ and turns into the build window (Chriss / captain
- * 2026-12-11; the planner's loadoverlay.ts ANSWER_WAIT_MS). The faces' limits are [WaitForm]'s. Pure (time passed in), main thread.
+ * 2026-12-11; the planner's loadoverlay.ts ANSWER_WAIT_MS); not beside a route or a day: its box comes at once (Chriss
+ * 2026-12-06). The faces' limits are [WaitForm]'s. Pure (time passed in), main thread.
  *
  * The box for a day of a trip or a route that needs maps ([Content.FLOW]): „Tag 1 wird vorbereitet“ (a plain route: „Karten
  * entlang der Route“), ONE bar that never goes back, exactly two rows „Karte laden · Route berechnen“ (Chriss 2026-12-05:
@@ -122,7 +123,7 @@ class OneWait {
             // the gap after the last run / the end: the box shows its last picture – a route's only briefly (it is simply done)
             !on -> if (boxed && (content != Content.ROUTE || now - lastOn < ROUTE_HOLD_MS)) WaitForm.BOX else WaitForm.NOTHING
             boxed || failed -> WaitForm.BOX
-            unanswered(map, now) -> WaitForm.NOTHING
+            !flow && i.route == null && unanswered(map, now) -> WaitForm.NOTHING
             else -> WaitForm.of(now - start, paused = map?.paused == true, map = map?.asked == true)
         }
         val want = when (form) {
