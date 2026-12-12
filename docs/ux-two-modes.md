@@ -6,7 +6,7 @@ Search mockups: `docs/ux-search-proposals.md` (proposal C's "Add to route" card 
 | | **Plan** | **Navigate** |
 | --- | --- | --- |
 | Purpose | Build / change the route, look around, manage tours and settings | Walk or ride: map follows you, nothing changes by accident |
-| Map taps | **Hold only** (0.3 s): map → add point (first one: "Start here / Go here (from my location)"), POI → "Add to route / Open in Google Maps", route point → point menu. Quick taps change nothing, nothing is dragged (see "Plan gestures") | **Nothing is added or moved.** POI tap shows info only. Pan/zoom allowed; "centre on me" (locate) re-follows **at the standard Navigate zoom** (Hike 17, every bike 16 – owner 2026-10-31, `AppMode.locateZoom`); the map coming back by itself (free look, back in the app) keeps the user's zoom |
+| Map taps | **Hold only** (0.3 s): map → add point (first one: "Start here / Go here (from my location)"), POI → "Add to route / Open in Google Maps", route point → point menu. A held route point can slide with the finger. Quick taps change nothing (see "Plan gestures") | **Nothing is added or moved.** POI tap shows info only. Pan/zoom allowed; "centre on me" (locate) re-follows **at the standard Navigate zoom** (Hike 17, every bike 16 – owner 2026-10-31, `AppMode.locateZoom`); the map coming back by itself (free look, back in the app) keeps the user's zoom |
 | Shown | Plan sheet: activity, stats, profile, undo/redo, the action row ✕ Close · ⇅ Reverse · ↻ Round trip; top ☰: Save route, My routes, start recording, Pair with browser, Settings (see "Menus") | Full map, route (line only – no numbered plan points, owner), position, top strip "to go: km · ↑m · time", GPS dot on the locate button |
 | Switch | **"Start navigation"** – normal big button (safe direction). With a tour running: **"Continue navigation"** | **Slide-to-plan switch** at the bottom: "Stop" / „Stopp“ with a small second line "Pause · End · Change route" / „Pause · Beenden · Route ändern“ (owner 2026-11-01; sliding ends nothing – Plan opens with the tour row ■ Stop · Continue; was "Tour menu" / „Tour-Menü“, "Plan" / „Planen“, "Edit route"). The small line only when it fits (large font: main line only, never cut); without a recording only "Change route" / „Route ändern“ (`ui/SlideToUnlock.kt`, `SlideLabel`) – the only way out of Navigate (protects against pocket/glove touches) |
 
@@ -138,8 +138,9 @@ undo step. Tracks open next to the plan without asking.
 
 ## Plan gestures (owner spec, `domain/MapGestures.kt`)
 **Hold only.** A hold is ≥ 0.3 s (`HOLD_MS`) with a ring filling under the finger; the vibration comes the moment
-the ring is full (not on release). A longer press is the same as a hold. Quick taps never change anything, and
-nothing is dragged any more (points and the route line can't be moved by dragging).
+the ring is full (not on release). A longer press is the same as a hold. Quick taps never change anything.
+A held route point that then slides (from 16 dp) moves with the finger (`domain/PointDrag.kt`, F-PLAN-04); held and let go
+it opens its menu. The route line is not dragged.
 
 | Hold on… | Vibration | Result |
 | --- | --- | --- |

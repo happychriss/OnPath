@@ -53,7 +53,7 @@ How we work together: `docs/team/owner-preferences.md`.
 | Pace | Settings pace (5 levels); during a tour the arrival adapts after ~15 min / 1 km; nothing carried across tours |
 | Battery | Slower GPS at rest, never lose a point; no battery % in the summary |
 | Map ↔ route colours | Green = good, black = possible, red / dashed = forbidden; difficulty = grey line |
-| Gestures | Hold-only in Plan, no quick-tap actions, no dragging points (delete + add) |
+| Gestures | Hold-only in Plan, no quick-tap actions; a held point slides with the finger (F-PLAN-04), the route line is not dragged |
 | Re-routing | Only after asking; skip passed stops; show the original route grey |
 | Navigate | Only the followed line (no numbered points); what Plan shows = what Navigate follows |
 | Deleting all points in a tour | Guidance ends, recording goes on, Undo restores |
