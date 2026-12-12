@@ -53,4 +53,5 @@ class PrivacyByActionGermanLargeFontTest : PrivacyByActionShots(Locale.GERMANY, 
     @Test fun open7() = open(7, 27400)
     @Test fun open8() = open(8, 27400)
     @Test fun open9() = open(9, 27400)
+    @Test fun open10() = open(10, 27400)
 }

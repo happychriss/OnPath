@@ -34,7 +34,7 @@ import com.onpath.strings.*
  * say (to whom exactly, server place, when, storage time). Below: device backup, IP
  * address and time, the full notice on the website. Checked against the code's network calls: CellApi (map server),
  * RoutingDataLoader / SegmentDownloader / Rd5PartStore (brouter.de), AppUpdater (GitHub, not in the Play build),
- * OnlineSearch (Photon), SharedPlace / ShortLinkResolver + AndroidPlaceGeocoder, plansync/HttpMailbox, live/HttpLiveBox,
+ * SuggestFetch (map server), OnlineSearch (Photon) + NominatimProvider (fallback), SharedPlace / ShortLinkResolver + AndroidPlaceGeocoder, plansync/HttpMailbox, live/HttpLiveBox,
  * link-outs, diagnostics share. Says the same as onpath.earth/datenschutz – keep in step.
  */
 @Composable
@@ -106,7 +106,7 @@ val PRIVACY_ACTIONS: List<PrivacyAction> get() = listOfNotNull(
     // update/AppUpdater (api.github.com, AppUpdates: once a day) – the Play build (A-003) has no own updater: no row there
     PrivacyAction(Txt.s(Res.string.settings_privacy_act_update), Txt.s(Res.string.settings_privacy_act_update_sum), true,
         Txt.s(Res.string.settings_privacy_det_update)).takeIf { com.onpath.app.BuildConfig.SELF_UPDATE },
-    // search/OnlineSearch → photon.komoot.io
+    // search/OnlineSearch → photon.komoot.io; a submitted search when Photon is silent → NominatimProvider (nominatim.openstreetmap.org)
     PrivacyAction(Txt.s(Res.string.settings_privacy_act_search), Txt.s(Res.string.settings_privacy_act_search_sum), false,
         Txt.s(Res.string.settings_privacy_det_search)),
     // plansync/HttpMailbox (only when paired): PlanSync.start / changed, SyncPoll (15 s while My tours or Browser sync shows, on open, pull)

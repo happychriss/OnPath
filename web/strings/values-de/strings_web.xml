@@ -143,12 +143,12 @@
     <string name="web_pair_try_app">Android-App testen →</string>
     <string name="web_pair_how">Scanne den Code mit OnPath: %1$s.</string>
     <string name="web_pair_check">Prüfe: %1$s – die App zeigt dieselben Ziffern.</string>
-    <string name="web_pair_privacy">Verschlüsselt: Deine geplanten Touren siehst nur du. Behalte den Code für dich.</string>
+    <string name="web_pair_privacy">Verschlüsselt: Deine geplanten Touren, importierten Tracks und gemerkten Orte siehst nur du. Behalte den Code für dich.</string>
     <string name="web_pair_link">Verbindungslink</string>
     <string name="web_pair_waiting">Warte auf das Handy…</string>
     <string name="web_pair_done">Verbunden mit %1$s.</string>
     <string name="web_unpair">Trennen</string>
-    <string name="web_unpair_text">Der Abgleich hört auf. Deine geplanten Touren bleiben hier und auf dem Handy.</string>
+    <string name="web_unpair_text">Der Abgleich hört auf. Deine geplanten Touren, importierten Tracks und gemerkten Orte bleiben hier und auf dem Handy.</string>
     <string name="web_unpair_wipe">Auch aus diesem Browser löschen</string>
     <string name="web_unpair_wipe_hint">Für einen fremden Computer: geplante Touren, Tracks, Favoriten, Zuhause, Zuletzt gesucht, der Entwurf und der Papierkorb gehen nur hier. Das Handy behält alles.</string>
     <plurals name="web_unpair_unsent">

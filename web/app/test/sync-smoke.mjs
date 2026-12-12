@@ -24,6 +24,9 @@ import { replacing } from './replaceask.mjs';
 
 const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
+// the page's own words (web/app/src/gen/texts.ts – English first): a wording change stays in one place
+const textsTs = fs.readFileSync(path.resolve(here, '../src/gen/texts.ts'), 'utf8');
+const word = (k) => JSON.parse(new RegExp(`"${k}": ("(?:[^"\\\\]|\\\\.)*")`).exec(textsTs)[1]);
 const segArg = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
 const segments = fs.existsSync(segArg) ? segArg : here;
 const env = { SYNC: fakeD1() };
@@ -625,7 +628,7 @@ const unpairWin = () => L.evaluate(() => { const u = document.getElementById('un
 });
 const ub = await unpairWin();
 check(ub.open && ub.shown && ub.onTop && ub.phoneOpen && !ub.phoneShown && ub.title === 'Disconnect phone'
-  && ub.text === 'The sync stops. Your planned tours stay here and on the phone.' && !ub.wipe && ub.label === 'Also delete from this browser'
+  && ub.text === word('web_unpair_text') && !ub.wipe && ub.label === 'Also delete from this browser'
   && ub.hint.startsWith('For a shared computer:') && ub.buttons === 'unpairCancel:Cancel|unpairGo:Disconnect' && ub.focused === 'unpairCancel'
   && ub.goRed && ub.oneRow && ub.right && ub.unsent,
   `Unpair: its own window on top (the Phone window waits behind, unseen), the sentence, „Also delete from this browser“ off with its hint, exactly Cancel | red Disconnect right-aligned in one row, Cancel focused (${JSON.stringify(ub)})`);
