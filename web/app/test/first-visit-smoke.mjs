@@ -25,7 +25,7 @@ const cellOf = (lat, lon) => `10-${Math.floor(((lon + 180) / 360) * 1024)}-${Mat
 const SALIDA = { lat: 38.5, lon: -106, city: 'Salida' }; // as /near rounds it
 
 /** A first visit (fresh profile, no ?at): /near says [near] (null = no place); the doorman [answer]s requests. */
-async function firstVisit({ near = SALIDA, built = false, answer = 'queued', query = '' } = {}) {
+async function firstVisit({ near = SALIDA, built = false, answer = 'queued', late = 0, query = '' } = {}) {
   const store = fs.mkdtempSync(path.join(os.tmpdir(), 'onpath-first-'));
   if (built && near) { const [, x, y] = cellOf(near.lat, near.lon).split('-').map(Number); writeFakeCell(store, x, y, 'built-before'); }
   const requests = [];
@@ -33,6 +33,7 @@ async function firstVisit({ near = SALIDA, built = false, answer = 'queued', que
     const u = new URL(req.url);
     if (u.pathname === '/v1/cells/request') {
       const b = await req.json(); requests.push(b);
+      if (late) await new Promise((r) => setTimeout(r, late));
       if (answer === 'day') return Response.json({ error: 'quota reached', code: 'ip-day', limit: 40, retry_at: new Date(Date.now() + 3 * 3600e3).toISOString() }, { status: 429, headers: { 'retry-after': '10800' } });
       return Response.json({ cells: b.cells.map((id) => ({ id, state: 'queued', position: 1, eta_s: 290 })), poll_s: 5 });
     }
@@ -120,9 +121,11 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   check(!(await question(page)) && requests.length === 0, `the area is built: no question, nothing asked (${requests.length})`);
   await close();
 }
-// 6. the host's day limit: its own words
-{
-  const { page, requests, close } = await firstVisit({ answer: 'day' });
+// 6. the host's day limit: its own words, and they stay. [tiles]: the first map's tiles still load when the answer comes (a
+//    slow device: train 2107 – the window „Map for your area“ came a second later and covered the answer); [late]: the
+//    host answers after the window is up (3 s): the window goes, the words come
+for (const [what, { tiles, late }] of Object.entries({ 'day limit reached': {}, 'day limit, the first map still loading': { tiles: true }, 'day limit, a late answer, the first map still loading': { tiles: true, late: 4500 } })) {
+  const { page, requests, close } = await firstVisit({ answer: 'day', late });
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
   // what happened to the page meanwhile, for a failure (train 1957: the words never came and the wait ended after a few
   // seconds – a wait ends that early only when the page navigates, reloads or crashes)
@@ -131,12 +134,28 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   page.on('framenavigated', (f) => { if (f === page.mainFrame()) events.push(`navigated ${Date.now() - t0} ms ${f.url().replace(/^https?:\/\/[^/]+/, '')}`); });
   page.on('crash', () => events.push(`crashed ${Date.now() - t0} ms`));
   page.on('pageerror', (e) => events.push(`page error ${Date.now() - t0} ms ${String(e).slice(0, 120)}`));
+  // every change of what stands in sight (window + the map's lines), from the tap on
+  await page.evaluate((hold) => {
+    const from = performance.now(), seen = window.__said = [];
+    const look = () => {
+      const text = `${document.getElementById('waitwin')?.innerText ?? ''} ${[...document.querySelectorAll('#mapnotes .mapnote')].filter((n) => n.getClientRects().length).map((n) => n.textContent).join(' | ')}`.replace(/\s+/g, ' ').trim();
+      if (seen.at(-1)?.text !== text) seen.push({ ms: Math.round(performance.now() - from), text });
+    };
+    new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true }); look();
+    if (hold) window.__wait.overlay().job('slowtiles', 0, 100, 'map');
+  }, !!tiles);
   await tap(page, 'Load maps');
-  // the host's answer and its words: waited for (up to 30 s), not read after a fixed 3 s
-  const waited = await page.waitForFunction(() => /40 new areas/.test(`${document.getElementById('waitwin')?.innerText ?? ''} ${document.getElementById('mapnotes')?.innerText ?? ''}`),
-    null, { timeout: 30_000 }).then(() => 'came', (e) => `ended after ${Date.now() - t0} ms: ${String(e.message ?? e).split('\n')[0].slice(0, 120)}`);
-  const said = `${await page.evaluate(() => document.getElementById('waitwin')?.innerText ?? '')} ${await note(page)}`;
-  check(requests.length === 1 && /40 new areas/.test(said), `day limit reached: the existing words („${said.replace(/\s+/g, ' ').trim().slice(0, 160)}“; wait ${waited}; ${requests.length} request(s); ${events.join(' · ') || 'no navigation, crash or page error'})`);
+  // the host's answer and its words: waited for (up to 30 s), the text taken in the same look; then 3 s in which they stay
+  const said = await page.waitForFunction(() => window.__said.find((x) => /40 new areas/.test(x.text))?.text, null, { timeout: 30_000 })
+    .then((h) => h.jsonValue(), (e) => { events.push(`the wait ended after ${Date.now() - t0} ms: ${String(e.message ?? e).split('\n')[0].slice(0, 120)}`); return ''; });
+  await page.waitForTimeout(3000);
+  if (tiles) await page.evaluate(() => window.__wait.overlay().finish('slowtiles')); // the map is there: still the same words
+  await page.waitForTimeout(1000);
+  const seen = await page.evaluate(() => window.__said);
+  const since = seen.slice(Math.max(0, seen.findIndex((x) => /40 new areas/.test(x.text))));
+  check(requests.length === 1 && /40 new areas/.test(said), `${what}: the existing words („${said.slice(0, 160)}“; ${requests.length} request(s); ${events.join(' · ') || 'no navigation, crash or page error'})`);
+  check(said && since.every((x) => /40 new areas/.test(x.text)), `${what}: the words stay (${since.map((x) => `${x.ms} ms „${x.text.slice(0, 70)}“`).join(' → ')})`);
+  if (late) check(seen.some((x) => /for this area|for your area/.test(x.text)), `${what}: the window was up before (${seen.map((x) => `${x.ms} ms „${x.text.slice(0, 40)}“`).join(' → ')})`);
   await close();
 }
 // 7. no rough place (/near 204): as before – no question, nothing asked

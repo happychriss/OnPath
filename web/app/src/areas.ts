@@ -434,6 +434,8 @@ export class MapAreas {
     const busy = n?.kind === 'busy';
     this.notices.set('areas', busy ? null : n);
     const job = this.job;
+    // every area still open was refused or failed, and the line says why: it stays in sight (loadoverlay.ts answered)
+    this.onAnswered?.(!!n && !busy && !!job && !this.hidden && job.ids.some((id) => { const x = this.states.get(id)?.s; return x === 'offline' || x === 'failed'; }));
     const open = busy && job ? job.ids.filter((id) => !this.done(id) || this.states.get(id)?.s === 'ready') : [];
     const lines = open.map((id) => {
       const x = this.states.get(id)!;
@@ -460,6 +462,8 @@ export class MapAreas {
   /** A look-up whether an asked area is built runs (true) or ended (false) – the wait window holds back meanwhile. */
   onAsking: ((on: boolean) => void) | null = null;
   onWait: ((areas: { id: string; state: string; progress: number; eta?: number; message?: string; wait?: string; retryAt?: number }[], here: boolean) => void) | null = null;
+  /** The line says why the asked areas do not come now (a limit, the server away, a failed build): true while it stands. */
+  onAnswered: ((on: boolean) => void) | null = null;
   /** The window's Cancel: the job's areas load on quietly until they are there. */
   private handedOver = false;
   /** The areas sent to the background with „Im Hintergrund laden“ (the app's MapBackground): their sign top right. */
