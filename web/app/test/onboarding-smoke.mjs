@@ -172,6 +172,21 @@ for (const answerMs of [1500, 2500, 5000]) {
   await v.close();
 }
 
+// ===== B1c: a window up while an area is looked up (train 1241, sheet-smoke: its veil stayed for ever) – the look-up
+// ends while the window's own job still runs; the window closes when that job is done =====
+{
+  const v = await visit({ near: null }); // no question: nothing else holds the window
+  const { page } = v;
+  await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 60_000 }).catch(() => {});
+  await page.evaluate(() => window.__wait.overlay().job('b1c', 10, 100, 'map', true));
+  const up = await page.waitForSelector('#waitwin', { timeout: 10_000 }).then(() => true, () => false);
+  await page.evaluate(() => { const o = window.__wait.overlay(); o.asking(true); o.asking(false); o.remove('b1c'); });
+  const gone = await page.waitForFunction(() => !document.getElementById('waitwin') && !document.querySelector('.waitveil'), null, { timeout: 10_000 }).then(() => true, () => false);
+  const left = gone ? '' : await page.evaluate(() => document.querySelector('#waitwin .wwtitle')?.textContent ?? 'veil only');
+  check(up && gone, `B1c a window up while an area was looked up closes when its job is done (up ${up}, still there: ${left || '–'})`);
+  await v.close();
+}
+
 // ===== B3: first visit through a shared plan link, nothing built there =====
 {
   const v = await visit({ near: SALIDA, hash: '#p=' + LINK });

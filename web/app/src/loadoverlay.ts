@@ -276,15 +276,25 @@ export class LoadOverlay {
   private askingNow = false;
   asking(on: boolean) {
     this.askingNow = on;
-    if (on && this.visible) {
-      // the map's window is up – or just at its last moment (100 %, about to go): it stays for the area being asked, no gap
-      if (this.hideTimer) { clearTimeout(this.hideTimer); this.hideTimer = 0; }
-      this.carry = true;
+    clearTimeout(this.askingTimer); this.askingTimer = 0;
+    if (on) {
+      // a look-up that never answers holds nothing for longer than the server's answer would (ANSWER_WAIT_MS)
+      this.askingTimer = window.setTimeout(() => { this.askingTimer = 0; this.asking(false); }, ANSWER_WAIT_MS);
+      if (this.visible) {
+        // the map's window is up – or just at its last moment (100 %, about to go): it stays for the area being asked, no gap
+        if (this.hideTimer) { clearTimeout(this.hideTimer); this.hideTimer = 0; }
+        this.carry = true;
+      }
+      return;
     }
-    if (!on && this.active) this.update();
-    // nothing was asked after all (the area is built): a window kept only for that look-up goes now
-    if (!on && !this.active && this.visible && this.carry) { this.carry = false; this.hide(); }
+    // the look-up ended: the carry was only its bridge – a window still running ends by its own jobs again (train 1241:
+    // a carry left set kept the window and its veil for ever), one kept only for the look-up goes now
+    const kept = this.carry;
+    this.carry = false;
+    if (this.active) this.update();
+    else if (this.visible && kept) this.hide();
   }
+  private askingTimer = 0;
   /** When the areas waited for were first all without the server's answer (0 = not so now). */
   private askedAt = 0;
   private answerTimer = 0;
