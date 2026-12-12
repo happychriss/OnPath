@@ -484,8 +484,8 @@ fun RoutesScreen(
                 androidx.compose.runtime.LaunchedEffect(firstKey) { scrollTop?.let { listState.scrollToItem(it) } }
                 LazyColumn(state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // the browser (Chriss 2026-11-30, V1): the first row, it scrolls away with the list
-                    if (BrowserRowUi.shows(tab)) item(key = "browser") { BrowserRow(tab, busy = pulling) }
+                    // the browser (Chriss 2026-11-30, V1): the first row, it scrolls away with the list (no tour yet: over it, above)
+                    if (BrowserRowUi.shows(tab) && tours.isNotEmpty()) item(key = "browser") { BrowserRow(tab, busy = pulling) }
                     if (hasRecent) {
                         liveTour?.let { lt -> item(key = "live") {
                             // the plan on the map: a tap goes back to it; Speichern while it can be saved; a saved route

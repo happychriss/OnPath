@@ -12,6 +12,8 @@ import com.onpath.strings.*
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
 import java.util.Locale
 
@@ -67,6 +69,31 @@ abstract class BrowserRowShots(private val locale: Locale, fontScale: Float) {
     @Test fun connected() = shot(on)
     @Test fun problem() = shot(on.copy(problem = SyncProblem.Refused(507, "full")))
     @Test fun emptyOffer() = shot(SyncState(), emptyList())
+    /**
+     * No tour saved yet, a plan open on the map (emulator 2026-12-12, in 0.18.20): the row stood twice – over the list and as
+     * its first row. Counted on the composed screen, not only looked at.
+     */
+    @Test fun planOpenNoTours() {
+        var root: androidx.compose.ui.node.RootForTest? = null
+        var seen = 0
+        paparazzi.snapshot {
+            root = androidx.compose.ui.platform.LocalView.current as? androidx.compose.ui.node.RootForTest
+            OnPathTheme {
+                CompositionLocalProvider(LocalBrowserEntry provides BrowserEntry(SyncState(), now) {}) {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.drawWithContent {
+                        drawContent()
+                        seen = texts(root!!.semanticsOwner.unmergedRootSemanticsNode).count { it == Txt.s(Res.string.routes_browser_plan) }
+                    }) {
+                        RoutesScreen(emptyList(), {}, {}, {}, {}, {}, liveNowMs = now,
+                            live = com.onpath.app.domain.plan.LivePlan(null, 2, 4_600.0, 611.0, 8_100.0, -1L, emptyList(), unsaved = true))
+                    }
+                }
+            }
+        }
+        org.junit.Assert.assertEquals("browser rows on the page", 1, seen)
+    }
+    private fun texts(n: androidx.compose.ui.semantics.SemanticsNode): List<String> =
+        n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } + n.children.flatMap { texts(it) }
     @Test fun done() = shot(on, tab = RoutesTab.DONE)
     @Test fun filtered() = shot(on, fav = true)
     // the ⟳ beside › (Chriss 2026-12-06): running (its ring), done, grey offline, on during a tour, changes not sent yet
