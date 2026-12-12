@@ -16,7 +16,10 @@ import com.onpath.strings.*
  * [MIN_SHOW_MS]; (3) the wait is one flow while maps load or a run is on, with gaps under [GAP_MS] – a new routing run
  * resets nothing; once open, the box stays until the flow ends; (4) the map part is done only when the map window is gone
  * (everything joined, [com.onpath.app.ui.MapWait]); (5) the box's steps only go forward – an earlier row is never empty
- * while a later one runs. The faces' limits are [WaitForm]'s. Pure (time passed in), main thread.
+ * while a later one runs; (6) one title: until the map server has answered for one of the areas (builds it, or has it) the box
+ * waits, [ANSWER_MS] at most – it never opens as „Karte für deine Gegend“ and turns into the build window (Chriss / captain
+ * 2026-12-11; the planner's loadoverlay.ts ANSWER_WAIT_MS); not beside a route or a day: its box comes at once (Chriss
+ * 2026-12-06). The faces' limits are [WaitForm]'s. Pure (time passed in), main thread.
  *
  * The box for a day of a trip or a route that needs maps ([Content.FLOW]): „Tag 1 wird vorbereitet“ (a plain route: „Karten
  * entlang der Route“), ONE bar that never goes back, exactly two rows „Karte laden · Route berechnen“ (Chriss 2026-12-05:
@@ -75,6 +78,8 @@ class OneWait {
     private var lastContent: Content? = null
     private var shown = Shown.NONE
     private var shownAt = -1L
+    /** Since when no area waited for has the server's answer (rule 6); -1 = not so now. */
+    private var askedAt = -1L
 
     /** A wait is on (or its last picture still stands): the caller keeps ticking. */
     val busy: Boolean get() = start >= 0 || shown.sign != Sign.NONE
@@ -118,6 +123,7 @@ class OneWait {
             // the gap after the last run / the end: the box shows its last picture – a route's only briefly (it is simply done)
             !on -> if (boxed && (content != Content.ROUTE || now - lastOn < ROUTE_HOLD_MS)) WaitForm.BOX else WaitForm.NOTHING
             boxed || failed -> WaitForm.BOX
+            !flow && i.route == null && unanswered(map, now) -> WaitForm.NOTHING
             else -> WaitForm.of(now - start, paused = map?.paused == true, map = map?.asked == true)
         }
         val want = when (form) {
@@ -145,6 +151,13 @@ class OneWait {
         return next
     }
 
+    /** Rule 6: the server's answer is still to come, and not waited for longer than [ANSWER_MS]. */
+    private fun unanswered(map: MapLoadUi?, now: Long): Boolean {
+        if (map?.unanswered != true) { askedAt = -1L; return false }
+        if (askedAt < 0) askedAt = now
+        return now - askedAt < ANSWER_MS
+    }
+
     private fun begin(now: Long) {
         end()
         start = now
@@ -152,7 +165,7 @@ class OneWait {
 
     private fun end() {
         start = -1L; lastOn = -1L; sawMap = false; sawRoute = false; multiDay = false; day = null; hidden = false; boxed = false; flow = false
-        phase = 0; pct = 0; lastMap = null; lastRoute = null; lastContent = null
+        phase = 0; pct = 0; lastMap = null; lastRoute = null; lastContent = null; askedAt = -1L
     }
 
     private fun pillText(map: MapLoadUi?, day: Int?): String = when {
@@ -228,6 +241,8 @@ class OneWait {
         const val GAP_MS = 1_500L
         /** A route's box after its run: it stands this long more (a new run soon after keeps it), then goes – the route is done. */
         const val ROUTE_HOLD_MS = 600L
+        /** The box waits this long at most for the map server's first answer (rule 6; captain 2026-12-12: 3 s – longer without any sign is too long). */
+        const val ANSWER_MS = 3_000L
         /** The maps' part of the flow's bar (they take minutes, the day's route seconds). */
         private const val MAP_SHARE = 0.75
     }
