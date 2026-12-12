@@ -720,7 +720,7 @@ jobs:
           environment: test
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          host: ${{ vars.PLANNER_HOST_TEST || 'plan-test.onpath.earth' }}
           sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
@@ -740,7 +740,7 @@ jobs:
           environment: test
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          host: ${{ vars.PLANNER_HOST_TEST || 'plan-test.onpath.earth' }}
           sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           access-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
@@ -768,7 +768,7 @@ jobs:
           cloudflare-token: ${{ secrets.CLOUDFLARE_PLANNER_TOKEN }}
           cloudflare-account: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           host: ${{ vars.PLANNER_HOST_PRODUCTION }}
-          test-host: ${{ vars.PLANNER_HOST_TEST || 'plan.onpath.earth' }}
+          test-host: ${{ vars.PLANNER_HOST_TEST || 'plan-test.onpath.earth' }}
           test-sync-d1: ${{ vars.SYNC_D1_ID_TEST }}
           test-map-key: ${{ secrets.ONPATH_MAP_KEY_TEST }}
           sync-d1: ${{ vars.SYNC_D1_ID_PRODUCTION }}
