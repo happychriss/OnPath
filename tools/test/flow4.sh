@@ -29,8 +29,11 @@ if [ -n "$REMOTE" ] && [ -z "$why" ]; then
     mark "day-one fail | expected HP's trip (ablauf4-tour.json, Ablauf 4 step 2) | seen nothing after 120 min | "; RED=day-one
     mark "day-two-from-overnight skip"
   else mark "day-one skip"; mark "day-two-from-overnight skip"; fi
-  wait_browser_step 4 20 || log "Ablauf 4 step 4 not reported by HP yet"
-  browser_rows 1 2 4
+  # after a red phone step the browser's check never comes: not waited for (captain 2026-12-12)
+  if [ -z "$RED" ]; then
+    wait_browser_step 4 20 || log "Ablauf 4 step 4 not reported by HP yet"
+    browser_rows 1 2 4
+  else browser_rows 1 2; mark "browser-4 skip"; fi
 elif [ -n "$why" ]; then
   mark "browser-1-2 skip | Browser 1–2 nicht gelaufen: $why"
   # the captain 2026-12-11: the full run takes the browser's tour; the phone's own trip is only the fallback – said in the report

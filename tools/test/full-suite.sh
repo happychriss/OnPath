@@ -157,6 +157,21 @@ instrument() { # dir class steps
   instrument_watched "$1/instrument.txt" -w -r "${args[@]}" "$RUNNER"
 }
 
+# after a red flow: a tour it left open is ended and saved (EndOpenTour), so that nothing records on and the next flow or a
+# single step does not meet „Unterbrochene Tour“ (captain 2026-12-12); a note row when there was one
+end_open_tour() { # flow dir
+  local f=$2/instrument-end-open-tour.txt what
+  instrument_watched "$f" -w -r -e class com.onpath.app.e2e.suite.EndOpenTour "$RUNNER"
+  what=$(sed -n 's/^INSTRUMENTATION_STATUS: openTour=//p' "$f" | tr -d '\r' | head -1)
+  if ! grep -q "^OK (1 test)" "$f"; then
+    log "$1: the tour left open could not be ended – $f"
+    echo "| $1 | – | Hinweis | | Aufräumen nach Rot ging nicht, eine Tour kann noch offen sein (siehe $f) |" >> "$REPORT"
+  elif [ -n "$what" ]; then
+    log "$1: the tour left open ended and saved: $what"
+    echo "| $1 | – | Hinweis | | nach Rot die offene Tour beendet und gespeichert: ${what//|//} |" >> "$REPORT"
+  fi
+}
+
 # report rows from the ONPATH_STEP lines in [dir]/steps.txt
 rows_from_steps() { # flow dir
   local f=$1 d=$2 line name res rest exp seen pic took
@@ -258,6 +273,8 @@ PY
       ;;
   esac
   "${A[@]}" logcat -d > "$dir/logcat.txt" 2>/dev/null
+  # (after the flow's logcat and pictures: starting it ends the app)
+  grep -q "ROT" <(grep "^| $flow " "$REPORT") && end_open_tour "$flow" "$dir"
   DUR+=("| $flow | $(( ($(date +%s) - t0) / 60 )) min $(( ($(date +%s) - t0) % 60 )) s |")
   grep -q "ROT\|übersprungen" <(grep "^| $flow " "$REPORT") && "${A[@]}" pull /sdcard/e2e "$dir/" >/dev/null 2>&1
 done

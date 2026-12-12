@@ -34,9 +34,12 @@ if [ -n "$REMOTE" ] && [ -z "$why" ]; then
   phone day open-and-go-background,offline-end-save -e cfg_flow2.from_browser 1
   if [ -z "$RED" ] && wait_handoff ablauf2-unpaired >/dev/null; then phone after after-unpair -e cfg_flow2.after_unpair 1
   elif [ -z "$RED" ]; then mark "after-unpair fail | expected HP's „Trennen“ (ablauf2-unpaired.json, Ablauf 2 step 7) | seen nothing | "; RED=after-unpair; fi
-  # the browser's rows: Ablauf 2 step 7 ends a few minutes after the phone's last file (it watches that nothing comes)
-  wait_browser_step 7 20 || log "Ablauf 2 step 7 not reported by HP yet"
-  browser_rows 1 2 3 4 7
+  # the browser's rows: Ablauf 2 step 7 ends a few minutes after the phone's last file (it watches that nothing comes);
+  # after a red phone step it never comes: not waited for (captain 2026-12-12 – 20 min with the tour recording on)
+  if [ -z "$RED" ]; then
+    wait_browser_step 7 20 || log "Ablauf 2 step 7 not reported by HP yet"
+    browser_rows 1 2 3 4 7
+  else browser_rows 1 2 3 4; mark "browser-7 skip"; fi
 elif [ -n "$why" ]; then
   mark "browser-1-4 skip | Browser 1–4 nicht gelaufen: $why – das Handy legt die Tour selbst an (Plan-Link)"
   phone day open-and-go-background,offline-end-save
