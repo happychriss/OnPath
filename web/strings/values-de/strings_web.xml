@@ -202,6 +202,8 @@
     <string name="web_sync_unpaired">Getrennt. Die geplanten Touren von %1$s bleiben in diesem Browser.</string>
     <string name="web_sync_offline">Offline – deine geplanten Touren werden abgeglichen, sobald du wieder Verbindung hast.</string>
     <string name="web_sync_failed">Der Abgleich hat diesmal nicht geklappt – er versucht es von selbst wieder.</string>
+    <!-- the test planner's sign (plan-test.onpath.earth, Chriss 2026-12-12): the same word in every language, as the app's TestPill -->
+    <string name="web_test_pill">Test</string>
     <string name="web_eye_hotkey">Halten, um die Route auszublenden – oder die Leertaste halten</string>
     <string name="web_name_share">OnPath-Plan</string>
     <string name="web_hide_loading">Ausblenden (die Karte lädt weiter)</string>

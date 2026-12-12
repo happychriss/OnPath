@@ -252,7 +252,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     </div>
     <span class="hint muted">${escapeHtml(t('web_header_hint'))}</span>
     <span id="headRight" class="headright">
-      <span class="testpill testpill-head" aria-hidden="true" hidden>Test</span>
+      <span class="testpill testpill-head" aria-hidden="true" hidden>${escapeHtml(t('web_test_pill'))}</span>
       <button id="menuAbout" class="pb quietbtn" title="${escapeHtml(t('web_nav_help'))}">${icon('help', 20)}<span class="lbl">${escapeHtml(t('web_nav_help'))}</span></button>
       <span id="langSwitch" class="langswitch" role="group" aria-label="${escapeHtml(t('web_lang_switch'))}">${languages.map((l) =>
         `<button data-lang="${l}" lang="${l}" aria-pressed="${l === lang}" title="${escapeHtml(t('web_lang_name_' + l))}">${l.toUpperCase()}</button>`).join('')}</span>
@@ -260,7 +260,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </header>
   <div id="stage">
   <!-- the test planner's sign (Chriss 2026-12-12, as the app's TestPill: the word is the same in every language) -->
-  <span class="testpill testpill-map" aria-hidden="true" hidden>Test</span>
+  <span class="testpill testpill-map" aria-hidden="true" hidden>${escapeHtml(t('web_test_pill'))}</span>
   <div id="map"></div>
   <!-- the pill row (Chriss 2026-12-11): on a wide screen the tool pill and the search pill side by side in the middle of the
        free map room; else it is no box of its own (display: contents) and the top bar stands where it always did -->
