@@ -1012,7 +1012,7 @@ class CoreFieldE2ETest : E2EBase() {
 
 
     /**
-     * Owner 2026-11-07: one map orientation for the session ("bleibt immer in der eingestellten Richtung"). North up:
+     * The map's orientation (MapOrientation): Plan opens north up and keeps after Navigate what Navigate showed. North up:
      * whole route, Navigate, back in Plan and locate all end north up, also after a hand rotation. Walking direction:
      * the map is never snapped north by a fit or by leaving Navigate.
      */
@@ -1119,10 +1119,9 @@ class CoreFieldE2ETest : E2EBase() {
             // Navigate follows the own position
             scenario.onActivity { vm(it).tourSession.startNavigation(force = true) }
             waitUntil("Navigate", 20_000) { mode() == AppMode.NAVIGATE }
-            if (walkingDirectionUp) {
-                scenario.onActivity { if (!vm(it).settingsSlice.settings.navHeadingUp) vm(it).map.onCompass(false) }
-                waitUntil("walking direction up", 5_000) { var h = false; scenario.onActivity { a -> h = vm(a).settingsSlice.settings.navHeadingUp }; h }
-            }
+            // Navigate starts in the setting's orientation: its compass gives the one this case is about
+            scenario.onActivity { if (vm(it).map.headingUp != walkingDirectionUp) vm(it).map.onCompass(false) }
+            waitUntil("the orientation of this case", 5_000) { var h = !walkingDirectionUp; scenario.onActivity { a -> h = vm(a).map.headingUp }; h == walkingDirectionUp }
             pause(2_500, "Navigate's camera move")
             scenario.onActivity { vm(it).tourSession.switchToPlan() }
             waitUntil("back in Plan", 10_000) { mode() == AppMode.PLAN }
@@ -1136,7 +1135,6 @@ class CoreFieldE2ETest : E2EBase() {
             assertTrue("the map shows the plan (${toPlan.toInt()} m from it), not the position (${toMe.toInt()} m)", toPlan < toMe && toPlan < 5_000)
         } finally {
             scenario.onActivity { if (vm(it).recState.value != null) vm(it).tourEnd.stopRecording() }
-            if (walkingDirectionUp) scenario.onActivity { if (vm(it).settingsSlice.settings.navHeadingUp) vm(it).map.onCompass(true) }
             db.deleteTour(id)
         }
     }

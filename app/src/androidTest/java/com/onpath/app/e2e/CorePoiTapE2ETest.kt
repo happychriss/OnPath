@@ -155,14 +155,14 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
 
     private fun holdWhileFollowing(headingUp: Boolean, thenCheck: () -> Unit) {
         val id = "unlisted-follow-1"
-        var before: com.onpath.app.data.AppSettings? = null
-        scenario.onActivity { before = vm(it).settingsSlice.settings; vm(it).settingsSlice.updateSettings(vm(it).settingsSlice.settings.copy(navHeadingUp = headingUp)) }
         addUnlistedLayer(id)
         try {
             gpsAt(POI_LAT, POI_LON)
             waitUntil("a GPS fix in the app", 20_000) { read { it.tracker.location.value != null } }
             val (w, h) = mapSize()
-            scenario.onActivity { vm(it).map.followMe = true }
+            // Plan opens north up; its compass turns it to the walking direction
+            scenario.onActivity { if (headingUp) vm(it).map.onCompass(false); vm(it).map.followMe = true }
+            assertEquals("the orientation of this case", headingUp, read { it.map.headingUp })
             waitUntil("the camera follows", 10_000) { cameraMode() != org.maplibre.android.location.modes.CameraMode.NONE }
             pause(2_500, "the follow camera landed and stands still")
             // gpsAt gave one fix, so no follow step moves the camera now. The test provider stays until the end: without it
@@ -177,7 +177,6 @@ class CorePoiTapE2ETest(private val format: Int) : E2EBase() {
             thenCheck()
         } finally {
             device.executeShellCommand("cmd location providers remove-test-provider gps")
-            scenario.onActivity { a -> before?.let { vm(a).settingsSlice.updateSettings(it) } }
         }
     }
 

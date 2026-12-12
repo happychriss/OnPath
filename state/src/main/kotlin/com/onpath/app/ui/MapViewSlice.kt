@@ -109,14 +109,15 @@ class MapViewSlice(
     }
 
     /**
-     * The map's orientation (Chriss 2026-12-12, [com.onpath.app.domain.map.MapOrientation]): Plan keeps its own (the compass
-     * in Plan; until the first tap the setting's), Navigate starts in the setting each time it is entered and a compass tap
-     * there counts until Navigate is left. The setting „Kartenausrichtung“ itself is changed only on the settings page.
+     * The map's orientation (Chriss 2026-12-12, [com.onpath.app.domain.map.MapOrientation]): Plan opens north up (the
+     * map's bearing is not stored) and changes with its compass; Navigate starts in the setting each time it is entered. On
+     * leaving Navigate Plan takes the orientation Navigate showed last: the map stays as it looked. The setting „Kartenausrichtung“ itself is changed only on the settings page.
      */
-    private var planHeadingUp by mutableStateOf<Boolean?>(null)
+    private var planHeadingUp by mutableStateOf(false)
     private var navHeadingUp by mutableStateOf<Boolean?>(null)
     /** The orientation the map shows now: walking direction up (true) or north up. */
-    val headingUp: Boolean get() = (if (mode == AppMode.NAVIGATE) navHeadingUp else planHeadingUp) ?: host.headingUp
+    val headingUp: Boolean get() = if (mode == AppMode.NAVIGATE) navShown else planHeadingUp
+    private val navShown: Boolean get() = navHeadingUp ?: host.headingUp
 
     /** Navigate entered (Los geht's, back from Plan during a tour): the setting's orientation, following the position. */
     fun navigateEntered() {
@@ -125,8 +126,8 @@ class MapViewSlice(
         Problems.trace("map", "Navigate entered: orientation from the setting (${com.onpath.app.domain.map.MapOrientation.of(host.headingUp)}), following")
     }
 
-    /** Navigate left: its compass choice ends with it. */
-    fun navigateLeft() { navHeadingUp = null }
+    /** Navigate left: Plan goes on in the orientation Navigate showed; its compass choice ends for the next entry. */
+    fun navigateLeft() { planHeadingUp = navShown; navHeadingUp = null }
 
     fun onCompass(mapTurned: Boolean) {
         // Plan's and Navigate's own orientation (Chriss 2026-12-12): this tap changes the shown one, never the setting
