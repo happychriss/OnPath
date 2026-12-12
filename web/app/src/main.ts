@@ -814,6 +814,7 @@ if (/[#&?]p=/.test(location.href)) { overlay.job('link', 0, LINK_UNITS, 'routing
 if (areas) {
   areas.onWait = (list, here) => overlay.areas(list, here);
   areas.onAsking = (on) => overlay.asking(on);
+  areas.onAnswered = (on) => overlay.answered(on);
 }
 questionHook = (up) => overlay.question(up);
 if (nearQuestionUp) overlay.question(true);

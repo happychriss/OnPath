@@ -264,6 +264,14 @@ export class LoadOverlay {
     if (this.questionUp) return false; // the first visit's „Karten laden?“ is the one message while it stands (captain 2026-12-12)
     return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn);
   }
+  /** Nothing but maps is waited for: no route, no routing data. */
+  private mapsOnly() { return !this.planIn && !this.openJobs().some((j) => j.opens && j.kind !== 'map'); }
+  /** The map server's answer to the user's ask stands on the map (areas.ts onAnswered: a limit, not reachable, failed). */
+  private answerUp = false;
+  answered(on: boolean) {
+    this.answerUp = on;
+    if (on && this.visible && this.mapsOnly()) this.hide(); // nothing came: no window, no full bar over the answer
+  }
   /** The first visit's question „Karten laden?“ stands (true): it is the one message – the first map's window waits
    *  (captain 2026-12-12: never a „Map for your area“ window beside the question that then turns into the build window). */
   private questionUp = false;
@@ -433,6 +441,7 @@ export class LoadOverlay {
 
   private show() {
     if (this.visible || !this.active || this.dismissed) return;
+    if (this.answerUp && this.mapsOnly()) return; // the line says why the asked map does not come: tiles loading beside it never cover it
     // the window's engine is still loading (a first visit): a moment more – its rows and words, not a bare bar first
     if (!waitEngineSettled() && performance.now() - this.since < ENGINE_WAIT_MS) { this.showTimer = window.setTimeout(() => { this.showTimer = 0; this.show(); }, 150); return; }
     this.tick(); // fresh: the engine may have come since the last tick
