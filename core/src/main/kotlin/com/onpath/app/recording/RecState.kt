@@ -47,7 +47,7 @@ data class RecState(
     val arrived: Boolean = false,
     /**
      * When the pause began (wall clock, ms; null while recording): Navigate's pause band counts from here (owner
-     * 2026-11-07, variant C of https://claude.ai/artifact/24XVQ4goVZixT53fnQDn7H) – the service holds it, so the band
+     * 2026-11-07, variant C of the pause-band sketch) – the service holds it, so the band
      * keeps its time when the app is reopened.
      */
     val pausedSinceMs: Long? = null,

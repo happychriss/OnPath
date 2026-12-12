@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [donald] (cloud 2026-12-12, chore/public-repo-cleanup): parity reason (1) other side has it – the planner's About dialog now links „Lizenzen“ to the licence texts of MapLibre GL JS, PMTiles and qrcode-generator (`web/app/src/licences/third-party.txt`); the app already shows its Licences page (A-020). Nothing to do.
 - → [laptop] (cloud 2026-12-10, fix/search-national-parks, Chriss 22:02): parity reason (3) shared code – the online search keeps OSM national parks / protected areas (kind „park“, label „Park“), drops only other boundaries (PhotonParser.skipped, also Nominatim); the planner gets it through WebSearch as is. Live check „Torres del Paine“ against Photon on HP.
 - → [all] (captain 2026-12-06, **owner**): from the next release „one check ships“ → [detail](items/2026-12-06-one-check-ships.md)
 - → [all] (Chriss 2026-12-06 13:21): the tour cap is **500**, hard, phone + browser together (was 250); the browser refuses a pairing above it → [detail](items/2026-12-06-250-tours-hard-for-both-pairing-refused.md)

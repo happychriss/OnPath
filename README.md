@@ -7,7 +7,7 @@ Change your plans along the way, even without reception once the area's maps hav
 continues while you edit, and navigation carries on from where you are.
 
 **[Website & guides](https://onpath.earth/) · [Plan in your browser](https://plan.onpath.earth/) ·
-[Join the Android beta](https://onpath.earth/try/) · [APK releases](https://github.com/happychriss/OnPath/releases)**
+[Join the Android beta](https://onpath.earth/try/)**
 
 No OnPath account · No ads · No analytics · German and English · Apache-2.0
 
@@ -88,9 +88,9 @@ You need **Android 8 or newer**. There is no iPhone app.
 - **Google Play closed test:** on the [test page](https://onpath.earth/try/), join the test group, then confirm
   participation and install OnPath from Google Play. Please keep it installed for at least 14 days: Google needs the
   test to run that long before OnPath can launch publicly.
-- **For developers and technically experienced testers:** [GitHub Releases](https://github.com/happychriss/OnPath/releases)
-  offer "OnPath Test" (`com.onpath.app.test`), a separate app with its own updater. It installs next to the Google Play
-  version. Installed an OnPath APK from GitHub before 0.18.20? The
+- **For developers:** [GitHub Releases](https://github.com/happychriss/OnPath/releases) hold "OnPath Test"
+  (`com.onpath.app.test`), a development build signed with a public test key. It is meant for development only;
+  everyone else uses the Google Play version. Installed an OnPath APK from GitHub before 0.18.20? The
   [test page](https://onpath.earth/try/) shows how to move to the Google Play version and keep your tours.
 - **Feedback:** use [Issues](https://github.com/happychriss/OnPath/issues) for reproducible problems or
   [Discussions](https://github.com/happychriss/OnPath/discussions) for questions and experiences.

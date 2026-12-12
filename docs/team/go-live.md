@@ -7,8 +7,11 @@ differ from this page, this page holds the newer decision and the other file is 
 
 1. **Go-live release 0.18.20** (versionCode 1820, main 23a643432): on Google Play in the closed test, available to
    testers since 2026-12-12 (6 countries); the GitHub release v0.18.20 is „OnPath Test“.
-2. **Now:** invite the testers (opt-in link, welcome note to the group) – the owner's step in the Play Console.
-3. Later, its own step: **public start** on Play, with the production servers.
+2. **Now: the Play test moves to production** (owner 2026-12-12 „wir sollten das jetzt machen“): release 0.18.21 =
+   0.18.20 + PR 35 (build type `play` → production map server and `plan.onpath.earth`) + the version, from the branch
+   `release/0.18.21` (owner: „klein“). Order: production map server → copy Germany → production planner → Play internal
+   test → promote to the closed test. Testers pair phone and browser once more. Plan: `/mnt/project-files/release-0.18.21/`.
+3. Later, its own step: **public start** on Play.
 
 ## Two apps side by side (owner 2026-12-06 19:24 / 19:25 UTC)
 
@@ -29,13 +32,12 @@ Both can be installed on one phone. The test app is for the owner and the develo
 
 | | Test | Production |
 | --- | --- | --- |
-| map server | rolled out by every push on `main` (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`) | deployed 2026-12-05, only by the owner's dispatch; no app points to it yet |
-| planner | two deploys, one map server (owner 2026-12-12): `plan.onpath.earth` = the release's planner (the Play app), new only with a release on the owner's word; `plan-test.onpath.earth` = every TEST ship (OnPath Test); each its own sync mailbox store | does not exist yet |
-| maps | Germany complete | empty; Germany is copied shortly before the public start |
+| map server | rolled out by every push on `main` (`tools/cloud/**`, `tools/cells/**`, `tools/*.py`); OnPath Test | deployed again 2026-12-12, only by the owner's dispatch; the Play app from 0.18.21 |
+| planner | `plan-test.onpath.earth`: every TEST ship (OnPath Test), own sync mailbox store | `plan.onpath.earth` (PR 58, env `production`, D1 `onpath-sync-production`): the Play app's planner, new only with a release on the owner's word |
+| maps | Germany complete | copied once from test, then separate (owner 2026-12-12: an area is built again only where the other side needs it; development never reaches the testers' maps) |
 
-**The closed test on Play needs no production** (owner 2026-12-05 14:20 UTC): the Play build is made from `main` and runs
-on the test map server. The pull request that points build type `play` to production (PR 35) waits for the public
-start. (`release-cycle.md` still says "closed test on the production map server"; that is older.)
+The closed test runs on production from 0.18.21: a change of the map server or the planner reaches the testers only with a
+release on the owner's word.
 
 ## Who does what
 
