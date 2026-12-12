@@ -16,6 +16,8 @@ on:
   schedule:
     - cron: "23 5 * * *" # 05:23 UTC = 06:23 for the owner (UTC+1)
   workflow_dispatch:
+  pull_request: # a change of this file is tried on its pull request (dispatch works only once it is on main)
+    paths: [".github/workflows/photon-watch.yml"]
 
 permissions:
   contents: read
