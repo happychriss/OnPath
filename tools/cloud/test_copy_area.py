@@ -37,5 +37,13 @@ class CopyAreaTest(unittest.TestCase):
         self.assertEqual([], copy_area.plan(src, Fake({f"{base}/current.json": json.dumps({"version": "v1"})}), (11.5, 48.1, 11.6, 48.2), [2]))
 
 
+    def test_a_big_box_plans_from_one_listing_the_same(self):
+        base = "cells/f2/10/544/355"
+        src = Fake({f"{base}/current.json": json.dumps({"version": "v1"}), f"{base}/v1/manifest.json": "{}", f"{base}/v1/a.pmtiles": "x",
+                    f"{base}/v0/old.pmtiles": "x", "cells/f2/10/1/1/current.json": json.dumps({"version": "v9"})})
+        todo = copy_area.plan_listed(src, Fake({}), (11.5, 48.1, 11.6, 48.2), [2], jobs=2)
+        self.assertEqual([(base, "v1", [f"{base}/v1/a.pmtiles", f"{base}/v1/manifest.json"])], todo)
+
+
 if __name__ == "__main__":
     unittest.main()

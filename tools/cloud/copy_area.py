@@ -105,6 +105,38 @@ class Bucket:
         raise err
 
 
+def plan_listed(src, dst, bbox, formats, jobs=16):
+    """As [plan], for a big box: one listing of each bucket instead of a look per tile – the areas the source has, their
+    current.json read in parallel (Europe: ~3,600 areas instead of ~40,000 tiles looked at one by one)."""
+    def cell_bases(keys):
+        bases = {}
+        for k in keys:
+            p = k.split("/")
+            if len(p) >= 6 and p[0] == "cells" and p[2].isdigit() and int(p[2]) in ZOOMS:
+                bases.setdefault("/".join(p[:5]), set()).add(k)
+        return bases
+    want = None if bbox is None else {f"cells/f{fmt}/{z}/{x}/{y}" for fmt in formats for z in ZOOMS for (_, x, y) in tiles(z, bbox)}
+    fmts = {f"f{fmt}" for fmt in formats}
+    src_bases = {b: k for b, k in cell_bases(src.list("cells/")).items()
+                 if (want is None or b in want) and b.split("/")[1] in fmts and f"{b}/current.json" in k}
+    dst_cur = {b for b, k in cell_bases(dst.list("cells/")).items() if f"{b}/current.json" in k}
+
+    def one(base):
+        version = json.loads(src.get(f"{base}/current.json") or b"{}").get("version")
+        if not version:
+            return None
+        if base in dst_cur and json.loads(dst.get(f"{base}/current.json") or b"{}").get("version") == version:
+            return None
+        files = sorted(k for k in src_bases[base] if k.startswith(f"{base}/{version}/"))
+        if f"{base}/{version}/manifest.json" not in files:
+            print(f"skip {base}: version {version} has no manifest.json", file=sys.stderr)
+            return None
+        return (base, version, files)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        return [t for t in pool.map(one, sorted(src_bases)) if t]
+
+
 def plan(src, dst, bbox, formats):
     """[(base, version, [keys of the version folder])] to copy – current.json goes after each list."""
     todo = []
@@ -132,23 +164,28 @@ def plan(src, dst, bbox, formats):
 def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     a.add_argument("--bbox", default=",".join(map(str, GERMANY)), help="W,S,E,N (default Germany)")
+    a.add_argument("--all", action="store_true", help="every published area of the source (Chriss 2026-12-13: all we built)")
     a.add_argument("--src", default="onpath-maps-test")
     a.add_argument("--dst", default="onpath-maps-production")
     a.add_argument("--formats", default="2")
     a.add_argument("--dry-run", action="store_true", help="only say what would be copied")
     a.add_argument("--jobs", type=int, default=16, help="areas copied at once (each its files, then its current.json)")
     o = a.parse_args(argv)
-    bbox = tuple(float(v) for v in o.bbox.split(","))
+    bbox = None if o.all else tuple(float(v) for v in o.bbox.split(","))
     ep = r2.endpoint_from_env()
     ak, sk = os.environ["R2_ACCESS_KEY_ID"].strip(), os.environ["R2_SECRET_ACCESS_KEY"].strip()
     src, dst = Bucket(ep, o.src, ak, sk), Bucket(ep, o.dst, ak, sk)
-    todo = plan(src, dst, bbox, [int(f) for f in o.formats.split(",")])
+    formats = [int(f) for f in o.formats.split(",")]
+    # a big box: one listing per bucket (a tile-by-tile look takes hours for Europe)
+    todo = plan_listed(src, dst, bbox, formats, o.jobs) if bbox is None or len(tiles(10, bbox)) > 5_000 else plan(src, dst, bbox, formats)
     n = sum(len(f) for _, _, f in todo)
     print(f"{len(todo)} areas / packages, {n} files + {len(todo)} current.json from {o.src} to {o.dst}"
           + (" (dry run, nothing copied)" if o.dry_run else ""))
     if o.dry_run:
         for base, version, files in todo[:20]:
             print(f"  {base} {version} ({len(files)} files)")
+        import collections
+        print("versions:", dict(collections.Counter(v for _, v, _ in todo).most_common(40)))
         return 0
     def one(item):
         base, version, files = item
