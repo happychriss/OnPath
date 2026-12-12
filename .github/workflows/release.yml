@@ -184,9 +184,10 @@ jobs:
             dist/SHA256SUMS
 
   # The planner goes online with the app (one branch, owner 2026-11-06): the same commit, so phone and browser route and
-  # sync alike (tools/ci/release_check.sh). Runs web.yml's checks again and deploys plan.onpath.earth only when they are
-  # green; a red planner run leaves the published app release as it is – deploy by hand later (Actions → Web planner →
-  # Run workflow → deploy).
+  # sync alike (tools/ci/release_check.sh). Runs web.yml's checks again and deploys the release planner plan.onpath.earth
+  # (environment release – Chriss 2026-12-12: it changes only with a release; plan-test.onpath.earth takes every TEST ship)
+  # only when they are green; a red planner run leaves the published app release as it is – deploy by hand later
+  # (Actions → Web planner → Run workflow → deploy + environment release).
   planner:
     needs: publish
     uses: ./.github/workflows/web.yml
@@ -195,4 +196,5 @@ jobs:
       actions: read
     with:
       deploy: true
+      environment: release
     secrets: inherit
