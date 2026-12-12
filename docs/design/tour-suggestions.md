@@ -1,6 +1,6 @@
 # Tour suggestions (Rundtour-Vorschläge)
 
-Status: **a proof of concept on the computer** (`tools/suggest-poc/`), not in the app, not in the planner. The owner
+Status: **in the app and the planner** (on by default since 2026-11-18, an off-switch in the Developer tools / `?debug`; in the Play build since 0.18.20); the method's reference is the proof of concept `tools/suggest-poc/`. The owner
 wants "etwas echt Cooles, das es noch nicht gibt": say where you are, how long, how hard and what you like, and get a
 few loops a person who knows the place would walk or ride – not loops other users uploaded. This note is the current
 state; the history is in git (`git log -- tools/suggest-poc docs/design/tour-suggestions.md`; the first version with
