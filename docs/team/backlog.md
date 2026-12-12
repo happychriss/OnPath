@@ -54,6 +54,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **[donald] Five planner smokes without a CI job** – pairphone 13–15 s, lowmem 3 s (both green), restore 28 s (red, test out of date), longleg + keptlegs not measured (need Firefox). Decided: pairphone + restore → lang, lowmem → sheet, via PR 62; longleg + keptlegs stay local; the bin keeps the date name (bug) → [detail](items/2026-12-12-five-smokes-without-a-ci-job.md)
 - [ ] **[laptop] Planner: round-trip drag like the app** – a round trip with stops before its loop moves the loop's start and end together, as the app does (PlanPoints.movesWith); main.ts does it only for i === 0 (captain 2026-12-12, feat/drag-plan-point).
 - [ ] **[donald] pre-bash.sh stamp in an own clone** – tools/hooks/pre-bash.sh reads the gate stamp of the wrong folder in an own clone (donald 2026-12-12).
 - [ ] **[laptop] search-spinner-smoke is red locally and…** → [detail](items/2026-12-11-search-spinner-smoke-is-red-locally-and.md)
