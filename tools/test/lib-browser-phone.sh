@@ -6,7 +6,7 @@
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 read -ra A <<< "${SUITE_ADB:?SUITE_ADB missing (run through tools/test/full-suite.sh)}"
 source "$(dirname "${BASH_SOURCE[0]}")/lib-watch.sh"
-DIR=${SUITE_DIR:?}; OUT=${SUITE_OUT:-$DIR}; PKG=${SUITE_PKG:-com.onpath.app}; WANT=${SUITE_STEPS:-}
+DIR=${SUITE_DIR:?}; OUT=${SUITE_OUT:-$DIR}; PKG=${SUITE_PKG:-com.onpath.app.test}; WANT=${SUITE_STEPS:-}
 CONFIG=${SUITE_CONFIG:-$ROOT/tools/test/suite-config.properties}
 RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
 STEPS=$DIR/steps.txt
