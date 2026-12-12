@@ -1,0 +1,97 @@
+package com.onpath.app.ui.progress
+
+import com.onpath.app.cells.CellId
+import com.onpath.app.cells.CellState
+import com.onpath.app.ui.MapLoadUi
+import com.onpath.app.ui.MapWait
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.util.Locale
+
+/**
+ * One wait window, one title (Chriss / captain 2026-12-11, VISION: nothing flickers; the planner's onboarding-smoke B1b): with a
+ * slow answer of the map server the window opened as „Karte für deine Gegend“ and turned into the build window „Detailkarten
+ * für diese Gegend“. [MapWait] and [OneWait] run together as PlanWaitHost runs them: the measurement every second and at
+ * each new state, the owner's look every half second.
+ */
+class BuildWindowOneTitleTest {
+    private val before = Locale.getDefault()
+    @Before fun german() = Locale.setDefault(Locale.GERMANY)
+    @After fun back() = Locale.setDefault(before)
+
+    private val a = CellId(543, 361)
+    private val b = CellId(544, 361)
+    private val run = RouteWaitUi(20, emptyList(), null, elapsedS = 3)
+    private val queued = CellState.Queued(1, 300)
+
+    /** What the user sees: each change of the box's title with its time; "" = no box. */
+    private fun titles(untilMs: Long, focus: List<CellId> = listOf(a), day: Int? = null, route: Boolean = false, running: Boolean = false,
+                       state: (CellId, Long) -> CellState): List<Pair<Long, String>> {
+        val wait = MapWait(); val owner = OneWait()
+        val seen = mutableListOf(0L to "")
+        var ui: MapLoadUi? = null; var last: Map<CellId, CellState> = emptyMap()
+        for (t in 0..untilMs step 500) {
+            val states = focus.associateWith { state(it, t) }
+            if (t % 1000 == 0L || states != last) ui = wait.update(focus, states, emptyMap(), null, null, t)?.copy(asked = true, route = route)
+            last = states
+            val s = owner.next(OneWait.In(map = ui, route = run.takeIf { running }, day = day), t)
+            val title = if (s.sign == OneWait.Sign.BOX) s.window!!.title else ""
+            if (title != seen.last().second) seen += t to title
+        }
+        return seen.drop(1)
+    }
+
+    /** The server answers after [ms] that it builds the area. */
+    private fun builds(ms: Long) = { _: CellId, t: Long -> if (t < ms) CellState.Requested else queued }
+
+    @Test fun aSlowAnswerOpensTheBuildWindowOnly() {
+        for (ms in listOf(1_500L, 2_500L, 3_000L))
+            assertEquals("answer after $ms ms", listOf(ms to MapLoadUi.BUILD_TITLE), titles(20_000, state = builds(ms)))
+    }
+
+    /** Beside a route, or for a day of a trip, the box comes at once as before (Chriss 2026-12-06, captain 2026-12-12). */
+    @Test fun aRouteAndADayWaitForNothing() {
+        assertEquals(1_000L to "Karten entlang der Route", titles(20_000, listOf(a, b), route = true, state = builds(3_000)).first())
+        assertEquals(1_000L to "Tag 1 wird vorbereitet", titles(20_000, listOf(a, b), day = 1, state = builds(3_000)).first())
+        assertEquals("a run beside a place's map", 1_000L to "Karte für deine Gegend", titles(20_000, running = true, state = builds(2_500)).first())
+    }
+
+    /** Not asked for yet counts as no answer too (a first visit: the area goes None → Requested → Queued). */
+    @Test fun notAskedYetIsNoAnswer() =
+        assertEquals(listOf(3_000L to MapLoadUi.BUILD_TITLE),
+            titles(20_000) { _, t -> if (t < 1_500) CellState.None else if (t < 3_000) CellState.Requested else queued })
+
+    /** The server has the map: the plain window, at once with the answer. */
+    @Test fun aMapThatIsThereKeepsItsTitle() =
+        assertEquals(listOf(3_000L to "Karte für deine Gegend"),
+            titles(20_000) { _, t -> if (t < 3_000) CellState.Requested else CellState.Downloading(t, 9_000_000) })
+
+    /** No answer within 3 s: the window comes as it is – longer without any sign is too long (captain 2026-12-12); a later answer changes its title. */
+    @Test fun noAnswerForThreeSecondsShowsTheWindow() {
+        assertEquals(listOf(3_000L to "Karte für deine Gegend"), titles(20_000) { _, _ -> CellState.Requested })
+        assertEquals(listOf(3_000L to "Karte für deine Gegend", 5_000L to MapLoadUi.BUILD_TITLE), titles(20_000, state = builds(5_000)))
+    }
+
+    /** A quick answer and a lost connection: as before, from the first second ([WaitForm.MAP_MS]). */
+    @Test fun aKnownStateWaitsForNothing() {
+        assertEquals(listOf(1_000L to MapLoadUi.BUILD_TITLE), titles(5_000, state = builds(500)))
+        assertEquals(1_000L, titles(5_000) { _, _ -> CellState.Offline("kein Netz") }.single().first)
+    }
+
+    /** One of two areas answered: what the server does is known, the window opens. */
+    @Test fun oneAnswerOfSeveralIsEnough() =
+        assertEquals(listOf(2_000L to MapLoadUi.BUILD_TITLE),
+            titles(12_000, listOf(a, b)) { c, t -> if (c == b && t >= 2_000) queued else if (c == b || t < 11_000) CellState.Requested else queued })
+
+    /** The window is up and the user taps another place: it stays up while the server is asked about it. */
+    @Test fun anOpenWindowIsNotTakenAway() {
+        val owner = OneWait()
+        fun ui(s: CellState, t: Long) = MapWait().update(listOf(a), mapOf(a to s), emptyMap(), null, null, t)!!.copy(asked = true)
+        owner.next(OneWait.In(map = ui(queued, 0)), 0)
+        assertEquals(OneWait.Sign.BOX, owner.next(OneWait.In(map = ui(queued, 1_000)), 1_000).sign)
+        for (t in 1_500L..9_000L step 500) assertTrue("at $t", owner.next(OneWait.In(map = ui(CellState.Requested, t)), t).sign == OneWait.Sign.BOX)
+    }
+}

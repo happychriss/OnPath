@@ -143,8 +143,8 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
         val frac = mapOf(LoadStep.PREPARE to prepFrac, LoadStep.DOWNLOAD to dlFrac, LoadStep.JOIN to joinFrac)
         // the server has not said yet whether it builds (every open area unanswered): what loads beside (the routing data)
         // counts only once it has – else a build's bar starts where the learned shares put it (Kuusamo, 40 %)
-        val unanswered = map && buildShares == null && open.isNotEmpty() && open.all { st(it) == CellState.None || st(it) == CellState.Requested }
-        val counted = if (unanswered) frac + mapOf(LoadStep.DOWNLOAD to 0.0, LoadStep.JOIN to 0.0) else frac
+        val unanswered = map && open.isNotEmpty() && open.all { st(it) == CellState.None || st(it) == CellState.Requested }
+        val counted = if (unanswered && buildShares == null) frac + mapOf(LoadStep.DOWNLOAD to 0.0, LoadStep.JOIN to 0.0) else frac
         val raw = steps.sumOf { share(it) * counted.getValue(it) }
         val many = focus.size > 1
         // several areas: the step that really runs (the batch being joined, else a download, else the server prepares) – an
@@ -245,7 +245,7 @@ class MapWait(private val shares: StepShares = StepShares.DEFAULT, private val d
             // both numbers are sizes the server named – never a guess
             gotBytes = (mapGot + rGot).takeIf { sized && map && (!routingSeen || rTotal > 0) },
             building = inBuild.isNotEmpty(), buildingAreas = inBuild.size, buildEtaS = buildLeftS,
-            serverWait = serverWait, retryAtMs = retryAtMs,
+            serverWait = serverWait, retryAtMs = retryAtMs, unanswered = unanswered,
             retryZoneMin = retryAtMs?.let { java.util.TimeZone.getDefault().getOffset(it) / 60_000 } ?: 0).also { last = it }
     }
 
