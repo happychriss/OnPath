@@ -49,6 +49,10 @@ abstract class VoiceStepScreenshotTest {
     @Test fun onlineVoiceOnly() = shot(
         s10.copy(voice = VoiceStatus.ONLINE, voiceFix = VoiceSetup.Fix("com.samsung.SMT", samsungTts, false, samsungTts, false, false)))
 
+    /** First start: the voice was loaded, the app said its sentence by itself and asks (Chriss 2026-12-12). */
+    @Test fun loadedAndAsked() = shot(s10.copy(voice = VoiceStatus.READY), VoiceSetup.VoiceTest(VoiceSetup.Outcome.SPOKEN),
+        step.sampleSaid().vibrationPlayed())
+
     /** A voice is there but the engine never started speaking: the note and the speech settings. */
     @Test fun testStayedSilent() = shot(s10.copy(voice = VoiceStatus.READY), VoiceSetup.VoiceTest(VoiceSetup.Outcome.SILENT))
 }
