@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # „Die Kette“ (Chriss 2026-12-05 18:03; captain: stage 2, by hand first): unknown area → a trip planned on the phone → browser
 # sync → changed in the browser → back on the phone → navigation → saved → listed in „Meine Touren“. One run of the whole chain
-# against the TEST servers (map server maps-test, planner plan.onpath.earth) with the emulator and a headless Chromium:
+# against the TEST servers (map server maps-test, planner plan-test.onpath.earth) with the emulator and a headless Chromium:
 #   phone steps   app/src/androidTest/.../e2e/ChainE2ETest.kt (donald; real taps), started per step with `-e step plan|pair|pull|ride`
 #   planner steps web/app/test/chain-planner.mjs (link: a fresh pairing link; edit: the phone's trip opened, a stop put on
 #                 its route by a click, saved)
@@ -17,27 +17,31 @@
 #   CHAIN_TARGET=test (default) | production – production only with CHAIN_PRODUCTION_OK=chriss-said-so (Chriss' release in
 #   the GitHub environment production): every new area there is real and stays; the planner and map URLs then come from
 #   CHAIN_PLANNER_URL / CHAIN_MAPS_URL (no default – nothing points at production by accident).
-#   With CHAIN_TARGET=test, plan.onpath.earth is right today: that planner talks to the test map server. A separate
-#   plan-test comes only with the Play start – switch the test default then. The chain pairs a fresh browser profile, so it
-#   makes its own mailbox and never touches an existing one.
+#   The chain pairs a fresh browser profile, so it makes its own mailbox and never touches an existing one.
 #   ANDROID_SERIAL: the emulator (emulator-*); unset, the one running emulator is taken – never a phone; none or several → stop.
-#   The app + test APK (-Ponpath.e2e=true) must be installed on it already.
+#   Run it inside `tools/dev/device.sh emulator|emulator2 -- …` to keep the emulator for the whole chain; on its own it takes
+#   the lock step by step. The app + test APK (-Ponpath.e2e=true) must be installed on it already.
+#   CHAIN_APP_PKG / CHAIN_TEST_PKG: the app under test and its test package. Default for test „OnPath Test“
+#   (com.onpath.app.test + com.onpath.app.test.test), for production the Play app (com.onpath.app + com.onpath.app.playtest).
 #   CHAIN_OUT (default ~/onpath-cells-work/chain/<time>), CHAIN_SEED (the cell pick; default: random).
 set -euo pipefail
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 DRY=0; [ "${1:-}" = --dry-run ] && DRY=1
 TARGET=${CHAIN_TARGET:-test}
 case "$TARGET" in
-  test) PLANNER=${CHAIN_PLANNER_URL:-https://plan.onpath.earth/}; MAPS=${CHAIN_MAPS_URL:-https://maps-test.free-your-pictures.org} ;;
+  test) APP=${CHAIN_APP_PKG:-com.onpath.app.test}; TESTPKG=${CHAIN_TEST_PKG:-$APP.test}
+    PLANNER=${CHAIN_PLANNER_URL:-https://plan-test.onpath.earth/}; MAPS=${CHAIN_MAPS_URL:-https://maps-test.free-your-pictures.org} ;;
   production)
     [ "${CHAIN_PRODUCTION_OK:-}" = chriss-said-so ] || { echo "chain: production refused – it builds real areas that stay; needs CHAIN_PRODUCTION_OK=chriss-said-so (Chriss' release)" >&2; exit 3; }
+    APP=${CHAIN_APP_PKG:-com.onpath.app}; TESTPKG=${CHAIN_TEST_PKG:-com.onpath.app.playtest}
     PLANNER=${CHAIN_PLANNER_URL:?"chain: production needs CHAIN_PLANNER_URL"}; MAPS=${CHAIN_MAPS_URL:?"chain: production needs CHAIN_MAPS_URL"} ;;
   *) echo "chain: CHAIN_TARGET must be test or production" >&2; exit 2 ;;
 esac
 OUT=${CHAIN_OUT:-$HOME/onpath-cells-work/chain/$(date +%Y%m%d-%H%M%S)}
 mkdir -p "$OUT"
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$OUT/chain.log"; }
-log "chain: target $TARGET · planner $PLANNER · maps $MAPS · out $OUT"
+PLANNER=${PLANNER%/}/ # the planner script adds its query to it
+log "chain: target $TARGET · app $APP · planner $PLANNER · maps $MAPS · out $OUT"
 
 # ---------------------------------------------------------------- the unknown area
 # inland boxes (w s e n), far from the owner's trips: Castilla, eastern Poland, central Finland, inland Romania
@@ -86,8 +90,13 @@ if [ -z "${ANDROID_SERIAL:-}" ]; then
   export ANDROID_SERIAL=$EMUS
 fi
 case "$ANDROID_SERIAL" in emulator-*) ;; *) log "chain: ANDROID_SERIAL=$ANDROID_SERIAL is not an emulator – the chain runs on the emulator only"; exit 2 ;; esac
-log "chain: device $ANDROID_SERIAL"
-dev() { "$REPO/tools/dev/device.sh" emulator -- "$@"; }
+DEVICE=emulator; [ "$ANDROID_SERIAL" = emulator-5592 ] && DEVICE=emulator2
+log "chain: device $ANDROID_SERIAL ($DEVICE)"
+# inside `device.sh $DEVICE -- …` the lock is ours already
+dev() { if [ "${ONPATH_DEVICE_HELD:-}" = "$DEVICE" ]; then "$@"; else "$REPO/tools/dev/device.sh" "$DEVICE" -- "$@"; fi; }
+for p in "$APP" "$TESTPKG"; do
+  dev adb shell pm path "$p" | grep -q '^package:' || { log "chain: $p is not installed on $ANDROID_SERIAL"; exit 2; }
+done
 mark() { grep -o "ONPATH_CHAIN[^:]*: .*" "$OUT/logcat.txt" | sed 's/^[^:]*: //' | grep -m1 "$1" || true; }
 step() { # step NAME … extra instrumentation args: run the phone's step, collect its marks, stop on fail
   local name=$1; shift
@@ -95,7 +104,7 @@ step() { # step NAME … extra instrumentation args: run the phone's step, colle
   dev adb logcat -c
   # adb shell hands one joined line to the phone's shell: the title (it has a space) quoted for it, or am prints its help
   dev adb shell am instrument -w -e class com.onpath.app.e2e.ChainE2ETest -e step "$name" -e title "'$TITLE'" "$@" \
-    com.onpath.app.test/androidx.test.runner.AndroidJUnitRunner > "$OUT/step-$name.txt" 2>&1 || true
+    "$TESTPKG/androidx.test.runner.AndroidJUnitRunner" > "$OUT/step-$name.txt" 2>&1 || true
   dev adb logcat -d -s ONPATH_CHAIN:I >> "$OUT/logcat.txt"
   local f; f=$(mark "fail step=$name")
   [ -z "$f" ] || { log "chain: RED in step $name – $f (after $(( $(date +%s) - t0 )) s)"; exit 1; }

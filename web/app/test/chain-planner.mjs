@@ -1,6 +1,6 @@
 // „Die Kette“ (tools/ci/chain.sh, Chriss 2026-12-05 18:03): the planner's part in a headless Chromium against the real planner
-// (CHAIN_TARGET test: plan.onpath.earth). One browser profile per chain run (--profile), so the pairing made in `link` is the
-// browser's own in `edit`. Only what a user does on the page: the phone window → „Mit Handy verbinden“; „Meine Touren“ → the
+// (CHAIN_TARGET test: plan-test.onpath.earth). One browser profile per chain run (--profile), so the pairing made in `link` is the
+// browser's own in `edit`. Only what a user does on the page: „Aufs Handy“ → the pairing window; „Meine Touren“ → the
 // phone's trip opened; a click on its route → a stop there (a plain plan: no menu); Save.
 //   node test/chain-planner.mjs link --url URL --profile DIR              prints pair-link=<the /p/#pair=… link>
 //   node test/chain-planner.mjs edit --url URL --profile DIR --title T [--shots DIR]
@@ -14,7 +14,7 @@ import { chromium } from '@playwright/test';
 
 const [mode, ...rest] = process.argv.slice(2);
 const arg = (k, d) => { const i = rest.indexOf('--' + k); return i >= 0 ? rest[i + 1] : d; };
-const url = arg('url', 'https://plan.onpath.earth/');
+const url = arg('url', 'https://plan-test.onpath.earth/');
 const profile = arg('profile');
 const title = arg('title');
 const shots = arg('shots');
@@ -72,9 +72,9 @@ try {
   await page.goto(url + '?lang=de');
   await wait('engine', () => page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 180_000 }));
   if (mode === 'link') {
-    // the phone window: „Aufs Handy ▾“ (not paired yet), then „Mit Handy verbinden“ – the page shows the link the phone opens
-    await page.click(await page.isVisible('#phoneMore') ? '#phoneMore' : '#syncBadge');
-    await page.click('dialog.phone #pairPhone');
+    // not paired: „Aufs Handy“ opens the pairing window at once (no ▾ since Chriss 2026-12-09) – it shows the link the phone opens
+    await wait('phone-button', () => page.waitForFunction(() => document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 60_000 }));
+    await page.click('#syncBadge');
     await wait('pair-link', () => page.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 }));
     const link = await page.$eval('#pairLink', (e) => e.value);
     if (!/#pair=[A-Za-z0-9_-]{44}$/.test(link)) fail(`no pairing link (${link})`);
