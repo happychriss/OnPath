@@ -106,7 +106,8 @@ class PlanTapSteps(private val h: E2EBase.Hands) {
      * The goal by a hold on the Ortler summit (no way for bikes, web/app/test/noway-smoke.mjs): the last leg is drawn red
      * dashed (planned-straight, c = [PlanGapLine.NO_WAY_COLOR]) and the plan sheet's red line names the goal.
      */
-    fun noWayGoal(ortler: GeoPoint = ORTLER, routeTimeoutMs: Long = 180_000) {
+    /** [expectedMs] (the full suite): the map and route waits red only when the loading stalls 30 s or after [routeTimeoutMs]. */
+    fun noWayGoal(ortler: GeoPoint = ORTLER, routeTimeoutMs: Long = 180_000, expectedMs: Long? = null) {
         val at = onOpenMap(ortler, 14.0)
         hold(at.first, at.second, takeAddMenu = false)
         // with one point a hold sets the goal at once; a menu in doubt would offer the goal row
@@ -114,9 +115,16 @@ class PlanTapSteps(private val h: E2EBase.Hands) {
         waitFor("the goal by a hold on the Ortler") { waypointCount() == 2 }
         assertTrue("the goal is on the Ortler where the finger was (${point(1)})", Geo.distance(point(1), ortler) < 150)
         // a goal in an area without its map yet: the box „Karte für diesen Ort“ loads it (and then the route) – a person waits
-        h.waitNoLoadModal(routeTimeoutMs)
-        waitUntil("the route worked out, its last leg without a way", routeTimeoutMs, onTimeout = { shot("fail-route"); state() }) {
-            read { vm -> !vm.planRun.routing && vm.route?.legs?.lastOrNull()?.let(PlanGapLine::drawnNoWay) == true }
+        val routed = { read { vm -> !vm.planRun.routing && vm.route?.legs?.lastOrNull()?.let(PlanGapLine::drawnNoWay) == true } }
+        if (expectedMs == null) {
+            h.waitNoLoadModal(routeTimeoutMs)
+            waitUntil("the route worked out, its last leg without a way", routeTimeoutMs, onTimeout = { shot("fail-route"); state() }) { routed() }
+        } else {
+            h.waitProgressing("no loading window over the map", { h.mapLoadProgress() }, routeTimeoutMs, expectedMs) {
+                read { vm -> vm.mapData.mapLoadUi(vm.cells.states.value, android.os.SystemClock.uptimeMillis()) == null }
+            }
+            h.waitProgressing("the route worked out, its last leg without a way", { h.mapLoadProgress() to read { it.planRun.routing } }, routeTimeoutMs, expectedMs,
+                onTimeout = { shot("fail-route"); state() }) { routed() }
         }
         val gap = waitGapLine()
         assertTrue("the red line names the goal (\"$goalWord\" or ${PlanGaps.pointSign(1)}): \"$gap\"",

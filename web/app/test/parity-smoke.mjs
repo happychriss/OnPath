@@ -88,9 +88,12 @@ check(await page.isEnabled('#undo') && await page.isDisabled('#redo'), 'undo pos
   const beside = vw >= 1012 && !mid;
   const placed = beside
     ? pill && Math.abs(pill.y + pill.height / 2 - (top.y + top.height / 2)) < 2 && pill.x >= top.x + top.width + 12 && pill.x + pill.width <= vw
-    : pill && pill.y >= top.y + top.height + 12 && Math.abs(pill.x + pill.width - (top.x + top.width)) < 2;
+    : mid && await page.evaluate(() => document.body.classList.contains('undo-left'))
+      // the pills in the middle with room beside the panel (Chriss 2026-12-11, variant A): left of the tool pill, on its height
+      ? pill && Math.abs(pill.y - top.y) < 1 && Math.abs(pill.x + pill.width + 16 - top.x) < 1
+      : pill && pill.y >= top.y + top.height + 12 && Math.abs(pill.x + pill.width - (top.x + top.width)) < 2;
   check(placed && r.x >= u.x + u.width - 1 && Math.abs(r.y - u.y) < 1,
-    `the undo pill: ${beside ? 'to the right of the bar, on its height' : 'under the bar, right-aligned'}, set a little apart, ↶ left of ↷ in one row (owner 2026-11-13)`);
+    `the undo pill: ${beside ? 'to the right of the bar, on its height' : mid ? 'beside the tool pill (left, on its height, room allowing) or under its right end' : 'under the bar, right-aligned'}, set a little apart, ↶ left of ↷ in one row (owner 2026-11-13)`);
 }
 await clickAt(11.1350, 46.6840);
 await planned();
@@ -110,17 +113,28 @@ await page.keyboard.press('Control+Shift+z'); await waitPins(2);
 check(await pins() === 2, 'Ctrl+Shift+Z redoes');
 await planned();
 
-// 3. the eye: held = route and markers hidden, released = back
+// 3. the eye: held = route and markers hidden, released = back (a press longer than a click – Chriss 2026-12-12, V1: a
+// click switches the route off / on, checked below)
 const box = await page.locator('#eye').boundingBox();
 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.down();
 const held = await page.evaluate(() => ({ line: window.__map.getLayoutProperty('planned-route', 'visibility'),
   pin: getComputedStyle(document.querySelector('.pin')).visibility }));
+await page.waitForTimeout(600); // held, not clicked
 await page.mouse.up();
 const released = await page.evaluate(() => ({ line: window.__map.getLayoutProperty('planned-route', 'visibility'),
   pin: getComputedStyle(document.querySelector('.pin')).visibility }));
 check(held.line === 'none' && held.pin === 'hidden', 'eye held: route and markers hidden');
 check(released.line !== 'none' && released.pin === 'visible', 'eye released: shown again');
+// a click: the route off for good, „Route hidden“ beside the eye; a second click: back
+const look = () => page.evaluate(() => ({ line: window.__map.getLayoutProperty('planned-route', 'visibility') ?? 'visible',
+  note: document.getElementById('routeOffNote')?.textContent ?? null, word: window.__t('web_route_hidden') }));
+await page.click('#eye');
+const eyeOff = await look();
+check(eyeOff.line === "none" && eyeOff.note === eyeOff.word, `eye clicked: the route off, „${eyeOff.word}“ beside the eye (${JSON.stringify(eyeOff)})`);
+await page.click('#eye');
+const eyeOn = await look();
+check(eyeOn.line === "visible" && eyeOn.note === null, `eye clicked again: the route back, the note gone (${JSON.stringify(eyeOn)})`);
 
 // 4. orientation: a turned map shows it on the compass; a click turns it north up
 await page.evaluate(() => window.__map.setBearing(45));

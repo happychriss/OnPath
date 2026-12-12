@@ -80,6 +80,8 @@ object Diagnostics {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date())
         val out = File(dir, "onpath-diagnostics-$stamp.zip")
         val report = JSONObject()
+            // first: which app this comes from (OnPath Test or the Play app)
+            .put("build", BuildName.line())
             .put("format", 1)
             .put("created", iso(System.currentTimeMillis()))
             .put("timezone", TimeZone.getDefault().id)

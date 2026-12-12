@@ -27,13 +27,13 @@ class FlowNewPhoneE2ETest : SuiteFlow() {
         step("first-start", "Nach der Installation: Standort erlauben, die erste Karte lädt, Welt → Region → Detail zeigen jeweils Karte") {
             n.freshStart()
             n.firstStartLocationAllowed()
-            n.firstMapLoads()
+            n.firstMapLoads(stallMs = 30_000L, expectedMs = cfgSeconds("flow1.first_map_s") * 1000)
             n.zoomLevelsDraw()
         },
         step("no-way", "Start in Meran, Ziel ohne Weg: das letzte Stück rot gestrichelt, die rote Zeile nennt das Ziel") {
             n.feedGps()
             taps.startByHold(here)
-            taps.noWayGoal(hands.cfgPoint("flow1.noway_goal"), routeTimeoutMs = 6 * 60_000L)
+            taps.noWayGoal(hands.cfgPoint("flow1.noway_goal"), routeTimeoutMs = 6 * 60_000L, expectedMs = 130_000L)
         },
         step("google-maps", "POI → Google Maps → zurück, der POI als Stopp, ein aus Google Maps geteilter Ort landet in der Route") {
             if (taps.start == null) taps.start = taps.points().first()

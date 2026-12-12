@@ -130,7 +130,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
         val name = plan.title ?: error("the plan needs a title")
         openLink(PlanLinks.link(plan))
         if (plan.days == null) {
-            h.waitUntil("the link's plan is open and routed – ${h.state()}", 3 * 60_000L) {
+            h.waitUntil("the link's plan is open and routed – ${h.state()}", 25_000L) {
                 read { v -> v.plan.points.size == plan.points.size && !v.planRun.routing && v.route != null }
             }
             h.quickTap(h.findFresh(By.desc(Txt.s(Res.string.plan_menu)), 5_000))
@@ -143,23 +143,23 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
             h.clickText(Txt.s(Res.string.plan_close_plan))
             h.waitUntil("the plan is closed", 10_000) { h.waypointCount() == 0 }
         } else {
-            h.waitUntil("the trip of the link saved, its day sheet open", 60_000) { read { it.dayPick.ui != null } }
-            h.device.pressBack(); h.pause(800, "the day sheet closes")
+            h.waitUntil("the trip of the link saved, its day sheet open", 20_000) { read { it.dayPick.ui != null } }
+            h.device.pressBack()
+            h.waitUntil("the day sheet closed", 15_000) { read { it.dayPick.ui == null } }
         }
     }
 
     /** What a fresh start may show first: the setup guide closed, a map wait put to the background. */
     fun settle() {
         if (read { it.setup.setupOpen }) n.closeGuide()
-        h.findFresh(By.text(Txt.s(Res.string.maps_to_background)), 3_000)?.let { it.click(); h.pause(800, "the window goes") }
+        h.findFresh(By.text(Txt.s(Res.string.maps_to_background)), 3_000)?.let { it.click(); windowGone() }
     }
 
     /** VIEW with [link] to OnPath, as the camera / a tapped link does (singleTask → onNewIntent of the running app). */
     fun openLink(link: String) {
         h.onActivity { a ->
             a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(a.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-        h.pause(800, "the link's activity opens")
+        } // no pause: every caller waits for the link's own result (its plan, its day sheet, the check digits)
     }
 
     // ------------------------------------------------------------------------------------------------ My tours
@@ -189,7 +189,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
         openMyTours(Res.string.routes_tab_planned)
         (h.findFresh(By.text(name), 15_000) ?: red("„$name“ not in My tours → Planned – ${seenTexts()}")).click()
         (h.findFresh(By.text(Txt.s(Res.string.routes_overview_plan)), 10_000) ?: red("the overview's „${Txt.s(Res.string.routes_overview_plan)}“ – ${seenTexts()}")).click()
-        h.waitUntil("the tour is the plan, routed – ${h.state()}", 3 * 60_000L) { read { v -> v.plan.points.size >= 2 && !v.planRun.routing && v.route != null } }
+        h.waitUntil("the tour is the plan, routed – ${h.state()}", 15_000L) { read { v -> v.plan.points.size >= 2 && !v.planRun.routing && v.route != null } }
     }
 
     /** The row of the saved tour [t] in My tours → Done shows its distance, its climb and its time (the spaces aside). */
@@ -222,11 +222,11 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
         val background = Txt.s(Res.string.maps_to_background)
         val notAll = Txt.s(Res.string.plan_maps_not_all)
         val allHere = Txt.s(Res.string.plan_maps_all_here)
-        val end = System.currentTimeMillis() + 5 * 60_000L
+        val end = System.currentTimeMillis() + 20_000L // measured ≤ 9 s from the tap to Navigate (runs 20261211-193212/-194151) × 2
         var taps = 0
         h.pause(1_500, "the guide, a box or Navigate comes after the tap")
         while (!(read { it.tourSession.mode == AppMode.NAVIGATE } && rec() != null)) {
-            if (System.currentTimeMillis() > end) { h.shot("$flow-no-navigate"); red("no tour 5 min after „Los geht's“ – ${h.state()} – ${seenTexts()}") }
+            if (System.currentTimeMillis() > end) { h.shot("$flow-no-navigate"); red("no tour 20 s after „Los geht's“ – ${h.state()} – ${seenTexts()}") }
             val boxOpen = read { v -> v.tourSession.startBox != null }
             when {
                 read { it.setup.setupOpen } -> n.answerGuideBeforeTour()
@@ -299,8 +299,13 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
         val b = h.findFresh(By.text(Txt.s(Res.string.maps_to_background)), ms) ?: return false
         h.shot("$flow-map-wait"); tappedBackground = true
         Log.i(TAG, "$flow map wait: ${seenTexts()}")
-        b.click(); h.pause(1_000, "the window goes")
+        b.click(); windowGone()
         return true
+    }
+
+    /** The map wait's window leaves the screen after „Im Hintergrund laden“ (was a fixed pause). */
+    private fun windowGone() {
+        if (!h.goneFresh(By.text(Txt.s(Res.string.maps_to_background)), 15_000)) red("the map wait's window stays after „${Txt.s(Res.string.maps_to_background)}“ – ${seenTexts()}")
     }
 
     /** The maps (map and ways) of the followed route are all on the phone – asked as the start asks it (fresh). */
@@ -359,7 +364,7 @@ class PreparedTourSteps(private val h: E2EBase.Hands, val n: NewcomerSteps, priv
             h.pause(com.onpath.app.domain.tour.EndSheetGuard.GUARD_MS, "the sheet ignores a press in its first half second")
             h.clickText(Txt.s(Res.string.nav_save_recording))
         }
-        h.waitUntil("the tour saved", 30_000, { seenTexts().toString() }) { rec() == null && db.getTour(id)?.state == "done" }
+        h.waitUntil("the tour saved", 15_000, { seenTexts().toString() }) { rec() == null && db.getTour(id)?.state == "done" }
         h.findFresh(By.text(Txt.s(Res.string.routes_track_saved)), 10_000) ?: red("„${Txt.s(Res.string.routes_track_saved)}“ not shown – ${seenTexts()}")
         h.shot("$flow-saved")
         h.pause(2_000, "the name of the place settles")

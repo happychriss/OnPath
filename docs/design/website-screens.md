@@ -42,7 +42,7 @@ Keep the column right: a new snapshot test for a screen of a step → add its na
 
 - **App:** emulator AVD `OnPath_Play36` (1080 × 2400, density 356, Android 16), `tools/dev/website_shot.sh`, status bar
   demo mode (09:30, Wi-Fi, full battery), DE then EN. Map areas of Meran, Algund and Vellau on the phone. Flight
-  mode on for everything "on the way" (✈ visible). No DEMO mark, no Sim chip, never the owner's real position.
+  mode on for everything "on the way" (✈ visible). No „Test“ pill (`setup` hides it), no DEMO mark, no Sim chip, never the owner's real position.
 - **Planner:** 1440 × 900 (film 2560 × 1440), `web/app/test/flows-shots.mjs` (pairing: `pair-shots.mjs`), DE then EN; pairing codes blurred.
 - **The hike (Wandern T2), fixed (owner 2026-11-07): Vellau (Korblift-Talstation) → Leiteralm**, above Algund / Meran –
   the A-019 plan link (`onpath.private/marketing/bilder/a019/Ergebnis.md`, "Plan-Link"); maps already on the emulator.
@@ -108,19 +108,24 @@ C04, C05, C07, C08 may stay Paparazzi snapshots (`GermanScreenshotTest_settingsS
 | --- | --- | --- | --- | --- | --- |
 | D01 | `D01-handy-leerer-plan` | empty start sheet "Ziel finden › · Route anpassen · Los geht's", map of Meran | leer · erste-schritte | `planEmpty` | `ui/PlanPanel.kt`, `ui/MapScreen.kt` |
 | D02 | `D02-handy-aktivitaet-waehlen` | activity button open: activities, T1–T5 under Wandern | aktivitaet · route-planen | `pickerHikeT2` | activity sheet, `ui/PlanPanel.kt` |
-| D03 | `D03-handy-karte-halten-hierhin` | map held: "Hier starten" · "Hierhin" | halten · erste-schritte, home (step 1) | `planEmpty` `firstPointMenuAndNoGps` (menu rows) `pointMenuMiddlePoi` (menu on the map) | `ui/MapOverlays.kt` |
+| D03 | `D03-handy-karte-halten-hierhin` | map held: „Als Ziel“ · „Als Start“ · „Rundtouren vorschlagen“ | halten · erste-schritte, home (step 1) | `planEmpty` `firstPointMenuAndNoGps` (menu rows) `pointMenuMiddlePoi` (menu on the map) | `ui/MapOverlays.kt` |
 | D04 | `D04-handy-start-gesetzt` | start set, waiting for the goal | punkt1 · route-planen | `planOnePoint` | `ui/PlanPanel.kt`, `ui/MapHost.kt` |
 | D05 | `D05-handy-route-fertig-los-gehts` | route ready: "PLANEN · Ohne Netz ✓", length · ↑ · ↓, profile, big green "Los geht's" | fertig · erste-schritte, home, store S1 | `plan` | `ui/PlanPanel.kt`, `ui/ElevationProfile.kt` |
 | D06 | `D06-handy-plan-wandern-t2` | the whole hike on the map, steep parts marked (hero picture) | plan (help), plan-wandern (home) · home hero, route-planen, store S5 | `planWholeRoute` | `ui/PlanPanel.kt`, `domain/RouteWarnings.kt`, map style |
 | D07 | `D07-handy-hinweise-steil` | the route notes open: where it gets steep | hinweise · route-planen | `routeSpotsList` `routeSpotsListHints` | `domain/RouteWarnings.kt` |
 | D08 | `D08-handy-t-band-t3` | grey band with red "T3" beside the T2 route | t-band · route-planen | – | `map/ActivityLayers.kt`, map style |
-| D09 | `D09-handy-ort-halten-als-zwischenstopp` | a place held near the route: „Einfügen“ (tinted) / „Neues Ziel“, one line each (owner 2026-11-15) | ziel · erste-schritte, route-planen | `poiMenuAndClearGoal` (menu rows) `pointMenuMiddlePoi` (menu on the map) | `ui/MapOverlays.kt` |
+| D09 | `D09-handy-ort-halten-als-zwischenstopp` | a place held near the route: „Als Stopp“ (+ Merken, Google Maps) – the menu shows only the matching row (owner 2026-11-15) | ziel · erste-schritte, route-planen | `poiMenuAndClearGoal` (menu rows) `pointMenuMiddlePoi` (menu on the map) | `ui/MapOverlays.kt` |
 | D10 | `D10-handy-erreichbar-ab-t2` | a stop the route does not reach: "② erst ab T2 erreichbar" | erreichbar · route-planen | `planReachHike` | `ui/PlanPanel.kt` |
 | D11 | `D11-handy-punkteliste` | plan sheet fully up: profile + all points | punkteliste · route-planen | `planPointsFull` | `ui/PlanPanel.kt`, `ui/PointsSection.kt` |
 | D12 | `D12-handy-ohne-netz-erklaert` | a tap on "Ohne Netz ✓": what is on the phone | ohne-netz · offline | `planOfflineReady` | `ui/PlanTopBar.kt` |
 | D13 | `D13-handy-rundtour-umkehren` | the light blue row: ✕ Neu planen · ⇅ Umkehren · ↻ Rundtour | – | `planRoundTripOn` | `ui/PlanPanel.kt` |
 
 ## E – On the way: navigate (app, flight mode)
+
+**Street names** (on by default since 2026-12-10) are spoken only: the turn card (E01, E03), the rest view (K02) and the
+lock-screen line show the turn without the name – a picture cannot show them; the website says it in words. **E05:** the
+app shows itself over the lock screen during a tour, and the AVD has no lock screen of its own – set a PIN on the AVD
+first, then lock from Home to see the notification line.
 
 | Step | File | What you see | Key · used on | Snapshot (Paparazzi) | Change here → new picture |
 | --- | --- | --- | --- | --- | --- |
@@ -130,7 +135,7 @@ C04, C05, C07, C08 may stay Paparazzi snapshots (`GermanScreenshotTest_settingsS
 | E04 | `E04-handy-statuskarte-offen` | status card opened: moving time, profile, next stop "an 14:20" | – | `navigateProfileStops` `navigateProfile` `navigateNextStop` | `ui/NavigateScreen.kt` |
 | E05 | `E05-sperrbildschirm` | lock screen: "Links in 300 m · Ankunft 13:00" | – (help navigation) | – | notification (`recording/`) |
 | E06 | `E06-handy-pause` | stopped (0.17.5+): card head "⏸ Angehalten seit 12:04", ▶ Weiter · ■ Tour beenden · ✎ Planen | pause · navigation | `navigatePausedLocked` `navigatePausedOpen` | `ui/TourActionBar.kt` |
-| E07 | `E07-einstellungen-hinweise-stimme` | Einstellungen → Navigation: "Hinweise an Abzweigungen" Aus · Vibration · Stimme, "Stimme testen" | hinweise-stimme · navigation, store S3 | `settingsNavigation` | `ui/SettingsScreen.kt` (Navigation) |
+| E07 | `E07-einstellungen-hinweise-stimme` | Einstellungen → Navigation, group „Hinweise entlang der Route“: "Hinweise an Abzweigungen" Aus · Vibration · Stimme, "Stimme testen", „Warnung abseits der Route“, „Abseits der Route automatisch neu planen“ (the auto-replan switch, default off – in this picture, no own step) | hinweise-stimme · navigation, store S3 | `settingsNavigation` | `ui/SettingsScreen.kt` (Navigation) |
 
 ## F – On the way: a new idea – stop at the inn (app, flight mode)
 
@@ -138,7 +143,7 @@ C04, C05, C07, C08 may stay Paparazzi snapshots (`GermanScreenshotTest_settingsS
 | --- | --- | --- | --- | --- | --- |
 | F01 | `F01-handy-planen-waehrend-tour` | after holding Planen: plan with the light blue band, recording on | – | `planTourRunning` `planTourRolledUp` | `ui/PlanPanel.kt` (during a tour) |
 | F02 | `F02-handy-suche-einkehr-offline` | search for the inn, ✈, results from the phone | suche · unterwegs-aendern, orte | `searchResults` `searchEmptyOffline` | `ui/search/SearchScreen.kt` |
-| F03 | `F03-handy-pin-karte-einkehr` | the inn found: pin card "+ Zur Route" · Mehr (→ "In Google Maps öffnen") | ort (help), ort-google-maps (home) · home, unterwegs-aendern, orte | `foundPlacePin` `placeCard` `candidateDe` `candidateEn` | `ui/MapOverlays.kt`, `map/CandidateMarker.kt` |
+| F03 | `F03-handy-pin-karte-einkehr` | the inn found during the tour: the place menu „Als Ziel“ (tinted) · „Als Stopp“ · Merken · Google Maps · Nadel entfernen | ort (help), ort-google-maps (home) · home, unterwegs-aendern, orte | `foundPlacePin` `placeCard` `candidateDe` `candidateEn` | `ui/MapOverlays.kt`, `map/CandidateMarker.kt` |
 | F04 | `F04-handy-neue-route-mit-einkehr` | the new route with the inn as stop, ✈, recording on | neue-route · unterwegs-aendern, offline, store S2 | `planTourNewPlan` | `ui/PlanPanel.kt` |
 | F05 | `F05-handy-weiter-gehts` | "Weiter geht's" – back in Navigate, new arrival | zurueck · unterwegs-aendern | `navigateNewPlan` | `ui/NavigateScreen.kt` |
 
@@ -224,7 +229,7 @@ downloaded by the app (real suggest file).
 | --- | --- | --- | --- | --- | --- |
 | N01 | `N01-web-rundtour-wunsch` | planner: „Rundtour von hier“ – activity, two range sliders (time, ascent), Ziel chips, Abbrechen · OK | web-rundtour-wunsch · – (new) | – | `suggest.ts`, `suggest.css` |
 | N02 | `N02-web-rundtour-kartenreihe` | planner: the card row along the map's bottom, the chosen card's loop alone on the map | web-rundtour · – (new) | – | `suggest.ts`, `suggest.css` |
-| N03 | `N03-handy-rundtour-von-hier` | phone: a place's menu, „Rundtour von hier“ right under „Hier starten“ (empty plan only) | rundtour-menue · – (new) | – | `domain/PinMenuPlace.kt`, `ui/MapOverlays.kt` |
+| N03 | `N03-handy-rundtour-von-hier` | phone: a place's menu, „Rundtouren vorschlagen“ under „Als Ziel“ · „Als Start“ (empty plan only) | rundtour-menue · – (new) | – | `domain/PinMenuPlace.kt`, `ui/MapOverlays.kt` |
 | N04 | `N04-handy-rundtour-kartenreihe` | phone: „5 Rundtouren“, one card in front, the next looking in, the chosen loop on the map | rundtour-karten · – (new) | `cards` | `ui/suggest/SuggestSheet.kt`, `ui/suggest/SuggestSlice.kt` |
 
 ## O – Standort teilen (app + viewer page; flight mode only for O05)

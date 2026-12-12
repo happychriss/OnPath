@@ -135,8 +135,15 @@ class PlanLinksTest {
         val filter = Regex("""<intent-filter android:autoVerify="true">(.*?)</intent-filter>""", RegexOption.DOT_MATCHES_ALL)
             .find(manifest)?.groupValues?.get(1) ?: error("no autoVerify intent filter")
         for (part in listOf("android.intent.action.VIEW", "android.intent.category.BROWSABLE", "android.intent.category.DEFAULT",
-            """android:scheme="https"""", """android:host="${PlanLinks.HOST}"""", """android:pathPrefix="/p/""""))
+            """android:scheme="https"""", """android:host="${'$'}{plannerHost}"""", """android:pathPrefix="/p/""""))
             assertTrue(part, part in filter)
+        // the host per build: Play = the default, debug („OnPath Test“) = plan-test
+        val gradle = File("../app/build.gradle.kts").readText()
+        val defaults = gradle.substringAfter("defaultConfig {").substringBefore("\n    }")
+        assertTrue("the Play app opens the production planner's links",
+            "manifestPlaceholders[\"plannerHost\"] = \"${PlanLinks.DEFAULT_HOST}\"" in defaults)
+        assertTrue("the test app opens its own planner's links", "manifestPlaceholders[\"plannerHost\"] = \"plan-test.onpath.earth\"" in gradle)
+        assertEquals(PlanLinks.DEFAULT_HOST, PlanLinks.HOST) // core alone: the default (the app sets its own at start)
         assertTrue("the planner page „/“ is no longer the app's (owner 2026-11-28 14:44)", """android:path="/"""" !in filter)
         assertTrue(PlanLinks.BASE == "https://${PlanLinks.HOST}/") // the sync mailbox's server stays the host's root
         assertTrue(PlanLinks.LINK_BASE == "https://${PlanLinks.HOST}/p/")

@@ -469,7 +469,8 @@ class SettingsPagesTest {
             assertEquals("noch nie", SyncStatusText.last(0, now, zone))
             assertTrue(SyncStatusText.last(at(6, 9, 12), now, zone).startsWith("gestern"))
         } finally { Locale.setDefault(before) }
-        assertEquals("plan.onpath.earth", SyncStatusText.plannerHost)
+        assertEquals(com.onpath.app.routing.PlanLinks.HOST, SyncStatusText.plannerHost)
+        assertTrue(SyncStatusText.plannerHost in setOf("plan.onpath.earth", "plan-test.onpath.earth"))
     }
 
     // ---- from SetupTextsTest.kt ----

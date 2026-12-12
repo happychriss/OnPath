@@ -2,7 +2,8 @@
 # Flow 3 of the full suite (Chriss 2026-12-11, docs/team/full-suite.md): „Der Tag, an dem alles schiefgeht, und der Abend
 # danach“. Runs the steps of FlowBadDayE2ETest in groups and does between them what an instrumentation cannot survive:
 #   killed-and-reboot  the app force-stopped mid-tour, opened again as a person does (Continue), then the phone restarted
-#                      (SUITE_DEVICE=pixel: adb reboot; emulator: a cold start – force-stop, no reboot)
+#                      (SUITE_DEVICE=pixel + SUITE_REBOOT=1: adb reboot – only with the owner beside it, the PIN locks the
+#                      app out after it; otherwise and on the emulator: a cold start – force-stop, no reboot)
 #   update-cleanup     the older build (suite-config flow3.old_apk, or SUITE_OLD_APK): installed on a cleared app before the
 #                      flow, its own data made (plan links with days → tours in My tours), then the current build over it
 #                      (`install -r`); no such file → the step says `skip` with the reason
@@ -13,7 +14,8 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 read -ra A <<< "${SUITE_ADB:?SUITE_ADB missing (run through tools/test/full-suite.sh)}"
-DIR=${SUITE_DIR:?}; PKG=${SUITE_PKG:-com.onpath.app}; DEVICE=${SUITE_DEVICE:-emulator}; WANT=${SUITE_STEPS:-}
+source "$(dirname "$0")/lib-watch.sh"
+DIR=${SUITE_DIR:?}; PKG=${SUITE_PKG:-com.onpath.app.test}; DEVICE=${SUITE_DEVICE:-emulator}; WANT=${SUITE_STEPS:-}
 CONFIG=${SUITE_CONFIG:-$ROOT/tools/test/suite-config.properties}
 CLASS=com.onpath.app.e2e.suite.FlowBadDayE2ETest
 RUNNER=$PKG.test/androidx.test.runner.AndroidJUnitRunner
@@ -31,6 +33,13 @@ done < "$CONFIG"
 conf() { sed -n "s/^$1=//p" "$CONFIG" | head -1; }
 OLD_APK=${SUITE_OLD_APK:-$(conf flow3.old_apk)}; OLD_APK=${OLD_APK/#\~/$HOME}
 [ -n "$OLD_APK" ] && [ ! -f "$OLD_APK" ] && { log "older build $OLD_APK not there"; OLD_APK=""; }
+# up to 0.18.19 the GitHub APK was com.onpath.app: another app beside „OnPath Test“, nothing the new build installs over
+OLD_WHY="no older build (suite-config flow3.old_apk / SUITE_OLD_APK: file not there)"
+if [ -n "$OLD_APK" ]; then
+  aapt=$(ls "${ANDROID_HOME:-$HOME/Android/Sdk}"/build-tools/*/aapt2 2>/dev/null | tail -1)
+  old_id=$([ -n "$aapt" ] && "$aapt" dump packagename "$OLD_APK" 2>/dev/null)
+  [ "$old_id" = "$PKG" ] || { OLD_WHY="the older build $(basename "$OLD_APK") is ${old_id:-unreadable}, not $PKG – no update over it"; log "$OLD_WHY"; OLD_APK=""; }
+fi
 
 end_of_flow() {
   "${A[@]}" shell dumpsys battery reset >/dev/null 2>&1
@@ -42,6 +51,9 @@ trap end_of_flow EXIT
 
 ALL=(new-data-while-planning offline-off-route killed-and-reboot resume gps-gone-bus-battery end-save evening bin-restore update-cleanup restore-new-phone)
 wanted() { [ -z "$WANT" ] && return 0; [[ ",$WANT," == *",$1,"* ]]; }
+# GPS gone + bus + battery only on request (Chriss 2026-12-11: „mit gps und reboot machen wir nur auf anforderung“ – ask
+# him before a run): SUITE_GPS=1. Without it the step is a note row, end-save then expects no ride summary.
+on_request() { [ "$1" = gps-gone-bus-battery ] && [ "${SUITE_GPS:-0}" != 1 ]; }
 RED=""
 mark() { echo "flow3 $*" >> "$STEPS"; log "flow3 $*"; }
 pic() { local p="/sdcard/e2e/FlowBadDayE2ETest-run-suite-flow3-$1.png"; "${A[@]}" shell screencap -p "$p" >/dev/null 2>&1; echo "$p"; }
@@ -52,7 +64,7 @@ gate() { if [ -n "$RED" ]; then mark "$1 skip"; return 1; fi; return 0; }
 group() { # name steps…
   local name=$1; shift
   local s run=() extra=()
-  for s in "$@"; do wanted "$s" && run+=("$s"); done
+  for s in "$@"; do wanted "$s" && ! on_request "$s" && run+=("$s"); done
   [ ${#run[@]} -eq 0 ] && return 0
   if [ -n "$RED" ]; then for s in "${run[@]}"; do mark "$s skip"; done; return 0; fi
   [ -n "${GROUP_ARGS:-}" ] && read -ra extra <<< "$GROUP_ARGS"
@@ -71,7 +83,7 @@ group() { # name steps…
   # the step lines read live: a long group overran the Pixel's log ring, a step that ran had „no line“ (run 20261211-150625)
   "${A[@]}" logcat -T 1 -v raw -s ONPATH_STEP:I > "$DIR/steps-$name.raw" 2>/dev/null &
   local live=$!
-  "${A[@]}" shell am instrument -w -r -e class "$CLASS" -e step "$list" "${CFG[@]}" "${extra[@]}" "$RUNNER" > "$DIR/instrument-$name.txt" 2>&1
+  instrument_watched "$DIR/instrument-$name.txt" -w -r -e class "$CLASS" -e step "$list" "${CFG[@]}" "${extra[@]}" "$RUNNER"
   [ -n "$shake" ] && { kill "$shake" 2>/dev/null; wait "$shake" 2>/dev/null; }
   kill "$live" 2>/dev/null; wait "$live" 2>/dev/null
   "${A[@]}" logcat -d > "$DIR/logcat-$name.txt" 2>/dev/null
@@ -103,7 +115,8 @@ tap_text() {
 str() { grep -h "name=\"$1\"" "$ROOT"/strings/src/commonMain/composeResources/values{,-de}/*.xml | sed -E 's/.*>([^<]*)<.*/\1/'; }
 # read whole, then grep: `… | grep -q` under pipefail can be false on a match (grep ends early, the writer gets SIGPIPE)
 recording() { local d; d=$("${A[@]}" shell dumpsys activity services "$PKG" 2>/dev/null); grep -q "RecordingService" <<< "$d"; }
-booted() { for _ in $(seq 1 150); do [ "$("${A[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0; sleep 2; done; return 1; }
+# a phone restart: measured 55 s on the Pixel (run 20261211-212507) – 2 min (× 2)
+booted() { for _ in $(seq 1 60); do [ "$("${A[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && return 0; sleep 2; done; return 1; }
 
 # --- before the flow: the older build (update-cleanup) on a cleared app, with data of its own, then the current over it
 OLD_TOURS=0
@@ -111,7 +124,9 @@ if wanted update-cleanup && [ -n "$OLD_APK" ]; then
   log "older build $OLD_APK first"
   "${A[@]}" shell pm clear "$PKG" >/dev/null 2>&1
   if "${A[@]}" install -r -d -t "$OLD_APK" >/dev/null; then
-    "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 15
+    "${A[@]}" shell am start -n "$PKG/com.onpath.app.MainActivity" >/dev/null
+    # the older build up and on top (was a fixed 15 s): its links go to the running app
+    for _ in $(seq 1 15); do d=$("${A[@]}" shell dumpsys activity activities 2>/dev/null); grep -qE "(mResumedActivity|topResumedActivity).*$PKG" <<< "$d" && break; sleep 1; done
     for n in 1 2; do # as a person opens a link (a multi-day tour from the browser): saved in My tours at once
       link=$(conf "flow3.old_link_$n")
       "${A[@]}" shell "am start -a android.intent.action.VIEW -d '$link' -p $PKG" >/dev/null; sleep 8
@@ -134,19 +149,31 @@ group day new-data-while-planning offline-off-route
 
 if wanted killed-and-reboot && gate killed-and-reboot; then
   log "killed-and-reboot"
-  "${A[@]}" shell am force-stop "$PKG"; sleep 2
-  "${A[@]}" shell am start -n "$PKG/.MainActivity" >/dev/null; sleep 12
+  "${A[@]}" shell am force-stop "$PKG"
+  # gone (was a fixed 2 s), then opened again: the „Interrupted tour“ question looked for each second up to 15 s (was a
+  # fixed 12 s), after Continue the recording up to 15 s (was a fixed 8 s)
+  for _ in $(seq 1 15); do [ -z "$("${A[@]}" shell pidof "$PKG" 2>/dev/null | tr -d '\r')" ] && break; sleep 1; done
+  "${A[@]}" shell am start -n "$PKG/com.onpath.app.MainActivity" >/dev/null
   asked=no
   mapfile -t cont < <(str routes_unfinished_continue)
   mapfile -t title < <(str routes_unfinished_title)
-  ui=$("${A[@]}" exec-out uiautomator dump /dev/tty 2>/dev/null)
-  if grep -qE "text=\"($(IFS='|'; echo "${title[*]}"))\"" <<< "$ui"; then
-    asked=yes; pic killed-question >/dev/null; tap_text "${cont[@]}"; sleep 8
+  for _ in $(seq 1 15); do
+    ui=$("${A[@]}" exec-out uiautomator dump /dev/tty 2>/dev/null)
+    grep -qE "text=\"($(IFS='|'; echo "${title[*]}"))\"" <<< "$ui" && { asked=yes; break; }
+    sleep 1
+  done
+  if [ "$asked" = yes ]; then
+    pic killed-question >/dev/null; tap_text "${cont[@]}"
+    for _ in $(seq 1 15); do recording && break; sleep 1; done
   fi
   if recording; then
     p=$(pic killed-reopened)
     log "reopened after the kill (asked: $asked): recording"
-    if [ "$DEVICE" = pixel ]; then
+    if [ "$DEVICE" = pixel ] && [ "${SUITE_REBOOT:-0}" != 1 ]; then
+      # no restart without the owner beside the phone (Chriss 2026-12-11): after it the PIN locks the app out until he unlocks
+      log "cold start (no SUITE_REBOOT=1: no phone restart)"; "${A[@]}" shell am force-stop "$PKG"; "${A[@]}" shell am kill "$PKG"
+      mark "killed-and-reboot note | kein Neustart des Handys (nur mit SUITE_REBOOT=1, Chriss dabei), nur ein Kaltstart der App"
+    elif [ "$DEVICE" = pixel ]; then
       log "phone restart"; "${A[@]}" reboot; "${A[@]}" wait-for-device; booted || { mark "killed-and-reboot fail | expected the phone restarts | seen no boot within 5 min | "; RED=killed-and-reboot; }
       "${A[@]}" shell input keyevent KEYCODE_WAKEUP
     else
@@ -160,10 +187,15 @@ if wanted killed-and-reboot && gate killed-and-reboot; then
   fi
 fi
 
-group evening resume gps-gone-bus-battery end-save evening bin-restore
+if on_request gps-gone-bus-battery && wanted gps-gone-bus-battery; then
+  mark "gps-gone-bus-battery note | ausgelassen (nur auf Anforderung: SUITE_GPS=1, vorher Chriss fragen)"
+  GROUP_ARGS="-e cfg_flow3.bus_ridden no" group evening resume gps-gone-bus-battery end-save evening bin-restore
+else
+  group evening resume gps-gone-bus-battery end-save evening bin-restore
+fi
 
 if wanted update-cleanup && gate update-cleanup; then
-  if [ -z "$OLD_APK" ]; then mark "update-cleanup skip | no older build (suite-config flow3.old_apk / SUITE_OLD_APK: file not there)"
+  if [ -z "$OLD_APK" ]; then mark "update-cleanup skip | $OLD_WHY"
   else GROUP_ARGS="-e cfg_flow3.old_tours $OLD_TOURS" group update update-cleanup; fi
 fi
 

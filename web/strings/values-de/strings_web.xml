@@ -101,12 +101,8 @@
     </plurals>
     <!-- the GPX track's field on the map (gpxfield.ts, variant A – Chriss 2026-12-09) -->
     <string name="web_gpx_field_title">GPX-Track</string>
-    <string name="web_gpx_legend_track">GPX-Track</string>
-    <string name="web_gpx_legend_plan">Geplanter Weg</string>
-    <string name="web_gpx_legend_dev">Track weicht vom geplanten Weg ab</string>
-    <!-- field B (Chriss 2026-12-10): the second switch, the Space hint (%1$s = the key, drawn as a key cap) -->
+    <!-- the eye's menu with a GPX track (Chriss 2026-12-12, V1) -->
     <string name="web_gpx_field_plan">Geplanter Weg</string>
-    <string name="web_gpx_space_hint">%1$s halten: kurz ausblenden</string>
     <!-- the sheet's list of the stretches where the track leaves the planned route: count, one row each, all -->
     <plurals name="web_gpx_devs">
         <item quantity="one">%1$d&#160;Abweichung:</item>
@@ -142,10 +138,12 @@
 
     <string name="web_pair_preparing">Wird vorbereitet…</string>
     <string name="web_pair_qr">QR-Code zum Verbinden</string>
-    <string name="web_pair_how">Öffne OnPath auf dem Handy → %1$s → scanne diesen Code mit OnPath, nicht mit der Kamera-App.</string>
-    <string name="web_pair_menu_path">Meine Touren → Geplant → Browser verbinden</string>
+    <!-- the pairing window, above the QR code (Chriss 2026-12-12): no app yet → the website's page to try it (web_url_try) -->
+    <string name="web_pair_no_app">Noch keine OnPath-App?</string>
+    <string name="web_pair_try_app">Android-App testen →</string>
+    <string name="web_pair_how">Scanne den Code mit OnPath: %1$s.</string>
     <string name="web_pair_check">Prüfe: %1$s – die App zeigt dieselben Ziffern.</string>
-    <string name="web_pair_privacy">Deine geplanten Touren und importierten Tracks werden in diesem Browser und auf dem Handy verschlüsselt, bevor sie zum Sync-Server gehen (Cloudflare, EU): Lesen kannst du sie nur auf deinem Handy und in deinem Browser – wir können es nicht. Aufgezeichnete Touren werden beim Abgleich nie übertragen. Behalte den Code für dich: Wer ihn scannt, sieht deine geplanten Touren.</string>
+    <string name="web_pair_privacy">Verschlüsselt: Deine geplanten Touren siehst nur du. Behalte den Code für dich.</string>
     <string name="web_pair_link">Verbindungslink</string>
     <string name="web_pair_waiting">Warte auf das Handy…</string>
     <string name="web_pair_done">Verbunden mit %1$s.</string>
@@ -202,7 +200,12 @@
     <string name="web_sync_unpaired">Getrennt. Die geplanten Touren von %1$s bleiben in diesem Browser.</string>
     <string name="web_sync_offline">Offline – deine geplanten Touren werden abgeglichen, sobald du wieder Verbindung hast.</string>
     <string name="web_sync_failed">Der Abgleich hat diesmal nicht geklappt – er versucht es von selbst wieder.</string>
-    <string name="web_eye_hotkey">Halten, um die Route auszublenden – oder die Leertaste halten</string>
+    <!-- the test planner's sign (plan-test.onpath.earth, Chriss 2026-12-12): the same word in every language, as the app's TestPill -->
+    <string name="web_test_pill">Test</string>
+    <!-- the eye (Chriss 2026-12-12, V1): the one-time note at the first plan; the line beside the eye while the route is off -->
+    <string name="web_eye_hint">Klicken: Route aus/an – halten: kurz ausblenden</string>
+    <string name="web_route_hidden">Route ausgeblendet</string>
+    <string name="web_eye_hotkey">Klicken: Route aus/an – halten oder Leertaste: kurz ausblenden</string>
     <string name="web_name_share">OnPath-Plan</string>
     <string name="web_hide_loading">Ausblenden (die Karte lädt weiter)</string>
     <string name="web_route_changed_elsewhere">Inzwischen auf dem Handy geändert – als „%1$s“ gespeichert, die andere Fassung bleibt.</string>

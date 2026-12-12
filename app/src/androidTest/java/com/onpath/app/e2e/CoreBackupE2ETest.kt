@@ -74,8 +74,10 @@ class CoreBackupE2ETest : E2EBase() {
         // 2. the GPX appears in Documents/OnPath (found by the tour's uuid inside the file)
         var file = ""
         waitUntil("backup file in Documents/OnPath", 20_000) {
-            file = sh("grep -rl ${tour.uuid} /sdcard/Documents/OnPath").trim() // no shell globbing here: recursive grep
-            file.lines().any { it.endsWith(".gpx") && "/Deleted/" !in it }
+            // no shell here (no globbing, no quotes): grep all of Documents, then keep this build's folder – "OnPath", in
+            // the test app "OnPath Test" (BackupFolder.NAME, a space a command line without a shell cannot pass)
+            file = sh("grep -rl ${tour.uuid} /sdcard/Documents").trim()
+            file.lines().any { it.endsWith(".gpx") && "/Documents/${com.onpath.app.backup.BackupFolder.NAME}/" in it && "/Deleted/" !in it }
         }
         pause(3_000, "a place name may still rename the tour and its file")
 

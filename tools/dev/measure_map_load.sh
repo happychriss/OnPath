@@ -11,7 +11,7 @@ set -uo pipefail
 net=${1:?net label}; set_=${2:-a}; max=${3:-10}; slow=${4:-}
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 OUT=${OUT:-$HOME/onpath-cells-work/measure-map-load/$(date +%Y-%m-%d_%H%M)}; mkdir -p "$OUT"
-PKG=com.onpath.app
+PKG=${ONPATH_PKG:-com.onpath.app.test} # the debug build „OnPath Test“
 A=(adb); [ -n "${ANDROID_SERIAL:-}" ] && A=(adb -s "$ANDROID_SERIAL")
 if [ "${BUILD:-1}" = 1 ]; then
   (cd "$ROOT" && tools/dev/gradle_slot.sh -- ./gradlew -q assembleDebug assembleDebugAndroidTest) > "$OUT/build.log" 2>&1 || { tail -30 "$OUT/build.log"; exit 3; }

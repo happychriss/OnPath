@@ -37,6 +37,16 @@ New tests are written as flows. A field bug in a core feature first gets a test 
   as real as possible: the Pixel 7, the TEST map server, the TEST planner in real Chrome; only walking is faked (mock GPS).
   One command (`tools/test/full-suite.sh`), no babysitting, a short report with one line per step; expected texts come
   from the strings, places from one config file, so a change is one line. The captain reads every test and the report.
+- **A release is short** (owner 2026-12-11: „ein Release soll nicht so lange dauern“): the full suite runs once, in
+  parallel to everything else on the release path (notes, bundle, pictures); a step that waits for something that does
+  not come fails fast with the state it waited for, never hangs for minutes; after a fix only the steps it can break run
+  again, never the whole suite; nothing touches the phone beyond its story.
+- **Two groups for a release** (owner 2026-12-11): group 1 needs nothing from the owner and runs without him (CI, the
+  suite without GPS loss and restart, notes, bundle, pictures); group 2 needs him (his test, unlocking, the restart,
+  the release word, Play) – small, short, asked once as one bundle, never spread over the evening.
+- **GPS loss and the phone restart run only on request** (owner 2026-12-11): flow 3's real GPS-gone / battery steps
+  (`SUITE_GPS=1`) and the Pixel restart (`SUITE_REBOOT=1`, the owner beside the phone) are off by default; before every
+  full run the captain asks the owner whether they run this time.
 
 - **Only what the change can break.** Planner only → no app tests. App only → only the smokes that run shared code. One
   smoke changed → its group. Docs → the doc checks. Shared code (`core`, strings, `parity.json`) → both sides.

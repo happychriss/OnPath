@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { args, config, repo, strings, steps, waitState, expect, Red, handoff } from './lib/steps.mjs';
+import { args, config, repo, strings, steps, waitState, waitProgress, expect, Red, handoff } from './lib/steps.mjs';
 import { pairPhone } from './lib/planner.mjs';
 
 const require = createRequire(path.join(repo, 'web/app/package.json'));
@@ -53,15 +53,25 @@ const line = (pts) => pts.map(([la, lo]) => `<trkpt lat="${la.toFixed(6)}" lon="
 const list = [
   { n: 1, name: 'Erstbesuch: Weltkarte, „Karten laden?“, das Bau-Fenster, die Detailkarte ohne Neuladen', run: async ({ say }) => {
     // the next area nobody built yet: the question comes only there (a built area asks nothing) – each area once per run
+    // the map server says which areas are still unbuilt (captain 2026-12-12: no place is used up by guessing): the first
+    // one with state „none“ is taken; the page must then ask there
+    const cell = ([la, lo]) => `10-${Math.floor((lo + 180) / 360 * 1024)}-${Math.floor((1 - Math.asinh(Math.tan(la * Math.PI / 180)) / Math.PI) / 2 * 1024)}`;
+    const st = await fetch(new URL('maps/v1/cells/status?ids=' + C.areas.map((ar) => cell(ar.near)).join(','), url))
+      .then((r) => r.json()).catch((e) => ({ error: String(e) }));
+    const states = Object.fromEntries((st.cells ?? []).map((x) => [x.id, x.state]));
+    say(`  Kartenserver: ${C.areas.map((ar) => `${ar.name} ${states[cell(ar.near)] ?? '?'}`).join(', ')}`);
+    const free = C.areas.filter((ar) => states[cell(ar.near)] === 'none');
+    expect(free.length > 0, 'ein ungebautes Gebiet in suite-config (ablauf2.areas)', st.cells ? 'Liste leer – neue Orte eintragen' : `der Kartenserver antwortet nicht (${st.error ?? JSON.stringify(st)})`);
+    say(`  genommen: ${free[0].name} (${free[0].country})`);
     let asked = null;
-    for (const ar of C.areas) {
+    for (const ar of free.slice(0, 1)) {
       near = ar;
       if (ctx) { await ctx.close(); ctx = null; fs.rmSync(profile, { recursive: true, force: true }); }
       await open();
       await page.evaluate(() => { window.__suiteSameLoad = true; });
       const card = await page.waitForSelector('#msgcards .msgcard', { timeout: 20_000 }).then(() => page.evaluate(() => document.querySelector('#msgcards .msgcard').innerText), () => null);
       if (card?.includes(t('web_near_question', ar.name))) { asked = ar; break; }
-      say(`  ${ar.name}: keine Frage (schon gebaut?) – das nächste Gebiet`);
+      say(`  ${ar.name}: keine Frage, obwohl der Kartenserver es ungebaut nennt`);
     }
     expect(!!asked, `„${t('web_near_welcome')}“ mit „${t('web_near_question', '…')}“ für ein ungebautes Gebiet aus suite-config`, 'in keinem Gebiet gefragt');
     keep({ area: asked.name });
@@ -69,8 +79,11 @@ const list = [
     await waitState(page, () => !!document.getElementById('waitwin'), null, 30_000, () => Promise.resolve('kein Bau-Fenster'));
     const title = await page.evaluate(() => document.querySelector('#waitwin .wwtitle')?.textContent);
     expect([t('maps_build_new_title'), t('wait_title_map'), t('wait_title_map_place')].includes(title), `das Bau-Fenster „${t('maps_build_new_title')}“`, title);
-    await waitState(page, () => !document.getElementById('waitwin'), null, min(C.minutes.build),
-      () => page.evaluate(() => `${document.querySelector('#waitwin .wwtitle')?.textContent} ${document.getElementById('waitwin')?.dataset.pct ?? ''} %`));
+    // the build: red when its bar and its line stand still for a minute (C.minutes.buildStall), the hard limit only past that
+    await waitProgress(page, () => !document.getElementById('waitwin'),
+      () => { const w = document.getElementById('waitwin'); return `${w?.querySelector('.wwbar')?.getAttribute('aria-valuenow') ?? ''}|${w?.querySelector('.wwleft')?.textContent ?? ''}|${w?.querySelector('.wwline')?.textContent ?? ''}`; },
+      min(C.minutes.build), min(C.minutes.buildStall ?? 1),
+      () => page.evaluate(() => `${document.querySelector('#waitwin .wwtitle')?.textContent} ${document.querySelector('#waitwin .wwbar')?.getAttribute('aria-valuenow') ?? ''} %`));
     // the detail map is drawn at the place – in the same page load
     await page.evaluate(([la, lo]) => window.__map.jumpTo({ center: [lo, la], zoom: 14 }), asked.near);
     await waitState(page, () => window.__map.areTilesLoaded() && window.__map.queryRenderedFeatures().filter((f) => !/overview/i.test(f.source)).length > 50,
@@ -129,7 +142,8 @@ const list = [
     await page.waitForSelector('dialog.trackbusy[open]', { timeout: 30_000 }).catch(() => {});
     await waitState(page, () => !document.querySelector('dialog.trackbusy[open]') && document.body.dataset.planning !== '1' && !!window.__state?.plan, null, min(C.minutes.plan * 3),
       () => page.evaluate(() => `${window.__state?.points.length} points, planning ${document.body.dataset.planning}, busy ${!!document.querySelector('dialog.trackbusy[open]')}`));
-    await page.waitForTimeout(3000);
+    // the track's bar comes with the plan's first drawing (gpximport.ts): waited for, not a fixed pause
+    await waitState(page, () => !!document.querySelector('.followrow'), null, C.waits?.followRow ?? 15_000, () => Promise.resolve('keine Track-Zeile'));
     const r1 = await red();
     // the track's parts away from the plan: the red row „Der geplante Weg folgt dem Track auf N %“ with its deviations (gpximport.ts)
     const dev = await page.evaluate(() => [...document.querySelectorAll('.followrow.dev')].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()).join(' '));
@@ -157,7 +171,7 @@ const list = [
       t2Path = f.t2Path;
     }
     await page.evaluate(([la, lo]) => window.__map.jumpTo({ center: [lo, la], zoom: 15 }), t2Path);
-    await page.waitForTimeout(2000);
+    await waitState(page, () => !window.__map.isMoving() && window.__map.areTilesLoaded(), null, C.waits?.mapDrawn ?? 15_000, () => Promise.resolve('die Karte lädt noch'));
     const xy = await page.evaluate(([la, lo]) => { const r = window.__map.getCanvas().getBoundingClientRect(); const q = window.__map.project([lo, la]); return [r.left + q.x, r.top + q.y]; }, t2Path);
     await page.mouse.click(xy[0], xy[1]);
     if (await page.waitForSelector('.holdaddpopup button', { timeout: 4_000 }).then(() => true, () => false)) {
@@ -191,8 +205,10 @@ const list = [
   { n: 7, name: 'Zurück im Browser: die geplante Tour ist da, die Aufnahme nicht; Trennen, danach kommt nichts mehr an', run: async () => {
     const day = await handoff.wait(a, 'ablauf2-day-done', min(C.minutes.phoneDay)); // { recording: its title } after the phone's step 6
     await open();
+    // one sync round, waited for by its end (its time stamp), not a fixed pause
+    const t0 = await page.evaluate(() => Date.now());
     await page.evaluate(() => window.__sync.syncNow());
-    await page.waitForTimeout(5000);
+    await waitState(page, (t) => (window.__sync.status.lastSync ?? 0) >= t, t0, C.waits?.syncRound ?? 15_000, () => page.evaluate(() => `letzter Abgleich ${window.__sync.status.lastSync}`));
     const items = await page.evaluate(async () => (await window.__sync.list()).map((p) => ({ id: p.id, kind: p.kind, title: p.title, mine: p.mine, at: p.updatedAt })));
     expect(items.some((p) => p.title === C.tourName && p.kind === 'plan'), `„${C.tourName}“ im Browser`, items.map((p) => p.title));
     expect(!items.some((p) => p.title === day.recording || (p.kind === 'track' && !p.mine)), `die Aufnahme „${day.recording}“ nicht im Browser`, items.map((p) => `${p.kind}:${p.title}`));

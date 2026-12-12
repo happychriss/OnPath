@@ -1,6 +1,6 @@
 {
   "_": "The full suite's places, areas and times (docs/team/testing.md: one line changes a place or a time). Read by every Ablauf.",
-  "planner": "https://plan.onpath.earth/",
+  "planner": "https://plan-test.onpath.earth/",
   "lang": "de",
   "viewport": [
     1440,
@@ -8,7 +8,7 @@
   ],
   "out": "build/full-suite",
   "ablauf2": {
-    "_area": "„A country nobody was in yet“: the next area of `areas` not built on the TEST server is taken (a build quota). The rough place the page would get from the internet address is given here – only that guess is set, everything else is real.",
+    "_area": "„A country nobody was in yet“: before step 1 the map server's status is asked for every area's cell (its `near`); the first one it reports as not built (state none) is taken and named in the report. None left → red „Liste leer – neue Orte eintragen“ (captain 2026-12-12): add new places at the end. The rough place the page would get from the internet address is given here – only that guess is set, everything else is real.",
     "areas": [
       {
         "name": "Salida",
@@ -51,16 +51,80 @@
           168.69
         ],
         "t2Path": null
+      },
+      {
+        "name": "Wanaka",
+        "country": "Neuseeland",
+        "near": [
+          -44.7,
+          169.13
+        ],
+        "start": [
+          -44.6995,
+          169.1365
+        ],
+        "goal": [
+          -44.693,
+          169.158
+        ],
+        "offWay": [
+          -44.715,
+          169.12
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Banff",
+        "country": "Kanada",
+        "near": [
+          51.18,
+          -115.57
+        ],
+        "start": [
+          51.1775,
+          -115.57
+        ],
+        "goal": [
+          51.188,
+          -115.553
+        ],
+        "offWay": [
+          51.165,
+          -115.6
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Hakuba",
+        "country": "Japan",
+        "near": [
+          36.7,
+          137.86
+        ],
+        "start": [
+          36.6985,
+          137.862
+        ],
+        "goal": [
+          36.702,
+          137.833
+        ],
+        "offWay": [
+          36.69,
+          137.85
+        ],
+        "t2Path": null
       }
     ],
     "friendLink": "the area's start → goal, Wandern T2, made by the page's own code (no link kept here: it would age with the format)",
     "tourName": "Suite Ablauf 2",
     "minutes": {
-      "build": 20,
+      "build": 11,
       "plan": 4,
-      "pair": 10,
+      "pair": 3,
       "phoneDay": 240,
-      "afterUnpair": 3
+      "afterUnpair": 3,
+      "buildStall": 1
     },
     "t2Fallback": {
       "_": "where the new country has no stretch only T2 takes: Vellau above Meran (levels-smoke) – the same line the phone checks",
@@ -77,6 +141,12 @@
         46.689963,
         11.177083
       ]
+    },
+    "_minutes": "measured 2026-12-11 (pixel7-20261211, waits.jsonl): build ≈ 5.4 min → 11 as the hard limit, red after 1 min without progress (buildStall, captain); pair 64 s → 3; plan, phoneDay, afterUnpair unchanged until a run measures them (phoneDay: A2 step 7 was stopped)",
+    "waits": {
+      "followRow": 15000,
+      "mapDrawn": 15000,
+      "syncRound": 15000
     }
   },
   "ablauf3": {
@@ -157,9 +227,19 @@
       ]
     },
     "minutes": {
-      "plan": 90,
-      "pair": 10,
-      "phoneDays": 600
+      "plan": 3,
+      "pair": 2,
+      "phoneDays": 95
+    },
+    "shortNight": [
+      48.1299,
+      11.5834
+    ],
+    "_shortNight": "a short first day for the phone run (donald 2026-12-11): the first night at the Deutsches Museum, ~1.5 km from the start",
+    "shortNightMaxM": 3000,
+    "_minutes": "measured 2026-12-11: the 520 km plan ≈ 85 s → 3; pair 43 s → 2; the phone days 47 min → 95 (longest measured × 2, at least 15 s – captain)",
+    "waits": {
+      "syncRound": 15000
     }
   }
 }

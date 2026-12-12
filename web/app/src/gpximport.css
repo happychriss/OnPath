@@ -73,3 +73,13 @@ body.three-d .gpxfield { display: none; }
 #gpxDevs .devrow:hover { background: var(--chip); }
 #gpxDevs .devall { padding: 5px 8px; border: 0; background: none; color: var(--green-fg); font: inherit; font-weight: 600; cursor: pointer; }
 #sheet[data-step="small"] #gpxDevs { display: none; }
+
+/* the eye (Chriss 2026-12-12, V1): its menu with a GPX track, the one-time note, „Route ausgeblendet“ while switched off */
+.eyemenu { position: absolute; z-index: 6; min-width: 220px; padding: 6px 0; background: var(--card); border-radius: var(--r-card); box-shadow: var(--float-shadow); }
+.eyemenu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.eyemenu button:hover { background: var(--hover, rgba(0,0,0,.05)); }
+.eyemenu .tick { width: 18px; color: var(--green); }
+.eyehint { position: absolute; z-index: 6; max-width: 260px; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; background: #1f2a24; color: #fff; font-size: 14px; box-shadow: var(--float-shadow); pointer-events: none; }
+.eyehint::before { content: ''; position: absolute; top: -6px; left: calc(var(--arrow, 50%) - 6px); border: 6px solid transparent; border-top: 0; border-bottom-color: #1f2a24; }
+.eyenote { position: absolute; z-index: 4; padding: 3px 10px; border-radius: 12px; background: var(--card); box-shadow: var(--float-shadow); font-size: 12px; color: var(--muted); pointer-events: none; white-space: nowrap; }
+body.three-d .eyenote, body.three-d .eyemenu { display: none; }
