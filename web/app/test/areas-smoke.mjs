@@ -184,11 +184,7 @@ const magenta = ([r, g, b]) => r - g > 50 && b - g > 40;
 check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(bw?.left ?? ''), `while built: the build text without a number, the server's estimate at the bar, no rows, no time line (${JSON.stringify(bw)})`);
   {
     const at = answeredAt;
-    const lines = await page.evaluate(() => { clearInterval(window.__lTimer); return window.__lines; });
-    // once up, this area's window stays: no gap in it (what a first map's closing window must not be mistaken for)
-    const ownAt = lines.findIndex((x) => x.rows); // the first sample with the window (the first map's was idle before the click)
-    const gaps = ownAt < 0 ? -1 : lines.slice(ownAt).filter((x) => !x.rows).length;
-    check(gaps === 0, `the area's window stays up once it is there (${gaps} samples without it, of ${lines.length - ownAt})`);
+    const lines = await page.evaluate(() => window.__lines); // the sampler runs on to the window's end (checked below)
     // no time text (a stalled bar may say „taking a bit longer…“ – that is no number; CI 2026-11-20 on two cores: the
     // page's first map still loading said „about 5 seconds left“ by its tiles' assumed size)
     const early = lines.filter((x) => at != null && x.t < at && /left/.test(x.line));
@@ -210,6 +206,15 @@ check(built && bw?.rows === 0 && !/\d/.test(bw?.line ?? '') && /^\d+ min$/.test(
   check(moved || p0 >= 80, `polling: the doorman's 40 % moves the bar (from ${p0} %${moved ? '' : ', it stood – already that high'})`);
   const gone = await page.waitForFunction(() => !document.getElementById('waitwin') && document.getElementById('mapnotes').hidden, null, { timeout: 20_000 }).then(() => true, () => false);
   check(gone, 'ready: the window closes by itself (no "done" message)');
+  {
+    // once up, this area's window stays to its end: no gap in it – sampled every 50 ms over its whole life (test/areas-gap-
+    // samples, captain 2026-12-12: the check once saw a single sample); the first map's window was idle before the click
+    const lines = await page.evaluate(() => { clearInterval(window.__lTimer); return window.__lines; });
+    const ownAt = lines.findIndex((x) => x.rows), lastAt = lines.findLastIndex((x) => x.rows);
+    const life = ownAt < 0 ? [] : lines.slice(ownAt, lastAt + 1);
+    const gaps = life.filter((x) => !x.rows).length;
+    check(life.length >= 20 && gaps === 0, `the area's window stays up once it is there (${gaps} samples without it, of ${life.length} over ${life.length ? Math.round(life.at(-1).t - life[0].t) : 0} ms)`);
+  }
   // the window of the own area (the last one – the page's first map may have had its own before)
   const all = await page.evaluate(() => window.__statusLog);
   const lastWin = all.slice(all.lastIndexOf('[gone]', all.length - 2) + 1);
