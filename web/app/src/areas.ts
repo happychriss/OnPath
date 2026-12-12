@@ -183,7 +183,9 @@ export class MapAreas {
 
   /** The first visit's area at the rough place, asked for on the user's tap (main.ts „Karten laden“): reason near. */
   async wantNear(lat: number, lon: number) {
-    await this.wantWithNeighbours(lat, lon, 'near', 'here');
+    // the user tapped „Karten laden“: the area is asked also when its look-up has no answer yet (the cell index still
+    // loading on a first visit) – the map server says whether it builds or has it; never a plain map window instead
+    await this.wantWithNeighbours(lat, lon, 'near', 'here', true);
   }
 
   /**
@@ -192,12 +194,19 @@ export class MapAreas {
    * a neighbour asked only after the own area's answer had no estimate meanwhile, and the window's time stood empty
    * (the app's etaAll; captain 2026-12-06, run 47700829739). Nothing when the own area is built or not known now.
    */
-  private async wantWithNeighbours(lat: number, lon: number, reason: Reason, why: Why) {
+  private async wantWithNeighbours(lat: number, lon: number, reason: Reason, why: Why, askUnknown = false) {
     const id = cellOf(lat, lon), around = neighboursOf(lat, lon);
-    const [own, ...built] = await Promise.all([id, ...around].map((c) => this.cells.exists(...xy(c))));
-    if (own !== false) return; // built, or not known now (server busy): nothing asked
+    // while it is looked up whether the area is built, the wait window holds back (loadoverlay.ts asking): an area to
+    // prepare would otherwise follow a window for the map's tiles that just closed – one window, not two (2026-12-11)
+    this.onAsking?.(true);
+    let own: boolean | null | undefined, built: (boolean | null | undefined)[];
+    let looked = false;
+    try { [own, ...built] = await Promise.all([id, ...around].map((c) => this.cells.exists(...xy(c)))); looked = true; }
+    finally { if (!looked || own === true || (own !== false && !askUnknown)) this.onAsking?.(false); }
+    if (own === true || (own !== false && !askUnknown)) return; // built, or not known now (server busy): nothing asked
     const missing = around.filter((_, i) => built[i] === false);
-    await Promise.all([this.request([id], reason, why, id), missing.length ? this.request(missing, 'near', why, null) : undefined]);
+    try { await Promise.all([this.request([id], reason, why, id), missing.length ? this.request(missing, 'near', why, null) : undefined]); }
+    finally { this.onAsking?.(false); }
     // then, quietly, the region packages under them (only when the server took them – a limit asks nothing more)
     await this.wantPackages([id, ...missing]);
   }
@@ -448,6 +457,8 @@ export class MapAreas {
   }
 
   /** The wait (the pill, then the window – loadoverlay.ts) takes the areas the user waits for; [] = none. */
+  /** A look-up whether an asked area is built runs (true) or ended (false) – the wait window holds back meanwhile. */
+  onAsking: ((on: boolean) => void) | null = null;
   onWait: ((areas: { id: string; state: string; progress: number; eta?: number; message?: string; wait?: string; retryAt?: number }[], here: boolean) => void) | null = null;
   /** The window's Cancel: the job's areas load on quietly until they are there. */
   private handedOver = false;

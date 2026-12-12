@@ -156,6 +156,7 @@ for (const answerMs of [1500, 3000]) {
   const during = seen.slice(seen.findIndex((t) => t !== ''), seen.lastIndexOf('') > 0 ? seen.lastIndexOf('') : seen.length);
   check(during.length === 1 && /Detailed maps for this area/.test(during[0]),
     `B1b the map server answers after ${answerMs / 1000} s: one window, the build window's title from the start, open until built (${JSON.stringify(seen)})`);
+  await idle(page); // the built area's files are read now: the server stays until they are
   await v.close();
 }
 

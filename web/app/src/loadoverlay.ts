@@ -213,6 +213,8 @@ export class LoadOverlay {
   private get open() { return this.openJobs().length > 0 || this.areasOpen() || !!this.planIn; }
 
   private update() {
+    // the map's own window is up and the user's area is being looked up / asked: it stays (no gap before the build window)
+    if (!this.open && this.active && this.visible && this.askingNow) return;
     if (!this.open) { if (this.active) this.end(!this.failing && !this.unfinished); this.dismissed = false; return; }
     if (!this.active) this.begin();
     // a new measurement: the bar follows it soon (not only on the half-second tick – bytes come in steps)
@@ -260,12 +262,26 @@ export class LoadOverlay {
     if (this.unanswered()) return false;
     return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn);
   }
+  /** areas.ts looks up whether an area the user asked for is built (true): its answer decides the window – it holds back. */
+  private askingNow = false;
+  asking(on: boolean) {
+    this.askingNow = on;
+    if (on && this.visible) {
+      // the map's window is up – or just at its last moment (100 %, about to go): it stays for the area being asked, no gap
+      if (this.hideTimer) { clearTimeout(this.hideTimer); this.hideTimer = 0; }
+      this.carry = true;
+    }
+    if (!on && this.active) this.update();
+    // nothing was asked after all (the area is built): a window kept only for that look-up goes now
+    if (!on && !this.active && this.visible && this.carry) { this.carry = false; this.hide(); }
+  }
   /** When the areas waited for were first all without the server's answer (0 = not so now). */
   private askedAt = 0;
   private answerTimer = 0;
   private unanswered() {
     const open = this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed');
-    if (!open.length || open.some((a) => a.state !== 'requested') || this.openJobs().some((j) => j.kind === 'routing') || this.planIn) {
+    const waiting = open.length ? open.every((a) => a.state === 'requested') : this.askingNow; // asked, no answer yet – or being looked up
+    if (!waiting || this.openJobs().some((j) => j.kind === 'routing') || this.planIn) {
       this.askedAt = 0; return false;
     }
     if (!this.askedAt) this.askedAt = performance.now();

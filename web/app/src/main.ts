@@ -800,6 +800,7 @@ void loadWaitEngine(base, lang);
 if (/[#&?]p=/.test(location.href)) { overlay.job('link', 0, LINK_UNITS, 'routing'); overlay.linkOpening(); }
 if (areas) {
   areas.onWait = (list, here) => overlay.areas(list, here);
+  areas.onAsking = (on) => overlay.asking(on);
 }
 map.on('movestart', (e) => { if ((e as { originalEvent?: unknown }).originalEvent) lastMapTouch = performance.now(); }); // a pan / zoom by the user
 // any press on the map counts as touched (the app's lastMapTouchMs): a point being set stops the first route's fit
