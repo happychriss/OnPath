@@ -1,0 +1,3 @@
+# [routing, after go-live] Push the bike where komoot does (profile, captain 2026-12-09 „C“, frozen until go-live)
+
+- [ ] **[routing, after go-live] Push the bike where komoot does (profile, captain 2026-12-09 „C“, frozen until go-live)**: on a GPX import the bike profiles (touring / trekking / MTB) cannot follow short stretches walkers may take – a footway with steps, a footbridge (sample tour: 2.6 km of track routed as 6.7 km round it; on foot it follows). komoot pushes there. Idea: a pushing cost for such ways instead of a ban, measured with the GPX test set (GpxImportCheck + gpx-import-check.mjs, external-docs/).
