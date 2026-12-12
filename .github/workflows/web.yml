@@ -369,7 +369,7 @@ jobs:
   # The browser smokes on 9 machines, balanced by their measured times (medians of 8 green runs, 2026-12-06): each group
   # ~330–360 s of smokes + ~90 s setup and the wait for the build, so ~7–8 min a job – except `link` (phonelink-smoke alone,
   # ~11 min: its four "routing data fails" cases each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md).
-  # link: phonelink · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look ·
+  # link: phonelink · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look, waitfaces ·
   # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live · cells-edit: cells, edit, version,
   # follow · gpx: import, center, multiday, share, track-stays, gpx-second · lang: zuletzt, tabs, first-point-area, sort, overview, first-visit, start-view, onboarding, lang, routes (the light group: a new smoke goes here) ·
   # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
@@ -611,6 +611,11 @@ jobs:
         if: matrix.group == 'sync'
         working-directory: web/app
         run: node test/activity-look-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: The three faces of waiting (nothing, the pill from 0.4 s, the window – a map's after 1 s; the background sign)
+        if: matrix.group == 'sync'
+        working-directory: web/app
+        run: node test/waitfaces-smoke.mjs $GITHUB_WORKSPACE/segments
 
       - name: World overview below the cells (the app's Overview.merge; zoom 5 / 8 never blank)
         if: matrix.group == 'lang'
