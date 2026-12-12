@@ -1105,6 +1105,56 @@ class CoreFieldE2ETest : E2EBase() {
         }
     }
 
+    /**
+     * The same with me ON the plan and moving, the walking direction up (Pixel 7, 2026-12-12: the map stayed close up on
+     * the position): the whole route comes into view, at any moment of the follow camera's own moves.
+     */
+    @Test fun backInPlanWhileMovingWithWalkingDirectionUpTheWholeRouteIsShown() {
+        val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
+        // about 3 km to the north-east, ridden from its start
+        val ends = listOf(GpxWaypoint(lat, lon, "E2E near start"), GpxWaypoint(lat + 0.02, lon + 0.03, "E2E near goal"))
+        val line = (0..40).map { com.onpath.app.routing.GeoPoint(lat + 0.02 * it / 40, lon + 0.03 * it / 40) }
+        val id = db.insertTour(TourKind.PLANNED, "E2E near plan ${System.currentTimeMillis() % 100_000}", Activity.HIKE.name, 2, 3_000.0, 0.0, 0.0,
+            3600.0, listOf(line.map { TrackPoint(it.lat, it.lon) }), ends)
+        // the emulator runs switch animations off; on a phone MapLibre's own follow animations run, and the fit has to win over them
+        val scale = device.executeShellCommand("settings get global animator_duration_scale").trim()
+        device.executeShellCommand("settings put global animator_duration_scale 1")
+        try {
+            scenario.onActivity { vm(it).routesFlow.refreshTours(); vm(it).openTour(db.getTour(id)!!) }
+            waitUntil("the plan is on the map", 10_000) { waypointCount() == 2 }
+            com.onpath.app.recording.DemoLocation.startRide(com.onpath.app.recording.DemoPath.timed(line, Activity.HIKE, com.onpath.app.time.Factors())!!, "E2E")
+            scenario.onActivity { vm(it).tourSession.startNavigation(force = true) }
+            waitUntil("Navigate", 20_000) { mode() == AppMode.NAVIGATE }
+            for (round in 1..4) {
+                if (round > 1) scenario.onActivity { vm(it).tourSession.enter(AppMode.NAVIGATE) }
+                scenario.onActivity { if (!vm(it).map.headingUp) vm(it).map.onCompass(false) }
+                pause(3_000L + 130L * round, "Navigate's camera move; the walker goes on")
+                scenario.onActivity { vm(it).tourSession.switchToPlan() }
+                if (round > 2) {
+                    // a finger on the map and „show whole route“ right away: in the middle of the follow camera's own move
+                    Thread.sleep(150)
+                    scenario.onActivity { vm(it).map.lastMapTouchMs = android.os.SystemClock.uptimeMillis(); vm(it).map.showWholeRoute() }
+                }
+                waitUntil("back in Plan", 10_000) { mode() == AppMode.PLAN }
+                pause(4_000, "settle + fit animation")
+                var seen: List<Boolean> = emptyList()
+                var zoom = 0.0
+                onMap { m ->
+                    val r = android.graphics.RectF(0f, 0f, m.width, m.height)
+                    seen = ends.map { val p = m.projection.toScreenLocation(org.maplibre.android.geometry.LatLng(it.lat, it.lon)); r.contains(p.x, p.y) }
+                    zoom = m.cameraPosition.zoom
+                }
+                assertEquals("round $round: start and goal are both in view (zoom $zoom)", listOf(true, true), seen)
+            }
+        } finally {
+            if (scale == "null") device.executeShellCommand("settings delete global animator_duration_scale")
+            else device.executeShellCommand("settings put global animator_duration_scale $scale")
+            com.onpath.app.recording.DemoLocation.stop()
+            scenario.onActivity { if (vm(it).recState.value != null) vm(it).tourEnd.stopRecording() }
+            db.deleteTour(id)
+        }
+    }
+
     private fun planInFrontAfterNavigate(walkingDirectionUp: Boolean) {
         val db = TourDb.get(InstrumentationRegistry.getInstrumentation().targetContext)
         // a saved plan about 25 km north of the walker
