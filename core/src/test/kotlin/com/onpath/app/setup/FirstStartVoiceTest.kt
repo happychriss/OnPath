@@ -38,6 +38,12 @@ class FirstStartVoiceTest {
         assertEquals("not loaded: Later goes on as before", SetupGuide.End.SOME_LATER, voicePage().putOff().end(missing))
     }
 
+    /** „Nein“, louder, tested again: asked again – before, the page had no way left to say „Ja“ (emulator, 2026-12-12). */
+    @Test fun testedAgainAfterNoAsksAgain() {
+        val again = voicePage().refresh(loaded, voiceOn = true).vibrationPlayed().vibrationAnswer(Felt.NO).vibrationPlayed()
+        assertEquals(Felt.UNKNOWN, again.vibrationAnswer); assertTrue(again.vibrationPlayed)
+    }
+
     /** An answer from an earlier time (a backup) is not an answer for the voice just loaded. */
     @Test fun anOldYesDoesNotSkipTheSentence() =
         assertEquals(CheckId.VOICE, voicePage().refresh(loaded.copy(voiceHeard = Felt.YES), voiceOn = true).current)

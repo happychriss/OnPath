@@ -37,7 +37,8 @@ data class SetupGuide(
 
     fun denied(id: CheckId): SetupGuide = copy(denied = denied + id)
 
-    fun vibrationPlayed(): SetupGuide = copy(vibrationPlayed = true)
+    /** The test played: the page asks – also again after an earlier „Nein“ (louder, tested once more). */
+    fun vibrationPlayed(): SetupGuide = copy(vibrationPlayed = true, vibrationAnswer = Felt.UNKNOWN)
     fun vibrationAnswer(f: Felt): SetupGuide = copy(vibrationAnswer = f)
 
     /**
