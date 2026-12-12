@@ -82,7 +82,7 @@ import kotlin.concurrent.thread
  *   job "first-map" gives it a test run of its own, before FirstMapDownloadE2ETest's); [newcomerStartOffline] then starts with location already allowed (no location
  *   page) and meets the dialog only when it runs alone on a fresh install.
  *   By hand: `adb -s emulator-… shell am instrument -w -r -e class com.onpath.app.e2e.NewcomerE2ETest
- *   com.onpath.app.test/androidx.test.runner.AndroidJUnitRunner` (after `assembleDebug assembleDebugAndroidTest
+ *   com.onpath.app.test.test/androidx.test.runner.AndroidJUnitRunner` (after `assembleDebug assembleDebugAndroidTest
  *   -Ponpath.e2e=true` and installing both APKs fresh; never connectedDebugAndroidTest while a phone is on USB – it would
  *   run there too).
  * On GitHub: e2e.yml, job "first-map" (the only build with the TEST map key), before FirstMapDownloadE2ETest.

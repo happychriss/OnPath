@@ -70,8 +70,9 @@ fun SaveNameDialog(kind: SaveAsk.Kind, name: String, onSave: (String) -> Unit, o
                 keyboardActions = KeyboardActions(onDone = { onSave(text.text) }),
                 modifier = Modifier.focusRequester(focus),
             )
-            LaunchedEffect(Unit) {
-                // expected: not attached in a screenshot test – the field is shown without the keyboard then
+            // a screenshot (inspection mode) never asks for the focus: whether it came before the picture was a matter of timing
+            if (!androidx.compose.ui.platform.LocalInspectionMode.current) LaunchedEffect(Unit) {
+                // expected: the field may not be attached yet – it is shown without the keyboard then
                 try { focus.requestFocus() } catch (e: IllegalStateException) { com.onpath.app.debug.Problems.trace("ui", "Save dialog: no focus ($e)") }
             }
         },

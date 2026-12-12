@@ -18,14 +18,18 @@ import { handleSync, purgeIdle } from "./sync.js";
 import { handleMaps, purgeQuota, ipHash } from "./maps.js";
 import { handleLive, purgeLive } from "./live.js";
 
-// Android App Links (A-016): the app's signing certificate (release key, public – not a secret). A later Play Store
-// signing key is added as a second fingerprint in the same list.
-export const ASSET_LINKS = JSON.stringify([{
+// Android App Links (A-016): the apps' signing certificates (public – not secrets). The test key
+// (keystore/onpath-test.keystore) is 21:F8…; „OnPath Test“ (com.onpath.app.test) is signed with it. The Play app-signing
+// key goes into the com.onpath.app list. Both apps on every host: a statement for an app a host does not serve is harmless.
+const TEST_KEY = "21:F8:7F:27:34:AA:30:2E:9F:82:C5:8E:56:F3:B0:17:5E:20:D1:01:E2:FA:29:2A:D1:D3:31:DD:77:16:6D:C7";
+const app = (package_name, sha256_cert_fingerprints) => ({
   relation: ["delegate_permission/common.handle_all_urls"],
-  target: { namespace: "android_app", package_name: "com.onpath.app",
-    sha256_cert_fingerprints: ["21:F8:7F:27:34:AA:30:2E:9F:82:C5:8E:56:F3:B0:17:5E:20:D1:01:E2:FA:29:2A:D1:D3:31:DD:77:16:6D:C7",
-      "D9:16:09:F5:65:60:CC:F9:3A:D5:A2:9B:97:41:8E:49:6E:35:DC:67:86:63:C1:80:56:16:52:D6:10:2A:D8:C3"] },
-}]);
+  target: { namespace: "android_app", package_name, sha256_cert_fingerprints },
+});
+export const ASSET_LINKS = JSON.stringify([
+  app("com.onpath.app", [TEST_KEY, "D9:16:09:F5:65:60:CC:F9:3A:D5:A2:9B:97:41:8E:49:6E:35:DC:67:86:63:C1:80:56:16:52:D6:10:2A:D8:C3"]),
+  app("com.onpath.app.test", [TEST_KEY]),
+]);
 
 const RD5 = /^\/segments\/([EW]\d{1,3}_[NS]\d{1,2}\.rd5)$/;
 const UPSTREAM = "https://brouter.de/brouter/segments4/";

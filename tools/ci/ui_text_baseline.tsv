@@ -1,0 +1,936 @@
+# UI texts written out in tests before the check (tools/ci/ui_text_in_tests.py) – file, piece, how often.
+# Only ever shrinks: read the text by its key, then --update.
+app/src/androidTest/java/com/onpath/app/e2e/BrowserRowE2ETest.kt	Meine Touren	1
+app/src/androidTest/java/com/onpath/app/e2e/CoreFieldE2ETest.kt	Du bist angekommen	1
+app/src/androidTest/java/com/onpath/app/e2e/CoreFieldE2ETest.kt	Tour beenden	3
+app/src/androidTest/java/com/onpath/app/e2e/CoreFieldE2ETest.kt	Weiter aufzeichnen	1
+app/src/androidTest/java/com/onpath/app/e2e/CoreFieldE2ETest.kt	at the start	4
+app/src/androidTest/java/com/onpath/app/e2e/CoreFieldE2ETest.kt	from the route	2
+app/src/androidTest/java/com/onpath/app/e2e/CoreFieldE2ETest.kt	from the tour	1
+app/src/androidTest/java/com/onpath/app/e2e/CoreFieldE2ETest.kt	off the route	2
+app/src/androidTest/java/com/onpath/app/e2e/CoreFieldE2ETest.kt	✓ Gerade gespeichert	1
+app/src/androidTest/java/com/onpath/app/e2e/CorePlanE2ETest.kt	In Bearbeitung	1
+app/src/androidTest/java/com/onpath/app/e2e/CorePlanE2ETest.kt	Nur aufzeichnen	1
+app/src/androidTest/java/com/onpath/app/e2e/CorePointsListE2ETest.kt	Delete point	5
+app/src/androidTest/java/com/onpath/app/e2e/CorePointsListE2ETest.kt	Elevation profile	2
+app/src/androidTest/java/com/onpath/app/e2e/CorePointsListE2ETest.kt	hold and drag	3
+app/src/androidTest/java/com/onpath/app/e2e/DoneTourReviewE2ETest.kt	GPX exportieren	1
+app/src/androidTest/java/com/onpath/app/e2e/FreshInstallE2ETest.kt	Offline map data is missing	2
+app/src/androidTest/java/com/onpath/app/e2e/LiveShareNameE2ETest.kt	Share location	2
+app/src/androidTest/java/com/onpath/app/e2e/NewcomerE2ETest.kt	Meine Touren	2
+app/src/androidTest/java/com/onpath/app/e2e/PairFromToursE2ETest.kt	Meine Touren	1
+app/src/androidTest/java/com/onpath/app/e2e/PocketLockE2ETest.kt	Standort teilen	1
+app/src/androidTest/java/com/onpath/app/e2e/ReleaseRundgang.kt	Tour beenden	1
+app/src/androidTest/java/com/onpath/app/e2e/ReleaseRundgang.kt	Tour gespeichert	2
+app/src/androidTest/java/com/onpath/app/e2e/ReleaseRundgang.kt	Weiter aufzeichnen	1
+app/src/androidTest/java/com/onpath/app/e2e/ReleaseRundgang.kt	You have arrived	1
+app/src/androidTest/java/com/onpath/app/e2e/ReleaseRundgang.kt	at the start	1
+app/src/androidTest/java/com/onpath/app/e2e/ReleaseRundgang.kt	off the route	1
+app/src/androidTest/java/com/onpath/app/e2e/suite/FlowBadDayE2ETest.kt	off the route	3
+app/src/androidTest/java/com/onpath/app/e2e/suite/FlowNewPhoneE2ETest.kt	Standort erlauben	1
+app/src/androidTest/java/com/onpath/app/e2e/suite/FlowNewPhoneE2ETest.kt	Tour beenden	1
+app/src/test/java/com/onpath/app/backup/BackupNotReadyTest.kt	storage full	3
+app/src/test/java/com/onpath/app/backup/BackupTest.kt	No tours or plans restored	1
+app/src/test/java/com/onpath/app/backup/BackupTest.kt	already on this phone	1
+app/src/test/java/com/onpath/app/backup/BackupTest.kt	could not be read	1
+app/src/test/java/com/onpath/app/backup/BackupTest.kt	storage full	2
+app/src/test/java/com/onpath/app/cells/MapLoadServiceTest.kt	waiting for Wi-Fi	1
+app/src/test/java/com/onpath/app/data/DataStorageTest.kt	Routing data	1
+app/src/test/java/com/onpath/app/data/FirstStartTest.kt	Routing data	2
+app/src/test/java/com/onpath/app/data/FirstStartTest.kt	Trails and route networks	1
+app/src/test/java/com/onpath/app/data/HintsAlongRoutePrefsTest.kt	off the route	1
+app/src/test/java/com/onpath/app/data/LicencesTest.kt	License not checked yet	1
+app/src/test/java/com/onpath/app/data/RoutingDataAutoTest.kt	Map loading – straight line for now	1
+app/src/test/java/com/onpath/app/data/RoutingDataAutoTest.kt	Map loads when online – straight line for now	1
+app/src/test/java/com/onpath/app/data/RoutingDataAutoTest.kt	No route found	2
+app/src/test/java/com/onpath/app/data/RoutingDataAutoTest.kt	Routing data	1
+app/src/test/java/com/onpath/app/data/RoutingDataAutoTest.kt	waiting for Wi-Fi	1
+app/src/test/java/com/onpath/app/data/RoutingDataNoticeTest.kt	No route found	2
+app/src/test/java/com/onpath/app/data/RoutingDataWifiOnlyTest.kt	Routing data	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	Construction – may be closed	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	Dismount – sign on the way	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	Ferry – check times	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	Footway – you may have to push	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	Ford – water to cross	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	Kissing gate – tight with a bike	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	New route for	2
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	No bikes allowed – sign on the way	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	Steep, up to	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	Stile – lift the bike over	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	Turnstile – a bike may not fit through	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	above your T	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	at the start	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	construction site	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	dismount (sign	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	ferries – check times	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	footway – you may have to push	3
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	no bikes allowed	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	section above T	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	sections above T	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	sets of steps	1
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	steep section	3
+app/src/test/java/com/onpath/app/domain/RouteWarningsTest.kt	steep sections	1
+app/src/test/java/com/onpath/app/navigation/RerouteTargetsTest.kt	No route found	2
+app/src/test/java/com/onpath/app/navigation/RerouteTargetsTest.kt	No route found between these points for	1
+app/src/test/java/com/onpath/app/navigation/RerouteTargetsTest.kt	No route found within	1
+app/src/test/java/com/onpath/app/plansync/CorePlanSyncTest.kt	After the tour	2
+app/src/test/java/com/onpath/app/poi/PoiTest.kt	Drinking water	1
+app/src/test/java/com/onpath/app/recording/DemoLocationTest.kt	at the start	1
+app/src/test/java/com/onpath/app/recording/WalkRemindersTest.kt	Du bist unterwegs	4
+app/src/test/java/com/onpath/app/recording/WalkRemindersTest.kt	Du bist unterwegs – weiter?	2
+app/src/test/java/com/onpath/app/recording/WalkRemindersTest.kt	Du bist unterwegs – zurück zur Navigation?	2
+app/src/test/java/com/onpath/app/recording/WalkRemindersTest.kt	Weiter geht’s	2
+app/src/test/java/com/onpath/app/routing/PlanReachTest.kt	No route found	2
+app/src/test/java/com/onpath/app/routing/PlanReachTest.kt	mit dem Rad nicht erreichbar – zu Fuß T	1
+app/src/test/java/com/onpath/app/routing/PlanReachTest.kt	nicht erreichbar	3
+app/src/test/java/com/onpath/app/routing/PlanReachTest.kt	not reachable	2
+app/src/test/java/com/onpath/app/routing/PlanReachTest.kt	not reachable by bike – on foot T	1
+app/src/test/java/com/onpath/app/routing/PlanReachTest.kt	only reachable at T	1
+app/src/test/java/com/onpath/app/routing/PlanReachTest.kt	only reachable by	1
+app/src/test/java/com/onpath/app/routing/PlannerErrorTextTest.kt	No route found	3
+app/src/test/java/com/onpath/app/routing/PlannerErrorTextTest.kt	No route found between these points for	1
+app/src/test/java/com/onpath/app/routing/PlannerErrorTextTest.kt	Not enough memory for this route. Add stops or choose closer points	1
+app/src/test/java/com/onpath/app/routing/PlannerErrorTextTest.kt	no path found	2
+app/src/test/java/com/onpath/app/routing/PlannerErrorTextTest.kt	too long – add a point in between	1
+app/src/test/java/com/onpath/app/routing/PlannerErrorTextTest.kt	took too long	1
+app/src/test/java/com/onpath/app/routing/RoutingExceptionKindTest.kt	Hier gibt es noch keine Detailkarte	1
+app/src/test/java/com/onpath/app/routing/RoutingExceptionKindTest.kt	No route found	1
+app/src/test/java/com/onpath/app/routing/RoutingExceptionKindTest.kt	kein Weg gefunden	1
+app/src/test/java/com/onpath/app/search/AddPreviewAndDataTest.kt	Set as destination	2
+app/src/test/java/com/onpath/app/search/AddPreviewAndDataTest.kt	Set as start	1
+app/src/test/java/com/onpath/app/search/AddPreviewAndDataTest.kt	fits best there	1
+app/src/test/java/com/onpath/app/search/AddPreviewAndDataTest.kt	is the destination	1
+app/src/test/java/com/onpath/app/search/AddPreviewAndDataTest.kt	is the start	1
+app/src/test/java/com/onpath/app/search/AddPreviewAndDataTest.kt	on your route	1
+app/src/test/java/com/onpath/app/search/RouteNamerTest.kt	Round trip from	2
+app/src/test/java/com/onpath/app/search/SearchRulesTest.kt	Position from the address	1
+app/src/test/java/com/onpath/app/search/SearchScreenshotTest.kt	Set as destination	1
+app/src/test/java/com/onpath/app/search/SearchScreenshotTest.kt	fits best there	1
+app/src/test/java/com/onpath/app/search/SearchScreenshotTest.kt	is the destination	1
+app/src/test/java/com/onpath/app/time/PaceLevelsTest.kt	m up per hour	5
+app/src/test/java/com/onpath/app/ui/ActivityLabelsTest.kt	Bike with motor, 25 km/h	1
+app/src/test/java/com/onpath/app/ui/ActivityLabelsTest.kt	Follow this tour	1
+app/src/test/java/com/onpath/app/ui/ActivityLabelsTest.kt	Follow this track	1
+app/src/test/java/com/onpath/app/ui/ActivityLabelsTest.kt	Gravel tracks welcome	1
+app/src/test/java/com/onpath/app/ui/ActivityLabelsTest.kt	MTB with motor	1
+app/src/test/java/com/onpath/app/ui/ActivityLabelsTest.kt	No route found	2
+app/src/test/java/com/onpath/app/ui/ActivityLabelsTest.kt	No route found for it	2
+app/src/test/java/com/onpath/app/ui/ActivityLabelsTest.kt	Paved cycleways, quiet roads	1
+app/src/test/java/com/onpath/app/ui/ActivityLabelsTest.kt	Trails and singletrack	1
+app/src/test/java/com/onpath/app/ui/ActivityLabelsTest.kt	not suited for	2
+app/src/test/java/com/onpath/app/ui/ArrivalBoxTest.kt	Du bist angekommen	1
+app/src/test/java/com/onpath/app/ui/ArrivalBoxTest.kt	Tour beenden	2
+app/src/test/java/com/onpath/app/ui/ArrivalBoxTest.kt	Tour löschen	1
+app/src/test/java/com/onpath/app/ui/ArrivalBoxTest.kt	Weiter aufzeichnen	2
+app/src/test/java/com/onpath/app/ui/BatterySaveWiringTest.kt	off the route	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Am Computer planen	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Browser verbinden	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Browser verbunden	2
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Browser-Abgleich ist voll	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Der Sync-Server lehnt die geplanten Touren ab	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Geplante Touren gleichen sich nach der Tour ab	3
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Seit über 6 Stunden nicht abgeglichen	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Speicher voll	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Sync-Dateien nicht gespeichert – Speicher voll?	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Verbindung im Browser beendet	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Wartet auf den Browser …	2
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	change not in the browser yet	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	changes not in the browser yet	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Änderung noch nicht im Browser	1
+app/src/test/java/com/onpath/app/ui/BrowserRowUiTest.kt	Änderungen noch nicht im Browser	2
+app/src/test/java/com/onpath/app/ui/FirstMapCardTest.kt	waiting for Wi-Fi	1
+app/src/test/java/com/onpath/app/ui/FirstPointHintTest.kt	Wohin soll’s gehen?	1
+app/src/test/java/com/onpath/app/ui/HoldHintScreenshotTest.kt	GPS wird gesucht	1
+app/src/test/java/com/onpath/app/ui/HoldHintScreenshotTest.kt	GPS wird gesucht…	1
+app/src/test/java/com/onpath/app/ui/ImportExportWiringTest.kt	the backup folder	2
+app/src/test/java/com/onpath/app/ui/MapBackgroundWiringTest.kt	at the start	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Area to the east	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Area to the north	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Detailed map ready to download	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Download damaged – please try again later	3
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Map downloads not available in this build	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Map ready offline ✓	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Map server not reachable – trying again	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Newer map for this area being prepared	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Newer map for this area being prepared · about	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Newer map ready in about	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	No connection – the detailed map for this area will load when you are online	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	No map areas to remove	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Preparing map for this area	2
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Preparing map for this area – about	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Use mobile data?	2
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Waiting to download	2
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	Waiting to download · about	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	ahead on your tour	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	along your route	3
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	along your route to	2
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	area removed	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	areas removed	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	areas · about	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	being prepared	2
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	map areas are waiting for Wi-Fi	2
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	map areas failed	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	more areas · waiting	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	newer map near	3
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	not reachable	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	the map changes after the tour	1
+app/src/test/java/com/onpath/app/ui/MapLoadFlowTest.kt	waiting for Wi-Fi	2
+app/src/test/java/com/onpath/app/ui/MapWaitBuildNoticeTest.kt	Detailed maps	1
+app/src/test/java/com/onpath/app/ui/MapWaitBuildNoticeTest.kt	Detailed maps for this area	1
+app/src/test/java/com/onpath/app/ui/MapWaitBuildNoticeTest.kt	Map for your area	1
+app/src/test/java/com/onpath/app/ui/MapWaitBuildNoticeTest.kt	OnPath is free and open source, so we build maps when they are needed. This takes a few minutes, once. After that they load right away, for everyone, including you next time	1
+app/src/test/java/com/onpath/app/ui/MapWaitBuildNoticeTest.kt	add to the map	1
+app/src/test/java/com/onpath/app/ui/MapWaitCountTest.kt	Loading over mobile data	1
+app/src/test/java/com/onpath/app/ui/MapWaitCountTest.kt	Map for this place	2
+app/src/test/java/com/onpath/app/ui/MapWaitCountTest.kt	Maps along the route	1
+app/src/test/java/com/onpath/app/ui/MapWaitCountTest.kt	The map for this place could not be loaded	2
+app/src/test/java/com/onpath/app/ui/MapWaitCountTest.kt	downloaded area	1
+app/src/test/java/com/onpath/app/ui/MapWaitCountTest.kt	downloaded areas	1
+app/src/test/java/com/onpath/app/ui/MapWaitCountTest.kt	map area could not be loaded	1
+app/src/test/java/com/onpath/app/ui/MapWaitCountTest.kt	map areas could not be loaded	2
+app/src/test/java/com/onpath/app/ui/MapWaitServerWaitTest.kt	Finished maps keep loading	1
+app/src/test/java/com/onpath/app/ui/MapWaitServerWaitTest.kt	Karte für deine Gegend	1
+app/src/test/java/com/onpath/app/ui/MapWaitServerWaitTest.kt	Karten laden	2
+app/src/test/java/com/onpath/app/ui/MapWaitServerWaitTest.kt	Kartenserver hat sein Tageslimit erreicht – weiter ab	1
+app/src/test/java/com/onpath/app/ui/MapWaitServerWaitTest.kt	Map server reached its daily limit – resumes at	1
+app/src/test/java/com/onpath/app/ui/MapWaitServerWaitTest.kt	Neue Gebiete werden gerade nicht gebaut – fertige Karten laden weiter	1
+app/src/test/java/com/onpath/app/ui/MapWaitServerWaitTest.kt	New areas are not being built right now – finished maps keep loading	1
+app/src/test/java/com/onpath/app/ui/MapWaitServerWaitTest.kt	OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf. Das dauert einmalig ein paar Minuten. Danach sind sie für alle sofort da, auch für dich beim nächsten Mal	1
+app/src/test/java/com/onpath/app/ui/MapWaitServerWaitTest.kt	Uhr. Fertige Karten laden weiter	1
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	Detailed maps	1
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	Detailed maps for this area	1
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	Map for this place	1
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	Map for your area	2
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	The map for this place could not be loaded	1
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	The map for your area could not be loaded	1
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	add to the map	3
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	being prepared	1
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	loading map + routing data	1
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	loading routing data	1
+app/src/test/java/com/onpath/app/ui/MapWaitTest.kt	map area · ≈	1
+app/src/test/java/com/onpath/app/ui/MessagesTest.kt	Couldn't find this place. Try again when you have internet	1
+app/src/test/java/com/onpath/app/ui/MobileDataSwitchTest.kt	Die Karte wird geladen, sobald du im WLAN bist	1
+app/src/test/java/com/onpath/app/ui/MobileDataSwitchTest.kt	Jetzt über Mobilfunk laden	1
+app/src/test/java/com/onpath/app/ui/MobileDataSwitchTest.kt	Karte wird geladen	1
+app/src/test/java/com/onpath/app/ui/MobileDataSwitchTest.kt	Karten auch über Mobilfunk laden	1
+app/src/test/java/com/onpath/app/ui/MultiDayScreenshotTest.kt	Karten geladen	2
+app/src/test/java/com/onpath/app/ui/MultiDayScreenshotTest.kt	wartet auf WLAN	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	GPS noch schwach (±	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	GPS still weak (±	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	Nur WLAN-Position (±	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	Wi-Fi position only (±	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	h on the way	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	m) – Navigation wartet auf GPS	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	m) – Navigation wartet auf besseres GPS	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	m) – directions wait for GPS	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	m) – directions wait for a better fix	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	off the route	1
+app/src/test/java/com/onpath/app/ui/NavStatusTextTest.kt	slower than planned	1
+app/src/test/java/com/onpath/app/ui/NavTurnHintTest.kt	Roundabout · exit	1
+app/src/test/java/com/onpath/app/ui/NoFlashTest.kt	Preparing map for this area	1
+app/src/test/java/com/onpath/app/ui/NoticesTest.kt	Couldn't find this place. Try again when you have internet	1
+app/src/test/java/com/onpath/app/ui/NoticesTest.kt	storage full	1
+app/src/test/java/com/onpath/app/ui/PlanActionsTest.kt	Nur aufzeichnen	1
+app/src/test/java/com/onpath/app/ui/PlanMessagesGalleryTest.kt	Map for this area failed	1
+app/src/test/java/com/onpath/app/ui/PlanModeTabTest.kt	Größe ändern	2
+app/src/test/java/com/onpath/app/ui/PlanSheetLayoutTest.kt	Weiter geht's	1
+app/src/test/java/com/onpath/app/ui/PlanStartTest.kt	Follow this tour	1
+app/src/test/java/com/onpath/app/ui/PlanStartTest.kt	Let’s go · no route	3
+app/src/test/java/com/onpath/app/ui/PlanStartTest.kt	Los geht’s · ohne Route	2
+app/src/test/java/com/onpath/app/ui/PlanStatusTest.kt	Calculating section	1
+app/src/test/java/com/onpath/app/ui/PlanStatusTest.kt	Checking the route…	1
+app/src/test/java/com/onpath/app/ui/RecycleBinNoteTest.kt	It stays in the recycle bin for	1
+app/src/test/java/com/onpath/app/ui/RecycleBinNoteTest.kt	Tage in den Papierkorb	1
+app/src/test/java/com/onpath/app/ui/RestoreRowTest.kt	Zum Wiederherstellen „Ordner verwenden“ und „Zulassen“ tippen	1
+app/src/test/java/com/onpath/app/ui/ReviewTextTest.kt	% faster than planned	1
+app/src/test/java/com/onpath/app/ui/ReviewTextTest.kt	% slower than planned	1
+app/src/test/java/com/onpath/app/ui/ReviewTextTest.kt	Highest point	1
+app/src/test/java/com/onpath/app/ui/ReviewTextTest.kt	Just as planned	1
+app/src/test/java/com/onpath/app/ui/ReviewTextTest.kt	Longest break	1
+app/src/test/java/com/onpath/app/ui/ReviewTextTest.kt	faster than planned	1
+app/src/test/java/com/onpath/app/ui/ReviewTextTest.kt	slower than planned	1
+app/src/test/java/com/onpath/app/ui/RoundaboutGeometryTest.kt	on the right	1
+app/src/test/java/com/onpath/app/ui/RouteMoreTest.kt	Just as planned	1
+app/src/test/java/com/onpath/app/ui/RouteMoreTest.kt	On the way from	2
+app/src/test/java/com/onpath/app/ui/RouteMoreTest.kt	without breaks	1
+app/src/test/java/com/onpath/app/ui/SavePathsTest.kt	Als Plan übernehmen	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	Activity set to	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	Marked route networks	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	No connection – the detailed map for this area will load when you are online	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	Routes can't be calculated right now – straight lines shown	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	Routing data	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	Trail difficulty	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	Waiting for GPS…	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	can't be calculated	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	from the file	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	no path found	1
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	steep section	2
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	steep sections	2
+app/src/test/java/com/onpath/app/ui/ScreenshotTest.kt	storage full	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Auf der nächsten Seite: „Genau“ und „Bei Nutzung der App“ wählen	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Connected. What you save in the browser comes to your phone – everything is kept there	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Contour lines	2
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Credits, license	2
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Direction of travel	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Disconnected. Your planned tours stay on	2
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Disconnected. Your planned tours stay on your phone	2
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Disconnected. Your planned tours stay on your phone – the browser couldn't be reached, disconnect it there too	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Downloads not available in this build	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Everything set up	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	For the dot on the map and your track. Your location and tours stay on your phone unless you share them or plan on a computer	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	For your position on the map. Your location and tours stay on your phone unless you share them or plan on a computer	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Für deine Position auf der Karte. Standort und Touren bleiben auf deinem Handy, außer du teilst sie oder planst am Computer	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Für den Punkt auf der Karte und deine Spur. Standort und Touren bleiben auf deinem Handy, außer du teilst sie oder planst am Computer	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Getrennt. Deine geplanten Touren bleiben auf	2
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Getrennt. Deine geplanten Touren bleiben auf dem Handy	2
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Getrennt. Deine geplanten Touren bleiben auf dem Handy – der Browser war nicht erreichbar, trenne ihn dort auch	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Hill shading	2
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	In Bewegungsrichtung	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Meine Touren	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	No areas downloaded	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Not connected	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Off-route warning	3
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Off-route warning off · turn hints	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Off-route warning on · turn hints	2
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	On the next screen: choose “Precise” and “While using the app”	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	OnPath zeigt dir die Karte auch ohne Netz und führt dich unterwegs	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	The browser sync is full – delete some planned tours or tracks, then try again	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Update available	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Verbunden seit	4
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Verbunden seit gestern	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Verbunden seit heute	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Verbunden. Was du im Browser speicherst, kommt auf dein Handy – dort bleibt alles gespeichert	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	Your location	2
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	adapts as you go	2
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	groups shown	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	item needed for tours	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	items needed for tours	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	nicht erreichbar	1
+app/src/test/java/com/onpath/app/ui/SettingsPagesTest.kt	synced planned tour comes from a newer app – update OnPath to see it	1
+app/src/test/java/com/onpath/app/ui/SettingsScreenshotTest.kt	Not during a tour – the map stays as it is until you end it	1
+app/src/test/java/com/onpath/app/ui/SettingsScreenshotTest.kt	Points of interest	1
+app/src/test/java/com/onpath/app/ui/SettingsScreenshotTest.kt	Routing data	1
+app/src/test/java/com/onpath/app/ui/SettingsScreenshotTest.kt	removed after the tour	1
+app/src/test/java/com/onpath/app/ui/SettingsScreenshotTest.kt	where you are now	1
+app/src/test/java/com/onpath/app/ui/SettingsScreenshotTest.kt	your current plan	1
+app/src/test/java/com/onpath/app/ui/StartBoxTest.kt	Alle Karten für die Route sind geladen	1
+app/src/test/java/com/onpath/app/ui/StartBoxTest.kt	Die gestrichelten Teile sind gerade Linien, keine Wege	2
+app/src/test/java/com/onpath/app/ui/StartBoxTest.kt	Es sind noch nicht alle Karten für die Route geladen	3
+app/src/test/java/com/onpath/app/ui/StartBoxTest.kt	Karten da, der Rest kommt mit Netz	2
+app/src/test/java/com/onpath/app/ui/StartBoxTest.kt	Karten für die Tour laden?	1
+app/src/test/java/com/onpath/app/ui/StartBoxTest.kt	Ohne Karten geht die Tour unterwegs nicht offline. Etwa	1
+app/src/test/java/com/onpath/app/ui/StartBoxTest.kt	Teile dieser Route wurden nicht gefunden	1
+app/src/test/java/com/onpath/app/ui/StoppedTextTest.kt	Angehalten seit	1
+app/src/test/java/com/onpath/app/ui/StoppedTextTest.kt	Tour beenden	1
+app/src/test/java/com/onpath/app/ui/StoppedTextTest.kt	Zeit pausiert	1
+app/src/test/java/com/onpath/app/ui/TimeScreenshotTest.kt	New route · was	3
+app/src/test/java/com/onpath/app/ui/TripMapsWiringTest.kt	The other maps are loading in the background	1
+app/src/test/java/com/onpath/app/ui/TurnCardWayTest.kt	auf den Feldweg	1
+app/src/test/java/com/onpath/app/ui/TurnCardWayTest.kt	auf den Radweg	1
+app/src/test/java/com/onpath/app/ui/TurnCardWayTest.kt	onto the cycle path	1
+app/src/test/java/com/onpath/app/ui/WaitPromiseTest.kt	taking a bit longer…	2
+app/src/test/java/com/onpath/app/ui/progress/ServerWaitPicturesTest.kt	Karten laden	2
+app/src/test/java/com/onpath/app/ui/progress/ServerWaitPicturesTest.kt	Kartenserver hat sein Tageslimit erreicht – weiter ab	1
+app/src/test/java/com/onpath/app/ui/progress/ServerWaitPicturesTest.kt	Neue Gebiete werden gerade nicht gebaut – fertige Karten laden weiter	1
+app/src/test/java/com/onpath/app/ui/progress/ServerWaitPicturesTest.kt	Uhr. Fertige Karten laden weiter	1
+app/src/test/java/com/onpath/app/ui/progress/SuggestWaitTest.kt	Runden suchen	1
+app/src/test/java/com/onpath/app/ui/progress/SuggestWaitTest.kt	Rundtouren werden gesucht	1
+app/src/test/java/com/onpath/app/ui/progress/SuggestWaitTest.kt	Wegedaten werden geladen …	1
+app/src/test/java/com/onpath/app/ui/routes/RouteNumbersTest.kt	Calculated when opened	1
+app/src/test/java/com/onpath/app/ui/routes/RoutesListFlowTest.kt	Neueste zuerst	1
+app/src/test/java/com/onpath/app/ui/search/HomeRowHiddenTest.kt	Als Zuhause festlegen	1
+app/src/test/java/com/onpath/app/ui/setup/VoiceStepScreenshotTest.kt	Speech Services by Google	1
+app/src/test/java/com/onpath/app/ui/suggest/SuggestScreenshotTest.kt	at the start	1
+app/src/test/java/com/onpath/app/update/UpdateChoiceTest.kt	Internal updates	1
+core/src/test/kotlin/com/onpath/app/cells/BrowserToursLoadTest.kt	Karten fehlen	1
+core/src/test/kotlin/com/onpath/app/cells/BusyTextTest.kt	Der Kartenserver hat gerade zu viele Gebiete in Arbeit – neuer Versuch in	1
+core/src/test/kotlin/com/onpath/app/cells/BusyTextTest.kt	Short pause loading maps – continues in	5
+core/src/test/kotlin/com/onpath/app/cells/BusyTextTest.kt	The map server has too many areas in progress – retrying in	1
+core/src/test/kotlin/com/onpath/app/cells/BusyTextTest.kt	neue Gebiete angefragt – mehr ab	1
+core/src/test/kotlin/com/onpath/app/cells/BusyTextTest.kt	new areas requested today – more at	1
+core/src/test/kotlin/com/onpath/app/cells/CellDownloadTest.kt	Map for this area failed	1
+core/src/test/kotlin/com/onpath/app/cells/CellDownloadTest.kt	Map server refused the request – update the app	1
+core/src/test/kotlin/com/onpath/app/debug/ProblemsTest.kt	Routing data	3
+core/src/test/kotlin/com/onpath/app/debug/UserTextTest.kt	Map server not reachable – trying again	2
+core/src/test/kotlin/com/onpath/app/debug/UserTextTest.kt	No map data found in “	2
+core/src/test/kotlin/com/onpath/app/debug/UserTextTest.kt	No route found	2
+core/src/test/kotlin/com/onpath/app/debug/UserTextTest.kt	No track, route or waypoint found in this file	2
+core/src/test/kotlin/com/onpath/app/debug/UserTextTest.kt	The map could not be saved	2
+core/src/test/kotlin/com/onpath/app/debug/UserTextTest.kt	not reachable	2
+core/src/test/kotlin/com/onpath/app/debug/UserTextTest.kt	storage full	2
+core/src/test/kotlin/com/onpath/app/domain/FromMeTest.kt	Approximate start (±	4
+core/src/test/kotlin/com/onpath/app/domain/FromMeTest.kt	Location off	1
+core/src/test/kotlin/com/onpath/app/domain/FromMeTest.kt	Looking for GPS	1
+core/src/test/kotlin/com/onpath/app/domain/FromMeTest.kt	Looking for GPS…	1
+core/src/test/kotlin/com/onpath/app/domain/FromMeTest.kt	No location permission	1
+core/src/test/kotlin/com/onpath/app/domain/MapGesturesTest.kt	Location off	1
+core/src/test/kotlin/com/onpath/app/domain/MapGesturesTest.kt	Looking for GPS	6
+core/src/test/kotlin/com/onpath/app/domain/MapGesturesTest.kt	Looking for GPS…	6
+core/src/test/kotlin/com/onpath/app/domain/MapGesturesTest.kt	No location permission	2
+core/src/test/kotlin/com/onpath/app/domain/OfflineReadyTest.kt	Available offline	2
+core/src/test/kotlin/com/onpath/app/domain/OfflineReadyTest.kt	Available offline: map, directions, plan changes and a new route if you stray – around this route	1
+core/src/test/kotlin/com/onpath/app/domain/OfflineReadyTest.kt	Not all maps for this route are loaded yet	1
+core/src/test/kotlin/com/onpath/app/domain/OfflineReadyTest.kt	Offline verfügbar	1
+core/src/test/kotlin/com/onpath/app/domain/OfflineReadyTest.kt	Offline: incomplete	1
+core/src/test/kotlin/com/onpath/app/domain/OfflineReadyTest.kt	Offline: loading …	1
+core/src/test/kotlin/com/onpath/app/domain/OfflineReadyTest.kt	Offline: lädt …	1
+core/src/test/kotlin/com/onpath/app/domain/OfflineReadyTest.kt	Offline: unvollständig	1
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	Als Start der Rundtour	1
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	Löscht den Punkt davor	1
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	Removes the point before it	1
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	Rundtouren vorschlagen	1
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	Set as destination	2
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	Set as start	2
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	Set as start of the round trip	1
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	Start: dein Standort	1
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	Start: your location	1
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	Suggest round trips	1
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	dein Standort	1
+core/src/test/kotlin/com/onpath/app/domain/PlaceAddMenuTest.kt	points before it	1
+core/src/test/kotlin/com/onpath/app/domain/PlanGapsTest.kt	Route misses	2
+core/src/test/kotlin/com/onpath/app/domain/SharedPlaceMenuTest.kt	Set as destination	2
+core/src/test/kotlin/com/onpath/app/domain/plan/PlanFlowPropertyTest.kt	at the start	1
+core/src/test/kotlin/com/onpath/app/domain/plan/PlanFlowPropertyTest.kt	points before it	1
+core/src/test/kotlin/com/onpath/app/domain/plan/RouteRunTest.kt	Weiter warten	1
+core/src/test/kotlin/com/onpath/app/domain/plan/RouteRunTest.kt	Weiter warten?	1
+core/src/test/kotlin/com/onpath/app/gpx/PlanGpxTest.kt	at the start	1
+core/src/test/kotlin/com/onpath/app/gpx/SportTypeTest.kt	Activity set to	8
+core/src/test/kotlin/com/onpath/app/gpx/SportTypeTest.kt	from the file	4
+core/src/test/kotlin/com/onpath/app/gpx/SportTypeTest.kt	from the tour	4
+core/src/test/kotlin/com/onpath/app/live/LiveStatusLineTest.kt	off the route	1
+core/src/test/kotlin/com/onpath/app/live/LiveUploaderTest.kt	Stop sharing	1
+core/src/test/kotlin/com/onpath/app/navigation/ActivityCheckTest.kt	New route for	1
+core/src/test/kotlin/com/onpath/app/navigation/ActivityCheckTest.kt	Rest of the route	1
+core/src/test/kotlin/com/onpath/app/navigation/ActivityCheckTest.kt	not suited for	1
+core/src/test/kotlin/com/onpath/app/navigation/AutoReplanTest.kt	Bitte umdrehen	2
+core/src/test/kotlin/com/onpath/app/navigation/AutoReplanTest.kt	Neue Route · etwa gleich lang	1
+core/src/test/kotlin/com/onpath/app/navigation/AutoReplanTest.kt	Neue Route, etwa gleich lang	1
+core/src/test/kotlin/com/onpath/app/navigation/AutoReplanTest.kt	New route · about as long	1
+core/src/test/kotlin/com/onpath/app/navigation/AutoReplanTest.kt	one kilometer	1
+core/src/test/kotlin/com/onpath/app/navigation/CrossingCuesTest.kt	Cross the junction, then	1
+core/src/test/kotlin/com/onpath/app/navigation/CrossingCuesTest.kt	Kreuzung überqueren, dann noch	2
+core/src/test/kotlin/com/onpath/app/navigation/FarStartTest.kt	No way to the route found – the tour goes on	1
+core/src/test/kotlin/com/onpath/app/navigation/FarStartTest.kt	Route starts	2
+core/src/test/kotlin/com/onpath/app/navigation/FarStartTest.kt	direct) · on the way	1
+core/src/test/kotlin/com/onpath/app/navigation/JunctionCuesTest.kt	Roundabout · exit	2
+core/src/test/kotlin/com/onpath/app/navigation/JunctionCuesTest.kt	Slight right	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Back on the route	2
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Back on the route after	2
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Finding a way to the start…	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Following the original route	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Go on without a route	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Keep original	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Kein Weg zur Route gefunden – die Tour läuft weiter	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Looking for a way back…	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Luftlinie) · unterwegs	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Neue Route bis zum Ziel	2
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	New route to the destination	3
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Nicht auf der Route	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	No map here to find a way back	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	No way back found	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	No way to the route found – the tour goes on	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Noch nicht auf der Route	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Not on the route	4
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Not on the route yet	2
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Off route – new route found	2
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Ohne Route weiter	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Original behalten	2
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Route beginnt	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Route starts	3
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Skip the stop	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	Zurück auf der Route nach	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	direct) · on the way	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	from the route	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	off the route	3
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	off the route – turn around	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	von der Route entfernt	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	von der Route weg	1
+core/src/test/kotlin/com/onpath/app/navigation/NavTextTest.kt	zurück auf der Route in	1
+core/src/test/kotlin/com/onpath/app/navigation/NavigatorTest.kt	New route to the destination	1
+core/src/test/kotlin/com/onpath/app/navigation/NavigatorTest.kt	off the route	2
+core/src/test/kotlin/com/onpath/app/navigation/NavigatorTest.kt	off the route – turn around	1
+core/src/test/kotlin/com/onpath/app/navigation/RerouteFitTest.kt	No route found	1
+core/src/test/kotlin/com/onpath/app/navigation/StopSkipTest.kt	No route found	1
+core/src/test/kotlin/com/onpath/app/navigation/StreetNamesVoiceTest.kt	auf den Feldweg	2
+core/src/test/kotlin/com/onpath/app/navigation/StreetNamesVoiceTest.kt	auf den Pfad	1
+core/src/test/kotlin/com/onpath/app/navigation/StreetNamesVoiceTest.kt	auf den Radweg	2
+core/src/test/kotlin/com/onpath/app/navigation/StreetNamesVoiceTest.kt	auf die Straße	3
+core/src/test/kotlin/com/onpath/app/navigation/StreetNamesVoiceTest.kt	danach gleich	3
+core/src/test/kotlin/com/onpath/app/navigation/TurnRoundTest.kt	Off route – new route found	1
+core/src/test/kotlin/com/onpath/app/navigation/TurnRoundTest.kt	Off route – turn around, new route found	1
+core/src/test/kotlin/com/onpath/app/navigation/TurnRoundTest.kt	Turn around – new route found	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceGuideTest.kt	danach gleich	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceGuideTest.kt	onto the road	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Abseits der Route	5
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Abseits der Route. Bitte aufs Handy schauen	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Abseits der Route. Die Route liegt	4
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Back on the route	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Bitte umdrehen	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Bitte umdrehen, dann gleich	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Destination in	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Go straight on for	3
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Kein Ziel mehr vor dir	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Kein Ziel mehr vor dir. Bitte aufs Handy schauen	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Off the route. Please look at your phone	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Off the route. The route is	4
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Please turn around	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Please turn around, then	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Weiter geht's	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Wieder auf der Route	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	You have arrived	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	You have arrived. The destination is	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Ziel erreicht	5
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	Ziel erreicht. Das Ziel ist	4
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	ahead of you	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	ahead on your left	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	ahead to the right	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	at the roundabout take the	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	auf den Feldweg	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	auf den Radweg	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	danach gleich	4
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	ein Kilometer	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	im Kreisverkehr die	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	leicht links	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	links halten	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	links von dir	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	on your left	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	on your right	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	onto the track	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	rechts von dir	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	scharf rechts	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	schräg rechts	2
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	schräg rechts vor dir	1
+core/src/test/kotlin/com/onpath/app/navigation/VoiceTextTest.kt	turn sharp right	1
+core/src/test/kotlin/com/onpath/app/plansync/SyncPollTest.kt	Browser sync	2
+core/src/test/kotlin/com/onpath/app/plansync/SyncedRoutingTest.kt	No detailed map here yet	1
+core/src/test/kotlin/com/onpath/app/recording/InterruptedLogTest.kt	Tour interrupted	1
+core/src/test/kotlin/com/onpath/app/recording/MoveWatchTest.kt	at the start	1
+core/src/test/kotlin/com/onpath/app/recording/TourRunTest.kt	Ziel erreicht	1
+core/src/test/kotlin/com/onpath/app/rides/RideDetectorTest.kt	Save only until	1
+core/src/test/kotlin/com/onpath/app/rides/RideDetectorTest.kt	Split into two tours	1
+core/src/test/kotlin/com/onpath/app/rides/RideViewTest.kt	Alles speichern, Fahrten nicht zählen	1
+core/src/test/kotlin/com/onpath/app/rides/RideViewTest.kt	Save all, rides not counted	2
+core/src/test/kotlin/com/onpath/app/rides/RideViewTest.kt	Save as ridden	1
+core/src/test/kotlin/com/onpath/app/rides/RideViewTest.kt	Save only until	2
+core/src/test/kotlin/com/onpath/app/rides/RideViewTest.kt	Split into two tours	1
+core/src/test/kotlin/com/onpath/app/routing/BreakdownRulesTest.kt	Natural trail	1
+core/src/test/kotlin/com/onpath/app/routing/DayTableTest.kt	over your day	1
+core/src/test/kotlin/com/onpath/app/routing/DayTableTest.kt	über deinem Tag	2
+core/src/test/kotlin/com/onpath/app/routing/DetourSettleTest.kt	No route found	1
+core/src/test/kotlin/com/onpath/app/routing/DetourSettleTest.kt	took too long	1
+core/src/test/kotlin/com/onpath/app/routing/DetourStitchReviewTest.kt	No route found	1
+core/src/test/kotlin/com/onpath/app/routing/HoldDuringTourTest.kt	Add as a stop on the way	1
+core/src/test/kotlin/com/onpath/app/routing/HoldDuringTourTest.kt	Als Start setzen	1
+core/src/test/kotlin/com/onpath/app/routing/LegCacheTest.kt	No route found	1
+core/src/test/kotlin/com/onpath/app/routing/LegCacheTest.kt	took too long	1
+core/src/test/kotlin/com/onpath/app/routing/NotRoutedRetryTest.kt	took too long	1
+core/src/test/kotlin/com/onpath/app/routing/PlanDetourTest.kt	No route found	1
+core/src/test/kotlin/com/onpath/app/routing/PlanDetourTest.kt	detour needed	1
+core/src/test/kotlin/com/onpath/app/routing/PlanDetourTest.kt	detour – shorter with	2
+core/src/test/kotlin/com/onpath/app/routing/PlanDetourTest.kt	only reachable at T	1
+core/src/test/kotlin/com/onpath/app/routing/PlanDetourTest.kt	only reachable with	1
+core/src/test/kotlin/com/onpath/app/routing/PlanEditsTest.kt	points before it	1
+core/src/test/kotlin/com/onpath/app/routing/PlannerAnchorsTest.kt	No detailed map here yet	1
+core/src/test/kotlin/com/onpath/app/routing/PlannerAnchorsTest.kt	No route found	7
+core/src/test/kotlin/com/onpath/app/routing/PlannerAnchorsTest.kt	direct line. Please check	1
+core/src/test/kotlin/com/onpath/app/routing/PlannerAnchorsTest.kt	took too long	1
+core/src/test/kotlin/com/onpath/app/routing/PlannerLegErrorTest.kt	Höhenunterschied. Bitte prüfen	1
+core/src/test/kotlin/com/onpath/app/routing/PlannerLegErrorTest.kt	direkte Linie	4
+core/src/test/kotlin/com/onpath/app/routing/PlannerLegErrorTest.kt	direkte Linie. Bitte prüfen	3
+core/src/test/kotlin/com/onpath/app/routing/PlannerLegErrorTest.kt	elevation difference. Please check	1
+core/src/test/kotlin/com/onpath/app/routing/PlannerLegErrorTest.kt	kein Weg gefunden	4
+core/src/test/kotlin/com/onpath/app/routing/PlannerLegErrorTest.kt	no path found	1
+core/src/test/kotlin/com/onpath/app/routing/PlannerShortDetourTest.kt	No route found	1
+core/src/test/kotlin/com/onpath/app/routing/PlannerTimeoutTest.kt	No route found	1
+core/src/test/kotlin/com/onpath/app/routing/PlannerTimeoutTest.kt	Route calculation took too long (over	1
+core/src/test/kotlin/com/onpath/app/routing/PlannerTimeoutTest.kt	took too long	1
+core/src/test/kotlin/com/onpath/app/routing/RoundTripOnTheWayTest.kt	Add as a stop on the way	1
+core/src/test/kotlin/com/onpath/app/routing/RoundTripOnTheWayTest.kt	Set as start	1
+core/src/test/kotlin/com/onpath/app/routing/RoundTripOnTheWayTest.kt	Start & finish	1
+core/src/test/kotlin/com/onpath/app/routing/RouteCostTest.kt	Keep planning in the browser, or add stops along the route	1
+core/src/test/kotlin/com/onpath/app/routing/RouteCostTest.kt	Pick a closer destination. Then keep planning from there	2
+core/src/test/kotlin/com/onpath/app/routing/RouteCostTest.kt	Route is too long	1
+core/src/test/kotlin/com/onpath/app/routing/RouteCostTest.kt	Route too long to calculate	2
+core/src/test/kotlin/com/onpath/app/routing/RouteCostTest.kt	km in one go	3
+core/src/test/kotlin/com/onpath/app/routing/RouteCostTest.kt	km in one go. With a stop on the way it is faster	2
+core/src/test/kotlin/com/onpath/app/routing/RouteSummaryTest.kt	% is unpaved	1
+core/src/test/kotlin/com/onpath/app/routing/RouteSummaryTest.kt	on loose ground	1
+core/src/test/kotlin/com/onpath/app/routing/SlowPlanTest.kt	took too long	2
+core/src/test/kotlin/com/onpath/app/setup/VoiceSetupTest.kt	Speech Services by Google	2
+core/src/test/kotlin/com/onpath/app/time/BreakDetectorTest.kt	On the route: planned	1
+core/src/test/kotlin/com/onpath/app/time/TripPaceTest.kt	New route · was	1
+core/src/test/kotlin/com/onpath/app/ui/PlanLinkTest.kt	changed, not saved	1
+core/src/test/kotlin/com/onpath/app/ui/SaveDialogTest.kt	Save as copy	1
+state/src/test/kotlin/com/onpath/app/flows/LongTripArrivesFlowTest.kt	Meine Touren	2
+state/src/test/kotlin/com/onpath/app/flows/RouterFailuresFlowTest.kt	took too long	2
+state/src/test/kotlin/com/onpath/app/testkit/FakeRecording.kt	Battery saver	1
+state/src/test/kotlin/com/onpath/app/testkit/TestKitTest.kt	Battery saver	1
+state/src/test/kotlin/com/onpath/app/testkit/TestKitTest.kt	No route found	1
+state/src/test/kotlin/com/onpath/app/ui/MapAreaNetworkLostFlowTest.kt	Map server not reachable – trying again	3
+state/src/test/kotlin/com/onpath/app/ui/MapAreaNetworkLostFlowTest.kt	not reachable	4
+state/src/test/kotlin/com/onpath/app/ui/NavOfflineSignWordsTest.kt	Offline verfügbar	1
+state/src/test/kotlin/com/onpath/app/ui/NavOfflineSignWordsTest.kt	Offline: lädt …	1
+state/src/test/kotlin/com/onpath/app/ui/NavOfflineSignWordsTest.kt	Offline: unvollständig	1
+state/src/test/kotlin/com/onpath/app/ui/plan/MultiDaySliceTest.kt	at the start	2
+state/src/test/kotlin/com/onpath/app/ui/plan/PlaceMenusFlowTest.kt	Nadel entfernen	2
+state/src/test/kotlin/com/onpath/app/ui/plan/PlanEditFlowTest.kt	No route found	1
+state/src/test/kotlin/com/onpath/app/ui/plan/PlanGapLineTest.kt	Keine Route gefunden	1
+state/src/test/kotlin/com/onpath/app/ui/plan/PlanRecalcFlowTest.kt	No route found	1
+state/src/test/kotlin/com/onpath/app/ui/plan/PlanRecalcFlowTest.kt	detour – shorter with	3
+state/src/test/kotlin/com/onpath/app/ui/plan/PlanRecalcFlowTest.kt	neuere Karte	1
+state/src/test/kotlin/com/onpath/app/ui/plan/PlanRouteFlowTest.kt	New route for	3
+state/src/test/kotlin/com/onpath/app/ui/plan/TripMapsTest.kt	Offline: loading …	1
+state/src/test/kotlin/com/onpath/app/ui/plan/TripMapsTest.kt	waiting for Wi-Fi	1
+state/src/test/kotlin/com/onpath/app/ui/progress/OneWaitTest.kt	Detailkarten für diese Gegend	3
+state/src/test/kotlin/com/onpath/app/ui/progress/OneWaitTest.kt	Karte für diesen Ort	1
+state/src/test/kotlin/com/onpath/app/ui/progress/OneWaitTest.kt	Karten entlang der Route	1
+state/src/test/kotlin/com/onpath/app/ui/progress/OneWaitTest.kt	Route berechnen	6
+state/src/test/kotlin/com/onpath/app/ui/progress/OneWaitTest.kt	Weitere Kartendaten lade ich im Hintergrund	1
+state/src/test/kotlin/com/onpath/app/ui/progress/OneWaitTest.kt	wird vorbereitet	4
+state/src/test/kotlin/com/onpath/app/ui/progress/RouteWaitLineTest.kt	dauert etwas länger…	1
+state/src/test/kotlin/com/onpath/app/ui/routes/RecentPlansTest.kt	The plan could not be saved. Your plan is still here – please try again	1
+state/src/test/kotlin/com/onpath/app/ui/routes/RecentPlansTest.kt	” could not be restored. Please try again	1
+state/src/test/kotlin/com/onpath/app/ui/routes/RoutesFlowTest.kt	Routing data	1
+state/src/test/kotlin/com/onpath/app/ui/routes/RoutesFlowTest.kt	could not be read	1
+state/src/test/kotlin/com/onpath/app/ui/routes/RoutesFlowTest.kt	from the tour	2
+state/src/test/kotlin/com/onpath/app/ui/routes/SaveFlowTest.kt	Changed in the browser in the meantime – saved as “	1
+state/src/test/kotlin/com/onpath/app/ui/routes/SaveFlowTest.kt	The plan could not be renamed. Please try again	1
+state/src/test/kotlin/com/onpath/app/ui/routes/SaveFlowTest.kt	The plan could not be saved. Your plan is still here – please try again	1
+state/src/test/kotlin/com/onpath/app/ui/routes/SaveFlowTest.kt	The star could not be saved. Please try again	1
+state/src/test/kotlin/com/onpath/app/ui/routes/SaveFlowTest.kt	at the start	1
+state/src/test/kotlin/com/onpath/app/ui/routes/SaveFlowTest.kt	changed, not saved	2
+state/src/test/kotlin/com/onpath/app/ui/routes/SaveFlowTest.kt	”; the other version is kept	1
+state/src/test/kotlin/com/onpath/app/ui/search/SearchSpinnerRulesTest.kt	Nichts gefunden – weder in der Karte noch online	1
+state/src/test/kotlin/com/onpath/app/ui/sync/PlanLinkFlowTest.kt	Plan links open after the tour – end the tour, then open the link again	1
+state/src/test/kotlin/com/onpath/app/ui/sync/PlanLinkFlowTest.kt	This connection code can't be read. Show the code in the browser again and scan it once more	1
+state/src/test/kotlin/com/onpath/app/ui/sync/PlanLinkFlowTest.kt	This plan link can't be read. Share or copy the whole link again	1
+state/src/test/kotlin/com/onpath/app/ui/sync/PlanLinkFlowTest.kt	You can have at most	1
+state/src/test/kotlin/com/onpath/app/ui/sync/PlanLinkFlowTest.kt	could not be read	1
+state/src/test/kotlin/com/onpath/app/ui/sync/PlanLinkFlowTest.kt	point to save	1
+state/src/test/kotlin/com/onpath/app/ui/sync/PlanLinkFlowTest.kt	route points. Delete at least	1
+state/src/test/kotlin/com/onpath/app/ui/sync/SyncWiringTest.kt	Meine Touren	1
+state/src/test/kotlin/com/onpath/app/ui/sync/SyncedRoutingFlowTest.kt	No detailed map here yet	5
+state/src/test/kotlin/com/onpath/app/ui/sync/SyncedRoutingFlowTest.kt	from the route	1
+state/src/test/kotlin/com/onpath/app/ui/tour/ActivityCheckFlowTest.kt	Can't check routes right now	1
+state/src/test/kotlin/com/onpath/app/ui/tour/ActivityCheckFlowTest.kt	No route found	3
+state/src/test/kotlin/com/onpath/app/ui/tour/ActivityCheckFlowTest.kt	No route found for it	3
+state/src/test/kotlin/com/onpath/app/ui/tour/ActivityCheckFlowTest.kt	Nothing left of the route to check	1
+state/src/test/kotlin/com/onpath/app/ui/tour/ActivityCheckFlowTest.kt	Waiting for GPS…	2
+state/src/test/kotlin/com/onpath/app/ui/tour/ActivityCheckFlowTest.kt	from the route	2
+state/src/test/kotlin/com/onpath/app/ui/tour/BatterySaverFlowTest.kt	Battery saver	1
+state/src/test/kotlin/com/onpath/app/ui/tour/BatterySaverFlowTest.kt	No GPS signal	1
+state/src/test/kotlin/com/onpath/app/ui/tour/GpsLostFlowTest.kt	No GPS signal	2
+state/src/test/kotlin/com/onpath/app/ui/tour/StartBoxLoadTest.kt	Karten da, der Rest kommt mit Netz	1
+state/src/test/kotlin/com/onpath/app/ui/tour/TourEndFlowTest.kt	could not be read	2
+state/src/test/kotlin/com/onpath/app/ui/tour/TourFlowPropertyTest.kt	at the start	2
+state/src/test/kotlin/com/onpath/app/ui/tour/TourSessionFlowTest.kt	at the start	2
+state/src/test/kotlin/com/onpath/app/ui/tour/TourSessionFlowTest.kt	could not be read	8
+tools/test/suite/ablauf2-browser.mjs	Handy verbinden	1
+tools/test/suite/ablauf2-browser.mjs	Karten laden	1
+tools/test/suite/ablauf2-browser.mjs	Meine Touren	1
+tools/test/suite/ablauf2-browser.mjs	Plan speichern	1
+tools/test/suite/ablauf2-browser.mjs	Plan speichern?	1
+tools/test/suite/ablauf2-browser.mjs	Tour gespeichert	1
+tools/test/suite/ablauf4-browser.mjs	Handy verbunden	1
+tools/test/suite/ablauf4-browser.mjs	Weiter warten	1
+web/app/test/areas-smoke.mjs	Detailed maps	2
+web/app/test/areas-smoke.mjs	Detailed maps for this area	2
+web/app/test/areas-smoke.mjs	Detailkarten für diese Gegend	2
+web/app/test/areas-smoke.mjs	Karten laden	2
+web/app/test/areas-smoke.mjs	Kartenserver hat sein Tageslimit erreicht – weiter ab	1
+web/app/test/areas-smoke.mjs	Load in the background	1
+web/app/test/areas-smoke.mjs	Loading the route planner…	2
+web/app/test/areas-smoke.mjs	Map for your area	2
+web/app/test/areas-smoke.mjs	Neue Gebiete werden gerade nicht gebaut – fertige Karten laden weiter	1
+web/app/test/areas-smoke.mjs	Overview only – set a point here to load the detailed map	1
+web/app/test/areas-smoke.mjs	Uhr. Fertige Karten laden weiter	1
+web/app/test/areas-smoke.mjs	being prepared	5
+web/app/test/areas-smoke.mjs	not reachable	1
+web/app/test/cancel-smoke.mjs	Route nicht berechnet	1
+web/app/test/cells-smoke.mjs	Map for your area	2
+web/app/test/cells-smoke.mjs	Map server not reachable – trying again	1
+web/app/test/cells-smoke.mjs	Short pause loading maps – continues in	1
+web/app/test/cells-smoke.mjs	not reachable	4
+web/app/test/edit-smoke.mjs	Find a destination	1
+web/app/test/edit-smoke.mjs	Fähren meiden	5
+web/app/test/edit-smoke.mjs	Keep waiting	1
+web/app/test/edit-smoke.mjs	Keep waiting?	1
+web/app/test/edit-smoke.mjs	New route for	1
+web/app/test/edit-smoke.mjs	Radrouten folgen	1
+web/app/test/edit-smoke.mjs	Set as start	2
+web/app/test/edit-smoke.mjs	Set as start of the round trip	2
+web/app/test/edit-smoke.mjs	Start & finish	2
+web/app/test/edit-smoke.mjs	Wanderrouten folgen	1
+web/app/test/edit-smoke.mjs	Way types & surfaces	2
+web/app/test/first-visit-smoke.mjs	Detailed maps	1
+web/app/test/first-visit-smoke.mjs	Detailed maps for this area	1
+web/app/test/flows-shots.mjs	Als Übernachtung	1
+web/app/test/flows-shots.mjs	Connect phone	2
+web/app/test/flows-shots.mjs	Der geplante Weg folgt dem Track auf	1
+web/app/test/flows-shots.mjs	Elevation profile	2
+web/app/test/flows-shots.mjs	GPX-Track laden	1
+web/app/test/flows-shots.mjs	Gespeicherte Route öffnen	1
+web/app/test/flows-shots.mjs	Handy verbinden	2
+web/app/test/flows-shots.mjs	Hotel hinterlegen	1
+web/app/test/flows-shots.mjs	In Bearbeitung	1
+web/app/test/flows-shots.mjs	Load GPX track	1
+web/app/test/flows-shots.mjs	Mehrtagestour planen	1
+web/app/test/flows-shots.mjs	Meine Touren	2
+web/app/test/flows-shots.mjs	Multi-day tour	1
+web/app/test/flows-shots.mjs	Open saved plan	1
+web/app/test/flows-shots.mjs	Orte oder Adressen suchen	1
+web/app/test/flows-shots.mjs	Plan a multi-day tour	1
+web/app/test/flows-shots.mjs	Search places or addresses	1
+web/app/test/flows-shots.mjs	Set as overnight stop	1
+web/app/test/flows-shots.mjs	Set the days	1
+web/app/test/flows-shots.mjs	Tage festlegen	1
+web/app/test/flows-shots.mjs	The planned route follows the track for	1
+web/app/test/flows-shots.mjs	die App zeigt dieselben Ziffern	1
+web/app/test/flows-shots.mjs	the app shows the same digits	1
+web/app/test/gpx-engine.mjs	Could not import this file	1
+web/app/test/gpx-engine.mjs	No track, route or waypoint found in this file	1
+web/app/test/gpx-engine.mjs	This route is very long	1
+web/app/test/gpx-engine.mjs	Weiter warten	1
+web/app/test/gpx-engine.mjs	Zuletzt gesucht	1
+web/app/test/gpx-second-smoke.mjs	Meine Touren	1
+web/app/test/import-smoke.mjs	Activity set to	2
+web/app/test/import-smoke.mjs	Calculate route	1
+web/app/test/import-smoke.mjs	Could not import this file	1
+web/app/test/import-smoke.mjs	No track, route or waypoint found in this file	1
+web/app/test/import-smoke.mjs	Planned route	3
+web/app/test/import-smoke.mjs	Save as copy	2
+web/app/test/import-smoke.mjs	Set as destination	4
+web/app/test/import-smoke.mjs	Set as start	2
+web/app/test/import-smoke.mjs	Some parts of the file were skipped	2
+web/app/test/import-smoke.mjs	Start from here	2
+web/app/test/import-smoke.mjs	Track differs from the planned route	1
+web/app/test/import-smoke.mjs	Your route is outside the map	2
+web/app/test/import-smoke.mjs	from the file	4
+web/app/test/import-smoke.mjs	longest first	1
+web/app/test/import-smoke.mjs	✓ Just saved	2
+web/app/test/kept-smoke.mjs	Add to favorites	10
+web/app/test/kept-smoke.mjs	All favorites ›	3
+web/app/test/kept-smoke.mjs	Alle Favoriten ›	1
+web/app/test/kept-smoke.mjs	Als Zuhause festlegen	2
+web/app/test/kept-smoke.mjs	In favorites	5
+web/app/test/kept-smoke.mjs	Set as destination	1
+web/app/test/kept-smoke.mjs	Set as start	1
+web/app/test/kept-smoke.mjs	Suggest round trips	1
+web/app/test/kept-smoke.mjs	on the right	1
+web/app/test/kept-smoke.mjs	to favorites	10
+web/app/test/lang-engine.mjs	Calculating the route	2
+web/app/test/lang-engine.mjs	Calculating the route…	2
+web/app/test/lang-smoke.mjs	Android-App testen	2
+web/app/test/lang-smoke.mjs	Connect phone	2
+web/app/test/lang-smoke.mjs	GPX importieren	1
+web/app/test/lang-smoke.mjs	Handy verbinden	1
+web/app/test/lang-smoke.mjs	Meine Touren	2
+web/app/test/lang-smoke.mjs	Mit der App: offline unterwegs, Navigation, neue Route ohne Netz	1
+web/app/test/lang-smoke.mjs	Mit der OnPath-App scannen	2
+web/app/test/live-smoke.mjs	Diese Tour wird nicht mehr geteilt	1
+web/app/test/live-smoke.mjs	Dieser Link funktioniert nicht	2
+web/app/test/live-smoke.mjs	Gerade etwas abseits der Route	1
+web/app/test/live-smoke.mjs	Geteilter Standort	1
+web/app/test/live-smoke.mjs	Kein Notruf-Dienst – im Notfall 112	1
+web/app/test/live-smoke.mjs	Live · nächster Punkt gleich …	1
+web/app/test/live-smoke.mjs	Macht gerade Pause	1
+web/app/test/live-smoke.mjs	OnPath – geteilter Standort	1
+web/app/test/live-smoke.mjs	Server ausgelastet – gleich nochmal	1
+web/app/test/live-smoke.mjs	Server nicht erreichbar – gleich nochmal	1
+web/app/test/live-smoke.mjs	Unterwegs, auf der Route	1
+web/app/test/live-smoke.mjs	Warte auf den ersten Standort …	1
+web/app/test/live-smoke.mjs	keine Meldung	2
+web/app/test/live-smoke.mjs	nicht erreichbar	1
+web/app/test/live-smoke.mjs	off the route	1
+web/app/test/live-smoke.mjs	wartet auf das Handy …	1
+web/app/test/menus-shots.mjs	Als Übernachtung	1
+web/app/test/menus-shots.mjs	Hotel hinterlegen	1
+web/app/test/multiday-smoke.mjs	+ Tageslimit	2
+web/app/test/multiday-smoke.mjs	Als Übernachtung	3
+web/app/test/multiday-smoke.mjs	Elevation profile	2
+web/app/test/multiday-smoke.mjs	Elevation profile · whole tour	1
+web/app/test/multiday-smoke.mjs	Erst eine Übernachtung entfernen	1
+web/app/test/multiday-smoke.mjs	Gesamte Reise	2
+web/app/test/multiday-smoke.mjs	Hotel entfernen	2
+web/app/test/multiday-smoke.mjs	Hotel hinterlegen	2
+web/app/test/multiday-smoke.mjs	Höhenprofil · gesamte Reise	2
+web/app/test/multiday-smoke.mjs	Remove hotel	1
+web/app/test/multiday-smoke.mjs	Set as overnight stop	3
+web/app/test/multiday-smoke.mjs	Übernachtung entfernen	1
+web/app/test/noway-smoke.mjs	no path found	1
+web/app/test/noway-smoke.mjs	not reachable	3
+web/app/test/nowebgl-smoke.mjs	Dein Browser kann die Karte nicht zeichnen	1
+web/app/test/nowebgl-smoke.mjs	Your browser cannot draw the map	1
+web/app/test/pairing-cap-smoke.mjs	In this browser	1
+web/app/test/pairing-cap-smoke.mjs	On the phone	1
+web/app/test/pairing-cap-smoke.mjs	OnPath manages up to	2
+web/app/test/pairing-cap-smoke.mjs	OnPath verwaltet bis zu	1
+web/app/test/pairing-cap-smoke.mjs	tours for you. Delete	1
+web/app/test/pairing-cap-smoke.mjs	tours in the browser or on the phone to tidy up	1
+web/app/test/pairphone-smoke.mjs	Browser verbinden	1
+web/app/test/pairphone-smoke.mjs	Connect browser	1
+web/app/test/pairphone-smoke.mjs	In OnPath öffnen	1
+web/app/test/pairphone-smoke.mjs	Meine Touren	1
+web/app/test/pairphone-smoke.mjs	Meine Touren → Geplant → Browser verbinden	1
+web/app/test/pairphone-smoke.mjs	My tours → Planned → Connect browser	1
+web/app/test/pairphone-smoke.mjs	Open in OnPath	1
+web/app/test/parity-smoke.mjs	Everything is saved in this browser	1
+web/app/test/parity-smoke.mjs	In this browser	1
+web/app/test/parity-smoke.mjs	Mountain hut	1
+web/app/test/parity-smoke.mjs	Multi-day tour	1
+web/app/test/parity-smoke.mjs	Plan as multi-day tour	1
+web/app/test/parity-smoke.mjs	Save as copy	3
+web/app/test/parity-smoke.mjs	Set as destination	8
+web/app/test/parity-smoke.mjs	Set as start	5
+web/app/test/parity-smoke.mjs	Suggest round trips	2
+web/app/test/parity-smoke.mjs	m up per hour	1
+web/app/test/phonelink-smoke.mjs	Load in the background	1
+web/app/test/phonelink-smoke.mjs	Map for this place	2
+web/app/test/phonelink-smoke.mjs	Route not calculated	1
+web/app/test/phonelink-smoke.mjs	Route not calculated – calculation stopped	1
+web/app/test/phonelink-smoke.mjs	Ziel hinzufügen	1
+web/app/test/phonelink-smoke.mjs	being prepared	1
+web/app/test/pinmenu-check.mjs	Als Zuhause festlegen	2
+web/app/test/poipin-smoke.mjs	Set as destination	1
+web/app/test/poipin-smoke.mjs	Set as start	1
+web/app/test/poipin-smoke.mjs	Suggest round trips	1
+web/app/test/robust-smoke.mjs	Meine Touren	1
+web/app/test/robust-smoke.mjs	Route not calculated	1
+web/app/test/robust-smoke.mjs	Route not calculated – calculation stopped	1
+web/app/test/routes-smoke.mjs	Favorites: show only favorites	1
+web/app/test/routes-smoke.mjs	Neueste zuerst	2
+web/app/test/routes-smoke.mjs	Newest first	2
+web/app/test/routes-smoke.mjs	No favorites yet. Tap ☆ on a tour	1
+web/app/test/routes-smoke.mjs	Only favorites shown. Tap to show all	1
+web/app/test/routes-smoke.mjs	Remove filter	1
+web/app/test/routes-smoke.mjs	Tap to change	1
+web/app/test/routes-smoke.mjs	at the start	1
+web/app/test/routes-smoke.mjs	is a favorite. Tap to remove	1
+web/app/test/routes-smoke.mjs	to favorites	1
+web/app/test/search-smoke.mjs	Add to favorites	6
+web/app/test/search-smoke.mjs	Set as destination	14
+web/app/test/search-smoke.mjs	Set as start	3
+web/app/test/search-smoke.mjs	Suggest round trips	1
+web/app/test/search-smoke.mjs	is the start	1
+web/app/test/search-smoke.mjs	to favorites	6
+web/app/test/share-smoke.mjs	Scan with the OnPath app	2
+web/app/test/share-smoke.mjs	This route is too long for a QR code. Share it with the link, which carries the whole route	1
+web/app/test/sheet-smoke.mjs	Add destination	3
+web/app/test/sheet-smoke.mjs	Allow ferries again	1
+web/app/test/sheet-smoke.mjs	Connect phone	2
+web/app/test/sheet-smoke.mjs	Ferries avoided	2
+web/app/test/sheet-smoke.mjs	Large elevation profile	1
+web/app/test/sheet-smoke.mjs	Large profile	2
+web/app/test/sheet-smoke.mjs	Multi-day tour	3
+web/app/test/sheet-smoke.mjs	Phone connected	5
+web/app/test/sheet-smoke.mjs	Plan as multi-day tour	2
+web/app/test/sheet-smoke.mjs	Scan with the OnPath app	2
+web/app/test/sheet-smoke.mjs	Set a start and destination first	4
+web/app/test/sheet-smoke.mjs	Show whole route	6
+web/app/test/sheet-smoke.mjs	Start from here	1
+web/app/test/sheet-smoke.mjs	on the right	1
+web/app/test/snap-smoke.mjs	onto the path	1
+web/app/test/sort-smoke.mjs	Neueste zuerst	1
+web/app/test/sort-smoke.mjs	Newest first	5
+web/app/test/sort-smoke.mjs	Nichts mit „	1
+web/app/test/sort-smoke.mjs	No planned tours yet	1
+web/app/test/sort-smoke.mjs	Nothing called “	1
+web/app/test/sort-smoke.mjs	Oldest first	2
+web/app/test/sort-smoke.mjs	Save a plan or import a GPX file	1
+web/app/test/sort-smoke.mjs	Tap to reverse the order	1
+web/app/test/sort-smoke.mjs	Tippen dreht die Reihenfolge um	1
+web/app/test/sort-smoke.mjs	longest first	3
+web/app/test/sort-smoke.mjs	meiste zuerst	1
+web/app/test/sort-smoke.mjs	shortest first	3
+web/app/test/sort-smoke.mjs	Älteste zuerst	1
+web/app/test/suggest-smoke.mjs	Rundtouren vorschlagen	10
+web/app/test/suggest-smoke.mjs	Rundtouren werden gesucht	1
+web/app/test/suggest-smoke.mjs	Suggest round trips	1
+web/app/test/sync-smoke.mjs	Also delete from this browser	2
+web/app/test/sync-smoke.mjs	Connect again	2
+web/app/test/sync-smoke.mjs	Connect phone	1
+web/app/test/sync-smoke.mjs	Connected to	9
+web/app/test/sync-smoke.mjs	Delete some tours to add new ones. Editing and sync keep working	1
+web/app/test/sync-smoke.mjs	Disconnect phone	1
+web/app/test/sync-smoke.mjs	Disconnected. Planned tours from	2
+web/app/test/sync-smoke.mjs	Disconnected. Your planned tours stay on	2
+web/app/test/sync-smoke.mjs	Everything is on	1
+web/app/test/sync-smoke.mjs	How does it work?	2
+web/app/test/sync-smoke.mjs	In this browser	1
+web/app/test/sync-smoke.mjs	It goes to your phone too with the next Save	1
+web/app/test/sync-smoke.mjs	Nothing called “	1
+web/app/test/sync-smoke.mjs	On the phone	1
+web/app/test/sync-smoke.mjs	OnPath manages up to	1
+web/app/test/sync-smoke.mjs	Phone connected	2
+web/app/test/sync-smoke.mjs	Save as copy	1
+web/app/test/sync-smoke.mjs	Save – to the phone too	1
+web/app/test/sync-smoke.mjs	The connection was ended on the phone	4
+web/app/test/sync-smoke.mjs	The sync stops. Your planned tours stay here and on the phone	1
+web/app/test/sync-smoke.mjs	Your phone has not connected for	1
+web/app/test/sync-smoke.mjs	days. Not syncing anymore? Then just connect again	1
+web/app/test/sync-smoke.mjs	is back in the list	1
+web/app/test/sync-smoke.mjs	not connected for	3
+web/app/test/sync-smoke.mjs	not on the phone	4
+web/app/test/sync-smoke.mjs	nothing is left in this browser	2
+web/app/test/sync-smoke.mjs	tour is not on the phone yet	1
+web/app/test/sync-smoke.mjs	tours are not on the phone yet	1
+web/app/test/sync-smoke.mjs	tours on the phone – delete some first	2
+web/app/test/sync-smoke.mjs	tours; you have	1
+web/app/test/tabs-smoke.mjs	Continue here	3
+web/app/test/tabs-smoke.mjs	The planner is open in another tab	1
+web/app/test/texts-check.mjs	Meine Touren	1
+web/app/test/ui-smoke.mjs	Show whole route	1
+web/app/test/unreached-smoke.mjs	not reachable	1
+web/app/test/unsaved-flows.mjs	Nicht übernommen: Eine Tour hat höchstens	1
+web/app/test/unsaved-flows.mjs	Plan speichern	2
+web/app/test/unsaved-flows.mjs	Plan speichern?	2
+web/app/test/version-smoke.mjs	New version of the planner	2
+web/app/test/version-smoke.mjs	Reload to use it – your plan stays	1
+web/app/test/waitfaces-smoke.mjs	Im Hintergrund laden	2
+web/app/test/waitfaces-smoke.mjs	Karte für deine Gegend	1
+web/app/test/waitfaces-smoke.mjs	Karte geladen	2
+web/app/test/waitfaces-smoke.mjs	Karte lädt …	2
+web/app/test/waitfaces-smoke.mjs	Load in the background	1
+web/app/test/waitfaces-smoke.mjs	Map for your area	1
+web/app/test/waitfaces-smoke.mjs	Map loading …	1
+web/app/test/zuletzt-smoke.mjs	Deleted tours and plans stay here for	1
+web/app/test/zuletzt-smoke.mjs	Gelöschte Touren und Pläne bleiben	1
+web/app/test/zuletzt-smoke.mjs	Meine Touren	1
+web/app/test/zuletzt-smoke.mjs	Tage hier, dann werden sie entfernt	1
+web/app/test/zuletzt-smoke.mjs	days, then they are removed	1
+web/engine/src/test/kotlin/com/onpath/web/WebDirectLegTest.kt	direct line. Please check	1
+web/engine/src/test/kotlin/com/onpath/web/WebDirectLegTest.kt	no path found	1
+web/engine/src/test/kotlin/com/onpath/web/WebImportTest.kt	Activity set to	1
+web/engine/src/test/kotlin/com/onpath/web/WebImportTest.kt	Could not import this file	1
+web/engine/src/test/kotlin/com/onpath/web/WebImportTest.kt	No track, route or waypoint found in this file	1
+web/engine/src/test/kotlin/com/onpath/web/WebImportTest.kt	Some parts of the file were skipped	2
+web/engine/src/test/kotlin/com/onpath/web/WebImportTest.kt	This route is very long	1
+web/engine/src/test/kotlin/com/onpath/web/WebImportTest.kt	from the file	1
+web/engine/src/test/kotlin/com/onpath/web/WebImportTest.kt	on foot. Calculating and loading its maps takes a long time	1
+web/engine/src/test/kotlin/com/onpath/web/WebNoWayLineTest.kt	kein Weg gefunden	1
+web/engine/src/test/kotlin/com/onpath/web/WebRunHeadTest.kt	Keep waiting	1
+web/engine/src/test/kotlin/com/onpath/web/WebRunHeadTest.kt	Pick a closer destination. Then keep planning from there	1
+web/engine/src/test/kotlin/com/onpath/web/WebRunHeadTest.kt	Route too long to calculate	1
+web/engine/src/test/kotlin/com/onpath/web/WebRunHeadTest.kt	Weiter warten	2
+web/engine/src/test/kotlin/com/onpath/web/WebSuggestTest.kt	m – mehr als geplant	1
+web/engine/src/test/kotlin/com/onpath/web/WebSuggestTest.kt	min länger als geplant	1
+web/engine/src/test/kotlin/com/onpath/web/WebSuggestTest.kt	viel Asphalt	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Calculating the route	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Detailed maps	4
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Detailed maps for this area	4
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Detailkarten für diese Gegend	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Finished maps keep loading	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Karte für deine Gegend	2
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Karten laden	2
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Kartenserver hat sein Tageslimit erreicht – weiter ab	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Map for your area	7
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Map server reached its daily limit – resumes at	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Neue Gebiete werden gerade nicht gebaut – fertige Karten laden weiter	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	New areas are not being built right now – finished maps keep loading	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	OnPath is free and open source, so we build maps when they are needed. This takes a few minutes, once. After that they load right away, for everyone, including you next time	3
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	OnPath ist kostenlos und Open Source, deshalb erstellen wir Karten erst bei Bedarf. Das dauert einmalig ein paar Minuten. Danach sind sie für alle sofort da, auch für dich beim nächsten Mal	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	Uhr. Fertige Karten laden weiter	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	being prepared	1
+web/engine/src/test/kotlin/com/onpath/web/WebWaitTest.kt	loading map + routing data	1
+web/host/test/maps.test.js	not reachable	1
+web/host/test/sync.test.js	no phone yet	1

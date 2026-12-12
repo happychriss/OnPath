@@ -175,4 +175,25 @@ class JumpFixFlowTest {
     @Test fun threeJumpsInARowBesideTheRoute() { startWithPlan(Activity.HIKE, 3_000.0); tourWithJump(north, jumps = 3) }
 
     @Test fun threeJumpsInARowOntoTheGoal() { startWithPlan(Activity.HIKE, 2_300.0); tourWithJump({ pt(2_300.0, 0.0) }, jumps = 3) }
+
+    /**
+     * The other way round (captain 2026-12-12): the tour's FIRST fix is the wrong one, 50 km off, then the walker's real
+     * positions along the plan. Every real fix was a jump from the wrong point – no track, no navigation for 24 minutes.
+     * Within seconds a new piece starts at the real place, with no distance across, and the navigation follows.
+     */
+    @Test fun aWrongFirstFixIsLeftBehindWithinSeconds() {
+        startWithPlan(Activity.HIKE, 3_000.0)
+        val wrong = pt(0.0, 50_000.0)
+        second(wrong, accuracyM = 12f)
+        val x = go(0.0, 120)
+        val track = rec.state.value!!.track
+        assertEquals("the wrong point and the walk", 2, track.size)
+        assertEquals(listOf(wrong), track.first())
+        assertTrue("the walk from its first seconds", Geo.distance(track.last().first(), pt(0.0, 0.0)) < 10)
+        assertEquals("the walk, nothing over the jump", x, rec.state.value!!.distanceM, 12.0)
+        assertEquals("stored the same way", track.map { it.size }, tours.loadSegments(rec.state.value!!.tourId).map { it.size })
+        assertEquals("the navigation is at the real position", x, nav.navigator!!.state.shownAlongM!!, 15.0)
+        assertTrue("no re-route asked", engine.calls.isEmpty())
+        assertTrue("no arrival", seen.none { it.arrived })
+    }
 }

@@ -38,3 +38,18 @@ support (slow) – back up the two files somewhere that is not this disk.
 **A phone with a GitHub / debug build cannot update to the Play build** (same `com.onpath.app`, other signature):
 uninstall first – that deletes the phone's tours and maps, so back up (Settings → Backup) before. Later Play builds
 update in place.
+
+## Two apps on one phone: „OnPath Test“ and the Play app
+
+The debug build (the GitHub APK with the in-app updater) is „OnPath Test“: its own application id, name, backup folder
+and planner host, so it installs next to the Play app instead of over it. The values per build are in
+`app/build.gradle.kts` (`applicationIdSuffix`, `app_name`, `BACKUP_FOLDER`, `PLANNER_HOST`, `plannerHost`).
+
+App Links verify only when each planner host serves `/.well-known/assetlinks.json` for its app: `plan-test` with
+`com.onpath.app.test` and the test key's SHA-256, `plan.onpath.earth` with `com.onpath.app` and the SHA-256 of the
+Play app-signing key (Play Console → Test and release → App integrity). Scripts take the package from `ONPATH_PKG`
+(default `com.onpath.app.test`).
+
+An old debug build with id `com.onpath.app` stays on the phone as a separate app; the Play app cannot install over it
+(same id, other key). Uninstalling it wipes its database; tours come back from `Documents/OnPath` (Settings → Backup →
+restore). The owner tests this switch himself; no device check by the roles.

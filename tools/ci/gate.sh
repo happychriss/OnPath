@@ -77,10 +77,17 @@ if [ "$DRY" = 0 ] && command -v node >/dev/null; then
   node web/parity/check.mjs > "${TMPDIR:-/tmp}/gate-parity.$$" 2>&1 || { grep -E '^ERROR' "${TMPDIR:-/tmp}/gate-parity.$$" | cut -c1-200; echo "gate: web parity FAILED – check the web side, then node web/parity/check.mjs --update <app file>"; rc=1; }
   rm -f "${TMPDIR:-/tmp}/gate-parity.$$"
 fi
+# UI texts are read by their key in tests, never written out (owner 2026-12-11, testing.md) – cheap (a few seconds),
+# every path. Until the cleanup after the release (captain 2026-12-11) a REPORT, not red: a written-out text beyond
+# tools/ci/ui_text_baseline.tsv is named here; then this line sets rc=1
+if [ "$DRY" = 0 ]; then
+  python3 tools/ci/ui_text_in_tests.py > "${TMPDIR:-/tmp}/gate-uitext.$$" 2>&1 || { cut -c1-200 "${TMPDIR:-/tmp}/gate-uitext.$$" | tail -6; echo "gate: REPORT (not red yet) – a UI text written out in a test; read it by its key (python3 tools/ci/ui_text_in_tests.py)"; }
+  rm -f "${TMPDIR:-/tmp}/gate-uitext.$$"
+fi
 if [ "$python" = 1 ] || [ "$FULL" = 1 ]; then
-  echo "gate: tools/ci → python3 -m unittest test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run test_train_guard, bash -n tools/ci/*.sh"
+  echo "gate: tools/ci → python3 -m unittest test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run test_train_guard test_ui_text_in_tests, bash -n tools/ci/*.sh"
   if [ "$DRY" = 0 ]; then
-    (cd tools/ci && python3 -m unittest -q test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run test_train_guard) || rc=1
+    (cd tools/ci && python3 -m unittest -q test_risk_tests test_e2e_results test_pick_checks test_ran test_append_resolve test_e2e_run test_train_guard test_ui_text_in_tests) || rc=1
     for s in tools/ci/*.sh; do bash -n "$s" || rc=1; done
   fi
 fi

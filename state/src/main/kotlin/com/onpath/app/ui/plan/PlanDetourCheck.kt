@@ -44,8 +44,11 @@ class PlanDetourCheck(
 
     private var paused = false
 
-    /** The route and points the running (or paused) check is for; null = none running. */
-    private var checking: Found? = null
+    /**
+     * The route and points the running (or paused) check is for; null = none running. State, because [settledFor] returns
+     * before it reads [found] while this is set: the sheet's red line must redraw when the check ends (Pixel 7, 2026-12-11).
+     */
+    private var checking by mutableStateOf<Found?>(null)
 
     /** An older check ends and its result goes. */
     fun stop() {

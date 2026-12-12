@@ -13,6 +13,10 @@
 # Config: tools/test/suite-config.properties (places, areas, times) → `-e cfg_<key> <value>`.
 # Flows 2 and 4 run their browser part too (tools/test/suite/ablauf*-browser.mjs, same folder as --out; SUITE_NO_BROWSER=1
 # leaves it out): not there or not runnable → a skip row with the reason, the phone steps seed their own tour.
+# SUITE_GPS=1: flow 3's GPS gone + bus + battery step runs (≈ 30 min) – only on request, ask the owner first; without
+# it a note row „ausgelassen“ (Chriss 2026-12-11).
+# SUITE_REBOOT=1: flow 3 restarts the Pixel – only with the owner beside the phone, after it the PIN locks the app out
+# until he unlocks (Chriss 2026-12-11). Without it: a cold start of the app instead, and a note row.
 # Output: ~/onpath-cells-work/full-suite/<yyyymmdd-hhmmss>/: bericht.md (one row per step; on red one sentence expected /
 # seen + the picture's path), <flow>/ (instrument.txt, steps.txt, logcat.txt, pictures). Logs never go into bericht.md.
 # Exit 0 all green, 1 something red, 2 usage / device, 3 build / install.
@@ -52,6 +56,7 @@ REPORT=$OUT/bericht.md
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*" | tee -a "$OUT/suite.log"; }
 
 PKG=com.onpath.app
+source "$ROOT/tools/test/lib-watch.sh"
 case "$DEVICE" in
   emulator) source "$ROOT/tools/dev/emu_app.sh"; emu_lock; emu_up ;;
   pixel)
@@ -69,7 +74,18 @@ case "$DEVICE" in
     # cmd audio, not media_session --set: that left a muted stream at 0.
     VOL0=$("${A[@]}" shell cmd audio get-stream-volume 3 2>/dev/null | sed -n 's/.*-> *\([0-9]*\).*/\1/p' | tr -d '\r')
     "${A[@]}" shell cmd audio set-volume 3 5 >/dev/null 2>&1
-    trap '[ -n "${VOL0:-}" ] && "${A[@]}" shell cmd audio set-volume 3 "$VOL0" >/dev/null 2>&1' EXIT
+    # portrait for the run (run 20261211-222011: the Pixel lay sideways, map 2400x1080, flow1 red): auto-rotate off, rotation 0;
+    # the phone's own auto-rotate back at the end, like the volume (captain 2026-12-11)
+    ROT0=$("${A[@]}" shell settings get system accelerometer_rotation 2>/dev/null | tr -d '\r')
+    "${A[@]}" shell settings put system accelerometer_rotation 0 >/dev/null 2>&1
+    "${A[@]}" shell settings put system user_rotation 0 >/dev/null 2>&1
+    # the screen stays awake for the whole run without touching the PIN lock (Chriss 2026-12-11: the lock kept coming on –
+    # a test's end turns stayon off): a 30-min screen timeout, the phone's own value back at the end
+    TMO0=$("${A[@]}" shell settings get system screen_off_timeout 2>/dev/null | tr -d '\r')
+    "${A[@]}" shell settings put system screen_off_timeout 1800000 >/dev/null 2>&1
+    trap '[ -n "${VOL0:-}" ] && "${A[@]}" shell cmd audio set-volume 3 "$VOL0" >/dev/null 2>&1
+          case "${ROT0:-}" in 0|1) "${A[@]}" shell settings put system accelerometer_rotation "$ROT0" >/dev/null 2>&1 ;; esac
+          [[ "${TMO0:-}" =~ ^[0-9]+$ ]] && "${A[@]}" shell settings put system screen_off_timeout "$TMO0" >/dev/null 2>&1' EXIT
     # a PIN / fingerprint lock: Android's permission dialog (flow1) wants it unlocked, a test cannot (run 20261211-150625)
     "${A[@]}" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1
     LOCKED=""
@@ -116,7 +132,8 @@ if [ "$DEVICE" = emulator ]; then
 else
   "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/debug/app-debug.apk" >/dev/null || { log "app APK not installed"; exit 3; }
   "${A[@]}" install -r -t "$ROOT/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk" >/dev/null || { log "test APK not installed"; exit 3; }
-  [ "$KEEP" = 1 ] || "${A[@]}" shell pm clear "$PKG" >/dev/null
+  # (flow 4 with the browser on HP: paired during flow 2 – its trip arrives on that pairing, so no pm clear before it)
+  [ "$KEEP" = 1 ] || { [ -n "${SUITE_REMOTE_BROWSER:-}" ] && [ "${flow:-}" = flow4 ]; } || "${A[@]}" shell pm clear "$PKG" >/dev/null
 fi
 
 # the steps asked for of [flow]: "" = all, else a comma list (from --only flow:step); returns 1 when the flow is not wanted
@@ -137,7 +154,22 @@ steps_for() {
 instrument() { # dir class steps
   local args=(-e class "com.onpath.app.e2e.$2" "${CFG_ARGS[@]}")
   [ -n "$3" ] && args+=(-e step "$3")
-  "${A[@]}" shell am instrument -w -r "${args[@]}" "$RUNNER" > "$1/instrument.txt" 2>&1
+  instrument_watched "$1/instrument.txt" -w -r "${args[@]}" "$RUNNER"
+}
+
+# after a red flow: a tour it left open is ended and saved (EndOpenTour), so that nothing records on and the next flow or a
+# single step does not meet „Unterbrochene Tour“ (captain 2026-12-12); a note row when there was one
+end_open_tour() { # flow dir
+  local f=$2/instrument-end-open-tour.txt what
+  instrument_watched "$f" -w -r -e class com.onpath.app.e2e.suite.EndOpenTour "$RUNNER"
+  what=$(sed -n 's/^INSTRUMENTATION_STATUS: openTour=//p' "$f" | tr -d '\r' | head -1)
+  if ! grep -q "^OK (1 test)" "$f"; then
+    log "$1: the tour left open could not be ended – $f"
+    echo "| $1 | – | Hinweis | | Aufräumen nach Rot ging nicht, eine Tour kann noch offen sein (siehe $f) |" >> "$REPORT"
+  elif [ -n "$what" ]; then
+    log "$1: the tour left open ended and saved: $what"
+    echo "| $1 | – | Hinweis | | nach Rot die offene Tour beendet und gespeichert: ${what//|//} |" >> "$REPORT"
+  fi
 }
 
 # report rows from the ONPATH_STEP lines in [dir]/steps.txt
@@ -176,7 +208,8 @@ for row in "${FLOWS[@]}"; do
   dir=$OUT/$flow; mkdir -p "$dir"
   log "$flow – $story${want:+ (steps $want)}"
   # every flow starts from a fresh app: a red flow must not leave a running tour for the next one (first Pixel run 2026-12-11)
-  [ "$KEEP" = 1 ] || "${A[@]}" shell pm clear "$PKG" >/dev/null
+  # (flow 4 with the browser on HP: paired during flow 2 – its trip arrives on that pairing, so no pm clear before it)
+  [ "$KEEP" = 1 ] || { [ -n "${SUITE_REMOTE_BROWSER:-}" ] && [ "${flow:-}" = flow4 ]; } || "${A[@]}" shell pm clear "$PKG" >/dev/null
   # the screen stays on while plugged in for the whole flow (a test's end turns it back to the phone's timeout; a real phone
   # then locks between two flows)
   [ "$DEVICE" = pixel ] && { "${A[@]}" shell svc power stayon usb >/dev/null 2>&1; "${A[@]}" shell input keyevent KEYCODE_WAKEUP >/dev/null 2>&1; }
@@ -240,6 +273,8 @@ PY
       ;;
   esac
   "${A[@]}" logcat -d > "$dir/logcat.txt" 2>/dev/null
+  # (after the flow's logcat and pictures: starting it ends the app)
+  grep -q "ROT" <(grep "^| $flow " "$REPORT") && end_open_tour "$flow" "$dir"
   DUR+=("| $flow | $(( ($(date +%s) - t0) / 60 )) min $(( ($(date +%s) - t0) % 60 )) s |")
   grep -q "ROT\|übersprungen" <(grep "^| $flow " "$REPORT") && "${A[@]}" pull /sdcard/e2e "$dir/" >/dev/null 2>&1
 done

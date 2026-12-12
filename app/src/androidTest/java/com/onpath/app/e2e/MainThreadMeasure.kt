@@ -179,7 +179,7 @@ class MainThreadMeasure : E2EBase() {
 
     private fun run(name: String, seconds: Int, gfx: Boolean): Phase {
         val p = Phase(name)
-        if (gfx) device.executeShellCommand("dumpsys gfxinfo com.onpath.app reset")
+        if (gfx) device.executeShellCommand("dumpsys gfxinfo ${InstrumentationRegistry.getInstrumentation().targetContext.packageName} reset")
         p.pointsAtStart = storedPoints()
         p.startNs = System.nanoTime()
         phase = p
@@ -187,7 +187,7 @@ class MainThreadMeasure : E2EBase() {
         phase = null
         p.endNs = System.nanoTime()
         p.pointsAtEnd = storedPoints()
-        if (gfx) gfxText = device.executeShellCommand("dumpsys gfxinfo com.onpath.app")
+        if (gfx) gfxText = device.executeShellCommand("dumpsys gfxinfo ${InstrumentationRegistry.getInstrumentation().targetContext.packageName}")
         pause(500, "violations and frames still on their way to the listeners")
         return p
     }

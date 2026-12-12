@@ -11,8 +11,30 @@ FLOW=flow4; CLASS=FlowMultiDayE2ETest; ABLAUF=Ablauf4; PREFIX=ablauf4
 source "$(dirname "$0")/lib-browser-phone.sh"
 
 why=$(browser_missing ablauf4-browser.mjs)
-[ -n "$WANT" ] && [ -z "$why" ] && why="single steps (--only) run the phone on its own seed"
-if [ -n "$why" ]; then
+[ -n "$REMOTE" ] && why=""
+[ -n "$WANT" ] && why="single steps (--only) run the phone on its own seed"
+if [ -n "$REMOTE" ] && [ -z "$why" ]; then
+  # the browser on HP: the pairing was done during flow 2 (flow2.sh – HP pairs Ablauf 4 right after Ablauf 2's step 4)
+  [ -f "$DIR/pre-steps.txt" ] && cat "$DIR/pre-steps.txt" >> "$STEPS"
+  grep -q "^flow4 pair fail" "$STEPS" && RED=pair
+  [ -f "$DIR/pre-steps.txt" ] || { mark "pair fail | expected flow 2 to pair with Ablauf 4's browser first | seen no pairing (flow 2 not run?) | "; RED=pair; }
+  remote_start || { mark "day-one fail | expected the hand-over branch suite-handoff of $PRIV | seen no worktree / fetch failed | "; exit 1; }
+  if [ -z "$RED" ] && f=$(wait_handoff ablauf4-tour 120); then
+    title=$(json_get "$f" title); days=$(json_get "$f" days)
+    day1=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("day1M", ""))' "$f")
+    mark "tour note | die Tour des Browsers: „$title“, $days Tage (suite-handoff/$REMOTE/ablauf4-tour.json)"
+    phone days day-one,day-two-from-overnight -e cfg_flow4.from_browser 1 -e cfg_flow4.tour_name "$title" -e cfg_flow4.tour_days "$days" \
+      ${day1:+-e cfg_flow4.browser_day1_m "$day1"}
+  elif [ -z "$RED" ]; then
+    mark "day-one fail | expected HP's trip (ablauf4-tour.json, Ablauf 4 step 2) | seen nothing after 120 min | "; RED=day-one
+    mark "day-two-from-overnight skip"
+  else mark "day-one skip"; mark "day-two-from-overnight skip"; fi
+  # after a red phone step the browser's check never comes: not waited for (captain 2026-12-12)
+  if [ -z "$RED" ]; then
+    wait_browser_step 4 20 || log "Ablauf 4 step 4 not reported by HP yet"
+    browser_rows 1 2 4
+  else browser_rows 1 2; mark "browser-4 skip"; fi
+elif [ -n "$why" ]; then
   mark "browser-1-2 skip | Browser 1–2 nicht gelaufen: $why"
   # the captain 2026-12-11: the full run takes the browser's tour; the phone's own trip is only the fallback – said in the report
   mark "tour note | Rückfall: eigene Tour (Plan-Link München → Venedig mit $(grep -c . <<< "$(grep '^flow4.points=' "$CONFIG" | cut -d= -f2 | tr ';' '\n')" | awk '{print $1-1}') Tagen, suite-config flow4.points), nicht die des Browsers"

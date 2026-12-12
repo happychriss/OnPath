@@ -7,15 +7,21 @@ package com.onpath.app.routing
  * sheet writes the same link. Pure Kotlin (SharedCoreRuleTest): the intent's strings come in as plain text.
  */
 object PlanLinks {
-    /** The web planner's host – also the App Link host (`/.well-known/assetlinks.json` lives there). */
-    const val HOST = "plan.onpath.earth"
-    const val BASE = "https://$HOST/"
+    /** The production planner's host – the Play app's (and the web planner's own default). */
+    const val DEFAULT_HOST = "plan.onpath.earth"
+    /**
+     * The web planner's host – also the App Link host (`/.well-known/assetlinks.json` lives there). The app sets it once
+     * at start from BuildConfig.PLANNER_HOST (OnPathApp), before anything reads it.
+     */
+    var host: String = DEFAULT_HOST
+    val HOST: String get() = host
+    val BASE: String get() = "https://$host/"
     /**
      * Where the app's plan and pairing links point (owner 2026-11-28 14:44): `/p/` – only this path opens OnPath
      * (AndroidManifest), the planner page „/“ stays in the browser. Old links (`/#p=`, `/#pair=`) are read the same.
      * [BASE] stays the host's root (the sync mailbox's server).
      */
-    const val LINK_BASE = "https://$HOST/p/"
+    val LINK_BASE: String get() = "https://$host/p/"
     /**
      * Above this many plan points a plan is shared as a link only, never as a QR code (owner 2026-12-08: a phone scans
      * a code that dense badly, from about 300 points on); the link has no limit of its own. The planner's share dialog
