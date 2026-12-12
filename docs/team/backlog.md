@@ -215,6 +215,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **Map server access before the public launch** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-18-map-server-access-before-the-public-laun.md)
 
 ## Later
+- [ ] **[donald] Developer tools: the button „Kartendaten (.zip) … importieren“ is cut off at the bottom** (Pixel 7, OnPath Test 0.18.20, 2026-12-12): the list must scroll to its end.
 - [ ] **[donald, after go-live] Play bundle with native debug symbols** (Play Console warning on 0.18.20): `ndk { debugSymbolLevel = "SYMBOL_TABLE" }` for the Play build only (build config = a pull request); the mapping warning needs nothing (minify off). Also: the one wrong far fix before a GPS re-anchor stays a one-point piece – check what the map and the tour bounds make of it.
 - [ ] **[donald, now] A real GPS jump stops the recording** (captain 2026-12-12, core „never lose a track“): `PointFilter.judge` compares every fix with the last GOOD point – one wrong far fix accepted, and every true fix after it is a JUMP until d/dt falls under 35 m/s (50 km ≈ 24 min without track). Re-anchor after ~5 consecutive JUMP fixes that agree with each other (a new track piece); a red core test first.
 - [ ] **[donald, after go-live] Suite: a red step in the middle of a tour ends and saves it** (no tour left open for the next flow); **GPS gone on the Pixel** (flow 3, `SUITE_GPS=1`): find why „Kein GPS“ did not come, before it runs again.
