@@ -343,11 +343,11 @@ Next: the phone rebuild to §0 after release 0.18.12 (`docs/team/items/2026-11-2
 
 ## 10. UI rounds
 
-- Round 1 (2026-11-17): https://claude.ai/artifact/TdtKJFYzsmyQKJFTWSuCR1 – owner: way in missing, "Spur" wrong, joint
+- Round 1 (2026-11-17): owner: way in missing, "Spur" wrong, joint
   no day end, no tabs in the days box, no fine-tuning page, the three bed colours, saving by itself (§1 #7–#12).
-- Round 2 (2026-11-17): https://claude.ai/artifact/XUY1sgh15wLP8CLBZFujqc – the round-2 model of §2 and the way in.
+- Round 2 (2026-11-17): the round-2 model of §2 and the way in.
   Owner: days box, overview, Übernachtung menus "okay"; way in with two ways only; when does gluing come; symbols?
-- Round 3 (2026-11-17): https://claude.ai/artifact/G6py3AKgGsNnaQjT7jLFMk – the way in (two ways, "Noch etwas anhängen"), three
+- Round 3 (2026-11-17): the way in (two ways, "Noch etwas anhängen"), three
   symbol variants. Owner: "ansonsten haben wir alles" – next is trying it out on a real tour.
 
 Before any build: his yes to the exact picture.

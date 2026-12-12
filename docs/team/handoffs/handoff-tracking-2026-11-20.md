@@ -38,7 +38,7 @@ dann `docs/design/live-tracking.md` (Design, Entscheidungen §12, Bauplan §14 m
 
 ## Waiting for the owner
 - His remarks on the viewer page's look (he answered „Passt, aber Kleinigkeiten“ **before he could see the pictures** –
-  not a yes). Cloud doc with links: https://claude.ai/artifact/PbX86VASovbaNPWDXY2FYn (complete: gallery link, the three sign proposals, the Settings pictures).
+  not a yes). A private cloud doc held the links (complete: gallery link, the three sign proposals, the Settings pictures).
 - Pull request 17.
 
 ## Still to do (design §10 / §14.7)

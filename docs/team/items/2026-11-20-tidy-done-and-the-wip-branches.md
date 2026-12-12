@@ -4,7 +4,7 @@
 - **Personal read** (f72298882): backlog, all items, all handoffs, roles, project status, owner preferences read in full
   by three helpers. Cut or worded neutrally: two phone serials, the owner's email (in `docs/design/web-planner.md`),
   a family member's feedback (item renamed), a venue and a street name next to a test place, the coordinates of a demo
-  ride, absence notes, 20-odd private picture-page links (`claude.ai/artifact/…`) in backlog, items, handoffs.
+  ride, absence notes, 20-odd private picture-page links in backlog, items, handoffs.
   No key, token or password value was found anywhere.
 - **Guide page** `docs/README.md` (178801504); `docs/team/README.md` and `experiments/README.md` came with their moves.
 - **Clean-out** (65f53fa74): 91 item files without a backlog line, 12 handoffs older than each role's newest, 10 role

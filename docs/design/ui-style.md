@@ -253,7 +253,7 @@ time · km · ↑ + 🔍 + ☰ and the card is the plan sheet with its steps (pr
 PLANEN tab sits in the card's handle strip. The download chip and "Nur Übersichtskarte" sit top left. Navigate: the
 status card on top; Anhalten · Planen in the same floating card – no mode tab, no recording sign. Every colour of it is a
 named token in `OnPathColors` (`ThumbCard`, `ThumbField`, `NavAccent`, `NavQuestionEdge`, `NavPause*`) so the owner can
-turn the tones later. Picture page: https://claude.ai/artifact/7KYwpPhWZqMbJhfc5ctpsk
+turn the tones later.
 
 ## Positions per screen
 Boxes (FRAGE, HINWEIS) always sit **12 dp under the top element** (`MessagePlacement`, one rule, unit-tested),
@@ -284,7 +284,7 @@ for the map centre.
   its filter and order, each tour once – `ui/routes/OverviewPages`), from the tapped tour; a paper pill „3 von 27“ top
   right over the picture; the foot acts on the shown tour; the neighbours are composed too (at most three pictures).
 - **A done tour's look back** (owner 2026-11-15, round 3 of the tour analysis, F-NAV-07 – the sketch
-  https://claude.ai/artifact/4QQF66CN7f8L2pJ15xY5fm, the app's colours, no new one): `ui/DoneTourOverview` over
+  in the app's colours, no new one): `ui/DoneTourOverview` over
   `time/TourReview` (pure, from the stored points + TourTimes; a value the data does not give is left out). Title + share
   (GPX of the recorded way; the followed plan as `PlanGpx` when there is one), three big values (Strecke, Aufstieg,
   Gesamtzeit), the picture with the done-green profile in one card, In Bewegung | Pausen (n), the plan line, the
@@ -298,8 +298,8 @@ for the map centre.
   scrolls. A done tour's picture has its own stored size (`OverviewPictures.size(done = true)`).
 
 ## Search: kept places (Zuhause, Favoriten)
-- Owner 2026-11-15 („Orte merken ist total nützlich“, F-PLAN-14; sketches https://claude.ai/artifact/B4a5St5QFxAi7dKfG6SLXN
-  picture 2 and the compact https://claude.ai/artifact/LqFT7h7KhEmKRdGJUVtrG9). Rules in `search/SavedPlaces` (pure).
+- Owner 2026-11-15 („Orte merken ist total nützlich“, F-PLAN-14; sketch picture 2
+  and the compact sketch). Rules in `search/SavedPlaces` (pure).
 - **Empty search**: „⌂ Zuhause“ one row (name „Zuhause“, the place grey beside it, the plan blue house), a line; „★
   FAVORITEN“ (12 sp upper case like My routes' ZULETZT, the gold star of My routes' favourites), five rows, then „Alle
   Favoriten ›“; „ZULETZT GESUCHT“ + Löschen. Rows one line, 48 dp: name 16 medium, grey kind · height · distance 14 –
