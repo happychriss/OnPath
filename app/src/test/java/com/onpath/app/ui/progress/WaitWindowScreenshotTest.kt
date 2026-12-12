@@ -55,6 +55,7 @@ import java.util.Locale
  * the first map offline stays the small card. EN, DE, DE at the largest font (2.0).
  */
 abstract class WaitWindowShots(private val locale: Locale, fontScale: Float) {
+    @get:Rule val startSpeeds = StartSpeeds()
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 2400, xdpi = 428, ydpi = 428,
