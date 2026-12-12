@@ -1,7 +1,8 @@
 # Deploy the planner host from this run's web-build artifact – used by web.yml's deploy, deploy-quick and
 # deploy-production jobs. The job checks out the repo first (this action is local). Secrets come in as inputs (a
 # composite action cannot read them).
-# environment: "test" (default – every push / release / plain dispatch) or "production" (prepared, not active – owner
+# environment: "test" (default – every ship / plain dispatch), "release" (plan.onpath.earth – Chriss 2026-12-12: only with an
+# app release or by hand on the captain's word with the owner's yes; requested-environment must say release) or "production" (prepared, not active – owner
 # 2026-12-05: only by hand at the Play launch, web-planner.md §9 "Planner production"). Production runs only when the
 # caller passes environment AND requested-environment = production (the latter = the dispatch input, which a release
 # or a workflow_call cannot set) and host, sync-d1, map-key and test-host are all given; otherwise it stops before
@@ -9,7 +10,7 @@
 name: Deploy the planner
 description: The planner host (test, or production by hand) from the web-build artifact – wrangler deploy, map key, optional live smoke
 inputs:
-  environment: { required: false, default: test } # test | production
+  environment: { required: false, default: test } # test | release | production
   requested-environment: { required: false, default: "" } # web.yml: the workflow_dispatch input, empty otherwise
   cloudflare-token: { required: false, default: "" }
   cloudflare-account: { required: false, default: "" }
@@ -57,6 +58,12 @@ runs:
         # right after the deploy, in the next step)
         case "$ENV_NAME" in
           test) ;;
+          release)
+            # never from a ship (planner-ship.yml passes no requested environment): a release call or a dispatch says release
+            if [ "$REQUESTED" != "release" ]; then
+              echo "::error::release planner deploy refused – only with an app release (release.yml) or by hand: web.yml → Run workflow → deploy + environment release"; exit 1
+            fi
+            ;;
           production)
             if [ "$REQUESTED" != "production" ]; then
               echo "::error::production deploy refused – only by hand: Actions → Web planner → Run workflow → deploy + environment production (owner 2026-12-05)"; exit 1
@@ -87,18 +94,23 @@ runs:
         fi
         [ -n "$HOST" ] || { echo "::error::no planner host given"; exit 1; }
         [ -s ../app/dist/index.html ] || { echo "::error::no built page in web/app/dist"; exit 1; }
-        if [ -z "$SYNC_D1" ]; then # test only (production checked above): find the database by its name (cloudflare-setup.yml creates it)
+        # the mailbox database of each planner (wrangler.toml): test and release share onpath-sync-test until plan.onpath.earth
+        # moves to the release worker (step 2 of the split, Chriss 2026-12-12)
+        case "$ENV_NAME" in production) DB_NAME=onpath-sync-production ;; *) DB_NAME=onpath-sync-test ;; esac
+        if [ -z "$SYNC_D1" ]; then # test / release (production checked above): find the database by its name (cloudflare-setup.yml creates it)
           SYNC_D1=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?name=onpath-sync-test" \
-            | jq -r '[.result[]? | select(.name == "onpath-sync-test")][0].uuid // empty')
-          [ -n "$SYNC_D1" ] || { echo "::error::D1 database onpath-sync-test not found – run the Cloudflare setup workflow first"; exit 1; }
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database?name=$DB_NAME" \
+            | jq -r --arg n "$DB_NAME" '[.result[]? | select(.name == $n)][0].uuid // empty')
+          [ -n "$SYNC_D1" ] || { echo "::error::D1 database $DB_NAME not found – run the Cloudflare setup workflow first"; exit 1; }
         fi
         if [ "$ENV_NAME" = production ]; then
           sed -i "s/__PLANNER_HOST_PRODUCTION__/$HOST/; s/__SYNC_D1_ID_PRODUCTION__/$SYNC_D1/" wrangler.toml
+        elif [ "$ENV_NAME" = release ]; then
+          sed -i "s/__PLANNER_HOST_RELEASE__/$HOST/; s/__SYNC_D1_ID_RELEASE__/$SYNC_D1/" wrangler.toml
         else
           sed -i "s/__PLANNER_HOST_TEST__/$HOST/; s/__SYNC_D1_ID_TEST__/$SYNC_D1/" wrangler.toml
         fi
-        npx --yes wrangler@4.141.0 d1 migrations apply "onpath-sync-$ENV_NAME" --env "$ENV_NAME" --remote
+        npx --yes wrangler@4.141.0 d1 migrations apply "$DB_NAME" --env "$ENV_NAME" --remote
         npx --yes wrangler@4.141.0 deploy --env "$ENV_NAME"
 
     # Map areas on demand (web-planner.md §17): the host adds the doorman's app key to the two build calls, so the
