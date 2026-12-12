@@ -3,6 +3,12 @@
 The one place for how OnPath's screens look and talk. New UI follows it; a change to a rule is made here first
 (owner decision), then in the code. Owner-approved 2026-10-31 (message system, mock style B).
 
+**Standards (owner 2026-12-11):** OnPath follows today's usability and accessibility standards – Material 3 (app),
+Apple HIG (planner and later iPhone), WCAG (current version, level AA) and the Nielsen Norman Group heuristics (waiting,
+feedback, error texts, empty states). Standards change, so they are not copied here: at every UI check, look the
+current version up and name the source. A number in this guide is OnPath's own decision; where a standard has moved
+past it, that is a finding for the owner. Own controls only where they protect the tour or the plan (`VISION.md`).
+
 ## Principles
 - **Light and calm:** white cards over the map, a light page background (`Paper`), dark green-grey text (`Ink`).
   No dark bars, no dark boxes – the two dark exceptions are the Navigate slide switch and the rest view while cycling.
