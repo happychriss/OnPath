@@ -9,6 +9,7 @@ import os
 import stat
 import subprocess
 import tempfile
+import time
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,6 +19,7 @@ FAKE_ADB = """#!/usr/bin/env bash
 echo "$*" >> "$FAKE_LOG"
 case "$*" in
   start-server*) exit 0 ;;
+  devices*) printf 'List of devices attached\n%b' "$FAKE_DEVICES"; exit 0 ;;
   *"dumpsys activity services"*)
     s=""; [ "$1" = -s ] && s=$2
     [ "$s" = "$FAKE_FAIL" ] && exit 1
@@ -44,7 +46,9 @@ class T(unittest.TestCase):
             f.write("# the owner's own phone\nNEVER1\n")
         self.log = os.path.join(self.tmp, "adb.log")
         self.env = dict(os.environ, PATH=bin_dir + os.pathsep + os.environ["PATH"], HOME=self.home,
-                        WORK=os.path.join(self.tmp, "work"), FAKE_LOG=self.log, FAKE_FAIL="", FAKE_RECORDING="")
+                        WORK=os.path.join(self.tmp, "work"), FAKE_LOG=self.log, FAKE_FAIL="", FAKE_RECORDING="", FAKE_DEVICES="")
+        for k in ("ANDROID_SERIAL", "ANDROID_TMP", "ONPATH_DEVICE_HELD", "ONPATH_EMU_AVD", "ONPATH_EMU_PORT"):
+            self.env.pop(k, None)
 
     def run_sh(self, *args, **env):
         e = dict(self.env, **env)
@@ -130,6 +134,56 @@ class T(unittest.TestCase):
     def test_each_serial_has_its_own_lock(self):
         self.run_sh("usb", "--serial", "SAM1", "--", "true")
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "work", "usb-SAM1.lock")))
+
+    # two emulators side by side (owner 2026-12-12), each its own lock, AVD and port
+    def emu(self, dev, **env):
+        out_file = os.path.join(self.tmp, dev + ".txt")
+        rc, out = self.run_sh(dev, "--", "bash", "-c",
+                              "echo $ONPATH_DEVICE_HELD $ONPATH_EMU_AVD $ONPATH_EMU_PORT $ANDROID_SERIAL > " + out_file, **env)
+        self.assertEqual(0, rc, out)
+        with open(out_file) as f:
+            return f.read().split()
+
+    def test_each_emulator_hands_on_its_own_avd_port_and_serial(self):
+        self.assertEqual(["emulator", "Rundgang", "5590", "emulator-5590"], self.emu("emulator"))
+        self.assertEqual(["emulator2", "Rundgang2", "5592", "emulator-5592"], self.emu("emulator2"))
+
+    def test_the_first_target_takes_a_running_emulator_but_never_the_second_ones(self):
+        both = "PIX7\\tdevice\\nemulator-5592\\tdevice\\nemulator-5600\\tdevice\\n"
+        self.assertEqual("emulator-5600", self.emu("emulator", FAKE_DEVICES=both)[3])
+        self.assertEqual("emulator-5592", self.emu("emulator2", FAKE_DEVICES=both)[3])
+        self.assertEqual("emulator-5590", self.emu("emulator", FAKE_DEVICES="emulator-5592\\tdevice\\n")[3])
+
+    def test_an_emulator_target_refuses_the_other_ones_serial(self):
+        self.assertEqual(3, self.run_sh("emulator", "--", "adb", "-s", "emulator-5592", "shell", "ls")[0])
+        self.assertEqual(3, self.run_sh("emulator2", "--", "adb", "-s", "emulator-5590", "shell", "ls")[0])
+        self.assertEqual(0, self.run_sh("emulator", "--", "adb", "-s", "emulator-5600", "install", "x.apk")[0])
+        self.assertEqual(0, self.run_sh("emulator2", "--", "adb", "-s", "emulator-5592", "install", "x.apk")[0])
+
+    def test_both_emulators_run_at_once_and_status_shows_both(self):
+        go = os.path.join(self.tmp, "go")
+        hold = subprocess.Popen(["bash", SH, "emulator", "--", "bash", "-c", "touch " + go + "; read x"], env=self.env,
+                                stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+        try:
+            for _ in range(100):
+                if os.path.exists(go):
+                    break
+                time.sleep(0.1)
+            self.assertEqual(75, self.run_sh("emulator", "--try", "--", "true")[0])
+            rc, out = self.run_sh("emulator2", "--try", "--", "bash", SH, "status")
+            self.assertEqual(0, rc, out)
+            self.assertIn("emulator: busy", out)
+            self.assertIn("emulator2: busy", out)
+            self.assertIn("emulator2: free", self.run_sh("status")[1])
+        finally:
+            hold.communicate("\n", timeout=10)
+
+    def test_a_gradle_slot_less_for_each_running_emulator(self):
+        slot = os.path.join(HERE, "gradle_slot.sh")
+        count = ["bash", "-c", "source " + slot + "; _gradle_slot_count"]
+        env = {"ONPATH_GRADLE_SLOTS": "5"}
+        self.assertEqual("4", self.run_sh("emulator2", "--", *count, **env)[1].strip())
+        self.assertEqual("3", self.run_sh("emulator", "--", "bash", SH, "emulator2", "--", *count, **env)[1].strip())
 
 
 if __name__ == "__main__":
