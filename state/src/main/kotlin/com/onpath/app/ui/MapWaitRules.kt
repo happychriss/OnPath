@@ -76,6 +76,8 @@ data class MapLoadUi(
     val retryAtMs: Long? = null,
     /** The phone's offset from UTC at [retryAtMs] (minutes): its local clock time in [serverHold]. */
     val retryZoneMin: Int = 0,
+    /** No open area has the map server's answer yet: whether it builds them is not known – the box waits for it ([com.onpath.app.ui.progress.OneWait.ANSWER_MS]). */
+    val unanswered: Boolean = false,
 ) {
     /**
      * A limit of the map server holds the areas and no build can start (the doorman's `wait` "day" / "off", Chriss
