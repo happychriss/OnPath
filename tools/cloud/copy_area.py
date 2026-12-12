@@ -23,6 +23,7 @@ import json
 import math
 import os
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -84,12 +85,24 @@ class Bucket:
                 return keys
             token = root.findtext(f"{p}NextContinuationToken", namespaces=ns)
 
-    def copy_from(self, src_bucket, key):
+    def copy_from(self, src_bucket, key, tries=6):
         h = {"x-amz-copy-source": f"/{src_bucket}/{urllib.parse.quote(key, safe='/~')}", "content-length": "0"}
-        with self._open("PUT", key, headers=h) as r:
-            body = r.read()
-        if b"<Error>" in body:
-            raise OSError(f"copy {key} failed: {body[:300]!r}")
+        for attempt in range(tries):
+            try:
+                with self._open("PUT", key, headers=h) as r:
+                    body = r.read()
+                if b"<Error>" not in body:
+                    return
+                err = OSError(f"copy {key} failed: {body[:300]!r}")
+            except urllib.error.HTTPError as e:
+                if e.code not in (429, 500, 502, 503, 504):
+                    raise
+                err = e
+            except (urllib.error.URLError, TimeoutError) as e:
+                err = e
+            # R2 answers a busy moment with 503 / 429 (Germany at 16 at once, 2026-12-12): wait and try again
+            time.sleep(min(30, 2 ** attempt))
+        raise err
 
 
 def plan(src, dst, bbox, formats):
