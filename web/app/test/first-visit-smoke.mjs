@@ -12,6 +12,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { writeFakeCell } from './fake-package.mjs';
 import { handleMaps } from '../../host/src/maps.js';
+import { waitForDrawing } from './drawing.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(process.env.DIST ?? path.resolve(here, '../dist'));
@@ -87,8 +88,13 @@ const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText
   const { page, requests, close, asked } = await firstVisit();
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
   await tap(page, 'Close');
+  // the line comes when the map rests on the spot (areas.ts rested): waited for that state first – a loaded runner
+  // drew no frame for seconds (lang group, run 48966406022) – then the same 5 s for the line; at the end the state seen
+  const calm = await waitForDrawing(page, 60_000)
+    && await page.waitForFunction(() => window.__map && !window.__map.isMoving() && window.__map.isStyleLoaded(), null, { timeout: 60_000 }).then(() => true, () => false);
   await page.waitForFunction(() => /Overview only/.test(document.getElementById('mapnotes')?.innerText ?? ''), null, { timeout: 5_000 }).catch(() => {});
-  check(/Overview only/.test(await note(page)), `„Close“: the line „Overview only – …“ stays as the way on („${(await note(page)).slice(0, 60)}“)`);
+  const seen = await page.evaluate(() => `map resting ${!window.__map?.isMoving()}, zoom ${window.__map?.getZoom().toFixed(1)}, notes hidden ${document.getElementById('mapnotes')?.hidden}, rest ${window.__areas?.restAbsent ?? '–'}, quiet ${window.__areas?.restQuiet ?? '–'}`).catch(() => 'page gone');
+  check(/Overview only/.test(await note(page)), `„Close“: the line „Overview only – …“ stays as the way on („${(await note(page)).slice(0, 60)}“; calm ${calm}; ${seen})`);
   await page.mouse.click(640, 420); await page.waitForTimeout(3000);
   check(requests.length === 0 && !(await question(page)), `„Close“: nothing asked, the question stays away (${requests.length})`);
   // the next visit in this browser (the map not moved by hand): no question, /near not even asked – once per browser, ever
