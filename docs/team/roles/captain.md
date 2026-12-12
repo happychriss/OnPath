@@ -32,7 +32,7 @@ Devices, die abarbeiten können. Mit dem einzigen Unterschied, dass natürlich d
 - **Parallel first (owner 2026-12-12):** every new task is checked for whether it is independent of the running work. If
   it is, it gets its own new thread and runs in parallel; it is never queued behind a busy thread. Example: „move a plan
   point – three proposals with pictures“ is its own thread, not an add-on to the Samsung / voice thread.
-- Limits stay: one branch has one writer at a time; donald (64 GB) runs heavy work side by side within its Gradle slots and at most two emulators (owner 2026-12-12, `device.sh emulator|emulator2`). A missing test data set
+- Limits stay: one branch has one writer at a time; donald (64 GB) runs heavy work side by side within its Gradle slots and two emulators (owner 2026-12-12). A missing test data set
   on one computer (map store, routing parts) is a fact to name in the order, not a reason for a fixed split.
 
 ## When the owner writes
