@@ -35,7 +35,7 @@ captain then orders the rest to at most ~25 and shows the owner the top 10.
 
 ## Decided, no work now
 - **Map server for the friends:** the test server is enough for the weekend. The production server (per-phone quota,
-  supporter code, key rotation – `docs/design/map-access.md`) stays part of the public launch with Google Play; its
+  supporter code, key rotation) stays part of the public launch with Google Play; its
   questions come then.
 - **Pictures to look at** (planner wait window, round-trip card, route preview „Mehr“): closed – the owner sees them in
   the app and says if something should change.

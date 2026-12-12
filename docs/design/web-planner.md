@@ -667,7 +667,7 @@ Open decisions:
 2. Region packages are shown, never requested from the web (the app's `ensurePackages`); and their vector data is not
    magnified above zoom 9 (copies of the detailed layers from a package source, below the cover, would show roads and
    towns there – more layers to draw).
-3. Every browser shares the planner's test key; when the doorman counts per app id (map-access.md) the web needs its own.
+3. Every browser shares the planner's test key; when the doorman counts per app id, the web needs its own.
 
 
 **Changed 2026-10-30 (A-011, §18):** the map resting orders nothing any more – on a public page idle panning must not

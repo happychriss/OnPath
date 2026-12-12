@@ -1,5 +1,5 @@
 // Map areas on demand for the web planner (docs/design/web-planner.md §17): a small proxy to the doorman's build
-// requests, so the browser never holds the app key (docs/design/map-access.md). Only two calls pass, in the doorman's
+// requests, so the browser never holds the app key. Only two calls pass, in the doorman's
 // own shape (map-cells.md §8):
 //   POST /maps/v1/cells/request   {"cells": ["10-543-361"], "reason": "point", "formats": [2]}
 //   GET  /maps/v1/cells/status?ids=10-543-361,…

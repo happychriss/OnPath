@@ -38,7 +38,7 @@ answered or until the situation is gone.
 ## 1. Goal and non-goals
 
 **Goal.** Komoot-like "you left the route → here is a new way" for all six activities (hike + 5 bike profiles), but
-**fully offline** (Komoot needs mobile data for this, see `docs/komoot-comparison.md`) and **robust first**: no false
+**fully offline** (Komoot needs mobile data for this) and **robust first**: no false
 alarms from GPS noise, no endless re-routing loops, no U-turn orders, never send the user back to a passed stop, never
 lose the original plan, never block or crash the recording.
 
