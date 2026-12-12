@@ -8,7 +8,7 @@
   ],
   "out": "build/full-suite",
   "ablauf2": {
-    "_area": "„A country nobody was in yet“: the next area of `areas` not built on the TEST server is taken (a build quota). The rough place the page would get from the internet address is given here – only that guess is set, everything else is real.",
+    "_area": "„A country nobody was in yet“: before step 1 the map server's status is asked for every area's cell (its `near`); the first one it reports as not built (state none) is taken and named in the report. None left → red „Liste leer – neue Orte eintragen“ (captain 2026-12-12): add new places at the end. The rough place the page would get from the internet address is given here – only that guess is set, everything else is real.",
     "areas": [
       {
         "name": "Salida",
@@ -49,6 +49,69 @@
         "offWay": [
           -45.025,
           168.69
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Wanaka",
+        "country": "Neuseeland",
+        "near": [
+          -44.7,
+          169.13
+        ],
+        "start": [
+          -44.6995,
+          169.1365
+        ],
+        "goal": [
+          -44.693,
+          169.158
+        ],
+        "offWay": [
+          -44.715,
+          169.12
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Banff",
+        "country": "Kanada",
+        "near": [
+          51.18,
+          -115.57
+        ],
+        "start": [
+          51.1775,
+          -115.57
+        ],
+        "goal": [
+          51.188,
+          -115.553
+        ],
+        "offWay": [
+          51.165,
+          -115.6
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Hakuba",
+        "country": "Japan",
+        "near": [
+          36.7,
+          137.86
+        ],
+        "start": [
+          36.6985,
+          137.862
+        ],
+        "goal": [
+          36.702,
+          137.833
+        ],
+        "offWay": [
+          36.69,
+          137.85
         ],
         "t2Path": null
       }
