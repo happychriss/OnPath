@@ -185,7 +185,10 @@ class ScreenshotTest {
                     NavStatusCard(navUi.copy(toGo = navUi.toGo!!.copy(stops = listOf(
                         StopRow(StopAhead(2, "Leiteralm", false, 1_240.0), "13:05"),
                         StopRow(StopAhead(3, null, false, 3_480.0), "14:20"),
-                        StopRow(StopAhead(4, "Gasthof Hochmuth am Tirolersteig", true, 7_420.0), "15:55")))),
+                        StopRow(StopAhead(4, "Gasthof Hochmuth am Tirolersteig", true, 7_420.0), "15:55")),
+                        // the whole way (Chriss 2026-12-12): done pale up to the position, the stops at their places on the line
+                        doneM = 5_060.0, profileMarks = listOf(com.onpath.app.domain.tour.NavProfile.Mark(6_300.0, 2, false),
+                            com.onpath.app.domain.tour.NavProfile.Mark(8_540.0, 3, false), com.onpath.app.domain.tour.NavProfile.Mark(12_480.0, 4, true)))),
                         onResume = {}, profileOpen = true)
                 }
             }
