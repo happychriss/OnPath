@@ -398,6 +398,17 @@ class MapViewFlowTest {
         assertTrue(app.map.followMe)
     }
 
+    // Chriss 2026-12-12: Navigate always starts in the setting's orientation (default walking direction), whatever Plan's
+    // compass did; the compass in Plan never writes the setting „Kartenausrichtung“
+    @Test fun planningTurnedNorthDoesNotChangeTheSettingNavigateStartsWith() {
+        val app = App()
+        app.fix = here; app.headingUpNow = true // the setting: walking direction
+        app.map.followMe = true
+        app.map.onCompass(mapTurned = false) // Plan: the planning map north up
+        assertTrue("the setting „Kartenausrichtung“ stays walking direction", app.headingUpNow)
+        assertFalse("no write of the setting from the compass", app.log.any { it.startsWith("headingUp") })
+    }
+
     @Test fun compassOnANorthMapWhenTheMapWasTurnedTurnsItBack() {
         val app = App()
         app.map.onCompass(mapTurned = true)
