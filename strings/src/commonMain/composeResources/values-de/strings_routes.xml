@@ -75,6 +75,7 @@
         <item quantity="other">%1$d weitere</item>
     </plurals>
     <string name="routes_just_saved">✓ Gerade gespeichert</string>
+    <string name="routes_calculated_on_open">Wird beim Öffnen berechnet</string>
     <string name="routes_overview_show">Übersicht anzeigen</string>
     <string name="routes_overview_enlarge">Übersicht vergrößern</string>
     <string name="routes_open_row">%1$s öffnen</string>
@@ -157,4 +158,7 @@
     <string name="routes_done_date">d. MMM</string>
     <string name="routes_done_date_year">d. MMM yyyy</string>
     <string name="routes_map_pictures_credit">Kartenbilder © OpenStreetMap</string>
+    <string name="routes_maps_load">Karten laden</string>
+    <string name="routes_maps_missing_title">Karten für „%1$s“ fehlen</string>
+    <string name="routes_maps_low_storage">Zu wenig Speicher. Die Karten laden weiter, sobald Platz frei ist.</string>
 </resources>

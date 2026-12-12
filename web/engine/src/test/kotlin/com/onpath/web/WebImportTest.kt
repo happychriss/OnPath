@@ -2,7 +2,9 @@ package com.onpath.web
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
+import com.onpath.strings.Txt
 import java.io.ByteArrayInputStream
 import java.io.File
 
@@ -13,6 +15,8 @@ import java.io.File
  */
 class WebImportTest {
     private val fixtures = File("../app/test/fixtures")
+    /** The words are checked in English: [Txt]'s language is global, and a test class run before may leave German. */
+    @Before fun en() { Txt.setLanguage("en") }
     private fun read(name: String, activity: String = "BIKE_TOURING", sac: Int = 4) =
         WebImport.read(File(fixtures, name).readBytes(), name, activity, sac)
 
@@ -55,7 +59,7 @@ class WebImportTest {
         val j = WebPlanRules.longRoute("46.67,11.16;52.05,11.16", "HIKE")
         assertTrue(j, j.startsWith("{\"ask\":true"))
         assertTrue(j, j.contains("\"title\":\"This route is very long\""))
-        assertTrue(j, j.contains("days on foot. Calculating and loading its maps takes long.\""))
+        assertTrue(j, j.contains("days on foot. Calculating and loading its maps takes a long time.\""))
         assertTrue(j, j.contains("\"plan\":\"Calculate\",\"cancel\":\"Cancel\"")) // no „Trotzdem planen“ (owner 2026-11-28)
         assertEquals("{\"ask\":false}", WebPlanRules.longRoute("46.67,11.16;46.69,11.15", "HIKE"))
         // a multi-day tour (owner 2026-11-18): never asked – the day rows show a long day

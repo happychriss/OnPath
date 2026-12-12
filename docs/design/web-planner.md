@@ -540,15 +540,24 @@ nothing more is said), **Add to the route** (= Plan anyway), **Cancel** (as the 
 reasons (many points spread out, a loaded link, undo / redo, an activity change) keeps the app's question
 (`longroute.ts farPoint`; texts `web_far_*`).
 
-**GPX import (owner item 10).** Header / ☰ → **Import GPX**, or drop a `.gpx` on the map. The engine runs the app's
+**GPX import (owner item 10; one way into a plan, owner 2026-12-06).** **Neu ▾ → Import GPX** (wide), ☰ → Import GPX
+(phone width), My tours → Import GPX, or drop a `.gpx` on the map. The engine runs the app's
 `GpxParser` unchanged: TeaVM has no XML parser, so the Wasm build maps `javax.xml.parsers` / `org.xml.sax` to a small
 SAX stand-in (`web/engine/src/main/java/onpathweb/…`, `XmlSubstitution`), and java.time to ThreeTen backport (TeaVM's
 own mapping); `WebImportTest` checks the stand-in reports the JDK's events on the fixtures and `gpx-engine.mjs` that
 Wasm gives the JVM's JSON byte for byte. Then like the app: Komoot's `<trk><type>` sets activity and T level
-(`SportType.importChoice`, "Activity set to Hike T2 from the file"), time = the file's own, else the time model, the
-track panel (name · Close track, distance, time, climb, grey lines, profile) takes the sheet's place, and the app's two
-ways on: keep it shown, or **Plan a route from it** (`TrackToPlan`: few route points, our router, one undo step).
-Following the track (Navigate) is phone-only. Export ⇄ import keeps sport and line. Tests: `import-smoke.mjs`
+(`SportType.importChoice`, "Activity set to Hike T2 from the file"), time = the file's own, else the time model. A file
+is one way into a plan, not a tour of its own: the track is drawn dark grey, the map areas along it are asked for
+(`areas.wantLine`, the route's limits), and the plan is made from it at once (`TrackToPlan`: few route points, our
+router, the busy box with Cancel, one undo step). The track stays under the plan; where it is more than 40 m from the
+shown plan (`TrackToPlan.DEVIATION_M`) it is drawn in the GPX colour, and one line says "The plan follows the track for
+87 %. In 2 places the map does not know the way." (places = straight legs; both follow every edit). Hide track / ✕ in
+that bar. **Save stores the plan** (the file's name), which goes to the phone like any plan; the track is kept with the
+saved plan in this browser only (`trackunder.ts`, IndexedDB by plan id – never synced, never counted) and lies under it
+again when the plan is opened here. An OnPath plan GPX becomes its plan directly (its own points, names, pins). Cancel,
+a multi-day tour (trim handles first) and a synced track opened from My tours show the track panel (name · Close
+track, distance, time, climb, grey lines, profile) with **Plan a route from it**. The app keeps an imported GPX as a
+track (parity: asked). Following the track (Navigate) is phone-only. Export ⇄ import keeps sport and line. Tests: `import-smoke.mjs`
 (fixtures in `web/app/test/fixtures`: a Komoot hike, a GPX 1.0 route with prefixes / CDATA / references, a broken file).
 
 ## 16. World overview below the cells (cloud, 2026-10-29)
@@ -658,7 +667,7 @@ Open decisions:
 2. Region packages are shown, never requested from the web (the app's `ensurePackages`); and their vector data is not
    magnified above zoom 9 (copies of the detailed layers from a package source, below the cover, would show roads and
    towns there – more layers to draw).
-3. Every browser shares the planner's test key; when the doorman counts per app id (map-access.md) the web needs its own.
+3. Every browser shares the planner's test key; when the doorman counts per app id, the web needs its own.
 
 
 **Changed 2026-10-30 (A-011, §18):** the map resting orders nothing any more – on a public page idle panning must not
@@ -973,9 +982,11 @@ Problems found while making the browser plan exactly like the phone, and the spe
   them off the map; app 2026-11-06 evening); white only for fields one types into. A lifted point row is `#EAE9E1`.
 - A GPX track without a line (< 2 points or < 20 m, the app's `TrackLine.has`): one quiet line „plan_no_track_recorded“
   instead of the profile, no „Plan aus dem Track“.
-- **„Zuletzt“** (`recent.ts`, the app's drafts – `RouteRules.kt Drafts`, `AppViewModel.keepAsDraft`): no „Plan speichern?“
-  any more. A plan with ≥ 2 points that leaves the map not saved as it is (+ Neu, another plan / link / GPX opened, „Plan
-  aus dem Track“) is kept under Meine Touren → ZULETZT, named like the Save proposal; same points twice = one entry; the
+- **„Plan speichern?“** (`main.ts askReplace`, F-PLAN-31, Chriss 2026-12-10 – the planner only): a changed plan that
+  another replaces asks Abbrechen · Verwerfen · Speichern; Verwerfen puts it in the recycle bin (`recent.ts binPlan`).
+- **„Zuletzt“** (`recent.ts`, the app's drafts – `RouteRules.kt Drafts`, `AppViewModel.keepAsDraft`): a plan with ≥ 2
+  points that leaves the map without the question (the last tab's plan when a link opens a new one, another tab's plan
+  handed over, a plan restored from the recycle bin) is kept under Meine Touren → ZULETZT, named like the Save proposal; same points twice = one entry; the
   newest 25; this browser only (the app's drafts are not synced either). ZULETZT shows the newest 3 + „Alle N anzeigen ›“,
   a pale route sign, Speichern (blue) · Löschen (red, no question) on the card; GESPEICHERT below. A plan opened from
   Zuletzt still belongs to its entry; saved, it leaves Zuletzt and shows „✓ Gerade gespeichert“.

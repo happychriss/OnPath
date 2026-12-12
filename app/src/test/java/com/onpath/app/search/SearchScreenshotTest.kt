@@ -55,13 +55,13 @@ class SearchScreenshotTest {
                 online = listOf(SearchHit(Place("o:N1", "Meraner Straße 12", "address", 46.5, 11.35, address = "39100 Bozen",
                     source = Place.Source.ONLINE), 75.0, 2, 25300.0, false)),
                 onlineState = OnlineState.DONE, hasRoute = true,
-            ), SearchActions(), autoFocus = false)
+            ).answered(), SearchActions(), autoFocus = false)
         }
     }
 
     @Test fun searchEmptyOffline() = paparazzi.snapshot {
         OnPathTheme {
-            SearchScreen(SearchUi(query = "Spar Algund", category = SearchKinds.Category.TRANSIT, onlineState = OnlineState.FAILED),
+            SearchScreen(SearchUi(query = "Spar Algund", category = SearchKinds.Category.TRANSIT, onlineState = OnlineState.FAILED).answered(),
                 SearchActions(), autoFocus = false)
         }
     }

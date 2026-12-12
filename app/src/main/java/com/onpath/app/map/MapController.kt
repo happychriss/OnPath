@@ -104,7 +104,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             "planned-route-casing", "planned-route", "planned-straight-casing", "planned-straight",
             "$SRC_GPX-casing", SRC_GPX, "$SRC_SUGGEST-casing", SRC_SUGGEST, SRC_RIDES, SRC_LIFTS, "highlight-dot", "waypoints-pin", LAYER_WPT, LAYER_TURN, SRC_UTURN,
             "planned-route-arrows", "$SRC_GPX-arrows", SRC_GAPS, SRC_SPOT, SRC_MARK_JOIN,
-        )
+        ) + FerryLine.LAYERS
         private const val ARROW_IMAGE = "route-arrow"
         private const val IMG_TURN = "nav-turn-arrow"
         private const val IMG_UTURN = "nav-uturn-sign"
@@ -199,7 +199,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         addLine(SRC_SUGGEST, SUGGEST_COLOR, 5f, casing = true)
         addLine(SRC_REC, REC_COLOR, 4.5f, casing = true)
         addPlannedLayers()
-        addDirectionArrows()
+        addDirectionArrows(); FerryLine.addTo(style, ::addBelowPosition) // the ferry pieces over the route and its arrows
         style.addSource(GeoJsonSource(SRC_HL))
         addBelowPosition(CircleLayer("highlight-dot", SRC_HL).withProperties(
             PF.circleRadius(7f), PF.circleColor("#FFFFFF"), PF.circleStrokeColor(ROUTE_COLOR), PF.circleStrokeWidth(4f),
@@ -308,7 +308,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
             PF.lineColor("#FFFFFF"), PF.lineWidth(7f), PF.lineCap(Property.LINE_CAP_ROUND),
         ))
         addBelowPosition(LineLayer("planned-straight", SRC_PLANNED).withFilter(straight).withProperties(
-            PF.lineColor(ROUTE_COLOR), PF.lineWidth(4f), PF.lineDasharray(arrayOf(1.5f, 1.5f)),
+            PF.lineColor(Expression.toColor(Expression.get("c"))), PF.lineWidth(4f), PF.lineDasharray(arrayOf(1.5f, 1.5f)), // PlanGapLine.look
         ))
     }
 
@@ -476,16 +476,16 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     }
 
     /**
-     * The session's one orientation is north up ([com.onpath.app.domain.map.Orientation.NORTH]): every app camera move
-     * (fit, fly, centre) ends north up and flat. With the walking direction it keeps the current bearing (owner
-     * 2026-11-07: the map never turns by itself). MapScreen sets it with [setCamera]'s headingUp.
+     * The shown orientation is north up ([com.onpath.app.domain.map.Orientation.NORTH]): every app camera move (fit, fly,
+     * centre) ends north up and flat. With the walking direction it keeps the current bearing (the map never turns by
+     * itself). MapScreen sets it with [setCamera]'s headingUp (MapViewSlice.headingUp: Plan's own, or Navigate's).
      */
     var northLocked = false
 
     /**
-     * Camera and puck for both modes. Following: the camera tracks the position by the session's one orientation
-     * ([com.onpath.app.domain.map.MapOrientation.follow], owner 2026-11-07): walking direction up ([headingUp], map
-     * turns with [HeadingEngine]) or north up – the same in Plan and Navigate.
+     * Camera and puck for both modes. Following: the camera tracks the position by the shown orientation
+     * ([com.onpath.app.domain.map.MapOrientation.follow]): walking direction up ([headingUp], map turns with
+     * [HeadingEngine]) or north up; Navigate starts in the setting's each time (Chriss 2026-12-12).
      * MapLibre ends following when the user pans ([onDismissed]); "centre on me" calls this again.
      * The puck is always the small dot with a direction triangle ([PUCK_MODE]); the compass sensor runs while
      * the map is visible (MapLibre releases it when the map stops).
@@ -769,16 +769,16 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
         // the same route redrawn while it draws itself (a marker or gap change in the same moment): let it finish
         if (route == null || route !== revealRoute || reveal == null) {
             stopReveal()
-            drawPlanned(route?.legs?.map { it.points }, route?.legs?.map { it.straight })
+            drawPlanned(route?.legs?.map { it.points }, route?.legs?.map(com.onpath.app.ui.plan.PlanGapLine::look)) // a direct line (not checked) dashed like a straight leg
         }
     }
 
-    private fun drawPlanned(legs: List<List<GeoPoint>>?, straight: List<Boolean>?) {
-        val src = source(SRC_PLANNED) ?: return
+    private fun drawPlanned(legs: List<List<GeoPoint>>?, looks: List<String?>?) {
+        val src = source(SRC_PLANNED).also { FerryLine.draw(source(FerryLine.SRC), legs) } ?: return
         if (legs == null) { src.setGeoJson(FeatureCollection.fromFeatures(emptyList())); return }
         val features = legs.indices.filter { legs[it].size >= 2 }.map { i ->
             Feature.fromGeometry(LineString.fromLngLats(legs[i].map { Point.fromLngLat(it.lon, it.lat) })).apply {
-                addBooleanProperty("straight", straight?.getOrNull(i) ?: false)
+                looks?.getOrNull(i).let { addBooleanProperty("straight", it != null); addStringProperty("c", it ?: ROUTE_COLOR) }
             }
         }
         src.setGeoJson(FeatureCollection.fromFeatures(features))
@@ -801,7 +801,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
     fun revealPlanned(route: PlannedRoute, onDone: () -> Unit) = guarded("route reveal") {
         stopReveal()
         val legs = route.legs.map { it.points }
-        val straight = route.legs.map { it.straight }
+        val straight = route.legs.map(com.onpath.app.ui.plan.PlanGapLine::look)
         val line = RouteReveal.Line(legs)
         drawPlanned(emptyList(), straight)
         val anim = android.animation.ValueAnimator.ofFloat(0f, 1f).setDuration(RouteReveal.DURATION_MS)
@@ -1115,7 +1115,7 @@ class MapController(private val context: Context, val map: MapLibreMap, val styl
      * A numbered route point; [hollow] = white inside, ring and number in [color] (a point the route does not reach);
      * [flag] = the goal: a white flag instead of the number (owner 2026-11-06, polish 7 – no ring, as decided 2026-11-01).
      */
-    private fun marker(n: Int, color: String, hollow: Boolean = false, flag: Boolean = false): Bitmap {
+    internal fun marker(n: Int, color: String, hollow: Boolean = false, flag: Boolean = false, density: Float = this.density): Bitmap {
         val sizeDp = 30
         val px = (sizeDp * density).toInt()
         val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)

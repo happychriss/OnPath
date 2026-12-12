@@ -25,17 +25,59 @@ on:
       - "gradle/**"
       - ".github/workflows/unit.yml"
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "full = every unit test + screenshots; gate = only what tools/ci/gate.sh picks for the change against base (a train, docs/team/testing.md)"
+        type: choice
+        options: [full, gate]
+        default: full
+      base:
+        description: "With scope gate: the commit the change is compared with (the train's main)"
+        required: false
+        default: ""
+
+# a partial run says so in its name: green_run.sh never ships from it (before a deploy / pre-release everything runs once)
+run-name: ${{ inputs.scope == 'gate' && 'Unit tests [partial run]' || github.workflow }}
 
 concurrency:
   group: unit-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # A push brings a commit a train already checked in full (fast-forward): skip, and name the runs that count
+  # (tools/ci/already_green.sh; green_run.sh and pruefschein.sh pass over this run for them).
+  already-green:
+    name: already green # tools/ci/ran.sh knows a skipped run by this name (test_ran.py checks both agree)
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # the train's runs on this commit
+    outputs:
+      runs: ${{ steps.look.outputs.runs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/ci
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if RUNS=$(tools/ci/already_green.sh "$GITHUB_SHA"); then
+            echo "runs=$RUNS" >> "$GITHUB_OUTPUT"
+            echo "Already green in the train: $RUNS – nothing is checked twice" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
   unit:
+    needs: already-green
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ inputs.scope == 'gate' && '0' || '1' }} # the gate compares with the train's base
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
@@ -58,10 +100,22 @@ jobs:
           restore-keys: unit-deps-
       - name: Mark the start
         run: touch "$RUNNER_TEMP/unit-start"
-      - name: Risk selection script
-        run: cd tools/ci && python3 -m unittest -q test_risk_tests
+      - name: Risk selection + CI choice scripts
+        run: cd tools/ci && python3 -m unittest -q test_risk_tests test_pick_checks test_ran
       - name: All unit tests + screenshot check
+        if: inputs.scope != 'gate'
         run: ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug # --continue: a red test in one module must not hide the others
+      # the train's partial run: the gate's own selection (core packages always, the changed ones, rule tests; build files → all)
+      - name: The gate's selection for this change (partial run)
+        if: inputs.scope == 'gate'
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          git fetch -q origin main
+          T=$(tools/ci/gate.sh --print-tasks --base "${BASE:-origin/main}" | sed -n 's/^TASKS: //p')
+          echo "### Partial run (gate) against ${BASE:-origin/main}: ${T:-nothing to run}" >> "$GITHUB_STEP_SUMMARY"
+          [ -n "$T" ] || { echo "nothing Gradle reads changed"; exit 0; }
+          ./gradlew --no-daemon --continue $T
       - name: Loaded from the network in this run
         if: always()
         run: |
@@ -81,6 +135,8 @@ jobs:
           retention-days: 7
 
   lint:
+    needs: already-green
+    if: ${{ !cancelled() && needs.already-green.outputs.runs == '' }} # the check failing = run in full
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -93,6 +149,15 @@ jobs:
         with:
           packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      # the unit job's dependencies, read only (lint analyses the unit tests too and needs their jars; 429, 2026-12-10)
+      - name: Restore the dependencies
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: unit-deps-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: unit-deps-
       # abortOnError = true (app/build.gradle.kts): a new error-level finding fails this step
       - name: Android lint (new findings only – the rest is in app/lint-baseline.xml)
         run: ./gradlew --no-daemon :app:lintDebug
@@ -107,3 +172,41 @@ jobs:
           path: app/build/reports/lint-results-debug.*
           if-no-files-found: ignore
           retention-days: 14
+
+  # main keeps the unit job's dependency cache filled. A train branch reads only main's cache entries and its own (GitHub's
+  # cache scope); since a push of an already-green commit skips the unit job, main never saved one, the entry aged out and
+  # Maven Central answered 429 again (2026-12-10). A hit costs about a minute; a miss (Gradle files changed, entry gone) runs
+  # the suite once to load every jar – its result counts for nothing, the train's run is the check.
+  warm-cache:
+    needs: already-green
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.already-green.outputs.runs != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Cache the dependencies
+        id: deps
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.m2/repository/org/robolectric
+          key: unit-deps-${{ hashFiles('**/*.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: unit-deps-
+      - if: steps.deps.outputs.cache-hit != 'true'
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - if: steps.deps.outputs.cache-hit != 'true'
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "platforms;android-36 build-tools;35.0.0 platform-tools"
+      - if: steps.deps.outputs.cache-hit != 'true'
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Load every jar the unit job needs (only on a miss)
+        if: steps.deps.outputs.cache-hit != 'true'
+        # a red test does not matter here; a jar that did not download does: then the job fails and saves no half cache
+        run: |
+          ./gradlew --no-daemon --continue testDebugUnitTest verifyPaparazziDebug 2>&1 | tee "$RUNNER_TEMP/warm.log" || true
+          if grep -qE 'Could not (download|resolve|GET)' "$RUNNER_TEMP/warm.log"; then echo "::error::a dependency did not load"; exit 1; fi

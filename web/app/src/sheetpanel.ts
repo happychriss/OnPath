@@ -1,7 +1,6 @@
-// The side panel on wide screens (owner 2026-11-28, proposal v2 „ok, so bauen“): the search sits at the top of the panel
-// (the panel is the plan, search belongs on top – planner item 2026-11-27, the app's Daumen-Karte has its search in the
-// card's head too), and the panel can be slid out like Google Maps' side panel – a tab „‹“ on its right edge, collapsed a
-// tab „›“ at the left edge – so the map shows the whole tour. Collapsed, the search goes back into the top bar.
+// The side panel on wide screens (owner 2026-11-28, proposal v2 „ok, so bauen“): the panel can be slid out like Google Maps' side panel – a tab „‹“ on its right edge, collapsed a
+// tab „›“ at the left edge – so the map shows the whole tour. The search is its own pill in the middle of the map
+// (Chriss 2026-12-11), the panel has the top left to itself.
 // Phone width keeps the bottom sheet with its steps (sheetstep.ts): no side tab, the search stays in the top bar.
 // The collapsed state is remembered in localStorage (a per-browser convenience, like the sheet's step).
 import { icon } from './icons';
@@ -9,6 +8,8 @@ import { t } from './i18n';
 
 const KEY = 'onpath.sheetHidden';
 const phone = () => matchMedia('(max-width: 700px)').matches;
+/** From this window width the search is its own pill in the map's middle (style.css body.pills-mid, the same number). */
+export const PILLS_MIN = 1200;
 
 export interface SheetPanel {
   /** Collapsed now (wide screens only). */
@@ -23,7 +24,7 @@ export interface SheetPanel {
  * separator [sep]; [changed] runs after the panel slid in or out (the map refits the whole tour into the freed room).
  */
 export function setupSheetPanel(sheet: HTMLElement, search: HTMLElement, bar: HTMLElement, sep: HTMLElement, stage: HTMLElement,
-  changed: () => void): SheetPanel {
+  pill: HTMLElement, changed: () => void): SheetPanel {
   let hidden = false;
   try { hidden = localStorage.getItem(KEY) === '1'; } catch { /* expected: storage blocked – the panel shows */ }
   const tab = document.createElement('button');
@@ -38,10 +39,19 @@ export function setupSheetPanel(sheet: HTMLElement, search: HTMLElement, bar: HT
     tab.innerHTML = icon(hidden ? 'chevronRight' : 'chevronLeft', 20);
     const label = t(hidden ? 'web_sheet_show' : 'web_sheet_hide');
     tab.title = label; tab.setAttribute('aria-label', label); tab.setAttribute('aria-expanded', String(!hidden));
-    // the search in the panel only while the panel shows on a wide screen; else in the top bar, where it was
-    const inPanel = wide && !hidden && getComputedStyle(sheet).display !== 'none';
-    if (inPanel && search.parentElement !== sheet) sheet.prepend(search);
-    if (!inPanel && search.parentElement !== bar) bar.insertBefore(search, sep);
+    // a wide screen (Chriss 2026-12-11): the search is its own pill beside the map's tool pill, both in the middle of the
+    // free map room – the panel shown or slid out. The 3D view keeps its one wide bar (its fly group needs the room), and so
+    // does a narrower window: the search on top of the panel while it shows, else in the bar. A phone: in the bar
+    const three = document.body.classList.contains('three-d');
+    // the two pills need the room of a normal screen beside the panel; a narrower window keeps the search on the panel
+    const inPill = wide && !three && matchMedia(`(min-width: ${PILLS_MIN}px)`).matches;
+    const inPanel = wide && !inPill && !hidden && getComputedStyle(sheet).display !== 'none';
+    const home = inPill ? pill : inPanel ? sheet : bar;
+    if (search.parentElement !== home) {
+      if (home === sheet) sheet.prepend(search); else if (home === bar) bar.insertBefore(search, sep); else pill.append(search);
+    }
+    pill.hidden = !inPill;
+    document.body.classList.toggle('pills-mid', inPill);
     document.body.classList.toggle('search-in-sheet', inPanel);
   }
   function set(h: boolean) {

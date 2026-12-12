@@ -62,7 +62,7 @@ Backlog als Nachrichtenkanal.
    (Push nur nach grünem Tor, Handy nur über die Geräte-Sperre, kein Force-Push).
 4. **Wenige bewegliche Teile.** Ein Koordinator (Captain), die Rechner arbeiten selbst. Jeder zusätzliche Koordinator
    kostet Weckrufe, Token und Fehlerquellen.
-5. **Namen nach Rechner, Arbeit nach Kürzeln.** `[pixel]`/`[emu]` → donald, `[karten]`/`[ram]` → laptop, ohne Kürzel →
+5. **Namen nach Rechner, Arbeit nach Kürzeln.** `[pixel]`/`[emu]`/`[karten]`/`[ram]` → donald, ohne Kürzel →
    wer frei ist; Eiliges sagt der Owner der Sitzung direkt. **Der Owner verteilt nie selbst**: Er sagt es dem Captain (oder der
    Sitzung, mit der er spricht), es landet im Backlog, der passende Rechner nimmt es.
 6. **Fragen an den Owner im Chat der Sitzung**, als Fragebox (wer, Hintergrund, Optionen, Empfehlung), eine nach der
@@ -142,13 +142,9 @@ geplant; heute schützen Auto-Modus, Deny-Regeln und der Push-Hook.
 ## 7. Coordinator and threads (from 2026-11-26)
 *New sections are in English (repo rule); §1–6 keep their German.*
 
-### 7.1 The setup now
-- The owner talks to **one coordinator** in a Claude project chat. The coordinator has no repo access; it starts one
-  **thread per task** and passes messages between them.
-- Role threads are **Remote Control sessions** on the owner's computers: the app on donald, the planner on HP. Captain,
-  website and doc work run as cloud threads.
-- The repo stays the memory (backlog, handoffs, `owner-preferences.md`). The coordinator's own memory is the
-  **project memory**: it holds what the coordinator must not forget between threads.
+Current setup, roles and where each rule lives: `docs/team/captains-guide.md` (roles, loop, handovers, fresh start
+after a wave), `docs/team/project.md` (computers, threads), `docs/team/working-agreement.md`, `docs/team/owner-preferences.md`.
+The incidents below stay here because their rules are written down nowhere else.
 
 ### 7.2 Incidents and the rules they became
 | Incident | Why it went wrong | Rule now |
@@ -162,30 +158,5 @@ geplant; heute schützen Auto-Modus, Deny-Regeln und der Push-Hook.
 | Proposals were accepted too easily, and „a simple app“ was read as „few features“ | Sessions agreed instead of judging; the vision was ambiguous | Propose critically and compare with Google Maps, Komoot and Apple; `VISION.md` was sharpened („powerful, clear and calm“, c6352aa78) and every proposal is checked against it |
 | Handovers between roles stalled | A note in the backlog or in a reply did not reach the waiting role | A handover goes as a **direct message** to the waiting thread (who, what, which commit); the coordinator forwards it at once |
 
-### 7.3 What works
-- **Say handovers out loud.** A thread that hands over or waits says so in its reply: who, what, which commit.
-- **File ownership.** One role owns an area (menu core: donald; POI kinds and extraction: HP); the other asks or
-  hands over instead of editing it.
-- **Thread titles follow the current task**, and every message that mentions a thread links it, so the owner can find
-  it in a list.
-- **Spread work by queue length.** Before giving a task, check how much the thread already has; use free sessions.
-- **Fresh start after a wave.** A long session writes its state into a handoff and a fresh one takes over (cheaper
-  per step, fewer stale assumptions); finished threads are closed after asking the owner.
-
-### 7.4 Where the rules live
-| What | Where |
-| --- | --- |
-| Standing permissions, how to ask the owner, night rule | `docs/team/owner-preferences.md` |
-| Trigger list, the coordinator's working rules | project memory of the Claude project |
-| Product decisions | `docs/project-status.md` „Decisions“ |
-| North Star for proposals | `VISION.md` |
-
 ## 8. Wo was liegt
-| Thema | Datei |
-| --- | --- |
-| Wer arbeitet wo | `docs/team/roles/README.md` |
-| Zusammenarbeit (Claim, Übergabe, Konflikte, E2E) | `docs/team/working-agreement.md` |
-| Arbeitsweise der Rechner-Sitzungen | `docs/team/roles/start.md` |
-| Captain | `docs/team/roles/captain.md` |
-| Skripte | `tools/ci/gate.sh`, `tools/ci/release_check.sh`, `tools/dev/{unit,device,gradle_slot}.sh`, `tools/hooks/` |
-| Erzwungene Regeln | `.claude/settings.json` (Hooks, Deny), `.claude/rules/` |
+Siehe `docs/team/README.md`.

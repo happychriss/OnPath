@@ -171,7 +171,9 @@ const MSG_429 = 'Short pause loading maps'; // a 429 is a limit, said as a short
   await pan(page, 2);
   for (let i = 0; i < 60 && count(/test-s2\/base\.pmtiles$/, since) === 0; i++) await page.waitForTimeout(500);
   await idle(page);
-  check(count(/test-s2\/base\.pmtiles$/, since) > 0 && (await baseDrawn(page)) > 0, 'E generation: current.json read again, the cell draws from the new version');
+  // the new version's tiles drawn – waited for (polled up to 30 s) like „v1 draws first“: read once right after idle, a
+  // busy runner had not drawn them yet (red once, run 47698221920; green on the next head)
+  check(count(/test-s2\/base\.pmtiles$/, since) > 0 && (await waitBase(page)), 'E generation: current.json read again, the cell draws from the new version');
   check(count(new RegExp(CELL + 'current\\.json$'), since) <= 2, `E generation: current.json read again once (${count(new RegExp(CELL + 'current\\.json$'), since)})`);
   check(!(await strip(page)).includes(MSG_FAILED), 'E generation: no failure line');
   check(/new version test-s2/.test(await diag(page)), 'E generation: the switch is in the problem log');

@@ -34,7 +34,7 @@ const drainGpu = () => page.evaluate(() => {
 }).catch(() => {}); // expected: about:blank before the first load – no map
 const ready = async (hash = '') => {
   await drainGpu();
-  await page.goto(url + 'index.html?at=' + VIEW + hash);
+  await page.goto(url + 'index.html?at=' + VIEW + hash, { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 };
 /** A POI drawn on the map with its own symbol, near the middle of the view: { kind, lat, lon, x, y }. */
@@ -48,7 +48,7 @@ const findPoi = (pg = page) => pg.waitForFunction(() => {
   if (!fs.length) return null;
   const [lon, lat] = fs[0].geometry.coordinates, p = map.project([lon, lat]);
   return { kind: String(fs[0].properties.kind), lat, lon, x: p.x, y: p.y };
-}, null, { timeout: 60_000, polling: 500 }).then((h) => h.jsonValue());
+}, null, { timeout: 120_000, polling: 500 }).then((h) => h.jsonValue()); // a loaded runner places the symbols late (4 runs at once: > 60 s)
 /** Each drawn point: what makes it the plain numbered dot (no POI image, no badge, its number, the normal size). */
 const pinInfo = () => page.$$eval('.pin', (els) => els.map((e) => { const r = e.getBoundingClientRect();
   return { plain: !e.classList.contains('poipin') && !e.classList.contains('night') && !e.querySelector('img, .badge') && !e.dataset.kind, text: e.textContent, title: e.title,
@@ -134,7 +134,7 @@ const dctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, 
 await dctx.route('https://photon.komoot.io/**', (r) => r.abort());
 const dp = await dctx.newPage();
 dp.on('pageerror', (e) => errors.push(String(e)));
-await dp.goto(url + 'index.html?lang=en&at=' + VIEW);
+await dp.goto(url + 'index.html?lang=en&at=' + VIEW, { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load
 await dp.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 const seen = await findPoi(dp);
 // closer, on a POI of the view: names are drawn from z17 only
@@ -196,7 +196,7 @@ const ectx = await browser.newContext({ viewport: { width: 1280, height: 800 }, 
 await ectx.route('https://photon.komoot.io/**', (r) => r.abort());
 const ep = await ectx.newPage();
 ep.on('pageerror', (e) => errors.push(String(e)));
-await ep.goto(url + 'index.html?lang=en&at=' + VIEW);
+await ep.goto(url + 'index.html?lang=en&at=' + VIEW, { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load
 await ep.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 const stale = await findPoi(ep);
 await ep.waitForFunction(() => window.__map.loaded() && !window.__map.isMoving(), null, { timeout: 30_000 }).catch(() => {});

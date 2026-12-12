@@ -9,6 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
+import { replacing } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -77,7 +79,7 @@ async function run(lang, viewport, shotPrefix) {
 
   // 2 · GPX-Track laden → trim → Route daraus planen
   const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.click('#tgGpx')]);
-  await fc.setFiles(gpx);
+  await replacing(page, () => fc.setFiles(gpx));
   await page.waitForSelector('#trackPanel .trimbar.from');
   check(await page.locator('.trimhandle').count() === 2, 'two trim handles on the track line');
   const bar = await page.locator('#trackPanel .trimbar.from').boundingBox();
@@ -88,7 +90,7 @@ async function run(lang, viewport, shotPrefix) {
   await page.mouse.up();
   const trim = await page.evaluate(() => window.__trim);
   check(trim && trim.from > 0.1 * trim.total && trim.to === trim.total, `the profile's start bar trims the track (${trim && Math.round(trim.from)} of ${trim && Math.round(trim.total)} m)`);
-  await page.click('#planFromTrack');
+  await replacing(page, () => page.click('#planFromTrack'));
   await settled();
   await page.waitForFunction(() => !document.getElementById('tgNext')?.disabled, null, { timeout: 60_000 });
   check(await page.$eval('#tourGuide', (g) => !g.hidden && !!g.querySelector('.tgnum.done')), 'step 1 shows the route with ✓, step 2 active');
@@ -96,7 +98,7 @@ async function run(lang, viewport, shotPrefix) {
 
   // 3 · Noch etwas anhängen → GPX-Track laden → An die Route anhängen; undo takes it back
   const [fc2] = await Promise.all([page.waitForEvent('filechooser'), page.click('#tgGpxMore')]);
-  await fc2.setFiles(gpx);
+  await fc2.setFiles(gpx); // in the guide a track is appended, nothing replaced: no „Plan speichern?“
   await page.waitForSelector('#appendTrack');
   await page.click('#appendTrack');
   await page.waitForFunction((n) => document.querySelectorAll('.pin').length > n, firstPts, { timeout: 120_000 });
@@ -161,11 +163,11 @@ async function run(lang, viewport, shotPrefix) {
   console.log('panel:', JSON.stringify(panel));
   const de = lang === 'de';
   check(panel.head && panel.save === (de ? 'Speichern' : 'Save') && /^(Nicht gespeichert|Gespeichert|Geändert · nicht gespeichert|Not saved|Saved|Changed · not saved)$/.test(panel.state)
-    && new RegExp(`^${de ? 'Gesamte Reise' : 'Whole trip'}[\\d.,]+ k?m · .+ · ↑ [\\d.,]+ m · ↓ [\\d.,]+ m$`).test(panel.whole) && !panel.summary,
+    && new RegExp(`^${de ? 'Gesamte Reise' : 'Whole tour'}[\\d.,]+ k?m · .+ · ↑ [\\d.,]+ m · ↓ [\\d.,]+ m$`).test(panel.whole) && !panel.summary,
     `the panel's head: title + Speichern, the save state, „Gesamte Reise“ (${panel.state} / ${panel.whole})`);
   check(panel.revInHead && !panel.loop && panel.label === (de ? 'Planung' : 'Planning'), 'Umkehren in the activity row, no Rundtour, „Planung“ before the chips');
   // the sheet's profile title goes with the sheet's profile (desktop: the big one along the map replaces it)
-  check(panel.prof === (de ? 'Höhenprofil · gesamte Reise' : 'Elevation profile · whole trip') && panel.borders >= 1 && panel.profShown === panel.profVisible,
+  check(panel.prof === (de ? 'Höhenprofil · gesamte Reise' : 'Elevation profile · whole tour') && panel.borders >= 1 && panel.profShown === panel.profVisible,
     `„Höhenprofil · gesamte Reise“ with the day borders (${panel.prof}, ${panel.borders})`);
   const overRows = await page.$$eval('#tourOverview .today.over', (rs) => rs.map((r) => r.querySelectorAll('.cu.over, .ct.over').length));
   check(overRows.every((n) => n >= 1), `a day over its limits: only the exceeded values marked (${JSON.stringify(overRows)})`);
@@ -180,6 +182,17 @@ async function run(lang, viewport, shotPrefix) {
   check(await page.$eval('.dayend.proposal', (e, w) => e.title.startsWith(w), word), `the words: „${word}“`);
   check(await page.$eval('#tourGuide', (g) => g.hidden), 'the guide closes with Fertig');
   await shot('3-overview');
+  // one number for one thing (captain 2026-12-05, live 33,5 / 33,4 km): the head „Gesamte Reise“ and the total row „Gesamt“
+  // say the same km, ↑ m and time – both the days' sum; the total row's km never runs over its word
+  {
+    const t = await page.evaluate(() => {
+      const head = document.querySelector('.thwhole span')?.textContent ?? '';
+      const tot = document.querySelector('.todtotal'), dn = tot?.querySelector('.dn')?.getBoundingClientRect(), ck = tot?.querySelector('.ck')?.getBoundingClientRect();
+      return { head, km: tot?.querySelector('.ck')?.textContent ?? '', up: tot?.querySelector('.cu')?.textContent ?? '', apart: !!dn && !!ck && dn.right <= ck.left + 1 };
+    });
+    check(t.head.startsWith(t.km + ' · ') && t.head.includes(t.up.replace('↑ ', '↑ ')), `head and „Gesamt“ the same: "${t.head}" / "${t.km}" "${t.up}"`);
+    check(t.apart, 'the total row: its km beside the word, never over it');
+  }
 
   // 5 · a tap on the route → Übernachtung hier (R1: N stays, a grey one goes)
   if (viewport.width <= 700) { // a phone: the sheet small, the whole route above it
@@ -354,11 +367,11 @@ async function run(lang, viewport, shotPrefix) {
     `a tap on Tag 2 shows it: the list stays, the row is marked, the plan unchanged (${JSON.stringify({ ...sh, pts: sh.pts === ptsBefore })})`);
   await page.click('#tourOverview .today[data-day="2"]');
   sh = await shownRow();
-  check(sh.rows === 3 && sh.pressed === 'false,false,false' && sh.range === null, `a second tap: the whole trip again (${JSON.stringify({ ...sh, pts: undefined })})`);
+  check(sh.rows === 3 && sh.pressed === 'false,false,false' && sh.range === null, `a second tap: the whole tour again (${JSON.stringify({ ...sh, pts: undefined })})`);
   await page.click('#tourOverview .today[data-day="3"]');
   await page.keyboard.press('Escape');
   sh = await shownRow();
-  check(sh.pressed === 'false,false,false' && sh.range === null && !sh.open, `Escape: the whole trip again (${JSON.stringify({ ...sh, pts: undefined })})`);
+  check(sh.pressed === 'false,false,false' && sh.range === null && !sh.open, `Escape: the whole tour again (${JSON.stringify({ ...sh, pts: undefined })})`);
   // keyboard: the pencil and the row are two stops
   await page.focus('#tourOverview .todays > li:nth-child(2) button.dayedit');
   await page.keyboard.press('Tab');
@@ -448,20 +461,21 @@ async function run(lang, viewport, shotPrefix) {
   // whole trip again with it, the days and the night stay, the trip is to save; the level back = saved again
   if (viewport.width > 700) {
     const levelOf = () => page.evaluate(() => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails ?? null));
-    const fpBefore = await page.evaluate(() => window.__engine.call('routingInfo'));
+    // the fingerprint alone: routingInfo also lists the routing data a worker holds (a fresh worker none yet)
+    const fpBefore = await page.evaluate(() => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0]));
     const pick = async (l) => {
       await page.click('#activityChip');
       await page.click(`#trailsRow [data-trails="${l}"]`);
       await page.click('#activityChip');
-      await page.waitForFunction((l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, { timeout: 15_000 }).catch(() => {});
+      await waitTrue(page, (l) => window.__engine.parse(location.hash.slice(1)).then((p) => p?.trails === l), l, 15_000).catch(() => {});
       await page.waitForFunction(() => document.body.dataset.planning !== '1', null, { timeout: 120_000 }).catch(() => {});
       await page.waitForTimeout(800);
     };
     const before = await page.evaluate(() => window.__engine.parse(location.hash.slice(1)));
     await pick(2);
     const after = await page.evaluate(() => window.__engine.parse(location.hash.slice(1)));
-    const fpMore = await page.evaluate(() => window.__engine.call('routingInfo'));
-    check(await levelOf() === 2 && fpMore !== fpBefore, `another level: the whole trip routes with it (level ${await levelOf()}, profile changed: ${fpMore !== fpBefore})`);
+    const fpMore = await page.evaluate(() => window.__engine.call('routingInfo').then((x) => x.split(' · ')[0]));
+    check(await levelOf() === 2 && fpMore !== fpBefore, `another level: the whole tour routes with it (level ${await levelOf()}, profile changed: ${fpMore !== fpBefore})`);
     check(after?.tour?.days === before?.tour?.days && JSON.stringify(Object.keys(after?.tour?.nights ?? {})) === JSON.stringify(Object.keys(before?.tour?.nights ?? {})),
       `another level: the days and the night stay (${before?.tour?.days} → ${after?.tour?.days})`);
     check(await page.$eval('#menuSavePlan', (b) => b.dataset.state) === 'dark', 'another level on the saved trip: Speichern again');
@@ -644,14 +658,46 @@ async function run(lang, viewport, shotPrefix) {
   await page.click('#dbDone');
   await waitView(() => window.__days.lastView?.days === 4, '4 days before + New');
   if (viewport.width <= 700) await page.click('#menuBtn'); // a phone: Neu is in Plan ▾
-  await page.click('#newPlan');
+  await replacing(page, () => page.click('#newPlan'));
   await page.waitForFunction(() => document.querySelectorAll('.pin').length === 0, null, { timeout: 10_000 }).catch(() => {});
   await page.waitForTimeout(300);
   await openPlans();
+  // Verwerfen put the tour into the recycle bin (Chriss 2026-12-10); Restore makes it the Zuletzt draft
+  await page.click('#plansBin'); await page.waitForSelector('#planList .binkeep');
+  const binRows = await page.$$eval('#planList .binrow', (r) => r.length);
+  check(binRows === 1, `+ New, Discard: the multi-day tour in the recycle bin (${binRows} row)`);
+  await page.click('#planList .binrow .r-restore');
+  if (await page.isVisible('#binBack')) await page.click('#binBack');
+  await page.waitForSelector('#planList li.draft', { timeout: 10_000 }).catch(() => {});
   const draftStats = await statsOf('#planList li.draft');
   check(draftStats.length === 1 && daysRe(4).test(draftStats[0]), `the Zuletzt draft of a multi-day tour: „4 ${lang === 'de' ? 'Tage' : 'days'} · …“ (${draftStats.join(' | ')})`);
   await page.click('#closePlans');
 
+  // the saved trip made a day tour again (Chriss 2026-12-06 20:20): Save never writes it over the trip – a new route
+  // proposed as „<name> (2)“, the trip stays as it was; then back to the trip (its link is the saved trip again)
+  if (viewport.width > 700) {
+    // the saved trip opened from Meine Touren
+    await openPlans();
+    await replacing(page, () => page.click('#planList li.saved:not([data-zuletzt]) button.open, #planList li.saved:not([data-zuletzt]) > button').catch(() => {}));
+    await page.waitForFunction(() => window.__state.tour && window.__state.savedId && document.body.dataset.planning !== '1' && (window.__days.lastView?.days ?? 0) >= 2, null, { timeout: 120_000 }).catch(() => {});
+    const before = await page.evaluate(async () => { const s = window.__state;
+      return { title: s.savedTitle, id: s.savedId, n: (await window.__sync.list(window.__sync.open)).filter((p) => p.kind === 'plan').length }; });
+    await page.evaluate(async () => { const s = window.__state;
+      await window.__days.h.apply({ points: s.points, pinned: s.meta.flatMap((m, i) => (m.pinned ? [i] : [])), names: {}, tour: null }); });
+    await page.waitForFunction(() => !window.__state.tour && document.getElementById('menuSavePlan')?.dataset.state === 'dark', null, { timeout: 60_000 }).catch(() => {});
+    await page.click('#menuSavePlan');
+    const proposed = await page.waitForSelector('dialog.savename[open] #saveTitle', { timeout: 10_000 }).then(async () => { await page.waitForTimeout(800);
+      return page.$eval('#saveTitle', (i) => i.value); }, () => null);
+    await page.click('dialog.savename #saveOk').catch(() => {});
+    await page.waitForFunction(() => document.getElementById('menuSavePlan')?.dataset.state === 'done', null, { timeout: 30_000 }).catch(() => {});
+    const after = await page.evaluate(async (id) => { const all = (await window.__sync.list(window.__sync.open)).filter((p) => p.kind === 'plan');
+      const old = all.find((p) => p.id === id);
+      const back = old ? await window.__engine.parse('https://x/#p=' + old.plan) : null;
+      return { n: all.length, id: window.__state.savedId, oldDays: back?.tour?.days ?? null }; }, before.id);
+    const oldDays = after.oldDays;
+    check(proposed === `${before.title} (2)` && after.n === before.n + 1 && after.id !== before.id && oldDays >= 2,
+      `a saved trip made a day tour: Save proposes „${before.title} (2)“ and makes a new route, the trip stays (proposed ${JSON.stringify(proposed)}, routes ${before.n} → ${after.n}, the trip's days ${oldDays})`);
+  }
   check(errors.length === 0, `no page errors (${errors.slice(0, 6).join(' | ')})`);
   void T;
   await ctx.close();

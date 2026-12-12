@@ -24,7 +24,7 @@ recording() { "${A[@]}" shell dumpsys activity services $PKG 2>/dev/null | grep 
 
 # The Demo tour through the UI: ☰ → Settings → Diagnostics → Developer tools → Demo ride → back to the plan → Let's go.
 demo_tour() {
-  "${A[@]}" shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 4
+  "${A[@]}" shell am start -n $PKG/com.onpath.app.MainActivity >/dev/null 2>&1; sleep 4
   emu_tap Menu && emu_tap Settings && emu_tap Diagnostics && emu_tap "Developer tools" || return 1
   local i
   for i in 1 2 3 4; do

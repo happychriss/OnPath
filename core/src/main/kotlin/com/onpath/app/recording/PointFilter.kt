@@ -8,7 +8,8 @@ import com.onpath.app.gpx.TrackPoint
  *
  * - Fixes worse than [MAX_ACCURACY_M] are dropped. 50 m keeps the track whole in gorges and under forest, where
  *   30–60 m accuracy is normal; the jitter rule below keeps such fixes from inflating the distance.
- * - An impossible speed since the previous point ([MAX_SPEED_MS]) is a GPS jump: dropped.
+ * - An impossible speed since the previous point ([MAX_SPEED_MS]) is a GPS jump: dropped –
+ *   until the dropped ones agree with each other ([JumpRun]: the previous point was the wrong one).
  * - Moving less than [minMoveM] (half the accuracy, 3–25 m) within 30 s is standing still: dropped, so a break
  *   with GPS drift adds no distance (R-05).
  * - The motion sensor says the phone is still ([judge]'s `still`): a fix within twice its accuracy of the last point is

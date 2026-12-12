@@ -1,6 +1,7 @@
 package com.onpath.app.rides
 
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.recording.JumpRun
 import com.onpath.app.recording.PointFilter
 import java.time.Instant
 import kotlin.math.cos
@@ -93,6 +94,7 @@ fun record(fixes: List<Fix>): Recorded {
     val segs = ArrayList<MutableList<TrackPoint>>()
     var last: TrackPoint? = null
     var lastFixT = 0L
+    val jumpRun = JumpRun()
     var dist = 0.0
     var eleRef: Double? = null
     var up = 0.0; var down = 0.0
@@ -104,9 +106,11 @@ fun record(fixes: List<Fix>): Recorded {
         val prev = last
         val bridged = wasLost && prev != null && PointFilter.bridgesGap(prev, p)
         val (v, moved) = PointFilter.judge(prev, p, f.acc, continuous = !wasLost || bridged)
-        if (v != PointFilter.Verdict.ACCEPT) continue
+        val newPlace = jumpRun.newPlace(p, v)
+        if (v != PointFilter.Verdict.ACCEPT && !newPlace) continue
+        if (newPlace) eleRef = null
         dist += moved
-        if (segs.isEmpty() || (wasLost && prev != null && !bridged)) segs += ArrayList<TrackPoint>()
+        if (segs.isEmpty() || newPlace || (wasLost && prev != null && !bridged)) segs += ArrayList<TrackPoint>()
         p.ele?.let { e ->
             val r = eleRef
             if (r == null) eleRef = e

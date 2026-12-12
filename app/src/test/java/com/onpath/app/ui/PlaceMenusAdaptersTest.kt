@@ -98,7 +98,7 @@ class PlaceMenusAdaptersTest {
         // (piece 19: `enter` is TourSession's; its menus line is the host's `closeMenusForNavigate` – the same seven statements in the
         // same order, `followMe = true` right after it in the slice; TourSessionFlowTest shows each menu closed on entering Navigate)
         assertTrue(vm.contains("override fun closeMenusForNavigate() { placeMenus.planPoi = null; placeMenus.poiMenu = null; placeMenus.closePointMenu(\"mode change to Navigate\"); placeAdd.firstPointMenu = null; placeAdd.holdAddMenu = null; placeAdd.cancelHoldMeasure(\"mode change to Navigate\"); highlight = null }"))
-        assertTrue(com.onpath.app.testkit.sourceFile("ui/tour/TourSession.kt").readText().contains("if (m == AppMode.NAVIGATE) { host.closeMenusForNavigate(); map.followMe = true }"))
+        assertTrue(com.onpath.app.testkit.sourceFile("ui/tour/TourSession.kt").readText().contains("if (m == AppMode.NAVIGATE) { host.closeMenusForNavigate(); if (was != AppMode.NAVIGATE) map.navigateEntered() else map.followMe = true }"))
         // the search flow's host reaches the menus through the view model's forwarders
         assertTrue(vm.contains("            override val mapOverlayOpen: Boolean get() = this@AppViewModel.placeMenus.mapOverlayOpen\n"))
         assertTrue(vm.contains("            override fun openPoiMenu(poi: com.onpath.app.poi.Poi) = this@AppViewModel.placeMenus.openPoiMenu(poi)\n"))

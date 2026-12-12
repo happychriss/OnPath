@@ -252,6 +252,24 @@ class PlanRouteFlowTest {
         assertEquals(listOf("clearShownNote"), bike.log)
     }
 
+    /** „Fähren meiden“ (Chriss 2026-12-08): the open plan's, off by default; „Radrouten folgen“ changed in Settings keeps it. */
+    @Test fun avoidFerriesIsThePlansOwnAndOutlivesAChangedTrailsLevel() {
+        val app = App()
+        assertFalse(app.slice.avoidsFerries)
+        app.slice.setAvoidFerries(false)
+        assertEquals(emptyList<String>(), app.log) // the same: nothing at all
+        app.slice.setAvoidFerries(true)
+        assertTrue(app.slice.avoidsFerries)
+        assertEquals(com.onpath.app.routing.MarkedTrails.STANDARD + 4, app.slice.trails)
+        assertEquals(1, app.log.count { it.startsWith("recalc") })
+        app.settings = AppSettings(markedTrails = com.onpath.app.routing.MarkedTrails.MORE)
+        app.slice.markedTrailsChanged()
+        assertTrue(app.slice.avoidsFerries)
+        assertEquals(com.onpath.app.routing.MarkedTrails.MORE + 4, app.slice.trails)
+        app.slice.setAvoidFerries(false)
+        assertEquals(com.onpath.app.routing.MarkedTrails.MORE, app.slice.trails)
+    }
+
     @Test fun theLastChoiceIsWhereTheNextStartBeginsAndAStoredNameIsReadBack() {
         val prefs = MemoryPrefs(Activity.MTB, 4)
         val app = App()

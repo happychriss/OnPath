@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -24,7 +25,7 @@ try {
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 90_000 });
   const limit = await page.evaluate(() => Math.round(performance.memory.jsHeapSizeLimit / 1048576));
   check(limit > 0 && limit < 500, `Chromium tells its heap limit: ${limit} MB`);
-  await page.goto(url + 'index.html?lang=en&x=1#p=' + await code([[51.168, 6.935], [48.137, 11.575]]));
+  await gotoLink(page, url + 'index.html?lang=en&x=1#p=' + await code([[51.168, 6.935], [48.137, 11.575]]));
   await page.waitForSelector('dialog.longroute[open]', { timeout: 90_000 }).catch(() => {});
   await page.waitForTimeout(1000);
   const q = crashed ? 'CRASHED' : ((await page.textContent('dialog.longroute').catch(() => '')) ?? '').replace(/\s+/g, ' ').trim();
@@ -32,7 +33,7 @@ try {
   check(/Route too long to calculate/.test(q) && !(await page.$('#lrPlan').catch(() => null)), `refused with the app's words, only OK ("${q}")`);
   if (!crashed) {
     await page.click('#lrCancel').catch(() => {});
-    await page.goto(url + 'index.html?lang=en&x=2#p=' + await code([[51.168, 6.935], [51.25, 7.10]]));
+    await gotoLink(page, url + 'index.html?lang=en&x=2#p=' + await code([[51.168, 6.935], [51.25, 7.10]]));
     const routed = await page.waitForFunction(() => !!document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 90_000 })
       .then(() => true, () => false);
     check(routed && !crashed, 'a short plan (19 km) still routes with the same heap');

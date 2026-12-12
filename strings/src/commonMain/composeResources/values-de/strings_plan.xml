@@ -90,6 +90,13 @@
     <string name="plan_reach_activity">%1$s nur mit %2$s erreichbar</string>
     <string name="plan_reach_on_foot">%1$s mit dem Rad nicht erreichbar – zu Fuß T%2$d</string>
     <string name="plan_reach_none">%1$s nicht erreichbar</string>
+    <!-- A plan's routing option (Chriss 2026-12-08): on = the route never takes a ferry (MarkedTrails.NO_FERRIES); off by default. -->
+    <string name="route_avoid_ferries">Fähren meiden</string>
+    <!-- Save refused: more points than a plan holds (PlanCode.MAX_POINTS) – nothing is saved; %1$d = the limit, %2$d = the points to delete (Chriss 2026-12-08). -->
+    <plurals name="plan_too_many_points">
+        <item quantity="one">Du darfst maximal %1$d Routenpunkte haben. Lösche mindestens %2$d Punkt, um zu speichern.</item>
+        <item quantity="other">Du darfst maximal %1$d Routenpunkte haben. Lösche mindestens %2$d Punkte, um zu speichern.</item>
+    </plurals>
     <string name="plan_reach_level_detour">Umweg %1$s notwendig, %2$s erst ab %3$s erreichbar</string>
     <string name="plan_detour">%1$s macht %2$s Umweg – mit %3$s kürzer</string>
     <string name="plan_quoted">„%1$s“</string>
@@ -159,7 +166,6 @@
     <string name="plan_because_unpaved">%1$s, weil %2$d % unbefestigt sind (%3$s)</string>
     <string name="plan_because_loose">%1$s wegen %2$s auf losem Untergrund</string>
     <string name="plan_save_as_copy">Als Kopie speichern</string>
-    <string name="plan_something_wrong">Etwas ist schiefgegangen</string>
     <string name="plan_straight_title">Teile dieser Route wurden nicht gefunden</string>
     <string name="plan_straight_text">Die gestrichelten Teile sind gerade Linien, keine Wege.</string>
     <string name="plan_search_hint">Orte oder Adressen suchen</string>
@@ -277,4 +283,8 @@
     <string name="plan_menu_help">Hilfe</string>
     <string name="plan_maps_all_here">Alle Karten für die Route sind geladen.</string>
     <string name="plan_maps_offline_count">Offline: %1$d von %2$d Karten da, der Rest kommt mit Netz.</string>
+    <string name="plan_start_approx">Start ungefähr (±%1$d m)</string>
+    <!-- Ein Abschnitt unter 20 m ohne Weg (Planner MINI_LEG_M): mit seinen Metern als direkte Linie gerechnet, rot zum Prüfen (Chriss 2026-12-05 21:55 / 21:56, Wortlaut Vorschlag des Captains, noch nicht freigegeben). %1$d/%2$d = Punkte, %3$s = Meter, %4$s = Höhenunterschied -->
+    <string name="plan_leg_direct">Punkt %1$d → %2$d: kein Weg gefunden, %3$s direkte Linie. Bitte prüfen.</string>
+    <string name="plan_leg_direct_height">Punkt %1$d → %2$d: kein Weg gefunden, %3$s direkte Linie, %4$s Höhenunterschied. Bitte prüfen.</string>
 </resources>

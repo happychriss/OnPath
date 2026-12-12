@@ -43,6 +43,22 @@ data class StepShares(val prepare: Double, val download: Double, val join: Doubl
         return bounded(next(LoadStep.PREPARE), next(LoadStep.DOWNLOAD), next(LoadStep.JOIN))
     }
 
+    /**
+     * The shares for a wait whose server builds an area first (field 2026-12-05, Pixel 7, Kuusamo: the build window opened at
+     * about 40 % before anything was built – the learned shares came from loads the server had ready, prepare 0.4 s, and the
+     * routing data already there counted as „laden“ + „einfügen“ done). A share is time: the build's estimate [buildS]
+     * against the rest of the wait [restS] (download + join, seconds; at least [BUILD_REST_S] – a status poll, a join batch's
+     * wait are in no byte count) – never below the learned prepare share, at most
+     * [BUILD_MAX]; download and join keep their learned proportion. Taken once per wait (the bar never goes back). Pure.
+     */
+    fun forBuild(buildS: Int, restS: Double = BUILD_REST_S): StepShares {
+        val rest = if (restS.isNaN() || restS.isInfinite()) BUILD_REST_S else restS.coerceAtLeast(BUILD_REST_S)
+        val p = minOf(BUILD_MAX, buildS.coerceAtLeast(0) / (buildS.coerceAtLeast(0) + rest))
+        if (p <= prepare) return this
+        val later = download + join
+        return if (later <= 0.0) StepShares(p, (1 - p) / 2, (1 - p) / 2) else StepShares(p, (1 - p) * download / later, (1 - p) * join / later)
+    }
+
     /** "v1:0.300,0.500,0.200" for storage ([decode]). */
     fun encode(): String = "v1:" + listOf(prepare, download, join).joinToString(",") { "%.4f".format(java.util.Locale.ROOT, it) }
 
@@ -52,6 +68,10 @@ data class StepShares(val prepare: Double, val download: Double, val join: Doubl
         const val MAX = 0.80
         /** How much one load moves the learned shares. */
         const val WEIGHT = 0.3
+        /** [forBuild]: the prepare share of a wait the server builds for never above this (the rest keeps a visible part). */
+        const val BUILD_MAX = 0.95
+        /** [forBuild]: the download + join after a build at least (seconds; field 2026-12-05: 12–25 s). */
+        const val BUILD_REST_S = 20.0
         /** A load faster than this teaches nothing (all from caches). */
         const val MIN_LEARN_MS = 2_000L
 
@@ -235,7 +255,7 @@ class OneBar {
     }
 }
 
-/** "noch etwa 20 Sekunden" (owner 2026-11-19) – as soon as it can be estimated. Pure. */
+/** The time left (owner 2026-11-19) – as soon as it can be estimated; shown at the bar as „7 Min.“ ([barLabel]). Pure. */
 object TimeLeft {
     /** Not before this much of the wait is behind (a guess from 1 % would jump about). */
     const val MIN_SHARE = 0.03
@@ -255,12 +275,15 @@ object TimeLeft {
     /** "dauert etwas länger…": the running step is past its own estimate ([OneBar.late]) – no frozen number. */
     val LATE: String get() = Txt.s(Res.string.wait_late)
 
-    /** "noch etwa 20 Sekunden" / "noch etwa 1 Minute" / "noch etwa 3 Minuten": seconds in fives, minutes rounded. */
-    fun text(s: Int): String = when {
-        s < 55 -> Txt.s(Res.string.wait_left_seconds, ((s + 4) / 5 * 5).coerceAtLeast(5))
-        s < 90 -> Txt.s(Res.string.wait_left_minute)
-        else -> Txt.s(Res.string.wait_left_minutes, (s + 30) / 60)
-    }
+    /**
+     * The time left at the right end of the bar (Chriss 2026-12-06, Fassung C – every wait window: the time stands only
+     * there, no sentence carries a number that changes): whole minutes, rounded up, at least 1 („1 Min.“ under a minute).
+     * Whole minutes only, so the label moves in steps of a minute, never by the second.
+     */
+    fun minutes(s: Int): Int = ((s.coerceAtLeast(0) + 59) / 60).coerceAtLeast(1)
+
+    /** „7 Min.“ / "7 min" ([minutes]). */
+    fun barLabel(s: Int): String = Txt.s(Res.string.wait_bar_min, minutes(s))
 }
 
 /**
@@ -336,7 +359,8 @@ class PrepareProgress(private val defaultS: Int = DEFAULT_S) {
     fun fraction(key: String, s: CellState, now: Long): Double? {
         val eta = when (s) {
             CellState.None, CellState.Requested -> null
-            is CellState.Queued -> s.etaS
+            // a limit of the server starts no build (doorman wait "day" / "off", MapLoadUi.serverHold): held where it stood
+            is CellState.Queued -> if (s.wait == "day" || s.wait == "off") return shown[key] ?: 0.0 else s.etaS
             is CellState.Building -> s.etaS
             is CellState.Offline, is CellState.Failed -> return shown[key]
             else -> return null

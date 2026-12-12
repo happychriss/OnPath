@@ -8,6 +8,7 @@ import com.onpath.app.domain.AppMode
 import com.onpath.app.domain.plan.RouteRun
 import com.onpath.app.gpx.GpxWaypoint
 import com.onpath.app.gpx.TrackPoint
+import com.onpath.app.map.ThumbRules
 import com.onpath.app.plansync.SyncMark
 import com.onpath.app.plansync.SyncPassResult
 import com.onpath.app.plansync.SyncReport
@@ -668,7 +669,7 @@ class SyncedRoutingFlowTest {
         assertEquals(0.0, app.planRoute.withModelTime(t).durationS, 0.0)
         assertFalse(app.planRoute.plannedTimes.containsKey(t.id))
         // the route list's cached time of this plan (as an older routed version left it): gone after the write
-        app.planRoute.withModelTime(t.copy(distanceM = 1_000.0))
+        app.planRoute.withModelTime(t.copy(distanceM = 1_000.0, lineOfPoints = false)) // a routed line, not its own points
         assertTrue("cached before", app.planRoute.plannedTimes.containsKey(t.id))
         app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
         val row = db.getTour(t.id)!!
@@ -928,5 +929,132 @@ class SyncedRoutingFlowTest {
         assertEquals(listOf(2, com.onpath.app.routing.MarkedTrails.STANDARD), app.said("router call level").map { it.takeLast(1).toInt() })
         assertEquals("the level stays with the plan", 2, db.getTour(more.id)!!.trails)
         assertEquals("its legs are not the other level's", 1, app.planRoute.legCacheOf(2).let { if (it.has(a, b, com.onpath.app.routing.Activity.HIKE, 2)) 1 else 0 })
+    }
+
+    // ---------------- browser tours load their maps by themselves (flow page 2026-12-06) ----------------
+
+    /** The map areas as the app's MapCells answers them: nothing on the phone, every request recorded. */
+    private class MapAreas : com.onpath.app.cells.CellSource {
+        val requests = ArrayList<Triple<List<com.onpath.app.cells.CellId>, com.onpath.app.cells.CellReason, Boolean>>()
+        private val queued = HashSet<com.onpath.app.cells.CellId>()
+        override fun cellsAround(p: GeoPoint, radiusM: Double) = com.onpath.app.cells.CellId.near(p, radiusM)
+        override fun cellsAlong(line: List<GeoPoint>, corridorM: Double) = com.onpath.app.cells.CellId.alongLine(line, corridorM)
+        override fun missing(cells: List<com.onpath.app.cells.CellId>) = cells.filter { it !in queued }
+        override fun hasDetailedMap(p: GeoPoint) = false
+        override fun request(cells: List<com.onpath.app.cells.CellId>, reason: com.onpath.app.cells.CellReason, ownPoint: Boolean): List<com.onpath.app.cells.CellId> {
+            requests += Triple(cells, reason, ownPoint); val added = cells.filter { queued.add(it) }; return added
+        }
+        override fun markUsed(cells: Collection<com.onpath.app.cells.CellId>) {}
+        override val downloadsAvailable = true
+    }
+
+    private fun Rig.toursStore() = object : com.onpath.app.ui.routes.ToursStore, SaveStore by store {
+        override fun planPoints(id: Long): List<GpxWaypoint>? = null
+        override fun tourTimes(): Map<Long, TourTimes> = emptyMap()
+        override fun listTours(): List<Tour> = db.listTours()
+        override fun getTourPlan(id: Long): com.onpath.app.data.TourPlan? = null
+    }
+
+    /**
+     * Chriss 2026-12-06 17:28: where maps are missing they are built and loaded in the background for every synced browser
+     * tour – without opening it. A pass brings a plan, it is routed; its corridor (T4: hike 10 km) is asked for, quietly (no
+     * own point). Reproduction: today a browser tour that was never opened asks for no detail map at all.
+     */
+    @Test fun aBrowserTourThatWasNeverOpenedAsksForItsCorridorAfterTheSync() {
+        val t = fromBrowser()
+        val app = rig()
+        val areas = MapAreas()
+        val count = ToursMapCount(app.toursStore(), { areas }, app.scope, app.io)
+        val d = SyncDriver(Engine(), object : SyncHost {
+            override val screen = emptyFlow<Pair<Boolean, Boolean>>()
+            override val shown = emptyFlow<com.onpath.app.plansync.SyncPoll.Shown>()
+            override fun ended() {}
+            override fun placesChanged() {}
+            override fun toursChanged(toRoute: List<Long>) { app.host.refreshTours(); app.slice.followSyncedSavedPlan(); app.slice.routeSyncedPlans(toRoute) }
+            override fun newerData(tiles: List<String>) {}
+            override fun passEnded(toursChanged: Boolean) = count.afterPass(toursChanged)
+        }, emptyFlow(), { false }, app.scope, app.io, clock = { 0L })
+        d.onReport(done(toRoute = listOf(t.id), changed = true))
+        app.settle()
+        val line = db.loadSegments(t.id).single().map { GeoPoint(it.lat, it.lon) }
+        assertTrue("routed (${line.size} points)", line.size > 3)
+        val corridor = com.onpath.app.cells.CellId.alongLine(line, com.onpath.app.routing.OfflineCorridor.HIKE_M)
+        val asked = areas.requests.flatMap { it.first }.toSet()
+        assertTrue("its corridor (${corridor.size} areas) is asked for after the sync, without opening it – asked: $asked",
+            asked.isNotEmpty() && asked.containsAll(corridor))
+        assertTrue("quietly: never as the own point", areas.requests.none { it.third })
+    }
+
+    // ---------------- the row picture of a plan from the browser that is not routed yet ----------------
+
+    /** The line key as `TourDb.lineKey` makes it from the stored points ("count:sumLat:sumLon"); null = no stored points. */
+    private fun lineKey(t: Tour): String? = db.loadSegments(t.id).flatten().takeIf { it.isNotEmpty() }?.let { p ->
+        "${p.size}:" + "%.3f".format(java.util.Locale.ROOT, p.sumOf { it.lat }) + ":" + "%.3f".format(java.util.Locale.ROOT, p.sumOf { it.lon })
+    }
+
+    /**
+     * Owner test 2026-12-06 (route-not-ready rule 2): a single-day plan from the browser comes with its points only; with no
+     * routing data on the phone it is stored with its points as its line and 0 m. The row picture of My routes was then made
+     * as a normal map picture of those straight legs – a route that is not one. Owner's decision (via the captain, 2026-12-06):
+     * while it is not routed on the phone its preview line is drawn dotted and without numbers ([ThumbRules.DOTTED] in the
+     * picture's key, [Tour.numbersUnknown]); a normal (solid) picture of straight points is never made.
+     */
+    @Test fun aSingleDayPlanWithoutRoutingDataGetsNoNormalPictureOfItsStraightPoints() {
+        val t = fromBrowser("Waalweg")
+        val app = rig { engine.fail = { "No detailed map here yet." } }
+        app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
+        val stored = db.getTour(t.id)!!
+        assertTrue("not routed yet: points as its line, numbers unknown", stored.numbersUnknown && db.loadSegments(t.id).single().size == 3)
+        val pass = ThumbRules.plan(listOf(stored), { null }, ::lineKey)
+        val made = pass.make.singleOrNull { it.first.id == t.id }
+        assertTrue("its picture is made (dotted), not left out", made != null)
+        assertTrue("no normal (solid) map picture of the straight points of a route that is not computed yet: ${made!!.second}",
+            made.second.contains(ThumbRules.DOTTED))
+    }
+
+    /** The same plan once its routing data arrived ([SyncedRoutingSlice.routeWaiting]): line and numbers stored, the picture made from the routed line. */
+    @Test fun whenTheRoutingDataArrivesThePlanIsRoutedAndItsPictureIsMadeFromTheRoutedLine() {
+        val t = fromBrowser("Waalweg")
+        val app = rig { engine.fail = { "No detailed map here yet." } }
+        app.slice.routeSyncedPlans(listOf(t.id)); app.settle()
+        val before = db.getTour(t.id)!!
+        // what a pass would have keyed before (whether or not it drew a picture then)
+        val earlier = ThumbRules.key(before, lineKey(before))
+        app.engine.fail = { null }
+        app.slice.routeWaiting(); app.settle()
+        val after = db.getTour(t.id)!!
+        val line = db.loadSegments(t.id).flatten()
+        assertTrue("routed: a real line stored", line.size > 3)
+        assertTrue("routed: its distance is known", after.distanceM > 0.0 && !after.numbersUnknown)
+        assertTrue("the log says it", problems.traced("sync").any { it.contains("from the browser routed and stored (") && it.endsWith(" km)") })
+        val pass = ThumbRules.plan(listOf(after), { if (it == after.uuid) earlier else null }, ::lineKey)
+        val made = pass.make.singleOrNull { it.first.id == t.id }
+        assertTrue("the next pass makes the picture again", made != null)
+        assertEquals("from the routed line", lineKey(after), made!!.second.substringAfter('|'))
+        assertTrue("drawn solid now: no dotted mark", !made.second.contains(ThumbRules.DOTTED))
+    }
+
+    /**
+     * Field 2026-12-09 (owner's Pixel 7): "route nordeutschland" – one route without days, ~200 stops, 2 936 km – was routed
+     * whole in the background twice (2 min 14 s, 1 min 13 s) without asking. Captain variant A: a synced route without days
+     * over the phone's 300 km (sum of the straight lines between its points) is not routed in the background – it keeps its
+     * points, its card says „Wird beim Öffnen berechnet“; one under 300 km beside it is routed as before.
+     */
+    @Test fun aLongRouteWithoutDaysIsNotRoutedInTheBackgroundAndKeepsItsPoints() {
+        // Hamburg → Hannover → Kassel → Frankfurt: ~380 km straight, every leg under 300 km
+        val long = fromBrowser("route nordeutschland", GeoPoint(53.55, 9.99), GeoPoint(52.37, 9.73), GeoPoint(51.31, 9.49), GeoPoint(50.11, 8.68),
+            activity = "BIKE_TOURING")
+        val plain = fromBrowser()
+        val app = rig()
+        app.slice.routeSyncedPlans(listOf(long.id, plain.id)); app.settle()
+        assertEquals("only the short one is written", listOf(plain.id), app.said("store.replacePlanned").map { it.substringAfter("replacePlanned ").substringBefore(" ").toLong() })
+        assertTrue("no router call for the long one", app.engine.calls.none { it.waypoints.any { p -> p.lat > 50.0 } })
+        assertEquals("its points stay its line", 4, db.loadSegments(long.id).single().size)
+        val now = db.getTour(long.id)!!
+        assertEquals(0.0, now.distanceM, 0.0)
+        assertTrue("its card: calculated when opened", com.onpath.app.plansync.SyncedRouting.waitsForOpen(now))
+        assertFalse(com.onpath.app.plansync.SyncedRouting.waitsForOpen(db.getTour(plain.id)!!))
+        assertTrue("no routing data asked for it either", app.said("routing data").isEmpty())
+        assertTrue(problems.traced("sync").any { it.contains("route nordeutschland") && it.contains("routed when opened") })
     }
 }

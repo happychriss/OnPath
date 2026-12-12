@@ -31,6 +31,10 @@ interface Cells { km: string; sum: string | null; up: string; time: string; over
 interface DaysView {
   routed: boolean; days: number; canRemove: boolean; suggested: number | null; suggestedText: string | null; countText: string;
   totals: string; perDay: string; limits: string | null; totalM: number;
+  /** The trip's time and ascent as shown: the sums of the shown days (My routes' row). */
+  tripTimeS?: number; tripUpM?: number;
+  /** The head „Gesamte Reise“ from the same line as the days and „Gesamt“ (captain 2026-12-05: one number). */
+  whole?: string;
   rows: { n: number; day: string; places: string | null; stats: string; fromM: number; toM: number; kind: EndKind | null; plan: number | null; over: boolean;
     /** The day table's cells (the shared DayTable, owner 2026-11-27). */
     cells: Cells; overLine: string | null; km: string; up: string; down: string; time: string;
@@ -111,6 +115,14 @@ export class MultiDay {
   /** „Gespeicherte Route öffnen“ under „Noch etwas anhängen“: the next saved route opened is appended. */
   private appendSaved = false;
   private view: DaysView | null = null;
+  /** The shown trip's sums of its shown days (My routes' row, planstats.ts), or null: no trip, or its days not worked out for the shown route. */
+  tripNumbers(): { timeS: number; upM: number } | null {
+    const v = this.view;
+    if (!v?.routed || this.viewPlan !== this.h.routedPlan() || !(Number(v.tripTimeS) > 0)) return null;
+    return { timeS: v.tripTimeS!, upM: v.tripUpM ?? 0 };
+  }
+  /** The routed plan [view] was worked out for: the head takes the view's „whole“ only for that plan (never a stale one). */
+  private viewPlan: unknown = null;
   private viewFor = '';
   private viewAsk = 0;
   private proposals: maplibregl.Marker[] = [];
@@ -198,7 +210,7 @@ export class MultiDay {
         <button class="iconbtn" id="tgClose" aria-label="${esc(t('common_close'))}" title="${esc(t('common_close'))}">${icon('close', 20)}</button></div>
       <div class="tgstep"><span class="tgnum ${has ? 'done' : ''}">${has ? icon('check', 16) : '1'}</span><b>${esc(t('days_step_route'))}</b></div>
       <div class="tgbody">${has ? `<div class="tgroute"><span class="txt"><b>${esc(this.h.title() || t('web_route_default_name'))}</b>
-          <span class="muted small">${esc(plan?.texts.distance ?? t('plan_calculating'))}</span></span>
+          <span class="muted small">${esc(plan ? (plan.legs.some((l) => l.straight) ? '' : plan.texts.distance) : t('plan_calculating'))}</span></span>
           <button class="iconbtn" id="tgDrop" aria-label="${esc(t('common_remove'))}" title="${esc(t('common_remove'))}">${icon('close', 18)}</button></div>
         <div class="muted small tgmore">${esc(t('days_append_more'))}</div>` : ''}${ways}</div>
       <div class="tgstep"><span class="tgnum ${has ? '' : 'off'}">2</span><b>${esc(t('days_step_days'))}</b></div>
@@ -303,7 +315,7 @@ export class MultiDay {
     // the day ends are named after the places nearby (the planner's place index of the map areas along the route)
     void this.h.searchAreas().catch((e) => console.warn('[Problems] WARN days: no place names for the day ends', e)).then(() => this.days()).then((v) => {
       if (my !== this.viewAsk) return;
-      this.view = v; this.viewFor = v ? key : '';
+      this.view = v; this.viewFor = v ? key : ''; this.viewPlan = plan;
       this.overview(); this.symbols(); this.borders(); this.nightTitles();
     }, (e) => console.warn('[Problems] WARN days: the days were not worked out', e));
   }
@@ -368,14 +380,18 @@ export class MultiDay {
     if (document.body.classList.contains('tourpanel') === on) return;
     document.body.classList.toggle('tourpanel', on);
     this.head0.hidden = !on;
-    const rev = document.getElementById('reverse'), share = document.getElementById('share');
+    const rev = document.getElementById('reverse'), share = document.getElementById('share'), step = document.getElementById('sheetStep');
     const actions = document.getElementById('planActions'), pts = document.getElementById('pointsSection');
     const prof = document.getElementById('profile');
     if (on) {
-      if (rev && share) share.after(rev);
+      // the activity row of the owner's sketch: chip · Teilen · Umkehren · chevron (the plain plan has Teilen by its name)
+      const chip = document.getElementById('activityChip');
+      if (chip && share && rev && step) { chip.after(share); share.after(rev); rev.after(step); }
       if (pts) this.box.after(pts);
     } else {
       if (rev && actions) actions.prepend(rev);
+      const head = document.querySelector('#sheet .planhead');
+      if (head && share && step) head.append(share, step);
       if (pts && prof) this.profTitle.before(pts);
       this.profTitle.hidden = true;
       this.h.dayProfile(null);
@@ -396,7 +412,10 @@ export class MultiDay {
     if (this.head0.hidden) return;
     const st = this.h.saveState();
     const state = !st.everSaved ? t('days_not_saved') : st.unsaved ? t('days_changed') : t('web_saved_short');
-    const whole = this.h.wholeTrip();
+    // the days' own sum when the trip has its days (the same numbers as „Gesamt“), else the plan's
+    const plain = this.h.wholeTrip();
+    const whole = plain == null ? null
+      : (this.view?.routed && this.view.whole && this.viewPlan === this.h.routedPlan() ? this.view.whole : plain);
     this.head0.innerHTML = `<div class="thtop"><button class="toname" id="toName" title="${esc(t('days_box_title'))}">${esc(this.h.title() || t('days_multi_day_tour'))}</button>
         <button class="tosave" id="toSave" ${st.canSave ? '' : 'disabled'}>${icon('save', 18)}<span>${esc(t('common_save'))}</span></button></div>
       <div class="thstate muted small" id="toState">${esc(state)}</div>

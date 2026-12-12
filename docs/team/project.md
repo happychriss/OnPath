@@ -32,7 +32,7 @@ Everything on the computers lives under `/home/development/Projects/work/`.
 
 | Session | Runs on | Folder / repos | Reads |
 | --- | --- | --- | --- |
-| **donald** | donald (Pixel, emulator), Remote Control host | `onpath-app` (`main`) | [start.md](roles/start.md) |
+| **donald** | donald (64 GB, Pixel, emulator), Remote Control host | `onpath-app` (`main`) | [start.md](roles/start.md) |
 | **laptop** (planner, `[cloud-plan]` lines) | laptop (32 GB), Remote Control host | `onpath-plan` (`main`) | [start.md](roles/start.md) + [cloud-plan.md](roles/cloud-plan.md) |
 | **cloud-web** | cloud only | `onpath.earth`, `onpath.private` | [cloud-web.md](roles/cloud-web.md) |
 | **project lead** (coordinator) | the Claude project chat – talks with the owner, starts the captain, passes the captain's orders to the role threads | – | [projektleiter.md](roles/projektleiter.md) |
@@ -44,13 +44,12 @@ Everything on the computers lives under `/home/development/Projects/work/`.
 
 Rule: one session per computer folder; helpers use their own worktrees.
 Backlog tags = session names (`[donald]`, `[IR]`, `[mehrtage]`, `[umbau]`, `[umbau-hp]`, `[laptop]` / `[cloud-plan]`,
-`[cloud-web]`, `[captain]`; the old `[cloud-app]` = donald). Item tags: `[pixel]`, `[emu]`, `[karten]` → donald · `[ram]`
-→ laptop (`roles/start.md`).
+`[cloud-web]`, `[captain]`; the old `[cloud-app]` = donald). Item tags: `[pixel]`, `[emu]`, `[karten]`, `[ram]` → donald (`roles/start.md`).
 
 ## Tools
 - `tools/ci/gate.sh` before every push; other Gradle runs only in a slot: `tools/dev/gradle_slot.sh -- ./gradlew …`
   (`working-agreement.md` §4).
-- Emulator and Pixel only through `tools/dev/device.sh emulator|pixel -- <command>`; phone rules in
+- Emulator and Pixel only through `tools/dev/device.sh emulator|emulator2|pixel -- <command>` (at most two emulators); phone rules in
   `owner-preferences.md` "The owner's phone".
 - Remote Control host of a computer: `tools/dev/unit.sh run <name>` (`roles/start.md`).
 - E2E: one test locally, big runs on GitHub with `tools/ci/e2e_github.sh` (`working-agreement.md` §6).

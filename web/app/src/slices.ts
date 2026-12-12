@@ -18,7 +18,7 @@ interface Slices {
   routesRow(tours: string, recent: number, livePoints: number, liveLinked: number, liveUnsaved: boolean): string;
   routesOpen(fresh: boolean): string;
   routesTapSort(key: string): string;
-  saveRequest(savedId: number, savedName: string, plannedIds: string, dated: string, taken: string): string;
+  saveRequest(savedId: number, savedName: string, plannedIds: string, dated: string, taken: string, savedCode: string, nowCode: string): string;
   saveRequestCopy(name: string, id: number, taken: string): string;
   saveProposed(no: number, proposal: string): string;
   saveCancel(): void;
@@ -51,6 +51,10 @@ interface Slices {
   addMenuEmphasised(main: string): string;
   /** The app's Format.duration of [s] seconds (My routes' row facts): a JSON string, "4 h 05 min" / "25 min". */
   formatDuration(s: number): string;
+  /** The app's PlannedNumbers.time: a planned time, rounded as every planned time (under 20 min to the minute, else to 5). */
+  formatPlannedDuration(s: number): string;
+  /** The app's PlannedNumbers.shown: an already shown (summed) planned time, not rounded again. */
+  formatShownDuration(s: number): string;
   /** The app's RouteShape.of – the row's preview line in [w] × [h] with [pad]: `{ lines, sx, sy, ex, ey }` or null.
    * [segs] = "lat,lon;lat,lon|lat,lon;…" (one "|" between two segments). */
   routeShape(segs: string, w: number, h: number, pad: number): string;
@@ -117,6 +121,7 @@ export interface RoutesAnswer<R> { result: R; recent: number; /** The tour that 
   | { op: 'rename'; id: number; name: string } | { op: 'draft'; id: number; draft: boolean })[] }
 
 /** Save's name dialog as the slice holds it: [no] = which opening, [kind] NEW / OVERWRITE / COPY. */
-export interface SaveAsk { no: number; kind: 'NEW' | 'OVERWRITE' | 'COPY'; name: string; routeId: number }
+/** [copy]: a new route made of the saved one whose kind changed – its name is a copy's, no place proposal replaces it. */
+export interface SaveAsk { no: number; kind: 'NEW' | 'OVERWRITE' | 'COPY'; name: string; routeId: number; copy?: boolean }
 /** What the dialog's Save decided (SaveFlow.Write). */
 export interface SaveWrite { write: 'NEW' | 'OVERWRITE' | 'COPY'; routeId: number; name: string }

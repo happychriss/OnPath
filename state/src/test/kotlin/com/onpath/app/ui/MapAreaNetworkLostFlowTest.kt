@@ -1,5 +1,8 @@
 package com.onpath.app.ui
 
+import com.onpath.strings.maps_err_broke
+import com.onpath.strings.maps_err_stopped_at
+import com.onpath.strings.maps_err_unreachable
 import com.onpath.app.cells.CellApi
 import com.onpath.app.cells.CellFixtures
 import com.onpath.app.cells.CellId
@@ -128,9 +131,22 @@ class MapAreaNetworkLostFlowTest {
         // of its length (HttpDownload.Incomplete: "stopped at 50 %") – both UNREACHABLE, both plain (red on GitHub
         // 2026-11-25 with the second while the first came locally)
         waitFor("told") { mc.state(area) is CellState.Offline }
+        // the stop is said at once, exactly once, with its cause – in the problem log. MapCells sets the state first and writes
+        // the log line right after it (MapCells.download, ApiException), so the line is waited for, not read in that gap
+        // (red on GitHub on ee5142d14 – a busy runner read the log between the two)
+        fun stops() = com.onpath.app.debug.Problems.snapshot().filter { it.area == "cells" && it.message == "Map cell ${area.id} download stopped (UNREACHABLE)" }
+        waitFor("the stop in the problem log") { stops().isNotEmpty() }
+        val stop = stops()
+        assertEquals(stop.toString(), 1, stop.size)
+        assertEquals(stop.toString(), 1, stop.single().count)
+        assertTrue(stop.toString(), listOf(com.onpath.strings.Txt.s(com.onpath.strings.Res.string.maps_err_broke), com.onpath.strings.Txt.s(com.onpath.strings.Res.string.maps_err_stopped_at, 50))
+            .any { stop.single().detail?.contains(it) == true })
+        // the card at this moment: a plain „not reachable“ kind of text, never „downloading“, never done. The worker may already have
+        // asked the server once more (a wake waiting in its channel – MapCells reconnects at once, captain 2026-12-05) and been
+        // refused (the link is down): then „not reachable“ – true too (unit.yml 47578607466 read it; locally the first text comes)
         val stopped = card(mc) as CellCardUi.Offline
-        assertTrue(stopped.title, stopped.title in setOf("Connection to the map server broke – trying again.",
-            "Map download stopped at 50 % – continues when connected."))
+        assertTrue(stopped.title, stopped.title in setOf(com.onpath.strings.Txt.s(com.onpath.strings.Res.string.maps_err_broke),
+            com.onpath.strings.Txt.s(com.onpath.strings.Res.string.maps_err_stopped_at, 50), com.onpath.strings.Txt.s(com.onpath.strings.Res.string.maps_err_unreachable)))
         // what is on the phone: the three files whole, half of terrain as a part to resume from, nothing installed
         val part = File(File(mc.store.downloadDir, area.id), "v1.part")
         val half = File(part, "terrain.pmtiles.part")

@@ -345,7 +345,6 @@ See `docs/design/map-hosting.md` §3 (Cloudflare + Cloud Run).
 
 - **Region** = a named set of cells (e.g. "South Tyrol" = 18 cells). A **pass** gives downloads + updates for that
   region in one month. Downloaded maps keep working after the month.
-- Free tier: overview map + a small home area (a few cells).
 - Google Play Billing on the phone → pass token → `Authorization` header; doorman checks it per request. Cells,
   manifests and the API do not change.
 - ODbL: we charge for the **service** (building, hosting, updates), not for the data; attribution stays.

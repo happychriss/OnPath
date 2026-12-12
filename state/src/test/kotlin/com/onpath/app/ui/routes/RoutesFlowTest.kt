@@ -222,6 +222,28 @@ class RoutesFlowTest : RoutesFlowBase() {
         assertTrue(problems.traced("routes").any { it.contains("stored line shown at once") })
     }
 
+    /**
+     * Field 2026-12-09 (owner's Pixel 7, "route nordeutschland", 2 936 km without days; captain variant A): a long route from the
+     * browser not routed yet is routed when it is opened – after the long-route question over the WHOLE route
+     * ([RouteRun.Event.AskWhole]), never as "routed before" (its points-only line is no route).
+     */
+    @Test fun aLongSyncedRouteNotRoutedYetIsAskedAboutWholeWhenOpened() {
+        val app = App()
+        val via = listOf(GeoPoint(53.55, 9.99), GeoPoint(52.37, 9.73), GeoPoint(51.31, 9.49), GeoPoint(50.11, 8.68)) // ~380 km
+        val id = db.insertTour(TourKind.PLANNED, "route nordeutschland", "BIKE_TOURING", 0, listOf(seg(*via.toTypedArray())),
+            via.map { GpxWaypoint(it.lat, it.lon, null) }, uuid = "u-nord")
+        app.slice.openTour(db.getTour(id)!!); app.settle()
+        val ask = app.log.indexOf("main: event AskWhole")
+        assertTrue(app.log.toString(), ask >= 0)
+        assertFalse("its points are no route: not routed before", app.log.contains("main: event RoutedBefore"))
+        assertTrue("before its points become the plan", ask < app.log.indexOfFirst { it.startsWith("main: change") })
+        // a short one (Alm, a routed line): as before
+        val short = App()
+        short.slice.openTour(planned("Alm")); short.settle()
+        assertFalse(short.log.contains("main: event AskWhole"))
+        assertTrue(short.log.contains("main: event RoutedBefore"))
+    }
+
     @Test fun theRoutesActivityIsTakenOverBeforeItsStoredLineIsCheckedSoTheLineFits() {
         val app = App()
         app.slice.openTour(planned("Alm", activity = "BIKE_TREKKING", sac = 2)); app.settle()

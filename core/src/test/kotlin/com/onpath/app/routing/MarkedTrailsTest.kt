@@ -42,4 +42,26 @@ class MarkedTrailsTest {
         assertNotEquals(fps[0], fps[2])
         assertEquals("a broken level fingerprints as Standard", fps[1], RoutingFingerprint.of(read, trails = 9))
     }
+
+    /** „Fähren meiden“ (Chriss 2026-12-08): the level + NO_FERRIES, one value; every profile gets allow_ferries 0, the level stays. */
+    @Test fun avoidingFerriesIsTheLevelPlusFour() {
+        for (l in 0..2) {
+            val v = MarkedTrails.withFerriesAvoided(l, true)
+            assertEquals(l + MarkedTrails.NO_FERRIES, v)
+            assertEquals(l, MarkedTrails.level(v)); assertEquals(true, MarkedTrails.avoidsFerries(v)); assertEquals(false, MarkedTrails.avoidsFerries(l))
+            assertEquals(l, MarkedTrails.withFerriesAvoided(v, false))
+            for (a in Activity.entries) {
+                assertEquals("0", kv(a, v)["allow_ferries"])
+                assertEquals(kv(a, l), kv(a, v) - "allow_ferries")
+                assertEquals(null, kv(a, l)["allow_ferries"])
+            }
+        }
+        assertEquals(MarkedTrails.STANDARD, MarkedTrails.of(3)); assertEquals(MarkedTrails.STANDARD, MarkedTrails.of(7))
+        val read: (String) -> ByteArray = { n -> "profile $n".encodeToByteArray() }
+        assertNotEquals("another route, another fingerprint", RoutingFingerprint.of(read, trails = 1), RoutingFingerprint.of(read, trails = 5))
+        // the plan carries it (PlanCode tag 8); an old reader takes 4…6 as unknown
+        val plan = SharedPlan(listOf(GeoPoint(52.7, 5.29), GeoPoint(52.88, 5.36)), Activity.BIKE_TOURING, trails = 5)
+        assertEquals(5, PlanCode.decode(PlanCode.encode(plan))!!.trails)
+    }
 }
+

@@ -96,7 +96,14 @@ object RouteItems {
             anchors = com.onpath.app.routing.AnchorSet.of(t.anchors.filterKeys { it in pts.indices },
                 t.activity?.let { a -> Activity.entries.firstOrNull { it.name == a } }, t.sac).forProfile(activityOf(t), t.sac.coerceIn(1, 5)), trails = t.trails)
         // a multi-day tour travels with its days (stage 4): N, limits, night marks, description
-        return PlanCode.encode(t.days?.into(plan) ?: plan)
+        val full = t.days?.into(plan) ?: plan
+        // more points than a code holds: no item at all – never its first points alone (Save refuses such a plan, so only an
+        // older stored one gets here)
+        if (PlanCode.tooManyPoints(full)) {
+            com.onpath.app.debug.Problems.warn("sync", "Route ${t.id} has ${full.points.size} points – over ${PlanCode.MAX_POINTS}, not synced")
+            return null
+        }
+        return PlanCode.encode(full)
     }
 
     /**

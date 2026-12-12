@@ -33,6 +33,16 @@ class NoticeBoardTest {
         assertNull(b.errorCard)
     }
 
+    @Test fun aLineThatIsNoLongerTrueIsTakenBackOnlyWhereItStillShows() {
+        val b = board()
+        settingsOpen = true
+        b.sayInfo("Allow, then it goes on.", NoticePlace.SETTINGS)
+        b.unsay("Something else")
+        assertEquals(Notice("Allow, then it goes on.", NoticeKind.INFO), b.settingsNote)
+        b.unsay("Allow, then it goes on.")
+        assertNull(b.settingsNote)
+    }
+
     @Test fun aLineGoesWhereTheUserActedAndOnlyThere() {
         val b = board()
         routesOpen = true

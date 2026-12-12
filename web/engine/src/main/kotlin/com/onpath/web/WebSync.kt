@@ -112,7 +112,7 @@ object WebSync {
         "{\"name\":" + str(it.name ?: "") + ",\"device\":" + str(it.device) + ",\"updatedAt\":" + it.updatedAt + "}"
     }
 
-    /** Tours per phone (the shared [SyncLimits]): {"max":250,"warn":200}. */
+    /** Tours per phone (the shared [SyncLimits]): {"max":500,"warn":400}. */
     /** The tour limits, and the pacing every device keeps (SyncRound: writes per round, next batch, back-off – §8). */
     fun limits(): String = "{\"max\":" + SyncLimits.MAX_TOURS + ",\"warn\":" + SyncLimits.WARN_TOURS +
         ",\"writes\":" + SyncRound.WRITES_PER_ROUND + ",\"batchMs\":" + SyncRound.NEXT_BATCH_MS +
@@ -252,7 +252,7 @@ object WebSync {
                 join = "{\"device\":" + str(x.device) + ",\"code\":" + str(PairCode.encode(secret)) + "}"
             } else if (x.kind == SyncItem.DEVICE) {
                 hellos += "{\"device\":" + str(x.device) + ",\"name\":" + (x.name?.let(::str) ?: "null") + ",\"role\":" + (x.role ?: "null") +
-                    ",\"deleted\":" + x.deleted + ",\"updatedAt\":" + x.updatedAt + "}"
+                    ",\"tours\":" + (x.tours ?: "null") + ",\"deleted\":" + x.deleted + ",\"updatedAt\":" + x.updatedAt + "}"
             }
         }
         return "{\"join\":" + join + ",\"hellos\":" + hellos.joinToString(",", "[", "]") + "}"
@@ -276,6 +276,10 @@ object WebSync {
     /** This device's hello with its role ([SyncItem.ROLE_PHONE] / [SyncItem.ROLE_BROWSER], §5.1 field 6). */
     fun hello(ledger: String, device: String, name: String, now: Double, role: Int): String =
         SyncLedger.read(ledger).also { it.hello(device, name, now.toLong(), role.takeIf { r -> r > 0 }) }.write()
+
+    /** A hello with its role and the tour count (field 14, as the phone app says it; the page's tests play the phone). */
+    fun hello(ledger: String, device: String, name: String, now: Double, role: Int, tours: Int): String =
+        SyncLedger.read(ledger).also { it.hello(device, name, now.toLong(), role.takeIf { r -> r > 0 }, tours.takeIf { n -> n >= 0 }) }.write()
 
     fun forget(ledger: String): String = SyncLedger.read(ledger).also { it.forget() }.write()
 

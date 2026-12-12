@@ -20,6 +20,7 @@ import { t } from './i18n';
 import { readProgress, writeProgress } from './progressmemory';
 import { waitStart, waitTick, waitEnd, waitEngineReady, waitEngineSettled, type WaitUi } from './waitengine';
 import type { WaitFaces } from './waitfaces';
+import { problem } from './diag';
 
 export const TILE_UNITS = 40_000; // a typical vector tile, bytes
 export const ENGINE_UNITS = 3_000_000; // the Wasm engine and its profiles
@@ -29,10 +30,16 @@ export const TICK_MS = 500;
 /** A first visit: the window waits this long at most for its engine before it shows a plain bar (meanwhile the
  * sheet's status line says the engine loads). */
 const ENGINE_WAIT_MS = 15_000;
+/** A map tile still loading after this long no longer holds the window (watchTiles) – as long as the window waits for its engine. */
+const TILE_STUCK_MS = ENGINE_WAIT_MS;
+/** The map server's first answer for the areas asked: the window waits this long for it at most (boxable) – 3 s, the
+ *  same in the app (captain 2026-12-12: a sign within about a second is the standard, 8 s of nothing is too long). */
+const ANSWER_WAIT_MS = 3_000;
 
 /** One map area the server prepares for this wait (areas.ts states). */
 export interface AreaIn { id: string; state: string; progress: number; eta?: number; /** an 'offline' area: why, in plain words (no network / the server busy / not reachable) */ message?: string;
-  /** a queued area: the doorman's reason a limit holds it ("hour" / "day" / "off") and when it goes on (ms) – to the engine, not shown */
+  /** a queued area: the doorman's reason a limit holds it ("hour" / "day" / "off") and when it goes on (ms) – the engine
+   *  says it (day / off: the paused window, MapLoadUi.serverHold), the time in this browser's clock */
   wait?: string; retryAt?: number }
 /** The route run of this wait: [total] 0 = its legs not known yet; [join] = the routing data written (0..1), null = none / done. */
 export interface PlanIn {
@@ -60,6 +67,26 @@ export class LoadOverlay {
   private here = true;
   private planIn: PlanIn | null = null;
   private onCancelPlan: (() => void) | null = null;
+  /**
+   * The page opened with a plan link whose plan is not in the page yet (the engine still loads – Chriss 2026-12-06 „Nur ein
+   * Fenster“): the window is the route's from the start – „Karte für diesen Ort“ with „Abbrechen“, never the map's own
+   * „Im Hintergrund laden“ and a second window after it.
+   */
+  private linkWait = false;
+  /** Cancel was pressed in that early window: the link's route run stops as soon as it starts ([plan]). */
+  private cancelAhead = false;
+  /**
+   * When that early Cancel came (0 = none): the link place's map areas, asked for only after it, load on quietly in the
+   * background like the window's „Im Hintergrund laden“ – no second window after Cancel. A minute at most, or until the
+   * user's next route run.
+   */
+  private linkCancelledAt = 0;
+  /**
+   * Map areas sent to the background („Im Hintergrund laden“) and the bar's percent then: the bar belongs to the loading,
+   * not to the window (Chriss 2026-12-06 16:39) – the sign's window for the same areas starts there, never lower; new
+   * areas start a new count.
+   */
+  private handed: { ids: Set<string>; pct: number } | null = null;
   /** A wait runs (the engine's WebWait ticks from its first moment, also before the window shows). */
   private active = false;
   /** Cancel closed the window: it stays away until this wait is over. */
@@ -115,13 +142,20 @@ export class LoadOverlay {
     this.jobs.set(id, { done: Math.min(Math.max(done, old?.total === total ? old.done : 0), total), total, kind, opens });
     this.update();
   }
-  finish(id: string) { const j = this.jobs.get(id); if (j) { j.done = j.total; this.update(); } }
-  remove(id: string) { if (this.jobs.delete(id)) this.update(); }
+  /** The page opens with a plan link (#p=): until its route run starts ([plan]) the window is that run's. */
+  linkOpening() { this.linkWait = true; this.update(); }
+  /** The link brings no route run (unreadable, one point, the plan already shown): an early Cancel has nothing left to stop. */
+  private linkOver(id: string) { if (id === 'link') { this.linkWait = false; this.cancelAhead = false; } }
+  // the link's own part is over (its plan ran, or was refused / asked first and turned down – main.ts openLink, cancelLongRoute):
+  // an early Cancel never reaches a later run
+  finish(id: string) { this.linkOver(id); const j = this.jobs.get(id); if (j) { j.done = j.total; this.update(); } }
+  remove(id: string) { this.linkOver(id); if (this.jobs.delete(id)) this.update(); }
   /**
    * The load of [id] failed (a map that cannot be loaded – its red line says so): its step is over. Nothing else open:
    * the wait ends at once – no full bar (nothing came), no window beside the red line, never stuck at 88 %.
    */
   fail(id: string) {
+    this.linkOver(id);
     if (!this.jobs.delete(id)) return;
     this.failing = true;
     try { this.update(); } finally { this.failing = false; }
@@ -133,12 +167,15 @@ export class LoadOverlay {
 
   /** The map areas the server prepares that this wait waits for (the user's own point / search; [] = none). */
   areas(list: AreaIn[], here = true) {
+    if (this.linkCancelledAt && performance.now() - this.linkCancelledAt > 60_000) this.linkCancelledAt = 0;
+    if (this.linkCancelledAt && list.some((a) => a.state !== 'ready' && a.state !== 'failed')) { this.onHandover(0); return; }
     this.here = here;
     const open = (l: AreaIn[]) => l.some((a) => a.state !== 'ready' && a.state !== 'failed');
     // a map area to prepare joins a wait that had none (the page's first map, tiles): a wait of its own – its
     // „vorbereiten“ step would otherwise stand before steps already done (the app's MapWait is one per place)
     // A window already up stays up (no gap, no second window: the user sees one wait) and its number never goes back
     if (this.active && open(list) && !open(this.areaList)) { this.carry = this.visible; this.end(false); this.dismissed = false; }
+    if (list.length && !open(list)) this.handed = null; // all there: the next areas count afresh ([] = none waited for now, they may load on beside the map)
     this.areaList = list;
     this.update();
   }
@@ -149,6 +186,19 @@ export class LoadOverlay {
    * full bar, nothing learned.
    */
   plan(p: PlanIn | null, onCancel?: () => void, routed = false) {
+    if (p) this.linkWait = false;
+    if (p && !this.cancelAhead) this.linkCancelledAt = 0; // the user's own next run: its maps wait as ever
+    // the link's run after Cancel in its early window: it stops at once, its window does not come back
+    if (p && this.cancelAhead) {
+      this.cancelAhead = false;
+      this.unfinished = false;
+      this.planIn = p;
+      this.onCancelPlan = onCancel ?? null;
+      this.dismissed = true;
+      this.update();
+      if (onCancel) window.setTimeout(onCancel, 0);
+      return;
+    }
     // a new route the user starts after Cancel brings its window although another job still held the wait open
     if (p && !this.planIn && this.dismissed) this.dismissed = false;
     if (p) this.unfinished = false;
@@ -164,6 +214,8 @@ export class LoadOverlay {
   private get open() { return this.openJobs().length > 0 || this.areasOpen() || !!this.planIn; }
 
   private update() {
+    // the map's own window is up and the user's area is being looked up / asked: it stays (no gap before the build window)
+    if (!this.open && this.active && this.visible && this.askingNow) return;
     if (!this.open) { if (this.active) this.end(!this.failing && !this.unfinished); this.dismissed = false; return; }
     if (!this.active) this.begin();
     // a new measurement: the bar follows it soon (not only on the half-second tick – bytes come in steps)
@@ -197,30 +249,125 @@ export class LoadOverlay {
     if (this.boxWanted && this.boxable()) this.show();
   }
   /** Map areas the user waits for (not only routing data, not a route run) – the app's MapLoadUi.asked. */
-  private mapAsked() { return !this.planIn && (this.areasOpen() || this.openJobs().some((j) => j.opens && j.kind === 'map')); }
+  // an area the map server prepares is known to take long from its first moment – also while a route runs beside it: its
+  // window at once, no pill first that the window replaces a few seconds later (Chriss 2026-12-06 16:32)
+  private mapAsked() { return this.areasOpen() || (!this.planIn && this.openJobs().some((j) => j.opens && j.kind === 'map')); }
   private mapOpens() { return this.openJobs().some((j) => j.opens) || this.areasOpen(); }
   /** There is something for the window to show: a map that opens it, a route run that reported – or one that the faces
    *  gave the box (from 5 s, the app's RouteWait): then its legs, not known yet, are its steps. */
-  private boxable() { return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn); }
+  private boxable() {
+    // the map server has not answered yet for any of the areas waited for: what it will do (build a new map, or send one
+    // it has) is not known – the window waits for the answer, so it comes once with its right title and stays (Chriss /
+    // captain 2026-12-11: never „Karte für deine Gegend“ turning into „Detailkarten für diese Gegend“, never a window that
+    // closes and opens again). A server that does not answer within [ANSWER_WAIT_MS]: the window comes as it is
+    if (this.unanswered()) return false;
+    if (this.questionUp) return false; // the first visit's „Karten laden?“ is the one message while it stands (captain 2026-12-12)
+    return this.mapOpens() || !!this.planIn?.known || (this.boxWanted && !!this.planIn);
+  }
+  /** Nothing but maps is waited for: no route, no routing data. */
+  private mapsOnly() { return !this.planIn && !this.openJobs().some((j) => j.opens && j.kind !== 'map'); }
+  /** The map server's answer to the user's ask stands on the map (areas.ts onAnswered: a limit, not reachable, failed). */
+  private answerUp = false;
+  answered(on: boolean) {
+    this.answerUp = on;
+    if (on && this.visible && this.mapsOnly()) this.hide(); // nothing came: no window, no full bar over the answer
+  }
+  /** The first visit's question „Karten laden?“ stands (true): it is the one message – the first map's window waits
+   *  (captain 2026-12-12: never a „Map for your area“ window beside the question that then turns into the build window). */
+  private questionUp = false;
+  question(up: boolean) {
+    this.questionUp = up;
+    if (up && this.visible && !this.askingNow) this.hide();
+    if (!up && this.active) this.update();
+  }
+  /** areas.ts looks up whether an area the user asked for is built (true): its answer decides the window – it holds back. */
+  private askingNow = false;
+  asking(on: boolean, timedOut = false) {
+    this.askingNow = on;
+    clearTimeout(this.askingTimer); this.askingTimer = 0;
+    if (on) {
+      if (!this.holdFrom) this.holdFrom = performance.now();
+      // a look-up that never answers holds nothing for longer than the server's answer would (ANSWER_WAIT_MS)
+      this.askingTimer = window.setTimeout(() => { this.askingTimer = 0; this.asking(false, true); }, ANSWER_WAIT_MS);
+      if (this.visible) {
+        // the map's window is up – or just at its last moment (100 %, about to go): it stays for the area being asked, no gap
+        if (this.hideTimer) { clearTimeout(this.hideTimer); this.hideTimer = 0; }
+        this.carry = true;
+      }
+      return;
+    }
+    // the look-up ended: the carry was only its bridge – a window still running ends by its own jobs again (train 1241:
+    // a carry left set kept the window and its veil for ever), one kept only for the look-up goes now
+    const kept = this.carry;
+    this.carry = false;
+    // nothing asked after all (built, or answered): the next ask has its own clock – never when only the look-up's time ran
+    // out (the request may still be on its way: its hold counts from the same tap)
+    if (!timedOut && !this.areaList.some((a) => a.state === 'requested')) this.holdFrom = 0;
+    if (this.active) this.update();
+    else if (this.visible && kept) this.hide();
+  }
+  private askingTimer = 0;
+  /** When the user's look-up / ask began (asking on) – the hold counts from here, once, also across the request. */
+  private holdFrom = 0;
+  /** When the areas waited for were first all without the server's answer (0 = not so now). */
+  private askedAt = 0;
+  private answerTimer = 0;
+  private unanswered() {
+    const open = this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed');
+    const waiting = open.length ? open.every((a) => a.state === 'requested') : this.askingNow; // asked, no answer yet – or being looked up
+    if (!waiting || this.openJobs().some((j) => j.kind === 'routing') || this.planIn) {
+      this.askedAt = 0;
+      if (open.length) this.holdFrom = 0; // the server answered: the next ask starts its own clock
+      return false;
+    }
+    // one clock from the tap (captain 2026-12-12, train 1334: the look-up's 3 s and then the request's 3 s made 5.9 s)
+    if (!this.askedAt) this.askedAt = this.holdFrom || performance.now();
+    const left = ANSWER_WAIT_MS - (performance.now() - this.askedAt);
+    if (left <= 0) return false;
+    // the hold over: the window comes now – for areas the user asked for it is wanted from their first moment (mapAsked),
+    // never a second wait for the faces' own timing (train 1334 under load: 4.5–5.9 s instead of 3)
+    if (!this.answerTimer) this.answerTimer = window.setTimeout(() => {
+      this.answerTimer = 0;
+      if (!this.open || !this.boxable()) return;
+      if (this.mapAsked()) this.boxWanted = true;
+      if (this.boxWanted) this.show();
+    }, left + 10);
+    return true;
+  }
   /** The faces' clock stops (the wait ended, Cancel). */
   private unface() { if (this.facing) { this.facing = false; this.faces.stop('load'); } this.boxWanted = false; }
 
+  /** The build window's title, once the server built an area in this window (kept to its end). */
+  private buildTitle: string | null = null;
   private begin() {
     // the last wait's full bar still shows: it goes now – the new wait gets its own window (never 100 → 0 in one)
     const carry = this.carry && this.visible;
+    if (!carry) this.buildTitle = null; // a window carried on keeps its build title (one window, one title)
     this.carry = false;
     if (this.visible && !carry) { clearTimeout(this.hideTimer); this.hideTimer = 0; this.hide(); }
     this.active = true;
     this.since = performance.now();
     // a carried window keeps its picture and its number until the new wait's first tick (never back from it)
-    if (!carry) { this.ui = null; this.drawn = 0; }
+    if (!carry) { this.ui = null; this.drawn = this.resumed(); }
     this.fallbackPct = this.drawn; this.started = false;
     this.tick();
     this.tickTimer = window.setInterval(() => this.tick(), TICK_MS);
   }
 
+  /** The handed areas' percent when this wait is for them again (none of them new), else 0. */
+  private resumed(): number {
+    const h = this.handed;
+    const ids = this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed').map((a) => a.id);
+    if (!h || !ids.length) return 0;
+    if (ids.some((id) => !h.ids.has(id))) { this.handed = null; return 0; }
+    return h.pct;
+  }
+
   /** The wait is over ([finished]: everything is there – a moment at 100 %, and what it teaches is kept). */
   private end(finished: boolean) {
+    if (!this.carry) this.buildTitle = null; // a carried window goes on with its title
+    // the user's ask keeps its clock while it runs (train 1334: the first map's tiles ended meanwhile and started it again)
+    if (!this.carry && !this.askingNow && !this.areaList.some((a) => a.state === 'requested')) this.holdFrom = 0;
     this.active = false;
     this.unfinished = false;
     clearInterval(this.tickTimer); this.tickTimer = 0;
@@ -250,7 +397,9 @@ export class LoadOverlay {
     const jobs = [...this.jobs.values()];
     const sum = (k: (j: Job) => boolean, f: (j: Job) => number) => jobs.filter(k).reduce((s, j) => s + f(j), 0);
     const p = this.planIn?.known || (this.boxWanted && this.planIn) ? this.planIn : null;
-    const areas = this.areaList.map((a) => `${a.id}\t${a.state}\t${a.progress}\t${a.eta ?? -1}\t${a.wait ?? ''}\t${a.retryAt ?? -1}`).join('\n');
+    // the 7th field: this browser's UTC offset at retryAt (minutes) – the engine says its local clock time („ab 9:14 Uhr“)
+    const areas = this.areaList.map((a) => `${a.id}\t${a.state}\t${a.progress}\t${a.eta ?? -1}\t${a.wait ?? ''}\t${a.retryAt ?? -1}`
+      + `\t${a.retryAt != null ? -new Date(a.retryAt).getTimezoneOffset() : ''}`).join('\n');
     // while the server still prepares an area its map cannot come yet: the tiles loading now are the overview's, not
     // the area's download (it comes when the area is ready – the cells' sources reload)
     const preparing = this.areasOpen();
@@ -269,8 +418,12 @@ export class LoadOverlay {
     if (this.ui.paused && said) this.ui = { ...this.ui, line: said };
     // the sign says the fact too: offline only when there is no connection – a server's limit or pause keeps the map's
     // sign, as the app's window (MapLoadUi.window: WaitSign.OFFLINE only for Kind.OFFLINE)
-    this.serverPause = this.ui.paused && !!said;
-    if (!this.here && this.ui.title === t('wait_title_map')) this.ui = { ...this.ui, title: t('wait_title_map_place') };
+    this.serverPause = this.ui.paused && (!!said || !!this.ui.serverHold);
+    if ((!this.here || this.linkWait) && this.ui.title === t('wait_title_map')) this.ui = { ...this.ui, title: t('wait_title_map_place') };
+    // one window, one title (Chriss / captain 2026-12-11): a window that said the server builds the map keeps that title
+    // to its end – also while the built area's own files download after „ready“ (it never turns into „Map for your area“)
+    if (this.areaList.some((a) => a.state === 'queued' || a.state === 'building')) this.buildTitle = this.ui.title;
+    else if (this.buildTitle && (this.ui.title === t('wait_title_map') || this.ui.title === t('wait_title_map_place'))) this.ui = { ...this.ui, title: this.buildTitle };
     // the engine came while the plain bar showed: never back from what was drawn
     if (this.ui.percent < this.drawn) this.ui = { ...this.ui, percent: this.drawn };
     if (this.visible) this.draw();
@@ -288,6 +441,7 @@ export class LoadOverlay {
 
   private show() {
     if (this.visible || !this.active || this.dismissed) return;
+    if (this.answerUp && this.mapsOnly()) return; // the line says why the asked map does not come: tiles loading beside it never cover it
     // the window's engine is still loading (a first visit): a moment more – its rows and words, not a bare bar first
     if (!waitEngineSettled() && performance.now() - this.since < ENGINE_WAIT_MS) { this.showTimer = window.setTimeout(() => { this.showTimer = 0; this.show(); }, 150); return; }
     this.tick(); // fresh: the engine may have come since the last tick
@@ -309,7 +463,10 @@ export class LoadOverlay {
   private cancel() {
     const pct = this.ui?.percent ?? 0;
     const plan = this.onCancelPlan;
+    // the link's plan is not in the page yet: its run stops as soon as it starts
+    if (!plan && this.linkWait) { this.cancelAhead = true; this.linkCancelledAt = performance.now(); }
     const handover = this.areasOpen();
+    if (handover) this.handed = { ids: new Set(this.areaList.filter((a) => a.state !== 'ready' && a.state !== 'failed').map((a) => a.id)), pct: Math.max(pct, this.handed?.pct ?? 0) };
     this.dismissed = true;
     this.end(false);
     this.hide();
@@ -330,7 +487,7 @@ export class LoadOverlay {
       el.setAttribute('role', 'status');
       el.setAttribute('aria-live', 'polite');
       el.innerHTML = '<div class="wwhead"><span class="wwsign"></span><span class="wwtitle"></span></div><div class="wwnote" hidden></div>'
-        + '<div class="wwprog"><div class="wwbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>'
+        + '<div class="wwprog"><div class="wwbar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><span class="wwleft"></span></div>'
         + '<ul class="wwsteps"></ul><div class="wwfoot"><span class="wwline"></span><button type="button" class="wwcancel"></button></div>';
       el.querySelector<HTMLButtonElement>('.wwcancel')!.onclick = () => this.cancel();
       document.body.append(el);
@@ -373,8 +530,13 @@ export class LoadOverlay {
       li.querySelector('.lab')!.textContent = r.label;
     });
     el.querySelector('.wwline')!.textContent = u.line ?? '';
+    // the time left at the bar's right end, on the bar's line (Chriss 2026-12-06, Fassung C): the window's only running number
+    el.querySelector('.wwleft')!.textContent = u.barLabel ?? '';
+    // the server's hold sentence (day / off) has its own full-width line, the button below it on the right – as the app's
+    // window (OneWait); every other line stays beside the button
+    el.querySelector('.wwfoot')!.classList.toggle('hold', !!u.serverHold);
     // „Im Hintergrund laden“ while only maps load (the window goes, they load on – F-PLAN-33); „Abbrechen“ while a route runs: it stops it
-    el.querySelector('.wwcancel')!.textContent = this.planIn ? t('common_cancel') : t('maps_to_background');
+    el.querySelector('.wwcancel')!.textContent = this.planIn || this.linkWait ? t('common_cancel') : t('maps_to_background');
     el.querySelector<HTMLButtonElement>('.wwcancel')!.hidden = !this.active; // the last picture at 100 %: nothing to cancel
     el.classList.toggle('done', !this.active); // … and it lets a click through to the map while it goes
     this.modal(this.active);
@@ -425,6 +587,8 @@ export class LoadOverlay {
 export function watchTiles(map: maplibregl.Map, overlay: LoadOverlay, opens: () => boolean, failed: () => boolean = () => false) {
   const seen = new Set<string>();
   const done = new Set<string>();
+  /** When each tile was first seen loading: one that never comes counts as done after [TILE_STUCK_MS], said as a problem. */
+  const since = new Map<string, number>();
   let timer = 0;
   const tick = () => {
     timer = 0;
@@ -440,9 +604,15 @@ export function watchTiles(map: maplibregl.Map, overlay: LoadOverlay, opens: () 
       for (const tile of tiles) {
         const key = sid + '/' + (tile.tileID?.key ?? '');
         inView.add(key);
-        const ready = tile.state === 'loaded' || tile.state === 'errored';
-        if (!ready) seen.add(key);
+        // „reloading“: the tile is drawn already and only refreshed (a source reloaded) – nothing to wait for on screen
+        const ready = tile.state === 'loaded' || tile.state === 'errored' || tile.state === 'reloading';
+        if (!ready) { seen.add(key); if (!since.has(key)) since.set(key, performance.now()); }
         if (ready && seen.has(key)) done.add(key);
+        // a tile that never comes must not hold the window – which blocks the map – for ever: it counts as there, said once
+        if (!ready && !done.has(key) && performance.now() - (since.get(key) ?? performance.now()) > TILE_STUCK_MS) {
+          done.add(key);
+          problem('map', `tile ${key} still ${tile.state} after ${TILE_STUCK_MS / 1000} s – the wait window no longer waits for it`);
+        }
       }
     }
     const loaded = map.areTilesLoaded();
@@ -452,7 +622,7 @@ export function watchTiles(map: maplibregl.Map, overlay: LoadOverlay, opens: () 
       for (const key of seen) if (!inView.has(key)) done.add(key);
       if (seen.size && (loaded || done.size >= seen.size)) {
         overlay.job('tiles', seen.size * TILE_UNITS, seen.size * TILE_UNITS, 'map', opens());
-        seen.clear(); done.clear();
+        seen.clear(); done.clear(); since.clear();
       } else if (seen.size) overlay.job('tiles', done.size * TILE_UNITS, seen.size * TILE_UNITS, 'map', opens());
     }
     if (!loaded) timer = window.setTimeout(tick, 200);

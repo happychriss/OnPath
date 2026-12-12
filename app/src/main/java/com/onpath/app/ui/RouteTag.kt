@@ -4,6 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,6 +49,9 @@ enum class RouteTag(val text: StringResource) {
         }
 
         fun of(t: Tour, marks: Map<String, SyncMark>): RouteTag? = if (t.uuid.isEmpty()) null else of(marks[t.uuid])
+
+        /** [tag] when it is a browser mark (New / Changed): a row shows it at the end of its activity line (Fassung E). */
+        fun sync(tag: RouteTag?): RouteTag? = tag?.takeIf { it == NEW || it == CHANGED }
     }
 }
 
@@ -119,4 +125,19 @@ fun RouteTitle(name: String, tag: RouteTag?, tag2: RouteTag? = null, modifier: M
         }),
         modifier = modifier,
     )
+}
+
+/**
+ * „💻 Neu“ / „💻 Geändert“ at the end of a My routes row's activity line (Fassung E, owner 2026-12-06): the laptop sign
+ * (16 dp) and the word in the tag's blue, bold, never cut – the browser's mark without a pill.
+ */
+@Composable
+fun SyncTagWord(tag: RouteTag, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Computer, contentDescription = null,
+            tint = OnPathColors.TagInk, modifier = Modifier.size(16.dp))
+        androidx.compose.foundation.layout.Spacer(Modifier.width(3.dp))
+        Text(str(tag.text), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = OnPathColors.TagInk,
+            maxLines = 1, softWrap = false)
+    }
 }

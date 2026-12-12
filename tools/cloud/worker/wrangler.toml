@@ -71,7 +71,7 @@ PARALLEL_BUILDS = "30"   # builds at the same time (map-hosting.md §7f); "1" = 
 # (queue.js startNext „keep“): with 30 slots and 80 an hour that is 50 – two trips of 15 areas in one hour pass, 30 starts stay
 # kept for areas someone waits for
 MAX_EXEC_PER_HOUR = "80"
-MAX_EXEC_PER_DAY = "160"
+MAX_EXEC_PER_DAY = "320"   # test server only (Chriss 2026-12-05 21:02 UTC): a test day with the chain and measurements used 160 – production below stays 160
 MAX_QUEUE = "200"
 RATE_LIMIT_PER_MIN = "30"
 NEW_CELLS_PER_IP_DAY = "150"   # new map areas (first builds) per IP and UTC day; 429 quota "ip-day" with retry_at

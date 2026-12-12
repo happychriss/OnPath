@@ -81,7 +81,6 @@ class MainActivity : ComponentActivity() {
         readUnusedReset()
     }
 
-
     /** Map data / style import from the phone itself (no adb). */
     private val openData = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importExport.importData(uri)
@@ -118,11 +117,10 @@ class MainActivity : ComponentActivity() {
         ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        com.onpath.app.ui.ScrollCaptureOff.apply(window.decorView) // no system long screenshot: Compose's scroll capture crashes when a layout node detaches during capture
         // the app is light: dark status/nav bar icons also when the phone is in dark mode
-        enableEdgeToEdge(
-            androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-        )
+        val bars = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         com.onpath.app.data.AppLanguage.apply(this) // texts in the chosen language (Developer tools override)
         super.onCreate(savedInstanceState)
         traceCreated(savedInstanceState != null)
@@ -183,7 +181,7 @@ class MainActivity : ComponentActivity() {
                             val recNow = vm.recState.collectAsState().value
                             val snap = com.onpath.app.ui.routes.rememberOverviewSnapshot(vm)
                             androidx.compose.runtime.CompositionLocalProvider(LocalRestoreRow provides RestoreRow.of(vm.restoreOffer,
-                                onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }),
+                                onRestore = { launchTreePicker(pickRestoreFolder) }, onHide = { vm.restoreOfferAnswered() }), com.onpath.app.ui.routes.LocalTourMaps provides com.onpath.app.ui.routes.tourMapsEntry(vm),
                                 com.onpath.app.ui.LocalBrowserEntry provides com.onpath.app.ui.browserEntry(vm)) { RoutesScreen(
                                 tours = vm.routes.tours,
                                 recordingId = recNow?.tourId ?: -1L,
@@ -269,11 +267,11 @@ class MainActivity : ComponentActivity() {
                         SettingsScreen(
                             page = vm.settingsSlice.settingsPage,
                             onPage = { vm.settingsSlice.settingsPage = it }, onUp = vm.settingsSlice::settingsBack,
-                            onTheWay = vm.settingsSlice.settingsOnTheWay,
-                            onAllSettings = vm.settingsSlice::showAllSettings,
+                            onTheWay = vm.settingsSlice.settingsOnTheWay, onAllSettings = vm.settingsSlice::showAllSettings,
                             settings = vm.settingsSlice.settings,
                             onChange = vm.settingsSlice::updateSettings,
                             activity = com.onpath.app.ui.tourActivity(vm.recState.collectAsState().value?.nav?.session?.activity, vm.planRoute.activity),
+                            avoidFerries = vm.planRoute.avoidsFerries, onAvoidFerries = vm.planRoute::setAvoidFerries,
                             phoneChecks = com.onpath.app.setup.PhoneCheck.all(vm.setup.phone, vm.setup.vibrationUsed, vm.setup.phoneTaken, vm.setup.voiceUsed),
                             phone = vm.setup.phone,
                             onPhoneFix = vm.setup::openSetupStep,
@@ -349,7 +347,7 @@ class MainActivity : ComponentActivity() {
                             note = vm.notices.settingsNote,
                             update = vm.updates.update.takeIf { vm.updates.updatesEnabled },
                             onCheckUpdate = { vm.updates.check(manual = true) },
-                            onInstallUpdate = { vm.updates.install() },
+                            onInstallUpdate = { vm.updates.install(from = this@MainActivity) },
                             backup = run {
                                 val b by com.onpath.app.backup.Backups.status.collectAsState()
                                 com.onpath.app.ui.BackupUi(b.folder, b.lastMs, b.count, b.lastError, b.custom, vm.restoreProgress,
@@ -399,7 +397,7 @@ class MainActivity : ComponentActivity() {
                     // My routes / Settings: the one message box (MessageCard) under the title / tabs – "End the running
                     // tour first …" or the error box (no dark bar; results go where the user acted – vm.say). Stays
                     // until OK (owner rule: no message disappears by itself). Plan and Navigate host their own.
-                    ScreenMessageHost(vm)
+                    ScreenMessageHost(vm); com.onpath.app.ui.TestPillLayer(Modifier.align(androidx.compose.ui.Alignment.TopEnd)) // „OnPath Test“ only
                 }
 
                 RouteDialogs(vm)
@@ -411,11 +409,11 @@ class MainActivity : ComponentActivity() {
                 // "Allow all the time" is never asked (owner) – only the quiet hint in Settings → Navigation
                 if (vm.updates.askUpdateDuringTour) {
                     AlertDialog(
-                        onDismissRequest = { vm.updates.askUpdateDuringTour = false },
+                        onDismissRequest = { vm.updates.putOffUntilAfterTour() },
                         title = { Text(str(Res.string.msg_update_tour_title)) },
                         text = { com.onpath.app.ui.DialogText(str(Res.string.msg_update_tour_text)) },
-                        confirmButton = { TextButton(onClick = { vm.updates.askUpdateDuringTour = false }) { Text(str(Res.string.msg_update_after_tour)) } },
-                        dismissButton = { TextButton(onClick = { vm.updates.install(duringTourOk = true) }) { Text(str(Res.string.msg_update_install_now)) } },
+                        confirmButton = { TextButton(onClick = { vm.updates.putOffUntilAfterTour() }) { Text(str(Res.string.msg_update_after_tour)) } },
+                        dismissButton = { TextButton(onClick = { vm.updates.install(from = this@MainActivity, duringTourOk = true) }) { Text(str(Res.string.msg_update_install_now)) } },
                     )
                 }
                 // Continue may open the phone setup guide (a required step missing): the modal dialog steps aside while
@@ -545,7 +543,7 @@ class MainActivity : ComponentActivity() {
         if (stoodDown) return
         refreshPhone() // the user may come back from a settings screen of the guide
         readUnusedReset()
-        recheckVoice()
+        recheckVoice(); vm.updates.backFromPermission(this) // an update asked for the install permission goes on
     }
 
     override fun onStop() {
@@ -779,8 +777,7 @@ class MainActivity : ComponentActivity() {
         onTtsSettings = ::openTtsSettings,
         onGoogleSpeech = ::openGoogleSpeech,
         onSoundSettings = { open(Intent(Settings.ACTION_SOUND_SETTINGS), "sound settings") },
-        onAppSettings = ::openAppSettings,
-        // owner 2026-11-08: the detailed brand help is on onpath.earth, in the app language (failures → Problems.warn)
+        onBrandPage = { com.onpath.app.ui.setup.BrandPage.open(this, vm.setup.phone.brand) },
         onMoreHelp = { _ -> com.onpath.app.ui.OnPathLinks.open(this, com.onpath.app.ui.OnPathLinks.phoneSetupHelp()) },
         onBrandDone = vm.setup::setupBrandDone,
         onClose = vm.setup::closeSetup,
@@ -839,6 +836,7 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     com.onpath.app.recording.Speaker.remember(vm.prefs, s)
                     vm.setup.setupVoiceStatus(com.onpath.app.recording.Speaker.status(st, s.online), s.result?.let(com.onpath.app.setup.VoiceSetup::fix))
+                    if (vm.setup.voiceSampleDue()) testVoice()
                 }
             }
         }

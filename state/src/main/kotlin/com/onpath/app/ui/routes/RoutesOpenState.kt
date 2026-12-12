@@ -118,13 +118,29 @@ class RoutesOpenState(
         if (ports.followIsTrack && ports.touring) ports.continueNavigation()
     }
 
+    /** The plan link the plan on the map came from ([openSharedPlan]); checked with [stillTheLink], never cleared by a snap. */
+    private var openedLink: SharedPlan? = null
+
+    /**
+     * The plan on the map is [link]'s plan as it came: [link] was the last one opened, nobody changed the plan since (no Undo
+     * step – the route's snap adds none), and its points are still the link's [points] within [SNAP_M] each (another plan opened
+     * meanwhile has others). An activity switch alone is never kept anyway ([SaveState.keepAsDraft]).
+     */
+    private fun stillTheLink(link: SharedPlan, points: List<GeoPoint>): Boolean {
+        if (openedLink != link || plan.canUndo) return false
+        val now = plan.points.toList()
+        return now.size == points.size && now.indices.all { com.onpath.app.data.Geo.distance(now[it], points[it]) <= SNAP_M }
+    }
+
     /** Puts a plan from a link into the plan: points, activity, T level, point names, pinned points – a new, unsaved plan. */
     fun openSharedPlan(plan: SharedPlan, via: String = "after asking") {
         val load = PlanLinks.load(plan)
         if (ports.mode != AppMode.PLAN) ports.enterMode(AppMode.PLAN)
         ports.clearShown()
-        // the plan it replaces goes under Zuletzt first: with its own activity, T level and detour points
-        save.keepAsDraft("replaced by a plan link")
+        // the plan it replaces goes under Zuletzt first: with its own activity, T level and detour points – not when it is this
+        // same link's plan as it came, only snapped onto its route (the planner's linkCode, 34efad1d2)
+        if (!stillTheLink(plan, load.points)) save.keepAsDraft("replaced by a plan link")
+        openedLink = plan
         ports.setActivity(plan.activity)
         ports.setSac(plan.sac.coerceIn(1, 5))
         ports.setTrails(plan.trails)
@@ -145,5 +161,10 @@ class RoutesOpenState(
         ports.freeLookAt = null
         ports.routeEvent(RouteRun.Event.FitNext) // the whole line shows once computed (field A-019)
         camera.fit(load.points)
+    }
+
+    private companion object {
+        /** How far the route's snap moves a free point onto its way (PlanResult.snap; seen ~25–50 m). */
+        const val SNAP_M = 150.0
     }
 }

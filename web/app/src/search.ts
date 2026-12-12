@@ -88,6 +88,8 @@ const phone = () => matchMedia('(max-width: 700px)').matches;
 /** A category's sign (the app's SearchScreen Category.sign). */
 const SIGN: Record<string, IconName> = { PLACES: 'place', SIGHTS: 'landscape', FOOD: 'restaurant', WATER: 'waterDrop', TRANSIT: 'train', PARKING: 'localParking', SLEEP: 'hotel' };
 
+/** The online search gives up after this long (the app's OnlineSearch timeoutMs): the spinner always stops (owner 2026-12-06). */
+const ONLINE_TIMEOUT_MS = 6000;
 const DEBOUNCE_MS = 350; // the app's SearchState.DEBOUNCE_MS (shared; the keystroke timer needs it at once, so the page keeps the number)
 
 /**
@@ -97,7 +99,7 @@ const DEBOUNCE_MS = 350; // the app's SearchState.DEBOUNCE_MS (shared; the keyst
  */
 export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElement): PlaceCard {
   box.innerHTML = `
-    <div class="searchrow">${icon('search')}<input id="q" type="search" placeholder="${esc(t('search_placeholder'))}" autocomplete="off" aria-label="${esc(t('search_placeholder'))}">
+    <div class="searchrow">${icon('search')}<span class="searchspin" aria-hidden="true"></span><input id="q" type="search" placeholder="${esc(t('search_placeholder'))}" autocomplete="off" aria-label="${esc(t('search_placeholder'))}">
       <button id="qclear" class="iconbtn" aria-label="${esc(t('search_clear_query'))}" hidden>${icon('close', 20)}</button></div>
     <div id="results" hidden></div>`;
   card.hidden = true;
@@ -106,6 +108,13 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   const clear = box.querySelector<HTMLButtonElement>('#qclear')!;
   let gen = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * The one waiting sign (owner 2026-12-06 09:49: „einfach nur den kreisel, für beide suchen“): the spinner where the
+   * magnifier is while the map's search or the online search runs – no line about it; „nothing found“ only once both are done.
+   */
+  const row = box.querySelector<HTMLElement>('.searchrow')!;
+  let busy = false;
+  const spin = (on: boolean) => { busy = on; row.classList.toggle('busy', on); row.setAttribute('aria-busy', String(on)); };
   /** The found place's pin and its name chip (the app's CandidateMarker + MapOverlays PinChip): they outlive its menu. */
   let marker: maplibregl.Marker | null = null;
   let chip: maplibregl.Marker | null = null;
@@ -144,14 +153,15 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     b.onclick = (e) => { e.stopPropagation(); category = category === b.dataset.cat ? '' : b.dataset.cat!; showChip(); run(); q.focus(); };
   });
 
-  const render = (hits: Hit[], note: string) => {
+  /** [nothing]: the end words when the list stays empty (default: nothing in the map areas in view). */
+  const render = (hits: Hit[], note: string, nothing?: string) => {
     results.hidden = false; results.removeAttribute('aria-busy');
     results.innerHTML = chipRow() + (hits.length ? hits.map((h, i) => `
       <button class="hit" data-i="${i}" data-kind="${esc(h.kind)}">
         <span class="glyph" style="background:${h.color}">${esc(h.glyph)}</span>
         <span class="txt"><b>${esc(h.title)}</b><span class="muted">${esc(h.subtitle)}</span>
         ${h.address ? `<span class="muted small">${esc(h.address)}</span>` : ''}</span>
-      </button>`).join('') : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : t('web_search_nothing'))}</div>`) +
+      </button>`).join('') : busy ? '' : `<div class="muted pad">${esc(q.value.trim().length < 2 && !category ? t('web_search_type') : nothing ?? t('search_nothing_on_map'))}</div>`) +
       (note ? `<div class="muted small pad">${esc(note)}</div>` : '');
     results.querySelectorAll<HTMLButtonElement>('.hit').forEach((b) => { b.onclick = () => pickRow(hits[Number(b.dataset.i)]); });
     wireChips();
@@ -226,7 +236,8 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     if (timer) clearTimeout(timer);
     await loadChips();
     // nothing typed, no chip: the next search starts afresh (the app's inactive search); the chips stay to pick from
-    if (!text.trim() && !category) { void host.engine.call('searchReset'); if (my === gen && document.activeElement === q) await renderStart(my); else results.hidden = true; return; }
+    if (!text.trim() && !category) { spin(false); void host.engine.call('searchReset'); if (my === gen && document.activeElement === q) await renderStart(my); else results.hidden = true; return; }
+    spin(true);
     // the engine is asked: the list on screen is busy until its answer (the chip already shows, showChip)
     if (!results.hidden) results.setAttribute('aria-busy', 'true');
     const c = host.map.getCenter();
@@ -234,22 +245,64 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
     const offline = await host.engine.search(text, c.lat, c.lng, host.route(), category);
     if (my !== gen) return;
     const online = text.trim().length >= 3;
-    render(offline, online ? t('search_searching_online') : '');
+    if (!online) spin(false);
+    render(offline, '');
     if (!online) return;
     timer = setTimeout(async () => {
-      let mixed: Hit[] | null = null;
+      let mixed: Hit[] | null = null, down = false;
       try {
         // the shared code's requests (PhotonProvider.requests: normal + places only – owner 2026-11-27 „Berlin“ from Hilden)
-        const answer = await host.engine.searchOnlineFetch(text, c.lat, c.lng, category);
+        const answer = await Promise.race([host.engine.searchOnlineFetch(text, c.lat, c.lng, category),
+          new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS))]);
         // a newer search (a chip clicked, a key typed) came meanwhile: this answer must not reach the engine's list
         // (owner's bug 2026-11-19 – the app cancels it, SearchSession.run)
         if (my !== gen) return;
         mixed = answer;
-      } catch { /* expected: offline or Photon unreachable – the offline rows stay (the app is silent too) */ }
+      } catch { down = true; } // expected: offline or Photon unreachable – the offline rows stay, with the line below
       if (my !== gen) return;
-      const list = mixed ?? offline;
-      render(list, list.some((h) => h.online) ? t('web_search_online_credit') : mixed ? '' : t('web_search_unavailable'));
+      // Photon did not answer a submitted search (Enter): the stand-in is asked now (the app's SearchSession.run);
+      // not submitted yet: Enter asks it later ([submit])
+      down ||= mixed == null; // an error answer (HTTP 5xx) is no answer either
+      if (down && submitted === my) { mixed = await standIn(my, text, c); if (my !== gen) return; }
+      else if (down) failed = { my, text, c, offline };
+      spin(false);
+      end(offline, mixed);
     }, DEBOUNCE_MS);
+  };
+
+  /**
+   * The end (owner 2026-12-06 10:20, captain): online answered and nothing anywhere – one sentence for both; online failed
+   * or ran into the 6 s: the map's hits stay, or the map's own „nothing found“, and under them the grey line that the
+   * online search is not answering (captain 2026-12-09, the app's SearchUi.onlineDown).
+   */
+  const end = (offline: Hit[], mixed: Hit[] | null) => {
+    const list = mixed ?? offline;
+    render(list, mixed == null ? t('search_online_down') : list.some((h) => h.online) ? t('web_search_online_credit') : '', mixed ? t('search_nothing_anywhere') : undefined);
+  };
+
+  // the submitted search (Enter) and the one Photon did not answer: whichever comes second asks the stand-in once
+  let submitted = -1;
+  let failed: { my: number; text: string; c: { lat: number; lng: number }; offline: Hit[] } | null = null;
+  /** Nominatim for [text] (Chriss 2026-12-09), with the same 6 s limit; null = no answer. */
+  const standIn = async (my: number, text: string, c: { lat: number; lng: number }): Promise<Hit[] | null> => {
+    try {
+      const answer = await Promise.race([host.engine.searchNominatimFetch(text, c.lat, c.lng, category),
+        new Promise<never>((_, no) => setTimeout(() => no(new Error(`no answer in ${ONLINE_TIMEOUT_MS / 1000} s`)), ONLINE_TIMEOUT_MS))]);
+      return my === gen ? answer : null;
+    } catch { return null; } // expected: the stand-in is down too – the line stays
+  };
+  /** Enter in the field: a submitted search – never while typing (Nominatim's policy). */
+  const submit = async () => {
+    if (q.value.trim().length < 3) return;
+    submitted = gen;
+    const f = failed;
+    if (!f || f.my !== gen) return; // Photon still asking (or answered): the timer asks the stand-in if it fails
+    failed = null;
+    spin(true);
+    const mixed = await standIn(f.my, f.text, f.c);
+    if (f.my !== gen) return;
+    spin(false);
+    end(f.offline, mixed);
   };
 
   let picked = 0;
@@ -260,6 +313,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
    */
   const pick = (h: Hit, fly = true, pinOnly = false) => {
     gen++; // a search still running (online results after 350 ms) must not open the list again over the menu
+    spin(false);
     if (timer) clearTimeout(timer);
     results.hidden = true;
     removePin();
@@ -292,7 +346,14 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
       if (byHand) { console.info('[search] found place: menu not opened – map moved by hand'); return; }
       void openPinMenu(h);
     };
-    map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING });
+    // a park with its area (Photon's extent): the whole park in the free room (captain 2026-12-11 – who looks for a park
+    // wants to see it, not a corner at zoom 14); the pin at its point stays
+    const ext = h.extent;
+    if (ext && ext.every(Number.isFinite) && ext[2] > ext[0] && ext[3] > ext[1]) {
+      const cam = map.cameraForBounds([[ext[0], ext[1]], [ext[2], ext[3]]], { padding: host.fitPadding(), maxZoom: 14 });
+      if (cam?.zoom != null) map.flyTo({ center: cam.center, zoom: cam.zoom, padding: NO_PADDING });
+      else map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING });
+    } else map.flyTo({ center: [h.lon, h.lat], zoom: Math.max(map.getZoom(), 14), offset: offsetTo(tx, ty, w, hh), padding: NO_PADDING });
     if (map.isMoving()) map.once('moveend', arrived); else arrived();
   };
 
@@ -408,7 +469,7 @@ export function setupSearch(host: SearchHost, box: HTMLElement, card: HTMLElemen
   q.addEventListener('focus', () => { if (!q.value.trim() && !category) { if (results.hidden) { allFavourites = false; opening = true; } run(); } });
   // a place kept or let go (also in another tab) while the empty search shows: its lists follow
   host.kept.onChange(() => { if (!results.hidden && !q.value.trim() && !category) void renderStart(++gen); });
-  q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { q.value = ''; run(); } });
+  q.addEventListener('keydown', (e) => { if (e.key === 'Escape') { q.value = ''; run(); } else if (e.key === 'Enter') void submit(); });
   clear.onclick = () => { q.value = ''; run(); q.focus(); };
   return { close, isOpen: () => popup != null || !card.hidden, removePin, planChanged: () => { void updateJoin(); },
     showPin: (h: Hit) => { pick(h, false, true); }, hasPin: () => marker != null };

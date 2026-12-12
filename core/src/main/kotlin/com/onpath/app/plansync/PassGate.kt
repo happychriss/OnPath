@@ -1,26 +1,33 @@
 package com.onpath.app.plansync
 
 /**
- * Which pass a sync run makes ([PlanSync]): no tour → the full pass; during a tour nothing (the routes sync after it),
- * except the pairing handshake right after a scan (field bug 2026-10-31: paired during a tour, the browser waited for
- * the phone's hello forever). A scan [arm]s the gate once; the next run takes it – so a tour never loops on handshakes:
- * one per scan, then only after the tour. Thread-safe, pure.
+ * Which pass a sync run makes ([PlanSync]): no tour → the full pass. During a tour (Chriss 2026-12-06, „Ja, so, vor dem
+ * Release“; captain's go on C): a run asked for by the phone's own change ([PlanSync.changed]) or the manual ⟳ / pull
+ * ([send]) makes the [HALF][Step.HALF] pass – the phone's changes go up, the browser's are fetched, nothing comes into the
+ * tours until the tour has ended; every other trigger (the 15 s poll, the app back, the network back) does nothing – battery.
+ * The pairing handshake right after a scan (field bug 2026-10-31: paired during a tour, the browser waited for the phone's
+ * hello forever) wins over a half pass: a scan [arm]s the gate once, the next run takes it – one per scan, never a loop.
+ * Thread-safe, pure.
  */
 class PassGate {
-    enum class Step { FULL, HANDSHAKE, SKIP }
+    enum class Step { FULL, HANDSHAKE, HALF, SKIP }
 
     @Volatile private var armed = false
 
     /** A pairing was made / a browser joined: the next run may say hello also during a tour. */
     fun arm() { armed = true }
 
-    /** The next run's pass; takes the armed handshake (also when no tour runs – the full pass says hello too). */
-    @Synchronized fun next(touring: Boolean): Step {
+    /**
+     * The next run's pass; takes the armed handshake (also when no tour runs – the full pass says hello too). [send] = the
+     * run was asked for by a change on the phone or by hand.
+     */
+    @Synchronized fun next(touring: Boolean, send: Boolean = false): Step {
         val handshake = armed
         armed = false
         return when {
             !touring -> Step.FULL
             handshake -> Step.HANDSHAKE
+            send -> Step.HALF
             else -> Step.SKIP
         }
     }

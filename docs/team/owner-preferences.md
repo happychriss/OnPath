@@ -23,11 +23,11 @@ Shared by every session (donald, laptop, captain, cloud-web). Product rules (UX,
   push messages name a question, commit or item by a short description ("die Frage zum Startknopf"), never by
   its number alone. Numbers stay in the backlog and commit messages for the sessions; the owner may answer
   with a word ("Startknopf: A").
-- **Planner: deploy when done, no asking** (owner 2026-11-27: „man kann den Planer deployen, wenn es fertig ist – wir haben noch nicht so viele Benutzer“; permission in hp's `.claude/settings.local.json`): a finished planner change with green tests goes online at once, without a question. Planner only – an app release still needs his word.
-- **Planner deploys in the test phase** (owner 2026-11-06): the planner goes online right after the affected local tests – GitHub's full run continues behind it; a red run is fixed and deployed again (`docs/team/roles/cloud-plan.md`).
+- **Standing approvals** (owner 2026-12-07: test-planner deploys, test builds, trains, workflow PRs): `CLAUDE.md` § Standing approvals – the one place, so the permission check reads them.
 - **No Fragenregister any more** (owner 2026-11-17: „brauchen wir nicht mehr“): the page is not written any more; answer in the chat only.
 - **The owner does not relay between sessions** (owner 2026-11-17, guide §1): a word for the captain goes into the backlog under "For the captain" (`← [role] …`).
 - No diffs or file dumps in the terminal; quiet tool calls, one-line results.
+- **German words toward the owner** (owner 2026-12-07, „ich bin ein ITler“): software terms stay English – „Smoke-Test“ (never „Rauchprobe“), „Merge-Train“ (never „Zug“), Deploy, Pre-Release, Merge.
 - Never name internals toward the owner as product words ("cells", "routing data") – it's "map areas", "the map".
 - Komoot is the UX reference (the owner is a long-time Komoot user).
 
@@ -42,6 +42,10 @@ Shared by every session (donald, laptop, captain, cloud-web). Product rules (UX,
   the app, character only through colour and type (`VISION.md`).
 - **Vision first** (owner 2026-11-27, guide §5): name the line in the commit or reply. Ask only real choices of taste
   or product (pictures, words, numbers).
+- **Today's UX standards, looked up fresh** (owner 2026-12-11): a UI decision (waiting and feedback times, touch targets,
+  motion, wording patterns, accessibility) follows the standards that hold at the time – platform guidelines (Material,
+  Apple HIG), WCAG, UX research such as Nielsen Norman Group. Look the current guidance up when deciding and name the source
+  in the reply or commit. No numbers are fixed here, because standards change; a deviation needs a reason from `VISION.md`.
 - **Build what was asked** (owner 2026-11-28, „mehr implementiert als angefordert … unnötig kompliziert“, case „Tag 3–4“):
   the rule is guide §4 (check 2 „asked for?“, scenarios not clearly covered are a question, design-doc rows). Here:
   „Vision first“ never adds features, it only answers how.
@@ -68,6 +72,10 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   = back to the thread, no merge.
 
 ## How sessions work
+- **Documents hold the current state, not the history** (owner 2026-12-06): every `.md` file, and comments in code, say what
+  holds now and what the reader needs – no log of how it came about, no dated chain of decisions (git has it). Nothing is
+  written twice in documentation and code unless that has a direct use; one place holds a fact, the others point to it.
+  A new result replaces the old text, it is not appended.
 - **The owner must notice when a session waits** (owner 2026-11-02): on donald / the laptop the Claude push is on
   (`/config`: "Push when actions required" + "Push when Claude decides" – `docs/team/roles/multi-agent-lernen.md` §2); an
   open question outlives the session only as a line under "Waiting for the owner" in `docs/team/backlog.md`.
@@ -76,12 +84,12 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
   to a background agent – preferably a fork, which keeps the whole conversation – and the session answers at once
   "läuft: …"; talk, decisions, questions and small changes are done directly. A request that needs the same files, Gradle or the same device as a
   running agent waits: "wartet auf X". Not "everything in the background" – that costs context.
-- **Keep the owner's computer usable:** Gradle only through `tools/ci/gate.sh` or `tools/dev/gradle_slot.sh` (three
-  builds per computer, one while the emulator runs; `gate.sh` uses `--max-workers=2`, nice + ionice); other heavy jobs
+- **Keep the owner's computer usable:** Gradle only through `tools/ci/gate.sh` or `tools/dev/gradle_slot.sh` (builds
+  side by side by RAM, one per 12 GB: donald 5, HP 2, one less while the emulator runs – 2026-12-08; `gate.sh` uses `--max-workers=2`, nice + ionice); other heavy jobs
   `nice -n 19 ionice -c3`, Docker `--cpus=2`, `OMP_NUM_THREADS=1`. E2E (owner 2026-11-06): the local emulator on donald
   only for the test(s) a change is about, one at a time via `tools/dev/device.sh`; whole E2E classes and the
   Release-Rundgang run on GitHub (`tools/ci/e2e_github.sh`) – `docs/team/working-agreement.md` "E2E".
-- **Two computers, use both** (owner 2026-12-04 19:46, after donald's sessions broke twice: „Kann man dann eigentlich nicht den HP nutzen parallel? Der steht ja jetzt nur rum … Du hast ja eigentlich 2 Geräte“): the HP laptop is not only for the planner; app work that needs no phone (code, JVM tests, gates, Paparazzi) may run there. On donald at most two heavy runs at the same time. Device tests (Pixel 7, S10, emulator) stay on donald.
+- **Two computers, use both** (owner 2026-12-04 19:46, after donald's sessions broke twice: „Kann man dann eigentlich nicht den HP nutzen parallel? Der steht ja jetzt nur rum … Du hast ja eigentlich 2 Geräte“): the HP laptop is not only for the planner; app work that needs no phone (code, JVM tests, gates, Paparazzi) may run there. donald has 64 GB (owner 2026-12-08): heavy runs there are limited only by the Gradle slots (`tools/dev/gradle_slot.sh`) and two emulators side by side (owner 2026-12-12); video renders and map builds may run beside them. Device tests (Pixel 7, S10, emulator) stay on donald.
 - **Code first for bugs:** when diagnostics exist, find the cause by reading the code and reproduce it in a JVM test.
   Use the phone only briefly to confirm, say how long, say when it is free again, and restore the owner's app state
   before handing it back (a long trial-and-error session on the phone was not OK).
@@ -127,9 +135,10 @@ gestures, re-routing only after asking, core-feature bugs test first, public tex
 - **Don't weaken CI gates** without the owner's explicit words. Releases are batched unless the owner asks.
 
 ## The phones (Pixel 7 = test device on USB at donald, adb; Pixel 8 = the owner's own phone)
-- **The Pixel 7 is a test device (owner 2026-11-30 07:47 and 22:15: „du kannst immer installieren, löschen, unterbrechen,
-  bitte merken und verteilen“):** any role may install, wipe, uninstall, delete tours / sessions / the OnPath backup and
-  interrupt a running app there at any time, without asking. Before deleting, name the device by its model
+- **The Pixel 7 is a test device (owner 2026-11-30, again 2026-12-11 08:59: „Das Pixel 7 ist ein Testhandy. Du kannst
+  machen, was du willst. Touren löschen, den Ordner löschen, alles. Das ist dein Handy.“):** any role may install, wipe
+  (`pm clear`), uninstall, delete tours / sessions / folders / the OnPath backup, reboot it and interrupt a running app or
+  tour there at any time, without asking. Test suites run on it with the normal app and may clear its data. Before deleting, name the device by its model
   (`adb devices -l` → model Pixel 7; serials are in the project memory, not in this public repo) – anything else, or
   two phones on USB: stop. Only OnPath and its files, nothing else on the phone. A backup to
   `~/onpath-cells-work/` first is still good practice. If the permission check refuses a step (it refused

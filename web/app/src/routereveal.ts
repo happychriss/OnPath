@@ -5,7 +5,7 @@
 // "reduce motion". Automated browsers (the smokes) get the whole line at once unless a test asks for it (window.__reveal),
 // so no check reads half a line.
 
-export interface RevealLeg { straight: boolean; pts: [number, number][] } // [lon, lat]
+export interface RevealLeg { straight: boolean; noWay?: boolean; pts: [number, number][] } // [lon, lat]
 
 export const DURATION_MS = 500;
 export const MAX_POINTS = 4_000;
@@ -32,7 +32,7 @@ export function cut(legs: RevealLeg[], fraction: number): RevealLeg[] {
     const lo = hi - 1, f = (at - c[lo]) / Math.max(1e-12, c[hi] - c[lo]);
     const a = l.pts[lo], b = l.pts[hi];
     const pts = [...l.pts.slice(0, hi), [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f] as [number, number]];
-    if (pts.length >= 2) out.push({ straight: l.straight, pts });
+    if (pts.length >= 2) out.push({ straight: l.straight, noWay: l.noWay, pts });
     break;
   }
   return out;
@@ -62,18 +62,19 @@ export class RouteReveal {
     // the clock starts with the first frame (like the app's ValueAnimator): a busy page after the route came (sheet,
     // profile, map) must not eat the 0.5 s, or the line would jump to whole without ever drawing itself
     let start = -1;
-    // a smoke that asks for the reveal (window.__reveal) gets its steps (__revealSteps: points drawn per frame), and its
+    // a smoke that asks for the reveal (window.__reveal) gets its steps (__revealSteps: points drawn per frame; __revealDone
+    // once the whole line is drawn), and its
     // clock moves at most 100 ms per frame – a loaded test runner's long frames must not skip the drawing (CI flake)
-    const w = window as unknown as { __reveal?: boolean; __revealSteps?: number[] };
+    const w = window as unknown as { __reveal?: boolean; __revealSteps?: number[]; __revealDone?: boolean };
     const test = navigator.webdriver && !!w.__reveal;
-    if (test) w.__revealSteps = [];
+    if (test) { w.__revealSteps = []; w.__revealDone = false; }
     let at = 0, prev = -1;
     const frame = (now: number) => {
       if (start < 0) start = now;
       at = test ? at + Math.min(now - (prev < 0 ? now : prev), 100) : now - start;
       prev = now;
       const t = at / DURATION_MS;
-      if (t >= 1) { this.raf = 0; this.set(legs); if (test) w.__revealSteps!.push(n); return; }
+      if (t >= 1) { this.raf = 0; this.set(legs); if (test) { w.__revealSteps!.push(n); w.__revealDone = true; } return; }
       const part = cut(legs, ease(t));
       this.set(part);
       if (test) w.__revealSteps!.push(part.reduce((a, l) => a + l.pts.length, 0));

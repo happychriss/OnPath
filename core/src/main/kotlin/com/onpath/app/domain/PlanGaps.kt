@@ -35,9 +35,11 @@ object PlanGaps {
 
     /**
      * Gaps of [waypoints] on a route whose router positions are [snapped] (same order; other sizes → none): every point
-     * at least [FAR_M] from the line, and the [skipped] stops (`PlannedRoute.skipped`) from [SKIPPED_MIN_M].
+     * at least [FAR_M] from the line, and the [skipped] stops (`PlannedRoute.skipped`) from [SKIPPED_MIN_M]. [kept] = the
+     * points that keep their place (PlanResult.kept – the set WaypointSnap gets; no default: every caller names it), checked
+     * against the drawn [line].
      */
-    fun of(waypoints: List<GeoPoint>, snapped: List<GeoPoint?>, skipped: Set<Int> = emptySet()): List<PlanGap> {
+    fun of(waypoints: List<GeoPoint>, snapped: List<GeoPoint?>, skipped: Set<Int>, kept: Set<Int>, line: List<GeoPoint>): List<PlanGap> {
         if (waypoints.size < 2 || snapped.size != waypoints.size) return emptyList()
         return waypoints.indices.mapNotNull { i ->
             val s = snapped[i] ?: return@mapNotNull null
@@ -46,6 +48,12 @@ object PlanGaps {
             when {
                 d >= FAR_M -> PlanGap(i, waypoints[i], s, d)
                 i in skipped && d >= SKIPPED_MIN_M -> PlanGap(i, waypoints[i], s, d, skipped = true)
+                // a kept point (pinned, named – start, goal and a night too) stays where it is, so the line may pass it by: from
+                // [WaypointSnap.ON_WAY_M] off the drawn line it is not reached, and said (Chriss 2026-12-07: never unreached
+                // without a word) – a free point is moved onto the line instead
+                i in kept && line.size >= 2 -> com.onpath.app.routing.WaypointSnap.project(waypoints[i], line).let { on ->
+                    Geo.distance(waypoints[i], on).takeIf { it >= com.onpath.app.routing.WaypointSnap.ON_WAY_M }?.let { PlanGap(i, waypoints[i], on, it) }
+                }
                 else -> null
             }
         }
@@ -53,7 +61,7 @@ object PlanGaps {
 
     /** Indices with a gap (they keep their place – no snapping onto a far way, no silent move of a skipped stop). */
     fun farIndices(waypoints: List<GeoPoint>, snapped: List<GeoPoint?>, skipped: Set<Int> = emptySet()): Set<Int> =
-        of(waypoints, snapped, skipped).map { it.index }.toSet()
+        of(waypoints, snapped, skipped, kept = emptySet(), line = emptyList()).map { it.index }.toSet() // before snapping: no line to check kept points against yet
 
     /** Plain activity name inside a sentence ("by gravel bike"). */
     fun activityWords(a: Activity): String = a.label
@@ -109,6 +117,25 @@ object PlanGaps {
         val d = detours.firstOrNull() ?: return null
         val line = Txt.s(Res.string.plan_detour, pointSign(d.index), Format.distance(d.extraM), LastActivity.name(Activity.HIKE, d.level)).replaceFirstChar { it.uppercase() }
         return if (detours.size > 1) withMore(line, detours.size - 1) else line
+    }
+
+    /**
+     * The red line with the plan's failed legs in it (captain 2026-12-11, B – Chriss' Papua New Guinea plan named only ③):
+     * [line] = the gap / reach line (or null); the LAST leg without a way ([goalNoWay]) names the goal – beside a lone
+     * „③ nicht erreichbar“ as „③, Ziel nicht erreichbar“, alone as „Ziel nicht erreichbar“, else as „(+1 weitere)“; a
+     * route [error] elsewhere is never lost behind a gap line: „(+1 weitere)“ (the app's PlanPanel ErrorLine). Null =
+     * nothing to add to the router's own sentence (no gap, the goal reached).
+     */
+    fun withFailedLegs(line: String?, gaps: List<PlanGap>, goalIndex: Int, goalNoWay: Boolean, error: String?): String? {
+        val goal = Txt.s(Res.string.plan_point_destination)
+        val goalAGap = gaps.any { it.index == goalIndex }
+        return when {
+            goalNoWay && !goalAGap && line == null -> Txt.s(Res.string.plan_reach_none, goal).replaceFirstChar { it.uppercase() }
+            goalNoWay && !goalAGap && gaps.size == 1 && line == Txt.s(Res.string.plan_reach_none, pointSign(gaps[0].index)).replaceFirstChar { it.uppercase() } ->
+                Txt.s(Res.string.plan_reach_none, pointSign(gaps[0].index) + ", " + goal).replaceFirstChar { it.uppercase() }
+            line != null && (goalNoWay || error != null) && !hasMore(line) -> withMore(line, 1)
+            else -> line
+        }
     }
 
     /** "<line> (+2 more)": a red line with [more] further problems behind it. */

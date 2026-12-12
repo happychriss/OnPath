@@ -21,7 +21,7 @@ class BatterySaveWiringTest {
         assertTrue("the bold line", q.contains("Res.string.settings_battery_save_tour") && q.contains("FontWeight.Bold"))
         assertTrue("the switch writes through the watcher", q.contains("BatteryWatch.setSaving(it)"))
         assertTrue("the group „Akku“ first in Navigation (⚙ on the way)", src("ui/SettingsScreen.kt").substringAfter("fun NavigationSection(")
-            .substringBefore("settings_group_offroute").contains("BatterySaveSwitch()"))
+            .substringBefore("settings_group_along_route").contains("BatterySaveSwitch()"))
     }
 
     /** The pill (Chriss 12:56): under the card; a tap opens ⚙. */

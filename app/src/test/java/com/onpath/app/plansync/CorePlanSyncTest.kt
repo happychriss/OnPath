@@ -427,6 +427,22 @@ class CorePlanSyncTest {
         assertEquals(SyncItem.ROLE_PHONE, browser.devices(web).single().role)
     }
 
+    /**
+     * Owner 2026-12-06 (250 tours for phone + browser together): the phone's first hello in a mailbox says how many tours it
+     * brings (field 14) – planned and imported, not recorded; later changes do not rewrite it.
+     */
+    @Test fun thePhonesFirstHelloSaysHowManyToursItBrings() {
+        store.savePlanned("Waalweg", listOf(a, b))
+        store.savePlanned("Ifinger", listOf(a, b))
+        store.saveImported("Ultental GPX", listOf(List(50) { i -> TrackPoint((4_660_000 + i * 20) / 1e5, (1_110_000 + i * 10) / 1e5, 600.0 + i) }), emptyList(), Activity.MTB)
+        store.saveRecorded("Tour 29 Oct")
+        phoneSync(); browserSync()
+        assertEquals(3, browser.devices(web).single().tours)
+        store.savePlanned("Meran", listOf(a, b))
+        phoneSync(); browserSync()
+        assertEquals("a later tour does not rewrite the hello", 3, browser.devices(web).single().tours)
+    }
+
     /** A-017: the browser shows the phone by the name the user gave it; without one the model; never fails. */
     @Test fun phoneNameIsTheUsersDeviceNameElseTheModel() {
         assertEquals("Christophs Pixel", PlanSync.deviceName({ " Christophs Pixel " }, "Pixel 8"))
@@ -913,6 +929,7 @@ class CorePlanSyncTest {
         com.onpath.app.data.TourSchema.CREATE.forEach { x(it) }
         for (t in listOf("tours", "tour_plan")) x("ALTER TABLE $t DROP COLUMN trails")
         x("ALTER TABLE points DROP COLUMN way") // a version-11 database (schema 13 added it)
+        x("ALTER TABLE tours DROP COLUMN draft_of") // … and schema 14 draft_of
         val wps = com.onpath.app.data.TourJson.waypointsToJson(listOf(a, b, c).map { GpxWaypoint(it.lat, it.lon, null) })
         val days = com.onpath.app.data.MultiDay(2, nights = mapOf(1 to com.onpath.app.routing.NightMark.OVERNIGHT)).toJson()
         x("INSERT INTO tours(kind, name, created, activity, sac, uuid, waypoints, pinned) VALUES ('PLANNED', 'Waalweg', 1, 'HIKE', 2, 'u1', '$wps', '[]')")

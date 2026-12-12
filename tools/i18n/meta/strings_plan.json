@@ -703,12 +703,6 @@
     "priority": 2,
     "confidence": "sicher"
   },
-  "plan_something_wrong": {
-    "area": "Dialogs",
-    "context": "Title of a dialog when saving / loading a route failed",
-    "priority": 3,
-    "confidence": "sicher"
-  },
   "plan_straight_title": {
     "area": "Dialogs",
     "context": "Dialog title on Start navigation when legs are straight lines",
@@ -1378,6 +1372,13 @@
     "context": "Track panel during a tour, an imported GPX file: follow it as the new line (Chriss 2026-12-04; a done tour says „Dieser Tour folgen“)",
     "priority": 2,
     "confidence": "sicher",
+    "max": 34
+  },
+  "plan_start_approx": {
+    "area": "Map (Plan)",
+    "context": "Grey line in the plan sheet under the time · km · ↑ row while the plan's start is an approximate (Wi-Fi) position (owner 2026-12-05, German exact; English a proposal: „Approximate start“, captain 2026-12-05). Only above ±50 m. %1$d = the position's accuracy in metres, rounded to 10 m.",
+    "priority": 2,
+    "confidence": "bitte prüfen",
     "max": 34
   }
 }

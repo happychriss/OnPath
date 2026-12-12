@@ -149,6 +149,17 @@ object RouteWarnings {
         return out.sortedWith(compareBy({ it.fromM }, { it.kind.ordinal }))
     }
 
+    /**
+     * The ferry crossings of a route line (route=ferry, the FERRY spots' rule for any activity) as pieces of [points]:
+     * drawn as a ferry on the map, over the route (captain 2026-12-08, app MapController + planner alike).
+     */
+    fun ferryLines(points: List<GeoPoint>): List<List<GeoPoint>> {
+        if (points.size < 2) return emptyList()
+        val hits = BooleanArray(points.size - 1) { i -> points[i].way?.wayType == "ferry" }
+        if (hits.none { it }) return emptyList()
+        return spans(hits, Geo.cumulative(points), SpotKind.FERRY, { 0 }, 0.0).map { points.subList(it.from, it.to + 1) }
+    }
+
     private fun wayHit(kind: SpotKind, p: GeoPoint, a: Activity, sac: Int): Boolean {
         val w = p.way ?: return false
         return when (kind) {

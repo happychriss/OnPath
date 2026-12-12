@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import com.onpath.strings.plan_leg_direct
 
 /**
  * The Planner on an [ExpandedPlan] (docs/design/detour-stitch.md §8): visible points V0 V1 V2, the middle point with a
@@ -376,5 +377,27 @@ class PlannerAnchorsTest {
         assertTrue(r.gaps.isEmpty())
         assertEquals(3, r.route.snapped.size)
         assertEquals(4, r.route.legs.size) // drawn and summed: the expanded legs
+    }
+
+    /**
+     * Captain's review of feat/mini-leg-says-so: a mini leg taken as the direct line BEFORE and one AFTER a visible leg whose detour
+     * anchors have no route (§8.5, the leg routed again without them): the results before / after it are taken over settled, so both
+     * keep their mark – never a mini leg that counts as a way again unsaid (Chriss 2026-12-05 „nicht heimlich“).
+     */
+    @Test fun miniLegsAroundAnAnchorFallbackStayDirect() {
+        val p0 = GeoPoint(50.9999, 7.0) // ~11 m before V0
+        val p3 = GeoPoint(51.8001, 7.0) // ~11 m after V2
+        val pts = listOf(p0, v0, v1, v2, p3)
+        val x = PlanAnchors.expand(pts, mapOf(2 to Anchors(listOf(a), emptyList())), emptySet()) // A before V1: leg V0 → A → V1
+        val e = Engine(fail = { it == pair(p0, v0) || it == pair(v2, p3) || it == pair(a, v1) })
+        val r = Planner(e).plan(x, act, 2)
+        assertEquals("the full leg V0 → V1 was routed without its anchor", true, e.calls.contains(pair(v0, v1)))
+        assertEquals("both mini legs stay direct lines", listOf(true, false, false, true), r.legs.map { it.direct })
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.US)
+        try {
+            assertEquals("Point 1 → 2: no way found, 11 m direct line. Please check. (+1 more)".let { com.onpath.app.domain.PlanGaps.withMore(com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_direct, 1, 2, "11 m"), 1) },
+                com.onpath.app.domain.DirectLegs.text(r))
+        } finally { java.util.Locale.setDefault(before) }
     }
 }

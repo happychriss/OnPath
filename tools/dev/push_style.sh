@@ -19,7 +19,8 @@
 # Env: ANDROID_SERIAL picks the phone when several are connected.
 set -euo pipefail
 
-PKG=com.onpath.app
+# the debug build „OnPath Test“; ONPATH_PKG=com.onpath.app for the Play app
+PKG=${ONPATH_PKG:-com.onpath.app.test}
 DEST=/sdcard/Android/data/$PKG/files/onpath/dev/style.json
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 
@@ -50,7 +51,7 @@ not_recording() {
 restart() {
   not_recording
   adb shell am force-stop "$PKG"
-  adb shell am start -n "$PKG/$PKG.MainActivity" >/dev/null
+  adb shell am start -n "$PKG/com.onpath.app.MainActivity" >/dev/null
   echo "OnPath restarted"
 }
 

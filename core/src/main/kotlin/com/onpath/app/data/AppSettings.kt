@@ -58,6 +58,11 @@ data class AppSettings(
     /** Vibrate with the off-route warning (owner: on by default – the phone is in the pocket). */
     val offRouteVibrate: Boolean = true,
     val offRouteM: Int = 40,
+    /**
+     * Off the route, a found way back is taken without the question (owner + captain 2026-12-10, default off):
+     * „Neue Route · 300 m länger“ + the same sentence; a stop in question and no way found still ask ([com.onpath.app.navigation.AutoReplan]).
+     */
+    val autoReplan: Boolean = false,
     /** Navigate: vibrate before a junction of the followed route – 1× left, 2× right (owner). */
     val junctionVibration: JunctionVibration = JunctionVibration.ALWAYS,
     /**
@@ -83,7 +88,8 @@ data class AppSettings(
     val navHoldMs: Int = HoldSetting.DEFAULT_MS,
     /** Map theme key, see map/StyleLoader. Only "classic" is bundled; others = adb overrides. */
     val mapTheme: String = "classic",
-    /** Navigate: map turns so the walking direction points up (true, default) or stays north-up (false). */
+    /** „Kartenausrichtung“: Navigate starts with the walking direction up (true, default) or north up (false) – each time
+     *  it is entered; the compass changes only the shown orientation, never this (MapOrientation, Chriss 2026-12-12). */
     val navHeadingUp: Boolean = true,
     // --- time estimate (docs/plan-time-estimate.md): pace factor on time only, never on the route ---
     val hikePace: com.onpath.app.time.Pace = com.onpath.app.time.Pace.DEFAULT,

@@ -34,15 +34,24 @@ data class RouteWaitUi(val percent: Int, val steps: List<WaitStep>, val secondsL
                        val pieceFill: Float = -1f) {
     val window: WaitWindowUi get() = WaitWindowUi(WaitSign.ROUTE, Txt.s(Res.string.wait_title_route), percent,
         if (afterMap) WaitSteps.shown(listOf(WaitStep(Txt.s(Res.string.wait_step_map_loaded), com.onpath.app.domain.WaitStepState.DONE, null)) + steps) else steps,
-        line, pieces = pieces.coerceAtLeast(1), piecesDone = piecesDone, pieceFill = pieceFill)
+        line, pieces = pieces.coerceAtLeast(1), piecesDone = piecesDone, pieceFill = pieceFill, barLabel = barLabel)
 
-    /** „läuft seit 0:42“, with an estimate „läuft seit 0:42 · etwa 1–2 min“. */
-    val line: String get() {
-        val since = "${elapsedS / 60}:${(elapsedS % 60).toString().padStart(2, '0')}"
-        val est = estimateS?.takeIf { it > com.onpath.app.routing.RouteCost.SHOW_IN_WAIT_ABOVE_S && !it.isInfinite() }
-        return if (est == null) Txt.s(Res.string.wait_running_since, since)
-            else Txt.s(Res.string.wait_running_since_est, since, com.onpath.app.routing.RouteCost.words(est, short = true))
-    }
+    /** The run's estimate when it is worth saying (above [com.onpath.app.routing.RouteCost.SHOW_IN_WAIT_ABOVE_S]). */
+    private val shownEstimateS: Double? get() =
+        estimateS?.takeIf { it > com.onpath.app.routing.RouteCost.SHOW_IN_WAIT_ABOVE_S && !it.isInfinite() && !it.isNaN() }
+
+    /**
+     * The time left at the bar's right end (captain 2026-12-06, the owner's Fassung C everywhere – it was „läuft seit 0:42
+     * · etwa 1–2 min“ in the sentence): the estimate's upper end ([com.onpath.app.routing.RouteCost.RANGE_HIGH], the „2“
+     * of „1–2 min“) less the time it runs; null without an estimate or once past it.
+     */
+    val barLeftS: Int? get() = shownEstimateS?.let { (it * com.onpath.app.routing.RouteCost.RANGE_HIGH).toInt() - elapsedS }?.takeIf { it > 0 }
+
+    /** „2 Min.“ ([barLeftS]). */
+    val barLabel: String? get() = barLeftS?.let(com.onpath.app.domain.TimeLeft::barLabel)
+
+    /** No running number (Fassung C): nothing while the estimate holds or none is known, „dauert etwas länger…“ past it. */
+    val line: String? get() = if (shownEstimateS != null && barLeftS == null) com.onpath.app.domain.TimeLeft.LATE else null
 }
 
 /**
@@ -170,7 +179,7 @@ enum class WaitSign { MAP, ROUTE, OFFLINE, FAILED }
 /**
  * Form A ("ich muss warten", owner 2026-11-19): one window over the map, always the same frame – sign + title, ONE bar
  * 0–100 over all steps with its number beside it (never back, never standing – [com.onpath.app.domain.OneBar]), at most
- * 3 step rows with ticks ([WaitSteps]), the time left ("noch etwa 20 Sekunden") or why it waits ([line]), the buttons
+ * 3 step rows with ticks ([WaitSteps]), the time left at the bar's right end („7 Min.“, [barLabel]), why it waits ([line]), the buttons
  * (Cancel). [paused]: the bar stands grey (offline, waiting for Wi-Fi); [bar] false: no bar (failed).
  */
 data class WaitWindowUi(
@@ -179,7 +188,7 @@ data class WaitWindowUi(
     /** 0..100 over all steps. */
     val percent: Int,
     val steps: List<WaitStep>,
-    /** "noch etwa 20 Sekunden", or why it waits / what failed; null = nothing (not estimable yet). */
+    /** Why it waits / what failed / „dauert etwas länger…“ – never the time left ([barLabel]); null = nothing. */
     val line: String?,
     val paused: Boolean = false,
     val bar: Boolean = true,
@@ -204,6 +213,11 @@ data class WaitWindowUi(
     val hint: String? = null,
     /** „Lädt über Mobilfunk.“ – with the link „Einstellung ändern“ beside it; null = none. */
     val mobileLine: String? = null,
+    /**
+     * The time left at the right end of the bar, „7 Min.“ ([com.onpath.app.domain.TimeLeft.barLabel]) – the one place a
+     * running number stands (Chriss 2026-12-06, Fassung C: no sentence of the window carries one); null = none.
+     */
+    val barLabel: String? = null,
 ) {
     /** The router reports real progress for the running piece. */
     val measured: Boolean get() = pieceFill >= 0f

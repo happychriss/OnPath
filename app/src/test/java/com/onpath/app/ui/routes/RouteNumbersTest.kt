@@ -41,6 +41,32 @@ class RouteNumbersTest {
         assertFalse(plan(7, 0.0, kind = TourKind.RECORDED).numbersUnknown)
     }
 
+    /**
+     * Owner 2026-12-06 (route-not-ready rule 2): a line not routed yet ([Tour.lineUnrouted] – a simple plan from the browser
+     * before the phone routed it, a trip waiting to be routed) is drawn dotted and its card shows no numbers; a routed one
+     * solid with its numbers; a browser trip with the planner's overview line keeps its solid line even with a day unknown.
+     * Once the phone has routed and stored it, the dotted look and the empty card go.
+     */
+    @Test fun aLineNotRoutedYetIsDottedWithoutNumbersAndSwitchesWhenRouted() {
+        for (t in listOf(simple, pending)) {
+            assertTrue("${t.name} dotted", t.lineUnrouted)
+            assertEquals("${t.name} no numbers", "", RouteRowActions.cardFacts(t).line)
+            assertEquals("${t.name} no time", null, RouteRowActions.cardFacts(t).time)
+        }
+        assertFalse("the planner's overview line is a routed line", gap.lineUnrouted)
+        for (t in listOf(short, long, browser)) {
+            assertFalse("${t.name} solid", t.lineUnrouted)
+            assertTrue("${t.name} numbers", RouteRowActions.cardFacts(t).line.isNotEmpty())
+        }
+        assertFalse("a recording is never dotted", plan(7, 0.0, kind = TourKind.RECORDED).lineUnrouted)
+        // routed on the phone and stored (SyncedRoutingSlice: the line and its numbers)
+        val routed = simple.copy(distanceM = 12_300.0, ascentM = 420.0, descentM = 410.0, durationS = 4.2 * 3600)
+        assertFalse("routed: solid", routed.lineUnrouted)
+        assertTrue("routed: numbers", RouteRowActions.cardFacts(routed).line.contains("12"))
+        // a routed trip (its days' numbers there, nothing pending) keeps its solid line too
+        assertFalse(plan(8, 50_000.0, MultiDay(2)).lineUnrouted)
+    }
+
     @Test fun theCardOfAnUnknownPlanShowsNoNumbersAtAll() {
         // the guard is real: a plain 0 would read „0 m · ↑ 0 m · 0 min“
         assertTrue(zeros(RouteRowActions.rowFacts(0.0, 0.0, 0.0, null).line))
@@ -63,5 +89,15 @@ class RouteNumbersTest {
         }
         // newest / oldest are not about numbers: unchanged
         assertEquals(listOf(6L, 5L, 4L, 3L, 2L, 1L), RouteSort.sort(all, RouteSort.Choice(RouteSort.Key.NEWEST)).map { it.id })
+    }
+
+    /** Field 2026-12-09 (captain variant A): a route from the browser over 300 km, not routed yet, says when it is calculated – no numbers. */
+    @Test fun aLongRouteNotRoutedYetSaysItIsCalculatedWhenOpened() {
+        val via = listOf(53.55 to 9.99, 52.37 to 9.73, 51.31 to 9.49, 50.11 to 8.68).map { com.onpath.app.gpx.GpxWaypoint(it.first, it.second, null) } // ~380 km
+        val far = plan(8, 0.0).copy(waypoints = via)
+        assertEquals("Calculated when opened", RouteRowActions.cardFacts(far).line)
+        assertEquals(null, RouteRowActions.cardFacts(far).time)
+        assertTrue("routed: its numbers", RouteRowActions.cardFacts(far.copy(distanceM = 412_000.0)).line.contains("412"))
+        assertEquals("a short one: none until routed", "", RouteRowActions.cardFacts(plan(9, 0.0).copy(waypoints = via.take(2))).line)
     }
 }

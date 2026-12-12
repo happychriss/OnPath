@@ -145,9 +145,14 @@ export class EngineClient {
   /** The background steps an edit stops (detour check, idle settling): one leg each, never waited for. */
   private static readonly STEPS = ['detourAt', 'settleStep'];
 
-  /** A request that begins a new plan or an edit (the app's newRunStarts → detourCheck.stop()). */
+  /**
+   * A request that begins a new plan or an edit (the app's newRunStarts → detourCheck.stop()). Not a code read (parse): the
+   * page reads a saved route's code to compare it, with the plan as it is (Chriss' H6 2026-12-11: after Save and a reload
+   * that read stopped the detour check and the line „② macht 1,3 km Umweg“ was gone for good – the fresh worker has no
+   * plan to check); a link's own plan stops the check when it comes. A read waits one step at most.
+   */
   private static endsDetour(req: NoId<EngineRequest>): boolean {
-    if (req.type === 'plan' || req.type === 'edit' || req.type === 'parse' || req.type === 'planFromTrack' || req.type === 'gpxRead') return true;
+    if (req.type === 'plan' || req.type === 'edit' || req.type === 'planFromTrack' || req.type === 'gpxRead') return true;
     return req.type === 'call' && ['historyRecord', 'historyImport', 'historyStep', 'planCancel', 'runHead'].includes(req.fn);
   }
 
@@ -284,16 +289,41 @@ export class EngineClient {
    * answer, the places-only one may fail – then merged and ranked in the engine. null = the normal request failed.
    */
   async searchOnlineFetch(text: string, lat: number, lon: number, category = ''): Promise<Hit[] | null> {
-    const [main, places] = JSON.parse(await this.call('photonUrls', text, lat, lon)) as string[];
+    const [main, places, parks] = JSON.parse(await this.call('photonUrls', text, lat, lon)) as string[];
     const placesAsk = places ? fetch(places).then((p) => (p.ok ? p.text() : ''), () => '') : Promise.resolve('');
+    // the parks-only request (captain 2026-12-11, „Yosemite“) beside the others: failing or late, the rest shows as before
+    const parksAsk = parks ? fetch(parks).then((p) => (p.ok ? p.text() : Promise.reject(new Error(`HTTP ${p.status}`))))
+      .catch((e) => { problem('search', 'Online search for parks failed; shown without it', e); return ''; }) : Promise.resolve('');
     const r = await fetch(main);
     if (!r.ok) return null;
     const body = await r.text();
-    return this.searchOnline(text, body, category, await placesAsk);
+    return this.searchOnline(text, body, category, await placesAsk, await parksAsk);
   }
 
-  async searchOnline(text: string, photon: string, category = '', places = ''): Promise<Hit[] | null> {
-    const r = await this.ask({ type: 'searchOnline', text, photon, category, places });
+  /**
+   * The stand-in for a SUBMITTED search when Photon did not answer (Chriss 2026-12-09; the app's NominatimProvider): the
+   * shared code's request, kept on Nominatim's policy – one request a second ([nominatimNext]), answers kept 10 minutes,
+   * the position on the same ~3 km grid; the browser sends the page's origin as Referer. null = no answer.
+   */
+  async searchNominatimFetch(text: string, lat: number, lon: number, category = ''): Promise<Hit[] | null> {
+    const url = await this.call('nominatimUrl', text, lat, lon);
+    let body = nominatimKept.get(url);
+    if (!body || Date.now() - body.at > NOMINATIM_KEEP_MS) {
+      const now = Date.now(), at = Math.max(now, nominatimNext);
+      nominatimNext = at + NOMINATIM_GAP_MS;
+      if (at > now) await new Promise((ok) => setTimeout(ok, at - now));
+      const r = await fetch(url, { headers: { Accept: 'application/json' }, referrerPolicy: 'strict-origin-when-cross-origin' });
+      if (!r.ok) return null;
+      body = { at: Date.now(), text: await r.text() };
+      nominatimKept.set(url, body);
+      if (nominatimKept.size > NOMINATIM_KEEP_MAX) nominatimKept.delete(nominatimKept.keys().next().value!);
+    }
+    const out = await this.call('searchNominatim', text, body.text, category);
+    return out ? JSON.parse(out) : null;
+  }
+
+  async searchOnline(text: string, photon: string, category = '', places = '', parks = ''): Promise<Hit[] | null> {
+    const r = await this.ask({ type: 'searchOnline', text, photon, category, places, parks });
     return r.ok && r.text ? JSON.parse(r.text) : null;
   }
 
@@ -362,3 +392,8 @@ export class EngineClient {
 const enc = (points: [number, number][]) => points.map(([lat, lon]) => `${lat.toFixed(6)},${lon.toFixed(6)}`).join(';');
 const dec = (text: string): [number, number][] =>
   text ? text.split(';').map((p) => p.split(',').map(Number) as [number, number]) : [];
+
+/** Nominatim's policy in the page (the app's NominatimGate): one request a second, answers kept a while. */
+const NOMINATIM_GAP_MS = 1000, NOMINATIM_KEEP_MS = 10 * 60_000, NOMINATIM_KEEP_MAX = 30;
+let nominatimNext = 0;
+const nominatimKept = new Map<string, { at: number; text: string }>();

@@ -3,6 +3,12 @@
 The one place for how OnPath's screens look and talk. New UI follows it; a change to a rule is made here first
 (owner decision), then in the code. Owner-approved 2026-10-31 (message system, mock style B).
 
+**Standards (owner 2026-12-11):** OnPath follows today's usability and accessibility standards – Material 3 (app),
+Apple HIG (planner and later iPhone), WCAG (current version, level AA) and the Nielsen Norman Group heuristics (waiting,
+feedback, error texts, empty states). Standards change, so they are not copied here: at every UI check, look the
+current version up and name the source. A number in this guide is OnPath's own decision; where a standard has moved
+past it, that is a finding for the owner. Own controls only where they protect the tour or the plan (`VISION.md`).
+
 ## Principles
 - **Light and calm:** white cards over the map, a light page background (`Paper`), dark green-grey text (`Ink`).
   No dark bars, no dark boxes – the two dark exceptions are the Navigate slide switch and the rest view while cycling.
@@ -225,6 +231,11 @@ My routes (owner 2026-10-31).
 - **Look:** `TagContainer` pill (fully rounded), `TagInk` text, 12 sp bold (`labelSmall`), 8 dp side padding – one
   colour family for every tag (the info blue family; never amber / red / green: a tag is not a warning, not a failure
   and not a button). Code: `ui/RouteTag.kt` – `Tag(text)`, `TitleWithTag`, `RouteTitle(name, RouteTag)`.
+- **My routes since 2026-12-06 (Fassung E, owner):** „Neu“ / „Geändert“ stand at the end of the activity line with the
+  laptop sign (`Icons.Outlined.Computer`, 16 dp, `TagInk`, bold word, no pill – `SyncTagWord`), e.g. „Wandern · T3 · 💻 Geändert“;
+  a browser tour's maps show as a corner sign at the bottom right of the 60 dp tile on a white circle (✓ `Good` 18 dp,
+  ⟳ `Warn` 18 dp, ⚠ `Error` 22 dp) and, while missing, a tappable red line „⚠ Karten fehlen“ (48 dp) that opens the box
+  „Karten für „Name“ fehlen“ · Abbrechen · Karten laden (`ui/routes/TourMapsUi.kt`, `TourMapsRow*Test`).
 - **Place:** on the title row, 8 dp after the name. The name ellipsizes before the tag is cut; when the name would keep
   less than 55 % of the row (largest font) the tag goes under the name (`TagRow.sameRow`, unit-tested). Never cut.
 - **One word**, at most one tag per item; no tap of its own (the row's tap opens the item).
@@ -242,7 +253,7 @@ time · km · ↑ + 🔍 + ☰ and the card is the plan sheet with its steps (pr
 PLANEN tab sits in the card's handle strip. The download chip and "Nur Übersichtskarte" sit top left. Navigate: the
 status card on top; Anhalten · Planen in the same floating card – no mode tab, no recording sign. Every colour of it is a
 named token in `OnPathColors` (`ThumbCard`, `ThumbField`, `NavAccent`, `NavQuestionEdge`, `NavPause*`) so the owner can
-turn the tones later. Picture page: https://claude.ai/artifact/7KYwpPhWZqMbJhfc5ctpsk
+turn the tones later.
 
 ## Positions per screen
 Boxes (FRAGE, HINWEIS) always sit **12 dp under the top element** (`MessagePlacement`, one rule, unit-tested),
@@ -273,7 +284,7 @@ for the map centre.
   its filter and order, each tour once – `ui/routes/OverviewPages`), from the tapped tour; a paper pill „3 von 27“ top
   right over the picture; the foot acts on the shown tour; the neighbours are composed too (at most three pictures).
 - **A done tour's look back** (owner 2026-11-15, round 3 of the tour analysis, F-NAV-07 – the sketch
-  https://claude.ai/artifact/4QQF66CN7f8L2pJ15xY5fm, the app's colours, no new one): `ui/DoneTourOverview` over
+  in the app's colours, no new one): `ui/DoneTourOverview` over
   `time/TourReview` (pure, from the stored points + TourTimes; a value the data does not give is left out). Title + share
   (GPX of the recorded way; the followed plan as `PlanGpx` when there is one), three big values (Strecke, Aufstieg,
   Gesamtzeit), the picture with the done-green profile in one card, In Bewegung | Pausen (n), the plan line, the
@@ -287,8 +298,8 @@ for the map centre.
   scrolls. A done tour's picture has its own stored size (`OverviewPictures.size(done = true)`).
 
 ## Search: kept places (Zuhause, Favoriten)
-- Owner 2026-11-15 („Orte merken ist total nützlich“, F-PLAN-14; sketches https://claude.ai/artifact/B4a5St5QFxAi7dKfG6SLXN
-  picture 2 and the compact https://claude.ai/artifact/LqFT7h7KhEmKRdGJUVtrG9). Rules in `search/SavedPlaces` (pure).
+- Owner 2026-11-15 („Orte merken ist total nützlich“, F-PLAN-14; sketch picture 2
+  and the compact sketch). Rules in `search/SavedPlaces` (pure).
 - **Empty search**: „⌂ Zuhause“ one row (name „Zuhause“, the place grey beside it, the plan blue house), a line; „★
   FAVORITEN“ (12 sp upper case like My routes' ZULETZT, the gold star of My routes' favourites), five rows, then „Alle
   Favoriten ›“; „ZULETZT GESUCHT“ + Löschen. Rows one line, 48 dp: name 16 medium, grey kind · height · distance 14 –

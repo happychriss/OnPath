@@ -97,6 +97,16 @@ test("limits: item size, item count, bad requests", async () => {
   } finally { LIMITS.items = save; }
 });
 
+test("the mailbox takes item 1001 and more (2 000 since 2026-12-06 – was 1 000); item 2001 is refused", async () => {
+  const c = client(fresh());
+  await c.claim();
+  const id = (i) => Buffer.from(new Uint8Array(16).map((_, k) => (k < 4 ? (i >> (8 * k)) & 255 : 7))).toString("base64url");
+  for (let i = 0; i < 1000; i++) assert.equal((await c.put(id(i), 0, blob(30))).status, 200);
+  assert.equal((await c.put(id(1000), 0, blob(30))).status, 200, "item 1001");
+  for (let i = 1001; i < LIMITS.items; i++) await c.put(id(i), 0, blob(30));
+  assert.equal((await c.put(id(LIMITS.items), 0, blob(30))).status, 507, "beyond the cap");
+});
+
 test("unpair deletes everything; the mailbox then answers 410 and cannot be claimed again", async () => {
   const env = fresh();
   const c = client(env);
@@ -189,7 +199,8 @@ test("the pull tells the mailbox's use (all items incl. tombstones, bytes, the s
   const use = (await (await c.get(2)).json()).use; // also on a page with nothing new
   assert.equal(use.items, 2);
   assert.ok(use.bytes >= 90, `bytes counted (${use.bytes})`);
-  assert.ok(LIMITS.items > 250, "the host's cap is a safety net above the 250 tours per phone (SyncLimits.MAX_TOURS)");
+  assert.ok(LIMITS.items >= 4 * 500, "the host's cap is a safety net well above the 500 tours (SyncLimits.MAX_TOURS), room for tombstones");
+  assert.ok(LIMITS.mailboxBytes >= 10 * 1024 * 1024, "room for 500 long imported tracks (16 KB each)");
 });
 
 // Field bug 2026-11-12 (re-pairing, ~220 PUTs from one home IP): the phone logged "server refused (500)" with no JSON

@@ -131,4 +131,18 @@ class NextStopTest {
         assertTrue("Navigate ticks every minute", mode.contains("MinuteClock.untilNextMs("))
         assertTrue("the stop times count from now", mode.contains("val now = maxOf(System.currentTimeMillis(), minute)"))
     }
+
+    /**
+     * A stop the line never reaches, gone by (`NavSession.passedBy`): the card says so while it is near behind (Chriss
+     * 2026-12-07: never unreached without a word) – the newest one, not the goal, gone after [NextStop.PASSED_NOTE_M].
+     */
+    @Test fun aStopPassedByIsSaidOnTheCardWhileNearBehind() {
+        val s = plan.copy(passedBy = setOf(1))
+        assertEquals(1, NextStop.passedByNote(s, 1_300.0)?.index)
+        assertEquals(2, NextStop.passedByNote(s, 1_300.0)?.number)
+        assertEquals("Leiteralm", NextStop.passedByNote(s, 1_300.0)?.name)
+        assertNull("not yet gone by", NextStop.passedByNote(plan, 1_300.0))
+        assertNull("far behind", NextStop.passedByNote(s, 1_200.0 + NextStop.PASSED_NOTE_M + 1))
+        assertEquals("the newest", 2, NextStop.passedByNote(plan.copy(passedBy = setOf(1, 2)), 3_100.0)?.index)
+    }
 }

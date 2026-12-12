@@ -141,6 +141,12 @@ class SyncedRoutingSlice(
                     Problems.trace("sync", "Trip \"${t.name}\" from the browser has its day numbers and overview line – not routed whole, only the opened day")
                     continue
                 }
+                // a route without days beyond the phone's 300 km: routed only when it is opened, after the question over the whole
+                // route – never minutes in the background unasked (field 2026-12-09, Pixel 7: 2 936 km routed twice; captain variant A)
+                if (com.onpath.app.plansync.SyncedRouting.routedWhenOpened(t)) {
+                    Problems.trace("sync", "Route \"${t.name}\" from the browser is longer than the phone routes in the background – points kept, routed when opened")
+                    continue
+                }
                 val act = planRoute.activityOrNull(t.activity) ?: Activity.HIKE
                 val pts = t.waypoints.map { GeoPoint(it.lat, it.lon) }
                 // an unknown activity is routed as a hike: detour points that lie on another profile do not count and are not stored
@@ -188,6 +194,7 @@ class SyncedRoutingSlice(
                             .also { if (it) { planRoute.plannedTimes.remove(id); planRoute.storePlanTimes(id, r, act) } }
                     } catch (e: Exception) { Problems.error("db", "A routed route from the browser could not be saved", e); false }
                 }
+                if (ok) Problems.trace("sync", "Route \"${t.name}\" from the browser routed and stored (${"%.1f".format(java.util.Locale.ROOT, r.distanceM / 1000)} km)")
                 if (ok) { gaveWayTimes.remove(id)?.let { Problems.info("sync", "Route \"${t.name}\" from the browser routed after giving way $it×") }; host.tourChanged(id); routed(id) }
             }
             host.refreshTours()

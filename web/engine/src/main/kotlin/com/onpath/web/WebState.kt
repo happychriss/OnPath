@@ -169,25 +169,32 @@ object WebState {
     private var dated = ""
     private var taken: List<String> = emptyList()
 
-    private fun askJson(a: SaveAsk) = "{\"no\":$askNo,\"kind\":${Engine.str(a.kind.name)},\"name\":${Engine.str(a.name)},\"routeId\":${a.routeId}}"
+    /** The open dialog proposes a copy's name (a saved route whose kind changed): the page asks no place name for it. */
+    private var askCopy = false
+    private fun askJson(a: SaveAsk) = "{\"no\":$askNo,\"kind\":${Engine.str(a.kind.name)},\"name\":${Engine.str(a.name)},\"routeId\":${a.routeId},\"copy\":$askCopy}"
     private fun lines(s: String) = s.split('\n').filter { it.isNotEmpty() }
 
     /**
      * Save: the dialog opens ([RouteRules.saveMode]: the route [savedId] named [savedName] (empty = none) still among
      * [plannedIds] → overwrite it, else a new route under the date name [dated]); [taken] = the saved routes' names.
      */
-    fun saveRequest(savedId: Double, savedName: String, plannedIds: String, dated: String, taken: String): String {
+    fun saveRequest(savedId: Double, savedName: String, plannedIds: String, dated: String, taken: String, savedCode: String = "", nowCode: String = ""): String {
         val ids = lines(plannedIds).mapNotNull { it.toLongOrNull() }
         val name = savedName.takeIf { it.isNotEmpty() }
         this.dated = dated; this.taken = lines(taken); askNo++
-        val a = dialog.request(RouteRules.saveMode(savedId.toLong(), name, ids), name, savedId.toLong(), dated, this.taken, null)
+        // a day tour that became a multi-day tour, or back: a new route, never over the saved one ([RouteRules.kindChanged])
+        fun trip(code: String) = com.onpath.app.routing.PlanCode.decode(code)?.days != null
+        val kindChanged = name != null && savedCode.isNotEmpty() && nowCode.isNotEmpty() && RouteRules.kindChanged(trip(savedCode), trip(nowCode))
+        askCopy = kindChanged
+        val a = dialog.request(RouteRules.saveMode(savedId.toLong(), name, ids, kindChanged), name, savedId.toLong(), dated, this.taken, null,
+            copyOf = name.takeIf { kindChanged })
         asked = a
         return askJson(a)
     }
 
     /** Save as copy of the route [id] named [name]: "<name> (2)". */
     fun saveRequestCopy(name: String, id: Double, taken: String): String {
-        askNo++
+        askNo++; askCopy = false
         dialog.requestCopy(Tour(id.toLong(), TourKind.PLANNED, name, 0L, null, 0, 0.0, 0.0, 0.0, 0.0, "done", emptyList()), lines(taken))
         val a = dialog.ask!!
         asked = a
@@ -312,6 +319,12 @@ object WebRules {
     /** [com.onpath.app.data.Format.duration] of [s] seconds as a JSON string: "4 h 05 min", under an hour "25 min". */
     fun duration(s: Double): String = Engine.str(com.onpath.app.data.Format.duration(s))
 
+    /** A planned time as the app writes it ([com.onpath.app.routing.PlannedNumbers.time]). */
+    fun plannedDuration(s: Double): String = Engine.str(com.onpath.app.routing.PlannedNumbers.time(s))
+
+    /** An already shown (rounded or summed) planned time ([com.onpath.app.routing.PlannedNumbers.shown]). */
+    fun shownDuration(s: Double): String = Engine.str(com.onpath.app.routing.PlannedNumbers.shown(s))
+
     /**
      * [com.onpath.app.domain.RouteShape.of] – the row's preview line fitted into [w] × [h] with [pad] on every side:
      * `{"lines":[[x,y,…],…],"sx":…,"sy":…,"ex":…,"ey":…}` (pixels, one decimal) or `null` = no shape (fewer than two
@@ -386,8 +399,8 @@ object WebStateApi {
         WebState.row(tours, recent, livePoints, liveLinked, liveUnsaved)
     @JvmStatic @JSExport fun routesOpen(fresh: Boolean): String = WebState.open(fresh)
     @JvmStatic @JSExport fun routesTapSort(key: String): String = WebState.tapSort(key)
-    @JvmStatic @JSExport fun saveRequest(savedId: Double, savedName: String, plannedIds: String, dated: String, taken: String): String =
-        WebState.saveRequest(savedId, savedName, plannedIds, dated, taken)
+    @JvmStatic @JSExport fun saveRequest(savedId: Double, savedName: String, plannedIds: String, dated: String, taken: String, savedCode: String, nowCode: String): String =
+        WebState.saveRequest(savedId, savedName, plannedIds, dated, taken, savedCode, nowCode)
     @JvmStatic @JSExport fun saveRequestCopy(name: String, id: Double, taken: String): String = WebState.saveRequestCopy(name, id, taken)
     @JvmStatic @JSExport fun saveProposed(no: Int, proposal: String): String = WebState.saveProposed(no, proposal)
     @JvmStatic @JSExport fun saveCancel() = WebState.saveCancel()
@@ -409,5 +422,7 @@ object WebStateApi {
         WebRules.pinMenuRows(main, pin, keep, fromMe)
     @JvmStatic @JSExport fun addMenuEmphasised(main: String): String = WebRules.addMenuEmphasised(main)
     @JvmStatic @JSExport fun formatDuration(s: Double): String = WebRules.duration(s)
+    @JvmStatic @JSExport fun formatPlannedDuration(s: Double): String = WebRules.plannedDuration(s)
+    @JvmStatic @JSExport fun formatShownDuration(s: Double): String = WebRules.shownDuration(s)
     @JvmStatic @JSExport fun routeShape(segs: String, w: Double, h: Double, pad: Double): String = WebRules.routeShape(segs, w, h, pad)
 }

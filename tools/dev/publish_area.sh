@@ -8,8 +8,10 @@
 # - the code is origin/main at the start (git archive, pinned for the whole run – the manifest's "pipeline")
 # - TEST only: credentials only via docker --env-file (cell_check_test_env refuses anything but onpath-maps-test)
 # - resumable: at the start every id is looked up in the bucket (tools/dev/area_state.py in the job image) – a cell whose
-#   published version has the current schema and an OSM date ≤ FRESH_DAYS old is skipped, also one a cloud job is
-#   building; so a crashed or stopped run just starts again
+#   published version has the current schema, an OSM date ≤ FRESH_DAYS old and the router classes of this pipeline's
+#   profiles (manifest "wayclass") is skipped, also one a cloud job is building; so a crashed or stopped run just starts
+#   again. The profiles must give RouterClassHash.FROZEN (frozen until go-live, docs/team/go-live.md) – else the run
+#   stops before building; ALLOW_WAYCLASS=<hash> after the captain's go
 # - PARALLEL containers (default 2), each BATCH cells one after the other (the job copies 1.4 GB of Planetiler
 #   sources at every container start), 4 CPUs at a small CPU share / IO weight, 8 GiB (cell_lib.sh); a batch starts
 #   only while MemAvailable ≥ MIN_FREE_GB (kept for the desktop) + PEAK_GB (one build's peak: the raw cut, ~4 GB) +
@@ -18,7 +20,7 @@
 # - logs: <area dir>/run-YYYYMMDD.log, per batch logs/<label>-<n>.log, one-line status.txt (done / failed / left / ETA),
 #   done.txt (id seconds bytes), failed.txt
 # - stop: SIGTERM / systemctl --user stop <unit> → the containers of this run are killed, status "stopped"
-# Env: R2_ENV_FILE, ONPATH_CELLS_WORK, PARALLEL=2, BATCH=5, MIN_FREE_GB=6, PEAK_GB=4, MIN_DISK_GB=40, FRESH_DAYS=30.
+# Env: R2_ENV_FILE, ONPATH_CELLS_WORK, ALLOW_WAYCLASS, PARALLEL=2, BATCH=5, MIN_FREE_GB=6, PEAK_GB=4, MIN_DISK_GB=40, FRESH_DAYS=30.
 set -uo pipefail
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
@@ -56,12 +58,22 @@ cell_build_images "$SRC" "$REV" "main-$REV"
 TAG="main-$REV"
 CS=$(sed -n 's/^CELL_SCHEMA = \([0-9]*\).*/\1/p' "$SRC/tools/cells/cells.py")
 PS=$(sed -n 's/^PACKAGE_SCHEMA = \([0-9]*\).*/\1/p' "$SRC/tools/cells/cells.py")
-cell_log "pipeline $REV, cell schema $CS, package schema $PS"
+# routing profiles frozen until go-live (captain 2026-12-09, docs/team/go-live.md): pre-build only with the fingerprint
+# the go-live app routes with (RouterClassHash.FROZEN); another one only on the captain's go (ALLOW_WAYCLASS=<hash>)
+WC=$(docker run --rm --entrypoint java "onpath-cell-job:$TAG" -jar /opt/wayclass/wayclass.jar --profiles /opt/wayclass/brouter --hash) \
+  || cell_die "profile hash could not be read from the job image"
+FROZEN=$(git -C "$REPO" show origin/main:core/src/main/kotlin/com/onpath/app/routing/RouterClassHash.kt \
+  | sed -n 's/.*const val FROZEN = "\([^"]*\)".*/\1/p')
+[ -n "$FROZEN" ] || cell_die "RouterClassHash.FROZEN not found on origin/main"
+if [ "$WC" != "$FROZEN" ] && [ "$WC" != "${ALLOW_WAYCLASS:-}" ]; then
+  cell_die "the pipeline's profiles ($WC) are not the frozen ones ($FROZEN) – captain's go first (docs/team/go-live.md), then ALLOW_WAYCLASS=$WC"
+fi
+cell_log "pipeline $REV, cell schema $CS, package schema $PS, router classes $WC"
 
 # ------------------------------------------------------------------------------------ what is left (resume)
 state() {  # ids… → "<id> <state> <version>" from the TEST bucket
   docker run --rm --network host --user "$(id -u):$(id -g)" --env-file "$ENVF" -v "$HERE:/dev-tools:ro" \
-    --entrypoint python3 "onpath-cell-job:$TAG" -I /dev-tools/area_state.py /onpath/tools/cloud "$FRESH_DAYS" "$CS" "$PS" "$@"
+    --entrypoint python3 "onpath-cell-job:$TAG" -I /dev-tools/area_state.py /onpath/tools/cloud "$FRESH_DAYS" "$CS" "$PS" "$WC" "$@"
 }
 mapfile -t ALL < <(cat "$AREA/cells.txt" "$AREA/packages.txt" 2>/dev/null | sed '/^\s*$/d')
 for c in "${ALL[@]}"; do cell_norm "$c" >/dev/null; done

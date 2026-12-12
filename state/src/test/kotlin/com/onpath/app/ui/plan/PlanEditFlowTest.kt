@@ -220,6 +220,38 @@ class PlanEditFlowTest {
         assertFalse(app.plan.canUndo)
     }
 
+    @Test fun aPointMovedOnTheMapIsOneStoredStepAndUndoBringsItBack() {
+        val app = App(listOf(a, b, c))
+        app.slice.movePointOnMap(1, b, d)
+        assertEquals("adc", app.stored())
+        assertEquals("the route is computed again, once", 1, app.log.count { it.startsWith("recalc") })
+        app.slice.undoStep()
+        assertEquals("abc", app.stored())
+        assertFalse("one step only", app.plan.canUndo)
+    }
+
+    @Test fun startAndEndOfARoundTripMovedOnTheMapAreOneStep() {
+        val app = App(listOf(a, b, c, a))
+        app.slice.movePointOnMap(3, a, d)
+        assertEquals("dbcd", app.stored())
+        app.slice.undoStep()
+        assertEquals("abca", app.stored())
+        assertFalse(app.plan.canUndo)
+    }
+
+    /** The plan changed while the point was in the air (the browser's plan came in): the point is found by its place, never by a stale number. */
+    @Test fun aPlanChangedDuringTheMoveNeverMovesAnotherPoint() {
+        val app = App(listOf(a, b, c))
+        app.slice.deletePointFromList(0)
+        app.slice.movePointOnMap(1, b, d)
+        assertEquals("the same point, now first", "dc", app.stored())
+        app.log.clear()
+        app.slice.movePointOnMap(1, b, a)
+        assertEquals("it went meanwhile: nothing moves", "dc", app.stored())
+        app.slice.movePointOnMap(0, d, d)
+        assertEquals("put back where it was: no step, no route run", emptyList<String>(), app.log)
+    }
+
     @Test fun aRowDroppedOnItselfOrAStaleRowChangesNothing() {
         // a stale row index (the plan shrank under the drag) must never empty the plan: PlanPoints.move hands back the plan itself
         val app = App(listOf(a, b, c))

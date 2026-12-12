@@ -7,6 +7,20 @@ import { t } from './i18n';
 
 export interface ActivityRow { key: Activity; label: string; line: string; chip: string }
 
+/**
+ * The six names from the page's own texts (the app's strings, bundled at build), in the engine's order (Activity.entries):
+ * shown until the engine's rows come – and for good when the engine does not load – so the page never shows a raw key.
+ */
+const OWN: [Activity, string, string, string][] = [
+  ['BIKE_TOURING', 'activity_bike_touring', 'activity_bike_touring_line', 'activity_bike_touring_chip'],
+  ['BIKE_TREKKING', 'activity_bike_trekking', 'activity_bike_trekking_line', 'activity_bike_trekking_chip'],
+  ['EBIKE', 'activity_ebike', 'activity_ebike_line', 'activity_ebike_chip'],
+  ['MTB', 'activity_mtb', 'activity_mtb_line', 'activity_mtb_chip'],
+  ['EMTB', 'activity_emtb', 'activity_emtb_line', 'activity_emtb_chip'],
+  ['HIKE', 'activity_hike', 'activity_hike_line', 'activity_hike_chip'],
+];
+const ownRows = (): ActivityRow[] => OWN.map(([key, label, line, chip]) => ({ key, label: t(label), line: t(line), chip: t(chip) }));
+
 /** The drop-down's pace section (engine call paceChoices – the app's Settings → Pace, ui/PaceSettings.kt PaceSection). */
 export interface PaceChoices {
   title: string; group: 'hike' | 'bike'; groupLabel: string; intro: string; selected: string;
@@ -20,6 +34,9 @@ export interface PaceChoices {
 export interface TrailsHost {
   level(): number;
   pick(level: number): Promise<void>;
+  /** „Fähren meiden“ of the open plan (the app's PlanRouteSlice.avoidsFerries), and its switch. */
+  ferriesAvoided(): boolean;
+  avoidFerries(on: boolean): Promise<void>;
 }
 
 /** Where the pace section gets its rows and where a pick goes (main.ts: engine + localStorage). */
@@ -40,7 +57,7 @@ const SAC = SAC_KEYS.map(([n, d, s]) => [t(n), t(d), t(s)]);
  * closes; Hike carries its T1–T5 row in the same list – a T level picks Hike with that level and closes.
  */
 export class ActivityPicker {
-  private rows: ActivityRow[] = [];
+  private rows: ActivityRow[] = ownRows();
   private box: HTMLDivElement;
   private act: Activity = 'HIKE';
   private sac = 2;
@@ -76,6 +93,14 @@ export class ActivityPicker {
         this.drawTrails(l);
         this.box.querySelector<HTMLElement>(`[data-trails="${l}"]`)?.focus();
         this.trailsHost.pick(l).catch((err) => console.warn('marked trails not set', err));
+        return;
+      }
+      if (t.closest('[data-ferries]') && this.trailsHost) {
+        // a setting, not a pick: the list stays open, the plan routes again (main.ts)
+        const on = !this.trailsHost.ferriesAvoided();
+        this.drawTrails(undefined, on);
+        this.box.querySelector<HTMLElement>('[data-ferries]')?.focus();
+        this.trailsHost.avoidFerries(on).catch((err) => console.warn('avoid ferries not set', err));
         return;
       }
       const g = t.closest<HTMLElement>('[data-group]')?.dataset.group;
@@ -117,6 +142,7 @@ export class ActivityPicker {
     document.body.append(this.box);
     this.box.hidden = false;
     this.place();
+    this.follow();
     anchor.setAttribute('aria-expanded', 'true');
     this.box.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
   }
@@ -140,6 +166,27 @@ export class ActivityPicker {
     this.box.style.top = (below ? r.bottom + gap : r.top - gap - Math.min(h, room)) + 'px';
   }
 
+  /**
+   * The chip can move while the list is open: a setting in the list re-routes, and the sheet above the chip grows or
+   * shrinks (the „Fähren gemieden“ line comes and goes, the difficulty changes). The list follows the chip, so it never
+   * lies over it (train 0050: the list covered the chip after „Fähren meiden“, the chip could not close it).
+   */
+  /** The newest follow loop: closed and opened again within one frame, the older loop ends (one loop at a time). */
+  private followRun = 0;
+  private follow() {
+    let last = '';
+    const run = ++this.followRun;
+    const step = () => {
+      if (run !== this.followRun || this.box.hidden || !this.anchor) return;
+      const r = this.anchor.getBoundingClientRect();
+      const now = `${r.left},${r.top},${r.bottom},${innerWidth},${innerHeight}`;
+      if (last && now !== last) this.place();
+      last = now;
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
   close() {
     this.box.hidden = true;
     this.anchor?.setAttribute('aria-expanded', 'false');
@@ -160,7 +207,7 @@ export class ActivityPicker {
 
   /** One row of three under the pace (the app's Settings → Planen, same words): „Wanderrouten folgen“ on foot,
    *  „Radrouten folgen“ on a bike (the app's Planen row title, owner 2026-11-27). */
-  private drawTrails(level = this.trailsHost?.level() ?? 1) {
+  private drawTrails(level = this.trailsHost?.level() ?? 1, ferries = this.trailsHost?.ferriesAvoided() ?? false) {
     if (!this.trailsHost) return;
     let sec = this.box.querySelector<HTMLDivElement>('#trailsRow');
     if (!sec) { sec = document.createElement('div'); sec.id = 'trailsRow'; sec.className = 'pacerow'; this.box.insertBefore(sec, this.box.querySelector('.actdone')); }
@@ -168,7 +215,8 @@ export class ActivityPicker {
     const title = t(this.act === 'HIKE' ? 'settings_trails_hike' : 'settings_trails_bike');
     sec.innerHTML = `<div class="pacehead"><b>${esc(title)}</b></div>
       <div class="seg" role="group" aria-label="${esc(title)}">${words.map((w, i) =>
-        `<button data-trails="${i}" role="menuitemradio" aria-checked="${i === level}" class="${i === level ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>`;
+        `<button data-trails="${i}" role="menuitemradio" aria-checked="${i === level}" class="${i === level ? 'on' : ''}">${esc(w)}</button>`).join('')}</div>
+      <button data-ferries class="switchrow" role="menuitemcheckbox" aria-checked="${ferries}"><span>${esc(t('route_avoid_ferries'))}</span><span class="switch${ferries ? ' on' : ''}" aria-hidden="true"></span></button>`;
   }
 
   private drawPace() {

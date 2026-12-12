@@ -32,7 +32,7 @@ const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); if (process.env.DEBUG && /\[(search|map)\]/.test(m.text())) console.log('  page:', m.text()); });
 
-await page.goto(url + 'index.html');
+await page.goto(url + 'index.html', { waitUntil: 'domcontentloaded', timeout: 60_000 }); // the engine's ready state is waited for next – not every tile's load
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 const titles = async () => page.$$eval('#results .hit b', (b) => b.map((x) => x.textContent));
 // the list shown may still be an older one – the focus's "Type a name" hint or the last word's rows – while this word's
@@ -135,7 +135,7 @@ const box = (sel) => page.evaluate((s) => { const r = document.querySelector(s)?
 await pickFirst('Vellau');
 let rows = await menuRows();
 console.log('empty plan, menu:', rows.join(' · '));
-check(rows.join('|') === 'Set as start|Set as destination|Suggest round trips|Add to favourites|Google Maps|Remove pin', `empty plan: the pin's menu opens by itself with the hold's rows + Remove pin, no „Set as home“ (Zuhause off, owner 2026-11-19) (${rows.join(' · ')})`);
+check(rows.join('|') === 'Set as start|Set as destination|Suggest round trips|Add to favorites|Google Maps|Remove pin', `empty plan: the pin's menu opens by itself with the hold's rows + Remove pin, no „Set as home“ (Zuhause off, owner 2026-11-19) (${rows.join(' · ')})`);
 check(await page.locator('#placecard #cadd, #placecard #cstart, .pinchip .pinadd').count() === 0, 'no old place card / "Hierhin" button');
 const pinBox = await box('.candidate'), menuBox = await box('.holdpopup.pinmenu');
 check(!!menuBox && menuBox.y + menuBox.h <= pinBox.y + 2, `wide map: the menu above the pin (menu bottom ${menuBox && Math.round(menuBox.y + menuBox.h)}, pin top ${Math.round(pinBox.y)})`);
@@ -145,7 +145,7 @@ await page.waitForFunction(() => document.querySelectorAll('.pin').length === 1,
 check(await page.locator('.candidate').count() === 0 && await page.locator('.holdpopup.pinmenu').count() === 0, 'Set as start: the place is the start, pin and menu gone');
 await pickFirst('Ifinger');
 rows = await menuRows();
-check(rows.join('|') === 'Set as destination|Add to favourites|Google Maps|Remove pin', `only a start: "Set as destination", Google, Remove pin (${rows.join(' · ')})`);
+check(rows.join('|') === 'Set as destination|Add to favorites|Google Maps|Remove pin', `only a start: "Set as destination", Google, Remove pin (${rows.join(' · ')})`);
 await page.waitForTimeout(800); // the online search would have answered by now (owner 2026-10-28: the list came back)
 check(await page.isHidden('#results'), 'the results list stays closed while the menu is shown');
 // a click elsewhere closes the menu; the pin and its chip "Name ›" stay, the chip opens the same menu again
@@ -175,9 +175,9 @@ rows = await menuRows();
 console.log('third place:', rows.join(' · '), '– tinted:', await strongRows(PIN_BUTTONS));
 // while planning (owner 2026-11-17): only the matching row in a clear case – Meran lies beside the leg, „Insert“ alone –
 // both only when near equal (the likelier first and tinted)
-const addRows = rows.slice(0, rows.indexOf('Add to favourites'));
+const addRows = rows.slice(0, rows.indexOf('Add to favorites'));
 check(['Set as stop', 'Set as destination', 'Set as stop|Set as destination', 'Set as destination|Set as stop'].includes(addRows.join('|'))
-  && rows.slice(addRows.length).join('|') === 'Add to favourites|Google Maps|Remove pin',
+  && rows.slice(addRows.length).join('|') === 'Add to favorites|Google Maps|Remove pin',
   `two points: the matching add row ("Set as stop" / "Set as destination", both when near equal, the likelier first), Google, Remove pin last, no More (${rows.join(' · ')})`);
 check((await strongRows(PIN_BUTTONS)).join('|') === (addRows.length === 2 ? addRows[0] : '') && await oneLine(PIN_BUTTONS),
   `one add row untinted, two: the likelier first and the only one tinted; every row one line (${(await strongRows(PIN_BUTTONS)).join()})`);
@@ -290,10 +290,10 @@ for (const tried = []; tried.length < 6;) {
   await page.waitForSelector('.pointmenu', { timeout: 15_000 });
   const rows = await page.$$eval(POI_BUTTONS, (b) => b.map((x) => x.querySelector('.txt > span')?.textContent?.trim() ?? ''));
   const strong = await strongRows(POI_BUTTONS), one = await oneLine(POI_BUTTONS);
-  const add = rows.slice(0, rows.indexOf('Add to favourites'));
+  const add = rows.slice(0, rows.indexOf('Add to favorites'));
   console.log('POI menu:', p.name, '–', rows.join(' · '), '– tinted:', strong);
   check(['Set as stop', 'Set as destination', 'Set as stop|Set as destination', 'Set as destination|Set as stop'].includes(add.join('|'))
-    && rows.slice(add.length).join('|') === 'Add to favourites|Google Maps'
+    && rows.slice(add.length).join('|') === 'Add to favorites|Google Maps'
     && strong.join('|') === (add.length === 2 ? add[0] : '') && one,
     `a POI's menu: one add row in a clear case (untinted), both when near equal (the cheaper first and tinted), Google, no More (${rows.join(' · ')})`);
   if (add.includes('Set as destination')) { poi = p; poiRows = rows; tinted = strong; break; }
@@ -354,6 +354,22 @@ if (await page.evaluate(() => fetch('/data/cells/f2/10/531/342/current.json').th
   check(z15.n > 0 && z15.late === 0, `z15.5: ${z15.n} of them drawn, none held back for z17 among them`);
   check(z17.dz17 > 0, `z17: the held-back ones are drawn (${z17.dz17})`);
 } else console.log('skip: no Köln cell in this store (the density check needs a dense city)');
+
+// the region view at detail zoom (owner 2026-12-06 16:41): where no area is built but a region package is (7-67-45 holds
+// Meran's surroundings), the package's map goes on above zoom 9, magnified and paler – never the empty overview there
+{
+  const t2lon = (x) => (x / 1024) * 360 - 180, t2lat = (y) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 1024))) * 180) / Math.PI;
+  const at = [t2lon(539.5), t2lat(362.5)]; // area 10-539-362: in package 7-67-45, no area built there
+  await page.evaluate((c) => window.__map.jumpTo({ center: c, zoom: 11 }), at);
+  await page.waitForFunction(() => window.__map.loaded() && !window.__map.isMoving(), null, { timeout: 60_000 }).catch(() => {});
+  const got = await page.waitForFunction(() => { const ids = window.__map.getStyle().layers.filter((l) => l.id.endsWith('~region')).map((l) => l.id);
+    const f = ids.length ? window.__map.queryRenderedFeatures({ layers: ids }) : [];
+    return f.length ? { n: f.length, layers: [...new Set(f.map((x) => x.layer.id))].length } : null; }, null, { timeout: 30_000 })
+    .then((h) => h.jsonValue(), () => ({ n: 0, layers: 0 }));
+  check(got.n > 0 && got.layers >= 2, `zoom 11 where no area is built: the region view goes on (${got.n} features in ${got.layers} layers)`);
+  const note = await page.evaluate(() => document.getElementById('mapnotes')?.innerText ?? '');
+  check(!/Detailed maps:/.test(note), `the region view is no detailed map: no line says it is loaded ("${note.slice(0, 80)}")`);
+}
 
 if (process.env.ONLINE === '1') {
   hits = await searchFor('Innsbruck');

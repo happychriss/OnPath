@@ -64,6 +64,12 @@ data class SyncItem(
      * whole trip's line, 2026-12-04) is retired: neither written nor read.
      */
     val overview: String? = null,
+    /**
+     * Kind [DEVICE] only, field 14 (owner 2026-12-06: 250 tours for phone + browser together): how many tours (saved plans +
+     * imported tracks, live) the phone holds – its own list, said in its hello so that a browser pairing for the first time
+     * knows the number before all of them came up (30 a pass). Null = not said (an older app, a browser).
+     */
+    val tours: Int? = null,
 ) {
     companion object {
         const val PLAN = 1
@@ -94,7 +100,7 @@ data class SyncItem(
      */
     fun sameContent(o: SyncItem) =
         kind == o.kind && deleted == o.deleted && title == o.title && samePlan(plan, o.plan) && name == o.name && track == o.track &&
-            pairCode == o.pairCode && role == o.role && (favourite ?: false) == (o.favourite ?: false) && place == o.place
+            pairCode == o.pairCode && role == o.role && tours == o.tours && (favourite ?: false) == (o.favourite ?: false) && place == o.place
 
     /** The plan codes without their derived parts (day numbers, tags 10 / 11): new numbers alone are no new version. */
     private fun samePlan(a: String?, b: String?) =
@@ -118,7 +124,8 @@ data class SyncItem(
  * the mailbox revision whose version this one only re-stars; no content), 11 = kept place (UTF-8, the SearchStore line,
  * ≤ [MAX_PLACE] bytes; kind 5 place only, also on its tombstone – [SyncPlaces]), 12 = the whole trip's overview line of
  * 2026-12-04 (retired 2026-12-05: neither written nor read, skipped like a newer app's field), 13 = overview line per day
- * ([PlanOverview] bytes, ≤ [PlanOverview.MAX_BYTES]; kind 1 plan only, derived – no content). Unknown tags are skipped
+ * ([PlanOverview] bytes, ≤ [PlanOverview.MAX_BYTES]; kind 1 plan only, derived – no content), 14 = tour count (one varint;
+ * kind 2 hello only, missing = not said – the phone's live tours, owner 2026-12-06). Unknown tags are skipped
  * silently (newer apps); one tag never means two things (the reader does not look at the kind).
  *
  * Blob (what the server stores, version 1): version (1), nonce (12), AES-256-GCM(item) with the 16-byte tag. The
@@ -160,8 +167,9 @@ object SyncFormat {
     /** Field 12 (the whole trip's overview line, 2026-12-04): retired, neither written nor read. */
     private const val TAG_TRIP_OVERVIEW = 12
     private const val TAG_OVERVIEW = 13
+    private const val TAG_TOURS = 14
     /** The highest field this reader knows; tests read as an older app with a lower one ([decode]). */
-    private const val TAG_LAST = TAG_OVERVIEW
+    private const val TAG_LAST = TAG_TOURS
 
     /** A new item id from 16 random bytes. */
     fun newId(random: ByteArray): String { require(random.size >= ID_BYTES); return B64.encode(random.copyOf(ID_BYTES)) }
@@ -203,6 +211,7 @@ object SyncFormat {
             out.field(TAG_STAR_BASE, Out().apply { varint(b) }.toArray())
         }
         if (item.kind == SyncItem.PLACE) SyncPlaces.clean(item.place)?.let { out.field(TAG_PLACE, it.encodeToByteArray()) }
+        if (item.kind == SyncItem.DEVICE) item.tours?.takeIf { it >= 0 }?.let { n -> out.field(TAG_TOURS, Out().apply { varint(n.toLong()) }.toArray()) }
         return out.toArray()
     }
 
@@ -218,6 +227,7 @@ object SyncFormat {
             var title: String? = null; var plan: String? = null; var name: String? = null; var track: String? = null
             var pairCode: String? = null; var role: Int? = null; var routing: String? = null; var routingData: String? = null
             var favourite: Boolean? = null; var starBase: Long? = null; var place: String? = null; var overview: String? = null
+            var tours: Int? = null
             while (r.more()) {
                 val tag = r.varint()
                 val len = r.varint()
@@ -239,6 +249,8 @@ object SyncFormat {
                     TAG_STAR_BASE.toLong() -> starBase = raw.takeIf { it.isNotEmpty() }?.let { In(it).varint() }?.takeIf { it > 0 }
                     TAG_PLACE.toLong() -> place = SyncPlaces.clean(raw.decodeToString())
                     TAG_OVERVIEW.toLong() -> overview = raw.takeIf { it.isNotEmpty() && it.size <= PlanOverview.MAX_BYTES }?.let(B64::encode)
+                    TAG_TOURS.toLong() -> tours = raw.takeIf { it.isNotEmpty() }?.let { In(it).varint() }
+                        ?.takeIf { it in 0..Int.MAX_VALUE.toLong() }?.toInt()
                     TAG_TRIP_OVERVIEW.toLong() -> Unit // retired (2026-12-05): skipped like a newer app's field
                     else -> Unit // a field from a newer app: skip it
                 }
@@ -247,7 +259,8 @@ object SyncFormat {
             SyncItem(id, at, device, deleted, kind, title, plan, name, track, pairCode, role, routing, routingData,
                 favourite.takeIf { !deleted && (kind == SyncItem.PLAN || kind == SyncItem.TRACK) },
                 starBase.takeIf { !deleted && (kind == SyncItem.PLAN || kind == SyncItem.TRACK) },
-                place.takeIf { kind == SyncItem.PLACE }, overview.takeIf { !deleted && kind == SyncItem.PLAN })
+                place.takeIf { kind == SyncItem.PLACE }, overview.takeIf { !deleted && kind == SyncItem.PLAN },
+                tours.takeIf { kind == SyncItem.DEVICE })
         }
     } catch (_: IndexOutOfBoundsException) {
         null // expected: cut-off bytes (damaged local store line); the caller counts it as unreadable

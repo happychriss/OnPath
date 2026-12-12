@@ -8,6 +8,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitTrue } from './waittrue.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -54,16 +56,18 @@ await page.waitForSelector('.pointmenu');
 check(await page.locator('.pointmenu .menuhead').count() === 0 && (await menuItems()).join('|') === 'Set as start|Set as destination|Suggest round trips', 'first click: no title – Set as start · Set as destination · Suggest round trips (owner 2026-11-26) (round trips on for everyone, 72a66e39)');
 check(await page.isHidden('#undoPill') && await page.isHidden('#undo'), 'no undo before the first change (the undo pill is hidden – the app\'s UndoPill)');
 check(await page.$('#toolbar #undo, #toolbar #redo') === null, 'undo / redo are not in the tool row (owner 2026-11-08: ↶ ↷ there read as „turn the map“)');
-// wide (owner 2026-11-28, panel v2): the search sits on top of the side panel, the bar keeps the tools; the panel slid
-// out, the search is back in the bar – left, the tools right of it, same height
-const tb = await page.locator('#toolbar').boundingBox(), sb = await page.locator('#searchbox').boundingBox();
-const bar = await page.locator('#topbar').boundingBox(), psh = await page.locator('#sheet').boundingBox();
-check(tb.y < 100 && tb.x + tb.width <= bar.x + bar.width + 1 && sb.y > bar.y + bar.height && sb.x >= psh.x && sb.x + sb.width <= psh.x + psh.width + 1 && sb.y < psh.y + 80,
-  'wide: the tools in the top bar, the search on top of the side panel');
-await page.click('#sheetTab'); await page.waitForTimeout(400);
-{ const tb2 = await page.locator('#toolbar').boundingBox(), sb2 = await page.locator('#searchbox').boundingBox(), bar2 = await page.locator('#topbar').boundingBox();
-  check(tb2.x >= sb2.x + sb2.width && Math.abs(tb2.y - sb2.y) < 2 && Math.abs(tb2.height - sb2.height) < 2 && sb2.x >= bar2.x && tb2.x + tb2.width <= bar2.x + bar2.width + 1,
-    'the panel slid out: one top bar again – search field left, the tools right in it, same height'); }
+// wide (Chriss 2026-12-11): the tools in their pill, the search its own pill right of it, 20 px apart, the same height – the
+// panel open and slid out (sheetpanel.ts)
+const twoPills = () => page.evaluate(() => { const tb = document.getElementById('toolbar').getBoundingClientRect(), sb = document.getElementById('searchbox').getBoundingClientRect();
+  const bar = document.getElementById('topbar').getBoundingClientRect(), pill = document.getElementById('searchPill').getBoundingClientRect();
+  return { inPill: document.getElementById('searchbox').parentElement.id === 'searchPill', gap: Math.round(pill.left - bar.right), top: Math.abs(pill.top - bar.top) < 2,
+    height: Math.abs(pill.height - bar.height) < 2, toolsIn: tb.left >= bar.left && tb.right <= bar.right + 1, searchIn: sb.left >= pill.left && sb.right <= pill.right + 1 }; });
+const ok2 = (p) => p.inPill && p.gap === 20 && p.top && p.height && p.toolsIn && p.searchIn;
+{ const p = await twoPills(); check(ok2(p), `wide: the tools in their pill, the search its own pill right of it, 20 px apart, same height (${JSON.stringify(p)})`); }
+await page.click('#sheetTab');
+// the panel slides out over the next frames (software GL under load: seconds each) – polled up to 60 s, not a fixed pause
+await page.waitForFunction(() => document.body.classList.contains('sheet-hidden') && getComputedStyle(document.getElementById('sheet')).display === 'none', null, { timeout: 60_000 }).catch(() => {});
+{ const p = await twoPills(); check(ok2(p), `the panel slid out: still two pills, side by side (${JSON.stringify(p)})`); }
 await page.click('#sheetTab'); await page.waitForTimeout(400);
 check(await page.evaluate(() => { const s = getComputedStyle(document.getElementById('topbar')); const t = getComputedStyle(document.getElementById('toolbar'));
   return s.boxShadow !== 'none' && t.boxShadow === 'none'; }), 'the bar has one shared background and shadow');
@@ -79,11 +83,17 @@ check(await page.isEnabled('#undo') && await page.isDisabled('#redo'), 'undo pos
   const pill = await page.locator('#undoPill').boundingBox(), top = await page.locator('#topbar').boundingBox();
   const u = await page.locator('#undo').boundingBox(), r = await page.locator('#redo').boundingBox();
   const vw = page.viewportSize().width;
-  const placed = vw >= 1012
+  // beside the bar on a wide window; under the bar's right end where the search pill stands beside it (Chriss 2026-12-11)
+  const mid = await page.evaluate(() => document.body.classList.contains('pills-mid'));
+  const beside = vw >= 1012 && !mid;
+  const placed = beside
     ? pill && Math.abs(pill.y + pill.height / 2 - (top.y + top.height / 2)) < 2 && pill.x >= top.x + top.width + 12 && pill.x + pill.width <= vw
-    : pill && pill.y >= top.y + top.height + 12 && Math.abs(pill.x + pill.width - (top.x + top.width)) < 2;
+    : mid && await page.evaluate(() => document.body.classList.contains('undo-left'))
+      // the pills in the middle with room beside the panel (Chriss 2026-12-11, variant A): left of the tool pill, on its height
+      ? pill && Math.abs(pill.y - top.y) < 1 && Math.abs(pill.x + pill.width + 16 - top.x) < 1
+      : pill && pill.y >= top.y + top.height + 12 && Math.abs(pill.x + pill.width - (top.x + top.width)) < 2;
   check(placed && r.x >= u.x + u.width - 1 && Math.abs(r.y - u.y) < 1,
-    `the undo pill: ${vw >= 1012 ? 'to the right of the bar, on its height' : 'under the bar, right-aligned'}, set a little apart, ↶ left of ↷ in one row (owner 2026-11-13)`);
+    `the undo pill: ${beside ? 'to the right of the bar, on its height' : mid ? 'beside the tool pill (left, on its height, room allowing) or under its right end' : 'under the bar, right-aligned'}, set a little apart, ↶ left of ↷ in one row (owner 2026-11-13)`);
 }
 await clickAt(11.1350, 46.6840);
 await planned();
@@ -103,22 +113,33 @@ await page.keyboard.press('Control+Shift+z'); await waitPins(2);
 check(await pins() === 2, 'Ctrl+Shift+Z redoes');
 await planned();
 
-// 3. the eye: held = route and markers hidden, released = back
+// 3. the eye: held = route and markers hidden, released = back (a press longer than a click – Chriss 2026-12-12, V1: a
+// click switches the route off / on, checked below)
 const box = await page.locator('#eye').boundingBox();
 await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 await page.waitForFunction(() => !document.querySelector('.waitveil') && window.__map?.areTilesLoaded() !== false, null, { timeout: 60_000 }).catch(() => {}); await page.mouse.down();
 const held = await page.evaluate(() => ({ line: window.__map.getLayoutProperty('planned-route', 'visibility'),
   pin: getComputedStyle(document.querySelector('.pin')).visibility }));
+await page.waitForTimeout(600); // held, not clicked
 await page.mouse.up();
 const released = await page.evaluate(() => ({ line: window.__map.getLayoutProperty('planned-route', 'visibility'),
   pin: getComputedStyle(document.querySelector('.pin')).visibility }));
 check(held.line === 'none' && held.pin === 'hidden', 'eye held: route and markers hidden');
 check(released.line !== 'none' && released.pin === 'visible', 'eye released: shown again');
+// a click: the route off for good, „Route hidden“ beside the eye; a second click: back
+const look = () => page.evaluate(() => ({ line: window.__map.getLayoutProperty('planned-route', 'visibility') ?? 'visible',
+  note: document.getElementById('routeOffNote')?.textContent ?? null, word: window.__t('web_route_hidden') }));
+await page.click('#eye');
+const eyeOff = await look();
+check(eyeOff.line === "none" && eyeOff.note === eyeOff.word, `eye clicked: the route off, „${eyeOff.word}“ beside the eye (${JSON.stringify(eyeOff)})`);
+await page.click('#eye');
+const eyeOn = await look();
+check(eyeOn.line === "visible" && eyeOn.note === null, `eye clicked again: the route back, the note gone (${JSON.stringify(eyeOn)})`);
 
 // 4. orientation: a turned map shows it on the compass; a click turns it north up
 await page.evaluate(() => window.__map.setBearing(45));
 await page.waitForTimeout(100);
-check((await page.getAttribute('#compass', 'title')).includes('turned') &&
+check((await page.getAttribute('#compass', 'title')).includes('rotated') &&
   (await page.getAttribute('#compass .needle', 'style')).includes('rotate(-45deg)'), 'compass shows the turned map');
 await page.click('#compass');
 await page.waitForFunction(() => Math.abs(window.__map.getBearing()) < 0.5, null, { timeout: 5_000 }).catch(() => {});
@@ -328,7 +349,9 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
     await page.click('#activityChip');
     await page.click('#activityMenu [data-group=bike]');
     await page.click(`#activityMenu [data-act=${was.act === 'MTB' ? 'BIKE_TOURING' : 'MTB'}]`);
-    await page.waitForTimeout(800); // renderSaved runs after the change (an engine round trip)
+    // renderSaved runs after the change (an engine round trip): waited for Save dark and its line (up to 60 s), not a fixed 800 ms
+    await page.waitForFunction(() => document.getElementById('menuSavePlan').dataset.state === 'dark'
+      && /changed, not saved/.test(document.getElementById('savedLine')?.textContent ?? ''), null, { timeout: 60_000 }).catch(() => {});
     const head = await saveHead(), line = await page.textContent('#savedLine');
     await page.click('#menuPlans');
     await page.waitForSelector('dialog.plans[open] #planList li[data-live]'); // the list filters on the planning activity (now the other one): the live row
@@ -403,7 +426,7 @@ if (await page.isEnabled('#undo')) { // a change → Save dark; Save overwrites;
 // + New: no question any more (the app, owner 2026-11-06) – an unsaved plan goes under Meine Touren → Zuletzt.
 // The plan bar's + New (owner 2026-11-06) is the one way – the plan row has no ✕ any more
 check(await page.isEnabled('#newPlan') && (await page.textContent('#newPlan')).trim() === 'New', 'plan bar: + New, active with a plan on the map');
-await page.click('#newPlan');
+await replacing(page, () => page.click('#newPlan'));
 check(await page.locator('dialog[open]').count() === 0, 'New plan: no question (the app: the plan goes under Recent)');
 await waitPins(0);
 check(await page.isDisabled('#newPlan'), 'plan bar: + New greyed on an empty map');
@@ -412,13 +435,13 @@ await page.waitForSelector('.pointmenu');
 await page.locator('.pointmenu button', { hasText: 'Set as destination' }).click();
 await planned();
 const first = await page.evaluate(() => window.__engine && location.hash);
-check(await pins() === 2 && first.length > 10, 'Set as destination: route from my position to the clicked spot');
+check(await pins() === 2 && first.length > 10, 'Set as destination: route from my location to the clicked spot');
 
 // a plan link over a plan asks nothing (owner 2026-11-29: „Restore your old plan?“ is gone; restore-smoke has the keeping)
 const noRestoreQuestion = async (what) => check(!(await page.locator('.msgcard[data-id="restore"]').count()), `${what}: no question „Restore your old plan?“`);
 
 // 8. Google Maps link-out from a named point (new tab, the app's PoiLinks link, nothing drawn here)
-await page.goto(url + 'index.html#p=' + CODE);
+await gotoLink(page, url + 'index.html#p=' + CODE);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
 await page.locator('.pin').nth(1).click(); // Vellau, the named destination
 await page.waitForSelector('.pointmenu');
@@ -431,7 +454,7 @@ await tab.close();
 
 // 9. route warnings (the app's RouteWarnings): MTB up the Ifinger (a ford) → amber line, click → "On this route" rows
 const steep = await page.evaluate(() => window.__engine.encode({ points: [[46.6870, 11.2350], [46.7006, 11.2585]], activity: 'MTB', sac: 2, pinned: [], names: {}, title: null }));
-await page.goto(url + 'index.html#p=' + steep); // only the hash changes: the page opens the plan (hashchange)
+await gotoLink(page, url + 'index.html#p=' + steep); // only the hash changes: the page opens the plan (hashchange)
 await page.waitForFunction(() => !document.getElementById('warning').hidden, null, { timeout: 120_000 }).catch(() => {});
 await noRestoreQuestion('a plan link over a plan');
 const wl = await page.textContent('#warning');
@@ -486,7 +509,7 @@ check(await page.isVisible('#points'), 'phone: the handle shows the Points again
   await up.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const six = await up.evaluate(() => window.__engine.encode({ points: [[46.6705, 11.1605], [46.6740, 11.1560], [46.6780, 11.1520],
     [46.6820, 11.1480], [46.6860, 11.1440], [46.6890, 11.1400]], activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }));
-  await up.goto(url + 'index.html?lang=en#p=' + six);
+  await gotoLink(up, url + 'index.html?lang=en#p=' + six);
   await up.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   // a link opens the phone's sheet small: pulled up to the full points sheet
   if (await up.isHidden('#points')) await up.click('#handle');
@@ -497,7 +520,10 @@ check(await page.isVisible('#points'), 'phone: the handle shows the Points again
   check(await up.isHidden('#sheetUndoPill'), 'full sheet: nothing to undo – no undo at the Points title');
   await up.click('#points li:nth-child(2) .del');
   await up.waitForFunction((k) => document.querySelectorAll('#points li').length < k, before, { timeout: 15_000 }).catch(() => {});
-  await up.waitForTimeout(400);
+  // the undo pill follows the history state from the engine worker: waited for (up to 60 s), not read after a fixed 400 ms
+  await up.waitForFunction(() => { const pill = document.getElementById('sheetUndoPill').getBoundingClientRect();
+    return document.body.classList.contains('undo-crowded') && document.getElementById('undoPill').getBoundingClientRect().width === 0
+      && document.querySelector('#pointsSection .pointshead').getBoundingClientRect().height >= 48 && pill.width === 96 && pill.height === 48; }, null, { timeout: 60_000 }).catch(() => {});
   const st = await up.evaluate(() => ({ crowded: document.body.classList.contains('undo-crowded'),
     head: document.querySelector('#pointsSection .pointshead').getBoundingClientRect().height,
     pill: document.getElementById('sheetUndoPill').getBoundingClientRect(), map: document.getElementById('undoPill').getBoundingClientRect().width }));
@@ -540,7 +566,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
   await hp.goto(url + 'index.html?lang=en');
   await hp.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
   const code = await hp.evaluate(([pts]) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [0, 1], names: {}, title: null }), [[A, B]]);
-  await hp.goto(url + 'index.html?lang=en#p=' + code);
+  await gotoLink(hp, url + 'index.html?lang=en#p=' + code);
   const done = () => hp.waitForFunction(() => document.querySelector('#summary .big') && !document.getElementById('status').textContent.includes('Planning'), null, { timeout: 120_000 });
   await done();
   const pts = async () => (await hp.evaluate(() => window.__engine.parse(location.href))).points;
@@ -577,7 +603,7 @@ check(await page.getAttribute('#paceRow [data-pace=FIT]', 'aria-checked').catch(
     return Math.min(...line.map((c) => { const p = m.project(c); return Math.hypot(p.x - s.x, p.y - s.y); }));
   }, [la, lo]);
   const back = async () => { await hp.keyboard.press('Control+z'); await count(2); await done();
-    await hp.waitForFunction(async () => (await window.__engine.parse(location.href))?.points.length === 2, null, { timeout: 10_000 }).catch(() => {}); };
+    await waitTrue(hp, async () => (await window.__engine.parse(location.href))?.points.length === 2, null, 10_000).catch(() => {}); };
   // a click right after a camera move waits for the symbol placement of this camera (settledPoint, up to 5 s on a slow
   // machine) before it is decided – a menu that is expected may take that long; after a point came in, a short look
   const asked = (ms = 8_000) => hp.waitForSelector('.holdaddpopup', { timeout: ms }).then(() => true).catch(() => false);

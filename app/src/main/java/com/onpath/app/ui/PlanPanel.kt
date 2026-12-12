@@ -1,7 +1,8 @@
 package com.onpath.app.ui
 
+import androidx.compose.material.icons.outlined.MyLocation
+import com.onpath.app.domain.FromMe
 import com.onpath.app.domain.NotRouted
-import com.onpath.app.domain.PlanGaps
 import com.onpath.app.domain.PlanStart
 import com.onpath.app.domain.PlanStatus
 import com.onpath.app.domain.RouteRules
@@ -44,7 +45,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.Search
@@ -193,9 +193,13 @@ data class PlanUi(
     val offline: com.onpath.app.domain.OfflineReady.State? = null,
     /** „Los geht's“ checks the route's maps first: a spinner in the button. */
     val starting: Boolean = false,
+    /** [route] was worked out for exactly these points (TourSession.startReady); false while a run goes – the start waits for it. */
+    val routeFits: Boolean = true,
+    /** „Start ungefähr (±200 m)“ ([FromMe.hint], owner 2026-12-05): the start is an approximate position; null = exact / the user's. */
+    val startApprox: String? = null,
 ) {
     /** What Start does (the shown track has its own panel): navigate the line, wait for it, or only record. */
-    val start: PlanStart get() = PlanStart.of(trackPoints = null, hasRoute = route != null, pointCount = pointCount)
+    val start: PlanStart get() = PlanStart.of(trackPoints = null, hasRoute = route != null && routeFits, pointCount = pointCount)
     /** Without a point / with one point Start only records; while a route is being computed, wait for it. */
     val canStart: Boolean get() = start != PlanStart.WAIT_FOR_ROUTE
     /** The step the sheet shows – during a tour too it rolls up to one row (owner 2026-11-05). */
@@ -312,7 +316,10 @@ private fun ColumnScope.PlanBody(sheet: StepSheetScope, ui: PlanUi, cb: PlanCall
     // „Berechnen“ / „Trotzdem planen“ tapped (owner 2026-11-27): only that button spins while its run goes, no sentence
     var calcAsked by remember { mutableStateOf<NotRouted?>(null) }
     if (!ui.routing && calcAsked != null) androidx.compose.runtime.SideEffect { calcAsked = null }
-    Column(Modifier.fillMaxWidth().then(belowStep)) { SummaryLines(ui, cb, calcAsked) { calcAsked = it } }
+    Column(Modifier.fillMaxWidth().then(belowStep)) {
+        ui.startApprox?.let { StartApproxLine(it) }
+        SummaryLines(ui, cb, calcAsked) { calcAsked = it }
+    }
     // no step guide any more (owner 2026-11-26: the search card says how to begin)
     val guide = false
     // an empty plan during a tour shows no „Tour läuft noch“ sheet: emptying it goes back to Navigate (owner 2026-11-27)
@@ -379,8 +386,9 @@ private fun SummaryLines(ui: PlanUi, cb: PlanCallbacks, calcAsked: NotRouted? = 
     val loadingNotice = RoutingDataNotice.isNotice(ui.error)
     val routeError = ui.error?.takeIf { !loadingNotice }
     when {
-        // an unreachable point and a failed leg are the same kind: one red line (+N more)
-        ui.gapText != null -> ErrorLine(if (routeError != null && !PlanGaps.hasMore(ui.gapText)) PlanGaps.withMore(ui.gapText, 1) else ui.gapText,
+        // an unreachable point and a failed leg are the same kind: one red line (+N more) – the gap line has the failed
+        // legs in it already (AppViewModel.planGapText → PlanGapLine, as the planner)
+        ui.gapText != null -> ErrorLine(ui.gapText,
             onShow = cb.onShowGap, retry = if (PlanFoot.retryShown(ui)) cb.onRetry else null)
         routeError != null -> ErrorLine(routeError, retry = if (PlanFoot.retryShown(ui)) cb.onRetry else null)
     }
@@ -464,7 +472,7 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
             if (route == null || !ui.numbers) Spacer(Modifier.height(40.dp))
             // with a route: time · km · ↑ as pieces that wrap between them, never "…" (a tap on the time = Time details)
             else {
-                Text(instrument(Format.duration(route.durationS), MaterialTheme.typography.titleLarge),
+                Text(instrument(com.onpath.app.routing.PlannedNumbers.time(route.durationS), MaterialTheme.typography.titleLarge),
                     style = MaterialTheme.typography.titleLarge, maxLines = 1, softWrap = false,
                     modifier = Modifier.align(Alignment.CenterVertically).heightIn(min = 40.dp).clip(MaterialTheme.shapes.small)
                         .clickable(role = Role.Button, onClickLabel = str(Res.string.plan_time_details), onClick = cb.onTimeDetails)
@@ -473,7 +481,7 @@ private fun ThumbHead(ui: PlanUi, cb: PlanCallbacks) {
                     style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                     softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
             }
-            if (route != null && ui.numbers) Text(instrument("↑${Format.meters(route.ascentM)}", MaterialTheme.typography.bodyLarge),
+            if (route != null && ui.numbers) Text(instrument("↑${Format.meters(com.onpath.app.routing.PlannedNumbers.dayAscentM(route.ascentM))}", MaterialTheme.typography.bodyLarge),
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 softWrap = false, modifier = Modifier.align(Alignment.CenterVertically).calculating(ui.routing))
             // rolled up the warning line is hidden: its ⚠ count stays in the row
@@ -597,7 +605,7 @@ object PlanFoot {
 
 /**
  * ERROR line: the route does not do what was asked – a plan point it does not reach ("② erst ab T2 erreichbar") or a
- * leg the router could not do ("Point 1 → 2: no path found"). Red ✕ + bold red text, in the summary (visible in the
+ * leg the router could not do ("Point 1 → 2: no path found"). Red ⚠ + bold red text, in the summary (visible in the
  * small step), no OK and never self-dismissing – it goes when the plan changes. With [onShow] the whole line is the
  * tap target with a › like the amber line (owner 2026-11-07): the map shows the section.
  */
@@ -615,7 +623,8 @@ private fun ErrorLine(text: String, onShow: (() -> Unit)? = null, retry: (() -> 
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(top = 4.dp).clip(MaterialTheme.shapes.small)
         .then(if (onShow != null) Modifier.clickable(role = Role.Button, onClickLabel = str(Res.string.common_show)) { onShow() } else Modifier)
         .padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Outlined.Cancel, null, tint = red, modifier = Modifier.size(18.dp))
+        // the warning triangle in red (Chriss 2026-12-06: the ✕ „sieht immer aus wie etwas, das sich zumachen kann“) – the planner's red ⚠
+        Icon(Icons.Outlined.Warning, null, tint = red, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold,
             color = red, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -688,7 +697,7 @@ private fun Title(ui: PlanUi, route: PlannedRoute?, onTimeDetails: () -> Unit) {
     Row(Modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small)
         .clickable(role = Role.Button, onClickLabel = str(Res.string.plan_time_details), onClick = onTimeDetails),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(instrument(Format.duration(route.durationS), MaterialTheme.typography.titleLarge),
+        Text(instrument(com.onpath.app.routing.PlannedNumbers.time(route.durationS), MaterialTheme.typography.titleLarge),
             style = MaterialTheme.typography.titleLarge, maxLines = 1)
         Spacer(Modifier.width(8.dp))
         Text(instrument(Format.distance(route.distanceM), MaterialTheme.typography.titleMedium),
@@ -732,6 +741,17 @@ private fun OfflineInfoLine(text: String, state: com.onpath.app.domain.OfflineRe
         Icon(OfflineSign.of(state) ?: Icons.Filled.CloudDone, null, tint = if (state == com.onpath.app.domain.OfflineReady.State.MISSING) OnPathColors.Warn else OnPathColors.PlanAccent, modifier = Modifier.padding(top = 1.dp).size(24.dp))
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    }
+}
+
+/** „Start ungefähr (±200 m)“ (owner 2026-12-05, picture a): small my-location sign, grey words, under the facts row. */
+@Composable
+private fun StartApproxLine(text: String) {
+    val grey = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Outlined.MyLocation, null, tint = grey, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = grey, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

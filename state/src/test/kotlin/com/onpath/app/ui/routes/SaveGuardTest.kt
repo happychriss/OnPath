@@ -87,6 +87,7 @@ class SaveGuardTest {
 
     private val host = object : SaveHost {
         override val route: PlannedRoute? = null
+        override val routedFor: List<GeoPoint>? = null
         override val activity: Activity get() = Activity.HIKE
         override val sac: Int get() = 2
         override fun stops(points: List<GeoPoint>): List<GpxWaypoint> {

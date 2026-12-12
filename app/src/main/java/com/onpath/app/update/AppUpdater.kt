@@ -42,8 +42,10 @@ object AppUpdater {
     // ------------------------------------------------------------------ pure logic (unit-tested)
 
     /** Parses the GitHub "latest release" JSON; null if it has no APK asset or is a draft. */
-    fun parseRelease(json: String): Release? {
-        val o = JSONObject(json)
+    fun parseRelease(json: String): Release? = parseRelease(JSONObject(json))
+
+    /** One release object (the latest, or an entry of the release list); null if it has no APK asset or is a draft. */
+    fun parseRelease(o: JSONObject): Release? {
         if (o.optBoolean("draft")) return null
         val tag = o.optString("tag_name").removePrefix("v").ifBlank { return null }
         val assets = o.optJSONArray("assets") ?: return null
@@ -76,16 +78,24 @@ object AppUpdater {
     // ------------------------------------------------------------------ network (background thread)
 
     /** Latest release from GitHub, or null if there is none with an APK. Throws on network errors. */
-    fun fetchLatest(repo: String): Release? {
-        val conn = (URL("https://api.github.com/repos/$repo/releases/latest").openConnection() as HttpURLConnection).apply {
+    fun fetchLatest(repo: String): Release? =
+        getJson("https://api.github.com/repos/$repo/releases/latest")?.let { parseRelease(it) } // 404: no release published yet
+
+    /** The newest releases (pre-releases too) as JSON text, for Developer tools → Internal updates ([UpdateChoice]). Throws on network errors. */
+    fun fetchList(repo: String): String =
+        getJson("https://api.github.com/repos/$repo/releases?per_page=10") ?: "[]"
+
+    /** GET [url] from the GitHub API: the body on 200, null on 404; throws on other answers and network errors. */
+    private fun getJson(url: String): String? {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 20_000
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("User-Agent", "OnPath-Android")
         }
         try {
             return when (conn.responseCode) {
-                200 -> parseRelease(conn.inputStream.bufferedReader().use { it.readText() })
-                404 -> null // no release published yet
+                200 -> conn.inputStream.bufferedReader().use { it.readText() }
+                404 -> null
                 else -> error("GitHub answered ${conn.responseCode}")
             }
         } finally {
@@ -187,10 +197,14 @@ object AppUpdater {
     fun canInstall(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
 
-    /** Opens the system screen where the user allows OnPath to install updates. */
+    /**
+     * Opens the system screen where the user allows OnPath to install updates. Started from an Activity it joins OnPath's
+     * task, so Back returns to OnPath; with NEW_TASK it would join the Settings app's task and Back would show whatever
+     * Settings page was open there. Only a non-Activity context needs NEW_TASK.
+     */
     fun permissionIntent(context: Context): Intent =
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .apply { if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
 
     /** Hands the APK to the system installer (the user confirms there). */
     fun installIntent(context: Context, apk: File): Intent {

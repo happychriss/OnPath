@@ -246,11 +246,17 @@ class RoutingDataLoader(
         onChange()
     }
 
+    /**
+     * „Karten nur im WLAN“ holds the routing data now (F-OFF-03): no Wi-Fi, not loaded anyway by the user. Asked when a run starts,
+     * before every batch and within a batch (its cancel signal – flow 7, captain 2026-12-05: the Wi-Fi may go while it runs).
+     */
+    private fun wifiHolds(): Boolean = wifiOnly() && !wifiOverride && !network.unmetered()
+
     private fun start() {
         if (!storage.ready()) { waitForStorage(); return }
         val ph = when {
             !network.connected() -> Phase.OFFLINE
-            wifiOnly() && !wifiOverride && !network.unmetered() -> Phase.WIFI
+            wifiHolds() -> Phase.WIFI
             else -> Phase.LOADING
         }
         val go = synchronized(lock) {
@@ -301,6 +307,7 @@ class RoutingDataLoader(
             readSizes()
             while (true) {
                 val all = nextBatch() ?: break
+                if (wifiHolds()) { pausedForWifi(all.joinToString()); break } // the Wi-Fi went: no further batch over mobile data
                 val here = all.filter { exists(it) }
                 if (here.isNotEmpty()) { synchronized(lock) { wanted.removeAll(here.toSet()) }; got += here }
                 val batch = all - here.toSet()
@@ -313,16 +320,18 @@ class RoutingDataLoader(
                     Problems.trace("routing", "Routing download start: $name ($why), ${batch.sumOf { sizeOf(it) } / 1_048_576} MB" +
                         (if (network.unmetered()) "" else " on mobile data"))
                     // dropped meanwhile ([keepCorridor]) or Cancel: stops at once (the partial file stays)
-                    download(batch, segmentsDir, { d, t -> progress(batch, d, t) }, { cancelled || synchronized(lock) { batch.any { it !in wanted } } })
+                    download(batch, segmentsDir, { d, t -> progress(batch, d, t) }, { cancelled || synchronized(lock) { batch.any { it !in wanted } } || wifiHolds() })
                     synchronized(lock) { writing = false; wanted.removeAll(batch.toSet()); batch.forEach { done.remove(it); corridorOnly.remove(it) } }
                     Problems.info("routing", "Routing data $name installed in ${segmentsDir.absolutePath}")
                     Problems.trace("routing", "Routing download finished: $name ($why) in ${System.currentTimeMillis() - t0} ms")
                     got += batch
                     onChange()
                 } catch (e: SegmentDownloader.Cancelled) {
-                    break // expected: the user stopped it (cancel() already cleared the queue)
+                    if (wifiHolds()) pausedForWifi(name, e)
+                    break // expected: the user stopped it (cancel() already cleared the queue) – or the Wi-Fi went (above)
                 } catch (e: Rd5PartStore.Cancelled) {
-                    break // expected: the user stopped it (cancel() already cleared the queue)
+                    if (wifiHolds()) pausedForWifi(name, e)
+                    break // expected: the user stopped it (cancel() already cleared the queue) – or the Wi-Fi went (above)
                 } catch (e: Exception) {
                     val offline = !network.connected()
                     synchronized(lock) { failedAt = System.currentTimeMillis(); if (wanted.isNotEmpty()) phase = if (offline) Phase.OFFLINE else Phase.FAILED }
@@ -342,6 +351,12 @@ class RoutingDataLoader(
             if (got.isNotEmpty()) onInstalled(got)
             if (again) start()
         }
+    }
+
+    /** The Wi-Fi went while routing data loaded (recovers: the partial file stays, the network callback's [retry] goes on). */
+    private fun pausedForWifi(name: String, e: Exception? = null) {
+        synchronized(lock) { if (wanted.isNotEmpty()) phase = Phase.WIFI }
+        Problems.info("routing", "Routing data download paused: no Wi-Fi („Karten nur im WLAN“) – $name waits for Wi-Fi, partial file kept", e)
     }
 
     /** [d] of [t] bytes over the whole [batch]: counted on its first key (the others 0) – the sum is what the modal shows. */

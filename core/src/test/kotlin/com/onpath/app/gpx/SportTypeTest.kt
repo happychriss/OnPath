@@ -40,6 +40,17 @@ class SportTypeTest {
         assertEquals(Pick(Activity.EMTB), SportType.activityOf("E-MTB"))
     }
 
+    /** A sample tour of the owner's (2026-12-09) carries <type>hikingTourTrail</type>: a walk, not the current bike. */
+    @Test fun aHikingTourTrailIsAHike() {
+        assertEquals(Pick(Activity.HIKE, 2), SportType.forImport("hikingTourTrail", Activity.BIKE_TOURING, 2))
+    }
+
+    /** Field 2026-12-09: a file with <type>Cycling</type> (another app's name) was imported as the planner's current Hike. */
+    @Test fun anImportReadsOtherAppsNamesToo() {
+        assertEquals(Pick(Activity.BIKE_TOURING), SportType.forImport("Cycling", Activity.HIKE, 2))
+        assertEquals(Pick(Activity.HIKE, 2), SportType.forImport("walking", Activity.MTB, 2))
+    }
+
     @Test fun unknownOrMissingKeepsTheCurrentActivity() {
         for (t in listOf(null, "", "   ", "climbing", "text/html", "9", "ski_touring"))
             assertNull(t.toString(), SportType.activityOf(t))

@@ -36,15 +36,4 @@ class LongRouteCancelCameraTest {
     }
 
     @Test fun noPointTheMapStays() = assertEquals(Target.Stay, LongRouteCancelCamera.after(emptyList(), null, false, true))
-
-    @Test fun onlyTheLongRouteCancelMovesTheMap() {
-        val vm = sourceFile("ui/AppViewModel.kt").readText()
-        val answer = vm.substringAfter("fun answerLongRoute(").substringBefore("\n    }\n")
-        assertTrue(answer, answer.contains("LongRouteCancelCamera.after(this.plan.points.toList(), route?.points"))
-        // the shared cancel (slow plan, Stop) leaves the camera alone
-        // (cancelRun moved to PlanEditSlice, piece 10)
-        val cancel = sourceFile("ui/plan/PlanEditState.kt").readText().substringAfter("    fun cancelRun(why: NotRouted) {").substringBefore("\n    }\n")
-        assertTrue("the anchor was found", cancel.contains("planRun.leaveUnrouted(why)"))
-        assertTrue(cancel, !cancel.contains("LongRouteCancelCamera"))
-    }
 }

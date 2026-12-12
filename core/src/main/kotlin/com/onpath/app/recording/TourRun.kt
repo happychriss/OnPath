@@ -1,6 +1,7 @@
 package com.onpath.app.recording
 
 import com.onpath.app.data.Geo
+import com.onpath.app.debug.Problems
 import com.onpath.app.gpx.TrackPoint
 import com.onpath.app.navigation.JunctionCues
 import com.onpath.app.navigation.SpeedWindow
@@ -26,7 +27,7 @@ import com.onpath.app.time.PauseReason
 class TourRun {
     /** Number of the next point in the database ([com.onpath.app.data.TourDb]); a new tour starts at 0. */
     var seq = 0
-    /** Track piece of the next point; a new piece after a pause, a long GPS gap, a switch demo ↔ real GPS. */
+    /** Track piece of the next point; a new piece after a pause, a long GPS gap, a wrong far point, a switch demo ↔ real GPS. */
     var seg = 0
     var paused = false
     /** Wall-clock start of the current pause ([RecState.pausedSinceMs]); null while recording. */
@@ -57,6 +58,9 @@ class TourRun {
     val climb = AscentCounter()
     /** Fixes dropped for accuracy since the last good one. */
     val gapWatch = PointFilter.GapWatch()
+    private val jumpRun = JumpRun()
+    /** The fix being counted is the first at the real place after a wrong far point ([settle]). */
+    private var newPlace = false
     val moveWatch = MoveWatch()
     val pauseWatch = PauseWatch()
 
@@ -97,10 +101,23 @@ class TourRun {
     var navigatingApplied = true
     val stopQuiet = StopQuiet()
 
-    /** An accepted point that [movedM] metres on: counted; [newPiece] = a long GPS gap before it starts a new piece. */
+    /**
+     * [PointFilter]'s word on fix [p], after the jumps before it: a jump that agrees with them is the real place
+     * ([JumpRun]) – accepted, a new piece, no distance and no climb across.
+     */
+    fun settle(p: TrackPoint, judged: PointFilter.Verdict): PointFilter.Verdict {
+        newPlace = jumpRun.newPlace(p, judged)
+        if (!newPlace) return judged
+        climb.restart()
+        last?.let { Problems.trace("gps", "${JumpRun.AGREE} GPS jumps agree, ${Geo.distance(it.lat, it.lon, p.lat, p.lon).toInt()} m " +
+            "from the last point – that one was wrong, new track piece") }
+        return PointFilter.Verdict.ACCEPT
+    }
+
+    /** An accepted point that [movedM] metres on: counted; [newPiece] = a long GPS gap or a wrong far point before it starts a new piece. */
     fun count(movedM: Double, newPiece: Boolean) {
         distance += movedM
-        if (newPiece) seg++
+        if (newPiece || newPlace) seg++
     }
 
     /** The point the database got goes on the shown track (a new piece when [seg] changed). */

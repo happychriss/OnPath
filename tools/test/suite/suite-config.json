@@ -1,0 +1,245 @@
+{
+  "_": "The full suite's places, areas and times (docs/team/testing.md: one line changes a place or a time). Read by every Ablauf.",
+  "planner": "https://plan-test.onpath.earth/",
+  "lang": "de",
+  "viewport": [
+    1440,
+    900
+  ],
+  "out": "build/full-suite",
+  "ablauf2": {
+    "_area": "„A country nobody was in yet“: before step 1 the map server's status is asked for every area's cell (its `near`); the first one it reports as not built (state none) is taken and named in the report. None left → red „Liste leer – neue Orte eintragen“ (captain 2026-12-12): add new places at the end. The rough place the page would get from the internet address is given here – only that guess is set, everything else is real.",
+    "areas": [
+      {
+        "name": "Salida",
+        "country": "USA",
+        "near": [
+          38.53,
+          -106.0
+        ],
+        "start": [
+          38.534,
+          -105.998
+        ],
+        "goal": [
+          38.505,
+          -106.075
+        ],
+        "offWay": [
+          38.5205,
+          -106.04
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Queenstown",
+        "country": "Neuseeland",
+        "near": [
+          -45.03,
+          168.66
+        ],
+        "start": [
+          -45.0312,
+          168.6626
+        ],
+        "goal": [
+          -45.001,
+          168.724
+        ],
+        "offWay": [
+          -45.025,
+          168.69
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Wanaka",
+        "country": "Neuseeland",
+        "near": [
+          -44.7,
+          169.13
+        ],
+        "start": [
+          -44.6995,
+          169.1365
+        ],
+        "goal": [
+          -44.693,
+          169.158
+        ],
+        "offWay": [
+          -44.715,
+          169.12
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Banff",
+        "country": "Kanada",
+        "near": [
+          51.18,
+          -115.57
+        ],
+        "start": [
+          51.1775,
+          -115.57
+        ],
+        "goal": [
+          51.188,
+          -115.553
+        ],
+        "offWay": [
+          51.165,
+          -115.6
+        ],
+        "t2Path": null
+      },
+      {
+        "name": "Hakuba",
+        "country": "Japan",
+        "near": [
+          36.7,
+          137.86
+        ],
+        "start": [
+          36.6985,
+          137.862
+        ],
+        "goal": [
+          36.702,
+          137.833
+        ],
+        "offWay": [
+          36.69,
+          137.85
+        ],
+        "t2Path": null
+      }
+    ],
+    "friendLink": "the area's start → goal, Wandern T2, made by the page's own code (no link kept here: it would age with the format)",
+    "tourName": "Suite Ablauf 2",
+    "minutes": {
+      "build": 11,
+      "plan": 4,
+      "pair": 3,
+      "phoneDay": 240,
+      "afterUnpair": 3,
+      "buildStall": 1
+    },
+    "t2Fallback": {
+      "_": "where the new country has no stretch only T2 takes: Vellau above Meran (levels-smoke) – the same line the phone checks",
+      "name": "Vellau",
+      "start": [
+        46.687,
+        11.176
+      ],
+      "goal": [
+        46.698,
+        11.187
+      ],
+      "t2Path": [
+        46.689963,
+        11.177083
+      ]
+    },
+    "_minutes": "measured 2026-12-11 (pixel7-20261211, waits.jsonl): build ≈ 5.4 min → 11 as the hard limit, red after 1 min without progress (buildStall, captain); pair 64 s → 3; plan, phoneDay, afterUnpair unchanged until a run measures them (phoneDay: A2 step 7 was stopped)",
+    "waits": {
+      "followRow": 15000,
+      "mapDrawn": 15000,
+      "syncRound": 15000
+    }
+  },
+  "ablauf3": {
+    "_": "„Der Abend danach“, the browser's part: the recorded tour's link from the phone, GPX out of the browser and in again.",
+    "minutes": {
+      "phoneEvening": 600,
+      "plan": 6
+    },
+    "tolerance": {
+      "kmShare": 0.03,
+      "kmMinM": 200,
+      "roundTripShare": 0.01,
+      "apartM": 30,
+      "trackApartM": 60
+    }
+  },
+  "ablauf4": {
+    "_": "„Zu Fuß von München nach Venedig“ (Chriss 2026-12-11): the browser's steps 1, 2, 4. The way runs through towns along the classic Traumpfad, so no leg is too long for the browser; the Alps are built on TEST beforehand (no new build quota).",
+    "points": [
+      [
+        48.1374,
+        11.5755
+      ],
+      [
+        47.9135,
+        11.4239
+      ],
+      [
+        47.7609,
+        11.5576
+      ],
+      [
+        47.5578,
+        11.438
+      ],
+      [
+        47.2833,
+        11.508
+      ],
+      [
+        46.893,
+        11.431
+      ],
+      [
+        46.715,
+        11.656
+      ],
+      [
+        46.549,
+        11.873
+      ],
+      [
+        46.5404,
+        12.1357
+      ],
+      [
+        46.142,
+        12.217
+      ],
+      [
+        45.6669,
+        12.243
+      ],
+      [
+        45.438,
+        12.3358
+      ]
+    ],
+    "activity": "HIKE",
+    "sac": 2,
+    "tourName": "Suite München–Venedig",
+    "maxHoursPerDay": 7,
+    "hotel": {
+      "name": "Hotel Test Brixen",
+      "nightNear": [
+        46.715,
+        11.656
+      ]
+    },
+    "minutes": {
+      "plan": 3,
+      "pair": 2,
+      "phoneDays": 95
+    },
+    "shortNight": [
+      48.1299,
+      11.5834
+    ],
+    "_shortNight": "a short first day for the phone run (donald 2026-12-11): the first night at the Deutsches Museum, ~1.5 km from the start",
+    "shortNightMaxM": 3000,
+    "_minutes": "measured 2026-12-11: the 520 km plan ≈ 85 s → 3; pair 43 s → 2; the phone days 47 min → 95 (longest measured × 2, at least 15 s – captain)",
+    "waits": {
+      "syncRound": 15000
+    }
+  }
+}

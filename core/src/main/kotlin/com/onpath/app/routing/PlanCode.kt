@@ -143,7 +143,10 @@ data class Hotel(val name: String? = null, val address: String? = null, val link
  */
 object PlanCode {
     const val VERSION = 1
-    const val MAX_POINTS = 500
+    /** Most plan points a code holds (0.18.19 reads 500). More: [TooManyPoints] – never cut; callers check [tooManyPoints]. */
+    const val MAX_POINTS = 1000
+    class TooManyPoints(val points: Int) : IllegalArgumentException("plan of $points points – a code holds at most $MAX_POINTS")
+    fun tooManyPoints(plan: SharedPlan): Boolean = plan.points.size > MAX_POINTS
     const val MAX_NAME = 100
     /** Most days of a multi-day tour. */
     const val MAX_DAYS = 99
@@ -204,9 +207,10 @@ object PlanCode {
     /** The activity of a stored [code], or null for a code from a newer app. */
     fun activityOf(code: Int): Activity? = ACTIVITIES.getOrNull(code)
 
-    /** The code for [plan] (without "p="). Points beyond [MAX_POINTS] and over-long names are cut. */
+    /** The code for [plan] (without "p="). Over-long names are cut; more than [MAX_POINTS] points: [TooManyPoints]. */
     fun encode(plan: SharedPlan): String {
-        val pts = plan.points.take(MAX_POINTS)
+        if (tooManyPoints(plan)) throw TooManyPoints(plan.points.size)
+        val pts = plan.points
         val field = anchorsField(pts, plan.anchors) ?: return write(plan, pts, null)
         val full = write(plan, pts, field)
         // a plan must stay openable ([parse] refuses over MAX_TEXT): too long with anchors = without them
@@ -257,7 +261,7 @@ object PlanCode {
         }
         cleanText(plan.description)?.let { out.field(TAG_DESCRIPTION, it.encodeToByteArray()) }
         field?.let { out.field(TAG_ANCHORS, it) }
-        plan.trails?.takeIf { it in MarkedTrails.LESS..MarkedTrails.MORE }?.let { out.field(TAG_TRAILS, Bytes().apply { varint(it.toLong()) }.toArray()) }
+        plan.trails?.takeIf(MarkedTrails::isValid)?.let { out.field(TAG_TRAILS, Bytes().apply { varint(it.toLong()) }.toArray()) }
         openEndsField(plan, pts.size)?.let { out.field(TAG_OPEN_ENDS, it) }
         dayFactsField(plan, out.toArray())?.let { out.field(TAG_DAY_FACTS, it) }
         return Base64Url.encode(out.toArray())
@@ -392,7 +396,7 @@ object PlanCode {
                 TAG_DAYS -> days = f.varint().takeIf { it in 1..MAX_DAYS }?.toInt()
                 TAG_NIGHT -> f.varint().takeIf { it > 0 && it < n - 1 }?.let { nights += it.toInt() }
                 TAG_ANCHORS -> anchorBytes = data
-                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in MarkedTrails.LESS.toLong()..MarkedTrails.MORE.toLong() } ?: -1L else -1L
+                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in 0L..15L && MarkedTrails.isValid(it.toInt()) } ?: -1L else -1L
                 TAG_OPEN_ENDS -> endBytes = data
             }
         }
@@ -746,7 +750,7 @@ object PlanCode {
                 }
                 TAG_DESCRIPTION -> description = cleanText(f.rest().decodeToString())
                 TAG_ANCHORS -> anchorBytes = f.rest()
-                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in MarkedTrails.LESS.toLong()..MarkedTrails.MORE.toLong() }?.toInt() else null
+                TAG_TRAILS -> trails = if (f.more()) f.varint().takeIf { it in 0L..15L && MarkedTrails.isValid(it.toInt()) }?.toInt() else null
                 TAG_OPEN_ENDS -> endBytes = f.rest()
                 TAG_DAY_FACTS -> Unit // read in [decode] with the code's day keys
                 TAG_TRIP_FACTS -> Unit // retired (2026-12-05): skipped like a newer app's tag

@@ -92,6 +92,8 @@ interface RoutesHost : Say {
     fun routeSavedPlan(id: Long)
     /** The plan's route (null = none yet); read when a "Los geht's" waits for its line and for the ⋮ menu. */
     val route: PlannedRoute?
+    /** The plan points [route] was worked out for ([com.onpath.app.ui.plan.RoutedFor]); null while a run is going or without a route. */
+    val routedFor: List<GeoPoint>?
     /** A route run is going on. */
     val routing: Boolean
     /** The followed line is a shown track (tour code: [RoutesGoSlice.undoNewPlan] asks, the view model knows). */
@@ -327,7 +329,10 @@ class RoutesSlice(
             else -> "no stored line for these points – routed"
         })
         if (preview != null) host.standIn(pts, act, level, tripDay?.let { preview.forDay(it) } ?: preview)
-        if (fresh || preview != null) host.routeEvent(RouteRun.Event.RoutedBefore(pts))
+        // a long route not routed yet (its line only its points, field 2026-12-09): never "routed before" – the question
+        // weighs the whole route ([com.onpath.app.plansync.SyncedRouting.waitsForOpen], captain variant A)
+        if (!fresh && com.onpath.app.plansync.SyncedRouting.waitsForOpen(t)) host.routeEvent(RouteRun.Event.AskWhole(pts))
+        else if (fresh || preview != null) host.routeEvent(RouteRun.Event.RoutedBefore(pts))
     }
 
     fun showTrack(s: ShownTrack) {
@@ -359,8 +364,8 @@ class RoutesSlice(
     private class ProfileSwitch(val trackId: Long?, val from: OwnProfile, val to: Pair<Activity, Int>, val points: List<GeoPoint>)
     private var switched: ProfileSwitch? = null
 
-    /** The plan's own profile and route now: a caller that switches the profile before a take ([planFromLine], the round trip) takes it first. */
-    fun leavingNow() = OwnProfile(planRoute.activity, planRoute.sac, host.route)
+    /** The plan's own profile and route now (the route only when worked out for these points, [com.onpath.app.ui.plan.RoutedFor]): a caller that switches the profile before a take ([planFromLine], the round trip) takes it first. */
+    fun leavingNow() = OwnProfile(planRoute.activity, planRoute.sac, plan.points.toList().let { pts -> host.route?.takeIf { host.routedFor == pts } })
 
     /** [track] → a plan (routing/TrackToPlan) with [act] / [level], [parts] = its routing data; [done] true just before the plan replaces the old one, false when nothing changes. */
     fun planFromLine(track: List<GeoPoint>, parts: List<String>, act: Activity, level: Int, leaving: OwnProfile? = null, done: (Boolean) -> Unit) =
@@ -417,7 +422,7 @@ class CoroutineTrackFitter(private val scope: CoroutineScope, private val planRo
                 try {
                     val eng = planRoute.routingEngine(null) // a new plan: the device's marked-trails level
                     if (eng is com.onpath.app.routing.StraightLineEngine) null
-                    else com.onpath.app.routing.TrackToPlan.fit(track, eng, act, level, cancel = cancel)
+                    else com.onpath.app.routing.TrackCorridor.thinned(track, eng, act, level, cancel = cancel) // the import with the fewest points (captain 2026-12-09)
                 } catch (e: Exception) {
                     if (!cancel.isCancelled) Problems.error("routing", "Track could not be turned into a plan", e); null
                 }

@@ -48,11 +48,11 @@ class MapBackgroundState(
     fun windowUi(states: Map<CellId, CellState>, now: Long): MapLoadUi? {
         val sizes = cells.installed.value.associate { it.id to it.totalBytes }
         fun st(c: CellId) = states[c] ?: CellState.None
-        val pending = states.filter { (c, s) -> c !in sizes && s != CellState.None && s !is CellState.Ready && s != CellState.Downloaded }.keys
-        if (pending.isEmpty()) { rest(); return null }
+        val pending = MapBackground.loading(states, sizes.keys, cells.holdUpdates)
+        val r = routingData().status?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }
+        if (!MapBackground.hasWork(pending, r != null)) { rest(); return null }
         // what is there meanwhile stays in it ("3 of 9"), what was dropped leaves it
         focus = MapBackground.kept(focus + areas + pending, ::st) { it in sizes }
-        val r = routingData().status?.takeIf { it.phase == RoutingDataLoader.Phase.LOADING }
         return waits.tick(KEY, now) { w -> w.update(focus, states, sizes, r, cells.joining.value, now, cells::knownSize, 0L, held = cells.holdUpdates) }
             ?.copy(here = here(), mobile = !cells.unmetered(), route = focus.count(ofRoute) * 2 > focus.size)
     }

@@ -119,6 +119,16 @@ def main():
                                                     default_options={"y_coord_down": True, "extents": EXTENT})
                     out_tiles.append((zxy_to_tileid(z, x, y), gzip.compress(mvt)))
             print("z", z, "tiles so far", len(out_tiles), flush=True)
+    if not out_tiles:
+        # a flat cell (coast, sea, polder: no line at any level) is no failure (captain 2026-12-10: coastal cells
+        # failed here and were left out) – one empty tile, so the file and the cell's layer list stay the same
+        z = min(LEVELS)
+        lon, lat = (bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2
+        n = 2 ** z
+        x = min(n - 1, int((lon + 180) / 360 * n))
+        y = min(n - 1, int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n))
+        out_tiles.append((zxy_to_tileid(z, x, y), gzip.compress(mapbox_vector_tile.encode([]))))
+        print("no contour line in the area – one empty tile", flush=True)
     out_tiles.sort()
     with open(dst, "wb") as f:
         w = Writer(f)

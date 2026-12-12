@@ -18,9 +18,9 @@ class PlanSheetLayoutTest {
 
     @Test fun theGreenButtonsWords() {
         assertEquals("Let’s go", goLabel(ui(2, running = false)))
-        assertEquals("Carry on", goLabel(ui(2, running = true)))
+        assertEquals("Continue", goLabel(ui(2, running = true)))
         // TalkBack keeps the activity
-        assertEquals("Carry on · Hike", primaryLabel(ui(2, running = true)))
+        assertEquals("Continue · Hike", primaryLabel(ui(2, running = true)))
     }
 
     /**

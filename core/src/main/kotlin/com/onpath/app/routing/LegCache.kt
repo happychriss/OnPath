@@ -266,7 +266,7 @@ class LegCache private constructor(private val shared: Shared, private val trail
          * detour-stitch.md §8.8) and the cut legs – a multi-day tour of 189 points (München–Venedig, stage 0 2026-11-17)
          * routed ~120 of its legs again at every edit with 64.
          */
-        const val CAPACITY = 1_000
+        const val CAPACITY = PlanCode.MAX_POINTS + PlanCode.MAX_ANCHORS + 100
         /**
          * The memory bound: line points held in all legs (a point ~50 bytes → ~12 MB). München–Venedig, 594 km, is ~60 000
          * line points – several such tours fit; a 35 km bike leg is ~1 000.

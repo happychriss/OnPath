@@ -16,6 +16,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * CORE FEATURE "no stale or unexpected downloads": the corridor regions of a long route planned once must not stay in
@@ -78,6 +80,27 @@ class NoStaleDownloadsTest {
         assertEquals(listOf(a), mc.installed.value.map { it.id })
     }
 
+    /**
+     * A status round that is out at the server while the plan drops a cell must not bring it back: its answer ("building")
+     * counts only for cells still asked for (CI 48207852483: b was Building again after keepCorridor). No clock: the
+     * server holds the round's answer until the plan changed; the next round's question says the held one was applied.
+     */
+    @Test fun aRoundAnsweredAfterThePlanDroppedACellLeavesItDropped() {
+        listOf(a, b).forEach { server.publish(it, "v1") }; server.buildPolls = 1_000_000
+        val mc = cells()
+        mc.keepCorridor(listOf(a, b))
+        mc.request(listOf(a, b), CellReason.CORRIDOR, ownPoint = false)
+        waitFor("building") { mc.state(b) is CellState.Building }
+        val atServer = CountDownLatch(1); val go = CountDownLatch(1); val next = CountDownLatch(1)
+        server.onStatus = { if (atServer.count > 0) { atServer.countDown(); go.await(10, TimeUnit.SECONDS) } else next.countDown() }
+        assertTrue("a round asks the server", atServer.await(10, TimeUnit.SECONDS))
+        assertEquals(listOf(b), mc.keepCorridor(listOf(a)))
+        go.countDown()
+        assertTrue("the next round came: the held answer was applied", next.await(10, TimeUnit.SECONDS))
+        assertEquals(CellState.None, mc.state(b))
+        assertEquals(setOf(a.id), queued(mc))
+    }
+
     /** Clear / long-route question / Cancel / not routed: no corridor at all; the user's point stays. */
     @Test fun planWithoutRouteDropsTheWholeCorridorButNotPoints() {
         server.buildPolls = 1_000_000
@@ -89,9 +112,14 @@ class NoStaleDownloadsTest {
         assertEquals(setOf(b.id, d.id), queued(mc))
     }
 
-    /** A running corridor download stops when the plan no longer needs it (installed cells stay). */
+    /**
+     * A running corridor download stops when the plan no longer needs it (installed cells stay). No clock: [b] is a sentinel –
+     * the worker is serial, so once b's first file is asked for, the worker is done with a; from the plan change on, a is never
+     * downloaded anew (it was: 400 ms of real waiting, red twice on slow runners 2026-12-06 – the request the worker had sent
+     * just before the change landed after the count, see [aRequestAlreadySentWhenThePlanDropsTheCellIsNeitherInstalledNorRepeated]).
+     */
     @Test fun runningCorridorDownloadStops() {
-        server.publish(a, "v1"); server.buildPolls = 0
+        server.publish(a, "v1"); server.publish(b, "v1"); server.buildPolls = 0
         server.cutAfter = null
         val mc = cells()
         mc.keepCorridor(listOf(a))
@@ -100,12 +128,55 @@ class NoStaleDownloadsTest {
         mc.request(listOf(a), CellReason.CORRIDOR, ownPoint = false)
         waitFor("downloading") { server.log.any { it.contains("/files/") } }
         mc.keepCorridor(emptyList())
-        server.cutAfter = null
         val n = server.log.size
-        Thread.sleep(400)
-        assertFalse("no more downloads of a", server.log.drop(n).any { it.contains("/files/") })
-        assertTrue(mc.installed.value.isEmpty())
-        assertTrue(queued(mc).isEmpty())
+        server.cutAfter = null
+        mc.request(listOf(b), CellReason.POINT)
+        waitFor("b loaded") { mc.state(b) == CellState.Ready("v1") }
+        val firstB = server.log.indexOfFirst { it.contains("/files/cells/f2/${b.path}/") }
+        val aAfter = server.log.withIndex().filter { (i, l) -> i >= n && l.contains("/files/cells/f2/${a.path}/") }
+        // the one request the worker may have sent just before the change (its check passed, the server logs it a moment later)
+        // is all there may be – nothing once the worker went on to b
+        assertTrue("no new download of a after the plan dropped it: $aAfter", aAfter.size <= 1 && aAfter.all { it.index < firstB })
+        assertEquals(listOf(b), mc.installed.value.map { it.id })
+        assertFalse(a.id in queued(mc))
+    }
+
+    /**
+     * Why [runningCorridorDownloadStops] was red on slow runners, forced without sleeps: the plan drops a exactly between the
+     * worker's last check before a file ([MapCells] `queued(c)` / `stillAllowed`, which asks the network status under
+     * „Karten nur im WLAN“) and its HTTP request. The request goes out (it was decided before the change) and lands after the
+     * test's count; the app's answer is right – the cut file is not tried again, a is not installed, the queue holds nothing.
+     */
+    @Test fun aRequestAlreadySentWhenThePlanDropsTheCellIsNeitherInstalledNorRepeated() {
+        server.publish(a, "v1"); server.publish(b, "v1"); server.buildPolls = 0
+        val armed = java.util.concurrent.atomic.AtomicBoolean(true)
+        val nAtDropBox = java.util.concurrent.atomic.AtomicInteger(-1)
+        lateinit var mc: MapCells
+        val net = object : NetworkStatus {
+            override fun connected() = true
+            override fun unmetered(): Boolean {
+                // asked from the check right before a file's request (stillAllowed – found on the stack, no count of asks): only
+                // there the plan changes
+                val fromCheck = Thread.currentThread().stackTrace.any { it.methodName.startsWith("stillAllowed") }
+                if (fromCheck && mc.state(a) is CellState.Downloading && armed.compareAndSet(true, false)) { mc.keepCorridor(emptyList()); nAtDropBox.set(server.log.size) }
+                return true
+            }
+        }
+        mc = cells(net, start = false)
+        mc.wifiOnly = true // the check before each file asks the network status
+        mc.start()
+        mc.keepCorridor(listOf(a))
+        server.cutAfter = 10
+        mc.request(listOf(a), CellReason.CORRIDOR, ownPoint = false)
+        waitFor("the plan dropped a inside the worker's check") { !armed.get() }
+        server.cutAfter = null
+        mc.request(listOf(b), CellReason.POINT)
+        waitFor("b loaded") { mc.state(b) == CellState.Ready("v1") }
+        val aAfter = server.log.drop(nAtDropBox.get()).filter { it.contains("/files/cells/f2/${a.path}/") }
+        // exactly the one request decided before the change – what the old 400 ms count saw as „another download“ – and no retry
+        assertEquals("the one request already decided, no retry: $aAfter", 1, aAfter.size)
+        assertTrue(mc.installed.value.none { it.id == a })
+        assertFalse(a.id in queued(mc))
     }
 
     /**

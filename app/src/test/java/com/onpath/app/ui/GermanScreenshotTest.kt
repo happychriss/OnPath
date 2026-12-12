@@ -33,6 +33,9 @@ class GermanScreenshotTest {
     private val shots get() = borrow(ScreenshotTest())
 
     @Test fun plan() = shots.plan()
+    /** The direct leg's red line (feat/mini-leg-says-so, wording a proposal): without and with the height difference. */
+    @Test fun planDirectLeg() = shots.planDirectLeg(height = false)
+    @Test fun planDirectLegHeight() = shots.planDirectLeg(height = true)
     @Test fun routesOverviewSwipe() = shots.routesOverviewSwipe()
     @Test fun planLocateFar() = shots.planLocateFar()
     @Test fun overviewHint() = shots.overviewHint()
@@ -46,6 +49,7 @@ class GermanScreenshotTest {
     @Test fun planOutAndBack() = shots.planOutAndBack()
     @Test fun planWholeRoute() = shots.planWholeRoute()
     @Test fun planTapHoldHint() = shots.planTapHoldHint()
+    @Test fun planStartApprox() = shots.planStartApprox()
     @Test fun planMapControlTip() = shots.planMapControlTip()
     @Test fun planOfflineReady() = shots.planOfflineReady()
     @Test fun planOfflineLoading() = shots.planOfflineLoading()
@@ -90,6 +94,7 @@ class GermanScreenshotTest {
     @Test fun planUnsavedLongHike() = shots.planUnsavedLongHike()
     @Test fun planUnpairedOfflineNote() = shots.planUnpairedOfflineNote()
     @Test fun navigateNewPlan() = shots.navigateNewPlan()
+    @Test fun navigateAutoReplan() = shots.navigateAutoReplan()
     @Test fun planSlowAsk() = shots.planSlowAsk()
     /** A stretch without a route, the planner's situations A (no way), B (not worked out, tried again by itself), C (twice: „Erneut versuchen“). */
     @Test fun planLegNoWay() = shots.planLegNoWay()

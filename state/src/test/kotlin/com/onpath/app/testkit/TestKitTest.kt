@@ -131,6 +131,7 @@ class TestKitTest {
             "val bridged = wasLost && prev != null && PointFilter.bridgesGap(prev, p)",
             "val split = gapSplit.split(wasLost, bridged, prev != null)",
             "PointFilter.judge(prev, p, loc.accuracy.toDouble(), continuous = !split, still = ", // the fake never stands still (46884b2e8)
+            "val verdict = tourRun.settle(p, judged)",
             "gapSplit.judged(split, verdict == PointFilter.Verdict.ACCEPT)",
             "if (verdict == PointFilter.Verdict.JUMP) return",
             "tourRun.count(moved, newPiece = split)",

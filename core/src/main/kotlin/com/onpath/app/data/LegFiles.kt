@@ -196,6 +196,7 @@ class LegFiles(
                 p.shape?.let { s ->
                     append(s.angle).append(',').append(s.inPrio).append(',').append(s.outPrio)
                     s.others.forEach { b -> append(';').append(b.angle).append(',').append(b.prio) }
+                    s.against.forEach { b -> append(';').append(b.angle).append(',').append(b.prio).append(",1") }
                 }
                 append('\n')
             }
@@ -236,9 +237,11 @@ class LegFiles(
                 }
                 val shape = if (f[5].isEmpty()) null else f[5].split(';').let { s ->
                     val h = s[0].split(',')
-                    JunctionShape(h[0].toFloat(), h[1].toInt(), h[2].toInt(), s.drop(1).map { b ->
-                        val v = b.split(','); JunctionShape.Branch(v[0].toFloat(), v[1].toInt())
-                    })
+                    val arms = s.drop(1).map { b ->
+                        val v = b.split(','); (v.getOrNull(2) == "1") to JunctionShape.Branch(v[0].toFloat(), v[1].toInt())
+                    }
+                    JunctionShape(h[0].toFloat(), h[1].toInt(), h[2].toInt(), arms.filter { !it.first }.map { it.second },
+                        arms.filter { it.first }.map { it.second })
                 }
                 pts += GeoPoint(f[0].toDouble(), f[1].toDouble(), f[2].ifEmpty { null }?.toDouble(), way, turn, exit, angle, shape)
             }

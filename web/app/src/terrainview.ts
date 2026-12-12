@@ -17,7 +17,7 @@ import { problem } from './diag';
 
 const STEEP = 'profile-steep', RANGE = 'profile-range';
 /** The plan's own route layers (main.ts) faded while a range is marked, and how much of them stays. */
-const FADED = ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows'], FADE = 0.35;
+const FADED = ['planned-route-casing', 'planned-route', 'planned-straight', 'planned-route-arrows', 'planned-ferry-casing', 'planned-ferry'], FADE = 0.35;
 const MIN_ZOOM_3D = 11;
 
 export class RouteProfile {

@@ -10,11 +10,11 @@ import com.onpath.app.routing.Activity
 
 /**
  * ⚙ on the way, variant V1 (Chriss 2026-11-28 10:59: „V1 ist prima, und man kann ja immer noch in die anderen
- * Einstellungen“; item 2026-11-28-settings-on-the-way): without scrolling – Akku sparen · Hinweise an Abzweigungen · the
- * screen row of the tour's activity only · Warnung abseits der Route; „Handy einrichten“ on top only while something is
- * missing. The rows are the Navigation page's own (no row merged, no text changed); everything else of that page –
- * Warnen nach, Vibrieren abseits der Route, Stimme testen, the other activity's screen row, Position auf der Route, Knöpfe
- * während der Tour halten – stays on it, reached through „Alle Einstellungen“ ([NavigationSection]).
+ * Einstellungen“; item 2026-11-28-settings-on-the-way): without scrolling – Akku sparen · Hinweise entlang der Route
+ * (Hinweise an Abzweigungen + Warnung abseits der Route, one group since Chriss 2026-12-10) · the screen row of the tour's
+ * activity only; „Handy einrichten“ on top only while something is missing. The rows are the Navigation page's own (no
+ * text changed); everything else of that page – Stimme testen, Automatisch neu planen, the other activity's screen row,
+ * Position auf der Route, Knöpfe während der Tour halten – stays on it, reached through „Alle Einstellungen“ ([NavigationSection]).
  */
 /** The screen row ⚙ on the way shows: exactly one, the tour's activity's (on foot: keep the screen on; any bike: the bike screen). */
 enum class ScreenRow { HIKE, BIKE;
@@ -39,17 +39,17 @@ internal fun OnTheWaySection(settings: AppSettings, onChange: (AppSettings) -> U
         SettingsCard {
             BatterySaveSwitch()
         }
-        SettingsGroupHeader(str(Res.string.settings_group_junctions))
-        SettingsCard { JunctionGuideRow(settings, onChange) }
+        // „Hinweise entlang der Route“ (Chriss 2026-12-10): junctions and the off-route warning in one group
+        SettingsGroupHeader(str(Res.string.settings_group_along_route))
+        SettingsCard {
+            JunctionGuideRow(settings, onChange)
+            SwitchRow(str(Res.string.settings_nav_offroute), null, settings.offRouteWarning) { onChange(settings.copy(offRouteWarning = it)) }
+        }
         SettingsGroupHeader(str(Res.string.settings_group_screen))
         SettingsCard {
             if (ScreenRow.of(activity) == ScreenRow.HIKE) SwitchRow(str(Res.string.settings_nav_screen_on), str(Res.string.settings_nav_screen_on_sub), settings.keepScreenOn) {
                 onChange(settings.copy(keepScreenOn = it))
             } else BikeScreenRow(settings, onChange)
-        }
-        SettingsGroupHeader(str(Res.string.settings_group_offroute))
-        SettingsCard {
-            SwitchRow(str(Res.string.settings_nav_offroute), null, settings.offRouteWarning) { onChange(settings.copy(offRouteWarning = it)) }
         }
     }
 }

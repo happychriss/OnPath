@@ -24,6 +24,12 @@ interface CellSource {
     fun markUsed(cells: Collection<CellId>)
     /** Corridor requests belong to the current plan: drop those outside [keep]; returns the dropped ones. */
     fun keepCorridor(keep: Collection<CellId>): List<CellId> = emptyList()
+    /**
+     * Browser tours' background queue ([BrowserToursLoad]): [keep] = the corridor areas it asked for – kept beside the plan's
+     * corridor ([keepCorridor] never drops them); [wifiOnly] = of those, the ones that load only on Wi-Fi (a large tour the
+     * user did not tap). Default nothing (test fakes).
+     */
+    fun browserTours(keep: Set<CellId>, wifiOnly: Set<CellId>) = Unit
     /** False when the build has no map server key. */
     val downloadsAvailable: Boolean
 }

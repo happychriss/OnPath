@@ -363,8 +363,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     await run(30 * MIN, true);
     check(asked() === n3, 'a hidden tab asks nothing');
     await W.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
-    await W.clock.runFor(100); await settle(); await settle();
-    check(asked() === n3 + 1 && (await lineOf(W)).state === 'moving', 'the tab comes back: one question at once, the line is fresh');
+    await W.clock.runFor(100);
+    // the question and its answer take real time (the route handler): wait for the state, not two fixed 12 ms
+    let back = null;
+    for (const end = Date.now() + 15_000; Date.now() < end; await settle()) {
+      back = { asked: asked() - n3, line: (await lineOf(W)).state };
+      if (back.asked >= 1 && back.line === 'moving') break;
+    }
+    check(back.asked === 1 && back.line === 'moving', `the tab comes back: one question at once, the line is fresh (${JSON.stringify(back)})`);
     check((await lineOf(W)).title === 'Geteilter Standort', `no name given: the heading is "${(await lineOf(W)).title}"`);
     // ---- 10. stop sharing: nothing of the tour stays ----
     check(await ph2.stop() === 200, 'the phone stops sharing');

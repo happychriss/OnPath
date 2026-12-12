@@ -96,7 +96,7 @@ internal class MediaStoreBackupStore(private val context: Context) : BackupStore
     private val resolver = context.contentResolver
     private val ops = FileOps(resolver)
     override val key = Backups.KEY_DOCUMENTS
-    override val label = "Documents/OnPath"
+    override val label = BackupFolder.DOCUMENTS
 
     override fun create(fileName: String, deleted: Boolean, bytes: ByteArray): BackupStore.Created {
         if (Build.VERSION.SDK_INT < 29) throw BackupException(Txt.s(Res.string.backup_err_android10))
@@ -104,7 +104,7 @@ internal class MediaStoreBackupStore(private val context: Context) : BackupStore
             put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
             // generic type: MediaStore keeps the ".gpx" name (a type it does not know could get another extension)
             put(MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/OnPath/" + if (deleted) "Deleted/" else "")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/" + BackupFolder.NAME + "/" + if (deleted) "Deleted/" else "")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         // the primary volume when MediaStore lists it, else the generic one (field bug 2026-11-08, BackupVolumes)
@@ -139,14 +139,14 @@ internal class MediaStoreBackupStore(private val context: Context) : BackupStore
 internal class LegacyBackupStore(private val context: Context) : BackupStore {
     private val ops = FileOps(context.contentResolver)
     override val key = Backups.KEY_DOCUMENTS
-    override val label = "Documents/OnPath"
+    override val label = BackupFolder.DOCUMENTS
 
     @Suppress("DEPRECATION")
     private fun dir(deleted: Boolean): File {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
             throw BackupException(Txt.s(Res.string.backup_err_no_access))
         if (Environment.getExternalStorageState() != Environment.MEDIA_MOUNTED) throw BackupException(Txt.s(Res.string.backup_err_storage_unavailable))
-        val d = File(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "OnPath"), if (deleted) "Deleted" else "")
+        val d = File(File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), BackupFolder.NAME), if (deleted) "Deleted" else "")
         if (!d.isDirectory && !d.mkdirs()) throw BackupException(Txt.s(Res.string.backup_err_create_folder))
         return d
     }
@@ -209,8 +209,13 @@ internal class TreeBackupStore(context: Context, private val tree: Uri, override
 object BackupFolder {
     data class Doc(val uri: Uri, val name: String, val isDir: Boolean, val size: Long)
 
+    /** The backup folder below Documents, one per app (BuildConfig.BACKUP_FOLDER): two apps never share a folder. */
+    val NAME: String = com.onpath.app.BuildConfig.BACKUP_FOLDER
+    /** The default folder's label. */
+    val DOCUMENTS: String = "Documents/$NAME"
+
     /** Where the folder picker opens: Documents/OnPath on the phone's storage. */
-    val initialUri: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents/OnPath")
+    val initialUri: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$DOCUMENTS")
 
     fun rootDoc(tree: Uri): Uri = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
 
@@ -220,13 +225,13 @@ object BackupFolder {
      * Android 10 hides it: false there, the restore stays in Settings → Backup.
      */
     fun documentsOnPathExists(): Boolean = try {
-        java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "OnPath").isDirectory
+        java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), NAME).isDirectory
     } catch (e: Exception) { Problems.info("backup", "Documents/OnPath not checked", e); false }
 
     /** The picked folder is the default Documents/OnPath (restored files then count as this folder's files). */
     fun isDocumentsOnPath(tree: Uri): Boolean = try {
         tree.authority == "com.android.externalstorage.documents" &&
-            DocumentsContract.getTreeDocumentId(tree).equals("primary:Documents/OnPath", ignoreCase = true)
+            DocumentsContract.getTreeDocumentId(tree).equals("primary:$DOCUMENTS", ignoreCase = true)
     } catch (e: Exception) { Problems.info("backup", "Picked folder id unreadable", e); false }
 
     fun label(context: Context, tree: Uri): String = try {
@@ -257,7 +262,7 @@ object BackupFolder {
     fun gpxFiles(resolver: ContentResolver, tree: Uri): List<Doc> {
         val rootId = DocumentsContract.getTreeDocumentId(tree)
         val top = children(resolver, tree, rootId)
-        val sub = top.firstOrNull { it.isDir && it.name.equals("OnPath", ignoreCase = true) }
+        val sub = top.firstOrNull { it.isDir && it.name.equals(NAME, ignoreCase = true) }
             ?.let { children(resolver, tree, DocumentsContract.getDocumentId(it.uri)) }.orEmpty()
         return (top + sub).filter { !it.isDir && it.name.endsWith(".gpx", ignoreCase = true) }
     }

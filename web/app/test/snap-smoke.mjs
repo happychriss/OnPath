@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -37,7 +38,7 @@ const clicked = [[46.6830, 11.1300], [46.6840, 11.1000], [46.6860, 11.1090]];
 await page.goto(url + 'index.html');
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 const code = await page.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 3, pinned: [], names: {}, title: null }), clicked);
-await page.goto(url + 'index.html#p=' + code);
+await gotoLink(page, url + 'index.html#p=' + code);
 await page.waitForFunction(() => document.body.dataset.engine === 'ready' || document.querySelector('#summary .big'), null, { timeout: 60_000 });
 const h1 = await settled();
 const p1 = await planOf();
@@ -66,7 +67,7 @@ check(await page.evaluate(() => location.hash) === h2, 'undo after an edit: the 
 const hut = [46.6995, 11.2430];
 const code2 = await page.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 3, pinned: [1], names: { 1: 'Ifinger Hütte' }, title: null }),
   [[46.6870, 11.2350], hut, [46.7006, 11.2585]]);
-await page.goto(url + 'index.html#p=' + code2);
+await gotoLink(page, url + 'index.html#p=' + code2);
 await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 60_000 });
 await settled();
 const p3 = await planOf();

@@ -10,14 +10,15 @@ class WaitFormTest {
         assertEquals(5_000L, WaitForm.BOX_MS)
     }
 
-    /** A map the user asked for takes 12 s and more (Pixel 7, 27–30 Nov 2026): the box at once, no pill before it (Chriss 2026-11-30 21:43, Bonn). */
-    @Test fun aMapTheUserAskedForOpensTheBoxWithoutThePill() {
-        assertEquals(WaitForm.NOTHING, WaitForm.of(WaitForm.LOOP_MS - 1, map = true))
-        for (ms in listOf(WaitForm.LOOP_MS, 2_000L, WaitForm.BOX_MS - 1, WaitForm.BOX_MS, 60_000L)) assertEquals("$ms", WaitForm.BOX, WaitForm.of(ms, map = true))
+    /** A map the user asked for: up to 1 s nothing (a quick map never flashes a box), then the box – no pill before it (Chriss 2026-12-11). */
+    @Test fun aMapTheUserAskedForOpensTheBoxAfterOneSecondWithoutThePill() {
+        for (ms in listOf(0L, WaitForm.LOOP_MS, 999L)) assertEquals("$ms: the user waits, nothing shows", WaitForm.NOTHING, WaitForm.of(ms, map = true))
+        for (ms in listOf(1_000L, 2_000L, WaitForm.BOX_MS - 1, WaitForm.BOX_MS, 60_000L)) assertEquals("$ms", WaitForm.BOX, WaitForm.of(ms, map = true))
         assertEquals("also over a menu", WaitForm.BOX, WaitForm.of(2_000, menu = true, map = true))
         assertEquals("a question goes first", WaitForm.NOTHING, WaitForm.of(2_000, question = true, map = true))
         assertEquals("nobody waits", WaitForm.NOTHING, WaitForm.of(2_000, background = true, map = true))
-        assertEquals("a pause is no later", WaitForm.BOX, WaitForm.of(WaitForm.LOOP_MS, paused = true, map = true))
+        assertEquals("a pause is no later: its box after 1 s", WaitForm.BOX, WaitForm.of(WaitForm.PAUSE_MS, paused = true, map = true))
+        assertEquals(WaitForm.NOTHING, WaitForm.of(WaitForm.PAUSE_MS - 1, paused = true, map = true))
     }
 
     @Test fun almostAtOnceShowsNothing() {

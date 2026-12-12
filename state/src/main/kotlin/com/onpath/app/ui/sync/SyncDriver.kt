@@ -53,6 +53,8 @@ interface SyncHost {
     fun toursChanged(toRoute: List<Long>)
     /** A plan from the browser was routed with newer routing data than the phone's: get these tiles now. */
     fun newerData(tiles: List<String>)
+    /** A pass ended (after the above): [toursChanged] = it brought routes (the browser tours' map count, [ToursMapCount]). */
+    fun passEnded(toursChanged: Boolean) = Unit
 }
 
 /**
@@ -85,18 +87,21 @@ class SyncDriver(
         scope.launchSafe("app", "syncMarkSeen", io) { engine.markSeen(uuid) }
     }
 
+    /** The server asked for quiet: the ⟳ is grey ([com.onpath.app.plansync.SyncPoll.pullStarts] would ask nothing). */
+    fun quiet(): Boolean = engine.quiet()
+
     /** Pull to refresh in My routes → Planned runs: the spinner shows until its pass reports ([onReport]). */
     var pulling by mutableStateOf(false)
         private set
     private var pullTimeout: Job? = null
 
     /**
-     * My routes → Planned pulled down (owner 2026-11-13, only offered when paired): a pass now, the spinner until it
-     * ends. During a tour or while the server asked for quiet nothing is asked and the spinner stops at once
-     * ([SyncPoll.pullStarts]).
+     * My routes → Planned pulled down or the browser row's ⟳ tapped (owner 2026-11-13, Chriss 2026-12-06; only offered
+     * when paired): a pass now, the spinner until it ends. During a tour the half pass (send + fetch, the tours after the
+     * tour). While the server asked for quiet nothing is asked and the spinner stops at once ([SyncPoll.pullStarts]).
      */
     fun pull() {
-        if (!SyncPoll.pullStarts(engine.state.value.paired, recording = isRecording(), quiet = engine.quiet())) return
+        if (!SyncPoll.pullStarts(engine.state.value.paired, quiet = engine.quiet())) return
         pulling = true
         poll.requested(clock())
         engine.request("pulled", manual = true)
@@ -119,7 +124,8 @@ class SyncDriver(
      * and has nothing ([FIRST_EMPTY_PASSES]), when a pass does not reach the server, and after [PULL_SPIN_MAX_MS].
      */
     fun awaitFirst() {
-        if (!SyncPoll.pullStarts(engine.state.value.paired, recording = isRecording(), quiet = engine.quiet())) return
+        // during a tour the browser's tours come after it: no spinner that waits for them
+        if (isRecording() || !SyncPoll.pullStarts(engine.state.value.paired, quiet = engine.quiet())) return
         pulling = true; awaiting = true; emptyPasses = 0
         pullTimeout?.cancel()
         pullTimeout = scope.launchSafe("app", "first tours") {
@@ -195,6 +201,7 @@ class SyncDriver(
         if (res?.toursChanged == true) host.toursChanged(res.toRoute)
         // a plan from the browser was routed with newer routing data than the phone's: get it now, not after 35 days
         res?.newerData?.takeIf { it.isNotEmpty() }?.let { host.newerData(it) }
+        host.passEnded(res?.toursChanged == true)
     }
 
     companion object {

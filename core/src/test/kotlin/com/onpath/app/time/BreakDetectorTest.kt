@@ -84,7 +84,7 @@ class BreakDetectorTest {
         val t = TourTimes.of(3.0 * 3600, 25 * 60.0)
         assertEquals("Moving 2:35 · breaks 0:25", t.movingLine)
         assertNull(t.planLine)
-        assertEquals("On the route: planned 3:10 – you needed 2:52", TourTimes(1.0, 0.0, 190 * 60.0, 172 * 60.0).planLine)
+        assertEquals("On the route: planned 3:10 – you took 2:52", TourTimes(1.0, 0.0, 190 * 60.0, 172 * 60.0).planLine)
         assertNull(TourTimes(1.0, 0.0, 300.0, 280.0).planLine) // too little on the route to compare
         assertEquals(0.0, TourTimes.of(100.0, 500.0).movingS, 0.0) // never negative
         val f = File.createTempFile("tour-times", ".json").apply { delete() }

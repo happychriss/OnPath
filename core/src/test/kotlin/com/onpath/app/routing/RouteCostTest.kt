@@ -39,7 +39,7 @@ class RouteCostTest {
         assertTrue(ask.km in 460.0..490.0)
         // owner 2026-11-28 11:09: too long – a closer destination, then plan on from there; OK takes the far point back
         assertEquals("Route too long to calculate", RouteCost.askTitle(ask))
-        assertEquals("Pick a closer destination. Then plan on from there.", RouteCost.askText(ask, "Hilden", "München"))
+        assertEquals("Pick a closer destination. Then keep planning from there.", RouteCost.askText(ask, "Hilden", "München"))
         // the run asks with it, and no "yes" changes it
         val run = RouteRun(longRule = rule(), askSlow = false)
         val step = run.on(RouteRun.Event.Recalc(listOf(hilden, muenchen), Activity.HIKE, planMode = true, newPlan = true))
@@ -72,14 +72,14 @@ class RouteCostTest {
     @Test fun aLegThatDoesNotFitSaysPickACloserDestination() {
         val beyond = LongAsk(Double.POSITIVE_INFINITY, 0, 475.0)
         assertEquals("Route too long to calculate", RouteCost.askTitle(beyond))
-        assertEquals("Pick a closer destination. Then plan on from there.", RouteCost.askText(beyond, "Hilden", "München"))
+        assertEquals("Pick a closer destination. Then keep planning from there.", RouteCost.askText(beyond, "Hilden", "München"))
     }
 
     /** Owner 2026-11-29 19:00: on the phone the way out is the browser, or stops on the way; the planner keeps its own words. */
     @Test fun onThePhoneALegThatDoesNotFitPointsToTheBrowserAndStops() {
         val beyond = LongAsk(Double.POSITIVE_INFINITY, 0, 475.0)
         assertEquals("Route is too long", RouteCost.askTitle(beyond, phone = true))
-        assertEquals("Plan on in the browser, or add stops along the route.", RouteCost.askText(beyond, "Hilden", "München", stopHint = false, phone = true))
+        assertEquals("Keep planning in the browser, or add stops along the route.", RouteCost.askText(beyond, "Hilden", "München", stopHint = false, phone = true))
     }
 
     @Test fun desktopTimeGrowsWithDistance() {
@@ -190,6 +190,36 @@ class RouteCostTest {
         val all = rule().runS(pts, Activity.HIKE)!!
         val part = rule { a, _, _ -> a == duesseldorf }.runS(pts, Activity.HIKE)!!
         assertTrue(all > part && part > 0)
+    }
+
+    // ---------------- the whole route (field 2026-12-09, Pixel 7: 2 936 km in ~200 short legs, routed twice unasked) ----------------
+
+    /** [n] legs of about 20 km each, northwards (each leg ~2.5 s on the default factor – none alone is asked about). */
+    private fun shortLegs(n: Int) = (0..n).map { GeoPoint(45.0 + 0.18 * it, 8.0) }
+
+    /** Captain 2026-12-09: a long route opened unrouted is asked about with the sum of its legs, not the slowest leg. */
+    @Test fun theWholeRouteIsAskedAboutWithTheSumOfItsLegs() {
+        val pts = shortLegs(40) // ~800 km
+        val r = PhoneLongRule({ RouteCost.DEFAULT_FACTOR }, lowEnd = true)
+        assertNull("no single leg is slow", r.ask(pts, Activity.BIKE_TOURING))
+        val ask = r.askWhole(pts, Activity.BIKE_TOURING)
+        assertNotNull(ask); ask!!
+        val sumS = (0 until pts.size - 1).sumOf { RouteCost.estimateMs(RouteCost.legKm(pts, it), Activity.BIKE_TOURING, RouteCost.DEFAULT_FACTOR) } / 1000.0
+        assertEquals("the sum of all legs' estimates", sumS, ask.estimateS, 0.01)
+        assertEquals("about the whole route, not one leg", -1, ask.leg)
+        assertTrue("the whole route's straight km: ${ask.km}", ask.km in 780.0..820.0)
+        assertFalse(ask.beyond)
+        assertEquals("Whole route, ${Math.round(ask.km)} km in one go.", RouteCost.askText(ask, null, null, stopHint = false, phone = true))
+    }
+
+    @Test fun theWholeRouteCountsOnlyTheLegsStillToRouteAndAShortOneIsNotAsked() {
+        val pts = shortLegs(40)
+        val r = PhoneLongRule({ RouteCost.DEFAULT_FACTOR }, { a, _, _ -> a.lat < 47.0 }, lowEnd = true)
+        val all = PhoneLongRule({ RouteCost.DEFAULT_FACTOR }, lowEnd = true).askWhole(pts, Activity.BIKE_TOURING)!!
+        val part = r.askWhole(pts, Activity.BIKE_TOURING)!!
+        assertTrue("${part.estimateS} < ${all.estimateS}", part.estimateS < all.estimateS)
+        assertNull("10 short legs together are quick", PhoneLongRule({ RouteCost.DEFAULT_FACTOR }, lowEnd = true).askWhole(shortLegs(10), Activity.BIKE_TOURING))
+        assertTrue("a leg beyond the phone stays beyond", PhoneLongRule({ RouteCost.DEFAULT_FACTOR }, lowEnd = true).askWhole(listOf(hilden, muenchen), Activity.HIKE)!!.beyond)
     }
 
     // ---------------- words ----------------

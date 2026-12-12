@@ -44,7 +44,12 @@ internal object LongLegs {
         val names = rows.associate { it.planIndex to it.name.takeIf { n -> n.isNotBlank() } }
         // a round trip's closing point is no row: its name is the start's
         fun name(i: Int) = names[i] ?: if (i == points - 1) names[0] else null
-        LongLegShown.leg = if (ask.leg < 0) null else LongLegNames(ask, name(ask.leg), name(ask.leg + 1))
+        // leg -1 with its km: the whole route (a long route opened unrouted, LongRule.askWhole) – „Ganze Route, 2936 km am Stück.“
+        LongLegShown.leg = when {
+            ask.leg >= 0 -> LongLegNames(ask, name(ask.leg), name(ask.leg + 1))
+            ask.km > 0.0 -> LongLegNames(ask, null, null)
+            else -> null
+        }
     }
 
     /**

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 // Meraner Höhenweg, Hike T3, 12 points (legcache-smoke)
 const CODE = 'AQUDDPiLugSE8YcBogbZH94K8yedLO898Q7VHK0ZuUWwL99M6GK6N7AHsFyWPLJgDOyUAauSAdlUAAABEU1lcmFuZXIgSMO2aGVud2VnAhEAR2FzdGhvZiBIb2NobXV0aAIKAUxlaXRlcmFsbQINAkhvY2hnYW5naGF1cwILA0dpZ2dlbGJlcmcCCgRIb2NoZm9yY2gCCwVVbnRlcnN0ZWxsAg4GS2F0aGFyaW5hYmVyZwIHB0Vpc2hvZgIRCFN0ZXR0aW5lciBIw7x0dGUCCQlQZmVsZGVycwIGClVsZmFzAhELR2FzdGhvZiBIb2NobXV0aA';
@@ -20,10 +21,17 @@ const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'de-DE' });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-await page.goto(url + 'index.html?lang=de&waitMs=0#p=' + CODE);
+await gotoLink(page, url + 'index.html?lang=de&waitMs=0#p=' + CODE);
 await page.waitForFunction(() => window.__engine?.lastPlanStats && document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 180_000 });
-await page.waitForTimeout(1500);
+// the big profile opens after the route's render: waited for (up to 30 s), not looked at after a fixed 1.5 s
+await page.waitForSelector('#bigProfile', { state: 'visible', timeout: 30_000 }).catch(() => {});
 check(await page.locator('#bigProfile').isVisible(), 'the big profile is open (wide screen)');
+// the first visit without a detailed map asks „Karten laden?“ over the map (a FRAGE until answered, wanted since 3368b3ab9):
+// answered with „Schließen“ – this smoke checks the point's menu, not the first visit (captain 2026-12-10)
+const welcome = page.locator('#msgcards .msgbtn', { hasText: 'Schließen' });
+await welcome.first().waitFor({ state: 'visible', timeout: 15_000 }).catch(() => {}); // expected: no question on a host with maps
+if (await welcome.count()) await welcome.first().click();
+await page.waitForFunction(() => !document.querySelector('#msgcards .msgbtn'), null, { timeout: 10_000 }).catch(() => {});
 
 /** Moves the map so plan point [i] sits at screen [x, y] (page pixels), clicks it and measures its menu. */
 async function menuAt(i, x, y) {
@@ -60,7 +68,9 @@ inside(await menuAt(5, midX, Math.round((geo.bar + geo.prof) / 2)), 'a stop in t
 // a low window (laptop, owner's screenshot): neither below nor above the point has room for the whole menu – the map
 // moves so it fits
 await page.setViewportSize({ width: 1440, height: 700 });
-await page.waitForTimeout(800);
+// the layout of the low window follows the page's next frames (software GL under load: seconds each): waited for the
+// profile inside the 700 px (polled up to 60 s), not read after a fixed 800 ms
+await page.waitForFunction(() => innerHeight === 700 && document.getElementById('bigProfile').getBoundingClientRect().bottom <= 701, null, { timeout: 60_000 }).catch(() => {});
 const low = await page.evaluate(() => ({ prof: document.getElementById('bigProfile').getBoundingClientRect().top,
   bar: document.getElementById('topbar').getBoundingClientRect().bottom }));
 inside(await menuAt(5, midX, Math.round((low.bar + low.prof) / 2)), `a low window (${Math.round(low.prof - low.bar)} px of map): a stop in the middle`);

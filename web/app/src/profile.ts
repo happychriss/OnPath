@@ -140,11 +140,14 @@ export function profileSvg(p: Profile, W = 300, H = 90, extra = '', inPlot = '',
     <div class="axis muted"><span>0</span><span>${number(total / 1000, 1)} km</span></div>`;
 }
 
-/** Metres climbed from the profile's start up to point [i], only the ups (the app's ProfileScrub.ascentTo). */
+/**
+ * Metres climbed from the profile's start up to point [i] – the plan's climb with its 10 m filter, from the engine
+ * (ProfileData.climbAlong; the app's ProfileScrub.ascentTo). Pixel 7 check 2026-12-05: every up was summed here.
+ */
 export function ascentTo(p: Profile, i: number): number {
-  let up = 0;
-  for (let k = 1; k <= Math.min(Math.max(0, i), p.ele.length - 1); k++) { const dh = p.ele[k] - p.ele[k - 1]; if (dh > 0) up += dh; }
-  return up;
+  const up = p.up;
+  if (!up || up.length === 0) return 0;
+  return up[Math.min(Math.max(0, i), up.length - 1)];
 }
 
 /** The gradient in % around kept point [i] over about 100 m (the window RouteSummary.steepness uses). */

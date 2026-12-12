@@ -34,8 +34,10 @@ class MapWaitTest {
         assertEquals("Map for your area", later.title)
         assertEquals(listOf("being prepared", "load", "add to the map"), later.steps.map { it.label })
         assertTrue("the server builds: the window says why it takes minutes", later.building)
-        assertEquals(MapLoadUi.buildTextOf(later.buildEtaS), later.window.note)
-        assertEquals("Maps for a new area", later.window.title)
+        assertEquals(MapLoadUi.BUILD_NEW_TEXT, later.window.note)
+        assertEquals("the server's time at the bar's right end, never in the text (Fassung C)", com.onpath.app.domain.TimeLeft.barLabel(later.secondsLeft!!), later.window.barLabel)
+        assertNull("no time in the line", later.window.line)
+        assertEquals("Detailed maps for this area", later.window.title)
     }
 
     /**
@@ -56,15 +58,15 @@ class MapWaitTest {
         assertEquals("held for the tour: downloaded is the end", 100, tour.update(listOf(a), mapOf(a to CellState.Downloaded), emptyMap(), null, null, 1_000, held = true)!!.percent)
     }
 
-    /** The area is there when the 0.4 s are over (captain 2026-11-30): nothing comes, also not the wait's last picture at 100 %. */
+    /** The area is there when the 1 s is over (Chriss 2026-12-11): nothing comes, also not the wait's last picture at 100 %. */
     @Test fun thereBeforeTheBoxOpens_nothingComes() {
         val w = MapWait()
         val asked = w.update(listOf(a), mapOf(a to CellState.Requested), emptyMap(), null, null, 0)!!.copy(asked = true)
-        assertFalse("too early", asked.opensBox(300))
-        assertTrue("still on its way at 0.4 s", asked.opensBox(400))
+        assertFalse("too early", asked.opensBox(999))
+        assertTrue("still on its way at 1 s", asked.opensBox(1_000))
         val there = w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 350)!!.copy(asked = true)
         assertEquals(100, there.percent)
-        assertFalse("there: no box", there.opensBox(400))
+        assertFalse("there: no box", there.opensBox(1_000))
         assertFalse("also not for the long wait", there.copy(asked = false).opensBox(9_000))
         assertNull(w.update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 400))
         assertNull("there from the start", MapWait().update(listOf(a), mapOf(a to CellState.Ready("1")), emptyMap(), null, null, 0))

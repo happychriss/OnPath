@@ -70,6 +70,8 @@ export class Cells {
   generation = 0;
   /** Region packages that exist, "x/y" of their z7 tile (overview.ts followPackages). */
   readonly packages = new Set<string>();
+  /** Region packages looked up and not built – map areas on demand (areas.ts) asks for these, quietly. */
+  readonly absentPackages = new Set<string>();
 
   /** [root] = the store root, e.g. ".../" with cells/f2/10/<x>/<y>/current.json below. */
   constructor(private root: string) {}
@@ -89,7 +91,7 @@ export class Cells {
         let r: Response | null = null, err: unknown = null;
         try { r = await fetch(base + 'current.json', { cache: 'no-cache' }); } catch (e) { err = e; }
         if (r?.status === 404) { // nothing built here (yet) – remembered (map areas on demand asks for it)
-          if (z === CELL_Z) this.absent.add(`${x}/${y}`);
+          if (z === CELL_Z) this.absent.add(`${x}/${y}`); else this.absentPackages.add(`${x}/${y}`);
           if (failed) { this.lookupFails.delete(key); this.onChange(); }
           return null;
         }
@@ -108,7 +110,7 @@ export class Cells {
           return null;
         }
         if (failed) { this.lookupFails.delete(key); this.onChange(); }
-        if (z === CELL_Z) this.absent.delete(`${x}/${y}`); else this.packages.add(`${x}/${y}`);
+        if (z === CELL_Z) this.absent.delete(`${x}/${y}`); else { this.absentPackages.delete(`${x}/${y}`); this.packages.add(`${x}/${y}`); }
         return { z, x, y, version, dir: `${base}${version}/`, archives: {} };
       })();
       this.cells.set(key, p);
@@ -137,6 +139,19 @@ export class Cells {
     await Promise.all(ids.map(([x, y]) => this.cell(x, y)));
     this.reload(map, LAYERS);
     await this.loadPois(map);
+  }
+
+  /** True when the region package at z7 tile [x],[y] is built, false when not, null when not known now. */
+  async packageExists(x: number, y: number): Promise<boolean | null> {
+    if (await this.cell(x, y, PACKAGE_Z)) return true;
+    return this.absentPackages.has(`${x}/${y}`) ? false : null;
+  }
+
+  /** Region packages just built (areas.ts): read afresh, their sources reload (the overview's labels follow them). */
+  async refreshPackages(map: maplibregl.Map, ids: [number, number][]) {
+    for (const [x, y] of ids) this.forget(cellKey(PACKAGE_Z, x, y));
+    await Promise.all(ids.map(([x, y]) => this.cell(x, y, PACKAGE_Z)));
+    this.reload(map, PACKAGE_LAYERS);
   }
 
   /** Drops what is known about a cell (its version, files, failures, POIs) – it is read afresh on the next tile. */
@@ -270,12 +285,16 @@ export class Cells {
   readonly protocol = async (params: { url: string }, abort: AbortController) => {
     const m = /^cell:\/\/(\w+)\/(\d+)\/(\d+)\/(\d+)/.exec(params.url);
     if (!m) throw new Error('bad cell url ' + params.url);
-    const layer = m[1] as Layer;
+    // the region view's sources (style(): regionbase / regionoverlays, maxzoom 9 – MapLibre magnifies them above): the
+    // package's base / overlays at z7–9
+    const region = m[1] === 'regionbase' ? 'base' : m[1] === 'regionoverlays' ? 'overlays' : null;
+    const layer = (region ?? m[1]) as Layer;
     const [z, x, y] = [Number(m[2]), Number(m[3]), Number(m[4])];
     // nothing there: an empty vector tile, for terrain a flat one (a raster-dem tile must decode as an image), for the
     // packages' relief a clear one (the overview below shows through)
     const empty = async () => ({ data: layer === 'terrain' ? await flatTerrain() : layer === 'hillshade' ? await clearTile() : new Uint8Array(0) });
     if (z < PACKAGE_Z) return empty(); // below the packages: the overview map draws there
+    if (region && z >= CELL_Z) return empty(); // never asked (maxzoom 9)
     if (z < CELL_Z) {
       // z7–9: the region package of the z7 parent (base, overlays, hillshade), else nothing
       if (!(PACKAGE_LAYERS as readonly string[]).includes(layer)) return empty();
@@ -353,6 +372,7 @@ export class Cells {
       const relief = s.layers.find((l) => l.id === 'region-relief');
       if (relief) delete relief.maxzoom;
     }
+    if (packagesStyle(s)) regionView(s);
     // any other file source has no cell here: left out with its layers, like the app's OptionalSources.strip does
     // for a missing file
     const gone = Object.entries(s.sources).filter(([id, src]) => id !== 'pois' && !(LAYERS as readonly string[]).includes(id) &&
@@ -455,4 +475,49 @@ function flatTerrain(): Promise<Uint8Array> {
     g.fillRect(0, 0, 256, 256);
     return new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
   })());
+}
+
+/** How strong the region view's layers draw above zoom 9: paler than the detailed map – it is not the detailed map. */
+const REGION_OPACITY = 0.6;
+
+/**
+ * The region view at detail zoom (owner 2026-12-06 16:41): where no area is built, the region package's map (z7–9:
+ * roads, water, forests, towns, long-distance routes) goes on, magnified and paler, instead of the empty overview. Its
+ * own sources end at z9 (MapLibre magnifies them); copies of the package's layers from zoom 10 lie under the cover
+ * (detail-cover), which hides them wherever an area draws. The „Overview only“ line stays.
+ */
+function regionView(s: StyleSpecification) {
+  const cover = s.layers.findIndex((l) => l.id === 'detail-cover');
+  if (cover < 0) return;
+  for (const [id, from] of [['regionbase', 'base'], ['regionoverlays', 'overlays']] as const) {
+    if (!s.sources[from]) continue;
+    s.sources[id] = { type: 'vector', tiles: [`cell://${id}/{z}/{x}/{y}`], minzoom: PACKAGE_Z, maxzoom: CELL_Z - 1 };
+  }
+  const copies = s.layers.filter((l) => 'source' in l && (l.source === 'base' || l.source === 'overlays') && (l.minzoom ?? 0) < CELL_Z)
+    .map((l) => {
+      const c = JSON.parse(JSON.stringify(l)) as typeof l & { source: string; minzoom?: number; maxzoom?: number; paint?: Record<string, unknown> };
+      c.id = l.id + '~region';
+      c.source = c.source === 'base' ? 'regionbase' : 'regionoverlays';
+      c.minzoom = CELL_Z;
+      delete c.maxzoom;
+      const paint = (c.paint ??= {});
+      const key = `${l.type === 'symbol' ? 'text' : l.type}-opacity`;
+      paint[key] = paler(paint[key] ?? 1);
+      if (l.type === 'symbol') paint['icon-opacity'] = paler(paint['icon-opacity'] ?? 1);
+      return c;
+    });
+  s.layers.splice(cover, 0, ...(copies as typeof s.layers));
+}
+
+/** [v] × REGION_OPACITY – a number, or the outputs of a zoom curve (a zoom expression must stay on top). */
+function paler(v: unknown): unknown {
+  if (typeof v === 'number') return v * REGION_OPACITY;
+  if (Array.isArray(v) && (v[0] === 'interpolate' || v[0] === 'step')) {
+    const out = [...v];
+    const first = v[0] === 'interpolate' ? 4 : 3; // interpolate: [op, how, input, z, out, …]; step: [op, input, out0, z, out, …]
+    if (v[0] === 'step') out[2] = paler(v[2]);
+    for (let i = first; i < out.length; i += 2) out[i] = paler(out[i]);
+    return out;
+  }
+  return Array.isArray(v) ? ['*', REGION_OPACITY, v] : v;
 }

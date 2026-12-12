@@ -11,9 +11,10 @@ object TourSchema {
      * via points, [Tour.anchors] / [TourPlan.anchors]; existing rows NULL = none); 11 = `tour_plan.day` (the day of a
      * multi-day route a recorded tour rode, [TourPlan.day] → [Tour.planDay]; existing rows NULL = none); 12 = `tours.trails` and
      * `tour_plan.trails` (a plan's marked-trails level, [Tour.trails]; existing rows NULL = not known, the device's counts; never filled in: that would go out with the sync as an edit of every plan);
-     * 13 = `points.way` (the way of a routed line's span, [com.onpath.app.routing.WayAttrs.code]; existing points NULL = none).
+     * 13 = `points.way` (the way of a routed line's span, [com.onpath.app.routing.WayAttrs.code]; existing points NULL = none);
+     * 14 = `tours.draft_of` (an Entwurf's saved route, [Tour.draftOf]; existing rows NULL = none – local only, never synced or backed up).
      */
-    const val VERSION = 13
+    const val VERSION = 14
 
     val CREATE = listOf(
         """CREATE TABLE tours(
@@ -24,7 +25,7 @@ object TourSchema {
             descent REAL NOT NULL DEFAULT 0, duration REAL NOT NULL DEFAULT 0,
             state TEXT NOT NULL DEFAULT 'done', waypoints TEXT,
             uuid TEXT, pinned TEXT, deleted_at INTEGER, rides TEXT, draft INTEGER NOT NULL DEFAULT 0, difficulty TEXT,
-            favourite INTEGER NOT NULL DEFAULT 0, days TEXT, anchors TEXT, trails INTEGER)""",
+            favourite INTEGER NOT NULL DEFAULT 0, days TEXT, anchors TEXT, trails INTEGER, draft_of INTEGER)""",
         "CREATE INDEX tours_uuid ON tours(uuid)",
         """CREATE TABLE points(
             tour_id INTEGER NOT NULL, seq INTEGER NOT NULL, seg INTEGER NOT NULL,
@@ -38,6 +39,9 @@ object TourSchema {
 
     /** 3 → 4: how to read the rides of a recorded tour (bus / car / lift); every point stays as it is. */
     const val ADD_RIDES = "ALTER TABLE tours ADD COLUMN rides TEXT"
+
+    /** 13 → 14 (Chriss 2026-12-06, captain): an Entwurf made from a saved route remembers it ([Tour.draftOf]); existing rows NULL. */
+    const val ADD_DRAFT_OF = "ALTER TABLE tours ADD COLUMN draft_of INTEGER"
 
     /** 4 → 5: plans kept under "Zuletzt" (owner 2026-11-06); every existing tour is saved (0). */
     const val ADD_DRAFT = "ALTER TABLE tours ADD COLUMN draft INTEGER NOT NULL DEFAULT 0"
@@ -77,6 +81,12 @@ object TourSchema {
 
     /** `has_plan` (1 / 0) beside a tour row: My routes shows Planen / Los geht's on a recorded tour with a plan copy. */
     const val HAS_PLAN = "EXISTS(SELECT 1 FROM tour_plan p WHERE p.tour_id = tours.id) AS has_plan"
+
+    /**
+     * `line_n` beside a planned tour's row: how many points its stored line has (NULL for the other kinds – a recording's
+     * thousands are never counted). A short one is read to see whether it is only the plan's own points ([Tour.lineOfPoints]).
+     */
+    const val LINE_N = "CASE WHEN kind='PLANNED' THEN (SELECT COUNT(*) FROM points q WHERE q.tour_id = tours.id) END AS line_n"
 
     /**
      * `plan_uuid` / `plan_day` beside a tour row ([Tour.planUuid], [Tour.planDay]): the multi-day route and day the recorded
@@ -127,5 +137,6 @@ object TourSchema {
         if (old < 11) add(Step("tour_plan", "day", ADD_PLAN_DAY))
         if (old < 12) { add(Step("tours", "trails", ADD_TRAILS)); add(Step("tour_plan", "trails", ADD_PLAN_TRAILS)) }
         if (old < 13) add(Step("points", "way", ADD_WAY))
+        if (old < 14) add(Step("tours", "draft_of", ADD_DRAFT_OF))
     }
 }

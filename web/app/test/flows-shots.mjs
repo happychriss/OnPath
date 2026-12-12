@@ -1,5 +1,5 @@
 // The planner's flow pictures (docs/design/website-screens.md, flows B and the planner steps of C – round "Meran 0.17",
-// owner 2026-11-07): B01–B14, C01, C02, C06 at 1440 × 900 (deviceScaleFactor 2), DE + EN, against a local map store
+// owner 2026-11-07): B01–B11, B13, B14, B17, C01, C02, C06 at 1440 × 900 (deviceScaleFactor 2), DE + EN, against a local map store
 // (cells) and BRouter segments. The hike: the A-019 plan link Vellau (Korblift) → Leiteralm, Wandern T2. The pairing is
 // real (the fake phone "Pixel 8" of sync-smoke against the host's mailbox code on a fake D1); the code is blurred anyway.
 // B09 / B10: Partschins → Partschinser Wasserfall → Tablander Alm. B11–B14 (multi-day tours): the Meraner Höhenweg as a
@@ -18,6 +18,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const PLAN = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // A-019: Vellau Korblift → Leiteralm, Hike T2
 const WAAL = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // a second saved tour: Meran → Vellau „Waalweg“ (Hike T3)
@@ -89,7 +90,7 @@ class Phone {
 /** The plan link opened and planned, hints gone, the page's own sync timer off (the pictures choose when it syncs). */
 async function planPage(ctx, lang, code = PLAN) {
   const page = await ctx.newPage();
-  await page.goto(url + `index.html?lang=${lang}#p=` + code);
+  await gotoLink(page, url + `index.html?lang=${lang}#p=` + code);
   await planned(page);
   await page.evaluate(() => clearInterval(window.__sync.timer));
   await quiet(page);
@@ -126,7 +127,7 @@ async function expectWords(page, words, name) {
   const missing = await page.evaluate((ws) => { const txt = [document.body.innerText, ...[...document.querySelectorAll('input')].filter((i) => i.offsetParent)
       .map((i) => i.value || i.placeholder)].join(' ').replace(/\s+/g, ' ');
     return ws.filter((w) => !txt.includes(w)); }, words);
-  if (missing.length) throw new Error(`${name}: missing on screen: ${missing.join(' | ')}`);
+  if (missing.length) throw new Error(`${name}: missing on screen: ${missing.join(' | ')} – the big profile says: ${await page.evaluate(() => document.getElementById('bigProfile')?.innerText.replace(/\s+/g, ' ').slice(0, 200) ?? '')}`);
   const cards = await page.evaluate(() => [...document.querySelectorAll('#msgcards .msgcard')].filter((c) => c.offsetParent)
     .map((c) => ({ busy: c.classList.contains('busy'), text: c.innerText.replace(/\s+/g, ' ') })));
   if (cards.some((c) => c.busy)) throw new Error(`${name}: a wait box is on screen: ${cards.map((c) => c.text).join(' | ')}`);
@@ -136,7 +137,7 @@ const shot = async (page, name, lang, words = null) => { if (words) await expect
 
 // the words each picture must show (DE / EN) – the app's strings word for word
 const W = {
-  B01: { de: ['Orte oder Adressen suchen', 'Meine Touren', 'Mehrtagestour planen'], en: ['Search places or addresses', 'My tours', 'Plan a multi-day tour'] },
+  B01: { de: ['Orte oder Adressen suchen', 'Meine Touren', 'Mehrtagestour'], en: ['Search places or addresses', 'My tours', 'Multi-day tour'] }, // the header's word (web_multiday_word)
   B02: { de: ['Vellau Korblift (Talstation)', 'Leiteralm', '4,5 km', 'Wandern · T2', 'Höhenprofil'], en: ['Vellau Korblift (Talstation)', 'Leiteralm', '4.5 km', 'Hike · T2', 'Elevation profile'] },
   B04: { de: ['Abfliegen', '3D-Ansicht – nur zum Anschauen'], en: ['Fly along', '3D view – just for looking'] },
   B06: { de: ['Teilen'], en: ['Share'] },
@@ -144,12 +145,12 @@ const W = {
   B08: { de: ['4,5 km', 'Abfliegen'], en: ['4.5 km', 'Fly along'] },
   B09: { de: ['Partschins', 'Tablander Alm', 'Abfliegen', 'Höhenprofil'], en: ['Partschins', 'Tablander Alm', 'Fly along', 'Elevation profile'] },
   B10: { de: ['Partschins', 'Tablander Alm'], en: ['Partschins', 'Tablander Alm'] },
-  B11: { de: ['Mehrtagestour planen', 'Meraner Höhenweg', 'Noch etwas anhängen:', 'GPX-Track laden', 'Gespeicherte Route öffnen', 'Weiter: Tage festlegen'],
-    en: ['Plan a multi-day tour', 'Meraner Höhenweg', 'Append more:', 'Load GPX track', 'Open saved route', 'Next: set the days'] },
-  B12: { de: ['Als Mehrtagestour planen', 'Gasthof Hochmuth', 'Pfelders'], en: ['Plan as multi-day tour', 'Gasthof Hochmuth', 'Pfelders'] },
+  B11: { de: ['Mehrtagestour planen', 'GPX-Track laden', 'Gespeicherte Route öffnen'], en: ['Plan a multi-day tour', 'Load GPX track', 'Open saved plan'] },
+  B17: { de: ['Der geplante Weg folgt dem Track auf', 'Abweichung', 'abseits'], en: ['The planned route follows the track for', 'deviation', 'off the track'] },
   B13: { de: ['Tage festlegen', 'Meraner Höhenweg', 'pro Tag', 'Fertig'], en: ['Set the days', 'Meraner Höhenweg', 'per day', 'Done'] },
   B14: { de: ['Meraner Höhenweg', '5 Tage', 'Eishof', 'Pfelders'], en: ['Meraner Höhenweg', '5 days', 'Eishof', 'Pfelders'] },
-  C01: { de: ['Handy verbinden', 'Wie funktioniert das?'], en: ['Connect phone', 'How does it work?'] },
+  // C01: „Handy verbinden“ opens the pairing at once since 2026-12-09 – the old phone window with „Wie funktioniert das?“ is gone
+  C01: { de: ['Handy verbinden', 'Prüfe:'], en: ['Connect phone', 'Check:'] },
   C02: { de: ['Handy verbinden', 'Prüfe:', 'die App zeigt dieselben Ziffern'], en: ['Connect phone', 'Check:', 'the app shows the same digits'] },
   C06: { de: ['Pixel 8', 'Gespeichert'], en: ['Pixel 8', 'Saved'] },
 };
@@ -167,6 +168,7 @@ const flyStop = async (page) => { await page.click('#flyStop').catch(() => {}); 
 for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale });
   await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 })); // no first-visit question („Karten laden?“) over the pictures
 
   if (want('B01')) { // the planner opened: map of Meran, empty plan
     const page = await ctx.newPage();
@@ -185,7 +187,7 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
     const plot = page.locator('#bigProfile .bpplot svg').first();
     const b = await plot.boundingBox();
     if (b) { await page.mouse.move(b.x + b.width * 0.42, b.y + b.height * 0.5); await page.waitForTimeout(600); }
-    await shot(page, 'B03-web-grosses-profil', lang, { de: [...W.B02.de, ' · 1,9 km · '], en: [...W.B02.en, ' · 1.9 km · '] });
+    await shot(page, 'B03-web-grosses-profil', lang, { de: [...W.B02.de, '1,9 km · '], en: [...W.B02.en, '1.9 km · '] });
     await page.mouse.move(5, 5);
   }
   if (want('B04') || want('B05')) {
@@ -206,11 +208,9 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
     await shot(page, 'B06-web-teilen-qr', lang, W.B06);
     await page.click('#closeShare');
   }
-  if (want('C01')) { // the Phone window, not paired, „Wie funktioniert das?“ open
-    await page.click('#phoneMore');
-    await page.click('#phoneMenu [role=menuitem], #phoneMenu button').catch(() => {});
-    await page.waitForSelector('dialog.phone[open] #howToggle', { timeout: 10_000 });
-    await page.click('dialog.phone #howToggle'); await page.waitForTimeout(400);
+  if (want('C01')) { // not paired: „Aufs Handy“ opens the pairing at once (no ▾ since Chriss 2026-12-09)
+    await page.click('#syncBadge');
+    await page.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 }); await page.waitForTimeout(400);
     await shot(page, 'C01-web-handy-fenster', lang, W.C01);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   }
@@ -245,11 +245,11 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   }
   if (want('B07')) { // Meine Touren with route pictures, „In Bearbeitung“ (no large overview in the planner, owner 2026-11-13)
     // a second saved tour (opened once here, so its row has its route picture), then the hike on the map again
-    await page.evaluate((c) => { location.hash = 'p=' + c; }, WAAL); await planned(page); await page.waitForTimeout(1200);
+    await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, WAAL)); await planned(page); await page.waitForTimeout(1200);
     await page.click('#menuSavePlan');
     await page.waitForSelector('dialog.savename[open] #saveOk', { timeout: 10_000 }).then(async () => { await page.waitForTimeout(1500); await page.click('dialog.savename #saveOk'); }).catch(() => {});
     await page.waitForTimeout(1500);
-    await page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN); await planned(page); await page.waitForTimeout(1500); await settle(page);
+    await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN)); await planned(page); await page.waitForTimeout(1500); await settle(page);
     await page.click('#menuPlans');
     await page.waitForSelector('dialog.plans[open] #planList li', { timeout: 15_000 });
     await page.waitForTimeout(1200);
@@ -285,7 +285,22 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
     }
     await p.close();
   }
-  if (['B11', 'B12', 'B13', 'B14'].some(want)) await multiDayShots(ctx, lang);
+  if (want('B17')) { // „GPX“: a walked track beside the plan – the bar above it with „folgt dem Track auf N %“ and the deviation list
+    const p = await planPage(ctx, lang);
+    const line = await p.evaluate(() => window.__state.plan.legs.flatMap((l) => l.points.map(([la, lo]) => [la, lo])));
+    // the track: the route as walked, with one stretch off it (a short-cut through the slope, ~400 m)
+    const i = Math.floor(line.length * 0.45), j = Math.floor(line.length * 0.6);
+    const [a, b] = [line[i], line[j]], off = [(a[0] + b[0]) / 2 + 0.006, (a[1] + b[1]) / 2 - 0.007];
+    const trk = [...line.slice(0, i + 1), off, ...line.slice(j)];
+    const gpx = `<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="OnPath pictures" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Vellau – Leiteralm</name><type>hiking</type><trkseg>${trk.map(([la, lo]) => `<trkpt lat="${la.toFixed(6)}" lon="${lo.toFixed(6)}"></trkpt>`).join('')}</trkseg></trk></gpx>`;
+    await replacing(p, () => p.evaluate(async (text) => { await window.__gpx.importFile(new File([text], 'vellau-leiteralm.gpx', { type: 'application/gpx+xml' })); }, gpx));
+    await p.waitForFunction(() => !document.querySelector('dialog.trackbusy[open]') && document.body.dataset.planning !== '1' && !!document.querySelector('.followrow'), null, { timeout: 180_000 });
+    await p.waitForTimeout(1500);
+    await quiet(p);
+    await shot(p, 'B17-web-gpx-abweichungen', lang, W.B17);
+    await p.close();
+  }
+  if (['B11', 'B13', 'B14'].some(want)) await multiDayShots(ctx, lang);
   await ctx.close();
 }
 
@@ -293,6 +308,24 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
  *  tour – the way in from the header and from Speichern ▾, the days box, the overview with the nights on the map. */
 async function multiDayShots(ctx, lang) {
   const de = lang === 'de';
+  // B11: „Mehrtagestour“ with no plan yet → the guide: 1 · Route (GPX-Track laden / Gespeicherte Route öffnen), 2 · Tage.
+  // With a plan the header's button opens the days box at once (Chriss 2026-12-10) – that is B13.
+  if (want('B11')) { // a fresh browser: no plan restored from the pictures before
+    const c2 = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, locale: lang === 'de' ? 'de-DE' : 'en-GB' });
+    await c2.route('https://photon.komoot.io/**', (r) => r.abort());
+    await c2.route('**/near', (r) => r.fulfill({ status: 204 }));
+    const e = await c2.newPage();
+    await e.goto(url + `index.html?lang=${lang}`);
+    await e.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+    await quiet(e);
+    await e.evaluate((v) => window.__map.jumpTo(v), MERAN);
+    // the multi-day part loads with the page a moment later (main.ts multiDay): until then the button does nothing – again
+    for (let k = 0; k < 8 && !(await e.isVisible('#tourGuide:not([hidden])')); k++) { await e.click('#menuMultiDay'); await e.waitForTimeout(2000); }
+    await e.waitForSelector('#tourGuide:not([hidden])');
+    await tick(e);
+    await shot(e, 'B11-web-mehrtagestour-planen', lang, W.B11);
+    await c2.close();
+  }
   const p = await planPage(ctx, lang, HOEHENWEG);
   await fit(p);
   const menuItem = async (label) => { await p.waitForSelector('.holdpopup .pointmenu', { timeout: 10_000 });
@@ -302,24 +335,14 @@ async function multiDayShots(ctx, lang) {
   const nights = (kind) => p.evaluate((k) => window.__days.lastView?.ends.filter((e) => e.kind === k).length ?? 0, kind);
   const settled = () => p.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .big'), null, { timeout: 180_000 });
 
-  if (want('B12')) { // Speichern ▾ on any plan: „Als Mehrtagestour planen“
-    await p.click('#saveMore');
-    await p.waitForSelector('#saveMenu:not([hidden]) #planAsTourItem');
-    await p.waitForTimeout(400);
-    await shot(p, 'B12-web-als-mehrtagestour-planen', lang, W.B12);
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
-    if (await p.locator('#saveMenu:not([hidden])').count()) await p.click('#saveMore');
+  // B13: „Mehrtagestour“ with the Höhenweg open → the days box: the name, at most 8 h per day, 5 days, „≈ … pro Tag“
+  for (let k = 0; k < 8 && !(await p.isVisible('dialog.daysbox[open], #tourGuide:not([hidden])')); k++) { await p.click('#menuMultiDay'); await p.waitForTimeout(2000); }
+  if (!(await p.waitForSelector('dialog.daysbox[open]', { timeout: 10_000 }).then(() => true, () => false))) {
+    await p.waitForSelector('#tourGuide:not([hidden])');
+    await p.waitForFunction(() => !document.getElementById('tgNext')?.disabled, null, { timeout: 60_000 });
+    await p.click('#tgNext');
+    await p.waitForSelector('dialog.daysbox[open]');
   }
-  // B11: the header's „Mehrtagestour planen“ → the guide: 1 · Route ✓ (the Höhenweg) + „Noch etwas anhängen“, 2 · Tage
-  await p.click('#menuMultiDay');
-  await p.waitForSelector('#tourGuide:not([hidden])');
-  await p.waitForFunction(() => !document.getElementById('tgNext')?.disabled, null, { timeout: 60_000 });
-  await tick(p);
-  if (want('B11')) await shot(p, 'B11-web-mehrtagestour-planen', lang, W.B11);
-
-  // B13: „Weiter: Tage festlegen“ → the days box: the name, at most 8 h per day, 5 days, „≈ … pro Tag“
-  await p.click('#tgNext');
-  await p.waitForSelector('dialog.daysbox[open]');
   await p.fill('#dbHours', '8');
   await p.waitForFunction(() => /\d/.test(document.getElementById('dbSuggest')?.textContent ?? ''), null, { timeout: 20_000 }).catch(() => {});
   for (let k = 0; k < 10; k++) {
@@ -367,13 +390,14 @@ if (filmDir) { // film scene 1: plan link opens, route draws itself, 3D + Abflie
   fs.mkdirSync(filmDir, { recursive: true });
   const ctx = await browser.newContext({ viewport: { width: 2560, height: 1440 }, locale: 'de-DE', recordVideo: { dir: filmDir, size: { width: 2560, height: 1440 } } });
   await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
+  await ctx.route('**/near', (r) => r.fulfill({ status: 204 })); // no first-visit question („Karten laden?“) over the pictures
   const page = await ctx.newPage();
   await page.goto(url + 'index.html?lang=de');
   await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await quiet(page);
   await page.evaluate((v) => window.__map.jumpTo(v), MERAN);
   await page.waitForTimeout(2500); await settle(page);
-  await page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN); // the plan link opens in the planner
+  await replacing(page, () => page.evaluate((c) => { location.hash = 'p=' + c; }, PLAN)); // the plan link opens in the planner
   await planned(page); await quiet(page);
   await page.waitForTimeout(3500); await settle(page);
   await page.click('#terrain3d');

@@ -187,7 +187,8 @@ class FakeRecording(val tours: JdbcTours, private val clock: () -> Long = System
         val prev = run.last
         val bridged = wasLost && prev != null && PointFilter.bridgesGap(prev, tp)
         val split = gapSplit.split(wasLost, bridged, prev != null)
-        val (verdict, moved) = PointFilter.judge(prev, tp, accuracyM.toDouble(), continuous = !split)
+        val (judged, moved) = PointFilter.judge(prev, tp, accuracyM.toDouble(), continuous = !split)
+        val verdict = run.settle(tp, judged) // jumps that agree are the real place (JumpRun)
         gapSplit.judged(split, verdict == PointFilter.Verdict.ACCEPT)
         if (verdict == PointFilter.Verdict.JUMP) return // a jump is no position: not for the track, the navigation, the arrival
         // standing still or arrived: no off-route check, the detector waits as without GPS (GuidanceGate.offRouteCheck);

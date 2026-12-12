@@ -2,7 +2,7 @@
 // routes live in this browser in folders – one per paired phone, plus "Without phone" (owner order A-017) – and, after
 // Save, on the phone, end-to-end encrypted through the mailbox. Conflict copies show as "… (copy)" / "… (Kopie)".
 import qrcode from 'qrcode-generator';
-import { NONE, shownTitle, type BinnedRoute, type PlanSync, type SavedPlan, type SyncStatus } from './sync';
+import { NONE, refusedText, shownTitle, type BinnedRoute, type PlanSync, type SavedPlan, type SyncStatus } from './sync';
 import { icon } from './icons';
 import { t, tp, locale, distance } from './i18n';
 import { problem } from './diag';
@@ -147,7 +147,6 @@ export function ago(ms: number, now = Date.now()): string {
  */
 export const PHONE_FRESH_MS = 3 * 86_400_000;
 /** "Nothing new from the phone" after a click on Sync now: the phone not seen for this long. */
-const NOTHING_NEW_MS = 24 * 3_600_000;
 const days = (seen: number, now: number) => Math.max(1, Math.floor((now - seen) / 86_400_000));
 
 export interface PhoneState { kind: 'none' | 'fresh' | 'stale'; head: string; why: string }
@@ -169,25 +168,18 @@ export function phoneState(s: SyncStatus, now = Date.now()): PhoneState {
 }
 
 /**
- * The short line after a click on "Sync now" (field 2026-11-12: it showed nothing): "Synced – everything is up to
- * date", or "nothing new from the phone" when the phone has not been there for a day. Empty when the round itself said
- * something (offline, failed, gone: [SyncStatus.message]). A phone silent for long says it in the window's head (yellow).
- */
-export function syncNowNote(s: SyncStatus, now = Date.now()): string {
-  if (!s.paired || s.message) return '';
-  return s.phoneSeen != null && now - s.phoneSeen > NOTHING_NEW_MS ? t('web_sync_now_nothing') : t('web_sync_now_done');
-}
-
-/**
- * The header's Phone button (§14.6): not paired "Pair phone"; paired the phone's name with the dot of [phoneState]
- * and a small second line "synced 2 min. ago" (green) / "last 3 days ago" (amber, the phone away for a day).
+ * The header's Phone button (§14.6): not paired "Pair phone"; paired the phone's name with the dot of [phoneState] and a
+ * small second line – the state, not a time (Chriss 2026-12-06 19:08 „Zustand statt Knopf“): „Handy verbunden“, or „2 Touren
+ * sind noch nicht auf dem Handy.“ while the phone has not fetched them ([SyncStatus.notOnPhone]); „last 3 days ago“ (amber)
+ * when the phone was away long. The exact time stands in the Phone window.
  */
 export function phonePill(s: SyncStatus, now = Date.now()): { kind: PhoneState['kind']; name: string; sub: string } {
   const kind = phoneState(s, now).kind;
   if (!s.paired) return { kind, name: t('web_pair_phone'), sub: '' };
   const name = s.phone ?? (s.devices.map((d) => d.name).join(', ') || t('web_folder_phone'));
   const seen = s.phoneSeen ?? s.lastSync;
-  const sub = seen == null ? '' : kind === 'stale' ? tp('web_phone_away', days(seen, now), days(seen, now)) : t('web_phone_synced_ago', ago(seen, now));
+  const sub = kind === 'stale' && seen != null ? tp('web_phone_away', days(seen, now), days(seen, now))
+    : s.notOnPhone > 0 ? tp('web_sync_not_on_phone', s.notOnPhone, s.notOnPhone) : t('web_phone_connected');
   return { kind, name, sub };
 }
 
@@ -305,7 +297,13 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
     chips.innerHTML = favChipHtml(favouritesPill.get()) + actChipHtml(openAct, actRows()) + sortChipsHtml(openSort);
   };
   drawChips();
-  const toTop = () => void render().then(() => { $('planList').scrollTop = 0; });
+  // a chip's choice changes no route: the list is drawn again from what was read last, in the same task (never a moment of
+  // the old rows or none – routes-smoke „× on the set filter“). Every change of the routes themselves reads anew (render);
+  // a star sets its row's object in place, so the kept list has it too
+  const toTop = () => {
+    if (shown && !binMode && shown.folder === sync.open) { paint(shown); $('planList').scrollTop = 0; return; }
+    void render().then(() => { $('planList').scrollTop = 0; });
+  };
   const closeActMenu = () => { actMenu.hidden = true; chips.querySelector('.actchip')?.setAttribute('aria-expanded', 'false'); };
   chips.addEventListener('click', (e) => {
     const el = e.target as HTMLElement;
@@ -421,7 +419,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
     li.innerHTML = `<div class="rowmain">
       <button class="tile" tabindex="-1" aria-hidden="true">${tileHtml(it.segs, it.kind, it.section === 'draft', pic)}${nDays > 0 ? `<span class="daysbadge">${esc(tp('multiday_days_count', nDays, nDays))}</span>` : ''}</button>
       <button class="open" title="${esc(openLabel)}" aria-label="${esc(openLabel)}"><span class="txt"><span class="nameline"><span class="name">${esc(it.title)}</span>${tag}</span>
-        ${f ? activityLineHtml(f.activity, f.sac, f.roundTrip, actRows()) : ''}${it.stats || tourDays ? `<span class="stats">${esc(tourDays + (it.stats ? statsText(it.stats) : ''))}</span>` : ''}${marked ? `<span class="justsavedline">${esc(t('routes_just_saved'))}</span>` : ''}</span></button>
+        ${f ? activityLineHtml(f.activity, f.sac, f.roundTrip, actRows()) : ''}${it.stats || tourDays ? `<span class="stats">${esc(tourDays + (it.stats ? statsText(it.stats, it.kind === 'plan') : ''))}</span>` : ''}${marked ? `<span class="justsavedline">${esc(t('routes_just_saved'))}</span>` : ''}</span></button>
       ${where}
       <span class="rowside">${spec.menu.length ? `<button class="more iconbtn" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t('web_route_options'))}" title="${esc(t('web_route_options'))}">${icon('moreVert', 22)}</button>
         <div class="menu rowmenu" role="menu" hidden>${spec.menu.map((a) => `<button class="m-${a} ${MENU_CLASS[a]}${a === 'plan' ? ' planact' : ''}${a === 'delete' ? ' danger' : ''}" role="menuitem">${icon(ic[a], 20)}${esc(label[a])}</button>`).join('')}</div>` : ''}${star}</span>
@@ -587,13 +585,31 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
   $('plansBin').onclick = () => showBin(true);
   $('binBack').onclick = () => showBin(false);
 
-  const render = async () => {
-    if (binMode) { await renderBin(); return; }
+  /** What the list is drawn from (the folder's routes, the bin's count, the recent draft's facts) – read from the engine. */
+  type Shown = { folder: string; paired: boolean; all: SavedPlan[]; binnedSaved: number; facts: Map<string, Item['facts']> };
+  const load = async (): Promise<Shown> => {
     const folder = sync.open, paired = sync.status.paired;
     const all = await sync.list(folder);
     let binnedSaved = 0;
     try { binnedSaved = (await sync.binnedRoutes()).length; } catch (e) { problem('routes', 'the recycle bin\'s saved routes could not be read', e); }
+    const facts = new Map<string, Item['facts']>();
+    const live = host.live();
+    const rr = recentRow(live ? { savedId: live.savedId && all.some((p) => p.id === live.savedId) ? live.savedId : null, unsaved: live.unsaved } : null,
+      recentPlans(), all.map((p) => p.id));
+    if (rr && !rr.live && 'draft' in rr) facts.set(rr.draft.id, await sync.planFacts(rr.draft.code));
+    return { folder, paired, all, binnedSaved, facts };
+  };
+  /** The list as last read from the engine: a chip's choice (a filter, its ×, the order) draws from it in the same task –
+   *  never a moment of the old rows or none – and the fresh read follows. */
+  let shown: Shown | null = null;
+  const render = async () => {
+    if (binMode) { await renderBin(); return; }
+    const data = await load();
     if (binMode) return; // the bin opened meanwhile
+    shown = data;
+    paint(data);
+  };
+  const paint = ({ folder, paired, all, binnedSaved, facts }: Shown) => {
     const live = host.live();
     // the plan on the map is that saved row whenever its id is in this folder's list (a pairing moves Without phone's
     // routes into the phone's folder with the same id – the page's savedFolder may still name the old one)
@@ -616,8 +632,7 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
       : null;
     // Zuletzt (the plan worked on) shows whatever the filters (app 82167d11); only the search applies
     const recent = rr && !rr.live && 'draft' in rr ? searchPlans([rr.draft], query) : [];
-    const draftFacts = new Map<string, Item['facts']>();
-    for (const r of recent) draftFacts.set(r.id, await sync.planFacts(r.code));
+    const draftFacts = facts;
     const placeSaved = rr && !rr.live && 'savedId' in rr ? searchPlans(all.filter((p) => p.id === rr.savedId), query) : [];
     const savedItem = (p: SavedPlan): Item => {
       const lineKey = p.kind === 'track' ? trackKey(p.id) : planKey(p.plan);
@@ -712,12 +727,14 @@ export async function myPlansDialog(sync: PlanSync, host: PlanHost, again = fals
 }
 
 /**
- * The Phone window – small (web-sync.md §14.6): the state with its dot and one sentence ([phoneState]); not paired
- * "Pair phone" (→ the pairing dialog: QR code, the steps, the check number), paired "Sync now" and "Unpair" (no
- * question – the routes stay here, A-017); "How does it work?" opens the explanation and the privacy line in place;
- * at the bottom, small: "Pair another phone"; Close. Silent for [PHONE_FRESH_MS] (yellow): one sentence and one button
- * "Pair again" (unpair + the pairing dialog in one step). Old phones' folders stay quietly (owner 2026-11-12, no lines). Follows the sync
- * live; the "… ago" text moves on every 30 s.
+ * The Phone window – small (web-sync.md §14.6): the state with its dot and one sentence ([phoneState]); paired the counter
+ * „N of 250 tours“ with a thin bar – over the limit no full bar but one fact line; not paired "Pair phone" (→ the pairing
+ * dialog: QR code, the steps, the check number), paired "Sync now"; "How does it work?" opens the explanation and the
+ * privacy line in place; small: "Pair another phone"; set apart under a thin line the small red "Unpair" (paired only) –
+ * it opens its own window [unpairDialog] (owner 2026-12-06: the disconnect in its own window); "Close" at the bottom.
+ * Silent for [PHONE_FRESH_MS] (yellow): one sentence and one button "Pair again" (unpair + the pairing dialog in one
+ * step). Old phones' folders stay quietly (owner 2026-11-12, no lines). Follows the sync live; the "… ago" text moves on
+ * every 30 s.
  */
 export function phoneDialog(sync: PlanSync, page: string) {
   const d = dialog('phone', `
@@ -725,29 +742,21 @@ export function phoneDialog(sync: PlanSync, page: string) {
     <div id="phoneState" class="phonestate">${icon('phone', 28)}<i class="pdot" aria-hidden="true"></i>
       <div><b id="phoneHead"></b><p id="phoneWhy" class="muted small"></p></div></div>
     <div id="phoneFill" class="phonefill" hidden><span class="filltext small"></span><span class="fillbar" aria-hidden="true"><i></i></span></div>
+    <p id="phoneOver" class="fillover muted small" hidden>${esc(t('web_phone_fill_over'))}</p>
     <div id="phoneStatus" class="status" role="status"></div>
-    <div class="row wrap" id="phoneRow"><button id="pairPhone" class="primary" hidden>${esc(t('web_pair_phone'))}</button><button id="pairAgain" class="primary" hidden>${esc(t('web_pair_again'))}</button><button id="syncNow" hidden>${esc(t('web_plans_sync_now'))}</button></div>
+    <div class="row wrap" id="phoneRow"><button id="pairPhone" class="primary" hidden>${esc(t('web_pair_phone'))}</button><button id="pairAgain" class="primary" hidden>${esc(t('web_pair_again'))}</button></div>
     <button id="howToggle" class="textbtn quiet howtoggle" aria-expanded="false" aria-controls="howBox">${esc(t('web_phone_how_link'))}</button>
     <div id="howBox" class="howbox" hidden>
       <ul class="how"><li>${esc(t('web_phone_why'))}</li></ul>
       <p class="muted small privacy">${esc(t('web_phone_privacy'))} <a href="${esc(t('web_url_privacy'))}" target="_blank" rel="noopener">${esc(t('web_phone_more'))}</a></p>
     </div>
     <div id="phoneWinMore" class="phonemore"><button id="pairOther" class="textbtn quiet" hidden>${esc(t('web_pair_other'))}</button></div>
-    <!-- Unpair away from "Sync now" (incident 2026-10-31: right beside it, one slip ended the pairing): a red text button
-         at the bottom, never the focused one; still no question (A-017 rule 3) -->
-    <div class="unpairline"><button id="unpair" class="textbtn danger" hidden>${esc(t('web_unpair'))}</button></div>
-    <!-- Unpair (owner 2026-12-04): it only stops the sync; one checkbox, off, for a shared computer -->
-    <div id="unpairBox" class="unpairbox" hidden>
-      <p>${esc(t('web_unpair_text'))}</p>
-      <label class="wipe"><input type="checkbox" id="unpairWipe"> ${esc(t('web_unpair_wipe'))}</label>
-      <p class="muted small">${esc(t('web_unpair_wipe_hint'))}</p>
-      <p id="unpairUnsent" class="status warning" hidden></p>
-      <div class="row end"><button id="unpairCancel">${esc(t('common_cancel'))}</button><button id="unpairGo" class="danger">${esc(t('web_unpair_go'))}</button></div>
-    </div>
-    <div class="row end"><button id="closePhone">${esc(t('common_close'))}</button></div>`);
+    <!-- Unpair away from "Sync now" (incident 2026-10-31: right beside it, one slip ended the pairing): a small red text
+         button under a thin line, never the focused one; it opens its own window (owner 2026-12-06) -->
+    <div class="unpairline" id="unpairLine" hidden><button id="unpair" class="textbtn danger" aria-haspopup="dialog">${esc(t('web_unpair'))}</button></div>
+    <div class="row end closerow"><button id="closePhone">${esc(t('common_close'))}</button></div>`);
   const $ = <T extends HTMLElement>(id: string) => d.querySelector<T>('#' + id)!;
-  // the answer to a click on "Sync now" (field 2026-11-12: it showed nothing): kept until the next click or a sync message
-  let note = '';
+  let unpairWin: HTMLDialogElement | null = null;
   const render = () => {
     const s = sync.status, st = phoneState(s);
     $('phoneState').dataset.kind = st.kind;
@@ -755,29 +764,34 @@ export function phoneDialog(sync: PlanSync, page: string) {
     $('phoneWhy').textContent = st.why;
     $('phoneWhy').hidden = !st.why;
     const away = s.paired && st.kind === 'stale';
-    $('phoneStatus').textContent = s.message || (s.paired ? note : '');
+    $('phoneStatus').textContent = s.message || '';
     $('phoneStatus').classList.toggle('error', s.kind === 'error' && !!s.message);
     $('phoneStatus').classList.toggle('warning', s.kind === 'warning' && !!s.message);
     $('phoneStatus').classList.toggle('muted', !s.message || s.kind === 'info');
-    // 250 tours per phone (SyncLimits, owner 2026-11-07): „N von 250 Touren“, a thin bar, amber from 200
+    // the tour limit (SyncLimits, owner 2026-11-07; 500 since 2026-12-06): „N von 500 Touren“, a thin bar, amber from 80 %; over the limit
+    // the amber counter and one fact line instead of a full bar (owner 2026-12-06)
     $('phoneFill').hidden = !s.paired;
+    const over = s.paired && s.tours >= s.maxTours;
+    $('phoneOver').hidden = !over;
     if (s.paired) {
       const fill = $('phoneFill');
-      fill.querySelector('.filltext')!.textContent = t('web_phone_fill', s.tours, s.maxTours);
+      // over the limit one amber line in the owner's words (2026-12-06 10:39) instead of „N von 500 Touren“
+      fill.querySelector('.filltext')!.textContent = over ? t('web_phone_fill_cap', s.maxTours, s.tours) : t('web_phone_fill', s.tours, s.maxTours);
       fill.querySelector<HTMLElement>('.fillbar i')!.style.width = `${Math.min(100, (100 * s.tours) / s.maxTours)}%`;
-      fill.dataset.kind = s.tours >= s.maxTours ? 'full' : s.tours >= s.warnTours ? 'warn' : 'ok';
+      fill.querySelector<HTMLElement>('.fillbar')!.hidden = over;
+      fill.dataset.kind = over ? 'full' : s.tours >= s.warnTours ? 'warn' : 'ok';
       fill.title = s.use ? t('web_phone_fill_use', s.use.items, s.use.maxItems) : '';
     }
-    $('syncNow').hidden = !s.paired || away;
     $('pairAgain').hidden = !away;
-    $('unpair').hidden = !s.paired;
+    $('unpairLine').hidden = !s.paired;
     $('pairPhone').hidden = s.paired;
     $('pairOther').hidden = !s.paired || away;
     $('phoneWinMore').hidden = !s.paired || away;
+    if (!s.paired) unpairWin?.close(); // unpaired elsewhere (the phone, another tab): nothing left to disconnect
   };
   const off = sync.onChange(() => { if (d.open) render(); });
   const tick = window.setInterval(render, 30_000);
-  d.addEventListener('close', () => { off(); clearInterval(tick); });
+  d.addEventListener('close', () => { off(); clearInterval(tick); unpairWin?.close(); });
   $('howToggle').onclick = () => {
     const open = $('howBox').hidden;
     $('howBox').hidden = !open;
@@ -788,36 +802,59 @@ export function phoneDialog(sync: PlanSync, page: string) {
   // the phone silent for long (yellow): unpair and a new code in one step – the plans stay in this browser, and the same
   // phone paired again brings its folder back (owner 2026-11-12)
   $('pairAgain').onclick = async () => { await sync.pairAgain(); pairDialog(sync, page); };
-  $('syncNow').onclick = async () => {
-    const b = $<HTMLButtonElement>('syncNow');
-    if (b.disabled) return;
-    b.disabled = true; note = ''; render();
-    try { await sync.syncNow(); } finally { b.disabled = false; }
-    note = syncNowNote(sync.status);
-    if (d.open) render();
+  $('unpair').onclick = () => {
+    if (unpairWin) return;
+    unpairWin = unpairDialog(sync, d, () => {
+      unpairWin = null;
+      if (!d.open) return;
+      render();
+      // after a disconnect the first button of the unpaired window (Pair phone), as before; after Cancel back on "Unpair"
+      (sync.status.paired ? $('unpair') : d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])'))?.focus();
+    });
   };
-  // Unpair (owner 2026-12-04, replaces A-017 point 8): a small box – the sync stops, everything stays on both sides; the
-  // checkbox (off) deletes this browser's lists too; with tours not on the phone yet it says how many, a second tap goes
+  $('closePhone').onclick = () => d.close();
+  render();
+  d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])')?.focus();
+  if (sync.status.paired) sync.syncNow(); // the phone's time fresh from the host
+}
+
+/**
+ * „Disconnect phone“ – its own window over the Phone window (owner 2026-12-04 / 2026-12-06, replaces A-017 point 8): the
+ * sync stops, everything stays on both sides; the checkbox (off) deletes this browser's lists too; with tours not on the
+ * phone yet it says how many, a second tap goes. "Cancel" (and Esc) goes back to the Phone window, the checkbox off; the
+ * Phone window waits behind, hidden, and shows the unpaired state after a disconnect. [done] runs once it closes.
+ */
+function unpairDialog(sync: PlanSync, phone: HTMLDialogElement, done: () => void): HTMLDialogElement {
+  const u = document.createElement('dialog');
+  u.className = 'share unpair';
+  u.id = 'unpairDialog';
+  u.setAttribute('aria-labelledby', 'unpairTitle');
+  u.innerHTML = `
+    <h2 id="unpairTitle">${esc(t('web_unpair_title'))}</h2>
+    <p class="utext">${esc(t('web_unpair_text'))}</p>
+    <div class="wipegrid"><input type="checkbox" id="unpairWipe"><label for="unpairWipe">${esc(t('web_unpair_wipe'))}</label>
+      <p class="muted small">${esc(t('web_unpair_wipe_hint'))}</p></div>
+    <p id="unpairUnsent" class="status warning" hidden></p>
+    <div class="row end"><button id="unpairCancel">${esc(t('common_cancel'))}</button><button id="unpairGo" class="danger">${esc(t('web_unpair_go'))}</button></div>`;
+  const $ = <T extends HTMLElement>(id: string) => u.querySelector<T>('#' + id)!;
+  document.body.append(u);
+  phone.classList.add('behind');
+  u.addEventListener('close', () => { u.remove(); phone.classList.remove('behind'); done(); });
   let armed = false;
-  const box = () => { $('unpairBox').hidden = true; $<HTMLInputElement>('unpairWipe').checked = false; $('unpairUnsent').hidden = true; armed = false; };
-  $('unpair').onclick = () => { box(); $('unpairBox').hidden = false; $('unpairGo').focus(); };
-  $('unpairCancel').onclick = () => { box(); $('unpair').focus(); };
   $<HTMLInputElement>('unpairWipe').onchange = () => { armed = false; $('unpairUnsent').hidden = true; };
+  $('unpairCancel').onclick = () => u.close(); // Esc closes it the same way (the dialog's own cancel)
   $('unpairGo').onclick = async () => {
     const wipe = $<HTMLInputElement>('unpairWipe').checked;
     if (wipe && !armed) {
       const n = await sync.unsent(sync.open);
       if (n > 0) { armed = true; $('unpairUnsent').textContent = tp('web_unpair_unsent', n, n); $('unpairUnsent').hidden = false; return; }
     }
-    box();
     await sync.unpair(wipe);
-    render();
-    d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])')?.focus();
+    u.close();
   };
-  $('closePhone').onclick = () => d.close();
-  render();
-  d.querySelector<HTMLButtonElement>('#phoneRow button:not([hidden])')?.focus();
-  if (sync.status.paired) sync.syncNow(); // the phone's time fresh from the host
+  u.showModal();
+  $('unpairCancel').focus(); // never the red one first (incident 2026-10-31)
+  return u;
 }
 
 /**
@@ -884,8 +921,10 @@ const NAME_WAIT_MS = 5_000;
 // name, else the date name; never an overwrite – and the problem is reported.
 const savedNum = (id: string | null | undefined) => (id ? numOf('s:' + id) : -1);
 /** The dialog for a plan: [savedId] / [savedName] = the saved route it is (its name; "" none), [ids] = the folder's routes. */
-function requestSave(savedId: string | null, savedName: string, ids: string[], dated: string, taken: string[]): SaveAsk {
-  return slice<SaveAsk>('saveRequest', savedNum(savedId), savedName, ids.map((i) => numOf('s:' + i)).join('\n'), dated, taken.join('\n'))
+function requestSave(savedId: string | null, savedName: string, ids: string[], dated: string, taken: string[], savedCode = '', nowCode = ''): SaveAsk {
+  // [savedCode] / [nowCode]: the saved route's code and the plan's now – a day tour that became a multi-day tour, or back, is
+  // a new route proposed as „<name> (2)“ (RouteRules.kindChanged), never written over the saved one
+  return slice<SaveAsk>('saveRequest', savedNum(savedId), savedName, ids.map((i) => numOf('s:' + i)).join('\n'), dated, taken.join('\n'), savedCode, nowCode)
     ?? { no: -1, kind: 'NEW', name: dated, routeId: -1 };
 }
 /** The dialog for a copy of the route [id] named [name]. */
@@ -916,8 +955,8 @@ async function askName(kind: boolean | 'as', ask: SaveAsk, linked: string | null
  * everything waiting goes to the phone).
  */
 /**
- * Room for one more NEW tour in [folder] (250 per phone, the shared SyncLimits – owner 2026-11-07)? If not: Save turns
- * amber and the line says why („250 Touren auf dem Handy – lösche erst welche.“), before any name is asked.
+ * Room for one more NEW tour in [folder] (the shared SyncLimits – owner 2026-11-07, 500 since 2026-12-06)? If not: Save turns
+ * amber and the line says why („500 Touren auf dem Handy – lösche erst welche.“, the number from the limit), before any name is asked.
  */
 async function roomFor(sync: PlanSync, host: PlanHost, folder: string): Promise<boolean> {
   if (await sync.hasRoom(folder)) return true;
@@ -952,13 +991,14 @@ export async function saveRoute(sync: PlanSync, host: PlanHost, then?: () => voi
       return;
     }
     const link = host.linkTitle();
-    const ask = requestSave(existing ? existing.id : null, existing ? titleOf(existing) : '', plans.map((p) => p.id), datedName(), taken);
+    const ask = requestSave(existing ? existing.id : null, existing ? titleOf(existing) : '', plans.map((p) => p.id), datedName(), taken,
+      existing?.plan ?? '', cur.code);
     if (ask.kind !== 'OVERWRITE') {
       // NEW_ROUTE: room first; the link's title while unchanged at once, else the place proposal when it arrives
       if (!(await roomFor(sync, host, sync.open))) { if (ask.no >= 0) slice('saveCancel'); return; }
-      if (link) ask.name = propose(ask, link) ?? ask.name;
+      if (link && !ask.copy) ask.name = propose(ask, link) ?? ask.name;
     }
-    const w = await askName(false, ask, existing ? existing.id : null, ask.kind === 'OVERWRITE' || link ? undefined : placeProposal(host));
+    const w = await askName(false, ask, existing ? existing.id : null, ask.kind === 'OVERWRITE' || link || ask.copy ? undefined : placeProposal(host));
     if (!w) return;
     if (w.write === 'OVERWRITE' && existing) { // a new version of the open saved route, renamed when the name changed
       const old = titleOf(existing), title = w.name === old ? existing.title : storedTitle(w.name);
@@ -1055,6 +1095,15 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
       }
       return;
     }
+    // the pairing refused: browser and phone together over the 250 (owner 2026-12-06) – the sentence, Close
+    if (s.refused && !s.paired) {
+      clearInterval(poll);
+      $('pairBody').innerHTML = `<p id="pairRefused">${esc(refusedText(s.refused.over, s.maxTours))}</p>`;
+      $('pairStatus').textContent = '';
+      $('pairButtons').innerHTML = `<button id="closePair">${esc(t('common_close'))}</button>`;
+      $('closePair').onclick = () => d.close();
+      return;
+    }
     if (d.querySelector('#askOther') && s.paired) {
       $('pairButtons').innerHTML = `<button id="closePair">${esc(t('common_ok'))}</button>`;
       $('closePair').onclick = () => d.close();
@@ -1084,10 +1133,11 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
   qr.addData(p.link, 'Byte');
   qr.make();
   $('pairBody').innerHTML = `
+    <p class="pairnoapp">${esc(t('web_pair_no_app'))} <a id="pairTryApp" href="${esc(t('web_url_try'))}" target="_blank" rel="noopener">${esc(t('web_pair_try_app'))}</a></p>
     <div class="qr" role="img" aria-label="${esc(t('web_pair_qr'))}">${qr.createSvgTag({ scalable: true, margin: 2 })}</div>
-    <p>${t('web_pair_how', `<b>${esc(t('web_pair_menu_path'))}</b>`)}</p>
+    <p>${t('web_pair_how', `<b>${esc(pairMenuPath())}</b>`)}</p>
     <p class="check">${t('web_pair_check', `<b id="checkDigits">${esc(p.check)}</b>`)}</p>
-    <p class="muted small">${esc(t('web_pair_privacy'))}</p>
+    <p class="muted small">${esc(t('web_pair_privacy'))} <a href="${esc(t('web_url_privacy'))}" target="_blank" rel="noopener">${esc(t('web_phone_more'))}</a></p>
     <input id="pairLink" readonly aria-label="${esc(t('web_pair_link'))}" value="${esc(p.link)}">`;
   shown = true;
   render();
@@ -1095,6 +1145,9 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
   poll = window.setInterval(() => sync.syncNow(), 3000);
   sync.syncNow();
 }
+
+/** The app's way to the pairing scanner, in the app's own menu names (Chriss 2026-12-12): My tours > Planned > Connect browser. */
+const pairMenuPath = () => [t('routes_title'), t('routes_tab_planned'), t('routes_browser_connect')].join(' > ');
 
 /** An Android phone browser (a #pair= link there belongs in the app: the camera app / a chat opened it in the browser). */
 export const isAndroidPhone = (ua = navigator.userAgent) => /Android/i.test(ua);
@@ -1135,7 +1188,7 @@ export function openInAppDialog(link: string, plan = false): HTMLDialogElement |
   if (plan && !intent) return null;
   const button = intent ? `<a class="openapp primary" role="button" href="${esc(intent)}">${esc(t('web_openapp_title'))}</a>` : '';
   const close = plan ? `<button class="planappclose">${esc(t('common_close'))}</button>` : '';
-  const way = plan ? '' : `<p class="muted small">${t('web_openapp_way', `<b>${esc(t('web_pair_menu_path'))}</b>`)}</p>`;
+  const way = plan ? '' : `<p class="muted small">${t('web_openapp_way', `<b>${esc(pairMenuPath())}</b>`)}</p>`;
   const d = dialog(plan ? 'planapp' : 'pairapp', `<h2>${esc(t('web_openapp_title'))}</h2>
     <p>${esc(t('web_openapp_text'))}</p>
     ${way}

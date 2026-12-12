@@ -45,7 +45,7 @@ class RouteThumbE2ETest : E2EBase() {
         pause(1_500, "the list shows the pictures")
         shot("list")
         ctx.getExternalFilesDir(null)?.let { ext -> files.first().copyTo(java.io.File(ext, "thumb-sample.webp"), overwrite = true) }
-        device.executeShellCommand("sh -c 'cp /sdcard/Android/data/com.onpath.app/files/thumb-sample.webp /sdcard/e2e/ 2>/dev/null'")
+        device.executeShellCommand("sh -c 'cp /sdcard/Android/data/${ctx.packageName}/files/thumb-sample.webp /sdcard/e2e/ 2>/dev/null'")
         Log.i("OnPathThumb", "map pictures: ${timings.joinToString()} ms (${files.map { it.length() / 1024 }} KB)")
         assertTrue("each well under the snapshot's 15 s limit: $timings", timings.size >= 3 && timings.all { it < 15_000 })
         // nothing again for the same lines

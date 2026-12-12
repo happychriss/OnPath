@@ -92,7 +92,9 @@ data class Message(
 )
 
 /** [percent] 0..100 = a bar (null = none), [line] under it (count, time left). The numbers come from the map wait, never made up. */
-data class MessageProgress(val percent: Int?, val line: String?, val paused: Boolean = false)
+data class MessageProgress(val percent: Int?, val line: String?, val paused: Boolean = false,
+                           /** The time left at the bar's right end, „7 Min.“ (Chriss 2026-12-06, Fassung C) – never in [line]. */
+                           val barLabel: String? = null)
 
 /** What a box's primary button does: to the navigation (green), plan (blue), neither (walnut) – or goes on although something is missing (yellow, Chriss 2026-11-29). */
 enum class ButtonTone { GO, EDIT, NEUTRAL, WARN }
@@ -195,9 +197,14 @@ fun MessageCard(message: Message, modifier: Modifier = Modifier) {
                             }
                             message.progress?.let { p ->
                                 p.percent?.let { pc ->
-                                    androidx.compose.material3.LinearProgressIndicator(progress = { pc / 100f },
-                                        color = if (p.paused) OnPathColors.InkMuted else MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(top = 10.dp).fillMaxWidth().clip(androidx.compose.foundation.shape.CircleShape))
+                                    Row(Modifier.padding(top = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                        androidx.compose.material3.LinearProgressIndicator(progress = { pc / 100f },
+                                            color = if (p.paused) OnPathColors.InkMuted else MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.weight(1f).clip(androidx.compose.foundation.shape.CircleShape))
+                                        // the time left only here, at the bar's right end (Chriss 2026-12-06, Fassung C)
+                                        p.barLabel?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
+                                            maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 10.dp)) }
+                                    }
                                 }
                                 p.line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = OnPathColors.InkMuted,
                                     modifier = Modifier.padding(top = if (p.percent != null) 6.dp else 2.dp)) }

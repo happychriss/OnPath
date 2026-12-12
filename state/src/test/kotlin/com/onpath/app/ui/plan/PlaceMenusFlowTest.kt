@@ -181,7 +181,7 @@ class PlaceMenusFlowTest {
             override fun tourPassed(plan: List<GeoPoint>): Set<Int> = passed
             override fun followLine(): List<GeoPoint>? = null
             override fun wayThereFrom(): GeoPoint? = wayThere
-            override fun gpsPoint(): GeoPoint? = null
+            override fun fromMeStart(): com.onpath.app.domain.FromMe.Start? = null
             override fun searchMark(): Place? = mark
             override fun takePin(lat: Double, lon: Double): Place? = null
             override fun isCandidate(poi: Poi): Boolean = poi.id in candidateIds

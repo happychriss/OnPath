@@ -15,7 +15,7 @@ export type EngineRequest =
   | { id: number; type: 'rows'; points: string; names: string }
   | { id: number; type: 'searchAreas'; areas: { key: string; dir: string }[] }
   | { id: number; type: 'search'; text: string; lat: number; lon: number; route: string; category: string }
-  | { id: number; type: 'searchOnline'; text: string; photon: string; category: string; places?: string }
+  | { id: number; type: 'searchOnline'; text: string; photon: string; category: string; places?: string; parks?: string }
   | { id: number; type: 'placePreview'; points: string; lat: number; lon: number }
   | { id: number; type: 'prefetch'; lat: number; lon: number }
   | { id: number; type: 'call'; fn: string; args: (string | number | boolean)[] }
@@ -62,10 +62,16 @@ export interface PlanResult {
   /** The app's amber route warning line (RouteWarnings.text) and its "On this route" rows, or null / []. */
   warning: string | null;
   spots: { title: string; detail: string; zoom: number | null; line: [number, number][] }[];
+  /** The route's ferry crossings [lat, lon] (RouteWarnings.ferryLines): drawn as a ferry over the route line. */
+  ferries?: [number, number][][];
   wayTypes: [string, number][]; surfaces: [string, number][];
-  legs: { straight: boolean; points: [number, number, number | null][] }[];
+  /** [direct] = a leg under 20 m without a way, counted as the direct line (DirectLegs): drawn red dashed, said in [directText]. */
+  legs: { straight: boolean; direct?: boolean; noWay?: boolean; points: [number, number, number | null][] }[];
+  /** The red sentence for a direct leg (the app's DirectLegs.text), or null. */
+  directText?: string | null;
   /** The app's ProfileData (null = not enough elevation: "No elevation data"). */
-  profile: { dist: number[]; ele: number[]; steep: number[] } | null;
+  /** up: metres climbed to each point with the plan's 10 m filter (the engine's ProfileData.climbAlong). */
+  profile: { dist: number[]; ele: number[]; up?: number[]; steep: number[] } | null;
   /** The plan points after snapping (the app's PlanResult.points, same order as asked); [moved] = some point moved. */
   points: [number, number][]; moved: boolean;
   /** Points the route does not reach or skips (the app's PlanGaps via PlanResult.gaps): the red line + grey pieces. */
@@ -138,6 +144,8 @@ export interface Hit {
   code?: string;
   /** Shared into OnPath (the app's Place.shared): „Zuletzt gesucht“ shows the share sign. */
   shared?: boolean;
+  /** A park's area [west, south, east, north] (the app's Place.extent): picking it fits the whole park. */
+  extent?: [number, number, number, number];
 }
 /** The place card's "Add to route" line (the app's AddPreview). */
 /** What adding a place does (the app's AddPreview / placeCardUi): button text, reason, index; or its role when planned. */

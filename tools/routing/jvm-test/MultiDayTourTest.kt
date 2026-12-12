@@ -1,7 +1,7 @@
 // Stage 0 of the multi-day tours (docs/design/multi-day-tours.md §6): a ~560 km bike tour (München → Venezia) as a
 // plan – TrackToPlan, the plan code's size, the first routing of the whole plan, the map cells along the corridor.
 // Run (the GPX stays outside the repo; e.g. muenchen-venezia.info "Muenchen-Venezia_west.gpx"):
-//   TRACK_GPX=<file.gpx> OUT=<dir> MODE=ttp|plan|hand|code|cells EXTRA_KT="app/…/cells/CellMath.kt app/…/routing/PlanCode.kt" \
+//   TRACK_GPX=<file.gpx> OUT=<dir> MODE=ttp|plan|hand|code|cells \
 //   KTTEST=tools/routing/jvm-test/MultiDayTourTest.kt JAVA_XMX=192m run.sh <segmentsDir with E10_N45.rd5>
 // MODE=ttp writes the plan points to OUT/plan_points.txt; plan / code / cells read them (each MODE its own JVM = cold).
 // TTP_MAX_CALLS=<n> (run.sh) raises TrackToPlan.MAX_CALLS for a comparison run.

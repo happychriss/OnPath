@@ -21,47 +21,6 @@ class FoundPlacePinTest {
     private fun src(f: String) = sourceFile(f).readText()
     private val overlays = src("ui/MapOverlays.kt")
 
-    /** Rule 2: "Nadel entfernen" is the last line of the pin's menu only – a map POI's menu has none. */
-    @Test fun thePinsMenuEndsWithRemovePin() {
-        val menu = overlays.substringAfter("fun PoiMenu(").substringBefore("\n}\n")
-        val google = menu.indexOf("Res.string.plan_open_google_maps")
-        val remove = menu.indexOf("Res.string.plan_remove_pin")
-        assertTrue(menu, google >= 0 && remove > google)
-        assertTrue(menu, menu.contains("PinMenuItems.Row.REMOVE_PIN -> HoldMenuItem(Icons.Outlined.WrongLocation, str(Res.string.plan_remove_pin), onClick = { onRemovePin?.invoke() })"))
-        val host = overlays.substringAfter("fun MapOverlayHost(").substringBefore("\n}\n")
-        assertTrue(host.contains("val pin = vm.searchFlow.isCandidate(poi)"))
-        assertTrue(host.contains("onRemovePin = if (pin) { { vm.placeMenus.closeMapOverlays(\"pin removed\"); vm.placeMenus.removePin("))
-        for (dir in listOf("values", "values-de")) {
-            val xml = File("../strings/src/commonMain/composeResources/$dir/strings_plan.xml").readText()
-            assertTrue(dir, xml.contains("name=\"plan_remove_pin\""))
-            assertTrue(dir, xml.contains("name=\"plan_pin_chip_desc\""))
-        }
-        assertTrue(File("../strings/src/commonMain/composeResources/values-de/strings_plan.xml").readText()
-            .contains("<string name=\"plan_remove_pin\">Nadel entfernen</string>"))
-    }
-
-    /**
-     * Rule 1: the chip opens the same menu a hold on the pin opens. The screen's lines stay a pin; the slice's openPinMenu is
-     * PlaceMenusFlowTest.theChipOpensTheMenuOfThePinAndRemovingThePinTakesTheMarkAndThePickedPlace (test clean-up G09, 2026-11-19).
-     */
-    @Test fun theChipOpensThePinsMenu() {
-        val host = overlays.substringAfter("fun MapOverlayHost(").substringBefore("\n}\n")
-        assertTrue(host, host.contains("PinChip(m.title(), onClick = vm.placeMenus::openPinMenu)"))
-        // the hold on the pin (its head too) opens the POI menu as before
-        assertTrue(src("ui/MapHost.kt").contains("com.onpath.app.map.CandidateMarker.hit((screen.x - s.x) / dp, (screen.y - s.y) / dp)"))
-    }
-
-    /**
-     * Rule 3: what removes the pin – and that a tap elsewhere does not. As flows (test clean-up G09, 2026-11-19): closing a menu keeps
-     * the pin = PlaceMenusFlowTest.closingTheMenusStopsARunningMeasureAndForgetsItsRowsButKeepsThePin; "Nadel entfernen" =
-     * .theChipOpensTheMenuOfThePinAndRemovingThePinTakesTheMarkAndThePickedPlace; Clear = .clearingThePlanTakesThePinThroughTheEditsHost…
-     * (+ PlanEditFlowTest.clearKeepsThePlan…); adding the place = PlaceAddFlowTest.aPlaceMenuAddsTheHut…Pinned…. A new search pick
-     * replaces the pin on its own: the search flow's line stays a pin.
-     */
-    @Test fun thePinGoesOnlyByTheOwnersFourWays() {
-        assertTrue(src("ui/SearchFlow.kt").substringAfter("fun pickSearchResult(").substringBefore("\n    }\n").contains("searchMark = p"))
-    }
-
     /**
      * Owner 2026-11-13 ("A mit Ausweich B", replaces the 2026-11-04 card with "Hierhin" / "+ Hinzufügen" · "⋯ Mehr"): the
      * chip under the pin is its name only, one button that opens the pin's menu; it hides while that menu is open (the

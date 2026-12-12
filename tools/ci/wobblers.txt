@@ -1,0 +1,6 @@
+# Known flaky tests – the one list train.sh reads (docs/team/testing.md „A red run is looked at, never just started again“).
+# A red job whose failure line contains PATTERN runs once more, only when no branch of the train touched FILE and the job
+# has not run twice yet. A pattern comes in only with the captain's go; a repaired test goes out again.
+# Never here: class 1 (recording, storage and database migrations, sync) – tools/ci/test_pick_checks.py refuses them.
+#
+# PATTERN | FILE | since (date, run)

@@ -37,7 +37,7 @@ const nothing = JSON.parse(e.gpxRead(new Int8Array(new TextEncoder().encode('<gp
 check(nothing.error === 'Could not import this file: No track, route or waypoint found in this file.', 'empty GPX: the app\'s plain error');
 
 const far = JSON.parse(e.longRoute('46.67,11.16;52.05,11.16', 'HIKE', false));
-check(far.ask && far.title === 'This route is very long' && /days on foot\. Calculating and loading its maps takes long\.$/.test(far.text), `600 km on foot is asked first: "${far.text}"`);
+check(far.ask && far.title === 'This route is very long' && /days on foot\. Calculating and loading its maps takes a long time\.$/.test(far.text), `600 km on foot is asked first: "${far.text}"`);
 check(JSON.parse(e.longRoute('46.67,11.16;46.69,11.15', 'HIKE', false)).ask === false, 'a day hike is not asked');
 check(JSON.parse(e.longRoute('46.67,11.16;52.05,11.16', 'HIKE', true)).ask === false, 'a multi-day tour is never asked');
 e.historyRecord('46.67,11.16;46.69,11.15', '46.67,11.16;46.68,11.13;46.69,11.15');

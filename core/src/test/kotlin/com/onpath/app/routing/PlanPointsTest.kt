@@ -219,4 +219,26 @@ class PlanPointsTest {
         assertEquals("~2.3 km", PlanPoints.legText(PlanPointRow(1, PointRole.STOP, "Hut", 2_300.0, true)))
         assertEquals("↺ 1.2 km", PlanPoints.legText(PlanPointRow(0, PointRole.START, "Algund", 1_200.0, false, loop = true)))
     }
+
+    // ---------------------------------------------------------------- moved on the map
+
+    private val e = GeoPoint(46.80, 11.30)
+
+    @Test fun aMovedPointKeepsItsPlaceInTheOrder() {
+        assertEquals(listOf(a, e, c), PlanPoints.relocate(listOf(a, b, c), 1, e))
+        assertEquals(listOf(e, b, c), PlanPoints.relocate(listOf(a, b, c), 0, e))
+        assertEquals("no such point: nothing changes", listOf(a, b, c), PlanPoints.relocate(listOf(a, b, c), 3, e))
+    }
+
+    @Test fun startAndEndOfARoundTripMoveTogether() {
+        val loop = listOf(a, b, c, a)
+        assertEquals("the start dragged", listOf(e, b, c, e), PlanPoints.relocate(loop, 0, e))
+        assertEquals("the closing point on top of it dragged", listOf(e, b, c, e), PlanPoints.relocate(loop, 3, e))
+        assertEquals("a point on the loop moves alone", listOf(a, e, c, a), PlanPoints.relocate(loop, 1, e))
+        // a stop on the way before the loop: the loop's own start is point 2
+        val wayFirst = listOf(d, a, b, c, a)
+        assertEquals(listOf(d, e, b, c, e), PlanPoints.relocate(wayFirst, 4, e))
+        assertEquals(listOf(d, e, b, c, e), PlanPoints.relocate(wayFirst, 1, e))
+        assertEquals(listOf(e, a, b, c, a), PlanPoints.relocate(wayFirst, 0, e))
+    }
 }

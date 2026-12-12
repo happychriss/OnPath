@@ -52,7 +52,7 @@ class SettingsScreenshotTest {
         waiting = WaitingDownloads(2, 0, 60L * 1_048_576)), devTools: Boolean = false, seenMs: Long = now,
         demo: DemoUi? = null, sync: SyncUi = SyncUi(paired = true, peer = "Chrome on Linux", lastOkMs = now - 60_000, sinceMs = now - 3 * 86_400_000L),
         phone: com.onpath.app.setup.PhoneState? = null, licencesOpen: Boolean = false, privacyOpen: Boolean = false, problemsOpen: Boolean = false, mapsUnfolded: Boolean = false,
-        onTheWay: Boolean = false, activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE) = OnPathTheme {
+        onTheWay: Boolean = false, activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE, avoidFerries: Boolean? = null) = OnPathTheme {
         SettingsScreen(
             AppSettings(hiddenPoiKinds = PoiKinds.defaultHidden, offRouteM = 40), {},
             listOf(DataFiles.Check("base.pmtiles", true, "Base map"), DataFiles.Check("pois.geojson", false, "Points of interest")),
@@ -81,7 +81,7 @@ class SettingsScreenshotTest {
             privacyOpen = privacyOpen,
             now = now,
             onTheWay = onTheWay,
-            activity = activity,
+            activity = activity, avoidFerries = avoidFerries,
         )
     }
 
@@ -118,6 +118,13 @@ class SettingsScreenshotTest {
     fun pace() = paparazzi.snapshot { Screen(SettingsPage.PACE) }
     /** Plan (owner 2026-11-27): your pace, then "Marked trails" Weniger · Standard · Mehr. */
     fun plan() = paparazzi.snapshot { Screen(SettingsPage.PLAN) }
+    /** Plan by bike with „Fähren meiden“ on, right under „Radrouten folgen“ (Chriss 2026-12-08). */
+    @Test fun planBikeAvoidFerriesGerman() {
+        val before = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.GERMANY)
+        try { paparazzi.snapshot { Screen(SettingsPage.PLAN, activity = com.onpath.app.routing.Activity.BIKE_TOURING, avoidFerries = true) } }
+        finally { java.util.Locale.setDefault(before) }
+    }
     /** Backup & browser: the backup and the browser sync on one page. */
     fun backupSync() = paparazzi.snapshot { Screen(SettingsPage.BACKUP_SYNC) }
     @Test fun poi() = paparazzi.snapshot { Screen(SettingsPage.POI) }

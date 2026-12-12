@@ -248,6 +248,15 @@ object DayPick {
             if (rows.all { it.known }) u else u.copy(lines = u.lines.mapIndexed { i, l -> l.copy(numbers = rows.getOrNull(i)?.known ?: false) })
         }
 
+    /**
+     * The sheet's facts line km and ↑ m: the days' sum – the same numbers as the table's „Gesamt“ under it (captain
+     * 2026-12-05: one number for one thing; the stored route length is the router's own, a little off the days' sum).
+     * Null = no numbers (a trip not routed yet, a day without numbers – rule 2).
+     */
+    fun facts(ui: DayPickUi): Pair<Double, Double>? =
+        if (!ui.routed || ui.tour.numbersUnknown || ui.rows.any { !it.known }) null
+        else ui.rows.sumOf { it.distanceM } to ui.rows.sumOf { it.ascentM }
+
     /** The saved multi-day route with [uuid] in My routes' list (planned, not in the bin); null = none. */
     fun route(uuid: String, tours: List<Tour>): Tour? =
         tours.firstOrNull { it.uuid == uuid && it.kind == TourKind.PLANNED && it.deletedMs == null && !it.draft && it.days != null }

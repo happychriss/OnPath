@@ -1,13 +1,14 @@
 // Release-day robustness (review 2026-11-01, list A 10–13): (1) a failed routing-data download is not kept – the plan
 // shows the app's grey "Map loads when online" line (no "Planning failed: TypeError…") and the next plan downloads
 // again; (2) an unsaved route comes back when the planner is opened again without #p= (bookmark / typed address);
-// (3) no developer line ("Routing engine ready (N ms)") without ?debug; (4) a browser without WasmGC gets the
+// (3) no developer line ("Route planner ready (N ms)") without ?debug; (4) a browser without WasmGC gets the
 // "too old" page instead of a planner that cannot plan; (9) a long plan's wait window never looks frozen.
 // Usage: node test/robust-smoke.mjs [segmentsDir]
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { replacing, gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -196,12 +197,15 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   await c.route('**/segments/**', async (r) => { await new Promise((res) => setTimeout(res, 2500)); return r.continue(); });
   const p = await c.newPage();
   const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau
-  await p.goto(url + 'index.html#p=' + CODE);
+  await gotoLink(p, url + 'index.html#p=' + CODE);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const t0 = Date.now();
   // while only the link's map loads the button says „Load in the background“ (a map the user waits for, F-PLAN-33); the
   // route's run makes it „Cancel“ (it stops the route) – CI 2026-12-01: the map's window came first, by chance
-  const box = await p.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === 'Cancel', null, { timeout: 30_000 }).then(() => true, () => false);
+  // since 2026-12-06 („Nur ein Fenster“) a link's window says „Cancel“ from the start, before its plan is in the page: the
+  // checks below are about the route's run, so they wait for it (planning) – the link's own points and camera fit come first
+  const box = await p.waitForFunction(() => document.querySelector('#waitwin .wwcancel')?.textContent === 'Cancel' && document.body.dataset.planning === '1',
+    null, { timeout: 30_000 }).then(() => true, () => false);
   const at = Date.now() - t0;
   const card = box ? await p.evaluate(() => { const c = document.getElementById('waitwin'); if (!c) return null; const r = c.getBoundingClientRect(),
     sheet = document.getElementById('sheet').getBoundingClientRect();
@@ -249,7 +253,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   p.on('pageerror', (e) => errs.push(String(e)));
   p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
   const CODE = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau
-  await p.goto(url + 'index.html#p=' + CODE);
+  await gotoLink(p, url + 'index.html#p=' + CODE);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready' && document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   await p.evaluate(() => {
     const e = window.__engine, call = e.call.bind(e), plan = e.plan.bind(e);
@@ -258,7 +262,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
     e.call = (fn, ...a) => fn === 'historyState' ? new Promise((ok, no) => setTimeout(() => call(fn, ...a).then(ok, no), 1500)) : call(fn, ...a);
   });
   await p.click('#activityChip'); await p.click('#activityMenu [data-group=bike]'); await p.click('[data-act=BIKE_TOURING]');
-  await p.evaluate(() => document.getElementById('newPlan').click());
+  await replacing(p, () => p.evaluate(() => document.getElementById('newPlan').click())); // the link's plan: „Save plan?“ – Discard
   await p.waitForFunction(() => window.__state.points.length === 0, null, { timeout: 10_000 }).catch(() => {});
   await p.waitForTimeout(4000); // both runs past their late history answer
   const r = await p.evaluate(() => ({ sizes: window.__planSizes, pts: window.__state.points.length, planning: document.body.dataset.planning === '1',
@@ -295,7 +299,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
       const last = window.__card.at(-1);
       const now = el ? { pct: Number(el.dataset.pct), num: el.querySelector('.wwpct')?.textContent ?? '', title: el.querySelector('.wwtitle')?.textContent ?? '',
         rows: [...el.querySelectorAll('.wwsteps li')].map((l) => l.className + ':' + l.querySelector('.lab').textContent),
-        line: el.querySelector('.wwline')?.textContent ?? '', other: !!box || strip } : null;
+        line: el.querySelector('.wwline')?.textContent ?? '', left: el.querySelector('.wwleft')?.textContent ?? '', other: !!box || strip } : null;
       const key = JSON.stringify(now);
       if (!last || last.key !== key) window.__card.push({ key, t: performance.now(), ...(now ?? { gone: true }) });
     }, 50);
@@ -307,7 +311,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const code = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6773, 11.1302], [46.6400, 11.1500], [46.6879, 11.1111]],
     activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-  await p.goto(url + 'index.html?slowRoute=3500#p=' + code);
+  await gotoLink(p, url + 'index.html?slowRoute=3500#p=' + code);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   // the router held 3.5 s before it routes and at each of its three sections: wait for the third (Cancel before the
   // plan's time limit asks „Weiter warten?“)
@@ -332,7 +336,22 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
     return until - x.t > 10_000 && !log.slice(i, j).some((y) => /longer/.test(y.line ?? ''));
   });
   check(held.length === 0, `long plan: the number never stands (${held.map((x) => x.num + ' ' + x.title).join(' | ')})`);
-  check(open.some((x) => /seconds? left|minutes? left|longer/.test(x.line)), `long plan: the time left once it can be estimated (${[...new Set(open.map((x) => x.line))].join(' · ')})`);
+  // what the planner promises here (web/engine/.../WebWait.kt): the route's step says how long it runs (the app's RouteWaitUi:
+  // „running for m:ss“, „· about …“ only with the run's estimate); the map's step gives a time left only while no route is
+  // attached yet (`inMap && hadRoute -> null` once it is) and only counting down (Countdown: a later estimate never raises it) –
+  // whether it shows one at all, or „taking a bit longer…“ when the bar overruns its step, depends on how the held segment
+  // downloads fall, so neither is a condition. „The time left once it can be estimated“ stays checked in areas-smoke (the map's
+  // own wait: „no area built: the old window with „minutes left““).
+  // since 2026-12-06 (Fassung C): no running number in the route's line any more – its time left, when the run has an estimate,
+  // stands at the bar's right end and only counts down; past it the number goes and the line says „taking a bit longer…“
+  const routeRows = open.filter((x) => /Calculating the route/.test(x.title));
+  check(routeRows.length > 0 && routeRows.every((x) => !/\d/.test(x.line ?? '')), `long plan: the route's line carries no number (${[...new Set(routeRows.map((x) => x.line))].join(' · ')})`);
+  const routeLeft = routeRows.map((x) => (x.left ?? '').match(/^(\d+) min$/)).filter(Boolean).map((m) => Number(m[1]));
+  check(routeLeft.every((v, i) => i === 0 || v <= routeLeft[i - 1]), `long plan: a time left at the route's bar only counts down (${routeLeft.join(' → ')})`);
+  // the time left stands at the bar's right end since 2026-12-06 („7 min“, Fassung C)
+  const secsOf = (l) => { const m = (l ?? '').match(/^(\d+) min$/); return m ? Number(m[1]) * 60 : null; };
+  const mapLeft = open.filter((x) => /Map for/.test(x.title)).map((x) => secsOf(x.left)).filter((v) => v != null);
+  check(mapLeft.every((v, i) => i === 0 || v <= mapLeft[i - 1]), `long plan: a time left in the map's step only counts down (${mapLeft.join(' → ')})`);
   check(open.every((x) => !x.other), 'long plan: one wait – no wait box, no busy strip beside the window');
   // Cancel still stops the calculation (the worker is stopped – client.ts dropPlans)
   await p.click('#waitwin .wwcancel').catch(() => {});
@@ -392,7 +411,7 @@ check(errors.length === 0, `no page error (${errors.join(' | ')})`);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const code = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6879, 11.1111]],
     activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
-  await p.goto(url + `index.html?slowRoute=${HOLD}#p=` + code);
+  await gotoLink(p, url + `index.html?slowRoute=${HOLD}#p=` + code);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   // the leg ran, the check began (the worker's second hold) – the leg's part is over
   const legOver = await p.waitForFunction(() => window.__card.some((x) => x.rows?.some((r) => /^now:checking/.test(r))), null, { timeout: 90_000 }).then(() => true, () => false);
@@ -421,20 +440,24 @@ const winTracker = () => {
   setInterval(() => { const el = document.getElementById('waitwin'); if (el) window.__pcts.push(Number(el.dataset.pct)); }, 30);
 };
 // what a wait taught: the stored shares that differ from the untouched defaults (a wait of map tiles alone that ends
-// meanwhile writes the defaults back by itself – that is nothing learned from the route run)
+// meanwhile writes the defaults back by itself – that is nothing learned from the route run), and from what the link's
+// first wait had taught the page before ([planFromLink] notes it: the page keeps those values and writes them back)
 const UNTAUGHT = { mapSteps: 'v1:0.3000,0.5000,0.2000', routePart: 'p1:0.3000', routeCheck: 'r1:0.1000' };
 const learned = async (p) => (await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('onpath.progress.')).map((k) => [k, localStorage.getItem(k)])))
-  .filter(([k, v]) => UNTAUGHT[k.replace('onpath.progress.', '')] !== v).map(([k, v]) => k + '=' + v);
+  .filter(([k, v]) => UNTAUGHT[k.replace('onpath.progress.', '')] !== v && taughtByLink.get(p)?.[k] !== v).map(([k, v]) => k + '=' + v);
+const taughtByLink = new WeakMap();
 const planFromLink = async (c) => {
   const p = await c.newPage();
-  await p.goto(url + 'index.html#p=' + LINK);
+  await gotoLink(p, url + 'index.html#p=' + LINK);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready' && document.querySelector('#summary .big') && document.body.dataset.planning !== '1', null, { timeout: 120_000 });
   // the first map's wait is over too – its tiles teach the map's shares when they end (rightly); on a slow runner they can
   // take over a minute, and a wait still open here would write them during the step below (CI 2026-11-21: mapSteps
   // learned in „a failed plan“). So the shares are cleared only once no wait is open.
   const over = await p.waitForFunction(() => !document.getElementById('waitwin') && !window.__wait.overlay().active, null, { timeout: 240_000 }).then(() => true, () => false);
   check(over, 'the link\'s first wait is over before the wait checks start');
-  await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('onpath.progress.')) localStorage.removeItem(k); });
+  taughtByLink.set(p, await p.evaluate(() => { const was = {};
+    for (const k of Object.keys(localStorage)) if (k.startsWith('onpath.progress.')) { was[k] = localStorage.getItem(k); localStorage.removeItem(k); }
+    return was; }));
   return p;
 };
 // every end of a wait from here on: finished or not, the route run part of it ([plan]), and what it wrote
@@ -476,19 +499,32 @@ const onlyMapLearned = (ls, ends) => ls.every((x) => x.startsWith('onpath.progre
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   await c.route('**/engine/*.wasm*', (r) => r.abort('connectionrefused')); // no engine at all: the link cannot be opened
   const p = await c.newPage();
-  await p.goto(url + 'index.html#p=' + LINK);
-  const err = await p.waitForFunction(() => /routing engine could not be loaded/.test(document.getElementById('status').textContent), null, { timeout: 60_000 }).then(() => true, () => false);
+  await gotoLink(p, url + 'index.html#p=' + LINK);
+  const err = await p.waitForFunction(() => /route planner could not be loaded/.test(document.getElementById('status').textContent), null, { timeout: 60_000 }).then(() => true, () => false);
   await p.waitForTimeout(3000);
   const r = await p.evaluate(() => ({ win: !!document.getElementById('waitwin'), line: document.getElementById('status').textContent }));
   check(err && !r.win, `engine not there: the error line shows and the link's wait window is gone (${JSON.stringify(r)})`);
+  // never a raw key on the page (donald 2026-12-05: „HIKE“ / „BIKE_TOURING“ in Meine Touren after the engine fetch broke):
+  // the plan sheet, Meine Touren with its activity filter open, the map's lines
+  const RAW = /\b(HIKE|BIKE_TOURING|MTB|ROAD_BIKE|GRAVEL|BIKE|[a-z]+_[a-z0-9]+(_[a-z0-9]+)*)\b/;
+  const shown = async () => p.evaluate(() => document.body.innerText);
+  const raw = [];
+  const look = async (where) => { const m = RAW.exec(await shown()); if (m) raw.push(`${where}: ${m[0]}`); };
+  await look('the page');
+  await p.click('#menuPlans').catch(() => {}); await p.waitForTimeout(800); await look('Meine Touren');
+  await p.click('#planList .actchip, #routeChips .actchip, .actchip').catch(() => {}); await p.waitForTimeout(500); await look('the activity filter');
+  check(!raw.length, `engine not there: no raw key anywhere (${raw.join(' · ') || 'none'})`);
   await c.close();
 }
-for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (the map's tiles, say) is still open when Cancel is pressed
+for (const hold of [false, true, 'own map wait', 'own map wait, slow link']) { // (c) [hold]: another job (the map's tiles, say) is still open when Cancel is pressed
   // 'own map wait': the link's first wait taught the map's shares (a slow runner's), and a short map wait of its own ends
   // after Cancel: it writes those shares back (progressmemory.ts keeps them for the page) – the stopped run taught nothing
   // (CI 2026-11-29 and -30: red by exactly this, at random)
-  const own = hold === 'own map wait', held = hold === true;
+  // 'slow link': on a slow runner the link's first wait (map and route) rightly taught the route's part too, the page keeps
+  // it and the map wait writes it back (train 2107) – here it is there from the start, as such a wait leaves it
+  const slow = hold === 'own map wait, slow link', own = slow || hold === 'own map wait', held = hold === true;
   const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  if (slow) await c.addInitScript(() => localStorage.setItem('onpath.progress.routePart', 'p1:0.2136'));
   const p = await planFromLink(c);
   if (own) {
     await p.evaluate(async () => { const o = window.__wait.overlay(), ms = (n) => new Promise((r) => setTimeout(r, n));
@@ -510,7 +546,7 @@ for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (
   });
   // another plan opened from a link (an opened plan is no edit, Cancel does not undo it – it keeps the points and says so)
   const code2 = await p.evaluate(() => window.__engine.encode({ points: [[46.6700, 11.1600], [46.6879, 11.1111]], activity: 'HIKE', sac: 3, pinned: [], names: {}, title: null }));
-  await p.evaluate((c2) => { location.hash = '#p=' + c2; }, code2);
+  await replacing(p, () => p.evaluate((c2) => { location.hash = '#p=' + c2; }, code2));
   await p.waitForSelector('#waitwin .wwcancel', { timeout: 30_000 });
   await p.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('onpath.progress.')) localStorage.removeItem(k); window.__ends = []; });
   await p.click('#waitwin .wwcancel');
@@ -522,7 +558,7 @@ for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (
   await p.waitForTimeout(500);
   const ls = await learned(p), ends = await p.evaluate(() => window.__ends);
   if (!held) check(ghost.late > 0 && !ghost.active, `Cancel: a late report of the stopped run does not start the wait again (${JSON.stringify(ghost)})`);
-  const what = held ? ' with another job open' : own ? ' with a map wait of its own' : '';
+  const what = held ? ' with another job open' : slow ? ' with a map wait of its own after a slow link' : own ? ' with a map wait of its own' : '';
   // the stopped run's wait ends unfinished; a map wait of its own may finish around it
   const planEnds = ends.filter((e) => e.plan);
   check(planEnds.length > 0 && planEnds.every((e) => !e.f), `Cancel${what}: the stopped run's wait ends unfinished (${JSON.stringify(ends.map((e) => ({ f: e.f, plan: e.plan })))})`);
@@ -559,10 +595,11 @@ for (const hold of [false, true, 'own map wait']) { // (c) [hold]: another job (
   const n1 = await p.evaluate(() => window.__state.points.length);
   check(n1 === n0 + 1, `a click queued before Cancel: its point stays (${n0} → ${n1})`);
   await p.click('#undo');
-  await p.waitForTimeout(800);
+  // undo / redo go through the engine's history: each waited for (up to 30 s), not read after a fixed 800 ms
+  await p.waitForFunction((n) => window.__state.points.length === n, n0, { timeout: 30_000 }).catch(() => {});
   const n2 = await p.evaluate(() => window.__state.points.length);
   await p.click('#redo').catch(() => {});
-  await p.waitForTimeout(800);
+  await p.waitForFunction((n) => window.__state.points.length === n + 1, n0, { timeout: 30_000 }).catch(() => {});
   const n3 = await p.evaluate(() => window.__state.points.length);
   check(n2 === n0 && n3 === n0 + 1, `… and Undo / Redo take exactly that click (${n2}, ${n3})`);
   await c.close();
@@ -581,6 +618,50 @@ for (const [locale, want] of [['de-DE', 'zu alt'], ['en-US', 'too old']]) {
   const text = shown ? await p.textContent('.nowebgl') : '';
   check(shown && text.includes(want) && text.includes('18.2'), `${locale}: no WasmGC → "browser too old" page ("${text.trim().slice(0, 50)}…")`);
   check(!(await p.$('#map')), `${locale}: no planner is started`);
+  await c.close();
+}
+// another plan opened while the shown one has its numbers (donald 2026-12-06, a synced plan opened while the map loaded):
+// until the new route is there, the sheet never shows the old route's length, climb or time – no one else's numbers
+{
+  const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await c.newPage();
+  await p.goto(url + 'index.html?slowRoute=2500');
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  const enc = (pts) => p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'HIKE', sac: 2, pinned: [], names: {}, title: null }), pts);
+  const A = await enc([[46.6700, 11.1600], [46.6773, 11.1302]]), B = await enc([[46.6400, 11.1500], [46.6879, 11.1111]]);
+  await replacing(p, () => p.evaluate((a) => { location.hash = 'p=' + a; }, A));
+  await p.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .dist'), null, { timeout: 120_000 });
+  const shownA = await p.evaluate(() => document.querySelector('#summary').innerText);
+  await replacing(p, () => p.evaluate((b) => { location.hash = 'p=' + b; }, B));
+  // from the moment the opened plan's points are on the map (what is shown is the new plan)
+  await p.waitForFunction(() => Math.abs((window.__state.points[0]?.lat ?? window.__state.points[0]?.[0] ?? 0) - 46.64) < 0.001, null, { timeout: 30_000 }).catch(() => {});
+  const seen = [];
+  for (let k = 0; k < 40; k++) {
+    const now = await p.evaluate(() => ({ t: document.querySelector('#summary').innerText, done: document.body.dataset.planning !== '1' && window.__state.plan != null }));
+    seen.push(now.t);
+    if (now.done && now.t !== shownA && k > 5) break;
+    await p.waitForTimeout(100);
+  }
+  const stale = seen.filter((t) => t === shownA).length;
+  check(stale === 0, `another plan opened: never the old route's numbers meanwhile (${stale} of ${seen.length} looks showed "${shownA.replace(/\s+/g, ' ').slice(0, 40)}")`);
+  await c.close();
+}
+// more points than a plan holds (PlanCode.MAX_POINTS, Chriss 2026-12-08): Save stores nothing and the line says why –
+// never the first points alone (a 2706 km ride came back with its first 500)
+{
+  const c = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const p = await c.newPage();
+  await p.goto(url + 'index.html?lang=en');
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  const before = await p.evaluate(async () => (await window.__sync.list(window.__sync.open)).length);
+  await p.evaluate(() => { window.__state.points = Array.from({ length: 1001 }, (_, i) => [46.6 + i * 0.0005, 11.1 + (i % 2) * 0.0005]);
+    window.__state.meta = window.__state.points.map(() => ({ pinned: false })); window.__render(); });
+  await p.click('#menuSavePlan').catch(() => {});
+  const said = await p.waitForFunction(() => /at most 1000 route points\. Delete at least 1 point to save/.test(document.getElementById('status')?.textContent ?? ''), null, { timeout: 15_000 })
+    .then(() => true, () => false);
+  await p.waitForTimeout(1000);
+  const after = await p.evaluate(async () => ({ n: (await window.__sync.list(window.__sync.open)).length, dialog: !!document.querySelector('dialog.savename[open]') }));
+  check(said && after.n === before && !after.dialog, `a plan of 1001 points: Save stores nothing and says why (said ${said}, routes ${before} → ${after.n}, dialog ${after.dialog})`);
   await c.close();
 }
 await browser.close(); server.close();

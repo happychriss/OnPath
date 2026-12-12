@@ -503,7 +503,6 @@ class TourWiringTest {
             "override val errorCard: String? get() = this@AppViewModel.notices.errorCard",
             "override val route: PlannedRoute? get() = this@AppViewModel.route",
             "override var shown: ShownTrack? get() = this@AppViewModel.routesFlow.shown set(v) { this@AppViewModel.routesFlow.shown = v }",
-            "override val headingUp: Boolean get() = this@AppViewModel.settingsSlice.settings.navHeadingUp",
             "override val hasGpsFix: Boolean get() = tracker.location.value != null",
             "override fun clearHints() { tapHoldHint = false; offlineInfo = false }",
             "override fun closeMenusForNavigate() { placeMenus.planPoi = null; placeMenus.poiMenu = null; placeMenus.closePointMenu(\"mode change to Navigate\"); placeAdd.firstPointMenu = null; placeAdd.holdAddMenu = null; placeAdd.cancelHoldMeasure(\"mode change to Navigate\"); highlight = null }",

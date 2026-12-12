@@ -15,4 +15,9 @@ object RouteLook {
      */
     const val PLAN_UNDER_DP = 3f
     const val PLAN_UNDER_OPACITY = 0.6f
+    /**
+     * A line not routed yet ([com.onpath.app.data.Tour.lineUnrouted], owner 2026-12-06): round dots, the gap between two in
+     * line widths (map pictures: MapLibre's line-dasharray; drawn shapes: the same in pixels).
+     */
+    const val DOT_GAP = 2f
 }

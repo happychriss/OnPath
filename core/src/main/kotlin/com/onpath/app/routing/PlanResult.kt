@@ -55,7 +55,7 @@ data class PlanResult(
         if (named == this.named) return this
         val s = snap(routed, route, pins, named)
         return copy(named = named, points = s.points, moved = s.moved, far = s.far,
-            gaps = PlanGaps.of(s.points, route.snapped, route.skipped))
+            gaps = PlanGaps.of(s.points, route.snapped, route.skipped, kept(pins, named), route.points))
     }
 
     /** Where the plan points end up ([snap]). */
@@ -101,7 +101,7 @@ data class PlanResult(
                 Problems.warn("routing", "Route warnings could not be worked out; none shown", e); emptyList()
             }
             return PlanResult(points, route, activity, sac, pins, named, s.points, s.moved, s.far,
-                PlanGaps.of(s.points, route.snapped, route.skipped), spots)
+                PlanGaps.of(s.points, route.snapped, route.skipped, kept(pins, named), route.points), spots)
         }
 
         /**
@@ -112,6 +112,22 @@ data class PlanResult(
             r.copy(durationS = TimeEstimate.planSeconds(r.points, a, f))
 
         /**
+         * The points that keep their place ([pins], [named]): the one set [snap] hands WaypointSnap and [PlanGaps.of] checks
+         * against the drawn line – a kept point the line passes by is said, never left unreached without a word.
+         */
+        fun kept(pins: Set<Int>, named: Set<Int>): Set<Int> = pins + named
+
+        /** Indices of the named stops of [points] ([nameOf]: a stop's name, null = none) – the one source of the named set. */
+        fun namedOf(points: List<GeoPoint>, nameOf: (GeoPoint) -> String?): Set<Int> = points.indices.filter { nameOf(points[it]) != null }.toSet()
+
+        /**
+         * The gaps of [route] for exactly [points] without a plan result (a saved tour opened, nothing routed in this run): the
+         * kept set from the current points – [pins] and the named stops ([namedOf] with [nameOf]).
+         */
+        fun gapsOf(points: List<GeoPoint>, route: PlannedRoute, pins: Set<Int>, nameOf: (GeoPoint) -> String?): List<com.onpath.app.domain.PlanGap> =
+            PlanGaps.of(points, route.snapped, route.skipped, kept(pins, namedOf(points, nameOf)), route.points)
+
+        /**
          * Moves free points of [routed] onto the way the router used for [route] (owner: no off-road guidance), so
          * marker, stored plan and route line agree. [pins], [named] and every point the route does not reach or skips
          * although it lies on a way ([PlannedRoute.skipped]: never moved silently – its gap is shown) keep their place.
@@ -120,7 +136,7 @@ data class PlanResult(
             // a point the route does not reach – or skips although it lies on a way – keeps its place: the gap is shown
             // (PlanGaps), not hidden by moving the point (field bug 2026-10-30: a stop moved 47 m onto the line, no word)
             val far = PlanGaps.farIndices(routed, route.snapped, route.skipped)
-            val snapped = WaypointSnap.apply(routed, route.snapped, pins + far + named)
+            val snapped = WaypointSnap.apply(routed, route.snapped, kept(pins, named) + far)
             return Snap(snapped ?: routed, snapped != null, far)
         }
     }

@@ -54,12 +54,14 @@ object TrackToPlan {
      */
     fun fit(track: List<GeoPoint>, engine: RoutingEngine, activity: Activity, sacLimit: Int = 3,
             cancelled: () -> Boolean = { false }, cancel: RouteCancel? = null,
-            progress: (Int, Int) -> Unit = { _, _ -> }): Result {
+            progress: (Int, Int) -> Unit = { _, _ -> },
+            /** Routing calls at most; null = [maxCalls] by the track's length. */
+            callLimit: Int? = null): Result {
         val t = resample(track, STEP_M)
         if (t.size < 2) return Result(t, 1.0, 0, 0)
         val along = Geo.cumulative(t)
         val idx = sortedSetOf(0, t.lastIndex)
-        val maxCalls = maxCalls(along.last())
+        val maxCalls = callLimit ?: maxCalls(along.last())
         // a long track: a point on it every SEED_M first (they lie on ways, as every track point)
         var next = SEED_M
         for (k in 1 until t.lastIndex) if (along[k] >= next && along.last() - along[k] >= SEED_M / 2) { idx += k; next = along[k] + SEED_M }
@@ -83,13 +85,16 @@ object TrackToPlan {
         // legs to check, in track order; a split adds its two halves
         val todo = ArrayDeque<Pair<Int, Int>>()
         idx.zipWithNext().forEach { todo += it }
+        // the halves of a leg without a route: tried once, never halved again (field 2026-12-09: with the routing data
+        // refused, every leg failed and was halved down to MIN_GAP_M – 1 171 points)
+        val halves = HashSet<Pair<Int, Int>>()
         while (todo.isNotEmpty() && calls < maxCalls && !cancelled() && cancel?.isCancelled != true) {
             val (i, j) = todo.removeFirst()
             if (j - i < 2) continue
             val l = line(i, j)
             val split = if (l == null) {
-                // no route between them: try a point half-way (a gap in the ways, a ferry …)
-                (i + j) / 2
+                // no route between them: try a point half-way once (a gap in the ways, a ferry …)
+                if ((i to j) in halves) null else (i + j) / 2
             } else worst(t, along, i, j, l)
             if (split == null || split - i < 1 || j - split < 1 ||
                 (l == null && (along[split] - along[i] < MIN_GAP_M || along[j] - along[split] < MIN_GAP_M))) {
@@ -97,6 +102,7 @@ object TrackToPlan {
                 continue
             }
             idx += split
+            if (l == null) { halves += i to split; halves += split to j }
             todo.addFirst(split to j); todo.addFirst(i to split)
         }
         val pts = idx.map { t[it] }

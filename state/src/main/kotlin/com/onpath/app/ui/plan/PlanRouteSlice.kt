@@ -149,8 +149,18 @@ class PlanRouteSlice(
      */
     val trails: Int get() = planTrails ?: deviceTrails
 
+    /** „Fähren meiden“ of the open plan (Chriss 2026-12-08: per plan, off by default) – part of its routing value [trails]. */
+    val avoidsFerries: Boolean get() = com.onpath.app.routing.MarkedTrails.avoidsFerries(trails)
+
+    /** „Fähren meiden“ switched for the open plan: its own routing value, the route again (another value, other legs). */
+    fun setAvoidFerries(on: Boolean) {
+        if (on == avoidsFerries) return
+        planTrails = com.onpath.app.routing.MarkedTrails.withFerriesAvoided(trails, on)
+        host.recalc()
+    }
+
     /** The level the open plan brought along; null = none (a new plan, an old one): the device's setting. */
-    @Volatile var planTrails: Int? = prefs.planTrails?.takeIf { it in com.onpath.app.routing.MarkedTrails.LESS..com.onpath.app.routing.MarkedTrails.MORE }
+    @Volatile var planTrails: Int? = prefs.planTrails?.takeIf(com.onpath.app.routing.MarkedTrails::isValid)
         set(v) { field = v; prefs.planTrails = v }
 
     /** What started the routing run: Cancel takes back only that ([RunCause]). */
@@ -275,7 +285,8 @@ class PlanRouteSlice(
      * (stored legs carry the fingerprint, which holds the level), and the plan routes again with the new one.
      */
     fun markedTrailsChanged() {
-        planTrails = null // as ever, the setting counts for the open plan too
+        // as ever, the setting counts for the open plan too; the plan's „Fähren meiden“ stays
+        planTrails = if (avoidsFerries) com.onpath.app.routing.MarkedTrails.withFerriesAvoided(deviceTrails, true) else null
         beforeClear?.invoke(); legs.clear()
         host.recalc()
     }

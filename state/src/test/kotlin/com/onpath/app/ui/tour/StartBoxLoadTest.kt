@@ -11,8 +11,9 @@ import java.util.Locale
 
 /**
  * The box before „Los geht’s“ while the route's maps load (Chriss 2026-12-03 22:50 „ich mag V1A“): the bar and the line
- * come from the map wait behind the orange sign ([MapLoadUi]) – the count, the time only when it is known, without a
- * network a grey bar and the sentence „Offline: 3 von 7 Karten da …“. Never a number of its own.
+ * come from the map wait behind the orange sign ([MapLoadUi]) – the count, the time only when it is known and only at the
+ * bar's right end (Chriss 2026-12-06, Fassung C: „2 Min.“), without a network a grey bar and the sentence „Offline: 3 von 7
+ * Karten da …“. Never a number of its own.
  */
 class StartBoxLoadTest {
     private val before = Locale.getDefault()
@@ -25,14 +26,19 @@ class StartBoxLoadTest {
     @Test fun loadingShowsTheBarTheCountAndTheTime() {
         val l = StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 43, 120))!!
         assertEquals(43, l.percent)
-        assertEquals("3 von 7 Kartenbereichen · noch etwa 2 Minuten", l.line)
+        assertEquals("the line only the count", "3 von 7 Kartenbereichen", l.line)
+        assertEquals("the time at the bar's right end", "2 Min.", l.barLabel)
         assertNull(l.offlineTitle)
         assertTrue(!l.paused)
     }
 
     @Test fun withoutAReliableTimeOnlyTheCount() {
-        assertEquals("3 von 7 Kartenbereichen", StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 12, null))!!.line)
-        assertEquals("a late step says no time", "3 von 7 Kartenbereichen", StartBoxLoad.of(ui(MapLoadUi.Kind.FINISHING, 90, 30, late = true))!!.line)
+        val none = StartBoxLoad.of(ui(MapLoadUi.Kind.LOADING, 12, null))!!
+        assertEquals("3 von 7 Kartenbereichen", none.line)
+        assertNull("no estimate: no label at the bar", none.barLabel)
+        val late = StartBoxLoad.of(ui(MapLoadUi.Kind.FINISHING, 90, 30, late = true))!!
+        assertEquals("3 von 7 Kartenbereichen", late.line)
+        assertNull("a late step says no time", late.barLabel)
     }
 
     @Test fun withoutANetworkTheBarIsGreyAndTheSentenceSaysWhatIsHere() {
@@ -41,6 +47,7 @@ class StartBoxLoadTest {
         assertEquals(43, l.percent)
         assertEquals("Offline: 3 von 7 Karten da, der Rest kommt mit Netz.", l.offlineTitle)
         assertNull("the count is in the sentence", l.line)
+        assertNull("paused: no time", l.barLabel)
     }
 
     @Test fun nothingLoadingIsNoProgress() = assertNull(StartBoxLoad.of(null))

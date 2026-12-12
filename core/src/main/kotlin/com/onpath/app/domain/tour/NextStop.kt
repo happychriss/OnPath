@@ -65,6 +65,29 @@ object NextStop {
             at[i]!! - alongM)
     }
 
+    /** A stop gone by without reaching it ([passedByNote]): which one, its map number and name. */
+    data class PassedBy(val index: Int, val number: Int, val name: String?) {
+        /** The card's line: "② Taser Alm nicht erreicht – nächster Punkt am Weg passiert". */
+        val text: String get() = Txt.s(Res.string.nav_stop_passed_by, listOfNotNull(StopTokens.stop(number), name).joinToString(" "))
+    }
+
+    /** The card says a stop gone by without reaching it until this far past it (along the navigated line). */
+    const val PASSED_NOTE_M = 1_000.0
+
+    /**
+     * The newest stop the line never reaches that the rider went by ([NavSession.passedBy], not the goal – the arrival
+     * says that), while it is at most [PASSED_NOTE_M] behind [alongM]; null otherwise (Chriss 2026-12-07: a point is
+     * never left unreached without a word).
+     */
+    fun passedByNote(s: NavSession, alongM: Double): PassedBy? {
+        if (s.kind != NavKind.PLAN || s.passedBy.isEmpty()) return null
+        val at = alongs(s)
+        val i = s.passedBy.filter { it in s.stops.indices && it != s.stops.lastIndex && it !in s.visited }
+            .filter { k -> at[k]?.let { alongM - it in -PASSING_M..PASSED_NOTE_M } == true }
+            .maxByOrNull { at[it]!! } ?: return null
+        return PassedBy(i, s.numberOf(i), s.stops[i].name?.takeIf { it.isNotBlank() })
+    }
+
     /**
      * Up to [max] stops ahead (owner 2026-11-05, like Komoot – under the profile in Navigate's card): the same rules as
      * [ahead] (reached / left-out stops and the start never), nearest first; the goal comes last by itself.

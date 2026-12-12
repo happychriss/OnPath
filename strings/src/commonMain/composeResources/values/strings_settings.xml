@@ -13,7 +13,7 @@
     <string name="settings_page_about">About</string>
     <string name="settings_group_yours">Your settings</string>
     <string name="settings_group_app">App</string>
-    <string name="settings_group_on_the_way">Also on the way</string>
+    <string name="settings_group_on_the_way">On the go</string>
     <string name="settings_all">All settings</string>
     <string name="settings_sum_pace">%1$s · adapts as you go</string>
     <string name="settings_sum_poi_all_shown">All shown</string>
@@ -22,8 +22,8 @@
     <string name="settings_sum_map">Contour lines %1$s · Hill shading %2$s · %3$s</string>
     <string name="settings_on">on</string>
     <string name="settings_off">off</string>
-    <string name="settings_sum_nav_off">Off-route warning off · junction vibration %1$s</string>
-    <string name="settings_sum_nav">Warn after %1$d m · vibration %2$s</string>
+    <string name="settings_sum_nav_off">Off-route warning off · turn hints %1$s</string>
+    <string name="settings_sum_nav">Off-route warning on · turn hints %1$s</string>
     <string name="settings_sum_maps_unavailable">Downloads not available in this build</string>
     <string name="settings_sum_maps_none">No areas downloaded</string>
     <string name="settings_sum_maps_waiting">%1$s · %2$d waiting</string>
@@ -33,10 +33,10 @@
     <string name="settings_sum_backup_last">Last backup %1$s</string>
     <string name="settings_when_today">today %1$s</string>
     <string name="settings_when_yesterday">yesterday %1$s</string>
-    <string name="settings_date_day">d MMM</string>
-    <string name="settings_date_day_year">d MMM yyyy</string>
+    <string name="settings_date_day">MMM d</string>
+    <string name="settings_date_day_year">MMM d, yyyy</string>
     <string name="settings_sum_upd_available">Update available: %1$s</string>
-    <string name="settings_sum_upd_downloading">Downloading update – %1$d %</string>
+    <string name="settings_sum_upd_downloading">Downloading update – %1$d%</string>
     <string name="settings_sum_upd_checking">%1$s – checking…</string>
     <string name="settings_sum_upd_uptodate">%1$s – up to date</string>
     <string name="settings_sum_upd_failed">%1$s – check failed</string>
@@ -62,12 +62,11 @@
     <string name="settings_map_north">North up</string>
     <string name="settings_map_vibrate">Vibrate when planning</string>
     <string name="settings_nav_offroute">Off-route warning</string>
-    <string name="settings_nav_warn_after">Warn after</string>
-    <string name="settings_nav_meters">%1$d m</string>
-    <string name="settings_nav_vibrate_off">Vibrate when off route</string>
+    <string name="settings_nav_auto_replan">Re-plan automatically when off route</string>
+    <string name="settings_nav_auto_replan_sub">If you leave the route, OnPath takes the new route without asking.</string>
     <string name="settings_nav_on_route">Position on the route</string>
     <string name="settings_nav_on_route_sub">While you are close to the route, the dot sits on it</string>
-    <string name="settings_nav_lock">Hold buttons during a tour</string>
+    <string name="settings_nav_lock">Press and hold buttons during a tour</string>
     <string name="settings_nav_lock_sub">Protects against accidental taps, e.g. in a pocket</string>
     <string name="settings_nav_lock_off">Off</string>
     <string name="settings_nav_lock_seconds">%1$s s</string>
@@ -77,7 +76,7 @@
     <string name="settings_nav_bike_screen">Screen while cycling</string>
     <string name="settings_nav_bike_screen_always">Always on</string>
     <string name="settings_nav_bike_screen_smart">Smart</string>
-    <string name="settings_nav_bike_screen_phone">Like the phone</string>
+    <string name="settings_nav_bike_screen_phone">Phone setting</string>
     <string name="settings_nav_bike_screen_always_sub">The map stays on while you follow a route</string>
     <string name="settings_nav_bike_screen_smart_sub">Dark until shortly before each turn – saves battery. Tap for the map.</string>
     <string name="settings_nav_bike_screen_phone_sub">The screen turns off as set on the phone</string>
@@ -85,7 +84,7 @@
     <string name="settings_pace_hiking">Hiking</string>
     <string name="settings_pace_cycling">Cycling · %1$s</string>
     <string name="settings_upd_banner_title">OnPath %1$s is available</string>
-    <string name="settings_upd_downloading">Downloading… %1$d %</string>
+    <string name="settings_upd_downloading">Downloading… %1$d%</string>
     <string name="settings_upd_kept">Your plans, tours and maps are kept.</string>
     <string name="settings_upd_later">Later</string>
     <string name="settings_upd_install">Install</string>
@@ -138,12 +137,11 @@
     <string name="settings_nav_guide_off">Off</string>
     <string name="settings_nav_guide_vibration">Vibration</string>
     <string name="settings_nav_guide_voice">Voice</string>
-    <string name="settings_group_offroute">Off the route</string>
     <string name="settings_group_battery">Battery</string>
     <string name="settings_battery_save">Save battery</string>
     <string name="settings_battery_save_tour">Only for the current tour</string>
     <string name="settings_battery_save_sub">GPS less often, live sharing slower – both stay on</string>
-    <string name="settings_group_junctions">Junctions</string>
+    <string name="settings_group_along_route">Hints along the route</string>
     <string name="settings_group_screen">Screen and map</string>
     <string name="settings_group_lock">Lock during a tour</string>
     <string name="settings_phone_missing">Missing: %1$s</string>
@@ -151,8 +149,8 @@
     <string name="settings_page_plan">Plan</string>
     <string name="settings_page_backup_sync">Backup &amp; browser</string>
     <string name="settings_sum_plan">Pace %1$s · routes %2$s</string>
-    <string name="settings_trails_hike">Follow hiking routes</string>
-    <string name="settings_trails_bike">Follow cycling routes</string>
+    <string name="settings_trails_hike">Follow marked hiking trails</string>
+    <string name="settings_trails_bike">Follow marked cycling routes</string>
     <string name="settings_trails_less">Less</string>
     <string name="settings_trails_standard">Standard</string>
     <string name="settings_trails_more">More</string>
@@ -192,4 +190,12 @@
     <string name="settings_privacy_det_shared">A Google Maps short link is only followed to its full address; the Google Maps page itself is not loaded. If the search on the phone finds nothing, the address goes to the Photon search (komoot, Germany), and if that finds no sure place, to your phone’s address service (on most phones Google). From Google, OnPath keeps only the position, name and address of the place – nothing else is stored or shown.</string>
     <string name="settings_privacy_det_link">A place’s website or Wikipedia page. With “Google Maps ↗”, Google learns the place you tapped.</string>
     <string name="settings_privacy_det_diag">The file holds the problem log and the app’s state, including your last position and the current plan. It leaves the phone only when you share it.</string>
+    <string name="settings_dev_internal_updates">Internal updates</string>
+    <string name="settings_dev_internal_updates_sub">Also offer test builds</string>
+    <string name="settings_dev_move_points">Drag points</string>
+    <string name="settings_dev_move_points_sub">Hold a point on the map and drag it to move it</string>
+    <string name="settings_dev_street_names">Announce street names</string>
+    <string name="settings_dev_street_names_sub">Voice: "turn right onto Laurinstraße" (from the map's names)</string>
+    <string name="settings_dev_crossings">Announce crossings</string>
+    <string name="settings_dev_crossings_sub">Voice: "Cross the junction, then 2 km on" (bike), "Straight on" at a lone branch (on foot)</string>
 </resources>

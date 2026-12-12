@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -23,7 +24,7 @@ await page.goto(url + 'index.html');
 await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 60_000 });
 const code = await page.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 0, pinned: [], names: {}, title: null }),
   [[50.9375, 6.9603], [51.9607, 7.6261]]);
-await page.goto(url + 'index.html#p=' + code);
+await gotoLink(page, url + 'index.html#p=' + code);
 await idle();
 await page.waitForTimeout(500);
 // „Ganz neu berechnen“ is gone without replacement (owner 2026-11-28 13:53, measurement: 1 of 10 edit sequences 0.3 % longer, unseen)

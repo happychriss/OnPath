@@ -301,6 +301,7 @@ class PlanRecalcFlowTest {
 
     private val followHost = object : TourFollowHost {
         override val route: PlannedRoute? get() = routeNow
+        override val routedFor: List<GeoPoint>? get() = com.onpath.app.ui.plan.RoutedFor.of(routeNow, recalc.routeOwner, planRoute.activity, planRoute.sac, planRoute.trails) // the app's rule
         override val shown: ShownTrack? get() = shownNow
         override fun placeName(p: GeoPoint): String? = names[p]
         override fun newRouteName(prefix: String) = "$prefix 19 Nov"
@@ -414,7 +415,6 @@ class PlanRecalcFlowTest {
                 override val mode: AppMode get() = modeNow
                 override val activity: Activity get() = planRoute.activity
                 override val headingUp: Boolean get() = false
-                override fun setHeadingUp(on: Boolean) = Unit
                 override var navStartZoom: Double? = null
                 override val routePoints: List<GeoPoint>? get() = routeNow?.points
                 override val waypoints: List<GeoPoint> get() = plan.points

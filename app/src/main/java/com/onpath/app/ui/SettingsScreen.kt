@@ -160,6 +160,8 @@ fun SettingsScreen(
     syncCb: SyncCallbacks = SyncCallbacks(),
     /** Current activity: "Your pace" explains the cycling levels for this bike. */
     activity: com.onpath.app.routing.Activity = com.onpath.app.routing.Activity.HIKE,
+    /** Plan → „Fähren meiden“ of the open plan (Chriss 2026-12-08, under „Radrouten folgen“); null = no switch. */
+    avoidFerries: Boolean? = null, onAvoidFerries: (Boolean) -> Unit = {},
     /** Diagnostics → "Developer tools" open at first (screenshots). */
     devToolsOpen: Boolean = false,
     /** Diagnostics: the problem list unfolded (screenshot tests); on the phone it always opens folded (owner 2026-11-02). */
@@ -295,6 +297,7 @@ fun SettingsScreen(
                             } }
                             item { SettingsCard {
                                 MarkedTrailsRow(settings, onChange, activity) // PaceSettings.kt
+                                if (avoidFerries != null) SwitchRow(str(Res.string.route_avoid_ferries), null, avoidFerries) { onAvoidFerries(it) }
                                 SwitchRow(str(Res.string.settings_map_vibrate), null, settings.planVibrate) { onChange(settings.copy(planVibrate = it)) }
                             } }
                         }
@@ -512,9 +515,9 @@ private fun MapSection(settings: AppSettings, onChange: (AppSettings) -> Unit, t
 }
 
 /**
- * Navigation in groups of value rows (owner 2026-11-06 23:05, variant C – "Ich mag Wertezeilen am meisten"): Abseits
- * der Route (warning → indented distance + vibration, greyed while the warning is off) · Abzweigungen (cue kind + ONE
- * test of the chosen kind) · Bildschirm und Karte · Sperre während der Tour (the hold slider) · "Handy einrichten" –
+ * Navigation in groups of value rows (owner 2026-11-06 23:05, variant C – "Ich mag Wertezeilen am meisten"): Hinweise
+ * entlang der Route (Chriss 2026-12-10: cue kind + ONE test of the chosen kind, the off-route warning, automatic re-plan
+ * greyed while the warning is off) · Bildschirm und Karte · Sperre während der Tour (the hold slider) · "Handy einrichten" –
  * at the top with ⚠ and what is missing while something is not set up ([SettingRows.phoneRow]), else the last row.
  */
 @Composable
@@ -532,27 +535,24 @@ internal fun NavigationSection(settings: AppSettings, onChange: (AppSettings) ->
         SettingsCard {
             BatterySaveSwitch()
         }
-        SettingsGroupHeader(str(Res.string.settings_group_offroute))
+        // „Hinweise entlang der Route“ (Chriss 2026-12-10): the junctions and off the route in one group; „Warnen nach“ and
+        // „Vibrieren abseits der Route“ are no settings any more (the defaults, Prefs.settings)
+        SettingsGroupHeader(str(Res.string.settings_group_along_route))
         SettingsCard {
-            SwitchRow(str(Res.string.settings_nav_offroute), null, warning) {
-                onChange(settings.copy(offRouteWarning = it))
-            }
-            ChoiceRow(str(Res.string.settings_nav_warn_after), null,
-                AppSettings.OFF_ROUTE_CHOICES.map { Choice(it, str(Res.string.settings_nav_meters, it)) }, settings.offRouteM,
-                onPick = { onChange(settings.copy(offRouteM = it)) }, enabled = warning, indent = true)
-            SwitchRow(str(Res.string.settings_nav_vibrate_off), null,
-                settings.offRouteVibrate && warning, enabled = warning, indent = true) {
-                onChange(settings.copy(offRouteVibrate = it))
-            }
-        }
-        // how the turns are told – either / or (owner 2026-11-01): off / vibration / voice; one test of the chosen kind
-        SettingsGroupHeader(str(Res.string.settings_group_junctions))
-        SettingsCard {
+            // how the turns are told – either / or (owner 2026-11-01): off / vibration / voice; one test of the chosen kind
             JunctionGuideRow(settings, onChange)
             when (SettingRows.testFor(settings.junctionGuide)) {
                 com.onpath.app.setup.CheckId.VIBRATION -> TestButton(str(Res.string.setup_nav_test_vibration), onTestVibration)
                 com.onpath.app.setup.CheckId.VOICE -> TestButton(str(Res.string.settings_nav_voice_test), onTestVoice)
                 else -> {}
+            }
+            SwitchRow(str(Res.string.settings_nav_offroute), null, warning) {
+                onChange(settings.copy(offRouteWarning = it))
+            }
+            // owner + captain 2026-12-10 (picture B1): the found way back is taken without the question (AutoReplan)
+            SwitchRow(str(Res.string.settings_nav_auto_replan), str(Res.string.settings_nav_auto_replan_sub),
+                settings.autoReplan && warning, enabled = warning) {
+                onChange(settings.copy(autoReplan = it))
             }
         }
         SettingsGroupHeader(str(Res.string.settings_group_screen))

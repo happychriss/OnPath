@@ -302,16 +302,28 @@ class AddressIndex(val files: List<AddressFile>, val signature: String = "") : C
             (listOf(File(dataDir, FILE)) + (File(dataDir, DIR).listFiles { f -> f.name.endsWith(".sqlite") }?.sortedBy { it.name } ?: emptyList()))
                 .filter { it.isFile }
 
-        fun signature(dataDir: File): String = sources(dataDir).joinToString(";") { "${it.name}:${it.length()}:${it.lastModified()}" }
+        fun signature(dataDir: File): String = signatureOf(sources(dataDir))
 
-        /** Opens every address file; a broken one is skipped and logged. */
+        private fun signatureOf(files: List<File>): String = files.joinToString(";") { "${it.name}:${it.length()}:${it.lastModified()}" }
+
+        /**
+         * Opens every address file; a broken one is skipped and logged. The signature is of the files listed before opening:
+         * a file arriving meanwhile is not in it, so the next search opens again.
+         */
         fun open(dataDir: File, opener: (File) -> AddressDb): AddressIndex {
-            val files = sources(dataDir).mapNotNull { f ->
-                try { AddressFile(opener(f), f.nameWithoutExtension) } catch (e: Exception) {
+            val listed = sources(dataDir)
+            val sig = signatureOf(listed)
+            val files = listed.mapNotNull { f ->
+                var db: AddressDb? = null
+                try { AddressFile(opener(f).also { db = it }, f.nameWithoutExtension) } catch (e: Exception) {
+                    // opened but unreadable (older schema, half-written): the handle must not leak
+                    try { db?.close() } catch (c: Exception) {
+                        Problems.warn("search", "Offline address file ${f.name} not closed after a failed read", c)
+                    }
                     Problems.warn("search", "Offline address file ${f.name} unreadable; skipped", e); null
                 }
             }
-            return AddressIndex(files, signature(dataDir))
+            return AddressIndex(files, sig)
         }
     }
 }

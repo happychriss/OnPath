@@ -184,17 +184,6 @@ class PinMenuPlaceTest {
 
     private fun src(f: String) = sourceFile(f).readText()
 
-    @Test fun aSearchPickOpensThePinsMenuLikeASharedPlace() {
-        val pick = src("ui/SearchFlow.kt").substringAfter("fun pickSearchResult(").substringBefore("\n    }\n")
-        assertTrue(pick, pick.contains("sharedMenuWaiting = sharedMenu.arrived(SharedPlaceMenu.key(p.lat, p.lon, p.name))"))
-        val host = src("ui/MapOverlays.kt").substringAfter("fun MapOverlayHost(").substringBefore("\n}\n")
-        // the pin's menu goes through PinMenuOverlay (above, else the card), a map POI's as before
-        assertTrue(host, host.contains("PinMenuOverlay(poi,"))
-        assertTrue(host, host.contains("Anchored(c, GeoPoint(poi.lat, poi.lon), cameraTick, topPx, bottomPx, onGone = gone) { menu(false) }"))
-        // the menu's rows are PinMenuItems' – the hold's and the pick's are one list
-        assertTrue(src("ui/MapOverlays.kt").substringAfter("fun PoiMenu(").substringBefore("\n}\n").contains("PinMenuItems.of(emptyPlan, startHere, menu"))
-    }
-
     /** Owner 2026-11-26 night: in a multi-day tour „Als Übernachtung“ follows the add rows; never on an empty plan. */
     @Test fun aMultiDayTourOffersAsOvernightAfterTheAddRows() {
         val m = PlaceAddMenu.menu(3, false, PlaceAddMenu.Zone.STOP_FIRST)

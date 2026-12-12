@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -24,7 +25,7 @@ try {
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const code = await p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way',
     tour: { days: 2, limits: { timeMin: null, ascentM: null }, nights: {} } }), PTS);
-  await p.goto(url + 'index.html?lang=en#p=' + code);
+  await gotoLink(p, url + 'index.html?lang=en#p=' + code);
   await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan && window.__days?.lastView, null, { timeout: 240_000 });
   await p.waitForTimeout(1500);
   const s = await p.evaluate(() => ({ legs: window.__state.plan.legs.map((l) => l.straight), notice: document.getElementById('notice')?.textContent ?? '' }));
@@ -43,7 +44,7 @@ try {
   // option 1 (2026-12-04): the hint in place of the day table – which day, which leg, what helps; one sign (no second line)
   const hint = await p.evaluate(() => ({ text: document.querySelector('#sheet .togap')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
     notice: !document.getElementById('notice')?.hidden }));
-  check(/Day 1 cannot be worked out/.test(hint.text) && /no way for “Bike” from point 1 to point 2/.test(hint.text) && /Move point 1 onto a way/.test(hint.text),
+  check(/Day 1 can.t be calculated/.test(hint.text) && /no path for “Bike” from point 1 to point 2/.test(hint.text) && /Move point 1 onto a path or road/.test(hint.text),
     `the hint names the day, the leg and what helps (${JSON.stringify(hint.text)})`);
   check(!hint.notice, 'no second line for the same leg under the sheet');
   // the one silent try (NotRoutedRetry „again“): no red hint, no red line meanwhile – the plan counts as being worked out
@@ -65,7 +66,7 @@ try {
   check(!range.start, `the chosen day does not draw the leg without a way as a solid line (${JSON.stringify(range)})`);
   // the same points as a plain plan (no tour): the summary counts no straight line either – no length, climb or time
   const plain = await p.evaluate((pts) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way plain' }), PTS);
-  await p.goto(url + 'index.html?lang=en#p=' + plain);
+  await gotoLink(p, url + 'index.html?lang=en#p=' + plain);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan, null, { timeout: 240_000 });
   await p.waitForTimeout(1500);
@@ -75,15 +76,38 @@ try {
   check(!/\d\s*km|↑\s*\d/.test(sum.text), `the plain plan's summary has no numbers while a leg has no way (${JSON.stringify(sum.text)})`);
   check(await p.evaluate(() => { const n = document.getElementById('notice'); return !n.hidden && n.classList.contains('error'); }),
     'the plain plan\'s line „Point 1 → 2: no path found“ in the error colour (as the app)');
+  // „waits“ and „no way“ apart (captain 2026-12-11, Chriss' Papua New Guinea plan): the leg without a way red dashed, never
+  // the blue of a leg still being worked out
+  const drawn = () => p.evaluate(() => { const src = window.__map.getSource('planned-route'); const d = src?.serialize?.().data ?? src?._data;
+    return { noWay: (d?.features ?? []).map((f) => [f.properties.straight, f.properties.noWay]),
+      paint: JSON.stringify(window.__map.getPaintProperty('planned-straight', 'line-color')) }; });
+  const dr = await drawn();
+  check(JSON.stringify(dr.noWay) === '[[true,true],[false,false]]' && /noWay.*#C62828.*#1E3FAE/.test(dr.paint),
+    `the leg without a way is drawn red dashed, a routed leg is not (${JSON.stringify(dr)})`);
   // no length and no way types over the leg without a way (rule 2: „+17,1 km“ to point 2 along the straight line, 05.12.)
   const pts = await p.evaluate(() => ({ legs: [...document.querySelectorAll('#points li .leg')].map((e) => e.textContent.trim()),
     breakdown: !document.getElementById('breakdown')?.hidden }));
   check(pts.legs[1] === '' && /km/.test(pts.legs[2] ?? ''), `the points list: no km for the leg without a way, the routed leg keeps its own (${JSON.stringify(pts.legs)})`);
   check(!pts.breakdown, 'no way types / surfaces while a leg has no way');
+  // the goal without a way (captain 2026-12-11, B – Chriss: „auch hier ist das Ziel nicht erreichbar, oder?“): the red line
+  // names the goal, the leg red dashed
+  const toSummit = await p.evaluate((pts) => window.__engine.encode({ points: [...pts].reverse(), activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way goal' }), PTS);
+  await gotoLink(p, url + 'index.html?lang=en#p=' + toSummit);
+  await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+  await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan, null, { timeout: 240_000 });
+  await p.waitForTimeout(1500);
+  const goal = await p.evaluate(() => { const e = document.getElementById('notice');
+    return { legs: window.__state.plan.legs.map((l) => [l.straight, l.noWay]), shown: !e.hidden, text: e.textContent.trim(), error: e.classList.contains('error'),
+      show: !!document.getElementById('showGap') }; });
+  check(JSON.stringify(goal.legs) === '[[false,false],[true,true]]', `goal set-up: the last leg has no way (${JSON.stringify(goal.legs)})`);
+  check(goal.shown && goal.error && /Destination not reachable/.test(goal.text) && goal.show,
+    `the red line names the goal („… Destination not reachable“, with Show) (${JSON.stringify(goal)})`);
+  const gd = await drawn();
+  check(JSON.stringify(gd.noWay) === '[[false,false],[true,true]]', `the goal's leg red dashed (${JSON.stringify(gd.noWay)})`);
   // a round trip from the summit: the closing leg back onto it has no way either – the start row carries the way back
   // („↺ x km“ of the closing leg) and shows none (captain 2026-12-05; the app's PlanEditState.planPointRows the same)
   const loop = await p.evaluate((pts) => window.__engine.encode({ points: [...pts, pts[0]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: 'No way loop' }), PTS);
-  await p.goto(url + 'index.html?lang=en#p=' + loop);
+  await gotoLink(p, url + 'index.html?lang=en#p=' + loop);
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan, null, { timeout: 240_000 });
   await p.waitForTimeout(1500);
@@ -92,6 +116,17 @@ try {
   check(JSON.stringify(lp.legs) === '[true,false,true]', `round trip set-up: first and closing leg have no way (${JSON.stringify(lp.legs)})`);
   check(lp.rows.length === 3 && lp.rows[0] === '' && !/↺|km/.test(lp.rows[0]) && /km/.test(lp.rows[2] ?? ''),
     `the round trip's start row: no way back („↺ …“) over the straight closing leg, the routed leg keeps its km (${JSON.stringify(lp.rows)})`);
+  // a point on the foreland beside the dike (Chriss 2026-12-06, Nij Altoenae, Bike): „… not reachable“ with its dashed piece –
+  // the line in the error colour, as the app's red line (captain 2026-12-06: „rot in App+Planer“); E5_N50 only
+  if (fs.existsSync(path.join(segments, 'E5_N50.rd5'))) {
+    const c3 = await p.evaluate(() => window.__engine.encode({ points: [[53.315, 5.64], [53.32, 5.673]], activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title: null }));
+    await gotoLink(p, url + 'index.html?lang=en&x=reach#p=' + c3);
+    await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state?.plan, null, { timeout: 240_000 });
+    await p.waitForTimeout(1500);
+    const n = await p.evaluate(() => { const e = document.getElementById('notice'); return { shown: !e.hidden, text: e.textContent.trim(), error: e.classList.contains('error'), gaps: window.__state.plan.gaps.gaps.length }; });
+    check(n.shown && /not reachable/.test(n.text) && n.gaps > 0, `a point on the foreland: „… not reachable“ with its gap (${JSON.stringify(n)})`);
+    check(n.error, `„… not reachable“ in the error colour, as the app's red line (${JSON.stringify(n)})`);
+  }
 } finally {
   await browser.close(); server.close();
 }

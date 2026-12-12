@@ -103,6 +103,16 @@ class RouteRulesTest {
         assertEquals(SaveMode.NEW_ROUTE, RouteRules.saveMode(2, null, listOf(2L))) // no name known
     }
 
+    /** A day tour that became a multi-day tour, or the other way round (Chriss 2026-12-06 20:20): Save makes a new route. */
+    @Test fun saveModeIsANewRouteWhenTheKindChanged() {
+        assertTrue("day tour → multi-day", RouteRules.kindChanged(savedIsTrip = false, nowIsTrip = true))
+        assertTrue("multi-day → day tour", RouteRules.kindChanged(savedIsTrip = true, nowIsTrip = false))
+        assertFalse(RouteRules.kindChanged(savedIsTrip = true, nowIsTrip = true))
+        assertFalse(RouteRules.kindChanged(savedIsTrip = false, nowIsTrip = false))
+        assertEquals(SaveMode.NEW_ROUTE, RouteRules.saveMode(2, "Hirzer", listOf(2L), kindChanged = true))
+        assertEquals(SaveMode.OVERWRITE, RouteRules.saveMode(2, "Hirzer", listOf(2L), kindChanged = false))
+    }
+
     @Test fun newRouteNameIsTheProposalElseTheDateName() {
         val dated = "Route 31 Oct, 10:12"
         assertEquals("Vellau → Leiteralm", RouteRules.newRouteName("Vellau → Leiteralm", dated, emptyList()))

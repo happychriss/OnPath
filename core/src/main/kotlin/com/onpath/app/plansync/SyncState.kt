@@ -23,6 +23,11 @@ data class SyncState(
     val browser: BrowserLink = BrowserLink.CONNECTED,
     /** A tour is recording and the routes wait for its end (grey "Routes sync after the tour"). */
     val afterTour: Boolean = false,
+    /**
+     * The phone's changes not in the mailbox yet after the last pass (dirty tours, tracks, kept places – not the device
+     * hello): the browser row says „1 Änderung noch nicht im Browser“ (Chriss 2026-12-06). 0 = none.
+     */
+    val unsent: Int = 0,
 )
 
 /** Why the last pass did not end well. */

@@ -17,7 +17,7 @@ class DataFiles internal constructor(private val storage: DataStorage) {
 
     constructor(context: Context) : this(DataStorage.get(context))
 
-    /** = /sdcard/Android/data/com.onpath.app/files/onpath */
+    /** = /sdcard/Android/data/<application id>/files/onpath */
     val dir: File get() = storage.dir
     val segmentsDir: File get() = File(dir, "segments")
 
@@ -142,6 +142,7 @@ class DataFiles internal constructor(private val storage: DataStorage) {
 
         /** Written by tools/build_region.sh into the package: region, bbox, OSM date, size of every file. */
         const val PACKAGE_FILE = DataNames.PACKAGE_FILE
+        // the Play app's folder (ScreenshotTest.missingData shows this text)
         const val ADB_COMMAND = "adb push onpath-data/. /sdcard/Android/data/com.onpath.app/files/onpath/"
     }
 }

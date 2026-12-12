@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -34,11 +35,13 @@ const freeRoom = (page) => page.evaluate(() => {
   const m = window.__map, st = window.__state, track = window.__gpx.shown;
   const map = m.getContainer().getBoundingClientRect();
   const sheet = document.getElementById('sheet').getBoundingClientRect(), bar = document.getElementById('topbar').getBoundingClientRect();
+  // the search's own pill beside the tool pill (wide, Chriss 2026-12-11); hidden it has no box
+  const sp = document.getElementById('searchPill'), pill = sp && !sp.hidden ? sp.getBoundingClientRect() : { left: 0, right: -1, top: 0, bottom: -1 };
   const ll = (a) => a.map(([la, lo]) => [lo, la]);
   const pts = [...ll(st.points), ...(st.plan?.legs ?? []).flatMap((l) => ll(l.points)), ...(track ? ll(track.segments.flat()) : [])];
   const inside = (p, r) => p.x >= r.left && p.x <= r.right && p.y >= r.top && p.y <= r.bottom;
   const bad = pts.map((c) => { const p = m.project(c); return { x: p.x + map.left, y: p.y + map.top }; })
-    .filter((p) => !(p.x >= map.left + 4 && p.x <= map.right - 4 && p.y >= map.top + 4 && p.y <= map.bottom - 4) || inside(p, sheet) || inside(p, bar));
+    .filter((p) => !(p.x >= map.left + 4 && p.x <= map.right - 4 && p.y >= map.top + 4 && p.y <= map.bottom - 4) || inside(p, sheet) || inside(p, bar) || inside(p, pill));
   return { n: pts.length, bad: bad.length, first: bad[0] && { x: Math.round(bad[0].x), y: Math.round(bad[0].y) }, zoom: +m.getZoom().toFixed(1) };
 });
 /** Waits until the sheet's height has not changed for 300 ms (its step animation is over). */
@@ -61,7 +64,7 @@ async function checkFit(page, P, how = 'click') {
   await page.waitForFunction(() => window.__map.isMoving(), null, { timeout: 1_000 }).catch(() => {});
   await settle(page);
   const r = await freeRoom(page);
-  check(r.n >= 2 && r.bad === 0, `${P} "Show whole route" (${how}): all ${r.n} route points in the free map room, clear of sheet and top bar (zoom ${r.zoom}${r.bad ? `, ${r.bad} outside, e.g. ${JSON.stringify(r.first)}` : ''})`);
+  check(r.n >= 2 && r.bad === 0, `${P} "Show whole route" (${how}): all ${r.n} points in the free map room, clear of sheet and top bar (zoom ${r.zoom}${r.bad ? `, ${r.bad} outside, e.g. ${JSON.stringify(r.first)}` : ''})`);
 }
 
 async function open(vp, phone) {
@@ -70,7 +73,7 @@ async function open(vp, phone) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); if (process.env.DEBUG && /\[(search|map)\]/.test(m.text())) console.log('  page:', m.text()); });
-  await page.goto(url + 'index.html#p=' + CODE);
+  await gotoLink(page, url + 'index.html#p=' + CODE);
   await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
   await page.click('#appHintLine .x').catch(() => {}); // the one line about the app (a shared link) – the step sizes without it
   return { ctx, page };
@@ -93,8 +96,35 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     above: document.getElementById('summary').getBoundingClientRect().bottom <= document.getElementById('activityChip').getBoundingClientRect().top + 1 }));
   check(/^\s*[\d.,]+ km\s*↑ [\d.,]+ m\s+↓ [\d.,]+ m/.test(facts.head) && facts.above, `${P} first line = length · ↑ · ↓, above the activity (${facts.head.trim()})`);
   const header = await page.textContent('#header');
-  check(!/Send to phone/.test(header) && /Import GPX/.test(await page.textContent('#mainMenu')) && /To phone/.test(header),
-    `${P} header without Send to phone, with "To phone" (owner 2026-11-06)`);
+  check(!/Send to phone/.test(header) && /Import GPX/.test(await page.textContent('#mainMenu')) && /Connect phone/.test(header),
+    `${P} header without Send to phone, with "Connect phone" (Chriss 2026-12-10)`);
+  // the sheet in groups (Chriss 2026-12-10): Share beside the tour's name / numbers (top right), the difficulty under the
+  // numbers, the activity · Umkehren · Rundtour as one row of quiet tonal pills, no „Als Mehrtagestour planen“ in the sheet
+  const grp = await page.evaluate(() => { const r = (id) => document.getElementById(id)?.getBoundingClientRect();
+    const sum = r('summary'), sh = r('share'), chip = r('activityChip'), rev = r('reverse'), loop = r('roundTrip'), badge = document.querySelector('#props .badge')?.getBoundingClientRect();
+    const bg = (id) => getComputedStyle(document.getElementById(id)).backgroundColor;
+    return { shareTop: sh && sum && sh.left >= sum.right - 1 && sh.top < sum.top + 40, badge: !!badge && badge.top >= document.querySelector('#summary .headline').getBoundingClientRect().bottom,
+      row: !!(chip && rev && loop) && Math.abs(chip.top - rev.top) < 30 && Math.abs(rev.top - loop.top) < 30 && chip.top > sum.bottom - 1,
+      pills: ['activityChip', 'reverse', 'roundTrip', 'share'].every((id) => bg(id) === bg('activityChip')) && bg('activityChip') !== 'rgba(0, 0, 0, 0)',
+      noTourBtn: !document.getElementById('planAsTour') };
+  });
+  if (!phone) check(grp.shareTop && grp.badge && grp.row && grp.pills && grp.noTourBtn,
+    `${P} sheet groups: Share top right beside the numbers, the difficulty under them, Wandern · Umkehren · Rundtour one row of pills in one fill, no „Plan as multi-day tour“ in the sheet (${JSON.stringify(grp)})`);
+  // „Fähren meiden“ shows while it is on (Chriss 2026-12-10, a setting that changes the route quietly must show): off – no
+  // line; on (the activity menu) – „Ferries avoided ✕“ under the numbers; its ✕ turns it off again
+  check(await page.isHidden('#ferryLine'), `${P} ferries allowed: no ferry line`);
+  await page.click('#activityChip'); await page.click('#activityMenu [data-ferries]'); await page.keyboard.press('Escape');
+  await page.waitForSelector('#ferryLine:not([hidden])', { timeout: 5_000 }).catch(() => {});
+  check(await page.isVisible('#ferryLine') && (await page.textContent('#ferryLine')).includes('Ferries avoided') && await page.getAttribute('#ferryOff', 'aria-label') === 'Allow ferries again',
+    `${P} ferries avoided: the line „Ferries avoided ✕“`);
+  await page.click('#ferryOff');
+  await page.waitForSelector('#ferryLine[hidden]', { state: 'attached', timeout: 5_000 }).catch(() => {});
+  await page.click('#activityChip');
+  const ferriesSwitch = await page.getAttribute('#activityMenu [data-ferries]', 'aria-checked');
+  await page.keyboard.press('Escape');
+  check(await page.isHidden('#ferryLine') && ferriesSwitch === 'false', `${P} its ✕: ferries allowed again (the menu's switch off), the line gone (${ferriesSwitch})`);
+  await page.waitForFunction(() => document.body.dataset.planning !== '1' && !!document.querySelector('#summary .big'), null, { timeout: 120_000 }).catch(() => {});
+  if (!phone) check(await page.getAttribute('#menuMultiDay', 'title') === 'Plan as multi-day tour', `${P} with a plan open the header's Multi-day tour makes it the trip (its tooltip, Chriss 2026-12-10)`);
   let s;
   if (!phone) {
     s = await shown(page);
@@ -311,10 +341,10 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   for (let i = 0; i < 10 && fitted.bad; i++) { await page.waitForTimeout(500); await settle(page); fitted = await freeRoom(page); }
   check(fitted.bad === 0, `${P} after "${first}" the whole new route shows (${JSON.stringify(fitted)})`);
 
-  // the GPX track panel shows fully in any step; closing it brings the remembered step back
-  await page.evaluate(() => window.__gpx.importFile(new File([`<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Test track</name><trkseg>
+  // the GPX track panel (a synced track opened from My routes) shows fully in any step; closing it brings the remembered step back
+  await page.evaluate(() => window.__gpx.showGpx(`<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Test track</name><trkseg>
     <trkpt lat="46.6705" lon="11.1605"><ele>320</ele></trkpt><trkpt lat="46.6750" lon="11.1550"><ele>360</ele></trkpt><trkpt lat="46.6800" lon="11.1500"><ele>420</ele></trkpt>
-    </trkseg></trk></gpx>`], 'test.gpx', { type: 'application/gpx+xml' })));
+    </trkseg></trk></gpx>`, 'Test track'));
   await page.waitForSelector('#trackPanel', { timeout: 20_000 }).catch(() => {});
   check(await page.isVisible('#trackPanel .trackname') && await page.isVisible('#trackPanel #planFromTrack'), `${P} GPX track panel complete in the small step`);
   await checkFit(page, `${P} with the GPX track:`); // the track is in the room too (the panel stands in for the sheet)
@@ -352,14 +382,21 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return { text: w.textContent.replace(/\s+/g, ' ').trim(), same: getComputedStyle(w).fontSize === getComputedStyle(p).fontSize, upper: getComputedStyle(p).textTransform }; });
   check(brand.text === 'OnPath Planner' && brand.same && brand.upper === 'none', `header: "OnPath Planner" in one size (${JSON.stringify(brand)})`);
   const bar = () => page.$$eval('#mainMenu .pb', (bs) => bs.filter((b) => b.getClientRects().length > 0).map((b) => { const l = b.querySelector('.lbl'), r = b.getBoundingClientRect();
-    return { id: b.id, label: l && l.getClientRects().length > 0 ? l.textContent : '', icon: !!b.querySelector('.ic'), title: b.title, h: Math.round(r.height), x: Math.round(r.x), w: Math.round(r.width) }; }));
+    return { id: b.id, label: l && l.getClientRects().length > 0 ? l.textContent : '', icon: [...b.querySelectorAll('.ic')].some((i) => i.getClientRects().length > 0), title: b.title, h: Math.round(r.height), x: Math.round(r.x), w: Math.round(r.width) }; }));
   const over = () => page.evaluate(() => document.getElementById('header').scrollWidth - document.getElementById('header').clientWidth);
   let l = await bar();
-  check(l.map((x) => x.id).join() === 'newPlan,menuPlans,menuMultiDay,menuSavePlan,saveMore,syncBadge,phoneMore'
-    && l.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,My tours,Plan a multi-day tour,Save,To phone' && l.every((x) => x.icon && x.h === 36) && l.at(-1).x + l.at(-1).w < 1440 * 2 / 3, // left two thirds since the multi-day entry (was the left half)
-    `header at 1440 px: the plan bar on the left – New · My tours · Plan a multi-day tour · Save ▾ · To phone ▾ (the app's words), 36 px, every icon with its text (${JSON.stringify(l.map((x) => [x.id, x.label, x.x]))})`);
+  // Import GPX its own button, no ▾ with one entry (Chriss 2026-12-09); two groups (Chriss 2026-12-10): start a tour –
+  // New · GPX · Multi-day tour (the word, no moon) –, a gap, then keep and pass on – My tours · Save ▾ · To phone;
+  // the bar ends before the right fifth (Help and the language)
+  const byX = [...l].sort((p, q) => p.x - q.x), at = (id) => byX.find((x) => x.id === id);
+  check(byX.map((x) => x.id).join() === 'newPlan,importGpx,menuMultiDay,menuPlans,menuSavePlan,saveMore,syncBadge'
+    && byX.filter((x) => !x.id.endsWith('More')).map((x) => x.label).join() === 'New,GPX,Multi-day tour,My tours,Save,Connect phone'
+    && byX.every((x) => x.icon === (x.id !== 'menuMultiDay') && x.h === 36) && byX.at(-1).x + byX.at(-1).w < 1440 * 4 / 5
+    && at('menuPlans').x - (at('menuMultiDay').x + at('menuMultiDay').w) >= 2 * (at('menuMultiDay').x - (at('importGpx').x + at('importGpx').w)),
+    `header at 1440 px: New · GPX · Multi-day tour | My tours · Save ▾ · To phone, 36 px, a wider gap between the groups (${JSON.stringify(byX.map((x) => [x.id, x.label, x.x, x.w]))})`);
   const help = await page.locator('#menuAbout').boundingBox();
-  check(help && help.x > 1000 && await page.isVisible('#langSwitch') && await page.isVisible('#headRight a.navlink'), 'header at 1440 px: Help, the app and the language on the right');
+  check(help && help.x > 1000 && await page.isVisible('#langSwitch') && await page.isHidden('#headRight a.navlink') && await page.getAttribute('#menuAbout', 'title') === 'Help',
+    'header at 1440 px: Help and the language on the right, no app link (the logo leads to the website, Chriss 2026-12-10)');
   check(await page.isDisabled('#menuSavePlan') && await page.getAttribute('#menuSavePlan', 'data-state') === 'empty' && await page.isDisabled('#newPlan'), 'header: Save and New greyed on an empty route');
   check(await page.isHidden('#syncBadge .syncdot') && await page.isHidden('#syncBadge .sub'), 'header: not paired, "To phone" has no dot and no second line');
   await page.waitForSelector('#syncBadge[data-ready]', { state: 'attached', timeout: 60_000 }); // sync ready, the button follows it
@@ -370,9 +407,9 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   await page.waitForFunction(() => { const s = window.__sync; if (!s.status.paired) { s.status = { ...s.status, paired: true, phone: 'Pixel 8', lastSync: Date.now() }; s.changed(); }
     return document.querySelector('#syncBadge.paired .lbl')?.textContent === 'Pixel 8'; }, null, { timeout: 10_000, polling: 200 }).catch(() => {});
   check(await page.isVisible('#syncBadge .lbl') && (await page.textContent('#syncBadge .lbl')) === 'Pixel 8' && await page.isVisible('#syncBadge .syncdot')
-    && (await page.textContent('#syncBadge .sub')) === 'synced just now' && await page.isVisible('#syncBadge .sub')
-    && (await page.getAttribute('#syncBadge', 'title')).startsWith('Pixel 8 · synced just now') && await page.isHidden('#phoneMore'),
-    'header: paired, To phone is the phone\'s status "📱 Pixel 8 🟢 / synced just now" (owner 2026-11-07: big enough to see), no ▾');
+    && (await page.textContent('#syncBadge .sub')) === 'Phone connected' && await page.isVisible('#syncBadge .sub')
+    && (await page.getAttribute('#syncBadge', 'title')).startsWith('Pixel 8 · Phone connected') && await page.locator('#syncNowMini').count() === 0,
+    'header: paired, To phone is the phone\'s status "📱 Pixel 8 🟢 / Phone connected" (a state, no time – Chriss 2026-12-06), no ⟳ beside it (Chriss 2026-12-11), no ▾');
   check(await page.locator('#menuSavePlan .savephone').count() === 1, 'header: paired, Save carries a small phone (it sends too)');
   check((await page.textContent('#menuSavePlan')).trim() === 'Save', 'header: paired, Save still says "Save" (it sends too)');
   await page.setViewportSize({ width: 1000, height: 800 });
@@ -384,8 +421,8 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   await page.setViewportSize({ width: 390, height: 844 });
   check(await page.isVisible('#menuBtn') && await page.isHidden('#menuPlans') && await page.isHidden('#syncBadge') && await over() <= 0,
     'phone width: the plan bar is one "Plan ▾" button, nothing overflows');
-  check(await page.isVisible('#phoneMini') && await page.isVisible('#phoneMini .syncdot') && (await page.getAttribute('#phoneMini', 'title')).startsWith('Pixel 8 · synced'),
-    'phone width, paired: the phone status stays in the header – 📱 with its dot, the title "Pixel 8 · synced …" (owner 2026-11-07)');
+  check(await page.isVisible('#phoneMini') && await page.isVisible('#phoneMini .syncdot') && (await page.getAttribute('#phoneMini', 'title')).startsWith('Pixel 8 · Phone connected'),
+    'phone width, paired: the phone status stays in the header – 📱 with its dot, the title "Pixel 8 · Phone connected" (owner 2026-11-07; the state since 2026-12-06)');
   await page.click('#menuBtn');
   check(await page.isVisible('#syncBadge .syncdot') && (await page.textContent('#syncBadge .lbl')).trim() === 'Pixel 8' && await page.isVisible('#menuSavePlan') && await page.isHidden('#menuPhone'),
     'phone width, paired: Plan ▾ holds Save and the phone (its name and dot – it opens the Phone window), no second Phone entry');
@@ -399,13 +436,101 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     return e ? { h: e.getBoundingClientRect().height, text: e.textContent } : { h: 0, text: document.querySelector('.sheethead').outerHTML.slice(0, 300) }; });
   check(title.h > 0 && title.h < 40, `empty plan: "Plan a route" on one line (${Math.round(title.h)} px, ${JSON.stringify(title.text)})`);
   for (const [q, want] of [['', false], ['?debug', true]]) {
-    await page.goto(url + 'index.html' + q + '#p=' + CODE);
+    await gotoLink(page, url + 'index.html' + q + '#p=' + CODE);
     await page.waitForFunction(() => document.querySelector('#summary .big'), null, { timeout: 120_000 });
     await page.waitForTimeout(300);
     const st = await page.textContent('#status');
     check(/Planned in/.test(st) === want, `${q || 'no ?debug'}: developer timing ${want ? 'shown' : 'hidden'} (${JSON.stringify(st)})`);
   }
   await ctx.close();
+}
+
+// ---- the pills in the middle (Chriss 2026-12-11): the tool pill and the search pill side by side in the middle of the free
+// map room beside the panel, 20 px apart, 24 px under the header – at 1920, 1440 and 1366, with the map's build window and the
+// GPX field open; nothing overlaps; the whole route fitted lies clear of both pills, the panel open and slid out ----
+{
+  const TRACK = `<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Pill track</name><trkseg>
+    <trkpt lat="46.6705" lon="11.1605"><ele>320</ele></trkpt><trkpt lat="46.6750" lon="11.1550"><ele>360</ele></trkpt><trkpt lat="46.6800" lon="11.1500"><ele>420</ele></trkpt>
+    </trkseg></trk></gpx>`;
+  const boxes = (page) => page.evaluate(() => Object.fromEntries(['header', 'topbar', 'searchPill', 'sheet', 'sheetTab', 'eyeMenu', 'waitwin', 'results', 'undoPill']
+    .map((id) => { const e = document.getElementById(id); if (!e || e.hidden || !e.getClientRects().length) return [id, null];
+      const r = e.getBoundingClientRect(); return [id, { x: Math.round(r.left), y: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }]; })));
+  const over = (a, b) => !!a && !!b && a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b;
+  const overlaps = (b) => { const ids = Object.keys(b).filter((k) => b[k]), out = [];
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const [x, y] = [ids[i], ids[j]];
+      // the undo pill belongs to the tool pill (inside its box's flow); the search list hangs from the search pill
+      if ([x, y].includes('undoPill') && [x, y].includes('topbar')) continue;
+      if ([x, y].includes('results') && [x, y].includes('searchPill')) continue;
+      if (over(b[x], b[y])) out.push(`${x}×${y}`);
+    }
+    return out; };
+  for (const [w, h] of [[1920, 1080], [1440, 900], [1366, 768]]) {
+    const P = `pills ${w}:`;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+    await ctx.route('https://photon.komoot.io/**', (r) => r.fulfill({ body: JSON.stringify(photon), contentType: 'application/json' }));
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto(url + 'index.html?waitMs=0');
+    await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
+    await page.evaluate(async (t) => { await window.__gpx.importFile(new File([t], 'pill-track.gpx', { type: 'application/gpx+xml' })); }, TRACK);
+    await page.waitForFunction(() => document.querySelector('#summary .big') && document.getElementById('trackUnder'), null, { timeout: 120_000 }).catch(() => {});
+    await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 60_000 }).catch(() => {});
+    let b = await boxes(page);
+    const mid = (Math.max(b.sheetTab?.r ?? 0, b.sheet?.r ?? 0) + w) / 2;
+    const gap = b.searchPill && b.topbar ? b.searchPill.x - b.topbar.r : -1;
+    check(b.topbar && b.searchPill && gap === 20 && Math.abs(b.topbar.y - b.searchPill.y) <= 1 && Math.abs(b.topbar.b - b.searchPill.b) <= 1
+      && b.topbar.y - b.header.b === 24 && Math.abs((b.topbar.x + b.searchPill.r) / 2 - mid) <= 2 && b.topbar.x > b.sheetTab.r,
+      `${P} the tool pill and the search pill side by side, 20 px apart, 24 px under the header, in the middle of the room beside the panel (${JSON.stringify({ ...b, mid })})`);
+    check(await page.evaluate(() => getComputedStyle(document.getElementById('searchPill')).boxShadow !== 'none'
+      && getComputedStyle(document.getElementById('topbar')).boxShadow !== 'none' && document.getElementById('searchbox').parentElement.id === 'searchPill'),
+      `${P} two pills, each its own background and shadow; the search lives in its pill`);
+    check(w > 1500 ? b.searchPill.r - b.searchPill.x === 360 : b.searchPill.r - b.searchPill.x < 360, `${P} the search ${w > 1500 ? '360 px' : 'narrower'} (${b.searchPill.r - b.searchPill.x} px)`);
+    // the undo pill (Chriss 2026-12-11, variant A): left of the tool pill on its height, clear of the panel and its tab; the
+    // row does not move when it comes (it is placed from the tool pill's box)
+    {
+      const rowX = b.topbar.x;
+      await page.click('#reverse');
+      await page.waitForFunction(() => !document.getElementById('undoPill').hidden, null, { timeout: 30_000 }).catch(() => {});
+      await page.waitForTimeout(400);
+      b = await boxes(page);
+      const u = b.undoPill;
+      check(!!u && u.r + 16 === b.topbar.x && u.y === b.topbar.y && u.b === b.topbar.b && b.topbar.x === rowX && overlaps(b).length === 0,
+        `${P} the undo pill left of the tool pill, 16 px apart, on its height; the row stays; nothing overlaps (${overlaps(b).join(', ') || JSON.stringify({ u, tool: b.topbar, rowX })})`);
+      await page.click('#undo');
+      await page.waitForFunction(() => document.getElementById('undoPill').hidden || document.getElementById('undo').disabled, null, { timeout: 30_000 }).catch(() => {});
+    }
+    // the map's build window up, as a new place's map loads
+    await page.evaluate(() => window.__wait.overlay().job('pills', 10, 100, 'map', true));
+    await page.waitForSelector('#waitwin', { timeout: 10_000 }).catch(() => {});
+    b = await boxes(page);
+    check(b.waitwin && overlaps(b).length === 0, `${P} the build window open with a GPX track: nothing overlaps (${overlaps(b).join(', ') || JSON.stringify(b)})`);
+    await page.evaluate(() => window.__wait.overlay().remove('pills'));
+    await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 }).catch(() => {});
+    // the search list hangs under the search pill, nothing over it
+    await page.fill('#q', 'Ifinger');
+    await page.waitForSelector('#results:not([hidden])', { timeout: 20_000 }).catch(() => {});
+    b = await boxes(page);
+    check(b.results && b.results.y >= b.searchPill.b && b.results.b <= h && overlaps(b).length === 0, `${P} the search list under its pill, clear of the rest (${overlaps(b).join(', ') || JSON.stringify(b.results)})`);
+    await page.fill('#q', ''); await page.keyboard.press('Escape');
+    for (const out of [false, true]) {
+      if (out) { await page.click('#sheetTab'); await page.waitForTimeout(800); }
+      await page.evaluate(() => window.__map.jumpTo({ center: [11.45, 46.42], zoom: 16 }));
+      await settle(page);
+      await page.click('#fitRoute');
+      await page.waitForFunction(() => window.__map.isMoving(), null, { timeout: 1_000 }).catch(() => {});
+      await settle(page);
+      const r = await freeRoom(page);
+      b = await boxes(page);
+      check(r.n >= 2 && r.bad === 0 && overlaps(b).length === 0, `${P} panel ${out ? 'slid out' : 'open'}: the whole route fitted clear of both pills and the panel (${JSON.stringify(r)}${overlaps(b).length ? ', overlaps ' + overlaps(b).join(', ') : ''})`);
+      if (out) {
+        const m2 = (36 + w) / 2; // the free room: from 12 px right of the tab (at the left edge) to 12 px before the right edge
+        check(b.topbar && b.searchPill && Math.abs((b.topbar.x + b.searchPill.r) / 2 - m2) <= 2, `${P} panel slid out: the pills in the middle of the whole map (${JSON.stringify([b.topbar, b.searchPill])})`);
+        await page.click('#sheetTab');
+      }
+    }
+    await ctx.close();
+  }
 }
 
 await browser.close(); server.close();

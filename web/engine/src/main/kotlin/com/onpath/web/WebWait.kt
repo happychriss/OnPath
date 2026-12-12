@@ -29,10 +29,11 @@ import com.onpath.strings.*
 class WebWait(private var shares: StepShares, private var check: Double, private var routePart: Double) {
     /**
      * One map area the server prepares for this wait: [state] as areas.ts names it; [wait] / [retryAtMs] the doorman's
-     * reason a queued area waits and when it goes on (map-hosting.md §7f) – passed on only ([Ui.serverWait]).
+     * reason a queued area waits and when it goes on (map-hosting.md §7f), [zoneMin] the browser's UTC offset then
+     * (minutes) – "day" / "off" pause the window ([Ui.serverHold]).
      */
     data class Area(val id: String, val state: String, val progress: Double, val etaS: Int?,
-                    val wait: String? = null, val retryAtMs: Long? = null)
+                    val wait: String? = null, val retryAtMs: Long? = null, val zoneMin: Int? = null)
 
     /** The route run of this wait: [done] of [total] legs to route, [checking] = every leg routed, the result worked out. */
     data class Route(val done: Int, val total: Int, val checking: Boolean, val labels: List<String>?)
@@ -60,14 +61,22 @@ class WebWait(private var shares: StepShares, private var check: Double, private
                   val pieces: Int = 0, val piecesDone: Int = 0,
                   /** Real progress of the pieces (WaitWindowUi.pieceFill): 1 while „prüfen“ runs, -1 = not measured (the running piece's calm indeterminate bar). */
                   val pieceFill: Float = -1f,
-                  /** Why the server holds the areas, when it goes on (the app's MapLoadUi.serverWait / retryAtMs): passed on, not shown. */
-                  val serverWait: String? = null, val retryAtMs: Long? = null)
+                  /** Why the server holds the areas, when it goes on (the app's MapLoadUi.serverWait / retryAtMs); [serverHold] = the paused window's line at "day" / "off" (MapLoadUi.serverHold). */
+                  val serverWait: String? = null, val retryAtMs: Long? = null, val serverHold: String? = null,
+                  /**
+                   * The time left at the right end of the bar, „7 Min.“ (the app's WaitWindowUi.barLabel / MapLoadUi.barLabel,
+                   * Chriss 2026-12-06, Fassung C): the only running number of the window – [line] and [note] never carry one;
+                   * null = none (the route part, paused, late, not measured). JSON `barLabel`, [barLeftS] its seconds.
+                   */
+                  val barLabel: String? = null, val barLeftS: Int? = null)
 
     private val bar = OneBar()
     /** The map part's time left as said: only down, +10 s at first (the app's MapLoad, owner 2026-11-27). */
     private val countdown = com.onpath.app.domain.Countdown()
     private val clock = StepClock()
     private val prep = PrepareProgress()
+    /** The server builds an area of this wait: the shares by the build's time, taken once (the app's MapWait, [StepShares.forBuild]). */
+    private var buildShares: StepShares? = null
     // what this wait had (it never forgets a part: a done part counts as done)
     private var hadPrepare = false
     private var hadMap = false
@@ -118,11 +127,22 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         if (route != null) hadRoute = true
         // nothing measured yet and no route: a map wait that has not begun (its load step at 0)
         val mapPart = hadPrepare || hadMap || hadRouting || hadDl || !hadRoute
-        // the map steps there are, their fractions
+        // the server builds an area: the shares by the build's time, once per wait (the app's MapWait – field 2026-12-05,
+        // Kuusamo: the window opened at 40 % with nothing built)
+        if (buildShares == null) t.areas.filter { it.state == "queued" || it.state == "building" }.takeIf { it.isNotEmpty() }
+            ?.let { b -> buildShares = shares.forBuild(b.maxOf { it.etaS ?: PrepareProgress.DEFAULT_S }) }
+        val use = buildShares ?: shares
+        // the map steps there are, their fractions; while built, the prepare step is the last area's (the app's MapWait)
         val prepFrac = if (!hadPrepare) 1.0 else {
             val byId = t.areas.associateBy { it.id }
-            areaIds.map { id -> byId[id]?.let { prepareFraction(it, now) } ?: 1.0 }.average()
+            val each = areaIds.map { id -> byId[id]?.let { prepareFraction(it, now) } ?: 1.0 }
+            if (buildShares != null) each.min() else each.average()
         }
+        // the server has not said yet whether it builds (every open area unanswered), or builds now: what loads beside (the
+        // routing data) counts only once it has said, and after the build – the planner's download knows no bytes of an area
+        // before it is built, so the routing data alone would fill the whole load step
+        val unanswered = (buildShares == null && t.areas.filter { it.state != "ready" }.let { o -> o.isNotEmpty() && o.all { it.state !in ANSWERED } }) ||
+            t.areas.any { it.state == "queued" || it.state == "building" }
         val dlNow = if (dlTotal <= 0) (if (hadDl || route != null || hadJoin) 1.0 else 0.0) else (dlDone.toDouble() / dlTotal).coerceIn(0.0, 1.0)
         dlFracMax = maxOf(dlFracMax, dlNow)
         val dlFrac = dlFracMax
@@ -130,18 +150,19 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         val joinFrac = if (t.join == null) 1.0 else lastJoin
         val mapSteps = if (!mapPart) emptyList() else listOfNotNull(LoadStep.PREPARE.takeIf { hadPrepare }, LoadStep.DOWNLOAD,
             LoadStep.JOIN.takeIf { hadJoin })
-        val mapFrac = mapOf(LoadStep.PREPARE to prepFrac, LoadStep.DOWNLOAD to dlFrac, LoadStep.JOIN to joinFrac)
+        val mapFrac = mapOf(LoadStep.PREPARE to prepFrac, LoadStep.DOWNLOAD to if (unanswered) 0.0 else dlFrac,
+            LoadStep.JOIN to if (unanswered) 0.0 else joinFrac)
         // the parts' shares of the bar
         val r = when { !hadRoute -> 0.0; !mapPart -> 1.0; else -> boundedPart(routePart) }
         val m = 1.0 - r
-        val mapSum = mapSteps.sumOf { shares.of(it) }.takeIf { it > 0 } ?: 1.0
+        val mapSum = mapSteps.sumOf { use.of(it) }.takeIf { it > 0 } ?: 1.0
         // every step of the wait in its order: (share of the bar, fraction done)
         val legs = route?.total?.coerceAtLeast(1) ?: 1
         val done = (route?.done ?: 0).coerceIn(0, legs)
         val checking = route != null && (route.checking || (route.total > 0 && route.done >= route.total))
         if (checking && checkFromMs < 0) checkFromMs = now
         val all = ArrayList<Pair<Double, Double>>()
-        mapSteps.forEach { all += m * shares.of(it) / mapSum to mapFrac.getValue(it) }
+        mapSteps.forEach { all += m * use.of(it) / mapSum to mapFrac.getValue(it) }
         if (hadRoute) {
             val c = RouteShares.bounded(check)
             repeat(legs) { i -> all += r * (1 - c) / legs to (if (checking || i < done) 1.0 else 0.0) }
@@ -157,7 +178,15 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         if (!inMap && routeFromMs < 0) routeFromMs = now
         if (!inMap && legAtMs < 0) legAtMs = routeFromMs
         if (!inMap && done > legsDone) { legsDone = done; legAtMs = now }
-        val running = !t.paused
+        // the server's limit that holds the queued areas (the app's MapLoadUi.serverWaitOf): "day" / "off" start no build –
+        // the window pauses with its words, the bar stands (MapLoadUi.serverHold, Chriss 2026-12-05 17:27–17:32)
+        val held = t.areas.filter { it.state == "queued" }
+        val (serverWait, retryAtMs) = com.onpath.app.ui.MapLoadUi.serverWaitOf(held.mapNotNull { a -> a.wait?.let { it to a.retryAtMs } })
+        val hold = if (!inMap) null else com.onpath.app.ui.MapLoadUi.serverHoldOf(serverWait, retryAtMs,
+            held.firstOrNull { it.wait == serverWait && it.retryAtMs == retryAtMs }?.zoneMin ?: 0)
+        if (hold != null) paused = true
+        val stopped = t.paused || hold != null
+        val running = !stopped
         if (running && mapStep == LoadStep.DOWNLOAD) measureRate(dlDone, now) else if (!running) rateAt = -1L
         if (mapStep != null) clock.at(mapStep, now, running)
         // the running step's own time left
@@ -174,7 +203,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
                 (per / 1000).toInt()
             } else null
         }
-        val pct = bar.next(raw, stepEnd, stepLeftS?.let { it * 1000L }, now, paused = t.paused, stepStart = stepStart)
+        val pct = bar.next(raw, stepEnd, stepLeftS?.let { it * 1000L }, now, paused = stopped, stepStart = stepStart)
         // the time left (owner 2026-11-19, München → Hilden: „bereit in 5 s“ – then the one 600 km leg took minutes): a
         // number only when the rest of the wait is measured – never the bar's pace over steps that are no measure of
         // what is left (the map part's quick steps, the bar's creep inside a leg the router says nothing about)
@@ -192,7 +221,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             inMap -> TimeLeft.seconds(raw, now - startMs, stepLeftS)
             checking -> TimeLeft.seconds(raw, now - startMs, stepLeftS)
             else -> legsLeftS(legs, done, now)
-        }.let { raw -> if (inMap && running) countdown.next(raw, now, paused = t.paused) else raw }
+        }.let { raw -> if (inMap && running) countdown.next(raw, now, paused = stopped) else raw }
         val overLeg = running && !inMap && !checking && done > 0 && left == null
         // the rows: the map steps' words as the app's MapLoadUi, the legs as the app's RouteWait
         val load = when {
@@ -221,33 +250,49 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             labels += (if (checking) Txt.s(Res.string.wait_step_checking) else Txt.s(Res.string.wait_step_check)) to null
         }
         val late = running && (bar.late || (inMap && countdown.expired))
+        // the route part as the app's RouteWaitUi: no running number in its line, the run estimate's time left at the bar
+        // (captain 2026-12-06, Fassung C everywhere – it was „läuft seit 0:42 · etwa 1–2 min“)
+        val routeUi = if (!inMap && startMs >= 0) com.onpath.app.ui.progress.RouteWaitUi(pct, emptyList(), null,
+            elapsedS = ((now - startMs) / 1000).toInt(), estimateS = estimateS) else null
         val line = when {
             t.paused -> Txt.s(Res.string.maps_offline_text)
-            // the route part: the app's RouteWaitUi line – how long it runs, with the run's estimate above 5 s („läuft seit
-            // 0:42 · etwa 1–2 min“, owner 2026-11-27); the planner's estimate comes from its run head ([estimate])
-            !inMap && startMs >= 0 -> com.onpath.app.ui.progress.RouteWaitUi(pct, emptyList(), null,
-                elapsedS = ((now - startMs) / 1000).toInt(), estimateS = estimateS).line
+            hold != null -> hold
+            // the route part: the app's RouteWaitUi line – nothing, or „dauert etwas länger…“ past the run's estimate; the
+            // planner's estimate comes from its run head ([estimate])
+            routeUi != null -> routeUi.line
             late || overLeg -> TimeLeft.LATE
-            else -> left?.let(TimeLeft::text)
+            else -> null
         }
         val title = if (inMap) Txt.s(Res.string.wait_title_map) else Txt.s(Res.string.wait_title_route)
         // the build notice from the first picture, whatever map step runs (the app's MapLoadUi.buildNote, 2026-12-04): with
         // several areas how many the server still builds and, when it gave a time for each, the longest one
         val inBuild = t.areas.filter { it.state == "queued" || it.state == "building" }
-        val building = inMap && !t.paused && inBuild.isNotEmpty()
-        val buildEta = if (inBuild.all { it.etaS != null }) inBuild.mapNotNull { it.etaS }.maxOrNull() else null
+        val building = inMap && !stopped && inBuild.isNotEmpty()
+        // the server's time only when it said one for every area still prepared (the app's MapWait etaAll): one area's
+        // estimate is not another's, an area only requested has none yet
+        val buildEta = if (t.areas.filter { it.state == "requested" || it.state == "queued" || it.state == "building" }.all { it.etaS != null })
+            inBuild.mapNotNull { it.etaS }.maxOrNull() else null
+        // the time left at the bar's right end, the app's MapLoadUi.barSeconds: the map part's countdown, past it (or before
+        // it) while the server builds its own time; none while paused / held; in the route part only the run's estimate
+        // (RouteWaitUi.barLeftS) – its legs are no measure
+        val barLeftS = when {
+            !running || t.paused || hold != null -> null
+            !inMap -> routeUi?.barLeftS
+            !late && left != null -> left
+            building -> buildEta?.takeIf { it > 0 }
+            else -> null
+        }
         // the server builds at least one area (an area only refreshed is „ready“, served at once): the app's words – its own
-        // title, one text with the running estimate, the bar; no step rows, no second number (Chriss 2026-12-05, nachher2)
-        val (serverWait, retryAtMs) = com.onpath.app.ui.MapLoadUi.serverWaitOf(
-            t.areas.filter { it.state == "queued" }.mapNotNull { a -> a.wait?.let { it to a.retryAtMs } })
+        // title, one text, the bar with the time left at its end; no step rows, no second number (Chriss 2026-12-05 / 12-06)
         return Ui(if (building) com.onpath.app.ui.MapLoadUi.BUILD_TITLE else title, !inMap, pct,
-            if (building) emptyList() else WaitSteps.shown(WaitSteps.of(labels, cur)), line.takeIf { !building }, t.paused,
+            if (building) emptyList() else WaitSteps.shown(WaitSteps.of(labels, cur)), line.takeIf { !building }, stopped,
             late || overLeg,
-            note = if (building) com.onpath.app.ui.MapLoadUi.buildTextOf(buildEta) else null,
+            note = if (building) com.onpath.app.ui.MapLoadUi.BUILD_NEW_TEXT else null,
             // the route part: one piece per visible leg, the finished ones full, all of them while checking; the router tells
             // the planner nothing within a leg, so the running piece is never filled by time (VISION: honest waiting)
             pieces = if (!inMap && hadRoute) legs else 0, piecesDone = if (checking) legs else done,
-            pieceFill = if (checking) 1f else -1f, serverWait = serverWait, retryAtMs = retryAtMs).also { last = it }
+            pieceFill = if (checking) 1f else -1f, serverWait = serverWait, retryAtMs = retryAtMs, serverHold = hold,
+            barLabel = barLeftS?.let(TimeLeft::barLabel), barLeftS = barLeftS).also { last = it }
     }
 
     /**
@@ -285,13 +330,13 @@ class WebWait(private var shares: StepShares, private var check: Double, private
     }
 
     /** The last window shown, at 100 % (the wait is over: a moment of the full bar before it goes). */
-    fun full(now: Long): Ui? = last?.let { it.copy(percent = bar.next(1.0, 1.0, null, now, finished = true), line = null, late = false,
+    fun full(now: Long): Ui? = last?.let { it.copy(percent = bar.next(1.0, 1.0, null, now, finished = true), line = null, late = false, barLabel = null, barLeftS = null,
         steps = it.steps.map { s -> s.copy(state = WaitStepState.DONE) }, piecesDone = it.pieces, pieceFill = 1f) }
 
     data class Learned(val shares: StepShares, val check: Double, val routePart: Double)
 
     private fun cellState(a: Area): CellState = when (a.state) {
-        "queued" -> CellState.Queued(null, a.etaS)
+        "queued" -> CellState.Queued(null, a.etaS, a.wait)
         "building" -> CellState.Building("", a.progress, a.etaS)
         "ready" -> CellState.Ready("")
         "failed" -> CellState.Failed("")
@@ -318,6 +363,8 @@ class WebWait(private var shares: StepShares, private var check: Double, private
     companion object {
         /** A step is done at this fraction (sums of bytes may miss a few) – the app's MapWait.DONE. */
         const val DONE = 0.999
+        /** Area states the server said (areas.ts); any other is not answered yet (the app's Requested). */
+        private val ANSWERED = setOf("queued", "building", "ready", "failed", "offline")
         /** The route part's share of a wait with a map part too: start value, bounds. */
         const val ROUTE_PART = 0.30
         const val MIN_PART = 0.10
@@ -375,8 +422,8 @@ class WebWait(private var shares: StepShares, private var check: Double, private
         }
 
         /**
-         * The window now, JSON. [areas] lines "id<TAB>state<TAB>progress<TAB>eta[<TAB>wait<TAB>retryAtMs]" (eta −1 = none;
-         * wait "" / retryAtMs −1 = none – the doorman's reason a queued area waits, passed on as "serverWait" / "retryAt"); [dlTotal] 0 = nothing
+         * The window now, JSON. [areas] lines "id<TAB>state<TAB>progress<TAB>eta[<TAB>wait<TAB>retryAtMs[<TAB>zoneMin]]" (eta −1 = none;
+         * wait "" / retryAtMs −1 = none – the doorman's reason a queued area waits, as "serverWait" / "retryAt"; zoneMin = the browser's UTC offset at it; "serverHold" true = day / off pause the window); [dlTotal] 0 = nothing
          * downloads; [join] < 0 = no join step; [routeTotal] < 0 = no route run; [names] = lines "index<TAB>name" of the
          * Points list; [points] = the plan's point count.
          */
@@ -386,7 +433,7 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             val list = areas.split('\n').filter { it.isNotBlank() }.mapNotNull { l ->
                 val f = l.split('\t')
                 if (f.size < 4) null else Area(f[0], f[1], f[2].toDoubleOrNull() ?: 0.0, f[3].toIntOrNull()?.takeIf { it >= 0 },
-                    f.getOrNull(4)?.ifBlank { null }, f.getOrNull(5)?.toLongOrNull()?.takeIf { it >= 0 })
+                    f.getOrNull(4)?.ifBlank { null }, f.getOrNull(5)?.toLongOrNull()?.takeIf { it >= 0 }, f.getOrNull(6)?.toIntOrNull())
             }
             val route = if (routeTotal < 0) null else Route(routeDone, routeTotal, checking,
                 legLabels(Engine.parseNames(names), points, routeTotal))
@@ -419,7 +466,11 @@ class WebWait(private var shares: StepShares, private var check: Double, private
             append(",\"pieces\":").append(w.shownPieces).append(",\"filled\":").append(w.filledPieces)
             append(",\"running\":").append(w.runningPiece ?: -1)
             append(",\"serverWait\":").append(u.serverWait?.let { Engine.str(it) } ?: "null")
-            append(",\"retryAt\":").append(u.retryAtMs ?: "null").append('}')
+            append(",\"retryAt\":").append(u.retryAtMs ?: "null")
+            append(",\"serverHold\":").append(u.serverHold != null)
+            // the time left at the bar's right end („7 Min.“) – loadoverlay.ts shows it there, never in a sentence
+            append(",\"barLabel\":").append(u.barLabel?.let { Engine.str(it) } ?: "null")
+            append(",\"barLeftS\":").append(u.barLeftS ?: "null").append('}')
         }
     }
 }
@@ -441,7 +492,7 @@ object WebSign {
             if (f.size < 4) return@mapNotNull null
             val a = WebWait.Area(f[0], f[1], f[2].toDoubleOrNull() ?: 0.0, f[3].toIntOrNull()?.takeIf { it >= 0 })
             val s = when (a.state) {
-                "queued" -> CellState.Queued(null, a.etaS); "building" -> CellState.Building("", a.progress, a.etaS)
+                "queued" -> CellState.Queued(null, a.etaS, a.wait); "building" -> CellState.Building("", a.progress, a.etaS)
                 "ready" -> CellState.Ready(""); "failed" -> CellState.Failed(""); "offline" -> CellState.Offline("")
                 else -> CellState.Requested
             }

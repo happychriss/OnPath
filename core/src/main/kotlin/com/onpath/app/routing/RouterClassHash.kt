@@ -14,6 +14,13 @@ import java.security.MessageDigest
  * `RouterClassHashTest` keeps all of it in step with WayClass.java (compiles it and compares).
  */
 object RouterClassHash {
+    /**
+     * The profiles are frozen until go-live (captain 2026-12-09, docs/team/go-live.md "Routing profiles frozen"): maps are
+     * pre-built with this fingerprint and the go-live app routes with it. A change to lookups.dat, a .brf or WayClass
+     * VERSION / GOOD that changes the hash needs the captain's go with its cost (cells × MB loaded again); then this
+     * constant moves with it (`RouterClassHashTest`, `tools/dev/publish_area.sh` refuses another one).
+     */
+    const val FROZEN = "2-470dd5e2c5d29ad9"
     /** WayClass.VERSION. */
     const val VERSION = "wayclass-5"
     /** WayClass.GOOD as Java's Arrays.toString writes it. */

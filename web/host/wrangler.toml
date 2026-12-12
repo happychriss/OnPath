@@ -9,7 +9,7 @@ preview_urls = false
 [assets]
 directory = "../app/dist"
 binding = "ASSETS"
-run_worker_first = ["/p", "/p/*", "/data/*", "/segments/*", "/sync/*", "/live/v1/*", "/maps/*", "/.well-known/*", "/version.json"]
+run_worker_first = ["/p", "/p/*", "/data/*", "/segments/*", "/sync/*", "/live/v1/*", "/maps/*", "/.well-known/*", "/version.json", "/overview/*", "/near"]
 
 # no plain IPs anywhere (owner, doorman 2e851ef): the per-IP limits use a daily salted hash, and no invocation logs
 [observability.logs]
@@ -20,7 +20,9 @@ invocation_logs = false # but no per-request invocation logs
 name = "onpath-planner-test"
 workers_dev = false
 preview_urls = false
-routes = [{ pattern = "__PLANNER_HOST_TEST__", custom_domain = true }]
+# plan-test.onpath.earth is the test planner's second custom domain (owner 2026-12-11) – listed here so a deploy keeps it;
+# when PLANNER_HOST_TEST is switched to plan-test for the Play start, the second entry goes
+routes = [{ pattern = "__PLANNER_HOST_TEST__", custom_domain = true }, { pattern = "plan-test.onpath.earth", custom_domain = true }]
 
 [[env.test.r2_buckets]]
 binding = "MAPS"
@@ -91,8 +93,10 @@ simple = { limit = 30, period = 60 }
 INDEXING = "off"
 # New map areas (src/maps.js quotas, counted in the sync D1 database): per browser per day / month, per IP per day,
 # for everyone per day.
-MAPS_QUOTA_BROWSER_DAY = "15"
-MAPS_QUOTA_BROWSER_MONTH = "60"
+# 40 a day, 120 a month per browser on the test server: one long tour crosses up to ~20 new areas (and its region
+# packages), which does not fit in 15 a day
+MAPS_QUOTA_BROWSER_DAY = "40"
+MAPS_QUOTA_BROWSER_MONTH = "120"
 # 120 per IP and day (Chriss 05.12. 15:51, card in the captain thread: „Auf 120 anheben und ausrollen“ – whole trips of
 # 10–13 new areas used up 40 a day on one connection)
 MAPS_QUOTA_IP_DAY = "120"

@@ -42,6 +42,7 @@ import com.onpath.app.time.RouteTimes
 import com.onpath.app.poi.PoiLinks
 import com.onpath.app.recording.GpsStatus
 import com.onpath.app.domain.MapGestures
+import com.onpath.app.domain.FromMe
 import com.onpath.app.domain.PlanHistory
 import com.onpath.app.domain.RouteWarnings
 import com.onpath.strings.*
@@ -206,6 +207,21 @@ object Engine {
     fun partsNeeded(points: String, activity: String = ""): String =
         Rd5Parts.forCorridor(corridorPoints(parsePoints(points), activityOrNull(activity)), OfflineCorridor.marginM(activityOrNull(activity))).filter { it !in have }
             .joinToString(",", "[", "]") { "[" + str(it.tile) + "," + it.index + "]" }
+
+    /**
+     * Routing data the plan [points] needs and the engine does not have – the routing-data notice's check. A part its tile's
+     * layout shows empty (open sea, no ways) is never downloaded (worker.ts) and is not missing (Chriss' Papua New Guinea
+     * plan 2026-12-10 said „Karte lädt …“ with every byte there); a tile whose layout is not known yet is (offline).
+     */
+    internal fun dataMissing(points: String, activity: String = ""): Boolean =
+        Rd5Parts.forCorridor(corridorPoints(parsePoints(points), activityOrNull(activity)), OfflineCorridor.marginM(activityOrNull(activity)))
+            .any { it !in have && it.tile !in noTiles && (layouts[it.tile]?.first?.let { ix -> ix.size(it.index) > 0 } ?: true) }
+
+    /** Tiles the map server has no file for (404: open sea – BRouter has none): no data to load there, none missing. */
+    private val noTiles = HashSet<String>()
+
+    /** The page's worker found no file for [tile] ([dataMissing]). */
+    fun noTile(tile: String) { noTiles += tile }
 
     /**
      * The list the corridor runs along: the open plan's anchors are routed, so their map data is fetched too (detour-stitch.md
@@ -634,7 +650,7 @@ object Engine {
         append(",\"level\":").append(str(res.rating.level.name.lowercase()))
         append(",\"because\":").append(res.rating.because?.let { str(it) } ?: "null")
         val top = p.points.mapNotNull { it.ele }.maxOrNull()
-        append(",\"texts\":{\"time\":").append(str(Format.duration(p.durationS)))
+        append(",\"texts\":{\"time\":").append(str(com.onpath.app.routing.PlannedNumbers.time(p.durationS))) // a planned time, rounded as everywhere
         append(",\"distance\":").append(str(Format.distance(p.distanceM)))
         append(",\"climb\":").append(str("↑ ${Format.meters(p.ascentM)}  ↓ ${Format.meters(p.descentM)}" +
             (top?.let { "  ·  " + Txt.s(Res.string.plan_max_height, Format.meters(it)) } ?: ""))).append('}')
@@ -648,6 +664,10 @@ object Engine {
                 ",\"zoom\":" + (c?.second?.let { num(it, 1) } ?: "null") + ",\"line\":" +
                 piece.joinToString(",", "[", "]") { "[" + num(it.lat, 6) + "," + num(it.lon, 6) + "]" } + "}"
         })
+        // the ferry crossings, drawn as a ferry over the route (RouteWarnings.ferryLines – the app's MapController SRC_FERRY)
+        append(",\"ferries\":").append(RouteWarnings.ferryLines(p.points).joinToString(",", "[", "]") { l ->
+            l.joinToString(",", "[", "]") { "[" + num(it.lat, 6) + "," + num(it.lon, 6) + "]" }
+        })
         append(",\"ms\":").append(ms)
         append(",\"wayTypes\":").append(shares(p.wayTypes))
         append(",\"surfaces\":").append(shares(p.surfaces))
@@ -659,7 +679,7 @@ object Engine {
         append(",\"changed\":").append(changed?.let { str(it) } ?: "null")
         // the routing-data notice (the app's data/RoutingDataNotice): a part under the plan still missing (fetch failed –
         // offline) or the router's "no routing data" → the plain grey line instead of the router's text
-        val missing = partsNeeded(res.routed.joinToString(";") { num(it.lat, 6) + "," + num(it.lon, 6) }, res.activity.name) != "[]"
+        val missing = dataMissing(res.routed.joinToString(";") { num(it.lat, 6) + "," + num(it.lon, 6) }, res.activity.name)
         val notice = com.onpath.app.data.RoutingDataNotice.kindForRoute(p.error, missing, loading = false)
         append(",\"notice\":").append(notice?.let { str(it.name) } ?: "null")
         append(",\"noticeText\":").append(notice?.let { str(it.text) } ?: "null")
@@ -669,10 +689,12 @@ object Engine {
         // "again" = route once more by itself when free, "ask" = the warning with „Erneut versuchen“, null = nothing
         append(",\"retry\":").append(when (retry) { com.onpath.app.routing.NotRoutedRetry.Step.AGAIN -> "\"again\""
             com.onpath.app.routing.NotRoutedRetry.Step.ASK -> "\"ask\""; else -> "null" })
+        // a leg taken as the direct line (DirectLegs, Chriss 2026-12-05): the red sentence, the same as the app's sheet
+        append(",\"directText\":").append(com.onpath.app.domain.DirectLegs.text(p)?.let { str(it) } ?: "null")
         append(",\"legs\":[")
         p.legs.forEachIndexed { li, leg ->
             if (li > 0) append(',')
-            append("{\"straight\":").append(leg.straight).append(",\"points\":")
+            append("{\"straight\":").append(leg.straight).append(",\"direct\":").append(leg.direct).append(",\"noWay\":").append(leg.noWay).append(",\"points\":")
             pointsJson(leg.points)
             append('}')
         }
@@ -733,13 +755,14 @@ object Engine {
 
     /**
      * The elevation profile JSON of the app's [ProfileData] (points with elevation, distance along the whole line) with
-     * its gradient classes ([ProfileData.steepness]): `{"dist":[…],"ele":[…],"steep":[…]}`, or `null` = not enough
+     * its gradient classes ([ProfileData.steepness]): `{"dist":[…],"ele":[…],"up":[…],"steep":[…]}` (up = [ProfileData.climbAlong]), or `null` = not enough
      * elevation (the app's "No elevation data").
      */
     internal fun StringBuilder.profileJson(d: com.onpath.app.routing.ProfileData?) {
         if (d == null) { append("null"); return }
         append("{\"dist\":").append(d.dist.joinToString(",", "[", "]") { num(it, 1) })
         append(",\"ele\":").append(d.ele.joinToString(",", "[", "]") { num(it, 1) })
+        append(",\"up\":").append(d.climbAlong().joinToString(",", "[", "]") { num(it, 1) })
         append(",\"steep\":").append(d.steepness().joinToString(",", "[", "]") { it.ordinal.toString() }).append('}')
     }
 
@@ -842,13 +865,17 @@ object Engine {
      * hold control characters, PlanCode drops them).
      */
     fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String = "",
-                 trails: Int = -1): String =
-        PlanCode.encode(withAnchors(SharedPlan(
+                 trails: Int = -1): String = codeOrEmpty(withAnchors(SharedPlan(
             parsePoints(points), Activity.valueOf(activity), sac, parseIndices(pinned),
             parseNames(names),
             title.ifBlank { null },
             trails = trailsOf(trails),
         ), anchors))
+
+    /** [PlanCode.encode], or "" for a plan over [PlanCode.MAX_POINTS] (no code – never its first points alone; the page says so). */
+    internal fun codeOrEmpty(plan: SharedPlan): String =
+        if (PlanCode.tooManyPoints(plan)) "".also { Problems.warn("plan", "plan of ${plan.points.size} points – over ${PlanCode.MAX_POINTS}, no code") }
+        else PlanCode.encode(plan)
 
     /**
      * The „Markierten Wegen folgen“ level a code carries (PlanCode tag 8, Chriss 2026-11-29 21:43: part of the plan): the
@@ -1268,8 +1295,13 @@ object Engine {
         return MapGestures.pointMenu(index, count, isPlace, roundTrip, loopStart, keep).joinToString(",", "[", "]") { str(it.name) }
     }
 
-    /** Why "Go here" is disabled ([MapGestures.fromMeBlocked]), or "" when the position can be used. */
-    fun fromMeBlocked(status: String, hasFix: Boolean): String = MapGestures.fromMeBlocked(GpsStatus.valueOf(status), hasFix) ?: ""
+    /**
+     * Why "Go here" is disabled ([MapGestures.fromMeBlocked]), or "" when the position can be used. The browser's
+     * position has no provider: the page sends WEAK / GOOD only with a fix, so its fix counts as a GPS fix (the planner
+     * behaves as before the app's Wi-Fi rule, owner 2026-12-04).
+     */
+    fun fromMeBlocked(status: String, hasFix: Boolean): String =
+        MapGestures.fromMeBlocked(GpsStatus.valueOf(status), if (hasFix) FromMe.Fix("gps", true, 0f, 0L) else null) ?: ""
 
     /** "Open in Google Maps" – the app's link ([PoiLinks.googleMaps], web form): a link-out, nothing is fetched. */
     fun googleMaps(name: String, lat: Double, lon: Double, label: String): String =
@@ -1370,6 +1402,8 @@ external fun planProgress(text: String)
 
 @JSExport fun writeParts() = Engine.writeParts()
 
+@JSExport fun noTile(tile: String) = Engine.noTile(tile)
+
 @JSExport fun route(points: String, activity: String, sac: Int): String = Engine.route(points, activity, sac)
 
 @JSExport fun plan(points: String, activity: String, sac: Int, pinned: String, names: String, rounds: Int): String {
@@ -1394,6 +1428,9 @@ external fun planProgress(text: String)
 @JSExport fun legLimits(): String =
     "{\"files\":${com.onpath.app.data.LegFiles.MAX_FILES},\"bytes\":${com.onpath.app.data.LegFiles.MAX_BYTES}}"
 
+/** The most plan points a shared plan shows as a QR code ([com.onpath.app.routing.PlanLinks.QR_MAX_POINTS], share.ts). */
+@JSExport fun shareQrMax(): String = com.onpath.app.routing.PlanLinks.QR_MAX_POINTS.toString()
+
 /** The routing fingerprint + loaded rd5 dates, the app's Diagnostics line (the page's window.__diag). */
 @JSExport fun routingInfo(): String = Engine.routingInfo()
 
@@ -1403,6 +1440,7 @@ external fun planProgress(text: String)
 @JSExport fun detourGaps(names: String): String = Engine.detourGaps(names)
 
 // [trails] = the plan's marked-trails level (-1 = none, an old plan's), [ends] = the open day ends as planParse gave them ("" = none)
+@JSExport fun planMaxPoints(): String = PlanCode.MAX_POINTS.toString()
 @JSExport fun planCode(points: String, activity: String, sac: Int, pinned: String, names: String, title: String, anchors: String, trails: Int): String =
     Engine.planCode(points, activity, sac, pinned, names, title, anchors, trails)
 
@@ -1440,11 +1478,19 @@ external fun planProgress(text: String)
 @JSExport fun search(text: String, lat: Double, lon: Double, route: String, category: String): String =
     WebSearch.search(text, lat, lon, route, category)
 
-/** The online search's requests in order (the app's PhotonProvider.requests): the normal one, the places-only one. */
+/** The online search's requests in order (the app's PhotonProvider.requests): the normal one, the places-only one, the parks-only one. */
 @JSExport fun photonUrls(text: String, lat: Double, lon: Double): String =
     com.onpath.app.search.PhotonProvider.requests(text, lat, lon).joinToString(",", "[", "]") { "\"" + it.replace("\\", "\\\\").replace("\"", "\\\"") + "\"" }
 
-@JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String): String = WebSearch.online(text, photonJson, category, placesJson)
+@JSExport fun searchOnline(text: String, photonJson: String, category: String, placesJson: String, parksJson: String): String =
+    WebSearch.online(text, photonJson, category, placesJson, parksJson)
+
+/** The stand-in's request when Photon does not answer a submitted search (the app's NominatimProvider.urlOf, Chriss 2026-12-09). */
+@JSExport fun nominatimUrl(text: String, lat: Double, lon: Double): String =
+    com.onpath.app.search.NominatimProvider.urlOf(com.onpath.app.search.NominatimProvider.BASE_URL, text, lat, lon)
+
+/** Nominatim's answer for the last query, merged and ranked like Photon's ([WebSearch.onlineNominatim]). */
+@JSExport fun searchNominatim(text: String, json: String, category: String): String = WebSearch.onlineNominatim(text, json, category)
 
 /** The six search chips (the app's SearchKinds.Category): [[name, label], …]. */
 @JSExport fun searchCategories(): String = WebSearch.categories()
@@ -1606,6 +1652,9 @@ internal fun pieceHash(segs: List<List<com.onpath.app.routing.GeoPoint>>): Strin
     WebSync.outbox(ledger, pair, random, only)
 @JSExport fun syncHelloAs(ledger: String, device: String, name: String, now: Double, role: Int): String =
     WebSync.hello(ledger, device, name, now, role)
+/** A hello with the tour count (field 14) as the phone app writes it – for the page's tests that play the phone. */
+@JSExport fun syncHelloTours(ledger: String, device: String, name: String, now: Double, role: Int, tours: Int): String =
+    WebSync.hello(ledger, device, name, now, role, tours)
 @JSExport fun syncPeek(pair: String, page: String): String = WebSync.peek(pair, page)
 @JSExport fun syncJoinBlob(pair: String, device: String, phoneCode: String, now: Double, nonce: String): String =
     WebSync.joinBlob(pair, device, phoneCode, now, nonce)

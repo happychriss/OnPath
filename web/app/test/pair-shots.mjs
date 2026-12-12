@@ -16,6 +16,7 @@ import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { gotoLink } from './replaceask.mjs';
 
 const PLAN = 'AQUCAvCBugSuzocBqhD8AgMCHQBWZWxsYXUgS29yYmxpZnQgKFRhbHN0YXRpb24pAgoBTGVpdGVyYWxt'; // Vellau Korblift → Leiteralm
 const OTHER = 'AQACAujkuQSU6YcBi2X0MAMCBwBBbGd1bmQCBQFMYW5h'; // Algund → Lana (the waiting row)
@@ -73,7 +74,7 @@ class Phone {
 /** The plan opened, planned, the sheet at [step]; the page's own sync timer off (the pictures choose when it syncs). */
 async function planPage(ctx, step) {
   const page = await ctx.newPage();
-  await page.goto(url + 'index.html' + page0 + '#p=' + PLAN);
+  await gotoLink(page, url + 'index.html' + page0 + '#p=' + PLAN);
   await page.waitForFunction(() => document.querySelector('#summary .big') && document.body.dataset.planning !== '1'
     && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 180_000 });
   for (let i = 0; i < 2 && await page.isVisible('#sheetStep') && (await page.getAttribute('#sheet', 'data-step')) !== step; i++) { await page.click('#sheetStep'); await page.waitForTimeout(300); }
@@ -102,10 +103,9 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   await pp.waitForTimeout(500);
   await pp.screenshot({ path: path.join(out, `web-teilen-${lang}.png`) });
   await pp.click('#closeShare');
-  // web-handy: the Phone window, not paired, "How does it work?" open
-  await pp.click('#phoneMore'); // To phone ▾: the Phone window
-  await pp.waitForSelector('dialog.phone[open] #howToggle');
-  await pp.click('#howToggle');
+  // web-handy: not paired, „To phone“ opens the pairing at once (no ▾ since Chriss 2026-12-09): its steps and privacy line
+  await pp.click('#syncBadge');
+  await pp.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 });
   await pp.waitForTimeout(400);
   await pp.screenshot({ path: path.join(out, `web-handy-${lang}.png`) });
   await pp.close();
@@ -113,7 +113,7 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   await ctx.route('https://photon.komoot.io/**', (r) => r.abort());
   const page = await ctx.newPage();
   const shot = async (n) => { await page.waitForTimeout(400); await page.screenshot({ path: path.join(out, `web-w${n}-${lang}.png`) }); };
-  await page.goto(url + 'index.html' + page0 + '#p=' + PLAN);
+  await gotoLink(page, url + 'index.html' + page0 + '#p=' + PLAN);
   await page.waitForFunction(() => document.querySelector('#summary .big') && document.getElementById('syncBadge')?.dataset.ready === '1', null, { timeout: 180_000 });
   await page.waitForTimeout(2500); // the map tiles and the first-route fit
   // the page's own timer off – the pictures choose when it syncs (Save / Sync now still work)
@@ -123,9 +123,7 @@ for (const [lang, locale] of [['de', 'de-DE'], ['en', 'en-GB']]) {
   await shot(1);
 
   // W2: Pair phone → the QR code and the check digits; the code (QR + link) blurred
-  await page.click('#phoneMore');
-  await page.waitForSelector('dialog.phone[open] #pairPhone');
-  await page.click('#pairPhone');
+  await page.click('#syncBadge'); // not paired: „To phone“ opens the pairing at once
   await page.waitForSelector('dialog.pair[open] #pairLink', { timeout: 30_000 });
   const code = (await page.inputValue('#pairLink')).split('#pair=')[1];
   await page.addStyleTag({ content: 'dialog.pair .qr svg, #pairLink { filter: blur(9px); }' });

@@ -72,6 +72,18 @@ class PlanSession(
      */
     var oneLeftStart: GeoPoint? = null
 
+    /**
+     * The start „Als Ziel“ put in from an approximate position ([com.onpath.app.domain.FromMe.start], owner 2026-12-04)
+     * with its accuracy (±m): the sheet's „Start ungefähr (±… m)“ line (owner 2026-12-05). It counts while it is still the
+     * plan's start ([approxStartM]) – a start the user set, moved, reversed or replaced is his. It never moves to a later
+     * GPS fix by itself (owner 2026-12-05). Kept by value like [oneLeftStart]; a snap of the router takes it along
+     * ([snapped]). Planning only, not stored: opening a plan ([forgetHistory]), emptying it or a restart drop it.
+     */
+    var approxStart: Pair<GeoPoint, Int>? = null
+
+    /** ±m of the approximate start while it is the plan's start; null = the start is no approximate one. */
+    fun approxStartM(): Int? = approxStart?.takeIf { points.firstOrNull() == it.first }?.second
+
     val canUndo: Boolean get() = history.canUndo
     val canRedo: Boolean get() = history.canRedo
 
@@ -122,6 +134,7 @@ class PlanSession(
      * may still bring it back ([recallHistory]).
      */
     fun forgetHistory(keep: Boolean = false) {
+        approxStart = null // another plan: its start is no approximate one of this planning
         kept = if (keep) Kept(history.snapshot(), history.anchorSnapshot()) else null
         history.restore(emptyList(), emptyList())
     }
@@ -144,7 +157,10 @@ class PlanSession(
     fun forgetRedo() = history.restore(history.snapshot().first, emptyList(), history.anchorSnapshot().first)
 
     /** The router snapped points onto the way ([moves] old → new): Undo / Redo show the snapped points too. */
-    fun snapped(moves: Map<GeoPoint, GeoPoint>, runProfile: AnchorProfile? = null) = history.replacePoints(moves, runProfile)
+    fun snapped(moves: Map<GeoPoint, GeoPoint>, runProfile: AnchorProfile? = null) {
+        approxStart?.let { (p, m) -> moves[p]?.let { approxStart = it to m } }
+        history.replacePoints(moves, runProfile)
+    }
 
     /**
      * The points [routed] were moved to [snapped] in place by a run of [runProfile]. Detour points that lie on ANOTHER profile were not
@@ -195,6 +211,7 @@ class PlanSession(
     /** The plan empties (the one-point rule found nothing to plan): no step of its own, the guidance ends. */
     fun empty() {
         oneLeftStart = null
+        approxStart = null
         points.clear()
         anchorSet = AnchorSet.NONE; incoming = null
     }

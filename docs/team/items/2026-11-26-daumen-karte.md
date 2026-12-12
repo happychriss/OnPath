@@ -1,7 +1,6 @@
 # Daumen-Karte: Planen und Navigieren neu gelegt (owner 2026-11-26)
 
-Picture page (the agreed design, read it first): https://claude.ai/artifact/7KYwpPhWZqMbJhfc5ctpsk
-The four first concepts, for background: https://claude.ai/artifact/UnGGDjPQZqGyGgAksMS4yL
+The agreed design and the four first concepts were shown to the owner on private picture pages; this item describes the result.
 
 ## The owner's words (2026-11-26 evening, project thread)
 - "Ich mag die Option B, die komplette für Navigieren und Planen, wirklich sehr. Auch wenn der Umbau ein bisschen größer ist."

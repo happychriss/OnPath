@@ -17,7 +17,7 @@ export interface WaitSource {
   boxShown?: () => boolean;
   /** The wait stands (offline, the server busy): its box comes after WaitForm.PAUSE_MS (WaitForm.of(…, paused = true) – the app's MapLoadModal). */
   paused?: () => boolean;
-  /** A map the user waits for (the app's MapLoadUi.asked, Chriss 2026-11-30): its box at 0.4 s, no pill before it. */
+  /** A map the user waits for (the app's MapLoadUi.asked): its box at 1 s (WaitForm.MAP_MS), no pill before it. */
   map?: () => boolean;
 }
 

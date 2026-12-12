@@ -169,10 +169,11 @@ class SettingsPagesTest {
     }
 
     @Test fun navigation() {
-        assertEquals("Warn after 40 m · vibration on", SettingsSummary.navigation(AppSettings()).text)
-        assertEquals("Warn after 75 m · vibration off",
-            SettingsSummary.navigation(AppSettings(offRouteM = 75, offRouteVibrate = false, junctionGuide = JunctionGuide.OFF)).text)
-        assertEquals("Off-route warning off · junction vibration on", SettingsSummary.navigation(AppSettings(offRouteWarning = false)).text)
+        // „Warnen nach“ and „Vibrieren abseits der Route“ are no settings any more (Chriss 2026-12-10)
+        assertEquals("Off-route warning on · turn hints on", SettingsSummary.navigation(AppSettings()).text)
+        assertEquals("Off-route warning on · turn hints off",
+            SettingsSummary.navigation(AppSettings(junctionGuide = JunctionGuide.OFF)).text)
+        assertEquals("Off-route warning off · turn hints on", SettingsSummary.navigation(AppSettings(offRouteWarning = false)).text)
     }
 
     @Test fun offlineMaps() {
@@ -407,7 +408,7 @@ class SettingsPagesTest {
     }
 
     /**
-     * Field bug 2026-10-31: the browser unpaired itself, the phone still has its pairing. ☰ reads "Connect to browser"
+     * Field bug 2026-10-31: the browser unpaired itself, the phone still has its pairing. ☰ reads "Connect browser"
      * again with the grey "Disconnected in the browser" – no amber, no dot (the user's own action), and no "1 min ago" of
      * the phone's own pass as if the browser was seen. Just paired, no browser hello yet: [waitingForTheBrowser].
      */
@@ -468,7 +469,8 @@ class SettingsPagesTest {
             assertEquals("noch nie", SyncStatusText.last(0, now, zone))
             assertTrue(SyncStatusText.last(at(6, 9, 12), now, zone).startsWith("gestern"))
         } finally { Locale.setDefault(before) }
-        assertEquals("plan.onpath.earth", SyncStatusText.plannerHost)
+        assertEquals(com.onpath.app.routing.PlanLinks.HOST, SyncStatusText.plannerHost)
+        assertTrue(SyncStatusText.plannerHost in setOf("plan.onpath.earth", "plan-test.onpath.earth"))
     }
 
     // ---- from SetupTextsTest.kt ----

@@ -135,8 +135,15 @@ class PlanLinksTest {
         val filter = Regex("""<intent-filter android:autoVerify="true">(.*?)</intent-filter>""", RegexOption.DOT_MATCHES_ALL)
             .find(manifest)?.groupValues?.get(1) ?: error("no autoVerify intent filter")
         for (part in listOf("android.intent.action.VIEW", "android.intent.category.BROWSABLE", "android.intent.category.DEFAULT",
-            """android:scheme="https"""", """android:host="${PlanLinks.HOST}"""", """android:pathPrefix="/p/""""))
+            """android:scheme="https"""", """android:host="${'$'}{plannerHost}"""", """android:pathPrefix="/p/""""))
             assertTrue(part, part in filter)
+        // the host per build: Play = the default, debug („OnPath Test“) = plan-test
+        val gradle = File("../app/build.gradle.kts").readText()
+        val defaults = gradle.substringAfter("defaultConfig {").substringBefore("\n    }")
+        assertTrue("the Play app opens the production planner's links",
+            "manifestPlaceholders[\"plannerHost\"] = \"${PlanLinks.DEFAULT_HOST}\"" in defaults)
+        assertTrue("the test app opens its own planner's links", "manifestPlaceholders[\"plannerHost\"] = \"plan-test.onpath.earth\"" in gradle)
+        assertEquals(PlanLinks.DEFAULT_HOST, PlanLinks.HOST) // core alone: the default (the app sets its own at start)
         assertTrue("the planner page „/“ is no longer the app's (owner 2026-11-28 14:44)", """android:path="/"""" !in filter)
         assertTrue(PlanLinks.BASE == "https://${PlanLinks.HOST}/") // the sync mailbox's server stays the host's root
         assertTrue(PlanLinks.LINK_BASE == "https://${PlanLinks.HOST}/p/")
@@ -161,4 +168,15 @@ class PlanLinksTest {
         assertTrue("shared text is never sent on", !browser("https://plan.onpath.earth/", PlanLinks.Via.SHARED))
         assertTrue("another host is no business of this rule", !browser("https://example.org/"))
     }
+
+    @Test fun aQrCodeOnlyUpToThreeHundredPointsAndThoseStillFitOne() {
+        // owner 2026-12-08: above ~300 points a phone scans the code badly → the planner shows the link alone
+        assertEquals(300, PlanLinks.QR_MAX_POINTS)
+        assertTrue(PlanLinks.qrFits(300)); assertTrue(!PlanLinks.qrFits(301))
+        // the most a QR code holds (version 40, level M, bytes – share.ts) must take a long plan of 300 points with a title
+        val pts = (0 until PlanLinks.QR_MAX_POINTS).map { GeoPoint(48.137 - it * 0.0089, 11.575 + it * 0.0031) } // ~1 km a point
+        val link = PlanLinks.link(SharedPlan(pts, Activity.BIKE_TOURING, title = "München – Venedig"))
+        assertTrue("${link.length} characters", link.length <= 2331)
+    }
 }
+

@@ -3,9 +3,7 @@ import com.onpath.app.routing.*
 import java.io.File
 
 // Saved routes load without routing again (owner 2026-11-07, docs/design/long-bike-routes.md "Saved routes"):
-//   KTTEST=.../StoredLegsTest.kt EXTRA_KT="app/src/main/java/com/onpath/app/data/LegFiles.kt
-//     app/src/main/java/com/onpath/app/data/AtomicFiles.kt app/src/main/java/com/onpath/app/routing/StoredLine.kt"
-//     JAVA_XMX=1g run.sh <segmentsDir with E5_N50.rd5>
+//   KTTEST=.../StoredLegsTest.kt JAVA_XMX=1g run.sh <segmentsDir with E5_N50.rd5> (all of :core is compiled, no EXTRA_KT)
 // The owner's ~98 km bike plan Hilden → Nordkirchen in 4 legs: the load before (every leg routed, as after an app
 // restart) and after (a new process – an empty leg cache in memory – with the phone's leg store). Pass/fail: the
 // loaded line is the routed one and no leg is routed.

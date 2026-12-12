@@ -196,9 +196,12 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
             contours = sp.getBoolean("contours", true),
             hillshade = sp.getBoolean("hillshade", true),
             offRouteWarning = sp.getBoolean("offRouteOn", true),
-            offRouteVibrate = sp.getBoolean("offRouteVibrate", true),
+            // „Vibrieren abseits der Route“ and „Warnen nach“ are no settings since 2026-12-10 (Chriss, „Hinweise entlang der
+            // Route“): the defaults – an old value switched off before must not stay hidden
+            offRouteVibrate = true,
+            autoReplan = sp.getBoolean("autoReplan", false),
             junctionVibration = JunctionVibration.of(sp.getString("junctionVibration", null), sp.getBoolean("junctionVibrate", true)),
-            offRouteM = sp.getInt("offRouteM", 40).takeIf { it in AppSettings.OFF_ROUTE_CHOICES } ?: 40,
+            offRouteM = 40,
             planVibrate = sp.getBoolean("planVibrate", true),
             keepScreenOn = sp.getBoolean("keepScreenOn", true),
             bikeScreen = BikeScreen.of(sp.getString("bikeScreen", null), sp.getBoolean("keepScreenOn", true)),
@@ -221,6 +224,7 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
             .putBoolean("hillshade", v.hillshade)
             .putBoolean("offRouteOn", v.offRouteWarning)
             .putBoolean("offRouteVibrate", v.offRouteVibrate)
+            .putBoolean("autoReplan", v.autoReplan)
             .putString("junctionVibration", v.junctionVibration.name).remove("junctionVibrate")
             .putInt("offRouteM", v.offRouteM)
             .putBoolean("planVibrate", v.planVibrate)
@@ -265,6 +269,10 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
     var planSavedProfile: String?
         get() = sp.getString("planSavedProfile", null)
         set(v) = sp.edit().putString("planSavedProfile", v).apply()
+    /** The plan was emptied since it was saved / loaded: no longer that route (PlanStore.linkCut). */
+    var planLinkCut: Boolean
+        get() = sp.getBoolean("planLinkCut", false)
+        set(v) = sp.edit().putBoolean("planLinkCut", v).apply()
 
     /** The open plan's hidden via points with their profile ([AnchorsJson.writeSet]); null = none. */
     var planAnchors: String?
@@ -422,6 +430,39 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
     var waitWhyLong: Boolean
         get() = sp.getBoolean("waitWhyLong", false)
         set(v) = sp.edit().putBoolean("waitWhyLong", v).apply()
+
+    /**
+     * Developer tools → „Interne Updates“ (captain 2026-12-05): the updater also offers test builds (`test-…` pre-releases,
+     * update/UpdateChoice); off (default) = only the released versions, as before.
+     */
+    var internalUpdates: Boolean
+        get() = sp.getBoolean("internalUpdates", false)
+        set(v) = sp.edit().putBoolean("internalUpdates", v).apply()
+
+    /**
+     * Developer tools → „Punkte ziehen“ (F-PLAN-04, domain/PointDrag): a held plan point moves with the finger. Not released
+     * yet (docs/team/release-cycle.md „One main, a switch for what is not ready“): on by default in OnPath Test (debug), off
+     * by default in the Play build, switchable there. The one place that says so; released, it goes with its switch.
+     */
+    var movePlanPoints: Boolean
+        get() = sp.getBoolean("movePlanPoints", com.onpath.app.BuildConfig.DEBUG)
+        set(v) = sp.edit().putBoolean("movePlanPoints", v).apply()
+
+    /**
+     * Developer tools → „Straßennamen ansagen“ (captain 2026-12-09): a turn says the street it goes onto – "rechts in die
+     * Laurinstraße" (navigation/StreetNames); on by default (Chriss 2026-12-10), off = no names.
+     */
+    var announceStreetNames: Boolean
+        get() = sp.getBoolean("announceStreetNames", true)
+        set(v) = sp.edit().putBoolean("announceStreetNames", v).apply()
+
+    /**
+     * Developer tools → „Kreuzungen ansagen“ (captain 2026-12-09): bike "Kreuzung überqueren, dann noch 2 Kilometer
+     * weiter", on foot "Geradeaus" at a lone branch (navigation/CrossingCues); on by default (Chriss 2026-12-10), off = none.
+     */
+    var announceCrossings: Boolean
+        get() = sp.getBoolean("announceCrossings", true)
+        set(v) = sp.edit().putBoolean("announceCrossings", v).apply()
 
     /** Last visit to Settings → Diagnostics (ms): newer serious problems colour its list line red (owner). */
     var diagnosticsSeenMs: Long

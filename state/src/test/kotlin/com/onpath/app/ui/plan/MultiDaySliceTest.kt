@@ -331,7 +331,7 @@ class MultiDaySliceTest {
         val host = object : MultiDayHost {
             override val mode: AppMode get() = modeNow
             override val route: PlannedRoute? get() = routeNow
-            // the view model's check (AppViewModel.routedFor): the test's route is the run's for the plan as it is, unless [oldRoute]
+            // the view model's check (RoutedFor in the app's hosts): the test's route is the run's for the plan as it is, unless [oldRoute]
             override val routedFor: List<GeoPoint>? get() = if (oldRoute) null else plan.points.toList()
             override val touring: Boolean get() = touringNow
             override val cells: MapCells get() { if (cellsFail) throw IllegalStateException("cells not ready"); return this@App.cells }
@@ -393,6 +393,7 @@ class MultiDaySliceTest {
         }, scope, lanes.io)
         val saveHost = object : SaveHost {
             override val route: PlannedRoute? get() = routeNow
+            override val routedFor: List<GeoPoint>? get() = if (oldRoute) null else routeNow?.let { plan.points.toList() } // as the multi-day host above (RoutedFor in the app's hosts)
             override val activity: Activity get() = planRoute.activity
             override val sac: Int get() = planRoute.sac
             override val trails: Int? get() = planRoute.trails // as the view model's save host
@@ -1543,6 +1544,28 @@ class MultiDaySliceTest {
             assertFalse("$why: none of its own", 1 in t.days!!.ownDays)
             assertEquals("$why: no total", 0.0, t.durationS, 0.0)
         }
+    }
+
+    /**
+     * Flow 6's find on a day (captain 2026-12-05): a point added to day 2, Save while the new route is still being calculated –
+     * the map still shows the day's route from before the edit. The stored line follows the day's points now (through the new
+     * point), never the old route; the day has no numbers of its own.
+     */
+    @Test fun aDaySavedWhileItsEditIsStillCalculatedStoresNoOldLine() {
+        routePrefs.activity = Activity.BIKE_TOURING
+        val id = insertWorkedOutTrip()
+        val app = App().also { it.oldRoute = true }
+        val s = app.prepare(id, 2)!!
+        val a = s.part.points.first(); val b = s.part.points.last()
+        val mid = GeoPoint((a.lat + b.lat) / 2 + 0.01, (a.lon + b.lon) / 2)
+        ui { app.open(s.standIn) }; ui { app.multiDay.followDay(s) }; app.settle()
+        ui { app.routeNow = route(listOf(a, b)) } // the day's route before the edit
+        ui { app.planEdit.change { add(1, mid) } }; app.settle()
+        assertTrue(ui { app.multiDay.overwriteWhole("MV-MT", null) }); app.settle()
+        val t = db.getTour(id)!!
+        val line = db.loadSegments(id).flatten().map { GeoPoint(it.lat, it.lon) }
+        assertTrue("the stored line runs through the new point, not along the route from before the edit", line.any { Geo.distance(it, mid) < 1.0 })
+        assertNull("the changed day has no numbers", com.onpath.app.plansync.RouteItems.shownFacts(t)?.getOrNull(1))
     }
 
     /** Undo before Save: the day as opened again – Save turns nothing blue, the planner's numbers all stay. */

@@ -136,7 +136,7 @@ fun MapScreen(
     // with the GPS dot), eye and whole route (always – grey without something route-like on the map, owner 2026-11-06).
     // [mode] = the layer the footer sits in (not vm.mode: the leaving layer keeps its look while it animates out)
     // derived: following walking-direction-up turns the map every frame, the compass then shows its arrow (no needle)
-    val compassBearing by remember { derivedStateOf { CompassSpec.bearingShown(vm.settingsSlice.settings.navHeadingUp && vm.map.followMe, cam.bearing) } }
+    val compassBearing by remember { derivedStateOf { CompassSpec.bearingShown(vm.map.headingUp && vm.map.followMe, cam.bearing) } }
     val controls = @Composable { mode: AppMode ->
         // the points step leaves little map: only Undo + locate (the compass would sit over ☰)
         val pointsOpen = mode == AppMode.PLAN && vm.planEdit.planSize == PlanSize.FULL && vm.routesFlow.shown == null && vm.placeMenus.cardPlace == null
@@ -146,7 +146,7 @@ fun MapScreen(
                 MapControls(
                     // same in both modes (MapOrientation.tap): north + turned by hand → north; north → walking direction; walking direction → north
                     compass = if (pointsOpen) null
-                        else CompassSpec(vm.settingsSlice.settings.navHeadingUp && vm.map.followMe, compassBearing) { vm.map.onCompass(kotlin.math.abs(cam.bearing) > 1f) },
+                        else CompassSpec(vm.map.headingUp && vm.map.followMe, compassBearing) { vm.map.onCompass(kotlin.math.abs(cam.bearing) > 1f) },
                     // eye, whole route, undo, redo: always there, greyed when they cannot act (MapControlsEnabled)
                     showEye = MapControlsEnabled.eye(ctl),
                     onPeek = { vm.routePeek = it },
@@ -470,7 +470,7 @@ private fun androidx.compose.foundation.layout.BoxScope.PlanMessageHost(vm: AppV
         // opening the app asks for the map of here, it never loads by itself, e.g. in a car (owner)
         here?.let { hereAskMessage(it.bytes, onLoad = { vm.mapData.answerHereAsk(true) }, onNotNow = { vm.mapData.answerHereAsk(false) }, mustBuild = it.mustBuild) }, vm.mapData.routeAsk?.takeIf { vm.tourSession.startBox == null }?.let { routeAskMessage(it.bytes, { vm.mapData.answerRouteAsk(true) }, { vm.mapData.answerRouteAsk(false) }) },
         upd?.release?.version?.takeIf { rec == null && it != vm.updates.updateDismissed }?.let { v ->
-            updateMessage(v, onInstall = { vm.updates.install() }, onLater = { vm.updates.updateDismissed = v })
+            updateMessage(v, onInstall = LocalContext.current.let { c -> { vm.updates.install(from = c) } }, onLater = { vm.updates.updateDismissed = v })
         },
         vm.notices.errorCard?.let { errorMessage(it) { vm.notices.errorCard = null } },
         // a shared place with only namesakes elsewhere: no ring, the search with its name + town (field bug 0.13.2)
@@ -543,15 +543,15 @@ private fun PlanBottom(vm: AppViewModel, rec: RecState?, onStartNavigation: () -
     // the "hold to set a point" line goes with any plan change (owner 2026-11-03)
     LaunchedEffect(vm.plan.points.toList()) { vm.tapHoldHint = false }
     PlanPanel(
-        PlanUi(vm.plan.points.size, vm.route, vm.planRun.routing || vm.planRecalc.retrying, vm.routeError.takeUnless { vm.planRecalc.retrying }, vm.plan.canUndo, vm.plan.canRedo, vm.planRoute.activity, vm.planEdit.planSize,
+        PlanUi(vm.plan.points.size, vm.route, vm.planRun.routing || vm.planRecalc.retrying, (vm.routeError.takeUnless { vm.planRecalc.retrying } ?: com.onpath.app.domain.DirectLegs.text(vm.route.takeUnless { vm.planRun.routing })), vm.plan.canUndo, vm.plan.canRedo, vm.planRoute.activity, vm.planEdit.planSize,
             sac = vm.planRoute.sac, tourRunning = rec != null, savedName = vm.plan.savedName, unsaved = vm.plan.unsaved,
             roundTrip = vm.isRoundTrip(), canRoundTrip = vm.planEdit.canRoundTrip(), canReverse = vm.planEdit.canReverse(),
             tour = rec?.let { TourState(it.distanceM, it.elapsedS, it.paused, vm.tourFollow.guidanceEndedByEmptyPlan) },
             points = rows,
             notRouted = vm.planRun.notRouted, gapText = vm.planGapText(), warnText = vm.planRoute.warningLineText(), warnCount = vm.planRoute.warningCount(),
-            changedText = vm.planRoute.routeChangedLineText(), tapHint = vm.tapHoldHint, starting = vm.tourSession.startChecking,
+            changedText = vm.planRoute.routeChangedLineText(), tapHint = vm.tapHoldHint, starting = vm.tourSession.startChecking, routeFits = vm.tourSession.startReady,
             offlineInfo = vm.offlineReady?.takeIf { vm.offlineInfo }?.let { OfflineReady.explain(it) },
-            dayHead = vm.multiDay.dayHeadUi(), offline = vm.offlineReady?.state, retryAsk = vm.planRecalc.retryAsk),
+            dayHead = vm.multiDay.dayHeadUi(), offline = vm.offlineReady?.state, retryAsk = vm.planRecalc.retryAsk, startApprox = com.onpath.app.domain.FromMe.hint(vm.plan.approxStartM)),
         PlanCallbacks(
             onSheetDrag = { if (it) vm.tapHoldHint = false; vm.mapGesture(it) }, onUndo = vm.planEdit::undoStep, onRedo = vm.planEdit::redoStep, onClear = vm.planEdit::clearPlan,
             onStartNavigation = onStartNavigation, onContinue = vm.tourSession::continueNavigation,
@@ -610,7 +610,7 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
         // canEditMap is part of the key on its own: Navigate → Plan while the plan is followed must redraw the markers
         snapshotFlow {
             val (line, markers) = planLayers(vm.canEditMap, navigateWithPlan = vm.tourSession.mode == AppMode.NAVIGATE && vm.tourFollow.planGuides)
-            PlanDrawing(vm.route, line, markers, vm.plan.points.toList(), vm.planGaps, passed, vm.placeMenus.pinnedPoiKinds())
+            PlanDrawing(vm.route, line, markers, vm.plan.points.toList(), vm.planGaps, passed + vm.planEdit.placesInAir(), vm.placeMenus.pinnedPoiKinds())
         }
             .collect { d ->
                 val r = if (d.showLine) d.route else null
@@ -746,9 +746,9 @@ private fun MapSync(vm: AppViewModel, c: MapController?, rec: RecState?, fix: an
     // Camera: follow the position, walking direction up or north up (both modes); next-turn arrow (see NavigateScreen).
     // (navStartZoom is no key: it is set with the mode / by locate (with recentreTick) and cleared below – a second run right away would cancel the
     // zoom transition just started; field A-019)
-    LaunchedEffect(c, vm.map.followMe, vm.tourSession.mode, vm.settingsSlice.settings.navHeadingUp, vm.map.recentreTick) {
+    LaunchedEffect(c, vm.map.followMe, vm.tourSession.mode, vm.map.headingUp, vm.map.recentreTick) {
         val startZoom = vm.tourSession.navStartZoom.takeIf { vm.tourSession.mode == AppMode.NAVIGATE && vm.map.followMe }
-        val zoomed = c.setCamera(vm.map.followMe, vm.tourSession.mode == AppMode.NAVIGATE, vm.settingsSlice.settings.navHeadingUp, startZoom) { vm.map.onMapGesture() }
+        val zoomed = c.setCamera(vm.map.followMe, vm.tourSession.mode == AppMode.NAVIGATE, vm.map.headingUp, startZoom) { vm.map.onMapGesture() }
         if (startZoom != null && zoomed) vm.tourSession.navStartZoom = null
     }
     LaunchedEffect(c, vm.map.northTick) { if (vm.map.northTick > 0) c.northUp() }

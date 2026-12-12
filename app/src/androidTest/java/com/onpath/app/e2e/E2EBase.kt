@@ -1,5 +1,9 @@
 package com.onpath.app.e2e
 
+import com.onpath.strings.Res
+import com.onpath.strings.Txt
+import com.onpath.strings.common_delete
+import com.onpath.strings.plan_start_here
 import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -30,9 +34,13 @@ import java.util.concurrent.TimeUnit
 @Suppress("UNUSED_PARAMETER")
 fun e2ePause(ms: Long, why: String) { Thread.sleep(ms) }
 
+/** Logcat tag of [E2EBase.waitUntil]: how long each wait took, or that it timed out. */
+const val WAIT_TAG = "ONPATH_WAIT"
+
 /** Shared steps of the emulator tests (finger holds, app state, generated map data). */
 abstract class E2EBase {
-    @get:Rule val permissions: GrantPermissionRule = if (Build.VERSION.SDK_INT >= 33)
+    /** Location (+ notifications) granted before every test; a test of the first start overrides it with no grant. */
+    @get:Rule open val permissions: org.junit.rules.TestRule = if (Build.VERSION.SDK_INT >= 33)
         GrantPermissionRule.grant(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
             Manifest.permission.POST_NOTIFICATIONS)
     else GrantPermissionRule.grant(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -106,6 +114,19 @@ abstract class E2EBase {
         pause(300, "the screen wake / keyguard dismissal takes effect")
     }
 
+    /**
+     * A step a person can only take on an unlocked phone (Android's permission dialog; Planen during a tour asks to unlock
+     * first, MainActivity.leaveNavigate): a PIN / fingerprint lock is said plainly – a test cannot unlock it (the test
+     * Pixel 7, 2026-12-11: its fingerprint bouncer took the touches, the steps timed out).
+     */
+    protected fun requireUnlocked(why: String) {
+        val km = InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(android.app.KeyguardManager::class.java)
+        if (km != null && km.isDeviceSecure && km.isKeyguardLocked) {
+            shot("phone-locked")
+            fail("the phone is locked (PIN / fingerprint): $why wants it unlocked – unlock the test phone before the run, or remove its screen lock")
+        }
+    }
+
     /** The app's window over the (secure) lock screen, screen kept on – test only, the app itself does not do this. */
     protected fun showOverLockScreen() {
         scenario.onActivity { a ->
@@ -121,9 +142,15 @@ abstract class E2EBase {
     /** True when the real BRouter data is on the emulator (routes follow ways, points are snapped). */
     protected var realRouting = false
 
+    /**
+     * The fake GPS stays after the test (a suite flow whose next group goes on where this one stopped – the phone keeps
+     * its position between two runs of the instrumentation, the tour records on).
+     */
+    protected open val keepTestGps: Boolean = false
+
     @After fun closeApp() {
         if (::scenario.isInitialized) scenario.close()
-        device.executeShellCommand("cmd location providers remove-test-provider gps")
+        if (!keepTestGps) device.executeShellCommand("cmd location providers remove-test-provider gps")
         device.executeShellCommand("svc power stayon false") // the phone's normal screen timeout again
     }
 
@@ -132,7 +159,7 @@ abstract class E2EBase {
     protected fun startPlanWithTwoPoints() {
         val (w, h) = mapSize()
         hold(w * 0.35f, h * 0.40f)
-        clickText("Set as start")
+        clickText(Txt.s(Res.string.plan_start_here)) // the app language, not English: the Pixel 7 runs German
         waitUntil("first point") { waypointCount() == 1 }
         hold(w * 0.65f, h * 0.45f)
         waitUntil("second point by a hold") { waypointCount() == 2 }
@@ -144,7 +171,7 @@ abstract class E2EBase {
         val p = waypointOnScreen(index)
         shot("before-hold-${index + 1}")
         hold(p.first, p.second)
-        if (device.wait(Until.findObject(By.text("Delete")), 5_000) == null) {
+        if (device.wait(Until.findObject(By.text(Txt.s(Res.string.common_delete))), 5_000) == null) {
             shot("after-hold-${index + 1}")
             fail("hold on point ${index + 1} at (${p.first.toInt()}, ${p.second.toInt()}) did not open its menu – ${state()}")
         }
@@ -183,7 +210,7 @@ abstract class E2EBase {
         // what UiAutomator sees (accessibility tree) – a text on screen it cannot find shows up here
         try { device.dumpWindowHierarchy(java.io.File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null),
             "${javaClass.simpleName}-${testName.methodName}-$name.xml")) } catch (_: Exception) {} // expected: diagnostics only
-        device.executeShellCommand("sh -c 'cp /sdcard/Android/data/com.onpath.app/files/*.xml /sdcard/e2e/ 2>/dev/null'")
+        device.executeShellCommand("sh -c 'cp /sdcard/Android/data/${InstrumentationRegistry.getInstrumentation().targetContext.packageName}/files/*.xml /sdcard/e2e/ 2>/dev/null'")
     }
 
     /**
@@ -367,6 +394,61 @@ abstract class E2EBase {
         pause(300, "the click gets through")
     }
 
+    /** The camera shows [a] and [b] in the open middle of the map (following stopped first – map camera rule). */
+    protected fun showOnMap(a: com.onpath.app.routing.GeoPoint, b: com.onpath.app.routing.GeoPoint) {
+        scenario.onActivity { vm(it).map.followMe = false }
+        pause(300, "following stops")
+        val mid = LatLng((a.lat + b.lat) / 2, (a.lon + b.lon) / 2)
+        // both points within ±100 dp of the centre: MapLibre's world is 512 dp wide at zoom 0
+        val d = com.onpath.app.data.Geo.distance(a, b).coerceAtLeast(100.0)
+        val cosLat = kotlin.math.cos(Math.toRadians(mid.latitude))
+        val zoom = kotlin.math.floor(kotlin.math.log2(40_075_016.0 * cosLat / (512.0 * (d / 200.0)))).coerceIn(10.0, 17.0)
+        // the app's own start camera (fly to the position) may still move the map: set it until it stays
+        // [mid] at 45 % across, 30 % down: in the open map above the plan sheet
+        val (w, h) = mapSize()
+        repeat(5) {
+            var target: LatLng? = null
+            onMap { m ->
+                m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLngZoom(mid, zoom))
+                // shift by where [mid] really shows – the camera target is not the view's centre when the app sets a
+                // camera padding (Plan keeps the sheet out of the map's centre since the plan/tour split)
+                val now = m.projection.toScreenLocation(mid)
+                val centre = m.projection.toScreenLocation(m.cameraPosition.target!!)
+                target = m.projection.fromScreenLocation(android.graphics.PointF(
+                    centre.x + now.x - w * 0.45f, centre.y + now.y - h * 0.30f))
+                m.moveCamera(org.maplibre.android.camera.CameraUpdateFactory.newLatLng(target!!))
+            }
+            pause(1_500, "the camera move lands")
+            var at: LatLng? = null
+            onMap { m -> at = m.cameraPosition.target }
+            if (at != null && target != null && com.onpath.app.data.Geo.distance(com.onpath.app.routing.GeoPoint(at!!.latitude, at!!.longitude), com.onpath.app.routing.GeoPoint(target!!.latitude, target!!.longitude)) < 30) return
+        }
+        fail("the map camera did not stay at the test place – ${state()}")
+    }
+
+    /**
+     * A finger held on the map at [p] (projected as MapLibre shows it now). The app may still move the camera (e.g. the
+     * Plan view during a tour): [p] must lie in the open map above the sheet, else the map is set on it again.
+     */
+    protected fun holdAt(p: com.onpath.app.routing.GeoPoint, takeAddMenu: Boolean = true) {
+        val (w, h) = mapSize()
+        var xy = 0f to 0f
+        for (attempt in 1..4) {
+            val done = CountDownLatch(1)
+            scenario.onActivity { a ->
+                val mv = mapView(a)!!
+                val loc = IntArray(2).also { mv.getLocationOnScreen(it) }
+                mv.getMapAsync { m -> m.projection.toScreenLocation(LatLng(p.lat, p.lon)).let { xy = (loc[0] + it.x) to (loc[1] + it.y) }; done.countDown() }
+            }
+            done.await(5, TimeUnit.SECONDS)
+            if (xy.first in w * 0.1f..w * 0.75f && xy.second in h * 0.15f..h * 0.45f) break
+            android.util.Log.i("E2E", "$p at screen $xy is not on the open map (attempt $attempt) – setting the map again")
+            showOnMap(p, p)
+        }
+        android.util.Log.i("E2E", "hold at $p → screen $xy")
+        hold(xy.first, xy.second, takeAddMenu = takeAddMenu)
+    }
+
     // ------------------------------------------------------------------------------------------------ app access
 
     protected fun vm(a: MainActivity) = ViewModelProvider(a)[AppViewModel::class.java]
@@ -472,12 +554,64 @@ abstract class E2EBase {
      * it may take a screenshot and returns extra text for the message (where the app stood).
      */
     protected fun waitUntil(what: String, timeoutMs: Long = 10_000, onTimeout: () -> String = { "" }, cond: () -> Boolean) {
-        val end = System.currentTimeMillis() + timeoutMs
+        val t0 = System.currentTimeMillis()
+        val end = t0 + timeoutMs
         while (!cond()) {
-            if (System.currentTimeMillis() > end) fail("timeout: $what (points: ${waypointCount()})${onTimeout().let { if (it.isEmpty()) "" else " – $it" }}")
+            if (System.currentTimeMillis() > end) {
+                android.util.Log.i(WAIT_TAG, "timeout after ${timeoutMs / 1000} s: $what")
+                val extra = onTimeout().ifEmpty { if (stateOnTimeout) state() else "" }
+                fail("timeout: $what (points: ${waypointCount()})${if (extra.isEmpty()) "" else " – $extra"}")
+            }
             Thread.sleep(100)
         }
+        // how long each wait really took (the full suite sets its limits from these: measured max × 2, at least 15 s)
+        android.util.Log.i(WAIT_TAG, "took ${System.currentTimeMillis() - t0} ms of ${timeoutMs / 1000} s: $what")
     }
+
+    /**
+     * A wait on loading (maps from the TEST server, routing data with them): an area not built yet takes minutes there –
+     * no error. Red only when [progress] (what the app reports: cell states, bytes, percent, queue) has not changed for
+     * [stallMs], or after the generous [hardMs]. [expectedMs] (measured max × 2 for an area already built) only adds a line
+     * to the log (ONPATH_WAIT „over the expectation …“), never a stop.
+     */
+    protected fun waitProgressing(what: String, progress: () -> Any?, hardMs: Long, expectedMs: Long, stallMs: Long = 30_000,
+                                  onTimeout: () -> String = { "" }, cond: () -> Boolean) {
+        val t0 = System.currentTimeMillis()
+        var last = progress()
+        var changed = t0
+        var over = false
+        while (!cond()) {
+            val now = System.currentTimeMillis()
+            val p = progress()
+            if (p != last) { last = p; changed = now }
+            if (!over && now - t0 > expectedMs) {
+                over = true
+                android.util.Log.i(WAIT_TAG, "over the expectation for an area already built (${expectedMs / 1000} s), still loading: $what – progress $p")
+            }
+            val why = when {
+                now - changed > stallMs -> "no progress for ${stallMs / 1000} s"
+                now - t0 > hardMs -> "not done within ${hardMs / 1000} s"
+                else -> null
+            }
+            if (why != null) {
+                android.util.Log.i(WAIT_TAG, "timeout ($why) after ${(now - t0) / 1000} s: $what")
+                val extra = onTimeout().ifEmpty { if (stateOnTimeout) state() else "" }
+                fail("timeout ($why): $what – progress $p (points: ${waypointCount()})${if (extra.isEmpty()) "" else " – $extra"}")
+            }
+            Thread.sleep(250)
+        }
+        android.util.Log.i(WAIT_TAG, "took ${System.currentTimeMillis() - t0} ms (expected ≤ ${expectedMs / 1000} s, hard ${hardMs / 1000} s, stall ${stallMs / 1000} s): $what")
+    }
+
+    /** The maps' loading as the app reports it: every map area's state (queue, build step %, bytes) and how many are on the phone. */
+    protected fun mapLoadProgress(): Any? {
+        var p: Any? = null
+        scenario.onActivity { a -> val vm = vm(a); p = vm.cells.states.value.toMap() to vm.cells.installed.value.size }
+        return p
+    }
+
+    /** A wait that times out without its own [waitUntil] onTimeout text prints [state] (the full suite; others: as before). */
+    protected open val stateOnTimeout: Boolean = false
 
     /**
      * Time that is part of the test itself, not a wait for app state: a finger resting, a gap between two taps, proof that
@@ -510,6 +644,70 @@ abstract class E2EBase {
         if (!rd5.isFile || rd5.length() < 1_000_000) rd5.writeBytes(ByteArray(1024))
         realRouting = rd5.length() > 1_000_000
     }
+
+    /**
+     * The helpers for a steps file of its own (TrailLevelSteps, PlanTapSteps, NewcomerSteps …), so one set of steps serves
+     * a plain test and a suite flow alike: the helpers are protected, a steps class gets them through this.
+     */
+    inner class Hands {
+        val device: UiDevice get() = this@E2EBase.device
+        val dataDir: File get() = this@E2EBase.dataDir
+        val launched: Boolean get() = this@E2EBase.launched
+        val realRouting: Boolean get() = this@E2EBase.realRouting
+        val testName: String get() = this@E2EBase.testName.methodName ?: javaClass.simpleName
+        /** The test class's name (pictures). */
+        val testClass: String get() = this@E2EBase.javaClass.simpleName
+        fun launch(extraData: (File) -> Unit = {}, beforeLaunch: () -> Unit = {}) = this@E2EBase.launch(extraData, beforeLaunch)
+        /** The activity started as a person opens the app (no data written): MainActivity, over the lock screen. */
+        fun startActivity() {
+            scenario = ActivityScenario.launch(MainActivity::class.java)
+            showOverLockScreen()
+        }
+        fun onActivity(block: (MainActivity) -> Unit) { scenario.onActivity(block) }
+        fun vm(a: MainActivity) = this@E2EBase.vm(a)
+        fun <T> read(f: (AppViewModel) -> T): T {
+            var r: Result<T>? = null
+            scenario.onActivity { a -> r = runCatching { f(vm(a)) } }
+            return r!!.getOrThrow()
+        }
+        fun mapView(a: MainActivity) = this@E2EBase.mapView(a)
+        fun onMap(block: (org.maplibre.android.maps.MapLibreMap) -> Unit) = this@E2EBase.onMap(block)
+        fun mapSize() = this@E2EBase.mapSize()
+        fun hold(x: Float, y: Float, ms: Int = 900, takeAddMenu: Boolean = true) = this@E2EBase.hold(x, y, ms, takeAddMenu)
+        fun press(x: Float, y: Float, ms: Int) = this@E2EBase.press(x, y, ms)
+        fun holdButton(word: String, ms: Int = 1_600) = this@E2EBase.holdButton(word, ms)
+        fun holdOnWaypoint(index: Int) = this@E2EBase.holdOnWaypoint(index)
+        fun quickTap(o: androidx.test.uiautomator.UiObject2?) = this@E2EBase.quickTap(o)
+        fun clickText(text: String) = this@E2EBase.clickText(text)
+        fun findFresh(s: androidx.test.uiautomator.BySelector, timeoutMs: Long) = this@E2EBase.findFresh(s, timeoutMs)
+        fun goneFresh(s: androidx.test.uiautomator.BySelector, timeoutMs: Long) = this@E2EBase.goneFresh(s, timeoutMs)
+        fun drawnPoiSymbol(id: String, lat: Double, lon: Double, layer: String, zoom: Double = 16.0) = this@E2EBase.drawnPoiSymbol(id, lat, lon, layer, zoom)
+        fun waitUntil(what: String, timeoutMs: Long = 10_000, onTimeout: () -> String = { "" }, cond: () -> Boolean) =
+            this@E2EBase.waitUntil(what, timeoutMs, onTimeout, cond)
+        fun waitProgressing(what: String, progress: () -> Any?, hardMs: Long, expectedMs: Long, stallMs: Long = 30_000,
+                            onTimeout: () -> String = { "" }, cond: () -> Boolean) =
+            this@E2EBase.waitProgressing(what, progress, hardMs, expectedMs, stallMs, onTimeout, cond)
+        fun mapLoadProgress() = this@E2EBase.mapLoadProgress()
+        fun waitForMap(reloaded: Boolean = false) = this@E2EBase.waitForMap(reloaded)
+        fun waitNoLoadModal(timeoutMs: Long = 90_000) = this@E2EBase.waitNoLoadModal(timeoutMs)
+        fun pause(ms: Long, why: String) = this@E2EBase.pause(ms, why)
+        fun shot(name: String) = this@E2EBase.shot(name)
+        fun state() = this@E2EBase.state()
+        fun seenDescriptions() = this@E2EBase.seenDescriptions()
+        fun waypointCount() = this@E2EBase.waypointCount()
+        fun gpsAt(lat: Double, lon: Double) = this@E2EBase.gpsAt(lat, lon)
+        fun wakeScreen() = this@E2EBase.wakeScreen()
+        fun requireUnlocked(why: String) = this@E2EBase.requireUnlocked(why)
+        fun dismissSystemDialogs() = this@E2EBase.dismissSystemDialogs()
+        /** An instrumentation argument (`-e <key> <value>`), null when not given. */
+        fun arg(key: String): String? = InstrumentationRegistry.getArguments().getString(key)
+        /** A value of tools/test/suite-config.properties (`-e cfg_<key>`); missing = a red step that names the key. */
+        fun cfg(key: String): String = arg("cfg_$key") ?: error("„$key“ is missing in tools/test/suite-config.properties")
+        fun cfgPoint(key: String): com.onpath.app.routing.GeoPoint =
+            cfg(key).split(',').map { it.trim().toDouble() }.let { com.onpath.app.routing.GeoPoint(it[0], it[1]) }
+    }
+
+    protected val hands by lazy { Hands() }
 
     companion object {
         const val MERAN_LAT = 46.6714

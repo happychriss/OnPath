@@ -17,7 +17,7 @@ object LiveCode {
     const val VERSION = 1
     const val SECRET_BYTES = 32
     /** The viewer page (its path is not the planner's "/", so the app's App Link filter leaves it to the browser). */
-    const val PAGE = "https://plan.onpath.earth/live/"
+    val PAGE: String get() = "https://${com.onpath.app.routing.PlanLinks.HOST}/live/"
     private val MARKER = Regex("""(?:^|[#?&])t=([A-Za-z0-9_-]+)""")
 
     /** The code for [secret] (32 random bytes from the platform's secure random). */

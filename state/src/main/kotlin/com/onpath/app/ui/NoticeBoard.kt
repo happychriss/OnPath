@@ -46,6 +46,12 @@ class NoticeBoard(
             NoticeSurface.LOG_ONLY -> Problems.trace("ui", "${kind.name} for ${place.name.lowercase()} not shown (place closed): $text")
         }
     }
+    /** Takes back a line that is no longer true (the step it asked for happened): only where it still says [text]. */
+    fun unsay(text: String) {
+        if (routesNote?.text == text) routesNote = null
+        if (settingsNote?.text == text) settingsNote = null
+        if (mapNote?.text == text) mapNote = null
+    }
     fun sayError(text: String, place: NoticePlace) = say(text, NoticeKind.ERROR, place)
     fun sayInfo(text: String, place: NoticePlace) = say(text, NoticeKind.INFO, place)
 }

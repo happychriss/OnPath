@@ -1,6 +1,7 @@
 package com.onpath.app.ui.routes
 
 import com.onpath.app.data.TourKind
+import com.onpath.strings.*
 
 /**
  * Which actions a row in My routes offers and where (owner 2026-11-07 09:40, after the clean-up page): every action lives
@@ -56,7 +57,15 @@ object RouteRowActions {
     fun cardFacts(t: com.onpath.app.data.Tour): RowFacts =
         // also a browser trip with a day it sent no numbers for, and a plan from the browser not routed yet (stored 0):
         // none, never a straight line's km (rule 2, [com.onpath.app.data.Tour.numbersUnknown])
-        if (t.numbersUnknown) RowFacts("", null) else rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
+        // a long route from the browser not routed yet: „Wird beim Öffnen berechnet“ (field 2026-12-09, captain variant A)
+        if (com.onpath.app.plansync.SyncedRouting.waitsForOpen(t)) RowFacts(Txt.s(Res.string.routes_calculated_on_open), null)
+        else if (t.numbersUnknown) RowFacts("", null) else if (t.kind == com.onpath.app.data.TourKind.PLANNED) plannedFacts(t.distanceM, com.onpath.app.routing.PlannedNumbers.ofTour(t))
+        else rowFacts(t.distanceM, t.ascentM, t.durationS, t.avgKmh)
+
+    /** A planned tour's facts: the shown ↑ and time ([com.onpath.app.routing.PlannedNumbers], a trip = the sum of its days); no average – it was not driven. */
+    fun plannedFacts(distanceM: Double, n: com.onpath.app.routing.PlannedNumbers.Trip): RowFacts =
+        RowFacts(facts(com.onpath.app.data.Format.distance(distanceM), com.onpath.app.data.Format.meters(n.ascentM),
+            com.onpath.app.routing.PlannedNumbers.shown(n.timeS)), null)
 
     /** [inline] on the row, [menu] in its ⋮ (in this order), [chevron] = "›" (a tap opens the overview). */
     data class Row(val inline: List<Action>, val menu: List<Action>, val chevron: Boolean, val opensOverview: Boolean)

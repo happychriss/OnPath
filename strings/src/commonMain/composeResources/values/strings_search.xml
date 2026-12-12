@@ -7,7 +7,9 @@
     <string name="search_recent">Recent</string>
     <string name="search_recent_shared">Shared</string>
     <string name="search_nothing_of_kind">Nothing of this kind in the offline map.</string>
-    <string name="search_no_match">No match in the offline map – try online results or Google Maps.</string>
+    <string name="search_nothing_anywhere">Nothing found – not on the map, not online.</string>
+    <string name="search_nothing_on_map">Nothing found on the map.</string>
+    <string name="search_online_down">The online search is not answering right now – only places from your maps are shown.</string>
     <string name="search_online_attribution">Online results © OpenStreetMap</string>
     <string name="search_searching_online">Searching online…</string>
     <string name="search_google_maps">Google Maps</string>
@@ -30,6 +32,7 @@
     <string name="search_kind_address">Address</string>
     <string name="search_kind_street">Street</string>
     <string name="search_kind_store">Shop</string>
+    <string name="search_kind_park">Park</string>
     <string name="search_place_city">City</string>
     <string name="search_place_town">Town</string>
     <string name="search_place_village">Village</string>
@@ -61,10 +64,10 @@
     <string name="search_route_to">To %1$s</string>
     <string name="search_route_via">%1$s (via %2$s)</string>
     <string name="search_home">Home</string>
-    <string name="search_favourites">Favourites</string>
-    <string name="search_all_favourites">All favourites ›</string>
-    <string name="place_favourite_add">Add to favourites</string>
-    <string name="place_favourite_on">In favourites</string>
+    <string name="search_favourites">Favorites</string>
+    <string name="search_all_favourites">All favorites ›</string>
+    <string name="place_favourite_add">Add to favorites</string>
+    <string name="place_favourite_on">In favorites</string>
     <string name="place_home_set">Set as home</string>
     <string name="place_home_remove">Remove home</string>
 </resources>

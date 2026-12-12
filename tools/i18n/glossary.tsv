@@ -45,7 +45,7 @@ detailed map	Detailkarte
 Overview only	Nur Übersicht	Hint when zoomed in where no detailed map is installed
 pace	Tempo	Settings → Pace
 time estimate	Zeitschätzung	Moving time of a route
-break	Pause
+break / Pause (button)	Pause	The tour's pause button: EN "Pause" / "Paused", never "Stop" – „stop“ is the point between start and destination (captain 2026-12-11, EN review)
 POIs (points of interest)	Interessante Orte	Settings topic and wherever POIs are meant – Owner 2026-10-26
 settings	Einstellungen
 backup	Sicherung	"Backup" topic = "Sicherung"
@@ -53,7 +53,7 @@ recycle bin	Papierkorb
 update (app)	Update	Settings → Updates
 download	herunterladen / laden	"Laden" for short status lines
 Wi-Fi / mobile data	WLAN / mobile Daten
-position / location	Standort	"your location" = "dein Standort"; GPS stays GPS
+location	Standort	"your location" = "dein Standort"; GPS stays GPS
 bus / car / lift	Bus / Auto / Lift	Rides inside a tour (lift = Seilbahn / Sessellift; "Lift" is usual in Tyrol)
 you (address)	du	Friendly, factual; imperative "Tippe …", "Prüfe …"; buttons in the infinitive ("Speichern")
 time (duration)	1 h 05 min	Same as English (as on Alpine signposts), not "1 Std. 5 Min." – Owner 2026-10-26
@@ -64,3 +64,6 @@ overnight stop	Übernachtung	A day end the user chose (blue moon): "Übernachtun
 hotel	Hotel	A booked overnight stop (green bed), name + address or link: "Hotel hinterlegen", "Hotel entfernen" (owner 2026-11-17)
 days	Tage	The number of days of a multi-day tour: "Tage festlegen", "6 Tage"; a day is "Tag 3" (owner 2026-11-17)
 planned tours	geplante Touren	What the tab „Geplant“ holds (sync, empty list, browser row); the ONE plan on the map stays „Plan“ (Plan speichern, Neuer Plan, Plan teilen); the pairs „Touren und Pläne“ stay (owner 2026-12-04).
+Continue (back to the tour)	Weiter	EN one word for going back to the running tour: "Continue", "Continue · Hike" – not "Carry on" / "Let's go on" (captain 2026-12-11, EN review)
+Press and hold	halten / gedrückt halten	The one gesture's name in EN: "Press and hold to set a destination" – not "Hold" / "Long-press" (captain 2026-12-11, EN review)
+route planner	Routenplaner	EN for the routing engine in user texts ("The route planner is busy") – never "router" / "routing engine" (captain 2026-12-11, EN review)

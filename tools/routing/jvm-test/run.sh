@@ -8,7 +8,7 @@
 #      RerouteStopJvmTest.kt = a re-route never drops a stop without the question (bug G02: Hike Vellau → Gasthof Hochmuth →
 #      Leiteralm, 138 walk-offs on the way to the inn, needs E10_N45.rd5, DUMP=1 every case), pass/fail;
 #      DetourHintJvmTest.kt = the red line "② macht 4,2 km Umweg" only where the T level causes the detour (Meran, needs
-#      E10_N45.rd5 and EXTRA_KT, see its header), pass/fail;
+#      E10_N45.rd5, see its header), pass/fail;
 #      IslandTest.kt = a point on a way without a connection (Köln Dom, needs E5_N50.rd5) still gets a route, pass/fail;
 #      ShortDetourTest.kt = a short trip with a long detour is retried via the midpoint (Hilden bike 0.73 km straight, BRouter
 #      2.05 km → ≤ 1.3 km, needs E5_N50.rd5; AB_N=100 JAVA_XMX=1g = A/B on random 0.4–2 km trips, also needs E10_N45.rd5), pass/fail;
@@ -27,13 +27,15 @@
 #      ItterPathTest.kt = bike routes stay on a compacted foot / cycle path (Hilden Itter, needs E5_N50.rd5), pass/fail;
 #      FerryTest.kt = no route over a ferry that does not take bikes / people on foot (RAW_TAP=1, FERRY_CASES=<file>);
 #      FerryHintTest.kt = routes over a Rhine ferry show the amber ferry hint (needs E5_N50.rd5), pass/fail;
+#      LongFerryTest.kt = the 22.6 km IJsselmeer ferry Enkhuizen ⇄ Stavoren is taken, no 109 km ride around (RAW_TAP=1,
+#      needs E5_N50.rd5), pass/fail;
 #      HintInventory.kt = candidate route hints (ford, barriers, access, ...) counted on random routes (RAW_TAP=1);
 #      SafetyTest.kt = trail safety (SAC / via_ferrata / bike limits) metres per class, SAFETY_TAG=label;
 #      CancelLatencyJvmTest.kt = rule 1: from the gate's cancel of a long background leg (München → Verona bike, needs
 #      E10_N45.rd5, JAVA_XMX=512m) until the user's route has the router, at several moments of the search, pass/fail;
 #      SearchProgressTest.kt = the wait bar within one leg: BRouterEngine.searchProgress polled during the 98 km Ruhr leg, pass/fail;
 #      StoredLegsTest.kt = a saved route loaded after a restart takes its legs from the phone's leg store (LegFiles; needs E5_N50.rd5
-#      and EXTRA_KT, see its header), pass/fail;
+#      see its header), pass/fail;
 #      LongBikeRuhrTest.kt = the owner's ~98 km bike plan Hilden → Nordkirchen: whole plan vs only the new legs per edit
 #      (needs E5_N50.rd5, docs/design/long-bike-routes.md); MEMCLASS=<MB> patches BRouter's node-cache limit (default 64);
 #      NO_VIA_CORRECTION=1 compiles the engine with BRouter's correctMisplacedViaPoints off (for comparison);
@@ -98,11 +100,18 @@ rm -rf "$W/kt"; mkdir -p "$W/kt"
 # the app's texts come from the :strings module (Compose resources): a JVM stand-in with the English texts
 python3 "$HERE/strings_stub.py" "$ROOT" "$W/StringsStub.kt" > /dev/null
 EXTRA+=("$W/StringsStub.kt" "$W/StringsStubRes.kt")
-# EXTRA_KT="<file.kt> …" compiles more sources with the test (e.g. compare/PlannerV3.kt for LegsVsWholeTest.kt)
-for f in ${EXTRA_KT:-}; do EXTRA+=("$f"); done
+# EXTRA_KT="<file.kt> …" compiles more sources with the test (e.g. compare/PlannerV3.kt for LegsVsWholeTest.kt, an :app
+# file such as data/LegFiles.kt); a :core file there is skipped – all of :core is compiled anyway (below)
+for f in ${EXTRA_KT:-}; do case "$(realpath "$f")" in "$ROOT"/core/src/main/kotlin/*) ;; *) EXTRA+=("$f") ;; esac; done
+# every :core source (pure Kotlin, no Android) – a file new there needs no change here (the hand-kept list broke when
+# PlanWire / PlanGaps / PlanReach … came, 2026-12-07). Not: TrackToPlan.kt (the copy above), debug/ (ProblemsStub.kt
+# prints to stderr instead; only SafeLaunch.kt's helpers are pure). gson + coroutines come with Gradle's lib dir, org.json
+# (built into Android) from the Gradle cache.
+CORE=$(find "$ROOT/core/src/main/kotlin" -name '*.kt' ! -name TrackToPlan.kt \( ! -path '*/app/debug/*' -o -name SafeLaunch.kt \) | sort)
+JSON=$(ls ~/.gradle/caches/modules-2/files-2.1/org.json/json/*/*/json-*.jar 2>/dev/null | grep -v sources | sort -V | tail -1)
+[ -n "$JSON" ] || { echo "org.json jar missing in ~/.gradle/caches (run any Gradle build of :core once)" >&2; exit 1; }
+DEPS="$(ls $L/gson-*.jar | tail -1):$(ls $L/kotlinx-coroutines-core-jvm-*.jar | tail -1):$JSON"
 java -cp "$KCP" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 \
-  -cp "$STD:$W/stub:$LIBS" -d "$W/kt" "$R/RoutingContract.kt" "$R/Rd5Parts.kt" "$R/BRouterWayStats.kt" "$R/WaypointSnap.kt" "$W/BRouterEngine.kt" "$R/RouterRules.kt" "$R/RouterGate.kt" \
-  "$R/StraightLineEngine.kt" "$R/MarkedTrails.kt" "$R/RouteCost.kt" "$R/LongRoute.kt" "$R/RouteTimeLimit.kt" "$R/SlowPlan.kt" "$W/TrackToPlan.kt" "$R/TurnDetector.kt" "$R/Junctions.kt" "$N/JunctionCues.kt" "$N/CueRule.kt" "$N/JogRule.kt" "$N/SpeedWindow.kt" "$N/VoiceGuide.kt" "$N/GoalSide.kt" "$N/VoiceText.kt" "$N/RouteSide.kt" "$N/ScreenTurns.kt" "$D/Geo.kt" "$D/Format.kt" "$R/OfflineCorridor.kt" "$APPSRC/time/PaceModel.kt" "$APPSRC/time/RouteTimes.kt" "$N/NavLine.kt" "$N/StopSkip.kt" "$N/RerouteTargets.kt" "$N/Rerouter.kt" "$N/Onward.kt" "$N/TurnRound.kt" "$N/VisitRadius.kt" \
-  "$R/Planner.kt" "$R/LegCache.kt" "$R/PlanAnchors.kt" "$R/LegSplit.kt" "$R/PlanCode.kt" "$R/RouteSummary.kt" "$APPSRC/domain/RouteWarnings.kt" "$D/LastActivity.kt" \
-  "$HERE/NavTextStub.kt" "$HERE/ProblemsStub.kt" "$HERE/TimeEstimateStub.kt" ${EXTRA[@]+"${EXTRA[@]}"} "$W/$TN.kt"
-java -Xmx${JAVA_XMX:-192m} -cp "$STD:$W/stub:$LIBS:$W/kt" "${TN}Kt"
+  -cp "$STD:$W/stub:$LIBS:$DEPS" -d "$W/kt" $CORE "$W/BRouterEngine.kt" "$W/TrackToPlan.kt" \
+  "$HERE/ProblemsStub.kt" ${EXTRA[@]+"${EXTRA[@]}"} "$W/$TN.kt"
+java -Xmx${JAVA_XMX:-192m} -cp "$STD:$W/stub:$LIBS:$DEPS:$W/kt" "${TN}Kt"

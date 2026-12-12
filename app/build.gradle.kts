@@ -37,7 +37,7 @@ android {
         // One source of truth for the version: "-PappVersion=0.4.1" (the release workflow passes the git
         // tag) or the default below. versionCode is derived (major*10000 + minor*100 + patch), so every
         // newer version installs as an update.
-        val appVersion = (project.findProperty("appVersion") as String?)?.removePrefix("v") ?: "0.18.19"
+        val appVersion = (project.findProperty("appVersion") as String?)?.removePrefix("v") ?: "0.18.20"
         val (vMaj, vMin, vPatch) = appVersion.split(".").map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
             .plus(listOf(0, 0, 0)).take(3)
         versionCode = vMaj * 10000 + vMin * 100 + vPatch
@@ -46,6 +46,11 @@ android {
         // Own updater from GitHub Releases (update/AppUpdater). Off in the Google Play build (A-003): Play forbids an
         // app that updates itself past the store.
         buildConfigField("boolean", "SELF_UPDATE", "true")
+        // The Play app's name, backup folder and planner; the debug build („OnPath Test“) overrides them (docs/play-build.md).
+        resValue("string", "app_name", "OnPath")
+        buildConfigField("String", "BACKUP_FOLDER", quoted("OnPath"))
+        buildConfigField("String", "PLANNER_HOST", quoted("plan.onpath.earth"))
+        manifestPlaceholders["plannerHost"] = "plan.onpath.earth"
         // Pixel 8 and all current phones are arm64; keeps the APK small (MapLibre native libs).
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -88,6 +93,12 @@ android {
 
     buildTypes {
         debug {
+            // „OnPath Test“: the GitHub APK next to the Play app on one phone (docs/play-build.md)
+            applicationIdSuffix = ".test"
+            resValue("string", "app_name", "OnPath Test")
+            buildConfigField("String", "BACKUP_FOLDER", quoted("OnPath Test"))
+            buildConfigField("String", "PLANNER_HOST", quoted("plan-test.onpath.earth"))
+            manifestPlaceholders["plannerHost"] = "plan-test.onpath.earth"
             buildConfigField("String", "MAP_SERVER_ENV", quoted("test"))
             buildConfigField("String", "MAP_SERVER_URL", quoted(mapSetting("onpath.mapServer.test",
                 "ONPATH_MAP_SERVER_TEST", "https://maps-test.free-your-pictures.org")))

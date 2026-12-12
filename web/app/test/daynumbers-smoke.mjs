@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { serve } from './serve.mjs';
+import { gotoLink } from './replaceask.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const segments = path.resolve(process.argv[2] ?? '/home/user/build/routing-test/segments');
@@ -27,7 +28,7 @@ async function saveAndRead(pts, days, title) {
   await p.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
   const code = await p.evaluate(([pts, days, title]) => window.__engine.encode({ points: pts, activity: 'BIKE_TOURING', sac: 2, pinned: [], names: {}, title,
     tour: { days, limits: { timeMin: null, ascentM: null }, nights: {} } }), [pts, days, title]);
-  await p.goto(url + 'index.html?lang=en#p=' + code);
+  await gotoLink(p, url + 'index.html?lang=en#p=' + code);
   await p.waitForFunction(() => document.body.dataset.planning !== '1' && window.__state.plan && window.__days?.lastView, null, { timeout: 240_000 });
   await p.waitForTimeout(1500);
   const legs = await p.evaluate(() => window.__state.plan.legs.map((l) => l.straight));

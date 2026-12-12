@@ -64,6 +64,16 @@ class RouterClassHashTest {
         "lookups.dat" to { t -> t + "\nhighway;0000000001 newvalue\n" },
     )
 
+    /**
+     * Profiles frozen until go-live (captain 2026-12-09): the shipped profiles must give [RouterClassHash.FROZEN] – the
+     * fingerprint the maps are pre-built with. Red = a profile change that makes every phone load its maps again; it
+     * needs the captain's go with its cost (docs/team/go-live.md), then FROZEN moves with it on purpose.
+     */
+    @Test fun shippedProfilesHaveTheFrozenFingerprint() {
+        assertEquals("routing profiles changed: the pre-built maps no longer match (docs/team/go-live.md, captain's go + " +
+            "cost first, then move RouterClassHash.FROZEN)", RouterClassHash.FROZEN, appHash())
+    }
+
     @Test fun hashOfTheShippedProfiles() {
         val h = appHash()
         assertTrue(h, Regex("^2-[0-9a-f]{16}$").matches(h))

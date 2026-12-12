@@ -13,8 +13,10 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { serve } from './serve.mjs';
+import { waitForDrawing } from './drawing.mjs';
 import { handleSync } from '../../host/src/sync.js';
 import { fakeD1 } from '../../host/test/fake-d1.js';
+import { replacing } from './replaceask.mjs';
 
 const A = 'AQUDAsTcuQTwjYgBqBnjPAIBB1dhYWx3ZWcCBwFWZWxsYXU'; // Hike T3, Meran → Vellau (PlanCodeTest)
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -65,13 +67,10 @@ const pickAct = async (P, key) => {
   const before = await renders(P);
   await P.click('#planSort .actchip');
   await P.waitForSelector('#actFilterMenu:not([hidden])');
-  // the swiftshader GL of the off-screen picture map can starve the page's frames for seconds – Playwright's „stable“ check
-  // then never passes; the item is there and visible (checked above), so the click goes straight to it
-  const t0 = Date.now();
-  await P.click(`#actFilterMenu .actpick[data-act="${key}"]`, { timeout: 5_000 }).catch(async () => {
-    console.log(`  (the menu item was not "stable" for ${Date.now() - t0} ms – clicked directly)`);
-    await P.click(`#actFilterMenu .actpick[data-act="${key}"]`, { force: true });
-  });
+  // the swiftshader GL of the off-screen picture map can starve the page's frames for seconds: the item is clicked once
+  // the page draws again (a forced click hit a menu that had closed meanwhile: run 47721860242)
+  if (!(await waitForDrawing(P))) check(false, `menu ${key}: the page drew no two frames within half a second for 120 s`);
+  await P.click(`#actFilterMenu .actpick[data-act="${key}"]`);
   await drawnAfter(P, before);
 };
 
@@ -121,7 +120,7 @@ check(same(await names(P), ['Runde ab Algund', 'Ifinger Steig', 'Waalweg']), 'Hi
 let r = await rowOf(P, 'Waalweg');
 check(r.act === 'Hike · T3' && r.label === 'Open Waalweg' && r.star === 'false' && r.starLabel === 'Add Waalweg to favorites' && r.starBelowMenu && !r.chev && r.tileW === 84,
   `the row (L1): "Hike · T3", the star under ⋮, an 84 px tile, no › (${JSON.stringify(r)})`);
-check(r.facts === '8.1 km · ↑ 210 m · 2 h 06 min', `the row's facts as the app's card: km · ↑ · time, no ↓ ("${r.facts}")`);
+check(r.facts === '8.1 km · ↑ 210 m · 2 h 05 min', `the row's facts as the app's card: km · ↑ · time (a planned time rounded to 5 min, PlannedNumbers.time), no ↓ ("${r.facts}")`);
 r = await rowOf(P, 'Runde ab Algund');
 check(r.act === 'Hike · T2 · Round trip' && r.label === 'Open Runde ab Algund, Round trip', `a round track: "· ↻ Round trip" (a guess from its line), said in the label too (${JSON.stringify(r)})`);
 check((await rowOf(P, 'Ifinger Steig')).act === 'Hike · T4', 'a hike never routed here: its activity from the plan code');
@@ -164,7 +163,7 @@ await clickDrawn(P, '#planSort .favchip');
 c = await chipRow(P);
 check(c[0].on && c[0].label === 'Only favorites shown. Tap to show all.' && same(await names(P), ['Waalweg']), 'Favorites on: only the starred one');
 await clickDrawn(P, '#planList li[data-id]:has(.name:text-is("Waalweg")) .favstar');
-check((await P.textContent('#planList')).trim() === 'No favorites yet. Tap ☆ on a route.', 'the star off with the pill on: the app\'s empty text');
+check((await P.textContent('#planList')).trim() === 'No favorites yet. Tap ☆ on a tour.', 'the star off with the pill on: the app\'s empty text');
 // the set „★ Favorites ×“: dark, its × turns the pill off (the app's SetFilterChip)
 check(await P.evaluate(() => getComputedStyle(document.querySelector('#planSort .setchip')).backgroundColor) === 'rgb(36, 95, 70)', 'Favorites on: a dark set chip');
 await clickDrawn(P, '#planSort .favclear');
@@ -239,7 +238,7 @@ check((await P.$$eval('#planList li[data-thumb="map"] img.thumb', (els) => els.l
 
 // 7. Zuletzt shows whatever the filters: the plan on the map stays under Recent
 await closeList(P);
-await P.evaluate((code) => { location.hash = '#p=' + code; }, A);
+await replacing(P, () => P.evaluate((code) => { location.hash = '#p=' + code; }, A));
 await P.waitForFunction(() => document.getElementById('points')?.textContent?.includes('Vellau'), null, { timeout: 60_000 });
 await openList(P);
 await pickAct(P, 'BIKE_TOURING');

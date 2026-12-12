@@ -56,6 +56,8 @@ button:disabled { opacity: .45; cursor: default; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--route); outline-offset: 2px; }
 .ic { fill: currentColor; flex: none; }
 .iconbtn { border: none; background: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; padding: 0; color: var(--muted); }
+/* the search's ✕: the same sign in a 48 px tap area like the app's 48 dp (parity c3f7f4c0f); the margins keep the row's height */
+#qclear { width: 48px; height: 48px; margin: -4px -4px -4px 0; flex: none; }
 .iconbtn:hover { background: var(--surface2); }
 .textbtn { border: none; background: none; color: var(--green-fg); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; padding: 8px 6px; border-radius: var(--r-small); }
 /* „Berechnen“ on a not-routed plan (owner 2026-11-27: „muss dicker – gar nicht erkennbar als Button“): Plan's go button –
@@ -85,7 +87,16 @@ body[data-loadover="1"] #waitwin *, body[data-loadover="1"] #waitwin *::before, 
 .barsep { flex: none; width: 1px; height: 28px; background: var(--line); }
 .searchrow { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 6px 0 16px; box-sizing: border-box; color: var(--muted); }
 .searchrow input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--fg); font: inherit; font-size: 16px; }
+/* the search field's focus is seen (captain 2026-12-11, UX standards 5; the app shows it): on the whole pill, as the input has none */
+.searchrow:has(input:focus-visible) { outline: 2px solid var(--route); outline-offset: 2px; }
 .searchrow input::-webkit-search-cancel-button { display: none; }
+/* the search's one waiting sign (owner 2026-12-06): a calm spinner where the magnifier is while a search runs */
+.searchrow .searchspin { display: none; width: 18px; height: 18px; margin: 0 3px; flex: none; box-sizing: border-box; border: 2.5px solid currentColor;
+  border-right-color: transparent; border-radius: 50%; opacity: .6; animation: searchspin 0.9s linear infinite; }
+.searchrow.busy > svg { display: none; }
+.searchrow.busy .searchspin { display: inline-block; }
+@keyframes searchspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .searchrow .searchspin { animation-duration: 2.4s; } }
 .round { flex: none; width: 52px; height: 52px; border-radius: 50%; border: none; background: var(--map-ground); box-shadow: var(--float-shadow);
   display: grid; place-items: center; color: var(--fg); }
 #results { position: absolute; z-index: 2; left: 0; right: 0; top: calc(100% + 8px); min-width: min(360px, calc(100vw - 24px)); background: var(--card); border-radius: var(--r-card); box-shadow: 0 4px 16px var(--shadow); padding: 8px 12px; max-height: 60vh; overflow: auto; }
@@ -180,13 +191,13 @@ body.undo-crowded .undopill { display: none; }
 .tool.greyed > svg { opacity: .42; }
 .gpsdot { position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--bg); }
 .gpsdot.good { background: var(--good); } .gpsdot.weak { background: var(--weak); } .gpsdot.grey { background: var(--grey); } .gpsdot.bad { background: var(--error); }
-#footer { position: absolute; z-index: 1; left: calc(var(--sheet-w) + 24px); bottom: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+#footer { position: absolute; z-index: 1; left: 12px; bottom: 10px; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; } /* bottom left, under the panel (Chriss 2026-12-10) */
 #footer .maplibregl-ctrl-scale { background: rgba(255,255,255,.6); border-color: #222; color: #222; font-size: 11px; }
 .credit { border: none; background: rgba(255,255,255,.7); color: #333; font-size: 12px; padding: 3px 6px; border-radius: 4px; }
 .mypos { width: 16px; height: 16px; border-radius: 50%; background: #1A73E8; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(26,115,232,.2), 0 1px 4px rgba(0,0,0,.4); }
 
 /* ---- the plan sheet ---- */
-#sheet { position: absolute; z-index: 2; top: 76px; left: 12px; width: var(--sheet-w); max-height: calc(100% - 88px);
+#sheet { position: absolute; z-index: 2; top: 76px; left: 12px; width: var(--sheet-w); max-height: calc(100% - 120px); /* the footer's line below */
   box-sizing: border-box; overflow: hidden; background: var(--map-ground); border-radius: var(--r-card); box-shadow: var(--float-shadow);
   padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 10px;
   --surface2: var(--paper-deep); } /* the sage over the map (app PlanTint = MapGround, 2026-11-12); a hover one step deeper */
@@ -198,7 +209,7 @@ body.undo-crowded .undopill { display: none; }
 /* the three steps (the app's PlanSize): small = summary row + route lines, profile = + profile, points = + Points */
 /* the steps (sheetstep.ts, owner 2026-11-07 proposal A): wide = everything, phone = small or points */
 #sheet[data-step="small"] > #profile, #sheet[data-step="small"] > #savedLine, #sheet[data-step="small"] > #breakdown,
-#sheet[data-step="small"] > #planActions, #sheet:not([data-step="points"]) > #pointsSection { display: none; }
+#sheet[data-step="small"] #planActions, #sheet:not([data-step="points"]) > #pointsSection { display: none; }
 @media (min-width: 701px) {
   /* the side panel collapses with the chevron (owner 2026-11-07: „einfach zuklappen“); the handle is the phone's */
   #handle { display: none; }
@@ -213,14 +224,25 @@ body.undo-crowded .undopill { display: none; }
 .savedline { display: flex; gap: 6px; align-items: center; margin-top: -4px; } .savedline .ic { color: var(--green-fg); }
 /* head: chip · Share · chevron in one line, then time + distance (never wrapped), then ↑/↓ + badge */
 /* the app's PlanSpacing (owner 2026-11-27 „Abstände ein bisschen größer“, planplatz2): +8 under the head, +10 before the plan row */
-.sheethead { margin-top: 8px; position: relative; display: grid; grid-template-columns: auto 1fr auto auto; gap: 2px 2px; align-items: center; }
-#activityChip { grid-row: 1; grid-column: 1; white-space: nowrap; } /* „Wandern · T2“ never breaks (owner 2026-11-28) */
-#share, #sheetStep { grid-row: 1; height: 40px; } #sheetStep { width: 40px; }
+.sheethead { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--site-line); position: relative; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+/* the name row (Chriss 2026-12-10): the tour's name, Share and the step chevron at its right */
+.planhead { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 4px; align-items: start; }
+.planhead > #summary { grid-column: 1; grid-row: 1 / span 2; } .planhead > #share { grid-column: 2; grid-row: 1; margin-top: 2px; } .planhead > #sheetStep { grid-column: 3; grid-row: 1; }
+#summary .planname { font-size: 20px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the sheet's actions as quiet tonal pills (Material 3 / Google Maps, Chriss + captain 2026-12-10): one light fill, no border, no new colour */
+#sheet .pill { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 8px; border: none; border-radius: 18px; background: var(--chip); color: var(--chip-fg); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
+#sheet #activityChip.pill { padding: 0 2px 0 7px; gap: 2px; } #sheet #activityChip.pill .ic { width: 18px; height: 18px; } /* chip, Umkehren and Rundtour fit one row of the 384 px panel and a 412 px phone, DE too */
+#sheet .pill:hover:not(:disabled) { filter: brightness(.96); } #sheet .pill .ic { color: var(--green-fg); }
+#sheet .pill.on { background: var(--plan); color: #fff; } #sheet .pill.on .ic { color: #fff; }
+.props { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 6px; cursor: default; }
+.ferryline { align-self: stretch; display: flex; align-items: center; gap: 8px; padding: 2px 2px 2px 10px; border-radius: 10px; background: var(--warn-bg); color: var(--fg); }
+.ferryline .ic { color: var(--warn); } .ferryline #ferryOff { margin-left: auto; }
+#activityChip { white-space: nowrap; } /* „Wandern · T2“ never breaks (owner 2026-11-28) */
+#share { height: 36px; } #sheetStep { height: 40px; width: 40px; flex: none; }
 /* Share = icon + text next to the chevron (owner 2026-10-30), always there */
 .sharebtn { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; border-radius: 20px; padding: 0 10px; color: var(--green-fg); font: inherit; font-weight: 600; }
 .sharebtn:hover:not(:disabled) { background: var(--surface2); }
-#share { grid-column: 3; } #share:disabled { opacity: .45; cursor: default; color: var(--muted); } /* always there, greyed until two points (owner 2026-10-30) */
-#sheetStep { grid-column: 4; }
+#share:disabled { opacity: .45; cursor: default; color: var(--muted); } /* always there, greyed until two points (owner 2026-10-30) */
 .headline { grid-row: 2; grid-column: 1 / -1; margin-top: 6px; }
 #summary { display: contents; }
 .headline { display: flex; align-items: baseline; gap: 4px 10px; min-width: 0; flex-wrap: wrap; } .headline > span { white-space: nowrap; }
@@ -240,7 +262,7 @@ body.undo-crowded .undopill { display: none; }
 #profile .profplot > svg { width: 100%; height: 90px; display: block; } .axis { display: flex; justify-content: space-between; font-size: 11px; }
 .pointshead { display: flex; align-items: center; gap: 4px; } .pointshead b { flex: 1; font-size: 15px; }
 /* the app's PlanActions: ✕ Close · ⇅ Reverse · ↻ Round trip under the summary, icon + word, spread evenly, wrapping */
-.planactions { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: 0 4px; margin: 8px 0 2px; }
+.planactions { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .planactions.none { display: none; }
 .planactions .textbtn { white-space: nowrap; min-height: 40px; color: var(--fg); font-weight: 500; } /* the app: onSurface, not green */
 /* a switch that is on (the app's PlanAction on=: "↻ Rundtour" on a round trip, #40): filled plan blue, the sign is ✓ */
@@ -333,6 +355,13 @@ dialog.share #exportGpx { margin-top: 8px; }
 .pacerow .pacehead b { font-weight: 600; font-size: 14px; }
 .pacerow .seg { margin: 2px 0; }
 .pacerow .seg button { padding: 6px 2px; font-size: 12px; }
+/* „Fähren meiden“: a switch row under the marked-trails choice (the app's Switch in the activity sheet) */
+.pacerow .switchrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin-top: 6px;
+  padding: 6px 2px; background: none; border: 0; font: inherit; font-size: 14px; color: inherit; cursor: pointer; text-align: left; }
+.pacerow .switch { position: relative; flex: none; width: 36px; height: 20px; border-radius: 10px; background: var(--line); transition: background .15s; }
+.pacerow .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; }
+.pacerow .switch.on { background: var(--green); }
+.pacerow .switch.on::after { left: 18px; }
 
 /* ---- dialogs: share, credits ---- */
 dialog.share, dialog.picker { width: min(400px, calc(100vw - 32px)); border: none; border-radius: 22px; padding: 20px 22px;
@@ -418,7 +447,7 @@ dialog.mapcontent::backdrop { background: rgba(0,0,0,.25); }
   #sheet[data-step="points"] { max-height: calc(100% - 136px); }
   #sheet[data-step="small"] > #apphint { display: none; } /* the peek: the facts only, the route on the map is the main thing (owner 2026-11-13) */
   #handle { padding: 8px 32px; margin: 0; }
-  #footer { left: 12px; bottom: calc(var(--sheet-h) + 12px); }
+  #footer { left: 12px; bottom: calc(var(--sheet-h) + 12px); flex-direction: column; align-items: flex-start; gap: 4px; }
   #results { max-height: 50vh; }
 }
 
@@ -458,7 +487,9 @@ dialog.pair .check b { letter-spacing: .08em; }
 .mapnote .line { font-size: 12px; color: var(--muted); margin: 2px 0 0 22px; }
 .mapnote .act { margin: 4px 0 0 16px; padding: 6px; } /* the card's one action (the app's „Erneut versuchen“) */
 .mapnote .x, .mapnote button, .mapnote a { pointer-events: auto; }  /* clicks on the strip's text reach the map below */
-.mapnote .x { flex: none; border: none; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 2px; margin: -2px -4px 0 0; }
+.mapnote .x { flex: none; border: none; background: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 0; margin: -5px -7px -5px 0;
+  /* the same × in a 24 × 24 px tap area (captain 2026-12-11, UX standards 6, WCAG 2.5.8); the margins keep its place */
+  min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
 /* the loop of a short wait (waitfaces.ts – the app's WaitPill, Chriss 2026-11-29 „ja zum Kreisel“): ONE white pill with a
    spinner in the middle of the visible map, in the box's words; covers no press (the map stays usable), goes when the box comes */
 .waitpill { position: fixed; z-index: 15; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px;
@@ -483,6 +514,9 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwtitle { font-size: 16px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
 .waitwin .wwprog { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding-right: 8px; }
 .waitwin .wwbar { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+/* the time left at the bar's right end, on its line, muted, never wrapped (Chriss 2026-12-06, Fassung C) */
+.waitwin .wwleft { flex: none; font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.waitwin .wwleft:empty { display: none; }
 .waitwin .wwbar > i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--green); transition: width .45s linear; }
 .waitwin.paused .wwbar > i { background: var(--muted); }
 /* the route as the app's step bar: one piece per leg, the running one with a calm indeterminate stripe (no number) */
@@ -503,6 +537,9 @@ dialog.pair .check b { letter-spacing: .08em; }
 .waitwin .wwsteps li.later .mark::before { content: ''; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--muted) 50%, transparent); box-sizing: border-box; }
 .waitwin .wwfoot { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
 .waitwin .wwline { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
+/* the server's hold sentence (day / off): its own full-width line, the button below on the right (the app's OneWait) */
+.waitwin .wwfoot.hold { flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+.waitwin .wwfoot.hold .wwline { flex-basis: 100%; }
 .waitwin .wwcancel { flex: none; min-height: 48px; padding: 0 12px; border: 0; border-radius: 24px; background: transparent; color: var(--green);
   font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .waitwin .wwcancel:hover { background: var(--paper-deep); }
@@ -533,7 +570,7 @@ dialog.plans > .row.end, dialog.phone > .row.end { margin-top: 16px; } /* Close,
 dialog.phone .phonestate { position: relative; display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--surface2); }
 dialog.phone .phonestate > .ic { color: var(--muted); margin-top: 2px; }
 /* 250 tours per phone (owner 2026-11-07): „N von 250 Touren“ + a thin bar, amber from 80 %, red-free when full (amber) */
-dialog.phone .phonefill { display: flex; align-items: center; gap: 10px; margin: 8px 2px 0; color: var(--muted); }
+dialog.phone .phonefill { display: flex; align-items: center; gap: 10px; margin: 10px 2px 0; color: var(--muted); }
 dialog.phone .phonefill .fillbar { flex: 1; height: 4px; border-radius: 2px; background: var(--surface2); overflow: hidden; }
 dialog.phone .phonefill .fillbar i { display: block; height: 100%; background: var(--green); }
 dialog.phone .phonefill[data-kind="warn"] .fillbar i, dialog.phone .phonefill[data-kind="full"] .fillbar i { background: var(--warn); }
@@ -545,6 +582,7 @@ dialog.phone .pdot { display: none; position: absolute; top: 11px; left: 30px; w
 dialog.phone .phonestate[data-kind="fresh"] .pdot { display: block; background: var(--good); }
 dialog.phone .phonestate[data-kind="stale"] .pdot { display: block; background: var(--weak); }
 dialog.phone #phoneStatus:not(:empty) { margin-top: 8px; }
+dialog.phone #phoneStatus:empty { min-height: 0; }
 dialog.phone #phoneRow { margin-top: 12px; flex-wrap: wrap; }
 dialog.phone { max-height: calc(100dvh - 32px); overflow: auto; } /* phone width: scrolls */
 dialog.phone ul.how { margin: 0; padding-left: 18px; font-size: 14px; }
@@ -552,6 +590,7 @@ dialog.phone ul.how li { margin: 2px 0; }
 dialog.phone .privacy { margin: 8px 0 0; }
 dialog.phone .privacy a { color: var(--green-fg); }
 dialog.share .scanline { margin: 0 0 8px; font-weight: 600; }
+dialog.share .qrnone { margin: 0 0 8px; }
 /* ---- the plan bar (owner 2026-11-06, A): + Neu · Öffnen · Speichern ▾ · Aufs Handy ▾ – one group left, Help + language right.
    Phone width: one "Plan ▾" drop-down with the same entries as rows. .wonly = wide bar only, .ponly = drop-down only. ---- */
 .planbar { display: flex; gap: 6px; align-items: center; margin-left: 4px; min-width: 0; }
@@ -561,6 +600,8 @@ dialog.share .scanline { margin: 0 0 8px; font-weight: 600; }
 .pb:hover:not(:disabled) { background: var(--green-light); }
 .pb:disabled { border-color: var(--site-line); color: var(--muted); opacity: .6; cursor: default; }
 .planbar .ponly, .planbar .sep { display: none; }
+/* „Mehrtagestour“ has no sign, only its word (Chriss 2026-12-11); in the phone drop-down an empty place keeps the words in line */
+.noic { width: 20px; height: 20px; flex: none; }
 #menuBtn { display: none; }
 .phonemini { display: none !important; position: relative; color: var(--green-fg); }
 .phonemini .syncdot { position: absolute; right: 6px; top: 7px; border: 2px solid var(--bg); box-sizing: content-box; }
@@ -571,8 +612,8 @@ dialog.share .scanline { margin: 0 0 8px; font-weight: 600; }
 .split > .splitmore { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; padding: 0 6px 0 4px; }
 .split > .splitmore::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: currentColor; opacity: .35; }
 /* Speichern: dark while anything is to save, light with ✓ when all is saved, greyed with nothing at all, amber when full */
-.savebtn.unsaved, .savebtn.unsaved + .splitmore { background: var(--plan); border-color: var(--plan); color: #fff; } /* Save = a plan action: blue */
-.savebtn.unsaved:hover:not(:disabled), .savebtn.unsaved + .splitmore:hover { background: var(--plan-dark); }
+.savebtn.unsaved, .savebtn.unsaved + .splitmore { background: var(--green); border-color: var(--green); color: #fff; } /* Save in the bar's green (Chriss 2026-12-10) */
+.savebtn.unsaved:hover:not(:disabled), .savebtn.unsaved + .splitmore:hover { background: var(--green); filter: brightness(.9); }
 .savebtn[data-state="done"] { border-color: var(--site-line); color: var(--site-fg); font-weight: 500; }
 .savebtn[data-state="done"] .ic { color: var(--green-fg); }
 .savebtn:disabled + .splitmore, .savebtn[data-state="done"] + .splitmore { border-color: var(--site-line); }
@@ -580,15 +621,15 @@ dialog.share .scanline { margin: 0 0 8px; font-weight: 600; }
 /* Aufs Handy: outlined; paired its dot and "Pixel 8 · synced 2 min. ago" below */
 .phonebtn .lines { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
 .phonebtn .l1 { display: inline-flex; align-items: center; gap: 6px; }
-.phonebtn .sub { font-size: 11px; font-weight: 500; color: var(--muted); max-width: 190px; overflow: hidden; text-overflow: ellipsis; }
+.phonebtn .sub { font-size: 12px; font-weight: 500; color: var(--muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; }
 .phonebtn .sub[hidden] { display: none; }
 /* paired (owner 2026-11-06): Save carries a small phone – it sends too; Aufs Handy becomes the phone status
    „📱 Pixel 8 🟢 / abgeglichen vor 2 Min.“ (owner 2026-11-07: big enough to see, no save of its own) */
 .saveic { position: relative; display: inline-flex; }
 .savephone { position: absolute; right: -6px; bottom: -5px; display: inline-flex; padding: 1px; border-radius: 50%; background: var(--bg); line-height: 0; }
-.savebtn.unsaved .savephone { background: var(--plan); color: #fff; }
+.savebtn.unsaved .savephone { background: var(--green); color: #fff; }
 .phonebtn.paired .lbl { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.split > .pb.phonebtn.paired:first-child { border-radius: var(--r-card); padding-right: 14px; }
+#syncBadge.phonebtn { border-radius: var(--r-card); padding-right: 14px; } /* no ▾ and no sync arrows beside it (Chriss 2026-12-09, 2026-12-11) */
 .pb[hidden], .splitmore[hidden] { display: none !important; }
 .syncdot { width: 9px; height: 9px; border-radius: 50%; background: var(--good); flex: none; }
 .syncdot[hidden] { display: none; }
@@ -606,10 +647,18 @@ a.quietbtn { padding: 0 8px; }
 .langswitch { margin-left: 4px; }
 /* the room gets tight: first the hint, then Help's word, then the bar's words (icons stay, the title has the text) */
 @media (max-width: 1500px) { #header .hint { display: none; } }
-@media (max-width: 1180px) and (min-width: 701px) { #menuAbout .lbl { display: none; } #menuAbout { padding: 0 8px; } .phonebtn .sub { display: none; } }
-@media (max-width: 1000px) and (min-width: 701px) { #newPlan .lbl, #menuPlans .lbl { display: none; } #newPlan, #menuPlans { padding: 0 9px; } }
+@media (max-width: 1180px) and (min-width: 701px) { .phonebtn .sub { display: none; } }
+/* Import GPX got its own button (Chriss 2026-12-09): Help and the app step back to their icons earlier, New's word before My tours' */
+@media (max-width: 1460px) and (min-width: 701px) { #menuAbout .lbl { display: none; } #menuAbout { padding: 0 8px; } }
+@media (max-width: 1130px) and (min-width: 701px) { #newPlan .lbl { display: none; } #newPlan { padding: 0 9px; } }
+@media (max-width: 1065px) and (min-width: 701px) { .phonebtn:not(.paired) .lbl { display: none; } #syncBadge.phonebtn:not(.paired) { padding: 0 9px; } } /* a paired phone keeps its name down to 860 */
+@media (max-width: 880px) and (min-width: 701px) { #importGpx .ic { display: none; } #importGpx { padding: 0 10px; } #menuPlans { margin-left: 8px; } }
+@media (max-width: 800px) and (min-width: 701px) { .brand .product { display: none; } }
+@media (max-width: 860px) and (min-width: 701px) { #menuSavePlan .lbl { display: none; } #menuSavePlan { padding: 0 9px; } }
+@media (max-width: 760px) and (min-width: 701px) { #header { gap: 4px; } #mainMenu { gap: 2px; } }
+@media (max-width: 1100px) and (min-width: 701px) { #newPlan .lbl, #menuPlans .lbl { display: none; } #newPlan, #menuPlans { padding: 0 9px; } }
+@media (max-width: 1010px) and (min-width: 701px) { .brand .product { display: none; } }
 /* multi-day tours (multiday.ts): „Mehrtagestour planen“ in the bar; its word goes first when the bar gets narrow */
-@media (max-width: 1280px) and (min-width: 701px) { #menuMultiDay .lbl { display: none; } #menuMultiDay { padding: 0 9px; } }
 @media (max-width: 860px) and (min-width: 701px) { .phonebtn .lbl, .phonebtn .sub { display: none; } .phonebtn { padding: 0 9px; } #header { gap: 10px; } }
 @media (max-width: 700px) {
   #menuBtn { display: inline-flex; margin-left: 4px; padding: 0 6px 0 10px; }
@@ -653,9 +702,9 @@ a.quietbtn { padding: 0 8px; }
 .planlist .rowmenu[hidden] { display: none; }
 .planlist .rowmenu button { border: none; background: none; text-align: left; padding: 10px 16px; }
 /* the Phone window: "How does it work?" opens in place; the quiet lines at the bottom */
-dialog.phone .howtoggle { margin-top: 10px; padding-left: 0; }
+dialog.phone .howtoggle { margin-top: 6px; padding-left: 0; }
 dialog.phone .howbox[hidden] { display: none; }
-dialog.phone .phonemore { display: flex; flex-direction: column; align-items: flex-start; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+dialog.phone .phonemore { display: flex; flex-direction: column; align-items: flex-start; }
 dialog.phone .phonemore[hidden] { display: none; }
 dialog.phone .phonemore .textbtn { padding-left: 0; }
 .textbtn.quiet { color: var(--muted); font-weight: 400; font-size: 13px; padding: 4px 6px; }
@@ -688,9 +737,18 @@ dialog.phone .phonemore .textbtn { padding-left: 0; }
 .msgbtn.edit { color: var(--plan); } .msgbtn.primary.edit { background: var(--plan); color: #fff; } /* waiting for a plan = planning (ButtonTone.EDIT) */
 .msgbtn:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
-/* Unpair: a red text button on its own line at the bottom of the Phone window, away from Sync now (plans.ts) */
+/* the Phone window (owner 2026-12-06): the small red "Unpair" set apart under a thin line, away from Sync now; it opens
+   its own window (plans.ts phoneDialog / unpairDialog); over the limit the amber counter + one fact line, no full bar */
+dialog.phone [hidden] { display: none; }
 dialog.phone .unpairline { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
-dialog.phone .unpairline .textbtn.danger { color: var(--error); }
+dialog.phone .unpairline .textbtn.danger { color: var(--error); padding-left: 0; }
+/* while the Disconnect window is open the Phone window waits behind, unseen; one backdrop only */
+dialog.phone.behind { visibility: hidden; }
+dialog.phone.behind::backdrop { background: transparent; }
+dialog.phone .phonefill[data-kind="full"] .filltext { font-weight: 600; }
+dialog.phone .fillover { margin: 2px 2px 0; }
+dialog.phone > .closerow { margin-top: 20px; }
+dialog.phone > .unpairline:not([hidden]) + .closerow { margin-top: 8px; } /* "Unpair" already set the bottom apart */
 
 /* My routes: the name ellipsizes, the tag after it never gets cut (the app's RouteTag) */
 .planlist .nameline { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -731,7 +789,7 @@ dialog.phone .unpairline .textbtn.danger { color: var(--error); }
 .searchchips.signs .chip { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 40px; min-height: 0; padding: 3px 1px; border: 0; background: none; border-radius: 12px; }
 .searchchips.signs .chip .disc { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 0 0 2px transparent; }
 .searchchips.signs .chip .disc .ic { fill: #fff; }
-.searchchips.signs .chip .word { font-size: 11px; color: var(--fg); white-space: nowrap; }
+.searchchips.signs .chip .word { font-size: 12px; color: var(--fg); white-space: nowrap; }
 .searchchips.signs .chip.on { background: none; }
 .searchchips.signs .chip.on .disc { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--green); }
 .searchchips.signs .chip.on .word { color: var(--green); font-weight: 700; }
@@ -874,7 +932,7 @@ body.undo-crowded #pointsSection .pointshead { display: flex; min-height: 48px; 
 /* Locate while I am off the map (the app's LocateDistance, owner 2026-11-07): the icon steps up, the distance under it */
 #locate.far { position: relative; }
 #locate.far svg { width: 19px; height: 19px; transform: translateY(-6px); }
-#locate .locdist { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 10px; line-height: 1; text-align: center;
+#locate .locdist { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 12px; line-height: 1; text-align: center;
   color: var(--walnut, #4A3F37); white-space: nowrap; pointer-events: none; }
 
 /* ---- Meine Touren like the app (owner 2026-11-07; app RoutePreview / RouteRowActions): cards with the route's
@@ -988,7 +1046,7 @@ dialog.plans .setclear svg { fill: currentColor; } dialog.plans .setclear:hover,
 body.search-in-sheet .topbar { width: auto; }
 body.search-in-sheet .topbar .barsep { display: none; }
 /* a multi-day tour (owner's mockup 2026-11-28): head + days first, then the route type row, then profile and way types */
-body.tourpanel #sheet > .sheethead, body.tourpanel #sheet > #planActions { order: 1; }
+body.tourpanel #sheet > .planhead, body.tourpanel #sheet > .sheethead { order: 1; }
 body.tourpanel #sheet > #profTitle, body.tourpanel #sheet > #profile, body.tourpanel #sheet > #infoline, body.tourpanel #sheet > #changedLine,
 body.tourpanel #sheet > #breakdown, body.tourpanel #sheet > #status, body.tourpanel #sheet > #apphint { order: 2; }
 /* slid out: a tab „‹“ on the panel's right edge, collapsed a tab „›“ at the left edge; the map's room grows */
@@ -1015,13 +1073,99 @@ body.sheet-hidden .sheettab { left: 0; }
 .bgsign .sp { width: 8px; height: 8px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: bgspin 1s linear infinite; }
 @keyframes bgspin { to { transform: rotate(360deg); } }
 
-/* Unpair (owner 2026-12-04): the small box under the red text button – the sentence, one checkbox (off), its hint */
-.unpairbox { border: 1px solid var(--line); border-radius: var(--r-small, 8px); padding: 10px 12px; margin-top: 8px; }
-.unpairbox p { margin: 0 0 8px; }
-.unpairbox .wipe { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-.unpairbox .wipe + .muted { margin: 2px 0 8px 26px; }
+/* the Disconnect window (owner 2026-12-04 / 2026-12-06, plans.ts unpairDialog): the sentence; the checkbox in a grid –
+   box | label, the hint under the label; Cancel | Disconnect right-aligned in one row */
+dialog.unpair .utext { margin: 0 0 16px; }
+dialog.unpair .wipegrid { display: grid; grid-template-columns: 18px 1fr; column-gap: 10px; row-gap: 2px; align-items: start; margin: 0 0 16px; }
+dialog.unpair .wipegrid input { width: 18px; height: 18px; margin: 1px 0 0; padding: 0; accent-color: var(--green); }
+dialog.unpair .wipegrid label { font-weight: 600; line-height: 20px; cursor: pointer; }
+dialog.unpair .wipegrid p { grid-column: 2; margin: 0; }
+dialog.unpair #unpairUnsent[hidden] { display: none; }
+dialog.unpair #unpairUnsent:not([hidden]) { margin: 0 0 12px; }
+dialog.unpair > .row.end { margin-top: 8px; }
 /* tours of earlier phones joined the list once: one quiet line with × */
 dialog.plans .planlist > li.joinedline { justify-content: space-between; border-top: none; padding: 6px 8px; }
 dialog.plans .planlist > li.joinedline .x { background: none; border: none; font-size: 18px; cursor: pointer; color: inherit; }
 /* „Route erneut berechnen“ (owner 2026-12-05): the clear, filled button under the leg's sentence – its own line */
 .notice button.primary.small, .touroverview .togap button.primary.small { display: block; margin-top: 8px; padding: 8px 18px; font-size: 14px; }
+
+/* one active planner tab (onetab.ts): the other tab's page dimmed, one line and „Hier weiterarbeiten“ */
+.tabcover { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.tabcover .tabbox { background: var(--paper, #f4f4ef); border-radius: 24px; padding: 24px 28px; max-width: 420px; box-shadow: 0 6px 24px rgba(0,0,0,.25); text-align: center; }
+.tabcover p { margin: 0 0 20px; font-size: 17px; line-height: 1.4; }
+.tabcover button.primary { height: 44px; padding: 0 22px; font-size: 15px; }
+
+/* the empty plan's line (Chriss 2026-12-09): how to begin, and the GPX drop */
+.emptyhint { margin: 10px 2px 2px; line-height: 1.4; }
+.emptyhint[hidden] { display: none; }
+@media (max-width: 700px) { .planactions .wonly { display: none; } }
+
+/* the header in two groups (Chriss 2026-12-10): start a tour – Neu · GPX · Mehrtagestour; keep and pass on – Meine Touren · Speichern · Aufs Handy */
+@media (min-width: 701px) {
+  #newPlan, #importGpx, #menuMultiDay { order: -1; }
+  #menuPlans { margin-left: 14px; }
+  /* the tool pill as wide as the plan panel (Chriss 2026-12-10): its tools a little tighter so they fit the panel's width; wider only when they need it (EN, 3D) */
+  body.search-in-sheet:not(.three-d) .topbar, body.pills-mid .topbar { min-width: 384px; }
+  body.search-in-sheet:not(.three-d) .topbar .tool:not(.wide), body.pills-mid .topbar .tool:not(.wide) { width: 40px; }
+  body.search-in-sheet:not(.three-d) .topbar #mapContent, body.pills-mid .topbar #mapContent { padding-left: 8px; padding-right: 6px; }
+}
+/* the pills in the middle (Chriss 2026-12-11, from 1200 px – sheetpanel.ts PILLS_MIN): the map's tool pill and the search
+   pill side by side, 20 px apart, in the middle of the free map room beside the panel (12 px air, the panel, its 24 px tab,
+   12 px air; slid out --sheet-w is 0), 24 px under the header; the panel has the top left to itself. Two pills, never one
+   bar: each its own background and shadow. The notes, the place card and the GPX field step below the pills.
+   Elsewhere the row is no box (display: contents) and the top bar stands where it always did. */
+.pillrow { display: contents; }
+.searchpill { height: 52px; box-sizing: border-box; background: var(--map-ground); border-radius: 26px; box-shadow: var(--float-shadow), inset 0 0 0 1px var(--edge-line); }
+.searchpill[hidden] { display: none; }
+.searchpill > #searchbox { height: 52px; min-width: 0; }
+@media (min-width: 1200px) {
+  body.pills-mid .pillrow { position: absolute; z-index: 5; top: 24px; left: calc(var(--sheet-w) + 48px); right: 12px; display: flex; justify-content: safe center;
+    gap: 20px; pointer-events: none; }
+  body.pills-mid .pillrow > * { pointer-events: auto; }
+  body.pills-mid .topbar { position: relative; top: auto; left: auto; width: auto; flex: none; }
+  body.pills-mid .topbar .barsep { display: none; }
+  body.pills-mid .searchpill { flex: 0 1 360px; min-width: 240px; }
+  /* the undo pill left of the tool pill, on its height (Chriss 2026-12-11, variant A: undo reads first, before the tools,
+     as in route editors) when the room beside the panel allows it (main.ts placeUndoPill → body.undo-left), else under the
+     tool pill's right end; placed from the tool pill's own box, so the row stays where it is when it comes and goes */
+  body.pills-mid .undopill { top: calc(100% + 12px); left: auto; right: 0; }
+  body.pills-mid.undo-left .undopill { top: 0; right: calc(100% + 16px); }
+  body.pills-mid #sheet { top: 12px; max-height: calc(100% - 56px); }
+  body.pills-mid .sheettab { top: 28px; }
+  body.pills-mid .mapnotes, body.pills-mid .placecard:not(.anchored):not(.pinmenucard), body.pills-mid .gpxfield { top: 92px; }
+  /* the search list open: the GPX field steps back meanwhile (at 1366 the list hangs over its place); it is back once the list closes */
+  body.pills-mid:has(#searchPill #results:not([hidden])) .gpxfield { display: none; }
+}
+/* a smaller screen (1366 and the like): a narrower search */
+@media (min-width: 1200px) and (max-width: 1500px) { body.pills-mid .searchpill { flex-basis: 300px; } }
+@media (max-width: 940px) and (min-width: 701px) { #menuSavePlan .lbl { display: none; } #menuSavePlan { padding: 0 9px; } }
+@media (max-width: 760px) and (min-width: 701px) { #menuMultiDay, #importGpx { padding: 0 8px; } #menuPlans { margin-left: 4px; } .headright { gap: 2px; } .brand { margin-right: -4px; } }
+/* the small step stays a compact peek (the facts and the activity): no difficulty row, the line above the pills goes; a
+   ferry line still shows while ferries are avoided */
+#sheet[data-step="small"] #diffBadge { display: none; }
+#sheet[data-step="small"] #props:has(#ferryLine[hidden]) { display: none; }
+#sheet[data-step="small"] .sheethead { margin-top: 4px; padding-top: 0; border-top: none; }
+/* phone: the difficulty back beside the time, no line above the pills – the sheet's points keep their room (a link pulled up
+   lists start and goal on a 412 × 640 phone, phonelink-smoke) */
+@media (max-width: 700px) {
+  #summary { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+  #summary .planname, #summary .headline { flex-basis: 100%; }
+  #summary .props { display: contents; }
+  #summary .props[hidden] { display: none; }
+  #summary .ferryline { flex-basis: 100%; margin-top: 2px; }
+  .sheethead { margin-top: 6px; padding-top: 0; border-top: none; }
+}
+
+/* the test planner's sign (Chriss 2026-12-12; the app's TestPill: orange, white bold 12 px, round, no clicks, not read
+   aloud): on a wide screen in the map's top right corner, on a phone in the header beside the language switch (the map's
+   top right is the tool card there) */
+.testpill { pointer-events: none; user-select: none; display: inline-flex; align-items: center; height: 20px; padding: 0 8px;
+  border-radius: 10px; background: #E8590C; color: #fff; font: 700 12px/1 inherit; font-family: inherit; letter-spacing: .02em; }
+.testpill[hidden] { display: none; }
+.testpill-map { position: absolute; z-index: 4; top: 12px; right: 12px; }
+.testpill-head { display: none; margin-right: 8px; }
+@media (min-width: 701px) { body.testsite:not(.pills-mid) .gpxfield { top: 44px; } } /* the GPX field under the sign */
+@media (max-width: 700px) {
+  .testpill-map { display: none !important; }
+  .testpill-head:not([hidden]) { display: inline-flex; }
+}

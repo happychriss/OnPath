@@ -28,17 +28,17 @@ abstract class StartBoxProgressGallery(fontScale: Float = 1f, private val boxWid
         Box(Modifier.padding(start = MessagePlacement.GAP_DP.dp).width(boxWidth)) { MessageCard(m) }
     }
 
-    private fun load(percent: Int, line: String?, paused: Boolean = false, offline: String? = null) =
-        com.onpath.app.ui.tour.StartBoxLoad(percent, line, paused, offline)
+    private fun load(percent: Int, line: String?, paused: Boolean = false, offline: String? = null, bar: String? = null) =
+        com.onpath.app.ui.tour.StartBoxLoad(percent, line, paused, offline, bar)
     private fun box(maps: com.onpath.app.ui.tour.StartMaps, straight: Boolean = false, l: com.onpath.app.ui.tour.StartBoxLoad? = null) =
         startMessage(com.onpath.app.ui.tour.StartBox(straight, maps), {}, {}, l)
     private fun count(done: Int, all: Int) = Txt.s(Res.string.maps_bg_areas_count, done, all)
     private val missing = com.onpath.app.ui.tour.StartMaps.MISSING
 
-    /** Loading with the time, without a reliable time, with the straight parts too. */
+    /** Loading with the time (at the bar's right end, Fassung C), without a reliable time, with the straight parts too. */
     @Test fun loading() = paparazzi.snapshot {
         Gallery {
-            cell("loading") { Slot(box(missing, l = load(43, "${count(3, 7)} · ${com.onpath.app.domain.TimeLeft.text(120)}"))) }
+            cell("loading") { Slot(box(missing, l = load(43, count(3, 7), bar = com.onpath.app.domain.TimeLeft.barLabel(120)))) }
             cell("loading, no time yet") { Slot(box(missing, l = load(12, count(1, 7)))) }
             cell("straight parts + loading") { Slot(box(missing, straight = true, l = load(43, count(3, 7)))) }
         }

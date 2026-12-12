@@ -16,11 +16,11 @@ class BackgroundRoutingRuleTest {
         // browser plans after a pairing: routeSyncedPlans moved to SyncedRoutingSlice (piece 15); the flow
         // `SyncedRoutingFlowTest.aPlanFromTheBrowserIsRoutedOnTheBackgroundThreadAndStoredWithItsRealLine` runs it on the held background
         // thread (every router call is seen on "bg"), `SyncWiringTest.theBrowserPlansAreRoutedOnTheBackgroundRoutingThreadAndNeverTheUsersOwn` pins the slice
-        // "Plan a route from it" / a track made a plan: planFromLine moved to RoutesSlice (piece 13), its logic to TrackToPlanState – the fit stays in RoutesSlice's CoroutineTrackFitter; the flow
+        // "Plan a route from it" / a track made a plan: planFromLine moved to RoutesSlice (piece 13), its logic to TrackToPlanState – the fit (TrackCorridor.thinned) stays in RoutesSlice's CoroutineTrackFitter; the flow
         // `RoutesFlowTest.aDoneTourWithNoPlanBecomesAPlanThroughTheRouterOnTheBackgroundThread` runs it on the held background thread
         val slice = com.onpath.app.testkit.sourceFile("ui/routes/RoutesSlice.kt").readText()
-        assertTrue("anchor", slice.contains("TrackToPlan.fit("))
-        assertTrue(slice.substringBefore("TrackToPlan.fit(").takeLast(400).contains("withContext(planRoute.threads.background)"))
+        assertTrue("anchor", slice.contains("TrackCorridor.thinned(")) // the import with the fewest points (captain 2026-12-09)
+        assertTrue(slice.substringBefore("TrackCorridor.thinned(").takeLast(400).contains("withContext(planRoute.threads.background)"))
         // the user's plan and the tour's position → ahead stay on the interactive thread
         // (the plan run's in `recalc`, which moved to PlanRecalcSlice, piece 9b; the position → ahead route moved to TourEdits, piece 18b: both given
         // the routing thread by name – PlanRecalcFlowTest sees the router called on the held routing thread only)

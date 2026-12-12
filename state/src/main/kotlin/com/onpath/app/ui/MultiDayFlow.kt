@@ -176,6 +176,9 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
         if (points == c.part.points && (dayAnchors == null || dayAnchors == c.part.anchors)) return
         try {
             val (whole, part) = DayFollow.writeBack(c.whole, c.part, points, pinned, nameOf, ::nightOf, dayAnchors)
+            // a day border moved within DayFollow.BORDER_KEEP_M kept the trip's night: the moved point carries the mark from now on
+            // (marks go by value – the next edit would drop it again; random multi-day days 2026-12-06, seed 150)
+            part.nights.forEach { (i, n) -> part.points.getOrNull(i)?.let { q -> if (marks[q] == null) marks = marks + (q to n) } }
             day = c.copy(whole = whole, part = part, anchorProfile = profile)
             Problems.trace("plan", "Day ${c.part.first}–${c.part.last}: change written back into the trip in memory (${whole.points.size} points; stored only by Save)")
             save()
@@ -323,7 +326,7 @@ class MultiDayFlow(private val prefs: MultiDayPrefs, private val linkedId: () ->
          * How far the plan's start / goal may lie from the day's and still be that day (MD-3 / MD-5, owner 2026-11-27 / 11-28):
          * 200 m – the same as the ticks of My routes' day sheet (`DayPick.SAME_END_M` is this value).
          */
-        const val SAME_END_M = 200.0
+        const val SAME_END_M = com.onpath.app.domain.plan.DayFollow.BORDER_KEEP_M
     }
 
     private fun planJson(p: SharedPlan) = JSONObject().put("points", ptsJson(p.points))

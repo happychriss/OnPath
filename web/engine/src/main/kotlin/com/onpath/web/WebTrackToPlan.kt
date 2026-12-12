@@ -85,7 +85,7 @@ object WebTrackToPlan {
                 override fun say(text: String, kind: NoticeKind, place: NoticePlace) { said += text }
             }
             val fitter = TrackFitter { track, a, level, cancel, got ->
-                got(try { TrackToPlan.fit(track, Engine.engine(), a, level, cancel = cancel, progress = progress) } catch (e: Exception) {
+                got(try { com.onpath.app.routing.TrackCorridor.thinned(track, Engine.engine(), a, level, cancel = cancel, progress = progress) } catch (e: Exception) {
                     Problems.error("routing", "Track could not be turned into a plan", e); null
                 })
             }
@@ -136,6 +136,7 @@ object WebTrackToPlan {
     /** What keepAsDraft reads of the plan: the activity; the rest is the page's own Zuletzt entry. */
     private class ScratchSavePorts(override val activity: Activity, override val sac: Int) : SavePorts {
         override val route: PlannedRoute? = null
+        override val routedFor: List<GeoPoint>? = null
         override fun stops(points: List<GeoPoint>): List<GpxWaypoint> = emptyList()
         override fun difficulty(route: PlannedRoute?, activity: Activity): String? = null
         override fun days(points: List<GeoPoint>): MultiDay? = null

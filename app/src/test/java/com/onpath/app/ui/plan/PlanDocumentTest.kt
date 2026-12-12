@@ -146,6 +146,19 @@ class PlanDocumentTest {
     }
 
     /** After Clear or with every point replaced it is a new plan; Undo back to the old points restores the link. */
+    /**
+     * The one-point rule empties the plan during a tour without a step ([PlanDocument.empty], TourEdits): a new plan that shares
+     * the start with the saved route is a new plan, as after Neu planen (captain 2026-12-06: every way to an empty plan).
+     */
+    @Test fun aPlanEmptiedByTheOnePointRuleIsNoLongerTheSavedRoute() {
+        val plan = start()
+        plan.edit { add(a); add(b) }
+        plan.setSaved("Algund → Meran", 7L, listOf(a, b))
+        plan.empty()
+        plan.edit { add(a); add(c) }
+        assertFalse("shares only the start: a new plan", plan.linked); assertNull(plan.savedName); assertEquals(-1L, plan.savedId)
+    }
+
     @Test fun aNewPlanHasNoSavedNameAndUndoBringsTheLinkBack() {
         val plan = start()
         plan.edit { add(a); add(b) }

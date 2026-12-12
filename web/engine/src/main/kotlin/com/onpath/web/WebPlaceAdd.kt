@@ -60,7 +60,7 @@ class WebPlaceAdd(points: List<GeoPoint>, route: PlannedRoute?, private val acti
         override fun tourPassed(plan: List<GeoPoint>): Set<Int> = emptySet()
         override fun followLine(): List<GeoPoint>? = null
         override fun wayThereFrom(): GeoPoint? = null
-        override fun gpsPoint(): GeoPoint? = null
+        override fun fromMeStart(): com.onpath.app.domain.FromMe.Start? = null
         // names, pins and kinds are the page's (its meta follows the points by value)
         override fun searchMark(): Place? = null
         override fun takePin(lat: Double, lon: Double): Place? = null

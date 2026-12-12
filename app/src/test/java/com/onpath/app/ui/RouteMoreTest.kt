@@ -44,8 +44,8 @@ class RouteMoreTest {
         val p = m.plan!!
         assertEquals(1f, p.plannedPart); assertEquals(13_080f / 14_880, p.neededPart, 0.001f)
         assertEquals("30 min faster", p.difference)
-        assertEquals("Planned 4:08 h, Needed 3:38 h, 30 min faster, without breaks", p.description)
-        assertEquals("Hike T2 · no. 3 by length of 14", m.note)
+        assertEquals("Planned 4:08 h, Actual 3:38 h, 30 min faster, without breaks", p.description)
+        assertEquals("Hike T2 · #3 of 14 by length", m.note)
         // slower than planned: „… longer“; within a minute: as planned
         assertEquals("20 min longer", More.Plan(3600.0, 4800.0).difference)
         assertEquals("Just as planned", More.Plan(3600.0, 3630.0).difference)

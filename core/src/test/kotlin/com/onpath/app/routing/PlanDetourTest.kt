@@ -194,10 +194,10 @@ class PlanDetourTest {
         assertEquals("what T2 saves; the neighbours are the same at both", viaT1 - viaT2, found.single().extraM, 1.0)
         val km = com.onpath.app.data.Format.distance(found.single().extraM)
         // the owner's words 2026-11-24: the detour first, then the point with the activity and its T level
-        assertEquals("$km detour needed, ② only reachable from Hike T2", PlanGaps.reachText(listOf(gap), reach, found))
+        assertEquals("$km detour needed, ② only reachable with Hike T2 or above", PlanGaps.reachText(listOf(gap), reach, found))
         assertEquals("Umweg ${inGerman { com.onpath.app.data.Format.distance(found.single().extraM) }} notwendig, ② erst ab Wandern T2 erreichbar",
             inGerman { PlanGaps.reachText(listOf(gap), reach, found) })
-        assertEquals("without a detour the line stays as it was", "② only reachable from T2", PlanGaps.reachText(listOf(gap), reach))
+        assertEquals("without a detour the line stays as it was", "② only reachable at T2 or above", PlanGaps.reachText(listOf(gap), reach))
     }
 
     @Test fun aGapNoHarderLevelReachesOrAnOlderAnswerRoutesNothing() {

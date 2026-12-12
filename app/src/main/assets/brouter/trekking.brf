@@ -343,7 +343,9 @@ assign costfactor
   if ( highway=steps ) then ( if allow_steps then 40 else 10000 )
   # OnPath: a ferry that does not take bikes (ferry_nobike) is forbidden – pushing does not help on a boat
   # (as a mere cost, 56 of 208 test routes over a short bicycle=no ferry used it)
-  else if ( route=ferry   ) then ( if ( and allow_ferries not ferry_nobike ) then 5.67 else 10000 )
+  # OnPath: 2.0 instead of upstream 5.67 – the 22 km ferry Enkhuizen–Stavoren cost more than the 109 km ride around the
+  # IJsselmeer (owner 2026-12-08: the route takes the ferry like komoot); the 1000 per ferry (initialcost) stays
+  else if ( route=ferry   ) then ( if ( and allow_ferries not ferry_nobike ) then 2.0 else 10000 )
 
   #
   # handle long-distance cycle-routes.

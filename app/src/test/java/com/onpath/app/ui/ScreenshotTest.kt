@@ -50,6 +50,8 @@ import com.onpath.app.poi.PoiGroup
 import com.onpath.app.poi.PoiKinds
 import org.junit.Rule
 import org.junit.Test
+import com.onpath.strings.plan_leg_direct
+import com.onpath.strings.plan_leg_direct_height
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlin.math.sin
 import com.onpath.app.domain.plan.LivePlan
@@ -183,7 +185,10 @@ class ScreenshotTest {
                     NavStatusCard(navUi.copy(toGo = navUi.toGo!!.copy(stops = listOf(
                         StopRow(StopAhead(2, "Leiteralm", false, 1_240.0), "13:05"),
                         StopRow(StopAhead(3, null, false, 3_480.0), "14:20"),
-                        StopRow(StopAhead(4, "Gasthof Hochmuth am Tirolersteig", true, 7_420.0), "15:55")))),
+                        StopRow(StopAhead(4, "Gasthof Hochmuth am Tirolersteig", true, 7_420.0), "15:55")),
+                        // the whole way (Chriss 2026-12-12): done pale up to the position, the stops at their places on the line
+                        doneM = 5_060.0, profileMarks = listOf(com.onpath.app.domain.tour.NavProfile.Mark(6_300.0, 2, false),
+                            com.onpath.app.domain.tour.NavProfile.Mark(8_540.0, 3, false), com.onpath.app.domain.tour.NavProfile.Mark(12_480.0, 4, true)))),
                         onResume = {}, profileOpen = true)
                 }
             }
@@ -278,6 +283,11 @@ class ScreenshotTest {
     /** A tap on the open map (owner 2026-11-03): "Hold to set a point here." in the summary step the sheet opens at. */
     fun planTapHoldHint() = paparazzi.snapshot {
         Frame { PlanPanel(planUi(size = PlanSize.MINI).copy(tapHint = true), PlanCallbacks()) }
+    }
+
+    /** Owner 2026-12-05 (picture a): the plan started from a Wi-Fi position ±200 m – „Start ungefähr (±200 m)“ under the facts. */
+    fun planStartApprox() = paparazzi.snapshot {
+        Frame { PlanPanel(planUi().copy(startApprox = com.onpath.app.domain.FromMe.hint(200)), PlanCallbacks()) }
     }
 
     /** Owner 2026-11-03: the route works without a network – "PLANEN · Offline verfügbar ✓" (words 2026-11-27), the tap's line in the sheet. */
@@ -429,6 +439,17 @@ class ScreenshotTest {
      */
     @Test fun planNotRoutedLong() = paparazzi.snapshot {
         Frame(route = false) { PlanPanel(planUi(n = 2, r = null).copy(notRouted = NotRouted.LONG), PlanCallbacks()) }
+    }
+
+    /**
+     * A goal 11 m from the last point the router has no way to (Chriss 2026-12-05 „nicht heimlich“, „auf höhenmeter achten“): the
+     * plan keeps its numbers, the red line asks to check – with the height difference between the leg's ends when known
+     * (DirectLegs). Shown in German in [GermanScreenshotTest] (wording released 2026-12-06).
+     */
+    fun planDirectLeg(height: Boolean) = paparazzi.snapshot {
+        val text = if (height) com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_direct_height, 3, 4, "11 m", "12 m")
+            else com.onpath.strings.Txt.s(com.onpath.strings.Res.string.plan_leg_direct, 3, 4, "11 m")
+        Frame { PlanPanel(planUi(size = PlanSize.COMPACT).copy(error = text), PlanCallbacks()) }
     }
 
     /**
@@ -1358,6 +1379,30 @@ class ScreenshotTest {
         OnPathTheme { RoutesScreen(listOf(oneDraft.copy(uuid = "u-100")) + favList, {}, {}, {}, {}, {}, recentId = 100L, thumbs = picSource) }
     }
 
+    /** A plan from the browser that the phone has not routed yet: its points as its line, 0 m stored (numbers unknown). */
+    private val notRouted = Tour(17, TourKind.PLANNED, "Waalweg vom Browser", 1_795_000_000_000, "HIKE", 1, 0.0, 0.0, 0.0, 0.0, "done",
+        viaPts, uuid = "u-17")
+    private val straightLegs = listOf(com.onpath.app.routing.GeoPoint(46.665, 11.145), com.onpath.app.routing.GeoPoint(46.680, 11.170),
+        com.onpath.app.routing.GeoPoint(46.668, 11.190), com.onpath.app.routing.GeoPoint(46.690, 11.205))
+
+    /**
+     * Owner 2026-12-06 (route-not-ready rule 2): a plan from the browser not routed on the phone yet – its preview line dotted
+     * (straight legs between its points) and no numbers in its row; under it Ifinger Steig, routed, without a map picture
+     * yet – its line solid, its numbers shown.
+     */
+    @Test fun routesNotRoutedYet() = paparazzi.snapshot {
+        val routed = sortList[1].copy(uuid = "u-12")
+        previewLines(listOf(routed))
+        RouteLineCache.put(notRouted, listOf(straightLegs))
+        OnPathTheme { RoutesScreen(listOf(notRouted, routed), {}, {}, {}, {}, {}, thumbs = picSource) }
+    }
+
+    /** The same plan's overview (owner 2026-12-06): the line dotted, no numbers under the name. */
+    @Test fun routesOverviewNotRoutedYet() = paparazzi.snapshot {
+        OnPathTheme { RouteOverview(notRouted, listOf(straightLegs), touring = false, snapshot = null, onPrimary = {},
+            onCancel = {}, onGo = {}) }
+    }
+
     /**
      * The activity filter (owner 2026-11-13): the L1 list with mixed activities (+ a gravel route; Gemacht: recorded tours
      * of three activities); [act] = the chip's choice (null = "Alle"). The chip's menu itself is a cell of
@@ -1578,6 +1623,11 @@ class ScreenshotTest {
      * Navigate says "New plan – your recording goes on" above the bottom bar, "Undo" brings the plan from before.
      */
     fun navigateNewPlan() = paparazzi.snapshot { NavFrame(navUi, newPlan = NewPlanNote(undo = true, id = 1)) }
+
+    /** Settings „Abseits der Route automatisch neu planen“ on (2026-12-10, picture B2): the way back taken without the question. */
+    fun navigateAutoReplan() = paparazzi.snapshot {
+        NavFrame(navUi.copy(autoLine = 3 to com.onpath.app.navigation.AutoReplan.line(312.0)))
+    }
 
 
     /** My routes → ⋮ → Rename: name dialog prefilled with the current name. */

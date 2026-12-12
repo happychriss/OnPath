@@ -239,6 +239,7 @@ class RecordingService : Service() {
     private var speaker: Speaker? = null
     /** The last GPS fix for the voice: its age, place, heading, and the off-route numbers ([VoiceFix]). */
     private val voiceFix = VoiceFix()
+    private val streetNames by lazy { StreetNamesFeed(this) } // „Straßennamen ansagen“ (Developer tools, default off)
     /** `nav-session.json` + `follow.json`: every write of the service goes through it ([FollowStore]). */
     private val followStore by lazy { FollowStore(filesDir) }
     private val routeExec = Executors.newSingleThreadExecutor()
@@ -631,10 +632,10 @@ class RecordingService : Service() {
         val split = gapSplit.split(wasLost, bridged, prev != null)
         if (wasLost && prev != null) Problems.trace("gps", "No usable GPS fix for ${(nowEl - lostSinceElapsed) / 1000} s ($gapWhy); " +
             "${Geo.distance(prev.lat, prev.lon, p.lat, p.lon).toInt()} m since the last point – " + if (bridged) "line kept connected" else "new track piece (unless drift)")
-        val (verdict, moved) = PointFilter.judge(prev, p, loc.accuracy.toDouble(), continuous = !split, still = motion.still(nowEl) == true)
+        val (judged, moved) = PointFilter.judge(prev, p, loc.accuracy.toDouble(), continuous = !split, still = motion.still(nowEl) == true)
+        val verdict = tourRun.settle(p, judged) // jumps that agree are the real place: kept, a new piece (JumpRun)
         gapSplit.judged(split, verdict == PointFilter.Verdict.ACCEPT)
-        // a GPS jump is no position: not for the track, nor the navigation / arrival / trip pace (JumpFixFlowTest)
-        if (verdict == PointFilter.Verdict.JUMP) return
+        if (verdict == PointFilter.Verdict.JUMP) return // no position: not for the track, navigation, arrival, trip pace (JumpFixFlowTest)
         // navigation must never cost the track: a failure here is reported, the point below is still stored (R-07).
         // Standing still (owner 2026-11-01): no new off-route state, no reminder – the detector waits as without GPS
         val routeChecked = GuidanceGate.offRouteCheck(moveWatch.moving(nowEl), arrived)
@@ -951,7 +952,7 @@ class RecordingService : Service() {
         navigator?.let {
             it.offRouteM = OffRouteDetector.offRouteFor(cfg.offRouteM.toDouble(),
                 hike = it.session.activity == Activity.HIKE)
-            it.enabled = cfg.offRouteWarning
+            it.enabled = cfg.offRouteWarning; it.auto.on = cfg.autoReplan // read live: ACTION_SETTINGS (AutoReplan)
         }
     }
 
@@ -1187,13 +1188,12 @@ class RecordingService : Service() {
             bike = s?.activity != Activity.HIKE, offRoute = st.prompt?.offRoute == true,
             rerouted = s?.rerouted == true, paused = paused, gpsLost = gpsLost(),
             stops = s?.stops.orEmpty(), visited = s?.visited.orEmpty(), firstNumber = s?.firstNumber ?: 1,
-            skipped = s?.skipped.orEmpty(),
+            skipped = s?.skipped.orEmpty(), passedBy = s?.passedBy.orEmpty(),
             toGoS = tripTime().toGoS, quiet = standingStill(),
-            turnRound = st.uTurnAt != null,
-            fixAgeMs = voiceFix.ageMs,
-            speechStartMs = speaker?.startMs ?: VoiceGuide.SPEECH_START_MS,
-            here = voiceFix.here, headingDeg = voiceFix.heading,
+            turnRound = st.uTurnAt != null, wholeLead = st.wholeLead, fixAgeMs = voiceFix.ageMs,
+            speechStartMs = speaker?.startMs ?: VoiceGuide.SPEECH_START_MS, here = voiceFix.here, headingDeg = voiceFix.heading,
             routeHeadingDeg = off?.headingDeg, routeM = off?.routeM, routeBearingDeg = off?.bearingDeg,
+            names = streetNames.forLine(st), crossings = streetNames.crossings(st), newRouteExtraM = st.autoReplan?.extraM, // „Neue Route, 300 Meter länger.“
         )
     }
 

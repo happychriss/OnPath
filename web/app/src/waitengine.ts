@@ -15,7 +15,11 @@ export interface WaitUi { title: string; route: boolean; percent: number; steps:
   note?: string | null;
   /** The bar in pieces (the app's step bar, owner 2026-11-27, no percent): pieces drawn (0 = one plain bar), how many are
    *  filled (the running one partly when measured), the piece with the calm indeterminate bar (-1 = none). */
-  pieces?: number; filled?: number; running?: number }
+  pieces?: number; filled?: number; running?: number;
+  /** A limit of the map server starts no build (doorman wait "day" / "off"): the paused window, its line the engine's words – the map's sign, never offline. */
+  serverHold?: boolean;
+  /** The time left at the bar's right end, „7 min“ (Chriss 2026-12-06, Fassung C – the app's barLabel); null = none. */
+  barLabel?: string | null }
 export interface WaitEnd { full: WaitUi | null; shares?: string; check?: string; part?: string }
 
 interface Exports {
@@ -106,7 +110,7 @@ export type WaitFace = 'NOTHING' | 'LOOP' | 'BOX';
  * instance loaded nothing (the clock runs on: once it is there a long wait gets its box at once); when it cannot load the
  * box (its plain bar), as before the three faces.
  */
-/** [map]: a map the user waits for (the app's MapLoadUi.asked): the box at LOOP_MS, no pill before it. */
+/** [map]: a map the user waits for (the app's MapLoadUi.asked): nothing up to WaitForm.MAP_MS (1 s), then the box – no pill before it. */
 export function waitForm(waitedMs: number, background = false, menu = false, question = false, paused = false, map = false): WaitFace {
   if (!ex) return failed && !background && !question ? 'BOX' : 'NOTHING';
   const f = guard('form', (e) => e.waitForm(waitedMs, background, menu, question, paused, map), 'BOX');

@@ -143,7 +143,7 @@ class PlaceAddMenuTest {
         assertEquals("Set as stop", Txt.s(Res.string.plan_add_as_stop))
         assertEquals("Set as destination", Txt.s(Res.string.plan_make_destination))
         assertEquals("Set as destination", Txt.s(Res.string.plan_go_here))
-        assertEquals("Start: your position", Txt.s(Res.string.plan_from_my_position))
+        assertEquals("Start: your location", Txt.s(Res.string.plan_from_my_position))
         assertEquals("Suggest round trips", Txt.s(Res.string.suggest_ui_from_here))
         assertEquals("Set as start of the round trip", Txt.s(Res.string.plan_start_finish_here))
         // the plural's one-form without the number (owner 2026-11-26: „Removes the point before it“)

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- main's ic_launcher_foreground (mountain, path line) + the badge; change both together -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- mountain -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M28,74 L46,44 L56,58 L64,48 L80,74 Z" />
+    <!-- path line -->
+    <path android:strokeColor="#FFC94D" android:strokeWidth="4"
+        android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M34,80 C46,72 52,82 62,74 S76,70 78,66" />
+    <!-- badge: a gap in the background's green, the orange disc, the T -->
+    <path android:fillColor="@color/ic_launcher_background"
+        android:pathData="M55,70 a15,15 0 1,0 30,0 a15,15 0 1,0 -30,0 Z" />
+    <path android:fillColor="#E8590C"
+        android:pathData="M57.5,70 a12.5,12.5 0 1,0 25,0 a12.5,12.5 0 1,0 -25,0 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M63.5,63.3 h13 v3.6 h-4.7 v10.4 h-3.6 v-10.4 h-4.7 Z" />
+</vector>

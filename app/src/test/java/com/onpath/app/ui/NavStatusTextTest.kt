@@ -16,7 +16,7 @@ class NavStatusTextTest {
     }
 
     @Test fun pausedAndOffRouteAndFreeRecordingShowIt() {
-        // stopped (owner 2026-11-07, "Anhalten" v5): the head says "Stopped since …"; here a labelled line without seconds
+        // stopped (owner 2026-11-07, "Anhalten" v5): the head says "Paused since …"; here a labelled line without seconds
         assertEquals("So far 5.3 km · moving 1:12", recordingLine(nav.copy(paused = true), 5_320.0))
         assertEquals("So far 5.3 km · 1:23 h on the way",
             recordingLine(nav.copy(paused = true, movingS = null, elapsedS = 83 * 60 + 20), 5_320.0))
@@ -39,9 +39,9 @@ class NavStatusTextTest {
     @Test fun approximatePositionLineSaysHowRough() {
         // Chriss 2026-12-04 („ok 1“): say that navigation waits – a Wi-Fi position is not a GPS fix; a no-break space
         // keeps „±60 m“ on one line at the largest font
-        assertEquals("Wi-Fi position only (±80\u00A0m) – navigation waits for GPS",
+        assertEquals("Wi-Fi position only (±80\u00A0m) – directions wait for GPS",
             approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WIFI, 80)))
-        assertEquals("GPS still weak (±70\u00A0m) – navigation waits for a better fix",
+        assertEquals("GPS still weak (±70\u00A0m) – directions wait for a better fix",
             approxLine(com.onpath.app.navigation.Provisional.Fix(com.onpath.app.navigation.Provisional.Source.WEAK_GPS, 70)))
     }
 
