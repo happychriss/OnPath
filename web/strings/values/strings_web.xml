@@ -218,6 +218,8 @@
     <string name="web_sync_unpaired">Disconnected. Planned tours from %1$s stay in this browser.</string>
     <string name="web_sync_offline">Offline – your planned tours sync when the connection is back.</string>
     <string name="web_sync_failed">Sync did not work this time – it will try again automatically.</string>
+    <!-- the test planner's sign (plan-test.onpath.earth, Chriss 2026-12-12): the same word in every language, as the app's TestPill -->
+    <string name="web_test_pill">Test</string>
     <string name="web_eye_hotkey">Hold to hide the route – or hold the Space bar</string>
     <string name="web_name_share">OnPath plan</string>
     <string name="web_hide_loading">Hide (the map keeps loading)</string>
