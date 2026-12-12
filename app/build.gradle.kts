@@ -42,6 +42,9 @@ android {
             .plus(listOf(0, 0, 0)).take(3)
         versionCode = vMaj * 10000 + vMin * 100 + vPatch
         versionName = appVersion
+        // the commit, for the diagnostics export's first line (debug/BuildName): -PgitHash=<hash>, only for a build that goes
+        // to a phone – a value that changes with every commit would recompile the app and its tests each time
+        buildConfigField("String", "GIT_HASH", "\"${(project.findProperty("gitHash") as String?)?.take(9) ?: "local"}\"")
         buildConfigField("String", "UPDATE_REPO", "\"happychriss/OnPath\"")
         // Own updater from GitHub Releases (update/AppUpdater). Off in the Google Play build (A-003): Play forbids an
         // app that updates itself past the store.

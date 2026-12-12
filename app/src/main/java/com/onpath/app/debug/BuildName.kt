@@ -15,9 +15,10 @@ object BuildName {
 
     fun isTest(applicationId: String): Boolean = applicationId.endsWith(TEST_SUFFIX)
 
-    fun line(): String = line(BuildConfig.APPLICATION_ID, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, BuildConfig.MAP_SERVER_ENV)
+    fun line(): String = line(BuildConfig.APPLICATION_ID, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE,
+        BuildConfig.GIT_HASH, BuildConfig.MAP_SERVER_ENV)
 
-    /** „OnPath Test · com.onpath.app.test · 0.18.20 (1820) · maps: test“. Pure. */
-    fun line(applicationId: String, versionName: String, versionCode: Int, maps: String): String =
-        "${if (isTest(applicationId)) "OnPath Test" else "OnPath"} · $applicationId · $versionName ($versionCode) · maps: $maps"
+    /** „OnPath Test · com.onpath.app.test · 0.18.20 (1820) · git 9122904cd · maps: test“. Pure. */
+    fun line(applicationId: String, versionName: String, versionCode: Int, gitHash: String, maps: String): String =
+        "${if (isTest(applicationId)) "OnPath Test" else "OnPath"} · $applicationId · $versionName ($versionCode) · git $gitHash · maps: $maps"
 }

@@ -10,8 +10,8 @@ import org.junit.Test
 /** „OnPath Test“ and the Play app side by side (Chriss 2026-12-12): the pill, and the report's first line. */
 class BuildNameTest {
     @Test fun theLineNamesTheApp() {
-        assertEquals("OnPath Test · com.onpath.app.test · 0.18.20 (1820) · maps: test", BuildName.line("com.onpath.app.test", "0.18.20", 1820, "test"))
-        assertEquals("OnPath · com.onpath.app · 1.0.0 (10000) · maps: production", BuildName.line("com.onpath.app", "1.0.0", 10000, "production"))
+        assertEquals("OnPath Test · com.onpath.app.test · 0.18.20 (1820) · git 9122904cd · maps: test", BuildName.line("com.onpath.app.test", "0.18.20", 1820, "9122904cd", "test"))
+        assertEquals("OnPath · com.onpath.app · 1.0.0 (10000) · git local · maps: production", BuildName.line("com.onpath.app", "1.0.0", 10000, "local", "production"))
     }
 
     @Test fun thePillOnlyInOnPathTest() {
