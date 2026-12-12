@@ -287,7 +287,6 @@ class TourSessionFlowTest {
         override var shown: ShownTrack?
             get() = shownNow
             set(v) { assertMain("shown"); log += "shown=${v?.name} ${st()}"; shownNow = v }
-        override val headingUp: Boolean get() = this@TourSessionFlowTest.headingUp
         override val hasGpsFix: Boolean get() = gpsFix
         override fun clearHints() {
             assertMain("clearHints")
@@ -449,7 +448,6 @@ class TourSessionFlowTest {
             override val mode: AppMode get() = session.mode
             override val activity: Activity get() = planRoute.activity
             override val headingUp: Boolean get() = this@TourSessionFlowTest.headingUp
-            override fun setHeadingUp(on: Boolean) { this@TourSessionFlowTest.headingUp = on }
             override var navStartZoom: Double?
                 get() = session.navStartZoom
                 set(v) { session.navStartZoom = v }

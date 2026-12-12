@@ -117,7 +117,8 @@ undo step. Tracks open next to the plan without asking.
 - Plan is the home; My routes + Settings via the top bar in Plan (no separate Plan / Record / My tours bar).
 - GPS status as a dot on the locate button (no GPS chip).
 - Map controls (one group on the right): **compass always** (Plan: needle turned with the map, tap = north up;
-  Navigate: walking direction / north up toggle), eye (only with a route / track), **Show whole route** ⛶ under the eye
+  Navigate: walking direction / north up toggle – Navigate always starts in the setting „Kartenausrichtung“ (default
+  walking direction) and follows; a tap in either mode changes only that mode's map, never the setting), eye (only with a route / track), **Show whole route** ⛶ under the eye
   (owner 2026-10-31, same icon as the browser planner: only when there is a line – Plan: a shown track, else the plan,
   else the followed line; Navigate: the followed line incl. the lead-in to the start; hidden in the Points step), locate.
   A tap stops following, then fits the line + all route points north up and flat (not closer than z16, as the browser),

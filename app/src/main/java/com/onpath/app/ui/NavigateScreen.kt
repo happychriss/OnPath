@@ -1059,7 +1059,7 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
                 val stop = remaining?.let { r -> nav?.session?.let { NextStop.ahead(it, (total - r.distanceM).coerceAtLeast(0.0)) } }
                 if (!h.turnRound && NextStop.shown(h.distanceM, stop)) TurnHint(TurnKind.SLIGHT_RIGHT, stop!!.distanceM, stop = stop) else h
             },
-        headingUp = vm.settingsSlice.settings.navHeadingUp,
+        headingUp = vm.map.headingUp,
         arriveAt = arrive,
         movingS = rec?.time?.movingS, breakS = rec?.time?.breakS,
         paceNote = rec?.time?.learned?.let { paceNote(it) },
