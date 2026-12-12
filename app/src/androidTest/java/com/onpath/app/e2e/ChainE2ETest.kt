@@ -17,7 +17,7 @@ import com.onpath.app.data.Tour
 import com.onpath.app.data.TourDb
 import com.onpath.app.data.TourKind
 import com.onpath.app.debug.Problems
-import com.onpath.app.domain.AppMode
+import com.onpath.app.e2e.suite.PreparedTourSteps
 import com.onpath.app.routing.GeoPoint
 import com.onpath.app.ui.AppViewModel
 import com.onpath.strings.Res
@@ -30,12 +30,12 @@ import com.onpath.strings.nav_action_pause
 import com.onpath.strings.nav_end_tour
 import com.onpath.strings.nav_end_tour_title
 import com.onpath.strings.nav_save_recording
-import com.onpath.strings.plan_bar_go
 import com.onpath.strings.plan_go_here
 import com.onpath.strings.plan_menu
 import com.onpath.strings.plan_menu_my_routes
 import com.onpath.strings.plan_save_route
 import com.onpath.strings.plan_start_here
+import com.onpath.strings.routes_overview_plan
 import com.onpath.strings.routes_tab_done
 import com.onpath.strings.routes_tab_planned
 import com.onpath.strings.routes_tag_changed
@@ -44,6 +44,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.regex.Pattern
 import kotlin.concurrent.thread
 
 /**
@@ -244,9 +245,17 @@ class ChainE2ETest : E2EBase() {
             return r
         }
         fun open(s: Pair<Float, Float>) = s.first in loc[0] + w * 0.12f..loc[0] + w * 0.88f && s.second in loc[1] + h * 0.18f..loc[1] + h * 0.50f
-        repeat(10) { i ->
+        repeat(20) { i ->
+            // a map window over the map (a neighbour area coming in) swallows the pinch: wait until it is gone
+            waitUntil("no map window before pinch ${i + 1}", 15 * 60_000L, onTimeout = { shot("window-before-pinch"); state() }) {
+                answerQuestions()
+                onVm { v -> v.mapData.mapLoadUi(v.cells.states.value, SystemClock.uptimeMillis()) == null }
+            }
             val s = at()
             if (open(s)) return s
+            var zoom = 0.0
+            onMap { m -> zoom = m.cameraPosition.zoom }
+            note("pinch ${i + 1}: zoom ${"%.1f".format(java.util.Locale.ROOT, zoom)}, the point at ${s.first.toInt()},${s.second.toInt()}")
             val cx = loc[0] + w / 2f; val cy = loc[1] + h * 0.34f
             val any = device.findObject(UiSelector().packageName(ctx.packageName))
             any.performTwoPointerGesture(
@@ -347,7 +356,7 @@ class ChainE2ETest : E2EBase() {
         val end = SystemClock.elapsedRealtime() + 10_000
         while (!tagSeen && SystemClock.elapsedRealtime() < end) {
             val r = findFresh(By.text(title), 2_000)
-            tagSeen = generateSequence(r?.parent) { it.parent }.take(3).any { it.findObject(By.text(changedWord)) != null }
+            tagSeen = generateSequence(r?.parent) { it.parent }.take(3).any { it.findObject(By.textContains(changedWord)) != null }
             if (!tagSeen) pause(500, "poll interval: the row's tag")
         }
         shot("0-meine-touren")
@@ -359,9 +368,13 @@ class ChainE2ETest : E2EBase() {
     private fun openMyRoutes(tab: String) {
         (findFresh(By.desc(Txt.s(Res.string.plan_menu)), 10_000) ?: failStep("no ☰ – ${state()}")).click()
         (findFresh(By.text(Txt.s(Res.string.plan_menu_my_routes)), 5_000) ?: failStep("no „Meine Touren“ in ☰")).click()
-        (findFresh(By.text(tab), 8_000) ?: failStep("no tab „$tab“ in Meine Touren")).click()
+        clickTab(tab)
         pause(1_000, "the tab's rows are drawn")
     }
+
+    /** The tab carries its count since 2026-12 („Geplant  1“). */
+    private fun clickTab(tab: String) =
+        (findFresh(By.text(Pattern.compile("^" + Pattern.quote(tab) + "(\\s+\\d+)?$")), 8_000) ?: failStep("no tab „$tab“ in Meine Touren")).click()
 
     // ---------------------------------------------------------------------------------------------------------- ride
 
@@ -377,7 +390,10 @@ class ChainE2ETest : E2EBase() {
         openMyRoutes(Txt.s(Res.string.routes_tab_planned))
         (findFresh(By.text(title), 15_000) ?: failStep("„$title“ not in Meine Touren")).click()
         val day1 = com.onpath.app.routing.DayRowText.day(1)
-        findFresh(By.text(day1), 20_000)?.let { shot("0-day-sheet"); it.click() } ?: note("no day sheet („$day1“) – the trip opened as one plan")
+        // a trip of one day opens its overview instead: „Planen“ brings it onto the map
+        val overviewPlan = By.text(Txt.s(Res.string.routes_overview_plan))
+        findFresh(overviewPlan, 10_000)?.let { shot("0-overview"); it.click() } ?:
+        findFresh(By.text(day1), 10_000)?.let { shot("0-day-sheet"); it.click() } ?: note("no day sheet („$day1“) – a trip of one day")
         waitUntil("the day is the plan and routed", 15 * 60_000L, onTimeout = { shot("no-day-plan"); state() }) {
             answerQuestions()
             onVm { v -> !v.routes.open && v.plan.points.size >= 2 && !v.planRun.routing && v.route != null &&
@@ -385,12 +401,9 @@ class ChainE2ETest : E2EBase() {
         }
         shot("1-day-plan")
         val line = onVm { v -> v.route!!.legs.flatMap { it.points } }
-        // „Los geht’s“
-        (findFresh(By.text(Txt.s(Res.string.plan_bar_go)), 10_000) ?: failStep("no „${Txt.s(Res.string.plan_bar_go)}“ – ${state()}")).click()
-        waitUntil("Navigate (recording)", 30_000, onTimeout = { shot("no-navigate"); state() }) {
-            findFresh(By.text(Txt.s(Res.string.common_ok)), 300)?.takeIf { onVm { v -> v.tourSession.mode != AppMode.NAVIGATE } }?.click()
-            onVm { it.tourSession.mode == AppMode.NAVIGATE && it.recState.value != null }
-        }
+        // „Los geht’s“ and what comes before the tour as a person answers it: the map wait, „not all maps“, the setup guide
+        val hands = Hands()
+        PreparedTourSteps(hands, NewcomerSteps(hands, start), "chain").goAsAPerson()
         // walk along the route: ~2 m/s (a fix every 0.5 s, 1 m apart), until 150 m are recorded
         var walking = true
         thread(isDaemon = true) {
@@ -423,7 +436,7 @@ class ChainE2ETest : E2EBase() {
         openMyRoutes(Txt.s(Res.string.routes_tab_planned))
         findFresh(By.text(title), 15_000) ?: failStep("the plan „$title“ not in Meine Touren → Geplant")
         shot("4-geplant")
-        (findFresh(By.text(Txt.s(Res.string.routes_tab_done)), 5_000) ?: failStep("no tab Gemacht")).click()
+        clickTab(Txt.s(Res.string.routes_tab_done))
         var name = ""
         waitUntil("the done tour in Gemacht", 30_000, onTimeout = { shot("not-listed"); "name „$name“ – ${state()}" }) {
             name = db.getTour(tourId)?.name ?: ""
