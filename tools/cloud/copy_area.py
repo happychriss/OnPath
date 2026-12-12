@@ -18,6 +18,7 @@ Usage (the one-time key needs read on the source and write on the target bucket;
 Default bbox: Germany. R2_JURISDICTION as in r2.py (default eu).
 """
 import argparse
+import concurrent.futures
 import json
 import math
 import os
@@ -122,6 +123,7 @@ def main(argv=None):
     a.add_argument("--dst", default="onpath-maps-production")
     a.add_argument("--formats", default="2")
     a.add_argument("--dry-run", action="store_true", help="only say what would be copied")
+    a.add_argument("--jobs", type=int, default=16, help="areas copied at once (each its files, then its current.json)")
     o = a.parse_args(argv)
     bbox = tuple(float(v) for v in o.bbox.split(","))
     ep = r2.endpoint_from_env()
@@ -135,11 +137,16 @@ def main(argv=None):
         for base, version, files in todo[:20]:
             print(f"  {base} {version} ({len(files)} files)")
         return 0
-    for i, (base, version, files) in enumerate(todo, 1):
+    def one(item):
+        base, version, files = item
         for k in files:
             dst.copy_from(o.src, k)
         dst.copy_from(o.src, f"{base}/current.json")  # last: only now the target sees the area as published
-        print(f"{i}/{len(todo)} {base} {version}", flush=True)
+        return base, version
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, o.jobs)) as pool:
+        for i, (base, version) in enumerate(pool.map(one, todo), 1):
+            print(f"{i}/{len(todo)} {base} {version}", flush=True)
     return 0
 
 
