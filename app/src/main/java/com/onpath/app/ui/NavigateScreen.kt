@@ -208,8 +208,7 @@ data class OffRouteUi(val prompt: NavPrompt, val toRoute: RouteHint? = null, val
 data class ToGo(
     val distanceM: Double, val ascentM: Double, val timeS: Double, val offM: Double?,
     val descentM: Double = 0.0,
-    /** The rest of the followed line from the current position (for the elevation profile). */
-    val profile: List<GeoPoint> = emptyList(),
+    val profile: List<GeoPoint> = emptyList(), val doneM: Double? = null, val profileMarks: List<com.onpath.app.domain.tour.NavProfile.Mark> = emptyList(), // the profile: whole line, metres done, stops (Chriss 2026-12-12)
     /** Up to 3 plan stops ahead with their arrival clock, under the profile (owner 2026-11-05); empty = none. */
     val stops: List<StopRow> = emptyList(),
     /**
@@ -731,12 +730,12 @@ internal fun NavStatusCard(ui: NavUi, onResume: () -> Unit, profileOpen: Boolean
             color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         // unlocked: Pause / Tour beenden directly under the route info (owner 2026-11-05, Navigate C)
         actions?.invoke()
-        // Chevron: elevation profile of what is left + own position (stays open until tapped again).
+        // Chevron: elevation profile of the whole way, the part done pale, the own position (stays open until tapped again).
         if (profileOpen && canOpen) {
             if (hasProfile) ElevationProfile(ui.toGo!!.profile, height = 84.dp, gradient = true,
                 modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
                 onHighlight = { p -> p?.let(onProfileScrub) }, onRelease = onProfileRelease,
-                marks = ui.toGo.stops.map { ProfileMark(it.stop.distanceM, it.stop.number, it.stop.goal) })
+                marks = ui.toGo.profileMarks.map { ProfileMark(it.alongM, it.number, it.goal) }, doneM = ui.toGo.doneM)
             // the next stops ahead (owner 2026-11-05, like Komoot): sign · name · distance · "an 14:20"
             ui.toGo?.stops?.takeIf { it.isNotEmpty() }?.let { rows ->
                 Column(Modifier.padding(start = 12.dp, end = 16.dp, bottom = 8.dp)) { rows.forEach { StopAheadRow(it) } }
@@ -1016,7 +1015,8 @@ internal fun NavigateMode(vm: AppViewModel, rec: RecState?, location: Location?,
             state = com.onpath.app.time.EstimateState.NOT_ON_ROUTE, target = target, startM = startM)
         else remaining?.let { r ->
             ToGo(r.distanceM, r.ascentM, toGoS ?: 0.0, r.offM, r.descentM,
-                profile = line?.let { l -> l.subList(r.index.coerceIn(0, l.size - 1), l.size) } ?: emptyList(),
+                profile = line ?: emptyList(), doneM = com.onpath.app.domain.tour.NavProfile.doneM(total, r.distanceM),
+                profileMarks = nav?.session?.let { com.onpath.app.domain.tour.NavProfile.marks(it) } ?: emptyList(),
                 // the next 2–3 stops (owner 2026-11-05): the same rules as the turn card's stop, the same time model as the clock
                 stops = nav?.session?.let { sess ->
                     val now = maxOf(System.currentTimeMillis(), minute)

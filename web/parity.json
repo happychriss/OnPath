@@ -134,11 +134,11 @@
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/ElevationProfile.kt",
-      "what": "the profile's line colours by steepness (steepColor / STEEP_COLORS – Compose Color, stays a mirror)",
+      "what": "the profile's line colours by steepness (steepColor / STEEP_COLORS – Compose Color, stays a mirror) · 2026-12-12 checked (feat/nav-profile-whole-route, Chriss): Navigate's profile shows the whole way – doneM pales the part behind, a line and the position dot (NavProfile) – app only: the planner has no Navigate; its profile is unchanged",
       "web": [
         "web/app/src/profile.ts"
       ],
-      "blob": "33904ee0f8a35efa57c60ce7a30c14f9ce77cda5"
+      "blob": "cf1baf1ddb36177bbf378594a50050cef30aad08"
     },
     {
       "app": "app/src/main/java/com/onpath/app/ui/TourBar.kt",
@@ -4270,6 +4270,10 @@
         "* by the time stayed above [PointFilter.MAX_SPEED_MS]: 50 km off = 24 minutes without track, navigation, arrival.",
         "return dt > 0 && Geo.distance(a.lat, a.lon, b.lat, b.lon) / dt <= PointFilter.MAX_SPEED_MS"
       ]
+    },
+    "core/src/main/kotlin/com/onpath/app/domain/tour/NavProfile.kt": {
+      "blob": "40747368a78ed7a672749a6a62900ba742517670",
+      "perf": []
     }
   },
   "refs": {
