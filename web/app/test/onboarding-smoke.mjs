@@ -70,7 +70,7 @@ async function visit({ near, hash = '', pkg = false, answerMs = 0 }) {
   await page.goto(url + 'index.html' + hash);
   await page.waitForFunction(() => document.body.dataset.engine === 'ready' && window.__map, null, { timeout: 120_000 });
   const close = async () => { await ctx.close(); server.close(); fs.rmSync(store, { recursive: true, force: true }); };
-  return { page, requests, files, errors, close, url };
+  return { page, requests, polls, files, errors, close, url };
 }
 const question = (page) => page.evaluate(() => { const c = document.querySelector('#msgcards .msgcard'); return c ? { text: c.innerText.replace(/\s+/g, ' ').trim(), buttons: [...c.querySelectorAll('button')].map((b) => b.textContent.trim()) } : null; });
 const tap = (page, label) => page.locator('#msgcards .msgcard button', { hasText: label }).click();
@@ -150,16 +150,25 @@ async function clickPoint(page, lon, lat, count) {
 // window that turns into the build window, never a window that closes and opens again. The window waits for the answer
 // at most 3 s (captain 2026-12-12, response-time limits: a sign within about a second, never 8 s of nothing): a server
 // later than that gets the window with its first title on time – one change of title then, never a gap =====
-for (const answerMs of [1500, 2500, 5000]) {
+// [tiles]: map tiles still load when the server says „ready“ (a slow line or machine): the window stands on for them and its
+// last pictures, the full bar too, keep the build title – it turned into „Map for your area“ there (slow mode, 2026-12-12)
+for (const [answerMs, tiles] of [[1500, false], [2500, false], [5000, false], [1500, true]]) {
   const late = answerMs > 3000;
   const v = await visit({ near: MUNICH, pkg: true, answerMs });
-  const { page } = v;
+  const { page, polls } = v;
   await page.waitForSelector('#msgcards .msgcard', { timeout: 10_000 }).catch(() => {});
   await page.evaluate(() => { window.__titles = [document.querySelector('#waitwin .wwtitle')?.textContent ?? '']; window.__tapAt = null; window.__winAt = null; }); // from the tap on
   await tap(page, 'Load maps');
   await page.waitForFunction(() => document.querySelector('#waitwin'), null, { timeout: 30_000 }).catch(() => {});
   const { tapAt, shownAt } = await page.evaluate(() => ({ tapAt: window.__tapAt, shownAt: window.__winAt }));
   await page.waitForFunction(() => /Detailed maps for this area/.test(document.querySelector('#waitwin .wwtitle')?.textContent ?? ''), null, { timeout: 30_000 }).catch(() => {});
+  if (tiles) {
+    await page.evaluate(() => window.__wait.overlay().job('b1b', 10, 100, 'map'));
+    for (let i = 0; i < 300 && polls.n < 3; i++) await page.waitForTimeout(100); // the poll answered „ready“
+    await page.waitForTimeout(1_500); // the window measures every half second: it has seen „ready“
+    check(await page.evaluate(() => !!document.querySelector('#waitwin')), 'B1b the area is built, tiles still load: the window stands');
+    await page.evaluate(() => window.__wait.overlay().finish('b1b'));
+  }
   await page.waitForFunction(() => !document.querySelector('#waitwin'), null, { timeout: 60_000 }).catch(() => {});
   const seen = await page.evaluate(() => window.__titles);
   const during = seen.slice(seen.findIndex((t) => t !== ''), seen.lastIndexOf('') > 0 ? seen.lastIndexOf('') : seen.length);
@@ -167,7 +176,7 @@ for (const answerMs of [1500, 2500, 5000]) {
   const engine = await page.evaluate(() => `wait engine ready ${window.__wait.ready()}, loaded in ${Math.round(window.__wait.loadMs() ?? -1)} ms`);
   if (!late) {
     check(during.length === 1 && /Detailed maps for this area/.test(during[0]),
-      `B1b the map server answers after ${answerMs / 1000} s: one window, the build window's title from the start, open until built (${JSON.stringify(seen)})`);
+      `B1b the map server answers after ${answerMs / 1000} s${tiles ? ', tiles load on after the build' : ''}: one window, the build window's title from the start, open until built (${JSON.stringify(seen)})`);
   } else {
     check(waited != null && waited <= 4500 && !during.includes('') && during.length <= 2 && /Detailed maps for this area/.test(during.at(-1) ?? ''),
       `B1b the map server answers after ${answerMs / 1000} s: the window on time (${waited} ms after the tap, at most the 3 s hold + a moment), no gap, one change of title at most, the build window at the end (${JSON.stringify(seen)}; ${engine})`);
