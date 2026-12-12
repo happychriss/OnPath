@@ -32,7 +32,7 @@ import { keptStore, searchRecent, type KeptPlaces, type KeptRules } from './kept
 import { Position } from './position';
 import { PlanSync, shownTitle, type SavedPlan } from './sync';
 import { myPlansDialog, joinDialog, openInAppDialog, isAndroidPhone, saveRoute, saveRouteAs, phoneDialog, pairDialog, phonePill, appDate, datedName } from './plans';
-import { keepPlan, binPlan, afterSaved, renameRecentIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
+import { keepPlan, binPlan, afterSaved, renameRecentIf, renameBinnedIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
 import { fitsFirstRoute, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
@@ -3427,7 +3427,10 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   if (!nameOf) return;
   void Promise.race([suggestName(nameOf), new Promise<string>((r) => setTimeout(() => r(''), 5_000))]).then((name) => {
     // the place name follows as a rename (app 21b4a7b1) – never over a rename, a save or a delete meanwhile
-    if (name && renameRecentIf(id, dated, name)) console.info(`[Problems] TRACE plan: Zuletzt "${dated}" → "${name}"`);
+    // a discarded plan takes it in the bin, or under Zuletzt when it was restored meanwhile
+    if (!name) return;
+    if (bin && renameBinnedIf(id, dated, name)) console.info(`[Problems] TRACE plan: recycle bin "${dated}" → "${name}"`);
+    else if (renameRecentIf(id, dated, name)) console.info(`[Problems] TRACE plan: Zuletzt "${dated}" → "${name}"`);
   }).catch((e) => problem('routes', 'no name for the plan under Zuletzt', e));
 }
 /**
