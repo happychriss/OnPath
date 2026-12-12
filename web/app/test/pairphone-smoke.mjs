@@ -31,10 +31,15 @@ async function open(opts, lang) {
   return { ctx, P };
 }
 
+// the page's own words (web/app/src/gen/texts.ts, per language): a wording change stays in one place
+const textsTs = fs.readFileSync(path.resolve(here, '../src/gen/texts.ts'), 'utf8');
+const word = (k, lang) => {
+  const part = textsTs.slice(textsTs.indexOf(`\n "${lang}": {`));
+  return JSON.parse(new RegExp(`"${k}": ("(?:[^"\\\\]|\\\\.)*")`).exec(part)[1]);
+};
 for (const lang of ['de', 'en']) {
-  const want = lang === 'de'
-    ? { title: 'In OnPath öffnen', path: 'Meine Touren → Geplant → Browser verbinden' }
-    : { title: 'Open in OnPath', path: 'My tours → Planned → Connect browser' };
+  // the in-app way in the app's own menu names (Chriss 2026-12-12: My tours > Planned > Connect browser)
+  const want = { title: word('web_openapp_title', lang), path: ['routes_title', 'routes_tab_planned', 'routes_browser_connect'].map((k) => word(k, lang)).join(' > ') };
   // phone: the card, no join
   {
     const { ctx, P } = await open({ userAgent: ANDROID, viewport: { width: 412, height: 839 }, isMobile: true, hasTouch: true }, lang);
@@ -140,8 +145,10 @@ for (const lang of ['de', 'en']) {
     await P.click('#syncBadge');
     await P.waitForSelector('#pairLink', { timeout: 60000 }).catch(() => {});
     const how = await P.locator('#pairBody').innerText().catch(() => '');
-    const re = lang === 'de' ? /mit OnPath[^.]*nicht mit der Kamera-App/ : /with OnPath, not with the camera app/;
-    check(re.test(how), `${lang}: pairing dialog says scan with OnPath, not the camera app`);
+    // Chriss 2026-12-12: scan with OnPath along the app's menu; above the code the way to the app for those without it
+    check(how.includes(word('web_pair_how', lang).replace('%1$s', want.path)), `${lang}: pairing dialog says scan the code with OnPath: ${want.path}`);
+    check(how.indexOf(word('web_pair_no_app', lang)) >= 0 && await P.locator('#pairTryApp').getAttribute('href') === word('web_url_try', lang),
+      `${lang}: above the code „${word('web_pair_no_app', lang)} ${word('web_pair_try_app', lang)}“ leads to the website's try page`);
     check(!(lang === 'de' ? /koppel|kopplung/i : /pair/i).test(how), `${lang}: pairing dialog has no koppeln / pair`);
     await ctx.close();
   }

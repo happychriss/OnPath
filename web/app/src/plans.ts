@@ -1133,8 +1133,9 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
   qr.addData(p.link, 'Byte');
   qr.make();
   $('pairBody').innerHTML = `
+    <p class="pairnoapp">${esc(t('web_pair_no_app'))} <a id="pairTryApp" href="${esc(t('web_url_try'))}" target="_blank" rel="noopener">${esc(t('web_pair_try_app'))}</a></p>
     <div class="qr" role="img" aria-label="${esc(t('web_pair_qr'))}">${qr.createSvgTag({ scalable: true, margin: 2 })}</div>
-    <p>${t('web_pair_how', `<b>${esc(t('web_pair_menu_path'))}</b>`)}</p>
+    <p>${t('web_pair_how', `<b>${esc(pairMenuPath())}</b>`)}</p>
     <p class="check">${t('web_pair_check', `<b id="checkDigits">${esc(p.check)}</b>`)}</p>
     <p class="muted small">${esc(t('web_pair_privacy'))} <a href="${esc(t('web_url_privacy'))}" target="_blank" rel="noopener">${esc(t('web_phone_more'))}</a></p>
     <input id="pairLink" readonly aria-label="${esc(t('web_pair_link'))}" value="${esc(p.link)}">`;
@@ -1144,6 +1145,9 @@ export async function pairDialog(sync: PlanSync, page: string, then?: () => void
   poll = window.setInterval(() => sync.syncNow(), 3000);
   sync.syncNow();
 }
+
+/** The app's way to the pairing scanner, in the app's own menu names (Chriss 2026-12-12): My tours > Planned > Connect browser. */
+const pairMenuPath = () => [t('routes_title'), t('routes_tab_planned'), t('routes_browser_connect')].join(' > ');
 
 /** An Android phone browser (a #pair= link there belongs in the app: the camera app / a chat opened it in the browser). */
 export const isAndroidPhone = (ua = navigator.userAgent) => /Android/i.test(ua);
@@ -1184,7 +1188,7 @@ export function openInAppDialog(link: string, plan = false): HTMLDialogElement |
   if (plan && !intent) return null;
   const button = intent ? `<a class="openapp primary" role="button" href="${esc(intent)}">${esc(t('web_openapp_title'))}</a>` : '';
   const close = plan ? `<button class="planappclose">${esc(t('common_close'))}</button>` : '';
-  const way = plan ? '' : `<p class="muted small">${t('web_openapp_way', `<b>${esc(t('web_pair_menu_path'))}</b>`)}</p>`;
+  const way = plan ? '' : `<p class="muted small">${t('web_openapp_way', `<b>${esc(pairMenuPath())}</b>`)}</p>`;
   const d = dialog(plan ? 'planapp' : 'pairapp', `<h2>${esc(t('web_openapp_title'))}</h2>
     <p>${esc(t('web_openapp_text'))}</p>
     ${way}

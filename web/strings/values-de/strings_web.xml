@@ -138,10 +138,12 @@
 
     <string name="web_pair_preparing">Wird vorbereitet…</string>
     <string name="web_pair_qr">QR-Code zum Verbinden</string>
-    <string name="web_pair_how">Öffne OnPath auf dem Handy → %1$s → scanne diesen Code mit OnPath, nicht mit der Kamera-App.</string>
-    <string name="web_pair_menu_path">Meine Touren → Geplant → Browser verbinden</string>
+    <!-- the pairing window, above the QR code (Chriss 2026-12-12): no app yet → the website's page to try it (web_url_try) -->
+    <string name="web_pair_no_app">Noch keine OnPath-App?</string>
+    <string name="web_pair_try_app">Android-App testen →</string>
+    <string name="web_pair_how">Scanne den Code mit OnPath: %1$s.</string>
     <string name="web_pair_check">Prüfe: %1$s – die App zeigt dieselben Ziffern.</string>
-    <string name="web_pair_privacy">Deine geplanten Touren und importierten Tracks werden in diesem Browser und auf dem Handy verschlüsselt, bevor sie zum Sync-Server gehen (Cloudflare, EU): Lesen kannst du sie nur auf deinem Handy und in deinem Browser – wir können es nicht. Aufgezeichnete Touren werden beim Abgleich nie übertragen. Behalte den Code für dich: Wer ihn scannt, sieht deine geplanten Touren.</string>
+    <string name="web_pair_privacy">Verschlüsselt: Deine geplanten Touren siehst nur du. Behalte den Code für dich.</string>
     <string name="web_pair_link">Verbindungslink</string>
     <string name="web_pair_waiting">Warte auf das Handy…</string>
     <string name="web_pair_done">Verbunden mit %1$s.</string>
@@ -198,6 +200,8 @@
     <string name="web_sync_unpaired">Getrennt. Die geplanten Touren von %1$s bleiben in diesem Browser.</string>
     <string name="web_sync_offline">Offline – deine geplanten Touren werden abgeglichen, sobald du wieder Verbindung hast.</string>
     <string name="web_sync_failed">Der Abgleich hat diesmal nicht geklappt – er versucht es von selbst wieder.</string>
+    <!-- the test planner's sign (plan-test.onpath.earth, Chriss 2026-12-12): the same word in every language, as the app's TestPill -->
+    <string name="web_test_pill">Test</string>
     <!-- the eye (Chriss 2026-12-12, V1): the one-time note at the first plan; the line beside the eye while the route is off -->
     <string name="web_eye_hint">Klicken: Route aus/an – halten: kurz ausblenden</string>
     <string name="web_route_hidden">Route ausgeblendet</string>

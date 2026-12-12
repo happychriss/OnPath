@@ -152,10 +152,12 @@
     <!-- Connect phone, sync -->
     <string name="web_pair_preparing">Preparing…</string>
     <string name="web_pair_qr">QR code for connecting</string>
-    <string name="web_pair_how">Open OnPath on the phone → %1$s → scan this code with OnPath, not with the camera app.</string>
-    <string name="web_pair_menu_path">My tours → Planned → Connect browser</string>
+    <!-- the pairing window, above the QR code (Chriss 2026-12-12): no app yet → the website's page to try it (web_url_try) -->
+    <string name="web_pair_no_app">No OnPath app yet?</string>
+    <string name="web_pair_try_app">Test the Android app →</string>
+    <string name="web_pair_how">Scan the code with OnPath: %1$s.</string>
     <string name="web_pair_check">Check: %1$s – the app shows the same digits.</string>
-    <string name="web_pair_privacy">Your planned tours and imported tracks are encrypted in this browser and on the phone before they go to the sync server (Cloudflare, EU): only your phone and your browser can read them – we can't. Recorded tours are never synced. Keep this code to yourself: whoever scans it sees your planned tours.</string>
+    <string name="web_pair_privacy">Encrypted: only you can see your planned tours. Keep the code to yourself.</string>
     <string name="web_pair_link">Connection link</string>
     <string name="web_pair_waiting">Waiting for the phone…</string>
     <string name="web_pair_done">Connected to %1$s.</string>
@@ -212,6 +214,8 @@
     <string name="web_sync_unpaired">Disconnected. Planned tours from %1$s stay in this browser.</string>
     <string name="web_sync_offline">Offline – your planned tours sync when the connection is back.</string>
     <string name="web_sync_failed">Sync did not work this time – it will try again automatically.</string>
+    <!-- the test planner's sign (plan-test.onpath.earth, Chriss 2026-12-12): the same word in every language, as the app's TestPill -->
+    <string name="web_test_pill">Test</string>
     <!-- the eye (Chriss 2026-12-12, V1): the one-time note at the first plan; the line beside the eye while the route is off -->
     <string name="web_eye_hint">Click: route off / on – hold: hide it briefly</string>
     <string name="web_route_hidden">Route hidden</string>

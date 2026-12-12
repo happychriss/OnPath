@@ -253,12 +253,15 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     </div>
     <span class="hint muted">${escapeHtml(t('web_header_hint'))}</span>
     <span id="headRight" class="headright">
+      <span class="testpill testpill-head" aria-hidden="true" hidden>${escapeHtml(t('web_test_pill'))}</span>
       <button id="menuAbout" class="pb quietbtn" title="${escapeHtml(t('web_nav_help'))}">${icon('help', 20)}<span class="lbl">${escapeHtml(t('web_nav_help'))}</span></button>
       <span id="langSwitch" class="langswitch" role="group" aria-label="${escapeHtml(t('web_lang_switch'))}">${languages.map((l) =>
         `<button data-lang="${l}" lang="${l}" aria-pressed="${l === lang}" title="${escapeHtml(t('web_lang_name_' + l))}">${l.toUpperCase()}</button>`).join('')}</span>
     </span>
   </header>
   <div id="stage">
+  <!-- the test planner's sign (Chriss 2026-12-12, as the app's TestPill: the word is the same in every language) -->
+  <span class="testpill testpill-map" aria-hidden="true" hidden>${escapeHtml(t('web_test_pill'))}</span>
   <div id="map"></div>
   <!-- the pill row (Chriss 2026-12-11): on a wide screen the tool pill and the search pill side by side in the middle of the
        free map room; else it is no box of its own (display: contents) and the top bar stands where it always did -->
@@ -3963,4 +3966,13 @@ function hasWasmGc(): boolean {
 /** Can this browser draw the map? maplibre-gl needs WebGL2. */
 function hasWebGl2(): boolean {
   try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } // expected: blocked → no
+}
+
+// The test planner (plan-test.onpath.earth, Chriss 2026-12-12 „oben rechts ist ok“): a small orange „Test“ – never on
+// plan.onpath.earth or plan-release. ?testpill=1 shows it anywhere (pictures, smokes), ?testpill=0 hides it (website shots).
+{
+  const q = new URLSearchParams(location.search).get('testpill');
+  const on = q === '1' || (q !== '0' && location.hostname === 'plan-test.onpath.earth');
+  document.body.classList.toggle('testsite', on);
+  document.querySelectorAll<HTMLElement>('.testpill').forEach((e) => { e.hidden = !on; });
 }
