@@ -41,8 +41,9 @@ A bug fix takes the same way, only narrower: a test that shows the bug, the fix,
 
 ## One main, a switch for what is not ready (owner 2026-12-12)
 
-There is no second long-lived branch for the test app. A new feature lands on `main` behind a switch: on in „OnPath Test“
-(debug, `com.onpath.app.test`), off in the Play build until the owner says it ships. A fix also lands on `main`, the owner
+There is no second long-lived branch for the test app. A new feature lands on `main` behind a switch in the Developer tools: on by
+default in „OnPath Test“ (debug, `com.onpath.app.test`), off by default in the Play build but switchable there, until the
+owner says it ships. A fix also lands on `main`, the owner
 tests it in OnPath Test, and it reaches Play with the next release. Only an urgent Play fix while `main` holds unfinished
 work gets a short branch from the last Play tag (today `v0.18.20`) with that fix alone; the same fix lands on `main` too.
 
