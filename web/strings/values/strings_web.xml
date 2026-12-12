@@ -111,12 +111,8 @@
     </plurals>
     <!-- the GPX track's field on the map (gpxfield.ts, variant A – Chriss 2026-12-09) -->
     <string name="web_gpx_field_title">GPX track</string>
-    <string name="web_gpx_legend_track">GPX track</string>
-    <string name="web_gpx_legend_plan">Planned route</string>
-    <string name="web_gpx_legend_dev">Track differs from the planned route</string>
-    <!-- field B (Chriss 2026-12-10): the second switch, the Space hint (%1$s = the key, drawn as a key cap) -->
+    <!-- the eye's menu with a GPX track (Chriss 2026-12-12, V1) -->
     <string name="web_gpx_field_plan">Planned route</string>
-    <string name="web_gpx_space_hint">Hold %1$s to hide it briefly</string>
     <!-- the sheet's list of the stretches where the track leaves the planned route: count, one row each, all -->
     <plurals name="web_gpx_devs">
         <item quantity="one">%1$d&#160;deviation:</item>
@@ -216,7 +212,10 @@
     <string name="web_sync_unpaired">Disconnected. Planned tours from %1$s stay in this browser.</string>
     <string name="web_sync_offline">Offline – your planned tours sync when the connection is back.</string>
     <string name="web_sync_failed">Sync did not work this time – it will try again automatically.</string>
-    <string name="web_eye_hotkey">Hold to hide the route – or hold the Space bar</string>
+    <!-- the eye (Chriss 2026-12-12, V1): the one-time note at the first plan; the line beside the eye while the route is off -->
+    <string name="web_eye_hint">Click: route off / on – hold: hide it briefly</string>
+    <string name="web_route_hidden">Route hidden</string>
+    <string name="web_eye_hotkey">Click: route off / on – hold or the Space bar: hide it briefly</string>
     <string name="web_name_share">OnPath plan</string>
     <string name="web_hide_loading">Hide (the map keeps loading)</string>
     <string name="web_route_changed_elsewhere">Changed on the phone in the meantime – saved as “%1$s”; the other version is kept.</string>

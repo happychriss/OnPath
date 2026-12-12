@@ -452,7 +452,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
   const TRACK = `<?xml version="1.0"?><gpx version="1.1" creator="t" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Pill track</name><trkseg>
     <trkpt lat="46.6705" lon="11.1605"><ele>320</ele></trkpt><trkpt lat="46.6750" lon="11.1550"><ele>360</ele></trkpt><trkpt lat="46.6800" lon="11.1500"><ele>420</ele></trkpt>
     </trkseg></trk></gpx>`;
-  const boxes = (page) => page.evaluate(() => Object.fromEntries(['header', 'topbar', 'searchPill', 'sheet', 'sheetTab', 'gpxField', 'waitwin', 'results', 'undoPill']
+  const boxes = (page) => page.evaluate(() => Object.fromEntries(['header', 'topbar', 'searchPill', 'sheet', 'sheetTab', 'eyeMenu', 'waitwin', 'results', 'undoPill']
     .map((id) => { const e = document.getElementById(id); if (!e || e.hidden || !e.getClientRects().length) return [id, null];
       const r = e.getBoundingClientRect(); return [id, { x: Math.round(r.left), y: Math.round(r.top), r: Math.round(r.right), b: Math.round(r.bottom) }]; })));
   const over = (a, b) => !!a && !!b && a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b;
@@ -474,7 +474,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     await page.goto(url + 'index.html?waitMs=0');
     await page.waitForFunction(() => document.body.dataset.engine === 'ready', null, { timeout: 120_000 });
     await page.evaluate(async (t) => { await window.__gpx.importFile(new File([t], 'pill-track.gpx', { type: 'application/gpx+xml' })); }, TRACK);
-    await page.waitForFunction(() => document.querySelector('#summary .big') && document.getElementById('gpxField'), null, { timeout: 120_000 }).catch(() => {});
+    await page.waitForFunction(() => document.querySelector('#summary .big') && document.getElementById('trackUnder'), null, { timeout: 120_000 }).catch(() => {});
     await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 60_000 }).catch(() => {});
     let b = await boxes(page);
     const mid = (Math.max(b.sheetTab?.r ?? 0, b.sheet?.r ?? 0) + w) / 2;
@@ -504,7 +504,7 @@ for (const [name, vp, phone] of [['desktop', { width: 1440, height: 900 }, false
     await page.evaluate(() => window.__wait.overlay().job('pills', 10, 100, 'map', true));
     await page.waitForSelector('#waitwin', { timeout: 10_000 }).catch(() => {});
     b = await boxes(page);
-    check(b.gpxField && b.waitwin && overlaps(b).length === 0, `${P} the build window and the GPX field open: nothing overlaps (${overlaps(b).join(', ') || JSON.stringify(b)})`);
+    check(b.waitwin && overlaps(b).length === 0, `${P} the build window open with a GPX track: nothing overlaps (${overlaps(b).join(', ') || JSON.stringify(b)})`);
     await page.evaluate(() => window.__wait.overlay().remove('pills'));
     await page.waitForFunction(() => !document.getElementById('waitwin'), null, { timeout: 30_000 }).catch(() => {});
     // the search list hangs under the search pill, nothing over it

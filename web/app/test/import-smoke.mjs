@@ -345,35 +345,41 @@ check(await page.evaluate(() => window.__gpx.under && window.__map.getSource('gp
 }
 check(await page.evaluate(() => (window.__areasAsked ?? []).some((w) => w === 'track')), 'the map areas along the track are asked for');
 check(await page.evaluate(async () => (await window.__sync.list()).length) === toursBefore, 'nothing kept as a tour by the import (no track in My routes)');
-// the map's field (gpxfield.ts, variant A – Chriss 2026-12-09): the switch „GPX track“ hides / shows the track only, the
-// plan stays as it is (its line, its points)
+// the eye with a track under the plan (Chriss 2026-12-12, V1 – the field on the map is gone): a click opens the small
+// menu „Planned route / GPX track“ with ticks; the track's line hides / shows the track only, the plan stays as it is
 {
+  const txt = (k) => page.evaluate((key) => window.__t?.(key) ?? null, k);
   const plan = () => page.evaluate(() => JSON.stringify([window.__map.getSource('planned-route').serialize().data, window.__map.getLayoutProperty('planned-route', 'visibility') ?? 'visible']));
   const before = await plan();
-  check(await page.isVisible('#gpxField') && (await page.textContent('#gpxField')).includes('Track differs from the planned route'), 'the track has its field on the map, with the legend');
-  check(await page.getAttribute('#toggleTrack', 'aria-checked') === 'true', 'the switch is on while the track shows');
-  await page.click('#toggleTrack');
-  check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'none' && await page.getAttribute('#toggleTrack', 'aria-checked') === 'false', 'switch off: the track goes');
-  check(await plan() === before, 'switch off: the plan stays as it was');
-  await page.click('#toggleTrack');
-  check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'visible' && await page.getAttribute('#toggleTrack', 'aria-checked') === 'true', 'switch on: the track is back');
-  check(await plan() === before, 'switch on: the plan is unchanged');
+  check(!(await page.$('#gpxField')), 'no field on the map for the track any more');
+  await page.click('#eye');
+  await page.waitForSelector('#eyeMenu', { timeout: 5_000 }).catch(() => {});
+  const items = await page.evaluate(() => [...document.querySelectorAll('#eyeMenu [role=menuitemcheckbox]')].map((b) => [b.textContent.trim(), b.getAttribute('aria-checked')]));
+  check(JSON.stringify(items) === JSON.stringify([[await txt('web_gpx_field_plan'), 'true'], [await txt('web_gpx_field_title'), 'true']]),
+    `a click on the eye: the menu with the planned route and the track, both ticked (${JSON.stringify(items)})`);
+  await page.click('#eyeTrack');
+  check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'none' && await page.getAttribute('#eyeTrack', 'aria-checked') === 'false', 'track off in the menu: the track goes');
+  check(await plan() === before, 'track off: the plan stays as it was');
+  await page.click('#eyeTrack');
+  check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility')) === 'visible' && await page.getAttribute('#eyeTrack', 'aria-checked') === 'true', 'track on: the track is back');
+  check(await plan() === before, 'track on: the plan is unchanged');
   check(await page.evaluate(() => window.__map.getPaintProperty('gpx-track', 'line-dasharray')) === undefined, 'the track is drawn solid, never dashed');
-  // field B (Chriss 2026-12-10 22:27): a second switch „Planned route“ hides / shows the plan's line and points for good;
-  // the held Space still hides it only while held, and never shows a route the switch hid; the hint names the key
+  // the planned route off in the menu: its line goes for good, „Route hidden“ beside the eye; the held Space still hides
+  // it only while held and never shows a route switched off
   const routeVis = () => page.evaluate(() => window.__map.getLayoutProperty('planned-route', 'visibility') ?? 'visible');
-  check(await page.getAttribute('#toggleRoute', 'aria-checked') === 'true' && (await page.textContent('#gpxField')).includes('Planned route'),
-    `the field has the switch „Planned route“, on (${await page.getAttribute('#toggleRoute', 'aria-checked')})`);
-  check(/Space/.test(await page.textContent('#gpxField').catch(() => '')), 'the field names the Space bar (hold: hide briefly)');
-  await page.click('#toggleRoute');
-  check(await routeVis() === 'none' && await page.getAttribute('#toggleRoute', 'aria-checked') === 'false', 'switch „Planned route“ off: the plan\'s line goes');
+  await page.click('#eyeRoute');
+  check(await routeVis() === 'none' && await page.getAttribute('#eyeRoute', 'aria-checked') === 'false', 'planned route off in the menu: the plan\'s line goes');
+  check((await page.textContent('#routeOffNote').catch(() => '')) === await txt('web_route_hidden'), `… „${await txt('web_route_hidden')}“ stands beside the eye`);
   check(await page.evaluate(() => window.__map.getLayoutProperty('gpx-track', 'visibility') ?? 'visible') === 'visible', '… the track stays');
-  await page.mouse.click(700, 500).catch(() => {}); await page.keyboard.press('Escape'); // focus back on the page
+  await page.mouse.click(700, 500).catch(() => {}); await page.keyboard.press('Escape'); // the menu closes, focus back on the page
+  check(!(await page.$('#eyeMenu')), 'a press beside the menu closes it');
   await page.keyboard.down(' '); await page.waitForTimeout(150); await page.keyboard.up(' '); await page.waitForTimeout(150);
-  check(await routeVis() === 'none', 'Space held and let go while the switch is off: the plan stays hidden');
-  await page.click('#toggleRoute');
-  check(await routeVis() === 'visible' && await page.getAttribute('#toggleRoute', 'aria-checked') === 'true', 'switch on: the plan is back');
-  check(await plan() === before, 'the plan unchanged by the switch');
+  check(await routeVis() === 'none', 'Space held and let go while the route is off: the plan stays hidden');
+  await page.click('#eye'); await page.waitForSelector('#eyeMenu', { timeout: 5_000 }).catch(() => {});
+  await page.click('#eyeRoute');
+  check(await routeVis() === 'visible' && !(await page.$('#routeOffNote')), 'planned route on again: the plan is back, the note gone');
+  await page.keyboard.press('Escape');
+  check(await plan() === before, 'the plan unchanged by the menu');
 }
 // a plan away from the track (here: one straight leg start → goal, not routed): the track there in the GPX colour, the
 // share goes down and the line names the place the map does not know; the shown plan again puts it back
@@ -461,7 +467,7 @@ check(!!(await page.$('#trackUnder')) && await page.evaluate(() => window.__gpx.
 await page.click('#closeTrack');
 check(!(await page.$('#trackUnder')) && await page.evaluate(() => window.__map.getSource('gpx-track').serialize().data.features.length) === 0 && await pins() === n,
   '✕ removes the track; the plan stays');
-check(!(await page.$('#gpxField')), '✕ also takes the track\'s field off the map');
+check(!(await page.$('#eyeMenu')), '✕: no menu left at the eye');
 // Cancel in the busy box: the track panel with "Plan a route from it" (the way as before)
 await page.evaluate(() => window.__sync.setDraft(null));
 // the box is waited for as long as a loaded runner needs to read the file (a 10 s poll missed it once and the plan finished)

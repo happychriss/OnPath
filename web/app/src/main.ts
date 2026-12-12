@@ -40,6 +40,7 @@ import { longRouteOk, runHead, planAnyway, notRoutedTexts, setNotRouted, refuseT
 import { post, dismiss, onShown } from './msgcard';
 import { OneWait } from './onewait';
 import { setupGpxImport } from './gpximport';
+import { PLAN_LINE, TRACK_UNDER } from './gpxfield';
 import { overviewStyle, followCover, followPackages } from './overview';
 import { PlanGapsLayer } from './plangaps';
 import { MapNotices } from './mapnotice';
@@ -717,6 +718,7 @@ function showCellTrouble() {
 }
 if (useCells) { cells.onChange = showCellTrouble; map.on('moveend', showCellTrouble); }
 (window as unknown as { __areas: MapAreas | null }).__areas = areas; // for the browser tests
+(window as unknown as { __t: (k: string) => string }).__t = (k) => t(k); // the page's words by key, for the browser tests
 if (areas) {
   // a map sent to the background („Im Hintergrund laden“): one sign top right on the map (the app's MapBackground, F-PLAN-33)
   let last = '', greenTimer = 0;
@@ -2954,6 +2956,8 @@ function renderFabs() {
   c.title = what; c.setAttribute('aria-label', what);
   // the eye: the plan's line, or a round-trip suggestion's loop on the map (also with an empty plan, owner 2026-11-20)
   $<HTMLButtonElement>('eye').disabled = !(state.plan && state.points.length >= 2) && !suggestUi?.loopShown();
+  if (state.plan && state.points.length >= 2) eyeHint();
+  if (routeOff) eyeLook();
   $<HTMLButtonElement>('undo').disabled = !state.canUndo;
   $<HTMLButtonElement>('redo').disabled = !state.canRedo;
   // the app's MapControlsEnabled.undoPill: the pill only while one of them can act (owner 2026-11-08)
@@ -3063,8 +3067,61 @@ function peek(on: boolean) {
   if (hidden === on) return;
   hidden = on;
   routeVisibility();
-  $('eye').innerHTML = icon(on ? 'eyeOff' : 'eye');
-  $('eye').classList.toggle('on', on);
+  eyeLook();
+}
+/** The eye's look: crossed while the route is hidden (held, or switched off by a click); „Route ausgeblendet“ beside it
+ *  while switched off (captain 2026-12-12: no surprise where the plan went). */
+function eyeLook() {
+  const e = $('eye');
+  e.innerHTML = icon(hidden || routeOff ? 'eyeOff' : 'eye');
+  e.classList.toggle('on', hidden || routeOff);
+  e.setAttribute('aria-pressed', String(routeOff));
+  let n = document.getElementById('routeOffNote');
+  if (!routeOff) { n?.remove(); return; }
+  if (!n) { n = document.createElement('div'); n.id = 'routeOffNote'; n.className = 'eyenote'; n.textContent = t('web_route_hidden'); $('stage').append(n); }
+  placeAtEye(n);
+}
+/** [el] under the eye, inside the stage (the tool card moves with the layout). */
+function placeAtEye(el: HTMLElement) {
+  const r = $('eye').getBoundingClientRect(), st = $('stage').getBoundingClientRect();
+  el.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - st.left - el.offsetWidth / 2, st.width - el.offsetWidth - 8))}px`;
+  el.style.top = `${r.bottom - st.top + 8}px`;
+  el.style.setProperty('--arrow', `${r.left + r.width / 2 - st.left - parseFloat(el.style.left)}px`);
+}
+/** Chriss 2026-12-12 (V1): a click on the eye switches the route off / on; with a GPX track under the plan a small menu
+ *  „Geplanter Weg / GPX-Track“ with ticks. Holding the eye or Space stays the short look under the line. */
+function setRouteOn(on: boolean) { routeOff = !on; routeVisibility(); eyeLook(); }
+function eyeClick() {
+  if (gpxImport.shown && gpxImport.under) eyeMenu(); else setRouteOn(routeOff);
+}
+function eyeMenu(open = !document.getElementById('eyeMenu')) {
+  document.getElementById('eyeMenu')?.remove();
+  if (!open) return;
+  const m = document.createElement('div');
+  m.id = 'eyeMenu'; m.className = 'eyemenu'; m.setAttribute('role', 'menu');
+  const row = (id: string, colour: string, label: string, on: boolean) => `<button id="${id}" role="menuitemcheckbox" aria-checked="${on}"><span class="tick">${on ? icon('check', 18) : ''}</span>`
+    + `<svg width="22" height="10" aria-hidden="true"><line x1="2" y1="5" x2="20" y2="5" stroke="${colour}" stroke-width="5" stroke-linecap="round"/></svg><span>${escapeHtml(label)}</span></button>`;
+  m.innerHTML = row('eyeRoute', PLAN_LINE, t('web_gpx_field_plan'), !routeOff) + row('eyeTrack', TRACK_UNDER, t('web_gpx_field_title'), gpxImport.trackOn());
+  $('stage').append(m);
+  placeAtEye(m);
+  m.querySelector<HTMLButtonElement>('#eyeRoute')!.onclick = () => { setRouteOn(routeOff); eyeMenu(true); };
+  m.querySelector<HTMLButtonElement>('#eyeTrack')!.onclick = () => { gpxImport.setTrack(!gpxImport.trackOn()); eyeMenu(true); };
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('eyeMenu')?.remove(); });
+document.addEventListener('pointerdown', (e) => { // a press beside the menu closes it
+  const m = document.getElementById('eyeMenu');
+  if (m && !m.contains(e.target as Node) && !(e.target as HTMLElement).closest?.('#eye')) m.remove();
+});
+/** Once, at the first plan with two points: a small note at the eye what it does (gone at the next press, never again
+ *  in this browser – Chriss / captain 2026-12-12). */
+function eyeHint() {
+  if (document.getElementById('eyeHint')) return;
+  try { if (localStorage.getItem('onpath.eyeHint')) return; localStorage.setItem('onpath.eyeHint', '1'); } catch { /* expected: storage blocked – the note comes once on this page */ }
+  const h = document.createElement('div');
+  h.id = 'eyeHint'; h.className = 'eyehint'; h.setAttribute('role', 'note'); h.textContent = t('web_eye_hint');
+  $('stage').append(h);
+  placeAtEye(h);
+  document.addEventListener('pointerdown', () => h.remove(), { once: true });
 }
 /** The plan's line and points: hidden while the eye is held or the GPX field's switch is off. */
 function routeVisibility() {
@@ -3074,9 +3131,14 @@ function routeVisibility() {
   markers.forEach((m) => { m.getElement().style.visibility = on ? 'hidden' : ''; });
 }
 const eye = $('eye');
-eye.addEventListener('pointerdown', (e) => { if ((eye as HTMLButtonElement).disabled) return; eye.setPointerCapture(e.pointerId); peek(true); });
+let eyeDownAt = 0;
+eye.addEventListener('pointerdown', (e) => { if ((eye as HTMLButtonElement).disabled) return; eyeDownAt = performance.now(); eye.setPointerCapture(e.pointerId); peek(true); });
+// a short press is a click (on / off, or the menu); a long one was the look
+eye.addEventListener('pointerup', () => { const short = eyeDownAt && performance.now() - eyeDownAt < 350; eyeDownAt = 0; peek(false); if (short) eyeClick(); });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) eye.addEventListener(ev, () => peek(false));
-eye.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); peek(true); } });
+eye.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); eyeClick(); } else if (e.key === ' ') { e.preventDefault(); peek(true); }
+});
 eye.addEventListener('keyup', () => peek(false));
 eye.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press must not open the browser's menu
 // Space held anywhere on the page = the eye held (owner 2026-11-01) – not while typing, not on a focused button
@@ -3642,7 +3704,8 @@ $('mapContent').onclick = () => { closeMenus(); picker.close(); mapContent.open(
 let gpxDiscard = false;
 const gpxImport = setupGpxImport({
   map, engine, status, fitPadding,
-  routeShown: (on) => { routeOff = !on; routeVisibility(); },
+  routeShown: (on) => setRouteOn(on),
+  trackShown: () => { if (document.getElementById('eyeMenu')) eyeMenu(gpxImport.shown != null && gpxImport.under); },
   propsChanged: () => renderProps(),
   activity: () => ({ activity: state.activity, sac: state.sac }),
   setActivity: (a, sac) => { noteProfileSwitch(a, sac); setActivity(a, sac, true); },
