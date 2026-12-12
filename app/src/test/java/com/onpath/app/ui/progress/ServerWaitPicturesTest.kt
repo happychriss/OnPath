@@ -35,6 +35,7 @@ import java.util.TimeZone
  * „weiter ab 9:14 Uhr“ (retry_at in Berlin time); off: the paused window. DE, ≈ 390 dp.
  */
 class ServerWaitPicturesTest {
+    @get:Rule val startSpeeds = StartSpeeds()
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5.copy(screenWidth = 1024, screenHeight = 1024 * 2280 / 1080, xdpi = 420, ydpi = 420,

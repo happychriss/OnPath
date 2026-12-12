@@ -9,6 +9,7 @@ item is one short title line; detail goes to `docs/team/items/<date>-<slug>.md` 
 caps this file (cap in the script, target 20 KB): delete role lines every tag has read and items that are done first.
 
 ## For the roles
+- → [donald] (cloud 2026-12-12, chore/public-repo-cleanup): parity reason (1) other side has it – the planner's About dialog now links „Lizenzen“ to the licence texts of MapLibre GL JS, PMTiles and qrcode-generator (`web/app/src/licences/third-party.txt`); the app already shows its Licences page (A-020). Nothing to do.
 - → [laptop] (cloud 2026-12-10, fix/search-national-parks, Chriss 22:02): parity reason (3) shared code – the online search keeps OSM national parks / protected areas (kind „park“, label „Park“), drops only other boundaries (PhotonParser.skipped, also Nominatim); the planner gets it through WebSearch as is. Live check „Torres del Paine“ against Photon on HP.
 - → [all] (captain 2026-12-06, **owner**): from the next release „one check ships“ → [detail](items/2026-12-06-one-check-ships.md)
 - → [all] (Chriss 2026-12-06 13:21): the tour cap is **500**, hard, phone + browser together (was 250); the browser refuses a pairing above it → [detail](items/2026-12-06-250-tours-hard-for-both-pairing-refused.md)
@@ -53,6 +54,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 <!-- - [donald|laptop|captain|cloud-web] short description – since YYYY-MM-DD -->
 
 ## Next
+- [ ] **[donald] Five planner smokes without a CI job** – pairphone 13–15 s, lowmem 3 s (both green), restore 28 s (red, test out of date), longleg + keptlegs not measured (need Firefox). Decided: pairphone + restore → lang, lowmem → sheet, via PR 62; longleg + keptlegs stay local; the bin keeps the date name (bug) → [detail](items/2026-12-12-five-smokes-without-a-ci-job.md)
 - [ ] **[laptop] Planner: round-trip drag like the app** – a round trip with stops before its loop moves the loop's start and end together, as the app does (PlanPoints.movesWith); main.ts does it only for i === 0 (captain 2026-12-12, feat/drag-plan-point).
 - [ ] **[donald] pre-bash.sh stamp in an own clone** – tools/hooks/pre-bash.sh reads the gate stamp of the wrong folder in an own clone (donald 2026-12-12).
 - [ ] **[laptop] search-spinner-smoke is red locally and…** → [detail](items/2026-12-11-search-spinner-smoke-is-red-locally-and.md)

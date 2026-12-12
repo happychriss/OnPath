@@ -40,7 +40,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 
 /**
- * The lock as "hold to confirm" (owner 2026-11-06 22:20, variant A of https://claude.ai/artifact/3noAFaW5cjWVYBDHReLUrN,
+ * The lock as "hold to confirm" (owner 2026-11-06 22:20, variant A of the lock sketch,
  * replaces the slider): while Navigate is locked the bottom bar's buttons are light; a finger held on one fills it with
  * its full colour from the left in the chosen time ([LocalHoldMs], default [HoldRule.HOLD_MS]) – only when full it fires (+ a short buzz). Let go earlier: the band runs
  * back and nothing happens; "Gedrückt halten" shows for [HINT_MS] right above the tapped button, with a short tick, so a

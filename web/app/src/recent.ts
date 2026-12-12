@@ -293,6 +293,17 @@ export function renameRecentIf(id: string, from: string, to: string): boolean {
   return true;
 }
 
+/**
+ * The place name for a plan Verwerfen put straight into the bin ([binPlan]) under its date name: only while the entry is
+ * still in the bin under [from]. Not for a draft deleted there – that one stays as it was deleted (the app's renameDraft).
+ */
+export function renameBinnedIf(id: string, from: string, to: string): boolean {
+  const list = read();
+  if (!to.trim() || !list.some((r) => r.id === id && r.deletedAt != null && r.title === from)) return false;
+  write(list.map((r) => (r.id === id ? { ...r, title: to } : r)));
+  return true;
+}
+
 /** Zuletzt → ⋮ → Umbenennen: the entry keeps its place, only its name changes (the store's rename). */
 export function renameRecent(id: string, title: string) {
   write(read().map((r) => (r.id === id ? { ...r, title } : r)));

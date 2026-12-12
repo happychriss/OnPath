@@ -32,7 +32,7 @@ import { keptStore, searchRecent, type KeptPlaces, type KeptRules } from './kept
 import { Position } from './position';
 import { PlanSync, shownTitle, type SavedPlan } from './sync';
 import { myPlansDialog, joinDialog, openInAppDialog, isAndroidPhone, saveRoute, saveRouteAs, phoneDialog, pairDialog, phonePill, appDate, datedName } from './plans';
-import { keepPlan, binPlan, afterSaved, renameRecentIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
+import { keepPlan, binPlan, afterSaved, renameRecentIf, renameBinnedIf, startUp as zuletztStartUp, type RecentPlan, wipeRecent } from './recent';
 import { fitsFirstRoute, settleMs, slice, slicesReady } from './slices';
 import { MapContentPanel } from './mapcontent';
 import { sortable } from './sortable';
@@ -68,6 +68,8 @@ import { oneTab, inactiveCover } from './onetab';
 import './fonts/manrope.css';
 import './style.css';
 import manropeLicence from './fonts/manrope/OFL.txt?url';
+// the licence texts of the open-source parts the bundle ships (MapLibre GL JS, PMTiles, qrcode-generator) – as the app shows its own licence texts
+import thirdPartyLicences from './licences/third-party.txt?url';
 
 const ROUTE = '#1E3FAE';
 /** A leg the router has no way for: the error red (style.css --error), dashed (captain 2026-12-11). */
@@ -3426,7 +3428,10 @@ async function keepAsRecentNow(why: string, prof?: { activity: typeof state.acti
   if (!nameOf) return;
   void Promise.race([suggestName(nameOf), new Promise<string>((r) => setTimeout(() => r(''), 5_000))]).then((name) => {
     // the place name follows as a rename (app 21b4a7b1) – never over a rename, a save or a delete meanwhile
-    if (name && renameRecentIf(id, dated, name)) console.info(`[Problems] TRACE plan: Zuletzt "${dated}" → "${name}"`);
+    // a discarded plan takes it in the bin, or under Zuletzt when it was restored meanwhile
+    if (!name) return;
+    if (bin && renameBinnedIf(id, dated, name)) console.info(`[Problems] TRACE plan: recycle bin "${dated}" → "${name}"`);
+    else if (renameRecentIf(id, dated, name)) console.info(`[Problems] TRACE plan: Zuletzt "${dated}" → "${name}"`);
   }).catch((e) => problem('routes', 'no name for the plan under Zuletzt', e));
 }
 /**
@@ -3870,7 +3875,8 @@ function credits() {
       <li>${escapeHtml(t('web_credit_font'))} <a href="${manropeLicence}" target="_blank" rel="noopener">SIL Open Font License 1.1</a></li></ul>
     ${matchMedia('(pointer: fine)').matches ? `<p class="small"><button class="textbtn" id="openKeys">${escapeHtml(t('web_keys_title'))}</button> <span class="muted">(<kbd>?</kbd>)</span></p>` : ''}
     <b>${escapeHtml(t('settings_links'))}</b><ul class="credits aboutlinks">${aboutLinks().map(([k, href]) =>
-      `<li><a href="${href}" target="_blank" rel="noopener">${escapeHtml(t(k))}</a></li>`).join('')}</ul>
+      `<li><a href="${href}" target="_blank" rel="noopener">${escapeHtml(t(k))}</a></li>`).join('')}
+      <li><a href="${thirdPartyLicences}" target="_blank" rel="noopener">${escapeHtml(t('settings_licences'))}</a></li></ul>
     <p class="muted small">${escapeHtml(t('settings_about_licence'))}</p>
     <div class="row"><button class="primary" id="closeCredits">${escapeHtml(t('common_close'))}</button></div>`;
   document.body.append(d);
