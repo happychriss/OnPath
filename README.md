@@ -7,14 +7,13 @@ Change your plans along the way, even without reception once the area's maps hav
 continues while you edit, and navigation carries on from where you are.
 
 **[Website & guides](https://onpath.earth/) · [Plan in your browser](https://plan.onpath.earth/) ·
-[Try the Android app](https://onpath.earth/try/) · [APK releases](https://github.com/happychriss/OnPath/releases)**
+[Join the Android beta](https://onpath.earth/try/) · [APK releases](https://github.com/happychriss/OnPath/releases)**
 
 No OnPath account · No ads · No analytics · German and English · Apache-2.0
 
-> **Early beta.** OnPath is still young and needs testing on more phones and paths.
-> Google Play testing currently requires a personal invitation and approval.
+> **Closed beta on Google Play – anyone can join.** Two steps on the [test page](https://onpath.earth/try/) get you in:
+> join the test group, then confirm and install OnPath from Google Play.
 > Start with a short, familiar route. For long or remote outings, use OnPath alongside an established navigation tool.
-> See [test access](https://onpath.earth/try/).
 
 ## Plan, check, go
 
@@ -86,12 +85,13 @@ the [website](https://onpath.earth/).
 
 You need **Android 8 or newer**. There is no iPhone app.
 
-- **Google Play test:** request a personal invitation through the [test page](https://onpath.earth/try/).
-  The app is not yet generally available on Google Play.
-- **For technically experienced testers:** APKs are available under
-  [GitHub Releases](https://github.com/happychriss/OnPath/releases). These test builds have their own updater.
-  Play builds update through Google Play. Back up your tours before switching distribution channels:
-  signatures may differ, so changing channels may require reinstalling.
+- **Google Play closed test:** on the [test page](https://onpath.earth/try/), join the test group, then confirm
+  participation and install OnPath from Google Play. Please keep it installed for at least 14 days: Google needs the
+  test to run that long before OnPath can launch publicly.
+- **For developers and technically experienced testers:** [GitHub Releases](https://github.com/happychriss/OnPath/releases)
+  offer "OnPath Test" (`com.onpath.app.test`), a separate app with its own updater. It installs next to the Google Play
+  version. Installed an OnPath APK from GitHub before 0.18.20? The
+  [test page](https://onpath.earth/try/) shows how to move to the Google Play version and keep your tours.
 - **Feedback:** use [Issues](https://github.com/happychriss/OnPath/issues) for reproducible problems or
   [Discussions](https://github.com/happychriss/OnPath/discussions) for questions and experiences.
   Say what you tried, what happened, what you expected, and your phone model and app version.

@@ -36,7 +36,7 @@ How we work together: `docs/team/owner-preferences.md`.
 | --- | --- |
 | Platform | Android first (Kotlin, Compose); iPhone later (`docs/design/multiplatform.md`, core logic free of Android) |
 | Licence / repo | Apache-2.0, public repo github.com/happychriss/OnPath |
-| Distribution | Sideloaded test builds (GitHub Releases + in-app updater). Google Play (owner 2026-10-30): app created in the Play Console, free download, purchases later in the app; closed test with the Google Group "OnPath – Mitmachen & Testen" (join on request, owner approves); needs the Play build (A-003, PR #2) |
+| Distribution | Google Play closed test since 2026-12-12 (0.18.20): anyone joins in two steps on onpath.earth/try (test group, then confirm and install); free download, purchases later in the app. GitHub Releases ship "OnPath Test" (`com.onpath.app.test`, own updater, installs next to the Play app) |
 | Website | onpath.earth (repo `happychriss/onpath.earth`, Cloudflare Pages): welcome, help, tester guide, privacy, imprint; `noindex` until the legal check; contact info@onpath.earth. Planner plan.onpath.earth public (no login), "App holen" only after Share / on shared links |
 | App ⇄ planner | Same routes and plans: the planner compiles the app's shared files (`app/web-shared-files.txt`); the app leads, the web follows (`docs/design/web-planner.md` §14) |
 | Map | MapLibre Native 13.7.1, PMTiles, own style from `tools/make_style.py` (one style, `tools/themes/classic.json`) |
