@@ -440,6 +440,15 @@ class Prefs internal constructor(private val sp: SharedPreferences, filesDir: Fi
         set(v) = sp.edit().putBoolean("internalUpdates", v).apply()
 
     /**
+     * Developer tools → „Punkte ziehen“ (F-PLAN-04, domain/PointDrag): a held plan point moves with the finger. Not released
+     * yet (docs/team/release-cycle.md „One main, a switch for what is not ready“): on by default in OnPath Test (debug), off
+     * by default in the Play build, switchable there. The one place that says so; released, it goes with its switch.
+     */
+    var movePlanPoints: Boolean
+        get() = sp.getBoolean("movePlanPoints", com.onpath.app.BuildConfig.DEBUG)
+        set(v) = sp.edit().putBoolean("movePlanPoints", v).apply()
+
+    /**
      * Developer tools → „Straßennamen ansagen“ (captain 2026-12-09): a turn says the street it goes onto – "rechts in die
      * Laurinstraße" (navigation/StreetNames); on by default (Chriss 2026-12-10), off = no names.
      */

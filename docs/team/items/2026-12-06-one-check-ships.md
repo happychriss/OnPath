@@ -17,9 +17,8 @@ the doc „Kleine Änderung in 15–20 Minuten – Konzept“ (linked in that th
 | CI: branch, train head, main, deploy run – four runs of ~17–19 min on nearly the same code | ~36 on the path |
 15 coordinator messages to HP in those 93 min. Pre-release by hand on donald: 24–28 min more.
 
-Tokens (session data, list prices): captain since 28.11. 385 $, 861 M tokens read vs 2 M written, 345 k context read on
-every wake; merge thread 75 $ since 02.12.; coordinator 19 $ in one day. Nearly all of it is context re-read on each
-wake, not work. The weekly limit already shows „allowed_warning“. donald / HP usage is not visible from the cloud.
+Tokens (session data): the captain read about 400 times as many tokens as it wrote, with a large context re-read on
+every wake; the merge thread and the coordinator alike. Nearly all of it is context re-read on each wake, not work. The weekly limit already shows „allowed_warning“. donald / HP usage is not visible from the cloud.
 
 ## Package 1 – tools (one workflow PR, on the branch)
 - `.github/workflows/planner-ship.yml`: deploys the `web-build` artifact of the green Web planner run that covers a main

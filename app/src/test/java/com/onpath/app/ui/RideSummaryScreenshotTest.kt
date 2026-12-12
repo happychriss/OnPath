@@ -22,7 +22,7 @@ import java.time.ZoneId
 import java.util.Locale
 
 private val taser = GpxParser.parse(RideIconTest::class.java.classLoader!!
-    .getResource("tracks/owner-2026-10-22-taser/verdins-schenna.gpx")!!.readText()).allSegments
+    .getResource("tracks/owner-taser/verdins-schenna.gpx")!!.readText()).allSegments
 
 /**
  * End tour with rides found: the owner's Taser tour (gondola + car), summary with the four choices. The dialog's icon
