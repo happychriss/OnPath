@@ -2,11 +2,16 @@
 // run <rate> times slower (CDP Emulation.setCPUThrottlingRate). The GitHub runners draw the map in software and under load
 // give a frame in seconds; a smoke that reads or clicks at a fixed moment passes on a fast machine and fails there at
 // random. This mode makes that slowness on purpose, so a smoke that does not wait for its state fails every time.
-// Loaded by serve.mjs (every smoke imports it); without the variable nothing changes.
+// Loaded by serve.mjs (every smoke imports it); without the variable nothing is slower.
+// The same launch hook makes every click wait for a drawing page (drawing.mjs clicksWaitForDrawing), at any speed.
+import { clicksWaitForDrawing } from './drawing.mjs';
+
 const rate = Number(process.env.SMOKE_CPU_SLOW ?? 0);
 
 /** Throttles [page]'s CPU; a page whose CDP session cannot be opened (closed already, not Chromium) is skipped and said. */
 async function slowDown(page) {
+  clicksWaitForDrawing(page);
+  if (rate <= 1) return;
   try {
     const s = await page.context().newCDPSession(page);
     await s.send('Emulation.setCPUThrottlingRate', { rate });
@@ -38,8 +43,8 @@ function patch(type) {
   if (persistent) type.launchPersistentContext = async (...a) => watch(await persistent(...a));
 }
 
-if (rate > 1) {
-  console.log(`slow mode: every page's CPU ${rate}× slower (SMOKE_CPU_SLOW)`);
+if (rate > 1) console.log(`slow mode: every page's CPU ${rate}× slower (SMOKE_CPU_SLOW)`);
+{
   for (const mod of ['@playwright/test', 'playwright']) {
     try { patch((await import(mod)).chromium); } catch { /* expected: the module is not installed (only one of them is) */ }
   }
