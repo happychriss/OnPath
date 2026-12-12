@@ -778,8 +778,7 @@ class MainActivity : ComponentActivity() {
         onTtsSettings = ::openTtsSettings,
         onGoogleSpeech = ::openGoogleSpeech,
         onSoundSettings = { open(Intent(Settings.ACTION_SOUND_SETTINGS), "sound settings") },
-        onAppSettings = ::openAppSettings,
-        // owner 2026-11-08: the detailed brand help is on onpath.earth, in the app language (failures → Problems.warn)
+        onBrandPage = { com.onpath.app.ui.setup.BrandPage.open(this, vm.setup.phone.brand) },
         onMoreHelp = { _ -> com.onpath.app.ui.OnPathLinks.open(this, com.onpath.app.ui.OnPathLinks.phoneSetupHelp()) },
         onBrandDone = vm.setup::setupBrandDone,
         onClose = vm.setup::closeSetup,

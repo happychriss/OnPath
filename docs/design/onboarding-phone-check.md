@@ -186,14 +186,17 @@ button labels except from APIs.
 
   | Brand (`Build.MANUFACTURER`) | Steps we show (short) |
   | --- | --- |
-  | samsung | Settings → Battery → Background usage limits: *Put unused apps to sleep* off; OnPath not in *Sleeping / Deep sleeping apps*, add to *Never sleeping apps*. App info → Battery → **Unrestricted**. |
+  | samsung | Settings → Battery → Background usage limits → *Never auto sleeping apps* (DE „Apps nie automatisch in Stand-by“, read from the S10's Device care, One UI 4.1; older: *Never sleeping apps*): + → OnPath. Then Apps → OnPath → Battery → **Unrestricted** – in this order: an app that is already unrestricted may be missing in the list. |
   | xiaomi, redmi, poco | App info → *Autostart* on; App info → Battery saver → **No restrictions**; in Recent apps pull OnPath down → lock 🔒. |
   | huawei, honor | Settings → Battery → *App launch* → OnPath → switch off *Manage automatically*, then all three switches on. |
   | oneplus, oppo, realme | Battery → Battery optimization → OnPath → **Don't optimize**; App info → *Allow background activity*; lock in Recent apps. |
   | others | App info → Battery → **Unrestricted** (or "Don't optimize"). |
 
-  We can open only App info (`ACTION_APPLICATION_DETAILS_SETTINGS`) reliably – vendor screens have no public intents,
-  so steps are text with the path, plus a link "More help for [brand]" to dontkillmyapp.com (online, optional). Texts
+  The steps stand in the app as numbered paths (captain / Chriss 2026-12-12, `ui/setup/BrandPage.kt`); the website's help
+  is only a small „Mehr Infos ›“ under them. The button opens Samsung's never-sleeping list through its documented deep link
+  ([Samsung](https://developer.samsung.com/mobile/app-management.html), `activity_type` 2) when the phone resolves it, else
+  App info (`ACTION_APPLICATION_DETAILS_SETTINGS`) – the other brands document no such page. Pictures of another brand:
+  debug builds read `files/debug-brand`. Texts
   are ours, inspired by dontkillmyapp (its API asks for contact + credit before reuse – we only link). Menu names
   change between OS versions: say "may be called differently on your phone".
 - **Robustness stays in the app too**: START_STICKY restart, the interrupted-tour notification, "Continue" in the app.
