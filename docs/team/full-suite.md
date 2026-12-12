@@ -6,7 +6,7 @@ only on the owner's word („voller Test“). The fast CI smokes on every merge 
 - **Run:** `tools/test/full-suite.sh [--device emulator|pixel] [--only flow1[:step],…]`. It is fully automatic and starts only on command.
 - **Devices:** Pixel 7 (a pure test phone; data may be cleared) or the emulator. Maps come from the TEST map server, the browser part runs in the real Chrome against the TEST planner. Fake GPS is used only for walking.
 - **Report:** `~/onpath-cells-work/full-suite/<stamp>/bericht.md` has one row per step. A red row gives one sentence of what was expected and what was seen, plus the picture's path. Logs stay in the flow folders.
-- **When a step is red:** that step ends its flow, and the other flows still run. `--only flowN:step` runs one step again to look at it, never to make the suite green.
+- **When a step is red:** that step ends its flow, and the other flows still run. A tour it left open is ended and saved (a note row in the report), and the browser is not waited for. So after a red step in the middle of a tour, run the flow's earlier steps again with it. `--only flowN:step` runs one step again to look at it, never to make the suite green.
 
 ## Cheap to change
 - **One file per flow** with named steps (`app/src/androidTest/java/com/onpath/app/e2e/suite/Flow*.kt`, base `SuiteFlow`). Shared helpers live once in `E2EBase` / `SuiteFlow`.
