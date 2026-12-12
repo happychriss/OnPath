@@ -209,6 +209,7 @@ caps this file (cap in the script, target 20 KB): delete role lines every tag ha
 - **[umbau] A fresh device and the editing device can show a slightly different line, also without detours…** → [detail](items/2026-11-21-fresh-device-vs-editing-device.md)
 - **[donald] After the release: MapLibre…** → [detail](items/2026-12-04-after-the-release-maplibre-could-not-gen.md)
 - **[donald] After the release: the keyboard stays open…** → [detail](items/2026-12-04-after-the-release-the-keyboard-stays-ope.md)
+- [ ] **[donald, with the next release push] Git hash in the diagnostics export (captain 2026-12-12)**: branch `prep/export-git-hash` is ready (`app/build.gradle.kts`: BuildConfig.GIT_HASH from `-PgitHash`, else „local“; the report's first line names it). It touches the release file, so it goes in with the next release push on Chriss' word. Then prerelease.yml and release.yml pass `-PgitHash` (today prerelease.yml passes only the version, the hash is in the tag alone).
 
 ## Waiting for the owner
 - **[donald] Only our signed apps on the map server?…** (owner 2026-11-25: decided with the launch plan, nothing built before) → [detail](items/2026-11-07-only-our-signed-apps-on-the-map-server-o.md)
