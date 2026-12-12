@@ -369,9 +369,9 @@ jobs:
   # The browser smokes on 9 machines, balanced by their measured times (medians of 8 green runs, 2026-12-06): each group
   # ~330–360 s of smokes + ~90 s setup and the wait for the build, so ~7–8 min a job – except `link` (phonelink-smoke alone,
   # ~11 min: its four "routing data fails" cases each run into the 120 s timeout, docs/team/items/2026-12-06-one-check-ships.md).
-  # link: phonelink · sheet: sheet, sync-rate, stop (needs the Ruhr), snap · sync: sync, deep, activity-look, waitfaces ·
+  # link: phonelink · sheet: sheet, sync-rate, stop + lowmem (need the Ruhr), snap · sync: sync, deep, activity-look, waitfaces ·
   # robust: nowebgl, robust, legcache, perf · areas: areas, parity · ui-live: ui, live · cells-edit: cells, edit, version,
-  # follow · gpx: import, center, multiday, share, track-stays, gpx-second · lang: zuletzt, tabs, first-point-area, sort, overview, first-visit, start-view, onboarding, lang, routes (the light group: a new smoke goes here) ·
+  # follow · gpx: import, center, multiday, share, track-stays, gpx-second · lang: zuletzt, tabs, first-point-area, sort, overview, first-visit, start-view, onboarding, lang, routes, pairphone, restore (the light group: a new smoke goes here) ·
   # maps: search, poipin · kept: kept (both need a real map cell store: the pre-release ci-cells-<date>, checked by its sha256).
   # Each smoke stays its own step, so a failure's log is that smoke's alone. Every browser smoke of web/parity/check-web.sh
   # runs here.
@@ -651,6 +651,21 @@ jobs:
         if: matrix.group == 'lang'
         working-directory: web/app
         run: node test/routes-smoke.mjs $GITHUB_WORKSPACE/segments $GITHUB_WORKSPACE/no-cell-store
+
+      - name: A pair link in a phone's browser opens the app, a computer's browser joins
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/pairphone-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: A plan replaced – the saved route stays, a discarded one is in the recycle bin under its own name
+        if: matrix.group == 'lang'
+        working-directory: web/app
+        run: node test/restore-smoke.mjs $GITHUB_WORKSPACE/segments
+
+      - name: Too little memory – the long leg is refused, the tab lives, a short plan still routes
+        if: matrix.group == 'sheet'
+        working-directory: web/app
+        run: node test/lowmem-smoke.mjs $GITHUB_WORKSPACE/segments
 
       # The map cell store of the maps and kept groups: OSM data built by the laptop, a pre-release asset (never an app build: the
       # app offers only test-<hash> releases). A new store = a new tag + its sha256 here. A wrong sum is red, never a skip.
