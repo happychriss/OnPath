@@ -540,7 +540,6 @@ class RecordingRandomStepsFlowTest {
                 override val mode: AppMode get() = this@Phone.mode
                 override val activity: Activity get() = planRoute.activity
                 override val headingUp: Boolean get() = false
-                override fun setHeadingUp(on: Boolean) = Unit
                 override var navStartZoom: Double?
                     get() = session.navStartZoom
                     set(v) { session.navStartZoom = v }
@@ -631,7 +630,6 @@ class RecordingRandomStepsFlowTest {
                 override var shown: ShownTrack?
                     get() = shownNow
                     set(v) { shownNow = v }
-                override val headingUp: Boolean get() = false
                 override val hasGpsFix: Boolean get() = here != null
                 override fun clearHints() = Unit
                 override fun closeMenusForNavigate() = Unit

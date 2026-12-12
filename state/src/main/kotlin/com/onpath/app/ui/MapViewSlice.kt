@@ -20,10 +20,8 @@ import kotlinx.coroutines.delay
 interface MapViewHost {
     val mode: AppMode
     val activity: Activity
-    /** The session's one orientation: walking direction up (true) or north up. */
+    /** The setting „Kartenausrichtung“ (Navigate's start orientation): walking direction up (true) or north up. */
     val headingUp: Boolean
-    /** Stores the orientation in the settings (no change when it is already so). */
-    fun setHeadingUp(on: Boolean)
     /** Zoom the map takes when Navigate starts / locate is tapped in Navigate; null once taken. */
     var navStartZoom: Double?
     /** The planned route's line (null = no route). */
@@ -110,9 +108,29 @@ class MapViewSlice(
         planGpsNote = note; planGpsNoteTick++
     }
 
+    /**
+     * The map's orientation (Chriss 2026-12-12, [com.onpath.app.domain.map.MapOrientation]): Plan keeps its own (the compass
+     * in Plan; until the first tap the setting's), Navigate starts in the setting each time it is entered and a compass tap
+     * there counts until Navigate is left. The setting „Kartenausrichtung“ itself is changed only on the settings page.
+     */
+    private var planHeadingUp by mutableStateOf<Boolean?>(null)
+    private var navHeadingUp by mutableStateOf<Boolean?>(null)
+    /** The orientation the map shows now: walking direction up (true) or north up. */
+    val headingUp: Boolean get() = (if (mode == AppMode.NAVIGATE) navHeadingUp else planHeadingUp) ?: host.headingUp
+
+    /** Navigate entered (Los geht's, back from Plan during a tour): the setting's orientation, following the position. */
+    fun navigateEntered() {
+        navHeadingUp = null
+        followMe = true
+        Problems.trace("map", "Navigate entered: orientation from the setting (${com.onpath.app.domain.map.MapOrientation.of(host.headingUp)}), following")
+    }
+
+    /** Navigate left: its compass choice ends with it. */
+    fun navigateLeft() { navHeadingUp = null }
+
     fun onCompass(mapTurned: Boolean) {
-        // one orientation for the session (owner 2026-11-07, MapOrientation): only this tap changes it
-        val o = com.onpath.app.domain.map.MapOrientation.of(host.headingUp)
+        // Plan's and Navigate's own orientation (Chriss 2026-12-12): this tap changes the shown one, never the setting
+        val o = com.onpath.app.domain.map.MapOrientation.of(headingUp)
         val hasFix = position.here() != null
         val tap = com.onpath.app.domain.map.MapOrientation.tap(o, mapTurned, followMe, hasFix)
         Problems.trace("map", "Compass tap: $o → ${tap.orientation}" + (if (mapTurned) " (map was turned)" else ""))
@@ -122,7 +140,8 @@ class MapViewSlice(
                 ?: notices.sayError(Txt.s(Res.string.msg_no_position_turn), NoticePlace.MAP)
             return
         }
-        host.setHeadingUp(tap.orientation == com.onpath.app.domain.map.Orientation.TRAVEL)
+        val up = tap.orientation == com.onpath.app.domain.map.Orientation.TRAVEL
+        if (mode == AppMode.NAVIGATE) navHeadingUp = up else planHeadingUp = up
         // following north up turns the map to north itself; an extra camera move from the app would make MapLibre drop
         // the tracking (it ends tracking on every app camera move) – so either follow again or turn north, never both
         if (tap.follow == true) { followMe = true; recentreTick++ }
@@ -188,7 +207,7 @@ class MapViewSlice(
      */
     fun onMapTouch() {
         lastMapTouchMs = uptimeMs()
-        if (mode == AppMode.PLAN && followMe && host.headingUp) followMe = false
+        if (mode == AppMode.PLAN && followMe && headingUp) followMe = false
     }
 
     /**

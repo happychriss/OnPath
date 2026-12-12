@@ -355,9 +355,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         override val mode: AppMode get() = this@AppViewModel.tourSession.mode
         override val activity: com.onpath.app.routing.Activity get() = this@AppViewModel.planRoute.activity
         override val headingUp: Boolean get() = this@AppViewModel.settingsSlice.settings.navHeadingUp
-        override fun setHeadingUp(on: Boolean) {
-            if (settingsSlice.settings.navHeadingUp != on) { settingsSlice.put(settingsSlice.settings.copy(navHeadingUp = on)) }
-        }
         override var navStartZoom: Double?
             get() = this@AppViewModel.tourSession.navStartZoom
             set(v) { this@AppViewModel.tourSession.navStartZoom = v }
@@ -618,7 +615,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         plan = plan, planRun = planRun, runCauses = planRoute.runCauses,
         host = object : com.onpath.app.ui.plan.PlanEditHost {
             override fun cancelHoldMeasure(why: String) = placeAdd.cancelHoldMeasure(why)
-            override fun stopFollowingWhenMapTurns() { if (tourSession.mode == AppMode.PLAN && settingsSlice.settings.navHeadingUp && map.followMe) map.followMe = false }
+            override fun stopFollowingWhenMapTurns() { if (tourSession.mode == AppMode.PLAN && map.headingUp && map.followMe) map.followMe = false }
             override fun closePointMenu(why: String) = placeMenus.closePointMenu(why)
             override fun clearFirstPointMenu() { placeAdd.firstPointMenu = null }
             override fun clearHoldAddMenu() { placeAdd.holdAddMenu = null }
@@ -1053,7 +1050,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             override var shown: ShownTrack?
                 get() = this@AppViewModel.routesFlow.shown
                 set(v) { this@AppViewModel.routesFlow.shown = v }
-            override val headingUp: Boolean get() = this@AppViewModel.settingsSlice.settings.navHeadingUp
             override val hasGpsFix: Boolean get() = tracker.location.value != null
             override fun clearHints() { tapHoldHint = false; offlineInfo = false }
             override fun closeMenusForNavigate() { placeMenus.planPoi = null; placeMenus.poiMenu = null; placeMenus.closePointMenu("mode change to Navigate"); placeAdd.firstPointMenu = null; placeAdd.holdAddMenu = null; placeAdd.cancelHoldMeasure("mode change to Navigate"); highlight = null }
