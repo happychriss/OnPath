@@ -22,7 +22,7 @@ class PlanEditAdaptersTest {
         assertTrue("the planEdit block was found", host.length > 1500 && host.contains("object : com.onpath.app.ui.plan.PlanEditHost"))
         listOf(
             "override fun cancelHoldMeasure(why: String) = placeAdd.cancelHoldMeasure(why)",
-            "override fun stopFollowingWhenMapTurns() { if (tourSession.mode == AppMode.PLAN && settingsSlice.settings.navHeadingUp && map.followMe) map.followMe = false }",
+            "override fun stopFollowingWhenMapTurns() { if (tourSession.mode == AppMode.PLAN && map.headingUp && map.followMe) map.followMe = false }",
             "override fun closePointMenu(why: String) = placeMenus.closePointMenu(why)",
             "override fun clearFirstPointMenu() { placeAdd.firstPointMenu = null }",
             "override fun clearHoldAddMenu() { placeAdd.holdAddMenu = null }",

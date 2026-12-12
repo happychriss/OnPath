@@ -58,8 +58,6 @@ interface TourSessionHost {
     fun routeNotThePlansWhy(points: List<GeoPoint>): String? = null
     /** The track shown on the map (My routes); the start closes it ("followed" or "just record"). */
     var shown: ShownTrack?
-    /** The session's one map orientation: walking direction up or north up. */
-    val headingUp: Boolean
     /** The location tracker has a fix (not the tour's last recorded point: the tracker's own value). */
     val hasGpsFix: Boolean
     /** `tapHoldHint = false; offlineInfo = false`: the two lines of the plan sheet that stay until the user acts. */
@@ -388,10 +386,14 @@ class TourSession(
         if (m == AppMode.NAVIGATE && was != AppMode.NAVIGATE) navStartZoom = AppMode.navStartZoom(activity)
         else if (m != AppMode.NAVIGATE) navStartZoom = null
         if (m == AppMode.NAVIGATE) planRun.besideRoute?.stop() // the tour's re-route needs the router
-        if (m == AppMode.NAVIGATE) { host.closeMenusForNavigate(); map.followMe = true }
-        // Plan keeps the compass choice: walking direction up stays turned and following (until you edit or move the
-        // map); north up stops following
-        else map.followMe = host.headingUp && map.followMe && host.hasGpsFix
+        // every entry into Navigate starts in the setting's orientation and follows (Chriss 2026-12-12)
+        if (m == AppMode.NAVIGATE) { host.closeMenusForNavigate(); if (was != AppMode.NAVIGATE) map.navigateEntered() else map.followMe = true }
+        else {
+            if (was == AppMode.NAVIGATE) map.navigateLeft()
+            // Plan keeps its own compass choice: walking direction up stays turned and following (until you edit or move
+            // the map); north up stops following
+            map.followMe = map.headingUp && map.followMe && host.hasGpsFix
+        }
         // Plan during a tour: the sheet is one row (tour status + Continue), the map free for holds (owner 2026-10-31)
         if (m == AppMode.PLAN && was == AppMode.NAVIGATE) planEdit.planSize = PlanSize.ON_ARRIVAL
         // Navigate → Plan (also the end of a tour): the plan in front, not the position (owner 2026-11-06, PlanCamera)
